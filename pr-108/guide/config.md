@@ -227,8 +227,10 @@ package and CPLs it is reported also when the pin agrees with the document,
 so a report always shows the manual choices. For an MXF track file (one
 notice for ST 377-1, ST 377-4 and ST 2067-201) it is reported only when the
 pins change its editions: every ST 2067-2 edition cites the same ST 377
-editions. A Core Constraints validator chosen by an ApplicationIdentification
-URI is not a pin: its edition is evidence, and the CPL namespace decides.
+editions. A Core Constraints namespace listed in a CPL's
+ApplicationIdentification is not a pin and adds no second Core Constraints
+validator: it is evidence for the CPL's one Core Constraints edition (a pin
+wins over it, and a contradiction is an `EditionConflict`).
 
 - **ST 2067-2, package** (Packing List, Asset Map, ingest; `--core-spec` /
   `coreSpec`): an ST 429-8 Packing List means 2013; the `.../2067-2/2016/PKL`

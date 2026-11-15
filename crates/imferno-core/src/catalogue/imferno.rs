@@ -249,11 +249,12 @@ pub static EditionPinned: Rule<E> = Rule {
 };
 
 /// A pin the caller gave could not be applied: it names no edition imferno
-/// knows, or another pin for the same spec overrides it.
+/// knows, another pin for the same spec overrides it, or it was given where
+/// it is not a pin (a Core Constraints URI in application_identification_uris).
 pub static PinNotApplied: Rule<E> = Rule {
     name: "PinNotApplied",
     category: Category::Structure,
-    description: "A pin the caller gave could not be applied: a core_namespace_uri that is no Core Constraints namespace (nothing is pinned; the edition is resolved from the documents), or a core_namespace_uri that disagrees with coreSpec / --core-spec (coreSpec wins). The message names the pin and what was applied instead.",
+    description: "A pin the caller gave could not be applied: a core_namespace_uri that is no Core Constraints namespace (nothing is pinned; the edition is resolved from the documents), a core_namespace_uri that disagrees with coreSpec / --core-spec (coreSpec wins), or a Core Constraints namespace URI in application_identification_uris (not applied: no validator, no pin, no evidence; pin with coreSpec / core_namespace_uri). The message names the pin and what was applied instead. Reported once per package (once per CPL when a CPL is validated on its own).",
     example: Some("core_namespace_uri `urn:example` is not a Core Constraints namespace, so it pins nothing; the ST 2067-2 edition was resolved from the documents."),
     editions: &[row(E::Current, "Package", Severity::Warning)],
 };

@@ -617,6 +617,32 @@ fn a_core_namespace_uri_that_is_not_applied_is_reported() {
     }
 }
 
+/// A pin that is not applied is a caller problem: reported once per
+/// package, not once per CPL, also for a package without CPLs.
+#[test]
+fn pin_not_applied_is_reported_once_per_package() {
+    use imferno_core::validation::ValidatorSelection;
+    let selection = || ValidatorSelection {
+        core_namespace_uri: Some("urn:example".into()),
+        ..Default::default()
+    };
+    let count = |issues: &[ValidationIssue]| {
+        issues
+            .iter()
+            .filter(|i| i.is(&imferno::PinNotApplied))
+            .count()
+    };
+    let multi = package("Application5/MultiAppIMP");
+    assert!(multi.composition_playlists.len() > 1);
+    let issues = validate_with(&multi, selection(), true);
+    assert_eq!(count(&issues), 1, "{issues:#?}");
+
+    let mut empty = package("MERIDIAN_Netflix_Photon_161006");
+    empty.composition_playlists.clear();
+    let issues = validate_with(&empty, selection(), true);
+    assert_eq!(count(&issues), 1, "{issues:#?}");
+}
+
 /// A core pin on IAB/CompleteIMP (its own core: ST 2067-2:2016, so
 /// ST 2067-201:2019). Pinning 2016 changes nothing for the IAB file (no MXF
 /// notice); pinning 2020 leaves ST 2067-201:2021 / :2026 (newest applied,
@@ -667,14 +693,21 @@ fn core_pin_on_an_iab_package() {
         .filter(|i| i.is(&imferno::EditionPinned) && i.location.file.is_some())
         .collect();
     assert_eq!(mxf.len(), 1, "the IAB file only: {n:#?}");
+    // The IAB edition is assumed (the CPL says so), not set by the pin.
+    let m = &mxf[0].message;
     assert!(
-        mxf[0].message.starts_with(
-            "ST 377-1:2011, ST 377-4:2012 and ST 2067-201:2026 applied: follow from the \
-             ST 2067-2:2020 pin (coreSpec / --core-spec)"
-        ) && mxf[0].message.contains("ST 2067-201:2019"),
-        "{}",
-        mxf[0].message
+        m.starts_with(
+            "ST 377-1:2011 and ST 377-4:2012 applied: follow from the ST 2067-2:2020 pin \
+             (coreSpec / --core-spec)"
+        ),
+        "{m}"
     );
+    assert!(
+        m.contains("ST 2067-201:2026 assumed (newest of ST 2067-201:2021 and ST 2067-201:2026)"),
+        "{m}"
+    );
+    assert!(!m.contains("ST 2067-201:2026 applied"), "{m}");
+    assert!(m.contains("ST 2067-201:2019"), "without pins: {m}");
     // ST 2067-2:2016: the same editions as without pins, so no MXF notice.
     assert!(!notices(CoreSpecTarget::St2067_2_2016)
         .iter()

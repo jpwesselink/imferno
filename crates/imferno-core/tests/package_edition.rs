@@ -109,7 +109,9 @@ fn st429_8_pkl_is_an_st2067_2_2013_package() {
 #[test]
 fn core_spec_pins_the_package_edition() {
     let pkg = package("NYCbCrLT_3840x2160x23.98x10min");
-    let e = pkg.package_edition(Some(CoreSpecTarget::St2067_2_2016));
+    let e = pkg.package_edition(Some(imferno_core::validation::CorePin::spec(
+        St2067_2Edition::V2016,
+    )));
     assert_eq!(e.edition, St2067_2Edition::V2016);
     let report = pkg.validate(&ValidationOptions {
         core_spec: Some(CoreSpecTarget::St2067_2_2016),

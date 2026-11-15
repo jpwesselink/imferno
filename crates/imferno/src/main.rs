@@ -655,7 +655,14 @@ async fn cmd_validate(
                 println!("  FAIL  {}/{} verified, {} failed", verified, total, failed);
             }
         }
-        let spec_ed = result.package.package_edition(options.core_spec).edition;
+        let spec_ed = result
+            .package
+            .package_edition(
+                options
+                    .core_spec
+                    .map(|t| imferno_core::validation::CorePin::spec(t.edition())),
+            )
+            .edition;
         for err in &hash_errs {
             result.validation.extend(err.to_issue(spec_ed));
         }

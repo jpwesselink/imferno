@@ -1333,6 +1333,21 @@ impl Imferno {
         }
     }
 
+    /// `IMFERNO:Package/PinNotApplied`, once per package, for each pin of
+    /// `selection` that could not be applied (a caller problem, not a CPL's).
+    fn pin_notices(
+        selection: &crate::validation::ValidatorSelection,
+        report: &mut ValidationReport,
+    ) {
+        for m in selection.pins_not_applied() {
+            report.add(ValidationIssue::from_rule(
+                &imferno::PinNotApplied,
+                ImfernoEdition::Current,
+                m,
+            ));
+        }
+    }
+
     /// The edition-dependent notices of a package: the assumed edition, and
     /// for an ST 2067-2:2013 package the delivery rules not checked.
     fn edition_notices(&self, edition: &PackageEdition, report: &mut ValidationReport) {
@@ -1973,6 +1988,7 @@ impl Imferno {
         let delivery = spec_ed != St2067_2Edition::V2013;
         let mut report = ValidationReport::new(ValidationProfile::SMPTE);
         self.edition_notices(&edition, &mut report);
+        Self::pin_notices(selection, &mut report);
 
         // VOLINDEX diagnostics (ST 429-9) — emitted first
         for issue in &self.volindex_issues {
@@ -2048,8 +2064,13 @@ impl Imferno {
         for cpl in self.composition_playlists.values() {
             self.validate_cpl_asset_references_accumulating(cpl, &mut report, spec_ed);
 
-            // Optional external CPL-level validation injection
+            // Optional external CPL-level validation injection. A pin that
+            // could not be applied is reported once for the package
+            // (pin_notices), not once per CPL.
             for issue in cpl_validator(cpl) {
+                if issue.is(&imferno::PinNotApplied) {
+                    continue;
+                }
                 if issue.code.ends_with("/DigitalSignature") {
                     signature_notices.push(issue);
                 } else {
@@ -2120,6 +2141,7 @@ impl Imferno {
         let delivery = spec_ed != St2067_2Edition::V2013;
         let mut report = ValidationReport::new(ValidationProfile::SMPTE);
         self.edition_notices(&edition, &mut report);
+        Self::pin_notices(selection, &mut report);
 
         // VOLINDEX diagnostics (ST 429-9) — emitted first
         for issue in &self.volindex_issues {
@@ -2156,8 +2178,13 @@ impl Imferno {
         for cpl in self.composition_playlists.values() {
             self.validate_cpl_asset_references_accumulating(cpl, &mut report, spec_ed);
 
-            // Optional external CPL-level validation injection
+            // Optional external CPL-level validation injection. A pin that
+            // could not be applied is reported once for the package
+            // (pin_notices), not once per CPL.
             for issue in cpl_validator(cpl) {
+                if issue.is(&imferno::PinNotApplied) {
+                    continue;
+                }
                 if issue.code.ends_with("/DigitalSignature") {
                     signature_notices.push(issue);
                 } else {
@@ -2490,17 +2517,44 @@ impl Imferno {
                         }
                         v
                     };
-                    let applied = labels(
-                        c1.edition,
-                        c4.edition,
-                        iab_choice.as_ref().map(|c| c.edition),
-                    );
+                    // An undetermined IAB edition is assumed, not set by the
+                    // pin: it is named as such, not as applied by the pin.
+                    let iab_determined = iab_choice.as_ref().filter(|c| c.determined);
+                    let applied = labels(c1.edition, c4.edition, iab_determined.map(|c| c.edition));
                     let own = labels(
                         o1.edition,
                         o4.edition,
                         own_iab_choice.as_ref().map(|c| c.edition),
                     );
-                    (applied != own).then(|| {
+                    let changed = labels(
+                        c1.edition,
+                        c4.edition,
+                        iab_choice.as_ref().map(|c| c.edition),
+                    ) != own;
+                    let assumed_iab: Vec<String> = iab_choice
+                        .as_ref()
+                        .filter(|c| !c.determined)
+                        .map(|c| {
+                            let among =
+                                crate::validation::iab_editions_citing(core_pin.map(|p| p.edition));
+                            let names: Vec<String> = among
+                                .iter()
+                                .map(|e| format!("ST 2067-201:{}", e.label()))
+                                .collect();
+                            let names = match names.as_slice() {
+                                [init @ .., last] if !init.is_empty() => {
+                                    format!("{} and {last}", init.join(", "))
+                                }
+                                _ => names.join(""),
+                            };
+                            vec![format!(
+                                "ST 2067-201:{} assumed (newest of {names}); the CPL's \
+                                 EditionAssumed says why",
+                                c.edition.label()
+                            )]
+                        })
+                        .unwrap_or_default();
+                    changed.then(|| {
                         let mut pins = Vec::new();
                         if let Some(core) = core_pin {
                             pins.push((format!("ST 2067-2:{}", core.edition.label()), core.option));
@@ -2516,7 +2570,7 @@ impl Imferno {
                              specs that apply to it decide",
                             &own,
                             None,
-                            &[],
+                            &assumed_iab,
                         )
                     })
                 } else {

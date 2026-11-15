@@ -908,6 +908,18 @@ fn iab_evidence(cpl: &CompositionPlaylist, with_core: bool) -> Vec<Evidence<St20
     evidence
 }
 
+/// The ST 2067-201 editions that cite ST 2067-2 edition `core` (2019 §3:
+/// ST 2067-2:2016; 2021 and 2026: :2020); every edition when none is given
+/// or none cites it (ST 2067-2:2013).
+pub fn iab_editions_citing(core: Option<St2067_2Edition>) -> Vec<St2067_201Edition> {
+    use St2067_201Edition::{V2019, V2021, V2026};
+    match core {
+        Some(St2067_2Edition::V2016) => vec![V2019],
+        Some(St2067_2Edition::V2020) => vec![V2021, V2026],
+        Some(St2067_2Edition::V2013) | None => St2067_201Edition::ALL.to_vec(),
+    }
+}
+
 /// Whether a CPL uses the Marker Label scope only ST 2067-3:2020 defines.
 fn uses_marker_scope_2020(cpl: &CompositionPlaylist) -> bool {
     cpl.segment_list.segments.iter().any(|s| {

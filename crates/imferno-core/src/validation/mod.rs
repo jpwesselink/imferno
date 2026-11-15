@@ -39,9 +39,9 @@ pub use edition::{
     application_identification_core_edition, cpl_core_edition, cpl_core_edition_pinned,
     cpl_core_edition_pinned_by, cpl_core_evidence, cpl_edition, cpl_edition_by,
     cpl_edition_checked_with, cpl_edition_pinned, cpl_evidence, cpl_iab_edition,
-    cpl_iab_edition_by, declared_core_constraints_editions, mxf_editions, pinned_choice,
-    pinned_message, resolve as resolve_edition, CorePin, EditionChoice, Evidence, PinOption,
-    PinSource,
+    cpl_iab_edition_by, declared_core_constraints_editions, iab_editions_citing, mxf_editions,
+    pinned_choice, pinned_message, resolve as resolve_edition, CorePin, EditionChoice, Evidence,
+    PinOption, PinSource,
 };
 pub use iab::{AppIabPlugin2019, AppIabPlugin2021, AppIabPlugin2026, URI_2019, URI_2019_SCHEMAS};
 pub use isxd::{AppIsxdPlugin2023, URI_2022};
@@ -253,6 +253,26 @@ fn notices_of<E>(c: &EditionChoice<E>) -> Vec<Notice> {
                 .map(|m| (&imferno::EditionConflict, m.clone())),
         )
         .collect()
+}
+
+/// Notices about the caller's selection, reported with a CPL validated on
+/// its own (`IMFERNO:Package/PinNotApplied`).
+struct CplNotices(Vec<Notice>);
+
+impl ConstraintsValidator for CplNotices {
+    fn spec_id(&self) -> &str {
+        "imferno selection notices"
+    }
+
+    fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
+        self.0
+            .iter()
+            .map(|(rule, n)| {
+                ValidationIssue::from_rule(*rule, ImfernoEdition::Current, n)
+                    .with_location(Location::new().with_cpl(cpl.id))
+            })
+            .collect()
+    }
 }
 
 /// Emits the edition notices of a CPL (see [`edition::resolve`]) before
@@ -751,7 +771,11 @@ pub struct ValidatorSelection {
 
     /// Override for ApplicationIdentification namespace URIs.
     ///
-    /// When set, these URIs are used instead of CPL `ApplicationIdentification`.
+    /// When set, these URIs are used instead of CPL `ApplicationIdentification`
+    /// (application profiles and plug-ins). A Core Constraints namespace URI
+    /// here is not applied (no validator, no pin, no evidence) and is
+    /// reported as `IMFERNO:Package/PinNotApplied`: pin the ST 2067-2 edition
+    /// with `core_spec` or `core_namespace_uri`.
     /// Prefer `app_specs` for strongly typed selection.
     pub application_identification_uris: Option<Vec<String>>,
 }
@@ -776,23 +800,28 @@ impl ValidatorSelection {
 
     /// `IMFERNO:Package/PinNotApplied` messages for the pins that could not
     /// be applied: a `core_namespace_uri` that is no Core Constraints
-    /// namespace, or one that disagrees with `core_spec` (which wins).
+    /// namespace, or one that disagrees with `core_spec` (which wins); a Core
+    /// Constraints URI in `application_identification_uris`.
     pub fn pins_not_applied(&self) -> Vec<String> {
         use crate::diagnostics::Edition;
-        let Some(uri) = self.core_namespace_uri.as_deref() else {
-            return Vec::new();
-        };
-        match (CoreSpecTarget::from_namespace_uri(uri), self.core_spec) {
-            (None, None) => vec![format!(
+        let uri = self.core_namespace_uri.as_deref().unwrap_or_default();
+        match (
+            self.core_namespace_uri
+                .as_deref()
+                .map(CoreSpecTarget::from_namespace_uri),
+            self.core_spec,
+        ) {
+            (None, _) => Vec::new(),
+            (Some(None), None) => vec![format!(
                 "core_namespace_uri `{uri}` is not a Core Constraints namespace, so it pins \
                  nothing; the ST 2067-2 edition was resolved from the documents."
             )],
-            (None, Some(spec)) => vec![format!(
+            (Some(None), Some(spec)) => vec![format!(
                 "core_namespace_uri `{uri}` is not a Core Constraints namespace; \
                  ST 2067-2:{} from coreSpec / --core-spec was applied.",
                 spec.edition().label()
             )],
-            (Some(t), Some(spec)) if t != spec => vec![format!(
+            (Some(Some(t)), Some(spec)) if t != spec => vec![format!(
                 "core_namespace_uri `{uri}` (ST 2067-2:{}) disagrees with coreSpec / --core-spec \
                  (ST 2067-2:{}); ST 2067-2:{} was applied.",
                 t.edition().label(),
@@ -801,6 +830,22 @@ impl ValidatorSelection {
             )],
             _ => Vec::new(),
         }
+        .into_iter()
+        .chain(
+            self.application_identification_uris
+                .iter()
+                .flatten()
+                .filter(|u| CoreSpecTarget::from_namespace_uri(u).is_some())
+                .map(|u| {
+                    format!(
+                        "`{u}` in application_identification_uris is a Core Constraints \
+                         namespace, so it is not applied (no validator, no pin, no evidence); \
+                         pin the ST 2067-2 edition with coreSpec / --core-spec or \
+                         core_namespace_uri instead."
+                    )
+                }),
+        )
+        .collect()
     }
 }
 
@@ -834,20 +879,27 @@ impl ValidatorRegistry for ConfigurableValidatorRegistry {
             core: core_pin,
             iab: iab_pin,
         };
+        // Pins that could not be applied: reported with the CPL when it is
+        // validated on its own (package validation reports them once for
+        // the package instead and drops these).
+        let pin_notices: Vec<Notice> = self
+            .selection
+            .pins_not_applied()
+            .into_iter()
+            .map(|m| (&imferno::PinNotApplied, m))
+            .collect();
+        if !pin_notices.is_empty() {
+            validators.push(Box::new(CplNotices(pin_notices)));
+        }
         if is_not_imf_cpl(cpl) {
-            return vec![Box::new(NotImfCpl { core_pin })];
+            validators.push(Box::new(NotImfCpl { core_pin }));
+            return validators;
         }
         let mut notices = Vec::new();
         let cpl_choice = match pinned_cpl {
             Some(e) => cpl_edition_pinned(cpl, e),
             None => cpl_edition_by(cpl, core_pin, iab_pin),
         };
-        notices.extend(
-            self.selection
-                .pins_not_applied()
-                .into_iter()
-                .map(|m| (&imferno::PinNotApplied, m)),
-        );
         notices.extend(notices_of(&cpl_choice));
         let cpl_ed = cpl_choice.edition;
         let core_of = |edition| -> Box<dyn ConstraintsValidator> {
@@ -3192,10 +3244,12 @@ mod tests {
         );
     }
 
-    /// A Core Constraints validator chosen by namespace (an
-    /// ApplicationIdentification listing a Core Constraints URI, or used
-    /// directly) is not a caller pin: its edition is evidence, and the CPL's
-    /// namespace still decides ST 2067-3 (2013 namespace → ST 2067-3:2013).
+    /// A Core Constraints URI in the ApplicationIdentification adds no
+    /// validator: it is evidence for the one Core Constraints edition. A
+    /// CoreConstraints validator used directly is no caller pin either: its
+    /// edition is evidence for ST 2067-3. Either way the CPL's namespace
+    /// decides (2013 namespace → ST 2067-3:2013) and the contradiction is
+    /// reported as an EditionConflict.
     #[test]
     fn a_core_validator_by_namespace_is_evidence_not_a_pin() {
         let mut cpl = with_app_id(Some("http://www.smpte-ra.org/schemas/2067-2/2016"));
@@ -3211,7 +3265,58 @@ mod tests {
                 assert_eq!(i.edition, "2013", "{}", i.code);
             }
             assert!(!issues.iter().any(|i| i.is(&imferno::EditionPinned)));
+            assert!(
+                issues.iter().any(|i| i.is(&imferno::EditionConflict)),
+                "the namespace-vs-evidence contradiction is reported: {issues:#?}"
+            );
         }
+    }
+
+    /// A Core Constraints URI in an `application_identification_uris`
+    /// selection is not applied (no validator, no pin, no evidence): reported
+    /// once, naming the options that do pin the core edition.
+    #[test]
+    fn a_core_uri_in_application_identification_uris_is_reported() {
+        let cpl = minimal_cpl();
+        let registry = ConfigurableValidatorRegistry::new(ValidatorSelection {
+            application_identification_uris: Some(vec![
+                "http://www.smpte-ra.org/schemas/2067-2/2016".to_string(),
+            ]),
+            ..Default::default()
+        });
+        let issues = validate_cpl_with_registry(&cpl, &registry);
+        let n: Vec<_> = issues
+            .iter()
+            .filter(|i| i.is(&imferno::PinNotApplied))
+            .collect();
+        assert_eq!(n.len(), 1, "{issues:#?}");
+        assert!(
+            n[0].message.contains("application_identification_uris")
+                && n[0].message.contains("coreSpec")
+                && n[0].message.contains("core_namespace_uri"),
+            "{}",
+            n[0].message
+        );
+    }
+
+    /// A pin that is not applied is reported for a non-IMF CPL too.
+    #[test]
+    fn pin_not_applied_is_reported_for_a_non_imf_cpl() {
+        let mut cpl = minimal_cpl();
+        cpl.namespace = CplNamespace::Dci429_7;
+        let registry = ConfigurableValidatorRegistry::new(ValidatorSelection {
+            core_namespace_uri: Some("urn:example".into()),
+            ..Default::default()
+        });
+        let issues = validate_cpl_with_registry(&cpl, &registry);
+        assert_eq!(
+            issues
+                .iter()
+                .filter(|i| i.is(&imferno::PinNotApplied))
+                .count(),
+            1,
+            "{issues:#?}"
+        );
     }
 
     /// https://github.com/Netflix/photon/issues/407: a CPL whose application

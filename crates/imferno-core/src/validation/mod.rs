@@ -37,9 +37,8 @@ pub mod isxd;
 pub use app2e::{App2E, App2E2014, App2E2016, App2E2020, App2E2023, App2E2026, App2EEdition};
 pub use edition::{
     application_identification_core_edition, cpl_core_edition, cpl_core_edition_pinned,
-    cpl_core_edition_pinned_by, cpl_core_evidence, cpl_edition, cpl_edition_by,
-    cpl_edition_checked_with, cpl_edition_pinned, cpl_evidence, cpl_iab_edition,
-    cpl_iab_edition_by, declared_core_constraints_editions, iab_editions_citing, mxf_editions,
+    cpl_core_evidence, cpl_edition, cpl_edition_checked_with, cpl_edition_pinned, cpl_evidence,
+    cpl_iab_edition, declared_core_constraints_editions, iab_editions_citing, mxf_editions,
     pinned_choice, pinned_message, resolve as resolve_edition, CorePin, EditionChoice, Evidence,
     PinOption, PinSource,
 };
@@ -136,8 +135,9 @@ fn push_application_validators(
         .map(|ids| ids.split_whitespace().collect())
         .unwrap_or_default();
     let mut unrecognised = Vec::new();
-    // URIs that resolve to a plug-in or core-constraints validator: those
-    // run, but they are not an application profile.
+    // URIs that are no application profile: plug-in URIs (their
+    // validators run) and Core Constraints URIs (no validator: evidence for
+    // the one Core Constraints edition, see below).
     let mut not_app_profile = Vec::new();
     let mut any_app_profile = false;
     for uri in &uris {
@@ -192,7 +192,7 @@ impl ConstraintsValidator for NotImfCpl {
 
     fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
         let choice = match self.core_pin {
-            Some(pin) => cpl_core_edition_pinned_by(cpl, pin),
+            Some(pin) => cpl_core_edition_pinned(cpl, pin),
             None => resolve_edition(
                 "this CPL",
                 &format!("its namespace `{}`", cpl.namespace),
@@ -459,7 +459,7 @@ struct Pins {
 }
 
 fn iab_for_cpl(cpl: &CompositionPlaylist, pins: Pins) -> Box<dyn ConstraintsValidator> {
-    let choice = cpl_iab_edition_by(cpl, pins.core, pins.iab);
+    let choice = cpl_iab_edition(cpl, pins.core, pins.iab);
     EditionNotices::wrap(iab_validator(choice.edition), notices_of(&choice))
 }
 
@@ -898,7 +898,7 @@ impl ValidatorRegistry for ConfigurableValidatorRegistry {
         let mut notices = Vec::new();
         let cpl_choice = match pinned_cpl {
             Some(e) => cpl_edition_pinned(cpl, e),
-            None => cpl_edition_by(cpl, core_pin, iab_pin),
+            None => cpl_edition(cpl, core_pin, iab_pin),
         };
         notices.extend(notices_of(&cpl_choice));
         let cpl_ed = cpl_choice.edition;
@@ -909,7 +909,7 @@ impl ValidatorRegistry for ConfigurableValidatorRegistry {
             })
         };
         let core = if let Some(pin) = core_pin {
-            notices.splice(0..0, notices_of(&cpl_core_edition_pinned_by(cpl, pin)));
+            notices.splice(0..0, notices_of(&cpl_core_edition_pinned(cpl, pin)));
             Some(core_of(pin.edition))
         } else {
             cpl_core_edition(cpl).map(|core| {

@@ -1212,19 +1212,7 @@ impl Imferno {
     ///
     /// When that leaves more than one edition, the newest is used and
     /// `assumed` says so ([`crate::validation::resolve_edition`]).
-    pub fn package_edition(
-        &self,
-        core_spec: Option<crate::validation::CoreSpecTarget>,
-    ) -> PackageEdition {
-        self.package_edition_by(core_spec.map(|t| crate::validation::CorePin::spec(t.edition())))
-    }
-
-    /// [`Self::package_edition`] with the ST 2067-2 pin and the option that
-    /// set it.
-    pub fn package_edition_by(
-        &self,
-        core_pin: Option<crate::validation::CorePin>,
-    ) -> PackageEdition {
+    pub fn package_edition(&self, core_pin: Option<crate::validation::CorePin>) -> PackageEdition {
         use crate::assetmap::PklNamespace;
         use crate::diagnostics::Edition;
         use crate::validation::{resolve_edition, Evidence};
@@ -1983,7 +1971,7 @@ impl Imferno {
     where
         F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
     {
-        let edition = self.package_edition_by(selection.core_pin());
+        let edition = self.package_edition(selection.core_pin());
         let spec_ed = edition.edition;
         let delivery = spec_ed != St2067_2Edition::V2013;
         let mut report = ValidationReport::new(ValidationProfile::SMPTE);
@@ -2136,7 +2124,7 @@ impl Imferno {
     where
         F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
     {
-        let edition = self.package_edition_by(selection.core_pin());
+        let edition = self.package_edition(selection.core_pin());
         let spec_ed = edition.edition;
         let delivery = spec_ed != St2067_2Edition::V2013;
         let mut report = ValidationReport::new(ValidationProfile::SMPTE);
@@ -2464,8 +2452,8 @@ impl Imferno {
                 // announces it when assumed); only a determined (pinned) edition
                 // is evidence for the ST 377 editions.
                 let iab_cpl = self.iab_referencing_cpls(&asset.id).first().copied();
-                let iab_choice = iab_cpl
-                    .map(|cpl| crate::validation::cpl_iab_edition_by(cpl, core_pin, iab_pin));
+                let iab_choice =
+                    iab_cpl.map(|cpl| crate::validation::cpl_iab_edition(cpl, core_pin, iab_pin));
                 let iab_ref = iab_choice
                     .as_ref()
                     .filter(|c| c.determined)

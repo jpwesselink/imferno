@@ -97,7 +97,7 @@ impl CorePin {
         }
     }
 
-    /// `ST 2067-2:2016 pin (coreSpec / --core-spec)`-style label parts.
+    /// The pinned edition, `ST 2067-2:2016` (the option is named apart).
     fn label(&self) -> String {
         format!("ST 2067-2:{}", self.edition.label())
     }
@@ -273,9 +273,13 @@ pub fn pinned_choice<E: Edition>(
             lower_first(first_sentence(c))
         ))
     } else {
-        own.assumed
-            .as_ref()
-            .map(|a| format!("assumed: {}", lower_first(first_sentence(a))))
+        own.assumed.as_ref().map(|a| {
+            let why = first_sentence(a).split(';').next().unwrap_or_default();
+            format!(
+                "but only as an assumption: imferno {}",
+                lower_first(why.trim())
+            )
+        })
     };
     let pro: Vec<&str> = evidence
         .iter()
@@ -335,16 +339,8 @@ fn cpl_namespace_declared(cpl: &CompositionPlaylist) -> String {
     }
 }
 
-/// The ST 2067-2 edition pinned by the caller (`coreSpec`) for a CPL.
+/// The ST 2067-2 edition `pin` (set by the caller) for a CPL.
 pub fn cpl_core_edition_pinned(
-    cpl: &CompositionPlaylist,
-    edition: St2067_2Edition,
-) -> EditionChoice<St2067_2Edition> {
-    cpl_core_edition_pinned_by(cpl, CorePin::spec(edition))
-}
-
-/// The ST 2067-2 edition `pin` for a CPL.
-pub fn cpl_core_edition_pinned_by(
     cpl: &CompositionPlaylist,
     pin: CorePin,
 ) -> EditionChoice<St2067_2Edition> {
@@ -605,15 +601,6 @@ pub fn cpl_evidence(
 /// applied, announced.
 pub fn cpl_edition(
     cpl: &CompositionPlaylist,
-    core_pin: Option<St2067_2Edition>,
-    iab_pin: Option<St2067_201Edition>,
-) -> EditionChoice<St2067_3Edition> {
-    cpl_edition_by(cpl, core_pin.map(CorePin::spec), iab_pin)
-}
-
-/// [`cpl_edition`] with the ST 2067-2 pin and the option that set it.
-pub fn cpl_edition_by(
-    cpl: &CompositionPlaylist,
     core_pin: Option<CorePin>,
     iab_pin: Option<St2067_201Edition>,
 ) -> EditionChoice<St2067_3Edition> {
@@ -766,15 +753,6 @@ pub fn mxf_editions(
 ///   says nothing).
 pub fn cpl_iab_edition(
     cpl: &CompositionPlaylist,
-    core_pin: Option<St2067_2Edition>,
-    pin: Option<St2067_201Edition>,
-) -> EditionChoice<St2067_201Edition> {
-    cpl_iab_edition_by(cpl, core_pin.map(CorePin::spec), pin)
-}
-
-/// [`cpl_iab_edition`] with the ST 2067-2 pin and the option that set it.
-pub fn cpl_iab_edition_by(
-    cpl: &CompositionPlaylist,
     core_pin: Option<CorePin>,
     pin: Option<St2067_201Edition>,
 ) -> EditionChoice<St2067_201Edition> {
@@ -791,7 +769,7 @@ pub fn cpl_iab_edition_by(
                 super::iab::URI_2019
             ),
             &iab_evidence(cpl, true),
-            &cpl_iab_edition_by(cpl, None, None),
+            &cpl_iab_edition(cpl, None, None),
             notes,
         )
     };
@@ -1015,7 +993,7 @@ pub fn cpl_core_evidence(cpl: &CompositionPlaylist) -> Vec<Evidence<St2067_2Edit
     // for it: see `push_application_validators`).
     for e in app_ids
         .split_whitespace()
-        .filter_map(core_edition_of_namespace)
+        .filter_map(|uri| CoreSpecTarget::from_namespace_uri(uri).map(|t| t.edition()))
     {
         out.push(Evidence::one(
             e,
@@ -1056,18 +1034,6 @@ pub fn cpl_core_edition(cpl: &CompositionPlaylist) -> Option<EditionChoice<St206
     ))
 }
 
-/// The ST 2067-2 edition of a Core Constraints namespace URI.
-fn core_edition_of_namespace(uri: &str) -> Option<St2067_2Edition> {
-    [
-        (CoreSpecTarget::St2067_2_2013, St2067_2Edition::V2013),
-        (CoreSpecTarget::St2067_2_2016, St2067_2Edition::V2016),
-        (CoreSpecTarget::St2067_2_2020, St2067_2Edition::V2020),
-    ]
-    .into_iter()
-    .find(|(t, _)| t.namespace_uri() == uri)
-    .map(|(_, e)| e)
-}
-
 /// The ST 2067-2 edition of the namespace of the CPL's
 /// `ApplicationIdentification` element (ST 2067-2 §6.1 defines the element in
 /// the Core Constraints namespace of its edition), or `None` when the element
@@ -1079,7 +1045,7 @@ pub fn application_identification_core_edition(
     scan_namespaces(cpl.source_xml.as_deref()?)?
         .application_identification
         .as_deref()
-        .and_then(core_edition_of_namespace)
+        .and_then(|uri| CoreSpecTarget::from_namespace_uri(uri).map(|t| t.edition()))
 }
 
 /// The ST 2067-2 editions whose Core Constraints namespace the CPL declares
@@ -1092,7 +1058,7 @@ pub fn declared_core_constraints_editions(cpl: &CompositionPlaylist) -> Vec<St20
     let mut editions: Vec<St2067_2Edition> = ns
         .declared
         .iter()
-        .filter_map(|uri| core_edition_of_namespace(uri))
+        .filter_map(|uri| CoreSpecTarget::from_namespace_uri(uri).map(|t| t.edition()))
         .collect();
     editions.sort();
     editions.dedup();
@@ -1290,7 +1256,7 @@ mod tests {
             .contains("ST 2067-201:2021, cites ST 2067-3:2020"));
 
         let bare = with_namespace(CplNamespace::Smpte2067_3_2016);
-        let c = cpl_edition(&bare, Some(St2067_2Edition::V2016), None);
+        let c = cpl_edition(&bare, Some(CorePin::spec(St2067_2Edition::V2016)), None);
         assert_eq!((c.edition, c.assumed), (St2067_3Edition::V2016, None));
     }
 
@@ -1308,7 +1274,7 @@ mod tests {
         assert_eq!((c.edition, c.assumed), (St2067_3Edition::V2020, None));
         // A pinned ST 2067-2 edition pins the ST 2067-3 edition it cites;
         // the document's evidence does not override the pin.
-        let c = cpl_edition(&cpl, Some(St2067_2Edition::V2016), None);
+        let c = cpl_edition(&cpl, Some(CorePin::spec(St2067_2Edition::V2016)), None);
         assert_eq!(c.edition, St2067_3Edition::V2016);
         assert_eq!((c.assumed, c.conflict), (None, None));
         // The evidence the pin overrides is named in its notice.
@@ -1329,7 +1295,7 @@ mod tests {
             (St2067_2Edition::V2016, St2067_3Edition::V2016),
             (St2067_2Edition::V2020, St2067_3Edition::V2020),
         ] {
-            let c = cpl_edition(&cpl, Some(core), None);
+            let c = cpl_edition(&cpl, Some(CorePin::spec(core)), None);
             assert_eq!(c.edition, cpl_ed, "{core:?}");
             assert_eq!((c.assumed, c.conflict), (None, None), "{core:?}");
         }
@@ -1348,10 +1314,10 @@ mod tests {
         // The CPL's own core edition is 2016; pinning 2020 moves IAB along.
         let c = cpl_iab_edition(&iab, None, None);
         assert_eq!(c.edition, St2067_201Edition::V2019);
-        let c = cpl_iab_edition(&iab, Some(St2067_2Edition::V2016), None);
+        let c = cpl_iab_edition(&iab, Some(CorePin::spec(St2067_2Edition::V2016)), None);
         assert_eq!((c.edition, c.determined), (St2067_201Edition::V2019, true));
         assert_eq!((c.assumed, c.conflict), (None, None));
-        let c = cpl_iab_edition(&iab, Some(St2067_2Edition::V2020), None);
+        let c = cpl_iab_edition(&iab, Some(CorePin::spec(St2067_2Edition::V2020)), None);
         assert_eq!(c.edition, St2067_201Edition::V2026);
         assert!(!c.determined);
         let why = c.assumed.expect("2021 and 2026 both cite ST 2067-2:2020");
@@ -1378,7 +1344,11 @@ mod tests {
             &xml[..at],
             &xml[at..]
         ));
-        let c = cpl_iab_edition(&with_2026, Some(St2067_2Edition::V2020), None);
+        let c = cpl_iab_edition(
+            &with_2026,
+            Some(CorePin::spec(St2067_2Edition::V2020)),
+            None,
+        );
         assert_eq!((c.edition, c.assumed), (St2067_201Edition::V2026, None));
         let m = c.pinned.expect("pinned");
         assert!(
@@ -1387,7 +1357,7 @@ mod tests {
         );
         let c = cpl_iab_edition(
             &iab,
-            Some(St2067_2Edition::V2016),
+            Some(CorePin::spec(St2067_2Edition::V2016)),
             Some(St2067_201Edition::V2021),
         );
         assert_eq!(c.edition, St2067_201Edition::V2021);
@@ -1529,9 +1499,12 @@ mod tests {
     #[test]
     fn known_core_namespaces() {
         assert_eq!(
-            core_edition_of_namespace(NS_2016),
+            CoreSpecTarget::from_namespace_uri(NS_2016).map(|t| t.edition()),
             Some(St2067_2Edition::V2016)
         );
-        assert_eq!(core_edition_of_namespace("urn:x"), None);
+        assert_eq!(
+            CoreSpecTarget::from_namespace_uri("urn:x").map(|t| t.edition()),
+            None
+        );
     }
 }

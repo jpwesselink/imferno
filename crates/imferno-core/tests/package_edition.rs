@@ -457,10 +457,7 @@ fn pinned_notices_name_the_conflict_and_the_evidence_they_override() {
         .message
         .clone();
     assert!(
-        core.contains(
-            "Without pins this would be an EditionConflict: the namespace of this CPL means \
-             ST 2067-2:2013, but its contents point to ST 2067-2:2016"
-        ),
+        core.contains("but its contents point to ST 2067-2:2016"),
         "{core}"
     );
     assert!(
@@ -470,40 +467,218 @@ fn pinned_notices_name_the_conflict_and_the_evidence_they_override() {
         ),
         "{core}"
     );
-    // The App #2E 2016 listing supports the pin: listed with the namespace.
-    assert!(core.contains("ST 2067-21:2016"), "{core}");
+    // The App #2E 2016 listing supports the pin: its own note, not the
+    // reason for what the CPL gives without pins.
+    assert!(
+        core.contains(
+            "Without pins, this CPL gives ST 2067-2:2013 (its namespace \
+             `http://www.smpte-ra.org/schemas/2067-3/2013`), with an EditionConflict: the \
+             namespace of this CPL means ST 2067-2:2013"
+        ),
+        "{core}"
+    );
+    assert!(
+        core.contains(
+            "Supporting the pin: its ApplicationIdentification lists ST 2067-21:2016, which \
+             references ST 2067-2:2016"
+        ),
+        "{core}"
+    );
+    assert_eq!(core.matches("ithout pins").count(), 1, "{core}");
 }
 
-/// `core_namespace_uri` is the same full pin as `core_spec`: package, CPL
-/// and the editions that follow from it.
-#[test]
-fn core_namespace_uri_is_a_full_pin() {
-    use imferno_core::validation::{
-        validate_cpl_with_registry, ConfigurableValidatorRegistry, ValidatorSelection,
-    };
-    let pkg = package("MERIDIAN_Netflix_Photon_161006");
-    let selection = ValidatorSelection {
-        core_namespace_uri: Some("http://www.smpte-ra.org/schemas/2067-2/2016".into()),
-        ..Default::default()
-    };
+fn validate_with(
+    pkg: &Imferno,
+    selection: imferno_core::validation::ValidatorSelection,
+    skip_disk: bool,
+) -> Vec<ValidationIssue> {
+    use imferno_core::validation::{validate_cpl_with_registry, ConfigurableValidatorRegistry};
     let registry = ConfigurableValidatorRegistry::new(selection.clone());
     let report = pkg.validate_package_structure_for(
         |cpl| validate_cpl_with_registry(cpl, &registry),
-        true,
+        skip_disk,
         &selection,
     );
-    let issues = all(&report);
+    all(&report).into_iter().cloned().collect()
+}
+
+/// `core_namespace_uri` is the same full pin as `core_spec`: package, CPL
+/// and the editions that follow from it, credited to the URI.
+#[test]
+fn core_namespace_uri_is_a_full_pin() {
+    use imferno_core::validation::ValidatorSelection;
+    let pkg = package("MERIDIAN_Netflix_Photon_161006");
+    let issues = validate_with(
+        &pkg,
+        ValidatorSelection {
+            core_namespace_uri: Some("http://www.smpte-ra.org/schemas/2067-2/2016".into()),
+            ..Default::default()
+        },
+        true,
+    );
     assert!(!issues.iter().any(|i| i.is(&imferno::DeliveryNotChecked)));
     assert!(!issues.iter().any(|i| i.is(&imferno::EditionConflict)));
-    assert!(issues
+    let pinned: Vec<_> = issues
         .iter()
-        .any(|i| i.is(&imferno::EditionPinned) && i.location.cpl_id.is_none()));
-    for i in issues
+        .filter(|i| i.is(&imferno::EditionPinned))
+        .collect();
+    assert!(
+        pinned.iter().any(|i| i.location.cpl_id.is_none()),
+        "{pinned:#?}"
+    );
+    assert!(
+        pinned.iter().any(|i| i.location.cpl_id.is_some()
+            && i.message.starts_with(
+                "ST 2067-3:2016 applied: follows from the ST 2067-2:2016 pin (core_namespace_uri)"
+            )),
+        "{pinned:#?}"
+    );
+    for i in &pinned {
+        assert!(
+            !i.message.contains("coreSpec"),
+            "credited to the URI: {}",
+            i.message
+        );
+    }
+    let st3: Vec<_> = issues
         .iter()
         .filter(|i| i.spec == imferno_core::diagnostics::Spec::St2067_3)
-    {
+        .collect();
+    assert!(!st3.is_empty(), "ContentKindUnknown is an ST 2067-3 rule");
+    for i in st3 {
         assert_eq!(i.edition, "2016", "{}", i.code);
     }
+
+    // MXF / IAB: the URI pin moves IAB/CompleteIMP's IAB file along like
+    // coreSpec does (ST 2067-2:2020 → ST 2067-201:2021 / :2026).
+    let iab = validate_with(
+        &package("IAB/CompleteIMP"),
+        ValidatorSelection {
+            core_namespace_uri: Some("http://www.smpte-ra.org/ns/2067-2/2020".into()),
+            ..Default::default()
+        },
+        true,
+    );
+    assert!(
+        iab.iter().any(|i| i.is(&imferno::EditionAssumed)
+            && i.message
+                .contains("The pinned ST 2067-2:2020 (core_namespace_uri)")),
+        "{iab:#?}"
+    );
+}
+
+/// A `core_namespace_uri` that pins nothing, or that disagrees with
+/// `core_spec`, is reported (PinNotApplied), not silently dropped.
+#[test]
+fn a_core_namespace_uri_that_is_not_applied_is_reported() {
+    use imferno_core::validation::ValidatorSelection;
+    let pkg = package("MERIDIAN_Netflix_Photon_161006");
+    let issues = validate_with(
+        &pkg,
+        ValidatorSelection {
+            core_namespace_uri: Some("urn:example".into()),
+            ..Default::default()
+        },
+        true,
+    );
+    let n: Vec<_> = issues
+        .iter()
+        .filter(|i| i.is(&imferno::PinNotApplied))
+        .collect();
+    assert!(!n.is_empty(), "{issues:#?}");
+    assert!(n[0].message.contains("`urn:example`"), "{}", n[0].message);
+    assert_eq!(n[0].severity, imferno_core::Severity::Warning);
+    assert!(!issues.iter().any(|i| i.is(&imferno::EditionPinned)));
+
+    let issues = validate_with(
+        &pkg,
+        ValidatorSelection {
+            core_spec: Some(CoreSpecTarget::St2067_2_2016),
+            core_namespace_uri: Some("http://www.smpte-ra.org/ns/2067-2/2020".into()),
+            ..Default::default()
+        },
+        true,
+    );
+    let n: Vec<_> = issues
+        .iter()
+        .filter(|i| i.is(&imferno::PinNotApplied))
+        .collect();
+    assert!(!n.is_empty(), "{issues:#?}");
+    assert!(
+        n[0].message.contains("ST 2067-2:2020") && n[0].message.contains("ST 2067-2:2016"),
+        "{}",
+        n[0].message
+    );
+    for i in issues
+        .iter()
+        .filter(|i| i.spec == imferno_core::diagnostics::Spec::St2067_2)
+    {
+        assert_eq!(i.edition, "2016", "coreSpec wins: {}", i.code);
+    }
+}
+
+/// A core pin on IAB/CompleteIMP (its own core: ST 2067-2:2016, so
+/// ST 2067-201:2019). Pinning 2016 changes nothing for the IAB file (no MXF
+/// notice); pinning 2020 leaves ST 2067-201:2021 / :2026 (newest applied,
+/// announced with the pin and the overridden evidence), which changes the
+/// IAB file's editions: the file gets an EditionPinned, and the package
+/// notice names the pin.
+#[test]
+fn core_pin_on_an_iab_package() {
+    let pkg = package("IAB/CompleteIMP");
+    let notices = |core| -> Vec<ValidationIssue> {
+        all(&pkg.validate(&ValidationOptions {
+            core_spec: Some(core),
+            ..Default::default()
+        }))
+        .into_iter()
+        .filter(|i| i.is(&imferno::EditionPinned) || i.is(&imferno::EditionAssumed))
+        .cloned()
+        .collect()
+    };
+    // ST 2067-2:2016: the CPL's IAB edition follows the pin (ST 2067-201:2019).
+    let n = notices(CoreSpecTarget::St2067_2_2016);
+    assert!(
+        n.iter().any(|i| i.is(&imferno::EditionPinned)
+            && i.message
+                .starts_with("ST 2067-201:2019 applied: follows from the ST 2067-2:2016 pin")),
+        "{n:#?}"
+    );
+    // ST 2067-2:2020 narrows IAB to 2021 / 2026: the CPL notice says so, and
+    // the package notice names the pin.
+    let n = notices(CoreSpecTarget::St2067_2_2020);
+    assert!(
+        n.iter().any(|i| i.is(&imferno::EditionAssumed)
+            && i.message
+                .contains("The pinned ST 2067-2:2020 (coreSpec / --core-spec) is cited only by")
+            && i.message
+                .contains("Against the pin, this CPL points to ST 2067-201:2019")),
+        "{n:#?}"
+    );
+    assert!(
+        n.iter().any(|i| i.is(&imferno::EditionPinned)
+            && i.location.cpl_id.is_none()
+            && i.message
+                .starts_with("ST 2067-2:2020 applied: pinned by the caller")),
+        "{n:#?}"
+    );
+    let mxf: Vec<_> = n
+        .iter()
+        .filter(|i| i.is(&imferno::EditionPinned) && i.location.file.is_some())
+        .collect();
+    assert_eq!(mxf.len(), 1, "the IAB file only: {n:#?}");
+    assert!(
+        mxf[0].message.starts_with(
+            "ST 377-1:2011, ST 377-4:2012 and ST 2067-201:2026 applied: follow from the \
+             ST 2067-2:2020 pin (coreSpec / --core-spec)"
+        ) && mxf[0].message.contains("ST 2067-201:2019"),
+        "{}",
+        mxf[0].message
+    );
+    // ST 2067-2:2016: the same editions as without pins, so no MXF notice.
+    assert!(!notices(CoreSpecTarget::St2067_2_2016)
+        .iter()
+        .any(|i| i.is(&imferno::EditionPinned) && i.location.file.is_some()));
 }
 
 /// The first sentence of a message (up to the first ". ").
@@ -626,5 +801,7 @@ fn notices_lead_with_one_short_plain_sentence() {
             );
         }
     }
+    // At least the package, CPL and MXF notices of the reports above (8 since
+    // MXF EditionPinned is reported only when a pin changes a file's editions).
     assert!(seen >= 8, "{seen}");
 }

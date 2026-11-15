@@ -1216,6 +1216,15 @@ impl Imferno {
         &self,
         core_spec: Option<crate::validation::CoreSpecTarget>,
     ) -> PackageEdition {
+        self.package_edition_by(core_spec.map(|t| crate::validation::CorePin::spec(t.edition())))
+    }
+
+    /// [`Self::package_edition`] with the ST 2067-2 pin and the option that
+    /// set it.
+    pub fn package_edition_by(
+        &self,
+        core_pin: Option<crate::validation::CorePin>,
+    ) -> PackageEdition {
         use crate::assetmap::PklNamespace;
         use crate::diagnostics::Edition;
         use crate::validation::{resolve_edition, Evidence};
@@ -1257,16 +1266,16 @@ impl Imferno {
             })
             .collect();
 
-        if let Some(target) = core_spec {
-            use crate::validation::{pinned_choice, PinOption, PinSource};
+        if let Some(pin) = core_pin {
+            use crate::validation::{pinned_choice, PinSource};
             let declared = if namespaces.is_empty() {
                 "it has no Packing List".to_string()
             } else {
                 namespace
             };
             return pinned_choice(
-                target.edition(),
-                &PinSource::Direct(PinOption::Core),
+                pin.edition,
+                &PinSource::Direct(pin.option),
                 "the package",
                 &declared,
                 &evidence,
@@ -1959,7 +1968,7 @@ impl Imferno {
     where
         F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
     {
-        let edition = self.package_edition(selection.core_pin());
+        let edition = self.package_edition_by(selection.core_pin());
         let spec_ed = edition.edition;
         let delivery = spec_ed != St2067_2Edition::V2013;
         let mut report = ValidationReport::new(ValidationProfile::SMPTE);
@@ -2106,7 +2115,7 @@ impl Imferno {
     where
         F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
     {
-        let edition = self.package_edition(selection.core_pin());
+        let edition = self.package_edition_by(selection.core_pin());
         let spec_ed = edition.edition;
         let delivery = spec_ed != St2067_2Edition::V2013;
         let mut report = ValidationReport::new(ValidationProfile::SMPTE);
@@ -2402,6 +2411,11 @@ impl Imferno {
         package_determined: bool,
         selection: &crate::validation::ValidatorSelection,
     ) {
+        let core_pin = selection.core_pin();
+        let iab_pin = selection.iab_spec.map(|t| t.edition());
+        // What the package gives without pins, for the MXF EditionPinned
+        // notices (computed once, only when something is pinned).
+        let own_pkg = (core_pin.is_some() || iab_pin.is_some()).then(|| self.package_edition(None));
         // Collect MXF asset UUIDs from PKLs
         for pkl in self.packing_lists.values() {
             for asset in &pkl.asset_list.assets {
@@ -2422,12 +2436,9 @@ impl Imferno {
                 // The IAB edition of a referenced file is its CPL's (the CPL
                 // announces it when assumed); only a determined (pinned) edition
                 // is evidence for the ST 377 editions.
-                let core_pin = selection.core_pin().map(|t| t.edition());
-                let iab_pin = selection.iab_spec.map(|t| t.edition());
-                let iab_choice = self
-                    .iab_referencing_cpls(&asset.id)
-                    .first()
-                    .map(|cpl| crate::validation::cpl_iab_edition(cpl, core_pin, iab_pin));
+                let iab_cpl = self.iab_referencing_cpls(&asset.id).first().copied();
+                let iab_choice = iab_cpl
+                    .map(|cpl| crate::validation::cpl_iab_edition_by(cpl, core_pin, iab_pin));
                 let iab_ref = iab_choice
                     .as_ref()
                     .filter(|c| c.determined)
@@ -2436,7 +2447,7 @@ impl Imferno {
                 let (c1, c4) = self.mxf_editions_of(
                     &asset.id,
                     subject,
-                    core_pin,
+                    core_pin.map(|p| p.edition),
                     iab_ref,
                     (spec_ed, package_determined),
                 );
@@ -2447,14 +2458,13 @@ impl Imferno {
                 // pins (JP): every ST 2067-2 edition cites the same ST 377
                 // editions, so a core pin alone rarely does.
                 let iab_pinned = iab_choice.is_some() && iab_pin.is_some();
-                let pinned_notice = if core_pin.is_some() || iab_pinned {
+                let pinned_notice = if let (true, Some(own_pkg)) =
+                    (core_pin.is_some() || iab_pinned, own_pkg.as_ref())
+                {
                     use crate::diagnostics::Edition;
                     use crate::validation::{pinned_message, PinOption, PinSource};
-                    let own_pkg = self.package_edition(None);
-                    let own_iab_choice = self
-                        .iab_referencing_cpls(&asset.id)
-                        .first()
-                        .map(|cpl| crate::validation::cpl_iab_edition(cpl, None, None));
+                    let own_iab_choice =
+                        iab_cpl.map(|cpl| crate::validation::cpl_iab_edition(cpl, None, None));
                     let own_iab = own_iab_choice
                         .as_ref()
                         .filter(|c| c.determined)
@@ -2493,7 +2503,7 @@ impl Imferno {
                     (applied != own).then(|| {
                         let mut pins = Vec::new();
                         if let Some(core) = core_pin {
-                            pins.push((format!("ST 2067-2:{}", core.label()), PinOption::Core));
+                            pins.push((format!("ST 2067-2:{}", core.edition.label()), core.option));
                         }
                         if let (true, Some(iab)) = (iab_pinned, iab_pin) {
                             pins.push((format!("ST 2067-201:{}", iab.label()), PinOption::Iab));
@@ -2505,6 +2515,7 @@ impl Imferno {
                             "MXF carries no namespace; the dated references of the \
                              specs that apply to it decide",
                             &own,
+                            None,
                             &[],
                         )
                     })
@@ -2727,7 +2738,10 @@ impl Imferno {
 
     /// The CPLs whose IAB Virtual Tracks reference track file `id`.
     fn iab_referencing_cpls(&self, id: &ImfUuid) -> Vec<&CompositionPlaylist> {
-        self.composition_playlists
+        // Sorted by id: the first one decides the file's IAB edition, the
+        // same one in every run.
+        let mut cpls: Vec<&CompositionPlaylist> = self
+            .composition_playlists
             .values()
             .filter(|cpl| {
                 cpl.segment_list.segments.iter().any(|s| {
@@ -2739,7 +2753,9 @@ impl Imferno {
                     })
                 })
             })
-            .collect()
+            .collect();
+        cpls.sort_by_key(|c| c.id.to_string());
+        cpls
     }
 
     /// ST 2067-3 §7.2: Within each segment, all virtual tracks must span the

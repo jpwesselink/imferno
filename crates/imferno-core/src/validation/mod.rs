@@ -37,9 +37,11 @@ pub mod isxd;
 pub use app2e::{App2E, App2E2014, App2E2016, App2E2020, App2E2023, App2E2026, App2EEdition};
 pub use edition::{
     application_identification_core_edition, cpl_core_edition, cpl_core_edition_pinned,
-    cpl_core_evidence, cpl_edition, cpl_edition_checked_with, cpl_edition_pinned, cpl_evidence,
-    cpl_iab_edition, declared_core_constraints_editions, mxf_editions, pinned_choice,
-    pinned_message, resolve as resolve_edition, EditionChoice, Evidence, PinOption, PinSource,
+    cpl_core_edition_pinned_by, cpl_core_evidence, cpl_edition, cpl_edition_by,
+    cpl_edition_checked_with, cpl_edition_pinned, cpl_evidence, cpl_iab_edition,
+    cpl_iab_edition_by, declared_core_constraints_editions, mxf_editions, pinned_choice,
+    pinned_message, resolve as resolve_edition, CorePin, EditionChoice, Evidence, PinOption,
+    PinSource,
 };
 pub use iab::{AppIabPlugin2019, AppIabPlugin2021, AppIabPlugin2026, URI_2019, URI_2019_SCHEMAS};
 pub use isxd::{AppIsxdPlugin2023, URI_2022};
@@ -139,6 +141,13 @@ fn push_application_validators(
     let mut not_app_profile = Vec::new();
     let mut any_app_profile = false;
     for uri in &uris {
+        // A Core Constraints namespace is evidence for the one Core
+        // Constraints validator (cpl_core_evidence), not a second validator
+        // that would bypass the caller's pins and the edition notices.
+        if CoreSpecTarget::from_namespace_uri(uri).is_some() {
+            not_app_profile.push(uri.to_string());
+            continue;
+        }
         match resolve(uri) {
             Some(v) => {
                 if App2EEdition::from_application_identification(uri).is_some() {
@@ -173,7 +182,7 @@ fn is_not_imf_cpl(cpl: &CompositionPlaylist) -> bool {
 /// only validator such a CPL gets), against the pinned ST 2067-2 edition,
 /// else the newest, announced.
 struct NotImfCpl {
-    core_pin: Option<St2067_2Edition>,
+    core_pin: Option<CorePin>,
 }
 
 impl ConstraintsValidator for NotImfCpl {
@@ -183,7 +192,7 @@ impl ConstraintsValidator for NotImfCpl {
 
     fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
         let choice = match self.core_pin {
-            Some(edition) => cpl_core_edition_pinned(cpl, edition),
+            Some(pin) => cpl_core_edition_pinned_by(cpl, pin),
             None => resolve_edition(
                 "this CPL",
                 &format!("its namespace `{}`", cpl.namespace),
@@ -425,12 +434,12 @@ impl ConstraintsValidator for IabPerCpl {
 /// The editions a caller pinned that bear on the IAB edition of a CPL.
 #[derive(Debug, Clone, Copy, Default)]
 struct Pins {
-    core: Option<St2067_2Edition>,
+    core: Option<CorePin>,
     iab: Option<St2067_201Edition>,
 }
 
 fn iab_for_cpl(cpl: &CompositionPlaylist, pins: Pins) -> Box<dyn ConstraintsValidator> {
-    let choice = cpl_iab_edition(cpl, pins.core, pins.iab);
+    let choice = cpl_iab_edition_by(cpl, pins.core, pins.iab);
     EditionNotices::wrap(iab_validator(choice.edition), notices_of(&choice))
 }
 
@@ -748,14 +757,50 @@ pub struct ValidatorSelection {
 }
 
 impl ValidatorSelection {
-    /// The ST 2067-2 edition pinned by the caller: `core_spec`, else
-    /// `core_namespace_uri` when it is a Core Constraints namespace.
-    pub fn core_pin(&self) -> Option<CoreSpecTarget> {
-        self.core_spec.or_else(|| {
-            self.core_namespace_uri
-                .as_deref()
-                .and_then(CoreSpecTarget::from_namespace_uri)
-        })
+    /// The ST 2067-2 edition pinned by the caller and the option that set
+    /// it: `core_spec`, else `core_namespace_uri` when it is a Core
+    /// Constraints namespace.
+    pub fn core_pin(&self) -> Option<CorePin> {
+        self.core_spec
+            .map(|t| CorePin::spec(t.edition()))
+            .or_else(|| {
+                self.core_namespace_uri
+                    .as_deref()
+                    .and_then(CoreSpecTarget::from_namespace_uri)
+                    .map(|t| CorePin {
+                        edition: t.edition(),
+                        option: PinOption::CoreNamespaceUri,
+                    })
+            })
+    }
+
+    /// `IMFERNO:Package/PinNotApplied` messages for the pins that could not
+    /// be applied: a `core_namespace_uri` that is no Core Constraints
+    /// namespace, or one that disagrees with `core_spec` (which wins).
+    pub fn pins_not_applied(&self) -> Vec<String> {
+        use crate::diagnostics::Edition;
+        let Some(uri) = self.core_namespace_uri.as_deref() else {
+            return Vec::new();
+        };
+        match (CoreSpecTarget::from_namespace_uri(uri), self.core_spec) {
+            (None, None) => vec![format!(
+                "core_namespace_uri `{uri}` is not a Core Constraints namespace, so it pins \
+                 nothing; the ST 2067-2 edition was resolved from the documents."
+            )],
+            (None, Some(spec)) => vec![format!(
+                "core_namespace_uri `{uri}` is not a Core Constraints namespace; \
+                 ST 2067-2:{} from coreSpec / --core-spec was applied.",
+                spec.edition().label()
+            )],
+            (Some(t), Some(spec)) if t != spec => vec![format!(
+                "core_namespace_uri `{uri}` (ST 2067-2:{}) disagrees with coreSpec / --core-spec \
+                 (ST 2067-2:{}); ST 2067-2:{} was applied.",
+                t.edition().label(),
+                spec.edition().label(),
+                spec.edition().label()
+            )],
+            _ => Vec::new(),
+        }
     }
 }
 
@@ -784,7 +829,7 @@ impl ValidatorRegistry for ConfigurableValidatorRegistry {
         // A core edition pinned by the caller is evidence for the ST 2067-3
         // edition (its dated reference); a resolved one counts only when
         // determined (cpl_evidence).
-        let core_pin = self.selection.core_pin().map(|t| t.edition());
+        let core_pin = self.selection.core_pin();
         let pins = Pins {
             core: core_pin,
             iab: iab_pin,
@@ -795,8 +840,14 @@ impl ValidatorRegistry for ConfigurableValidatorRegistry {
         let mut notices = Vec::new();
         let cpl_choice = match pinned_cpl {
             Some(e) => cpl_edition_pinned(cpl, e),
-            None => cpl_edition(cpl, core_pin, iab_pin),
+            None => cpl_edition_by(cpl, core_pin, iab_pin),
         };
+        notices.extend(
+            self.selection
+                .pins_not_applied()
+                .into_iter()
+                .map(|m| (&imferno::PinNotApplied, m)),
+        );
         notices.extend(notices_of(&cpl_choice));
         let cpl_ed = cpl_choice.edition;
         let core_of = |edition| -> Box<dyn ConstraintsValidator> {
@@ -805,9 +856,9 @@ impl ValidatorRegistry for ConfigurableValidatorRegistry {
                 cpl: Some(cpl_ed),
             })
         };
-        let core = if let Some(edition) = core_pin {
-            notices.splice(0..0, notices_of(&cpl_core_edition_pinned(cpl, edition)));
-            Some(core_of(edition))
+        let core = if let Some(pin) = core_pin {
+            notices.splice(0..0, notices_of(&cpl_core_edition_pinned_by(cpl, pin)));
+            Some(core_of(pin.edition))
         } else {
             cpl_core_edition(cpl).map(|core| {
                 notices.splice(0..0, notices_of(&core));
@@ -827,7 +878,13 @@ impl ValidatorRegistry for ConfigurableValidatorRegistry {
                 }
             }
         } else if let Some(ref app_uris) = self.selection.application_identification_uris {
-            for uri in app_uris {
+            // A Core Constraints URI here adds no second Core Constraints
+            // validator (see push_application_validators); pin the core
+            // edition with `core_spec` / `core_namespace_uri` instead.
+            for uri in app_uris
+                .iter()
+                .filter(|u| CoreSpecTarget::from_namespace_uri(u).is_none())
+            {
                 if let Some(v) = resolve_in_cpl(cpl, uri, pins, |u| self.resolve_namespace(u)) {
                     validators.push(v);
                 }
@@ -2348,7 +2405,9 @@ fn validate_dangling_essence_descriptors(
 pub struct CoreConstraints {
     /// ST 2067-2 edition.
     pub edition: St2067_2Edition,
-    /// ST 2067-3 edition pinned by the caller.
+    /// ST 2067-3 edition set by the registry (the caller's pin, or the
+    /// resolution announced next to it); `None` resolves it per CPL with
+    /// this validator's edition as evidence.
     pub cpl: Option<St2067_3Edition>,
 }
 
@@ -2367,9 +2426,19 @@ impl ConstraintsValidator for CoreConstraints {
         // Chosen by namespace (or used directly), the validator's own
         // edition is evidence for the ST 2067-3 edition, not a caller pin:
         // the CPL's namespace still decides.
-        let cpl_ed = self
-            .cpl
-            .unwrap_or_else(|| cpl_edition_checked_with(cpl, Some(self.edition), None).edition);
+        let cpl_ed = match self.cpl {
+            Some(e) => e,
+            None => {
+                // Announce the choice (assumed / conflict) instead of
+                // dropping it.
+                let choice = cpl_edition_checked_with(cpl, Some(self.edition), None);
+                issues.extend(notices_of(&choice).into_iter().map(|(rule, m)| {
+                    ValidationIssue::from_rule(rule, ImfernoEdition::Current, m)
+                        .with_location(Location::new().with_cpl(cpl.id))
+                }));
+                choice.edition
+            }
+        };
 
         validate_core_structure(cpl, self.edition, cpl_ed, &mut issues);
 
@@ -3012,6 +3081,115 @@ mod tests {
             max_fall: None,
         });
         cpl
+    }
+
+    /// The ST 2067-2 / ST 2067-3 editions the findings were reported for.
+    fn editions_of(issues: &[ValidationIssue], spec: crate::diagnostics::Spec) -> Vec<String> {
+        let mut v: Vec<String> = issues
+            .iter()
+            .filter(|i| i.spec == spec)
+            .map(|i| i.edition.clone())
+            .collect();
+        v.sort();
+        v.dedup();
+        v
+    }
+
+    fn core_validator_count(validators: &[Box<dyn ConstraintsValidator>]) -> usize {
+        validators
+            .iter()
+            .filter(|v| v.spec_id().starts_with("ST 2067-2:"))
+            .count()
+    }
+
+    /// A Core Constraints URI in ApplicationIdentification adds no second
+    /// Core Constraints validator: it is evidence for the one validator, so
+    /// a caller pin wins over it and the choice is announced.
+    #[test]
+    fn core_uri_in_application_identification_respects_a_core_pin() {
+        use crate::diagnostics::Spec;
+        let mut cpl = with_app_id(Some("http://www.smpte-ra.org/ns/2067-2/2020"));
+        // An ST 2067-3 finding, to see which ST 2067-3 edition ran.
+        cpl.content_kind = ContentKindElement::from(ContentKind::Other("Banana".to_string()));
+        let registry = ConfigurableValidatorRegistry::new(ValidatorSelection {
+            core_spec: Some(CoreSpecTarget::St2067_2_2016),
+            ..Default::default()
+        });
+        assert_eq!(core_validator_count(&registry.resolve_for_cpl(&cpl)), 1);
+        let issues = validate_cpl_with_registry(&cpl, &registry);
+        assert_eq!(
+            editions_of(&issues, Spec::St2067_2),
+            ["2016"],
+            "{issues:#?}"
+        );
+        assert_eq!(
+            editions_of(&issues, Spec::St2067_3),
+            ["2016"],
+            "{issues:#?}"
+        );
+        let pinned: Vec<&str> = issues
+            .iter()
+            .filter(|i| i.is(&imferno::EditionPinned))
+            .map(|i| i.message.as_str())
+            .collect();
+        assert!(
+            pinned
+                .iter()
+                .any(|m| m.starts_with("ST 2067-2:2016 applied")
+                    && m.contains("Against the pin, this CPL points to ST 2067-2:2020")),
+            "{pinned:#?}"
+        );
+    }
+
+    /// With only ST 2067-3 pinned, the Core Constraints edition is resolved
+    /// once, with the listed Core Constraints URI as evidence.
+    #[test]
+    fn core_uri_in_application_identification_under_a_cpl_pin() {
+        use crate::diagnostics::Spec;
+        let mut cpl = with_app_id(Some("http://www.smpte-ra.org/ns/2067-2/2020"));
+        // An ST 2067-3 finding, to see which ST 2067-3 edition ran.
+        cpl.content_kind = ContentKindElement::from(ContentKind::Other("Banana".to_string()));
+        let registry = ConfigurableValidatorRegistry::new(ValidatorSelection {
+            cpl_spec: Some(CplSpecTarget::St2067_3_2016),
+            ..Default::default()
+        });
+        assert_eq!(core_validator_count(&registry.resolve_for_cpl(&cpl)), 1);
+        let issues = validate_cpl_with_registry(&cpl, &registry);
+        assert_eq!(
+            editions_of(&issues, Spec::St2067_2),
+            ["2020"],
+            "{issues:#?}"
+        );
+        assert_eq!(
+            editions_of(&issues, Spec::St2067_3),
+            ["2016"],
+            "{issues:#?}"
+        );
+        assert!(issues.iter().any(|i| i.is(&imferno::EditionPinned)
+            && i.message
+                .starts_with("ST 2067-3:2016 applied: pinned by the caller")));
+    }
+
+    /// Unpinned: a 2013-namespace CPL listing the 2016 Core Constraints URI
+    /// runs the 2013 rules once and reports the contradiction.
+    #[test]
+    fn core_uri_in_application_identification_unpinned_is_a_conflict() {
+        use crate::diagnostics::Spec;
+        let mut cpl = with_app_id(Some("http://www.smpte-ra.org/schemas/2067-2/2016"));
+        cpl.namespace = CplNamespace::Smpte2067_3_2013;
+        assert_eq!(core_validator_count(&get_validators_for_cpl(&cpl)), 1);
+        let issues = validate_cpl(&cpl);
+        assert_eq!(
+            editions_of(&issues, Spec::St2067_2),
+            ["2013"],
+            "{issues:#?}"
+        );
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.is(&imferno::EditionConflict) && i.message.contains("ST 2067-2:2016")),
+            "{issues:#?}"
+        );
     }
 
     /// A Core Constraints validator chosen by namespace (an

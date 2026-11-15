@@ -248,11 +248,22 @@ pub static EditionPinned: Rule<E> = Rule {
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
 
+/// A pin the caller gave could not be applied: it names no edition imferno
+/// knows, or another pin for the same spec overrides it.
+pub static PinNotApplied: Rule<E> = Rule {
+    name: "PinNotApplied",
+    category: Category::Structure,
+    description: "A pin the caller gave could not be applied: a core_namespace_uri that is no Core Constraints namespace (nothing is pinned; the edition is resolved from the documents), or a core_namespace_uri that disagrees with coreSpec / --core-spec (coreSpec wins). The message names the pin and what was applied instead.",
+    example: Some("core_namespace_uri `urn:example` is not a Core Constraints namespace, so it pins nothing; the ST 2067-2 edition was resolved from the documents."),
+    editions: &[row(E::Current, "Package", Severity::Warning)],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &EditionAssumed,
     &EditionConflict,
     &EditionPinned,
+    &PinNotApplied,
     &DeliveryNotChecked,
     &OpenFailed,
     &PartitionPackParseFailed,

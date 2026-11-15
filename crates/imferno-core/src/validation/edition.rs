@@ -58,6 +58,9 @@ impl<E> EditionChoice<E> {
 pub enum PinOption {
     /// ST 2067-2 (`coreSpec` / `--core-spec`).
     Core,
+    /// ST 2067-2 as a Core Constraints namespace URI
+    /// (`ValidatorSelection::core_namespace_uri`, Rust API only).
+    CoreNamespaceUri,
     /// ST 2067-3 (`cplSpec` / `--cpl-spec`).
     Cpl,
     /// ST 2067-201 (`iabSpec` / `--iab-spec`).
@@ -69,9 +72,34 @@ impl PinOption {
     pub fn name(self) -> &'static str {
         match self {
             Self::Core => "coreSpec / --core-spec",
+            Self::CoreNamespaceUri => "core_namespace_uri",
             Self::Cpl => "cplSpec / --cpl-spec",
             Self::Iab => "iabSpec / --iab-spec",
         }
+    }
+}
+
+/// A ST 2067-2 edition pinned by the caller, and the option that pinned it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CorePin {
+    /// The edition pinned.
+    pub edition: St2067_2Edition,
+    /// [`PinOption::Core`] or [`PinOption::CoreNamespaceUri`].
+    pub option: PinOption,
+}
+
+impl CorePin {
+    /// `edition` pinned by `coreSpec` / `--core-spec`.
+    pub fn spec(edition: St2067_2Edition) -> Self {
+        Self {
+            edition,
+            option: PinOption::Core,
+        }
+    }
+
+    /// `ST 2067-2:2016 pin (coreSpec / --core-spec)`-style label parts.
+    fn label(&self) -> String {
+        format!("ST 2067-2:{}", self.edition.label())
     }
 }
 
@@ -87,11 +115,8 @@ pub enum PinSource {
 
 impl PinSource {
     /// Follows from the pinned ST 2067-2 edition `core`.
-    pub fn core(core: St2067_2Edition) -> Self {
-        Self::Follows(vec![(
-            format!("ST 2067-2:{}", core.label()),
-            PinOption::Core,
-        )])
+    pub fn core(core: CorePin) -> Self {
+        Self::Follows(vec![(core.label(), core.option)])
     }
 
     /// `pinned by the caller (…)` / `follows from the ST 2067-2:2016 pin (…)`
@@ -113,15 +138,16 @@ impl PinSource {
 
 /// The `IMFERNO:Package/EditionPinned` message for `applied` (one or more
 /// specs' editions, e.g. `ST 2067-3:2016`) set by `source` on `subject`:
-/// `declared` is what the document itself declares, `own` the editions it
-/// gives on its own (without any pin), `notes` further sentences (what the
-/// unpinned resolution would have reported, evidence against the pin).
+/// `declared` is the document's namespace (why it gives `own`, the editions
+/// without any pin); `own_note` completes that sentence (what the unpinned
+/// resolution would have reported); `notes` are further sentences.
 pub fn pinned_message(
     applied: &[String],
     source: &PinSource,
     subject: &str,
     declared: &str,
     own: &[String],
+    own_note: Option<&str>,
     notes: &[String],
 ) -> String {
     let and = |v: &[String]| match v {
@@ -129,13 +155,19 @@ pub fn pinned_message(
         [one] => one.clone(),
         [init @ .., last] => format!("{} and {last}", init.join(", ")),
     };
-    let without = if own == applied {
-        format!("{} gives the same without pins", capitalize(subject))
+    let why = if declared.is_empty() {
+        String::new()
     } else {
-        format!("Without pins, {subject} gives {}", and(own))
+        format!(" ({declared})")
     };
+    let without = if own == applied {
+        format!("{} gives the same without pins{why}", capitalize(subject))
+    } else {
+        format!("Without pins, {subject} gives {}{why}", and(own))
+    };
+    let own_note = own_note.map(|n| format!(", {n}")).unwrap_or_default();
     let mut out = format!(
-        "{} applied: {}. {without} ({declared}).",
+        "{} applied: {}. {without}{own_note}.",
         and(applied),
         source.describe(applied.len() > 1),
     );
@@ -195,14 +227,37 @@ fn label_of<E: Edition>(e: E) -> String {
     format!("{}:{}", spec_name::<E>(), e.label())
 }
 
+/// `Against the pin, this CPL points to ST 2067-201:2019: …` for the pieces
+/// of `evidence` that name none of `editions`; `None` when there are none.
+fn against<E: Edition>(subject: &str, editions: &[E], evidence: &[Evidence<E>]) -> Option<String> {
+    let contra: Vec<&Evidence<E>> = evidence
+        .iter()
+        .filter(|ev| !ev.editions.iter().any(|e| editions.contains(e)))
+        .collect();
+    if contra.is_empty() {
+        return None;
+    }
+    let mut named: Vec<E> = contra
+        .iter()
+        .flat_map(|ev| ev.editions.iter().copied())
+        .collect();
+    named.sort_by_key(|e| e.label());
+    named.dedup();
+    let whats: Vec<&str> = contra.iter().map(|ev| ev.what.as_str()).collect();
+    Some(format!(
+        "Against the pin, {subject} points to {}: {}",
+        labels(&named),
+        whats.join("; ")
+    ))
+}
+
 /// `edition`, set by `source` on `subject`: the EditionPinned choice.
 ///
-/// `declared` names the document's namespace; the `evidence` (what the
-/// document itself says, without pins) is split into what supports the pin
-/// (listed with the namespace) and what points elsewhere (a note: the pin
-/// wins, no EditionConflict). `own` is the unpinned resolution; when it
-/// would have been a conflict or an assumption, a note says so. `notes` are
-/// added after.
+/// `declared` names the document's namespace, the reason for `own`, the
+/// unpinned resolution (whose conflict or assumption, if any, completes that
+/// sentence). The `evidence` (what the document itself says, without pins)
+/// is split into what supports the pin and what points elsewhere (the pin
+/// wins, no EditionConflict), each its own note. `notes` are added after.
 pub fn pinned_choice<E: Edition>(
     edition: E,
     source: &PinSource,
@@ -212,39 +267,26 @@ pub fn pinned_choice<E: Edition>(
     own: &EditionChoice<E>,
     mut notes: Vec<String>,
 ) -> EditionChoice<E> {
-    let (pro, contra): (Vec<&Evidence<E>>, Vec<&Evidence<E>>) = evidence
+    let own_note = if let Some(c) = &own.conflict {
+        Some(format!(
+            "with an EditionConflict: {}",
+            lower_first(first_sentence(c))
+        ))
+    } else {
+        own.assumed
+            .as_ref()
+            .map(|a| format!("assumed: {}", lower_first(first_sentence(a))))
+    };
+    let pro: Vec<&str> = evidence
         .iter()
-        .partition(|ev| ev.editions.contains(&edition));
-    let declared: Vec<&str> = std::iter::once(declared)
-        .filter(|d| !d.is_empty())
-        .chain(pro.iter().map(|ev| ev.what.as_str()))
+        .filter(|ev| ev.editions.contains(&edition))
+        .map(|ev| ev.what.as_str())
         .collect();
     let mut before = Vec::new();
-    if let Some(c) = &own.conflict {
-        before.push(format!(
-            "Without pins this would be an EditionConflict: {}",
-            lower_first(first_sentence(c))
-        ));
-    } else if let Some(a) = &own.assumed {
-        before.push(format!(
-            "Without pins the edition would be assumed: {}",
-            lower_first(first_sentence(a))
-        ));
+    if !pro.is_empty() {
+        before.push(format!("Supporting the pin: {}", pro.join("; ")));
     }
-    if !contra.is_empty() {
-        let mut named: Vec<E> = contra
-            .iter()
-            .flat_map(|ev| ev.editions.iter().copied())
-            .collect();
-        named.sort_by_key(|e| e.label());
-        named.dedup();
-        let whats: Vec<&str> = contra.iter().map(|ev| ev.what.as_str()).collect();
-        before.push(format!(
-            "Against the pin, {subject} points to {}: {}",
-            labels(&named),
-            whats.join("; ")
-        ));
-    }
+    before.extend(against(subject, &[edition], evidence));
     before.append(&mut notes);
     EditionChoice::pinned(
         edition,
@@ -252,8 +294,9 @@ pub fn pinned_choice<E: Edition>(
             &[label_of(edition)],
             source,
             subject,
-            &declared.join("; "),
+            declared,
             &[label_of(own.edition)],
+            own_note.as_deref(),
             &before,
         ),
     )
@@ -297,6 +340,14 @@ pub fn cpl_core_edition_pinned(
     cpl: &CompositionPlaylist,
     edition: St2067_2Edition,
 ) -> EditionChoice<St2067_2Edition> {
+    cpl_core_edition_pinned_by(cpl, CorePin::spec(edition))
+}
+
+/// The ST 2067-2 edition `pin` for a CPL.
+pub fn cpl_core_edition_pinned_by(
+    cpl: &CompositionPlaylist,
+    pin: CorePin,
+) -> EditionChoice<St2067_2Edition> {
     let own = cpl_core_edition(cpl).unwrap_or_else(|| {
         resolve(
             "this CPL",
@@ -306,8 +357,8 @@ pub fn cpl_core_edition_pinned(
         )
     });
     pinned_choice(
-        edition,
-        &PinSource::Direct(PinOption::Core),
+        pin.edition,
+        &PinSource::Direct(pin.option),
         "this CPL",
         &cpl_namespace_declared(cpl),
         &cpl_core_evidence(cpl),
@@ -557,8 +608,19 @@ pub fn cpl_edition(
     core_pin: Option<St2067_2Edition>,
     iab_pin: Option<St2067_201Edition>,
 ) -> EditionChoice<St2067_3Edition> {
+    cpl_edition_by(cpl, core_pin.map(CorePin::spec), iab_pin)
+}
+
+/// [`cpl_edition`] with the ST 2067-2 pin and the option that set it.
+pub fn cpl_edition_by(
+    cpl: &CompositionPlaylist,
+    core_pin: Option<CorePin>,
+    iab_pin: Option<St2067_201Edition>,
+) -> EditionChoice<St2067_3Edition> {
     match core_pin {
-        Some(core) => cpl_st2067_3_pinned(cpl, st2067_3_of_core(core), &PinSource::core(core)),
+        Some(core) => {
+            cpl_st2067_3_pinned(cpl, st2067_3_of_core(core.edition), &PinSource::core(core))
+        }
         None => cpl_edition_checked_with(cpl, None, iab_pin),
     }
 }
@@ -707,34 +769,46 @@ pub fn cpl_iab_edition(
     core_pin: Option<St2067_2Edition>,
     pin: Option<St2067_201Edition>,
 ) -> EditionChoice<St2067_201Edition> {
+    cpl_iab_edition_by(cpl, core_pin.map(CorePin::spec), pin)
+}
+
+/// [`cpl_iab_edition`] with the ST 2067-2 pin and the option that set it.
+pub fn cpl_iab_edition_by(
+    cpl: &CompositionPlaylist,
+    core_pin: Option<CorePin>,
+    pin: Option<St2067_201Edition>,
+) -> EditionChoice<St2067_201Edition> {
     use St2067_201Edition::{V2019, V2021, V2026};
-    let declared = format!(
-        "its IAB namespace `{}`, which every ST 2067-201 edition uses",
-        super::iab::URI_2019
-    );
-    // What the CPL itself says (its own core edition included), for the
-    // notices of a pinned edition.
-    let unpinned = || (iab_evidence(cpl, true), cpl_iab_edition(cpl, None, None));
-    if let Some(edition) = pin {
-        let (evidence, own) = unpinned();
-        return pinned_choice(
+    // A pinned edition: announced with what the CPL itself says (its own
+    // core edition included) and gives without pins.
+    let pinned = |edition: St2067_201Edition, source: &PinSource, notes: Vec<String>| {
+        pinned_choice(
             edition,
-            &PinSource::Direct(PinOption::Iab),
+            source,
             "this CPL",
-            &declared,
-            &evidence,
-            &own,
-            Vec::new(),
-        );
+            &format!(
+                "its IAB namespace `{}`, which every ST 2067-201 edition uses",
+                super::iab::URI_2019
+            ),
+            &iab_evidence(cpl, true),
+            &cpl_iab_edition_by(cpl, None, None),
+            notes,
+        )
+    };
+    if let Some(edition) = pin {
+        return pinned(edition, &PinSource::Direct(PinOption::Iab), Vec::new());
     }
     // The editions that cite a pinned ST 2067-2 edition are the only
     // candidates (one pin for everything); no edition cites ST 2067-2:2013.
-    let pinned = match core_pin {
-        Some(core @ St2067_2Edition::V2016) => Some((core, &[V2019][..])),
-        Some(core @ St2067_2Edition::V2020) => Some((core, &[V2021, V2026][..])),
-        Some(St2067_2Edition::V2013) | None => None,
+    let narrowed = match core_pin {
+        Some(core) => match core.edition {
+            St2067_2Edition::V2016 => Some((core, &[V2019][..])),
+            St2067_2Edition::V2020 => Some((core, &[V2021, V2026][..])),
+            St2067_2Edition::V2013 => None,
+        },
+        None => None,
     };
-    let Some((core, candidates)) = pinned else {
+    let Some((core, candidates)) = narrowed else {
         return resolve(
             "this CPL",
             &format!("its IAB namespace `{}`", super::iab::URI_2019),
@@ -744,16 +818,7 @@ pub fn cpl_iab_edition(
     };
     let source = PinSource::core(core);
     if let [only] = candidates {
-        let (evidence, own) = unpinned();
-        return pinned_choice(
-            *only,
-            &source,
-            "this CPL",
-            &declared,
-            &evidence,
-            &own,
-            Vec::new(),
-        );
+        return pinned(*only, &source, Vec::new());
     }
     // The pin leaves several editions; the CPL's own evidence (its core
     // edition aside: the pin replaces it) may pick one.
@@ -763,22 +828,13 @@ pub fn cpl_iab_edition(
         .copied()
         .filter(|c| evidence.iter().all(|ev| ev.editions.contains(c)))
         .collect();
-    let narrowed = format!(
-        "The ST 2067-2:{} pin leaves {}; the CPL decides between them",
-        core.label(),
-        labels(candidates)
-    );
     if let [only] = left.as_slice() {
-        let (evidence, own) = unpinned();
-        return pinned_choice(
-            *only,
-            &source,
-            "this CPL",
-            &declared,
-            &evidence,
-            &own,
-            vec![narrowed],
+        let note = format!(
+            "The {} pin leaves {}; the CPL decides between them",
+            core.label(),
+            labels(candidates)
         );
+        return pinned(*only, &source, vec![note]);
     }
     let edition = *candidates.last().expect("several candidates");
     let seen: Vec<&str> = evidence.iter().map(|ev| ev.what.as_str()).collect();
@@ -787,6 +843,10 @@ pub fn cpl_iab_edition(
     } else {
         format!("{} does not tell them apart", seen.join("; "))
     };
+    // Evidence the pin overrides (the CPL's own core edition) is named too.
+    let against = against("this CPL", candidates, &iab_evidence(cpl, true))
+        .map(|a| format!(" {a}."))
+        .unwrap_or_default();
     EditionChoice {
         edition,
         determined: false,
@@ -794,11 +854,11 @@ pub fn cpl_iab_edition(
         pinned: None,
         assumed: Some(format!(
             "Could not tell which ST 2067-201 edition this CPL follows; checked against \
-             ST 2067-201:{} (the newest). The pinned ST 2067-2:{} ({}) is cited only by {}, and \
-             {tells}.{}",
+             ST 2067-201:{} (the newest). The pinned {} ({}) is cited only by {}, and \
+             {tells}.{against}{}",
             edition.label(),
             core.label(),
-            PinOption::Core.name(),
+            core.option.name(),
             labels(candidates),
             pin_hint::<St2067_201Edition>(),
         )),
@@ -938,6 +998,21 @@ pub fn cpl_core_evidence(cpl: &CompositionPlaylist) -> Vec<Evidence<St2067_2Edit
         .as_ref()
         .and_then(|e| e.application_identification.as_deref())
         .unwrap_or_default();
+    // A Core Constraints namespace listed as an ApplicationIdentification
+    // value names that edition (no second Core Constraints validator runs
+    // for it: see `push_application_validators`).
+    for e in app_ids
+        .split_whitespace()
+        .filter_map(core_edition_of_namespace)
+    {
+        out.push(Evidence::one(
+            e,
+            format!(
+                "its ApplicationIdentification lists the ST 2067-2:{} Core Constraints namespace",
+                e.label()
+            ),
+        ));
+    }
     for app in app_ids
         .split_whitespace()
         .filter_map(App2EEdition::from_application_identification)
@@ -1275,7 +1350,12 @@ mod tests {
             ),
             "{why}"
         );
-        assert!(!why.contains("ST 2067-201:2019"), "{why}");
+        // The CPL's own core edition (2016 → ST 2067-201:2019) is what the
+        // pin overrides: named.
+        assert!(
+            why.contains("Against the pin, this CPL points to ST 2067-201:2019"),
+            "{why}"
+        );
         // A 2026-only descriptor item then picks 2026: the pin's narrowing
         // is announced with it.
         let mut with_2026 = crate::cpl::parse_cpl(&std::fs::read_to_string(path).unwrap()).unwrap();

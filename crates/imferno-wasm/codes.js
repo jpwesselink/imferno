@@ -236,6 +236,7 @@ export const codes = {
     EditionAssumed: "IMFERNO/EditionAssumed",
     EditionConflict: "IMFERNO/EditionConflict",
     EditionPinned: "IMFERNO/EditionPinned",
+    PinNotApplied: "IMFERNO/PinNotApplied",
     DeliveryNotChecked: "IMFERNO/DeliveryNotChecked",
     OpenFailed: "IMFERNO/OpenFailed",
     PartitionPackParseFailed: "IMFERNO/PartitionPackParseFailed",

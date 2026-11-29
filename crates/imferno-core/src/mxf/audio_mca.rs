@@ -620,10 +620,8 @@ pub(crate) fn parse_ul_bytes(urn: &str) -> Option<[u8; 16]> {
         return None;
     }
     let mut out = [0u8; 16];
-    for (i, chunk) in hex.as_bytes().chunks(2).enumerate() {
-        let hi = (chunk[0] as char).to_digit(16)?;
-        let lo = (chunk[1] as char).to_digit(16)?;
-        out[i] = ((hi as u8) << 4) | (lo as u8);
+    for (byte, pair) in out.iter_mut().zip(hex.as_bytes().as_chunks::<2>().0) {
+        *byte = crate::assetmap::hex_byte(pair)?;
     }
     Some(out)
 }

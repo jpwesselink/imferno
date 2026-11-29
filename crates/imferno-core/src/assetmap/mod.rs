@@ -34,6 +34,22 @@ pub enum ImfTypeError {
     InvalidUl(String),
 }
 
+// ─── Hex ─────────────────────────────────────────────────────────────────────
+
+/// Decode exactly two ASCII hex digits (`pair`, as bytes) into one byte.
+///
+/// Returns `None` for anything else: a wrong length, a non-hex byte, or a
+/// sign (`u8::from_str_radix` would accept `"+f"`). Taking bytes rather than
+/// a `&str` slice means callers never cut untrusted text at a byte index
+/// that may fall inside a multi-byte character.
+pub(crate) fn hex_byte(pair: &[u8]) -> Option<u8> {
+    let [hi, lo] = pair else {
+        return None;
+    };
+    let digit = |b: u8| (b as char).to_digit(16);
+    Some(((digit(*hi)? << 4) | digit(*lo)?) as u8)
+}
+
 // ─── SmpteUl ─────────────────────────────────────────────────────────────────
 
 /// A SMPTE Universal Label — 16-byte identifier per ST 336M.
@@ -63,17 +79,18 @@ impl SmpteUl {
     pub fn parse(s: &str) -> Result<Self, ImfTypeError> {
         let hex_part = s.strip_prefix("urn:smpte:ul:").unwrap_or(s).trim();
 
-        // Remove dots to get a contiguous hex string
-        let hex_str: String = hex_part.chars().filter(|c| *c != '.').collect();
+        // Remove dots to get a contiguous hex string. Work on bytes, not
+        // chars: the input is untrusted, and slicing a `str` by byte index
+        // panics when a multi-byte character straddles the cut.
+        let hex: Vec<u8> = hex_part.bytes().filter(|b| *b != b'.').collect();
 
-        if hex_str.len() != 32 {
+        if hex.len() != 32 {
             return Err(ImfTypeError::InvalidUl(s.to_string()));
         }
 
         let mut bytes = [0u8; 16];
-        for i in 0..16 {
-            bytes[i] = u8::from_str_radix(&hex_str[i * 2..i * 2 + 2], 16)
-                .map_err(|_| ImfTypeError::InvalidUl(s.to_string()))?;
+        for (byte, pair) in bytes.iter_mut().zip(hex.as_chunks::<2>().0) {
+            *byte = hex_byte(pair).ok_or_else(|| ImfTypeError::InvalidUl(s.to_string()))?;
         }
 
         Ok(SmpteUl(bytes))
@@ -1376,6 +1393,47 @@ mod tests {
     fn smpte_ul_parse_invalid() {
         assert!(SmpteUl::parse("not-a-ul").is_err());
         assert!(SmpteUl::parse("060e2b34.04010106").is_err()); // too short
+    }
+
+    /// Fuzz crash (parse_xml, 2026-11-29): 32 bytes after removing dots, but
+    /// a U+FEFF (3 bytes) among them put a byte-index slice inside a char
+    /// and panicked. Non-ASCII must be an ordinary InvalidUl.
+    #[test]
+    fn smpte_ul_parse_multibyte_char_is_error_not_panic() {
+        let ul = "urn:smpte:ul:060e2b34.0401\u{feff}6.04010101.03030000";
+        assert_eq!(hex_part_len(ul), 32);
+        assert_eq!(
+            SmpteUl::parse(ul),
+            Err(ImfTypeError::InvalidUl(ul.to_string()))
+        );
+        // A 2-byte char landing on a pair boundary: no panic either way.
+        assert!(SmpteUl::parse("060e2b34.040101\u{e9}.04010101.03030000").is_err());
+    }
+
+    fn hex_part_len(s: &str) -> usize {
+        s.trim_start_matches("urn:smpte:ul:")
+            .bytes()
+            .filter(|b| *b != b'.')
+            .count()
+    }
+
+    /// `u8::from_str_radix` accepts a leading `+`; a UL digit pair does not.
+    #[test]
+    fn smpte_ul_parse_rejects_signed_pair() {
+        assert!(SmpteUl::parse("060e2b34.04010106.04010101.0303+f00").is_err());
+    }
+
+    #[test]
+    fn hex_byte_is_strict() {
+        assert_eq!(hex_byte(b"0e"), Some(0x0e));
+        assert_eq!(hex_byte(b"FF"), Some(0xff));
+        assert_eq!(hex_byte(b"+f"), None);
+        assert_eq!(hex_byte(b"-1"), None);
+        assert_eq!(hex_byte(b" 1"), None);
+        assert_eq!(hex_byte(b"0g"), None);
+        assert_eq!(hex_byte(b"0"), None);
+        assert_eq!(hex_byte(b"000"), None);
+        assert_eq!(hex_byte(&[0xc3, 0xa9]), None); // "é"
     }
 
     // ── AssetHash ────────────────────────────────────────────────────────────

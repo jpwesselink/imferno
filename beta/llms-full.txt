@@ -1536,9 +1536,15 @@ Each finding names the rule, the spec edition and the clause it was checked agai
 
 ## Try it in your browser
 
-Drop any IMF XML file — the parser runs entirely in WebAssembly. Nothing leaves your browser.
+Validate an IMF package's XML right here — the validator runs entirely in WebAssembly. Nothing leaves your browser.
 
 Loading WebAssembly module…
+
+Or try a public package
+
+Sol LevanteNetflix · 2020UHD24 fpsDolby Vision2× JA audioLoad →MeridianNetflix · 2016UHD59.94 fps5.1 audioTimed textLoad →
+
+XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via [Netflix Open Content](https://opencontent.netflix.com/).
 
 ## Standards coverage
 

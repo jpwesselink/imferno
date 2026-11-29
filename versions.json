@@ -87,12 +87,12 @@
       "path": "/pr-93/"
     },
     {
-      "label": "#96 feat/docs-sample-imp-browser",
-      "path": "/pr-96/"
-    },
-    {
       "label": "#107 ci/wasm-pack-from-crates",
       "path": "/pr-107/"
+    },
+    {
+      "label": "#96 feat/docs-sample-imp-browser",
+      "path": "/pr-96/"
     }
   ],
   "latest": "/v3.0.1/"

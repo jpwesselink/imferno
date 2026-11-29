@@ -19,6 +19,54 @@ pub fn run() {
     let path = out_dir.join("codes.md");
     fs::write(&path, codes_page()).unwrap_or_else(|e| panic!("write codes.md: {e}"));
     println!("  wrote {}", path.display());
+
+    let public = workspace_root.join("docs/docs/public");
+    fs::create_dir_all(&public).expect("create public directory");
+    let path = public.join("rules.json");
+    let json = serde_json::to_string_pretty(&rules_json()).expect("serialise rules.json");
+    fs::write(&path, json + "\n").unwrap_or_else(|e| panic!("write rules.json: {e}"));
+    println!("  wrote {}", path.display());
+}
+
+/// `docs/public/rules.json` for the playground's rule settings: one section
+/// per spec, one group per edition, one entry per rule present in that
+/// edition (keyed by its display code, so overrides apply to exactly that
+/// edition).
+fn rules_json() -> serde_json::Value {
+    let ui_severity = |s: imferno_core::Severity| match s {
+        imferno_core::Severity::Critical => "critical",
+        imferno_core::Severity::Error => "error",
+        imferno_core::Severity::Warning => "warn",
+        imferno_core::Severity::Info => "info",
+    };
+    let mut sections = Vec::new();
+    for (spec, rules) in catalogue::tables() {
+        let Some(first) = rules.first() else { continue };
+        let mut groups = Vec::new();
+        for label in first.edition_labels() {
+            let mut rows = Vec::new();
+            for r in rules.iter() {
+                for e in r.edition_rows() {
+                    if e.edition != label {
+                        continue;
+                    }
+                    let Some(code) = e.code else { continue };
+                    rows.push(serde_json::json!({
+                        "code": code,
+                        "description": r.description(),
+                        "defaultSeverity": ui_severity(e.default_severity),
+                        "category": format!("{:?}", r.category()),
+                    }));
+                }
+            }
+            if !rows.is_empty() {
+                let title = if label.is_empty() { None } else { Some(label) };
+                groups.push(serde_json::json!({ "title": title, "rules": rows }));
+            }
+        }
+        sections.push(serde_json::json!({ "title": spec.id(), "groups": groups }));
+    }
+    serde_json::json!({ "sections": sections })
 }
 
 const INTRO: &str = r#"---

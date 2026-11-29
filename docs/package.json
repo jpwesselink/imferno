@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "rspress dev",
     "build": "rspress build",
-    "preview": "rspress preview"
+    "preview": "rspress preview",
+    "test": "node --test --experimental-strip-types docs/components/*.test.ts"
   },
   "devDependencies": {
     "@rspress/core": "^2.0.5",

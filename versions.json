@@ -93,6 +93,10 @@
     {
       "label": "#96 feat/docs-sample-imp-browser",
       "path": "/pr-96/"
+    },
+    {
+      "label": "#112 fix/fuzz-parse-xml-crash",
+      "path": "/pr-112/"
     }
   ],
   "latest": "/v3.0.1/"

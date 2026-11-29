@@ -441,7 +441,7 @@ impl ValidationReport {
             is_playable: true,
             is_compliant: true,
             profile,
-            timestamp: chrono::Utc::now().to_rfc3339(),
+            timestamp: rfc3339_utc(jiff::Timestamp::now()),
         }
     }
 
@@ -686,6 +686,37 @@ impl From<std::io::Error> for CriticalError {
     }
 }
 
+/// `t` as RFC 3339 in UTC, in the exact shape `ValidationReport.timestamp`
+/// has always had (chrono's `to_rfc3339()`): `+00:00` offset (never `Z`),
+/// fractional seconds omitted when zero, else 3, 6 or 9 digits, whichever
+/// is the shortest exact form.
+///
+/// The clock is read with `jiff::Timestamp::now()`, not
+/// `std::time::SystemTime::now()`: the latter panics on
+/// wasm32-unknown-unknown, where jiff's `js` feature reads `Date.now()`.
+fn rfc3339_utc(ts: jiff::Timestamp) -> String {
+    let dt = jiff::tz::Offset::UTC.to_datetime(ts);
+    let nanos = dt.subsec_nanosecond();
+    let frac = if nanos == 0 {
+        String::new()
+    } else if nanos % 1_000_000 == 0 {
+        format!(".{:03}", nanos / 1_000_000)
+    } else if nanos % 1_000 == 0 {
+        format!(".{:06}", nanos / 1_000)
+    } else {
+        format!(".{nanos:09}")
+    };
+    format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}{frac}+00:00",
+        dt.year(),
+        dt.month(),
+        dt.day(),
+        dt.hour(),
+        dt.minute(),
+        dt.second(),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -694,6 +725,76 @@ mod tests {
     use crate::catalogue::st2067_21::{self, App2EEdition};
     use crate::catalogue::st2067_3::{self, St2067_3Edition};
     use crate::catalogue::xsd::{self, XsdSchema};
+
+    /// Pins the on-wire format of `ValidationReport.timestamp`.
+    #[test]
+    fn rfc3339_utc_format_is_pinned() {
+        use std::time::{Duration, UNIX_EPOCH};
+        let at = |secs: u64, nanos: u32| UNIX_EPOCH + Duration::new(secs, nanos);
+        let cases = [
+            (at(0, 0), "1970-01-01T00:00:00+00:00"),
+            (at(1_700_000_000, 0), "2023-11-14T22:13:20+00:00"),
+            (
+                at(1_700_000_000, 100_000_000),
+                "2023-11-14T22:13:20.100+00:00",
+            ),
+            (
+                at(1_700_000_000, 123_000_000),
+                "2023-11-14T22:13:20.123+00:00",
+            ),
+            (
+                at(1_700_000_000, 123_400_000),
+                "2023-11-14T22:13:20.123400+00:00",
+            ),
+            (
+                at(1_700_000_000, 123_456_000),
+                "2023-11-14T22:13:20.123456+00:00",
+            ),
+            (
+                at(1_700_000_000, 123_456_700),
+                "2023-11-14T22:13:20.123456700+00:00",
+            ),
+            (at(1_700_000_000, 1), "2023-11-14T22:13:20.000000001+00:00"),
+            (
+                at(1_700_000_000, 999_999_999),
+                "2023-11-14T22:13:20.999999999+00:00",
+            ),
+            // Leap day, end of year, far future.
+            (at(951_782_400, 0), "2000-02-29T00:00:00+00:00"),
+            (
+                at(1_735_689_599, 500_000_000),
+                "2024-12-31T23:59:59.500+00:00",
+            ),
+            // jiff's maximum Timestamp (chrono reached further; `now()` never will).
+            (at(253_402_207_200, 0), "9999-12-30T22:00:00+00:00"),
+            (
+                UNIX_EPOCH - Duration::new(1, 0),
+                "1969-12-31T23:59:59+00:00",
+            ),
+            (
+                UNIX_EPOCH - Duration::new(0, 1),
+                "1969-12-31T23:59:59.999999999+00:00",
+            ),
+        ];
+        for (t, want) in cases {
+            let ts = jiff::Timestamp::try_from(t).unwrap();
+            assert_eq!(rfc3339_utc(ts), want);
+        }
+    }
+
+    #[test]
+    fn report_timestamp_serializes_as_rfc3339_string() {
+        let report = ValidationReport::new(ValidationProfile::default());
+        let json = serde_json::to_value(&report).unwrap();
+        let ts = json["timestamp"]
+            .as_str()
+            .expect("timestamp is a JSON string");
+        let re = regex::Regex::new(
+            r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3}|\.\d{6}|\.\d{9})?\+00:00$",
+        )
+        .unwrap();
+        assert!(re.is_match(ts), "unexpected timestamp shape: {ts}");
+    }
 
     fn file_not_found() -> ValidationIssue {
         ValidationIssue::from_rule(&st2067_2::FileNotFound, St2067_2Edition::V2020, "missing")

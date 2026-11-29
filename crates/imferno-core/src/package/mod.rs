@@ -9,17 +9,26 @@
 //! - [`format_report`] — render an [`ImfReport`] as a human-readable string.
 
 use crate::assetmap::ImfUuid;
+use crate::catalogue::imferno::{self, ImfernoEdition};
+use crate::catalogue::st2067_2::{self, St2067_2Edition};
+use crate::catalogue::st2067_3;
+use crate::catalogue::st2067_9::{self, St2067_9Edition};
+use crate::catalogue::st377_1::{self, St377_1Edition};
+use crate::catalogue::st377_4::St377_4Edition;
+use crate::catalogue::st429_8::{self, St429_8Edition};
+use crate::catalogue::st429_9::{self, St429_9Edition};
 use crate::cpl::EditRate;
+use crate::diagnostics::Rule;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
-pub mod codes;
 pub mod report;
 
 #[allow(deprecated)]
 pub use self::report::{
-    build_report, format_report, format_validation_result, FormatOptions, ImfReport, ReportFormat,
+    build_report, format_json_report, format_report, format_validation_result, FormatOptions,
+    ImfReport, ReportFormat,
 };
 pub use crate::assetmap::{Asset, AssetMap, PackingList, PklAsset, VolumeIndex};
 pub use crate::cpl::{CompositionPlaylist, Resource as CplResource};
@@ -31,12 +40,28 @@ pub use crate::diagnostics::{
 ///
 /// This is the primary return type — contains the full parsed package
 /// and all validation findings.
-#[derive(Debug, serde::Serialize)]
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct ValidationResult {
     /// The fully parsed IMF package.
     pub package: Imferno,
     /// Validation findings (spec violations, warnings, info).
     pub validation: ValidationReport,
+    /// Keys of the `rules` option that select no rule (typos, unknown
+    /// editions); they were ignored. Absent when every key matched.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rule_warnings: Vec<crate::diagnostics::rules::RuleValidationWarning>,
+}
+
+impl ValidationResult {
+    /// Rebuild a `ValidationResult` from its own JSON serialisation (e.g. the
+    /// object a JS binding's `validate()` returned).
+    ///
+    /// Use this rather than `serde_json::from_value` directly: some CPL fields
+    /// deserialise from their XML form by default.
+    pub fn from_json(value: serde_json::Value) -> serde_json::Result<Self> {
+        crate::cpl::de_helpers::json_mode(|| serde_json::from_value(value))
+    }
 }
 
 /// Parse and validate an IMF package in one call.
@@ -64,14 +89,14 @@ pub fn validate(
             ValidationResult {
                 package,
                 validation,
+                rule_warnings: options.rules.validate(),
             }
         }
         Err(e) => {
             let mut validation = ValidationReport::new(ValidationProfile::SMPTE);
-            validation.add(ValidationIssue::new(
-                Severity::Critical,
-                Category::Structure,
-                codes::ImfernoCode::ParseError,
+            validation.add(ValidationIssue::from_rule(
+                &imferno::ParseError,
+                ImfernoEdition::Current,
                 format!("Failed to parse IMF package: {e}"),
             ));
             // Return a minimal Imferno with what we could parse
@@ -82,6 +107,7 @@ pub fn validate(
             ValidationResult {
                 package: Imferno::empty(),
                 validation,
+                rule_warnings: options.rules.validate(),
             }
         }
     }
@@ -266,29 +292,86 @@ impl std::fmt::Display for FileValidationError {
     }
 }
 
-impl From<&FileValidationError> for ValidationIssue {
-    fn from(err: &FileValidationError) -> Self {
-        match err {
+/// Report an ST 2067-2 package-level rule for a package of ST 2067-2
+/// edition `spec_ed`, or `None` when that edition does not contain the rule
+/// (ST 2067-2:2013 has no delivery requirements: Asset Map ingest
+/// of PKL assets). The package then reports
+/// `IMFERNO:Package/DeliveryNotChecked` once instead.
+fn pkg_issue(
+    rule: &'static Rule<St2067_2Edition>,
+    spec_ed: St2067_2Edition,
+    message: impl Into<String>,
+) -> Option<ValidationIssue> {
+    rule.in_edition(spec_ed)
+        .then(|| ValidationIssue::from_rule(rule, spec_ed, message))
+}
+
+/// A Packing List Size/Hash rule: under ST 2067-2 (§8.3 ingest) for the
+/// editions that have it, and for an ST 2067-2:2013 IMP under ST 429-8:2007,
+/// the spec of its Packing List (2013 §7.1), which declares Size and Hash.
+fn pkg_or_pkl_issue(
+    rule: &'static Rule<St2067_2Edition>,
+    pkl_rule: &'static Rule<St429_8Edition>,
+    spec_ed: St2067_2Edition,
+    message: impl Into<String>,
+) -> Option<ValidationIssue> {
+    let message = message.into();
+    if rule.in_edition(spec_ed) {
+        Some(ValidationIssue::from_rule(rule, spec_ed, message))
+    } else {
+        Some(ValidationIssue::from_rule(
+            pkl_rule,
+            St429_8Edition::V2007,
+            message,
+        ))
+    }
+}
+
+/// The ST 2067-2 edition applied to a package's package-level rules (see
+/// [`Imferno::package_edition`]).
+pub type PackageEdition = crate::validation::EditionChoice<St2067_2Edition>;
+
+/// The ST 2067-2 delivery rules of ST 429-9 (Annex A Basic Map Profile v2,
+/// the VOLINDEX of the deprecated profile): ST 2067-2:2016/2020 §8 apply
+/// them to IMP delivery; ST 2067-2:2013 defines no delivery, so they are
+/// not reported for a 2013 package.
+fn is_delivery_rule(issue: &ValidationIssue) -> bool {
+    [
+        &st429_9::VolindexMissing,
+        &st429_9::AssetMapFileName,
+        &st429_9::PathNotRelative,
+        &st429_9::PathCharacters,
+        &st429_9::PathTooLong,
+        &st429_9::PathTooManySegments,
+        &st429_9::PathDuplicate,
+    ]
+    .iter()
+    .any(|r| issue.is(*r))
+}
+
+impl FileValidationError {
+    /// The finding for this error, for a package of ST 2067-2 edition
+    /// `spec_ed`; `None` when that edition does not contain the rule.
+    pub fn to_issue(&self, spec_ed: St2067_2Edition) -> Option<ValidationIssue> {
+        Some(match self {
             FileValidationError::NotInAssetMap {
                 uuid,
                 original_file_name,
-            } => ValidationIssue::new(
-                Severity::Error,
-                Category::Reference,
-                codes::St2067_2_2020::UnresolvedUuid,
+            } => pkg_issue(
+                &st2067_2::UnresolvedUuid,
+                spec_ed,
                 format!(
                     "PKL asset {} ({}) not found in AssetMap",
                     uuid,
                     original_file_name.as_deref().unwrap_or("no filename")
                 ),
-            )
+            )?
             .with_context("asset_uuid", uuid.clone()),
-            FileValidationError::Missing { uuid, path } => ValidationIssue::new(
-                Severity::Error,
-                Category::Asset,
-                codes::St2067_2_2020::FileNotFound,
+            FileValidationError::Missing { uuid, path } => pkg_issue(
+                &st2067_2::FileNotFound,
+                spec_ed,
                 format!("Missing file for asset {}: {}", uuid, path.display()),
-            )
+            )?
             .with_location(Location::new().with_file(path.clone()))
             .with_context("asset_uuid", uuid.clone()),
             FileValidationError::SizeMismatch {
@@ -296,10 +379,10 @@ impl From<&FileValidationError> for ValidationIssue {
                 path,
                 expected,
                 actual,
-            } => ValidationIssue::new(
-                Severity::Error,
-                Category::Asset,
-                codes::St2067_2_2020::SizeMismatch,
+            } => pkg_or_pkl_issue(
+                &st2067_2::SizeMismatch,
+                &st429_8::SizeMismatch,
+                spec_ed,
                 format!(
                     "Size mismatch for asset {} ({}): PKL declares {} bytes, file is {} bytes",
                     uuid,
@@ -307,7 +390,7 @@ impl From<&FileValidationError> for ValidationIssue {
                     expected,
                     actual
                 ),
-            )
+            )?
             .with_location(Location::new().with_file(path.clone()))
             .with_context("asset_uuid", uuid.clone())
             .with_context("expected_size", expected.to_string())
@@ -317,10 +400,10 @@ impl From<&FileValidationError> for ValidationIssue {
                 path,
                 expected,
                 actual,
-            } => ValidationIssue::new(
-                Severity::Critical,
-                Category::Asset,
-                codes::St2067_2_2020::ChecksumMismatch,
+            } => pkg_or_pkl_issue(
+                &st2067_2::ChecksumMismatch,
+                &st429_8::ChecksumMismatch,
+                spec_ed,
                 format!(
                     "Hash mismatch for asset {} ({}): expected {}, computed {}",
                     uuid,
@@ -328,7 +411,7 @@ impl From<&FileValidationError> for ValidationIssue {
                     expected,
                     actual
                 ),
-            )
+            )?
             .with_location(Location::new().with_file(path.clone()))
             .with_context("asset_uuid", uuid.clone())
             .with_suggestion("Re-deliver the asset or re-generate the PKL hash"),
@@ -336,10 +419,9 @@ impl From<&FileValidationError> for ValidationIssue {
                 uuid,
                 path,
                 message,
-            } => ValidationIssue::new(
-                Severity::Error,
-                Category::Asset,
-                codes::St2067_2_2020::IoError,
+            } => ValidationIssue::from_rule(
+                &imferno::IoError,
+                ImfernoEdition::Current,
                 format!(
                     "IO error reading asset {} ({}): {}",
                     uuid,
@@ -349,44 +431,40 @@ impl From<&FileValidationError> for ValidationIssue {
             )
             .with_location(Location::new().with_file(path.clone()))
             .with_context("asset_uuid", uuid.clone()),
-            FileValidationError::DuplicatePklAssetId { uuid, pkl_id } => ValidationIssue::new(
-                Severity::Error,
-                Category::Reference,
-                codes::St2067_2_2020::DuplicateUuid,
+            FileValidationError::DuplicatePklAssetId { uuid, pkl_id } => pkg_issue(
+                &st2067_2::DuplicateUuid,
+                spec_ed,
                 format!("Duplicate asset UUID {} in PKL {}", uuid, pkl_id),
-            )
+            )?
             .with_context("asset_uuid", uuid.clone())
             .with_context("pkl_id", pkl_id.clone()),
-            FileValidationError::UnknownPklNamespace { pkl_id, namespace } => ValidationIssue::new(
-                Severity::Error,
-                Category::Structure,
-                codes::St2067_2_2020::PklUnknownNamespace,
+            FileValidationError::UnknownPklNamespace { pkl_id, namespace } => pkg_issue(
+                &st2067_2::PklUnknownNamespace,
+                spec_ed,
                 format!(
                     "PKL {} carries unrecognised namespace '{}' — not in the published \
                      SMPTE PKL namespace set",
                     pkl_id, namespace
                 ),
-            )
+            )?
             .with_context("pkl_id", pkl_id.clone())
             .with_context("namespace", namespace.clone()),
-            FileValidationError::AssetMapHasNoPackingList => ValidationIssue::new(
-                Severity::Critical,
-                Category::Structure,
-                codes::St2067_2_2020::AssetMapHasNoPackingList,
+            FileValidationError::AssetMapHasNoPackingList => ValidationIssue::from_rule(
+                &st429_9::AssetMapHasNoPackingList,
+                St429_9Edition::V2014,
                 "AssetMap declares no PKL (no asset has <PackingList>true</PackingList>)"
                     .to_string(),
             ),
-            FileValidationError::PklIdNotInAssetMap { pkl_id } => ValidationIssue::new(
-                Severity::Error,
-                Category::Reference,
-                codes::St2067_2_2020::PklIdNotInAssetMap,
+            FileValidationError::PklIdNotInAssetMap { pkl_id } => ValidationIssue::from_rule(
+                &st429_9::PklIdNotInAssetMap,
+                St429_9Edition::V2014,
                 format!(
                     "PKL document {} is not declared as a PackingList asset in the AssetMap",
                     pkl_id
                 ),
             )
             .with_context("pkl_id", pkl_id.clone()),
-        }
+        })
     }
 }
 
@@ -394,11 +472,13 @@ impl From<&FileValidationError> for ValidationIssue {
 ///
 /// This is the full parsed package — all CPLs, PKLs, AssetMap, SCMs, and
 /// cross-references. Serializable to JSON for WASM/NAPI consumers.
-#[derive(Debug, serde::Serialize)]
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Imferno {
     /// Package root directory
     #[serde(serialize_with = "serialize_path")]
+    #[cfg_attr(feature = "jsonschema", schemars(with = "String"))]
     pub root_path: PathBuf,
 
     /// Volume index (VOLINDEX.xml)
@@ -434,6 +514,7 @@ pub struct Imferno {
 
     /// Asset UUID to file path mapping
     #[serde(serialize_with = "serialize_path_map")]
+    #[cfg_attr(feature = "jsonschema", schemars(with = "HashMap<ImfUuid, String>"))]
     pub asset_paths: HashMap<ImfUuid, PathBuf>,
 }
 
@@ -464,13 +545,29 @@ fn sanitize_asset_path(root: &Path, chunk_path: &str) -> Option<PathBuf> {
     if rel.is_absolute() {
         return None;
     }
-    // Check lexical components for parent-dir traversal
+    // ST 429-9:2014 A.2: "." and ".." segments are allowed (Note 3), but
+    // every location traversed while resolving the path shall stay inside
+    // the tree rooted at the Asset Map's directory (Example 2:
+    // `bar/../../foo/bar/Image.mxf` is forbidden). Normalise lexically
+    // and reject as soon as a ".." would leave the root.
+    let mut normalised = PathBuf::new();
+    let mut depth: usize = 0;
     for component in rel.components() {
-        if component == std::path::Component::ParentDir {
-            return None;
+        match component {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                depth = depth.checked_sub(1)?;
+                normalised.pop();
+            }
+            std::path::Component::Normal(part) => {
+                depth += 1;
+                normalised.push(part);
+            }
+            // Prefix / RootDir: not a relative path.
+            _ => return None,
         }
     }
-    let joined = root.join(rel);
+    let joined = root.join(normalised);
     // If the file exists, verify the canonical path is still under root
     if let Ok(canonical) = joined.canonicalize() {
         if canonical.starts_with(root) {
@@ -490,6 +587,18 @@ fn sanitize_asset_path(root: &Path, chunk_path: &str) -> Option<PathBuf> {
 /// Keys are the **absolute** file paths. `from_file_map` (called by `parse`)
 /// derives the package `root_path` from these keys so that file-manifest
 /// and MXF-header validation work correctly on native targets.
+/// Collapse the per-CPL "signature not verified" notices into one finding
+/// for the package: it describes the tool, not the documents. The first
+/// notice (by CPL Id, for stable output) is kept, the other CPLs become its
+/// `additional_instances`.
+fn collapse_signature_notices(mut notices: Vec<ValidationIssue>) -> Option<ValidationIssue> {
+    notices.sort_by_key(|i| i.location.cpl_id.map(|id| id.to_string()));
+    let mut iter = notices.into_iter();
+    let mut first = iter.next()?;
+    first.additional_instances.extend(iter.map(|i| i.location));
+    Some(first)
+}
+
 pub fn read_dir(path: impl AsRef<Path>) -> Result<HashMap<String, String>> {
     use crate::storage::{fs::FsStorage, StorageUri};
 
@@ -641,10 +750,9 @@ impl Imferno {
             Ok(pkg) => pkg,
             Err(e) => {
                 let mut report = ValidationReport::new(ValidationProfile::SMPTE);
-                report.add(ValidationIssue::new(
-                    Severity::Critical,
-                    Category::Structure,
-                    codes::ImfernoCode::ParseError,
+                report.add(ValidationIssue::from_rule(
+                    &imferno::ParseError,
+                    ImfernoEdition::Current,
                     format!("Failed to parse IMF package: {e}"),
                 ));
                 return report.apply_rules(&options.rules);
@@ -662,17 +770,20 @@ impl Imferno {
 
         let selection = ValidatorSelection {
             core_spec: options.core_spec,
+            cpl_spec: options.cpl_spec,
+            iab_spec: options.iab_spec,
             app_specs: options.app_specs.clone(),
             ..Default::default()
         };
-        let registry = ConfigurableValidatorRegistry::new(selection);
+        let registry = ConfigurableValidatorRegistry::new(selection.clone());
         #[cfg(not(target_arch = "wasm32"))]
         let skip_disk = options.skip_disk_checks;
         #[cfg(target_arch = "wasm32")]
         let skip_disk = false;
-        let report = self.validate_package_structure_with_cpl_validator(
+        let report = self.validate_package_structure_for(
             |cpl| validate_cpl_with_registry(cpl, &registry),
             skip_disk,
+            &selection,
         );
         let report = self.enrich_cpl_locations(report);
         let report = report.apply_rules(&options.rules);
@@ -694,13 +805,16 @@ impl Imferno {
 
         let selection = ValidatorSelection {
             core_spec: options.core_spec,
+            cpl_spec: options.cpl_spec,
+            iab_spec: options.iab_spec,
             app_specs: options.app_specs.clone(),
             ..Default::default()
         };
-        let registry = ConfigurableValidatorRegistry::new(selection);
-        let report = self.validate_package_with_hashes_with_cpl_validator(|cpl| {
-            validate_cpl_with_registry(cpl, &registry)
-        });
+        let registry = ConfigurableValidatorRegistry::new(selection.clone());
+        let report = self.validate_package_with_hashes_for(
+            |cpl| validate_cpl_with_registry(cpl, &registry),
+            &selection,
+        );
         let report = self.enrich_cpl_locations(report);
         let report = report.apply_rules(&options.rules);
         if options.aggregate_repeats {
@@ -802,36 +916,64 @@ impl Imferno {
             Some(xml) => match crate::assetmap::parse_volindex(xml) {
                 Ok(vi) => vi,
                 Err(e) => {
-                    volindex_issues.push(ValidationIssue::new(
-                        Severity::Error,
-                        Category::Structure,
-                        codes::St429_9_2014::MalformedXml,
+                    volindex_issues.push(ValidationIssue::from_rule(
+                        &st429_9::MalformedXml,
+                        St429_9Edition::V2014,
                         format!("VOLINDEX.xml is not well-formed XML: {e}"),
                     ));
                     VolumeIndex { index: 1 }
                 }
             },
             None => {
-                volindex_issues.push(ValidationIssue::new(
-                    Severity::Info,
-                    Category::Structure,
-                    codes::St429_9_2014::VolindexMissing,
+                volindex_issues.push(ValidationIssue::from_rule(
+                    &st429_9::VolindexMissing,
+                    St429_9Edition::V2014,
                     "VOLINDEX.xml is absent; single-volume package assumed",
                 ));
                 VolumeIndex { index: 1 }
             }
         };
 
-        // ASSETMAP.xml — required
-        let assetmap_xml = find("ASSETMAP.xml")
-            .ok_or_else(|| ImfError::MissingFile("ASSETMAP.xml".to_string()))?;
+        // ASSETMAP.xml — required. ST 429-9:2014 Annex A.4: the file shall be
+        // named exactly "ASSETMAP.xml". Prefer that name; fall back to a
+        // case-insensitive match so the rest of the validation still runs,
+        // and report the wrong name.
+        let mut parse_issues: Vec<ValidationIssue> = Vec::new();
+        let basename_of = |k: &str| -> String {
+            std::path::Path::new(k)
+                .file_name()
+                .and_then(|f| f.to_str())
+                .unwrap_or(k)
+                .to_string()
+        };
+        let assetmap_xml = match files.iter().find(|(k, _)| basename_of(k) == "ASSETMAP.xml") {
+            Some((_, v)) => v.as_str(),
+            None => {
+                let (key, xml) = files
+                    .iter()
+                    .find(|(k, _)| basename_of(k).eq_ignore_ascii_case("ASSETMAP.xml"))
+                    .ok_or_else(|| ImfError::MissingFile("ASSETMAP.xml".to_string()))?;
+                let name = basename_of(key);
+                parse_issues.push(
+                    ValidationIssue::from_rule(
+                        &st429_9::AssetMapFileName,
+                        St429_9Edition::V2014,
+                        format!(
+                            "Asset Map file is named '{name}'; ST 429-9 A.4 requires \
+                             'ASSETMAP.xml' (a case-sensitive reader finds no Asset Map)"
+                        ),
+                    )
+                    .with_context("file", name),
+                );
+                xml.as_str()
+            }
+        };
         let asset_map = crate::assetmap::parse_assetmap(assetmap_xml)?;
 
         // Asset UUID → path mapping.
         // When root_path is known (native disk load), build absolute paths
         // with path traversal protection. Otherwise keep relative paths (WASM).
         let mut asset_paths: HashMap<ImfUuid, PathBuf> = HashMap::new();
-        let mut parse_issues: Vec<ValidationIssue> = Vec::new();
         for asset in &asset_map.asset_list.assets {
             for chunk in &asset.chunk_list.chunks {
                 let path = if root_path.as_os_str().is_empty() {
@@ -845,10 +987,9 @@ impl Imferno {
                         asset_paths.insert(asset.id, p);
                     }
                     None => {
-                        parse_issues.push(ValidationIssue::new(
-                            Severity::Error,
-                            Category::Structure,
-                            codes::ImfernoCode::PathTraversal,
+                        parse_issues.push(ValidationIssue::from_rule(
+                            &imferno::PathTraversal,
+                            ImfernoEdition::Current,
                             format!(
                                 "Asset '{}' chunk path '{}' escapes the package root directory",
                                 asset.id, chunk.path,
@@ -874,10 +1015,9 @@ impl Imferno {
                                 packing_lists.insert(asset.id, pkl);
                             }
                             Err(e) => {
-                                parse_issues.push(ValidationIssue::new(
-                                    Severity::Error,
-                                    Category::Structure,
-                                    codes::ImfernoCode::PklParseError,
+                                parse_issues.push(ValidationIssue::from_rule(
+                                    &imferno::PklParseError,
+                                    ImfernoEdition::Current,
                                     format!("PKL '{}' parse error: {}", basename, e),
                                 ));
                             }
@@ -926,7 +1066,8 @@ impl Imferno {
                     .unwrap_or(&chunk.path);
                 if let Some(xml) = find(basename) {
                     match crate::cpl::parse_cpl(xml) {
-                        Ok(cpl) => {
+                        Ok(mut cpl) => {
+                            cpl.assetmap_asset_id = Some(asset.id);
                             cpl_xml_content.insert(asset.id, xml.to_string());
                             composition_playlists.insert(asset.id, cpl);
                         }
@@ -936,10 +1077,7 @@ impl Imferno {
                             } else if let Ok(scm) = crate::scm::parse_scm(xml) {
                                 sidecar_composition_maps.insert(asset.id, scm);
                             } else {
-                                parse_issues.push(ValidationIssue::new(
-                                    Severity::Warning,
-                                    Category::Structure,
-                                    codes::ImfernoCode::XmlAssetParseError,
+                                parse_issues.push(ValidationIssue::from_rule(&imferno::XmlAssetParseError, ImfernoEdition::Current,
                                     format!(
                                         "XML asset '{}' ({}) could not be parsed as CPL, OPL, or SCM: {}",
                                         basename, asset.id, cpl_err,
@@ -1062,10 +1200,183 @@ impl Imferno {
             .collect()
     }
 
-    /// Emit `ImfernoCode::UnreferencedAsset` info findings into `report` for each
+    /// The ST 2067-2 edition applied to package-level rules.
+    ///
+    /// 1. `core_spec`, when the caller pins one.
+    /// 2. The Packing Lists: an ST 429-8 PKL is ST 2067-2:2013 (2013 §7.1);
+    ///    the `.../2067-2/2016/PKL` namespace is used by both 2016 (Annex K)
+    ///    and 2020 (Annex J).
+    /// 3. The CPLs whose Core Constraints edition is determined
+    ///    ([`crate::validation::cpl_core_edition`], the resolution the CPL
+    ///    validators use) name the edition.
+    ///
+    /// When that leaves more than one edition, the newest is used and
+    /// `assumed` says so ([`crate::validation::resolve_edition`]).
+    pub fn package_edition(&self, core_pin: Option<crate::validation::CorePin>) -> PackageEdition {
+        use crate::assetmap::PklNamespace;
+        use crate::diagnostics::Edition;
+        use crate::validation::{resolve_edition, Evidence};
+        use St2067_2Edition::{V2013, V2016, V2020};
+
+        let mut namespaces: Vec<String> = self
+            .packing_lists
+            .values()
+            .map(|pkl| pkl.namespace.to_string())
+            .collect();
+        namespaces.sort();
+        namespaces.dedup();
+        let namespace = match namespaces.as_slice() {
+            [] => "it has no Packing List, so its namespace".to_string(),
+            [one] => format!("its Packing List namespace `{one}`"),
+            many => format!(
+                "its Packing List namespaces {}",
+                many.iter()
+                    .map(|n| format!("`{n}`"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        };
+
+        // The CPLs whose own Core Constraints edition is determined (the
+        // same resolution the CPL validators use) are the evidence.
+        let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
+        cpls.sort_by_key(|c| c.id.to_string());
+        let evidence: Vec<Evidence<St2067_2Edition>> = cpls
+            .into_iter()
+            .filter_map(|cpl| {
+                let choice = crate::validation::cpl_core_edition(cpl)?;
+                choice.determined.then(|| {
+                    Evidence::one(
+                        choice.edition,
+                        format!("CPL {} is ST 2067-2:{}", cpl.id, choice.edition.label()),
+                    )
+                })
+            })
+            .collect();
+
+        if let Some(pin) = core_pin {
+            use crate::validation::{pinned_choice, PinSource};
+            let declared = if namespaces.is_empty() {
+                "it has no Packing List".to_string()
+            } else {
+                namespace
+            };
+            return pinned_choice(
+                pin.edition,
+                &PinSource::Direct(pin.option),
+                "the package",
+                &declared,
+                &evidence,
+                &self.package_edition(None),
+                Vec::new(),
+            );
+        }
+
+        // Only Packing List namespaces name editions: ST 429-8 (2013 §7.1)
+        // and `.../2067-2/2016/PKL` (2016 Annex K, 2020 Annex J). A Core
+        // Constraints or unknown namespace on a PKL root names none.
+        let mut candidates: Option<Vec<St2067_2Edition>> = None;
+        for pkl in self.packing_lists.values() {
+            let allowed: &[St2067_2Edition] = match pkl.namespace {
+                PklNamespace::Dci429_8 => &[V2013],
+                PklNamespace::Smpte2067_2_2016Pkl => &[V2016, V2020],
+                PklNamespace::Smpte2067_2_2013
+                | PklNamespace::Smpte2067_2_2016
+                | PklNamespace::Smpte2067_2_2020
+                | PklNamespace::Unknown(_) => continue,
+            };
+            let c = candidates.get_or_insert_with(|| allowed.to_vec());
+            c.retain(|e| allowed.contains(e));
+        }
+        let candidates = match candidates {
+            // No Packing List namespace: it names no edition.
+            None => Vec::new(),
+            // Packing Lists of different editions: every edition remains.
+            Some(c) if c.is_empty() => vec![V2013, V2016, V2020],
+            Some(c) => c,
+        };
+
+        resolve_edition("the package", &namespace, &candidates, &evidence)
+    }
+
+    /// One notice naming the ST 429-9 edition assumed when the report holds
+    /// ST 429-9 findings: the 2007 and 2014 editions share the Asset Map
+    /// namespace, so the newest is applied.
+    fn st429_9_edition_notice(report: &mut ValidationReport) {
+        let any = report
+            .critical
+            .iter()
+            .chain(&report.errors)
+            .chain(&report.warnings)
+            .chain(&report.info)
+            .any(|i| i.spec == crate::diagnostics::Spec::St429_9);
+        if any {
+            report.add(ValidationIssue::from_rule(
+                &imferno::EditionAssumed,
+                ImfernoEdition::Current,
+                "Could not tell which ST 429-9 edition the Asset Map follows; checked against \
+                 ST 429-9:2014 (the newest). ST 429-9:2007 and ST 429-9:2014 share its namespace \
+                 `http://www.smpte-ra.org/schemas/429-9/2007/AM`.",
+            ));
+        }
+    }
+
+    /// `IMFERNO:Package/PinNotApplied`, once per package, for each pin of
+    /// `selection` that could not be applied (a caller problem, not a CPL's).
+    fn pin_notices(
+        selection: &crate::validation::ValidatorSelection,
+        report: &mut ValidationReport,
+    ) {
+        for m in selection.pins_not_applied() {
+            report.add(ValidationIssue::from_rule(
+                &imferno::PinNotApplied,
+                ImfernoEdition::Current,
+                m,
+            ));
+        }
+    }
+
+    /// The edition-dependent notices of a package: the assumed edition, and
+    /// for an ST 2067-2:2013 package the delivery rules not checked.
+    fn edition_notices(&self, edition: &PackageEdition, report: &mut ValidationReport) {
+        if let Some(why) = &edition.pinned {
+            report.add(ValidationIssue::from_rule(
+                &imferno::EditionPinned,
+                ImfernoEdition::Current,
+                why.clone(),
+            ));
+        }
+        if let Some(why) = &edition.assumed {
+            report.add(ValidationIssue::from_rule(
+                &imferno::EditionAssumed,
+                ImfernoEdition::Current,
+                why.clone(),
+            ));
+        }
+        if let Some(why) = &edition.conflict {
+            report.add(ValidationIssue::from_rule(
+                &imferno::EditionConflict,
+                ImfernoEdition::Current,
+                why.clone(),
+            ));
+        }
+        if edition.edition == St2067_2Edition::V2013 {
+            report.add(ValidationIssue::from_rule(
+                &imferno::DeliveryNotChecked,
+                ImfernoEdition::Current,
+                "Package follows ST 2067-2:2013: delivery requirements from 2016+ (Asset Map, \
+                 file names, paths, VOLINDEX) were not checked. File size and hash were checked \
+                 (ST 429-8). ST 2067-2:2013 defines no delivery requirements (§7: an IMP is a \
+                 Packing List and the assets it references); the later editions' Asset Map \
+                 ingest, ASSETMAP.xml name, ST 429-9 Annex A paths and VOLINDEX rules do not \
+                 apply to it.",
+            ));
+        }
+    }
+
+    /// Emit `IMFERNO/UnreferencedAsset` info findings into `report` for each
     /// asset that has no CPL Virtual Track reference and no SCM declaration.
     fn emit_unreferenced_asset_info(&self, report: &mut ValidationReport) {
-        use crate::diagnostics::codes::ValidationCode as _;
         for asset in self.unreferenced_assets() {
             let path = asset
                 .chunk_list
@@ -1073,10 +1384,9 @@ impl Imferno {
                 .first()
                 .map(|c| c.path.as_str())
                 .unwrap_or("(unknown)");
-            report.add(ValidationIssue::new(
-                Severity::Info,
-                Category::Structure,
-                codes::ImfernoCode::UnreferencedAsset.code(),
+            report.add(ValidationIssue::from_rule(
+                &imferno::UnreferencedAsset,
+                ImfernoEdition::Current,
                 format!(
                     "Asset '{}' ({}) is present in the AssetMap but not referenced by any CPL \
                      Virtual Track and has no SCM declaration",
@@ -1086,15 +1396,16 @@ impl Imferno {
         }
     }
 
-    /// Emit `ImfernoCode::UnlistedEssence` warnings for any file in the
-    /// package directory that is not accounted for by the AssetMap, PKL,
-    /// VOLINDEX, or ASSETMAP itself.
+    /// Emit `IMFERNO/UnlistedEssence` for any file in the package
+    /// directory that is not accounted for by the AssetMap, PKL, VOLINDEX,
+    /// or ASSETMAP itself. Severity comes from the catalogue (Info: ST
+    /// 2067-2:2020 §8.3 Note 3 lets the medium hold files that are not
+    /// ingested).
     ///
     /// Scans the root directory non-recursively.  Skipped on WASM and when
     /// `root_path` is unset (in-memory / WASM packages).
     #[cfg(not(target_arch = "wasm32"))]
     fn emit_unlisted_essence(&self, report: &mut ValidationReport) {
-        use crate::diagnostics::codes::ValidationCode as _;
         if self.root_path.as_os_str().is_empty() {
             return;
         }
@@ -1125,10 +1436,9 @@ impl Imferno {
         let entries = match std::fs::read_dir(&self.root_path) {
             Ok(e) => e,
             Err(e) => {
-                report.add(ValidationIssue::new(
-                    Severity::Info,
-                    Category::Structure,
-                    codes::ImfernoCode::ReadDirError,
+                report.add(ValidationIssue::from_rule(
+                    &imferno::ReadDirError,
+                    ImfernoEdition::Current,
                     format!("Could not scan package directory for unlisted files: {}", e,),
                 ));
                 return;
@@ -1139,10 +1449,9 @@ impl Imferno {
             let entry = match entry {
                 Ok(e) => e,
                 Err(e) => {
-                    report.add(ValidationIssue::new(
-                        Severity::Info,
-                        Category::Structure,
-                        codes::ImfernoCode::DirEntryError,
+                    report.add(ValidationIssue::from_rule(
+                        &imferno::DirEntryError,
+                        ImfernoEdition::Current,
                         format!("Could not read directory entry: {}", e),
                     ));
                     continue;
@@ -1161,10 +1470,9 @@ impl Imferno {
             if known.iter().any(|k| k.eq_ignore_ascii_case(&filename)) {
                 continue;
             }
-            report.add(ValidationIssue::new(
-                Severity::Warning,
-                Category::Structure,
-                codes::ImfernoCode::UnlistedEssence.code(),
+            report.add(ValidationIssue::from_rule(
+                &imferno::UnlistedEssence,
+                ImfernoEdition::Current,
                 format!(
                     "File '{}' is present in the package directory but not listed in the AssetMap",
                     filename,
@@ -1578,6 +1886,26 @@ impl Imferno {
     /// Build a map from asset UUID to sanitized relative file path.
     ///
     /// Paths that would escape the package root (path traversal) are excluded.
+    /// PKL assets whose Id is not an AssetMap asset (XML only, no disk).
+    fn pkl_assets_not_in_assetmap(&self) -> Vec<FileValidationError> {
+        let assetmap_ids: std::collections::HashSet<ImfUuid> = self
+            .asset_map
+            .asset_list
+            .assets
+            .iter()
+            .map(|a| a.id)
+            .collect();
+        self.packing_lists
+            .values()
+            .flat_map(|pkl| pkl.asset_list.assets.iter())
+            .filter(|a| !assetmap_ids.contains(&a.id))
+            .map(|a| FileValidationError::NotInAssetMap {
+                uuid: a.id.to_string(),
+                original_file_name: a.original_file_name.clone(),
+            })
+            .collect()
+    }
+
     fn build_asset_path_map(&self) -> HashMap<ImfUuid, PathBuf> {
         let mut map = HashMap::new();
         let has_root = !self.root_path.as_os_str().is_empty();
@@ -1629,11 +1957,32 @@ impl Imferno {
     where
         F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
     {
+        self.validate_package_structure_for(cpl_validator, skip_disk_checks, &Default::default())
+    }
+
+    /// [`Self::validate_package_structure_with_cpl_validator`] with the
+    /// ST 2067-2 edition pinned by `core_spec` (see [`Self::package_edition`]).
+    pub fn validate_package_structure_for<F>(
+        &self,
+        cpl_validator: F,
+        skip_disk_checks: bool,
+        selection: &crate::validation::ValidatorSelection,
+    ) -> ValidationReport
+    where
+        F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
+    {
+        let edition = self.package_edition(selection.core_pin());
+        let spec_ed = edition.edition;
+        let delivery = spec_ed != St2067_2Edition::V2013;
         let mut report = ValidationReport::new(ValidationProfile::SMPTE);
+        self.edition_notices(&edition, &mut report);
+        Self::pin_notices(selection, &mut report);
 
         // VOLINDEX diagnostics (ST 429-9) — emitted first
         for issue in &self.volindex_issues {
-            report.add(issue.clone());
+            if delivery || !is_delivery_rule(issue) {
+                report.add(issue.clone());
+            }
         }
 
         // Parse-time diagnostics (PKL/CPL/OPL/SCM failures)
@@ -1641,11 +1990,28 @@ impl Imferno {
             report.add(issue.clone());
         }
 
+        // ST 429-9:2014 Annex A.2 Path rules, from the AssetMap <Path>
+        // values alone, so they run for every input (filesystem,
+        // in-memory, WASM).
+        {
+            let paths = self
+                .asset_map
+                .asset_list
+                .assets
+                .iter()
+                .flat_map(|a| a.chunk_list.chunks.iter().map(|c| c.path.as_str()));
+            if delivery {
+                for issue in crate::assetmap::map_profile::basic_map_profile_v2_issues(paths) {
+                    report.add(issue);
+                }
+            }
+        }
+
         // PKL structural constraints (ST 2067-2 §7/9)
         for issue in self
             .validate_pkl_constraints()
             .iter()
-            .map(ValidationIssue::from)
+            .filter_map(|e| e.to_issue(spec_ed))
         {
             report.add(issue);
         }
@@ -1654,24 +2020,54 @@ impl Imferno {
         // (skipped on WASM — no real filesystem available, skipped when no root_path is set,
         //  and skipped when skip_disk_checks is true)
         #[cfg(not(target_arch = "wasm32"))]
-        if !skip_disk_checks && !self.root_path.as_os_str().is_empty() {
+        let manifest_checked = !skip_disk_checks && !self.root_path.as_os_str().is_empty();
+        #[cfg(target_arch = "wasm32")]
+        let manifest_checked = false;
+        #[cfg(not(target_arch = "wasm32"))]
+        if manifest_checked {
             for issue in self
                 .validate_file_manifest()
                 .iter()
-                .map(ValidationIssue::from)
+                .filter_map(|e| e.to_issue(spec_ed))
+            {
+                report.add(issue);
+            }
+        }
+        // Without the disk pass, still report PKL assets missing from the
+        // AssetMap (UnresolvedUuid): it needs only the XML, and
+        // validate_cpl_asset_references_accumulating relies on it for
+        // CPL track files that are in a PKL but not in the AssetMap.
+        if !manifest_checked {
+            for issue in self
+                .pkl_assets_not_in_assetmap()
+                .iter()
+                .filter_map(|e| e.to_issue(spec_ed))
             {
                 report.add(issue);
             }
         }
 
         // CPL TrackFileId → AssetMap cross-references
+        let mut signature_notices = Vec::new();
         for cpl in self.composition_playlists.values() {
-            self.validate_cpl_asset_references_accumulating(cpl, &mut report);
+            self.validate_cpl_asset_references_accumulating(cpl, &mut report, spec_ed);
 
-            // Optional external CPL-level validation injection
+            // Optional external CPL-level validation injection. A pin that
+            // could not be applied is reported once for the package
+            // (pin_notices), not once per CPL.
             for issue in cpl_validator(cpl) {
-                report.add(issue);
+                if issue.is(&imferno::PinNotApplied) {
+                    continue;
+                }
+                if issue.code.ends_with("/DigitalSignature") {
+                    signature_notices.push(issue);
+                } else {
+                    report.add(issue);
+                }
             }
+        }
+        if let Some(notice) = collapse_signature_notices(signature_notices) {
+            report.add(notice);
         }
 
         // SCM reference checks (ST 2067-9:2018 §6)
@@ -1681,16 +2077,21 @@ impl Imferno {
         self.emit_unreferenced_asset_info(&mut report);
 
         // Multi-PKL consistency (ST 2067-2 §7)
-        self.validate_multi_pkl_consistency(&mut report);
+        self.validate_multi_pkl_consistency(&mut report, spec_ed);
 
         // MXF header cross-validation (ST 377-1) — skipped on WASM, when no root_path is set,
         // and when skip_disk_checks is true
         #[cfg(not(target_arch = "wasm32"))]
         if !skip_disk_checks && !self.root_path.as_os_str().is_empty() {
-            self.validate_mxf_headers(&mut report);
-            self.emit_unlisted_essence(&mut report);
+            self.validate_mxf_headers(&mut report, spec_ed, edition.determined, selection);
         }
 
+        // Files the AssetMap does not list. A directory listing reads no
+        // asset, so this also runs with skip_disk_checks.
+        #[cfg(not(target_arch = "wasm32"))]
+        self.emit_unlisted_essence(&mut report);
+
+        Self::st429_9_edition_notice(&mut report);
         report
     }
 
@@ -1710,11 +2111,31 @@ impl Imferno {
     where
         F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
     {
+        self.validate_package_with_hashes_for(cpl_validator, &Default::default())
+    }
+
+    /// [`Self::validate_package_with_hashes_with_cpl_validator`] with the
+    /// ST 2067-2 edition pinned by `core_spec`.
+    pub fn validate_package_with_hashes_for<F>(
+        &self,
+        cpl_validator: F,
+        selection: &crate::validation::ValidatorSelection,
+    ) -> ValidationReport
+    where
+        F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
+    {
+        let edition = self.package_edition(selection.core_pin());
+        let spec_ed = edition.edition;
+        let delivery = spec_ed != St2067_2Edition::V2013;
         let mut report = ValidationReport::new(ValidationProfile::SMPTE);
+        self.edition_notices(&edition, &mut report);
+        Self::pin_notices(selection, &mut report);
 
         // VOLINDEX diagnostics (ST 429-9) — emitted first
         for issue in &self.volindex_issues {
-            report.add(issue.clone());
+            if delivery || !is_delivery_rule(issue) {
+                report.add(issue.clone());
+            }
         }
 
         // Parse-time diagnostics (PKL/CPL/OPL/SCM failures)
@@ -1726,7 +2147,7 @@ impl Imferno {
         for issue in self
             .validate_pkl_constraints()
             .iter()
-            .map(ValidationIssue::from)
+            .filter_map(|e| e.to_issue(spec_ed))
         {
             report.add(issue);
         }
@@ -1735,27 +2156,41 @@ impl Imferno {
         for issue in self
             .validate_file_hashes()
             .iter()
-            .map(ValidationIssue::from)
+            .filter_map(|e| e.to_issue(spec_ed))
         {
             report.add(issue);
         }
 
         // CPL TrackFileId → AssetMap cross-references
+        let mut signature_notices = Vec::new();
         for cpl in self.composition_playlists.values() {
-            self.validate_cpl_asset_references_accumulating(cpl, &mut report);
+            self.validate_cpl_asset_references_accumulating(cpl, &mut report, spec_ed);
 
-            // Optional external CPL-level validation injection
+            // Optional external CPL-level validation injection. A pin that
+            // could not be applied is reported once for the package
+            // (pin_notices), not once per CPL.
             for issue in cpl_validator(cpl) {
-                report.add(issue);
+                if issue.is(&imferno::PinNotApplied) {
+                    continue;
+                }
+                if issue.code.ends_with("/DigitalSignature") {
+                    signature_notices.push(issue);
+                } else {
+                    report.add(issue);
+                }
             }
+        }
+        if let Some(notice) = collapse_signature_notices(signature_notices) {
+            report.add(notice);
         }
 
         // Multi-PKL consistency
-        self.validate_multi_pkl_consistency(&mut report);
+        self.validate_multi_pkl_consistency(&mut report, spec_ed);
 
         // MXF header cross-validation (ST 377-1)
-        self.validate_mxf_headers(&mut report);
+        self.validate_mxf_headers(&mut report, spec_ed, edition.determined, selection);
 
+        Self::st429_9_edition_notice(&mut report);
         report
     }
 
@@ -1796,10 +2231,9 @@ impl Imferno {
             // §7.2.4: Signer present → Signature must be present.
             if scm.has_signer && !scm.has_signature {
                 report.add(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Reference,
-                        codes::St2067_9_2018::SignerWithoutSignature,
+                    ValidationIssue::from_rule(
+                        &st2067_9::SignerWithoutSignature,
+                        St2067_9Edition::V2018,
                         format!(
                             "SCM {}: Signer element present but Signature element is absent",
                             scm.id
@@ -1812,10 +2246,9 @@ impl Imferno {
             // §7.2.5: Signature present → Signer must be present.
             if scm.has_signature && !scm.has_signer {
                 report.add(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Reference,
-                        codes::St2067_9_2018::SignatureWithoutSigner,
+                    ValidationIssue::from_rule(
+                        &st2067_9::SignatureWithoutSigner,
+                        St2067_9Edition::V2018,
                         format!(
                             "SCM {}: Signature element present but Signer element is absent",
                             scm.id
@@ -1830,10 +2263,9 @@ impl Imferno {
                 // §7.2.3: Duplicate SidecarAsset Id within SidecarAssetList.
                 if !seen_asset_ids.insert(sidecar_asset.id) {
                     report.add(
-                        ValidationIssue::new(
-                            Severity::Error,
-                            Category::Reference,
-                            codes::St2067_9_2018::DuplicateAssetId,
+                        ValidationIssue::from_rule(
+                            &st2067_9::DuplicateAssetId,
+                            St2067_9Edition::V2018,
                             format!(
                                 "Duplicate SidecarAsset Id {} in SCM {}",
                                 sidecar_asset.id, scm.id
@@ -1847,10 +2279,9 @@ impl Imferno {
                 // §7.3.1: SidecarAsset Id must exist in the AssetMap.
                 if !asset_ids.contains(&sidecar_asset.id) {
                     report.add(
-                        ValidationIssue::new(
-                            Severity::Error,
-                            Category::Reference,
-                            codes::St2067_9_2018::SidecarAssetNotFound,
+                        ValidationIssue::from_rule(
+                            &st2067_9::SidecarAssetNotFound,
+                            St2067_9Edition::V2018,
                             format!(
                                 "SCM {} references sidecar asset {} not found in AssetMap",
                                 scm.id, sidecar_asset.id
@@ -1864,10 +2295,9 @@ impl Imferno {
                 // §5: Sidecar asset shall not be referenced by any Virtual Track.
                 if virtual_track_file_ids.contains(&sidecar_asset.id) {
                     report.add(
-                        ValidationIssue::new(
-                            Severity::Error,
-                            Category::Reference,
-                            codes::St2067_9_2018::SidecarAssetReferencedByVirtualTrack,
+                        ValidationIssue::from_rule(
+                            &st2067_9::SidecarAssetReferencedByVirtualTrack,
+                            St2067_9Edition::V2018,
                             format!(
                             "Sidecar asset {} (SCM {}) is referenced by a Virtual Track in a CPL",
                             sidecar_asset.id, scm.id
@@ -1883,10 +2313,7 @@ impl Imferno {
                 for cpl_id in &sidecar_asset.cpl_ids {
                     // No duplicate CPLIds within one AssociatedCPLList.
                     if !seen_cpl_ids.insert(*cpl_id) {
-                        report.add(ValidationIssue::new(
-                            Severity::Error,
-                            Category::Reference,
-                            codes::St2067_9_2018::DuplicateCplId,
+                        report.add(ValidationIssue::from_rule(&st2067_9::DuplicateCplId, St2067_9Edition::V2018,
                             format!(
                                 "Duplicate CPLId {} in AssociatedCPLList of sidecar asset {} (SCM {})",
                                 cpl_id, sidecar_asset.id, scm.id
@@ -1896,12 +2323,11 @@ impl Imferno {
                          .with_context("cpl_id", cpl_id.to_string()));
                     }
 
-                    // Each CPLId must reference a known CPL in the package.
+                    // Flag a CPLId that is not in this package. ST 2067-9
+                    // §8 (Note): the referenced composition need not be in
+                    // the same IMP, so this is a warning.
                     if !self.composition_playlists.contains_key(cpl_id) {
-                        report.add(ValidationIssue::new(
-                            Severity::Error,
-                            Category::Reference,
-                            codes::St2067_9_2018::CplNotFound,
+                        report.add(ValidationIssue::from_rule(&st2067_9::CplNotFound, St2067_9Edition::V2018,
                             format!(
                                 "SCM {} sidecar asset {} references CPL {} which is not known in this package",
                                 scm.id, sidecar_asset.id, cpl_id
@@ -1920,7 +2346,11 @@ impl Imferno {
     /// Per ST 2067-2 §7, when the same asset UUID appears in multiple PKLs,
     /// the hash and size must be identical. Conflicting metadata indicates
     /// a corrupt or inconsistent package delivery.
-    fn validate_multi_pkl_consistency(&self, report: &mut ValidationReport) {
+    fn validate_multi_pkl_consistency(
+        &self,
+        report: &mut ValidationReport,
+        spec_ed: St2067_2Edition,
+    ) {
         if self.packing_lists.len() < 2 {
             return; // Nothing to cross-validate
         }
@@ -1944,11 +2374,11 @@ impl Imferno {
             let (first_pkl, ref first_hash, first_size) = records[0];
             for (pkl_id, hash, size) in &records[1..] {
                 if hash != first_hash {
-                    report.add(
-                        ValidationIssue::new(
-                            Severity::Error,
-                            Category::Asset,
-                            codes::St2067_2_2020::ChecksumMismatch,
+                    report.extend(
+                        pkg_or_pkl_issue(
+                            &st2067_2::ChecksumMismatch,
+                            &st429_8::ChecksumMismatch,
+                            spec_ed,
                             format!(
                                 "Asset {} has different hashes in PKL {} ({}) vs PKL {} ({})",
                                 asset_id,
@@ -1958,15 +2388,12 @@ impl Imferno {
                                 &hash[..8.min(hash.len())],
                             ),
                         )
-                        .with_context("asset_uuid", asset_id.to_string()),
+                        .map(|i| i.with_context("asset_uuid", asset_id.to_string())),
                     );
                 }
                 if *size != first_size {
-                    report.add(
-                        ValidationIssue::new(
-                            Severity::Error,
-                            Category::Asset,
-                            codes::St2067_2_2020::SizeMismatch,
+                    report.extend(
+                        pkg_or_pkl_issue(&st2067_2::SizeMismatch, &st429_8::SizeMismatch, spec_ed,
                             format!(
                                 "Asset {} has different sizes in PKL {} ({} bytes) vs PKL {} ({} bytes)",
                                 asset_id,
@@ -1976,7 +2403,7 @@ impl Imferno {
                                 size,
                             ),
                         )
-                        .with_context("asset_uuid", asset_id.to_string()),
+                        .map(|i| i.with_context("asset_uuid", asset_id.to_string())),
                     );
                 }
             }
@@ -1987,14 +2414,23 @@ impl Imferno {
     ///
     /// For each MXF track file in the package:
     /// 1. Parse the MXF Header Partition Pack
-    /// 2. Check that the Operational Pattern is OP1a (required for IMF per ST 2067-2)
+    /// 2. Report an empty EssenceContainers batch (ST 377-1 §7.1)
     /// 3. Report parse failures as warnings (file may be unavailable or corrupt)
-    fn validate_mxf_headers(&self, report: &mut ValidationReport) {
-        // OP1a UL prefix: 060e2b34.04010102.0d010201.0101__00
-        // Bytes 13-14 identify the OP variant: 01 01 = OP1a, 01 02 = OP1b, etc.
-        // Byte 15 encodes the qualifier (xxxx xxxx pattern). We ignore byte 8 (version).
-        const OP1A_BYTES_13_14: [u8; 2] = [0x01, 0x01];
-
+    ///
+    /// The Operational Pattern is checked by `mxf::essence::validate_mxf_essence`.
+    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
+    fn validate_mxf_headers(
+        &self,
+        report: &mut ValidationReport,
+        spec_ed: St2067_2Edition,
+        package_determined: bool,
+        selection: &crate::validation::ValidatorSelection,
+    ) {
+        let core_pin = selection.core_pin();
+        let iab_pin = selection.iab_spec.map(|t| t.edition());
+        // What the package gives without pins, for the MXF EditionPinned
+        // notices (computed once, only when something is pinned).
+        let own_pkg = (core_pin.is_some() || iab_pin.is_some()).then(|| self.package_edition(None));
         // Collect MXF asset UUIDs from PKLs
         for pkl in self.packing_lists.values() {
             for asset in &pkl.asset_list.assets {
@@ -2009,14 +2445,141 @@ impl Imferno {
                     continue; // Missing file already reported by validate_file_manifest
                 }
 
+                // The ST 377-1 / ST 377-4 editions of this track file, from the
+                // dated references of the specs that apply to it; the ST 2067-201
+                // edition from the CPLs whose IAB Virtual Tracks reference it.
+                // The IAB edition of a referenced file is its CPL's (the CPL
+                // announces it when assumed); only a determined (pinned) edition
+                // is evidence for the ST 377 editions.
+                let iab_cpl = self.iab_referencing_cpls(&asset.id).first().copied();
+                let iab_choice =
+                    iab_cpl.map(|cpl| crate::validation::cpl_iab_edition(cpl, core_pin, iab_pin));
+                let iab_ref = iab_choice
+                    .as_ref()
+                    .filter(|c| c.determined)
+                    .map(|c| c.edition);
+                let subject = "this MXF file";
+                let (c1, c4) = self.mxf_editions_of(
+                    &asset.id,
+                    subject,
+                    core_pin.map(|p| p.edition),
+                    iab_ref,
+                    (spec_ed, package_determined),
+                );
+                // A pinned ST 2067-2 edition (or a pinned ST 2067-201 edition
+                // for a file a CPL IAB Virtual Track references) sets them.
+                // Announced only when the pins change the file's editions
+                // (ST 377-1, ST 377-4, ST 2067-201) from what it gives without
+                // pins (JP): every ST 2067-2 edition cites the same ST 377
+                // editions, so a core pin alone rarely does.
+                let iab_pinned = iab_choice.is_some() && iab_pin.is_some();
+                let pinned_notice = if let (true, Some(own_pkg)) =
+                    (core_pin.is_some() || iab_pinned, own_pkg.as_ref())
+                {
+                    use crate::diagnostics::Edition;
+                    use crate::validation::{pinned_message, PinOption, PinSource};
+                    let own_iab_choice =
+                        iab_cpl.map(|cpl| crate::validation::cpl_iab_edition(cpl, None, None));
+                    let own_iab = own_iab_choice
+                        .as_ref()
+                        .filter(|c| c.determined)
+                        .map(|c| c.edition);
+                    let (o1, o4) = self.mxf_editions_of(
+                        &asset.id,
+                        subject,
+                        None,
+                        own_iab,
+                        (own_pkg.edition, own_pkg.determined),
+                    );
+                    let labels = |one: St377_1Edition,
+                                  four: St377_4Edition,
+                                  iab: Option<
+                        crate::catalogue::st2067_201::St2067_201Edition,
+                    >| {
+                        let mut v = vec![
+                            format!("ST 377-1:{}", one.label()),
+                            format!("ST 377-4:{}", four.label()),
+                        ];
+                        if let Some(iab) = iab {
+                            v.push(format!("ST 2067-201:{}", iab.label()));
+                        }
+                        v
+                    };
+                    // An undetermined IAB edition is assumed, not set by the
+                    // pin: it is named as such, not as applied by the pin.
+                    let iab_determined = iab_choice.as_ref().filter(|c| c.determined);
+                    let applied = labels(c1.edition, c4.edition, iab_determined.map(|c| c.edition));
+                    let own = labels(
+                        o1.edition,
+                        o4.edition,
+                        own_iab_choice.as_ref().map(|c| c.edition),
+                    );
+                    let changed = labels(
+                        c1.edition,
+                        c4.edition,
+                        iab_choice.as_ref().map(|c| c.edition),
+                    ) != own;
+                    let assumed_iab: Vec<String> = iab_choice
+                        .as_ref()
+                        .filter(|c| !c.determined)
+                        .map(|c| {
+                            let among =
+                                crate::validation::iab_editions_citing(core_pin.map(|p| p.edition));
+                            let names: Vec<String> = among
+                                .iter()
+                                .map(|e| format!("ST 2067-201:{}", e.label()))
+                                .collect();
+                            let names = match names.as_slice() {
+                                [init @ .., last] if !init.is_empty() => {
+                                    format!("{} and {last}", init.join(", "))
+                                }
+                                _ => names.join(""),
+                            };
+                            vec![format!(
+                                "ST 2067-201:{} assumed (newest of {names}); the CPL's \
+                                 EditionAssumed says why",
+                                c.edition.label()
+                            )]
+                        })
+                        .unwrap_or_default();
+                    changed.then(|| {
+                        let mut pins = Vec::new();
+                        if let Some(core) = core_pin {
+                            pins.push((format!("ST 2067-2:{}", core.edition.label()), core.option));
+                        }
+                        if let (true, Some(iab)) = (iab_pinned, iab_pin) {
+                            pins.push((format!("ST 2067-201:{}", iab.label()), PinOption::Iab));
+                        }
+                        pinned_message(
+                            &applied,
+                            &PinSource::Follows(pins),
+                            subject,
+                            "MXF carries no namespace; the dated references of the \
+                             specs that apply to it decide",
+                            &own,
+                            None,
+                            &assumed_iab,
+                        )
+                    })
+                } else {
+                    None
+                };
+                #[allow(unused_mut)]
+                let mut carries_iab = false;
+                let iab_ed = iab_choice
+                    .as_ref()
+                    .map(|c| c.edition)
+                    .or(iab_pin)
+                    .unwrap_or(crate::catalogue::st2067_201::St2067_201Edition::V2026);
+
                 // MXF essence checks via the `regxmllib-rs` family
-                // (smpte-mxf). Emits ST 2067-2 §5.2 / ST 377-1 §6.4
-                // and §8.3.3 diagnostics that the hand-rolled parser
+                // (smpte-mxf). Emits ST 2067-2 §5.1.1 / ST 377-1 §6.1.1, §6.2.4
+                // and §6.2.5 diagnostics that the hand-rolled parser
                 // below doesn't cover. Native-only — the wasm build
                 // doesn't link smpte-mxf, and browser callers don't
                 // see MXF binaries anyway (they upload XML only).
                 #[cfg(not(target_arch = "wasm32"))]
-                for issue in crate::mxf::essence::validate_mxf_essence(path) {
+                for issue in crate::mxf::essence::validate_mxf_essence(path, spec_ed, c1.edition) {
                     let issue = issue.with_context("asset_uuid", asset.id.to_string());
                     report.add(issue);
                 }
@@ -2040,18 +2603,32 @@ impl Imferno {
                         regxml::RootMode::Preface,
                     ) {
                         Ok(regxml) => {
-                            for issue in crate::mxf::audio_mca::check_audio_mca(&regxml, path) {
+                            for issue in crate::mxf::audio_mca::check_audio_mca(
+                                &regxml, path, spec_ed, c4.edition,
+                            ) {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
-                            for issue in crate::mxf::timed_text::check_timed_text(&regxml, path) {
+                            for issue in
+                                crate::mxf::timed_text::check_timed_text(&regxml, path, spec_ed)
+                            {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
+                            // ST 377-1 Annex B.8: Duration on Timeline
+                            // Track components (ST377-1 issue 18).
+                            for issue in crate::mxf::structural::check_structural_components(
+                                &regxml, path, c1.edition,
+                            ) {
+                                let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                                report.add(issue);
+                            }
+                            carries_iab = regxml.contains("IABEssenceDescriptor");
                             // ST 2067-201 §5.10.2 / Annex C.2 IAB labeling
                             // rules (AUDIT-18) — no-op unless the file
                             // carries an IABEssenceDescriptor.
-                            for issue in crate::mxf::iab_labeling::check_iab_labeling(&regxml, path)
+                            for issue in
+                                crate::mxf::iab_labeling::check_iab_labeling(&regxml, path, iab_ed)
                             {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
@@ -2068,41 +2645,13 @@ impl Imferno {
 
                 match crate::mxf::parse_mxf_header_info(path) {
                     Ok(info) => {
-                        // Parse the operational pattern UL back to bytes to check OP variant.
-                        // The UL format is: urn:smpte:ul:XXXXXXXX.XXXXXXXX.XXXXXXXX.XXXXXXXX
-                        // We need bytes 13-14 (1-indexed) to identify the OP.
-                        let op_bytes = parse_ul_bytes(&info.operational_pattern);
-                        if let Some(bytes) = op_bytes {
-                            // IMF requires OP1a: bytes 13-14 (0-indexed: 12-13) = 01 01
-                            if bytes[12] != OP1A_BYTES_13_14[0] || bytes[13] != OP1A_BYTES_13_14[1]
-                            {
-                                report.add(
-                                    ValidationIssue::new(
-                                        Severity::Error,
-                                        Category::Encoding,
-                                        codes::St377_1_2011::Op1a,
-                                        format!(
-                                            "MXF track file '{}' has Operational Pattern '{}' \
-                                             but IMF requires OP1a (ST 2067-2 §5.1)",
-                                            path.file_name()
-                                                .map(|n| n.to_string_lossy())
-                                                .unwrap_or_default(),
-                                            info.operational_pattern,
-                                        ),
-                                    )
-                                    .with_location(Location::new().with_file(path.clone()))
-                                    .with_context("asset_uuid", asset.id.to_string()),
-                                );
-                            }
-                        }
+                        // OP1a is checked by `mxf::essence::validate_mxf_essence`
+                        // (ST 2067-2 OperationalPatternNotOP1A).
 
-                        // ST 377-1: MXF track files should have at least one essence container
+                        // ST 377-1 §7.1: the header partition pack lists the essence containers
                         if info.essence_containers.is_empty() {
                             report.add(
-                                ValidationIssue::new(
-                                    Severity::Warning,
-                                    Category::Encoding,
-                                    codes::St377_1_2011::NoEssenceContainers,
+                                ValidationIssue::from_rule(&st377_1::NoEssenceContainers, c1.edition,
                                     format!(
                                         "MXF track file '{}' has no essence containers in its header partition",
                                         path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(),
@@ -2115,10 +2664,9 @@ impl Imferno {
                     }
                     Err(crate::mxf::MxfParseError::NotMxf) => {
                         report.add(
-                            ValidationIssue::new(
-                                Severity::Warning,
-                                Category::Asset,
-                                codes::St377_1_2011::NotMxf,
+                            ValidationIssue::from_rule(
+                                &st377_1::NotMxf,
+                                c1.edition,
                                 format!(
                                     "File '{}' has MXF MIME type but is not a valid MXF file",
                                     path.file_name()
@@ -2132,10 +2680,9 @@ impl Imferno {
                     }
                     Err(e) => {
                         report.add(
-                            ValidationIssue::new(
-                                Severity::Warning,
-                                Category::Asset,
-                                codes::St377_1_2011::ParseError,
+                            ValidationIssue::from_rule(
+                                &crate::catalogue::imferno::MxfHeaderUnreadable,
+                                crate::catalogue::imferno::ImfernoEdition::Current,
                                 format!(
                                     "Could not parse MXF header of '{}': {}",
                                     path.file_name()
@@ -2149,11 +2696,111 @@ impl Imferno {
                         );
                     }
                 }
+
+                // Announce every assumed edition of the file, as for CPLs (the
+                // ST 2067-201 one only for a file that carries IAB).
+                let iab_assumed =
+                    (carries_iab && iab_choice.is_none() && iab_pin.is_none()).then(|| {
+                        "Could not tell which ST 2067-201 edition this MXF file follows; checked \
+                         against ST 2067-201:2026 (the newest). No CPL IAB Virtual Track \
+                         references it, and every ST 2067-201 edition uses one namespace. If you \
+                         know the edition, pin it (iabSpec / --iab-spec)."
+                            .to_string()
+                    });
+                let notices = [
+                    (&imferno::EditionPinned, pinned_notice),
+                    (&imferno::EditionAssumed, c1.assumed),
+                    (&imferno::EditionAssumed, c4.assumed),
+                    (&imferno::EditionAssumed, iab_assumed),
+                    (&imferno::EditionConflict, c1.conflict),
+                    (&imferno::EditionConflict, c4.conflict),
+                ];
+                for (rule, why) in notices.into_iter().filter_map(|(r, w)| w.map(|w| (r, w))) {
+                    report.add(
+                        ValidationIssue::from_rule(rule, ImfernoEdition::Current, why)
+                            .with_location(Location::new().with_file(path.clone()))
+                            .with_context("asset_uuid", asset.id.to_string()),
+                    );
+                }
             }
         }
     }
 
-    /// ST 2067-3 §7.2.2: Within each segment, all virtual tracks must span the
+    /// The ST 377-1 / ST 377-4 editions of track file `id`: from the pinned
+    /// ST 2067-2 edition (`core_pin`), else the determined ST 2067-2 editions
+    /// of the CPLs that reference it, else the package's (`package`: edition,
+    /// determined) when determined; plus the ST 2067-201 edition `iab` of the
+    /// CPL IAB Virtual Tracks that reference it. An assumed edition is not
+    /// evidence ([`crate::validation::mxf_editions`] then uses what every
+    /// ST 2067-2 edition cites).
+    fn mxf_editions_of(
+        &self,
+        id: &ImfUuid,
+        subject: &str,
+        core_pin: Option<St2067_2Edition>,
+        iab: Option<crate::catalogue::st2067_201::St2067_201Edition>,
+        package: (St2067_2Edition, bool),
+    ) -> (
+        crate::validation::EditionChoice<St377_1Edition>,
+        crate::validation::EditionChoice<St377_4Edition>,
+    ) {
+        let mut cores: Vec<St2067_2Edition> = self
+            .referencing_cpls(id)
+            .into_iter()
+            .filter_map(|cpl| {
+                core_pin.or_else(|| {
+                    crate::validation::cpl_core_edition(cpl)
+                        .filter(|c| c.determined)
+                        .map(|c| c.edition)
+                })
+            })
+            .collect();
+        if cores.is_empty() && package.1 {
+            cores.push(package.0);
+        }
+        crate::validation::mxf_editions(subject, &cores, iab)
+    }
+
+    /// The CPLs any of whose Virtual Tracks reference track file `id`.
+    fn referencing_cpls(&self, id: &ImfUuid) -> Vec<&CompositionPlaylist> {
+        self.composition_playlists
+            .values()
+            .filter(|cpl| {
+                cpl.segment_list.segments.iter().any(|s| {
+                    s.sequence_list.all_sequences().into_iter().any(|seq| {
+                        seq.resource_list()
+                            .resources
+                            .iter()
+                            .any(|r| r.track_file_id.as_ref() == Some(id))
+                    })
+                })
+            })
+            .collect()
+    }
+
+    /// The CPLs whose IAB Virtual Tracks reference track file `id`.
+    fn iab_referencing_cpls(&self, id: &ImfUuid) -> Vec<&CompositionPlaylist> {
+        // Sorted by id: the first one decides the file's IAB edition, the
+        // same one in every run.
+        let mut cpls: Vec<&CompositionPlaylist> = self
+            .composition_playlists
+            .values()
+            .filter(|cpl| {
+                cpl.segment_list.segments.iter().any(|s| {
+                    s.sequence_list.iab_sequences.iter().any(|seq| {
+                        seq.resource_list
+                            .resources
+                            .iter()
+                            .any(|r| r.track_file_id.as_ref() == Some(id))
+                    })
+                })
+            })
+            .collect();
+        cpls.sort_by_key(|c| c.id.to_string());
+        cpls
+    }
+
+    /// ST 2067-3 §7.2: Within each segment, all virtual tracks must span the
     /// same timeline duration. Durations are compared in time (seconds), not in
     /// raw edit-rate units, because video (e.g. 24fps) and audio (e.g. 48000Hz)
     /// use different edit rates.
@@ -2207,10 +2854,9 @@ impl Imferno {
                 for (track_id, dur) in &durations[1..] {
                     if (*dur - first_dur).abs() > TOLERANCE {
                         report.add(
-                            ValidationIssue::new(
-                                Severity::Error,
-                                Category::Timing,
-                                codes::St2067_3_2016::SegmentDuration,
+                            ValidationIssue::from_rule(
+                                &st2067_3::SegmentDuration,
+                                crate::validation::cpl_edition(cpl, None, None).edition,
                                 format!(
                                     "Segment {} has mismatched virtual track durations: \
                                      track {} = {:.6}s but track {} = {:.6}s",
@@ -2228,20 +2874,23 @@ impl Imferno {
 
     /// Accumulating version of CPL asset reference validation.
     ///
-    /// Per SMPTE ST 2067-2 §7, every TrackFileId in a CPL Resource must correspond
-    /// to an asset UUID in the AssetMap. Reports each missing reference as a separate
-    /// `ValidationIssue` rather than failing on the first one.
+    /// Reports each CPL TrackFileId that is not an asset of this package as
+    /// info. ST 2067-2:2020 §7.1: an IMP need not contain complete
+    /// compositions, so this is not an error.
     fn validate_cpl_asset_references_accumulating(
         &self,
         cpl: &crate::cpl::CompositionPlaylist,
         report: &mut ValidationReport,
+        spec_ed: St2067_2Edition,
     ) {
         if self.asset_map.asset_list.assets.is_empty() {
+            // ST 429-9 §11: AssetList has one or more Asset elements. The
+            // Asset Map namespace (`.../429-9/2007/AM`) is shared by the
+            // 2007 and 2014 editions; the current edition is applied.
             report.add(
-                ValidationIssue::new(
-                    Severity::Critical,
-                    Category::Structure,
-                    codes::St2067_2_2020::AssetMap,
+                ValidationIssue::from_rule(
+                    &st429_9::AssetListEmpty,
+                    St429_9Edition::V2014,
                     "AssetMap contains no assets",
                 )
                 .with_location(Location::new().with_cpl(cpl.id)),
@@ -2257,30 +2906,46 @@ impl Imferno {
             .map(|a| a.id)
             .collect();
 
+        // An Id listed in a PKL of this package is part of the package even
+        // when the AssetMap lacks it; that gap is reported as UnresolvedUuid
+        // (ERROR) by the PKL check, so no INFO is added here.
+        let pkl_ids: std::collections::HashSet<ImfUuid> = self
+            .packing_lists
+            .values()
+            .flat_map(|pkl| pkl.asset_list.assets.iter().map(|a| a.id))
+            .collect();
+
         let cpl_id = cpl.id;
 
         for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
             for (seq, track_type) in segment.sequence_list.all_sequences_typed() {
                 for (res_idx, resource) in seq.resource_list().resources.iter().enumerate() {
                     if let Some(ref track_file_id) = resource.track_file_id {
-                        if !assetmap_ids.contains(track_file_id) {
-                            report.add(
-                                ValidationIssue::new(
-                                    Severity::Error,
-                                    Category::Reference,
-                                    codes::St2067_2_2020::UnresolvedUuid,
+                        if !assetmap_ids.contains(track_file_id) && !pkl_ids.contains(track_file_id)
+                        {
+                            // ST 2067-2:2020 §7.1: an IMP need not contain
+                            // complete compositions, so this is legal (e.g. a
+                            // supplemental package referring to the OV).
+                            // https://github.com/Netflix/photon/issues/337
+                            report.extend(
+                                pkg_issue(
+                                    &st2067_2::TrackFileNotInPackage,
+                                    spec_ed,
                                     format!(
-                                        "{} TrackFileId {} not found in AssetMap",
+                                        "{} TrackFileId {} is not in this package \
+                                         (supplemental package?); it was not validated",
                                         track_type, track_file_id
                                     ),
                                 )
-                                .with_location(
-                                    Location::new()
-                                        .with_cpl(cpl_id)
-                                        .with_segment(seg_idx)
-                                        .with_resource(res_idx),
-                                )
-                                .with_context("track_file_id", track_file_id.to_string()),
+                                .map(|i| {
+                                    i.with_location(
+                                        Location::new()
+                                            .with_cpl(cpl_id)
+                                            .with_segment(seg_idx)
+                                            .with_resource(res_idx),
+                                    )
+                                    .with_context("track_file_id", track_file_id.to_string())
+                                }),
                             );
                         }
                     }
@@ -2288,20 +2953,6 @@ impl Imferno {
             }
         }
     }
-}
-
-/// Parse a `urn:smpte:ul:XXXXXXXX.XXXXXXXX.XXXXXXXX.XXXXXXXX` string into 16 raw bytes.
-fn parse_ul_bytes(ul: &str) -> Option<[u8; 16]> {
-    let hex = ul.strip_prefix("urn:smpte:ul:")?;
-    let hex_clean: String = hex.chars().filter(|c| c.is_ascii_hexdigit()).collect();
-    if hex_clean.len() != 32 {
-        return None;
-    }
-    let mut bytes = [0u8; 16];
-    for i in 0..16 {
-        bytes[i] = u8::from_str_radix(&hex_clean[i * 2..i * 2 + 2], 16).ok()?;
-    }
-    Some(bytes)
 }
 
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
@@ -2534,8 +3185,21 @@ pub struct ValidationOptions {
     /// ESLint-style per-rule severity overrides applied to the output.
     /// An empty map (the default) is a no-op.
     pub rules: RulesConfig,
-    /// Core constraints spec version. `None` = auto-detect from CPL namespace.
+    /// Core constraints (ST 2067-2) edition. `None` = resolve it from the
+    /// package and each CPL. A pinned edition also pins the editions it cites
+    /// (ST 2067-3, ST 2067-201 for IAB, ST 377-1/377-4 for MXF) over the
+    /// documents' namespaces, unless `cpl_spec` / `iab_spec` pin them.
     pub core_spec: Option<crate::validation::CoreSpecTarget>,
+    /// ST 2067-3 edition for the CPL rules; wins over the one `core_spec`
+    /// implies. `None` = the edition `core_spec` cites when pinned, else
+    /// resolve it per CPL from its namespace and contents (newest when they
+    /// do not tell, announced).
+    pub cpl_spec: Option<crate::validation::CplSpecTarget>,
+    /// ST 2067-201 (IAB) edition; wins over the one `core_spec` implies.
+    /// `None` = resolve it per CPL among the editions that cite the pinned
+    /// `core_spec`, if any (newest, announced: the editions share one
+    /// namespace).
+    pub iab_spec: Option<crate::validation::IabSpecTarget>,
     /// Application profile spec versions. `None` = auto-detect from CPL.
     pub app_specs: Option<Vec<crate::validation::AppSpecTarget>>,
     /// When `true`, collapse repeat-offender issues (same code in the
@@ -2741,7 +3405,6 @@ fn hash_single_file(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codes::{St2067_2_2020, St377_1_2011, ValidationCode};
 
     fn test_data(name: &str) -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -2764,6 +3427,12 @@ mod tests {
         let mut rules = crate::diagnostics::rules::RulesConfig::default();
         rules.set_raw(
             "SoundfieldGroupLinkIDMismatch".to_string(),
+            crate::diagnostics::rules::RuleSeverity::Off,
+        );
+        // MERIDIAN's ContentKind "Test" is not a Table 3 value (Table 3
+        // lists lowercase "test"; ST 2067-3 §6.1.8 match is exact).
+        rules.set_raw(
+            "ContentKindUnknown".to_string(),
             crate::diagnostics::rules::RuleSeverity::Off,
         );
         ValidationOptions {
@@ -2871,14 +3540,13 @@ mod tests {
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
-        const INJECTED_CODE: &str = "ST2067-2:2020:6.12/InjectedRuleForTest";
+        const INJECTED_CODE: &str = "ST2067-3:2016:6.1.8/ContentKindUnknown";
 
         let report = package.validate_package_structure_with_cpl_validator(
             |cpl| {
-                vec![ValidationIssue::new(
-                    Severity::Warning,
-                    Category::Metadata,
-                    INJECTED_CODE,
+                vec![ValidationIssue::from_rule(
+                    &st2067_3::ContentKindUnknown,
+                    crate::catalogue::st2067_3::St2067_3Edition::V2016,
                     format!("Injected validator issue for CPL {}", cpl.id),
                 )]
             },
@@ -2961,9 +3629,20 @@ mod tests {
     fn test_package_with_id_mismatch() {
         let test_path = test_data("MERIDIAN_Netflix_Photon_161006_ID_MISMATCH");
 
-        if let Ok(package) = Imferno::parse(read_dir(test_path).unwrap()) {
-            assert!(!package.composition_playlists.is_empty());
-        }
+        let package = Imferno::parse(read_dir(test_path).unwrap()).unwrap();
+        assert!(!package.composition_playlists.is_empty());
+        // Photon's ID_MISMATCH fixture: the AssetMap lists the CPL under
+        // ...dca85, the CPL document says ...dca84.
+        let report = package.validate(&skip_disk_options());
+        assert!(
+            report
+                .errors
+                .iter()
+                .any(|i| i.code == "ST2067-2:2013:7.2/CplIdAssetMapMismatch"
+                    && i.message.contains("0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca84")),
+            "{:#?}",
+            report.errors
+        );
     }
 
     #[test]
@@ -3220,6 +3899,20 @@ mod tests {
         assert!(package.composition_playlists.is_empty());
         assert!(package.get_main_cpl().is_none());
         assert!(package.analyze_tracks().is_empty());
+    }
+
+    /// ST 2067-2:2020 §7.1 (and 2016 §7.1): an IMP need not contain complete
+    /// compositions, so an IMP without a CPL is legitimate. NoCpls is
+    /// informational, never critical.
+    #[test]
+    fn no_cpls_is_info_not_critical() {
+        assert_eq!(
+            st2067_2::NoCpls
+                .entry(St2067_2Edition::V2020)
+                .unwrap()
+                .default_severity,
+            Severity::Info
+        );
     }
 
     #[test]
@@ -3639,6 +4332,193 @@ mod tests {
         );
     }
 
+    /// ST 2067-2:2020 §7.1: an IMP need not contain complete compositions,
+    /// so a CPL track file that is not in this package (e.g. a supplemental
+    /// package referring to the OV) is reported as info, not an error.
+    /// https://github.com/Netflix/photon/issues/337
+    #[test]
+    fn cpl_track_file_outside_package_is_info_not_error() {
+        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let package = Imferno::parse(read_dir(test_path).unwrap()).expect("parse");
+        let cpl_xml = std::fs::read_to_string(
+            test_data("MERIDIAN_Netflix_Photon_161006")
+                .join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml"),
+        )
+        .unwrap();
+        let mut cpl = crate::cpl::parse_cpl(&cpl_xml).expect("CPL");
+        let outside = ImfUuid::parse("urn:uuid:0f0f0f0f-1111-2222-3333-444444444444").unwrap();
+        let seq = &mut cpl.segment_list.segments[0].sequence_list;
+        let resource = &mut seq.main_image_sequences[0].resource_list.resources[0];
+        resource.track_file_id = Some(outside);
+
+        let mut report = ValidationReport::default();
+        package.validate_cpl_asset_references_accumulating(
+            &cpl,
+            &mut report,
+            St2067_2Edition::V2020,
+        );
+
+        assert!(report.errors.is_empty(), "{:#?}", report.errors);
+        let info: Vec<_> = report
+            .info
+            .iter()
+            .filter(|i| i.is(&st2067_2::TrackFileNotInPackage))
+            .collect();
+        assert_eq!(info.len(), 1, "{:#?}", report.info);
+        assert!(info[0].message.contains("not in this package"));
+        assert!(info[0].message.contains(&outside.to_string()));
+    }
+
+    /// A track file listed in a PKL of this package but missing from the
+    /// AssetMap is part of the package; that gap is UnresolvedUuid (WARNING,
+    /// from the PKL check), so no TrackFileNotInPackage INFO is added.
+    #[test]
+    fn cpl_track_file_in_pkl_but_not_assetmap_gets_no_info() {
+        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let mut package = Imferno::parse(read_dir(test_path).unwrap()).expect("parse");
+        let cpl_xml = std::fs::read_to_string(
+            test_data("MERIDIAN_Netflix_Photon_161006")
+                .join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml"),
+        )
+        .unwrap();
+        let cpl = crate::cpl::parse_cpl(&cpl_xml).expect("CPL");
+        let track_file = cpl.segment_list.segments[0]
+            .sequence_list
+            .main_image_sequences[0]
+            .resource_list
+            .resources[0]
+            .track_file_id
+            .expect("TrackFileId");
+        assert!(package.packing_lists.values().any(|pkl| pkl
+            .asset_list
+            .assets
+            .iter()
+            .any(|a| a.id == track_file)));
+        package
+            .asset_map
+            .asset_list
+            .assets
+            .retain(|a| a.id != track_file);
+
+        // MERIDIAN is an ST 2067-2:2013 IMP (ST 429-8 PKL): no delivery
+        // rules, so the gap is not reported, and the package says so.
+        let as_2013 = package.validate_package_structure_with_cpl_validator(|_| Vec::new(), true);
+        assert!(!as_2013
+            .errors
+            .iter()
+            .any(|i| i.is(&st2067_2::UnresolvedUuid)));
+        assert!(as_2013
+            .info
+            .iter()
+            .any(|i| i.is(&imferno::DeliveryNotChecked)));
+
+        // Checked as ST 2067-2:2020, the PKL→AssetMap gap is a WARNING
+        // (§8.3, should) even without disk checks.
+        let full = package.validate_package_structure_for(
+            |_| Vec::new(),
+            true,
+            &crate::validation::ValidatorSelection {
+                core_spec: Some(crate::validation::CoreSpecTarget::St2067_2_2020),
+                ..Default::default()
+            },
+        );
+        let unresolved = st2067_2::UnresolvedUuid
+            .code(St2067_2Edition::V2020)
+            .unwrap();
+        assert!(
+            full.warnings
+                .iter()
+                .any(|i| i.code == unresolved && i.message.contains(&track_file.to_string())),
+            "{:#?}",
+            full.warnings
+        );
+
+        let mut report = ValidationReport::default();
+        package.validate_cpl_asset_references_accumulating(
+            &cpl,
+            &mut report,
+            St2067_2Edition::V2020,
+        );
+        assert!(
+            !report
+                .info
+                .iter()
+                .any(|i| i.is(&st2067_2::TrackFileNotInPackage)),
+            "{:#?}",
+            report.info
+        );
+    }
+
+    /// ST 429-9:2014 Annex A.2 path rules run for a package on disk.
+    #[test]
+    fn basic_map_profile_v2_paths_checked_for_filesystem_package() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let root = dir.path();
+        let assetmap_xml = r#"<?xml version="1.0"?>
+<AssetMap xmlns="http://www.smpte-ra.org/schemas/429-9/2007/AM">
+<Id>urn:uuid:dddddddd-0000-0000-0000-000000000004</Id>
+<Creator>test</Creator>
+<VolumeCount>1</VolumeCount>
+<IssueDate>2024-01-01T00:00:00Z</IssueDate>
+<Issuer>test</Issuer>
+<AssetList>
+  <Asset>
+    <Id>urn:uuid:aaaaaaaa-0000-0000-0000-000000000001</Id>
+    <PackingList>true</PackingList>
+    <ChunkList><Chunk><Path>my pkl.xml</Path></Chunk></ChunkList>
+  </Asset>
+</AssetList>
+</AssetMap>"#;
+        std::fs::write(root.join("ASSETMAP.xml"), assetmap_xml).unwrap();
+        let package = Imferno::parse(read_dir(root).unwrap()).expect("parse");
+        let report = package.validate(&ValidationOptions::default());
+        assert!(
+            report
+                .errors
+                .iter()
+                .any(|i| i.code == "ST429-9:2014:A.2/PathCharacters"),
+            "{:#?}",
+            report.errors
+        );
+    }
+
+    /// ST 429-9:2014 Annex A.2 path rules also run for in-memory input
+    /// (the WASM entry point: relative keys, no root_path, no disk), with
+    /// one finding per path naming every offending character (#79).
+    #[test]
+    fn basic_map_profile_v2_paths_checked_for_in_memory_package() {
+        let assetmap_xml = r#"<?xml version="1.0"?>
+<AssetMap xmlns="http://www.smpte-ra.org/schemas/429-9/2007/AM">
+<Id>urn:uuid:dddddddd-0000-0000-0000-000000000004</Id>
+<Creator>test</Creator>
+<VolumeCount>1</VolumeCount>
+<IssueDate>2024-01-01T00:00:00Z</IssueDate>
+<Issuer>test</Issuer>
+<AssetList>
+  <Asset>
+    <Id>urn:uuid:aaaaaaaa-0000-0000-0000-000000000001</Id>
+    <PackingList>true</PackingList>
+    <ChunkList><Chunk><Path>FR Dubcard (v2)+.xml</Path></Chunk></ChunkList>
+  </Asset>
+</AssetList>
+</AssetMap>"#;
+        let mut files = HashMap::new();
+        files.insert("ASSETMAP.xml".to_string(), assetmap_xml.to_string());
+        let package = Imferno::parse(files).expect("parse");
+        assert!(package.root_path.as_os_str().is_empty());
+        // Same call the WASM `validate` / `buildReport` entry points make.
+        let report = package.validate(&ValidationOptions::default());
+        let found: Vec<_> = report
+            .errors
+            .iter()
+            .filter(|i| i.code == "ST429-9:2014:A.2/PathCharacters")
+            .collect();
+        assert_eq!(found.len(), 1, "{:#?}", report.errors);
+        for c in ["' '", "'('", "')'", "'+'"] {
+            assert!(found[0].message.contains(c), "{c}: {}", found[0].message);
+        }
+    }
+
     /// FileValidationError::NotInAssetMap converts to REF_UNRESOLVED_UUID.
     #[test]
     fn test_file_validation_error_to_issue_not_in_assetmap() {
@@ -3646,14 +4526,15 @@ mod tests {
             uuid: "test-uuid".to_string(),
             original_file_name: Some("test.mxf".to_string()),
         };
-        let issue = ValidationIssue::from(&err);
-        assert_eq!(issue.severity, Severity::Error);
+        let issue = err.to_issue(St2067_2Edition::V2020).unwrap();
+        assert_eq!(issue.severity, Severity::Warning);
         assert_eq!(issue.category, Category::Reference);
-        assert_eq!(issue.code, codes::St2067_2_2020::UnresolvedUuid.code());
+        assert!(issue.is(&st2067_2::UnresolvedUuid));
         assert!(issue.message.contains("test-uuid"));
     }
 
-    /// FileValidationError::HashMismatch converts to Critical severity.
+    /// FileValidationError::HashMismatch reports ChecksumMismatch at its
+    /// table severity (Error; it was Critical at this site before C0).
     #[test]
     fn test_file_validation_error_to_issue_hash_mismatch() {
         let err = FileValidationError::HashMismatch {
@@ -3662,9 +4543,9 @@ mod tests {
             expected: "abc123".to_string(),
             actual: "def456".to_string(),
         };
-        let issue = ValidationIssue::from(&err);
-        assert_eq!(issue.severity, Severity::Critical);
-        assert_eq!(issue.code, codes::St2067_2_2020::ChecksumMismatch.code());
+        let issue = err.to_issue(St2067_2Edition::V2020).unwrap();
+        assert_eq!(issue.severity, Severity::Error);
+        assert!(issue.is(&st2067_2::ChecksumMismatch));
         assert!(issue.suggestion.is_some());
     }
 
@@ -3675,10 +4556,10 @@ mod tests {
             uuid: "missing-uuid".to_string(),
             path: PathBuf::from("/tmp/missing.mxf"),
         };
-        let issue = ValidationIssue::from(&err);
+        let issue = err.to_issue(St2067_2Edition::V2020).unwrap();
         assert_eq!(issue.severity, Severity::Error);
         assert_eq!(issue.category, Category::Asset);
-        assert_eq!(issue.code, codes::St2067_2_2020::FileNotFound.code());
+        assert!(issue.is(&st2067_2::FileNotFound));
     }
 
     /// validate_package_structure detects PKL→AssetMap orphans.
@@ -3694,7 +4575,7 @@ mod tests {
 
         // PKL references cccccccc which is NOT in AssetMap
         let pkl_xml = r#"<?xml version="1.0"?>
-<PackingList xmlns="http://www.smpte-ra.org/schemas/429-8/2007/PKL">
+<PackingList xmlns="http://www.smpte-ra.org/schemas/2067-2/2016/PKL">
 <Id>urn:uuid:aaaaaaaa-0000-0000-0000-000000000001</Id>
 <IssueDate>2024-01-01T00:00:00Z</IssueDate>
 <AssetList>
@@ -3729,16 +4610,11 @@ mod tests {
         let package = Imferno::parse(read_dir(root).unwrap()).expect("parse");
         let report = package.validate(&ValidationOptions::default());
 
-        assert!(
-            report.has_errors(),
-            "Should report errors for orphan PKL asset: {}",
-            report.summary()
-        );
-        // Should have at least the NotInAssetMap error
+        // ST 2067-2 §8.3 (should): the orphan PKL asset is a warning.
         let all_issues: Vec<_> = report
-            .errors
+            .warnings
             .iter()
-            .filter(|i| i.code == codes::St2067_2_2020::UnresolvedUuid.code())
+            .filter(|i| i.is(&st2067_2::UnresolvedUuid))
             .collect();
         assert!(
             !all_issues.is_empty(),
@@ -3806,31 +4682,12 @@ mod tests {
         let missing_issues: Vec<_> = report
             .errors
             .iter()
-            .filter(|i| i.code == codes::St2067_2_2020::FileNotFound.code())
+            .filter(|i| i.is(&st2067_2::FileNotFound))
             .collect();
         assert!(
             !missing_issues.is_empty(),
             "Should have FileNotFound for ghost.mxf"
         );
-    }
-
-    // ── parse_ul_bytes ──────────────────────────────────────────────────────
-
-    #[test]
-    fn parse_ul_bytes_valid() {
-        let bytes = parse_ul_bytes("urn:smpte:ul:060e2b34.04010102.0d010201.01010900");
-        assert!(bytes.is_some());
-        let b = bytes.unwrap();
-        assert_eq!(b[0], 0x06);
-        assert_eq!(b[12], 0x01);
-        assert_eq!(b[13], 0x01); // OP1a
-        assert_eq!(b[14], 0x09);
-    }
-
-    #[test]
-    fn parse_ul_bytes_invalid() {
-        assert!(parse_ul_bytes("not-a-ul").is_none());
-        assert!(parse_ul_bytes("urn:smpte:ul:060e2b34").is_none());
     }
 
     // ── MXF header cross-validation ─────────────────────────────────────────
@@ -3859,17 +4716,12 @@ mod tests {
         stream
     }
 
-    #[test]
-    fn mxf_validation_accepts_op1a() {
+    /// Validate a one-MXF package whose header carries Operational Pattern `op`.
+    fn op_report(op: [u8; 16]) -> ValidationReport {
         let root = tempfile::tempdir().unwrap();
         let root = root.path();
 
-        // OP1a UL
-        let op1a: [u8; 16] = [
-            0x06, 0x0E, 0x2B, 0x34, 0x04, 0x01, 0x01, 0x02, 0x0D, 0x01, 0x02, 0x01, 0x01, 0x01,
-            0x09, 0x00,
-        ];
-        std::fs::write(root.join("video.mxf"), make_mxf_bytes(op1a)).unwrap();
+        std::fs::write(root.join("video.mxf"), make_mxf_bytes(op)).unwrap();
 
         // Minimal PKL + AssetMap
         let pkl_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -3911,21 +4763,54 @@ mod tests {
         std::fs::write(root.join("ASSETMAP.xml"), assetmap_xml).unwrap();
 
         let package = Imferno::parse(read_dir(root).unwrap()).expect("parse");
-        let report = package.validate(&ValidationOptions::default());
+        package.validate(&ValidationOptions::default())
+    }
 
-        let op_issues: Vec<_> = report
+    fn op_issues<'a>(
+        report: &'a ValidationReport,
+        rule: &dyn Fn(&ValidationIssue) -> bool,
+    ) -> Vec<&'a ValidationIssue> {
+        report
             .critical
             .iter()
             .chain(report.errors.iter())
             .chain(report.warnings.iter())
             .chain(report.info.iter())
-            .filter(|i| i.code == St377_1_2011::Op1a.code())
-            .collect();
+            .filter(|i| rule(i))
+            .collect()
+    }
+
+    /// OP1a with qualifier 0x01 (internal, stream, uni-track): no OP finding.
+    #[test]
+    fn mxf_validation_accepts_op1a() {
+        let report = op_report([
+            0x06, 0x0E, 0x2B, 0x34, 0x04, 0x01, 0x01, 0x02, 0x0D, 0x01, 0x02, 0x01, 0x01, 0x01,
+            0x01, 0x00,
+        ]);
+        let found = op_issues(&report, &|i| {
+            i.is(&st2067_2::OperationalPatternNotOP1A)
+                || i.is(&crate::catalogue::st2067_5::OperationalPatternQualifier)
+        });
         assert!(
-            op_issues.is_empty(),
-            "OP1a should not produce OP issues: {:#?}",
-            op_issues,
+            found.is_empty(),
+            "OP1a should not produce OP issues: {found:#?}"
         );
+    }
+
+    /// OP1a with qualifier 0x09 sets bit 3 (multi-track): ST 2067-5 §5.2.1
+    /// requires uni-track, so the qualifier finding fires (OP1a identity holds).
+    #[test]
+    fn mxf_validation_flags_multi_track_qualifier() {
+        let report = op_report([
+            0x06, 0x0E, 0x2B, 0x34, 0x04, 0x01, 0x01, 0x02, 0x0D, 0x01, 0x02, 0x01, 0x01, 0x01,
+            0x09, 0x00,
+        ]);
+        assert!(op_issues(&report, &|i| i.is(&st2067_2::OperationalPatternNotOP1A)).is_empty());
+        let q = op_issues(&report, &|i| {
+            i.is(&crate::catalogue::st2067_5::OperationalPatternQualifier)
+        });
+        assert_eq!(q.len(), 1, "{q:#?}");
+        assert_eq!(q[0].code, "ST2067-5:2020:5.2.1/OperationalPatternQualifier");
     }
 
     #[test]
@@ -3986,7 +4871,7 @@ mod tests {
             .chain(report.errors.iter())
             .chain(report.warnings.iter())
             .chain(report.info.iter())
-            .filter(|i| i.code == St377_1_2011::Op1a.code())
+            .filter(|i| i.is(&st2067_2::OperationalPatternNotOP1A))
             .collect();
         assert_eq!(
             op_issues.len(),
@@ -4050,7 +4935,7 @@ mod tests {
             .chain(report.errors.iter())
             .chain(report.warnings.iter())
             .chain(report.info.iter())
-            .filter(|i| i.code == St377_1_2011::NotMxf.code())
+            .filter(|i| i.is(&st377_1::NotMxf))
             .collect();
         assert!(
             !notmxf_issues.is_empty(),
@@ -4072,10 +4957,10 @@ mod tests {
             expected: 1000,
             actual: 2000,
         };
-        let issue = ValidationIssue::from(&err);
+        let issue = err.to_issue(St2067_2Edition::V2020).unwrap();
         assert_eq!(issue.severity, Severity::Error);
         assert_eq!(issue.category, Category::Asset);
-        assert_eq!(issue.code, St2067_2_2020::SizeMismatch.code());
+        assert!(issue.is(&st2067_2::SizeMismatch));
         assert!(issue.message.contains("1000"));
         assert!(issue.message.contains("2000"));
     }
@@ -4088,10 +4973,10 @@ mod tests {
             path: PathBuf::from("/tmp/broken.mxf"),
             message: "permission denied".to_string(),
         };
-        let issue = ValidationIssue::from(&err);
+        let issue = err.to_issue(St2067_2Edition::V2020).unwrap();
         assert_eq!(issue.severity, Severity::Error);
         assert_eq!(issue.category, Category::Asset);
-        assert_eq!(issue.code, "IMF:General/IoError");
+        assert_eq!(issue.code, "IMFERNO:General/IoError");
         assert!(issue.message.contains("permission denied"));
     }
 
@@ -4102,10 +4987,10 @@ mod tests {
             uuid: "dup-uuid".to_string(),
             pkl_id: "pkl-001".to_string(),
         };
-        let issue = ValidationIssue::from(&err);
+        let issue = err.to_issue(St2067_2Edition::V2020).unwrap();
         assert_eq!(issue.severity, Severity::Error);
         assert_eq!(issue.category, Category::Reference);
-        assert_eq!(issue.code, codes::St2067_2_2020::DuplicateUuid.code());
+        assert!(issue.is(&st2067_2::DuplicateUuid));
         assert!(issue.message.contains("dup-uuid"));
         assert!(issue.message.contains("pkl-001"));
     }
@@ -4133,8 +5018,7 @@ mod tests {
             !report
                 .errors
                 .iter()
-                .any(|i| i.code.contains("ChecksumMismatch")
-                    || i.code == St2067_2_2020::SizeMismatch.code()),
+                .any(|i| i.code.contains("ChecksumMismatch") || i.is(&st2067_2::SizeMismatch)),
             "Single-PKL package should have no multi-PKL consistency issues: {:#?}",
             report.errors,
         );
@@ -4235,7 +5119,8 @@ mod tests {
   <Index>1</Index>
 </VolumeIndex>"#;
 
-    /// ST 429-9 §7: absent VOLINDEX.xml emits VolindexMissing (Info severity).
+    /// ST 429-9:2014 §8 (VolumeIndex deprecated): absent VOLINDEX.xml emits
+    /// VolindexMissing (Info severity).
     #[test]
     fn volindex_missing_emits_info() {
         let mut files = HashMap::new();
@@ -4251,9 +5136,10 @@ mod tests {
         );
     }
 
-    /// ST 429-9 §7: malformed VOLINDEX.xml emits MalformedXml (Error severity).
+    /// ST 429-9:2014 §8 (VolumeIndex deprecated): malformed VOLINDEX.xml
+    /// emits MalformedXml (Warning severity).
     #[test]
-    fn volindex_malformed_emits_error() {
+    fn volindex_malformed_emits_warning() {
         let mut files = HashMap::new();
         files.insert("ASSETMAP.xml".to_string(), MINIMAL_ASSETMAP.to_string());
         files.insert(
@@ -4266,15 +5152,15 @@ mod tests {
 
         assert!(
             report
-                .errors
+                .warnings
                 .iter()
                 .any(|i| i.code.contains("MalformedXml")),
-            "expected MalformedXml error, got: {:?}",
-            report.errors,
+            "expected MalformedXml warning, got: {:?}",
+            report.warnings,
         );
     }
 
-    /// ST 429-9 §7: valid VOLINDEX.xml produces no VOLINDEX diagnostic.
+    /// ST 429-9:2014 §8: valid VOLINDEX.xml produces no VOLINDEX diagnostic.
     #[test]
     fn volindex_valid_no_issue() {
         let mut files = HashMap::new();
@@ -4336,6 +5222,28 @@ mod tests {
         assert!(sanitize_asset_path(&root, "../../etc/shadow").is_none());
     }
 
+    /// ST 429-9:2014 A.2 Note 3 allows "." and ".." segments; only a
+    /// location outside the package root is forbidden, at any step of the
+    /// resolution (A.2 Example 2).
+    #[test]
+    fn sanitize_allows_dot_dot_that_stays_inside_root() {
+        let root = std::env::temp_dir();
+        let p = sanitize_asset_path(&root, "a/../video.mxf").expect("inside root");
+        assert_eq!(p, root.join("video.mxf"));
+        let p = sanitize_asset_path(&root, "./a/b/../c.mxf").expect("inside root");
+        assert_eq!(p, root.join("a/c.mxf"));
+    }
+
+    #[test]
+    fn sanitize_rejects_dot_dot_that_leaves_root_at_any_step() {
+        let root = std::env::temp_dir();
+        // A.2 Example 2: bar/../.. is outside the tree even though the
+        // final path would come back in.
+        assert!(sanitize_asset_path(&root, "bar/../../foo/bar/Image.mxf").is_none());
+        assert!(sanitize_asset_path(&root, "a/../../a/video.mxf").is_none());
+        assert!(sanitize_asset_path(&root, "../").is_none());
+    }
+
     // ── parse_issues tests ────────────────────────────────────────────────
 
     /// Minimal valid ASSETMAP XML template with placeholders for assets.
@@ -4374,7 +5282,7 @@ mod tests {
             package
                 .parse_issues
                 .iter()
-                .any(|i| i.code == codes::ImfernoCode::PklParseError.code()),
+                .any(|i| i.is(&imferno::PklParseError)),
             "expected PklParseError issue, got: {:?}",
             package.parse_issues,
         );
@@ -4399,7 +5307,7 @@ mod tests {
             package
                 .parse_issues
                 .iter()
-                .any(|i| i.code == codes::ImfernoCode::XmlAssetParseError.code()),
+                .any(|i| i.is(&imferno::XmlAssetParseError)),
             "expected XmlAssetParseError issue, got: {:?}",
             package.parse_issues,
         );
@@ -4417,7 +5325,7 @@ mod tests {
             !package
                 .parse_issues
                 .iter()
-                .any(|i| i.code == codes::ImfernoCode::PathTraversal.code()),
+                .any(|i| i.is(&imferno::PathTraversal)),
             "valid package should have no path traversal issues",
         );
     }
@@ -4451,5 +5359,215 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Copy the XML documents (not the MXFs) of a test-data package into a
+    /// fresh temporary directory, so a test can edit them.
+    fn copy_xml_package(name: &str) -> tempfile::TempDir {
+        let dir = tempfile::TempDir::new().unwrap();
+        for entry in std::fs::read_dir(test_data(name)).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().and_then(|e| e.to_str()) == Some("xml") {
+                std::fs::copy(&path, dir.path().join(path.file_name().unwrap())).unwrap();
+            }
+        }
+        dir
+    }
+
+    fn skip_disk_options() -> ValidationOptions {
+        ValidationOptions {
+            skip_disk_checks: true,
+            ..meridian_test_options()
+        }
+    }
+
+    /// The MERIDIAN CPL file in a copied package.
+    const MERIDIAN_CPL: &str = "CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml";
+
+    /// DanglingEssenceDescriptor also runs at package level with
+    /// `skip_disk_checks` (the CLI's `--skip-disk-checks`, formerly
+    /// `--xml-only`): it needs only the CPL XML.
+    /// https://github.com/jpwesselink/imferno/issues/82
+    #[test]
+    fn dangling_essence_descriptor_reported_with_skip_disk_checks() {
+        let dir = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
+        let cpl_path = dir.path().join(MERIDIAN_CPL);
+        let xml = std::fs::read_to_string(&cpl_path).unwrap().replacen(
+            "</EssenceDescriptorList>",
+            "<EssenceDescriptor><Id>urn:uuid:11111111-2222-4333-8444-555555555555</Id>\
+             </EssenceDescriptor></EssenceDescriptorList>",
+            1,
+        );
+        std::fs::write(&cpl_path, xml).unwrap();
+        let package = Imferno::parse(read_dir(dir.path()).unwrap()).unwrap();
+        let report = package.validate(&skip_disk_options());
+        let dangling: Vec<_> = report
+            .errors
+            .iter()
+            .filter(|i| i.code.ends_with("/DanglingEssenceDescriptor"))
+            .collect();
+        assert_eq!(dangling.len(), 1, "{:#?}", report.errors);
+        assert!(dangling[0]
+            .message
+            .contains("11111111-2222-4333-8444-555555555555"));
+    }
+
+    /// ST 429-9:2014 Annex A.4: each Asset Map document shall be a file
+    /// named exactly "ASSETMAP.xml". A lower-case `assetmap.xml` is still
+    /// read, so the rest of the validation runs, but it is reported: on a
+    /// case-sensitive filesystem a conforming reader finds no Asset Map.
+    /// https://github.com/jpwesselink/imferno/issues/80
+    #[test]
+    fn assetmap_file_name_must_be_exact() {
+        let code = st429_9::AssetMapFileName
+            .code(St429_9Edition::V2014)
+            .unwrap();
+
+        let clean = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
+        let package = Imferno::parse(read_dir(clean.path()).unwrap()).unwrap();
+        let report = package.validate(&skip_disk_options());
+        assert!(
+            !report.errors.iter().any(|i| i.code == code),
+            "{:#?}",
+            report.errors
+        );
+
+        let dir = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
+        std::fs::rename(
+            dir.path().join("ASSETMAP.xml"),
+            dir.path().join("assetmap.xml"),
+        )
+        .unwrap();
+        let package = Imferno::parse(read_dir(dir.path()).unwrap()).unwrap();
+        // Still parsed: the CPL is found through the Asset Map.
+        assert_eq!(package.composition_playlists.len(), 1);
+        let report = package.validate(&skip_disk_options());
+        let found: Vec<_> = report.errors.iter().filter(|i| i.code == code).collect();
+        assert_eq!(found.len(), 1, "{:#?}", report.errors);
+        assert!(found[0].message.contains("'assetmap.xml'"));
+    }
+
+    /// Files in the package directory that the AssetMap does not list are
+    /// reported once each as UnlistedEssence, also with `skip_disk_checks`
+    /// (a directory listing reads no asset). It is Info: ST 2067-2:2020 §8.3
+    /// Note 3 allows the delivery medium to hold other files that are not
+    /// ingested, so a stray file is not a violation.
+    /// https://github.com/jpwesselink/imferno/issues/84
+    #[test]
+    fn unlisted_file_reported_as_info_with_skip_disk_checks() {
+        let code = imferno::UnlistedEssence
+            .code(ImfernoEdition::Current)
+            .unwrap();
+        let dir = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
+        std::fs::write(dir.path().join("CPL_copy.xml"), "<x/>").unwrap();
+        let package = Imferno::parse(read_dir(dir.path()).unwrap()).unwrap();
+        let report = package.validate(&skip_disk_options());
+        let found: Vec<_> = report.info.iter().filter(|i| i.code == code).collect();
+        assert_eq!(found.len(), 1, "{:#?}", report.info);
+        assert!(found[0].message.contains("'CPL_copy.xml'"));
+        assert!(
+            !report
+                .errors
+                .iter()
+                .chain(&report.warnings)
+                .any(|i| i.code == code),
+            "UnlistedEssence is Info only"
+        );
+    }
+
+    /// The "signature not verified" notice is a property of the tool, not of
+    /// each document: one per package, listing every signed CPL as an
+    /// additional instance, instead of one line per CPL.
+    /// https://github.com/jpwesselink/imferno/issues/87
+    #[test]
+    fn digital_signature_notice_once_per_package() {
+        let dir = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
+        let signature =
+            "<ds:Signature xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\"/></CompositionPlaylist>";
+        let cpl_a = std::fs::read_to_string(dir.path().join(MERIDIAN_CPL))
+            .unwrap()
+            .replacen("</CompositionPlaylist>", signature, 1);
+        std::fs::write(dir.path().join(MERIDIAN_CPL), &cpl_a).unwrap();
+        // A second signed CPL with its own Id, listed in the AssetMap and PKL.
+        let (a, b) = (
+            "0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85",
+            "0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca86",
+        );
+        std::fs::write(dir.path().join("CPL_b.xml"), cpl_a.replacen(a, b, 1)).unwrap();
+        let am_path = dir.path().join("ASSETMAP.xml");
+        let am = std::fs::read_to_string(&am_path).unwrap().replacen(
+            "<AssetList>",
+            &format!(
+                "<AssetList><Asset><Id>urn:uuid:{b}</Id><ChunkList><Chunk>\
+                 <Path>CPL_b.xml</Path></Chunk></ChunkList></Asset>"
+            ),
+            1,
+        );
+        std::fs::write(&am_path, am).unwrap();
+        let pkl_path = dir
+            .path()
+            .join("PKL_f5e93462-aed2-44ad-a4ba-2adb65823e7c.xml");
+        let pkl = std::fs::read_to_string(&pkl_path).unwrap().replacen(
+            "<AssetList>",
+            &format!(
+                "<AssetList><Asset><Id>urn:uuid:{b}</Id>\
+                 <Hash>AX7vs/c1eJFL4eHfkLeIv79h3vE=</Hash><Size>1</Size>\
+                 <Type>text/xml</Type></Asset>"
+            ),
+            1,
+        );
+        std::fs::write(&pkl_path, pkl).unwrap();
+
+        let package = Imferno::parse(read_dir(dir.path()).unwrap()).unwrap();
+        assert_eq!(package.composition_playlists.len(), 2);
+        let report = package.validate(&skip_disk_options());
+        let notices: Vec<_> = report
+            .info
+            .iter()
+            .filter(|i| i.code.ends_with("/DigitalSignature"))
+            .collect();
+        assert_eq!(notices.len(), 1, "{:#?}", report.info);
+        assert_eq!(notices[0].instance_count(), 2, "{:#?}", notices[0]);
+    }
+
+    /// Asset Identification: a CPL asset is identified by the Id element of
+    /// the CompositionPlaylist, and ST 429-9 maps those asset Ids to files.
+    /// An AssetMap entry whose file is a CPL with another Id sends every
+    /// lookup by Id to the wrong composition. MERIDIAN is a 2013 CPL, so the
+    /// ST 2067-2:2013 code (§7.2, Table 18) fires; the per-edition codes are
+    /// tested in the validation module.
+    /// https://github.com/jpwesselink/imferno/issues/81
+    /// https://github.com/Netflix/photon/issues/265
+    #[test]
+    fn cpl_id_differing_from_assetmap_id_is_reported() {
+        let code = "ST2067-2:2013:7.2/CplIdAssetMapMismatch";
+
+        let clean = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
+        let package = Imferno::parse(read_dir(clean.path()).unwrap()).unwrap();
+        let report = package.validate(&skip_disk_options());
+        assert!(
+            !report.errors.iter().any(|i| i.code == code),
+            "{:#?}",
+            report.errors
+        );
+
+        let dir = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
+        let cpl_path = dir.path().join(MERIDIAN_CPL);
+        let xml = std::fs::read_to_string(&cpl_path).unwrap().replacen(
+            "<Id>urn:uuid:0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85</Id>",
+            "<Id>urn:uuid:99999999-b77b-4d3f-bbe5-7c69b15dca85</Id>",
+            1,
+        );
+        std::fs::write(&cpl_path, xml).unwrap();
+        let package = Imferno::parse(read_dir(dir.path()).unwrap()).unwrap();
+        let report = package.validate(&skip_disk_options());
+        let found: Vec<_> = report.errors.iter().filter(|i| i.code == code).collect();
+        assert_eq!(found.len(), 1, "{:#?}", report.errors);
+        assert!(found[0]
+            .message
+            .contains("0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85"));
+        assert!(found[0]
+            .message
+            .contains("99999999-b77b-4d3f-bbe5-7c69b15dca85"));
     }
 }

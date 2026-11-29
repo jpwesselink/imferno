@@ -7,7 +7,7 @@ import { AdvancedRules, SeverityControl, rulesNamed, useCatalogue, type RuleSeve
 // Playground defaults: the bundled samples (and most drops) have no MXF
 // essence, so a missing asset file is informational here.
 const DEFAULT_RULES: Record<string, RuleSeverity> = {
-    'ST2067-2:2020:8.3/FileNotFound': 'info',
+    FileNotFound: 'info',
 };
 
 // Rules surfaced above "Advanced", by stable name. Each one is listed per
@@ -644,7 +644,7 @@ export default function ImfPlayground() {
                                                 <code className="flex-1 min-w-[200px] text-[11px] font-mono text-zinc-600 dark:text-zinc-400">{rule.code}</code>
                                                 <SeverityControl
                                                     label={`Severity for ${rule.code}`}
-                                                    value={rulesConfig[rule.code] ?? rule.defaultSeverity}
+                                                    value={rulesConfig[rule.code] ?? rulesConfig[quick.name] ?? rule.defaultSeverity}
                                                     onChange={v => setRule(rule.code, v)}
                                                 />
                                             </div>

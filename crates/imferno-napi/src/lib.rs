@@ -12,23 +12,22 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use imferno_core::diagnostics::codes::ValidationCode;
 #[allow(deprecated)]
 use imferno_core::package::{
-    build_report, format_report, validate as validate_package, ImfReport, Imferno, RulesConfig,
+    build_report, format_json_report, validate as validate_package, Imferno, RulesConfig,
     ValidationOptions,
 };
 use imferno_core::validation::{
-    parse_app_spec_targets, parse_core_spec_target, AppSpecTarget, CoreSpecTarget,
+    parse_app_spec_targets, parse_core_spec_target, parse_cpl_spec_target, parse_iab_spec_target,
+    AppSpecTarget, CoreSpecTarget, CplSpecTarget, IabSpecTarget,
 };
 use napi_derive::napi;
-use serde_json::json;
-use strum::IntoEnumIterator;
 
 // =============================================================================
 // Version
 // =============================================================================
 
+/// Returns the imferno library version string.
 #[napi(js_name = "getVersion")]
 pub fn get_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
@@ -38,73 +37,34 @@ pub fn get_version() -> String {
 // listRules — enumerate every configurable validation code
 // =============================================================================
 
-/// Returns the engine's full catalogue of validation rule codes, one entry per
-/// per-spec enum variant. Useful for building settings UIs that render a
-/// configurable severity dropdown per rule. The shape is stable JSON, so
-/// downstream callers can store severity overrides keyed by `code`.
-#[napi(js_name = "listRules")]
+/// Returns the engine's rule catalogue: one entry per rule, each with its
+/// table of editions (clause, strength, default severity, display code).
+/// Useful for building settings UIs; `id`, `name`, `SPEC:EDITION/Name` and
+/// the display codes are all usable as `rules` keys.
+#[napi(js_name = "listRules", ts_return_type = "RuleInfo[]")]
 pub fn list_rules_js() -> serde_json::Value {
-    fn collect<C: ValidationCode + IntoEnumIterator>(spec: &str, out: &mut Vec<serde_json::Value>) {
-        for c in C::iter() {
-            let mut entry = json!({
-                "code": c.code(),
-                "spec": spec,
-                "description": c.description(),
-                "defaultSeverity": format!("{:?}", c.default_severity()).to_lowercase(),
-                "category": format!("{:?}", c.category()),
-            });
-            // Cross-edition annotation: when the enum's code set is
-            // bit-for-bit identical to its predecessor (e.g. ST 2067-3:2016 → :2013),
-            // expose the predecessor's prefix so UIs can group / hide
-            // the duplicate block. Skipped when None to keep the
-            // on-wire shape backwards-compatible.
-            if let Some(prev) = c.previous_identical_edition() {
-                entry["sameAsPreviousEdition"] = json!(prev);
-            }
-            out.push(entry);
-        }
-    }
-
-    let mut out: Vec<serde_json::Value> = Vec::new();
-
-    // Core (ASSETMAP / PKL)
-    collect::<imferno_core::assetmap::codes::St2067_2_2020>("core", &mut out);
-
-    // CPL — 2013 + 2016. ST 2067-3:2020 reuses the 2016 namespace and is
-    // covered by the 2016 rule set (canonical XSD is byte-identical).
-    collect::<imferno_core::cpl::codes::St2067_3_2013>("cpl", &mut out);
-    collect::<imferno_core::cpl::codes::St2067_3_2016>("cpl", &mut out);
-
-    // App 2E — all three editions
-    collect::<imferno_core::validation::codes::St2067_21_2020>("app2e", &mut out);
-    collect::<imferno_core::validation::codes::St2067_21_2023>("app2e", &mut out);
-    collect::<imferno_core::validation::codes::St2067_21_2025>("app2e", &mut out);
-
-    // Volume Index, MXF, Sidecar Composition Map, ISXD, IAB
-    collect::<imferno_core::assetmap::volindex_codes::St429_9_2014>("volindex", &mut out);
-    collect::<imferno_core::mxf::codes::St377_1_2011>("mxf", &mut out);
-    collect::<imferno_core::scm::codes::St2067_9_2018>("scm", &mut out);
-    collect::<imferno_core::validation::isxd_codes::St2067_202_2023>("isxd", &mut out);
-    collect::<imferno_core::validation::iab_codes::St2067_201_2019>("iab", &mut out);
-    // 2021 catalogue is bit-identical to 2019; the previous_identical_edition
-    // annotation lets downstream UIs group / hide the duplicate block.
-    collect::<imferno_core::validation::iab_codes::St2067_201_2021>("iab", &mut out);
-    // 2026 adds exactly one Annex E recommendation on top of the 2021
-    // catalogue; the delta enum surfaces only the new rule.
-    collect::<imferno_core::validation::iab_codes::St2067_201_2026Delta>("iab", &mut out);
-
-    // Imferno's own rule namespace (cross-cutting checks beyond pure SMPTE).
-    collect::<imferno_core::package::codes::ImfernoCode>("imferno", &mut out);
-
-    serde_json::Value::Array(out)
+    serde_json::to_value(imferno_core::catalogue::rule_infos()).unwrap_or_default()
 }
 
 // =============================================================================
 // Build report (string-based) — DEPRECATED, use validate() instead
 // =============================================================================
 
+/// Validate an IMF package from in-memory XML strings, returning the legacy
+/// `ImfReport` summary. Prefer `validate` for new code.
+///
+/// Disk checks are always skipped (there is no package on disk).
+///
+/// @param files - A map of filename to XML content (e.g. `{ "ASSETMAP.xml": "..." }`)
+/// @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules`, `aggregateRepeats`)
+/// @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
+/// @throws If the package cannot be parsed or the options are invalid.
 #[allow(deprecated)]
-#[napi(js_name = "buildReport")]
+#[napi(
+    js_name = "buildReport",
+    ts_args_type = "files: Record<string, string>, options?: ValidateOptions | undefined | null",
+    ts_return_type = "ImfReport"
+)]
 pub fn build_report_js(
     files: HashMap<String, String>,
     options: Option<serde_json::Value>,
@@ -113,6 +73,8 @@ pub fn build_report_js(
     let validation_options = ValidationOptions {
         rules: opts.rules,
         core_spec: opts.core_spec,
+        cpl_spec: opts.cpl_spec,
+        iab_spec: opts.iab_spec,
         app_specs: opts.app_specs,
         aggregate_repeats: opts.aggregate_repeats,
         // Hash verification not yet exposed via NAPI; skip disk checks for in-memory files.
@@ -134,8 +96,19 @@ pub fn build_report_js(
 // Build report (path-based) — DEPRECATED, use validatePath() instead
 // =============================================================================
 
+/// Validate an IMF package directory on disk, returning the legacy
+/// `ImfReport` summary. Prefer `validatePath` for new code.
+///
+/// @param path - Path to the IMP directory
+/// @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `skipDiskChecks`, `rules`, `aggregateRepeats`)
+/// @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
+/// @throws If the directory cannot be read, the package cannot be parsed, or the options are invalid.
 #[allow(deprecated)]
-#[napi(js_name = "buildReportFromPath")]
+#[napi(
+    js_name = "buildReportFromPath",
+    ts_args_type = "path: string, options?: PathValidateOptions | undefined | null",
+    ts_return_type = "ImfReport"
+)]
 pub fn build_report_from_path(
     path: String,
     options: Option<serde_json::Value>,
@@ -149,6 +122,8 @@ pub fn build_report_from_path(
     let validation_options = ValidationOptions {
         rules: opts.rules,
         core_spec: opts.core_spec,
+        cpl_spec: opts.cpl_spec,
+        iab_spec: opts.iab_spec,
         app_specs: opts.app_specs,
         aggregate_repeats: opts.aggregate_repeats,
         // Hash verification not yet exposed via NAPI options.
@@ -170,21 +145,52 @@ pub fn build_report_from_path(
 // Format report — pretty-print an ImfReport as a human-readable string
 // =============================================================================
 
-#[allow(deprecated)]
-#[napi(js_name = "formatReport")]
+/// Pretty-print a validation result as a human-readable string.
+///
+/// @param report - The object returned by `validate*`, or (legacy) by `buildReport*`
+/// @returns A formatted plain-text report.
+/// @throws If `report` is neither a `ValidationResult` nor an `ImfReport`.
+#[napi(
+    js_name = "formatReport",
+    ts_args_type = "report: ValidationResult | ImfReport"
+)]
 pub fn format_report_js(report: serde_json::Value) -> napi::Result<String> {
-    let imf_report: ImfReport = serde_json::from_value(report)
-        .map_err(|e| napi::Error::from_reason(format!("Invalid ImfReport JSON: {}", e)))?;
+    format_json_report(report).map_err(napi::Error::from_reason)
+}
 
-    Ok(format_report(&imf_report, false))
+// =============================================================================
+// SARIF — validation findings as a SARIF 2.1.0 log
+// =============================================================================
+
+/// Convert a validation result to a SARIF 2.1.0 log.
+///
+/// Rules are reported by rule id (`ST2067-3/SegmentDuration`); each finding
+/// points at the applied edition's clause in that edition's taxonomy
+/// (`ST2067-3:2016`).
+///
+/// @param report - The object returned by `validate*` (or its `validation`)
+/// @returns A SARIF 2.1.0 log object.
+/// @throws If `report` is not a validation result or report.
+#[napi(
+    js_name = "toSarif",
+    ts_args_type = "report: ValidationResult | ValidationReport",
+    ts_return_type = "SarifLog"
+)]
+pub fn to_sarif_js(report: serde_json::Value) -> napi::Result<serde_json::Value> {
+    imferno_core::diagnostics::sarif_from_json(report).map_err(napi::Error::from_reason)
 }
 
 // =============================================================================
 // Parse package — full serialized Imferno struct
 // =============================================================================
 
-/// Parse an IMF package from in-memory files, returning the full parsed package.
-#[napi(js_name = "parsePackage")]
+/// Parse an IMF package from in-memory XML strings, returning the full parsed
+/// package without validating it.
+///
+/// @param files - A map of filename to XML content (e.g. `{ "ASSETMAP.xml": "..." }`)
+/// @returns The full parsed `Imferno` package.
+/// @throws If the package cannot be parsed.
+#[napi(js_name = "parsePackage", ts_return_type = "Imferno")]
 pub fn parse_package(files: HashMap<String, String>) -> napi::Result<serde_json::Value> {
     let package = Imferno::parse(files)
         .map_err(|e| napi::Error::from_reason(format!("Failed to parse IMF package: {}", e)))?;
@@ -193,8 +199,13 @@ pub fn parse_package(files: HashMap<String, String>) -> napi::Result<serde_json:
         .map_err(|e| napi::Error::from_reason(format!("Serialization error: {}", e)))
 }
 
-/// Parse an IMF package from a directory path, returning the full parsed package.
-#[napi(js_name = "parsePackageFromPath")]
+/// Parse an IMF package directory on disk, returning the full parsed package
+/// without validating it.
+///
+/// @param path - Path to the IMP directory
+/// @returns The full parsed `Imferno` package.
+/// @throws If the directory cannot be read or the package cannot be parsed.
+#[napi(js_name = "parsePackageFromPath", ts_return_type = "Imferno")]
 pub fn parse_package_from_path(path: String) -> napi::Result<serde_json::Value> {
     let pkg_path = PathBuf::from(&path);
     let files = imferno_core::package::read_dir(&pkg_path)
@@ -211,10 +222,21 @@ pub fn parse_package_from_path(path: String) -> napi::Result<serde_json::Value> 
 // VALIDATE — parse + validate, returns { package, validation }
 // =============================================================================
 
-/// Parse and validate an IMF package from in-memory files.
+/// Parse and validate an IMF package from in-memory XML strings. This is the
+/// recommended entry point.
 ///
-/// Returns `{ package, validation }` — the full parsed package and all findings.
-#[napi(js_name = "validate")]
+/// Parse failures are reported as findings in `validation`, not thrown.
+/// Disk checks are always skipped (there is no package on disk).
+///
+/// @param files - A map of filename to XML content
+/// @param options - Optional validation options
+/// @returns `{ package, validation }` — the full parsed package and all findings.
+/// @throws Only if the options are invalid.
+#[napi(
+    js_name = "validate",
+    ts_args_type = "files: Record<string, string>, options?: ValidateOptions | undefined | null",
+    ts_return_type = "ValidationResult"
+)]
 pub fn validate_js(
     files: HashMap<String, String>,
     options: Option<serde_json::Value>,
@@ -223,6 +245,8 @@ pub fn validate_js(
     let validation_options = ValidationOptions {
         rules: opts.rules,
         core_spec: opts.core_spec,
+        cpl_spec: opts.cpl_spec,
+        iab_spec: opts.iab_spec,
         app_specs: opts.app_specs,
         aggregate_repeats: opts.aggregate_repeats,
         verify_hashes: None,
@@ -234,10 +258,17 @@ pub fn validate_js(
         .map_err(|e| napi::Error::from_reason(format!("Serialization error: {}", e)))
 }
 
-/// Parse and validate an IMF package from a directory path.
+/// Parse and validate an IMF package directory on disk.
 ///
-/// Returns `{ package, validation }` — the full parsed package and all findings.
-#[napi(js_name = "validatePath")]
+/// @param path - Path to the IMP directory
+/// @param options - Optional validation options
+/// @returns `{ package, validation }` — the full parsed package and all findings.
+/// @throws If the directory cannot be read or the options are invalid.
+#[napi(
+    js_name = "validatePath",
+    ts_args_type = "path: string, options?: PathValidateOptions | undefined | null",
+    ts_return_type = "ValidationResult"
+)]
 pub fn validate_path_js(
     path: String,
     options: Option<serde_json::Value>,
@@ -250,6 +281,8 @@ pub fn validate_path_js(
     let validation_options = ValidationOptions {
         rules: opts.rules,
         core_spec: opts.core_spec,
+        cpl_spec: opts.cpl_spec,
+        iab_spec: opts.iab_spec,
         app_specs: opts.app_specs,
         aggregate_repeats: opts.aggregate_repeats,
         // Hash verification not yet exposed via NAPI options.
@@ -266,8 +299,19 @@ pub fn validate_path_js(
 // URI-based variants (file://, s3://, bare paths)
 // =============================================================================
 
+/// Build the legacy `ImfReport` summary from a URI. Accepts the same URI forms
+/// as `validateUri`; prefer `validateUri` for new code.
+///
+/// @param uri - Path or URI to the IMP
+/// @param options - Optional validation options
+/// @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
+/// @throws If the URI cannot be read, the package cannot be parsed, or the options are invalid.
 #[allow(deprecated)]
-#[napi(js_name = "buildReportFromUri")]
+#[napi(
+    js_name = "buildReportFromUri",
+    ts_args_type = "uri: string, options?: UriValidateOptions | undefined | null",
+    ts_return_type = "ImfReport"
+)]
 pub fn build_report_from_uri(
     uri: String,
     options: Option<serde_json::Value>,
@@ -278,6 +322,8 @@ pub fn build_report_from_uri(
     let validation_options = ValidationOptions {
         rules: opts.rules,
         core_spec: opts.core_spec,
+        cpl_spec: opts.cpl_spec,
+        iab_spec: opts.iab_spec,
         app_specs: opts.app_specs,
         aggregate_repeats: opts.aggregate_repeats,
         verify_hashes: None,
@@ -294,7 +340,20 @@ pub fn build_report_from_uri(
         .map_err(|e| napi::Error::from_reason(format!("Serialization error: {}", e)))
 }
 
-#[napi(js_name = "validateUri")]
+/// Parse and validate an IMF package from a URI.
+///
+/// Accepts `file://` URIs, bare filesystem paths, and (when built with the
+/// `aws-s3` feature, as the prebuilt npm binaries are) `s3://bucket/prefix/`.
+///
+/// @param uri - Path or URI to the IMP
+/// @param options - Optional validation options (plus `credentials` for S3)
+/// @returns `{ package, validation }` — the full parsed package and all findings.
+/// @throws If the URI cannot be read or the options are invalid.
+#[napi(
+    js_name = "validateUri",
+    ts_args_type = "uri: string, options?: UriValidateOptions | undefined | null",
+    ts_return_type = "ValidationResult"
+)]
 pub fn validate_uri_js(
     uri: String,
     options: Option<serde_json::Value>,
@@ -305,6 +364,8 @@ pub fn validate_uri_js(
     let validation_options = ValidationOptions {
         rules: opts.rules,
         core_spec: opts.core_spec,
+        cpl_spec: opts.cpl_spec,
+        iab_spec: opts.iab_spec,
         app_specs: opts.app_specs,
         aggregate_repeats: opts.aggregate_repeats,
         verify_hashes: None,
@@ -371,6 +432,8 @@ fn read_uri(
 struct ParsedOptions {
     rules: RulesConfig,
     core_spec: Option<CoreSpecTarget>,
+    cpl_spec: Option<CplSpecTarget>,
+    iab_spec: Option<IabSpecTarget>,
     app_specs: Option<Vec<AppSpecTarget>>,
     aggregate_repeats: bool,
     skip_disk_checks: bool,
@@ -392,6 +455,8 @@ fn parse_options(options: Option<&serde_json::Value>) -> napi::Result<ParsedOpti
         return Ok(ParsedOptions {
             rules: Default::default(),
             core_spec: None,
+            cpl_spec: None,
+            iab_spec: None,
             app_specs: None,
             aggregate_repeats: false,
             skip_disk_checks: false,
@@ -411,6 +476,18 @@ fn parse_options(options: Option<&serde_json::Value>) -> napi::Result<ParsedOpti
     let core_spec = match opts.get("coreSpec").and_then(|v| v.as_str()) {
         None => None,
         Some(s) => parse_core_spec_target(s).map_err(napi::Error::from_reason)?,
+    };
+
+    // CPL (ST 2067-3) spec
+    let cpl_spec = match opts.get("cplSpec").and_then(|v| v.as_str()) {
+        None => None,
+        Some(s) => parse_cpl_spec_target(s).map_err(napi::Error::from_reason)?,
+    };
+
+    // IAB (ST 2067-201) spec
+    let iab_spec = match opts.get("iabSpec").and_then(|v| v.as_str()) {
+        None => None,
+        Some(s) => parse_iab_spec_target(s).map_err(napi::Error::from_reason)?,
     };
 
     // App2e spec
@@ -440,6 +517,8 @@ fn parse_options(options: Option<&serde_json::Value>) -> napi::Result<ParsedOpti
     Ok(ParsedOptions {
         rules,
         core_spec,
+        cpl_spec,
+        iab_spec,
         app_specs,
         aggregate_repeats,
         skip_disk_checks,

@@ -16,8 +16,6 @@ pub use types::{
 pub mod validate;
 pub use validate::validate_cpl as validate_cpl_constraints;
 
-pub mod codes;
-
 use crate::assetmap::{HashAlgorithm, ImfUuid};
 use base64::Engine;
 use quick_xml::events::Event;
@@ -36,9 +34,6 @@ use xmlsec::{XmlSecKey, XmlSecKeyFormat, XmlSecSignatureContext};
 
 #[cfg(feature = "typescript")]
 use ts_rs::TS;
-
-#[cfg(feature = "wasm")]
-use tsify::Tsify;
 
 // =============================================================================
 // Error type
@@ -555,16 +550,48 @@ fn collapse_xml_text(text: &str) -> String {
 // Serde deserialization helpers
 // =============================================================================
 
-mod de_helpers {
+pub(crate) mod de_helpers {
+    //! The XML forms of several CPL values (`"24000 1001"`, Universal Labels,
+    //! comma-separated language lists) differ from their JSON serialisation.
+    //! These helpers parse the XML form, except while [`json_mode`] is active
+    //! (re-reading imferno's own JSON output, see
+    //! [`crate::package::ValidationResult::from_json`]), where they accept the
+    //! serialised form instead.
+
     use crate::cpl::{
         CodingEquations, ColorPrimaries, EditRate, LanguageTag, McaTagSymbol,
         TransferCharacteristic, VideoCodec,
     };
     use serde::{Deserialize, Deserializer};
+    use std::cell::Cell;
+
+    thread_local! {
+        static JSON_MODE: Cell<bool> = const { Cell::new(false) };
+    }
+
+    /// Run `f` with the helpers reading imferno's JSON serialisation rather
+    /// than CPL XML.
+    pub(crate) fn json_mode<R>(f: impl FnOnce() -> R) -> R {
+        struct Reset(bool);
+        impl Drop for Reset {
+            fn drop(&mut self) {
+                JSON_MODE.with(|m| m.set(self.0));
+            }
+        }
+        let _reset = Reset(JSON_MODE.with(|m| m.replace(true)));
+        f()
+    }
+
+    fn in_json_mode() -> bool {
+        JSON_MODE.with(|m| m.get())
+    }
 
     pub fn de_optional_edit_rate<'de, D: Deserializer<'de>>(
         d: D,
     ) -> Result<Option<EditRate>, D::Error> {
+        if in_json_mode() {
+            return Option::deserialize(d);
+        }
         let s = String::deserialize(d)?;
         let trimmed = s.trim();
         if trimmed.is_empty() {
@@ -583,7 +610,11 @@ mod de_helpers {
     where
         D: Deserializer<'de>,
         F: FnOnce(&str) -> T,
+        T: Deserialize<'de>,
     {
+        if in_json_mode() {
+            return Option::deserialize(d);
+        }
         let s = String::deserialize(d)?;
         Ok(if s.trim().is_empty() {
             None
@@ -619,6 +650,9 @@ mod de_helpers {
     pub fn de_optional_mca_tag_symbol<'de, D: Deserializer<'de>>(
         d: D,
     ) -> Result<Option<McaTagSymbol>, D::Error> {
+        if in_json_mode() {
+            return Option::deserialize(d);
+        }
         let s = String::deserialize(d)?;
         Ok(if s.trim().is_empty() {
             None
@@ -630,6 +664,9 @@ mod de_helpers {
     pub fn de_optional_language_tag<'de, D: Deserializer<'de>>(
         d: D,
     ) -> Result<Option<LanguageTag>, D::Error> {
+        if in_json_mode() {
+            return Option::deserialize(d);
+        }
         let s = String::deserialize(d)?;
         let trimmed = s.trim();
         if trimmed.is_empty() {
@@ -646,6 +683,9 @@ mod de_helpers {
     pub fn de_optional_color_siting<'de, D: Deserializer<'de>>(
         d: D,
     ) -> Result<Option<u32>, D::Error> {
+        if in_json_mode() {
+            return Option::deserialize(d);
+        }
         let s = String::deserialize(d)?;
         let s = s.trim();
         if s.is_empty() {
@@ -669,6 +709,9 @@ mod de_helpers {
     pub fn de_language_tag_list<'de, D: Deserializer<'de>>(
         d: D,
     ) -> Result<Vec<LanguageTag>, D::Error> {
+        if in_json_mode() {
+            return Vec::deserialize(d);
+        }
         let s = String::deserialize(d)?;
         s.split(',')
             .map(|part| part.trim())
@@ -704,8 +747,6 @@ pub const CONTENT_KIND_DEFAULT_SCOPE: &str =
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct ContentKindElement {
     pub kind: ContentKind,
     /// Scope URI. `None` means the XSD default applies.
@@ -876,8 +917,6 @@ pub const MARKER_LABEL_DEFAULT_SCOPE: &str =
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct MarkerLabelElement {
     pub label: MarkerLabel,
     /// Scope URI. `None` means the XSD default applies.
@@ -1060,8 +1099,6 @@ pub fn strip_xml_namespaces(xml: &str) -> String {
 #[derive(Debug, Default, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct LanguageString {
     pub text: String,
     pub language: Option<LanguageTag>, // RFC 5646 language tag
@@ -1210,8 +1247,6 @@ impl schemars::JsonSchema for LanguageString {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct LocaleList {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "Locale", default))]
     #[cfg_attr(feature = "wasm", serde(rename = "locales", alias = "Locale", default))]
@@ -1222,8 +1257,6 @@ pub struct LocaleList {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct Locale {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "LanguageList", default))]
     #[cfg_attr(
@@ -1258,8 +1291,6 @@ pub struct Locale {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct ContentMaturityRatingList {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "ContentMaturityRating"))]
     #[cfg_attr(
@@ -1274,8 +1305,6 @@ pub struct ContentMaturityRatingList {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct ContentMaturityRating {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "Agency"))]
     #[cfg_attr(feature = "wasm", serde(rename = "agency", alias = "Agency"))]
@@ -1298,8 +1327,6 @@ pub struct ContentMaturityRating {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct AudienceElement {
     #[serde(rename = "@scope", default)]
     pub scope: Option<String>,
@@ -1312,8 +1339,6 @@ pub struct AudienceElement {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct LanguageList {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "Language"))]
     #[cfg_attr(feature = "wasm", serde(rename = "languages", alias = "Language"))]
@@ -1324,8 +1349,6 @@ pub struct LanguageList {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct RegionList {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "Region"))]
     #[cfg_attr(feature = "wasm", serde(rename = "regions", alias = "Region"))]
@@ -1340,8 +1363,6 @@ pub struct RegionList {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct ExtensionProperties {
     #[cfg_attr(
         not(feature = "wasm"),
@@ -1377,8 +1398,6 @@ pub struct ExtensionProperties {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct EssenceDescriptorList {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "EssenceDescriptor"))]
     #[cfg_attr(
@@ -1392,8 +1411,6 @@ pub struct EssenceDescriptorList {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct EssenceDescriptor {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "Id"))]
     #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id"))]
@@ -1465,8 +1482,6 @@ pub struct EssenceDescriptor {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct RGBADescriptor {
     #[serde(rename = "InstanceID", default)]
     pub instance_id: Option<String>,
@@ -1611,8 +1626,6 @@ pub struct RGBADescriptor {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct CDCIDescriptor {
     #[serde(rename = "InstanceUID", alias = "InstanceID", default)]
     pub instance_id: Option<String>,
@@ -1780,8 +1793,6 @@ pub struct CDCIDescriptor {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct VideoSubDescriptors {
     /// Presence indicates Dolby Vision HDR
     #[serde(rename = "PHDRMetadataTrackSubDescriptor", default)]
@@ -1797,8 +1808,6 @@ pub struct VideoSubDescriptors {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct JPEG2000SubDescriptor {
     #[serde(rename = "InstanceID", default)]
     pub instance_id: Option<String>,
@@ -1869,8 +1878,6 @@ pub struct JPEG2000SubDescriptor {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct J2CLayout {
     #[serde(rename = "RGBAComponent", default)]
     pub components: Vec<RGBALayoutComponent>,
@@ -1881,8 +1888,6 @@ pub struct J2CLayout {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct RGBALayoutComponent {
     /// Absent in intentionally malformed corpus files (e.g. RGBAError1).
     /// Default to empty string so the parser succeeds; the validator flags missing codes.
@@ -1898,12 +1903,42 @@ pub struct RGBALayoutComponent {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct J2KExtendedCapabilities {
     /// Profile capabilities (Pcap)
     #[serde(rename = "Pcap", default)]
     pub pcap: Option<u64>,
+
+    /// Codestream capabilities (Ccap^i), one UInt16 per Pcap bit set, in
+    /// increasing order of i (ISO/IEC 15444-1 CAP marker).
+    #[serde(rename = "Ccapi", default)]
+    pub ccapi: Option<J2KCcapi>,
+}
+
+/// `Ccapi` array of `J2KExtendedCapabilities`.
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+#[cfg_attr(feature = "typescript", derive(TS))]
+#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
+pub struct J2KCcapi {
+    #[serde(rename = "UInt16", default)]
+    pub values: Vec<u16>,
+}
+
+impl J2KExtendedCapabilities {
+    /// The Ccap^15 word (ISO/IEC 15444-15 capabilities), when Pcap^15 is
+    /// set and the matching Ccapi entry is present.
+    ///
+    /// Pcap^i is bit (32 - i) of Pcap; Ccapi lists one entry per set bit
+    /// in increasing order of i, so Ccap^15 follows the entries for the
+    /// set bits of parts 1..=14 (bits 31..=18).
+    pub fn ccap15(&self) -> Option<u16> {
+        let pcap = u32::try_from(self.pcap?).ok()?;
+        if pcap & (1 << 17) == 0 {
+            return None;
+        }
+        let index = (pcap >> 18).count_ones() as usize;
+        self.ccapi.as_ref()?.values.get(index).copied()
+    }
 }
 
 /// Picture component sizing information
@@ -1911,8 +1946,6 @@ pub struct J2KExtendedCapabilities {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct PictureComponentSizing {
     #[serde(rename = "J2KComponentSizing", default)]
     pub components: Vec<J2KComponentSizing>,
@@ -1923,8 +1956,6 @@ pub struct PictureComponentSizing {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct J2KComponentSizing {
     /// Component bit depth minus 1
     #[serde(rename = "Ssiz", default)]
@@ -1944,8 +1975,6 @@ pub struct J2KComponentSizing {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct PHDRMetadataTrackSubDescriptor {
     #[serde(rename = "InstanceID", default)]
     pub instance_id: Option<String>,
@@ -1965,8 +1994,6 @@ pub struct PHDRMetadataTrackSubDescriptor {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct WAVEPCMDescriptor {
     #[serde(rename = "InstanceID", alias = "InstanceUID", default)]
     pub instance_id: Option<String>,
@@ -2003,8 +2030,6 @@ pub struct WAVEPCMDescriptor {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct AudioSubDescriptors {
     #[serde(rename = "SoundfieldGroupLabelSubDescriptor", default)]
     pub soundfield_group_label_sub_descriptor: Option<SoundfieldGroupLabelSubDescriptor>,
@@ -2015,8 +2040,6 @@ pub struct AudioSubDescriptors {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct SoundfieldGroupLabelSubDescriptor {
     #[serde(
         rename = "MCATagSymbol",
@@ -2046,8 +2069,6 @@ pub struct SoundfieldGroupLabelSubDescriptor {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct DCTimedTextDescriptor {
     #[serde(rename = "InstanceID", alias = "InstanceUID", default)]
     pub instance_id: Option<String>,
@@ -2079,8 +2100,6 @@ pub struct DCTimedTextDescriptor {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct IABEssenceDescriptor {
     #[serde(rename = "InstanceID", alias = "InstanceUID", default)]
     pub instance_id: Option<String>,
@@ -2133,8 +2152,6 @@ pub struct IABEssenceDescriptor {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct IABSubDescriptors {
     #[serde(rename = "IABSoundfieldLabelSubDescriptor", default)]
     pub iab_soundfield_label_sub_descriptor: Option<IABSoundfieldLabelSubDescriptor>,
@@ -2161,8 +2178,6 @@ pub struct IABSubDescriptors {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct IABChannelSubDescriptor {
     /// Annex E §E.2 — IAB Bed MetaID of the associated BedDefinition.
     #[serde(rename = "IABBedMetaID", default)]
@@ -2177,8 +2192,6 @@ pub struct IABChannelSubDescriptor {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct IABSoundfieldLabelSubDescriptor {
     #[serde(rename = "InstanceID", alias = "InstanceUID", default)]
     pub instance_id: Option<String>,
@@ -2211,8 +2224,6 @@ pub struct IABSoundfieldLabelSubDescriptor {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct IsxdSubDescriptors {
     /// ST 2067-202: ContainerConstraintsSubDescriptor shall be present.
     #[serde(rename = "ContainerConstraintsSubDescriptor", default)]
@@ -2224,8 +2235,6 @@ pub struct IsxdSubDescriptors {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct ContainerConstraintsSubDescriptor {
     #[serde(rename = "InstanceID", alias = "InstanceUID", default)]
     pub instance_id: Option<String>,
@@ -2236,8 +2245,6 @@ pub struct ContainerConstraintsSubDescriptor {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct ISXDDataEssenceDescriptor {
     #[serde(rename = "InstanceID", alias = "InstanceUID", default)]
     pub instance_id: Option<String>,
@@ -2313,8 +2320,6 @@ pub struct ISXDDataEssenceDescriptor {
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct CompositionPlaylist {
     /// The SMPTE spec version detected from the root xmlns of the CPL XML.
     /// Set after deserialization by `parse_cpl()`.
@@ -2468,6 +2473,12 @@ pub struct CompositionPlaylist {
     #[serde(skip)]
     pub has_signature: bool,
 
+    /// The Id of the AssetMap asset this CPL was loaded through, set by the
+    /// package loader. `None` for a CPL parsed on its own. The core
+    /// constraints compare it with `id` (Asset Identification, ST 2067-2).
+    #[serde(skip)]
+    pub assetmap_asset_id: Option<ImfUuid>,
+
     /// The raw CPL XML as parsed, retained so callers running through
     /// `validate_cpl(&cpl)` can transparently invoke the runtime-XSD
     /// validator (which needs the unparsed source). Set by `parse_cpl()`.
@@ -2492,8 +2503,6 @@ pub struct CompositionPlaylist {
 #[cfg_attr(feature = "wasm", serde(rename_all = "camelCase"))]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct CompositionTimecode {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "TimecodeDropFrame"))]
     #[cfg_attr(
@@ -2525,8 +2534,6 @@ pub struct CompositionTimecode {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct ContentVersionList {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "ContentVersion"))]
     #[cfg_attr(
@@ -2540,8 +2547,6 @@ pub struct ContentVersionList {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct ContentVersion {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "Id"))]
     #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id"))]
@@ -2563,8 +2568,6 @@ pub struct ContentVersion {
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct SegmentList {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "Segment", default))]
     #[cfg_attr(
@@ -2578,8 +2581,6 @@ pub struct SegmentList {
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct Segment {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "Id"))]
     #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id"))]
@@ -2597,8 +2598,6 @@ pub struct Segment {
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct SequenceList {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "MarkerSequence", default))]
     #[cfg_attr(
@@ -2749,8 +2748,6 @@ macro_rules! define_sequence_type {
         #[derive(Debug, Serialize, Deserialize, PartialEq)]
         #[cfg_attr(feature = "typescript", derive(TS))]
         #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-        #[cfg_attr(feature = "wasm", derive(Tsify))]
-        #[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
         pub struct $name {
             #[cfg_attr(not(feature = "wasm"), serde(rename = "Id"))]
             #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id"))]
@@ -2799,8 +2796,6 @@ define_sequence_type!(ISXDSequence);
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct ResourceList {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "Resource", default))]
     #[cfg_attr(
@@ -2814,8 +2809,6 @@ pub struct ResourceList {
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct Resource {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "Id"))]
     #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id"))]
@@ -2906,8 +2899,6 @@ pub struct Resource {
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct MarkerInfo {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "Annotation", default))]
     #[cfg_attr(
@@ -2934,8 +2925,6 @@ pub struct MarkerInfo {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct TrackInfo {
     pub track_id: String,
     pub track_type: String, // "video", "audio", "subtitle"
@@ -3208,6 +3197,8 @@ fn collect_unknown_xml_tokens(xml: &str) -> Result<BTreeSet<String>, String> {
         "Code",
         "ComponentSize",
         "Pcap",
+        "Ccapi",
+        "UInt16",
         "J2KComponentSizing",
         "Ssiz",
         "XRSiz",

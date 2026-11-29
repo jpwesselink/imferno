@@ -17,28 +17,29 @@ The package ships a prebuilt `.wasm` binary -- no build step required.
 ## Usage
 
 ```javascript
-import { buildReport, formatReport, codes, getVersion } from '@imferno/wasm';
+import { validate, formatReport, codes, getVersion } from '@imferno/wasm';
 
 // Validate a full IMF package (pass all XML files as a map)
-const report = await buildReport({
+const result = await validate({
     'ASSETMAP.xml': assetmapXml,
     'PKL_abc.xml': pklXml,
     'CPL_def.xml': cplXml,
 });
 
-// Pretty-print the report
-console.log(await formatReport(report));
+// Pretty-print the result
+console.log(await formatReport(result));
 
 // Check compliance programmatically
-if (!report.validation.is_compliant) {
-    for (const err of report.validation.errors) {
+if (!result.validation.is_compliant) {
+    for (const err of result.validation.errors) {
         console.error(err.code, err.message);
     }
 }
 
 // Inspect package metadata
-console.log('CPL count:', report.package.cplCount);
-console.log('CPLs:', report.cpls);
+const cpls = Object.values(result.package.compositionPlaylists);
+console.log('CPL count:', cpls.length);
+console.log('Titles:', cpls.map((cpl) => cpl.contentTitle));
 
 // Get library version
 console.log(await getVersion());
@@ -59,8 +60,8 @@ const report = await buildReport(
         coreSpec: 'v2020',
         app2eSpec: 'v2023',
         rules: {
-            [codes.ST2067_2_2020.FileNotFound]: 'critical',
-            [codes.ST2067_2_2020.ChecksumMismatch]: 'off',
+            [codes.ST2067_2.FileNotFound]: 'critical',
+            [codes.ST2067_2.ChecksumMismatch]: 'off',
         },
     },
 );
@@ -72,10 +73,15 @@ WASM initialization is handled automatically on first call.
 
 | Export | Description |
 |--------|-------------|
-| `buildReport(files, options?)` | Parse and validate an IMF package, returns an `ImfReport` |
-| `formatReport(report)` | Render an `ImfReport` as a human-readable string |
+| `validate(files, options?)` | Parse and validate an IMF package, returns `{ package, validation }` (`ValidationResult`) |
+| `parsePackage(files)` | Parse without validating, returns the full package (`Imferno`) |
+| `buildReport(files, options?)` | Legacy: parse and validate, returns an `ImfReport` summary |
+| `formatReport(result)` | Render a `ValidationResult` (or legacy `ImfReport`) as a human-readable string |
 | `codes` | Typed validation code constants for use in `rules` config |
 | `getVersion()` | Get library version |
+| `init(wasmBytes?)` | Optional explicit initialisation |
+
+All value types (`ValidationResult`, `ValidationIssue`, `ValidateOptions`, ...) are exported for TypeScript.
 
 All exports are **async** (WASM must be initialized before use).
 
@@ -117,8 +123,10 @@ All exports are **async** (WASM must be initialized before use).
 
 | Field | Values | Default |
 |-------|--------|---------|
-| `coreSpec` | `"auto"`, `"v2013"`, `"v2016"`, `"v2020"` | auto-detect |
-| `app2eSpec` | `"auto"`, `"none"`, `"v2020"`, `"v2021"`, `"v2023"` | auto-detect |
+| `coreSpec` | `"auto"`, `"v2013"`, `"v2016"`, `"v2020"` (ST 2067-2; a pin also pins the editions it cites: ST 2067-3, ST 2067-201, ST 377-1/-4) | auto-detect |
+| `cplSpec` | `"auto"`, `"v2013"`, `"v2016"`, `"v2020"` (ST 2067-3; wins over the one `coreSpec` implies) | auto-detect |
+| `iabSpec` | `"auto"`, `"v2019"`, `"v2021"`, `"v2026"` (ST 2067-201; wins over the one `coreSpec` implies) | auto-detect |
+| `app2eSpec` | `"auto"`, `"none"`, `"v2014"`, `"v2016"`, `"v2020"`, `"v2023"`, `"v2026"` | auto-detect |
 | `rules` | ESLint-style rules object (`{ [code]: severity }`) | all enabled |
 
 Rule severities: `"critical"`, `"error"`, `"warning"`, `"info"`, `"off"`.

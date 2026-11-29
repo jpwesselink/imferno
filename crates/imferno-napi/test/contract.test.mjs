@@ -153,6 +153,17 @@ describe("hand-written option types match what parse_options reads", () => {
   });
 });
 
+describe("report timestamp", () => {
+  // RFC 3339 UTC, `+00:00` offset (never `Z`), fraction absent or 3/6/9
+  // digits: the shape chrono's to_rfc3339() produced, kept after jiff.
+  it("is RFC 3339 UTC in the pinned shape", () => {
+    const r = api.validatePath(join(testData, "MERIDIAN_Netflix_Photon_161006"));
+    expect(r.validation.timestamp).toMatch(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3}|\.\d{6}|\.\d{9})?\+00:00$/,
+    );
+  });
+});
+
 describe("runtime outputs conform to their declared types", () => {
   it("finds the test-data packages", () => {
     expect(packages.length).toBeGreaterThan(20);

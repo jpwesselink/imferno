@@ -18,7 +18,10 @@ quick-xml = "0.42"
 uuid = "1.6"
 thiserror = "2"
 anyhow = "1.0"
-chrono = { version = "0.4", features = ["serde"] }
+# Date/time: only `ValidationReport.timestamp` (RFC 3339 "now"). No tz
+# database needed; `js` reads the clock via js-sys on wasm32 (its deps are
+# target-gated, so native builds stay dependency-free).
+jiff = { version = "1", default-features = false, features = ["std", "js"] }
 regex = "1.10"
 sha1 = { version = "0.11", features = ["oid"] }
 sha2 = "0.11"

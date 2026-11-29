@@ -367,3 +367,71 @@ fn diagnostic_messages_include_position_when_available() {
         type_invalid.message
     );
 }
+
+/// Pins which `xs:dateTime` lexical forms the runtime-XSD path accepts
+/// for CPL `IssueDate`. Guards date handling across dependency changes
+/// (the chrono -> jiff swap left this path untouched: it is uppsala's).
+#[test]
+fn issue_date_xs_datetime_forms_are_pinned() {
+    let schema_xml = read_xsd("imf-cpl.xsd");
+    let cpl = |date: &str| {
+        format!(
+            r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2013">
+        <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
+        <IssueDate>{date}</IssueDate>
+        <ContentTitle>X</ContentTitle>
+        <EditRate>24 1</EditRate>
+        <SegmentList><Segment>
+            <Id>urn:uuid:00000000-0000-0000-0000-000000000002</Id>
+            <SequenceList/>
+        </Segment></SegmentList>
+    </CompositionPlaylist>"#
+        )
+    };
+    // (lexical form, accepted?)
+    let cases: &[(&str, bool)] = &[
+        ("2025-01-01T00:00:00Z", true),
+        ("2025-01-01T00:00:00", true),
+        ("2025-01-01T00:00:00+00:00", true),
+        ("2025-01-01T00:00:00-05:30", true),
+        ("2025-01-01T00:00:00+14:00", true),
+        ("2025-01-01T00:00:00-14:00", true),
+        ("2025-01-01T00:00:00.5Z", true),
+        ("2025-01-01T00:00:00.123456789Z", true),
+        ("2025-01-01T00:00:00.1234567891234Z", true),
+        ("2024-02-29T00:00:00Z", true),
+        ("2025-01-01T24:00:00Z", true),
+        ("-0001-01-01T00:00:00Z", true),
+        ("12025-01-01T00:00:00Z", true),
+        ("2016-12-31T23:59:60Z", false),
+        ("2025-02-29T00:00:00Z", false),
+        ("2025-13-01T00:00:00Z", false),
+        ("2025-00-01T00:00:00Z", false),
+        ("2025-01-32T00:00:00Z", false),
+        ("2025-01-01T25:00:00Z", false),
+        ("2025-01-01T24:00:01Z", false),
+        ("2025-01-01T00:60:00Z", false),
+        ("2025-01-01T00:00:00+15:00", false),
+        ("2025-01-01T00:00:00+0000", false),
+        ("2025-01-01T00:00:00z", false),
+        ("2025-01-01T00:00:00.Z", false),
+        ("2025-01-01 00:00:00Z", false),
+        ("2025-01-01", false),
+        ("0000-01-01T00:00:00Z", false),
+        ("25-01-01T00:00:00Z", false),
+        ("2025-1-01T00:00:00Z", false),
+        ("not-a-date", false),
+        ("", false),
+    ];
+    let mut mismatches = Vec::new();
+    for (date, want_ok) in cases {
+        let issues = validate_against_schema(&cpl(date), &schema_xml, None);
+        let ok = !issues
+            .iter()
+            .any(|i| i.rule.0.starts_with("XSD/TypeInvalid"));
+        if ok != *want_ok {
+            mismatches.push(format!("{date:?}: accepted={ok}, pinned={want_ok}"));
+        }
+    }
+    assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
+}

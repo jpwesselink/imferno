@@ -1956,8 +1956,8 @@ impl App2E {
         let mct = j2k_sub
             .coding_style_default
             .as_deref()
-            .and_then(|cod| cod.get(8..10))
-            .and_then(|b| u8::from_str_radix(b, 16).ok());
+            .and_then(|cod| cod.as_bytes().get(8..10))
+            .and_then(crate::assetmap::hex_byte);
         let (Some(ssiz), Some(mct)) = (ssiz, mct) else {
             return;
         };

@@ -97,10 +97,6 @@
     {
       "label": "#112 fix/fuzz-parse-xml-crash",
       "path": "/pr-112/"
-    },
-    {
-      "label": "#111 chore/replace-chrono",
-      "path": "/pr-111/"
     }
   ],
   "latest": "/v3.0.1/"

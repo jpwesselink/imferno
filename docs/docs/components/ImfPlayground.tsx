@@ -19,6 +19,7 @@ const QUICK_RULES: Array<{ name: string; hint: string }> = [
 import IMFPackageViewer from './IMFPackageViewer';
 import PackageFileBrowser, { type BrowserFile } from './PackageFileBrowser';
 import { base } from './base';
+import { filesFromDataTransfer, filesFromList, selectPackageFiles, type PickedFile, type Selection } from './collectFiles';
 
 // ─── sample packages (docs/public/samples/<id>/) ─────────────────────────────
 
@@ -322,6 +323,40 @@ function mapValidateResult(result: any): any {
     };
 }
 
+// ─── notice: files a drop or pick did not read ───────────────────────────────
+
+function LeftOutNotice({ skipped, tooLarge, duplicates, empty }: Omit<Selection, 'xml'> & { empty: boolean }) {
+    const lines: string[] = [];
+    if (empty) lines.push('No XML files found. Drop the package folder, or its ASSETMAP.xml with the PKL and CPL files.');
+    if (skipped > 0) {
+        lines.push(`Ignored ${skipped} non-XML file${skipped === 1 ? '' : 's'} (MXF essence is not needed for validation; only manifest XMLs are read).`);
+    }
+    if (tooLarge.length > 0) {
+        lines.push(`Not read, over 2 MB: ${tooLarge.map((p) => p.path).join(', ')}.`);
+    }
+    if (duplicates.length > 0) {
+        // The validator finds files by name, so only one of each can be used.
+        const shown = duplicates.slice(0, 3).map((d) => `${d.name}: used ${d.kept}, ignored ${d.ignored.join(', ')}`);
+        const more = duplicates.length > 3 ? ` (and ${duplicates.length - 3} more)` : '';
+        lines.push(`Same file name in more than one folder. ${shown.join('; ')}${more}.`);
+    }
+    if (lines.length === 0) return null;
+    return (
+        <div style={{
+            marginBottom: '12px',
+            padding: '8px 12px',
+            borderRadius: '8px',
+            background: 'rgba(148,163,184,0.1)',
+            border: '1px solid rgba(148,163,184,0.2)',
+            fontSize: '12px',
+            color: '#94a3b8',
+            wordBreak: 'break-word',
+        }}>
+            {lines.map((l) => <div key={l}>{l}</div>)}
+        </div>
+    );
+}
+
 // ─── main component ───────────────────────────────────────────────────────────
 
 export default function ImfPlayground() {
@@ -332,7 +367,8 @@ export default function ImfPlayground() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const [packageData, setPackageData] = useState<any | null>(null);
     const [parseError, setParseError] = useState<string | null>(null);
-    const [skippedCount, setSkippedCount] = useState<number>(0);
+    // What a drop or pick left out: non-XML, oversized and duplicate names.
+    const [leftOut, setLeftOut] = useState<Omit<Selection, 'xml'> & { empty: boolean } | null>(null);
     const [rulesConfig, setRulesConfig] = useState<Record<string, RuleSeverity>>(DEFAULT_RULES);
     const { sections: catalogue, error: catalogueError } = useCatalogue();
     const [showAdvanced, setShowAdvanced] = useState(false);
@@ -355,6 +391,7 @@ export default function ImfPlayground() {
     const [sample, setSample] = useState<SampleIndex | null>(null);
     const [loadingSample, setLoadingSample] = useState<string | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const folderInputRef = useRef<HTMLInputElement>(null);
 
     // Sync with the WASM module loaded by the is:inline script in index.astro.
     useEffect(() => {
@@ -383,15 +420,10 @@ export default function ImfPlayground() {
         }
     }, [rulesConfig]);
 
-    const processFiles = useCallback(async (fileList: FileList | File[]) => {
-        const all = Array.from(fileList);
-        const list = all.filter(
-            (f) => f.name.toLowerCase().endsWith('.xml') && f.size <= MAX_BYTES,
-        );
-        const skipped = all.filter(
-            (f) => !f.name.toLowerCase().endsWith('.xml') && !f.name.startsWith('.'),
-        );
-        setSkippedCount(skipped.length);
+    const processFiles = useCallback(async (picked: PickedFile[]) => {
+        const { xml, ...rest } = selectPackageFiles(picked, MAX_BYTES);
+        setLeftOut({ ...rest, empty: xml.length === 0 && picked.length > 0 });
+        const list = xml.map((p) => p.file);
         if (list.length === 0) return;
 
         const entries: UploadedFile[] = list.map((f) => ({
@@ -432,7 +464,10 @@ export default function ImfPlayground() {
         e.preventDefault();
         setDragging(false);
         setSample(null);
-        processFiles(e.dataTransfer.files);
+        // Entries must be taken now, before the drop event ends.
+        filesFromDataTransfer(e.dataTransfer)
+            .then(processFiles)
+            .catch((err) => setParseError(`Could not read the dropped files: ${err}`));
     }, [processFiles]);
 
     // Fetch a bundled sample package and run it through the same path as
@@ -453,7 +488,7 @@ export default function ImfPlayground() {
                 }),
             );
             setSample(index);
-            await processFiles(fetched);
+            await processFiles(filesFromList(fetched));
         } catch (e) {
             setParseError(`Could not load sample package: ${e}`);
         } finally {
@@ -470,7 +505,7 @@ export default function ImfPlayground() {
 
     const onInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         setSample(null);
-        if (e.target.files) processFiles(e.target.files);
+        if (e.target.files) processFiles(filesFromList(e.target.files));
         e.target.value = '';
     }, [processFiles]);
 
@@ -526,6 +561,15 @@ export default function ImfPlayground() {
                     style={{ display: 'none' }}
                     disabled={!wasmReady}
                 />
+                <input
+                    ref={folderInputRef}
+                    type="file"
+                    // Folder picker; not in React's typings, rendered as plain attributes.
+                    {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
+                    onChange={onInputChange}
+                    style={{ display: 'none' }}
+                    disabled={!wasmReady}
+                />
 
                 {!wasmReady && !wasmError && (
                     <p style={{ fontSize: '13px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: 0 }}>
@@ -539,10 +583,32 @@ export default function ImfPlayground() {
                             ⬆
                         </div>
                         <p style={{ fontSize: '14px', color: 'var(--sl-color-text, #dfdfd6)', margin: '0 0 4px', fontWeight: 500 }}>
-                            Drop ASSETMAP.xml together with the PKL and CPL files it lists
+                            Drop an IMF package folder, or ASSETMAP.xml with the PKL and CPL files it lists
                         </p>
                         <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: 0 }}>
-                            or click to browse · select the files, not the folder · names as in the Asset Map · VOLINDEX/OPL optional · MXF is skipped · max 2 MB per file
+                            or click to choose files ·{' '}
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    folderInputRef.current?.click();
+                                }}
+                                style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    padding: 0,
+                                    font: 'inherit',
+                                    color: 'var(--sl-color-accent, #f97316)',
+                                    textDecoration: 'underline',
+                                    textUnderlineOffset: '2px',
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                choose a folder
+                            </button>
+                        </p>
+                        <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: '4px 0 0' }}>
+                            Names as in the Asset Map · VOLINDEX/OPL optional · MXF is skipped · max 2 MB per file
                         </p>
                     </>
                 )}
@@ -681,23 +747,10 @@ export default function ImfPlayground() {
                 </div>
             )}
 
+            {leftOut && <LeftOutNotice {...leftOut} />}
+
             {files.length > 0 && (
                 <>
-                    {/* Skipped non-XML files notice */}
-                    {skippedCount > 0 && (
-                        <div style={{
-                            marginBottom: '12px',
-                            padding: '8px 12px',
-                            borderRadius: '8px',
-                            background: 'rgba(148,163,184,0.1)',
-                            border: '1px solid rgba(148,163,184,0.2)',
-                            fontSize: '12px',
-                            color: '#94a3b8',
-                        }}>
-                            Ignored {skippedCount} non-XML file{skippedCount === 1 ? '' : 's'} (MXF essence is not needed for validation; only manifest XMLs are read).
-                        </div>
-                    )}
-
                     {/* Parse error */}
                     {parseError && (
                         <div style={{

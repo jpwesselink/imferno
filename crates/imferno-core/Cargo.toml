@@ -35,7 +35,7 @@ regex        = { workspace = true }
 sha1         = { workspace = true }
 sha2         = { workspace = true }
 base64       = { workspace = true }
-chrono       = { workspace = true }
+jiff         = { workspace = true }
 url          = { workspace = true }
 strum        = { workspace = true }
 ts-rs        = { version = "9.0",  optional = true }

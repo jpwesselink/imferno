@@ -183,6 +183,18 @@ describe('formatReport', () => {
 });
 
 // ─── SARIF + rule catalogue ──────────────────────────────────────────────────
+describe('report timestamp', () => {
+    // RFC 3339 UTC, `+00:00` offset (never `Z`), fraction absent or 3/6/9
+    // digits: the shape chrono's to_rfc3339() produced, kept after jiff.
+    // Also guards the wasm clock: std's SystemTime::now() panics here.
+    it('is RFC 3339 UTC in the pinned shape', () => {
+        const result = wasm.validate(packageFiles);
+        expect(result.validation.timestamp).toMatch(
+            /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3}|\.\d{6}|\.\d{9})?\+00:00$/,
+        );
+    });
+});
+
 describe('toSarif', () => {
     it('returns a SARIF 2.1.0 log with one result per finding', () => {
         const result = wasm.validate(packageFiles);

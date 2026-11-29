@@ -10,8 +10,13 @@
  * validation results. This is the same JSON that the CLI `export` command produces.
  *
  * Options (all optional):
- * - `coreSpec`: `"auto"` | `"v2013"` | `"v2016"` | `"v2020"`
- * - `app2eSpec`: `"auto"` | `"none"` | `"v2020"` | `"v2021"` | `"v2023"`
+ * - `coreSpec`: `"auto"` | `"v2013"` | `"v2016"` | `"v2020"` (ST 2067-2; a
+ *   pin also pins the editions it cites: ST 2067-3, ST 2067-201, ST 377-1/-4)
+ * - `cplSpec`: `"auto"` | `"v2013"` | `"v2016"` | `"v2020"` (ST 2067-3; wins
+ *   over the edition `coreSpec` implies)
+ * - `iabSpec`: `"auto"` | `"v2019"` | `"v2021"` | `"v2026"` (ST 2067-201; wins
+ *   over the edition `coreSpec` implies)
+ * - `app2eSpec`: `"auto"` | `"none"` | `"v2014"` | `"v2016"` | `"v2020"` | `"v2023"` | `"v2026"`
  * - `rules`: ESLint-style rules configuration object
  * @param {any} files
  * @param {any} options
@@ -26,10 +31,9 @@ export function buildReport(files, options) {
 }
 
 /**
- * Format a previously built `ImfReport` as a human-readable string.
+ * Format a validation result as a human-readable string.
  *
- * Pass the object returned by `buildReport()` (or any valid `ImfReport` JSON).
- * Returns the same output as `imferno report` on the CLI.
+ * Pass the object returned by `validate()`, or (legacy) by `buildReport()`.
  * @param {any} report
  * @returns {string}
  */
@@ -77,6 +81,18 @@ export function init() {
 }
 
 /**
+ * The rule catalogue: one entry per rule with its per-edition table.
+ * @returns {any}
+ */
+export function listRules() {
+    const ret = wasm.listRules();
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
  * Parse an IMF package from in-memory files, returning the full parsed package.
  *
  * Unlike `buildReport` which returns a summary, this returns the complete
@@ -86,6 +102,19 @@ export function init() {
  */
 export function parsePackage(files) {
     const ret = wasm.parsePackage(files);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * Convert a validation result (or its `validation` report) to a SARIF 2.1.0 log.
+ * @param {any} report
+ * @returns {any}
+ */
+export function toSarif(report) {
+    const ret = wasm.toSarif(report);
     if (ret[2]) {
         throw takeFromExternrefTable0(ret[1]);
     }
@@ -226,10 +255,6 @@ function __wbg_get_imports() {
         },
         __wbg_get_unchecked_e6325ad374eff861: function(arg0, arg1) {
             const ret = arg0[arg1 >>> 0];
-            return ret;
-        },
-        __wbg_get_with_ref_key_fc601247060b7204: function(arg0, arg1) {
-            const ret = arg0[arg1];
             return ret;
         },
         __wbg_instanceof_ArrayBuffer_12cdaa4161423e6b: function(arg0) {

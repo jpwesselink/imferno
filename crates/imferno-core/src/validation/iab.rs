@@ -181,8 +181,10 @@ fn ul_matches(provided: &str, canonical: &str) -> bool {
             if group.len() != 8 {
                 return None;
             }
-            for i in (0..8).step_by(2) {
-                bytes[idx] = u8::from_str_radix(&group[i..i + 2], 16).ok()?;
+            // Bytes, not `&group[i..i + 2]`: an 8-byte group can hold a
+            // multi-byte character, and a str slice through it panics.
+            for pair in group.as_bytes().as_chunks::<2>().0 {
+                bytes[idx] = crate::assetmap::hex_byte(pair)?;
                 idx += 1;
             }
         }
@@ -779,5 +781,26 @@ mod plugin_2026_tests {
                 .any(|i| i.code.contains("IabChannelSubDescriptorRecommended")),
             "AppIabPlugin2021 must not emit the 2026-only Annex E code"
         );
+    }
+
+    /// Same bug as the parse_xml fuzz crash in `SmpteUl::parse`: an 8-byte
+    /// group holding a 3-byte U+FEFF used to panic on a str slice. A
+    /// non-hex UL must simply not match.
+    #[test]
+    fn ul_matches_multibyte_group_is_mismatch_not_panic() {
+        let bad = "urn:smpte:ul:060e2b34.04010105.0d01\u{feff}0.01000000";
+        assert_eq!(bad.split('.').nth(2).map(str::len), Some(8));
+        let good = "urn:smpte:ul:060e2b34.0401010d.0d010301.021d0101";
+        assert!(!ul_matches(bad, good));
+        assert!(!ul_matches(good, bad));
+    }
+
+    /// A signed digit pair (`+f`) is not hex, though `from_str_radix` takes it.
+    #[test]
+    fn ul_matches_rejects_signed_pair() {
+        let canonical = "urn:smpte:ul:060e2b34.0401010f.0d010301.02010000";
+        let signed = "urn:smpte:ul:060e2b34.040101+f.0d010301.02010000";
+        assert!(ul_matches(canonical, canonical));
+        assert!(!ul_matches(signed, canonical));
     }
 }

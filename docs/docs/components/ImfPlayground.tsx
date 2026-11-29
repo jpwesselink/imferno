@@ -481,7 +481,7 @@ export default function ImfPlayground() {
                     Try it in your browser
                 </h2>
                 <p style={{ fontSize: '14px', color: 'var(--sl-color-gray-3, #98989f)', margin: 0 }}>
-                    Drop any IMF XML file — the parser runs entirely in WebAssembly. Nothing leaves your browser.
+                    Validate an IMF package's XML right here — the validator runs entirely in WebAssembly. Nothing leaves your browser.
                 </p>
             </div>
 
@@ -539,10 +539,10 @@ export default function ImfPlayground() {
                             ⬆
                         </div>
                         <p style={{ fontSize: '14px', color: 'var(--sl-color-text, #dfdfd6)', margin: '0 0 4px', fontWeight: 500 }}>
-                            Drop ASSETMAP.xml, VOLINDEX.xml, PKL_*.xml, or CPL .xml files
+                            Drop ASSETMAP.xml together with the PKL and CPL files it lists
                         </p>
                         <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: 0 }}>
-                            or click to browse · max 2 MB per file · drop all files from a package to see the full view
+                            or click to browse · select the files, not the folder · names as in the Asset Map · VOLINDEX/OPL optional · MXF is skipped · max 2 MB per file
                         </p>
                     </>
                 )}

@@ -140,6 +140,8 @@ export function AdvancedRules({
     const { sections, error } = useCatalogue();
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState<Set<string>>(new Set());
+    // Selected edition tab per spec section (defaults to the newest edition).
+    const [tab, setTab] = useState<Record<string, string>>({});
 
     const q = query.trim().toLowerCase();
     const filtered = useMemo(() => {
@@ -238,59 +240,83 @@ export function AdvancedRules({
                                 )}
                                 <span className="text-[11px] text-zinc-400 dark:text-zinc-500">{ruleCount}</span>
                             </button>
-                            {isOpen && (
-                                <div className="border-t border-zinc-200 dark:border-zinc-700">
-                                    {sec.groups.map((g, gi) => (
-                                        <div key={`${sec.title}-${g.title ?? gi}`}>
-                                            {g.title && (
-                                                <div className="px-3.5 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                                                    {g.title}
-                                                </div>
-                                            )}
-                                            <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                                                {g.rules.map((r) => {
-                                                    const override = config[r.code];
-                                                    const current = override ?? r.defaultSeverity;
-                                                    const changed = override !== undefined && override !== r.defaultSeverity;
+                            {isOpen && (() => {
+                                const titles = sec.groups.map((g, gi) => g.title ?? String(gi));
+                                const selected = titles.includes(tab[sec.title]) ? tab[sec.title] : titles[titles.length - 1];
+                                const gi = titles.indexOf(selected);
+                                const g = sec.groups[gi];
+                                return (
+                                    <div className="border-t border-zinc-200 dark:border-zinc-700">
+                                        {sec.groups.length > 1 && (
+                                            <div role="tablist" aria-label={`${sec.title} editions`} className="flex gap-1 flex-wrap px-3.5 pt-3 pb-1">
+                                                {sec.groups.map((tg, ti) => {
+                                                    const t = titles[ti];
+                                                    const active = t === selected;
+                                                    const changedHere = tg.rules.filter((r) => config[r.code] !== undefined).length;
                                                     return (
-                                                        <div
-                                                            key={`${g.title ?? gi}-${r.code}`}
-                                                            className={`flex items-center gap-3 flex-wrap px-3.5 py-2 ${
-                                                                changed ? 'shadow-[inset_2px_0_0_var(--color-amber-600)]' : ''
+                                                        <button
+                                                            key={t}
+                                                            type="button"
+                                                            role="tab"
+                                                            aria-selected={active}
+                                                            onClick={() => setTab((prev) => ({ ...prev, [sec.title]: t }))}
+                                                            className={`px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors cursor-pointer ${
+                                                                active
+                                                                    ? 'border-amber-600/40 bg-amber-600/10 text-amber-600'
+                                                                    : 'border-zinc-200 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400 hover:text-amber-600 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'
                                                             }`}
                                                         >
-                                                            <div className="flex-1 min-w-[220px]">
-                                                                <code className="block text-[11px] font-mono text-zinc-700 dark:text-zinc-300 break-all">
-                                                                    {r.code}
-                                                                </code>
-                                                                <span className="block text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
-                                                                    {r.description}
-                                                                    {changed && (
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => setRule(r.code, null)}
-                                                                            className="ml-2 text-amber-600 hover:underline cursor-pointer"
-                                                                        >
-                                                                            reset
-                                                                        </button>
-                                                                    )}
-                                                                </span>
-                                                            </div>
-                                                            <SeverityControl
-                                                                compact
-                                                                label={`Severity for ${r.code}`}
-                                                                value={current}
-                                                                defaultValue={r.defaultSeverity}
-                                                                onChange={(v) => setRule(r.code, v === r.defaultSeverity ? null : v)}
-                                                            />
-                                                        </div>
+                                                            {tg.title ?? 'Rules'}
+                                                            <span className="ml-1.5 text-zinc-400 dark:text-zinc-500">{tg.rules.length}</span>
+                                                            {changedHere > 0 && <span className="ml-1 text-yellow-600">•</span>}
+                                                        </button>
                                                     );
                                                 })}
                                             </div>
+                                        )}
+                                        <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                                            {g.rules.map((r) => {
+                                                const override = config[r.code];
+                                                const current = override ?? r.defaultSeverity;
+                                                const changed = override !== undefined && override !== r.defaultSeverity;
+                                                return (
+                                                    <div
+                                                        key={`${selected}-${r.code}`}
+                                                        className={`flex items-center gap-3 flex-wrap px-3.5 py-2 ${
+                                                            changed ? 'shadow-[inset_2px_0_0_var(--color-amber-600)]' : ''
+                                                        }`}
+                                                    >
+                                                        <div className="flex-1 min-w-[220px]">
+                                                            <code className="block text-[11px] font-mono text-zinc-700 dark:text-zinc-300 break-all">
+                                                                {r.code}
+                                                            </code>
+                                                            <span className="block text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+                                                                {r.description}
+                                                                {changed && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setRule(r.code, null)}
+                                                                        className="ml-2 text-amber-600 hover:underline cursor-pointer"
+                                                                    >
+                                                                        reset
+                                                                    </button>
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                        <SeverityControl
+                                                            compact
+                                                            label={`Severity for ${r.code}`}
+                                                            value={current}
+                                                            defaultValue={r.defaultSeverity}
+                                                            onChange={(v) => setRule(r.code, v === r.defaultSeverity ? null : v)}
+                                                        />
+                                                    </div>
+                                                );
+                                            })}
                                         </div>
-                                    ))}
-                                </div>
-                            )}
+                                    </div>
+                                );
+                            })()}
                         </div>
                     );
                 })}

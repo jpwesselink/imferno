@@ -6,8 +6,8 @@ use imferno_core::package::{
     format_validation_result, validate, FormatOptions, Imferno, ReportFormat, RulesConfig,
     ValidationOptions, ValidationResult,
 };
-use imferno_core::validation::{AppSpecTarget, CoreSpecTarget};
-use imferno_core::{Category, Severity, ValidationIssue, ValidationProfile, ValidationReport};
+use imferno_core::validation::{AppSpecTarget, CoreSpecTarget, CplSpecTarget, IabSpecTarget};
+use imferno_core::{ValidationIssue, ValidationProfile, ValidationReport};
 use std::io::IsTerminal;
 use std::path::PathBuf;
 
@@ -95,9 +95,25 @@ enum Commands {
         #[arg(short, long, value_enum, default_value = "summary")]
         format: OutputFormat,
 
-        /// Core constraints spec version selection
+        /// Core constraints (ST 2067-2) edition selection. A pinned edition
+        /// also pins the editions it cites (ST 2067-3, ST 2067-201 for IAB,
+        /// ST 377-1/377-4 for MXF), over the documents' namespaces, unless
+        /// --cpl-spec / --iab-spec pin those separately
         #[arg(long, value_enum, default_value = "auto")]
         core_spec: CoreSpecVersion,
+
+        /// Composition Playlist (ST 2067-3) edition selection; wins over the
+        /// edition --core-spec implies. ST 2067-3:2016 and :2020 share one
+        /// namespace; `auto` applies the newest unless the CPL uses something
+        /// only one edition defines, and reports the choice
+        #[arg(long, value_enum, default_value = "auto")]
+        cpl_spec: CoreSpecVersion,
+
+        /// IAB plug-in (ST 2067-201) edition selection; wins over the edition
+        /// --core-spec implies. Every edition shares one namespace; `auto`
+        /// applies the newest and reports the choice
+        #[arg(long, value_enum, default_value = "auto")]
+        iab_spec: IabSpecVersion,
 
         /// Application profile selection (App2E + ST 2067-201 IAB plug-ins)
         #[arg(long, value_enum, default_value = "auto")]
@@ -145,6 +161,8 @@ enum OutputFormat {
     Csv,
     /// Full JSON (ValidationResult with package + validation)
     Json,
+    /// SARIF 2.1.0 log of the findings (rule ids, editions as taxonomies)
+    Sarif,
 }
 
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
@@ -156,12 +174,22 @@ enum CoreSpecVersion {
 }
 
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
+enum IabSpecVersion {
+    Auto,
+    V2019,
+    V2021,
+    V2026,
+}
+
+#[derive(Clone, Copy, Debug, clap::ValueEnum)]
 enum App2eSpecVersion {
     Auto,
     None,
+    V2014,
+    V2016,
     V2020,
-    V2021,
     V2023,
+    V2026,
 }
 
 #[tokio::main]
@@ -175,6 +203,8 @@ async fn main() -> Result<()> {
             hash_concurrency,
             format,
             core_spec,
+            cpl_spec,
+            iab_spec,
             app2e_spec,
             skip_disk_checks,
             exit_zero,
@@ -187,6 +217,8 @@ async fn main() -> Result<()> {
                 hash_concurrency,
                 format,
                 core_spec,
+                cpl_spec,
+                iab_spec,
                 app2e_spec,
                 skip_disk_checks,
                 exit_zero,
@@ -216,6 +248,20 @@ fn parse_rule_severity(s: &str) -> Result<imferno_core::diagnostics::rules::Rule
     }
 }
 
+/// Why a rules-config key was flagged by `RulesConfig::validate`.
+fn describe_rule_warning(
+    reason: &imferno_core::diagnostics::rules::RuleValidationReason,
+) -> String {
+    use imferno_core::diagnostics::rules::RuleValidationReason as R;
+    match reason {
+        R::UnknownSource { variant } => format!(
+            "names unknown source `{variant}` (use XsdLayer, ProseRule or EngineInternal); ignored"
+        ),
+        R::MatchesNothing => "matches no rule, edition or spec; ignored".to_string(),
+        R::UnsupportedPattern { hint } => format!("is not supported ({hint}); ignored"),
+    }
+}
+
 fn parse_rules(path: Option<&std::path::Path>, inline: &[String]) -> Result<RulesConfig> {
     let mut rules: RulesConfig = match path {
         Some(p) => {
@@ -240,6 +286,8 @@ fn parse_rules(path: Option<&std::path::Path>, inline: &[String]) -> Result<Rule
 
 fn make_options(
     core_spec: CoreSpecVersion,
+    cpl_spec: CoreSpecVersion,
+    iab_spec: IabSpecVersion,
     app2e_spec: App2eSpecVersion,
     skip_disk_checks: bool,
     rules: RulesConfig,
@@ -251,17 +299,35 @@ fn make_options(
         CoreSpecVersion::V2020 => Some(CoreSpecTarget::St2067_2_2020),
     };
 
+    let cpl_spec_target = match cpl_spec {
+        CoreSpecVersion::Auto => None,
+        CoreSpecVersion::V2013 => Some(CplSpecTarget::St2067_3_2013),
+        CoreSpecVersion::V2016 => Some(CplSpecTarget::St2067_3_2016),
+        CoreSpecVersion::V2020 => Some(CplSpecTarget::St2067_3_2020),
+    };
+
+    let iab_spec_target = match iab_spec {
+        IabSpecVersion::Auto => None,
+        IabSpecVersion::V2019 => Some(IabSpecTarget::St2067_201_2019),
+        IabSpecVersion::V2021 => Some(IabSpecTarget::St2067_201_2021),
+        IabSpecVersion::V2026 => Some(IabSpecTarget::St2067_201_2026),
+    };
+
     let app_spec_targets = match app2e_spec {
         App2eSpecVersion::Auto => None,
         App2eSpecVersion::None => Some(vec![]),
+        App2eSpecVersion::V2014 => Some(vec![AppSpecTarget::St2067_21_2014]),
+        App2eSpecVersion::V2016 => Some(vec![AppSpecTarget::St2067_21_2016]),
         App2eSpecVersion::V2020 => Some(vec![AppSpecTarget::St2067_21_2020]),
-        App2eSpecVersion::V2021 => Some(vec![AppSpecTarget::St2067_21_2021]),
         App2eSpecVersion::V2023 => Some(vec![AppSpecTarget::St2067_21_2023]),
+        App2eSpecVersion::V2026 => Some(vec![AppSpecTarget::St2067_21_2026]),
     };
 
     ValidationOptions {
         rules,
         core_spec: core_spec_target,
+        cpl_spec: cpl_spec_target,
+        iab_spec: iab_spec_target,
         app_specs: app_spec_targets,
         skip_disk_checks,
         ..Default::default()
@@ -277,6 +343,8 @@ async fn cmd_validate(
     hash_concurrency: usize,
     format: OutputFormat,
     core_spec: CoreSpecVersion,
+    cpl_spec: CoreSpecVersion,
+    iab_spec: IabSpecVersion,
     app2e_spec: App2eSpecVersion,
     skip_disk_checks: bool,
     exit_zero: bool,
@@ -288,27 +356,48 @@ async fn cmd_validate(
         "--hash-concurrency must be at least 1"
     );
     let rules = parse_rules(rules_config_path, inline_rules)?;
-    let options = make_options(core_spec, app2e_spec, skip_disk_checks, rules);
-    let color = use_color() && !matches!(format, OutputFormat::Json);
+    for w in rules.validate() {
+        eprintln!(
+            "warning: rules key `{}` {}",
+            w.key,
+            describe_rule_warning(&w.reason)
+        );
+    }
+    let options = make_options(
+        core_spec,
+        cpl_spec,
+        iab_spec,
+        app2e_spec,
+        skip_disk_checks,
+        rules,
+    );
+    let color = use_color() && !matches!(format, OutputFormat::Json | OutputFormat::Sarif);
 
     // Read files
     let files = match read_input(&path.to_string_lossy()).await {
         Ok(f) => f,
         Err(e) => {
-            if matches!(format, OutputFormat::Json) {
+            if matches!(format, OutputFormat::Json | OutputFormat::Sarif) {
                 let mut validation = ValidationReport::new(ValidationProfile::SMPTE);
                 validation.add(
-                    ValidationIssue::new(
-                        Severity::Critical,
-                        Category::Structure,
-                        "PARSE-PACKAGE-FAILED",
+                    ValidationIssue::from_rule(
+                        &imferno_core::catalogue::imferno::ParseError,
+                        imferno_core::catalogue::imferno::ImfernoEdition::Current,
                         format!("Failed to load IMF package: {}", e),
                     )
                     .with_suggestion(
                         "Ensure the directory contains VOLINDEX.xml and ASSETMAP.xml.",
                     ),
                 );
-                println!("{}", serde_json::to_string_pretty(&validation)?);
+                let out = if matches!(format, OutputFormat::Sarif) {
+                    serde_json::to_value(imferno_core::diagnostics::to_sarif_with_root(
+                        &validation,
+                        Some(path),
+                    ))?
+                } else {
+                    serde_json::to_value(&validation)?
+                };
+                println!("{}", serde_json::to_string_pretty(&out)?);
                 return Ok(());
             }
             return Err(e);
@@ -324,7 +413,7 @@ async fn cmd_validate(
         use std::sync::atomic::AtomicBool;
         use std::sync::Arc;
 
-        let show_progress = !matches!(format, OutputFormat::Json) && color;
+        let show_progress = !matches!(format, OutputFormat::Json | OutputFormat::Sarif) && color;
         let tracker = Arc::new(HashProgressTracker::new());
 
         // Spawn progress display ticker
@@ -523,7 +612,7 @@ async fn cmd_validate(
                 )
             })
             .collect();
-        if !matches!(format, OutputFormat::Json) {
+        if !matches!(format, OutputFormat::Json | OutputFormat::Sarif) {
             let snap = tracker.snapshot();
             let total = snap.len();
             let verified = snap
@@ -566,13 +655,16 @@ async fn cmd_validate(
                 println!("  FAIL  {}/{} verified, {} failed", verified, total, failed);
             }
         }
+        let spec_ed = result
+            .package
+            .package_edition(
+                options
+                    .core_spec
+                    .map(|t| imferno_core::validation::CorePin::spec(t.edition())),
+            )
+            .edition;
         for err in &hash_errs {
-            result.validation.add(ValidationIssue::new(
-                Severity::Error,
-                Category::Asset,
-                "FILE-HASH-ERROR",
-                err.to_string(),
-            ));
+            result.validation.extend(err.to_issue(spec_ed));
         }
     }
 
@@ -580,6 +672,13 @@ async fn cmd_validate(
     match format {
         OutputFormat::Json => {
             println!("{}", serde_json::to_string_pretty(&result)?);
+        }
+        OutputFormat::Sarif => {
+            let log = imferno_core::diagnostics::to_sarif_with_root(
+                &result.validation,
+                Some(&result.package.root_path),
+            );
+            println!("{}", serde_json::to_string_pretty(&log)?);
         }
         OutputFormat::Summary | OutputFormat::Markdown | OutputFormat::Csv => {
             let report_format = match format {

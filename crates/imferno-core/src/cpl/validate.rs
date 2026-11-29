@@ -1,101 +1,239 @@
 //! ST 2067-3 normative constraint validation.
 //!
-//! Implements all "shall" rules from SMPTE ST 2067-3 (all editions: 2013, 2016, 2020).
+//! Implements "shall" rules from SMPTE ST 2067-3 (editions 2013 and 2016;
+//! clauses are the same in both unless noted).
 //! Issue codes follow the canonical shape: `ST2067-3:{year}:{clause}/{cause}`
 //!
-//! Covered clauses (per normative test matrices):
-//! - §5.5.1.2  ContentKind vocabulary under SMPTE scope
+//! Covered clauses:
+//! - §6.1      CompositionPlaylistType schema (non-empty lists)
+//! - §6.1.8    ContentKind vocabulary under the SMPTE scopes
 //! - §6.1.9    ContentVersion/Id uniqueness within ContentVersionList
-//! - §6.4.2    SourceEncoding → EssenceDescriptor cross-reference
-//! - §6.11     ContentVersionList / ContentVersion constraints
-//! - §6.12     Locale language tags (RFC 5646)
-//! - §6.14.1.2 Marker label vocabulary (2013 and 2016 scopes)
-//! - §7.3      TrackId uniqueness within segment; sequence duration integer edit-units
-//! - §7.4      Marker offset bounds
+//! - §6.5.2    Locale language tags (RFC 5646)
+//! - §6.8      ContentVersion Id / LabelText
+//! - §6.9.3    TrackId uniqueness within a segment
+//! - §6.12.1   SourceEncoding → EssenceDescriptor cross-reference
+//! - §6.13     Marker offset bounds
+//! - §6.14.2 (2013) / §6.14.1.2 (2016) Marker label vocabulary
+//! - §7.3      Sequence duration integer edit units
 //!
-//! Note: §7.2.2 (segment duration homogeneity) is enforced by the st2067-21
-//! core structure validator which handles edit-rate normalisation across all
+//! Note: §7.2 (segment duration homogeneity) is enforced by the core
+//! structure validator, which handles edit-rate normalisation across all
 //! track types and runs on every CPL regardless of application profile.
 
 use std::collections::HashSet;
 
-use crate::diagnostics::{Category, Location, Severity, ValidationIssue};
+use crate::diagnostics::{Location, ValidationIssue};
 
-use crate::cpl::codes::St2067_3Code;
-use crate::cpl::{
-    CompositionPlaylist, ContentKind, CplNamespace, MarkerLabel, CONTENT_KIND_DEFAULT_SCOPE,
-};
-
-// ─── Code dispatch helper ─────────────────────────────────────────────────────
-
-fn code_fn(ns: &CplNamespace) -> fn(St2067_3Code) -> &'static str {
-    use crate::cpl::codes::{St2067_3_2013, St2067_3_2016};
-    match ns {
-        CplNamespace::Dci429_7 | CplNamespace::Smpte2067_3_2013 => St2067_3_2013::for_code,
-        // ST 2067-3:2020 reuses the 2016 namespace (canonical XSD is byte-identical
-        // to 2016), so 2020-era CPLs land here too. Unknown namespaces default to
-        // the latest real ruleset.
-        CplNamespace::Smpte2067_3_2016 | CplNamespace::Unknown(_) => St2067_3_2016::for_code,
-    }
-}
+use crate::catalogue::st2067_3::{self, St2067_3Edition};
+use crate::cpl::{CompositionPlaylist, ContentKind, CONTENT_KIND_DEFAULT_SCOPE};
 
 // ─── Public entry point ───────────────────────────────────────────────────────
 
 /// Validate a `CompositionPlaylist` against the normative constraints of ST 2067-3.
 ///
-/// Runs normative rules across §5.5.1.2, §6.4.2, §6.11, §6.12, §7.3, §7.4.
-/// The spec year in issue codes is derived from the CPL's detected namespace.
+/// Runs the normative rules listed in the module documentation, against
+/// the edition [`crate::validation::cpl_edition`] resolves for the CPL.
 pub fn validate_cpl(cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
-    let mut issues = Vec::new();
-    let code = code_fn(&cpl.namespace);
+    validate_cpl_for(cpl, crate::validation::cpl_edition(cpl, None, None).edition)
+}
 
-    validate_content_kind_vocabulary(cpl, code, &mut issues);
-    validate_source_encoding_refs(cpl, code, &mut issues);
-    validate_content_versions(cpl, code, &mut issues);
-    validate_content_version_uniqueness(cpl, code, &mut issues);
-    validate_locale_language_tags(cpl, code, &mut issues);
-    validate_track_id_uniqueness(cpl, code, &mut issues);
-    validate_sequence_duration_integer_edit_units(cpl, code, &mut issues);
-    validate_marker_offsets(cpl, code, &mut issues);
-    validate_marker_labels(cpl, code, &mut issues);
+/// [`validate_cpl`] against ST 2067-3 edition `spec_ed`.
+pub fn validate_cpl_for(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+
+    validate_content_kind_vocabulary(cpl, spec_ed, &mut issues);
+    validate_source_encoding_refs(cpl, spec_ed, &mut issues);
+    validate_content_versions(cpl, spec_ed, &mut issues);
+    validate_content_version_uniqueness(cpl, spec_ed, &mut issues);
+    validate_locale_language_tags(cpl, spec_ed, &mut issues);
+    validate_track_id_uniqueness(cpl, spec_ed, &mut issues);
+    validate_sequence_duration_integer_edit_units(cpl, spec_ed, &mut issues);
+    validate_marker_offsets(cpl, spec_ed, &mut issues);
+    validate_marker_labels(cpl, spec_ed, &mut issues);
+    validate_content_title(cpl, spec_ed, &mut issues);
+    validate_resource_lists_non_empty(cpl, spec_ed, &mut issues);
 
     issues
 }
 
-// ─── §5.5.1.2 ContentKind vocabulary ────────────────────────────────────────
+// ─── §6.1.8 ContentKind vocabulary ────────────────────────────────────────
 
-/// ST 2067-3 §5.5.1.2: Under the SMPTE scope, ContentKind shall use a valid vocabulary value.
-fn validate_content_kind_vocabulary(
-    cpl: &CompositionPlaylist,
-    code: fn(St2067_3Code) -> &'static str,
-    issues: &mut Vec<ValidationIssue>,
-) {
-    if cpl.content_kind.effective_scope() != CONTENT_KIND_DEFAULT_SCOPE {
-        return;
-    }
-    if let ContentKind::Other(ref s) = cpl.content_kind.kind {
-        issues.push(
-            ValidationIssue::new(
-                Severity::Warning,
-                Category::Metadata,
-                code(St2067_3Code::ContentKindUnknown),
-                format!(
-                    "ContentKind '{s}' is not a recognized value under the SMPTE scope \
-                     (expected: feature, trailer, test, promo, teaser, rating-bump, \
-                     advertisement, episode, short, commercial, psa)",
-                ),
-            )
-            .with_location(Location::new().with_cpl(cpl.id)),
-        );
+/// ST 2067-3:2013 / 2016 §6.1.8 Table 3: ContentKind values under the
+/// default scope (identical in both editions).
+const CONTENT_KINDS_TABLE_3: &[&str] = &[
+    "advertisement",
+    "feature",
+    "psa",
+    "rating",
+    "short",
+    "teaser",
+    "test",
+    "trailer",
+    "transitional",
+    "episode",
+    "highlights",
+    "event",
+];
+
+/// ST 2067-3:2016 §6.1.8 Table 4: ContentKind values under the
+/// `2016#content-kind` scope. This scope does not exist in the 2013 edition.
+const CONTENT_KINDS_TABLE_4_2016: &[&str] = &["supplemental", "documentary"];
+
+const CONTENT_KIND_SCOPE_2016: &str = "http://www.smpte-ra.org/schemas/2067-3/2016#content-kind";
+
+/// The CompositionPlaylist's top-level `ContentKind` element in the source XML.
+enum RawContentKind {
+    /// Element present; its text exactly as written (xs:string, untrimmed).
+    Present(String),
+    /// The root element closed without a `ContentKind` child.
+    Absent,
+    /// The XML could not be scanned.
+    Unreadable,
+}
+
+fn raw_content_kind(xml: &str) -> RawContentKind {
+    raw_content_kind_text(xml).unwrap_or(RawContentKind::Unreadable)
+}
+
+fn raw_content_kind_text(xml: &str) -> Option<RawContentKind> {
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::Reader::from_str(xml);
+    let mut depth = 0usize;
+    let mut in_content_kind = false;
+    let mut text = String::new();
+    loop {
+        match reader.read_event().ok()? {
+            Event::Start(e) => {
+                depth += 1;
+                if depth == 2 && e.local_name().as_ref() == "ContentKind" {
+                    in_content_kind = true;
+                }
+            }
+            Event::End(_) => {
+                if in_content_kind && depth == 2 {
+                    return Some(RawContentKind::Present(text));
+                }
+                if depth == 1 {
+                    return Some(RawContentKind::Absent);
+                }
+                depth = depth.saturating_sub(1);
+            }
+            Event::Empty(e) => {
+                if depth == 1 && e.local_name().as_ref() == "ContentKind" {
+                    return Some(RawContentKind::Present(String::new()));
+                }
+            }
+            Event::Text(t) if in_content_kind => {
+                text.push_str(&quick_xml::escape::unescape(&t).ok()?);
+            }
+            Event::GeneralRef(r) if in_content_kind => {
+                // Predefined and character references; anything else
+                // makes the raw value unrecoverable here.
+                let entity = format!("&{};", r.into_inner());
+                text.push_str(&quick_xml::escape::unescape(&entity).ok()?);
+            }
+            Event::CData(c) if in_content_kind => {
+                text.push_str(&c);
+            }
+            Event::Eof => return None,
+            _ => {}
+        }
     }
 }
 
-// ─── §6.4.2 SourceEncoding cross-reference ───────────────────────────────────
+/// ST 2067-3 §6.1.8: under the default scope ContentKind shall match a value
+/// of Table 3; under the 2016 scope (2016 edition only) a value of Table 4.
+/// Any other scope is outside the specification.
+fn validate_content_kind_vocabulary(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let scope = cpl.content_kind.effective_scope();
+    let is_2013_edition = spec_ed == St2067_3Edition::V2013;
+    let (allowed, table) = if scope == CONTENT_KIND_DEFAULT_SCOPE {
+        (CONTENT_KINDS_TABLE_3, "Table 3")
+    } else if scope == CONTENT_KIND_SCOPE_2016 && !is_2013_edition {
+        (CONTENT_KINDS_TABLE_4_2016, "Table 4")
+    } else {
+        return;
+    };
 
-/// ST 2067-3 §6.4.2: `SourceEncoding` shall reference an `EssenceDescriptor/Id` in the CPL.
+    use RawContentKind::{Absent, Present, Unreadable};
+    // "shall match" is an exact, case-sensitive comparison. `ContentKind::parse`
+    // folds case variants and synonyms ("Feature", "PSA", ...) into named
+    // variants, so compare the raw element text from the source XML when
+    // it is available. ContentKindType extends xs:string, so leading and
+    // trailing whitespace is part of the value and is not trimmed.
+    let raw = cpl
+        .source_xml
+        .as_deref()
+        .map_or(RawContentKind::Unreadable, raw_content_kind);
+    let value = match raw {
+        Present(raw) => raw,
+        // ContentKind is optional (minOccurs="0" in the 2013 and 2016
+        // schemas): nothing to check.
+        Absent => return,
+        // No usable source XML (e.g. a CPL built in memory or deserialised
+        // from JSON): best effort from the parsed variant. Folded
+        // spellings cannot be recovered here, and the parser's default for
+        // a missing element (`Other("unknown")`, no scope) is treated as
+        // absent.
+        Unreadable => match &cpl.content_kind.kind {
+            ContentKind::Other(s) if s == "unknown" && cpl.content_kind.scope.is_none() => {
+                return;
+            }
+            ContentKind::Feature => "feature".to_string(),
+            ContentKind::Trailer => "trailer".to_string(),
+            ContentKind::Test => "test".to_string(),
+            ContentKind::Teaser => "teaser".to_string(),
+            ContentKind::Advertisement => "advertisement".to_string(),
+            ContentKind::Episode => "episode".to_string(),
+            ContentKind::Short => "short".to_string(),
+            ContentKind::PublicServiceAnnouncement => "psa".to_string(),
+            ContentKind::Promo => "promo".to_string(),
+            ContentKind::RatingBump => "rating-bump".to_string(),
+            ContentKind::Commercial => "commercial".to_string(),
+            ContentKind::Other(s) => s.clone(),
+        },
+    };
+
+    if !allowed.contains(&value.as_str()) {
+        use crate::diagnostics::Edition;
+        // "Test" for "test": the comparison is case-sensitive.
+        let folded = allowed
+            .iter()
+            .find(|a| a.eq_ignore_ascii_case(value.trim()))
+            .map(|a| format!("; values are case-sensitive, e.g. {a:?}"))
+            .unwrap_or_default();
+        let default_scope = if scope == CONTENT_KIND_DEFAULT_SCOPE {
+            " (the default)"
+        } else {
+            ""
+        };
+        let mut issue = ValidationIssue::from_rule(&st2067_3::ContentKindUnknown, spec_ed, "")
+            .with_location(Location::new().with_cpl(cpl.id));
+        // The clause of the edition applied, from the rule table.
+        issue.message = format!(
+            "ContentKind {value:?} is not a {table} value (ST 2067-3:{} §{}){folded}. \
+             Scope `{scope}`{default_scope}; {table} values: {}.",
+            spec_ed.label(),
+            issue.clause,
+            allowed.join(", "),
+        );
+        issues.push(issue);
+    }
+}
+
+// ─── §6.12.1 SourceEncoding cross-reference ───────────────────────────────────
+
+/// ST 2067-3 §6.12.1: `SourceEncoding` shall reference an `EssenceDescriptor/Id` in the CPL.
 fn validate_source_encoding_refs(
     cpl: &CompositionPlaylist,
-    code: fn(St2067_3Code) -> &'static str,
+    spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
     let cpl_id = cpl.id;
@@ -130,10 +268,9 @@ fn validate_source_encoding_refs(
 
                     if !has_edl {
                         issues.push(
-                            ValidationIssue::new(
-                                Severity::Error,
-                                Category::Reference,
-                                code(St2067_3Code::SourceEncodingNoEssenceDescriptorList),
+                            ValidationIssue::from_rule(
+                                &st2067_3::SourceEncodingNoEssenceDescriptorList,
+                                spec_ed,
                                 format!(
                                     "{track_type} resource {res_idx}: SourceEncoding '{se_str}' \
                                      present but EssenceDescriptorList is absent",
@@ -143,10 +280,9 @@ fn validate_source_encoding_refs(
                         );
                     } else if !ed_ids.contains(&se_str) {
                         issues.push(
-                            ValidationIssue::new(
-                                Severity::Error,
-                                Category::Reference,
-                                code(St2067_3Code::SourceEncodingUnresolved),
+                            ValidationIssue::from_rule(
+                                &st2067_3::SourceEncodingUnresolved,
+                                spec_ed,
                                 format!(
                                     "{track_type} resource {res_idx}: SourceEncoding '{se_str}' \
                                      does not match any EssenceDescriptor Id",
@@ -164,10 +300,9 @@ fn validate_source_encoding_refs(
     if let Some(ref edl) = cpl.essence_descriptor_list {
         if edl.essence_descriptors.is_empty() {
             issues.push(
-                ValidationIssue::new(
-                    Severity::Error,
-                    Category::Structure,
-                    code(St2067_3Code::EssenceDescriptorListEmpty),
+                ValidationIssue::from_rule(
+                    &st2067_3::EssenceDescriptorListEmpty,
+                    spec_ed,
                     "EssenceDescriptorList is present but contains no EssenceDescriptors",
                 )
                 .with_location(loc),
@@ -176,12 +311,12 @@ fn validate_source_encoding_refs(
     }
 }
 
-// ─── §6.11 ContentVersionList ─────────────────────────────────────────────────
+// ─── §6.1 / §6.8 ContentVersionList ─────────────────────────────────────────────────
 
-/// ST 2067-3 §6.11: ContentVersionList, ContentVersion/Id and ContentVersion/LabelText constraints.
+/// ST 2067-3 §6.1 (schema) / §6.8: ContentVersionList, ContentVersion/Id and ContentVersion/LabelText constraints.
 fn validate_content_versions(
     cpl: &CompositionPlaylist,
-    code: fn(St2067_3Code) -> &'static str,
+    spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
     let loc = Location::new().with_cpl(cpl.id);
@@ -193,10 +328,9 @@ fn validate_content_versions(
 
     if cvl.content_versions.is_empty() {
         issues.push(
-            ValidationIssue::new(
-                Severity::Error,
-                Category::Structure,
-                code(St2067_3Code::ContentVersionListEmpty),
+            ValidationIssue::from_rule(
+                &st2067_3::ContentVersionListEmpty,
+                spec_ed,
                 "ContentVersionList shall contain at least one ContentVersion",
             )
             .with_location(loc.clone()),
@@ -207,10 +341,9 @@ fn validate_content_versions(
     for (i, cv) in cvl.content_versions.iter().enumerate() {
         if cv.id.trim().is_empty() {
             issues.push(
-                ValidationIssue::new(
-                    Severity::Error,
-                    Category::Metadata,
-                    code(St2067_3Code::ContentVersionIdInvalid),
+                ValidationIssue::from_rule(
+                    &st2067_3::ContentVersionIdInvalid,
+                    spec_ed,
                     format!("ContentVersion[{i}] has an empty Id (shall be a URI)"),
                 )
                 .with_location(loc.clone()),
@@ -218,10 +351,9 @@ fn validate_content_versions(
         }
         if cv.label_text.is_none() {
             issues.push(
-                ValidationIssue::new(
-                    Severity::Warning,
-                    Category::Metadata,
-                    code(St2067_3Code::ContentVersionLabelTextMissing),
+                ValidationIssue::from_rule(
+                    &st2067_3::ContentVersionLabelTextMissing,
+                    spec_ed,
                     format!("ContentVersion[{i}] (Id: '{}') is missing LabelText", cv.id,),
                 )
                 .with_location(loc.clone()),
@@ -230,12 +362,12 @@ fn validate_content_versions(
     }
 }
 
-// ─── §6.12 Locale language tags ──────────────────────────────────────────────
+// ─── §6.5.2 Locale language tags ──────────────────────────────────────────────
 
-/// ST 2067-3 §6.12: Locale language tags shall conform to RFC 5646.
+/// ST 2067-3 §6.5.2: Locale language tags shall conform to RFC 5646.
 fn validate_locale_language_tags(
     cpl: &CompositionPlaylist,
-    code: fn(St2067_3Code) -> &'static str,
+    spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
     let loc = Location::new().with_cpl(cpl.id);
@@ -251,10 +383,9 @@ fn validate_locale_language_tags(
                 let s = tag.as_str();
                 if s.is_empty() || !s.chars().next().unwrap_or(' ').is_ascii_alphabetic() {
                     issues.push(
-                        ValidationIssue::new(
-                            Severity::Warning,
-                            Category::Metadata,
-                            code(St2067_3Code::LocaleLanguageTagInvalid),
+                        ValidationIssue::from_rule(
+                            &st2067_3::LocaleLanguageTagInvalid,
+                            spec_ed,
                             format!(
                                 "Locale[{i}]: language tag '{s}' does not conform to RFC 5646 \
                                  (must start with an ASCII letter)",
@@ -268,12 +399,67 @@ fn validate_locale_language_tags(
     }
 }
 
-// ─── §7.3 TrackId uniqueness ──────────────────────────────────────────────────
+// ─── §6.1.7 ContentTitle ─────────────────────────────────────────────────────
 
-/// ST 2067-3 §7.3: TrackId values shall be unique within each segment.
+/// ST 2067-3 §6.1.7: ContentTitle shall contain a human-readable title; an
+/// empty (or whitespace-only) value contains none.
+fn validate_content_title(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    if cpl.content_title.text.trim().is_empty() {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_3::ContentTitleEmpty,
+                spec_ed,
+                "ContentTitle is empty; it shall contain a human-readable title",
+            )
+            .with_location(Location::new().with_cpl(cpl.id)),
+        );
+    }
+}
+
+// ─── §6.10 ResourceList ──────────────────────────────────────────────────────
+
+/// ST 2067-3 §6.10 (SequenceType schema): ResourceList holds one or more
+/// Resource elements. The runtime XSD layer does not see this: sequences sit
+/// in an `xs:any namespace="##other" processContents="lax"` slot.
+fn validate_resource_lists_non_empty(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
+        let sl = &segment.sequence_list;
+        let mut all_seqs = sl.all_sequences_typed();
+        for s in &sl.marker_sequences {
+            all_seqs.push((s, "MarkerSequence"));
+        }
+        for (seq, track_type) in all_seqs {
+            if seq.resource_list().resources.is_empty() {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_3::ResourceListEmpty,
+                        spec_ed,
+                        format!(
+                            "Segment {} {track_type} has an empty ResourceList",
+                            seg_idx + 1
+                        ),
+                    )
+                    .with_location(Location::new().with_cpl(cpl.id).with_segment(seg_idx)),
+                );
+            }
+        }
+    }
+}
+
+// ─── §6.9.3 TrackId uniqueness ──────────────────────────────────────────────────
+
+/// ST 2067-3 §6.9.3: TrackId values shall be unique within each segment.
 fn validate_track_id_uniqueness(
     cpl: &CompositionPlaylist,
-    code: fn(St2067_3Code) -> &'static str,
+    spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
     let cpl_id = cpl.id;
@@ -292,10 +478,9 @@ fn validate_track_id_uniqueness(
             let id = seq.track_id().to_string();
             if !seen.insert(id.clone()) {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Structure,
-                        code(St2067_3Code::TrackIdNotUnique),
+                    ValidationIssue::from_rule(
+                        &st2067_3::TrackIdNotUnique,
+                        spec_ed,
                         format!(
                             "Duplicate TrackId '{id}' in segment {seg} ({track_type})",
                             seg = seg_idx + 1,
@@ -308,12 +493,12 @@ fn validate_track_id_uniqueness(
     }
 }
 
-// ─── §7.4 Marker offset bounds ───────────────────────────────────────────────
+// ─── §6.13 Marker offset bounds ──────────────────────────────────────────────
 
-/// ST 2067-3 §7.4: Marker offset shall be within the temporal bounds of its resource.
+/// ST 2067-3 §6.13: a Marker Offset shall not exceed the IntrinsicDuration of its resource.
 fn validate_marker_offsets(
     cpl: &CompositionPlaylist,
-    code: fn(St2067_3Code) -> &'static str,
+    spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
     let cpl_id = cpl.id;
@@ -321,20 +506,20 @@ fn validate_marker_offsets(
     for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
         for seq in &segment.sequence_list.marker_sequences {
             for (res_idx, resource) in seq.resource_list.resources.iter().enumerate() {
-                let effective_duration = resource
-                    .source_duration
-                    .unwrap_or(resource.intrinsic_duration - resource.entry_point.unwrap_or(0));
+                // §6.13: IntrinsicDuration shall be equal or larger than the
+                // largest marker Offset. EntryPoint/SourceDuration (the
+                // playable region) do not constrain Offset.
+                let intrinsic_duration = resource.intrinsic_duration;
 
                 for marker in &resource.markers {
-                    if marker.offset >= effective_duration {
+                    if marker.offset > intrinsic_duration {
                         issues.push(
-                            ValidationIssue::new(
-                                Severity::Error,
-                                Category::Timing,
-                                code(St2067_3Code::MarkerOffsetOutOfRange),
+                            ValidationIssue::from_rule(
+                                &st2067_3::MarkerOffsetOutOfRange,
+                                spec_ed,
                                 format!(
-                                    "Marker '{}' offset {} exceeds resource effective duration {}",
-                                    marker.label, marker.offset, effective_duration,
+                                    "Marker '{}' offset {} exceeds resource IntrinsicDuration {}",
+                                    marker.label, marker.offset, intrinsic_duration,
                                 ),
                             )
                             .with_location(
@@ -351,66 +536,78 @@ fn validate_marker_offsets(
     }
 }
 
-// ─── §7.4 Marker label vocabulary ────────────────────────────────────────────
+// ─── Marker label vocabulary (§6.14.2 / §6.14.1.2) ───────────────────────────
 
 const SMPTE_MARKER_SCOPE: &str = "http://www.smpte-ra.org/schemas/2067-3/2013#standard-markers";
 
 const SMPTE_MARKER_SCOPE_2016: &str =
     "http://www.smpte-ra.org/schemas/2067-3/2016#standard-markers";
 
-/// ST 2067-3 §7.4: SMPTE marker labels shall use the normative vocabulary.
+/// Labels for the default `2013#standard-markers` scope: ST 2067-3:2013
+/// §6.14.2 Table 19, repeated unchanged in ST 2067-3:2016 §6.14.1.2 Table 21.
+const STANDARD_MARKER_LABELS_2013: &[&str] = &[
+    "FFBT", "FFCB", "FFCL", "FFDL", "FFEC", "FFHS", "FFMC", "FFOB", "FFOC", "FFOI", "FFSP", "FFTC",
+    "FFTS", "FTXC", "FTXE", "FTXM", "LFBT", "LFCB", "LFCL", "LFDL", "LFEC", "LFHS", "LFMC", "LFOB",
+    "LFOC", "LFOI", "LFSP", "LFTC", "LFTS", "LTXC", "LTXE", "LTXM", "FPCI", "FFCO", "LFCO", "FFOA",
+    "LFOA",
+];
+
+/// Labels for the `2016#standard-markers` scope: ST 2067-3:2016 §6.14.1.2
+/// Table 21. This scope does not exist in the 2013 edition.
+const STANDARD_MARKER_LABELS_2016: &[&str] = &["FFDC", "LFDC"];
+
+/// Labels for the `2020#standard-markers` scope: ST 2067-3:2020 §6.14.1.2
+/// Table 21. This scope exists only in the 2020 edition.
+const STANDARD_MARKER_LABELS_2020: &[&str] = &["FFEI", "FFER", "FFUN", "LFEI", "LFER", "LFUN"];
+
+/// ST 2067-3:2013 §6.14.2 / 2016 and 2020 §6.14.1.2: labels under the SMPTE
+/// standard-marker scopes of the applied edition are checked against its
+/// Table 19 / Table 21. Other scopes are outside the specification: the 2016
+/// scope does not exist in 2013, the 2020 scope exists only in 2020.
 fn validate_marker_labels(
     cpl: &CompositionPlaylist,
-    code: fn(St2067_3Code) -> &'static str,
+    spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
     let cpl_id = cpl.id;
+    let check_2016_scope = spec_ed != St2067_3Edition::V2013;
+    let check_2020_scope = spec_ed == St2067_3Edition::V2020;
 
     for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
         for seq in &segment.sequence_list.marker_sequences {
             for (res_idx, resource) in seq.resource_list.resources.iter().enumerate() {
                 for marker in &resource.markers {
                     let scope = marker.label.effective_scope();
-                    if scope == SMPTE_MARKER_SCOPE {
-                        if let MarkerLabel::Other(ref s) = marker.label.label {
-                            issues.push(
-                                ValidationIssue::new(
-                                    Severity::Warning,
-                                    Category::Metadata,
-                                    code(St2067_3Code::MarkerLabelUnknown),
-                                    format!(
-                                        "Marker label '{s}' is not a recognized SMPTE standard marker \
-                                         (expected: FFOC, LFOC, FFAC, LFAC, FFMC, LFMC, FFHC, LFHC)",
-                                    ),
-                                )
-                                .with_location(
-                                    Location::new()
-                                        .with_cpl(cpl_id)
-                                        .with_segment(seg_idx)
-                                        .with_resource(res_idx),
+                    let (allowed, which) = if scope == SMPTE_MARKER_SCOPE {
+                        (STANDARD_MARKER_LABELS_2013, "SMPTE standard marker")
+                    } else if scope == SMPTE_MARKER_SCOPE_2016 && check_2016_scope {
+                        (STANDARD_MARKER_LABELS_2016, "SMPTE 2016 standard marker")
+                    } else if scope == crate::validation::edition::MARKER_SCOPE_2020
+                        && check_2020_scope
+                    {
+                        (STANDARD_MARKER_LABELS_2020, "SMPTE 2020 standard marker")
+                    } else {
+                        continue;
+                    };
+                    let label = marker.label.label.to_string();
+                    if !allowed.contains(&label.as_str()) {
+                        issues.push(
+                            ValidationIssue::from_rule(
+                                &st2067_3::MarkerLabelUnknown,
+                                spec_ed,
+                                format!(
+                                    "Marker label '{label}' is not a recognized {which} \
+                                     (expected one of: {})",
+                                    allowed.join(", "),
                                 ),
-                            );
-                        }
-                    } else if scope == SMPTE_MARKER_SCOPE_2016 {
-                        if let MarkerLabel::Other(ref s) = marker.label.label {
-                            issues.push(
-                                ValidationIssue::new(
-                                    Severity::Warning,
-                                    Category::Metadata,
-                                    code(St2067_3Code::MarkerLabelUnknown),
-                                    format!(
-                                        "Marker label '{s}' is not a recognized SMPTE 2016 standard \
-                                         marker (expected: FFDC, LFDC)",
-                                    ),
-                                )
-                                .with_location(
-                                    Location::new()
-                                        .with_cpl(cpl_id)
-                                        .with_segment(seg_idx)
-                                        .with_resource(res_idx),
-                                ),
-                            );
-                        }
+                            )
+                            .with_location(
+                                Location::new()
+                                    .with_cpl(cpl_id)
+                                    .with_segment(seg_idx)
+                                    .with_resource(res_idx),
+                            ),
+                        );
                     }
                 }
             }
@@ -423,7 +620,7 @@ fn validate_marker_labels(
 /// ST 2067-3 §6.1.9: No two ContentVersion elements shall have identical Id values.
 fn validate_content_version_uniqueness(
     cpl: &CompositionPlaylist,
-    code: fn(St2067_3Code) -> &'static str,
+    spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
     let loc = Location::new().with_cpl(cpl.id);
@@ -439,10 +636,9 @@ fn validate_content_version_uniqueness(
         }
         if !seen.insert(id.clone()) {
             issues.push(
-                ValidationIssue::new(
-                    Severity::Error,
-                    Category::Structure,
-                    code(St2067_3Code::ContentVersionIdDuplicate),
+                ValidationIssue::from_rule(
+                    &st2067_3::ContentVersionIdDuplicate,
+                    spec_ed,
                     format!(
                         "ContentVersion[{i}] Id '{id}' is duplicated; \
                          no two ContentVersion elements shall have identical Id values",
@@ -472,7 +668,7 @@ fn validate_content_version_uniqueness(
 #[allow(clippy::manual_checked_ops)]
 fn validate_sequence_duration_integer_edit_units(
     cpl: &CompositionPlaylist,
-    code: fn(St2067_3Code) -> &'static str,
+    spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
     let cpl_er = match &cpl.edit_rate {
@@ -526,10 +722,9 @@ fn validate_sequence_duration_integer_edit_units(
 
             if has_cross_rate && sum_den != 1 {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Timing,
-                        code(St2067_3Code::SegmentDurationIntegerEditUnits),
+                    ValidationIssue::from_rule(
+                        &st2067_3::SegmentDurationIntegerEditUnits,
+                        spec_ed,
                         format!(
                             "Segment {seg} {track_type} sequence duration is not an integer \
                              number of Composition Edit Units ({sum_num}/{sum_den})",
@@ -568,6 +763,7 @@ fn lcm_u64(a: u64, b: u64) -> u64 {
 mod tests {
     use super::*;
     use crate::assetmap::ImfUuid;
+    use crate::cpl::CplNamespace;
     use crate::cpl::{
         ContentKind, ContentKindElement, ContentVersion, ContentVersionList, EditRate,
         LanguageString, MainImageSequence, Resource, ResourceList, Segment, SegmentList,
@@ -614,6 +810,7 @@ mod tests {
             composition_timecode: None,
             has_signer: false,
             has_signature: false,
+            assetmap_asset_id: None,
             source_xml: None,
             segment_list: SegmentList { segments: vec![] },
         }
@@ -789,5 +986,451 @@ mod tests {
                 .any(|i| i.code.contains("MarkerLabelUnknown") && i.message.contains("FFDC, LFDC")),
             "expected 2016 MarkerLabelUnknown, got: {issues:?}",
         );
+    }
+
+    // ── MarkerLabelUnknown vocabulary (ST 2067-3:2013 Table 19,
+    //    ST 2067-3:2016 Table 21) ────────────────────────────────────────────
+
+    fn cpl_with_marker(ns: &str, scope: Option<&str>, label: &str) -> CompositionPlaylist {
+        let scope_attr = scope
+            .map(|s| format!(r#" scope="{s}""#))
+            .unwrap_or_default();
+        let xml = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<CompositionPlaylist xmlns="{ns}">
+  <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
+  <IssueDate>2024-01-01T00:00:00Z</IssueDate>
+  <ContentTitle>Test</ContentTitle>
+  <EditRate>24 1</EditRate>
+  <ContentKind>feature</ContentKind>
+  <SegmentList>
+    <Segment>
+      <Id>urn:uuid:00000000-0000-0000-0000-000000000002</Id>
+      <SequenceList>
+        <MarkerSequence>
+          <Id>urn:uuid:00000000-0000-0000-0000-000000000003</Id>
+          <TrackId>urn:uuid:00000000-0000-0000-0000-000000000004</TrackId>
+          <ResourceList>
+            <Resource>
+              <Id>urn:uuid:00000000-0000-0000-0000-000000000005</Id>
+              <IntrinsicDuration>100</IntrinsicDuration>
+              <Marker>
+                <Label{scope_attr}>{label}</Label>
+                <Offset>0</Offset>
+              </Marker>
+            </Resource>
+          </ResourceList>
+        </MarkerSequence>
+      </SequenceList>
+    </Segment>
+  </SegmentList>
+</CompositionPlaylist>"#
+        );
+        crate::cpl::parse_cpl(&xml).expect("parse failed")
+    }
+
+    const NS_2013: &str = "http://www.smpte-ra.org/schemas/2067-3/2013";
+    const NS_2016: &str = "http://www.smpte-ra.org/schemas/2067-3/2016";
+    const SCOPE_2013: &str = "http://www.smpte-ra.org/schemas/2067-3/2013#standard-markers";
+    const SCOPE_2016: &str = "http://www.smpte-ra.org/schemas/2067-3/2016#standard-markers";
+
+    fn has_marker_label_unknown(cpl: &CompositionPlaylist) -> bool {
+        validate_cpl(cpl)
+            .iter()
+            .any(|i| i.code.contains("MarkerLabelUnknown"))
+    }
+
+    #[test]
+    fn marker_labels_from_spec_table_are_accepted() {
+        for ns in [NS_2013, NS_2016] {
+            for label in [
+                "FFOC", "LFOC", "FFEC", "LFEC", "FFTC", "FPCI", "FTXM", "LTXM", "FFOA", "LFOA",
+                "FFCO", "LFCO",
+            ] {
+                for scope in [None, Some(SCOPE_2013)] {
+                    let cpl = cpl_with_marker(ns, scope, label);
+                    assert!(
+                        !has_marker_label_unknown(&cpl),
+                        "{label} (ns {ns}, scope {scope:?}) is in the spec table and must not be flagged",
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn marker_labels_not_in_spec_table_are_flagged() {
+        for ns in [NS_2013, NS_2016] {
+            for label in ["FFAC", "LFAC", "FFHC", "LFHC", "FFDC"] {
+                let cpl = cpl_with_marker(ns, None, label);
+                assert!(
+                    has_marker_label_unknown(&cpl),
+                    "{label} (ns {ns}) is not in the default-scope table and must be flagged",
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn marker_labels_2016_scope_accepts_ffdc_lfdc() {
+        for label in ["FFDC", "LFDC"] {
+            let cpl = cpl_with_marker(NS_2016, Some(SCOPE_2016), label);
+            assert!(
+                !has_marker_label_unknown(&cpl),
+                "{label} under the 2016 scope must not be flagged",
+            );
+        }
+        let cpl = cpl_with_marker(NS_2016, Some(SCOPE_2016), "FFOC");
+        assert!(
+            has_marker_label_unknown(&cpl),
+            "FFOC is not listed under the 2016 scope",
+        );
+    }
+
+    /// ST 2067-3:2013 §6.14.2: a non-default scope is outside the scope of
+    /// the 2013 edition, so the 2016 scope is not checked on 2013 CPLs.
+    #[test]
+    fn marker_labels_2016_scope_not_checked_on_2013_cpl() {
+        let cpl = cpl_with_marker(NS_2013, Some(SCOPE_2016), "UNKNOWN_LABEL");
+        assert!(!has_marker_label_unknown(&cpl));
+    }
+
+    const SCOPE_2020: &str = "http://www.smpte-ra.org/schemas/2067-3/2020#standard-markers";
+
+    fn marker_label_unknown_codes(cpl: &CompositionPlaylist, ed: St2067_3Edition) -> Vec<String> {
+        validate_cpl_for(cpl, ed)
+            .into_iter()
+            .filter(|i| i.code.contains("MarkerLabelUnknown"))
+            .map(|i| i.code)
+            .collect()
+    }
+
+    /// ST 2067-3:2020 §6.14.1.2 Table 21 adds the `2020#standard-markers`
+    /// scope; it is checked under 2020 only.
+    #[test]
+    fn marker_labels_2020_scope_checked_under_2020_only() {
+        for label in ["FFEI", "FFER", "FFUN", "LFEI", "LFER", "LFUN"] {
+            let cpl = cpl_with_marker(NS_2016, Some(SCOPE_2020), label);
+            assert!(marker_label_unknown_codes(&cpl, St2067_3Edition::V2020).is_empty());
+        }
+        let cpl = cpl_with_marker(NS_2016, Some(SCOPE_2020), "FFOC");
+        assert_eq!(
+            marker_label_unknown_codes(&cpl, St2067_3Edition::V2020),
+            ["ST2067-3:2020:6.14.1.2/MarkerLabelUnknown"]
+        );
+        // Outside the scope of the 2016 text.
+        assert!(marker_label_unknown_codes(&cpl, St2067_3Edition::V2016).is_empty());
+        // The 2020 scope names the edition: auto applies 2020.
+        assert_eq!(
+            validate_cpl(&cpl)
+                .into_iter()
+                .filter(|i| i.code.contains("MarkerLabelUnknown"))
+                .map(|i| i.code)
+                .collect::<Vec<_>>(),
+            ["ST2067-3:2020:6.14.1.2/MarkerLabelUnknown"]
+        );
+    }
+
+    // ── ContentKindUnknown vocabulary (ST 2067-3 §6.1.8 Tables 3 and 4) ─────
+
+    /// Parse a CPL from XML so the raw ContentKind text is available, as in
+    /// real packages.
+    fn cpl_with_content_kind(
+        ns: CplNamespace,
+        scope: Option<&str>,
+        value: &str,
+    ) -> CompositionPlaylist {
+        let ns_uri = match ns {
+            CplNamespace::Smpte2067_3_2013 => "http://www.smpte-ra.org/schemas/2067-3/2013",
+            CplNamespace::Smpte2067_3_2016 => "http://www.smpte-ra.org/schemas/2067-3/2016",
+            other => panic!("unsupported namespace in test helper: {other:?}"),
+        };
+        let scope_attr = scope
+            .map(|s| format!(r#" scope="{s}""#))
+            .unwrap_or_default();
+        let xml = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<CompositionPlaylist xmlns="{ns_uri}">
+  <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
+  <IssueDate>2024-01-01T00:00:00Z</IssueDate>
+  <ContentTitle>Test</ContentTitle>
+  <ContentKind{scope_attr}>{value}</ContentKind>
+  <EditRate>24 1</EditRate>
+  <SegmentList>
+    <Segment>
+      <Id>urn:uuid:00000000-0000-0000-0000-000000000002</Id>
+      <SequenceList/>
+    </Segment>
+  </SegmentList>
+</CompositionPlaylist>"#
+        );
+        let cpl = crate::cpl::parse_cpl(&xml).expect("parse failed");
+        assert_eq!(cpl.namespace, ns);
+        cpl
+    }
+
+    fn has_content_kind_unknown(cpl: &CompositionPlaylist) -> bool {
+        validate_cpl(cpl)
+            .iter()
+            .any(|i| i.code.contains("ContentKindUnknown"))
+    }
+
+    const CK_SCOPE_2016: &str = "http://www.smpte-ra.org/schemas/2067-3/2016#content-kind";
+
+    #[test]
+    fn content_kind_table_3_values_are_accepted() {
+        for ns in [
+            CplNamespace::Smpte2067_3_2013,
+            CplNamespace::Smpte2067_3_2016,
+        ] {
+            for value in [
+                "advertisement",
+                "feature",
+                "psa",
+                "rating",
+                "short",
+                "teaser",
+                "test",
+                "trailer",
+                "transitional",
+                "episode",
+                "highlights",
+                "event",
+            ] {
+                let cpl = cpl_with_content_kind(ns.clone(), None, value);
+                assert!(
+                    !has_content_kind_unknown(&cpl),
+                    "'{value}' ({ns:?}) is in Table 3 and must not be flagged",
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn content_kind_values_not_in_table_3_are_flagged() {
+        for ns in [
+            CplNamespace::Smpte2067_3_2013,
+            CplNamespace::Smpte2067_3_2016,
+        ] {
+            for value in ["promo", "rating-bump", "commercial", "supplemental"] {
+                let cpl = cpl_with_content_kind(ns.clone(), None, value);
+                assert!(
+                    has_content_kind_unknown(&cpl),
+                    "'{value}' ({ns:?}) is not in Table 3 and must be flagged",
+                );
+            }
+        }
+    }
+
+    /// ContentKindType is an extension of xs:string (ST 2067-3:2013 and 2016
+    /// schema), so whitespace is part of the value and " feature " does not
+    /// "match" the Table 3 value "feature".
+    #[test]
+    fn content_kind_with_surrounding_whitespace_is_flagged() {
+        for ns in [
+            CplNamespace::Smpte2067_3_2013,
+            CplNamespace::Smpte2067_3_2016,
+        ] {
+            for value in [" feature ", "feature ", " feature", "\nfeature\n"] {
+                let cpl = cpl_with_content_kind(ns.clone(), None, value);
+                assert!(
+                    has_content_kind_unknown(&cpl),
+                    "{value:?} ({ns:?}) is not exactly a Table 3 value and must be flagged",
+                );
+            }
+        }
+        let cpl = cpl_with_content_kind(
+            CplNamespace::Smpte2067_3_2016,
+            Some(CK_SCOPE_2016),
+            " documentary",
+        );
+        assert!(has_content_kind_unknown(&cpl));
+    }
+
+    /// ST 2067-3 §6.1.8: a case-only difference is not a match. MERIDIAN's
+    /// "Test" is not Table 3's "test"; it is an Error in both editions.
+    #[test]
+    fn content_kind_case_only_difference_is_an_error() {
+        for ns in [
+            CplNamespace::Smpte2067_3_2013,
+            CplNamespace::Smpte2067_3_2016,
+        ] {
+            let cpl = cpl_with_content_kind(ns.clone(), None, "Test");
+            let issues = validate_cpl(&cpl);
+            let ck: Vec<_> = issues
+                .iter()
+                .filter(|i| i.code.contains("ContentKindUnknown"))
+                .collect();
+            assert_eq!(ck.len(), 1, "'Test' ({ns:?}) must be flagged: {issues:#?}");
+            assert_eq!(ck[0].severity, crate::diagnostics::Severity::Error);
+            let ok = cpl_with_content_kind(ns.clone(), None, "test");
+            assert!(!has_content_kind_unknown(&ok), "'test' is a Table 3 value");
+        }
+    }
+
+    /// ST 2067-3 §6.1.8: the value "shall match" a Table 3 value (2013 p11,
+    /// 2016 p10). Matching is exact, so case variants and synonyms that the
+    /// parser used to fold are not Table 3 values.
+    #[test]
+    fn content_kind_requires_exact_table_3_token() {
+        for ns in [
+            CplNamespace::Smpte2067_3_2013,
+            CplNamespace::Smpte2067_3_2016,
+        ] {
+            for value in [
+                "Feature",
+                "RATING",
+                "Episode",
+                "PSA",
+                "public-service-announcement",
+                "PublicServiceAnnouncement",
+                "RatingBump",
+            ] {
+                let cpl = cpl_with_content_kind(ns.clone(), None, value);
+                assert!(
+                    has_content_kind_unknown(&cpl),
+                    "'{value}' ({ns:?}) is not an exact Table 3 value and must be flagged",
+                );
+            }
+        }
+        let cpl = cpl_with_content_kind(
+            CplNamespace::Smpte2067_3_2016,
+            Some(CK_SCOPE_2016),
+            "Documentary",
+        );
+        assert!(
+            has_content_kind_unknown(&cpl),
+            "'Documentary' is not a Table 4 value"
+        );
+    }
+
+    /// ContentKind is optional (minOccurs="0" in the ST 2067-3:2013 and
+    /// 2016 CompositionPlaylistType schema), so an absent element is not
+    /// an unknown value.
+    #[test]
+    fn content_kind_absent_is_not_flagged() {
+        for ns_uri in [
+            "http://www.smpte-ra.org/schemas/2067-3/2013",
+            "http://www.smpte-ra.org/schemas/2067-3/2016",
+        ] {
+            let xml = format!(
+                r#"<?xml version="1.0" encoding="UTF-8"?>
+<CompositionPlaylist xmlns="{ns_uri}">
+  <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
+  <IssueDate>2024-01-01T00:00:00Z</IssueDate>
+  <ContentTitle>Test</ContentTitle>
+  <EditRate>24 1</EditRate>
+  <SegmentList>
+    <Segment>
+      <Id>urn:uuid:00000000-0000-0000-0000-000000000002</Id>
+      <SequenceList/>
+    </Segment>
+  </SegmentList>
+</CompositionPlaylist>"#
+            );
+            let cpl = crate::cpl::parse_cpl(&xml).expect("parse failed");
+            assert!(
+                !has_content_kind_unknown(&cpl),
+                "absent ContentKind ({ns_uri}) must not be flagged",
+            );
+        }
+
+        // Same for an in-memory CPL left at the parser's default.
+        let mut cpl = minimal_cpl();
+        cpl.content_kind = crate::cpl::ContentKindElement {
+            kind: ContentKind::Other("unknown".to_string()),
+            scope: None,
+        };
+        assert!(!has_content_kind_unknown(&cpl));
+    }
+
+    #[test]
+    fn content_kind_2016_scope_uses_table_4() {
+        for value in ["supplemental", "documentary"] {
+            let cpl =
+                cpl_with_content_kind(CplNamespace::Smpte2067_3_2016, Some(CK_SCOPE_2016), value);
+            assert!(!has_content_kind_unknown(&cpl), "'{value}' is in Table 4");
+        }
+        let cpl = cpl_with_content_kind(
+            CplNamespace::Smpte2067_3_2016,
+            Some(CK_SCOPE_2016),
+            "feature",
+        );
+        assert!(
+            has_content_kind_unknown(&cpl),
+            "'feature' is not in Table 4 (2016 scope)",
+        );
+        // The 2016 scope does not exist in the 2013 edition: out of scope.
+        let cpl = cpl_with_content_kind(
+            CplNamespace::Smpte2067_3_2013,
+            Some(CK_SCOPE_2016),
+            "anything",
+        );
+        assert!(!has_content_kind_unknown(&cpl));
+    }
+
+    // ── MarkerOffsetOutOfRange (ST 2067-3 §6.13) ─────────────────────────────
+
+    fn cpl_with_marker_offsets(
+        intrinsic_duration: u64,
+        entry_point: Option<u64>,
+        source_duration: Option<u64>,
+        offsets: &[u64],
+    ) -> CompositionPlaylist {
+        use crate::cpl::{MarkerInfo, MarkerLabel, MarkerLabelElement, MarkerSequence};
+        let mut resource = make_resource(intrinsic_duration, source_duration, None);
+        resource.entry_point = entry_point;
+        resource.markers = offsets
+            .iter()
+            .map(|&offset| MarkerInfo {
+                annotation: None,
+                label: MarkerLabelElement::from(MarkerLabel::Ffoc),
+                offset,
+            })
+            .collect();
+        let mut sl = empty_sequence_list();
+        sl.marker_sequences.push(MarkerSequence {
+            id: dummy_uuid(),
+            track_id: dummy_uuid(),
+            resource_list: ResourceList {
+                resources: vec![resource],
+            },
+        });
+        let mut cpl = minimal_cpl();
+        cpl.segment_list = SegmentList {
+            segments: vec![Segment {
+                id: dummy_uuid(),
+                sequence_list: sl,
+            }],
+        };
+        cpl
+    }
+
+    fn has_marker_offset_out_of_range(cpl: &CompositionPlaylist) -> bool {
+        validate_cpl(cpl)
+            .iter()
+            .any(|i| i.code.contains("MarkerOffsetOutOfRange"))
+    }
+
+    /// §6.13: IntrinsicDuration shall be equal or larger than the largest
+    /// Offset, so Offset == IntrinsicDuration is allowed.
+    #[test]
+    fn marker_offset_equal_to_intrinsic_duration_ok() {
+        let cpl = cpl_with_marker_offsets(100, None, None, &[0, 100]);
+        assert!(!has_marker_offset_out_of_range(&cpl));
+    }
+
+    /// §6.13 bounds Offset by IntrinsicDuration only; markers outside the
+    /// EntryPoint/SourceDuration playable region are not flagged.
+    #[test]
+    fn marker_offset_outside_playable_region_ok() {
+        let cpl = cpl_with_marker_offsets(100, Some(10), Some(20), &[0, 5, 50, 99]);
+        assert!(!has_marker_offset_out_of_range(&cpl));
+    }
+
+    #[test]
+    fn marker_offset_beyond_intrinsic_duration_flagged() {
+        let cpl = cpl_with_marker_offsets(100, None, None, &[101]);
+        assert!(has_marker_offset_out_of_range(&cpl));
     }
 }

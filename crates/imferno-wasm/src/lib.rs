@@ -5,15 +5,16 @@
 //! The WASM module exposes two main functions:
 //!
 //! - [`build_report`] — parse and validate an IMF package from in-memory files.
-//! - [`format_report`] — render an [`ImfReport`] as a human-readable string.
+//! - [`format_report_js`] — render a `ValidationResult` (or legacy `ImfReport`) as text.
 
 #[allow(deprecated)]
 use imferno_core::package::{
-    build_report, format_report, validate as validate_package, ImfReport, Imferno, RulesConfig,
+    build_report, format_json_report, validate as validate_package, Imferno, RulesConfig,
     ValidationOptions,
 };
 use imferno_core::validation::{
-    parse_app_spec_targets, parse_core_spec_target, AppSpecTarget, CoreSpecTarget,
+    parse_app_spec_targets, parse_core_spec_target, parse_cpl_spec_target, parse_iab_spec_target,
+    AppSpecTarget, CoreSpecTarget, CplSpecTarget, IabSpecTarget,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -53,8 +54,13 @@ pub fn get_version() -> String {
 /// validation results. This is the same JSON that the CLI `export` command produces.
 ///
 /// Options (all optional):
-/// - `coreSpec`: `"auto"` | `"v2013"` | `"v2016"` | `"v2020"`
-/// - `app2eSpec`: `"auto"` | `"none"` | `"v2020"` | `"v2021"` | `"v2023"`
+/// - `coreSpec`: `"auto"` | `"v2013"` | `"v2016"` | `"v2020"` (ST 2067-2; a
+///   pin also pins the editions it cites: ST 2067-3, ST 2067-201, ST 377-1/-4)
+/// - `cplSpec`: `"auto"` | `"v2013"` | `"v2016"` | `"v2020"` (ST 2067-3; wins
+///   over the edition `coreSpec` implies)
+/// - `iabSpec`: `"auto"` | `"v2019"` | `"v2021"` | `"v2026"` (ST 2067-201; wins
+///   over the edition `coreSpec` implies)
+/// - `app2eSpec`: `"auto"` | `"none"` | `"v2014"` | `"v2016"` | `"v2020"` | `"v2023"` | `"v2026"`
 /// - `rules`: ESLint-style rules configuration object
 #[allow(deprecated)]
 #[wasm_bindgen(js_name = "buildReport")]
@@ -65,11 +71,14 @@ pub fn build_report_js(
     let files: std::collections::HashMap<String, String> = serde_wasm_bindgen::from_value(files_js)
         .map_err(|e| JsValue::from_str(&format!("Invalid files argument: {}", e)))?;
 
-    let (rules, core_spec, app_specs, aggregate_repeats) = parse_options(&options_js)?;
+    let (rules, core_spec, cpl_spec, iab_spec, app_specs, aggregate_repeats) =
+        parse_options(&options_js)?;
 
     let options = ValidationOptions {
         rules,
         core_spec,
+        cpl_spec,
+        iab_spec,
         app_specs,
         aggregate_repeats,
         ..Default::default()
@@ -87,19 +96,38 @@ pub fn build_report_js(
 // FORMAT REPORT — pretty-print an ImfReport as a human-readable string
 // =============================================================================
 
-/// Format a previously built `ImfReport` as a human-readable string.
+/// Format a validation result as a human-readable string.
 ///
-/// Pass the object returned by `buildReport()` (or any valid `ImfReport` JSON).
-/// Returns the same output as `imferno report` on the CLI.
-#[allow(deprecated)]
+/// Pass the object returned by `validate()`, or (legacy) by `buildReport()`.
 #[wasm_bindgen(js_name = "formatReport")]
 pub fn format_report_js(
     #[wasm_bindgen(js_name = "report")] report_js: JsValue,
 ) -> Result<String, JsValue> {
-    let imf_report: ImfReport = serde_wasm_bindgen::from_value(report_js)
-        .map_err(|e| JsValue::from_str(&format!("Invalid ImfReport: {}", e)))?;
+    let value: serde_json::Value = serde_wasm_bindgen::from_value(report_js)
+        .map_err(|e| JsValue::from_str(&format!("Invalid report: {}", e)))?;
+    format_json_report(value).map_err(|e| JsValue::from_str(&e))
+}
 
-    Ok(format_report(&imf_report, false))
+// =============================================================================
+// SARIF + rule catalogue
+// =============================================================================
+
+/// Convert a validation result (or its `validation` report) to a SARIF 2.1.0 log.
+#[wasm_bindgen(js_name = "toSarif")]
+pub fn to_sarif_js(
+    #[wasm_bindgen(js_name = "report")] report_js: JsValue,
+) -> Result<JsValue, JsValue> {
+    let value: serde_json::Value = serde_wasm_bindgen::from_value(report_js)
+        .map_err(|e| JsValue::from_str(&format!("Invalid report: {}", e)))?;
+    let log =
+        imferno_core::diagnostics::sarif_from_json(value).map_err(|e| JsValue::from_str(&e))?;
+    to_js_value(&log)
+}
+
+/// The rule catalogue: one entry per rule with its per-edition table.
+#[wasm_bindgen(js_name = "listRules")]
+pub fn list_rules_js() -> Result<JsValue, JsValue> {
+    to_js_value(&imferno_core::catalogue::rule_infos())
 }
 
 // =============================================================================
@@ -141,11 +169,14 @@ pub fn validate_js(
     let files: std::collections::HashMap<String, String> = serde_wasm_bindgen::from_value(files_js)
         .map_err(|e| JsValue::from_str(&format!("Invalid files argument: {}", e)))?;
 
-    let (rules, core_spec, app_specs, aggregate_repeats) = parse_options(&options_js)?;
+    let (rules, core_spec, cpl_spec, iab_spec, app_specs, aggregate_repeats) =
+        parse_options(&options_js)?;
 
     let options = ValidationOptions {
         rules,
         core_spec,
+        cpl_spec,
+        iab_spec,
         app_specs,
         aggregate_repeats,
         ..Default::default()
@@ -170,13 +201,15 @@ fn to_js_value<T: Serialize>(value: &T) -> Result<JsValue, JsValue> {
 type ParsedOptions = (
     RulesConfig,
     Option<CoreSpecTarget>,
+    Option<CplSpecTarget>,
+    Option<IabSpecTarget>,
     Option<Vec<AppSpecTarget>>,
     bool, // aggregate_repeats
 );
 
 fn parse_options(options_js: &JsValue) -> Result<ParsedOptions, JsValue> {
     if options_js.is_null() || options_js.is_undefined() {
-        return Ok((Default::default(), None, None, false));
+        return Ok((Default::default(), None, None, None, None, false));
     }
 
     let opts: serde_json::Value = serde_wasm_bindgen::from_value(options_js.clone())
@@ -196,6 +229,18 @@ fn parse_options(options_js: &JsValue) -> Result<ParsedOptions, JsValue> {
         Some(s) => parse_core_spec_target(s).map_err(|e| JsValue::from_str(&e))?,
     };
 
+    // CPL (ST 2067-3) spec
+    let cpl_spec = match opts.get("cplSpec").and_then(|v| v.as_str()) {
+        None => None,
+        Some(s) => parse_cpl_spec_target(s).map_err(|e| JsValue::from_str(&e))?,
+    };
+
+    // IAB (ST 2067-201) spec
+    let iab_spec = match opts.get("iabSpec").and_then(|v| v.as_str()) {
+        None => None,
+        Some(s) => parse_iab_spec_target(s).map_err(|e| JsValue::from_str(&e))?,
+    };
+
     // App2e spec
     let app_specs = match opts.get("app2eSpec").and_then(|v| v.as_str()) {
         None => None,
@@ -207,5 +252,12 @@ fn parse_options(options_js: &JsValue) -> Result<ParsedOptions, JsValue> {
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
 
-    Ok((rules, core_spec, app_specs, aggregate_repeats))
+    Ok((
+        rules,
+        core_spec,
+        cpl_spec,
+        iab_spec,
+        app_specs,
+        aggregate_repeats,
+    ))
 }

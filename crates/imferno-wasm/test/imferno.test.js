@@ -125,6 +125,45 @@ describe('buildReport', () => {
     it('rejects invalid coreSpec', () => {
         expect(() => wasm.buildReport(packageFiles, { coreSpec: 'v9999' })).toThrow();
     });
+
+    // MERIDIAN: 2013 namespaces, App #2E 2016 ApplicationIdentification.
+    const meridian = 'MERIDIAN_Netflix_Photon_161006';
+    const meridianFiles = Object.fromEntries(
+        [
+            'ASSETMAP.xml',
+            'VOLINDEX.xml',
+            'PKL_f5e93462-aed2-44ad-a4ba-2adb65823e7c.xml',
+            'CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml',
+            'OPL_8cf83c32-4949-4f00-b081-01e12b18932f.xml',
+        ].map((f) => [f, fixture(`${meridian}/${f}`)]),
+    );
+    const findings = (r) =>
+        ['critical', 'errors', 'warnings', 'info'].flatMap((k) => r.validation[k] ?? []);
+
+    it('coreSpec pins the ST 2067-3 edition it cites unless cplSpec pins it', () => {
+        const pinned = findings(wasm.buildReport(meridianFiles, { coreSpec: 'v2016' }));
+        expect(pinned.some((i) => i.rule === 'IMFERNO/EditionConflict')).toBe(false);
+        const cpl = pinned.filter((i) => i.spec === 'ST2067-3');
+        expect(cpl.length).toBeGreaterThan(0);
+        for (const i of cpl) expect(i.edition, i.code).toBe('2016');
+        const both = findings(
+            wasm.buildReport(meridianFiles, { coreSpec: 'v2016', cplSpec: 'v2013' }),
+        );
+        for (const i of both.filter((i) => i.spec === 'ST2067-3')) {
+            expect(i.edition, i.code).toBe('2013');
+        }
+    });
+
+    it('announces every pinned edition (EditionPinned)', () => {
+        const pinned = (opts) =>
+            findings(wasm.buildReport(meridianFiles, opts)).filter(
+                (i) => i.rule === 'IMFERNO/EditionPinned',
+            );
+        expect(pinned({})).toHaveLength(0);
+        const notices = pinned({ coreSpec: 'v2016' });
+        expect(notices).toHaveLength(3);
+        for (const n of notices) expect(n.message).toContain('coreSpec / --core-spec');
+    });
 });
 
 // ─── formatReport ────────────────────────────────────────────────────────────
@@ -140,6 +179,43 @@ describe('formatReport', () => {
         const report = wasm.buildReport(packageFiles);
         const formatted = wasm.formatReport(report);
         expect(formatted).toMatch(/ok|error|warning|valid/i);
+    });
+});
+
+// ─── SARIF + rule catalogue ──────────────────────────────────────────────────
+describe('toSarif', () => {
+    it('returns a SARIF 2.1.0 log with one result per finding', () => {
+        const result = wasm.validate(packageFiles);
+        const log = wasm.toSarif(result);
+        expect(log.version).toBe('2.1.0');
+        const v = result.validation;
+        const findings = ['critical', 'errors', 'warnings', 'info', 'suppressed']
+            .reduce((n, k) => n + (v[k]?.length ?? 0), 0);
+        expect(log.runs[0].results.length).toBe(findings);
+        for (const r of log.runs[0].results) {
+            expect(r.ruleId).toMatch(/^[A-Z0-9-]+\/[A-Za-z0-9]+$/);
+        }
+    });
+
+    it('reports unknown rules keys as rule_warnings', () => {
+        const result = wasm.validate(packageFiles, { rules: { BogusKey: 'off' } });
+        expect(result.rule_warnings).toEqual([
+            { key: 'BogusKey', reason: { kind: 'matches_nothing' } },
+        ]);
+    });
+
+    it('rejects a non-report', () => {
+        expect(() => wasm.toSarif({ nope: true })).toThrow();
+    });
+});
+
+describe('listRules', () => {
+    it('returns every rule with its edition table', () => {
+        const rules = wasm.listRules();
+        expect(rules.length).toBeGreaterThan(100);
+        const seg = rules.find((r) => r.id === 'ST2067-3/SegmentDuration');
+        expect(seg.editions.map((e) => e.edition)).toEqual(['2013', '2016', '2020']);
+        expect(seg.editions[1].code).toBe('ST2067-3:2016:7.2/SegmentDuration');
     });
 });
 

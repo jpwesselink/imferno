@@ -39,7 +39,7 @@ if (!result.validation.is_compliant) {
 }
 
 // Pretty-print the validation report
-console.log(formatReport(result));
+console.log(await formatReport(result));
 ```
 
 ### Options
@@ -49,17 +49,19 @@ const result = await validate(files, {
   coreSpec: 'v2020',
   app2eSpec: 'v2023',
   rules: {
-    'ST2067-21:2023:7.1/AppIdMismatch': 'error',
+    'ST2067-21:2023/AppIdMismatch': 'error',
     'IMFERNO:Package/UnreferencedAsset': 'off',
   },
 });
 ```
 
-| Option      | Type                                                | Default  | Description                     |
-| ----------- | --------------------------------------------------- | -------- | ------------------------------- |
-| `coreSpec`  | `"auto" \| "v2013" \| "v2016" \| "v2020"`           | `"auto"` | Core constraints spec version   |
-| `app2eSpec` | `"auto" \| "none" \| "v2020" \| "v2021" \| "v2023"` | `"auto"` | Application profile version     |
-| `rules`     | `Record<string, string>`                            | `{}`     | ESLint-style severity overrides |
+| Option      | Type                                                                      | Default  | Description                              |
+| ----------- | ------------------------------------------------------------------------- | -------- | ---------------------------------------- |
+| `coreSpec`  | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"` | Core constraints spec version            |
+| `cplSpec`   | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"` | Composition Playlist (ST 2067-3) edition |
+| `iabSpec`   | `"auto" \| "v2019" \| "v2021" \| "v2026"`                                 | `"auto"` | IAB plug-in (ST 2067-201) edition        |
+| `app2eSpec` | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | `"auto"` | Application profile version              |
+| `rules`     | `Record<string, string>`                                                  | `{}`     | ESLint-style severity overrides          |
 
 ***
 
@@ -98,7 +100,7 @@ const report = await buildReport({
   'CPL.xml': cplXml,
 });
 
-console.log(formatReport(report));
+console.log(await formatReport(report));
 ```
 
 Accepts the same options as `validate`.
@@ -113,7 +115,7 @@ Pretty-print a `ValidationResult` or `ImfReport` as a human-readable string. Sam
 import { validate, formatReport } from '@imferno/wasm';
 
 const result = await validate(files);
-console.log(formatReport(result));
+console.log(await formatReport(result));
 ```
 
 ***
@@ -125,9 +127,9 @@ Typed validation code constants for use in `rules` config. Provides autocomplete
 ```typescript
 import { codes } from '@imferno/wasm';
 
-codes.ST2067_2_2020.FileNotFound    // "ST2067-2:2020:8.3/FileNotFound"
-codes.ST2067_21_2023.FrameRate      // "ST2067-21:2023:5.2/FrameRate"
-codes.ST2067_201_2021.MCATagSymbolInvalid  // ...
+codes.ST2067_2.FileNotFound    // "ST2067-2/FileNotFound" (rule id, all editions)
+codes.ST2067_21.FrameRate      // "ST2067-21/FrameRate"
+codes.ST2067_201.MCATagSymbolInvalid  // ...
 ```
 
 See [Configuration](/imferno/pr-96/guide/config/index.md) for how to use `codes` with rules.

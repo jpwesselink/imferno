@@ -8,7 +8,7 @@
 
 ## Others
 
-- [Validation Codes](/imferno/pr-96/guide/codes.md): Complete reference of all validation codes across every supported SMPTE spec.
+- [Validation Codes](/imferno/pr-96/guide/codes.md): Every validation rule imferno checks, per spec and per edition.
 - [Configuration](/imferno/pr-96/guide/config.md): Configure validation rules, severity overrides, and spec selection.
 - [Examples](/imferno/pr-96/guide/examples.md): Working examples showing how to use imferno in your projects.
 - [Introduction](/imferno/pr-96/guide/index.md): What imferno is, what IMF is, and why this exists.

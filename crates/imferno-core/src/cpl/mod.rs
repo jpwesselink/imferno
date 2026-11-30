@@ -3032,6 +3032,38 @@ pub fn parse_cpl(xml_content: &str) -> Result<CompositionPlaylist, CplParseError
     parse_cpl_with_options(xml_content, &CplParseOptions::default())
 }
 
+/// Whether the root element has a `Signer` and a `Signature` child (by local
+/// name; ST 2067-3 §6.1.17 / §6.1.18). Elements elsewhere in the document
+/// (an extension element called Signer, the words in text) do not count.
+fn root_signer_signature(xml: &str) -> (bool, bool) {
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::Reader::from_str(xml);
+    let (mut signer, mut signature) = (false, false);
+    let mut depth = 0usize;
+    loop {
+        let (e, opens) = match reader.read_event() {
+            Ok(Event::Start(e)) => (e, true),
+            Ok(Event::Empty(e)) => (e, false),
+            Ok(Event::End(_)) => {
+                depth = depth.saturating_sub(1);
+                continue;
+            }
+            Ok(Event::Eof) | Err(_) => return (signer, signature),
+            Ok(_) => continue,
+        };
+        if depth == 1 {
+            match e.local_name().as_ref() {
+                "Signer" => signer = true,
+                "Signature" => signature = true,
+                _ => {}
+            }
+        }
+        if opens {
+            depth += 1;
+        }
+    }
+}
+
 /// Parse CPL XML content with configurable hardening options.
 pub fn parse_cpl_with_options(
     xml_content: &str,
@@ -3047,8 +3079,7 @@ pub fn parse_cpl_with_options(
         .unwrap_or_else(|| CplNamespace::Unknown(String::new()));
 
     // Detect Signer/Signature presence from raw XML before stripping
-    let has_signer = xml_content.contains("<Signer") || xml_content.contains(":Signer");
-    let has_signature = xml_content.contains("<Signature") || xml_content.contains(":Signature");
+    let (has_signer, has_signature) = root_signer_signature(xml_content);
 
     match options.signature_validation_mode {
         SignatureValidationMode::Ignore => {}

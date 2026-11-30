@@ -603,6 +603,17 @@ async fn cmd_validate(
             eprint!("\x1b[2K");
         }
 
+        // ST 2067-3 §6.12.4: CPL Resource Hash against the same digests.
+        let cpl_hash_issues = result.package.cpl_resource_hash_issues(
+            &errs,
+            &imferno_core::validation::ValidatorSelection {
+                core_spec: options.core_spec,
+                cpl_spec: options.cpl_spec,
+                iab_spec: options.iab_spec,
+                app_specs: options.app_specs.clone(),
+                ..Default::default()
+            },
+        );
         let hash_errs: Vec<_> = errs
             .into_iter()
             .filter(|e| {
@@ -666,6 +677,7 @@ async fn cmd_validate(
         for err in &hash_errs {
             result.validation.extend(err.to_issue(spec_ed));
         }
+        result.validation.extend(cpl_hash_issues);
     }
 
     // Output

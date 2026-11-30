@@ -48,6 +48,13 @@ const { validation } = await validatePathAsync("./my-imp");
 `validateUriAsync`, `buildReportFromPathAsync` and `buildReportFromUriAsync`
 work the same way.
 
+Each running `…Async` call holds one libuv worker thread for its whole run
+(the hashing itself runs on imferno's own threads). The pool has 4 workers
+by default and is shared with `fs`, `dns.lookup`, `crypto` and `zlib`, so
+more than a few concurrent validations queue each other and that I/O. To
+run more at once, raise the pool size before Node starts it, e.g.
+`UV_THREADPOOL_SIZE=16 node app.js` (max 1024).
+
 ### Validate from a URI (filesystem or S3)
 
 ```js
@@ -146,8 +153,10 @@ console.log(getVersion()); // e.g. "2.0.0"
 | `skipHashes` | `boolean` | Skip hashing the assets; existence and size are still checked (path / URI functions only). Hashes are verified by default, like the CLI |
 | `credentials` | `S3Credentials \| null` | Explicit S3 credentials (URI functions only) |
 
-An option the function does not accept, or a value of the wrong type, throws
-(`null` and `undefined` mean not set, for every key).
+An option the function does not accept, or a value of the wrong type, throws.
+`null` and `undefined` mean not set for every option in the table, also one
+the function does not take; an unknown key throws even as `null`, so a typo
+like `{ skipHash: null }` is caught.
 
 ### TypeScript
 

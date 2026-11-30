@@ -397,7 +397,6 @@ pub fn build_report(
 /// Same report as [`build_report`] for the same options.
 #[cfg(feature = "tokio")]
 #[deprecated(
-    since = "2.3.0",
     note = "Use `validate_parallel()` instead, which returns a `ValidationResult` with the \
             full parsed package."
 )]

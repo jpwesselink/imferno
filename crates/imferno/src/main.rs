@@ -3,8 +3,8 @@
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use imferno_core::package::{
-    format_validation_result, FormatOptions, Imferno, ReportFormat, RulesConfig, ValidationOptions,
-    ValidationResult,
+    format_validation_result, FormatOptions, ImfError, Imferno, ReportFormat, RulesConfig,
+    ValidationOptions, ValidationResult,
 };
 use imferno_core::validation::{AppSpecTarget, CoreSpecTarget, CplSpecTarget, IabSpecTarget};
 use std::io::IsTerminal;
@@ -19,7 +19,8 @@ const EXIT_FAILED: u8 = 1;
 /// package.
 const EXIT_USAGE: u8 = 2;
 /// Exit status when the output could not be produced: serialising the
-/// report failed, or writing to stdout failed (closed pipe, full disk).
+/// report failed, or writing to stdout failed (full disk, I/O error). A
+/// reader that closed the pipe early is not a failure: see [`write_stdout`].
 const EXIT_OUTPUT: u8 = 3;
 
 /// A command that stopped early: what went wrong and the exit status.
@@ -45,18 +46,32 @@ impl From<anyhow::Error> for Failure {
     }
 }
 
+/// Set once stdout's reader has gone away (EPIPE): later writes are skipped.
+static STDOUT_CLOSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Write `text` to stdout; a write error is [`EXIT_OUTPUT`].
+///
+/// A reader that closed the pipe early (`imferno validate … | head -1`) is
+/// not an error: as other CLIs do, imferno stops writing and the command
+/// exits quietly with the status it would have had.
 fn write_stdout(text: &str) -> std::result::Result<(), Failure> {
     use std::io::Write;
+    use std::sync::atomic::Ordering;
+    if STDOUT_CLOSED.load(Ordering::Relaxed) {
+        return Ok(());
+    }
     let mut out = std::io::stdout().lock();
-    out.write_all(text.as_bytes())
-        .and_then(|()| out.flush())
-        .map_err(|e| {
-            Failure::new(
-                EXIT_OUTPUT,
-                anyhow::Error::from(e).context("writing output"),
-            )
-        })
+    match out.write_all(text.as_bytes()).and_then(|()| out.flush()) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => {
+            STDOUT_CLOSED.store(true, Ordering::Relaxed);
+            Ok(())
+        }
+        Err(e) => Err(Failure::new(
+            EXIT_OUTPUT,
+            anyhow::Error::from(e).context("writing output"),
+        )),
+    }
 }
 
 /// Read an IMF package's XML manifest files from a URI.
@@ -441,14 +456,25 @@ async fn cmd_validate(
 
     // Read and parse. A package that cannot be read or parsed is a failed
     // validation (a ParseError finding), the same in every format.
+    // A path that cannot be read, or that has no ASSETMAP.xml, is most likely
+    // not a package directory: say so. Otherwise keep the core hint, which
+    // names no path (the ASSETMAP.xml is there but does not parse, ...).
+    const PATH_HINT: &str = "Check that the path is an IMF package directory: it must \
+         contain ASSETMAP.xml and the Packing Lists it lists (VOLINDEX.xml is optional).";
     let loaded = match read_input(&path.to_string_lossy()).await {
-        Ok(files) => Imferno::parse(files).map_err(|e| format!("Failed to parse IMF package: {e}")),
-        Err(e) => Err(format!("Failed to load IMF package: {e:#}")),
+        Ok(files) => Imferno::parse(files).map_err(|e| {
+            let hint = match &e {
+                ImfError::MissingFile(f) if f == "ASSETMAP.xml" => PATH_HINT,
+                _ => ValidationResult::LOAD_FAILURE_HINT,
+            };
+            (format!("Failed to parse IMF package: {e}"), hint)
+        }),
+        Err(e) => Err((format!("Failed to load IMF package: {e:#}"), PATH_HINT)),
     };
     let package = match loaded {
         Ok(package) => package,
-        Err(message) => {
-            let result = ValidationResult::load_failure(message.clone(), &options);
+        Err((message, hint)) => {
+            let result = ValidationResult::load_failure_with_hint(message.clone(), hint, &options);
             if matches!(format, OutputFormat::Json | OutputFormat::Sarif) {
                 print_result(&result, format, color, path)?;
             } else if failed(&result) {
@@ -742,7 +768,9 @@ async fn cmd_validate(
                 );
             }
         }
-        write_stdout(&hash_lines)?;
+        if !hash_lines.is_empty() {
+            write_stdout(&hash_lines)?;
+        }
         result
     };
 

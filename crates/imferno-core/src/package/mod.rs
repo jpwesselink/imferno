@@ -70,7 +70,25 @@ impl ValidationResult {
 
     /// The result for a package that could not be read or parsed: an empty
     /// package and one `ParseError` finding, with `options.rules` applied.
+    ///
+    /// The finding's hint ([`Self::LOAD_FAILURE_HINT`]) says what a package
+    /// needs; it names no path, as the input may be in memory. A caller that
+    /// read a path can give a more precise hint with
+    /// [`Self::load_failure_with_hint`].
     pub fn load_failure(message: impl Into<String>, options: &ValidationOptions) -> Self {
+        Self::load_failure_with_hint(message, Self::LOAD_FAILURE_HINT, options)
+    }
+
+    /// The hint of a [`Self::load_failure`] finding.
+    pub const LOAD_FAILURE_HINT: &'static str = "An IMF package needs a parsable ASSETMAP.xml \
+         and the Packing Lists it lists (VOLINDEX.xml is optional).";
+
+    /// [`Self::load_failure`] with the caller's hint (suggestion).
+    pub fn load_failure_with_hint(
+        message: impl Into<String>,
+        hint: impl Into<String>,
+        options: &ValidationOptions,
+    ) -> Self {
         let mut validation = ValidationReport::new(ValidationProfile::SMPTE);
         validation.add(
             ValidationIssue::from_rule(
@@ -78,10 +96,7 @@ impl ValidationResult {
                 ImfernoEdition::Current,
                 message.into(),
             )
-            .with_suggestion(
-                "Check that the path is an IMF package directory: it must contain \
-                     ASSETMAP.xml and the Packing Lists it lists (VOLINDEX.xml is optional).",
-            ),
+            .with_suggestion(hint),
         );
         Self {
             package: Imferno::empty(),
@@ -4498,6 +4513,29 @@ mod tests {
         assert_eq!(found.len(), 1, "{:#?}", report.errors);
         for c in ["' '", "'('", "')'", "'+'"] {
             assert!(found[0].message.contains(c), "{c}: {}", found[0].message);
+        }
+    }
+
+    /// In-memory input (Rust, NAPI, WASM `validate`) has no path: the load
+    /// failure hint says what an IMF package needs, not "check the path".
+    #[test]
+    fn load_failure_hint_for_in_memory_input_does_not_mention_a_path() {
+        for files in [
+            HashMap::new(),
+            HashMap::from([("ASSETMAP.xml".to_string(), "<AssetMap><Id>".to_string())]),
+        ] {
+            let result = validate(files, &ValidationOptions::default());
+            let hint = result
+                .validation
+                .critical
+                .iter()
+                .find_map(|i| i.suggestion.as_deref())
+                .expect("a ParseError with a hint");
+            assert!(hint.contains("ASSETMAP.xml"), "{hint}");
+            assert!(
+                !hint.contains("path") && !hint.contains("directory"),
+                "{hint}"
+            );
         }
     }
 

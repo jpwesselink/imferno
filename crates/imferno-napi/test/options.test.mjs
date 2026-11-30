@@ -123,8 +123,8 @@ describe("malformed options are errors (M24)", () => {
   });
 
   // JS `undefined` in an options object arrives as null: null is "not set"
-  // for every key, also for keys the entry point does not take.
-  it("null means not set, for every key", () => {
+  // for every known key, also for keys the entry point does not take.
+  it("null means not set, for every known key", () => {
     expect(() => api.validate(files, { coreSpec: null, app2eSpec: null })).not.toThrow();
     expect(() => api.validate(files, { skipHashes: null, skipDiskChecks: null })).not.toThrow();
     expect(() => api.validate(files, { skipHashes: undefined })).not.toThrow();
@@ -132,6 +132,15 @@ describe("malformed options are errors (M24)", () => {
     expect(() =>
       api.validatePath(meridian, { skipDiskChecks: true, credentials: null }),
     ).not.toThrow();
+  });
+
+  // An unknown key is an error even when null: a typo does not pass silently.
+  it("an unknown key is an error even when null", () => {
+    expect(() => api.validate(files, { skipHash: null })).toThrow(/skipHash/);
+    expect(() => api.buildReport(files, { core_spec: null })).toThrow(/core_spec/);
+    expect(() => api.validatePath(meridian, { skipHash: null, skipDiskChecks: true })).toThrow(
+      /skipHash/,
+    );
   });
 });
 

@@ -337,10 +337,16 @@ describe('malformed options are errors', () => {
         expect(() => wasm.validate(packageFiles, { coreSpec: null, app2eSpec: undefined })).not.toThrow();
     });
 
-    // Before the scope check too: a disk key WASM does not take is fine as null.
-    it('null means not set for every key', () => {
+    // A known disk key WASM does not take is fine as null.
+    it('null means not set for every known key', () => {
         expect(() => wasm.validate(packageFiles, { skipHashes: null, skipDiskChecks: null })).not.toThrow();
         expect(() => wasm.buildReport(packageFiles, { skipHashes: null, credentials: null })).not.toThrow();
+    });
+
+    // An unknown key is an error even when null: a typo does not pass silently.
+    it('an unknown key is an error even when null', () => {
+        expect(() => wasm.validate(packageFiles, { skipHash: null })).toThrow(/skipHash/);
+        expect(() => wasm.buildReport(packageFiles, { core_spec: null })).toThrow(/core_spec/);
     });
 });
 

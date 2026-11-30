@@ -33,6 +33,40 @@ pub const PACKAGE_ROOT_BASE_ID: &str = "PKGROOT";
 /// SARIF 2.1.0 schema URI written into `$schema`.
 pub const SARIF_SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
 
+/// The documentation page that lists every rule, per spec and edition.
+pub const RULES_DOC_URI: &str = "https://jpwesselink.github.io/imferno/guide/codes";
+
+/// The first sentence of `text` (up to and including the first `. `).
+fn first_sentence(text: &str) -> String {
+    match text.find(". ") {
+        Some(i) => text[..=i].to_string(),
+        None => text.to_string(),
+    }
+}
+
+/// Where a rule comes from, in plain words: `SMPTE ST 2067-3 — Composition
+/// Playlist: 2013 §7.2, 2016 §7.2, 2020 §7.2.`
+fn rule_source(info: &crate::diagnostics::rule::RuleInfo) -> String {
+    let rows: Vec<String> = info
+        .editions
+        .iter()
+        .filter_map(|e| {
+            let clause = e.clause.as_deref()?;
+            Some(match (e.edition.is_empty(), clause.is_empty()) {
+                (true, true) => return None,
+                (true, false) => clause.to_string(),
+                (false, true) => e.edition.clone(),
+                (false, false) => format!("{} §{clause}", e.edition),
+            })
+        })
+        .collect();
+    if rows.is_empty() {
+        format!("{}.", info.spec.title())
+    } else {
+        format!("{}: {}.", info.spec.title(), rows.join(", "))
+    }
+}
+
 /// The taxonomy name of a spec edition (`ST2067-3:2016`, `IMFERNO`).
 fn taxonomy_name(spec: &str, edition: &str) -> String {
     if edition.is_empty() {
@@ -201,23 +235,30 @@ pub fn to_sarif_with_root(report: &ValidationReport, root: Option<&std::path::Pa
         props.insert("spec".to_string(), json!(info.spec));
         props.insert("category".to_string(), json!(info.category));
         props.insert("editions".to_string(), json!(info.editions));
-        let mut d = ReportingDescriptor::builder()
+        if let Some(ex) = &info.example {
+            props.insert("example".to_string(), json!(ex));
+        }
+        let text = |t: String| MultiformatMessageString::builder().text(t).build();
+        let d = ReportingDescriptor::builder()
             .id(info.id.0.clone())
             .name(info.name.clone())
-            .short_description(
+            .short_description(text(first_sentence(&info.description)))
+            .full_description(text(rule_source(&info)))
+            .help(
                 MultiformatMessageString::builder()
-                    .text(info.description)
+                    .text(format!(
+                        "{} See the rule reference for every edition: {RULES_DOC_URI}",
+                        info.description
+                    ))
+                    .markdown(format!(
+                        "{}\n\nSee the [rule reference]({RULES_DOC_URI}) for every edition.",
+                        info.description
+                    ))
                     .build(),
             )
+            .help_uri(RULES_DOC_URI)
             .properties(PropertyBag::builder().additional_properties(props).build())
             .build();
-        if let Some(ex) = info.example {
-            d.full_description = Some(
-                MultiformatMessageString::builder()
-                    .text(format!("Example: {ex}"))
-                    .build(),
-            );
-        }
         rules.push(d);
     }
 
@@ -288,8 +329,20 @@ pub fn to_sarif_with_root(report: &ValidationReport, root: Option<&std::path::Pa
         if suppressed {
             props.insert("originalSeverity".to_string(), json!(shown));
         }
+        if let Some(d) = &issue.detail {
+            props.insert("detail".to_string(), json!(d));
+        }
+        let markdown = match &issue.suggestion {
+            Some(s) => format!("{}\n\n{}", issue.message, s),
+            None => issue.message.clone(),
+        };
         let mut r = SarifResult::builder()
-            .message(Message::builder().text(issue.message.clone()).build())
+            .message(
+                Message::builder()
+                    .text(issue.message.clone())
+                    .markdown(markdown)
+                    .build(),
+            )
             .rule_id(issue.rule.0.clone())
             .level(level(shown))
             .taxa(vec![taxon_ref])

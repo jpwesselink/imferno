@@ -74,14 +74,14 @@ pub fn check_iab_labeling(
         None => issues.push(
             ValidationIssue::from_rule(
                 &st2067_201::ConformsToSpecificationsMissing,
-                spec_ed,
-                format!(
+                spec_ed, "This IAB track file does not declare IAB Level 0 conformance (ConformsToSpecifications).",
+            )
+.with_detail(format!(
                     "MXF {} IAB Track File: the Preface carries no ConformsToSpecifications \
                      element; ST 2067-201 §5.2 requires it, with a single instance of the IMF \
                      IAB Track File Level 0 UL {IMF_IAB_TRACK_FILE_LEVEL_0}.",
                     path.display(),
-                ),
-            )
+                ))
             .with_location(loc()),
         ),
         Some(batch) => {
@@ -102,15 +102,15 @@ pub fn check_iab_labeling(
                 issues.push(
                     ValidationIssue::from_rule(
                         &st2067_201::ConformsToSpecificationsInvalid,
-                        spec_ed,
-                        format!(
+                        spec_ed, format!("This IAB track file lists the IAB Level 0 label {n} times instead of once."),
+                    )
+.with_detail(format!(
                             "MXF {} IAB Track File: ConformsToSpecifications holds {listed}, \
                              with {n} instance(s) of the IMF IAB Track File Level 0 UL \
                              {IMF_IAB_TRACK_FILE_LEVEL_0}; ST 2067-201 §5.2 requires a single \
                              instance.",
                             path.display(),
-                        ),
-                    )
+                        ))
                     .with_location(loc()),
                 );
             }
@@ -133,12 +133,15 @@ pub fn check_iab_labeling(
                     &st2067_201::ForbiddenMCASubDescriptor,
                     spec_ed,
                     format!(
-                        "MXF {} IAB Track File carries {n} {forbidden} instance(s) — \
-                         ST 2067-201 §5.10.2 prohibits AudioChannelLabel, SoundfieldGroupLabel \
-                         and GroupOfSoundfieldGroupsLabel SubDescriptors in IAB Track Files.",
-                        path.display(),
+                        "This IAB track file has {n} {forbidden} labels, which IAB does not allow."
                     ),
                 )
+                .with_detail(format!(
+                    "MXF {} IAB Track File carries {n} {forbidden} instance(s) — \
+                         ST 2067-201 §5.10.2 prohibits AudioChannelLabel, SoundfieldGroupLabel \
+                         and GroupOfSoundfieldGroupsLabel SubDescriptors in IAB Track Files.",
+                    path.display(),
+                ))
                 .with_location(loc()),
             );
         }
@@ -152,12 +155,13 @@ pub fn check_iab_labeling(
                 ValidationIssue::from_rule(
                     &st2067_201::SubDescriptorMissing,
                     spec_ed,
-                    format!(
-                        "MXF {} IAB Track File carries no IABSoundfieldLabelSubDescriptor — \
-                         ST 2067-201 §5.10.2 requires exactly one instance.",
-                        path.display(),
-                    ),
+                    "This IAB track file has no IAB soundfield label.",
                 )
+                .with_detail(format!(
+                    "MXF {} IAB Track File carries no IABSoundfieldLabelSubDescriptor — \
+                         ST 2067-201 §5.10.2 requires exactly one instance.",
+                    path.display(),
+                ))
                 .with_location(loc()),
             );
         }
@@ -167,12 +171,13 @@ pub fn check_iab_labeling(
                 ValidationIssue::from_rule(
                     &st2067_201::SubDescriptorDuplicate,
                     spec_ed,
-                    format!(
-                        "MXF {} IAB Track File carries {n} IABSoundfieldLabelSubDescriptor \
-                         instances — ST 2067-201 §5.10.2 requires exactly one.",
-                        path.display(),
-                    ),
+                    format!("This IAB track file has {n} IAB soundfield labels instead of one."),
                 )
+                .with_detail(format!(
+                    "MXF {} IAB Track File carries {n} IABSoundfieldLabelSubDescriptor \
+                         instances — ST 2067-201 §5.10.2 requires exactly one.",
+                    path.display(),
+                ))
                 .with_location(loc()),
             );
         }
@@ -188,13 +193,14 @@ pub fn check_iab_labeling(
             ValidationIssue::from_rule(
                 &st2067_201::MCAChannelIDForbidden,
                 spec_ed,
-                format!(
-                    "MXF {} IAB Track File carries {mca_channel_ids} MCAChannelID item(s) — \
+                "This IAB track file has MCAChannelID items, which IAB does not allow.",
+            )
+            .with_detail(format!(
+                "MXF {} IAB Track File carries {mca_channel_ids} MCAChannelID item(s) — \
                      ST 2067-201 Annex C.2 excludes MCAChannelID from the IAB Soundfield \
                      Label SubDescriptor.",
-                    path.display(),
-                ),
-            )
+                path.display(),
+            ))
             .with_location(loc()),
         );
     }

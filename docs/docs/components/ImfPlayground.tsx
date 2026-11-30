@@ -317,6 +317,7 @@ function mapValidateResult(result: any): any {
                 code: String(issue.code ?? ''),
                 message: String(issue.message ?? ''),
                 suggestion: issue.suggestion ?? null,
+                detail: issue.detail ?? null,
                 cplId: issue.location?.cplId ?? issue.location?.cpl_id ?? undefined,
             })),
         },

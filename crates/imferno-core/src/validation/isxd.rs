@@ -114,17 +114,20 @@ fn validate_isxd_descriptors(
         };
 
         if isxd.namespace_uri.is_none() {
-            issues.push(ValidationIssue::from_rule(
-                // §9.2 Table 5 marks NamespaceURI "Req" — SHALL, so Error
-                // (AUDIT-20; previously mis-emitted as Warning).
-                &st2067_202::NamespaceUriMissing,
-                spec_ed,
-                format!(
+            issues.push(
+                ValidationIssue::from_rule(
+                    // §9.2 Table 5 marks NamespaceURI "Req" — SHALL, so Error
+                    // (AUDIT-20; previously mis-emitted as Warning).
+                    &st2067_202::NamespaceUriMissing,
+                    spec_ed,
+                    "An ISXD descriptor has no NamespaceURI.",
+                )
+                .with_detail(format!(
                     "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) is missing NamespaceURI \
-                     (ST 2067-202 §9.2 Table 5, Req).",
+                 (ST 2067-202 §9.2 Table 5, Req).",
                     ed.id
-                ),
-            ));
+                )),
+            );
         }
 
         // §9.1: "The value for the Essence Container UL shall be as
@@ -136,14 +139,14 @@ fn validate_isxd_descriptors(
             Some(ul) if !ul_is(ul, FRAME_WRAPPED_ISXD_CONTAINER) => {
                 issues.push(ValidationIssue::from_rule(
                     &st2067_202::EssenceContainerInvalid,
-                    spec_ed,
-                    format!(
+                    spec_ed, "An ISXD descriptor ContainerFormat is not the frame-wrapped ISXD container label.",
+                )
+.with_detail(format!(
                         "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) ContainerFormat \
                          `{ul}` is not the Frame Wrapped ISXD Container UL \
                          {FRAME_WRAPPED_ISXD_CONTAINER} (ST 2067-202 §9.1 Table 3).",
                         ed.id
-                    ),
-                ));
+                    )));
             }
             _ => {}
         }
@@ -154,27 +157,33 @@ fn validate_isxd_descriptors(
         // (UTF-8 Text Data Essence Coding).
         match isxd.data_essence_coding.as_deref().map(str::trim) {
             None | Some("") => {
-                issues.push(ValidationIssue::from_rule(
-                    &st2067_202::DataEssenceCodingMissing,
-                    spec_ed,
-                    format!(
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_202::DataEssenceCodingMissing,
+                        spec_ed,
+                        "An ISXD descriptor has no DataEssenceCoding.",
+                    )
+                    .with_detail(format!(
                         "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) is missing \
                          DataEssenceCoding (ST 2067-202 §9.3).",
                         ed.id
-                    ),
-                ));
+                    )),
+                );
             }
             Some(ul) if !is_utf8_text_data_essence_coding(ul) => {
-                issues.push(ValidationIssue::from_rule(
-                    &st2067_202::DataEssenceCodingInvalid,
-                    spec_ed,
-                    format!(
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_202::DataEssenceCodingInvalid,
+                        spec_ed,
+                        "An ISXD descriptor DataEssenceCoding is not the UTF-8 text coding label.",
+                    )
+                    .with_detail(format!(
                         "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) DataEssenceCoding \
                          `{ul}` is not the UTF-8 Text Data Essence Coding UL \
                          {UTF8_TEXT_DATA_ESSENCE_CODING} (ST 2067-202 §9.3 Table 6).",
                         ed.id
-                    ),
-                ));
+                    )),
+                );
             }
             _ => {}
         }
@@ -241,7 +250,7 @@ fn validate_isxd_sequences(
                 issues.push(ValidationIssue::from_rule(
                     &st2067_202::ISXDSequenceNoResources,
                     spec_ed,
-                    format!("ISXDSequence (Id={}) contains no Resources.", isxd_seq.id),
+                    "An ISXDSequence has no Resources.",
                 ));
                 continue;
             }
@@ -253,8 +262,9 @@ fn validate_isxd_sequences(
                     if !isxd_er.same_rate(main_er) {
                         issues.push(ValidationIssue::from_rule(
                             &st2067_202::EditRateMismatch,
-                            spec_ed,
-                            format!(
+                            spec_ed, format!("An ISXD Resource has EditRate {}/{}, not the image edit rate {}/{}.", isxd_er.numerator, isxd_er.denominator, main_er.numerator, main_er.denominator),
+                        )
+.with_detail(format!(
                                 "ISXDSequence (Id={}) Resource (Id={}) EditRate {}/{} does not \
                                  equal the Main Image Virtual Track Edit Rate {}/{} — \
                                  ST 2067-202 §6.",
@@ -264,8 +274,7 @@ fn validate_isxd_sequences(
                                 isxd_er.denominator,
                                 main_er.numerator,
                                 main_er.denominator,
-                            ),
-                        ));
+                            )));
                     }
                 }
 
@@ -286,13 +295,13 @@ fn validate_isxd_sequences(
                     None => {
                         issues.push(ValidationIssue::from_rule(
                             &st2067_202::ISXDSequenceSourceEncodingInvalid,
-                            spec_ed,
-                            format!(
+                            spec_ed, "An ISXDSequence Resource does not point to an ISXD EssenceDescriptor.",
+                        )
+.with_detail(format!(
                                 "ISXDSequence (Id={}) Resource (Id={}) SourceEncoding={} does not \
                                  reference an ISXDDataEssenceDescriptor.",
                                 isxd_seq.id, resource.id, se_uuid
-                            ),
-                        ));
+                            )));
                     }
                 }
             }
@@ -323,9 +332,7 @@ fn validate_isxd_sequences(
             issues.push(ValidationIssue::from_rule(
                 &st2067_202::ISXDVirtualTrackMissing,
                 spec_ed,
-                "Composition references an ISXD Track File but contains no ISXD Virtual \
-                 Track — ST 2067-202 §6 requires one or more ISXD Virtual Tracks."
-                    .to_string(),
+                "The CPL uses an ISXD track file but has no ISXD Virtual Track.",
             ));
         }
     }
@@ -337,15 +344,18 @@ fn validate_isxd_sequences(
         if uris_set.len() > 1 {
             let mut uris: Vec<_> = uris_set.iter().cloned().collect();
             uris.sort();
-            issues.push(ValidationIssue::from_rule(
-                &st2067_202::NamespaceUriMismatch,
-                spec_ed,
-                format!(
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_202::NamespaceUriMismatch,
+                    spec_ed,
+                    "The track files of one ISXD Virtual Track have different NamespaceURIs.",
+                )
+                .with_detail(format!(
                     "ISXD Virtual Track (TrackId={track_id}) references Track Files with \
                      inconsistent NamespaceURI values: {uris:?} — ST 2067-202 §6 requires an \
                      identical NamespaceURI across the Virtual Track.",
-                ),
-            ));
+                )),
+            );
         }
     }
 }

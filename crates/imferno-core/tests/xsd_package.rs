@@ -71,13 +71,13 @@ fn pkl_schema_violations_are_reported() {
     assert!(
         found
             .iter()
-            .any(|i| i.code.starts_with("XSD:PKL-2016:K/") && i.message.contains("Issuer")),
+            .any(|i| i.code.starts_with("XSD:PKL-2016:K/") && i.full_text().contains("Issuer")),
         "missing Issuer: {found:#?}"
     );
     assert!(
-        found
-            .iter()
-            .any(|i| i.code == "XSD:PKL-2016:K/UnexpectedElement" && i.message.contains("Bogus")),
+        found.iter().any(
+            |i| i.code == "XSD:PKL-2016:K/UnexpectedElement" && i.full_text().contains("Bogus")
+        ),
         "unknown <Bogus/>: {found:#?}"
     );
 }
@@ -116,7 +116,8 @@ fn scm_schema_violations_are_reported() {
     assert!(
         found
             .iter()
-            .any(|i| i.code == "XSD:SCM-2018:6.2/UnexpectedElement" && i.message.contains("Bogus")),
+            .any(|i| i.code == "XSD:SCM-2018:6.2/UnexpectedElement"
+                && i.full_text().contains("Bogus")),
         "{found:#?}"
     );
 }
@@ -166,7 +167,8 @@ fn opl_with_empty_macro_list_is_an_xsd_error() {
     let found = xsd(&all);
     assert_eq!(found.len(), 1, "{found:#?}");
     assert!(
-        found[0].code == "XSD:OPL-2014:4.2/ElementMissing" && found[0].message.contains("Macro"),
+        found[0].code == "XSD:OPL-2014:4.2/ElementMissing"
+            && found[0].full_text().contains("Macro"),
         "{found:#?}"
     );
 }
@@ -179,14 +181,12 @@ fn opl_macros_of_unvendored_namespaces_are_not_validated_not_failed() {
     let all = issues(files_of("MERIDIAN_Netflix_Photon_161006"));
     let found = xsd(&all);
     assert!(
-        found
-            .iter()
-            .all(|i| i.code == "XSD:unvendored/NotValidated"),
+        found.iter().all(|i| i.code == "XSD:NoSchema/NotValidated"),
         "{found:#?}"
     );
     assert!(
         found.iter().any(|i| i
-            .message
+            .full_text()
             .contains("2067-101/2014/scale-macro}ImageScaleMacroType")),
         "{found:#?}"
     );
@@ -205,10 +205,8 @@ fn xsi_type_unknown_in_a_vendored_namespace_stays_an_error() {
 </OutputProfileList>"#;
     let found = imferno_core::xsd::validate_opl_xml(xml);
     assert!(
-        found
-            .iter()
-            .any(|i| i.code.starts_with("XSD:OPL-2014:4.2/")
-                && i.message.contains("NoSuchMacroType")),
+        found.iter().any(|i| i.code.starts_with("XSD:OPL-2014:4.2/")
+            && i.full_text().contains("NoSuchMacroType")),
         "{found:#?}"
     );
 }
@@ -233,13 +231,13 @@ fn asset_map_schema_violations_are_reported() {
     assert!(
         found
             .iter()
-            .any(|i| i.code.starts_with("XSD:AM-2014:11/") && i.message.contains("Creator")),
+            .any(|i| i.code.starts_with("XSD:AM-2014:11/") && i.full_text().contains("Creator")),
         "missing Creator: {found:#?}"
     );
     assert!(
-        found
-            .iter()
-            .any(|i| i.code == "XSD:AM-2014:11/UnexpectedElement" && i.message.contains("Bogus")),
+        found.iter().any(
+            |i| i.code == "XSD:AM-2014:11/UnexpectedElement" && i.full_text().contains("Bogus")
+        ),
         "{found:#?}"
     );
     assert!(
@@ -264,7 +262,7 @@ fn volume_index_schema_violations_are_reported() {
     assert!(
         found
             .iter()
-            .any(|i| i.code == "XSD:AM-2014:11/TypeInvalid" && i.message.contains("'0'")),
+            .any(|i| i.code == "XSD:AM-2014:11/TypeInvalid" && i.full_text().contains("'0'")),
         "Index is xs:positiveInteger: {found:#?}"
     );
 }
@@ -285,7 +283,7 @@ fn pkl_2016_asset_without_hash_algorithm_is_element_missing() {
         found
             .iter()
             .any(|i| i.code == "XSD:PKL-2016:K/ElementMissing"
-                && i.message.contains("HashAlgorithm")),
+                && i.full_text().contains("HashAlgorithm")),
         "{found:#?}"
     );
 }
@@ -312,7 +310,7 @@ fn volume_index_of_another_namespace_is_not_validated_not_failed() {
         })
         .collect();
     assert_eq!(found.len(), 1, "{found:#?}");
-    assert_eq!(found[0].code, "XSD:unvendored/NotValidated", "{found:#?}");
+    assert_eq!(found[0].code, "XSD:NoSchema/NotValidated", "{found:#?}");
 }
 
 /// A `ds:Signature` where the SCM schema expects its own `Signature`
@@ -333,7 +331,7 @@ fn misplaced_ds_signature_in_an_scm_is_reported_once() {
         .filter(|i| i.code.starts_with("XSD:SCM-2018:6.2/"))
         .collect();
     assert!(
-        found.iter().all(|i| !i.message.contains("allows only")),
+        found.iter().all(|i| !i.full_text().contains("allows only")),
         "{found:#?}"
     );
     assert_eq!(found.len(), 1, "{found:#?}");
@@ -379,7 +377,7 @@ fn large_pkl_validates_in_bounded_time_with_correct_positions() {
     assert_eq!(found.len(), 1, "{found:#?}");
     assert!(
         found[0]
-            .message
+            .full_text()
             .contains(&format!("(at line {line}, column 7)")),
         "expected line {line}, column 7: {found:#?}"
     );

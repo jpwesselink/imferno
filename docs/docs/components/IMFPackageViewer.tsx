@@ -14,6 +14,77 @@ const I = {
   Marker: (p: any) => <svg {...{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",...p}}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>,
 };
 
+
+// ─── findings: counted and styled per severity ──────────────────────────────
+
+type SevKey = "error" | "warning" | "info";
+const sevKey = (s: string): SevKey => {
+  const v = (s || "").toLowerCase();
+  return v === "critical" || v === "error" ? "error" : v === "warning" ? "warning" : "info";
+};
+const SEV_ORDER: Record<SevKey, number> = { error: 0, warning: 1, info: 2 };
+const SEV_STYLE: Record<SevKey, { text: string; badge: string; item: string }> = {
+  error: {
+    text: "text-red-600 dark:text-red-400",
+    badge: "bg-red-500/5 text-red-600 dark:text-red-400 border-red-500/25 hover:bg-red-500/10",
+    item: "border-l-red-500 bg-red-50/60 dark:bg-red-950/20",
+  },
+  warning: {
+    text: "text-amber-600 dark:text-amber-400",
+    badge: "bg-amber-500/5 text-amber-600 dark:text-amber-400 border-amber-500/25 hover:bg-amber-500/10",
+    item: "border-l-amber-500 bg-amber-50/60 dark:bg-amber-950/20",
+  },
+  info: {
+    text: "text-sky-600 dark:text-sky-400",
+    badge: "bg-sky-500/5 text-sky-600 dark:text-sky-400 border-sky-500/25 hover:bg-sky-500/10",
+    item: "border-l-sky-400 bg-zinc-50 dark:bg-zinc-800/40",
+  },
+};
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** `1 error · 1 warning · 3 info`, the highest severity present, and the findings error → warning → info. */
+function summarizeFindings(issues: any[]) {
+  const counts: Record<SevKey, number> = { error: 0, warning: 0, info: 0 };
+  for (const i of issues) counts[sevKey(i.severity)]++;
+  const parts = [
+    counts.error ? plural(counts.error, "error", "errors") : "",
+    counts.warning ? plural(counts.warning, "warning", "warnings") : "",
+    counts.info ? `${counts.info} info` : "",
+  ].filter(Boolean);
+  const highest: SevKey | null = counts.error ? "error" : counts.warning ? "warning" : counts.info ? "info" : null;
+  const sorted = [...issues].sort((a, b) => SEV_ORDER[sevKey(a.severity)] - SEV_ORDER[sevKey(b.severity)]);
+  return { counts, label: parts.join(" \u00b7 "), highest, sorted };
+}
+
+function FindingItem({ issue }: { issue: any }) {
+  const sev = sevKey(issue.severity);
+  const st = SEV_STYLE[sev];
+  const cplShort = issue.cplId ? issue.cplId.substring(0, 8) : null;
+  const hasTech = Boolean(issue.detail || issue.code);
+  return (
+    <div className={`border-l-2 rounded-r-md px-3 py-2 text-xs leading-relaxed ${st.item}`}>
+      <div className="flex items-start gap-2">
+        <span className={`flex-shrink-0 font-semibold uppercase tracking-wide text-[10px] mt-[2px] ${st.text}`}>{sev}</span>
+        <span className="text-zinc-800 dark:text-zinc-100">{issue.message}</span>
+      </div>
+      {issue.suggestion && <div className="mt-1 text-zinc-600 dark:text-zinc-300">{"\u2192"} {issue.suggestion}</div>}
+      {hasTech && (
+        <details className="mt-1 group">
+          <summary className="cursor-pointer select-none text-[11px] text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300">
+            Details
+          </summary>
+          <div className="mt-1 space-y-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+            {issue.detail && <div className="break-words">{issue.detail}</div>}
+            <div className="font-mono break-all">
+              {issue.code}
+              {cplShort && <span className="ml-1.5">[CPL:{cplShort}]</span>}
+            </div>
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}
+
 const seqTypeLabel = (t: string) => ({MainImageSequence:"Video",MainAudioSequence:"Audio",SubtitlesSequence:"Subtitles",HearingImpairedCaptionsSequence:"HI Captions",ForcedNarrativeSequence:"Forced Narrative",IABSequence:"IAB Audio"} as any)[t]||t;
 const seqTypeSortOrder: Record<string, number> = {MainImageSequence:0,MainAudioSequence:1,IABSequence:2,SubtitlesSequence:3,ForcedNarrativeSequence:4,HearingImpairedCaptionsSequence:5};
 const seqTypeColor = (type: string) => ({MainImageSequence:{fill:"#3b82f6",fillBg:"rgba(59,130,246,0.12)"},MainAudioSequence:{fill:"#a855f7",fillBg:"rgba(168,85,247,0.1)"},SubtitlesSequence:{fill:"#22c55e",fillBg:"rgba(34,197,94,0.1)"},ForcedNarrativeSequence:{fill:"#f97316",fillBg:"rgba(249,115,22,0.1)"},HearingImpairedCaptionsSequence:{fill:"#eab308",fillBg:"rgba(234,179,8,0.1)"},IABSequence:{fill:"#ec4899",fillBg:"rgba(236,72,153,0.1)"}} as any)[type]||{fill:"#94a3b8",fillBg:"rgba(148,163,184,0.1)"};
@@ -227,35 +298,28 @@ export default function IMFPackageViewer({data, children}: {data: any; children?
           <div className="w-8 h-8 rounded-lg bg-amber-600 text-white flex items-center justify-center"><I.Package/></div>
           <div><h1 className="text-lg font-bold leading-tight">IMF Package</h1><p className="text-xs text-zinc-400 dark:text-zinc-500 font-mono">{(data.package.assetMapId||"").replace("urn:uuid:","")}</p></div>
         </div>
-        {v&&<button onClick={()=>setShowValidation(s=>!s)} className={`flex items-center gap-2 px-3.5 py-2 rounded-lg border font-semibold text-[13px] leading-none transition-all cursor-pointer ${v.valid?"bg-green-500/5 text-green-600 border-green-500/25 hover:bg-green-500/10":"bg-red-500/5 text-red-600 border-red-500/25 hover:bg-red-500/10"}`}>
-          {v.valid?<I.Check/>:<I.AlertTriangle/>}{v.valid?"Valid":`${v.issues?.length||0} Issues`}<span className={`flex opacity-60 transition-transform duration-200 ${showValidation?"":"-rotate-90"}`}><I.ChevronDown/></span>
-        </button>}
+        {v&&(()=>{
+          const f=summarizeFindings(v.issues||[]);
+          const cls=f.highest?SEV_STYLE[f.highest].badge:"bg-green-500/5 text-green-600 border-green-500/25 hover:bg-green-500/10";
+          return <button onClick={()=>setShowValidation(s=>!s)} className={`flex items-center gap-2 px-3.5 py-2 rounded-lg border font-semibold text-[13px] leading-none transition-all cursor-pointer ${cls}`}>
+            {f.highest==="error"||f.highest==="warning"?<I.AlertTriangle/>:<I.Check/>}{f.highest?f.label:"No findings"}<span className={`flex opacity-60 transition-transform duration-200 ${showValidation?"":"-rotate-90"}`}><I.ChevronDown/></span>
+          </button>;
+        })()}
       </div>
-      {showValidation&&v&&(
-        <div className={`mb-4 px-4 py-3.5 rounded-lg border ${v.valid?"bg-green-50/50 dark:bg-green-950/30 border-green-500/15":"bg-red-50/50 dark:bg-red-950/30 border-red-500/15"}`}>
-          <div className={`text-[11px] font-semibold uppercase tracking-wider mb-2 ${v.valid?"text-green-600":"text-red-600"}`}>Validated by Imferno</div>
-          {v.valid?<p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">Package structure validated successfully.</p>:(
+      {showValidation&&v&&(()=>{
+        const f=summarizeFindings(v.issues||[]);
+        return <div className="mb-4 px-4 py-3.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900">
+          <div className="flex items-baseline justify-between gap-3 mb-2 flex-wrap">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Findings</div>
+            <div className={`text-[11px] font-medium ${v.valid?"text-green-600 dark:text-green-400":"text-red-600 dark:text-red-400"}`}>{v.valid?"Valid":"Not valid"}{f.label?` \u2014 ${f.label}`:""}</div>
+          </div>
+          {f.sorted.length===0?<p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">No findings: the package structure validated successfully.</p>:(
             <div className="flex flex-col gap-1.5">
-              {(v.issues||[]).map((issue: any,i: number)=>{
-                const sev = (issue.severity||"").toLowerCase();
-                const sevColor = sev === "critical" || sev === "error" ? "text-red-600" : sev === "warning" ? "text-amber-600" : "text-zinc-400 dark:text-zinc-500";
-                const sevLabel = sev === "critical" ? "critical" : sev === "error" ? "error" : sev === "warning" ? "warning" : "info";
-                const SevIcon = sev === "critical" || sev === "error" ? I.AlertTriangle : sev === "warning" ? I.AlertTriangle : I.Check;
-                const cplShort = issue.cplId ? issue.cplId.substring(0, 8) : null;
-                return <div key={i} className="flex items-start gap-2 text-xs leading-relaxed">
-                  <span className={`flex-shrink-0 mt-0.5 opacity-60 ${sevColor}`}><SevIcon/></span>
-                  <div>
-                    <span className={`font-semibold ${sevColor}`}>{sevLabel}</span>
-                    {issue.code && <span className="font-mono text-zinc-500 dark:text-zinc-400 ml-1.5">{issue.code}</span>}
-                    {cplShort && <span className="text-zinc-400 dark:text-zinc-500 ml-1.5">[CPL:{cplShort}]</span>}
-                    <div className="text-zinc-600 dark:text-zinc-400 mt-0.5">{typeof issue==="string"?issue:issue.message||JSON.stringify(issue)}</div>
-                  </div>
-                </div>;
-              })}
+              {f.sorted.map((issue: any,i: number)=><FindingItem key={i} issue={issue}/>)}
             </div>
           )}
-        </div>
-      )}
+        </div>;
+      })()}
       <div className="grid grid-cols-3 gap-2 mb-5">
         {[{l:"CPLs",v:data.package.cplCount},{l:"Assets",v:data.package.assetCount},{l:"PKLs",v:data.package.pklCount}].map(s=>(
           <div key={s.l} className="px-3 py-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900">

@@ -362,7 +362,7 @@ fn diagnostic_messages_include_position_when_available() {
         .find(|i| i.rule.0.starts_with("XSD/TypeInvalid"))
         .expect("expected an XSD/TypeInvalid issue");
     assert!(
-        type_invalid.message.contains("line") && type_invalid.message.contains("column"),
+        type_invalid.full_text().contains("line") && type_invalid.full_text().contains("column"),
         "message should include line+column: {}",
         type_invalid.message
     );
@@ -497,7 +497,7 @@ fn signature_content_is_checked_against_the_xmldsig_schema() {
     assert!(
         issues
             .iter()
-            .any(|i| i.message.contains(&format!("line {line}"))),
+            .any(|i| i.full_text().contains(&format!("line {line}"))),
         "expected the position of the signature (line {line}): {issues:#?}"
     );
 }
@@ -512,7 +512,7 @@ fn signer_content_is_checked_as_key_info_type() {
     assert!(
         issues
             .iter()
-            .any(|i| i.code.ends_with("/UnexpectedElement") && i.message.contains("Bogus")),
+            .any(|i| i.code.ends_with("/UnexpectedElement") && i.full_text().contains("Bogus")),
         "ds:Bogus is not allowed in ds:KeyInfoType: {issues:#?}"
     );
 }
@@ -539,8 +539,8 @@ fn island_findings_on_the_first_line_keep_their_original_column() {
     let (line, column) = position_of(&xml, "<ds:Bogus");
     let issues = xsd_issues_of(&xml);
     assert!(
-        issues.iter().any(|i| i.message.contains("Bogus")
-            && i.message
+        issues.iter().any(|i| i.full_text().contains("Bogus")
+            && i.full_text()
                 .contains(&format!("(at line {line}, column {column})"))),
         "expected line {line}, column {column}: {issues:#?}"
     );
@@ -560,8 +560,8 @@ fn sequence_island_findings_after_a_rebound_namespace_keep_their_column() {
     let (line, column) = position_of(&xml, "<Bogus/>");
     let issues = xsd_issues_of(&xml);
     assert!(
-        issues.iter().any(|i| i.message.contains("Bogus")
-            && i.message
+        issues.iter().any(|i| i.full_text().contains("Bogus")
+            && i.full_text()
                 .contains(&format!("(at line {line}, column {column})"))),
         "expected line {line}, column {column}: {issues:#?}"
     );
@@ -578,8 +578,8 @@ fn island_findings_on_later_lines_keep_their_original_position() {
     let (line, column) = position_of(&xml, "<ds:Bogus");
     let issues = xsd_issues_of(&xml);
     assert!(
-        issues.iter().any(|i| i.message.contains("Bogus")
-            && i.message
+        issues.iter().any(|i| i.full_text().contains("Bogus")
+            && i.full_text()
                 .contains(&format!("(at line {line}, column {column})"))),
         "expected line {line}, column {column}: {issues:#?}"
     );
@@ -592,7 +592,7 @@ fn only_ds_signature_may_fill_the_signature_slot() {
     assert!(
         issues
             .iter()
-            .any(|i| i.code.ends_with("/UnexpectedElement") && i.message.contains("KeyInfo")),
+            .any(|i| i.code.ends_with("/UnexpectedElement") && i.full_text().contains("KeyInfo")),
         "the CPL schema references ds:Signature only: {issues:#?}"
     );
 }
@@ -623,8 +623,8 @@ fn unknown_element_inside_a_core_constraints_sequence_is_reported() {
         issues
             .iter()
             .any(|i| i.code == "XSD:CPL-2016:5.1/UnexpectedElement"
-                && i.message.contains("Bogus")
-                && i.message.contains(&format!("line {line}"))),
+                && i.full_text().contains("Bogus")
+                && i.full_text().contains(&format!("line {line}"))),
         "{issues:#?}"
     );
 }
@@ -654,7 +654,7 @@ fn core_constraints_sequences_of_both_2016_cpl_namespaces_are_checked() {
             issues
                 .iter()
                 .any(|i| i.code == "XSD:CPL-2016:5.1/UnexpectedElement"
-                    && i.message.contains("Bogus")),
+                    && i.full_text().contains("Bogus")),
             "{ns}: {issues:#?}"
         );
     }
@@ -673,14 +673,12 @@ fn unknown_namespace_xsi_type_inside_a_sequence_is_not_validated() {
     assert_ne!(xml, ht_cpl());
     let issues = xsd_issues_of(&xml);
     assert!(
-        issues
-            .iter()
-            .all(|i| i.code == "XSD:unvendored/NotValidated"),
+        issues.iter().all(|i| i.code == "XSD:NoSchema/NotValidated"),
         "{issues:#?}"
     );
     assert!(
         issues.iter().any(|i| i
-            .message
+            .full_text()
             .contains("{urn:example:unvendored}FooResourceType")),
         "{issues:#?}"
     );
@@ -739,7 +737,7 @@ fn stereo_eye_without_source_encoding_is_reported() {
         .filter(|i| i.code == "ST2067-3:2020:6.12/SourceEncodingMissing")
         .collect();
     assert_eq!(found.len(), 1, "{issues:#?}");
-    assert!(found[0].message.contains("LeftEye"), "{found:#?}");
+    assert!(found[0].full_text().contains("LeftEye"), "{found:#?}");
 }
 
 #[test]
@@ -772,7 +770,7 @@ fn track_file_resource_without_source_encoding_fails_the_schema() {
         issues
             .iter()
             .any(|i| i.code == "XSD:CPL-2016:5.1/ElementMissing"
-                && i.message.contains("SourceEncoding")),
+                && i.full_text().contains("SourceEncoding")),
         "{issues:#?}"
     );
 }
@@ -794,7 +792,8 @@ fn core_constraints_sequences_of_2013_cpls_are_checked() {
     assert!(
         issues
             .iter()
-            .any(|i| i.code == "XSD:CPL-2013:5.1/UnexpectedElement" && i.message.contains("Bogus")),
+            .any(|i| i.code == "XSD:CPL-2013:5.1/UnexpectedElement"
+                && i.full_text().contains("Bogus")),
         "{issues:#?}"
     );
 }
@@ -824,7 +823,7 @@ fn max_cll_above_unsigned_short_fails_the_app2e_schema() {
     assert!(
         issues
             .iter()
-            .any(|i| i.code == "XSD:CPL-2016:5.1/TypeInvalid" && i.message.contains("70000")),
+            .any(|i| i.code == "XSD:CPL-2016:5.1/TypeInvalid" && i.full_text().contains("70000")),
         "{issues:#?}"
     );
     let ok = ht_cpl().replace(">0</n1:MaxCLL>", ">65535</n1:MaxCLL>");

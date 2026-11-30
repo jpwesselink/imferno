@@ -240,7 +240,7 @@ impl ConstraintsValidator for NotImfCpl {
         let mut out: Vec<ValidationIssue> = notices_of(&choice)
             .into_iter()
             .map(|(rule, n)| {
-                ValidationIssue::from_rule(rule, ImfernoEdition::Current, n)
+                ValidationIssue::from_notice(rule, ImfernoEdition::Current, &n)
                     .with_location(loc.clone())
             })
             .collect();
@@ -248,12 +248,9 @@ impl ConstraintsValidator for NotImfCpl {
             ValidationIssue::from_rule(
                 &st2067_2::NotImfCompositionPlaylist,
                 choice.edition,
-                format!(
-                    "CPL {} is not an IMF Composition Playlist: it has {seen}. No ST 2067-3, \
-                     Core Constraints or application rules were applied to it",
-                    cpl.id
-                ),
+                "This CPL is not an IMF Composition Playlist, so no IMF rules were applied to it.",
             )
+            .with_detail(format!("CPL {}: it has {seen}.", cpl.id))
             .with_location(loc),
         );
         out
@@ -296,7 +293,7 @@ impl ConstraintsValidator for CplNotices {
         self.0
             .iter()
             .map(|(rule, n)| {
-                ValidationIssue::from_rule(*rule, ImfernoEdition::Current, n)
+                ValidationIssue::from_notice(rule, ImfernoEdition::Current, n)
                     .with_location(Location::new().with_cpl(cpl.id))
             })
             .collect()
@@ -336,7 +333,7 @@ impl ConstraintsValidator for EditionNotices {
             .notices
             .iter()
             .map(|(rule, n)| {
-                ValidationIssue::from_rule(*rule, ImfernoEdition::Current, n)
+                ValidationIssue::from_notice(rule, ImfernoEdition::Current, n)
                     .with_location(Location::new().with_cpl(cpl.id))
             })
             .collect();
@@ -363,42 +360,53 @@ impl ConstraintsValidator for ApplicationProfileNotValidated {
     }
 
     fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
-        let message = if self.unrecognised.is_empty() && self.not_app_profile.is_empty() {
-            "CPL has no ApplicationIdentification, so no application-profile \
-             validation was performed"
-                .to_string()
+        let (message, detail) = if self.unrecognised.is_empty() && self.not_app_profile.is_empty() {
+            (
+                "Not checked: application profile rules, as the CPL names no application.",
+                None,
+            )
         } else if !self.any_validated && self.unrecognised.is_empty() {
-            format!(
-                "CPL ApplicationIdentification lists only plug-in or core-constraints \
-                 URI(s) ({}), which were validated; no application-profile validation \
-                 was performed",
-                self.not_app_profile.join(" ")
+            (
+                "Not checked: application profile rules, as the CPL names only plug-ins or \
+                 core constraints.",
+                Some(format!(
+                    "ApplicationIdentification lists only {}, which were validated",
+                    self.not_app_profile.join(" ")
+                )),
             )
         } else if self.any_validated {
-            format!(
-                "CPL ApplicationIdentification lists URI(s) imferno has no validator for: {}; \
-                 those application profiles were not validated",
-                self.unrecognised.join(" ")
+            (
+                "Not checked: an application profile of this CPL that imferno does not support.",
+                Some(format!(
+                    "ApplicationIdentification lists, without a validator: {}",
+                    self.unrecognised.join(" ")
+                )),
             )
         } else {
-            format!(
-                "CPL ApplicationIdentification lists no application profile imferno has a \
-                 validator for (no validator: {}{}), so no application-profile validation \
-                 was performed",
-                self.unrecognised.join(" "),
-                if self.not_app_profile.is_empty() {
-                    String::new()
-                } else {
-                    format!("; plug-in/core only: {}", self.not_app_profile.join(" "))
-                }
+            (
+                "Not checked: application profile rules, as imferno does not support the \
+                 application this CPL names.",
+                Some(format!(
+                    "No validator for: {}{}",
+                    self.unrecognised.join(" "),
+                    if self.not_app_profile.is_empty() {
+                        String::new()
+                    } else {
+                        format!("; plug-in/core only: {}", self.not_app_profile.join(" "))
+                    }
+                )),
             )
         };
-        vec![ValidationIssue::from_rule(
+        let issue = ValidationIssue::from_rule(
             &imferno::ApplicationProfileNotValidated,
             ImfernoEdition::Current,
             message,
-        )
-        .with_location(crate::diagnostics::Location::new().with_cpl(cpl.id))]
+        );
+        let issue = match detail {
+            Some(d) => issue.with_detail(d),
+            None => issue,
+        };
+        vec![issue.with_location(crate::diagnostics::Location::new().with_cpl(cpl.id))]
     }
 }
 
@@ -841,17 +849,18 @@ impl ValidatorSelection {
         ) {
             (None, _) => Vec::new(),
             (Some(None), None) => vec![format!(
-                "core_namespace_uri `{uri}` is not a Core Constraints namespace, so it pins \
-                 nothing; the ST 2067-2 edition was resolved from the documents."
+                "The core_namespace_uri option is not a Core Constraints namespace, so it pins \
+                 nothing. URI `{uri}`; the ST 2067-2 edition was resolved from the documents."
             )],
             (Some(None), Some(spec)) => vec![format!(
-                "core_namespace_uri `{uri}` is not a Core Constraints namespace; \
-                 ST 2067-2:{} from coreSpec / --core-spec was applied.",
+                "The core_namespace_uri option is not a Core Constraints namespace, so it was \
+                 ignored. URI `{uri}`; ST 2067-2:{} from coreSpec / --core-spec was applied.",
                 spec.edition().label()
             )],
             (Some(Some(t)), Some(spec)) if t != spec => vec![format!(
-                "core_namespace_uri `{uri}` (ST 2067-2:{}) disagrees with coreSpec / --core-spec \
-                 (ST 2067-2:{}); ST 2067-2:{} was applied.",
+                "The core_namespace_uri and coreSpec options disagree; coreSpec wins. \
+                 core_namespace_uri `{uri}` means ST 2067-2:{}, coreSpec / --core-spec \
+                 ST 2067-2:{}; ST 2067-2:{} was applied.",
                 t.edition().label(),
                 spec.edition().label(),
                 spec.edition().label()
@@ -866,10 +875,10 @@ impl ValidatorSelection {
                 .filter(|u| CoreSpecTarget::from_namespace_uri(u).is_some())
                 .map(|u| {
                     format!(
-                        "`{u}` in application_identification_uris is a Core Constraints \
-                         namespace, so it is not applied (no validator, no pin, no evidence); \
-                         pin the ST 2067-2 edition with coreSpec / --core-spec or \
-                         core_namespace_uri instead."
+                        "A Core Constraints namespace in application_identification_uris was \
+                         ignored. `{u}` gives no validator, no pin and no evidence; pin the \
+                         ST 2067-2 edition with coreSpec / --core-spec or core_namespace_uri \
+                         instead."
                     )
                 }),
         )
@@ -1193,7 +1202,7 @@ fn validate_required_virtual_tracks(
                 &st2067_2::MainImageVirtualTrackCount,
                 spec_ed,
                 format!(
-                    "The Composition has {} Main Image Virtual Tracks; exactly one is required",
+                    "The composition has {} Main Image Virtual Tracks instead of exactly one.",
                     image.len()
                 ),
             )
@@ -1208,7 +1217,7 @@ fn validate_required_virtual_tracks(
             ValidationIssue::from_rule(
                 &st2067_2::AudioVirtualTrackMissing,
                 spec_ed,
-                "The Composition has no Audio Virtual Track; one or more are required",
+                "The composition has no audio Virtual Track; at least one is required.",
             )
             .with_location(loc),
         );
@@ -1241,24 +1250,20 @@ fn validate_application_identification_count(
             ValidationIssue::from_rule(
                 &st2067_2::ApplicationIdentificationMissing,
                 spec_ed,
-                if cpl.extension_properties.is_none() {
-                    "The CPL has no ExtensionProperties, so no ApplicationIdentification; \
-                     a single instance is required"
-                } else {
-                    "The CPL's ExtensionProperties has no ApplicationIdentification; \
-                     a single instance is required"
-                },
+                "The CPL has no ApplicationIdentification; exactly one is required.",
             )
+            .with_detail(if cpl.extension_properties.is_none() {
+                "The CPL has no ExtensionProperties element."
+            } else {
+                "ExtensionProperties has no ApplicationIdentification element."
+            })
             .with_location(loc),
         ),
         n => issues.push(
             ValidationIssue::from_rule(
                 &st2067_2::ApplicationIdentificationDuplicate,
                 spec_ed,
-                format!(
-                    "The CPL's ExtensionProperties has {n} ApplicationIdentification \
-                     elements; a single instance is required"
-                ),
+                format!("The CPL has {n} ApplicationIdentification elements instead of one."),
             )
             .with_location(loc),
         ),
@@ -1385,15 +1390,19 @@ fn report_unreadable_extension_sequences(
                     &st2067_3::ExtensionSequenceNotSequenceType,
                     cpl_ed,
                     format!(
-                        "{} ({ns}) in SequenceList is not of SequenceType: {problem} \
-                         (in the CPL namespace). Each element in SequenceList shall be \
-                         derived from SequenceType. {refs} SourceEncoding/TrackFileId \
-                         reference(s) were recovered from it; they only keep the \
-                         referenced EssenceDescriptors and Track Files from being \
-                         reported as unreferenced{unrecovered}.",
+                        "Sequence '{}' is not built like a CPL Sequence, as every Sequence \
+                         must be.",
                         seq.name
                     ),
                 )
+                .with_detail(format!(
+                    "{} ({ns}): {problem} (in the CPL namespace). Each element in SequenceList \
+                     shall be derived from SequenceType. {refs} SourceEncoding/TrackFileId \
+                     reference(s) were recovered from it; they only keep the referenced \
+                     EssenceDescriptors and Track Files from being reported as \
+                     unreferenced{unrecovered}.",
+                    seq.name
+                ))
                 .with_location(Location::new().with_cpl(cpl.id).with_segment(seg_idx)),
             );
         }
@@ -1403,20 +1412,19 @@ fn report_unreadable_extension_sequences(
             ValidationIssue::from_rule(
                 &imferno::SequenceListUnreadable,
                 ImfernoEdition::Current,
-                format!(
-                    "The CPL XML is not well-formed, so its Extension Sequences could not \
-                     all be collected: {err}. Extension Sequences after that point and \
-                     their references are unknown, so DanglingEssenceDescriptor was not \
-                     checked. The package is not fully validated."
-                ),
+                "Not checked: some Sequences of this CPL, as its XML is not well-formed.",
             )
+            .with_detail(format!(
+                "{err}. Extension Sequences after that point and their references are unknown, \
+                 so unreferenced EssenceDescriptors were not checked."
+            ))
             .with_location(Location::new().with_cpl(cpl.id)),
         );
     }
 }
 
 /// Byte offsets in the CPL source XML of the XSD pre-pass's Error findings
-/// (their message ends in "(at line L, column C)", 1-based; uppsala's
+/// (their detail ends in "(at line L, column C)", 1-based; uppsala's
 /// columns count bytes), sorted.
 fn xsd_error_offsets(cpl: &CompositionPlaylist, issues: &[ValidationIssue]) -> Vec<usize> {
     use std::sync::LazyLock;
@@ -1436,7 +1444,7 @@ fn xsd_error_offsets(cpl: &CompositionPlaylist, issues: &[ValidationIssue]) -> V
                 )
         })
         .filter_map(|i| {
-            let c = AT.captures(&i.message)?;
+            let c = AT.captures(i.detail.as_deref()?)?;
             lines.offset(c[1].parse().ok()?, c[2].parse().ok()?)
         })
         .collect();
@@ -1504,25 +1512,29 @@ fn report_extension_sequences_not_validated(
         }
     }
     for ((namespace, name), count, first_segment) in kinds {
+        let spec = namespace.and_then(extension_namespace_spec);
         let ns = match namespace {
-            Some(ns) => match extension_namespace_spec(ns) {
-                Some(spec) => format!("namespace {ns}, {spec}"),
-                None => format!("namespace {ns}"),
-            },
+            Some(ns) => format!("namespace {ns}"),
             None => "no namespace".to_string(),
         };
+        let kind = match &spec {
+            Some(spec) => format!("{name} ({spec})"),
+            None => name.to_string(),
+        };
+        let sequences = if count == 1 { "Sequence" } else { "Sequences" };
         issues.push(
             ValidationIssue::from_rule(
                 &imferno::ExtensionSequenceNotValidated,
                 ImfernoEdition::Current,
                 format!(
-                    "The CPL contains {count} {name} ({ns}), a Sequence kind imferno does not \
-                     validate: its references to EssenceDescriptors and Track Files are \
-                     counted, but its essence, its Track Files and the constraints of the \
-                     specification that defines it were not validated. The package is not \
-                     fully validated."
+                    "Not checked: {count} {kind} {sequences}, a kind imferno does not support."
                 ),
             )
+            .with_detail(format!(
+                "{name} ({ns}): its references to EssenceDescriptors and Track Files are \
+                 counted, but its essence, its Track Files and the constraints of the \
+                 specification that defines it were not validated."
+            ))
             .with_location(Location::new().with_cpl(cpl.id).with_segment(first_segment)),
         );
     }
@@ -1549,11 +1561,9 @@ fn validate_cpl_id_matches_assetmap(
             ValidationIssue::from_rule(
                 &st2067_2::CplIdAssetMapMismatch,
                 spec_ed,
-                format!(
-                    "AssetMap asset {asset_id} points at a CPL file whose Id is {}",
-                    cpl.id
-                ),
+                "The Asset Map Id of this CPL is not the CPL's own Id.",
             )
+            .with_detail(format!("Asset Map Id {asset_id}; CPL Id {}", cpl.id))
             .with_location(Location::new().with_cpl(cpl.id)),
         );
     }
@@ -1750,8 +1760,9 @@ fn validate_uuid_uniqueness<'c>(
                 ValidationIssue::from_rule(
                     &st2067_3::UniqueSegmentId,
                     cpl_ed,
-                    format!("Duplicate Segment Id '{}' at index {}", id_str, i),
+                    format!("Segment {} has the same Id as an earlier segment.", i + 1),
                 )
+                .with_detail(format!("Segment Id {id_str}"))
                 .with_location(cpl_loc.clone().with_segment(i)),
             );
         }
@@ -1812,8 +1823,9 @@ fn validate_uuid_uniqueness<'c>(
                 ValidationIssue::from_rule(
                     &st2067_3::UniqueSequenceId,
                     cpl_ed,
-                    format!("Duplicate Sequence Id 'urn:uuid:{id}'"),
+                    "Two Sequences have the same Id.",
                 )
+                .with_detail(format!("Sequence Id urn:uuid:{id}"))
                 .with_location(cpl_loc.clone()),
             );
         }
@@ -1830,8 +1842,9 @@ fn validate_uuid_uniqueness<'c>(
                     ValidationIssue::from_rule(
                         &st2067_3::UniqueEssenceDescriptorId,
                         cpl_ed,
-                        format!("Duplicate EssenceDescriptor Id '{}'", id_str),
+                        "Two EssenceDescriptors have the same Id.",
                     )
+                    .with_detail(format!("EssenceDescriptor Id {id_str}"))
                     .with_location(cpl_loc.clone()),
                 );
             }
@@ -1870,12 +1883,12 @@ fn validate_uuid_uniqueness<'c>(
                             &st2067_3::UniqueResourceId,
                             cpl_ed,
                             format!(
-                                "Duplicate Resource Id '{}' in {} segment {}",
-                                id_str,
+                                "Two Resources have the same Id ({} track, segment {}).",
                                 track_type,
                                 seg_idx + 1,
                             ),
                         )
+                        .with_detail(format!("Resource Id {id_str}"))
                         .with_location(cpl_loc.clone().with_segment(seg_idx)),
                     );
                 }
@@ -1930,14 +1943,14 @@ fn validate_resource_constraints(
                                 &st2067_3::EntryPoint,
                                 cpl_ed,
                                 format!(
-                                    "{} resource {}: EntryPoint ({}) exceeds \
-                                 IntrinsicDuration ({})",
+                                    "A {} Resource starts after the end of its track file.",
                                     track_type,
-                                    resource.id,
-                                    entry_point,
-                                    resource.intrinsic_duration,
                                 ),
                             )
+                            .with_detail(format!(
+                                "Resource {}: EntryPoint {} exceeds IntrinsicDuration {}",
+                                resource.id, entry_point, resource.intrinsic_duration,
+                            ))
                             .with_location(res_loc.clone()),
                         );
                     }
@@ -1952,14 +1965,19 @@ fn validate_resource_constraints(
                                     &st2067_3::ResourceDuration,
                                     cpl_ed,
                                     format!(
-                                    "{} resource {}: EntryPoint ({}) + SourceDuration ({}) = {} \
-                                     exceeds IntrinsicDuration ({})",
-                                    track_type, resource.id,
-                                    entry_point, source_duration,
+                                        "A {} Resource runs past the end of its track file.",
+                                        track_type,
+                                    ),
+                                )
+                                .with_detail(format!(
+                                    "Resource {}: EntryPoint {} + SourceDuration {} = {} exceeds \
+                                     IntrinsicDuration {}",
+                                    resource.id,
+                                    entry_point,
+                                    source_duration,
                                     entry_point + source_duration,
                                     resource.intrinsic_duration,
-                                ),
-                                )
+                                ))
                                 .with_location(res_loc.clone()),
                             );
                         }
@@ -1972,11 +1990,12 @@ fn validate_resource_constraints(
                                 ValidationIssue::from_rule(
                                     &st2067_3::RepeatCount,
                                     cpl_ed,
-                                    format!(
-                                        "{} resource {} RepeatCount shall be greater than 0",
-                                        track_type, resource.id,
-                                    ),
+                                    format!("A {} Resource has a RepeatCount of 0.", track_type),
                                 )
+                                .with_detail(format!(
+                                    "Resource {}: RepeatCount shall be greater than 0",
+                                    resource.id
+                                ))
                                 .with_location(res_loc.clone()),
                             );
                         }
@@ -1992,18 +2011,14 @@ fn validate_resource_constraints(
                         let eyes = resource.stereo_eyes();
                         let holders: Vec<(String, Option<_>, Option<_>)> = if eyes.is_empty() {
                             vec![(
-                                format!("resource {}", resource.id),
+                                String::new(),
                                 resource.source_encoding,
                                 resource.track_file_id,
                             )]
                         } else {
                             eyes.iter()
                                 .map(|(name, eye)| {
-                                    (
-                                        format!("resource {} {name}", resource.id),
-                                        eye.source_encoding,
-                                        eye.track_file_id,
-                                    )
+                                    (format!(" ({name})"), eye.source_encoding, eye.track_file_id)
                                 })
                                 .collect()
                         };
@@ -2013,8 +2028,11 @@ fn validate_resource_constraints(
                                     ValidationIssue::from_rule(
                                         &st2067_3::SourceEncodingMissing,
                                         cpl_ed,
-                                        format!("{track_type} {what} is missing SourceEncoding"),
+                                        format!(
+                                            "A {track_type} Resource{what} has no SourceEncoding."
+                                        ),
                                     )
+                                    .with_detail(format!("Resource {}", resource.id))
                                     .with_location(res_loc.clone()),
                                 );
                             }
@@ -2023,8 +2041,11 @@ fn validate_resource_constraints(
                                     ValidationIssue::from_rule(
                                         &st2067_3::TrackFileId,
                                         cpl_ed,
-                                        format!("{track_type} {what} is missing TrackFileId"),
+                                        format!(
+                                            "A {track_type} Resource{what} has no TrackFileId."
+                                        ),
                                     )
+                                    .with_detail(format!("Resource {}", resource.id))
                                     .with_location(res_loc.clone()),
                                 );
                             }
@@ -2089,12 +2110,14 @@ fn validate_virtual_track_continuity(
                         &st2067_3::VirtualTrackSequenceKind,
                         cpl_ed,
                         format!(
-                            "Virtual track '{id}' is a {tt} in segment {} but a {first} in an \
-                             earlier segment; all Sequences with equal TrackId shall belong to \
-                             the same Virtual Track, of a single kind of essence",
+                            "A Virtual Track is a {tt} in segment {} but a {first} earlier.",
                             seg_idx + 1,
                         ),
                     )
+                    .with_detail(format!(
+                        "TrackId {id}: all Sequences with equal TrackId shall belong to the same \
+                         Virtual Track, of a single kind of essence"
+                    ))
                     .with_location(Location::new().with_cpl(cpl.id).with_segment(seg_idx)),
                 );
             }
@@ -2111,14 +2134,12 @@ fn validate_virtual_track_continuity(
                         &st2067_3::VirtualTrackContinuity,
                         cpl_ed,
                         format!(
-                            "{} virtual track '{}' is missing from segment {} \
-                             but is present in other segments; \
-                             a virtual track shall be present in every segment",
+                            "A {} Virtual Track is missing from segment {}; it must be in every segment.",
                             track_type,
-                            track_id,
                             seg_idx + 1,
                         ),
                     )
+                    .with_detail(format!("TrackId {track_id}"))
                     .with_location(Location::new().with_cpl(cpl.id).with_segment(seg_idx)),
                 );
             }
@@ -2171,14 +2192,17 @@ fn validate_virtual_track_edit_rates(
                                 issues.push(
                                 ValidationIssue::from_rule(&st2067_2::VirtualTrackEditRate, spec_ed,
                                     format!(
-                                        "{} virtual track '{}': resource {} has EditRate {}/{} \
-                                         but earlier resources have {}/{}; \
-                                         all resources in a virtual track shall have the same edit rate",
-                                        track_type, track_id, resource.id,
-                                        resolved_er.numerator, resolved_er.denominator,
-                                        first_er.numerator, first_er.denominator,
+                                        "The Resources of a {} Virtual Track have different edit rates.",
+                                        track_type,
                                     ),
                                 )
+                                .with_detail(format!(
+                                    "TrackId {}: Resource {} has EditRate {}/{}, earlier \
+                                     Resources {}/{}",
+                                    track_id, resource.id,
+                                    resolved_er.numerator, resolved_er.denominator,
+                                    first_er.numerator, first_er.denominator,
+                                ))
                                 .with_location(
                                     Location::new()
                                         .with_cpl(cpl.id)
@@ -2253,12 +2277,11 @@ fn validate_essence_edit_rates(
                                 &st2067_2::CompositionEditRateMismatch,
                                 spec_ed,
                                 format!(
-                                    "Composition Edit Rate {comp} differs from the edit rate \
-                                     {own} of the image essence of the Main Image Virtual \
-                                     Track (Resource {})",
-                                    resource.id
+                                    "The Composition Edit Rate {comp} is not the main image \
+                                     edit rate {own}."
                                 ),
                             )
+                            .with_detail(format!("Main Image Resource {}", resource.id))
                             .with_location(loc(seg_idx)),
                         );
                     }
@@ -2300,11 +2323,14 @@ fn validate_essence_edit_rates(
                                 &st2067_2::MainImageEditRateMismatch,
                                 spec_ed,
                                 format!(
-                                    "Main Image Resource {} has EditRate {er}, but the \
-                                     EssenceDescriptor {se} it references has SampleRate {sr}",
-                                    resource.id
+                                    "A main image Resource has EditRate {er}, but its essence \
+                                     has SampleRate {sr}."
                                 ),
                             )
+                            .with_detail(format!(
+                                "Resource {}; EssenceDescriptor {se}",
+                                resource.id
+                            ))
                             .with_location(loc(seg_idx)),
                         );
                     }
@@ -2331,12 +2357,14 @@ fn validate_essence_edit_rates(
                                 &st2067_2::AudioEditRateMismatch,
                                 spec_ed,
                                 format!(
-                                    "MainAudioSequence Resource {} has EditRate {er}, but the \
-                                     EssenceDescriptor {se} it references has AudioSampleRate \
-                                     {asr}",
-                                    resource.id
+                                    "An audio Resource has EditRate {er}, but its essence has \
+                                     AudioSampleRate {asr}."
                                 ),
                             )
+                            .with_detail(format!(
+                                "Resource {}; EssenceDescriptor {se}",
+                                resource.id
+                            ))
                             .with_location(loc(seg_idx)),
                         );
                     }
@@ -2354,16 +2382,19 @@ fn validate_essence_edit_rates(
                             .and_then(|xml| raw_reference_image_edit_rate(xml, &se.to_string()));
                         let what = match raw {
                             Some(raw) => format!(
-                                "has ReferenceImageEditRate {raw:?}, which is not an edit rate"
+                                "An audio EssenceDescriptor has ReferenceImageEditRate {raw:?}, \
+                                 which is not an edit rate."
                             ),
-                            None => "has no ReferenceImageEditRate".to_string(),
+                            None => "An audio EssenceDescriptor has no ReferenceImageEditRate."
+                                .to_string(),
                         };
                         issues.push(
                             ValidationIssue::from_rule(
                                 &st2067_2::ReferenceImageEditRateMissing,
                                 spec_ed,
-                                format!("Sound EssenceDescriptor {se} {what} (§5.3.5 Table 6)"),
+                                what,
                             )
+                            .with_detail(format!("EssenceDescriptor {se}; §5.3.5 Table 6"))
                             .with_location(loc(seg_idx)),
                         )
                     }
@@ -2377,11 +2408,11 @@ fn validate_essence_edit_rates(
                                         &st2067_2::ReferenceImageEditRateMismatch,
                                         spec_ed,
                                         format!(
-                                            "Sound EssenceDescriptor {se} has \
-                                             ReferenceImageEditRate {rier}, not the Composition \
-                                             Edit Rate {comp}"
+                                            "An audio ReferenceImageEditRate is {rier}, not the \
+                                             Composition Edit Rate {comp}."
                                         ),
                                     )
+                                    .with_detail(format!("EssenceDescriptor {se}"))
                                     .with_location(loc(seg_idx)),
                                 );
                             }
@@ -2412,12 +2443,9 @@ fn validate_content_version_present(
             ValidationIssue::from_rule(
                 &st2067_2::ContentVersionMissing,
                 spec_ed,
-                format!(
-                    "CPL {} contains no ContentVersion element; a Composition Playlist shall \
-                     contain at least one",
-                    cpl.id
-                ),
+                "The CPL has no ContentVersion; at least one is required.",
             )
+            .with_detail(format!("CPL {}", cpl.id))
             .with_location(Location::new().with_cpl(cpl.id)),
         );
     }
@@ -2438,11 +2466,9 @@ fn validate_cpl_uuid_versions(
                 ValidationIssue::from_rule(
                     &st2067_2::UuidNotVersion4,
                     spec_ed,
-                    format!(
-                        "{what} {id} is a version {version} UUID; UUIDs that identify assets or \
-                         cryptographic information shall have Version 4"
-                    ),
+                    format!("The {what} is a version {version} UUID; it must be version 4."),
                 )
+                .with_detail(format!("{what} {id}"))
                 .with_location(Location::new().with_cpl(cpl.id)),
             );
         }
@@ -2506,12 +2532,9 @@ fn validate_timed_text_extended(
                 ValidationIssue::from_rule(
                     &st2067_2::TimedTextSampleRate,
                     spec_ed,
-                    format!(
-                        "DCTimedTextDescriptor {}: SampleRate is missing; \
-                         should be present for frame-accurate subtitle timing",
-                        ed.id,
-                    ),
+                    "A timed text descriptor has no SampleRate, needed for frame-accurate timing.",
                 )
+                .with_detail(format!("DCTimedTextDescriptor {}", ed.id))
                 .with_location(ed_loc.clone()),
             );
         }
@@ -2521,22 +2544,29 @@ fn validate_timed_text_extended(
             let s = tag.as_str();
             if s.is_empty() {
                 issues.push(
-                    ValidationIssue::from_rule(&st2067_2::TimedTextEmptyLanguageTag, spec_ed,
-                        format!(
-                            "DCTimedTextDescriptor {}: empty language tag in RFC5646LanguageTagList",
-                            ed.id,
-                        ),
+                    ValidationIssue::from_rule(
+                        &st2067_2::TimedTextEmptyLanguageTag,
+                        spec_ed,
+                        "A timed text descriptor has an empty language tag.",
                     )
+                    .with_detail(format!(
+                        "DCTimedTextDescriptor {}: RFC5646LanguageTagList",
+                        ed.id
+                    ))
                     .with_location(ed_loc.clone()),
                 );
             } else if !s.chars().next().unwrap_or(' ').is_ascii_alphabetic() {
                 issues.push(
-                    ValidationIssue::from_rule(&st2067_2::TimedTextMalformedLanguageTag, spec_ed,
-                        format!(
-                            "DCTimedTextDescriptor {}: language tag '{}' does not start with an ASCII letter (RFC 5646 primary subtag)",
-                            ed.id, s,
-                        ),
+                    ValidationIssue::from_rule(
+                        &st2067_2::TimedTextMalformedLanguageTag,
+                        spec_ed,
+                        format!("The timed text language tag '{s}' is not a valid language tag."),
                     )
+                    .with_detail(format!(
+                        "DCTimedTextDescriptor {}: the RFC 5646 primary subtag starts with an \
+                         ASCII letter",
+                        ed.id
+                    ))
                     .with_location(ed_loc.clone()),
                 );
             }
@@ -2593,11 +2623,12 @@ fn validate_audio_mca_labels(
                 ValidationIssue::from_rule(
                     &st2067_2::AudioSampleRate,
                     spec_ed,
-                    format!(
-                        "WAVEPCMDescriptor {} has no AudioSampleRate or SampleRate",
-                        ed.id,
-                    ),
+                    "An audio descriptor has no sample rate.",
                 )
+                .with_detail(format!(
+                    "WAVEPCMDescriptor {}: no AudioSampleRate or SampleRate",
+                    ed.id
+                ))
                 .with_location(ed_loc.clone()),
             );
         }
@@ -2609,8 +2640,9 @@ fn validate_audio_mca_labels(
                     ValidationIssue::from_rule(
                         &st2067_2::ChannelCountZero,
                         spec_ed,
-                        format!("WAVEPCMDescriptor {} has ChannelCount of 0", ed.id,),
+                        "An audio descriptor has a ChannelCount of 0.",
                     )
+                    .with_detail(format!("WAVEPCMDescriptor {}", ed.id))
                     .with_location(ed_loc.clone()),
                 );
                 continue;
@@ -2621,8 +2653,9 @@ fn validate_audio_mca_labels(
                     ValidationIssue::from_rule(
                         &st2067_2::ChannelCount,
                         spec_ed,
-                        format!("WAVEPCMDescriptor {} has no ChannelCount", ed.id,),
+                        "An audio descriptor has no ChannelCount.",
                     )
+                    .with_detail(format!("WAVEPCMDescriptor {}", ed.id))
                     .with_location(ed_loc.clone()),
                 );
                 continue;
@@ -2637,12 +2670,12 @@ fn validate_audio_mca_labels(
                     ValidationIssue::from_rule(
                         &st2067_2::MCASubDescriptors,
                         spec_ed,
-                        format!(
-                            "WAVEPCMDescriptor {} ({} channels) has no SubDescriptors; \
-                             MCA labels are recommended for audio channel identification",
-                            ed.id, channel_count,
-                        ),
+                        "An audio descriptor has no channel labels (MCA SubDescriptors).",
                     )
+                    .with_detail(format!(
+                        "WAVEPCMDescriptor {} ({} channels)",
+                        ed.id, channel_count
+                    ))
                     .with_location(ed_loc.clone()),
                 );
                 continue;
@@ -2656,12 +2689,13 @@ fn validate_audio_mca_labels(
                     ValidationIssue::from_rule(
                         &st2067_2::SoundfieldGroup,
                         spec_ed,
-                        format!(
-                            "WAVEPCMDescriptor {} ({} channels) has SubDescriptors \
-                             but no SoundfieldGroupLabelSubDescriptor",
-                            ed.id, channel_count,
-                        ),
+                        "An audio descriptor has no soundfield group label.",
                     )
+                    .with_detail(format!(
+                        "WAVEPCMDescriptor {} ({} channels) has SubDescriptors but no \
+                         SoundfieldGroupLabelSubDescriptor",
+                        ed.id, channel_count
+                    ))
                     .with_location(ed_loc.clone()),
                 );
                 continue;
@@ -2676,11 +2710,9 @@ fn validate_audio_mca_labels(
                     ValidationIssue::from_rule(
                         &st2067_2::MCATagSymbol,
                         spec_ed,
-                        format!(
-                            "SoundfieldGroupLabelSubDescriptor for {} is missing MCATagSymbol",
-                            ed.id,
-                        ),
+                        "An audio soundfield group label has no MCATagSymbol.",
                     )
+                    .with_detail(format!("WAVEPCMDescriptor {}", ed.id))
                     .with_location(ed_loc.clone()),
                 );
                 continue;
@@ -2697,11 +2729,11 @@ fn validate_audio_mca_labels(
                         &st2067_2::SoundfieldChannelCount,
                         spec_ed,
                         format!(
-                            "WAVEPCMDescriptor {} has ChannelCount {} but MCATagSymbol '{}' \
-                             defines only {} channels",
-                            ed.id, channel_count, tag, expected,
+                            "An audio track has {} channels, but its soundfield '{}' has {}.",
+                            channel_count, tag, expected,
                         ),
                     )
+                    .with_detail(format!("WAVEPCMDescriptor {}", ed.id))
                     .with_location(ed_loc),
                 );
             }
@@ -2895,19 +2927,24 @@ fn validate_segment_track_durations(
                         &st2067_3::SegmentDuration,
                         seg_dur_ed,
                         format!(
-                            "Segment {} ({}) {} track {}: duration {} differs from {} track {}: \
-                             duration {}{} — all virtual tracks in a segment shall have equal duration",
+                            "In segment {}, the {} track is not as long as the {} track.",
                             seg_idx + 1,
-                            seg_urn,
                             track_type,
-                            &track_id[..8.min(track_id.len())],
-                            this,
                             track_durations[0].0,
-                            &track_durations[0].1[..8.min(track_durations[0].1.len())],
-                            first,
-                            delta,
                         ),
                     )
+                    .with_detail(format!(
+                        "Segment {}: {} track {} lasts {}, {} track {} lasts {}{}. All Virtual \
+                         Tracks in a segment shall have equal duration.",
+                        seg_urn,
+                        track_type,
+                        &track_id[..8.min(track_id.len())],
+                        this,
+                        track_durations[0].0,
+                        &track_durations[0].1[..8.min(track_durations[0].1.len())],
+                        first,
+                        delta,
+                    ))
                     .with_location(seg_loc.clone()),
                 );
             }
@@ -2931,8 +2968,10 @@ fn validate_digital_signature_notice(
             ValidationIssue::from_rule(
                 &st2067_2::DigitalSignature,
                 spec_ed,
-                "The CPL carries a Signature (ST 2067-2 §6.9); signature verification \
-                 is not performed",
+                "Not checked: the CPL's digital signature.",
+            )
+            .with_detail(
+                "The CPL carries a Signature (ST 2067-2 §6.9); imferno does not verify signatures.",
             )
             .with_location(Location::new().with_cpl(cpl.id)),
         );
@@ -2996,12 +3035,12 @@ fn validate_dangling_essence_descriptors(
                 ValidationIssue::from_rule(
                     &st2067_3::DanglingEssenceDescriptor,
                     cpl_ed,
-                    format!(
-                        "EssenceDescriptor {} is present in EssenceDescriptorList but not \
-                         referenced by any Resource's SourceEncoding (ST 2067-3 §6.1.10.1){}",
-                        id, note
-                    ),
+                    "An EssenceDescriptor is not used by any Resource.",
                 )
+                .with_detail(format!(
+                    "EssenceDescriptor {id} is in EssenceDescriptorList but no Resource's \
+                     SourceEncoding references it{note}"
+                ))
                 .with_location(Location::new().with_cpl(cpl.id)),
             );
         }
@@ -3048,7 +3087,7 @@ impl ConstraintsValidator for CoreConstraints {
                 // dropping it.
                 let choice = cpl_edition_checked_with(cpl, Some(self.edition));
                 issues.extend(notices_of(&choice).into_iter().map(|(rule, m)| {
-                    ValidationIssue::from_rule(rule, ImfernoEdition::Current, m)
+                    ValidationIssue::from_notice(rule, ImfernoEdition::Current, &m)
                         .with_location(Location::new().with_cpl(cpl.id))
                 }));
                 choice.edition
@@ -3080,11 +3119,9 @@ impl ConstraintsValidator for CoreConstraints {
                 ValidationIssue::from_rule(
                     &st2067_2::EssenceDescriptorList,
                     self.edition,
-                    format!(
-                        "EssenceDescriptorList is required per ST 2067-2:{}",
-                        self.edition.label()
-                    ),
+                    "The CPL has no EssenceDescriptorList, which is required once it references track files.",
                 )
+                .with_detail(format!("Required by ST 2067-2:{} §6.8", self.edition.label()))
                 .with_location(Location::new().with_cpl(cpl.id)),
             );
         }
@@ -3110,15 +3147,15 @@ impl ConstraintsValidator for CoreConstraints {
                     ValidationIssue::from_rule(
                         &st2067_2::EssenceDescriptorContainerFormatMissing,
                         self.edition,
-                        format!(
-                            "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) has no Essence \
-                             Container UL (ContainerFormat), a Required File Descriptor item \
-                             (ST 377-1 Annex F.2) that the mapping of the entire File \
-                             Descriptor carries (ST 2067-2:{} §6.8).",
-                            ed.id,
-                            self.edition.label()
-                        ),
+                        "An ISXD EssenceDescriptor has no Essence Container label (ContainerFormat).",
                     )
+                    .with_detail(format!(
+                        "EssenceDescriptor {}: the Essence Container UL is a Required File \
+                         Descriptor item (ST 377-1 Annex F.2) that the mapping of the entire File \
+                         Descriptor carries (ST 2067-2:{} §6.8).",
+                        ed.id,
+                        self.edition.label()
+                    ))
                     .with_location(Location::new().with_cpl(cpl.id)),
                 );
             }
@@ -3818,10 +3855,10 @@ mod tests {
             ["2016"],
             "{issues:#?}"
         );
-        let pinned: Vec<&str> = issues
+        let pinned: Vec<String> = issues
             .iter()
             .filter(|i| i.is(&imferno::EditionPinned))
-            .map(|i| i.message.as_str())
+            .map(|i| i.full_text())
             .collect();
         assert!(
             pinned
@@ -3858,7 +3895,7 @@ mod tests {
             && i.message.starts_with(
                 "ST 2067-2:2016 applied: follows from the ST 2067-3:2016 pin (cplSpec / --cpl-spec)"
             )
-            && i.message
+            && i.full_text()
                 .contains("Against the pin, this CPL points to ST 2067-2:2020")
         }));
         assert_eq!(
@@ -3886,9 +3923,9 @@ mod tests {
             "{issues:#?}"
         );
         assert!(
-            issues
-                .iter()
-                .any(|i| i.is(&imferno::EditionConflict) && i.message.contains("ST 2067-2:2016")),
+            issues.iter().any(
+                |i| i.is(&imferno::EditionConflict) && i.full_text().contains("ST 2067-2:2016")
+            ),
             "{issues:#?}"
         );
     }
@@ -3940,9 +3977,9 @@ mod tests {
             .collect();
         assert_eq!(n.len(), 1, "{issues:#?}");
         assert!(
-            n[0].message.contains("application_identification_uris")
-                && n[0].message.contains("coreSpec")
-                && n[0].message.contains("core_namespace_uri"),
+            n[0].full_text().contains("application_identification_uris")
+                && n[0].full_text().contains("coreSpec")
+                && n[0].full_text().contains("core_namespace_uri"),
             "{}",
             n[0].message
         );
@@ -3976,7 +4013,7 @@ mod tests {
             let issues = not_validated_issues(&cpl);
             assert_eq!(issues.len(), 1, "{issues:#?}");
             assert_eq!(issues[0].severity, Severity::Warning);
-            assert!(issues[0].message.contains("no ApplicationIdentification"));
+            assert!(issues[0].full_text().contains("names no application"));
         }
     }
 
@@ -3984,18 +4021,22 @@ mod tests {
     fn unrecognised_application_identification_is_reported_with_uri() {
         let issues = not_validated_issues(&with_app_id(Some("http://example.com/unknown-app")));
         assert_eq!(issues.len(), 1, "{issues:#?}");
-        assert!(issues[0].message.contains("http://example.com/unknown-app"));
         assert!(issues[0]
-            .message
-            .contains("no application-profile validation"));
+            .full_text()
+            .contains("http://example.com/unknown-app"));
+        assert!(issues[0]
+            .full_text()
+            .contains("Not checked: application profile rules"));
 
         // Partly recognised: the App #2E part runs, the rest is named.
         let issues = not_validated_issues(&with_app_id(Some(
             "http://www.smpte-ra.org/ns/2067-21/2021 http://example.com/unknown-app",
         )));
         assert_eq!(issues.len(), 1, "{issues:#?}");
-        assert!(issues[0].message.contains("http://example.com/unknown-app"));
-        assert!(!issues[0].message.contains("2067-21/2021"));
+        assert!(issues[0]
+            .full_text()
+            .contains("http://example.com/unknown-app"));
+        assert!(!issues[0].full_text().contains("2067-21/2021"));
     }
 
     #[test]
@@ -4012,7 +4053,7 @@ mod tests {
             let cpl = with_app_id(Some(uri));
             let issues = not_validated_issues(&cpl);
             assert_eq!(issues.len(), 1, "{uri}: {issues:#?}");
-            assert!(issues[0].message.contains(uri), "{}", issues[0].message);
+            assert!(issues[0].full_text().contains(uri), "{}", issues[0].message);
             let ids: Vec<_> = get_validators_for_cpl(&cpl)
                 .iter()
                 .map(|v| v.spec_id().to_string())
@@ -4184,7 +4225,7 @@ mod tests {
         issues
             .iter()
             .filter(|i| i.is(&imferno::EditionAssumed))
-            .map(|i| i.message.clone())
+            .map(|i| i.full_text())
             .collect()
     }
 
@@ -4311,7 +4352,11 @@ mod tests {
                     .collect();
                 assert_eq!(bounce.len(), 1, "{issues:#?}");
                 assert_eq!(bounce[0].severity, crate::diagnostics::Severity::Error);
-                assert!(bounce[0].message.contains(needle), "{}", bounce[0].message);
+                assert!(
+                    bounce[0].full_text().contains(needle),
+                    "{}",
+                    bounce[0].message
+                );
                 assert!(
                     issues
                         .iter()
@@ -5521,11 +5566,16 @@ mod tests {
         assert_eq!(issues.len(), 1, "{issues:#?}");
         let seg_id = uuid(70).to_string();
         assert!(
-            issues[0]
-                .message
-                .starts_with(&format!("Segment 1 (urn:uuid:{seg_id})")),
+            issues[0].message.starts_with("In segment 1,"),
             "{}",
             issues[0].message
+        );
+        assert!(
+            issues[0]
+                .full_text()
+                .contains(&format!("Segment urn:uuid:{seg_id}:")),
+            "{}",
+            issues[0].full_text()
         );
         assert_eq!(issues[0].location.segment, Some(0));
         assert_eq!(
@@ -5542,18 +5592,21 @@ mod tests {
         // 192000 samples at 48 kHz = 4 s = 96 EU at 24/1, against 100 EU.
         let issues = segment_duration_issues(&cpl_with_image_and_audio(100, 192_000));
         assert_eq!(issues.len(), 1, "{issues:#?}");
-        let msg = &issues[0].message;
-        assert!(msg.contains("duration 96 EU (4.000 s)"), "{msg}");
-        assert!(msg.contains("duration 100 EU (4.167 s)"), "{msg}");
+        let msg = &issues[0].full_text();
+        assert!(msg.contains("lasts 96 EU (4.000 s)"), "{msg}");
+        assert!(msg.contains("lasts 100 EU (4.167 s)"), "{msg}");
         assert!(msg.contains("delta -4 EU"), "{msg}");
 
         // 1000 samples = 0.5 EU: a non-integer count is shown as a decimal.
         let issues = segment_duration_issues(&cpl_with_image_and_audio(100, 193_000));
         assert!(
-            issues[0].message.contains("duration 96.5 EU"),
+            issues[0].full_text().contains("lasts 96.5 EU"),
             "{issues:#?}"
         );
-        assert!(issues[0].message.contains("delta -3.5 EU"), "{issues:#?}");
+        assert!(
+            issues[0].full_text().contains("delta -3.5 EU"),
+            "{issues:#?}"
+        );
     }
 
     // ── §7.4 Segment Duration ──────────────────────────────────────────────
@@ -5711,7 +5764,7 @@ mod tests {
             );
             if let Some(i) = issues.first() {
                 assert!(
-                    i.message.contains("1601.600 samples per edit unit"),
+                    i.full_text().contains("1601.600 samples per edit unit"),
                     "{}",
                     i.message
                 );
@@ -5815,7 +5868,7 @@ mod tests {
             seg_issues
         );
         assert!(
-            seg_issues[0].message.contains("Segment 2"),
+            seg_issues[0].full_text().contains("Segment 2"),
             "Should flag segment 2 (the one with duration 7): {}",
             seg_issues[0].message
         );
@@ -6083,7 +6136,7 @@ mod tests {
                 .collect();
             assert_eq!(dangling.len(), 1, "{}: {dangling:#?}", edition.spec_id());
             assert!(
-                dangling[0].message.contains(&unused_ed.to_string()),
+                dangling[0].full_text().contains(&unused_ed.to_string()),
                 "{}: only the unreferenced descriptor is dangling: {dangling:#?}",
                 edition.spec_id(),
             );
@@ -8551,7 +8604,7 @@ mod tests {
             App2E2023
                 .validate_cpl(cpl)
                 .into_iter()
-                .filter(|i| i.message.contains("Table 3"))
+                .filter(|i| i.full_text().contains("Table 3"))
                 .collect::<Vec<_>>()
         };
         let base = || cpl_1080i(EditRate::new(25, 1));
@@ -9775,7 +9828,7 @@ mod tests {
                     .filter(|i| i.code == code)
                     .collect();
                 assert!(
-                    found.len() == 1 && found[0].message.contains(item),
+                    found.len() == 1 && found[0].full_text().contains(item),
                     "{}: missing {item} must be reported once: {found:#?}",
                     v.spec_id()
                 );
@@ -10589,7 +10642,7 @@ mod tests {
     fn column_findings(v: &dyn ConstraintsValidator, cpl: &CompositionPlaylist) -> Vec<String> {
         v.validate_cpl(cpl)
             .into_iter()
-            .filter(|i| i.message.contains("fit no column"))
+            .filter(|i| i.full_text().contains("fit no column"))
             .map(|i| i.code)
             .collect()
     }
@@ -10957,7 +11010,7 @@ mod tests {
             .find(|i| i.code == "ST2067-21:2026:8.1/AppIdMismatch")
             .expect("2026 AppIdMismatch");
         assert!(mismatch
-            .message
+            .full_text()
             .contains("http://www.smpte-ra.org/ns/2067-21/5ED"));
         assert!(App2E2014
             .validate_cpl(&cpl)

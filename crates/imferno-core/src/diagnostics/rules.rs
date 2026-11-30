@@ -13,7 +13,9 @@
 //! 6. `source:XsdLayer` / `source:ProseRule` / `source:EngineInternal` —
 //!    every finding of that [`IssueSource`].
 //!
-//! Keys are matched exactly (no other wildcards). [`RulesConfig::validate`]
+//! Keys are matched exactly (no other wildcards). Keys written with a
+//! former edition label (`XSD:unvendored/NotValidated`) are read as the
+//! current one (`XSD:NoSchema/NotValidated`). [`RulesConfig::validate`]
 //! reports keys that match no rule of the catalogue.
 
 use serde::{Deserialize, Serialize};
@@ -74,6 +76,22 @@ pub enum RuleValidationReason {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct RulesConfig(HashMap<String, RuleSeverity>);
 
+/// Edition labels that were renamed: `(spec:old, spec:new)`. A key using
+/// the old label selects what the new one does.
+const RENAMED_EDITIONS: &[(&str, &str)] = &[("XSD:unvendored", "XSD:NoSchema")];
+
+/// `key` with a former edition label replaced by the current one.
+fn canonical_key(key: &str) -> std::borrow::Cow<'_, str> {
+    for (old, new) in RENAMED_EDITIONS {
+        if let Some(rest) = key.strip_prefix(old) {
+            if rest.starts_with(':') || rest.starts_with('/') {
+                return format!("{new}{rest}").into();
+            }
+        }
+    }
+    key.into()
+}
+
 /// How specific a matching key is; greater wins.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Specificity {
@@ -132,7 +150,7 @@ impl RulesConfig {
 
     /// Set severity by raw string key (any of the key forms).
     pub fn set_raw(&mut self, key: String, severity: RuleSeverity) {
-        self.0.insert(key, severity);
+        self.0.insert(canonical_key(&key).into_owned(), severity);
     }
 
     /// Returns `true` if no overrides are configured.
@@ -153,10 +171,12 @@ impl RulesConfig {
     /// The override that applies to `issue` and the key it came from.
     fn lookup(&self, issue: &ValidationIssue) -> Option<(&str, &RuleSeverity)> {
         let mut best: Option<(Specificity, &str, &RuleSeverity)> = None;
-        for (spec, key) in candidate_keys(issue) {
-            if let Some((k, v)) = self.0.get_key_value(&key) {
-                if best.is_none_or(|(s, _, _)| spec > s) {
-                    best = Some((spec, k.as_str(), v));
+        let candidates = candidate_keys(issue);
+        for (k, v) in &self.0 {
+            let key = canonical_key(k);
+            for (spec, candidate) in &candidates {
+                if *candidate == key && best.is_none_or(|(s, _, _)| *spec > s) {
+                    best = Some((*spec, k.as_str(), v));
                 }
             }
         }
@@ -192,7 +212,7 @@ impl RulesConfig {
                     .then(|| RuleValidationReason::UnknownSource {
                         variant: rest.to_string(),
                     })
-            } else if known.contains(key.as_str()) {
+            } else if known.contains(canonical_key(key).as_ref()) {
                 None
             } else if key.contains('*') && !key.ends_with(":*") {
                 Some(RuleValidationReason::UnsupportedPattern {
@@ -540,6 +560,36 @@ mod tests {
             ("source:XsdLayer", RuleSeverity::Off),
         ]);
         assert_eq!(r.validate(), vec![]);
+    }
+
+    /// `XSD:unvendored` was renamed `XSD:NoSchema`: keys with the old label
+    /// still select the rule, set in code or read from JSON.
+    #[test]
+    fn renamed_edition_label_is_still_accepted() {
+        let not_validated =
+            || ValidationIssue::from_rule(&xsd::NotValidated, XsdSchema::NoSchema, "x.");
+        assert_eq!(not_validated().code, "XSD:NoSchema/NotValidated");
+        for key in [
+            "XSD:unvendored/NotValidated",
+            "XSD:unvendored:*",
+            "XSD:NoSchema/NotValidated",
+        ] {
+            let r = rules(&[(key, RuleSeverity::Error)]);
+            assert_eq!(r.validate(), vec![], "{key}");
+            assert_eq!(
+                severity(not_validated(), &r),
+                Some(Severity::Error),
+                "{key}"
+            );
+            let json: RulesConfig =
+                serde_json::from_value(serde_json::json!({ key: "warn" })).unwrap();
+            assert_eq!(json.validate(), vec![], "{key}");
+            assert_eq!(
+                severity(not_validated(), &json),
+                Some(Severity::Warning),
+                "{key}"
+            );
+        }
     }
 
     #[test]

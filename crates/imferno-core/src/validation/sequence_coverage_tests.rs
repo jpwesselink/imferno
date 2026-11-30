@@ -156,7 +156,7 @@ fn unreferenced_essence_descriptor_is_still_dangling() {
     let issues = validate(&xml);
     let dangling = with_rule(&issues, "DanglingEssenceDescriptor");
     assert_eq!(dangling.len(), 1, "{issues:#?}");
-    assert!(dangling[0].message.contains(&u(502)[9..]));
+    assert!(dangling[0].full_text().contains(&u(502)[9..]));
 }
 
 // ── H28: ISXD sequences in the generic Resource and Virtual Track checks ─────
@@ -234,7 +234,7 @@ fn isxd_virtual_track_missing_from_a_segment_is_reported() {
     let issues = validate(&xml);
     let found = with_rule(&issues, "VirtualTrackContinuity");
     assert_eq!(found.len(), 1, "{issues:#?}");
-    assert!(found[0].message.contains("ISXDSequence"), "{found:#?}");
+    assert!(found[0].full_text().contains("ISXDSequence"), "{found:#?}");
 }
 
 // ── H29: MarkerSequence in continuity, segment duration and integer CEU ──────
@@ -255,7 +255,10 @@ fn marker_virtual_track_missing_from_a_segment_is_reported() {
     let issues = validate(&xml);
     let found = with_rule(&issues, "VirtualTrackContinuity");
     assert_eq!(found.len(), 1, "{issues:#?}");
-    assert!(found[0].message.contains("MarkerSequence"), "{found:#?}");
+    assert!(
+        found[0].full_text().contains("MarkerSequence"),
+        "{found:#?}"
+    );
 }
 
 #[test]
@@ -296,7 +299,7 @@ fn marker_sequence_of_fractional_edit_units_is_reported() {
     let issues = validate(&xml);
     let found = with_rule(&issues, "SegmentDurationIntegerEditUnits");
     assert_eq!(found.len(), 1, "{issues:#?}");
-    assert!(found[0].message.contains("Marker"), "{found:#?}");
+    assert!(found[0].full_text().contains("Marker"), "{found:#?}");
 }
 
 /// Control: a Marker Virtual Track in every Segment, as long as the Segment.
@@ -350,8 +353,8 @@ fn track_id_used_by_different_sequence_kinds_is_reported() {
     let found = with_rule(&issues, "VirtualTrackSequenceKind");
     assert_eq!(found.len(), 1, "{issues:#?}");
     assert!(
-        found[0].message.contains("SubtitlesSequence")
-            && found[0].message.contains("MainAudioSequence"),
+        found[0].full_text().contains("SubtitlesSequence")
+            && found[0].full_text().contains("MainAudioSequence"),
         "{found:#?}"
     );
 }
@@ -404,14 +407,18 @@ fn mixed_resource_type_list_is_capped() {
     let issues = validate(&xml);
     let found = with_rule(&issues, "ResourceTypeMixed");
     assert_eq!(found.len(), 1, "{issues:#?}");
-    assert!(found[0].message.contains("}Type9 "), "{}", found[0].message);
     assert!(
-        !found[0].message.contains("}Type10"),
+        found[0].full_text().contains("}Type9 "),
         "{}",
         found[0].message
     );
     assert!(
-        found[0].message.ends_with("and 15 more"),
+        !found[0].full_text().contains("}Type10"),
+        "{}",
+        found[0].message
+    );
+    assert!(
+        found[0].full_text().ends_with("and 15 more"),
         "{}",
         found[0].message
     );
@@ -574,7 +581,11 @@ fn sadm_signal_sequence_is_reported_as_not_validated() {
         "ST 2067-203",
         "not validated",
     ] {
-        assert!(found[0].message.contains(s), "{s}: {}", found[0].message);
+        assert!(
+            found[0].full_text().contains(s),
+            "{s}: {}",
+            found[0].message
+        );
     }
 }
 
@@ -602,10 +613,12 @@ fn one_notice_per_extension_sequence_kind() {
     let issues = validate(&xml);
     let found = not_validated(&issues);
     assert_eq!(found.len(), 2, "{issues:#?}");
-    assert!(found.iter().any(|i| i.message.contains("VendorSequence")));
     assert!(found
         .iter()
-        .any(|i| i.message.contains("CommentarySequence")));
+        .any(|i| i.full_text().contains("VendorSequence")));
+    assert!(found
+        .iter()
+        .any(|i| i.full_text().contains("CommentarySequence")));
 }
 
 /// Control: a CPL with only modelled Sequences gets no notice.
@@ -708,11 +721,11 @@ fn extension_sequence_without_intrinsic_duration_is_reported_not_dropped() {
     let found = not_sequence_type(&issues);
     assert_eq!(found.len(), 1, "{issues:#?}");
     assert_eq!(found[0].severity, crate::Severity::Error);
-    assert!(found[0].message.contains("MGASADMSignalSequence"));
+    assert!(found[0].full_text().contains("MGASADMSignalSequence"));
     // The field name is camelCase in the WASM build.
     assert!(
         found[0]
-            .message
+            .full_text()
             .to_lowercase()
             .contains("intrinsicduration"),
         "{}",
@@ -724,7 +737,7 @@ fn extension_sequence_without_intrinsic_duration_is_reported_not_dropped() {
     );
     let notice = not_validated(&issues);
     assert_eq!(notice.len(), 1, "{issues:#?}");
-    assert!(notice[0].message.contains("MGASADMSignalSequence"));
+    assert!(notice[0].full_text().contains("MGASADMSignalSequence"));
 }
 
 /// A malformed Resource Id: same, and the references are still recovered.
@@ -758,7 +771,7 @@ fn unrecoverable_reference_is_explained_in_the_dangling_message() {
     let dangling = with_rule(&issues, "DanglingEssenceDescriptor");
     assert_eq!(dangling.len(), 1, "{issues:#?}");
     assert!(
-        dangling[0].message.contains("could not be read"),
+        dangling[0].full_text().contains("could not be read"),
         "{}",
         dangling[0].message
     );
@@ -776,7 +789,7 @@ fn sequence_list_child_without_sequence_type_content_is_reported() {
     let issues = validate(&xml);
     let found = not_sequence_type(&issues);
     assert_eq!(found.len(), 1, "{issues:#?}");
-    assert!(found[0].message.contains("Note"));
+    assert!(found[0].full_text().contains("Note"));
     assert_eq!(not_validated(&issues).len(), 1);
 }
 
@@ -997,7 +1010,7 @@ fn missing_or_malformed_sequence_type_content_is_reported() {
         let found = not_sequence_type(&issues);
         assert_eq!(found.len(), 1, "{what}: {issues:#?}");
         assert_eq!(found[0].severity, crate::Severity::Error, "{what}");
-        assert!(found[0].message.contains("VendorSequence"), "{what}");
+        assert!(found[0].full_text().contains("VendorSequence"), "{what}");
         assert_eq!(not_validated(&issues).len(), 1, "{what}: {issues:#?}");
     }
 }
@@ -1059,7 +1072,7 @@ fn sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice() {
     assert!(
         known
             .iter()
-            .any(|i| i.code.starts_with("XSD:") && i.message.contains("IntrinsicDuration")),
+            .any(|i| i.code.starts_with("XSD:") && i.full_text().contains("IntrinsicDuration")),
         "{known:#?}"
     );
     assert!(not_sequence_type(&known).is_empty(), "{known:#?}");
@@ -1163,13 +1176,13 @@ fn xsd_error_columns_are_bytes_on_multibyte_lines() {
         assert!(
             issues
                 .iter()
-                .any(|i| i.code.starts_with("XSD:") && i.message.contains("IntrinsicDuration")),
+                .any(|i| i.code.starts_with("XSD:") && i.full_text().contains("IntrinsicDuration")),
             "{n}: {issues:#?}"
         );
         let found = not_sequence_type(&issues);
         assert_eq!(found.len(), 1, "{n}: {issues:#?}");
         assert!(
-            found[0].message.contains("VendorSequence"),
+            found[0].full_text().contains("VendorSequence"),
             "{n}: {found:#?}"
         );
     }

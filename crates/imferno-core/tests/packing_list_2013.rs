@@ -110,7 +110,7 @@ fn st429_9_findings_announce_the_assumed_edition() {
         );
         all(&report)
             .into_iter()
-            .filter(|i| i.is(&imferno::EditionAssumed) && i.message.contains("ST 429-9:2014"))
+            .filter(|i| i.is(&imferno::EditionAssumed) && i.full_text().contains("ST 429-9:2014"))
             .count()
     };
     // Determined ST 2067-2:2020: ST 429-9:2014 follows, no notice.

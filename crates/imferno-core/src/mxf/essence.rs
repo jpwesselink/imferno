@@ -355,13 +355,13 @@ fn check_partition_pack(
     // be the first partition in the file.
     if !matches!(pack.kind, PartitionKind::Header) {
         issues.push(
-            ValidationIssue::from_rule(&st377_1::NonHeaderFirstPartition, st377_1,
-                format!(
+            ValidationIssue::from_rule(&st377_1::NonHeaderFirstPartition, st377_1, format!("This MXF file starts with a {:?} partition instead of the header partition.", pack.kind),
+            )
+.with_detail(format!(
                     "First partition in MXF file at {} is {:?}, not the Header partition required by ST 377-1 §6.2.5",
                     path.display(),
                     pack.kind,
-                ),
-            )
+                ))
             .with_location(Location::new().with_file(path.to_path_buf())),
         );
     }
@@ -373,13 +373,13 @@ fn check_partition_pack(
     let op1a = u128::from_be_bytes(OP1A_UL_BYTES);
     if (pack_op & OP_UL_MATCH_MASK) != (op1a & OP_UL_MATCH_MASK) {
         issues.push(
-            ValidationIssue::from_rule(&st2067_2::OperationalPatternNotOP1A, spec_ed,
-                format!(
+            ValidationIssue::from_rule(&st2067_2::OperationalPatternNotOP1A, spec_ed, "This MXF file is not OP1a, which IMF requires.",
+            )
+.with_detail(format!(
                     "MXF file at {} uses Operational Pattern UL {} — ST 2067-2 §5.1.1 (via ST 2067-5) requires OP1a (ST 378:2004)",
                     path.display(),
                     format_ul(pack.operational_pattern.as_bytes()),
-                ),
-            )
+                ))
             .with_location(Location::new().with_file(path.to_path_buf())),
         );
     } else {
@@ -389,15 +389,15 @@ fn check_partition_pack(
             issues.push(
                 ValidationIssue::from_rule(
                     &st2067_5::OperationalPatternQualifier,
-                    St2067_5Edition::for_core(spec_ed),
-                    format!(
+                    St2067_5Edition::for_core(spec_ed), format!("This MXF file has Operational Pattern qualifier {:#04x}; IMF requires a single internal stream.", qualifier),
+                )
+.with_detail(format!(
                         "MXF file at {} uses Operational Pattern qualifier {:#04x}; ST 2067-5 \
                          §5.2.1 requires internal essence, stream file and uni-track \
                          (bits 1-3 = 0, low nibble 0x1)",
                         path.display(),
                         qualifier,
-                    ),
-                )
+                    ))
                 .with_location(Location::new().with_file(path.to_path_buf())),
             );
         }
@@ -413,13 +413,14 @@ fn check_partition_pack(
             ValidationIssue::from_rule(
                 &st377_1::HeaderPartitionOpen,
                 st377_1,
-                format!(
-                    "Header partition in MXF file at {} is {:?} and no Closed footer partition \
-                     with header metadata was found, so the file is Open (ST 377-1 §6.2.4)",
-                    path.display(),
-                    pack.status,
-                ),
+                "This MXF file is open: its header is not closed and no closed footer was found.",
             )
+            .with_detail(format!(
+                "Header partition in MXF file at {} is {:?} and no Closed footer partition \
+                     with header metadata was found, so the file is Open (ST 377-1 §6.2.4)",
+                path.display(),
+                pack.status,
+            ))
             .with_location(Location::new().with_file(path.to_path_buf())),
         );
     }
@@ -428,13 +429,13 @@ fn check_partition_pack(
     // metadata in its header partition (header_byte_count > 0).
     if pack.header_byte_count == 0 {
         issues.push(
-            ValidationIssue::from_rule(&st377_1::MissingHeaderMetadata, st377_1,
-                format!(
+            ValidationIssue::from_rule(&st377_1::MissingHeaderMetadata, st377_1, "This MXF file has no header metadata in its header partition.",
+            )
+.with_detail(format!(
                     "Header partition in MXF file at {} has no header metadata (HeaderByteCount = 0) — \
                      IMF requires header metadata in the header partition",
                     path.display(),
-                ),
-            )
+                ))
             .with_location(Location::new().with_file(path.to_path_buf())),
         );
     }
@@ -443,12 +444,16 @@ fn check_partition_pack(
         ValidationIssue::from_rule(
             &imferno::EssenceContainersDetected,
             ImfernoEdition::Current,
-            format!(
-                "MXF file at {} declares {} essence container UL(s) in its header partition",
-                path.display(),
-                pack.essence_containers.len(),
-            ),
+            match pack.essence_containers.len() {
+                1 => "This MXF file declares 1 essence container in its header.".to_string(),
+                n => format!("This MXF file declares {n} essence containers in its header."),
+            },
         )
+        .with_detail(format!(
+            "MXF file at {} declares {} essence container UL(s) in its header partition",
+            path.display(),
+            pack.essence_containers.len(),
+        ))
         .with_location(Location::new().with_file(path.to_path_buf())),
     );
 
@@ -459,8 +464,13 @@ fn open_failure_issue(path: &Path, err: &std::io::Error) -> ValidationIssue {
     ValidationIssue::from_rule(
         &imferno::OpenFailed,
         ImfernoEdition::Current,
-        format!("Could not open MXF file {}: {}", path.display(), err),
+        "Not checked: this MXF file, as it could not be opened.",
     )
+    .with_detail(format!(
+        "Could not open MXF file {}: {}",
+        path.display(),
+        err
+    ))
     .with_location(Location::new().with_file(path.to_path_buf()))
 }
 
@@ -468,12 +478,13 @@ fn parse_failure_issue(path: &Path, err: &MxfError) -> ValidationIssue {
     ValidationIssue::from_rule(
         &imferno::PartitionPackParseFailed,
         ImfernoEdition::Current,
-        format!(
-            "Failed to parse the header partition pack of {}: {}",
-            path.display(),
-            err
-        ),
+        "Not checked: this MXF file, as its header partition could not be read.",
     )
+    .with_detail(format!(
+        "Failed to parse the header partition pack of {}: {}",
+        path.display(),
+        err
+    ))
     .with_location(Location::new().with_file(path.to_path_buf()))
 }
 

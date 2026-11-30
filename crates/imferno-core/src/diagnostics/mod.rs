@@ -269,10 +269,15 @@ pub struct ValidationIssue {
     /// Display code: `SPEC:EDITION:CLAUSE/Name`, with the edition actually
     /// applied (e.g. `ST2067-3:2016:7.2/SegmentDuration`).
     pub code: String,
-    /// Human-readable message
+    /// What is wrong, in one short plain sentence for a person to read.
     pub message: String,
-    /// Suggestion for how to fix
+    /// What to do about it.
     pub suggestion: Option<String>,
+    /// Technical detail behind the message: the values, identifiers, URIs,
+    /// file paths and clause text a person needs to locate or verify the
+    /// finding. Shown after the message and the suggestion.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
     /// Additional context
     pub context: HashMap<String, String>,
     /// Other `Location`s when this issue represents an aggregation of
@@ -309,15 +314,18 @@ impl ValidationIssue {
             return Self::from_rule(
                 &crate::catalogue::imferno::RuleNotInEdition,
                 crate::catalogue::imferno::ImfernoEdition::Current,
-                format!(
-                    "{} was reported for {} {}, which does not contain it (dropped finding: {})",
-                    rule.id(),
-                    E::SPEC,
-                    edition.label(),
-                    message
-                ),
-            );
+                "imferno dropped a finding because of an internal error.",
+            )
+            .with_detail(format!(
+                "{} was reported for {} {}, which does not contain it (dropped finding: {})",
+                rule.id(),
+                E::SPEC,
+                edition.label(),
+                message
+            ));
         };
+        #[cfg(test)]
+        lint_message(rule.name, &message);
         Self {
             severity: entry.default_severity,
             category: rule.category.clone(),
@@ -331,9 +339,44 @@ impl ValidationIssue {
             code: rule::display_code(E::SPEC, edition.label(), clause, rule.name),
             message,
             suggestion: None,
+            detail: None,
             context: HashMap::new(),
             additional_instances: Vec::new(),
         }
+    }
+
+    /// Report `rule` with a notice written as prose: its first sentence is
+    /// the message, a sentence starting `If you know the edition` is the
+    /// suggestion, and the other sentences are the detail.
+    pub fn from_notice<E: Edition>(rule: &'static Rule<E>, edition: E, text: &str) -> Self {
+        let (message, rest) = match text.split_once(". ") {
+            Some((first, rest)) => (format!("{first}."), rest.trim()),
+            None => (text.to_string(), ""),
+        };
+        let (detail, suggestion) = match rest.find("If you know the edition") {
+            Some(i) => (rest[..i].trim(), Some(rest[i..].trim())),
+            None => (rest, None),
+        };
+        let mut issue = Self::from_rule(rule, edition, message);
+        if !detail.is_empty() {
+            issue.detail = Some(detail.to_string());
+        }
+        if let Some(s) = suggestion {
+            issue.suggestion = Some(s.to_string());
+        }
+        issue
+    }
+
+    /// Every human-readable text of the finding in one string: the message,
+    /// the suggestion and the detail, each on its own line. Useful to search
+    /// a finding for a value without knowing which field carries it.
+    pub fn full_text(&self) -> String {
+        let mut out = self.message.clone();
+        for part in [&self.suggestion, &self.detail].into_iter().flatten() {
+            out.push('\n');
+            out.push_str(part);
+        }
+        out
     }
 
     /// The rule's name (the part of [`Self::rule`] after the spec).
@@ -366,6 +409,12 @@ impl ValidationIssue {
         self
     }
 
+    /// Attach the technical detail behind the message (see [`Self::detail`]).
+    pub fn with_detail(mut self, detail: impl Into<String>) -> Self {
+        self.detail = Some(detail.into());
+        self
+    }
+
     pub fn with_context(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
         self.context.insert(key.into(), value.into());
         self
@@ -388,6 +437,10 @@ impl fmt::Display for ValidationIssue {
             write!(f, "\n  Suggestion: {}", suggestion)?;
         }
 
+        if let Some(ref detail) = self.detail {
+            write!(f, "\n  Detail: {}", detail)?;
+        }
+
         let count = self.instance_count();
         if count > 1 {
             write!(f, "\n  Occurrences: {}", count)?;
@@ -395,6 +448,52 @@ impl fmt::Display for ValidationIssue {
 
         Ok(())
     }
+}
+
+/// `name` for a message: names longer than 60 characters keep their start
+/// and end around an ellipsis (the full name belongs in the detail or the
+/// location).
+pub fn short_name(name: &str) -> String {
+    let chars: Vec<char> = name.chars().collect();
+    if chars.len() <= 60 {
+        return name.to_string();
+    }
+    let head: String = chars[..28].iter().collect();
+    let tail: String = chars[chars.len() - 28..].iter().collect();
+    format!("{head}…{tail}")
+}
+
+/// The longest message a finding should have: one short sentence.
+pub const MESSAGE_MAX_CHARS: usize = 140;
+
+/// Problems with a finding's message: technical parts that belong in its
+/// detail (`{namespace}Type` names, URIs) or a message too long to be one
+/// short sentence. Empty when the message is fine.
+pub fn message_problems(message: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    if message.contains("{http") || message.contains("{urn") {
+        problems.push("has a {namespace}Type name".to_string());
+    }
+    if message.contains("http://") || message.contains("https://") {
+        problems.push("has a URI".to_string());
+    }
+    let len = message.chars().count();
+    if len > MESSAGE_MAX_CHARS {
+        problems.push(format!("is {len} characters (limit {MESSAGE_MAX_CHARS})"));
+    }
+    problems
+}
+
+/// In tests, every finding the code reports must have a short, plain
+/// message (see [`message_problems`]).
+#[cfg(test)]
+fn lint_message(rule: &str, message: &str) {
+    let problems = message_problems(message);
+    assert!(
+        problems.is_empty(),
+        "message of {rule} {}: {message}",
+        problems.join(", ")
+    );
 }
 
 /// Whether `issue` says part of the input was not validated (a rule of

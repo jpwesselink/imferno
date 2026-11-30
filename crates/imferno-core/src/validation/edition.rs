@@ -274,7 +274,7 @@ pub fn pinned_choice<E: Edition>(
         ))
     } else {
         own.assumed.as_ref().map(|a| {
-            let why = first_sentence(a).split(';').next().unwrap_or_default();
+            let why = first_sentence(a).split(", so").next().unwrap_or_default();
             format!(
                 "but only as an assumption: imferno {}",
                 lower_first(why.trim())
@@ -480,8 +480,8 @@ fn apply_pins<E: Edition + Ord>(
         conflict: None,
         pinned: None,
         assumed: Some(format!(
-            "Could not tell which {spec} edition {subject} follows; checked against \
-             {spec}:{} (the newest). The pinned {} {is} cited only by {}, and \
+            "Could not tell which {spec} edition {subject} follows, so it was checked against \
+             {spec}:{}. That is the newest; the pinned {} {is} cited only by {}, and \
              {tells}.{extra}{}",
             edition.label(),
             and_list(&pinned),
@@ -672,8 +672,9 @@ pub fn resolve<E: Edition + Ord>(
             pinned: None,
             conflict: (!against.is_empty()).then(|| {
                 format!(
-                    "The namespace of {subject} means {spec}:{ed}, but its contents point to {}; \
-                     checked against {spec}:{ed}. {} allows only {spec}:{ed}; {}.{}",
+                    "{}'s namespace says {spec}:{ed} but its contents say {}; checked against \
+                     {spec}:{ed}. {} allows only {spec}:{ed}; {}.{}",
+                    capitalize(subject),
                     labels(&named),
                     capitalize(namespace),
                     whats.join("; "),
@@ -738,10 +739,10 @@ pub fn resolve<E: Edition + Ord>(
         conflict: None,
         pinned: None,
         assumed: Some(format!(
-            "Could not tell which {spec} edition {subject} follows; checked against {spec}:{} \
-             (the newest). {}.{}",
+            "Could not tell which {spec} edition {subject} follows, so it was checked against \
+             {spec}:{}. That is the newest; {}.{}",
             edition.label(),
-            capitalize(&why),
+            why,
             pin_hint::<E>(),
         )),
     }
@@ -1131,9 +1132,9 @@ fn iab_edition_under_uncited_pins(
         conflict: None,
         pinned: None,
         assumed: Some(format!(
-            "Could not tell which ST 2067-201 edition this CPL follows; checked against \
-             ST 2067-201:{} (the newest). No ST 2067-201 edition cites the pinned {}, so the \
-             pin names none of {}, and {tells}.{}",
+            "Could not tell which ST 2067-201 edition this CPL follows, so it was checked \
+             against ST 2067-201:{}. That is the newest; no ST 2067-201 edition cites the \
+             pinned {}, so the pin names none of {}, and {tells}.{}",
             edition.label(),
             and_list(uncited),
             labels(&candidates),
@@ -1173,9 +1174,9 @@ fn cpl_iab_edition_unpinned(cpl: &CompositionPlaylist) -> EditionChoice<St2067_2
         // (the core edition it comes from already is).
         choice.determined = false;
         choice.assumed = Some(format!(
-            "Could not tell which ST 2067-201 edition this CPL follows; checked against \
-             ST 2067-201:{ed}, which its core edition cites. Every ST 2067-201 edition uses its \
-             IAB namespace `{uri}`, and nothing in the CPL names one. Its ST 2067-2 edition, \
+            "Could not tell which ST 2067-201 edition this CPL follows, so it was checked \
+             against ST 2067-201:{ed}. Its core edition cites ST 2067-201:{ed}. Every \
+             ST 2067-201 edition uses its IAB namespace `{uri}`, and nothing in the CPL names one. Its ST 2067-2 edition, \
              ST 2067-2:{core}, is cited only by ST 2067-201:{ed} (§3 Normative References); \
              imferno follows that dated reference, the CPL does not state it.{hint}",
             ed = choice.edition.label(),
@@ -1720,8 +1721,8 @@ mod tests {
         let why = c.assumed.expect("inferred from the core edition");
         assert!(
             why.starts_with(
-                "Could not tell which ST 2067-201 edition this CPL follows; checked against \
-                 ST 2067-201:2019, which its core edition cites."
+                "Could not tell which ST 2067-201 edition this CPL follows, so it was checked \
+                 against ST 2067-201:2019. Its core edition cites ST 2067-201:2019."
             ),
             "{why}"
         );
@@ -1760,7 +1761,7 @@ mod tests {
         let why = c.assumed.expect("2021 and 2026 both cite ST 2067-2:2020");
         assert!(
             why.contains(
-                "The pinned ST 2067-2:2020 (coreSpec / --core-spec) is cited only by \
+                "the pinned ST 2067-2:2020 (coreSpec / --core-spec) is cited only by \
                  ST 2067-201:2021 and ST 2067-201:2026, and nothing in the CPL tells them apart"
             ),
             "{why}"
@@ -1826,13 +1827,13 @@ mod tests {
         let why = c.assumed.expect("announced");
         assert!(
             why.starts_with(
-                "Could not tell which ST 2067-3 edition this CPL follows; checked against \
-                 ST 2067-3:2020 (the newest). "
+                "Could not tell which ST 2067-3 edition this CPL follows, so it was checked \
+                 against ST 2067-3:2020. That is the newest; "
             ),
             "{why}"
         );
         assert!(
-            why.contains("Its namespace `http://www.smpte-ra.org/schemas/2067-3/2016` is used by ST 2067-3:2016 and ST 2067-3:2020"),
+            why.contains("its namespace `http://www.smpte-ra.org/schemas/2067-3/2016` is used by ST 2067-3:2016 and ST 2067-3:2020"),
             "{why}"
         );
         assert!(

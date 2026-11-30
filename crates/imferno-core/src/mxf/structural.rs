@@ -93,13 +93,14 @@ pub fn check_structural_components(
             ValidationIssue::from_rule(
                 &st377_1::StructuralComponentDurationMissing,
                 st377_1,
-                format!(
-                    "{component} on a Timeline Track in MXF file at {} has no Duration; \
+                format!("A {component} of this MXF file has no Duration."),
+            )
+            .with_detail(format!(
+                "{component} on a Timeline Track in MXF file at {} has no Duration; \
                      ST 377-1 Annex B.8 makes it a Best Effort property that shall be \
                      encoded (-1 when unknown)",
-                    path.display(),
-                ),
-            )
+                path.display(),
+            ))
             .with_location(Location::new().with_file(path.to_path_buf()))
         })
         .collect()
@@ -156,7 +157,7 @@ mod tests {
             issues[0].code,
             "ST377-1:2011:B.8/StructuralComponentDurationMissing"
         );
-        assert!(issues[0].message.contains("SourceClip"));
+        assert!(issues[0].full_text().contains("SourceClip"));
     }
 
     #[test]
@@ -166,7 +167,7 @@ mod tests {
 </r:Sequence></r:TrackSegment></r:TimelineTrack></r:Preface>"#;
         let issues = check(xml);
         assert_eq!(issues.len(), 1, "{issues:#?}");
-        assert!(issues[0].message.contains("Sequence"));
+        assert!(issues[0].full_text().contains("Sequence"));
     }
 
     #[test]

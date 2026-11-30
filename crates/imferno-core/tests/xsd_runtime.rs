@@ -528,3 +528,119 @@ fn only_ds_signature_may_fill_the_signature_slot() {
         "the CPL schema references ds:Signature only: {issues:#?}"
     );
 }
+
+// ── Core Constraints sequences (review H11 / A7-8) and App #2E (M4) ─────────
+//
+// Virtual-track sequences (`cc:MainImageSequence`, ...) are global elements
+// of the ST 2067-2 schema of the edition named by their namespace, typed
+// `cpl:SequenceType`; they sit in the CPL's lax `##other` SequenceList slot.
+// A lax slot validates an element whose declaration is known, so with the
+// ST 2067-2 schema at hand their content is schema-checked. Same for the
+// App #2E `MaxCLL` / `MaxFALL` elements (ST 2067-21, `xs:unsignedShort`).
+
+fn ht_cpl() -> String {
+    ht_cpl_signed("", "")
+}
+
+#[test]
+fn unknown_element_inside_a_core_constraints_sequence_is_reported() {
+    let xml = ht_cpl().replacen(
+        "<SourceEncoding>",
+        "<Bogus/>\n              <SourceEncoding>",
+        1,
+    );
+    let issues = xsd_issues_of(&xml);
+    let line = xml.lines().position(|l| l.contains("<Bogus/>")).unwrap() + 1;
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.code == "XSD:CPL-2016/UnexpectedElement"
+                && i.message.contains("Bogus")
+                && i.message.contains(&format!("line {line}"))),
+        "{issues:#?}"
+    );
+}
+
+#[test]
+fn resource_element_order_inside_a_sequence_is_checked() {
+    let xml = ht_cpl().replacen(
+        "<EntryPoint>0</EntryPoint>\n              <SourceDuration>80</SourceDuration>",
+        "<SourceDuration>80</SourceDuration>\n              <EntryPoint>0</EntryPoint>",
+        1,
+    );
+    assert_ne!(xml, ht_cpl());
+    let issues = xsd_issues_of(&xml);
+    assert!(
+        issues.iter().any(|i| i.code.starts_with("XSD:CPL-2016/")),
+        "{issues:#?}"
+    );
+}
+
+#[test]
+fn track_file_resource_without_source_encoding_fails_the_schema() {
+    let xml = ht_cpl().replacen(
+        "<SourceEncoding>urn:uuid:8f05bbd7-6528-493d-a521-061a866bb35f</SourceEncoding>\n",
+        "",
+        1,
+    );
+    assert_ne!(xml, ht_cpl());
+    let issues = xsd_issues_of(&xml);
+    assert!(
+        issues.iter().any(
+            |i| i.code == "XSD:CPL-2016/ElementMissing" && i.message.contains("SourceEncoding")
+        ),
+        "{issues:#?}"
+    );
+}
+
+#[test]
+fn core_constraints_sequences_of_2013_cpls_are_checked() {
+    let path = repo_root().join(
+        "test-data/Application2Extended/CPL_BLACKL_202_1080p_REC709_178_ENG_fe8cf2f4-1bcd-4145-8f72-6775af4038c4.xml",
+    );
+    let xml = fs::read_to_string(path).unwrap();
+    assert!(xsd_issues_of(&xml).is_empty(), "{:#?}", xsd_issues_of(&xml));
+    let bad = xml.replacen(
+        "<TrackId>urn:uuid:8546a723",
+        "<Bogus/><TrackId>urn:uuid:8546a723",
+        1,
+    );
+    assert_ne!(bad, xml);
+    let issues = xsd_issues_of(&bad);
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.code == "XSD:CPL-2013/UnexpectedElement" && i.message.contains("Bogus")),
+        "{issues:#?}"
+    );
+}
+
+#[test]
+fn empty_application_identification_fails_the_core_constraints_schema() {
+    // ST 2067-2 ApplicationIdentification: list of xs:anyURI, minLength 1.
+    let xml = ht_cpl().replace(
+        ">http://www.smpte-ra.org/ns/2067-21/2021</ApplicationIdentification>",
+        "></ApplicationIdentification>",
+    );
+    assert_ne!(xml, ht_cpl());
+    let issues = xsd_issues_of(&xml);
+    assert!(
+        issues.iter().any(|i| i.code.starts_with("XSD:CPL-2016/")),
+        "{issues:#?}"
+    );
+}
+
+#[test]
+fn max_cll_above_unsigned_short_fails_the_app2e_schema() {
+    let xml = ht_cpl().replace(">0</n1:MaxCLL>", ">70000</n1:MaxCLL>");
+    assert_ne!(xml, ht_cpl());
+    let issues = xsd_issues_of(&xml);
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.code == "XSD:CPL-2016/TypeInvalid" && i.message.contains("70000")),
+        "{issues:#?}"
+    );
+    let ok = ht_cpl().replace(">0</n1:MaxCLL>", ">65535</n1:MaxCLL>");
+    assert!(xsd_issues_of(&ok).is_empty(), "{:#?}", xsd_issues_of(&ok));
+}

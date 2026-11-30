@@ -33,6 +33,8 @@ mod app2e;
 pub(crate) mod edition;
 pub mod iab;
 pub mod isxd;
+#[cfg(test)]
+mod sequence_coverage_tests;
 
 pub use app2e::{App2E, App2E2014, App2E2016, App2E2020, App2E2023, App2E2026, App2EEdition};
 pub use edition::{
@@ -1547,30 +1549,8 @@ fn validate_uuid_uniqueness<'c>(
             }
         };
 
-        let sl = &segment.sequence_list;
-        for seq in &sl.main_image_sequences {
-            check_resources(&seq.resource_list.resources, "MainImageSequence");
-        }
-        for seq in &sl.main_audio_sequences {
-            check_resources(&seq.resource_list.resources, "MainAudioSequence");
-        }
-        for seq in &sl.subtitles_sequences {
-            check_resources(&seq.resource_list.resources, "SubtitlesSequence");
-        }
-        for seq in &sl.hearing_impaired_captions_sequences {
-            check_resources(
-                &seq.resource_list.resources,
-                "HearingImpairedCaptionsSequence",
-            );
-        }
-        for seq in &sl.forced_narrative_sequences {
-            check_resources(&seq.resource_list.resources, "ForcedNarrativeSequence");
-        }
-        for seq in &sl.iab_sequences {
-            check_resources(&seq.resource_list.resources, "IABSequence");
-        }
-        for seq in &sl.marker_sequences {
-            check_resources(&seq.resource_list.resources, "MarkerSequence");
+        for (seq, track_type) in segment.sequence_list.modelled_sequences() {
+            check_resources(&seq.resource_list().resources, track_type);
         }
     }
 }
@@ -1686,27 +1666,8 @@ fn validate_resource_constraints(
                 }
             };
 
-        let sl = &segment.sequence_list;
-        for seq in &sl.main_image_sequences {
-            validate_resources(seq, "MainImageSequence", false, issues);
-        }
-        for seq in &sl.main_audio_sequences {
-            validate_resources(seq, "MainAudioSequence", false, issues);
-        }
-        for seq in &sl.subtitles_sequences {
-            validate_resources(seq, "SubtitlesSequence", false, issues);
-        }
-        for seq in &sl.hearing_impaired_captions_sequences {
-            validate_resources(seq, "HearingImpairedCaptionsSequence", false, issues);
-        }
-        for seq in &sl.forced_narrative_sequences {
-            validate_resources(seq, "ForcedNarrativeSequence", false, issues);
-        }
-        for seq in &sl.iab_sequences {
-            validate_resources(seq, "IABSequence", false, issues);
-        }
-        for seq in &sl.marker_sequences {
-            validate_resources(seq, "MarkerSequence", true, issues);
+        for (seq, track_type) in segment.sequence_list.modelled_sequences() {
+            validate_resources(seq, track_type, track_type == "MarkerSequence", issues);
         }
     }
 }
@@ -1715,44 +1676,25 @@ fn validate_resource_constraints(
 // Virtual track continuity
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Helper: collect all (TrackId, track_type) pairs from a segment's sequences.
+/// Helper: collect all (TrackId, Sequence element name) pairs from a
+/// segment's modelled sequences, markers included (ST 2067-3 §6.9.3 applies
+/// to every Sequence; MarkerSequence is one).
 fn collect_track_ids(segment: &crate::cpl::Segment) -> HashMap<String, &'static str> {
-    use crate::cpl::SequenceAccess;
-
-    let mut track_ids = HashMap::new();
-    let sl = &segment.sequence_list;
-
-    for seq in &sl.main_image_sequences {
-        track_ids.insert(seq.track_id().to_string(), "MainImageSequence");
-    }
-    for seq in &sl.main_audio_sequences {
-        track_ids.insert(seq.track_id().to_string(), "MainAudioSequence");
-    }
-    for seq in &sl.subtitles_sequences {
-        track_ids.insert(seq.track_id().to_string(), "SubtitlesSequence");
-    }
-    for seq in &sl.hearing_impaired_captions_sequences {
-        track_ids.insert(
-            seq.track_id().to_string(),
-            "HearingImpairedCaptionsSequence",
-        );
-    }
-    for seq in &sl.forced_narrative_sequences {
-        track_ids.insert(seq.track_id().to_string(), "ForcedNarrativeSequence");
-    }
-    for seq in &sl.iab_sequences {
-        track_ids.insert(seq.track_id().to_string(), "IABSequence");
-    }
-    // Marker sequences participate in virtual tracks but are optional per segment
-
-    track_ids
+    segment
+        .sequence_list
+        .modelled_sequences()
+        .into_iter()
+        .map(|(seq, kind)| (seq.track_id().to_string(), kind))
+        .collect()
 }
 
-/// Virtual track continuity: essence-bearing tracks that appear in one segment
-/// must appear in all segments.
+/// Virtual track continuity: a TrackId used in one segment must be used in
+/// all segments, by the same kind of Sequence.
 ///
-/// ST 2067-2 §6.9: "A Virtual Track shall be present in every Segment of the
-/// Composition Playlist."
+/// ST 2067-3 §6.9.3 (2013, 2016, 2020): "if used in one Segment, it shall be
+/// used by exactly one Sequence in all other Segments", and "Each Sequence
+/// and Virtual Track shall be associated with a single aspect of the
+/// presentation and therefore a single kind of essence."
 fn validate_virtual_track_continuity(
     cpl: &CompositionPlaylist,
     cpl_ed: St2067_3Edition,
@@ -1767,11 +1709,28 @@ fn validate_virtual_track_continuity(
     let mut all_track_ids: HashMap<String, &'static str> = HashMap::new();
     let mut per_segment_tracks: Vec<HashSet<String>> = Vec::new();
 
-    for segment in segments {
+    for (seg_idx, segment) in segments.iter().enumerate() {
         let tracks = collect_track_ids(segment);
         let track_set: HashSet<String> = tracks.keys().cloned().collect();
-        for (id, tt) in &tracks {
-            all_track_ids.entry(id.clone()).or_insert(tt);
+        let mut sorted: Vec<_> = tracks.iter().collect();
+        sorted.sort();
+        for (id, tt) in sorted {
+            let first = *all_track_ids.entry(id.clone()).or_insert(tt);
+            if first != *tt {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_3::VirtualTrackSequenceKind,
+                        cpl_ed,
+                        format!(
+                            "Virtual track '{id}' is a {tt} in segment {} but a {first} in an \
+                             earlier segment; all Sequences with equal TrackId shall belong to \
+                             the same Virtual Track, of a single kind of essence",
+                            seg_idx + 1,
+                        ),
+                    )
+                    .with_location(Location::new().with_cpl(cpl.id).with_segment(seg_idx)),
+                );
+            }
         }
         per_segment_tracks.push(track_set);
     }
@@ -2129,7 +2088,7 @@ fn validate_audio_mca_labels(
 
 /// Validate timeline duration consistency within each segment.
 ///
-/// Per ST 2067-2, within a single segment all virtual tracks (essence sequences)
+/// Per ST 2067-3 §7.2, within a single segment all Sequences (markers included)
 /// must span the same total duration. The effective duration of a resource is:
 ///   effective = (SourceDuration or (IntrinsicDuration - EntryPoint)) × RepeatCount
 fn validate_segment_track_durations(
@@ -2243,7 +2202,7 @@ fn validate_segment_track_durations(
         let er = cpl.edit_rate.as_ref();
 
         // Collect (track_type, track_id, duration_seconds, duration in
-        // Composition Edit Units) for all non-marker sequences. Skip
+        // Composition Edit Units) for all sequences, markers last. Skip
         // sequences where no edit rate is available to normalise with.
         type TrackDuration<'a> = (&'a str, String, f64, Option<(i128, i128)>);
         let mut track_durations: Vec<TrackDuration> = Vec::new();
@@ -2279,6 +2238,10 @@ fn validate_segment_track_durations(
         }
         for seq in &sl.isxd_sequences {
             push(&mut track_durations, "ISXD", seq);
+        }
+        // §7.2 holds for every Sequence, MarkerSequence included.
+        for seq in &sl.marker_sequences {
+            push(&mut track_durations, "Marker", seq);
         }
 
         if track_durations.len() < 2 {
@@ -2369,61 +2332,17 @@ fn validate_dangling_essence_descriptors(
         None => return,
     };
 
-    // Collect the set of all SourceEncoding UUIDs referenced by any Resource.
-    let mut referenced: HashSet<String> = HashSet::new();
-
-    for segment in &cpl.segment_list.segments {
-        let sl = &segment.sequence_list;
-        for seq in &sl.main_image_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
-        for seq in &sl.main_audio_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
-        for seq in &sl.subtitles_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
-        for seq in &sl.iab_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
-        for seq in &sl.hearing_impaired_captions_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
-        for seq in &sl.forced_narrative_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
-        for seq in &sl.isxd_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
-    }
+    // Collect the set of all SourceEncoding UUIDs referenced by any Resource,
+    // Extension Sequences included (§6.9.3): a Sequence kind imferno does not
+    // model still references its descriptors.
+    let referenced: HashSet<String> = cpl
+        .segment_list
+        .segments
+        .iter()
+        .flat_map(|segment| segment.sequence_list.referencing_sequences())
+        .flat_map(|seq| seq.resource_list().resources.iter())
+        .filter_map(|r| r.source_encoding.as_ref().map(|se| se.to_string()))
+        .collect();
 
     // Any ED whose ID is not in the referenced set is dangling.
     for ed in &edl.essence_descriptors {
@@ -2494,11 +2413,32 @@ impl ConstraintsValidator for CoreConstraints {
 
         validate_core_structure(cpl, self.edition, cpl_ed, &mut issues);
 
-        // §6.8 (every edition): each Track File's File Descriptor shall be
-        // mapped to an EssenceDescriptor, so the EssenceDescriptorList is
-        // required. SourceEncoding references are checked by the ST 2067-3
-        // rules (cpl::validate).
-        if cpl.essence_descriptor_list.is_none() {
+        // §6.8 (every edition): the File Descriptor of each Track File the
+        // CPL references shall be mapped to an EssenceDescriptor, so the
+        // EssenceDescriptorList is required once a Resource references a
+        // Track File (in any Sequence, Extension Sequences included); ST
+        // 2067-3 makes it optional otherwise. SourceEncoding references are
+        // checked by the ST 2067-3 rules (cpl::validate).
+        let references_track_files = cpl.segment_list.segments.iter().any(|segment| {
+            segment
+                .sequence_list
+                .referencing_sequences()
+                .iter()
+                .chain(
+                    segment
+                        .sequence_list
+                        .modelled_sequences()
+                        .iter()
+                        .map(|(s, _)| s),
+                )
+                .any(|seq| {
+                    seq.resource_list()
+                        .resources
+                        .iter()
+                        .any(|r| r.track_file_id.is_some())
+                })
+        });
+        if cpl.essence_descriptor_list.is_none() && references_track_files {
             issues.push(
                 ValidationIssue::from_rule(
                     &st2067_2::EssenceDescriptorList,
@@ -2789,6 +2729,7 @@ mod tests {
             forced_narrative_sequences: vec![],
             iab_sequences: vec![],
             isxd_sequences: vec![],
+            extension_sequences: vec![],
         }
     }
 
@@ -3854,7 +3795,18 @@ mod tests {
 
     #[test]
     fn core_2020_requires_essence_descriptor_list() {
-        let cpl = minimal_cpl(); // no EDL
+        let mut cpl = minimal_cpl(); // no EDL
+                                     // §6.8 needs the EDL once a Resource references a Track File.
+        cpl.segment_list.segments[0]
+            .sequence_list
+            .main_image_sequences
+            .push(MainImageSequence {
+                id: uuid(3),
+                track_id: uuid(4),
+                resource_list: ResourceList {
+                    resources: vec![make_resource(None)],
+                },
+            });
         let v = CoreConstraints2020;
         let issues = v.validate_cpl(&cpl);
         let edl_issues: Vec<_> = issues
@@ -5714,6 +5666,17 @@ mod tests {
         let mut cpl = minimal_cpl();
         cpl.namespace = CplNamespace::Smpte2067_3_2016;
         cpl.essence_descriptor_list = None; // Missing — 2016 requires it
+                                            // §6.8 needs the EDL once a Resource references a Track File.
+        cpl.segment_list.segments[0]
+            .sequence_list
+            .main_image_sequences
+            .push(MainImageSequence {
+                id: uuid(3),
+                track_id: uuid(4),
+                resource_list: ResourceList {
+                    resources: vec![make_resource(None)],
+                },
+            });
         let issues = CoreConstraints2016.validate_cpl(&cpl);
         assert!(
             issues.iter().any(|i| mentions(i, "EssenceDescriptorList")),
@@ -5874,6 +5837,7 @@ mod tests {
                 marker_sequences: vec![],
                 iab_sequences: vec![],
                 isxd_sequences: vec![],
+                extension_sequences: vec![],
             },
         });
 
@@ -5921,6 +5885,7 @@ mod tests {
                 marker_sequences: vec![],
                 iab_sequences: vec![],
                 isxd_sequences: vec![],
+                extension_sequences: vec![],
             },
         });
 
@@ -5977,6 +5942,7 @@ mod tests {
                 marker_sequences: vec![],
                 iab_sequences: vec![],
                 isxd_sequences: vec![],
+                extension_sequences: vec![],
             },
         });
 
@@ -6112,6 +6078,7 @@ mod tests {
                 marker_sequences: vec![],
                 iab_sequences: vec![],
                 isxd_sequences: vec![],
+                extension_sequences: vec![],
             },
         });
 

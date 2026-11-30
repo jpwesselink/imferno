@@ -104,6 +104,9 @@ export const codes = {
     RepeatCount: "ST2067-3/RepeatCount",
     TrackFileId: "ST2067-3/TrackFileId",
     VirtualTrackContinuity: "ST2067-3/VirtualTrackContinuity",
+    VirtualTrackSequenceKind: "ST2067-3/VirtualTrackSequenceKind",
+    ResourceTypeMixed: "ST2067-3/ResourceTypeMixed",
+    MarkerSequenceResourceType: "ST2067-3/MarkerSequenceResourceType",
     DanglingEssenceDescriptor: "ST2067-3/DanglingEssenceDescriptor",
   },
   ST2067_5: {

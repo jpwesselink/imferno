@@ -310,7 +310,7 @@ pub static EssenceDescriptorList: Rule<E> = Rule {
     category: Category::Structure,
     description: "EssenceDescriptorList is absent: the File Descriptor of every Track File the CPL references shall be mapped to an EssenceDescriptor (§6.8).",
     example: Some(
-        "CPL with `<SourceEncoding>` references but no top-level `<EssenceDescriptorList>` element",
+        "CPL whose Resources reference Track Files (`<TrackFileId>`) but no top-level `<EssenceDescriptorList>` element",
     ),
     editions: &[
         checked(E::V2013, "6.8", Shall),

@@ -300,7 +300,7 @@ pub static TrackFileId: Rule<E> = Rule {
 pub static VirtualTrackContinuity: Rule<E> = Rule {
     name: "VirtualTrackContinuity",
     category: Category::Structure,
-    description: "A virtual track is missing from one or more segments.",
+    description: "A virtual track (MarkerSequence included) is missing from one or more segments.",
     example: Some(
         "Two <Segment> entries, MainAudio track present in segment 0 but absent from segment 1",
     ),
@@ -311,6 +311,47 @@ pub static VirtualTrackContinuity: Rule<E> = Rule {
     ],
 };
 
+/// One TrackId used by Sequences of different kinds in different segments.
+pub static VirtualTrackSequenceKind: Rule<E> = Rule {
+    name: "VirtualTrackSequenceKind",
+    category: Category::Structure,
+    description: "Sequences with equal TrackId are of different kinds in different segments; they shall belong to one Virtual Track, of a single kind of essence.",
+    example: Some(
+        "TrackId urn:uuid:abc… on a SubtitlesSequence in segment 1 and on a MainAudioSequence in segment 2",
+    ),
+    editions: &[
+        checked(E::V2013, "6.9.3", Shall).interpret("The kind of a Sequence is its element name (MainImageSequence, MarkerSequence, …); Extension Sequences imferno does not model are not checked.", None),
+        checked(E::V2016, "6.9.3", Shall).interpret("The kind of a Sequence is its element name (MainImageSequence, MarkerSequence, …); Extension Sequences imferno does not model are not checked.", None),
+        checked(E::V2020, "6.9.3", Shall).interpret("The kind of a Sequence is its element name (MainImageSequence, MarkerSequence, …); Extension Sequences imferno does not model are not checked.", None),
+    ],
+};
+
+/// The Resources of one Sequence are of different xsi:types.
+pub static ResourceTypeMixed: Rule<E> = Rule {
+    name: "ResourceTypeMixed",
+    category: Category::Structure,
+    description: "The Resource elements of a Sequence are not all of the same type.",
+    example: Some("<ResourceList><Resource xsi:type=\"TrackFileResourceType\">…</Resource><Resource xsi:type=\"x:OtherResourceType\">…</Resource></ResourceList>"),
+    editions: &[
+        checked(E::V2013, "6.10", Shall).interpret("Types are the xsi:type QNames resolved to namespace URI and local name; Resources without xsi:type, or whose prefix is unbound, are not compared. Extension Sequences imferno does not model are not checked.", None),
+        checked(E::V2016, "6.10", Shall).interpret("Types are the xsi:type QNames resolved to namespace URI and local name; Resources without xsi:type, or whose prefix is unbound, are not compared. Extension Sequences imferno does not model are not checked.", None),
+        checked(E::V2020, "6.10", Shall).interpret("Types are the xsi:type QNames resolved to namespace URI and local name; Resources without xsi:type, or whose prefix is unbound, are not compared. Extension Sequences imferno does not model are not checked.", None),
+    ],
+};
+
+/// A MarkerSequence holds a Resource that is not a MarkerResourceType.
+pub static MarkerSequenceResourceType: Rule<E> = Rule {
+    name: "MarkerSequenceResourceType",
+    category: Category::Structure,
+    description: "A MarkerSequence holds a Resource that is not an instance of MarkerResourceType.",
+    example: Some("<MarkerSequence>…<Resource xsi:type=\"TrackFileResourceType\">…</Resource>…</MarkerSequence>"),
+    editions: &[
+        checked(E::V2013, "6.9.3.1", Shall).interpret("Flags an xsi:type in the CPL namespace other than MarkerResourceType (that namespace defines no subclass of it). A type from another namespace may be a subclass and is not flagged.", None),
+        checked(E::V2016, "6.9.3.1", Shall).interpret("Flags an xsi:type in the CPL namespace other than MarkerResourceType (that namespace defines no subclass of it). A type from another namespace may be a subclass and is not flagged.", None),
+        checked(E::V2020, "6.9.3.1", Shall).interpret("Flags an xsi:type in the CPL namespace other than MarkerResourceType (that namespace defines no subclass of it). A type from another namespace may be a subclass and is not flagged.", None),
+    ],
+};
+
 /// EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource.
 pub static DanglingEssenceDescriptor: Rule<E> = Rule {
     name: "DanglingEssenceDescriptor",
@@ -318,9 +359,9 @@ pub static DanglingEssenceDescriptor: Rule<E> = Rule {
     description: "EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource.",
     example: Some("<EssenceDescriptor><Id>urn:uuid:abc…</Id></EssenceDescriptor>  <!-- no Resource references this Id -->"),
     editions: &[
-        checked(E::V2013, "6.1.10.1", Shall),
-        checked(E::V2016, "6.1.10.1", Shall),
-        checked(E::V2020, "6.1.10.1", Shall),
+        checked(E::V2013, "6.1.10.1", Shall).interpret("References from Extension Sequences (§6.9.3) count, also from Sequence kinds imferno does not model (e.g. ST 2067-203 MGASADMSignalSequence): §6.9.3's 'shall ignore' is not read as discarding their references.", None),
+        checked(E::V2016, "6.1.10.1", Shall).interpret("References from Extension Sequences (§6.9.3) count, also from Sequence kinds imferno does not model (e.g. ST 2067-203 MGASADMSignalSequence): §6.9.3's 'shall ignore' is not read as discarding their references.", None),
+        checked(E::V2020, "6.1.10.1", Shall).interpret("References from Extension Sequences (§6.9.3) count, also from Sequence kinds imferno does not model (e.g. ST 2067-203 MGASADMSignalSequence): §6.9.3's 'shall ignore' is not read as discarding their references.", None),
     ],
 };
 
@@ -376,5 +417,8 @@ pub static ALL: &[&dyn AnyRule] = &[
     &RepeatCount,
     &TrackFileId,
     &VirtualTrackContinuity,
+    &VirtualTrackSequenceKind,
+    &ResourceTypeMixed,
+    &MarkerSequenceResourceType,
     &DanglingEssenceDescriptor,
 ];

@@ -2676,9 +2676,59 @@ pub struct SequenceList {
         serde(rename = "isxdSequences", alias = "ISXDSequence", default)
     )]
     pub isxd_sequences: Vec<ISXDSequence>,
+
+    /// Sequences whose element imferno does not model (ST 2067-3 §6.9.3
+    /// Extension Sequences, e.g. ST 2067-203 `MGASADMSignalSequence` or
+    /// ST 2067-2 `CommentarySequence`), in document order. Filled by
+    /// [`parse_cpl`] from the source XML so their EssenceDescriptor and
+    /// Track File references resolve; no other rules are applied to them.
+    #[cfg_attr(not(feature = "wasm"), serde(rename = "ExtensionSequence", default))]
+    #[cfg_attr(feature = "wasm", serde(rename = "extensionSequences", default))]
+    pub extension_sequences: Vec<ExtensionSequence>,
 }
 
 impl SequenceList {
+    /// Every modelled Sequence, markers included, with its element name.
+    /// Extension Sequences are not included.
+    pub fn modelled_sequences(&self) -> Vec<(&dyn SequenceAccess, &'static str)> {
+        let mut v: Vec<(&dyn SequenceAccess, &'static str)> = Vec::new();
+        for s in &self.main_image_sequences {
+            v.push((s, "MainImageSequence"));
+        }
+        for s in &self.main_audio_sequences {
+            v.push((s, "MainAudioSequence"));
+        }
+        for s in &self.subtitles_sequences {
+            v.push((s, "SubtitlesSequence"));
+        }
+        for s in &self.hearing_impaired_captions_sequences {
+            v.push((s, "HearingImpairedCaptionsSequence"));
+        }
+        for s in &self.forced_narrative_sequences {
+            v.push((s, "ForcedNarrativeSequence"));
+        }
+        for s in &self.iab_sequences {
+            v.push((s, "IABSequence"));
+        }
+        for s in &self.isxd_sequences {
+            v.push((s, "ISXDSequence"));
+        }
+        for s in &self.marker_sequences {
+            v.push((s, "MarkerSequence"));
+        }
+        v
+    }
+
+    /// Every non-marker Sequence that can reference Track Files and
+    /// EssenceDescriptors: the modelled ones and the Extension Sequences.
+    pub fn referencing_sequences(&self) -> Vec<&dyn SequenceAccess> {
+        let mut v = self.all_sequences();
+        for s in &self.extension_sequences {
+            v.push(s);
+        }
+        v
+    }
+
     /// Return all non-marker sequences as trait objects.
     pub fn all_sequences(&self) -> Vec<&dyn SequenceAccess> {
         let mut v: Vec<&dyn SequenceAccess> = Vec::new();
@@ -2787,6 +2837,137 @@ define_sequence_type!(HearingImpairedCaptionsSequence);
 define_sequence_type!(ForcedNarrativeSequence);
 define_sequence_type!(IABSequence);
 define_sequence_type!(ISXDSequence);
+
+/// A Sequence of a kind imferno does not model (ST 2067-3 §6.9.3 Extension
+/// Sequence). Every Sequence derives from SequenceType, so its Id, TrackId
+/// and Resources are kept; the element is named by `name` (local name) and
+/// `namespace` (namespace URI, `None` when unbound).
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "typescript", derive(TS))]
+#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
+pub struct ExtensionSequence {
+    #[cfg_attr(not(feature = "wasm"), serde(rename = "Name", default))]
+    #[cfg_attr(feature = "wasm", serde(rename = "name", default))]
+    pub name: String,
+
+    #[cfg_attr(not(feature = "wasm"), serde(rename = "Namespace", default))]
+    #[cfg_attr(feature = "wasm", serde(rename = "namespace", default))]
+    pub namespace: Option<String>,
+
+    #[cfg_attr(not(feature = "wasm"), serde(rename = "Id"))]
+    #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id"))]
+    pub id: ImfUuid,
+
+    #[cfg_attr(not(feature = "wasm"), serde(rename = "TrackId"))]
+    #[cfg_attr(feature = "wasm", serde(rename = "trackId", alias = "TrackId"))]
+    pub track_id: ImfUuid,
+
+    #[cfg_attr(not(feature = "wasm"), serde(rename = "ResourceList"))]
+    #[cfg_attr(
+        feature = "wasm",
+        serde(rename = "resourceList", alias = "ResourceList")
+    )]
+    pub resource_list: ResourceList,
+}
+
+impl SequenceAccess for ExtensionSequence {
+    fn id(&self) -> &ImfUuid {
+        &self.id
+    }
+    fn track_id(&self) -> &ImfUuid {
+        &self.track_id
+    }
+    fn resource_list(&self) -> &ResourceList {
+        &self.resource_list
+    }
+}
+
+/// Local names of the Sequence elements the CPL model has fields for. The
+/// model matches on local name only (namespaces are stripped first).
+pub(crate) const MODELLED_SEQUENCE_NAMES: &[&str] = &[
+    "MarkerSequence",
+    "MainImageSequence",
+    "MainAudioSequence",
+    "SubtitlesSequence",
+    "MainSubtitleSequence",
+    "HearingImpairedCaptionsSequence",
+    "ForcedNarrativeSequence",
+    "IABSequence",
+    "ISXDSequence",
+];
+
+/// The Extension Sequences of each Segment, in document order: every child
+/// of `SegmentList/Segment/SequenceList` whose local name is not modelled.
+/// A child without the SequenceType content (Id, TrackId, ResourceList with
+/// Resources) is skipped, as the model skips unknown elements. `None` when
+/// the XML cannot be read.
+fn extension_sequences_from_xml(xml: &str) -> Option<Vec<Vec<ExtensionSequence>>> {
+    use quick_xml::events::Event;
+    use quick_xml::name::ResolveResult;
+
+    struct Open {
+        depth: usize,
+        from: usize,
+        name: String,
+        namespace: Option<String>,
+    }
+
+    let mut reader = quick_xml::NsReader::from_str(xml);
+    let mut out: Vec<Vec<ExtensionSequence>> = Vec::new();
+    // Element path by local name.
+    let mut path: Vec<String> = Vec::new();
+    let mut open: Option<Open> = None;
+    loop {
+        // Text is not trimmed, so the previous event ends where this one starts.
+        let from = reader.buffer_position() as usize;
+        let (ns, event) = reader.read_resolved_event().ok()?;
+        match event {
+            Event::Start(e) => {
+                path.push(e.local_name().as_ref().to_string());
+                let in_segment =
+                    path.len() >= 3 && path[1] == "SegmentList" && path[2] == "Segment";
+                if in_segment && path.len() == 3 {
+                    out.push(Vec::new());
+                }
+                if open.is_none()
+                    && in_segment
+                    && path.len() == 5
+                    && path[3] == "SequenceList"
+                    && !MODELLED_SEQUENCE_NAMES.contains(&path[4].as_str())
+                {
+                    let namespace = match ns {
+                        ResolveResult::Bound(n) => Some(n.as_ref().to_string()),
+                        _ => None,
+                    };
+                    open = Some(Open {
+                        depth: path.len(),
+                        from,
+                        name: path[4].clone(),
+                        namespace,
+                    });
+                }
+            }
+            Event::End(_) => {
+                if open.as_ref().is_some_and(|o| o.depth == path.len()) {
+                    let o = open.take().expect("open Extension Sequence");
+                    let to = reader.buffer_position() as usize;
+                    let fragment = strip_xml_namespaces(&xml[o.from..to]);
+                    if let Ok(mut seq) = quick_xml::de::from_str::<ExtensionSequence>(&fragment) {
+                        seq.name = o.name;
+                        seq.namespace = o.namespace;
+                        if let Some(list) = out.last_mut() {
+                            list.push(seq);
+                        }
+                    }
+                }
+                path.pop();
+            }
+            Event::Eof => return Some(out),
+            _ => {}
+        }
+    }
+}
 
 // =============================================================================
 // Resource types
@@ -3017,6 +3198,14 @@ pub fn parse_cpl_with_options(
 
     let mut cpl: CompositionPlaylist = quick_xml::de::from_str(&stripped)?;
 
+    // Extension Sequences are not fields of the model; keep them so their
+    // references resolve (ST 2067-3 §6.1.10.1, §6.9.3).
+    if let Some(per_segment) = extension_sequences_from_xml(xml_content) {
+        for (segment, ext) in cpl.segment_list.segments.iter_mut().zip(per_segment) {
+            segment.sequence_list.extension_sequences = ext;
+        }
+    }
+
     if options.schema_strict_mode == SchemaStrictMode::Basic {
         validate_basic_schema_constraints(&cpl)?;
     }
@@ -3046,7 +3235,8 @@ fn validate_basic_schema_constraints(cpl: &CompositionPlaylist) -> Result<(), Cp
                 .len()
             + segment.sequence_list.forced_narrative_sequences.len()
             + segment.sequence_list.iab_sequences.len()
-            + segment.sequence_list.isxd_sequences.len();
+            + segment.sequence_list.isxd_sequences.len()
+            + segment.sequence_list.extension_sequences.len();
 
         if sequence_count == 0 {
             return Err(CplParseError::StrictSchema(format!(
@@ -3677,6 +3867,7 @@ mod tests {
                 track_id: uuid(),
                 resource_list: rl(),
             }],
+            extension_sequences: vec![],
         }
     }
 
@@ -3713,6 +3904,7 @@ mod tests {
             forced_narrative_sequences: vec![],
             iab_sequences: vec![],
             isxd_sequences: vec![],
+            extension_sequences: vec![],
         };
         assert!(sl.all_sequences().is_empty());
         assert!(sl.all_sequences_typed().is_empty());

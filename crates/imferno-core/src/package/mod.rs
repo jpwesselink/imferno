@@ -1168,7 +1168,7 @@ impl Imferno {
             .flat_map(|cpl| cpl.segment_list.segments.iter())
             .flat_map(|seg| {
                 seg.sequence_list
-                    .all_sequences()
+                    .referencing_sequences()
                     .into_iter()
                     .flat_map(|seq| {
                         seq.resource_list()
@@ -2215,7 +2215,7 @@ impl Imferno {
             .flat_map(|cpl| cpl.segment_list.segments.iter())
             .flat_map(|seg| {
                 seg.sequence_list
-                    .all_sequences()
+                    .referencing_sequences()
                     .into_iter()
                     .flat_map(|seq| {
                         seq.resource_list()

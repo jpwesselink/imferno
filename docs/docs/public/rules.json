@@ -1182,7 +1182,25 @@
               "category": "Structure",
               "code": "ST2067-3:2013:6.9.3/VirtualTrackContinuity",
               "defaultSeverity": "error",
-              "description": "A virtual track is missing from one or more segments."
+              "description": "A virtual track (MarkerSequence included) is missing from one or more segments."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2013:6.9.3/VirtualTrackSequenceKind",
+              "defaultSeverity": "error",
+              "description": "Sequences with equal TrackId are of different kinds in different segments; they shall belong to one Virtual Track, of a single kind of essence."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2013:6.10/ResourceTypeMixed",
+              "defaultSeverity": "error",
+              "description": "The Resource elements of a Sequence are not all of the same type."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2013:6.9.3.1/MarkerSequenceResourceType",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence holds a Resource that is not an instance of MarkerResourceType."
             },
             {
               "category": "Reference",
@@ -1337,7 +1355,25 @@
               "category": "Structure",
               "code": "ST2067-3:2016:6.9.3/VirtualTrackContinuity",
               "defaultSeverity": "error",
-              "description": "A virtual track is missing from one or more segments."
+              "description": "A virtual track (MarkerSequence included) is missing from one or more segments."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2016:6.9.3/VirtualTrackSequenceKind",
+              "defaultSeverity": "error",
+              "description": "Sequences with equal TrackId are of different kinds in different segments; they shall belong to one Virtual Track, of a single kind of essence."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2016:6.10/ResourceTypeMixed",
+              "defaultSeverity": "error",
+              "description": "The Resource elements of a Sequence are not all of the same type."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2016:6.9.3.1/MarkerSequenceResourceType",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence holds a Resource that is not an instance of MarkerResourceType."
             },
             {
               "category": "Reference",
@@ -1492,7 +1528,25 @@
               "category": "Structure",
               "code": "ST2067-3:2020:6.9.3/VirtualTrackContinuity",
               "defaultSeverity": "error",
-              "description": "A virtual track is missing from one or more segments."
+              "description": "A virtual track (MarkerSequence included) is missing from one or more segments."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2020:6.9.3/VirtualTrackSequenceKind",
+              "defaultSeverity": "error",
+              "description": "Sequences with equal TrackId are of different kinds in different segments; they shall belong to one Virtual Track, of a single kind of essence."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2020:6.10/ResourceTypeMixed",
+              "defaultSeverity": "error",
+              "description": "The Resource elements of a Sequence are not all of the same type."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2020:6.9.3.1/MarkerSequenceResourceType",
+              "defaultSeverity": "error",
+              "description": "A MarkerSequence holds a Resource that is not an instance of MarkerResourceType."
             },
             {
               "category": "Reference",

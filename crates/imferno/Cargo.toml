@@ -35,3 +35,6 @@ comfy-table = "7.1"
 chromakopia = "0.1.0"
 aws-config = { workspace = true, optional = true }
 aws-sdk-s3 = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

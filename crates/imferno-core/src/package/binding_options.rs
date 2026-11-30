@@ -1,0 +1,208 @@
+//! Validation options as the JS bindings (NAPI, WASM) receive them: one
+//! strict parser, so both bindings accept and reject exactly the same input.
+//!
+//! A key that is present must have the right type; a key the entry point
+//! does not know is an error. `null` counts as absent (JS `undefined` in an
+//! object reaches Rust as `null`).
+
+use super::{RulesConfig, ValidationOptions};
+use crate::validation::{
+    parse_app_spec_targets, parse_core_spec_target, parse_cpl_spec_target, parse_iab_spec_target,
+};
+
+/// Which entry point the options are for; it decides the accepted keys.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OptionScope {
+    /// In-memory XML (`validate`, `buildReport`): no disk, so no disk keys.
+    InMemory,
+    /// A package directory (`validatePath`, `buildReportFromPath`):
+    /// adds `skipDiskChecks` and `skipHashes`.
+    Path,
+    /// A URI (`validateUri`, `buildReportFromUri`): adds `credentials`,
+    /// which the binding parses itself.
+    Uri,
+}
+
+const COMMON: &[&str] = &[
+    "rules",
+    "coreSpec",
+    "cplSpec",
+    "iabSpec",
+    "app2eSpec",
+    "aggregateRepeats",
+];
+const DISK: &[&str] = &["skipDiskChecks", "skipHashes"];
+
+impl OptionScope {
+    fn accepts(self, key: &str) -> bool {
+        COMMON.contains(&key)
+            || (self != OptionScope::InMemory && DISK.contains(&key))
+            || (self == OptionScope::Uri && key == "credentials")
+    }
+
+    fn keys(self) -> Vec<&'static str> {
+        let mut keys = COMMON.to_vec();
+        if self != OptionScope::InMemory {
+            keys.extend_from_slice(DISK);
+        }
+        if self == OptionScope::Uri {
+            keys.push("credentials");
+        }
+        keys
+    }
+}
+
+/// Parse a bindings options object into [`ValidationOptions`].
+///
+/// `None` or `null` gives the defaults. Errors name the offending key.
+pub fn parse_binding_options(
+    value: Option<&serde_json::Value>,
+    scope: OptionScope,
+) -> Result<ValidationOptions, String> {
+    let obj = match value {
+        None | Some(serde_json::Value::Null) => return Ok(ValidationOptions::default()),
+        Some(serde_json::Value::Object(obj)) => obj,
+        Some(other) => {
+            return Err(format!(
+                "options must be an object, got {}",
+                type_name(other)
+            ))
+        }
+    };
+
+    for key in obj.keys() {
+        if !scope.accepts(key) {
+            return Err(format!(
+                "unknown option `{key}` (expected one of: {})",
+                scope.keys().join(", ")
+            ));
+        }
+    }
+
+    let get = |key: &str| obj.get(key).filter(|v| !v.is_null());
+    let string = |key: &str| -> Result<Option<&str>, String> {
+        match get(key) {
+            None => Ok(None),
+            Some(serde_json::Value::String(s)) => Ok(Some(s)),
+            Some(v) => Err(format!(
+                "option `{key}` must be a string, got {}",
+                type_name(v)
+            )),
+        }
+    };
+    let boolean = |key: &str| -> Result<bool, String> {
+        match get(key) {
+            None => Ok(false),
+            Some(serde_json::Value::Bool(b)) => Ok(*b),
+            Some(v) => Err(format!(
+                "option `{key}` must be a boolean, got {}",
+                type_name(v)
+            )),
+        }
+    };
+
+    let rules: RulesConfig = match get("rules") {
+        None => RulesConfig::default(),
+        Some(v) => serde_json::from_value(v.clone()).map_err(|e| format!("Invalid rules: {e}"))?,
+    };
+
+    Ok(ValidationOptions {
+        rules,
+        core_spec: string("coreSpec")?
+            .map(parse_core_spec_target)
+            .transpose()?
+            .flatten(),
+        cpl_spec: string("cplSpec")?
+            .map(parse_cpl_spec_target)
+            .transpose()?
+            .flatten(),
+        iab_spec: string("iabSpec")?
+            .map(parse_iab_spec_target)
+            .transpose()?
+            .flatten(),
+        app_specs: string("app2eSpec")?
+            .map(parse_app_spec_targets)
+            .transpose()?
+            .flatten(),
+        aggregate_repeats: boolean("aggregateRepeats")?,
+        skip_disk_checks: boolean("skipDiskChecks")?,
+        skip_hashes: boolean("skipHashes")?,
+    })
+}
+
+fn type_name(v: &serde_json::Value) -> &'static str {
+    match v {
+        serde_json::Value::Null => "null",
+        serde_json::Value::Bool(_) => "a boolean",
+        serde_json::Value::Number(_) => "a number",
+        serde_json::Value::String(_) => "a string",
+        serde_json::Value::Array(_) => "an array",
+        serde_json::Value::Object(_) => "an object",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn parse(v: serde_json::Value, scope: OptionScope) -> Result<ValidationOptions, String> {
+        parse_binding_options(Some(&v), scope)
+    }
+
+    #[test]
+    fn absent_and_null_give_defaults() {
+        assert!(parse_binding_options(None, OptionScope::Path).is_ok());
+        let o = parse(
+            json!({"coreSpec": null, "skipHashes": null}),
+            OptionScope::Path,
+        )
+        .unwrap();
+        assert!(o.core_spec.is_none() && !o.skip_hashes);
+    }
+
+    #[test]
+    fn non_string_edition_is_an_error() {
+        for key in ["coreSpec", "cplSpec", "iabSpec", "app2eSpec"] {
+            for bad in [json!(2016), json!(["v2016"]), json!(true)] {
+                let err = parse(json!({ key: bad }), OptionScope::InMemory).unwrap_err();
+                assert!(err.contains(key), "{err}");
+            }
+        }
+    }
+
+    #[test]
+    fn non_bool_flag_is_an_error() {
+        for key in ["aggregateRepeats", "skipDiskChecks", "skipHashes"] {
+            let err = parse(json!({ key: "yes" }), OptionScope::Path).unwrap_err();
+            assert!(err.contains(key), "{err}");
+        }
+    }
+
+    #[test]
+    fn unknown_key_is_an_error() {
+        for key in ["core_spec", "appSpec", "verifyHashes"] {
+            let err = parse(json!({ key: "v2013" }), OptionScope::Uri).unwrap_err();
+            assert!(err.contains(key), "{err}");
+        }
+    }
+
+    #[test]
+    fn disk_keys_only_where_there_is_a_disk() {
+        assert!(parse(json!({"skipHashes": true}), OptionScope::InMemory).is_err());
+        assert!(parse(json!({"skipDiskChecks": true}), OptionScope::InMemory).is_err());
+        assert!(parse(json!({"credentials": {}}), OptionScope::Path).is_err());
+        let o = parse(
+            json!({"skipHashes": true, "skipDiskChecks": true}),
+            OptionScope::Path,
+        )
+        .unwrap();
+        assert!(o.skip_hashes && o.skip_disk_checks);
+        assert!(parse(json!({"credentials": null}), OptionScope::Uri).is_ok());
+    }
+
+    #[test]
+    fn options_must_be_an_object() {
+        assert!(parse(json!("v2013"), OptionScope::InMemory).is_err());
+    }
+}

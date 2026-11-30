@@ -15,8 +15,16 @@ export { codes } from "./codes";
 
 /** Options for validating a package on disk (`validatePath`, `buildReportFromPath`). */
 export interface PathValidateOptions extends ValidateOptions {
-  /** Skip file-manifest (size/presence) and MXF header checks. Default: `false`. */
+  /**
+   * Skip every disk read: asset presence, size and hash checks and MXF
+   * header checks (implies `skipHashes`). Only the XML is validated. Default: `false`.
+   */
   skipDiskChecks?: boolean;
+  /**
+   * Skip hashing the assets against their Packing List `<Hash>`; presence and
+   * size are still checked. Hashing reads every asset. Default: `false`.
+   */
+  skipHashes?: boolean;
 }
 
 /** Explicit S3 credentials for `s3://` URIs. Omit to use the default AWS credential chain. */
@@ -59,7 +67,7 @@ export declare function buildReport(files: Record<string, string>, options?: Val
  * `ImfReport` summary. Prefer `validatePath` for new code.
  *
  * @param path - Path to the IMP directory
- * @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `skipDiskChecks`, `rules`, `aggregateRepeats`)
+ * @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `skipDiskChecks`, `skipHashes`, `rules`, `aggregateRepeats`)
  * @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
  * @throws If the directory cannot be read, the package cannot be parsed, or the options are invalid.
  */
@@ -139,17 +147,22 @@ export declare function toSarif(report: ValidationResult | ValidationReport): Sa
  * @param files - A map of filename to XML content
  * @param options - Optional validation options
  * @returns `{ package, validation }` — the full parsed package and all findings.
- * @throws Only if the options are invalid.
+ * @throws Only if the options are invalid (wrong type, unknown key).
  */
 export declare function validate(files: Record<string, string>, options?: ValidateOptions | undefined | null): ValidationResult
 
 /**
  * Parse and validate an IMF package directory on disk.
  *
+ * Like the CLI, checks every asset's presence and size and hashes it against
+ * its Packing List `<Hash>` unless `skipHashes` (or `skipDiskChecks`) is set.
+ * Hashing reads every asset and blocks until done.
+ *
  * @param path - Path to the IMP directory
  * @param options - Optional validation options
  * @returns `{ package, validation }` — the full parsed package and all findings.
- * @throws If the directory cannot be read or the options are invalid.
+ * @throws If the directory cannot be read or the options are invalid
+ *   (wrong type, unknown key).
  */
 export declare function validatePath(path: string, options?: PathValidateOptions | undefined | null): ValidationResult
 

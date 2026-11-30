@@ -1,0 +1,136 @@
+// Options behave like the CLI's: hashes are verified by default on a package
+// on disk (skipHashes / skipDiskChecks turn that off), rule overrides apply
+// to hash findings, and a malformed option is an error, never ignored.
+//
+// Requires a built module: `npm run build` (napi build) first.
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { createRequire } from "node:module";
+import { mkdtempSync, writeFileSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const api = require(resolve(here, ".."));
+
+/** Base64 SHA-1 of `hello`. */
+const HASH = "qvTGHdzF6KLavt4PO0gs2a6pQ00=";
+
+/** One-asset package whose PKL says `a.bin` is `hello`; the file holds `asset`. */
+function makePackage(asset) {
+  const dir = mkdtempSync(join(tmpdir(), "imferno-opts-"));
+  writeFileSync(join(dir, "a.bin"), asset);
+  writeFileSync(
+    join(dir, "PKL.xml"),
+    `<?xml version="1.0"?>
+<PackingList xmlns="http://www.smpte-ra.org/schemas/2067-2/2016/PKL">
+<Id>urn:uuid:aaaaaaaa-0000-4000-8000-000000000001</Id>
+<IssueDate>2024-01-01T00:00:00Z</IssueDate>
+<Issuer>t</Issuer><Creator>t</Creator>
+<AssetList><Asset>
+  <Id>urn:uuid:cccccccc-0000-4000-8000-000000000099</Id>
+  <Hash>${HASH}</Hash><Size>5</Size><Type>application/octet-stream</Type>
+  <HashAlgorithm Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+</Asset></AssetList>
+</PackingList>`,
+  );
+  writeFileSync(
+    join(dir, "ASSETMAP.xml"),
+    `<?xml version="1.0"?>
+<AssetMap xmlns="http://www.smpte-ra.org/schemas/429-9/2007/AM">
+<Id>urn:uuid:dddddddd-0000-4000-8000-000000000004</Id>
+<Creator>t</Creator><VolumeCount>1</VolumeCount>
+<IssueDate>2024-01-01T00:00:00Z</IssueDate><Issuer>t</Issuer>
+<AssetList>
+  <Asset><Id>urn:uuid:aaaaaaaa-0000-4000-8000-000000000001</Id><PackingList>true</PackingList>
+    <ChunkList><Chunk><Path>PKL.xml</Path></Chunk></ChunkList></Asset>
+  <Asset><Id>urn:uuid:cccccccc-0000-4000-8000-000000000099</Id>
+    <ChunkList><Chunk><Path>a.bin</Path></Chunk></ChunkList></Asset>
+</AssetList>
+</AssetMap>`,
+  );
+  return dir;
+}
+
+const count = (v, bucket, name) => (v[bucket] ?? []).filter((i) => i.code.endsWith(`/${name}`)).length;
+
+describe("hash verification (M23)", () => {
+  let dir;
+  beforeEach(() => {
+    dir = makePackage("hellO"); // right size, wrong bytes
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("validatePath verifies hashes by default, like the CLI", () => {
+    const { validation } = api.validatePath(dir);
+    expect(count(validation, "errors", "ChecksumMismatch")).toBe(1);
+    expect(validation.is_compliant).toBe(false);
+  });
+
+  it("validateUri verifies hashes by default", () => {
+    const { validation } = api.validateUri(pathToFileURL(dir).href);
+    expect(count(validation, "errors", "ChecksumMismatch")).toBe(1);
+  });
+
+  it("skipHashes turns hashing off", () => {
+    const { validation } = api.validatePath(dir, { skipHashes: true });
+    expect(count(validation, "errors", "ChecksumMismatch")).toBe(0);
+    expect(validation.is_compliant).toBe(true);
+  });
+
+  it("skipDiskChecks turns hashing off", () => {
+    const { validation } = api.validatePath(dir, { skipDiskChecks: true });
+    expect(count(validation, "errors", "ChecksumMismatch")).toBe(0);
+  });
+
+  it("rule overrides apply to hash findings", () => {
+    const { validation } = api.validatePath(dir, { rules: { ChecksumMismatch: "off" } });
+    expect(count(validation, "errors", "ChecksumMismatch")).toBe(0);
+    expect(count(validation, "suppressed", "ChecksumMismatch")).toBe(1);
+  });
+});
+
+describe("malformed options are errors (M24)", () => {
+  const meridian = resolve(here, "../../../test-data/MERIDIAN_Netflix_Photon_161006");
+  const files = {};
+  for (const f of readdirSync(meridian)) {
+    if (f.toLowerCase().endsWith(".xml")) files[f] = readFileSync(join(meridian, f), "utf-8");
+  }
+
+  it.each([
+    [{ coreSpec: 2016 }, /coreSpec/],
+    [{ cplSpec: ["v2016"] }, /cplSpec/],
+    [{ iabSpec: true }, /iabSpec/],
+    [{ app2eSpec: 2020 }, /app2eSpec/],
+    [{ aggregateRepeats: "yes" }, /aggregateRepeats/],
+    [{ core_spec: "v2013" }, /core_spec/],
+    [{ appSpec: "v2020" }, /appSpec/],
+    [{ verifyHashes: true }, /verifyHashes/],
+  ])("validate(files, %j) throws", (opts, re) => {
+    expect(() => api.validate(files, opts)).toThrow(re);
+    expect(() => api.buildReport(files, opts)).toThrow(re);
+  });
+
+  it("in-memory entry points reject disk options (there is no disk)", () => {
+    expect(() => api.validate(files, { skipHashes: true })).toThrow(/skipHashes/);
+    expect(() => api.validate(files, { skipDiskChecks: true })).toThrow(/skipDiskChecks/);
+  });
+
+  it("path entry points reject a non-boolean skipHashes and S3 credentials", () => {
+    expect(() => api.validatePath(meridian, { skipHashes: "no" })).toThrow(/skipHashes/);
+    expect(() => api.validatePath(meridian, { credentials: null })).toThrow(/credentials/);
+  });
+
+  it("null means not set", () => {
+    expect(() => api.validate(files, { coreSpec: null, app2eSpec: null })).not.toThrow();
+  });
+});
+
+describe("buildReport keeps rule warnings (L6)", () => {
+  const meridian = resolve(here, "../../../test-data/MERIDIAN_Netflix_Photon_161006");
+  it("returns ruleWarnings for a rules key that matches nothing", () => {
+    const r = api.buildReportFromPath(meridian, { skipDiskChecks: true, rules: { SegmentDurations: "off" } });
+    expect(r.ruleWarnings?.map((w) => w.key)).toEqual(["SegmentDurations"]);
+  });
+});

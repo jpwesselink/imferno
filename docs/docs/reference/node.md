@@ -90,6 +90,7 @@ const result = validatePath('./my-imp', {
   coreSpec: 'v2020',
   app2eSpec: 'v2023',
   skipDiskChecks: false,
+  skipHashes: false,
   rules: {
     'ST2067-21:2023/AppIdMismatch': 'error',
     'IMFERNO:Package/UnreferencedAsset': 'off',
@@ -103,7 +104,15 @@ const result = validatePath('./my-imp', {
 | `cplSpec` | `"auto" \| "v2013" \| "v2016" \| "v2020"` | `"auto"` | Composition Playlist (ST 2067-3) edition |
 | `iabSpec` | `"auto" \| "v2019" \| "v2021" \| "v2026"` | `"auto"` | IAB plug-in (ST 2067-201) edition |
 | `app2eSpec` | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | `"auto"` | Application profile version |
-| `skipDiskChecks` | `boolean` | `false` | Skip file existence/size and MXF header checks |
+| `skipDiskChecks` | `boolean` | `false` | Skip every disk read: asset existence, size and hash checks and MXF header checks (path / URI functions only) |
+| `skipHashes` | `boolean` | `false` | Skip hashing the assets against the PKL; existence and size are still checked (path / URI functions only) |
+| `aggregateRepeats` | `boolean` | `false` | Collapse repeated identical findings into one issue |
+
+`validatePath` and `validateUri` verify asset hashes by default, like the
+CLI; hashing reads every asset and blocks until done. Options are checked
+strictly, in `@imferno/node` and `@imferno/wasm` alike: a key the function
+does not accept, or a value of the wrong type (`coreSpec: 2016`), throws.
+`null` means not set.
 | `rules` | `Record<string, string>` | `{}` | ESLint-style severity overrides |
 
 ---

@@ -9,12 +9,8 @@
 
 #[allow(deprecated)]
 use imferno_core::package::{
-    build_report, format_json_report, validate as validate_package, Imferno, RulesConfig,
-    ValidationOptions,
-};
-use imferno_core::validation::{
-    parse_app_spec_targets, parse_core_spec_target, parse_cpl_spec_target, parse_iab_spec_target,
-    AppSpecTarget, CoreSpecTarget, CplSpecTarget, IabSpecTarget,
+    build_report, format_json_report, parse_binding_options, validate as validate_package, Imferno,
+    OptionScope, ValidationOptions,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -71,18 +67,7 @@ pub fn build_report_js(
     let files: std::collections::HashMap<String, String> = serde_wasm_bindgen::from_value(files_js)
         .map_err(|e| JsValue::from_str(&format!("Invalid files argument: {}", e)))?;
 
-    let (rules, core_spec, cpl_spec, iab_spec, app_specs, aggregate_repeats) =
-        parse_options(&options_js)?;
-
-    let options = ValidationOptions {
-        rules,
-        core_spec,
-        cpl_spec,
-        iab_spec,
-        app_specs,
-        aggregate_repeats,
-        ..Default::default()
-    };
+    let options = parse_options(&options_js)?;
 
     let package = Imferno::parse(files)
         .map_err(|e| JsValue::from_str(&format!("Failed to parse IMF package: {}", e)))?;
@@ -169,18 +154,7 @@ pub fn validate_js(
     let files: std::collections::HashMap<String, String> = serde_wasm_bindgen::from_value(files_js)
         .map_err(|e| JsValue::from_str(&format!("Invalid files argument: {}", e)))?;
 
-    let (rules, core_spec, cpl_spec, iab_spec, app_specs, aggregate_repeats) =
-        parse_options(&options_js)?;
-
-    let options = ValidationOptions {
-        rules,
-        core_spec,
-        cpl_spec,
-        iab_spec,
-        app_specs,
-        aggregate_repeats,
-        ..Default::default()
-    };
+    let options = parse_options(&options_js)?;
 
     let result = validate_package(files, &options);
     to_js_value(&result)
@@ -198,66 +172,15 @@ fn to_js_value<T: Serialize>(value: &T) -> Result<JsValue, JsValue> {
         .map_err(|e| JsValue::from_str(&format!("Serialization error: {}", e)))
 }
 
-type ParsedOptions = (
-    RulesConfig,
-    Option<CoreSpecTarget>,
-    Option<CplSpecTarget>,
-    Option<IabSpecTarget>,
-    Option<Vec<AppSpecTarget>>,
-    bool, // aggregate_repeats
-);
-
-fn parse_options(options_js: &JsValue) -> Result<ParsedOptions, JsValue> {
+/// Parse the options object with the parser the Node binding shares
+/// (`imferno_core::package::parse_binding_options`): wrong types and unknown
+/// keys are errors, never silently ignored. WASM has no disk, so only the
+/// in-memory keys are accepted.
+fn parse_options(options_js: &JsValue) -> Result<ValidationOptions, JsValue> {
     if options_js.is_null() || options_js.is_undefined() {
-        return Ok((Default::default(), None, None, None, None, false));
+        return Ok(ValidationOptions::default());
     }
-
     let opts: serde_json::Value = serde_wasm_bindgen::from_value(options_js.clone())
         .map_err(|e| JsValue::from_str(&format!("Invalid options argument: {}", e)))?;
-
-    // Rules
-    let rules: RulesConfig = if let Some(rules_val) = opts.get("rules") {
-        serde_json::from_value(rules_val.clone())
-            .map_err(|e| JsValue::from_str(&format!("Invalid rules: {}", e)))?
-    } else {
-        Default::default()
-    };
-
-    // Core spec
-    let core_spec = match opts.get("coreSpec").and_then(|v| v.as_str()) {
-        None => None,
-        Some(s) => parse_core_spec_target(s).map_err(|e| JsValue::from_str(&e))?,
-    };
-
-    // CPL (ST 2067-3) spec
-    let cpl_spec = match opts.get("cplSpec").and_then(|v| v.as_str()) {
-        None => None,
-        Some(s) => parse_cpl_spec_target(s).map_err(|e| JsValue::from_str(&e))?,
-    };
-
-    // IAB (ST 2067-201) spec
-    let iab_spec = match opts.get("iabSpec").and_then(|v| v.as_str()) {
-        None => None,
-        Some(s) => parse_iab_spec_target(s).map_err(|e| JsValue::from_str(&e))?,
-    };
-
-    // App2e spec
-    let app_specs = match opts.get("app2eSpec").and_then(|v| v.as_str()) {
-        None => None,
-        Some(s) => parse_app_spec_targets(s).map_err(|e| JsValue::from_str(&e))?,
-    };
-
-    let aggregate_repeats = opts
-        .get("aggregateRepeats")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
-
-    Ok((
-        rules,
-        core_spec,
-        cpl_spec,
-        iab_spec,
-        app_specs,
-        aggregate_repeats,
-    ))
+    parse_binding_options(Some(&opts), OptionScope::InMemory).map_err(|e| JsValue::from_str(&e))
 }

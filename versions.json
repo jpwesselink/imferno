@@ -97,10 +97,6 @@
     {
       "label": "#122 fix/review-iab-isxd",
       "path": "/pr-122/"
-    },
-    {
-      "label": "#115 fix/review-extension-sequences",
-      "path": "/pr-115/"
     }
   ],
   "latest": "/v3.0.1/"

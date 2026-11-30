@@ -1326,7 +1326,7 @@ fn report_unreadable_extension_sequences(
             // A known Extension Sequence whose schema is vendored: the XSD
             // pass validated its content and already reports what is wrong
             // inside it. One report per cause.
-            if xsd_errors.iter().any(|at| seq.span.contains(at)) {
+            if any_offset_in(&xsd_errors, &seq.span) {
                 continue;
             }
             let ns = match &seq.namespace {
@@ -1374,7 +1374,8 @@ fn report_unreadable_extension_sequences(
 }
 
 /// Byte offsets in the CPL source XML of the XSD pre-pass's Error findings
-/// (their message ends in "(at line L, column C)", 1-based).
+/// (their message ends in "(at line L, column C)", 1-based; uppsala's
+/// columns count bytes), sorted.
 fn xsd_error_offsets(cpl: &CompositionPlaylist, issues: &[ValidationIssue]) -> Vec<usize> {
     use std::sync::LazyLock;
     static AT: LazyLock<regex::Regex> =
@@ -1382,10 +1383,8 @@ fn xsd_error_offsets(cpl: &CompositionPlaylist, issues: &[ValidationIssue]) -> V
     let Some(xml) = &cpl.source_xml else {
         return Vec::new();
     };
-    let line_starts: Vec<usize> = std::iter::once(0)
-        .chain(xml.match_indices('\n').map(|(i, _)| i + 1))
-        .collect();
-    issues
+    let lines = crate::xsd::LineIndex::new(xml);
+    let mut offsets: Vec<usize> = issues
         .iter()
         .filter(|i| {
             i.code.starts_with("XSD:")
@@ -1396,17 +1395,17 @@ fn xsd_error_offsets(cpl: &CompositionPlaylist, issues: &[ValidationIssue]) -> V
         })
         .filter_map(|i| {
             let c = AT.captures(&i.message)?;
-            let line: usize = c[1].parse().ok()?;
-            let column: usize = c[2].parse().ok()?;
-            let start = *line_starts.get(line.checked_sub(1)?)?;
-            // Columns count characters.
-            let offset = xml[start..]
-                .char_indices()
-                .nth(column.saturating_sub(1))
-                .map_or(xml.len(), |(o, _)| start + o);
-            Some(offset)
+            lines.offset(c[1].parse().ok()?, c[2].parse().ok()?)
         })
-        .collect()
+        .collect();
+    offsets.sort_unstable();
+    offsets
+}
+
+/// Whether a sorted offset falls in `span`, in O(log n).
+fn any_offset_in(sorted: &[usize], span: &std::ops::Range<usize>) -> bool {
+    let i = sorted.partition_point(|&at| at < span.start);
+    sorted.get(i).is_some_and(|&at| at < span.end)
 }
 
 /// The specification behind a known Extension Sequence namespace, for the

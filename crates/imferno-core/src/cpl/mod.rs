@@ -3111,18 +3111,22 @@ struct OpenSequence {
     skip: Option<usize>,
     /// Kept elements below the Sequence: (in the CPL namespace, local name).
     rel: Vec<(bool, String)>,
+    /// How many leading entries of `rel` are all in the CPL namespace, so
+    /// the path checks take constant time at any depth.
+    cpl_prefix: usize,
     text: String,
     content: SequenceTypeContent,
 }
 
 impl OpenSequence {
-    /// The local-name path below the Sequence when every element on it is
-    /// in the CPL namespace.
-    fn cpl_path(&self) -> Option<Vec<&str>> {
-        self.rel
-            .iter()
-            .map(|(cpl, n)| cpl.then_some(n.as_str()))
-            .collect()
+    /// Whether the path below the Sequence is `want` (local names) with
+    /// every element on it in the CPL namespace. Constant time: only paths
+    /// up to three deep are asked for, and no stack is rebuilt (untrusted
+    /// XML can nest arbitrarily deep).
+    fn at_cpl_path(&self, want: &[&str]) -> bool {
+        self.rel.len() == want.len()
+            && self.cpl_prefix == want.len()
+            && self.rel.iter().zip(want).all(|((_, n), w)| n == w)
     }
 
     /// A start (or empty-element) tag at element depth `depth`; `rest` is
@@ -3141,12 +3145,15 @@ impl OpenSequence {
         self.fragment.push('<');
         self.fragment.push_str(local);
         self.fragment.push_str(&XMLNS_RE.replace_all(rest, ""));
+        if in_cpl && self.cpl_prefix == self.rel.len() {
+            self.cpl_prefix += 1;
+        }
         self.rel.push((in_cpl, local.to_string()));
         self.text.clear();
-        match self.cpl_path().map(|p| p.join("/")).as_deref() {
-            Some("ResourceList") => self.content.resource_lists += 1,
-            Some("ResourceList/Resource") => self.content.resources.push(Default::default()),
-            _ => {}
+        if self.at_cpl_path(&["ResourceList"]) {
+            self.content.resource_lists += 1;
+        } else if self.at_cpl_path(&["ResourceList", "Resource"]) {
+            self.content.resources.push(Default::default());
         }
     }
 
@@ -3160,22 +3167,21 @@ impl OpenSequence {
             return;
         }
         let text = std::mem::take(&mut self.text);
-        let path = self.cpl_path().map(|p| p.join("/"));
-        let c = &mut self.content;
-        match path.as_deref() {
-            Some("Id") => c.ids.push(text),
-            Some("TrackId") => c.track_ids.push(text),
-            Some("ResourceList/Resource/Id") => {
-                if let Some(r) = c.resources.last_mut() {
-                    r.0.push(text);
-                }
+        if self.at_cpl_path(&["Id"]) {
+            self.content.ids.push(text);
+        } else if self.at_cpl_path(&["TrackId"]) {
+            self.content.track_ids.push(text);
+        } else if self.at_cpl_path(&["ResourceList", "Resource", "Id"]) {
+            if let Some(r) = self.content.resources.last_mut() {
+                r.0.push(text);
             }
-            Some("ResourceList/Resource/IntrinsicDuration") => {
-                if let Some(r) = c.resources.last_mut() {
-                    r.1.push(text);
-                }
+        } else if self.at_cpl_path(&["ResourceList", "Resource", "IntrinsicDuration"]) {
+            if let Some(r) = self.content.resources.last_mut() {
+                r.1.push(text);
             }
-            _ => {}
+        }
+        if self.cpl_prefix == self.rel.len() {
+            self.cpl_prefix = self.cpl_prefix.saturating_sub(1);
         }
         if let Some((_, local)) = self.rel.pop() {
             if !empty {
@@ -3310,6 +3316,7 @@ fn extension_sequences_from_xml(xml: &str) -> (Vec<SegmentExtensions>, Option<St
                             fragment: format!("<{local}>"),
                             skip: None,
                             rel: Vec::new(),
+                            cpl_prefix: 0,
                             text: String::new(),
                             content: SequenceTypeContent::default(),
                         };

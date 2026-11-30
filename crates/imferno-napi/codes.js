@@ -12,6 +12,9 @@ const codes = {
   ST377_4: {
     MCALinkIDMissing: "ST377-4/MCALinkIDMissing",
     SoundfieldGroupLinkIDMismatch: "ST377-4/SoundfieldGroupLinkIDMismatch",
+    MCALinkIDNotUnique: "ST377-4/MCALinkIDNotUnique",
+    MCATagSymbolSyntax: "ST377-4/MCATagSymbolSyntax",
+    SoundfieldGroupUnreferenced: "ST377-4/SoundfieldGroupUnreferenced",
   },
   ST429_8: {
     SizeMismatch: "ST429-8/SizeMismatch",
@@ -72,6 +75,13 @@ const codes = {
     SoundfieldGroupMissingMCATitleVersion: "ST2067-2/SoundfieldGroupMissingMCATitleVersion",
     SoundfieldGroupMissingMCAAudioContentKind: "ST2067-2/SoundfieldGroupMissingMCAAudioContentKind",
     SoundfieldGroupMissingMCAAudioElementKind: "ST2067-2/SoundfieldGroupMissingMCAAudioElementKind",
+    MCATagNameMissing: "ST2067-2/MCATagNameMissing",
+    GroupOfSoundfieldGroupsMissingMCATitle: "ST2067-2/GroupOfSoundfieldGroupsMissingMCATitle",
+    GroupOfSoundfieldGroupsMissingMCATitleVersion: "ST2067-2/GroupOfSoundfieldGroupsMissingMCATitleVersion",
+    GroupOfSoundfieldGroupsMissingMCAAudioContentKind: "ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioContentKind",
+    GroupOfSoundfieldGroupsMissingMCAAudioElementKind: "ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioElementKind",
+    AudioEssenceNotHomogeneous: "ST2067-2/AudioEssenceNotHomogeneous",
+    AudioVirtualTrackLabelsDiffer: "ST2067-2/AudioVirtualTrackLabelsDiffer",
     TimedTextUCSEncodingNotUTF8: "ST2067-2/TimedTextUCSEncodingNotUTF8",
     TimedTextNamespaceNotIMSC: "ST2067-2/TimedTextNamespaceNotIMSC",
     TimedTextResourceMIMETypeUnsupported: "ST2067-2/TimedTextResourceMIMETypeUnsupported",

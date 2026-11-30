@@ -1669,6 +1669,22 @@ fn validate_resource_constraints(
                         }
                     }
 
+                    // Non-marker resources shall have SourceEncoding
+                    // (§6.12: required in TrackFileResourceType).
+                    if !is_marker && resource.source_encoding.is_none() {
+                        issues.push(
+                            ValidationIssue::from_rule(
+                                &st2067_3::SourceEncodingMissing,
+                                cpl_ed,
+                                format!(
+                                    "{} resource {} is missing SourceEncoding",
+                                    track_type, resource.id,
+                                ),
+                            )
+                            .with_location(res_loc.clone()),
+                        );
+                    }
+
                     // Non-marker resources shall have TrackFileId
                     if !is_marker && resource.track_file_id.is_none() {
                         issues.push(
@@ -5824,6 +5840,43 @@ mod tests {
             "Missing TrackFileId should be flagged: {:#?}",
             issues,
         );
+    }
+
+    /// ST 2067-3 §6.12 (2013, 2016, 2020): SourceEncoding is a required
+    /// element of TrackFileResourceType (review H31, A2-7).
+    #[test]
+    fn core_rejects_missing_source_encoding() {
+        let mut cpl = minimal_cpl();
+        cpl.segment_list.segments[0]
+            .sequence_list
+            .main_image_sequences
+            .push(MainImageSequence {
+                id: uuid(3),
+                track_id: uuid(4),
+                resource_list: ResourceList {
+                    resources: vec![Resource {
+                        id: uuid(99),
+                        annotation: None,
+                        edit_rate: None,
+                        intrinsic_duration: 100,
+                        entry_point: None,
+                        source_duration: None,
+                        source_encoding: None, // Missing!
+                        track_file_id: Some(uuid(11)),
+                        repeat_count: None,
+                        key_id: None,
+                        hash: None,
+                        markers: vec![],
+                    }],
+                },
+            });
+        let issues = CoreConstraints2020.validate_cpl(&cpl);
+        let found: Vec<_> = issues
+            .iter()
+            .filter(|i| i.is(&st2067_3::SourceEncodingMissing))
+            .collect();
+        assert_eq!(found.len(), 1, "{issues:#?}");
+        assert_eq!(found[0].clause, "6.12");
     }
 
     #[test]

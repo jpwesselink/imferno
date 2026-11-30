@@ -1640,27 +1640,18 @@ impl App2E {
             _ => {}
         }
 
-        // Table 12: VerticalSubsampling shall be 1
-        match cdci.vertical_subsampling {
-            Some(vs) if vs != 1 => {
-                issues.extend(
-                    self.issue(
-                        &st2067_21::VerticalSubsampling,
-                        format!("VerticalSubsampling shall be 1, found: {}", vs),
-                    )
-                    .with_location(loc.clone()),
-                );
-            }
-            None => {
-                issues.extend(
-                    self.issue(
-                        &st2067_21::VerticalSubsampling,
-                        "VerticalSubsampling shall be present and equal to 1",
-                    )
-                    .with_location(loc.clone()),
-                );
-            }
-            _ => {}
+        // Table 12 (2026 Table 11): "Vertical Subsampling | Shall be 01h."
+        // The row has no "Shall be present" (unlike Color Siting below), and
+        // ST 377-1:2019 G.2.28 defaults an absent item to one, so only a
+        // present value other than 1 is reported.
+        if let Some(vs) = cdci.vertical_subsampling.filter(|&vs| vs != 1) {
+            issues.extend(
+                self.issue(
+                    &st2067_21::VerticalSubsampling,
+                    format!("VerticalSubsampling shall be 1, found: {}", vs),
+                )
+                .with_location(loc.clone()),
+            );
         }
 
         // Table 12: ColorSiting shall be present and 0

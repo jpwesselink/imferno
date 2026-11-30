@@ -1993,7 +1993,7 @@
               "category": "Video",
               "code": "ST2067-21:2020:6.4.1/VerticalSubsampling",
               "defaultSeverity": "error",
-              "description": "VerticalSubsampling value is not in the permitted set."
+              "description": "VerticalSubsampling is present with a value other than 01h (an absent item defaults to 1)."
             },
             {
               "category": "Encoding",
@@ -2364,7 +2364,7 @@
               "category": "Video",
               "code": "ST2067-21:2023:6.4.1/VerticalSubsampling",
               "defaultSeverity": "error",
-              "description": "VerticalSubsampling value is not in the permitted set."
+              "description": "VerticalSubsampling is present with a value other than 01h (an absent item defaults to 1)."
             },
             {
               "category": "Encoding",
@@ -2729,7 +2729,7 @@
               "category": "Video",
               "code": "ST2067-21:2026:7.4.1/VerticalSubsampling",
               "defaultSeverity": "error",
-              "description": "VerticalSubsampling value is not in the permitted set."
+              "description": "VerticalSubsampling is present with a value other than 01h (an absent item defaults to 1)."
             },
             {
               "category": "Encoding",

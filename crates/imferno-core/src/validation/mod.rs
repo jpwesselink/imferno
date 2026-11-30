@@ -8936,31 +8936,34 @@ mod tests {
         );
     }
 
-    /// Table 12: Missing VerticalSubsampling shall be flagged.
+    /// Table 12 (2020/2023; 2026 Table 11) says only "Vertical Subsampling
+    /// | Shall be 01h." -- unlike Color Siting and the ref levels it has no
+    /// "Shall be present". ST 377-1:2019 G.2.28 gives the item a default of
+    /// one and G.2.27 lists 4:4:4 / 4:2:2 as "1 (or omitted)", so an absent
+    /// item carries 01h and conforms. Its value is still checked when present.
     #[test]
-    fn app2e_flags_cdci_vertical_subsampling_missing() {
+    fn app2e_accepts_cdci_vertical_subsampling_missing() {
         let mut cpl = cpl_with_cdci_descriptor(
             ColorPrimaries::Bt709,
             TransferCharacteristic::Bt709,
             CodingEquations::Bt709,
             10,
         );
-        if let Some(ref mut edl) = cpl.essence_descriptor_list {
-            for ed in &mut edl.essence_descriptors {
-                if let Some(ref mut cdci) = ed.cdci_descriptor {
-                    cdci.vertical_subsampling = None;
-                }
-            }
+        cdci_mut(&mut cpl).vertical_subsampling = None;
+        for v in [
+            &App2E2020 as &dyn ConstraintsValidator,
+            &App2E2023,
+            &App2E2026,
+        ] {
+            let issues = v.validate_cpl(&cpl);
+            assert!(
+                !issues
+                    .iter()
+                    .any(|i| i.code.ends_with("/VerticalSubsampling")),
+                "{}: absent VerticalSubsampling (default 1) must not be flagged: {issues:#?}",
+                v.spec_id()
+            );
         }
-        let v = App2E2023;
-        let issues = v.validate_cpl(&cpl);
-        assert!(
-            issues
-                .iter()
-                .any(|i| mentions(i, "6.4.1/VerticalSubsampling")),
-            "Should flag missing VerticalSubsampling: {:#?}",
-            issues,
-        );
     }
 
     /// Table 12: ComponentDepth not in {8,10,12,16} shall be flagged.

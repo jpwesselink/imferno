@@ -925,7 +925,13 @@ impl Imferno {
         let mut volindex_issues: Vec<ValidationIssue> = Vec::new();
         let volume_index = match find("VOLINDEX.xml") {
             Some(xml) => match crate::assetmap::parse_volindex(xml) {
-                Ok(vi) => vi,
+                Ok(vi) => {
+                    volindex_issues.extend(in_file(
+                        crate::xsd::validate_volindex_xml(xml),
+                        "VOLINDEX.xml",
+                    ));
+                    vi
+                }
                 Err(e) => {
                     volindex_issues.push(ValidationIssue::from_rule(
                         &st429_9::MalformedXml,
@@ -980,6 +986,10 @@ impl Imferno {
             }
         };
         let asset_map = crate::assetmap::parse_assetmap(assetmap_xml)?;
+        parse_issues.extend(in_file(
+            crate::xsd::validate_assetmap_xml(assetmap_xml, &asset_map.namespace),
+            "ASSETMAP.xml",
+        ));
 
         // Asset UUID → path mapping.
         // When root_path is known (native disk load), build absolute paths

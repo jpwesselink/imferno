@@ -211,3 +211,59 @@ fn xsi_type_unknown_in_a_vendored_namespace_stays_an_error() {
         "{found:#?}"
     );
 }
+
+/// ST 429-9:2014 §11: the schema normatively defines the structure of the
+/// Asset Map (review H10, A7-5).
+#[test]
+fn asset_map_schema_violations_are_reported() {
+    let mut files = files_of("HT/IMP");
+    edit(&mut files, "ASSETMAP", |x| {
+        x.replace(
+            "  <Creator>Blackmagic Design DaVinci Resolve 19.0.0b.0050</Creator>\n",
+            "",
+        )
+        .replace(
+            "<IssueDate>2024-09-30T13:25:04</IssueDate>",
+            "<IssueDate>2024-09-30T13:25:04</IssueDate>\n  <Bogus/>",
+        )
+    });
+    let all = issues(files);
+    let found = xsd(&all);
+    assert!(
+        found
+            .iter()
+            .any(|i| i.code.starts_with("XSD:AM-2014/") && i.message.contains("Creator")),
+        "missing Creator: {found:#?}"
+    );
+    assert!(
+        found
+            .iter()
+            .any(|i| i.code == "XSD:AM-2014/UnexpectedElement" && i.message.contains("Bogus")),
+        "{found:#?}"
+    );
+    assert!(
+        found.iter().all(|i| i
+            .location
+            .file
+            .as_deref()
+            .is_some_and(|f| f.ends_with("ASSETMAP.xml"))),
+        "{found:#?}"
+    );
+}
+
+/// The same schema defines the Volume Index.
+#[test]
+fn volume_index_schema_violations_are_reported() {
+    let mut files = files_of("SCM/SidecarIMP");
+    edit(&mut files, "VOLINDEX", |x| {
+        x.replace("<Index>1</Index>", "<Index>0</Index>")
+    });
+    let all = issues(files);
+    let found = xsd(&all);
+    assert!(
+        found
+            .iter()
+            .any(|i| i.code == "XSD:AM-2014/TypeInvalid" && i.message.contains("'0'")),
+        "Index is xs:positiveInteger: {found:#?}"
+    );
+}

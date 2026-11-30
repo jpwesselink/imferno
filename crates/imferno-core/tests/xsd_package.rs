@@ -268,3 +268,119 @@ fn volume_index_schema_violations_are_reported() {
         "Index is xs:positiveInteger: {found:#?}"
     );
 }
+
+/// ST 2067-2:2016 Annex K: `HashAlgorithm` is required in every PKL Asset.
+#[test]
+fn pkl_2016_asset_without_hash_algorithm_is_element_missing() {
+    let mut files = files_of("HT/IMP");
+    edit(&mut files, "PKL_", |x| {
+        x.lines()
+            .filter(|l| !l.contains("<HashAlgorithm"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    });
+    let all = issues(files);
+    let found = xsd(&all);
+    assert!(
+        found
+            .iter()
+            .any(|i| i.code == "XSD:PKL-2016:K/ElementMissing"
+                && i.message.contains("HashAlgorithm")),
+        "{found:#?}"
+    );
+}
+
+/// A Volume Index outside the ST 429-9 namespace is not run against the
+/// 429-9 schema: it gets the same `NotValidated` Info as such an Asset Map.
+#[test]
+fn volume_index_of_another_namespace_is_not_validated_not_failed() {
+    let mut files = files_of("SCM/SidecarIMP");
+    edit(&mut files, "VOLINDEX", |x| {
+        x.replace(
+            "http://www.smpte-ra.org/schemas/429-9/2007/AM",
+            "http://www.smpte-ra.org/ns/2067-9/2020",
+        )
+    });
+    let all = issues(files);
+    let found: Vec<_> = xsd(&all)
+        .into_iter()
+        .filter(|i| {
+            i.location
+                .file
+                .as_deref()
+                .is_some_and(|f| f.ends_with("VOLINDEX.xml"))
+        })
+        .collect();
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert_eq!(found[0].code, "XSD:unvendored/NotValidated", "{found:#?}");
+}
+
+/// A `ds:Signature` where the SCM schema expects its own `Signature`
+/// element is reported once, by the primary pass; the island pass must not
+/// add a finding that names an empty list of allowed xmldsig elements.
+#[test]
+fn misplaced_ds_signature_in_an_scm_is_reported_once() {
+    let mut files = files_of("SCM/SidecarIMP");
+    edit(&mut files, "SCM_", |x| {
+        x.replace(
+            "</SidecarCompositionMap>",
+            "  <ds:Signature xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\"/>\n</SidecarCompositionMap>",
+        )
+    });
+    let all = issues(files);
+    let found: Vec<_> = xsd(&all)
+        .into_iter()
+        .filter(|i| i.code.starts_with("XSD:SCM-2018:6.2/"))
+        .collect();
+    assert!(
+        found.iter().all(|i| !i.message.contains("allows only")),
+        "{found:#?}"
+    );
+    assert_eq!(found.len(), 1, "{found:#?}");
+}
+
+/// Islands are validated without re-padding the document for each one: a
+/// PKL with many `HashAlgorithm` islands validates in bounded time, and
+/// positions still point into the original document.
+#[test]
+fn large_pkl_validates_in_bounded_time_with_correct_positions() {
+    const ASSETS: usize = 20_000;
+    let mut xml = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<PackingList xmlns=\"http://www.smpte-ra.org/schemas/2067-2/2016/PKL\">\n  <Id>urn:uuid:52f61ec0-1517-49b7-a8e2-941c0200c69a</Id>\n  <IssueDate>2024-09-30T13:25:04</IssueDate>\n  <Issuer>imferno</Issuer>\n  <Creator>imferno</Creator>\n  <AssetList>\n",
+    );
+    for n in 0..ASSETS {
+        // The last asset lacks the required Algorithm attribute.
+        let algorithm = if n == ASSETS - 1 {
+            ""
+        } else {
+            " Algorithm=\"http://www.w3.org/2000/09/xmldsig#sha1\""
+        };
+        xml.push_str(&format!(
+            "    <Asset>\n      <Id>urn:uuid:00000000-0000-4000-8000-{n:012}</Id>\n      <Hash>AAAA</Hash>\n      <Size>1</Size>\n      <Type>application/mxf</Type>\n      <HashAlgorithm{algorithm}/>\n    </Asset>\n"
+        ));
+    }
+    xml.push_str("  </AssetList>\n</PackingList>\n");
+    let line = xml
+        .lines()
+        .position(|l| l.trim() == "<HashAlgorithm/>")
+        .unwrap()
+        + 1;
+
+    let start = std::time::Instant::now();
+    let found = imferno_core::xsd::validate_pkl_xml(
+        &xml,
+        &imferno_core::assetmap::PklNamespace::Smpte2067_2_2016Pkl,
+    );
+    let elapsed = start.elapsed();
+    assert!(
+        elapsed < std::time::Duration::from_secs(20),
+        "took {elapsed:?}"
+    );
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(
+        found[0]
+            .message
+            .contains(&format!("(at line {line}, column 7)")),
+        "expected line {line}, column 7: {found:#?}"
+    );
+}

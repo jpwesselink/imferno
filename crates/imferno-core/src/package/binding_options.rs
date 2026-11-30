@@ -2,8 +2,10 @@
 //! strict parser, so both bindings accept and reject exactly the same input.
 //!
 //! A key that is present must have the right type; a key the entry point
-//! does not know is an error. `null` counts as absent (JS `undefined` in an
-//! object reaches Rust as `null`).
+//! does not take is an error. `null` on a known option counts as absent
+//! (JS `undefined` in an object reaches Rust as `null`), also on one the
+//! entry point does not take; an unknown key is an error even as `null`,
+//! so a typo (`skipHash`) never passes silently.
 
 use super::{RulesConfig, ValidationOptions};
 use crate::validation::{
@@ -70,21 +72,24 @@ pub fn parse_binding_options(
         }
     };
 
-    // `null` is "not set" for every key, before any other check.
-    let obj: serde_json::Map<String, serde_json::Value> = obj
-        .iter()
-        .filter(|(_, v)| !v.is_null())
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
-
-    for key in obj.keys() {
-        if !scope.accepts(key) {
+    // A key no entry point knows is an error, even as `null` (a typo).
+    // `null` on a known key is "not set", also when this entry point does
+    // not take the key; any other value must be in scope.
+    for (key, value) in obj {
+        // The URI scope takes every known key.
+        let known = value.is_null() && OptionScope::Uri.accepts(key);
+        if !known && !scope.accepts(key) {
             return Err(format!(
                 "unknown option `{key}` (expected one of: {})",
                 scope.keys().join(", ")
             ));
         }
     }
+    let obj: serde_json::Map<String, serde_json::Value> = obj
+        .iter()
+        .filter(|(_, v)| !v.is_null())
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
 
     let get = |key: &str| obj.get(key);
     let string = |key: &str| -> Result<Option<&str>, String> {
@@ -228,6 +233,18 @@ mod tests {
             )
             .unwrap_or_else(|e| panic!("{scope:?}: {e}"));
             assert!(!o.skip_hashes, "{scope:?}");
+        }
+    }
+
+    /// An unknown key is an error even when `null`: a typo (`skipHash`)
+    /// must not pass silently.
+    #[test]
+    fn null_unknown_key_is_an_error() {
+        for scope in [OptionScope::InMemory, OptionScope::Path, OptionScope::Uri] {
+            for key in ["skipHash", "core_spec", "verifyHashes"] {
+                let err = parse(json!({ key: null }), scope).unwrap_err();
+                assert!(err.contains(key), "{scope:?}: {err}");
+            }
         }
     }
 

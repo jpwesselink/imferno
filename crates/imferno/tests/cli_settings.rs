@@ -427,3 +427,80 @@ fn unwritable_output_exits_3() {
         .unwrap();
     assert_eq!(out.status.code(), Some(3), "cpl");
 }
+
+/// A reader that closes the pipe early (`imferno validate … | head -1`):
+/// imferno stops writing and exits quietly with the validation's own exit
+/// status, as other CLIs do on EPIPE. No "Broken pipe" error, no exit 3.
+#[test]
+fn closed_stdout_pipe_exits_with_the_validation_status() {
+    let pkg = clean();
+    let p = pkg.path().to_str().unwrap();
+    for (extra, expected) in [
+        (&[][..], 0),
+        (&["--rule", "UnreferencedAsset=error"][..], 1),
+    ] {
+        for f in FORMATS {
+            let mut args = vec!["validate", p, "-f", f];
+            args.extend_from_slice(extra);
+            let mut child = Command::new(cli())
+                .args(&args)
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::piped())
+                .spawn()
+                .unwrap();
+            // Close the read end before imferno writes anything.
+            drop(child.stdout.take());
+            let out = child.wait_with_output().unwrap();
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(
+                out.status.code(),
+                Some(expected),
+                "format {f} {extra:?}: {stderr}"
+            );
+            assert!(
+                !stderr.contains("Broken pipe") && !stderr.contains("Error"),
+                "format {f} {extra:?}: {stderr}"
+            );
+        }
+    }
+}
+
+/// A directory with an ASSETMAP.xml that does not parse: the hint does not
+/// tell the user to check the path (it is an IMF package directory).
+#[test]
+fn malformed_assetmap_on_disk_hint_does_not_blame_the_path() {
+    let pkg = clean();
+    std::fs::write(pkg.path().join("ASSETMAP.xml"), "<AssetMap><Id>").unwrap();
+    let p = pkg.path().to_str().unwrap();
+
+    let out = run(&["validate", p]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(1), "{stderr}");
+    assert!(stderr.contains("hint:"), "{stderr}");
+    assert!(stderr.contains("ASSETMAP.xml"), "{stderr}");
+    assert!(!stderr.contains("directory"), "{stderr}");
+
+    let (code, v) = json(pkg.path(), &[]);
+    assert_eq!(code, 1);
+    let text = v.to_string();
+    assert!(text.contains("ASSETMAP.xml"), "{v:#}");
+    assert!(!text.contains("directory"), "{v:#}");
+}
+
+/// A path that is not a package directory (missing, or no ASSETMAP.xml):
+/// the hint says to check the path.
+#[test]
+fn not_a_package_directory_hint_names_the_path() {
+    let dir = tempfile::tempdir().unwrap();
+    let missing = dir.path().join("does-not-exist");
+    for p in [dir.path(), missing.as_path()] {
+        let out = run(&["validate", p.to_str().unwrap()]);
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains("IMF package directory"), "{p:?}: {stderr}");
+        let (_, v) = json(p, &[]);
+        assert!(
+            v.to_string().contains("IMF package directory"),
+            "{p:?}: {v:#}"
+        );
+    }
+}

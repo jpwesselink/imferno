@@ -83,6 +83,13 @@ take the same arguments, do the same work on the libuv thread pool, and
 return a Promise of the same result; where the sync variant throws (invalid
 options, unreadable input), the Promise rejects.
 
+Each running `…Async` call holds one libuv worker thread for its whole run
+(the hashing itself runs on imferno's own threads). The pool has 4 workers
+by default and is shared with `fs`, `dns.lookup`, `crypto` and `zlib`, so
+more than a few concurrent validations queue each other and that I/O. To
+run more at once, raise the pool size before Node starts it, e.g.
+`UV_THREADPOOL_SIZE=16 node app.js` (max 1024).
+
 ```javascript
 import { validatePathAsync } from '@imferno/node';
 
@@ -135,8 +142,10 @@ CLI; hashing reads every asset and blocks until done (use the
 [async variants](#async-variants) to keep the event loop running). Options
 are checked strictly, in `@imferno/node` and `@imferno/wasm` alike: a key
 the function does not accept, or a value of the wrong type
-(`coreSpec: 2016`), throws. `null` (and `undefined`) means not set, for
-every key: `{ skipHashes: null }` is accepted by `validate` too.
+(`coreSpec: 2016`), throws. `null` (and `undefined`) means not set for
+every option in the table, also one the function does not take:
+`{ skipHashes: null }` is accepted by `validate` too. A key that is not an
+option throws even as `null`, so a typo like `{ skipHash: null }` is caught.
 
 ---
 

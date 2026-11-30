@@ -97,10 +97,6 @@
     {
       "label": "#120 fix/review-package-loading",
       "path": "/pr-120/"
-    },
-    {
-      "label": "#119 fix/review-cpl-core",
-      "path": "/pr-119/"
     }
   ],
   "latest": "/v3.0.1/"

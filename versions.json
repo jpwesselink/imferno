@@ -97,6 +97,10 @@
     {
       "label": "#118 fix/review-xsd-xmldsig",
       "path": "/pr-118/"
+    },
+    {
+      "label": "#119 fix/review-cpl-core",
+      "path": "/pr-119/"
     }
   ],
   "latest": "/v3.0.1/"

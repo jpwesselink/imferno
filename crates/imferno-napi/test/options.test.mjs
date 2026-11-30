@@ -17,7 +17,7 @@ const api = require(resolve(here, ".."));
 /** Base64 SHA-1 of `hello`. */
 const HASH = "qvTGHdzF6KLavt4PO0gs2a6pQ00=";
 
-/** One-asset package whose PKL says `a.bin` is `hello`; the file holds `asset`. */
+/** One-asset package whose PKL says `a.bin` is `hello`; the file holds `asset`. Its Id is the Type 5 UUID of `hello` (ST 2067-2 §7.3.1). */
 function makePackage(asset) {
   const dir = mkdtempSync(join(tmpdir(), "imferno-opts-"));
   writeFileSync(join(dir, "a.bin"), asset);
@@ -29,7 +29,7 @@ function makePackage(asset) {
 <IssueDate>2024-01-01T00:00:00Z</IssueDate>
 <Issuer>t</Issuer><Creator>t</Creator>
 <AssetList><Asset>
-  <Id>urn:uuid:cccccccc-0000-4000-8000-000000000099</Id>
+  <Id>urn:uuid:fa5f5d99-596b-54d9-8ac5-715b5fe0f3d9</Id>
   <Hash>${HASH}</Hash><Size>5</Size><Type>application/octet-stream</Type>
   <HashAlgorithm Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
 </Asset></AssetList>
@@ -45,7 +45,7 @@ function makePackage(asset) {
 <AssetList>
   <Asset><Id>urn:uuid:aaaaaaaa-0000-4000-8000-000000000001</Id><PackingList>true</PackingList>
     <ChunkList><Chunk><Path>PKL.xml</Path></Chunk></ChunkList></Asset>
-  <Asset><Id>urn:uuid:cccccccc-0000-4000-8000-000000000099</Id>
+  <Asset><Id>urn:uuid:fa5f5d99-596b-54d9-8ac5-715b5fe0f3d9</Id>
     <ChunkList><Chunk><Path>a.bin</Path></Chunk></ChunkList></Asset>
 </AssetList>
 </AssetMap>`,

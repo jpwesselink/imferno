@@ -336,6 +336,19 @@ pub static EditRateNotIntegerMultiple: Rule<E> = Rule {
     ],
 };
 
+/// IABSequence Resource EditRate differs from the Sample Rate of its IAB Essence Descriptor (§6.2, §5.4).
+pub static ResourceEditRateNotSampleRate: Rule<E> = Rule {
+    name: "ResourceEditRateNotSampleRate",
+    category: Category::Audio,
+    description: "The EditRate of an IABSequence Resource shall equal the Edit Rate of the Essence Track of the referenced IAB Track File (§6.2), which the Single Sound Essence Track clause sets to the Sample Rate of the IAB Essence Descriptor.",
+    example: Some("IABSequence Resource with <EditRate>24000 1001</EditRate> whose IABEssenceDescriptor has <SampleRate>25/1</SampleRate>"),
+    editions: &[
+        checked(E::V2019, "6.2", Shall).interpret("The Essence Track Edit Rate is read through §5.4 as the SampleRate of the IABEssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's descriptor).", None),
+        checked(E::V2021, "6.2", Shall).interpret("The Essence Track Edit Rate is read through §5.4 as the SampleRate of the IABEssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's descriptor).", None),
+        checked(E::V2026, "6.2.1", Shall).interpret("The Essence Track Edit Rate is read through §5.4 as the SampleRate of the IABEssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's descriptor).", None),
+    ],
+};
+
 /// Track File should carry an IABChannelSubDescriptor for each channel of each BedDefinition (§5.10.2; set defined in Annex E).
 pub static IabChannelSubDescriptorRecommended: Rule<E> = Rule {
     name: "IabChannelSubDescriptorRecommended",
@@ -375,5 +388,6 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SubDescriptorDuplicate,
     &MCAChannelIDForbidden,
     &EditRateNotIntegerMultiple,
+    &ResourceEditRateNotSampleRate,
     &IabChannelSubDescriptorRecommended,
 ];

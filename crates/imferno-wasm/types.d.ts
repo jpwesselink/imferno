@@ -1100,6 +1100,10 @@ export interface WAVEPCMDescriptor {
   InstanceID?: string | null;
   LinkedTrackID?: number | null;
   QuantizationBits?: number | null;
+  /**
+   * ST 2067-2 Annex F (2013, 2016) / Annex E (2020): the edit rate of the image the audio is designed to sync to (§5.3.5 Table 6).
+   */
+  ReferenceImageEditRate?: EditRate | null;
   SampleRate?: EditRate | null;
   SubDescriptors?: AudioSubDescriptors | null;
 }

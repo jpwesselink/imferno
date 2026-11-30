@@ -1701,6 +1701,12 @@
               "code": "ST2067-21:2016:7.2/MaxCLLMaxFALL",
               "defaultSeverity": "info",
               "description": "MaxCLL / MaxFALL HDR metadata is absent; recommended for HDR content."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2016:6.1.4/PictureEssenceCoding",
+              "defaultSeverity": "error",
+              "description": "Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01."
             }
           ],
           "title": "2016"
@@ -1769,25 +1775,25 @@
             },
             {
               "category": "Encoding",
-              "code": "ST2067-21:2020:6.2.1.1/RequiredStoredWidth",
+              "code": "ST2067-21:2020:6.1.1/RequiredStoredWidth",
               "defaultSeverity": "error",
               "description": "RGBA/CDCI descriptor is missing the required StoredWidth field."
             },
             {
               "category": "Encoding",
-              "code": "ST2067-21:2020:6.2.1.1/RequiredStoredHeight",
+              "code": "ST2067-21:2020:6.1.1/RequiredStoredHeight",
               "defaultSeverity": "error",
               "description": "RGBA/CDCI descriptor is missing the required StoredHeight field."
             },
             {
               "category": "Encoding",
-              "code": "ST2067-21:2020:6.2.1/RequiredSampleRate",
+              "code": "ST2067-21:2020:6.1.1/RequiredSampleRate",
               "defaultSeverity": "error",
               "description": "RGBA/CDCI descriptor is missing the required SampleRate field."
             },
             {
               "category": "Encoding",
-              "code": "ST2067-21:2020:6.2.1.3/RequiredFrameLayout",
+              "code": "ST2067-21:2020:6.1.1/RequiredFrameLayout",
               "defaultSeverity": "error",
               "description": "RGBA/CDCI descriptor is missing the required FrameLayout field."
             },
@@ -2011,7 +2017,7 @@
               "category": "Video",
               "code": "ST2067-21:2020:6.4.1/VerticalSubsampling",
               "defaultSeverity": "error",
-              "description": "VerticalSubsampling value is not in the permitted set."
+              "description": "VerticalSubsampling is present with a value other than 01h (an absent item defaults to 1)."
             },
             {
               "category": "Encoding",
@@ -2065,13 +2071,37 @@
               "category": "Video",
               "code": "ST2067-21:2020:7.2/HomogeneousImageEssence",
               "defaultSeverity": "error",
-              "description": "All image essence in a composition shall use the same color system."
+              "description": "Image essence characteristics or the JPEG 2000 profile differ between the image descriptors of one composition."
             },
             {
               "category": "Timing",
               "code": "ST2067-21:2020:7.4/SegmentDurationMultiple",
               "defaultSeverity": "error",
               "description": "Segment duration must be an integer multiple of 5 edit units."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:6.4.1/RefLevelMissing",
+              "defaultSeverity": "error",
+              "description": "Black Ref Level, White Ref Level or Color Range is absent from a CDCI descriptor."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:6.2.1/DisplayF2Offset",
+              "defaultSeverity": "error",
+              "description": "DisplayF2Offset is absent where the edition requires it (2020: always; 2023 and 2026: interlaced structure)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2020:6.5.2/J2CLayoutValue",
+              "defaultSeverity": "error",
+              "description": "J2CLayout is not { 'R', x, 'G', x, 'B', x, 0, ... } (R'G'B') or { 'Y', x, 'U', x, 'V', x, 0, ... } (Y'C'BC'R), where x is the pixel bit depth."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2020:6.2.5/PictureEssenceCoding",
+              "defaultSeverity": "error",
+              "description": "Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01."
             }
           ],
           "title": "2020"
@@ -2140,25 +2170,25 @@
             },
             {
               "category": "Encoding",
-              "code": "ST2067-21:2023:6.2.1.1/RequiredStoredWidth",
+              "code": "ST2067-21:2023:6.1.1/RequiredStoredWidth",
               "defaultSeverity": "error",
               "description": "RGBA/CDCI descriptor is missing the required StoredWidth field."
             },
             {
               "category": "Encoding",
-              "code": "ST2067-21:2023:6.2.1.1/RequiredStoredHeight",
+              "code": "ST2067-21:2023:6.1.1/RequiredStoredHeight",
               "defaultSeverity": "error",
               "description": "RGBA/CDCI descriptor is missing the required StoredHeight field."
             },
             {
               "category": "Encoding",
-              "code": "ST2067-21:2023:6.2.1/RequiredSampleRate",
+              "code": "ST2067-21:2023:6.1.1/RequiredSampleRate",
               "defaultSeverity": "error",
               "description": "RGBA/CDCI descriptor is missing the required SampleRate field."
             },
             {
               "category": "Encoding",
-              "code": "ST2067-21:2023:6.2.1.3/RequiredFrameLayout",
+              "code": "ST2067-21:2023:6.1.1/RequiredFrameLayout",
               "defaultSeverity": "error",
               "description": "RGBA/CDCI descriptor is missing the required FrameLayout field."
             },
@@ -2382,7 +2412,7 @@
               "category": "Video",
               "code": "ST2067-21:2023:6.4.1/VerticalSubsampling",
               "defaultSeverity": "error",
-              "description": "VerticalSubsampling value is not in the permitted set."
+              "description": "VerticalSubsampling is present with a value other than 01h (an absent item defaults to 1)."
             },
             {
               "category": "Encoding",
@@ -2430,7 +2460,7 @@
               "category": "Video",
               "code": "ST2067-21:2023:7.2/HomogeneousImageEssence",
               "defaultSeverity": "error",
-              "description": "All image essence in a composition shall use the same color system."
+              "description": "Image essence characteristics or the JPEG 2000 profile differ between the image descriptors of one composition."
             },
             {
               "category": "Timing",
@@ -2443,6 +2473,36 @@
               "code": "ST2067-21:2023:6.5.1/J2KExtendedCapabilities",
               "defaultSeverity": "error",
               "description": "J2KExtendedCapabilities shall be present when ISO/IEC 15444-15 (HTJ2K) coding is used, but it is missing."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:6.4.1/RefLevelMissing",
+              "defaultSeverity": "error",
+              "description": "Black Ref Level, White Ref Level or Color Range is absent from a CDCI descriptor."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:6.2.1/DisplayF2Offset",
+              "defaultSeverity": "error",
+              "description": "DisplayF2Offset is absent where the edition requires it (2020: always; 2023 and 2026: interlaced structure)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2023:6.5.2/J2CLayoutValue",
+              "defaultSeverity": "error",
+              "description": "J2CLayout is not { 'R', x, 'G', x, 'B', x, 0, ... } (R'G'B') or { 'Y', x, 'U', x, 'V', x, 0, ... } (Y'C'BC'R), where x is the pixel bit depth."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2023:6.2.5/PictureEssenceCoding",
+              "defaultSeverity": "error",
+              "description": "Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2023:I/HtCodestreamConstraints",
+              "defaultSeverity": "error",
+              "description": "HT-J2K codestream parameters carried by the JPEG 2000 sub-descriptor (Rsiz, CAP, SIZ, COD) break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1)."
             }
           ],
           "title": "2023"
@@ -2511,25 +2571,25 @@
             },
             {
               "category": "Encoding",
-              "code": "ST2067-21:2026:7.2.1.2/RequiredStoredWidth",
+              "code": "ST2067-21:2026:7.1.2/RequiredStoredWidth",
               "defaultSeverity": "error",
               "description": "RGBA/CDCI descriptor is missing the required StoredWidth field."
             },
             {
               "category": "Encoding",
-              "code": "ST2067-21:2026:7.2.1.2/RequiredStoredHeight",
+              "code": "ST2067-21:2026:7.1.2/RequiredStoredHeight",
               "defaultSeverity": "error",
               "description": "RGBA/CDCI descriptor is missing the required StoredHeight field."
             },
             {
               "category": "Encoding",
-              "code": "ST2067-21:2026:7.2.1.1/RequiredSampleRate",
+              "code": "ST2067-21:2026:7.1.2/RequiredSampleRate",
               "defaultSeverity": "error",
               "description": "RGBA/CDCI descriptor is missing the required SampleRate field."
             },
             {
               "category": "Encoding",
-              "code": "ST2067-21:2026:7.2.1.4/RequiredFrameLayout",
+              "code": "ST2067-21:2026:7.1.2/RequiredFrameLayout",
               "defaultSeverity": "error",
               "description": "RGBA/CDCI descriptor is missing the required FrameLayout field."
             },
@@ -2747,7 +2807,7 @@
               "category": "Video",
               "code": "ST2067-21:2026:7.4.1/VerticalSubsampling",
               "defaultSeverity": "error",
-              "description": "VerticalSubsampling value is not in the permitted set."
+              "description": "VerticalSubsampling is present with a value other than 01h (an absent item defaults to 1)."
             },
             {
               "category": "Encoding",
@@ -2789,7 +2849,7 @@
               "category": "Video",
               "code": "ST2067-21:2026:8.2/HomogeneousImageEssence",
               "defaultSeverity": "error",
-              "description": "All image essence in a composition shall use the same color system."
+              "description": "Image essence characteristics or the JPEG 2000 profile differ between the image descriptors of one composition."
             },
             {
               "category": "Timing",
@@ -2820,6 +2880,36 @@
               "code": "ST2067-21:2026:6.5.2/J2K8KResolution",
               "defaultSeverity": "error",
               "description": "JPEG 2000 IMF 8K Profile: stored resolution is outside the permitted range."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:7.4.1/RefLevelMissing",
+              "defaultSeverity": "error",
+              "description": "Black Ref Level, White Ref Level or Color Range is absent from a CDCI descriptor."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:7.2.1.1/DisplayF2Offset",
+              "defaultSeverity": "error",
+              "description": "DisplayF2Offset is absent where the edition requires it (2020: always; 2023 and 2026: interlaced structure)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2026:7.5.2/J2CLayoutValue",
+              "defaultSeverity": "error",
+              "description": "J2CLayout is not { 'R', x, 'G', x, 'B', x, 0, ... } (R'G'B') or { 'Y', x, 'U', x, 'V', x, 0, ... } (Y'C'BC'R), where x is the pixel bit depth."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2026:7.2.5/PictureEssenceCoding",
+              "defaultSeverity": "error",
+              "description": "Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2026:H/HtCodestreamConstraints",
+              "defaultSeverity": "error",
+              "description": "HT-J2K codestream parameters carried by the JPEG 2000 sub-descriptor (Rsiz, CAP, SIZ, COD) break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1)."
             }
           ],
           "title": "2026"

@@ -236,6 +236,9 @@ export declare const codes: {
     readonly MCAChannelIDForbidden: "ST2067-201/MCAChannelIDForbidden";
     readonly EditRateNotIntegerMultiple: "ST2067-201/EditRateNotIntegerMultiple";
     readonly IabChannelSubDescriptorRecommended: "ST2067-201/IabChannelSubDescriptorRecommended";
+    readonly ConformsToSpecificationsMissing: "ST2067-201/ConformsToSpecificationsMissing";
+    readonly ConformsToSpecificationsInvalid: "ST2067-201/ConformsToSpecificationsInvalid";
+    readonly EssenceNotHomogeneous: "ST2067-201/EssenceNotHomogeneous";
   };
   readonly ST2067_202: {
     readonly NamespaceUriMissing: "ST2067-202/NamespaceUriMissing";
@@ -246,6 +249,8 @@ export declare const codes: {
     readonly ISXDVirtualTrackMissing: "ST2067-202/ISXDVirtualTrackMissing";
     readonly DataEssenceCodingMissing: "ST2067-202/DataEssenceCodingMissing";
     readonly DataEssenceCodingInvalid: "ST2067-202/DataEssenceCodingInvalid";
+    readonly ContainerFormatMissing: "ST2067-202/ContainerFormatMissing";
+    readonly EssenceContainerInvalid: "ST2067-202/EssenceContainerInvalid";
   };
   readonly XSD: {
     readonly ElementMissing: "XSD/ElementMissing";

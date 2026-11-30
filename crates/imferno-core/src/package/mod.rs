@@ -2734,6 +2734,8 @@ impl Imferno {
                 };
                 #[allow(unused_mut)]
                 let mut carries_iab = false;
+                #[allow(unused_mut, unused_variables)]
+                let mut carries_isxd = false;
                 let iab_ed = iab_choice
                     .as_ref()
                     .map(|c| c.edition)
@@ -2806,6 +2808,13 @@ impl Imferno {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
+                            // ST 2067-202 §9.1 Essence Container UL in the
+                            // descriptor and the Preface of an ISXD Track File.
+                            carries_isxd = crate::mxf::isxd::is_isxd(&regxml);
+                            for issue in crate::mxf::isxd::check_isxd_track_file(&regxml, path) {
+                                let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                                report.add(issue);
+                            }
                         }
                         Err(e) => {
                             report.add(
@@ -2833,6 +2842,17 @@ impl Imferno {
                                 .with_location(Location::new().with_file(path.clone()))
                                 .with_context("asset_uuid", asset.id.to_string()),
                             );
+                        }
+                        // ST 2067-202 §9.1: the ISXD container UL in the
+                        // header partition pack batch.
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if carries_isxd {
+                            if let Some(issue) = crate::mxf::isxd::partition_pack_issue(
+                                &info.essence_containers,
+                                path,
+                            ) {
+                                report.add(issue.with_context("asset_uuid", asset.id.to_string()));
+                            }
                         }
                     }
                     Err(crate::mxf::MxfParseError::NotMxf) => {

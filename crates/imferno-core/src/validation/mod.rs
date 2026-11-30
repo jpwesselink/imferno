@@ -1227,7 +1227,7 @@ fn validate_core_structure(
     // checks may have been induced by them). No-op only when
     // source_xml is None (e.g., the CPL was constructed manually in
     // tests rather than parsed from XML).
-    issues.extend(crate::xsd::validate_parsed_cpl(cpl));
+    issues.extend(crate::xsd::validate_parsed_cpl_as(cpl, Some(cpl_ed)));
 
     // ───────────────────────────────────────────────────────────────────────────
     // XSD-overlap structural checks (ContentTitle, TotalRunningTime,
@@ -1744,19 +1744,53 @@ fn validate_resource_constraints(
                         }
                     }
 
-                    // Non-marker resources shall have TrackFileId
-                    if !is_marker && resource.track_file_id.is_none() {
-                        issues.push(
-                            ValidationIssue::from_rule(
-                                &st2067_3::TrackFileId,
-                                cpl_ed,
-                                format!(
-                                    "{} resource {} is missing TrackFileId",
-                                    track_type, resource.id,
-                                ),
-                            )
-                            .with_location(res_loc.clone()),
-                        );
+                    // Non-marker resources shall have SourceEncoding
+                    // (§6.12: required in TrackFileResourceType) and a
+                    // TrackFileId. A stereo resource (ST 2067-2
+                    // StereoImageTrackFileResourceType) carries both inside
+                    // each of its LeftEye / RightEye, which are
+                    // TrackFileResourceType themselves.
+                    if !is_marker {
+                        let eyes = resource.stereo_eyes();
+                        let holders: Vec<(String, Option<_>, Option<_>)> = if eyes.is_empty() {
+                            vec![(
+                                format!("resource {}", resource.id),
+                                resource.source_encoding,
+                                resource.track_file_id,
+                            )]
+                        } else {
+                            eyes.iter()
+                                .map(|(name, eye)| {
+                                    (
+                                        format!("resource {} {name}", resource.id),
+                                        eye.source_encoding,
+                                        eye.track_file_id,
+                                    )
+                                })
+                                .collect()
+                        };
+                        for (what, source_encoding, track_file_id) in holders {
+                            if source_encoding.is_none() {
+                                issues.push(
+                                    ValidationIssue::from_rule(
+                                        &st2067_3::SourceEncodingMissing,
+                                        cpl_ed,
+                                        format!("{track_type} {what} is missing SourceEncoding"),
+                                    )
+                                    .with_location(res_loc.clone()),
+                                );
+                            }
+                            if track_file_id.is_none() {
+                                issues.push(
+                                    ValidationIssue::from_rule(
+                                        &st2067_3::TrackFileId,
+                                        cpl_ed,
+                                        format!("{track_type} {what} is missing TrackFileId"),
+                                    )
+                                    .with_location(res_loc.clone()),
+                                );
+                            }
+                        }
                     }
                 }
             };
@@ -2880,6 +2914,8 @@ mod tests {
             repeat_count: None,
             key_id: None,
             hash: None,
+            left_eye: None,
+            right_eye: None,
             markers: vec![],
         }
     }
@@ -3669,6 +3705,8 @@ mod tests {
             repeat_count: None,
             key_id: None,
             hash: None,
+            left_eye: None,
+            right_eye: None,
             markers: vec![],
         };
         let seq = &mut cpl.segment_list.segments[0]
@@ -4882,6 +4920,8 @@ mod tests {
             repeat_count: None,
             key_id: None,
             hash: None,
+            left_eye: None,
+            right_eye: None,
             markers: vec![],
         };
         let mut cpl = minimal_cpl();
@@ -5029,6 +5069,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -5287,6 +5329,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -5322,6 +5366,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -5357,6 +5403,8 @@ mod tests {
                         repeat_count: Some(0), // Invalid!
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -5404,6 +5452,8 @@ mod tests {
                             repeat_count: None,
                             key_id: None,
                             hash: None,
+                            left_eye: None,
+                            right_eye: None,
                             markers: vec![],
                         }],
                     },
@@ -5461,6 +5511,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -5541,6 +5593,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -5578,6 +5632,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -5625,6 +5681,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -5660,6 +5718,8 @@ mod tests {
                     repeat_count: None,
                     key_id: None,
                     hash: None,
+                    left_eye: None,
+                    right_eye: None,
                     markers: vec![],
                 }],
             },
@@ -5697,6 +5757,8 @@ mod tests {
             repeat_count: None,
             key_id: None,
             hash: None,
+            left_eye: None,
+            right_eye: None,
             markers: vec![],
         };
         let mut sl1 = empty_sequence_list();
@@ -5889,6 +5951,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -5899,6 +5963,45 @@ mod tests {
             "Missing TrackFileId should be flagged: {:#?}",
             issues,
         );
+    }
+
+    /// ST 2067-3 §6.12 (2013, 2016, 2020): SourceEncoding is a required
+    /// element of TrackFileResourceType (review H31, A2-7).
+    #[test]
+    fn core_rejects_missing_source_encoding() {
+        let mut cpl = minimal_cpl();
+        cpl.segment_list.segments[0]
+            .sequence_list
+            .main_image_sequences
+            .push(MainImageSequence {
+                id: uuid(3),
+                track_id: uuid(4),
+                resource_list: ResourceList {
+                    resources: vec![Resource {
+                        id: uuid(99),
+                        annotation: None,
+                        edit_rate: None,
+                        intrinsic_duration: 100,
+                        entry_point: None,
+                        source_duration: None,
+                        source_encoding: None, // Missing!
+                        track_file_id: Some(uuid(11)),
+                        repeat_count: None,
+                        key_id: None,
+                        hash: None,
+                        left_eye: None,
+                        right_eye: None,
+                        markers: vec![],
+                    }],
+                },
+            });
+        let issues = CoreConstraints2020.validate_cpl(&cpl);
+        let found: Vec<_> = issues
+            .iter()
+            .filter(|i| i.is(&st2067_3::SourceEncodingMissing))
+            .collect();
+        assert_eq!(found.len(), 1, "{issues:#?}");
+        assert_eq!(found[0].clause, "6.12");
     }
 
     #[test]
@@ -6232,6 +6335,8 @@ mod tests {
                     repeat_count: None,
                     key_id: None,
                     hash: None,
+                    left_eye: None,
+                    right_eye: None,
                     markers: vec![],
                 }],
             },
@@ -6253,6 +6358,8 @@ mod tests {
                     repeat_count: None,
                     key_id: None,
                     hash: None,
+                    left_eye: None,
+                    right_eye: None,
                     markers: vec![],
                 }],
             },
@@ -6292,6 +6399,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![MarkerInfo {
                             annotation: None,
                             label: MarkerLabelElement::from(MarkerLabel::Ffoc),
@@ -6336,6 +6445,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![MarkerInfo {
                             annotation: None,
                             label: MarkerLabelElement::from(MarkerLabel::Ffoc),
@@ -6413,6 +6524,8 @@ mod tests {
                     repeat_count: None,
                     key_id: None,
                     hash: None,
+                    left_eye: None,
+                    right_eye: None,
                     markers: vec![],
                 }],
             },
@@ -6434,6 +6547,8 @@ mod tests {
                     repeat_count: None,
                     key_id: None,
                     hash: None,
+                    left_eye: None,
+                    right_eye: None,
                     markers: vec![],
                 }],
             },
@@ -6477,6 +6592,8 @@ mod tests {
                     repeat_count: None,
                     key_id: None,
                     hash: None,
+                    left_eye: None,
+                    right_eye: None,
                     markers: vec![],
                 }],
             },
@@ -6498,6 +6615,8 @@ mod tests {
                     repeat_count: None,
                     key_id: None,
                     hash: None,
+                    left_eye: None,
+                    right_eye: None,
                     markers: vec![],
                 }],
             },
@@ -6533,6 +6652,8 @@ mod tests {
                     repeat_count: None,
                     key_id: None,
                     hash: None,
+                    left_eye: None,
+                    right_eye: None,
                     markers: vec![],
                 }],
             },
@@ -6554,6 +6675,8 @@ mod tests {
                     repeat_count: None,
                     key_id: None,
                     hash: None,
+                    left_eye: None,
+                    right_eye: None,
                     markers: vec![],
                 }],
             },
@@ -6589,6 +6712,8 @@ mod tests {
                     repeat_count: Some(2),
                     key_id: None,
                     hash: None,
+                    left_eye: None,
+                    right_eye: None,
                     markers: vec![],
                 }],
             },
@@ -6610,6 +6735,8 @@ mod tests {
                     repeat_count: None,
                     key_id: None,
                     hash: None,
+                    left_eye: None,
+                    right_eye: None,
                     markers: vec![],
                 }],
             },
@@ -7605,6 +7732,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![
                             MarkerInfo {
                                 annotation: None,
@@ -7652,6 +7781,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![MarkerInfo {
                             annotation: None,
                             label: MarkerLabelElement::from(MarkerLabel::Other(
@@ -7694,6 +7825,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![MarkerInfo {
                             annotation: None,
                             label: MarkerLabelElement {
@@ -8007,6 +8140,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -8056,6 +8191,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -8285,6 +8422,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -8350,6 +8489,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -8412,6 +8553,8 @@ mod tests {
                         repeat_count: None,
                         key_id: None,
                         hash: None,
+                        left_eye: None,
+                        right_eye: None,
                         markers: vec![],
                     }],
                 },
@@ -9440,6 +9583,8 @@ mod tests {
                     repeat_count: None,
                     key_id: None,
                     hash: None,
+                    left_eye: None,
+                    right_eye: None,
                     markers: vec![],
                 }],
             },
@@ -9460,6 +9605,8 @@ mod tests {
                     repeat_count: None,
                     key_id: None,
                     hash: None,
+                    left_eye: None,
+                    right_eye: None,
                     markers: vec![],
                 }],
             },

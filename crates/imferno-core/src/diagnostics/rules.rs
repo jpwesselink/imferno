@@ -524,6 +524,7 @@ mod tests {
             ("IMFERNO/ParseError", RuleSeverity::Warn),
             ("IMFERNO:Package/ParseError", RuleSeverity::Warn),
             ("XSD:CPL-2016/TypeInvalid", RuleSeverity::Warn),
+            ("XSD:CPL-2016:5.1/TypeInvalid", RuleSeverity::Warn),
             ("source:XsdLayer", RuleSeverity::Off),
         ]);
         assert_eq!(r.validate(), vec![]);

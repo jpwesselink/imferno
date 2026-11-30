@@ -39,8 +39,18 @@
 //! three dcml types into the primary schema before building the
 //! validator (see `inline_dcml_types`). dcml-typed values are checked
 //! against their facets on native and wasm alike.
+//!
+//! ## xmldsig
+//!
+//! The same schemas import the W3C XML Signature namespace (`Signer` is
+//! `ds:KeyInfoType`, `ds:Signature`, `HashAlgorithm` is
+//! `ds:DigestMethodType`). Those components live in their own namespace and
+//! cannot be inlined, so the signature parts of a document are validated
+//! separately against the vendored W3C schema (see the `compose` module).
 
 use std::path::Path;
+
+mod compose;
 
 use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::xsd::{self, XsdSchema};
@@ -230,19 +240,20 @@ fn validate_against_schema_as(
     cpl_id: Option<crate::assetmap::ImfUuid>,
     schema: XsdSchema,
 ) -> Vec<ValidationIssue> {
-    let schema_xml = inline_dcml_types(schema_xml);
-    let schema_doc = match uppsala::parse(&schema_xml) {
+    let prepared = compose::prepare(&inline_dcml_types(schema_xml));
+    let schema_doc = match uppsala::parse(&prepared.text) {
         Ok(d) => d,
         Err(e) => {
             return vec![parse_failure_issue("xsd-schema", e, cpl_id, schema)];
         }
     };
-    let validator = match uppsala::XsdValidator::from_schema(&schema_doc) {
+    let mut validator = match uppsala::XsdValidator::from_schema(&schema_doc) {
         Ok(v) => v,
         Err(e) => {
             return vec![schema_build_failure_issue(e, cpl_id, schema)];
         }
     };
+    configure(&mut validator);
     let instance_doc = match uppsala::parse(instance_xml) {
         Ok(d) => d,
         Err(e) => {
@@ -250,12 +261,23 @@ fn validate_against_schema_as(
         }
     };
 
-    validator
+    let mut issues: Vec<ValidationIssue> = validator
         .validate(&instance_doc)
         .into_iter()
         .map(|err| translate(err, cpl_id, schema))
-        .collect()
+        .collect();
+    issues.extend(compose::validate_islands(
+        instance_xml,
+        &instance_doc,
+        &prepared,
+        cpl_id,
+        schema,
+    ));
+    issues
 }
+
+/// Validator settings shared by every schema imferno runs.
+fn configure(_validator: &mut uppsala::XsdValidator) {}
 
 /// Validate an XML instance against a primary XSD that imports other
 /// SMPTE namespaces, resolving imports against a vendored schema
@@ -531,7 +553,9 @@ fn classify(message: &str) -> &'static Rule<XsdSchema> {
     // anything unrecognized falls through to SchemaConstraintFailed.
     if message.contains("Expected at least") && message.contains("occurrence") {
         &xsd::ElementMissing
-    } else if message.contains("Unexpected element") {
+    } else if message.contains("Unexpected element")
+        || message.contains("does not match any choice alternative")
+    {
         &xsd::UnexpectedElement
     } else if message.contains("not match pattern") || message.contains("does not match") {
         &xsd::PatternInvalid
@@ -707,6 +731,14 @@ mod tests {
     }
 
     #[test]
+    fn classifier_pins_choice_mismatch_as_unexpected_element() {
+        // An element that fits no branch of an xs:choice is a content-model
+        // violation, not a pattern facet ("does not match" is shared).
+        let m = "Element 'Bogus' does not match any choice alternative";
+        assert_eq!(classify(m), &xsd::UnexpectedElement);
+    }
+
+    #[test]
     fn classifier_pins_pattern_invalid_shape_v2() {
         // Some uppsala paths emit the truncated phrasing without "pattern".
         let m = "Value does not match the expected facet";
@@ -823,15 +855,25 @@ mod tests {
         <Hash>2jmj7l5rSw0yVb/vlWAYkK/YBwk=</Hash>
         <Size>1024</Size>
         <Type>application/mxf</Type>
+        <HashAlgorithm Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
     </Asset></AssetList>
 </PackingList>"#;
         let issues = validate_pkl_xml(xml, &PklNamespace::Smpte2067_2_2016Pkl);
-        for i in &issues {
-            assert!(
-                i.spec == crate::diagnostics::Spec::Xsd,
-                "expected XSD/* codes only, got {i:#?}"
-            );
-        }
+        assert!(issues.is_empty(), "clean 2016 PKL: {issues:#?}");
+
+        // HashAlgorithm is ds:DigestMethodType: its Algorithm attribute is
+        // required (W3C xmldsig schema).
+        let no_algorithm = xml.replace(
+            r#"<HashAlgorithm Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>"#,
+            "<HashAlgorithm/>",
+        );
+        let issues = validate_pkl_xml(&no_algorithm, &PklNamespace::Smpte2067_2_2016Pkl);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code.starts_with("XSD:PKL-2016/") && i.message.contains("Algorithm")),
+            "HashAlgorithm without Algorithm: {issues:#?}"
+        );
     }
 
     #[test]

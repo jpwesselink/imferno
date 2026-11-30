@@ -1191,7 +1191,7 @@ fn video_info_from_descriptor(ed: &EssenceDescriptor) -> Option<VideoInfo> {
         Some(VideoCodec::Jpeg2000Imf4k) => "JPEG 2000 (4K)".into(),
         Some(VideoCodec::Jpeg2000Imf8k) => "JPEG 2000 (8K)".into(),
         Some(VideoCodec::Jpeg2000Broadcast) => "JPEG 2000 (BCP)".into(),
-        Some(VideoCodec::Jpeg2000Ht) => "JPEG 2000 HT".into(),
+        Some(VideoCodec::Jpeg2000Ht | VideoCodec::Jpeg2000HtNode) => "JPEG 2000 HT".into(),
         Some(VideoCodec::Vc5) => "VC-5".into(),
         Some(VideoCodec::Mpeg2) => "MPEG-2".into(),
         Some(VideoCodec::H264) => "H.264".into(),

@@ -55,6 +55,11 @@ pub struct ImfReport {
     pub package: PackageSummary,
     pub cpls: Vec<CplReport>,
     pub validation: ValidationReport,
+    /// Keys of the `rules` option that select no rule (typos, unknown
+    /// editions); they were ignored. Absent when every key matched.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "typescript", ts(skip))]
+    pub rule_warnings: Vec<crate::diagnostics::rules::RuleValidationWarning>,
 }
 
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
@@ -384,6 +389,36 @@ pub fn build_report(
     options: &super::ValidationOptions,
     ancestor: Option<&super::Imferno>,
 ) -> Result<ImfReport, String> {
+    report_with_validation(package, options, ancestor, package.validate(options))
+}
+
+/// [`build_report`] with the asset hashes computed `concurrency` files at a
+/// time on the tokio runtime (see [`super::Imferno::validate_parallel`]).
+/// Same report as [`build_report`] for the same options.
+#[cfg(feature = "tokio")]
+#[deprecated(
+    note = "Use `validate_parallel()` instead, which returns a `ValidationResult` with the \
+            full parsed package."
+)]
+pub async fn build_report_parallel(
+    package: &super::Imferno,
+    options: &super::ValidationOptions,
+    ancestor: Option<&super::Imferno>,
+    concurrency: usize,
+    progress: std::sync::Arc<super::HashProgressTracker>,
+) -> Result<ImfReport, String> {
+    let validation = package
+        .validate_parallel(options, concurrency, progress)
+        .await;
+    report_with_validation(package, options, ancestor, validation)
+}
+
+fn report_with_validation(
+    package: &super::Imferno,
+    options: &super::ValidationOptions,
+    ancestor: Option<&super::Imferno>,
+    validation: crate::ValidationReport,
+) -> Result<ImfReport, String> {
     // Unreferenced assets
     let unreferenced_assets: Vec<UnreferencedAsset> = package
         .unreferenced_assets()
@@ -484,13 +519,11 @@ pub fn build_report(
         });
     }
 
-    // Validation
-    let validation = package.validate(options);
-
     Ok(ImfReport {
         package: pkg_summary,
         cpls,
         validation,
+        rule_warnings: options.rules.validate(),
     })
 }
 
@@ -669,6 +702,18 @@ pub fn format_report(report: &ImfReport, color: bool) -> String {
             c_red("failed", color),
             c_bold(&reasons.join(", "), color)
         );
+    } else if !report.validation.is_fully_validated {
+        let _ = writeln!(
+            out,
+            "{}",
+            c_yellow(
+                &format!(
+                    "valid, not fully validated (see warnings)  {} warning(s)",
+                    total_warnings
+                ),
+                color
+            )
+        );
     } else if total_warnings > 0 {
         let _ = writeln!(
             out,
@@ -708,6 +753,46 @@ impl Default for FormatOptions {
             format: ReportFormat::Text,
             color: false,
         }
+    }
+}
+
+/// Format the JSON form of either a [`ValidationResult`] (what `validate()`
+/// returns in the JS bindings) or a legacy [`ImfReport`] (what
+/// `buildReport()` returns) as plain text. The two are told apart by the
+/// `cpls` field, which only `ImfReport` has.
+///
+/// Used by the bindings' `formatReport`.
+pub fn format_json_report(mut value: serde_json::Value) -> Result<String, String> {
+    integralize_numbers(&mut value);
+    if value.get("cpls").is_some() {
+        let report: ImfReport =
+            serde_json::from_value(value).map_err(|e| format!("Invalid ImfReport: {e}"))?;
+        Ok(format_report(&report, false))
+    } else {
+        let result = ValidationResult::from_json(value)
+            .map_err(|e| format!("Invalid ValidationResult: {e}"))?;
+        Ok(format_validation_result(&result, &FormatOptions::default()))
+    }
+}
+
+/// JS has only doubles: a value that left Rust as a `u64` (e.g. an asset
+/// size) can come back from a JS binding as `10517511198.0`, which serde
+/// refuses for integer fields. Turn integral floats back into integers.
+fn integralize_numbers(value: &mut serde_json::Value) {
+    use serde_json::Value;
+    match value {
+        Value::Number(n) if !n.is_i64() && !n.is_u64() => {
+            if let Some(f) = n.as_f64() {
+                if f.fract() == 0.0 && f >= 0.0 && f <= u64::MAX as f64 {
+                    *value = Value::from(f as u64);
+                } else if f.fract() == 0.0 && f < 0.0 && f >= i64::MIN as f64 {
+                    *value = Value::from(f as i64);
+                }
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(integralize_numbers),
+        Value::Object(map) => map.values_mut().for_each(integralize_numbers),
+        _ => {}
     }
 }
 
@@ -903,6 +988,12 @@ fn format_markdown(result: &ValidationResult) -> String {
             total_errors,
             v.warnings.len()
         );
+    } else if !v.is_fully_validated {
+        let _ = writeln!(
+            out,
+            "**Result: VALID, not fully validated** (see warnings) — {} warning(s)",
+            v.warnings.len()
+        );
     } else if !v.warnings.is_empty() {
         let _ = writeln!(out, "**Result: VALID** — {} warning(s)", v.warnings.len());
     } else {
@@ -1021,6 +1112,19 @@ fn format_summary_text(out: &mut String, v: &ValidationReport, color: bool) {
             c_red("failed", color),
             c_bold(&reasons.join(", "), color)
         );
+    } else if !v.is_fully_validated {
+        // Clean for what was checked, but part of the package was not.
+        let _ = writeln!(
+            out,
+            "\n{}",
+            c_yellow(
+                &format!(
+                    "valid, not fully validated (see warnings)  {} warning(s)",
+                    total_warnings
+                ),
+                color
+            )
+        );
     } else if total_warnings > 0 {
         let _ = writeln!(
             out,
@@ -1116,8 +1220,9 @@ fn video_info_from_descriptor(ed: &EssenceDescriptor) -> Option<VideoInfo> {
         Some(VideoCodec::Jpeg2000) => "JPEG 2000".into(),
         Some(VideoCodec::Jpeg2000Imf2k) => "JPEG 2000 (2K)".into(),
         Some(VideoCodec::Jpeg2000Imf4k) => "JPEG 2000 (4K)".into(),
+        Some(VideoCodec::Jpeg2000Imf8k) => "JPEG 2000 (8K)".into(),
         Some(VideoCodec::Jpeg2000Broadcast) => "JPEG 2000 (BCP)".into(),
-        Some(VideoCodec::Jpeg2000Ht) => "JPEG 2000 HT".into(),
+        Some(VideoCodec::Jpeg2000Ht | VideoCodec::Jpeg2000HtNode) => "JPEG 2000 HT".into(),
         Some(VideoCodec::Vc5) => "VC-5".into(),
         Some(VideoCodec::Mpeg2) => "MPEG-2".into(),
         Some(VideoCodec::H264) => "H.264".into(),

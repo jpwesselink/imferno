@@ -7,9 +7,8 @@
 //! - Document parsers: [`parse_assetmap`], [`parse_pkl`], [`parse_opl`]
 //! - Re-exports from [`volindex`]: [`VolumeIndex`], [`parse_volindex`]
 
-pub mod codes;
+pub mod map_profile;
 pub mod volindex;
-pub mod volindex_codes;
 
 // Re-export VOLINDEX types
 pub use volindex::{parse_volindex, VolindexError, VolumeIndex};
@@ -33,6 +32,22 @@ pub enum ImfTypeError {
     InvalidLanguageTag(String),
     #[error("Invalid SMPTE UL '{0}': expected 16 hex bytes in dotted groups")]
     InvalidUl(String),
+}
+
+// ─── Hex ─────────────────────────────────────────────────────────────────────
+
+/// Decode exactly two ASCII hex digits (`pair`, as bytes) into one byte.
+///
+/// Returns `None` for anything else: a wrong length, a non-hex byte, or a
+/// sign (`u8::from_str_radix` would accept `"+f"`). Taking bytes rather than
+/// a `&str` slice means callers never cut untrusted text at a byte index
+/// that may fall inside a multi-byte character.
+pub(crate) fn hex_byte(pair: &[u8]) -> Option<u8> {
+    let [hi, lo] = pair else {
+        return None;
+    };
+    let digit = |b: u8| (b as char).to_digit(16);
+    Some(((digit(*hi)? << 4) | digit(*lo)?) as u8)
 }
 
 // ─── SmpteUl ─────────────────────────────────────────────────────────────────
@@ -64,17 +79,18 @@ impl SmpteUl {
     pub fn parse(s: &str) -> Result<Self, ImfTypeError> {
         let hex_part = s.strip_prefix("urn:smpte:ul:").unwrap_or(s).trim();
 
-        // Remove dots to get a contiguous hex string
-        let hex_str: String = hex_part.chars().filter(|c| *c != '.').collect();
+        // Remove dots to get a contiguous hex string. Work on bytes, not
+        // chars: the input is untrusted, and slicing a `str` by byte index
+        // panics when a multi-byte character straddles the cut.
+        let hex: Vec<u8> = hex_part.bytes().filter(|b| *b != b'.').collect();
 
-        if hex_str.len() != 32 {
+        if hex.len() != 32 {
             return Err(ImfTypeError::InvalidUl(s.to_string()));
         }
 
         let mut bytes = [0u8; 16];
-        for i in 0..16 {
-            bytes[i] = u8::from_str_radix(&hex_str[i * 2..i * 2 + 2], 16)
-                .map_err(|_| ImfTypeError::InvalidUl(s.to_string()))?;
+        for (byte, pair) in bytes.iter_mut().zip(hex.as_chunks::<2>().0) {
+            *byte = hex_byte(pair).ok_or_else(|| ImfTypeError::InvalidUl(s.to_string()))?;
         }
 
         Ok(SmpteUl(bytes))
@@ -214,8 +230,7 @@ impl<'de> Deserialize<'de> for ImfUuid {
         // would break the JSON API contract.
         //
         // The runtime XSD validator (`crate::xsd`) is the right layer
-        // for XSD-strict UUID checking. See the documented uppsala
-        // v0.4.0 limitation for the current gap.
+        // for XSD-strict UUID checking (dcml:UUIDType's URN pattern).
         ImfUuid::parse(&s).map_err(serde::de::Error::custom)
     }
 }
@@ -254,7 +269,7 @@ pub struct AssetHash {
 /// SHA-256 is supported via the `<HashAlgorithm>` element using
 /// XML Digital Signature algorithm URIs.
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum HashAlgorithm {
     /// SHA-1 (default per ST 2067-2 §9).
     /// URI: `http://www.w3.org/2000/09/xmldsig#sha1`
@@ -657,6 +672,10 @@ mod raw {
         pub path: String,
         #[serde(rename = "VolumeIndex", default = "default_volume_index")]
         pub volume_index: u32,
+        #[serde(rename = "Offset", default)]
+        pub offset: Option<u64>,
+        #[serde(rename = "Length", default)]
+        pub length: Option<u64>,
     }
 
     // ── OPL (ST 2067-100) ──────────────────────────────────────────────────
@@ -743,8 +762,6 @@ mod raw {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(tsify::Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct AssetMap {
     /// The SMPTE spec version detected from the root xmlns.
     #[serde(skip)]
@@ -787,8 +804,6 @@ impl AssetMap {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(tsify::Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct AssetList {
     pub assets: Vec<Asset>,
 }
@@ -810,8 +825,6 @@ impl AssetList {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(tsify::Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct Asset {
     /// UUID identifying this asset.
     pub id: ImfUuid,
@@ -839,8 +852,6 @@ impl Asset {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(tsify::Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct ChunkList {
     pub chunks: Vec<Chunk>,
 }
@@ -854,6 +865,8 @@ impl ChunkList {
                 .map(|c| Chunk {
                     path: c.path,
                     volume_index: c.volume_index,
+                    offset: c.offset,
+                    length: c.length,
                 })
                 .collect(),
         }
@@ -866,12 +879,17 @@ impl ChunkList {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
-#[cfg_attr(feature = "wasm", derive(tsify::Tsify))]
-#[cfg_attr(feature = "wasm", tsify(into_wasm_abi, from_wasm_abi))]
 pub struct Chunk {
     /// File path relative to the IMP root directory.
     pub path: String,
+    /// `<VolumeIndex>`; 1 when absent.
     pub volume_index: u32,
+    /// `<Offset>` in bytes, when present.
+    #[serde(default)]
+    pub offset: Option<u64>,
+    /// `<Length>` in bytes, when present.
+    #[serde(default)]
+    pub length: Option<u64>,
 }
 
 /// OPL XML — Output Profile List (SMPTE ST 2067-100).
@@ -1090,13 +1108,86 @@ impl PklAsset {
 /// on the returned `AssetMap.namespace` field.
 pub fn parse_assetmap(xml_content: &str) -> Result<AssetMap, AssetMapParseError> {
     // Missing root xmlns lands in Unknown rather than silently defaulting to
-    // DCI 429-9 (the first enum variant) — see FIX-3 in
-    // docs/parser-audit-2026-06.md.
+    // DCI 429-9 (the first enum variant).
     let namespace = detect_root_namespace(xml_content)
         .map(|uri| AssetMapNamespace::from_uri(&uri))
         .unwrap_or_else(|| AssetMapNamespace::Unknown(String::new()));
     let raw: raw::AssetMap = quick_xml::de::from_str(xml_content)?;
     AssetMap::from_raw(raw, namespace)
+}
+
+/// Check that `xml` is a well-formed XML 1.0 document as far as a reader of
+/// the package documents needs: exactly one root element, matching end
+/// tags, no attribute repeated on an element, and nothing but white space,
+/// comments and processing instructions outside the root element.
+///
+/// The serde parsers stop at the end of the root element and accept
+/// duplicate attributes, so this runs as a separate pass.
+pub fn check_well_formed(xml: &str) -> Result<(), String> {
+    use quick_xml::events::Event;
+
+    fn attributes(e: &quick_xml::events::BytesStart) -> Result<(), String> {
+        for attr in e.attributes() {
+            attr.map_err(|err| err.to_string())?;
+        }
+        Ok(())
+    }
+
+    let mut reader = quick_xml::Reader::from_str(xml);
+    reader.config_mut().check_end_names = true;
+    let mut depth = 0usize;
+    let mut roots = 0usize;
+    loop {
+        let event = reader
+            .read_event()
+            .map_err(|e| format!("at byte {}: {e}", reader.error_position()))?;
+        let outside = depth == 0;
+        let at = reader.buffer_position();
+        match event {
+            Event::Eof if depth > 0 => return Err("the document ends inside an element".into()),
+            Event::Eof if roots == 0 => return Err("the document has no root element".into()),
+            Event::Eof => return Ok(()),
+            Event::Start(ref e) | Event::Empty(ref e) => {
+                if outside {
+                    roots += 1;
+                    if roots > 1 {
+                        return Err(format!("a second root element ends at byte {at}"));
+                    }
+                }
+                attributes(e).map_err(|err| format!("before byte {at}: {err}"))?;
+                if matches!(event, Event::Start(_)) {
+                    depth += 1;
+                }
+            }
+            Event::End(_) => depth = depth.saturating_sub(1),
+            Event::Text(ref t)
+                if outside && !t.chars().all(|c| matches!(c, ' ' | '\t' | '\r' | '\n')) =>
+            {
+                return Err(format!("text outside the root element ends at byte {at}"));
+            }
+            Event::CData(_) | Event::GeneralRef(_) if outside => {
+                return Err(format!(
+                    "content outside the root element ends at byte {at}"
+                ));
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Local name of the root element of `xml`, if the document starts with one.
+pub fn root_element_name(xml: &str) -> Option<String> {
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::Reader::from_str(xml);
+    loop {
+        match reader.read_event().ok()? {
+            Event::Start(e) | Event::Empty(e) => {
+                return Some(e.local_name().into_inner().to_string());
+            }
+            Event::Eof => return None,
+            _ => {}
+        }
+    }
 }
 
 /// Parse PKL XML (SMPTE ST 2067-2 §9).
@@ -1105,8 +1196,7 @@ pub fn parse_assetmap(xml_content: &str) -> Result<AssetMap, AssetMapParseError>
 /// on the returned `PackingList.namespace` field.
 pub fn parse_pkl(xml_content: &str) -> Result<PackingList, AssetMapParseError> {
     // Missing root xmlns lands in Unknown rather than silently defaulting to
-    // DCI 429-8 (the first enum variant) — see FIX-3 in
-    // docs/parser-audit-2026-06.md.
+    // DCI 429-8 (the first enum variant).
     let namespace = detect_root_namespace(xml_content)
         .map(|uri| PklNamespace::from_uri(&uri))
         .unwrap_or_else(|| PklNamespace::Unknown(String::new()));
@@ -1175,7 +1265,7 @@ fn parse_opl_macros(xml_content: &str) -> Result<Vec<OplMacro>, quick_xml::Error
                         .filter_map(|a| a.ok())
                         .find_map(|a| {
                             if local_name(a.key.as_ref()) == "type" {
-                                std::str::from_utf8(&a.value).ok().map(str::to_string)
+                                Some(a.value.to_string())
                             } else {
                                 None
                             }
@@ -1231,10 +1321,8 @@ fn parse_opl_macros(xml_content: &str) -> Result<Vec<OplMacro>, quick_xml::Error
             }
             Ok(Event::Text(t)) => {
                 if let (Some(builder), Some(target)) = (current.as_mut(), text_target.as_ref()) {
-                    let text = t
-                        .decode()
-                        .ok()
-                        .and_then(|s| quick_xml::escape::unescape(&s).ok().map(|u| u.into_owned()))
+                    let text = quick_xml::escape::unescape(&t)
+                        .map(|u| u.into_owned())
                         .unwrap_or_default();
                     match target.as_str() {
                         "Name" => builder.name.push_str(&text),
@@ -1267,8 +1355,7 @@ fn parse_opl_macros(xml_content: &str) -> Result<Vec<OplMacro>, quick_xml::Error
 }
 
 /// Strip an XML-namespaced tag down to its local-name component.
-fn local_name(tag: &[u8]) -> String {
-    let s = std::str::from_utf8(tag).unwrap_or("");
+fn local_name(s: &str) -> String {
     match s.rsplit_once(':') {
         Some((_, local)) => local.to_string(),
         None => s.to_string(),
@@ -1393,6 +1480,47 @@ mod tests {
     fn smpte_ul_parse_invalid() {
         assert!(SmpteUl::parse("not-a-ul").is_err());
         assert!(SmpteUl::parse("060e2b34.04010106").is_err()); // too short
+    }
+
+    /// Fuzz crash (parse_xml, 2026-11-29): 32 bytes after removing dots, but
+    /// a U+FEFF (3 bytes) among them put a byte-index slice inside a char
+    /// and panicked. Non-ASCII must be an ordinary InvalidUl.
+    #[test]
+    fn smpte_ul_parse_multibyte_char_is_error_not_panic() {
+        let ul = "urn:smpte:ul:060e2b34.0401\u{feff}6.04010101.03030000";
+        assert_eq!(hex_part_len(ul), 32);
+        assert_eq!(
+            SmpteUl::parse(ul),
+            Err(ImfTypeError::InvalidUl(ul.to_string()))
+        );
+        // A 2-byte char landing on a pair boundary: no panic either way.
+        assert!(SmpteUl::parse("060e2b34.040101\u{e9}.04010101.03030000").is_err());
+    }
+
+    fn hex_part_len(s: &str) -> usize {
+        s.trim_start_matches("urn:smpte:ul:")
+            .bytes()
+            .filter(|b| *b != b'.')
+            .count()
+    }
+
+    /// `u8::from_str_radix` accepts a leading `+`; a UL digit pair does not.
+    #[test]
+    fn smpte_ul_parse_rejects_signed_pair() {
+        assert!(SmpteUl::parse("060e2b34.04010106.04010101.0303+f00").is_err());
+    }
+
+    #[test]
+    fn hex_byte_is_strict() {
+        assert_eq!(hex_byte(b"0e"), Some(0x0e));
+        assert_eq!(hex_byte(b"FF"), Some(0xff));
+        assert_eq!(hex_byte(b"+f"), None);
+        assert_eq!(hex_byte(b"-1"), None);
+        assert_eq!(hex_byte(b" 1"), None);
+        assert_eq!(hex_byte(b"0g"), None);
+        assert_eq!(hex_byte(b"0"), None);
+        assert_eq!(hex_byte(b"000"), None);
+        assert_eq!(hex_byte(&[0xc3, 0xa9]), None); // "é"
     }
 
     // ── AssetHash ────────────────────────────────────────────────────────────

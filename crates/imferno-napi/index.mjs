@@ -49,13 +49,18 @@ export const {
   buildReport,
   buildReportFromPath,
   buildReportFromUri,
+  buildReportFromPathAsync,
+  buildReportFromUriAsync,
   formatReport,
   parsePackage,
   parsePackageFromPath,
   validate,
   validatePath,
   validateUri,
+  validatePathAsync,
+  validateUriAsync,
   listRules,
+  toSarif,
 } = nativeModule;
 
 export { codes } from "./codes.mjs";

@@ -10,7 +10,8 @@ readme = "README.md"
 
 [features]
 default = []
-wasm       = ["dep:tsify", "dep:wasm-bindgen"]
+# Serialise CPL fields in camelCase for @imferno/wasm (imferno-wasm enables it).
+wasm       = []
 typescript = ["dep:ts-rs"]
 xmlsec1    = ["dep:tempfile"]
 jsonschema = ["dep:schemars"]
@@ -19,7 +20,7 @@ aws-s3 = ["dep:aws-sdk-s3", "dep:aws-config", "tokio"]
 # Opt-in for builds against the patched uppsala fork (jpwesselink/uppsala),
 # which adds `element_path` to `ValidationError`. Enabled by workspace
 # members via the workspace `[patch.crates-io]`; left off by default so
-# the published crate compiles against upstream uppsala 0.4 on crates.io.
+# the published crate compiles against upstream uppsala on crates.io.
 # Downstream gets coarser XSD codes (no per-element suffix); once the
 # patches land upstream this feature can be removed.
 uppsala-patched = []
@@ -34,12 +35,10 @@ regex        = { workspace = true }
 sha1         = { workspace = true }
 sha2         = { workspace = true }
 base64       = { workspace = true }
-chrono       = { workspace = true }
+jiff         = { workspace = true }
 url          = { workspace = true }
 strum        = { workspace = true }
-wasm-bindgen = { workspace = true, optional = true }
 ts-rs        = { version = "9.0",  optional = true }
-tsify        = { version = "0.4",  optional = true }
 tempfile     = { workspace = true, optional = true }
 schemars     = { version = "0.8", optional = true }
 xmlsec       = { version = "0.3.0", optional = true }
@@ -47,7 +46,8 @@ libxml       = { version = "0.3.8", optional = true }
 tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time", "macros"], optional = true }
 aws-sdk-s3 = { workspace = true, optional = true }
 aws-config = { workspace = true, optional = true }
-uppsala    = { version = "0.4" }
+uppsala    = { version = "0.12" }
+serde-sarif = "0.8"
 # MXF essence-header parsing — pure-Rust port of the SMPTE-reference
 # regxmllib, verified semantically identical to the Java implementation
 # across 75 real-world IMF MXFs. Drives the SMPTE essence-rule checks
@@ -66,7 +66,13 @@ smpte-types = { version = "0.1" }
 regxml = { version = "0.1" }
 regxml-dict = { version = "0.1" }
 
+# Opening package files with O_NONBLOCK, so a FIFO in a package cannot
+# block the validator (see `storage::fs::open_regular_file`).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [dev-dependencies]
+jsonschema = { version = "0.60", default-features = false }
 pretty_assertions = { workspace = true }
 tempfile          = { workspace = true }
 xmloxide          = "0.4"
@@ -78,3 +84,8 @@ path = "examples/xsd_validate_spike.rs"
 [[example]]
 name = "xsd_validate_spike_uppsala"
 path = "examples/xsd_validate_spike_uppsala.rs"
+
+[[example]]
+name = "bindings_schema"
+path = "examples/bindings_schema.rs"
+required-features = ["jsonschema"]

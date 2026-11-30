@@ -22,8 +22,9 @@
 
 use std::path::Path;
 
+use crate::catalogue::st2067_2::{self, St2067_2Edition};
+use crate::catalogue::st377_4::{self, St377_4Edition};
 use crate::diagnostics::{Location, ValidationIssue};
-use crate::mxf::codes::{St2067_2_2016, St377_4_2012};
 
 /// Walk a RegXML document for the WAVEPCMDescriptor and apply the
 /// audio MCA rules. Returns a list of `ValidationIssue`s the caller
@@ -34,7 +35,15 @@ use crate::mxf::codes::{St2067_2_2016, St377_4_2012};
 /// and human-readable messages. When no audio descriptor is present
 /// in the RegXML (the file is video or timed-text), this returns an
 /// empty Vec — these checks only fire on sound essence.
-pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
+/// `spec_ed` is the ST 2067-2 edition applied to the track file.
+/// `st377_4` is the ST 377-4 edition of the track file (see
+/// [`crate::validation::mxf_editions`]).
+pub fn check_audio_mca(
+    regxml: &str,
+    path: &Path,
+    spec_ed: St2067_2Edition,
+    st377_4: St377_4Edition,
+) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
 
     // ST 2067-203:2023 (S-ADM) audio is wrapped as MGA (Multichannel
@@ -60,9 +69,22 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
     // corpus fixture. The IAB descriptor has its own rule set in
     // `validation/iab.rs` (ST 2067-201 §5.9); the §5.3 WAVE PCM rules
     // below don't apply to it either. (Spec-conformance audit AUDIT-1.)
-    let is_plugin_audio_essence =
-        regxml.contains("MGASoundEssenceDescriptor") || regxml.contains("IABEssenceDescriptor");
-    if is_plugin_audio_essence {
+    if regxml.contains("MGASoundEssenceDescriptor") {
+        return issues;
+    }
+    let labels = mca_labels(regxml);
+    if regxml.contains("IABEssenceDescriptor") {
+        // ST 2067-201 Annex C: the IAB Soundfield Label SubDescriptor is a
+        // subclass of the ST 377-4 MCALabelSubDescriptor and carries "all
+        // items in MCALabelSubDescriptor ... except Set Key, Length, and
+        // MCA Channel ID" (Table C.1), so the ST 377-4 §6.3 item rules
+        // apply to it. The plain MCA labels an IAB file must not carry
+        // are reported by `iab_labeling`.
+        let iab: Vec<&McaLabel> = labels
+            .iter()
+            .filter(|l| l.kind == McaLabelKind::IabSoundfield)
+            .collect();
+        check_st377_4_label_items(&iab, path, st377_4, &mut issues);
         return issues;
     }
 
@@ -76,7 +98,7 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
     let has_wave_pcm = regxml.contains("WAVEPCMDescriptor");
     if has_audio_sample_rate && !has_wave_pcm {
         issues.push(
-            ValidationIssue::from_code(St2067_2_2016::SoundDescriptorNotWAVEPCM,
+            ValidationIssue::from_rule(&st2067_2::SoundDescriptorNotWAVEPCM, spec_ed,
                 format!(
                     "MXF {} carries audio essence but its descriptor is not a WAVEPCMDescriptor — ST 2067-2 §5.3.4.1 requires WAVE PCM",
                     path.display()
@@ -96,7 +118,7 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
     if let Some(rate) = extract_field(regxml, "AudioSampleRate") {
         if !is_acceptable_audio_rate(&rate) {
             issues.push(
-                ValidationIssue::from_code(St2067_2_2016::AudioSampleRateUnsupported,
+                ValidationIssue::from_rule(&st2067_2::AudioSampleRateUnsupported, spec_ed,
                     format!(
                         "MXF {} declares AudioSampleRate = {} — ST 2067-2 §5.3.2.2 requires 48000 Hz or 96000 Hz",
                         path.display(),
@@ -112,7 +134,7 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
     if let Some(qb) = extract_field(regxml, "QuantizationBits") {
         if qb.trim() != "24" {
             issues.push(
-                ValidationIssue::from_code(St2067_2_2016::QuantizationBitsNot24,
+                ValidationIssue::from_rule(&st2067_2::QuantizationBitsNot24, spec_ed,
                     format!(
                         "MXF {} declares QuantizationBits = {} — ST 2067-2 §5.3.2.3 requires 24-bit audio",
                         path.display(),
@@ -163,7 +185,7 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
         if let Some(cc) = channel_count {
             if (channel_labels as u32) != cc {
                 issues.push(
-                    ValidationIssue::from_code(St2067_2_2016::ChannelLabelCountMismatch,
+                    ValidationIssue::from_rule(&st2067_2::ChannelLabelCountMismatch, spec_ed,
                         format!(
                             "MXF {} declares ChannelCount = {} but carries {} AudioChannelLabelSubDescriptor(s) — \
                              ST 2067-2 §5.3.6.2 requires one label per channel",
@@ -180,7 +202,7 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
         // §5.3.6.3 — Mode B: exactly one SoundfieldGroupLabelSubDescriptor.
         if soundfield_count != 1 {
             issues.push(
-                ValidationIssue::from_code(St2067_2_2016::SoundFieldGroupLabelCount,
+                ValidationIssue::from_rule(&st2067_2::SoundFieldGroupLabelCount, spec_ed,
                     format!(
                         "MXF {} carries {} SoundfieldGroupLabelSubDescriptor(s) — ST 2067-2 §5.3.6.3 requires exactly one",
                         path.display(),
@@ -192,34 +214,18 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
         }
     }
 
-    // ST 377-4 §6.3 Table 3 — MCALinkID is a required ("Req") item on
-    // every MCALabelSubDescriptor: each AudioChannelLabelSubDescriptor
-    // and the SoundfieldGroupLabelSubDescriptor shall carry one. We
-    // count occurrences relative to the count of each sub-descriptor
-    // type; a deficit means at least one label is missing the linking
-    // UUID.
+    // ST 377-4 §6.3 item rules (MCALinkID present and unique, MCA Tag
+    // Symbol syntax) on every AudioChannel, SoundfieldGroup and
+    // GroupOfSoundfieldGroups label set, each read on its own.
     //
     // Skip for ADM (ST 2067-204) tracks — §5.4.1 prohibits the plain
     // MCA sub-descriptors these linking rules apply to.
-    let mca_link_count = count_elements(regxml, "MCALinkID");
-    let expected_link_count = channel_labels + soundfield_count;
-    if !is_adm_audio && mca_link_count < expected_link_count {
-        issues.push(
-            ValidationIssue::from_code(
-                St377_4_2012::MCALinkIDMissing,
-                format!(
-                    "MXF {} carries {} MCALinkID(s) but expected {} ({} channel-label + {} \
-                     soundfield-group). ST 377-4 §6.3 Table 3 requires every MCA \
-                     sub-descriptor to carry an MCALinkID.",
-                    path.display(),
-                    mca_link_count,
-                    expected_link_count,
-                    channel_labels,
-                    soundfield_count,
-                ),
-            )
-            .with_location(Location::new().with_file(path.to_path_buf())),
-        );
+    let plain: Vec<&McaLabel> = labels
+        .iter()
+        .filter(|l| l.kind != McaLabelKind::IabSoundfield)
+        .collect();
+    if !is_adm_audio {
+        check_st377_4_label_items(&plain, path, st377_4, &mut issues);
     }
 
     // ST 2067-2 §5.3.6.5 Table 7 — SoundfieldGroupLinkID "Shall be
@@ -230,8 +236,9 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
     let sf_link_count = count_elements(regxml, "SoundfieldGroupLinkID");
     if !is_adm_audio && sf_link_count < channel_labels {
         issues.push(
-            ValidationIssue::from_code(
-                St2067_2_2016::SoundfieldGroupLinkIDMissing,
+            ValidationIssue::from_rule(
+                &st2067_2::SoundfieldGroupLinkIDMissing,
+                spec_ed,
                 format!(
                     "MXF {} carries {} SoundfieldGroupLinkID(s) across {} \
                      AudioChannelLabelSubDescriptor(s) — every channel label shall carry a \
@@ -247,33 +254,69 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
 
     // ST 377-4 §6.4.1 — each AudioChannelLabelSubDescriptor's
     // SoundfieldGroupLinkID shall be the MCA Link ID of the
-    // SoundfieldGroupLabelSubDescriptor the channel belongs to, so the
-    // channel's group membership is unambiguous. Skipped for ADM
-    // (ST 2067-204) tracks.
+    // SoundfieldGroupLabelSubDescriptor the channel belongs to; and
+    // (2012 §5.1.2, 2021 §5.1.2.1) every SoundfieldGroupLabelSubDescriptor
+    // shall be referenced by one or more AudioChannelLabelSubDescriptors.
+    // The group's MCALinkID is read from its own set: ST 377-1 fixes no
+    // order of the SubDescriptors array, and asdcplib / DaVinci write the
+    // channels first. Skipped for ADM (ST 2067-204) tracks.
     if !is_adm_audio {
-        if let Some(sg_link) = extract_field(regxml, "MCALinkID") {
-            // Walk every SoundfieldGroupLinkID and confirm it matches
-            // the SoundfieldGroup's MCALinkID (the first MCALinkID in
-            // the RegXML emit-order is the SoundfieldGroup's, since
-            // that descriptor is emitted before its channel children).
-            for sf_link in extract_all_fields(regxml, "SoundfieldGroupLinkID") {
-                if sf_link.trim() != sg_link.trim() {
-                    issues.push(
-                        ValidationIssue::from_code(
-                            St377_4_2012::SoundfieldGroupLinkIDMismatch,
-                            format!(
-                                "MXF {} carries an AudioChannelLabelSubDescriptor with \
-                                 SoundfieldGroupLinkID '{}' that doesn't match the SoundfieldGroup \
-                                 MCALinkID '{}' (ST 377-4 §6.4.1).",
-                                path.display(),
-                                sf_link.trim(),
-                                sg_link.trim(),
-                            ),
-                        )
-                        .with_location(Location::new().with_file(path.to_path_buf())),
-                    );
-                    break; // one diagnostic is enough; aggregation collapses repeats
-                }
+        let group_links: Vec<String> = plain
+            .iter()
+            .filter(|l| l.kind == McaLabelKind::SoundfieldGroup)
+            .filter_map(|l| l.field("MCALinkID"))
+            .collect();
+        let channel_links: Vec<(String, &McaLabel)> = plain
+            .iter()
+            .filter(|l| l.kind == McaLabelKind::AudioChannel)
+            .filter_map(|l| l.field("SoundfieldGroupLinkID").map(|v| (v, *l)))
+            .collect();
+        for (link, channel) in &channel_links {
+            if !group_links.contains(link) {
+                let groups = if group_links.is_empty() {
+                    "no SoundfieldGroupLabelSubDescriptor in the file carries an MCALinkID"
+                        .to_string()
+                } else {
+                    format!(
+                        "the SoundfieldGroup MCALinkID(s) are {}",
+                        group_links
+                            .iter()
+                            .map(|g| format!("'{g}'"))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                };
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st377_4::SoundfieldGroupLinkIDMismatch,
+                        st377_4,
+                        format!(
+                            "MXF {} carries {} with SoundfieldGroupLinkID '{link}', but {groups} \
+                             (ST 377-4 §6.4.1).",
+                            path.display(),
+                            channel.describe(),
+                        ),
+                    )
+                    .with_location(Location::new().with_file(path.to_path_buf())),
+                );
+            }
+        }
+        for group in &group_links {
+            if !channel_links.iter().any(|(link, _)| link == group) {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st377_4::SoundfieldGroupUnreferenced,
+                        st377_4,
+                        format!(
+                            "MXF {} carries a SoundfieldGroupLabelSubDescriptor with MCALinkID \
+                             '{group}' that no AudioChannelLabelSubDescriptor references — ST \
+                             377-4 requires each SoundfieldGroupLabelSubDescriptor to be \
+                             referenced by one or more AudioChannelLabelSubDescriptors.",
+                            path.display(),
+                        ),
+                    )
+                    .with_location(Location::new().with_file(path.to_path_buf())),
+                );
             }
         }
     }
@@ -285,7 +328,14 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
     // channel 1 is exempt (AUDIT-9 fixed the channel-1 false
     // positive). ADM (ST 2067-204) tracks skip — §5.4.1 prohibits
     // per-channel AudioChannelLabelSubDescriptors.
-    if !is_adm_audio {
+    // MCAChannelID is read by its decoded value (UInt32); its encoded
+    // size is not checked because ST 377-4 Table 3 and the register
+    // disagree on it. Open SMPTE issue:
+    // https://github.com/SMPTE/ST377-4-Revision-and-ST377-41/issues/8
+    // ST 2067-2:2013 Table 7 has no presence requirement ("if absent, a
+    // value of 1 shall be assumed"), so the check runs only for editions
+    // whose table contains the rule.
+    if !is_adm_audio && st2067_2::MCAChannelIDMissing.in_edition(spec_ed) {
         if let Some(cc) = channel_count {
             let channel_ids: std::collections::HashSet<u32> =
                 extract_all_fields(regxml, "MCAChannelID")
@@ -295,8 +345,9 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
             for expected in 2..=cc {
                 if !channel_ids.contains(&expected) {
                     issues.push(
-                        ValidationIssue::from_code(
-                            St2067_2_2016::MCAChannelIDMissing,
+                        ValidationIssue::from_rule(
+                            &st2067_2::MCAChannelIDMissing,
+                            spec_ed,
                             format!(
                                 "MXF {} declares ChannelCount = {} but no \
                                  AudioChannelLabelSubDescriptor carries MCAChannelID = {} — \
@@ -325,8 +376,9 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
     match extract_field(regxml, "ChannelAssignment") {
         None if !is_adm_audio => {
             issues.push(
-                ValidationIssue::from_code(
-                    St2067_2_2016::ChannelAssignmentMissing,
+                ValidationIssue::from_rule(
+                    &st2067_2::ChannelAssignmentMissing,
+                    spec_ed,
                     format!(
                         "MXF {} sound descriptor has no ChannelAssignment — ST 2067-2 \
                          §5.3.4.2 requires the item to be present.",
@@ -344,8 +396,9 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
             });
             if !table5_ok {
                 issues.push(
-                    ValidationIssue::from_code(
-                        St2067_2_2016::ChannelAssignmentNotMCA,
+                    ValidationIssue::from_rule(
+                        &st2067_2::ChannelAssignmentNotMCA,
+                        spec_ed,
                         format!(
                             "MXF {} declares ChannelAssignment = {ca} — ST 2067-2 §5.3.4.2 \
                              requires the Table 5 channel-assignment label \
@@ -370,8 +423,9 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
         if let Some(bytes) = parse_ul_bytes(&cf) {
             if bytes[14] != 0x02 {
                 issues.push(
-                    ValidationIssue::from_code(
-                        St2067_2_2016::AudioNotClipWrapped,
+                    ValidationIssue::from_rule(
+                        &st2067_2::AudioNotClipWrapped,
+                        spec_ed,
                         format!(
                             "MXF {} audio ContainerFormat UL byte 15 = 0x{:02x} \
                              — ST 2067-2 §5.3.3 / ST 382 §10 require Clip-Wrapped (0x02). \
@@ -393,8 +447,9 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
     // tighten via `RulesConfig` when their pipeline mandates it.
     if !regxml.contains(":RFC5646SpokenLanguage") {
         issues.push(
-            ValidationIssue::from_code(
-                St2067_2_2016::RFC5646SpokenLanguageMissing,
+            ValidationIssue::from_rule(
+                &st2067_2::RFC5646SpokenLanguageMissing,
+                spec_ed,
                 format!(
                     "MXF {} sound descriptor is missing RFC5646SpokenLanguage — ST 2067-2 \
                      §5.3 recommends declaring the spoken-language BCP-47 tag.",
@@ -405,49 +460,549 @@ pub fn check_audio_mca(regxml: &str, path: &Path) -> Vec<ValidationIssue> {
         );
     }
 
-    // ST 2067-2 §5.3.6.5 Table 7 — the SoundfieldGroup column marks
-    // MCATitle, MCATitleVersion, MCAAudioContentKind and
-    // MCAAudioElementKind "Shall be present" — Error severity via the
-    // catalogue (AUDIT-11 corrected the former Warning/"recommends"
-    // treatment).
-    if soundfield_count > 0 {
-        // Pair each field name (used to grep the RegXML + render the
-        // diagnostic message) with the typed enum variant that carries
-        // its catalogue code, severity, and category.
-        for (required, code) in &[
-            ("MCATitle", St2067_2_2016::SoundfieldGroupMissingMCATitle),
-            (
-                "MCATitleVersion",
-                St2067_2_2016::SoundfieldGroupMissingMCATitleVersion,
-            ),
-            (
-                "MCAAudioContentKind",
-                St2067_2_2016::SoundfieldGroupMissingMCAAudioContentKind,
-            ),
-            (
-                "MCAAudioElementKind",
-                St2067_2_2016::SoundfieldGroupMissingMCAAudioElementKind,
-            ),
-        ] {
-            if !regxml.contains(&format!(":{required}")) {
-                issues.push(
-                    ValidationIssue::from_code(
-                        *code,
-                        format!(
-                            "MXF {} SoundfieldGroupLabelSubDescriptor is missing {} — \
-                             ST 2067-2 §5.3.6.5 Table 7 requires the item on the \
-                             SoundfieldGroup label.",
-                            path.display(),
-                            required,
-                        ),
-                    )
-                    .with_location(Location::new().with_file(path.to_path_buf())),
-                );
+    // ST 2067-2 §5.3.6.5 Table 7 (2013, 2016 and 2020 alike): MCA Tag
+    // Name "Shall be present" in all three columns; MCA Audio Content
+    // Kind, MCA Audio Element Kind, MCA Title and MCA Title Version
+    // "Shall be present" in the SoundfieldGroup and GroupOfSoundfieldGroups
+    // columns. Each label set is checked on its own items (AUDIT-11 made
+    // the SoundfieldGroup items Errors).
+    check_table7_items(&plain, path, spec_ed, &mut issues);
+
+    issues
+}
+
+/// What ST 2067-2 §6.2.1 and §6.3.2 compare across the Audio Track Files
+/// of a Composition, read from one file's header metadata.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct AudioEssenceSummary {
+    /// AudioSampleRate, reduced (Table 11 "Sampling Rate").
+    pub(crate) sample_rate: Option<(u64, u64)>,
+    /// QuantizationBits (Table 11 "Quantization").
+    pub(crate) quantization_bits: Option<u32>,
+    /// The AudioChannel, SoundfieldGroup and GroupOfSoundfieldGroups
+    /// labels, by kind and MCA Label Dictionary ID, sorted.
+    pub(crate) labels: Vec<(McaLabelKind, Option<String>)>,
+}
+
+/// The [`AudioEssenceSummary`] of a WAVE PCM audio track file (`None` for
+/// any other essence, including IAB and MGA audio).
+pub(crate) fn audio_essence_summary(regxml: &str) -> Option<AudioEssenceSummary> {
+    if regxml.contains("MGASoundEssenceDescriptor")
+        || regxml.contains("IABEssenceDescriptor")
+        || !regxml.contains("WAVEPCMDescriptor")
+    {
+        return None;
+    }
+    let sample_rate = extract_field(regxml, "AudioSampleRate").and_then(|r| {
+        let (n, d) = r.trim().split_once('/')?;
+        let (n, d): (u64, u64) = (n.trim().parse().ok()?, d.trim().parse().ok()?);
+        if d == 0 {
+            return None;
+        }
+        let g = gcd(n, d);
+        Some((n / g, d / g))
+    });
+    let quantization_bits =
+        extract_field(regxml, "QuantizationBits").and_then(|q| q.trim().parse().ok());
+    let mut labels: Vec<(McaLabelKind, Option<String>)> = mca_labels(regxml)
+        .into_iter()
+        .filter(|l| l.kind != McaLabelKind::IabSoundfield)
+        .map(|l| {
+            let dict = l.field("MCALabelDictionaryID");
+            (l.kind, dict)
+        })
+        .collect();
+    labels.sort();
+    Some(AudioEssenceSummary {
+        sample_rate,
+        quantization_bits,
+        labels,
+    })
+}
+
+fn gcd(a: u64, b: u64) -> u64 {
+    if b == 0 {
+        a.max(1)
+    } else {
+        gcd(b, a % b)
+    }
+}
+
+/// ST 2067-2 §6.2.1 and §6.3.2 over the Audio Virtual Tracks
+/// (MainAudioSequences) of `cpl`, from the summaries of the track files
+/// whose header metadata was read (`files`; track files not in it are not
+/// compared).
+///
+/// - §6.2.1: "Within a given a composition, the audio essence
+///   characteristics listed in Table 11 shall remain constant" (Quantization,
+///   Sampling Rate).
+/// - §6.3.2: "All Audio Essence Track Files referenced by a given Virtual
+///   Track shall have identical sets of GroupOfSoundfieldGroups-,
+///   SoundfieldGroup- and AudioChannelLabelSubDescriptors instances." Checked
+///   as a necessary condition: the labels by kind and MCA Label Dictionary
+///   ID shall be the same multiset. MCALinkIDs are per-file UUIDs and are
+///   not compared.
+pub(crate) fn check_composition_audio(
+    cpl: &crate::cpl::CompositionPlaylist,
+    files: &std::collections::HashMap<crate::assetmap::ImfUuid, AudioEssenceSummary>,
+    spec_ed: St2067_2Edition,
+) -> Vec<ValidationIssue> {
+    use crate::assetmap::ImfUuid;
+    let mut issues = Vec::new();
+    let loc = || Location::new().with_cpl(cpl.id);
+
+    // Track files per Audio Virtual Track, in timeline order, each once.
+    let mut tracks: Vec<(ImfUuid, Vec<ImfUuid>)> = Vec::new();
+    for segment in &cpl.segment_list.segments {
+        for seq in &segment.sequence_list.main_audio_sequences {
+            let at = match tracks.iter().position(|(t, _)| *t == seq.track_id) {
+                Some(i) => i,
+                None => {
+                    tracks.push((seq.track_id, Vec::new()));
+                    tracks.len() - 1
+                }
+            };
+            for r in &seq.resource_list.resources {
+                if let Some(id) = r.track_file_id {
+                    if files.contains_key(&id) && !tracks[at].1.contains(&id) {
+                        tracks[at].1.push(id);
+                    }
+                }
             }
         }
     }
 
+    // §6.2.1 — one finding per Table 11 characteristic that varies.
+    let all: Vec<ImfUuid> = {
+        let mut v: Vec<ImfUuid> = Vec::new();
+        for id in tracks.iter().flat_map(|(_, f)| f) {
+            if !v.contains(id) {
+                v.push(*id);
+            }
+        }
+        v
+    };
+    let rates: Vec<(u64, u64)> = {
+        let mut v = Vec::new();
+        for r in all.iter().filter_map(|id| files[id].sample_rate) {
+            if !v.contains(&r) {
+                v.push(r);
+            }
+        }
+        v
+    };
+    if rates.len() > 1 {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::AudioEssenceNotHomogeneous,
+                spec_ed,
+                format!(
+                    "The Audio Track Files of CPL {} have different AudioSampleRates ({}) — \
+                     ST 2067-2 §6.2.1 requires the Sampling Rate to remain constant within a \
+                     Composition.",
+                    cpl.id,
+                    rates
+                        .iter()
+                        .map(|(n, d)| format!("{n}/{d}"))
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+            )
+            .with_location(loc()),
+        );
+    }
+    let bits: Vec<u32> = {
+        let mut v = Vec::new();
+        for b in all.iter().filter_map(|id| files[id].quantization_bits) {
+            if !v.contains(&b) {
+                v.push(b);
+            }
+        }
+        v
+    };
+    if bits.len() > 1 {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::AudioEssenceNotHomogeneous,
+                spec_ed,
+                format!(
+                    "The Audio Track Files of CPL {} have different QuantizationBits ({}) — \
+                     ST 2067-2 §6.2.1 requires the Quantization to remain constant within a \
+                     Composition.",
+                    cpl.id,
+                    bits.iter()
+                        .map(u32::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+            )
+            .with_location(loc()),
+        );
+    }
+
+    // §6.3.2 — per Audio Virtual Track, against its first track file.
+    for (track, ids) in &tracks {
+        let Some((first, rest)) = ids.split_first() else {
+            continue;
+        };
+        let reference = label_set_key(&files[first].labels);
+        if let Some(other) = rest
+            .iter()
+            .find(|id| label_set_key(&files[*id].labels) != reference)
+        {
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_2::AudioVirtualTrackLabelsDiffer,
+                    spec_ed,
+                    format!(
+                        "Audio Virtual Track {track} references track files {first} and {other} \
+                         whose MCA label sub-descriptors differ ({} vs {}) — ST 2067-2 §6.3.2 \
+                         requires identical sets of GroupOfSoundfieldGroups, SoundfieldGroup and \
+                         AudioChannel label sub-descriptors.",
+                        describe_label_set(&files[first].labels),
+                        describe_label_set(&files[other].labels),
+                    ),
+                )
+                .with_location(loc()),
+            );
+        }
+    }
     issues
+}
+
+/// One MCA label as §6.3.2 compares it: a dictionary ID that parses as a
+/// UL is compared with its registry-version byte (byte 8) masked, as for
+/// ChannelAssignment above, so reels written by tools that register a
+/// different UL version still match. Anything else compares raw.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum LabelKey<'a> {
+    Ul([u8; 16]),
+    Raw(&'a str),
+    Missing,
+}
+
+/// The label set of one track file, normalised and sorted (the version
+/// byte can change the raw sort order) for the §6.3.2 comparison.
+fn label_set_key(labels: &[(McaLabelKind, Option<String>)]) -> Vec<(McaLabelKind, LabelKey<'_>)> {
+    let mut keys: Vec<_> = labels
+        .iter()
+        .map(|(kind, id)| {
+            let key = match id.as_deref() {
+                None => LabelKey::Missing,
+                Some(raw) => match parse_ul_bytes(raw) {
+                    Some(mut b) => {
+                        b[7] = 0;
+                        LabelKey::Ul(b)
+                    }
+                    None => LabelKey::Raw(raw),
+                },
+            };
+            (*kind, key)
+        })
+        .collect();
+    keys.sort();
+    keys
+}
+
+/// "1 SoundfieldGroup + 2 AudioChannel" style summary for messages.
+fn describe_label_set(labels: &[(McaLabelKind, Option<String>)]) -> String {
+    let count = |k: McaLabelKind| labels.iter().filter(|(kind, _)| *kind == k).count();
+    let parts: Vec<String> = [
+        (
+            McaLabelKind::GroupOfSoundfieldGroups,
+            "GroupOfSoundfieldGroups",
+        ),
+        (McaLabelKind::SoundfieldGroup, "SoundfieldGroup"),
+        (McaLabelKind::AudioChannel, "AudioChannel"),
+    ]
+    .into_iter()
+    .filter(|(k, _)| count(*k) > 0)
+    .map(|(k, name)| format!("{} {name}", count(k)))
+    .collect();
+    if parts.is_empty() {
+        "no labels".to_string()
+    } else {
+        parts.join(" + ")
+    }
+}
+
+/// ST 377-4 §6.3 item rules on each label set in `labels`: MCALinkID is a
+/// required item (Table 3) that shall uniquely identify the instance
+/// (§6.3.2), and the MCA Tag Symbol shall be 2 to 8 alphanumeric
+/// characters starting with an alpha character (§6.3.3).
+fn check_st377_4_label_items(
+    labels: &[&McaLabel],
+    path: &Path,
+    st377_4: St377_4Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let loc = || Location::new().with_file(path.to_path_buf());
+    let mut seen: Vec<String> = Vec::new();
+    let mut reported: Vec<String> = Vec::new();
+    for label in labels {
+        match label.field("MCALinkID") {
+            None => issues.push(
+                ValidationIssue::from_rule(
+                    &st377_4::MCALinkIDMissing,
+                    st377_4,
+                    format!(
+                        "MXF {} carries {} without an MCALinkID — ST 377-4 §6.3 Table 3 \
+                         requires every MCA label sub-descriptor to carry one.",
+                        path.display(),
+                        label.describe(),
+                    ),
+                )
+                .with_location(loc()),
+            ),
+            Some(link) if seen.contains(&link) => {
+                if !reported.contains(&link) {
+                    issues.push(
+                        ValidationIssue::from_rule(
+                            &st377_4::MCALinkIDNotUnique,
+                            st377_4,
+                            format!(
+                                "MXF {} carries more than one MCA label sub-descriptor with \
+                                 MCALinkID '{link}' (the second is {}) — ST 377-4 §6.3.2: \
+                                 the MCA Link ID shall uniquely identify the label instance.",
+                                path.display(),
+                                label.describe(),
+                            ),
+                        )
+                        .with_location(loc()),
+                    );
+                    reported.push(link);
+                }
+            }
+            Some(link) => seen.push(link),
+        }
+        if let Some(sym) = label.field("MCATagSymbol") {
+            if !is_well_formed_tag_symbol(&sym) {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st377_4::MCATagSymbolSyntax,
+                        st377_4,
+                        format!(
+                            "MXF {} carries {} whose MCATagSymbol '{sym}' is not 2 to 8 \
+                             alphanumeric characters starting with an alpha character \
+                             (ST 377-4 §6.3.3).",
+                            path.display(),
+                            label.kind.element(),
+                        ),
+                    )
+                    .with_location(loc()),
+                );
+            }
+        }
+    }
+}
+
+/// ST 2067-2 §5.3.6.5 Table 7 presence rules, per label set.
+fn check_table7_items(
+    labels: &[&McaLabel],
+    path: &Path,
+    spec_ed: St2067_2Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    use crate::diagnostics::Rule;
+    type Items = [(&'static str, &'static Rule<St2067_2Edition>); 4];
+    const SG: Items = [
+        ("MCATitle", &st2067_2::SoundfieldGroupMissingMCATitle),
+        (
+            "MCATitleVersion",
+            &st2067_2::SoundfieldGroupMissingMCATitleVersion,
+        ),
+        (
+            "MCAAudioContentKind",
+            &st2067_2::SoundfieldGroupMissingMCAAudioContentKind,
+        ),
+        (
+            "MCAAudioElementKind",
+            &st2067_2::SoundfieldGroupMissingMCAAudioElementKind,
+        ),
+    ];
+    const GOSG: Items = [
+        (
+            "MCATitle",
+            &st2067_2::GroupOfSoundfieldGroupsMissingMCATitle,
+        ),
+        (
+            "MCATitleVersion",
+            &st2067_2::GroupOfSoundfieldGroupsMissingMCATitleVersion,
+        ),
+        (
+            "MCAAudioContentKind",
+            &st2067_2::GroupOfSoundfieldGroupsMissingMCAAudioContentKind,
+        ),
+        (
+            "MCAAudioElementKind",
+            &st2067_2::GroupOfSoundfieldGroupsMissingMCAAudioElementKind,
+        ),
+    ];
+    let loc = || Location::new().with_file(path.to_path_buf());
+    for label in labels {
+        if label.field("MCATagName").is_none() {
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_2::MCATagNameMissing,
+                    spec_ed,
+                    format!(
+                        "MXF {} carries {} without MCATagName — ST 2067-2 §5.3.6.5 Table 7 \
+                         requires the item on every MCA label sub-descriptor.",
+                        path.display(),
+                        label.describe(),
+                    ),
+                )
+                .with_location(loc()),
+            );
+        }
+        let items: &Items = match label.kind {
+            McaLabelKind::SoundfieldGroup => &SG,
+            McaLabelKind::GroupOfSoundfieldGroups => &GOSG,
+            _ => continue,
+        };
+        for (required, rule) in items {
+            if label.field(required).is_none() {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        *rule,
+                        spec_ed,
+                        format!(
+                            "MXF {} {} is missing {required} — ST 2067-2 §5.3.6.5 Table 7 \
+                             requires the item on the {} label.",
+                            path.display(),
+                            label.describe(),
+                            label.kind.element(),
+                        ),
+                    )
+                    .with_location(loc()),
+                );
+            }
+        }
+    }
+}
+
+/// The MCALabelSubDescriptor subclasses whose sets the label rules read:
+/// the three of ST 377-4 §5.1 and the ST 2067-201 Annex C IAB one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub(crate) enum McaLabelKind {
+    AudioChannel,
+    SoundfieldGroup,
+    GroupOfSoundfieldGroups,
+    IabSoundfield,
+}
+
+impl McaLabelKind {
+    const ALL: [McaLabelKind; 4] = [
+        McaLabelKind::AudioChannel,
+        McaLabelKind::SoundfieldGroup,
+        McaLabelKind::GroupOfSoundfieldGroups,
+        McaLabelKind::IabSoundfield,
+    ];
+
+    /// The RegXML element (local) name of the set.
+    pub(crate) fn element(self) -> &'static str {
+        match self {
+            McaLabelKind::AudioChannel => "AudioChannelLabelSubDescriptor",
+            McaLabelKind::SoundfieldGroup => "SoundfieldGroupLabelSubDescriptor",
+            McaLabelKind::GroupOfSoundfieldGroups => "GroupOfSoundfieldGroupsLabelSubDescriptor",
+            McaLabelKind::IabSoundfield => "IABSoundfieldLabelSubDescriptor",
+        }
+    }
+}
+
+/// One MCA label sub-descriptor set: its kind and the RegXML between its
+/// open and close tags (empty for a self-closing element).
+#[derive(Debug, Clone)]
+pub(crate) struct McaLabel {
+    pub(crate) kind: McaLabelKind,
+    body: String,
+}
+
+impl McaLabel {
+    /// The trimmed value of item `name` in this set, if present.
+    pub(crate) fn field(&self, name: &str) -> Option<String> {
+        extract_field(&self.body, name)
+    }
+
+    /// A short name for messages: the kind and, when present, the tag symbol.
+    fn describe(&self) -> String {
+        match self.field("MCATagSymbol") {
+            Some(sym) => format!("{} '{sym}'", self.kind.element()),
+            None => self.kind.element().to_string(),
+        }
+    }
+}
+
+/// Every MCA label sub-descriptor set in `xml`, in document order, each
+/// with its own items. Rules read items per set, never across the
+/// document: ST 377-1 fixes no order for a SubDescriptors array, and
+/// asdcplib / DaVinci Resolve write the channel labels before their
+/// SoundfieldGroup.
+///
+/// The label sets are siblings inside SubDescriptors and do not nest,
+/// so each body runs from the open tag to the next close tag of the same
+/// name. The element names do not collide on `:<Name>` boundaries
+/// (`ADMSoundfieldGroupLabelSubDescriptor` etc. carry another prefix).
+pub(crate) fn mca_labels(xml: &str) -> Vec<McaLabel> {
+    let mut found: Vec<(usize, McaLabel)> = Vec::new();
+    for kind in McaLabelKind::ALL {
+        let probe = format!(":{}", kind.element());
+        let close = format!(":{}>", kind.element());
+        let mut cursor = 0;
+        while let Some(rel) = xml[cursor..].find(&probe) {
+            let abs = cursor + rel;
+            cursor = abs + probe.len();
+            let next = xml.as_bytes().get(cursor).copied();
+            if !matches!(next, Some(b'>' | b' ' | b'/' | b'\t' | b'\n' | b'\r')) {
+                continue;
+            }
+            let Some(tag_start) = xml[..abs].rfind('<') else {
+                continue;
+            };
+            if xml[tag_start..].starts_with("</") {
+                continue;
+            }
+            let Some(open_end) = xml[abs..].find('>').map(|r| abs + r) else {
+                break;
+            };
+            let body = if xml.as_bytes()[open_end - 1] == b'/' {
+                String::new()
+            } else {
+                let body_start = open_end + 1;
+                // The next `</prefix:Name>` closes this set.
+                let mut search = body_start;
+                let mut end = None;
+                while let Some(r) = xml[search..].find(&close) {
+                    let at = search + r;
+                    if let Some(lt) = xml[..at].rfind('<') {
+                        if xml[lt..].starts_with("</") {
+                            end = Some(lt);
+                            break;
+                        }
+                    }
+                    search = at + close.len();
+                }
+                match end {
+                    Some(lt) => xml[body_start..lt].to_string(),
+                    None => break,
+                }
+            };
+            cursor = open_end + 1;
+            found.push((tag_start, McaLabel { kind, body }));
+        }
+    }
+    found.sort_by_key(|(at, _)| *at);
+    found.into_iter().map(|(_, l)| l).collect()
+}
+
+/// ST 377-4 §6.3.3 (2012 and 2021): "The MCA Tag Symbol shall consist of
+/// a minimum of 2 and a maximum of 8 alphanumeric characters and start
+/// with an alpha character."
+fn is_well_formed_tag_symbol(sym: &str) -> bool {
+    let n = sym.chars().count();
+    (2..=8).contains(&n)
+        && sym.chars().all(|c| c.is_ascii_alphanumeric())
+        && sym.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
 }
 
 /// Extract the text content of every occurrence of a SMPTE field
@@ -595,10 +1150,8 @@ pub(crate) fn parse_ul_bytes(urn: &str) -> Option<[u8; 16]> {
         return None;
     }
     let mut out = [0u8; 16];
-    for (i, chunk) in hex.as_bytes().chunks(2).enumerate() {
-        let hi = (chunk[0] as char).to_digit(16)?;
-        let lo = (chunk[1] as char).to_digit(16)?;
-        out[i] = ((hi as u8) << 4) | (lo as u8);
+    for (byte, pair) in out.iter_mut().zip(hex.as_bytes().as_chunks::<2>().0) {
+        *byte = crate::assetmap::hex_byte(pair)?;
     }
     Some(out)
 }
@@ -626,8 +1179,18 @@ fn is_acceptable_audio_rate(rate_text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diagnostics::Severity;
+
+    /// The checks under ST 377-4:2012.
+    fn check_audio_mca(
+        regxml: &str,
+        path: &Path,
+        spec_ed: St2067_2Edition,
+    ) -> Vec<ValidationIssue> {
+        super::check_audio_mca(regxml, path, spec_ed, St377_4Edition::V2012)
+    }
+    use crate::diagnostics::{Edition, Severity};
     use crate::mxf::metadata::parse_mxf_to_regxml;
+    use std::collections::HashMap;
     use std::path::PathBuf;
 
     fn fixture(name: &str) -> PathBuf {
@@ -659,11 +1222,11 @@ mod tests {
         // `audio1_fires_errors_for_missing_table7_sfg_items` and
         // excluded here.
         let (xml, path) = audio1_regxml();
-        let issues = check_audio_mca(&xml, &path);
+        let issues = check_audio_mca(&xml, &path, St2067_2Edition::V2016);
         let errors: Vec<_> = issues
             .iter()
             .filter(|i| i.severity == Severity::Error || i.severity == Severity::Critical)
-            .filter(|i| !i.code.contains("SoundfieldGroupMissing/"))
+            .filter(|i| !i.code.contains("SoundfieldGroupMissing"))
             .collect();
         assert!(
             errors.is_empty(),
@@ -680,7 +1243,7 @@ mod tests {
         // label, so they fire as Errors (AUDIT-11 corrected the former
         // Warning severity).
         let (xml, path) = audio1_regxml();
-        let issues = check_audio_mca(&xml, &path);
+        let issues = check_audio_mca(&xml, &path, St2067_2Edition::V2016);
         for field in &[
             "MCATitle",
             "MCATitleVersion",
@@ -689,15 +1252,15 @@ mod tests {
         ] {
             let hit = issues
                 .iter()
-                .find(|i| i.code.contains(&format!("SoundfieldGroupMissing/{field}")));
+                .find(|i| i.code.contains(&format!("SoundfieldGroupMissing{field}")));
             match hit {
                 Some(i) => assert_eq!(
                     i.severity,
                     Severity::Error,
-                    "SoundfieldGroupMissing/{field} is a Table 7 SHALL — Error severity"
+                    "SoundfieldGroupMissing{field} is a Table 7 SHALL — Error severity"
                 ),
                 None => panic!(
-                    "expected SoundfieldGroupMissing/{field} error on audio1.mxf, got: {issues:#?}"
+                    "expected SoundfieldGroupMissing{field} error on audio1.mxf, got: {issues:#?}"
                 ),
             }
         }
@@ -729,7 +1292,11 @@ mod tests {
                 <ns2:SoundfieldGroupLinkID>urn:uuid:99999999-0000-0000-0000-000000000099</ns2:SoundfieldGroupLinkID>
             </ns1:AudioChannelLabelSubDescriptor>
         </ns1:WAVEPCMDescriptor>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/synth.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/synth.mxf"),
+            St2067_2Edition::V2016,
+        );
         assert!(
             issues
                 .iter()
@@ -765,7 +1332,11 @@ mod tests {
                 <ns2:SoundfieldGroupLinkID>urn:uuid:11111111-0000-0000-0000-000000000001</ns2:SoundfieldGroupLinkID>
             </ns1:AudioChannelLabelSubDescriptor>
         </ns1:WAVEPCMDescriptor>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/synth.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/synth.mxf"),
+            St2067_2Edition::V2016,
+        );
         let missing_ids: Vec<_> = issues
             .iter()
             .filter(|i| i.code.contains("MCAChannelIDMissing"))
@@ -883,7 +1454,11 @@ mod tests {
             <ns1:SoundfieldGroupLabelSubDescriptor/>
             <ns1:AudioChannelLabelSubDescriptor/>
         </ns1:WAVEPCMDescriptor>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/synth.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/synth.mxf"),
+            St2067_2Edition::V2016,
+        );
         assert!(
             issues
                 .iter()
@@ -902,7 +1477,11 @@ mod tests {
             <ns1:SoundfieldGroupLabelSubDescriptor/>
             <ns1:AudioChannelLabelSubDescriptor/>
         </ns1:WAVEPCMDescriptor>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/synth.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/synth.mxf"),
+            St2067_2Edition::V2016,
+        );
         assert!(
             issues
                 .iter()
@@ -922,7 +1501,11 @@ mod tests {
             <ns1:SoundfieldGroupLabelSubDescriptor/>
             <ns1:AudioChannelLabelSubDescriptor/>
         </ns1:WAVEPCMDescriptor>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/synth.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/synth.mxf"),
+            St2067_2Edition::V2016,
+        );
         assert!(
             issues
                 .iter()
@@ -944,7 +1527,11 @@ mod tests {
             <ns1:AudioChannelLabelSubDescriptor/>
             <ns1:AudioChannelLabelSubDescriptor/>
         </ns1:WAVEPCMDescriptor>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/synth.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/synth.mxf"),
+            St2067_2Edition::V2016,
+        );
         assert!(
             issues
                 .iter()
@@ -966,7 +1553,11 @@ mod tests {
             <ns1:AudioChannelLabelSubDescriptor/>
             <ns1:AudioChannelLabelSubDescriptor/>
         </ns1:WAVEPCMDescriptor>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/synth.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/synth.mxf"),
+            St2067_2Edition::V2016,
+        );
         assert!(
             issues.iter().any(|i| i.code.contains("MCALinkIDMissing")),
             "expected MCALinkIDMissing, got: {:#?}",
@@ -1013,7 +1604,11 @@ mod tests {
                 <ns2:SoundfieldGroupLinkID>urn:uuid:11111111-0000-0000-0000-000000000001</ns2:SoundfieldGroupLinkID>
             </ns1:AudioChannelLabelSubDescriptor>
         </ns1:WAVEPCMDescriptor>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/synth.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/synth.mxf"),
+            St2067_2Edition::V2016,
+        );
         assert!(
             issues
                 .iter()
@@ -1039,7 +1634,11 @@ mod tests {
                 <ns2:SoundfieldGroupLinkID>urn:uuid:11111111-0000-0000-0000-000000000001</ns2:SoundfieldGroupLinkID>
             </ns1:AudioChannelLabelSubDescriptor>
         </ns1:WAVEPCMDescriptor>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/synth.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/synth.mxf"),
+            St2067_2Edition::V2016,
+        );
         assert!(
             issues
                 .iter()
@@ -1061,7 +1660,7 @@ mod tests {
             ..Default::default()
         };
         let xml = parse_mxf_to_regxml(&path, opts).expect("video1 → RegXML");
-        let issues = check_audio_mca(&xml, &path);
+        let issues = check_audio_mca(&xml, &path, St2067_2Edition::V2016);
         assert!(
             issues.is_empty(),
             "audio MCA pipeline must be silent on video1.mxf (no audio descriptor), got: {:#?}",
@@ -1073,7 +1672,7 @@ mod tests {
     fn fires_warning_when_rfc5646_spoken_language_missing() {
         // audio1 lacks RFC5646SpokenLanguage — should fire a Warning.
         let (xml, path) = audio1_regxml();
-        let issues = check_audio_mca(&xml, &path);
+        let issues = check_audio_mca(&xml, &path, St2067_2Edition::V2016);
         assert!(
             issues
                 .iter()
@@ -1092,7 +1691,11 @@ mod tests {
                 <ns2:SampleRate>24000/1001</ns2:SampleRate>
             </ns1:CDCIDescriptor>
         </ns1:Preface>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/synth.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/synth.mxf"),
+            St2067_2Edition::V2016,
+        );
         assert!(
             issues.is_empty(),
             "video-only RegXML should produce no audio diagnostics, got: {:#?}",
@@ -1118,7 +1721,11 @@ mod tests {
                 </ns2:SubDescriptors>
             </ns1:MGASoundEssenceDescriptor>
         </ns1:Preface>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/sadm.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/sadm.mxf"),
+            St2067_2Edition::V2016,
+        );
         assert!(
             issues.is_empty(),
             "MGA/SADM RegXML should produce no audio diagnostics (WAVE PCM rules don't apply), got: {:#?}",
@@ -1138,11 +1745,18 @@ mod tests {
                 <ns2:AudioSampleRate>48000/1</ns2:AudioSampleRate>
                 <ns2:ChannelCount>0</ns2:ChannelCount>
                 <ns2:SubDescriptors>
-                    <ns1:IABSoundfieldLabelSubDescriptor/>
+                    <ns1:IABSoundfieldLabelSubDescriptor>
+                        <ns2:MCALinkID>urn:uuid:f3ebd314-3d98-43da-8b01-92de6efb31fc</ns2:MCALinkID>
+                        <ns2:MCATagSymbol>IAB</ns2:MCATagSymbol>
+                    </ns1:IABSoundfieldLabelSubDescriptor>
                 </ns2:SubDescriptors>
             </ns1:IABEssenceDescriptor>
         </ns1:Preface>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/iab.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/iab.mxf"),
+            St2067_2Edition::V2016,
+        );
         assert!(
             issues.is_empty(),
             "IAB RegXML should produce no §5.3 audio diagnostics (WAVE PCM rules don't apply), got: {:#?}",
@@ -1170,7 +1784,7 @@ mod tests {
             },
         )
         .expect("IAB Atmos MXF → RegXML");
-        let issues = check_audio_mca(&xml, &path);
+        let issues = check_audio_mca(&xml, &path, St2067_2Edition::V2016);
         assert!(
             !issues
                 .iter()
@@ -1214,7 +1828,11 @@ mod tests {
                 <ns2:RFC5646SpokenLanguage>en</ns2:RFC5646SpokenLanguage>
             </ns1:WAVEPCMDescriptor>
         </ns1:Preface>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/adm-label.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/adm-label.mxf"),
+            St2067_2Edition::V2016,
+        );
         let gated = mca_label_codes(&issues);
         assert!(
             gated.is_empty(),
@@ -1241,7 +1859,11 @@ mod tests {
                 <ns2:RFC5646SpokenLanguage>en</ns2:RFC5646SpokenLanguage>
             </ns1:WAVEPCMDescriptor>
         </ns1:Preface>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/adm-subdesc.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/adm-subdesc.mxf"),
+            St2067_2Edition::V2016,
+        );
         let gated = mca_label_codes(&issues);
         assert!(
             gated.is_empty(),
@@ -1265,7 +1887,11 @@ mod tests {
                 <ns2:ChannelAssignment>urn:smpte:ul:060e2b34.0401010d.04020210.04010000</ns2:ChannelAssignment>
             </ns1:WAVEPCMDescriptor>
         </ns1:Preface>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/no-labels-ca.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/no-labels-ca.mxf"),
+            St2067_2Edition::V2016,
+        );
         assert!(
             issues
                 .iter()
@@ -1292,7 +1918,11 @@ mod tests {
                 <ns2:ChannelCount>2</ns2:ChannelCount>
             </ns1:WAVEPCMDescriptor>
         </ns1:Preface>"#;
-        let issues = check_audio_mca(xml, std::path::Path::new("/no-labels.mxf"));
+        let issues = check_audio_mca(
+            xml,
+            std::path::Path::new("/no-labels.mxf"),
+            St2067_2Edition::V2016,
+        );
         assert!(
             issues
                 .iter()
@@ -1305,5 +1935,616 @@ mod tests {
                 .any(|i| i.code.contains("SoundFieldGroupLabelCount")),
             "missing soundfield group must still fire §5.3.6.3: {issues:#?}"
         );
+    }
+
+    // ── Per-set MCA label checks (review 2026-11, theme 1) ──────────────
+
+    /// One MCA label sub-descriptor element with the given child items.
+    fn label(kind: &str, items: &[(&str, &str)]) -> String {
+        let mut s = format!("<ns1:{kind}>");
+        for (k, v) in items {
+            s.push_str(&format!("<ns2:{k}>{v}</ns2:{k}>"));
+        }
+        s.push_str(&format!("</ns1:{kind}>"));
+        s
+    }
+
+    /// A WAVEPCMDescriptor (48 kHz, 24 bit, Table 5 ChannelAssignment)
+    /// whose SubDescriptors are `subs`, in that order.
+    fn wave(channel_count: u32, subs: &[String]) -> String {
+        format!(
+            "<ns1:Preface><ns1:WAVEPCMDescriptor>\
+             <ns2:AudioSampleRate>48000/1</ns2:AudioSampleRate>\
+             <ns2:QuantizationBits>24</ns2:QuantizationBits>\
+             <ns2:ChannelCount>{channel_count}</ns2:ChannelCount>\
+             <ns2:ChannelAssignment>urn:smpte:ul:060e2b34.0401010d.04020210.04010000</ns2:ChannelAssignment>\
+             <ns2:ContainerFormat>urn:smpte:ul:060e2b34.04010101.0d010301.02060200</ns2:ContainerFormat>\
+             <ns2:RFC5646SpokenLanguage>en</ns2:RFC5646SpokenLanguage>\
+             <ns2:SubDescriptors>{}</ns2:SubDescriptors>\
+             </ns1:WAVEPCMDescriptor></ns1:Preface>",
+            subs.concat()
+        )
+    }
+
+    const SG: &str = "urn:uuid:a7c2e9f5-9c0a-4465-8a71-92db546928af";
+    const GG: &str = "urn:uuid:99999999-0000-4000-8000-000000000099";
+    const CH1: &str = "urn:uuid:bc2418a9-4652-4fde-a24c-60e7ddc0d9e5";
+    const CH2: &str = "urn:uuid:11372bc6-a0b7-49f7-b9a9-056f3baaf79f";
+
+    fn chan(link: &str, id: u32, sym: &str) -> String {
+        let id = id.to_string();
+        label(
+            "AudioChannelLabelSubDescriptor",
+            &[
+                ("MCALinkID", link),
+                ("MCATagSymbol", sym),
+                ("MCATagName", sym),
+                ("SoundfieldGroupLinkID", SG),
+                ("MCAChannelID", &id),
+            ],
+        )
+    }
+
+    fn sg(link: &str, extra: &[(&str, &str)]) -> String {
+        let mut items = vec![
+            ("MCALinkID", link),
+            ("MCATagSymbol", "sgST"),
+            ("MCATagName", "Standard Stereo"),
+            ("MCATitle", "T"),
+            ("MCATitleVersion", "V"),
+            ("MCAAudioContentKind", "PRM"),
+            ("MCAAudioElementKind", "FCMP"),
+        ];
+        items.extend_from_slice(extra);
+        label("SoundfieldGroupLabelSubDescriptor", &items)
+    }
+
+    fn gosg(items: &[(&str, &str)]) -> String {
+        label("GroupOfSoundfieldGroupsLabelSubDescriptor", items)
+    }
+
+    fn full_gosg() -> String {
+        gosg(&[
+            ("MCALinkID", GG),
+            ("MCATagSymbol", "ggMPg"),
+            ("MCATagName", "Main Program"),
+            ("MCATitle", "T"),
+            ("MCATitleVersion", "V"),
+            ("MCAAudioContentKind", "PRM"),
+            ("MCAAudioElementKind", "FCMP"),
+        ])
+    }
+
+    fn codes(issues: &[ValidationIssue]) -> Vec<String> {
+        issues.iter().map(|i| i.code.clone()).collect()
+    }
+
+    fn has(issues: &[ValidationIssue], needle: &str) -> bool {
+        issues.iter().any(|i| i.code.contains(needle))
+    }
+
+    fn errors(issues: &[ValidationIssue]) -> Vec<&ValidationIssue> {
+        issues
+            .iter()
+            .filter(|i| i.severity == Severity::Error)
+            .collect()
+    }
+
+    fn real_regxml(rel: &str) -> Option<(String, PathBuf)> {
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-data")
+            .join(rel);
+        if !path.exists() {
+            // Corpus MXFs come from scripts/fetch-test-data.sh.
+            return None;
+        }
+        let xml = parse_mxf_to_regxml(
+            &path,
+            regxml::MxfFragmentOptions {
+                partition: regxml::PartitionTarget::Header,
+                ..Default::default()
+            },
+        )
+        .expect("MXF → RegXML");
+        Some((xml, path))
+    }
+
+    /// K1: asdcplib / DaVinci write the channel labels before the
+    /// SoundfieldGroup. The group's MCALinkID is its own, not the first
+    /// MCALinkID in the document.
+    #[test]
+    fn channels_before_soundfield_group_do_not_fire_link_mismatch() {
+        let xml = wave(2, &[chan(CH1, 1, "chL"), chan(CH2, 2, "chR"), sg(SG, &[])]);
+        let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
+        assert!(errors(&issues).is_empty(), "{issues:#?}");
+    }
+
+    /// K1 on real material: MERIDIAN ENG-51 lists six channel labels and
+    /// then the SoundfieldGroup (MCALinkID a7c2e9f5…), which every
+    /// channel references.
+    #[test]
+    fn meridian_audio_has_no_link_id_mismatch() {
+        let Some((xml, path)) = real_regxml(
+            "MERIDIAN_Netflix_Photon_161006/MERIDIAN_Netflix_Photon_161006_ENG-51_00.mxf",
+        ) else {
+            return;
+        };
+        let issues = check_audio_mca(&xml, &path, St2067_2Edition::V2016);
+        assert!(errors(&issues).is_empty(), "{issues:#?}");
+    }
+
+    /// K1, other direction: a channel that references an id no
+    /// SoundfieldGroup carries still fires, whatever the order.
+    #[test]
+    fn link_to_unknown_soundfield_group_fires_after_the_group_too() {
+        let bad = label(
+            "AudioChannelLabelSubDescriptor",
+            &[
+                ("MCALinkID", CH2),
+                ("MCATagSymbol", "chR"),
+                ("MCATagName", "Right"),
+                ("SoundfieldGroupLinkID", GG),
+                ("MCAChannelID", "2"),
+            ],
+        );
+        let xml = wave(2, &[sg(SG, &[]), chan(CH1, 1, "chL"), bad]);
+        let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
+        let hits: Vec<_> = issues
+            .iter()
+            .filter(|i| i.code.contains("SoundfieldGroupLinkIDMismatch"))
+            .collect();
+        assert_eq!(hits.len(), 1, "{issues:#?}");
+        assert!(hits[0].message.contains(GG), "{hits:#?}");
+    }
+
+    /// M16: a GroupOfSoundfieldGroups label's MCALinkID must not hide a
+    /// channel label without one.
+    #[test]
+    fn gosg_link_id_does_not_hide_a_channel_without_one() {
+        let no_link = label(
+            "AudioChannelLabelSubDescriptor",
+            &[
+                ("MCATagSymbol", "chR"),
+                ("MCATagName", "Right"),
+                ("SoundfieldGroupLinkID", SG),
+                ("MCAChannelID", "2"),
+            ],
+        );
+        let xml = wave(
+            2,
+            &[
+                chan(CH1, 1, "chL"),
+                no_link,
+                sg(SG, &[("GroupOfSoundfieldGroupsLinkID", GG)]),
+                full_gosg(),
+            ],
+        );
+        let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
+        assert!(has(&issues, "MCALinkIDMissing"), "{:#?}", codes(&issues));
+    }
+
+    /// R17 (working-group issue #44): a GoSG on PCM audio is allowed and
+    /// produces no link errors.
+    #[test]
+    fn gosg_on_pcm_audio_is_clean() {
+        let xml = wave(
+            2,
+            &[
+                chan(CH1, 1, "chL"),
+                chan(CH2, 2, "chR"),
+                sg(SG, &[("GroupOfSoundfieldGroupsLinkID", GG)]),
+                full_gosg(),
+            ],
+        );
+        let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
+        assert!(errors(&issues).is_empty(), "{issues:#?}");
+    }
+
+    /// L3: a SoundfieldGroup no channel label references.
+    #[test]
+    fn flags_unreferenced_soundfield_group() {
+        let orphan = "urn:uuid:0524bd7c-0000-4000-8000-000000000001";
+        let xml = wave(
+            2,
+            &[
+                chan(CH1, 1, "chL"),
+                chan(CH2, 2, "chR"),
+                sg(SG, &[]),
+                sg(orphan, &[]),
+            ],
+        );
+        let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
+        let hits: Vec<_> = issues
+            .iter()
+            .filter(|i| i.code.contains("SoundfieldGroupUnreferenced"))
+            .collect();
+        assert_eq!(hits.len(), 1, "{:#?}", codes(&issues));
+        assert!(hits[0].message.contains(orphan));
+        assert!(
+            hits[0].code.starts_with("ST377-4:2012:5.1.2/"),
+            "{}",
+            hits[0].code
+        );
+        let issues = super::check_audio_mca(
+            &xml,
+            Path::new("/synth.mxf"),
+            St2067_2Edition::V2016,
+            St377_4Edition::V2021,
+        );
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code == "ST377-4:2021:5.1.2.1/SoundfieldGroupUnreferenced"),
+            "{:#?}",
+            codes(&issues)
+        );
+    }
+
+    /// M12: two labels in one file sharing an MCALinkID.
+    #[test]
+    fn flags_duplicate_mca_link_id() {
+        let xml = wave(2, &[chan(CH1, 1, "chL"), chan(CH1, 2, "chR"), sg(SG, &[])]);
+        let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
+        let hits: Vec<_> = issues
+            .iter()
+            .filter(|i| i.code.contains("MCALinkIDNotUnique"))
+            .collect();
+        assert_eq!(hits.len(), 1, "{:#?}", codes(&issues));
+        assert!(hits[0].code.starts_with("ST377-4:2012:6.3.2/"));
+    }
+
+    /// M13: MCA Tag Symbol is 2 to 8 alphanumeric characters, alpha first.
+    #[test]
+    fn flags_malformed_mca_tag_symbol() {
+        for bad in ["L", "5.1", "c51x5678z", "ch L", "1ch"] {
+            let xml = wave(2, &[chan(CH1, 1, bad), chan(CH2, 2, "chR"), sg(SG, &[])]);
+            let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
+            assert!(
+                issues
+                    .iter()
+                    .any(|i| i.code.starts_with("ST377-4:2012:6.3.3/MCATagSymbolSyntax")),
+                "'{bad}' must fire: {:#?}",
+                codes(&issues)
+            );
+        }
+        for good in ["cL", "chLFE", "sg51", "ggMPg", "IAB", "c5678901"] {
+            let xml = wave(2, &[chan(CH1, 1, good), chan(CH2, 2, "chR"), sg(SG, &[])]);
+            let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
+            assert!(
+                !has(&issues, "MCATagSymbolSyntax"),
+                "'{good}' is well-formed: {:#?}",
+                codes(&issues)
+            );
+        }
+    }
+
+    fn sg_without_title() -> String {
+        label(
+            "SoundfieldGroupLabelSubDescriptor",
+            &[
+                ("MCALinkID", SG),
+                ("MCATagSymbol", "sgST"),
+                ("MCATagName", "Standard Stereo"),
+                ("MCATitleVersion", "V"),
+                ("MCAAudioContentKind", "PRM"),
+                ("MCAAudioElementKind", "FCMP"),
+            ],
+        )
+    }
+
+    /// H26 (a): MCATitleVersion alone must not satisfy MCATitle.
+    #[test]
+    fn mca_title_version_does_not_satisfy_mca_title() {
+        let xml = wave(
+            2,
+            &[chan(CH1, 1, "chL"), chan(CH2, 2, "chR"), sg_without_title()],
+        );
+        let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
+        assert!(
+            has(&issues, "/SoundfieldGroupMissingMCATitle")
+                && !has(&issues, "SoundfieldGroupMissingMCATitleVersion"),
+            "{:#?}",
+            codes(&issues)
+        );
+    }
+
+    /// H26 (b): the items are checked on the SoundfieldGroup itself, so
+    /// another label carrying MCATitle does not satisfy it.
+    #[test]
+    fn table7_items_are_checked_per_soundfield_group() {
+        // The GoSG carries MCATitle; the SoundfieldGroup does not.
+        let xml = wave(
+            2,
+            &[
+                chan(CH1, 1, "chL"),
+                chan(CH2, 2, "chR"),
+                label(
+                    "SoundfieldGroupLabelSubDescriptor",
+                    &[
+                        ("MCALinkID", SG),
+                        ("MCATagSymbol", "sgST"),
+                        ("MCATagName", "Standard Stereo"),
+                        ("MCATitleVersion", "V"),
+                        ("MCAAudioContentKind", "PRM"),
+                        ("MCAAudioElementKind", "FCMP"),
+                        ("GroupOfSoundfieldGroupsLinkID", GG),
+                    ],
+                ),
+                full_gosg(),
+            ],
+        );
+        let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code.ends_with("/SoundfieldGroupMissingMCATitle")),
+            "{:#?}",
+            codes(&issues)
+        );
+    }
+
+    /// H26 (c): GoSG Table 7 items and MCA Tag Name on every label.
+    #[test]
+    fn flags_gosg_table7_items_and_missing_tag_name() {
+        let ch_no_name = label(
+            "AudioChannelLabelSubDescriptor",
+            &[
+                ("MCALinkID", CH2),
+                ("MCATagSymbol", "chR"),
+                ("SoundfieldGroupLinkID", SG),
+                ("MCAChannelID", "2"),
+            ],
+        );
+        let xml = wave(
+            2,
+            &[
+                chan(CH1, 1, "chL"),
+                ch_no_name,
+                sg(SG, &[("GroupOfSoundfieldGroupsLinkID", GG)]),
+                gosg(&[("MCALinkID", GG), ("MCATagSymbol", "ggMPg")]),
+            ],
+        );
+        for ed in [
+            St2067_2Edition::V2013,
+            St2067_2Edition::V2016,
+            St2067_2Edition::V2020,
+        ] {
+            let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), ed);
+            for item in [
+                "MCATitle",
+                "MCATitleVersion",
+                "MCAAudioContentKind",
+                "MCAAudioElementKind",
+            ] {
+                let code = format!(
+                    "ST2067-2:{}:5.3.6.5/GroupOfSoundfieldGroupsMissing{item}",
+                    ed.label()
+                );
+                assert!(
+                    issues.iter().any(|i| i.code == code),
+                    "{code}: {:#?}",
+                    codes(&issues)
+                );
+            }
+            // The channel without MCATagName and the GoSG without one.
+            let tag_name = issues
+                .iter()
+                .filter(|i| i.code.ends_with("5.3.6.5/MCATagNameMissing"))
+                .count();
+            assert_eq!(tag_name, 2, "{:#?}", codes(&issues));
+        }
+    }
+
+    /// M15: ST 2067-201 Annex C makes the IAB Soundfield Label an
+    /// MCALabelSubDescriptor; its MCALinkID is required (ST 377-4 Table 3).
+    #[test]
+    fn iab_soundfield_label_without_mca_link_id_fires() {
+        let xml = r#"<ns1:Preface><ns1:IABEssenceDescriptor>
+            <ns2:SubDescriptors>
+                <ns1:IABSoundfieldLabelSubDescriptor>
+                    <ns2:MCALabelDictionaryID>urn:smpte:ul:060e2b34.0401010d.03020221.00000000</ns2:MCALabelDictionaryID>
+                    <ns2:MCATagSymbol>IAB</ns2:MCATagSymbol>
+                </ns1:IABSoundfieldLabelSubDescriptor>
+            </ns2:SubDescriptors>
+        </ns1:IABEssenceDescriptor></ns1:Preface>"#;
+        let issues = super::check_audio_mca(
+            xml,
+            Path::new("/iab.mxf"),
+            St2067_2Edition::V2020,
+            St377_4Edition::V2021,
+        );
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code == "ST377-4:2021:6.3/MCALinkIDMissing"),
+            "{:#?}",
+            codes(&issues)
+        );
+        // The WAVE PCM rules stay off for IAB essence.
+        assert!(!has(&issues, "ST2067-2"), "{:#?}", codes(&issues));
+    }
+
+    /// M15 on real material: the IAB CompleteIMP label carries its
+    /// MCALinkID, so nothing fires.
+    #[test]
+    fn real_iab_label_passes_st377_4_label_rules() {
+        let Some((xml, path)) =
+            real_regxml("IAB/CompleteIMP/meridian_2398_Atmos_20190603_first10s.mxf")
+        else {
+            return;
+        };
+        let issues = check_audio_mca(&xml, &path, St2067_2Edition::V2016);
+        assert!(issues.is_empty(), "{issues:#?}");
+    }
+
+    // ── H25: ST 2067-2 §6.2.1 / §6.3.2 across track files ───────────────
+
+    const HT_AUDIO: &str = "b285d8f3-0294-4207-8ea8-4f0b72314213";
+    const OTHER_AUDIO: &str = "0eb3d1b9-0000-4000-8000-0000000000a2";
+
+    /// The HT/IMP CPL with a second Resource appended to its one
+    /// MainAudioSequence, referencing track file `second`.
+    fn ht_cpl_with_second_audio_resource(second: &str) -> Option<crate::cpl::CompositionPlaylist> {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-data/HT/IMP");
+        let cpl_path = std::fs::read_dir(&dir)
+            .ok()?
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .find(|p| {
+                p.file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with("CPL_"))
+            })?;
+        let xml = std::fs::read_to_string(cpl_path).ok()?;
+        let extra = format!(
+            "<Resource xsi:type=\"TrackFileResourceType\">\
+             <Id>urn:uuid:5b7e0c1d-0000-4000-8000-000000000001</Id>\
+             <EditRate>48000 1</EditRate><IntrinsicDuration>64064</IntrinsicDuration>\
+             <SourceEncoding>urn:uuid:9ba0f02b-24aa-4ba8-b2e5-72fbc15ca960</SourceEncoding>\
+             <TrackFileId>urn:uuid:{second}</TrackFileId></Resource>"
+        );
+        let mut parts = xml.splitn(2, "</ResourceList>\n        </cc:MainAudioSequence>");
+        let (head, tail) = (parts.next()?, parts.next()?);
+        let xml = format!("{head}{extra}</ResourceList>\n        </cc:MainAudioSequence>{tail}");
+        Some(crate::cpl::parse_cpl(&xml).expect("edited HT CPL parses"))
+    }
+
+    fn summary_of(rel: &str) -> Option<AudioEssenceSummary> {
+        let (xml, _) = real_regxml(rel)?;
+        Some(audio_essence_summary(&xml).expect("WAVE PCM audio"))
+    }
+
+    fn uuid(s: &str) -> crate::assetmap::ImfUuid {
+        crate::assetmap::ImfUuid(uuid::Uuid::parse_str(s).unwrap())
+    }
+
+    /// §6.3.2: a stereo and a 5.1 track file in one Audio Virtual Track.
+    #[test]
+    fn flags_audio_virtual_track_mixing_label_sets() {
+        let (Some(cpl), Some(stereo), Some(surround)) = (
+            ht_cpl_with_second_audio_resource(OTHER_AUDIO),
+            summary_of("HT/IMP/AUDIO_b285d8f3-0294-4207-8ea8-4f0b72314213.mxf"),
+            summary_of(
+                "MERIDIAN_Netflix_Photon_161006/MERIDIAN_Netflix_Photon_161006_ENG-51_00.mxf",
+            ),
+        ) else {
+            return;
+        };
+        // Control: the same stereo file twice is consistent.
+        let same: HashMap<_, _> = [
+            (uuid(HT_AUDIO), stereo.clone()),
+            (uuid(OTHER_AUDIO), stereo.clone()),
+        ]
+        .into();
+        let issues = check_composition_audio(&cpl, &same, St2067_2Edition::V2020);
+        assert!(issues.is_empty(), "{issues:#?}");
+
+        let mixed: HashMap<_, _> = [(uuid(HT_AUDIO), stereo), (uuid(OTHER_AUDIO), surround)].into();
+        let issues = check_composition_audio(&cpl, &mixed, St2067_2Edition::V2020);
+        assert_eq!(
+            codes(&issues),
+            vec!["ST2067-2:2020:6.3.2/AudioVirtualTrackLabelsDiffer".to_string()],
+            "{issues:#?}"
+        );
+    }
+
+    /// §6.3.2: two reels written by tools that differ only in the UL
+    /// registry-version byte (byte 8) carry the same labels — no finding.
+    /// A really different label still fires.
+    #[test]
+    fn audio_virtual_track_labels_ignore_ul_version_byte() {
+        let (Some(cpl), Some(stereo)) = (
+            ht_cpl_with_second_audio_resource(OTHER_AUDIO),
+            summary_of("HT/IMP/AUDIO_b285d8f3-0294-4207-8ea8-4f0b72314213.mxf"),
+        ) else {
+            return;
+        };
+        // Rewrite byte 8 of every label's UL to a different version.
+        let mut reel2 = stereo.clone();
+        assert!(!reel2.labels.is_empty());
+        for (_, id) in &mut reel2.labels {
+            let s = id.as_mut().expect("HT labels carry a dictionary ID");
+            let b = parse_ul_bytes(s).expect("dictionary ID is a UL");
+            let v = if b[7] == 0x0d { 0x0e } else { 0x0d };
+            // urn:smpte:ul:XXXXXXXX.XXXXXX|VV| — byte 8 is chars 28..30.
+            assert_eq!(&s[..13], "urn:smpte:ul:");
+            s.replace_range(28..30, &format!("{v:02x}"));
+            assert_eq!(parse_ul_bytes(s).unwrap()[7], v);
+        }
+        assert_ne!(reel2.labels, stereo.labels);
+        let files: HashMap<_, _> = [
+            (uuid(HT_AUDIO), stereo.clone()),
+            (uuid(OTHER_AUDIO), reel2.clone()),
+        ]
+        .into();
+        let issues = check_composition_audio(&cpl, &files, St2067_2Edition::V2020);
+        assert!(issues.is_empty(), "{issues:#?}");
+
+        // A really different label (byte 14 changed) still fires.
+        let s = reel2.labels[0].1.as_mut().unwrap();
+        let b = parse_ul_bytes(s).unwrap();
+        // The last dotted group holds bytes 13..16; byte 14 is its 2nd pair.
+        let last = s.len() - 8;
+        s.replace_range(last + 2..last + 4, &format!("{:02x}", b[13] ^ 0x7f));
+        let files: HashMap<_, _> = [(uuid(HT_AUDIO), stereo), (uuid(OTHER_AUDIO), reel2)].into();
+        let issues = check_composition_audio(&cpl, &files, St2067_2Edition::V2020);
+        assert_eq!(
+            codes(&issues),
+            vec!["ST2067-2:2020:6.3.2/AudioVirtualTrackLabelsDiffer".to_string()],
+            "{issues:#?}"
+        );
+    }
+
+    /// §6.2.1 Table 11: a 48 kHz and a 96 kHz track file in one
+    /// Composition.
+    #[test]
+    fn flags_audio_sample_rate_change_within_composition() {
+        let (Some(cpl), Some(stereo)) = (
+            ht_cpl_with_second_audio_resource(OTHER_AUDIO),
+            summary_of("HT/IMP/AUDIO_b285d8f3-0294-4207-8ea8-4f0b72314213.mxf"),
+        ) else {
+            return;
+        };
+        let mut hi = stereo.clone();
+        hi.sample_rate = Some((96000, 1));
+        let files: HashMap<_, _> = [(uuid(HT_AUDIO), stereo), (uuid(OTHER_AUDIO), hi)].into();
+        let issues = check_composition_audio(&cpl, &files, St2067_2Edition::V2016);
+        assert_eq!(
+            codes(&issues),
+            vec!["ST2067-2:2016:6.2.1/AudioEssenceNotHomogeneous".to_string()],
+            "{issues:#?}"
+        );
+    }
+
+    /// A track file whose header was not read (absent, unreadable) is not
+    /// compared.
+    #[test]
+    fn composition_audio_skips_unread_track_files() {
+        let (Some(cpl), Some(stereo)) = (
+            ht_cpl_with_second_audio_resource(OTHER_AUDIO),
+            summary_of("HT/IMP/AUDIO_b285d8f3-0294-4207-8ea8-4f0b72314213.mxf"),
+        ) else {
+            return;
+        };
+        let files: HashMap<_, _> = [(uuid(HT_AUDIO), stereo)].into();
+        assert!(check_composition_audio(&cpl, &files, St2067_2Edition::V2016).is_empty());
+    }
+
+    /// Self-closing label elements parse as empty sets without swallowing
+    /// their siblings.
+    #[test]
+    fn self_closing_labels_are_separate_sets() {
+        let xml = wave(
+            2,
+            &[
+                "<ns1:AudioChannelLabelSubDescriptor/>".to_string(),
+                chan(CH2, 2, "chR"),
+                sg(SG, &[]),
+            ],
+        );
+        let labels = mca_labels(&xml);
+        assert_eq!(labels.len(), 3);
+        assert_eq!(labels[0].field("MCALinkID"), None);
+        assert_eq!(labels[1].field("MCALinkID").as_deref(), Some(CH2));
+        assert_eq!(labels[2].kind, McaLabelKind::SoundfieldGroup);
     }
 }

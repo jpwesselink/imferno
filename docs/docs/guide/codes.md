@@ -1,419 +1,410 @@
 ---
 title: Validation Codes
-description: Complete reference of all validation codes across every supported SMPTE spec.
+description: Every validation rule imferno checks, per spec and per edition.
 ---
 
-Every validation issue emitted by imferno carries a code like `ST2067-2:2020:8.3/FileNotFound`. Use these codes to [configure rule severity](/guide/config/).
+Every finding names the rule it reports and the edition of the spec that was
+applied, as a code like `ST2067-3:2016:7.2/SegmentDuration`. Use the rule
+ids and codes to [configure rule severity](/guide/config/).
 
-## ST 429-9 — Volume Index
+## Code format
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST429-9:2014:7/VolindexMissing` | No volume-index document found in the package root. | INFO | Structure |
-| `ST429-9:2014:7/MalformedXml` | The VOLINDEX.xml document is not well-formed XML. | ERROR | Structure |
+```
+<SPEC>:<EDITION>:<CLAUSE>/<Name>
+```
 
-## ST 377-1 — MXF File Format
+| Part | Meaning |
+|------|---------|
+| `SPEC` | SMPTE document, e.g. `ST2067-2`, `ST429-9`. `IMFERNO` for engine checks with no SMPTE source; `XSD` for schema validation. |
+| `EDITION` | The edition of the spec that was **applied** (`2013`, `2016`, `2020`, …). For `XSD` the schema used (`CPL-2016`); omitted for `IMFERNO`. |
+| `CLAUSE` | Clause of that edition the rule comes from (`7.2.2`, `A.2`). For `IMFERNO` a group (`Package`, `Mxf`). |
+| `Name` | The rule's name, unique within the spec. |
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST377-1:2011:5/NotMxf` | File is not a valid MXF container. | WARNING | Asset |
-| `ST377-1:2011:5/ParseError` | MXF file could not be parsed; it may be truncated or corrupt. | WARNING | Asset |
-| `ST377-1:2011:11/NoEssenceContainers` | MXF file contains no essence containers. | WARNING | Encoding |
-| `ST377-1:2011:7/OP1a` | MXF operational pattern must be OP1a for IMF packages. | ERROR | Encoding |
+Each rule has a stable **rule id** `SPEC/Name` (e.g. `ST2067-3/SegmentDuration`)
+that does not change when a clause is corrected; the clause and severity of
+each edition live in the rule's edition table below.
 
-## ST 2067-2 — Core Constraints & Packing List
+In the tables, each edition column shows the clause and default severity.
+`—` means the edition does not contain the rule. `✓` marks a row checked
+against that edition's text; `†` a clause known or suspected to be wrong.
+Unmarked rows are carried over from earlier catalogues and not yet checked.
 
-### Package-level (2020)
+## SMPTE ST 377-1 — MXF File Format
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-2:2020:7/AssetMap` | AssetMap document is invalid or cannot be parsed. | CRITICAL | Structure |
-| `ST2067-2:2020:7/MalformedXml` | The ASSETMAP.xml document is not well-formed XML. | ERROR | Structure |
-| `ST2067-2:2020:9/MalformedXml` | A Packing List document is not well-formed XML. | ERROR | Structure |
-| `ST2067-2:2020:7/NoCpls` | No CPL assets found in the AssetMap. | CRITICAL | Structure |
-| `ST2067-2:2020:8.3/SizeMismatch` | Declared file size does not match the on-disk size. | ERROR | Asset |
-| `ST2067-2:2020:8.3/FileNotFound` | A referenced asset file is not present at the declared path. | ERROR | Asset |
-| `ST2067-2:2020:8.3/ChecksumMismatch` | File hash does not match the declared SHA-1/SHA-256 checksum. | ERROR | Asset |
-| `ST2067-2:2020:7/UnresolvedUuid` | UUID referenced in the CPL does not resolve to a known asset. | ERROR | Reference |
-| `ST2067-2:2020:7/DuplicateUuid` | Two or more assets within the package share the same UUID. | ERROR | Reference |
-| `IMF:General/IoError` | An I/O error prevented the asset from being read. | ERROR | Asset |
-| `ST2067-2:2020:6.4.2/EssenceDescriptorList` | EssenceDescriptorList element is required per ST 2067-2:2020 §6.4.2. | ERROR | Structure |
+| Rule | Description | Category | 2011 | 2019 |
+|------|-------------|----------|------|------|
+| `ST377-1/NotMxf` | File is not a valid MXF container. | Asset | 6.1.1✓ error | 6.1.1✓ error |
+| `ST377-1/NoEssenceContainers` | MXF file contains no essence containers. | Encoding | 7.1✓ warning | 7.1✓ warning |
+| `ST377-1/NonHeaderFirstPartition` | The first partition in an MXF file must be the Header partition. | Container | 6.2.5✓ error | 6.2.5✓ error |
+| `ST377-1/HeaderPartitionOpen` | The header partition is Open and no Closed footer partition carries header metadata, so the MXF file is Open. | Container | 6.2.4✓ warning | 6.2.4✓ warning |
+| `ST377-1/MissingHeaderMetadata` | The header partition must carry header metadata (HeaderByteCount > 0). | Container | 6.1.1✓ error | 6.1.1✓ error |
+| `ST377-1/StructuralComponentDurationMissing` | A Structural Component on a Timeline Track has no Duration; it is a Best Effort property there and shall be encoded (-1 when unknown). | Container | B.8✓ error | B.8✓ error |
+| `ST377-1/FileDescriptorEssenceContainerMissing` | File Descriptor: the Essence Container item (ContainerFormat) is a Required property and shall be present (Annex F.2, Req). | Container | F.2✓ error | F.2✓ error |
+| `ST377-1/PrefaceEssenceContainersIncomplete` | The Preface EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages (Annex A.2). | Container | A.2✓ error | A.2✓ error |
+| `ST377-1/PartitionEssenceContainersIncomplete` | The header Partition Pack EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors that describe internal essence (§7.1). | Container | 7.1✓ warning | 7.1✓ warning |
 
-### Core Constraints — 2013
+## SMPTE ST 377-4 — MXF Multichannel Audio Labeling
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-2:2013:XSD/ResourceList-Empty` | A Sequence has an empty ResourceList. | ERROR | Structure |
-| `ST2067-2:2013:XSD/ContentTitle` | ContentTitle shall not be empty. | ERROR | Metadata |
-| `ST2067-2:2013:XSD/TotalRunningTime-Format` | TotalRunningTime does not match required format HH:MM:SS. | ERROR | Structure |
-| `ST2067-2:2013:XSD/SegmentList` | SegmentList shall contain at least one Segment. | CRITICAL | Structure |
-| `ST2067-2:2013:XSD/Segment` | A Segment contains no sequences. | ERROR | Structure |
-| `ST2067-2:2013:XSD-88/EditRate` | CPL EditRate is required (XSD schema §88). | ERROR | Structure |
-| `ST2067-2:2013:XSD-66/IssueDate` | IssueDate shall not be empty. | ERROR | Metadata |
-| `ST2067-2:2013:XSD-66/IssueDate-Format` | IssueDate is not a valid xs:dateTime format. | WARNING | Metadata |
-| `ST2067-2:2013:XSD-121-127/CompositionTimecode-DropFrame` | CompositionTimecode.TimecodeDropFrame is required when CompositionTimecode is present. | ERROR | Timing |
-| `ST2067-2:2013:XSD-121-127/CompositionTimecode-Rate` | CompositionTimecode.TimecodeRate is required when CompositionTimecode is present. | ERROR | Timing |
-| `ST2067-2:2013:XSD-121-127/CompositionTimecode-StartAddress` | CompositionTimecode.TimecodeStartAddress is required when CompositionTimecode is present. | ERROR | Timing |
-| `ST2067-2:2013:XSD-121-127/CompositionTimecode-Rate-Zero` | CompositionTimecode.TimecodeRate shall be a positive integer. | ERROR | Timing |
-| `ST2067-2:2013:XSD-121-127/CompositionTimecode-StartAddress-Format` | TimecodeStartAddress does not match SMPTE timecode format HH:MM:SS:FF. | ERROR | Timing |
-| `ST2067-2:2013:XSD-121-127/CompositionTimecode-RateMismatch` | CompositionTimecode.TimecodeRate does not match the CPL EditRate. | WARNING | Metadata |
-| `ST2067-2:2013:XSD/LocaleList-NonEmpty` | LocaleList shall contain at least one Locale. | ERROR | Structure |
-| `ST2067-2:2013:6.1/UniqueSegmentId` | Duplicate Segment Id within the CPL. | ERROR | Structure |
-| `ST2067-2:2013:6.1/UniqueEssenceDescriptorId` | Duplicate EssenceDescriptor Id within the CPL. | ERROR | Structure |
-| `ST2067-2:2013:6.1/UniqueResourceId` | Duplicate Resource Id within the CPL. | ERROR | Structure |
-| `ST2067-2:2013:6.10/IntrinsicDuration` | IntrinsicDuration shall be greater than 0. | ERROR | Timing |
-| `ST2067-2:2013:6.10/EntryPoint` | EntryPoint shall be less than IntrinsicDuration. | ERROR | Timing |
-| `ST2067-2:2013:6.10/SourceDuration` | EntryPoint + SourceDuration exceeds IntrinsicDuration. | ERROR | Timing |
-| `ST2067-2:2013:6.10/ResourceDuration` | SourceDuration shall be a positive integer. | ERROR | Timing |
-| `ST2067-2:2013:6.10/RepeatCount` | RepeatCount shall be a positive integer. | ERROR | Timing |
-| `ST2067-2:2013:6.10/TrackFileId` | A non-marker resource is missing a TrackFileId. | ERROR | Reference |
-| `ST2067-2:2013:6.9/VirtualTrackContinuity` | A virtual track is missing from one or more segments. | ERROR | Structure |
-| `ST2067-2:2013:6.9.3/VirtualTrackEditRate` | All resources in a virtual track shall have the same edit rate. | ERROR | Timing |
-| `ST2067-2:2013:10/TimedText-SampleRate` | DCTimedTextDescriptor SampleRate is missing. | WARNING | Subtitle |
-| `ST2067-2:2013:10/TimedText-EmptyLanguageTag` | Empty language tag in RFC5646LanguageTagList. | WARNING | Subtitle |
-| `ST2067-2:2013:10/TimedText-MalformedLanguageTag` | Language tag does not start with an ASCII letter (RFC 5646 primary subtag). | WARNING | Subtitle |
-| `ST2067-2:2013:ST377-4/AudioSampleRate` | WAVEPCMDescriptor has no AudioSampleRate or SampleRate. | WARNING | Audio |
-| `ST2067-2:2013:ST377-4/ChannelCount` | WAVEPCMDescriptor ChannelCount is zero or missing. | WARNING | Audio |
-| `ST2067-2:2013:ST377-4/MCASubDescriptors` | WAVEPCMDescriptor has no MCA SubDescriptors. | WARNING | Audio |
-| `ST2067-2:2013:ST377-4/SoundfieldGroup` | WAVEPCMDescriptor SubDescriptors missing SoundfieldGroupLabelSubDescriptor. | WARNING | Audio |
-| `ST2067-2:2013:ST377-4/MCATagSymbol` | SoundfieldGroupLabelSubDescriptor is missing MCATagSymbol. | WARNING | Audio |
-| `ST2067-2:2013:ST377-4/SoundfieldChannelCount` | Soundfield group channel count is inconsistent with WAVEPCMDescriptor.ChannelCount. | ERROR | Audio |
-| `ST2067-2:2013:8/DigitalSignature` | Digital signature validation (ST 2067-2 §8) is not currently performed. | INFO | Security |
-| `ST2067-2:2013:6.4.2/DanglingEssenceDescriptor` | EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource. | ERROR | Reference |
-| `ST2067-2:2013:6.4.2/EssenceDescriptorList` | EssenceDescriptorList is required per ST 2067-2 §6.4.2. | ERROR | Structure |
+| Rule | Description | Category | 2012 | 2021 |
+|------|-------------|----------|------|------|
+| `ST377-4/MCALinkIDMissing` | Every MCA label sub-descriptor (AudioChannel, SoundfieldGroup, GroupOfSoundfieldGroups and the ST 2067-201 IAB Soundfield label) shall carry an MCALinkID (§6.3 Table 3, Req). | Audio | 6.3✓ error | 6.3✓ error |
+| `ST377-4/SoundfieldGroupLinkIDMismatch` | AudioChannelLabelSubDescriptor SoundfieldGroupLinkID shall be the MCALinkID of the SoundfieldGroupLabelSubDescriptor the channel belongs to; no SoundfieldGroup in the file carries it (§6.4.1). | Audio | 6.4.1✓ error | 6.4.1✓ error |
+| `ST377-4/MCALinkIDNotUnique` | Two MCA label sub-descriptors in one file carry the same MCALinkID; it shall uniquely identify the Audio Channel, Soundfield Group or Group of Soundfield Groups instance (§6.3.2). | Audio | 6.3.2✓ error | 6.3.2✓ error |
+| `ST377-4/MCATagSymbolSyntax` | MCATagSymbol shall be 2 to 8 alphanumeric characters starting with an alpha character (§6.3.3). | Audio | 6.3.3✓ error | 6.3.3✓ error |
+| `ST377-4/SoundfieldGroupUnreferenced` | A SoundfieldGroupLabelSubDescriptor shall be referenced by one or more AudioChannelLabelSubDescriptors (2012 §5.1.2, 2021 §5.1.2.1). | Audio | 5.1.2✓ error | 5.1.2.1✓ error |
 
-### Core Constraints — 2016
+## SMPTE ST 429-8 — Packing List
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-2:2016:XSD/ResourceList-Empty` | A Sequence has an empty ResourceList. | ERROR | Structure |
-| `ST2067-2:2016:XSD/ContentTitle` | ContentTitle shall not be empty. | ERROR | Metadata |
-| `ST2067-2:2016:XSD/TotalRunningTime-Format` | TotalRunningTime does not match required format HH:MM:SS. | ERROR | Structure |
-| `ST2067-2:2016:XSD/SegmentList` | SegmentList shall contain at least one Segment. | CRITICAL | Structure |
-| `ST2067-2:2016:XSD/Segment` | A Segment contains no sequences. | ERROR | Structure |
-| `ST2067-2:2016:XSD-88/EditRate` | CPL EditRate is required (XSD schema §88). | ERROR | Structure |
-| `ST2067-2:2016:XSD-66/IssueDate` | IssueDate shall not be empty. | ERROR | Metadata |
-| `ST2067-2:2016:XSD-66/IssueDate-Format` | IssueDate is not a valid xs:dateTime format. | WARNING | Metadata |
-| `ST2067-2:2016:XSD-121-127/CompositionTimecode-DropFrame` | CompositionTimecode.TimecodeDropFrame is required when CompositionTimecode is present. | ERROR | Timing |
-| `ST2067-2:2016:XSD-121-127/CompositionTimecode-Rate` | CompositionTimecode.TimecodeRate is required when CompositionTimecode is present. | ERROR | Timing |
-| `ST2067-2:2016:XSD-121-127/CompositionTimecode-StartAddress` | CompositionTimecode.TimecodeStartAddress is required when CompositionTimecode is present. | ERROR | Timing |
-| `ST2067-2:2016:XSD-121-127/CompositionTimecode-Rate-Zero` | CompositionTimecode.TimecodeRate shall be a positive integer. | ERROR | Timing |
-| `ST2067-2:2016:XSD-121-127/CompositionTimecode-StartAddress-Format` | TimecodeStartAddress does not match SMPTE timecode format HH:MM:SS:FF. | ERROR | Timing |
-| `ST2067-2:2016:XSD-121-127/CompositionTimecode-RateMismatch` | CompositionTimecode.TimecodeRate does not match the CPL EditRate. | WARNING | Metadata |
-| `ST2067-2:2016:XSD/LocaleList-NonEmpty` | LocaleList shall contain at least one Locale. | ERROR | Structure |
-| `ST2067-2:2016:6.1/UniqueSegmentId` | Duplicate Segment Id within the CPL. | ERROR | Structure |
-| `ST2067-2:2016:6.1/UniqueEssenceDescriptorId` | Duplicate EssenceDescriptor Id within the CPL. | ERROR | Structure |
-| `ST2067-2:2016:6.1/UniqueResourceId` | Duplicate Resource Id within the CPL. | ERROR | Structure |
-| `ST2067-2:2016:6.10/IntrinsicDuration` | IntrinsicDuration shall be greater than 0. | ERROR | Timing |
-| `ST2067-2:2016:6.10/EntryPoint` | EntryPoint shall be less than IntrinsicDuration. | ERROR | Timing |
-| `ST2067-2:2016:6.10/SourceDuration` | EntryPoint + SourceDuration exceeds IntrinsicDuration. | ERROR | Timing |
-| `ST2067-2:2016:6.10/ResourceDuration` | SourceDuration shall be a positive integer. | ERROR | Timing |
-| `ST2067-2:2016:6.10/RepeatCount` | RepeatCount shall be a positive integer. | ERROR | Timing |
-| `ST2067-2:2016:6.10/TrackFileId` | A non-marker resource is missing a TrackFileId. | ERROR | Reference |
-| `ST2067-2:2016:6.9/VirtualTrackContinuity` | A virtual track is missing from one or more segments. | ERROR | Structure |
-| `ST2067-2:2016:6.9.3/VirtualTrackEditRate` | All resources in a virtual track shall have the same edit rate. | ERROR | Timing |
-| `ST2067-2:2016:10/TimedText-SampleRate` | DCTimedTextDescriptor SampleRate is missing. | WARNING | Subtitle |
-| `ST2067-2:2016:10/TimedText-EmptyLanguageTag` | Empty language tag in RFC5646LanguageTagList. | WARNING | Subtitle |
-| `ST2067-2:2016:10/TimedText-MalformedLanguageTag` | Language tag does not start with an ASCII letter (RFC 5646 primary subtag). | WARNING | Subtitle |
-| `ST2067-2:2016:ST377-4/AudioSampleRate` | WAVEPCMDescriptor has no AudioSampleRate or SampleRate. | WARNING | Audio |
-| `ST2067-2:2016:ST377-4/ChannelCount` | WAVEPCMDescriptor ChannelCount is zero or missing. | WARNING | Audio |
-| `ST2067-2:2016:ST377-4/MCASubDescriptors` | WAVEPCMDescriptor has no MCA SubDescriptors. | WARNING | Audio |
-| `ST2067-2:2016:ST377-4/SoundfieldGroup` | WAVEPCMDescriptor SubDescriptors missing SoundfieldGroupLabelSubDescriptor. | WARNING | Audio |
-| `ST2067-2:2016:ST377-4/MCATagSymbol` | SoundfieldGroupLabelSubDescriptor is missing MCATagSymbol. | WARNING | Audio |
-| `ST2067-2:2016:ST377-4/SoundfieldChannelCount` | Soundfield group channel count is inconsistent with WAVEPCMDescriptor.ChannelCount. | ERROR | Audio |
-| `ST2067-2:2016:8/DigitalSignature` | Digital signature validation (ST 2067-2 §8) is not currently performed. | INFO | Security |
-| `ST2067-2:2016:6.4.2/DanglingEssenceDescriptor` | EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource. | ERROR | Reference |
-| `ST2067-2:2016:6.4.2/EssenceDescriptorList` | EssenceDescriptorList is required per ST 2067-2 §6.4.2. | ERROR | Structure |
+| Rule | Description | Category | 2007 |
+|------|-------------|----------|------|
+| `ST429-8/SizeMismatch` | The asset's size differs from the Size element the Packing List declares for it. | Asset | 6.4✓ error |
+| `ST429-8/ChecksumMismatch` | The asset's SHA-1 message digest differs from the Hash element the Packing List declares for it. | Asset | 6.3✓ error |
+| `ST429-8/MalformedXml` | The Packing List document is not a well-formed XML 1.0 document (§5). | Structure | 5✓ error |
 
-### Core Constraints — 2020
+## SMPTE ST 429-9 — Asset Mapping and File Segmentation
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-2:2020:XSD/ResourceList-Empty` | A Sequence has an empty ResourceList. | ERROR | Structure |
-| `ST2067-2:2020:XSD/ContentTitle` | ContentTitle shall not be empty. | ERROR | Metadata |
-| `ST2067-2:2020:XSD/TotalRunningTime-Format` | TotalRunningTime does not match required format HH:MM:SS. | ERROR | Structure |
-| `ST2067-2:2020:XSD/SegmentList` | SegmentList shall contain at least one Segment. | CRITICAL | Structure |
-| `ST2067-2:2020:XSD/Segment` | A Segment contains no sequences. | ERROR | Structure |
-| `ST2067-2:2020:XSD-88/EditRate` | CPL EditRate is required (XSD schema §88). | ERROR | Structure |
-| `ST2067-2:2020:XSD-66/IssueDate` | IssueDate shall not be empty. | ERROR | Metadata |
-| `ST2067-2:2020:XSD-66/IssueDate-Format` | IssueDate is not a valid xs:dateTime format. | WARNING | Metadata |
-| `ST2067-2:2020:XSD-121-127/CompositionTimecode-DropFrame` | CompositionTimecode.TimecodeDropFrame is required when CompositionTimecode is present. | ERROR | Timing |
-| `ST2067-2:2020:XSD-121-127/CompositionTimecode-Rate` | CompositionTimecode.TimecodeRate is required when CompositionTimecode is present. | ERROR | Timing |
-| `ST2067-2:2020:XSD-121-127/CompositionTimecode-StartAddress` | CompositionTimecode.TimecodeStartAddress is required when CompositionTimecode is present. | ERROR | Timing |
-| `ST2067-2:2020:XSD-121-127/CompositionTimecode-Rate-Zero` | CompositionTimecode.TimecodeRate shall be a positive integer. | ERROR | Timing |
-| `ST2067-2:2020:XSD-121-127/CompositionTimecode-StartAddress-Format` | TimecodeStartAddress does not match SMPTE timecode format HH:MM:SS:FF. | ERROR | Timing |
-| `ST2067-2:2020:XSD-121-127/CompositionTimecode-RateMismatch` | CompositionTimecode.TimecodeRate does not match the CPL EditRate. | WARNING | Metadata |
-| `ST2067-2:2020:XSD/LocaleList-NonEmpty` | LocaleList shall contain at least one Locale. | ERROR | Structure |
-| `ST2067-2:2020:6.1/UniqueSegmentId` | Duplicate Segment Id within the CPL. | ERROR | Structure |
-| `ST2067-2:2020:6.1/UniqueEssenceDescriptorId` | Duplicate EssenceDescriptor Id within the CPL. | ERROR | Structure |
-| `ST2067-2:2020:6.1/UniqueResourceId` | Duplicate Resource Id within the CPL. | ERROR | Structure |
-| `ST2067-2:2020:6.10/IntrinsicDuration` | IntrinsicDuration shall be greater than 0. | ERROR | Timing |
-| `ST2067-2:2020:6.10/EntryPoint` | EntryPoint shall be less than IntrinsicDuration. | ERROR | Timing |
-| `ST2067-2:2020:6.10/SourceDuration` | EntryPoint + SourceDuration exceeds IntrinsicDuration. | ERROR | Timing |
-| `ST2067-2:2020:6.10/ResourceDuration` | SourceDuration shall be a positive integer. | ERROR | Timing |
-| `ST2067-2:2020:6.10/RepeatCount` | RepeatCount shall be a positive integer. | ERROR | Timing |
-| `ST2067-2:2020:6.10/TrackFileId` | A non-marker resource is missing a TrackFileId. | ERROR | Reference |
-| `ST2067-2:2020:6.9/VirtualTrackContinuity` | A virtual track is missing from one or more segments. | ERROR | Structure |
-| `ST2067-2:2020:6.9.3/VirtualTrackEditRate` | All resources in a virtual track shall have the same edit rate. | ERROR | Timing |
-| `ST2067-2:2020:10/TimedText-SampleRate` | DCTimedTextDescriptor SampleRate is missing. | WARNING | Subtitle |
-| `ST2067-2:2020:10/TimedText-EmptyLanguageTag` | Empty language tag in RFC5646LanguageTagList. | WARNING | Subtitle |
-| `ST2067-2:2020:10/TimedText-MalformedLanguageTag` | Language tag does not start with an ASCII letter (RFC 5646 primary subtag). | WARNING | Subtitle |
-| `ST2067-2:2020:ST377-4/AudioSampleRate` | WAVEPCMDescriptor has no AudioSampleRate or SampleRate. | WARNING | Audio |
-| `ST2067-2:2020:ST377-4/ChannelCount` | WAVEPCMDescriptor ChannelCount is zero or missing. | WARNING | Audio |
-| `ST2067-2:2020:ST377-4/MCASubDescriptors` | WAVEPCMDescriptor has no MCA SubDescriptors. | WARNING | Audio |
-| `ST2067-2:2020:ST377-4/SoundfieldGroup` | WAVEPCMDescriptor SubDescriptors missing SoundfieldGroupLabelSubDescriptor. | WARNING | Audio |
-| `ST2067-2:2020:ST377-4/MCATagSymbol` | SoundfieldGroupLabelSubDescriptor is missing MCATagSymbol. | WARNING | Audio |
-| `ST2067-2:2020:ST377-4/SoundfieldChannelCount` | Soundfield group channel count is inconsistent with WAVEPCMDescriptor.ChannelCount. | ERROR | Audio |
-| `ST2067-2:2020:8/DigitalSignature` | Digital signature validation (ST 2067-2 §8) is not currently performed. | INFO | Security |
-| `ST2067-2:2020:6.4.2/DanglingEssenceDescriptor` | EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource. | ERROR | Reference |
-| `ST2067-2:2020:6.4.2/EssenceDescriptorList` | EssenceDescriptorList is required per ST 2067-2 §6.4.2. | ERROR | Structure |
+| Rule | Description | Category | 2014 |
+|------|-------------|----------|------|
+| `ST429-9/AssetListEmpty` | The Asset Map's AssetList contains no Asset element (the §11 schema requires one or more). | Structure | 11✓ critical |
+| `ST429-9/VolindexMissing` | No volume-index document found in the package root. | Structure | 8✓ info |
+| `ST429-9/MalformedXml` | The VOLINDEX.xml document is not well-formed XML. | Structure | 8✓ warning |
+| `ST429-9/PathNotRelative` | Asset Map Path is not a relative-path reference without query or fragment (Basic Map Profile v2). | Structure | A.2✓ error |
+| `ST429-9/PathCharacters` | Asset Map Path segment uses characters other than a-z, A-Z, 0-9, dash, underscore and period (Basic Map Profile v2). | Structure | A.2✓ error |
+| `ST429-9/PathTooLong` | Asset Map Path or one of its segments is longer than 100 characters (Basic Map Profile v2). | Structure | A.2✓ error |
+| `ST429-9/PathTooManySegments` | Asset Map Path has more than 10 segments (Basic Map Profile v2). | Structure | A.2✓ error |
+| `ST429-9/PathDuplicate` | Two Asset Map Paths are identical regardless of case (Basic Map Profile v2). | Structure | A.2✓ error |
+| `ST429-9/AssetMapFileName` | The Asset Map file is not named exactly ASSETMAP.xml (Basic Map Profile v2). | Structure | A.4✓ error |
+| `ST429-9/AssetMapHasNoPackingList` | AssetMap declares no asset as a PackingList (ST 429-9 §6.3). | Structure | 6.3✓ critical |
+| `ST429-9/PklIdNotInAssetMap` | PKL document Id is not declared as a PackingList asset in the AssetMap. | Reference | 6.3✓ error |
+| `ST429-9/AssetMapMalformedXml` | The ASSETMAP.xml document is not well-formed XML. | Structure | 11✓ error |
+| `ST429-9/PackingListFlagNotPkl` | An Asset Map asset flagged as a Packing List is not a Packing List document (§6.3). | Structure | 6.3✓ error |
+| `ST429-9/VolumeCountNotOne` | The Asset Map VolumeCount element is not 1 (§5.4). | Structure | 5.4✓ error |
+| `ST429-9/ChunkCountNotOne` | An Asset Map ChunkList does not contain exactly one Chunk element (§6.4). | Structure | 6.4✓ error |
+| `ST429-9/ChunkVolumeIndexNotOne` | A Chunk VolumeIndex element is present and not 1 (§7.2). | Structure | 7.2✓ error |
+| `ST429-9/ChunkOffsetNotZero` | A Chunk Offset element is present and not 0 (§7.3). | Structure | 7.3✓ error |
+| `ST429-9/ChunkLengthMismatch` | A Chunk Length element is present and not the length in bytes of the asset (§7.4). | Structure | 7.4✓ error |
+| `ST429-9/SymbolicLink` | An Asset Map Path resolves through a symbolic link, which should not be used (Basic Map Profile v2). | Structure | A.2✓ warning |
 
-## ST 2067-3 — Composition Playlist
+## SMPTE ST 2067-2 — Core Constraints
 
-### 2013
+| Rule | Description | Category | 2013 | 2016 | 2020 |
+|------|-------------|----------|------|------|------|
+| `ST2067-2/NotImfCompositionPlaylist` | The CPL is not an IMF Composition Playlist: its namespace is not an ST 2067-3 namespace (e.g. a D-Cinema ST 429-7 CPL). No ST 2067-3, Core Constraints or application rules are applied to it. | Structure | 6.1✓ error | 6.1✓ error | 6.1✓ error |
+| `ST2067-2/PklMalformedXml` | A Packing List document is not well-formed XML. | Structure | 7.1✓ error | K✓ error | J✓ error |
+| `ST2067-2/NoPackingList` | The package has no Packing List: the Asset Map locates no asset that is a Packing List. | Structure | 7.1✓ critical | —✓ | —✓ |
+| `ST2067-2/NoCpls` | No CPL assets found in the AssetMap. | Structure | —✓ | 7.2.1✓ info | 7.2✓ info |
+| `ST2067-2/SizeMismatch` | Declared file size does not match the on-disk size. | Asset | —✓ | K✓ error | J✓ error |
+| `ST2067-2/FileNotFound` | A referenced asset file is not present at the declared path. | Asset | 7.1✓ error | 7.2.1✓ error | 7.2✓ error |
+| `ST2067-2/ChecksumMismatch` | File hash does not match the declared SHA-1/SHA-256 checksum. | Asset | —✓ | K✓ error | J✓ error |
+| `ST2067-2/UnresolvedUuid` | An asset listed in the Packing List is not in the AssetMap. | Reference | —✓ | 8.3✓ warning | 8.3✓ warning |
+| `ST2067-2/TrackFileNotInPackage` | A CPL track file is not in this package; an IMP need not contain complete compositions (e.g. a supplemental package referring to the original version). | Reference | 7.6✓ info | 7.2.3✓ info | 7.2✓ info |
+| `ST2067-2/DuplicateUuid` | Two or more assets within the package share the same UUID. | Reference | 7.2✓ error | 7.3.1✓ error | 7.3.1✓ error |
+| `ST2067-2/PklUnknownNamespace` | PKL document namespace is not the Packing List namespace of the edition: ST 429-8 (2013 §7.1), http://www.smpte-ra.org/schemas/2067-2/2016/PKL (2016 Annex K, 2020 Annex J). | Structure | 7.1✓ error | K✓ error | J✓ error |
+| `ST2067-2/VirtualTrackEditRate` | All resources in a virtual track shall have the same edit rate. | Timing | 6.3✓ error | 6.3✓ error | 6.3✓ error |
+| `ST2067-2/TimedTextSampleRate` | DCTimedTextDescriptor SampleRate is missing. | Subtitle | 5.4.2✓ error | 5.4.2✓ error | 5.4.2✓ error |
+| `ST2067-2/TimedTextEmptyLanguageTag` | Empty language tag in RFC5646LanguageTagList. | Subtitle | 5.4.4✓ error | 5.4.4✓ error | 5.4.4✓ error |
+| `ST2067-2/TimedTextMalformedLanguageTag` | Language tag does not start with an ASCII letter (RFC 5646 primary subtag). | Subtitle | 5.4.4✓ error | 5.4.4✓ error | 5.4.4✓ error |
+| `ST2067-2/AudioSampleRate` | WAVEPCMDescriptor has no AudioSampleRate or SampleRate. | Audio | 5.3.4.1✓ error | 5.3.4.1✓ error | 5.3.4.1✓ error |
+| `ST2067-2/ChannelCount` | WAVEPCMDescriptor ChannelCount is missing. | Audio | 5.3.4.1✓ error | 5.3.4.1✓ error | 5.3.4.1✓ error |
+| `ST2067-2/ChannelCountZero` | WAVEPCMDescriptor ChannelCount is zero. | Audio | 5.3.2.1✓ error | 5.3.2.1✓ error | 5.3.2.1✓ error |
+| `ST2067-2/MCASubDescriptors` | WAVEPCMDescriptor has no MCA SubDescriptors. | Audio | 5.3.6.2✓ error | 5.3.6.2✓ error | 5.3.6.2✓ error |
+| `ST2067-2/SoundfieldGroup` | WAVEPCMDescriptor SubDescriptors missing SoundfieldGroupLabelSubDescriptor. | Audio | 5.3.6.3✓ error | 5.3.6.3✓ error | 5.3.6.3✓ error |
+| `ST2067-2/MCATagSymbol` | SoundfieldGroupLabelSubDescriptor is missing MCATagSymbol. | Audio | 5.3.6.1✓ error | 5.3.6.1✓ error | 5.3.6.1✓ error |
+| `ST2067-2/SoundfieldChannelCount` | WAVEPCMDescriptor.ChannelCount exceeds the number of channels of its soundfield group (a subset is allowed). | Audio | 5.3.6.6✓ error | 5.3.6.6✓ error | 5.3.6.6✓ error |
+| `ST2067-2/DigitalSignature` | The CPL carries a Signature (ST 2067-2 §6.9); signature verification is not performed. | Security | 6.9✓ info | 6.9✓ info | 6.9✓ info |
+| `ST2067-2/EssenceDescriptorList` | EssenceDescriptorList is absent: the File Descriptor of every Track File the CPL references shall be mapped to an EssenceDescriptor (§6.8). | Structure | 6.8✓ error | 6.8✓ error | 6.8✓ error |
+| `ST2067-2/EssenceDescriptorContainerFormatMissing` | An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2). | Data | 6.8✓ error | 6.8✓ error | 6.8✓ error |
+| `ST2067-2/CplIdAssetMapMismatch` | An AssetMap asset points at a CPL file whose Id differs from the asset Id. | Reference | 7.2✓ error | 7.3.1✓ error | 7.3.1✓ error |
+| `ST2067-2/OperationalPatternNotOP1A` | MXF essence Operational Pattern UL is not OP1a (ST 378:2004). | Container | 5.1.1✓ error | 5.1.1✓ error | 5.1.1✓ error |
+| `ST2067-2/SoundDescriptorNotWAVEPCM` | Audio essence descriptor must be WAVEPCMDescriptor. | Audio | 5.3.4.1✓ error | 5.3.4.1✓ error | 5.3.4.1✓ error |
+| `ST2067-2/AudioSampleRateUnsupported` | AudioSampleRate must be 48000 Hz or 96000 Hz. | Audio | 5.3.2.2✓ error | 5.3.2.2✓ error | 5.3.2.2✓ error |
+| `ST2067-2/QuantizationBitsNot24` | QuantizationBits must be 24. | Audio | 5.3.2.3✓ error | 5.3.2.3✓ error | 5.3.2.3✓ error |
+| `ST2067-2/ChannelLabelCountMismatch` | Number of AudioChannelLabelSubDescriptors must equal ChannelCount. | Audio | 5.3.6.2✓ error | 5.3.6.2✓ error | 5.3.6.2✓ error |
+| `ST2067-2/MCAChannelIDMissing` | MCAChannelID shall be present per channel (channel 1 may omit it) — §5.3.6.5 Table 7. | Audio | —✓ | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/SoundFieldGroupLabelCount` | Exactly one SoundfieldGroupLabelSubDescriptor is required per WAVEPCMDescriptor. | Audio | 5.3.6.3✓ error | 5.3.6.3✓ error | 5.3.6.3✓ error |
+| `ST2067-2/SoundfieldGroupLinkIDMissing` | Every AudioChannelLabelSubDescriptor shall carry a SoundfieldGroupLinkID (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/AudioNotClipWrapped` | Audio essence must be Wave Clip-Wrapped (ST 382 §10). | Container | 5.3.3✓ error | 5.3.3✓ error | 5.3.3✓ error |
+| `ST2067-2/RFC5646SpokenLanguageMissing` | Audio descriptor should carry an RFC-5646 spoken language tag. | Audio | 5.3.6.5✓ warning | 5.3.6.5✓ warning | 5.3.6.5✓ warning |
+| `ST2067-2/ChannelAssignmentMissing` | ChannelAssignment shall be present on the audio essence descriptor (§5.3.4.2). | Audio | 5.3.4.2✓ error | 5.3.4.2✓ error | 5.3.4.2✓ error |
+| `ST2067-2/ChannelAssignmentNotMCA` | ChannelAssignment shall equal the ST 2067-2 Table 5 channel-assignment label UL. | Audio | 5.3.4.2✓ error | 5.3.4.2✓ error | 5.3.4.2✓ error |
+| `ST2067-2/SoundfieldGroupMissingMCATitle` | SoundfieldGroupLabelSubDescriptor shall carry MCATitle (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/SoundfieldGroupMissingMCATitleVersion` | SoundfieldGroupLabelSubDescriptor shall carry MCATitleVersion (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/SoundfieldGroupMissingMCAAudioContentKind` | SoundfieldGroupLabelSubDescriptor shall carry MCAAudioContentKind (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/SoundfieldGroupMissingMCAAudioElementKind` | SoundfieldGroupLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/MCATagNameMissing` | AudioChannel, SoundfieldGroup and GroupOfSoundfieldGroups label sub-descriptors shall carry MCATagName (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/GroupOfSoundfieldGroupsMissingMCATitle` | GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitle (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/GroupOfSoundfieldGroupsMissingMCATitleVersion` | GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitleVersion (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioContentKind` | GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioContentKind (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioElementKind` | GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/AudioEssenceNotHomogeneous` | Within a Composition, the audio Quantization and Sampling Rate (Table 11) shall remain constant across the Audio Track Files (§6.2.1). | Audio | 6.2.1✓ error | 6.2.1✓ error | 6.2.1✓ error |
+| `ST2067-2/AudioVirtualTrackLabelsDiffer` | All Audio Track Files referenced by one Virtual Track shall have identical sets of GroupOfSoundfieldGroups, SoundfieldGroup and AudioChannel label sub-descriptors (§6.3.2). | Audio | 6.3.2✓ error | 6.3.2✓ error | 6.3.2✓ error |
+| `ST2067-2/TimedTextUCSEncodingNotUTF8` | TimedTextDescriptor UCSEncoding must be UTF-8. | Subtitle | 5.4.2✓ error | 4.3✓ error | 4.3✓ error |
+| `ST2067-2/TimedTextNamespaceNotIMSC` | TimedTextDescriptor NamespaceURI must be one of the IMSC1 profile namespaces. | Subtitle | —✓ | 5.4.2✓ error | 5.4.2✓ error |
+| `ST2067-2/TimedTextResourceMIMETypeUnsupported` | TimeTextResourceSubDescriptor MIMEType must be image/png, font/otf (2020) or application/x-font-opentype. | Subtitle | 5.4.5✓ error | 5.4.5✓ error | 5.4.5✓ error |
+| `ST2067-2/TimedTextMappingKindNot0x13` | Timed-text Essence Container UL Mapping Kind byte (byte 14) must be 13h, Timed Text (ST 429-5 Annex A Table A.1). | Container | 5.4.2✓ error | 5.4.2✓ error | 5.4.2✓ error |
+| `ST2067-2/MainImageVirtualTrackCount` | A Composition shall contain exactly one Main Image Virtual Track. | Structure | 6.3.1✓ error | 6.3.1✓ error | 6.3.1✓ error |
+| `ST2067-2/AudioVirtualTrackMissing` | A Composition shall contain one or more Audio Virtual Tracks (ST 2067-2:2013 and 2016; 2020 allows zero). | Structure | 6.3.2✓ error | 6.3.2✓ error | —✓ |
+| `ST2067-2/TrackFileMediaType` | The Packing List Type of a Track File is not application/mxf (§5.1.6). | Asset | 5.1.6✓ error | 5.1.6✓ error | 5.1.6✓ error |
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-3:2013:5.5.1.2/ContentKindUnknown` | ContentKind uses an unrecognized value under the SMPTE scope. | WARNING | Metadata |
-| `ST2067-3:2013:6.4.2/SourceEncodingNoEssenceDescriptorList` | SourceEncoding present but EssenceDescriptorList absent. | ERROR | Reference |
-| `ST2067-3:2013:6.4.2/SourceEncodingUnresolved` | SourceEncoding does not match any EssenceDescriptor Id. | ERROR | Reference |
-| `ST2067-3:2013:6.4.2/EssenceDescriptorListEmpty` | EssenceDescriptorList present but contains no descriptors. | ERROR | Structure |
-| `ST2067-3:2013:6.11/ContentVersionListEmpty` | ContentVersionList present but empty. | ERROR | Structure |
-| `ST2067-3:2013:6.11/ContentVersionIdInvalid` | ContentVersion/Id is empty (shall be a URI). | ERROR | Metadata |
-| `ST2067-3:2013:6.11/ContentVersionLabelTextMissing` | ContentVersion/LabelText is absent. | WARNING | Metadata |
-| `ST2067-3:2013:6.12/LocaleLanguageTagInvalid` | Locale language tag does not conform to RFC 5646. | WARNING | Metadata |
-| `ST2067-3:2013:7.3/TrackIdNotUnique` | TrackId is not unique within a segment. | ERROR | Structure |
-| `ST2067-3:2013:7.4/MarkerOffsetOutOfRange` | Marker offset exceeds resource effective duration. | ERROR | Timing |
-| `ST2067-3:2013:7.4/MarkerLabelUnknown` | Marker label is not a recognized SMPTE standard value. | WARNING | Metadata |
-| `ST2067-3:2013:7.2.2/SegmentDuration` | All virtual tracks in a segment must span the same number of edit units. | ERROR | Timing |
-| `ST2067-3:2013:6.1.9/ContentVersionIdDuplicate` | No two ContentVersion elements shall have identical Id values. | ERROR | Structure |
-| `ST2067-3:2013:7.3/SegmentDurationIntegerEditUnits` | Sequence duration shall be an integer number of Composition Edit Units. | ERROR | Timing |
+## SMPTE ST 2067-3 — Composition Playlist
 
-### 2016
+| Rule | Description | Category | 2013 | 2016 | 2020 |
+|------|-------------|----------|------|------|------|
+| `ST2067-3/ContentTitleEmpty` | ContentTitle is empty; it shall contain a human-readable title. | Metadata | 6.1.7✓ error | 6.1.7✓ error | 6.1.7✓ error |
+| `ST2067-3/ResourceListEmpty` | A Sequence has an empty ResourceList; the SequenceType schema requires one or more Resource elements. | Structure | 6.10✓ error | 6.10✓ error | 6.10✓ error |
+| `ST2067-3/ContentKindUnknown` | ContentKind uses an unrecognized value under the SMPTE scope. | Metadata | 6.1.8✓ error | 6.1.8✓ error | 6.1.8✓ error |
+| `ST2067-3/SourceEncodingNoEssenceDescriptorList` | SourceEncoding present but EssenceDescriptorList absent. | Reference | 6.12.1✓ error | 6.12.1✓ error | 6.12.1✓ error |
+| `ST2067-3/SourceEncodingUnresolved` | SourceEncoding does not match any EssenceDescriptor Id. | Reference | 6.12.1✓ error | 6.12.1✓ error | 6.12.1✓ error |
+| `ST2067-3/EssenceDescriptorListEmpty` | EssenceDescriptorList present but contains no descriptors. | Structure | 6.1✓ error | 6.1✓ error | 6.1✓ error |
+| `ST2067-3/ContentVersionListEmpty` | ContentVersionList present but empty. | Structure | 6.1✓ error | 6.1✓ error | 6.1✓ error |
+| `ST2067-3/ContentVersionIdInvalid` | ContentVersion/Id is empty (shall be a URI). | Metadata | 6.8.1✓ error | 6.8.1✓ error | 6.8.1✓ error |
+| `ST2067-3/ContentVersionLabelTextMissing` | ContentVersion/LabelText is absent. | Metadata | 6.8✓ error | 6.8✓ error | 6.8✓ error |
+| `ST2067-3/LocaleLanguageTagInvalid` | Locale language tag does not conform to RFC 5646. | Metadata | 6.5.2✓ error | 6.5.2✓ error | 6.5.2✓ error |
+| `ST2067-3/TrackIdNotUnique` | TrackId is not unique within a segment. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
+| `ST2067-3/MarkerOffsetOutOfRange` | Marker offset exceeds the resource IntrinsicDuration. | Timing | 6.13✓ error | 6.13✓ error | 6.13✓ error |
+| `ST2067-3/MarkerLabelUnknown` | Marker label is not a recognized SMPTE standard value. | Metadata | 6.14.2✓ error | 6.14.1.2✓ error | 6.14.1.2✓ error |
+| `ST2067-3/SegmentDuration` | All virtual tracks in a segment must span the same number of edit units. | Timing | 7.2✓ error | 7.2✓ error | 7.2✓ error |
+| `ST2067-3/ContentVersionIdDuplicate` | No two ContentVersion elements shall have identical Id values. | Structure | 6.1.9✓ error | 6.1.9✓ error | 6.1.9✓ error |
+| `ST2067-3/SegmentDurationIntegerEditUnits` | Sequence duration shall be an integer number of Composition Edit Units. | Timing | 7.3✓ error | 7.3✓ error | 7.3✓ error |
+| `ST2067-3/UniqueSegmentId` | Duplicate Segment Id within the CPL. | Structure | 6.9.1✓ error | 6.9.1✓ error | 6.9.1✓ error |
+| `ST2067-3/UniqueEssenceDescriptorId` | Duplicate EssenceDescriptor Id within the CPL. | Structure | 6.7.1✓ error | 6.7.1✓ error | 6.7.1✓ error |
+| `ST2067-3/UniqueResourceId` | Duplicate Resource Id within the CPL. | Structure | 6.11.1✓ error | 6.11.1✓ error | 6.11.1✓ error |
+| `ST2067-3/EntryPoint` | EntryPoint exceeds IntrinsicDuration, leaving no valid SourceDuration. | Timing | 6.11.6✓ error | 6.11.6✓ error | 6.11.6✓ error |
+| `ST2067-3/ResourceDuration` | EntryPoint + SourceDuration exceeds IntrinsicDuration. | Timing | 6.11.6✓ error | 6.11.6✓ error | 6.11.6✓ error |
+| `ST2067-3/RepeatCount` | RepeatCount shall be a positive integer. | Timing | 6.11✓ error | 6.11✓ error | 6.11✓ error |
+| `ST2067-3/TrackFileId` | A non-marker resource is missing a TrackFileId. | Reference | 6.12✓ error | 6.12✓ error | 6.12✓ error |
+| `ST2067-3/SourceEncodingMissing` | A non-marker resource is missing its SourceEncoding (a required element of TrackFileResourceType). | Reference | 6.12✓ error | 6.12✓ error | 6.12✓ error |
+| `ST2067-3/VirtualTrackContinuity` | A virtual track (MarkerSequence included) is missing from one or more segments. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
+| `ST2067-3/VirtualTrackSequenceKind` | Sequences with equal TrackId are of different kinds in different segments; they shall belong to one Virtual Track, of a single kind of essence. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
+| `ST2067-3/ExtensionSequenceNotSequenceType` | An element in SequenceList is not a Sequence derived from SequenceType: in the CPL namespace, its Id or TrackId (UUIDType) is missing or malformed, its ResourceList is missing or has no Resource, or a Resource lacks a UUIDType Id or a non-negative integer IntrinsicDuration. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
+| `ST2067-3/ResourceTypeMixed` | The Resource elements of a Sequence are not all of the same type. | Structure | 6.10✓ error | 6.10✓ error | 6.10✓ error |
+| `ST2067-3/MarkerSequenceResourceType` | A MarkerSequence holds a Resource that is not an instance of MarkerResourceType. | Structure | 6.9.3.1✓ error | 6.9.3.1✓ error | 6.9.3.1✓ error |
+| `ST2067-3/DanglingEssenceDescriptor` | EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource. | Reference | 6.1.10.1✓ error | 6.1.10.1✓ error | 6.1.10.1✓ error |
+| `ST2067-3/CplMediaType` | The Packing List Type of a Composition Playlist is not text/xml (§5.3). | Structure | 5.3✓ error | 5.3✓ error | 5.3✓ error |
+| `ST2067-3/UniqueSequenceId` | Two Sequences share an Id; the Id shall uniquely identify the Sequence. | Structure | 6.10.1✓ error | 6.10.1✓ error | 6.10.1✓ error |
+| `ST2067-3/ContentMaturityRatingAgencyDuplicate` | Two ContentMaturityRating elements of one ContentMaturityRatingList have the same Agency. | Metadata | 6.5.4✓ error | 6.5.4✓ error | 6.5.4✓ error |
+| `ST2067-3/LocaleRegionInvalid` | Locale Region is not a region subtag (RFC 5646: 2ALPHA or 3DIGIT). | Metadata | 6.5.3✓ error | 6.5.3✓ error | 6.5.3✓ error |
+| `ST2067-3/SignerWithoutSignature` | The CPL has a Signer element but no Signature element. | Reference | 6.1.17✓ error | 6.1.17✓ error | 6.1.17✓ error |
+| `ST2067-3/SignatureWithoutSigner` | The CPL has a Signature element but no Signer element. | Reference | 6.1.18✓ error | 6.1.18✓ error | 6.1.18✓ error |
+| `ST2067-3/HashAlgorithmMissing` | A Resource has a Hash element but no HashAlgorithm element. | Structure | —✓ | — | 6.12.5✓ error |
+| `ST2067-3/HashAlgorithmWithoutHash` | A Resource has a HashAlgorithm element but no Hash element. | Structure | —✓ | — | 6.12.5✓ error |
+| `ST2067-3/ResourceHashMismatch` | The Hash of a Resource does not match the digest of its track file. | Asset | — | 6.12.4✓ error | 6.12.4✓ error |
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-3:2016:5.5.1.2/ContentKindUnknown` | ContentKind uses an unrecognized value under the SMPTE scope. | WARNING | Metadata |
-| `ST2067-3:2016:6.4.2/SourceEncodingNoEssenceDescriptorList` | SourceEncoding present but EssenceDescriptorList absent. | ERROR | Reference |
-| `ST2067-3:2016:6.4.2/SourceEncodingUnresolved` | SourceEncoding does not match any EssenceDescriptor Id. | ERROR | Reference |
-| `ST2067-3:2016:6.4.2/EssenceDescriptorListEmpty` | EssenceDescriptorList present but contains no descriptors. | ERROR | Structure |
-| `ST2067-3:2016:6.11/ContentVersionListEmpty` | ContentVersionList present but empty. | ERROR | Structure |
-| `ST2067-3:2016:6.11/ContentVersionIdInvalid` | ContentVersion/Id is empty (shall be a URI). | ERROR | Metadata |
-| `ST2067-3:2016:6.11/ContentVersionLabelTextMissing` | ContentVersion/LabelText is absent. | WARNING | Metadata |
-| `ST2067-3:2016:6.12/LocaleLanguageTagInvalid` | Locale language tag does not conform to RFC 5646. | WARNING | Metadata |
-| `ST2067-3:2016:7.3/TrackIdNotUnique` | TrackId is not unique within a segment. | ERROR | Structure |
-| `ST2067-3:2016:7.4/MarkerOffsetOutOfRange` | Marker offset exceeds resource effective duration. | ERROR | Timing |
-| `ST2067-3:2016:7.4/MarkerLabelUnknown` | Marker label is not a recognized SMPTE standard value. | WARNING | Metadata |
-| `ST2067-3:2016:7.2.2/SegmentDuration` | All virtual tracks in a segment must span the same number of edit units. | ERROR | Timing |
-| `ST2067-3:2016:6.1.9/ContentVersionIdDuplicate` | No two ContentVersion elements shall have identical Id values. | ERROR | Structure |
-| `ST2067-3:2016:7.3/SegmentDurationIntegerEditUnits` | Sequence duration shall be an integer number of Composition Edit Units. | ERROR | Timing |
+## SMPTE ST 2067-5 — Essence Component
 
-### 2020
+| Rule | Description | Category | 2013 | 2020 |
+|------|-------------|----------|------|------|
+| `ST2067-5/OperationalPatternQualifier` | Operational Pattern UL byte 15 qualifier bits 1-3 shall be 0 (internal essence, stream file, uni-track); with the ST 377-1 marker bit 0 set, the low nibble is 0x1. | Container | 5.2.1✓ error | 5.2.1✓ error |
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-3:2020:5.5.1.2/ContentKindUnknown` | ContentKind uses an unrecognized value under the SMPTE scope. | WARNING | Metadata |
-| `ST2067-3:2020:6.4.2/SourceEncodingNoEssenceDescriptorList` | SourceEncoding present but EssenceDescriptorList absent. | ERROR | Reference |
-| `ST2067-3:2020:6.4.2/SourceEncodingUnresolved` | SourceEncoding does not match any EssenceDescriptor Id. | ERROR | Reference |
-| `ST2067-3:2020:6.4.2/EssenceDescriptorListEmpty` | EssenceDescriptorList present but contains no descriptors. | ERROR | Structure |
-| `ST2067-3:2020:6.11/ContentVersionListEmpty` | ContentVersionList present but empty. | ERROR | Structure |
-| `ST2067-3:2020:6.11/ContentVersionIdInvalid` | ContentVersion/Id is empty (shall be a URI). | ERROR | Metadata |
-| `ST2067-3:2020:6.11/ContentVersionLabelTextMissing` | ContentVersion/LabelText is absent. | WARNING | Metadata |
-| `ST2067-3:2020:6.12/LocaleLanguageTagInvalid` | Locale language tag does not conform to RFC 5646. | WARNING | Metadata |
-| `ST2067-3:2020:7.3/TrackIdNotUnique` | TrackId is not unique within a segment. | ERROR | Structure |
-| `ST2067-3:2020:7.4/MarkerOffsetOutOfRange` | Marker offset exceeds resource effective duration. | ERROR | Timing |
-| `ST2067-3:2020:7.4/MarkerLabelUnknown` | Marker label is not a recognized SMPTE standard value. | WARNING | Metadata |
-| `ST2067-3:2020:7.2.2/SegmentDuration` | All virtual tracks in a segment must span the same number of edit units. | ERROR | Timing |
-| `ST2067-3:2020:6.1.9/ContentVersionIdDuplicate` | No two ContentVersion elements shall have identical Id values. | ERROR | Structure |
-| `ST2067-3:2020:7.3/SegmentDurationIntegerEditUnits` | Sequence duration shall be an integer number of Composition Edit Units. | ERROR | Timing |
+## SMPTE ST 2067-9 — Sidecar Composition Map
 
-## ST 2067-9 — Sidecar Composition Map
+| Rule | Description | Category | 2018 |
+|------|-------------|----------|------|
+| `ST2067-9/MalformedXml` | SidecarCompositionMap document is not well-formed XML (§6.1). | Reference | 6.1✓ critical |
+| `ST2067-9/SidecarAssetReferencedByVirtualTrack` | A sidecar asset shall not be referenced by any Virtual Track of its associated Compositions (§5). | Reference | 5✓ error |
+| `ST2067-9/DuplicateAssetId` | Duplicate SidecarAsset Id within SidecarAssetList (§7.2.3). | Reference | 7.2.3✓ error |
+| `ST2067-9/SignerWithoutSignature` | Signer element is present but the required Signature element is absent (§7.2.4). | Reference | 7.2.4✓ error |
+| `ST2067-9/SignatureWithoutSigner` | Signature element is present but the required Signer element is absent (§7.2.5). | Reference | 7.2.5✓ error |
+| `ST2067-9/SidecarAssetNotFound` | SidecarAsset Id is not an asset of the Packing List of the IMP that carries the SCM (§8). | Reference | 8✓ error |
+| `ST2067-9/CplNotFound` | CPLId in AssociatedCPLList does not reference a known CPL in this package (§7.3.1.1). | Reference | 7.3.1.1✓ warning |
+| `ST2067-9/DuplicateCplId` | Duplicate CPLId within a single AssociatedCPLList (§7.3.1.1). | Reference | 7.3.1.1✓ error |
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-9:2018:6.1/MalformedXml` | SidecarCompositionMap document is not well-formed XML (§6.1). | CRITICAL | Reference |
-| `ST2067-9:2018:5/SidecarAssetReferencedByVirtualTrack` | A sidecar asset shall not be referenced by any Virtual Track in a CPL (§5). | ERROR | Reference |
-| `ST2067-9:2018:7.2.3/DuplicateAssetId` | Duplicate SidecarAsset Id within SidecarAssetList (§7.2.3). | ERROR | Reference |
-| `ST2067-9:2018:7.2.4/SignerWithoutSignature` | Signer element is present but the required Signature element is absent (§7.2.4). | ERROR | Reference |
-| `ST2067-9:2018:7.2.5/SignatureWithoutSigner` | Signature element is present but the required Signer element is absent (§7.2.5). | ERROR | Reference |
-| `ST2067-9:2018:7.3.1/SidecarAssetNotFound` | SidecarAsset Id is not present in the package AssetMap (§7.3.1). | ERROR | Reference |
-| `ST2067-9:2018:7.3.1.1/CplNotFound` | CPLId in AssociatedCPLList does not reference a known CPL in this package (§7.3.1.1). | ERROR | Reference |
-| `ST2067-9:2018:7.3.1.1/DuplicateCplId` | Duplicate CPLId within a single AssociatedCPLList (§7.3.1.1). | ERROR | Reference |
+## SMPTE ST 2067-21 — Application #2E
 
-## ST 2067-21 — Application #2E
+| Rule | Description | Category | 2014 | 2016 | 2020 | 2023 | 2026 |
+|------|-------------|----------|------|------|------|------|------|
+| `ST2067-21/ColorSystem` | Color system designator is not in the permitted set. | Video | 6.1✓ error | 6.1✓ error | 6.2✓ error | 6.2✓ error | 7.2✓ error |
+| `ST2067-21/BlackRefLevel` | BlackRefLevel value is inconsistent with ComponentDepth. | Video | 6.1.4✓ error | 6.3✓ error | 6.4.3✓ error | 6.4.3✓ error | 7.4.3✓ error |
+| `ST2067-21/WhiteRefLevel` | WhiteRefLevel value is inconsistent with ComponentDepth. | Video | 6.1.4✓ error | 6.3✓ error | 6.4.3✓ error | 6.4.3✓ error | 7.4.3✓ error |
+| `ST2067-21/ColorRange` | ColorRange value is not in the permitted set. | Video | 6.1.4✓ error | 6.3✓ error | 6.4.3✓ error | 6.4.3✓ error | 7.4.3✓ error |
+| `ST2067-21/ApplicationIdentification` | ApplicationIdentification is required for App2E compositions. | Metadata | 7✓ error | 7.1✓ error | 7.1✓ error | 7.1✓ error | 8.1✓ error |
+| `ST2067-21/AppIdMismatch` | ApplicationIdentification in CPL ExtensionProperties does not include the expected App2E URI. | Metadata | 7✓ warning | 7.1✓ warning | 7.1✓ warning | 7.1✓ warning | 8.1✓ warning |
+| `ST2067-21/ComponentRefValues` | Component max/min reference values are inconsistent with bit depth. | Video | —✓ | 6.2✓ error | 6.3.2✓ error | 6.3.2✓ error | 7.3.2✓ error |
+| `ST2067-21/MaxCLLMaxFALL` | MaxCLL / MaxFALL HDR metadata is absent; recommended for HDR content. | Video | —✓ | 7.2✓ info | 7.5✓ info | 7.5✓ info | 8.3.3✓ info |
+| `ST2067-21/FrameRate` | Frame rate is not in the permitted set for App2E. | Video | —✓ | —✓ | 5.2✓ error | 5.2✓ error | 6.2.1✓ error |
+| `ST2067-21/Resolution` | Image resolution is not in the permitted set for App2E. | Video | —✓ | —✓ | 5.2✓ error | 5.2✓ error | 6.2.1✓ error |
+| `ST2067-21/RequiredStoredWidth` | RGBA/CDCI descriptor is missing the required StoredWidth field. | Encoding | —✓ | —✓ | 6.1.1✓ error | 6.1.1✓ error | 7.1.2✓ error |
+| `ST2067-21/RequiredStoredHeight` | RGBA/CDCI descriptor is missing the required StoredHeight field. | Encoding | —✓ | —✓ | 6.1.1✓ error | 6.1.1✓ error | 7.1.2✓ error |
+| `ST2067-21/RequiredSampleRate` | RGBA/CDCI descriptor is missing the required SampleRate field. | Encoding | —✓ | —✓ | 6.1.1✓ error | 6.1.1✓ error | 7.1.2✓ error |
+| `ST2067-21/RequiredFrameLayout` | RGBA/CDCI descriptor is missing the required FrameLayout field. | Encoding | —✓ | —✓ | 6.1.1✓ error | 6.1.1✓ error | 7.1.2✓ error |
+| `ST2067-21/RequiredColorPrimaries` | RGBA/CDCI descriptor is missing the required ColorPrimaries field. | Encoding | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/RequiredTransferCharacteristic` | RGBA/CDCI descriptor is missing the required TransferCharacteristic field. | Encoding | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/RequiredPictureCompression` | RGBA/CDCI descriptor is missing the required PictureCompression field. | Encoding | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/RequiredComponentDepth` | CDCI descriptor is missing the required ComponentDepth field. | Encoding | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
+| `ST2067-21/AlphaTransparency` | Alpha transparency mode is not permitted in App2E. | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | —✓ |
+| `ST2067-21/CodingEquationsMissing` | CodingEquations field is absent from the picture descriptor. | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/ColorPrimariesMissing` | ColorPrimaries field is absent from the picture descriptor. | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/FieldDominance` | FieldDominance value is not permitted for the declared FrameLayout. | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/FrameLayout` | FrameLayout value is not in the permitted set for App2E. | Video | —✓ | —✓ | 6.2.1.3✓ error | 6.2.1.3✓ error | 7.2.1.4✓ error |
+| `ST2067-21/FrameLayoutInterlaced` | Image frame structure (progressive or interlaced) does not fit the closest permitted column of the edition's image-characteristics table. | Video | —✓ | —✓ | 5.2✓ error | 5.2✓ error | 6.2.1✓ error |
+| `ST2067-21/ImageAlignmentOffset` | ImageAlignmentOffset must be zero. | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/ImageEndOffset` | ImageEndOffset must be zero. | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/ImageStartOffset` | ImageStartOffset must be zero. | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/SampledHeight` | SampledHeight must equal StoredHeight. | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/SampledWidth` | SampledWidth must equal StoredWidth. | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/SampledXOffset` | SampledXOffset must be zero. | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/SampledYOffset` | SampledYOffset must be zero. | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/StoredF2Offset` | StoredF2Offset must be zero. | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/TransferCharacteristicMissing` | TransferCharacteristic field is absent from the picture descriptor. | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/TransferCharacteristicUnknown` | TransferCharacteristic UL is present but not a recognized value. | Video | — | — | 6.2.2✓ error | 6.2.2✓ error | 7.2.2✓ error |
+| `ST2067-21/CodingEquationsUnknown` | CodingEquations UL is present but not a recognized value. | Video | — | — | 6.2.3✓ error | 6.2.3✓ error | 7.2.3✓ error |
+| `ST2067-21/ColorPrimariesUnknown` | ColorPrimaries UL is present but not a recognized value. | Video | — | — | 6.2.4✓ error | 6.2.4✓ error | 7.2.4✓ error |
+| `ST2067-21/J2KRequired` | Video essence is not JPEG 2000 encoded as required by App2E. | Encoding | —✓ | — | 6.2.5✓ error | 6.2.5✓ error | 7.2.5✓ error |
+| `ST2067-21/AlphaMaxRef` | AlphaMaxRef value is not permitted. | Video | —✓ | —✓ | 6.3.1✓ error | 6.3.1✓ error | 7.3.1✓ error |
+| `ST2067-21/AlphaMinRef` | AlphaMinRef value is not permitted. | Video | —✓ | —✓ | 6.3.1✓ error | 6.3.1✓ error | 7.3.1✓ error |
+| `ST2067-21/ComponentMaxRef` | ComponentMaxRef value is not in the permitted range. | Video | —✓ | —✓ | 6.3.1✓ error | 6.3.1✓ error | 7.3.1✓ error |
+| `ST2067-21/ComponentMinRef` | ComponentMinRef value is not in the permitted range. | Video | —✓ | —✓ | 6.3.1✓ error | 6.3.1✓ error | 7.3.1✓ error |
+| `ST2067-21/Palette` | Palette is present; palette images are not permitted in App2E. | Video | —✓ | —✓ | 6.3.1✓ error | 6.3.1✓ error | 7.3.1✓ error |
+| `ST2067-21/PaletteLayout` | PaletteLayout is present; palette layout is not permitted in App2E. | Video | —✓ | —✓ | 6.3.1✓ error | 6.3.1✓ error | 7.3.1✓ error |
+| `ST2067-21/ScanningDirection` | ScanningDirection value is not in the permitted set. | Video | —✓ | —✓ | 6.3.1✓ error | 6.3.1✓ error | 7.3.1✓ error |
+| `ST2067-21/AlphaSampleDepth` | AlphaSampleDepth value is not permitted. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
+| `ST2067-21/ColorSiting` | ColorSiting value is not in the permitted set. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
+| `ST2067-21/ComponentDepth` | ComponentDepth is missing, or the pixel bit depth is not permitted for the image characteristics. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
+| `ST2067-21/HorizontalSubsampling` | HorizontalSubsampling value is not in the permitted set. | Video | —✓ | —✓ | 6.4.2✓ error | 6.4.2✓ error | 7.4.2✓ error |
+| `ST2067-21/PaddingBits` | PaddingBits must be zero. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
+| `ST2067-21/ReversedByteOrder` | ReversedByteOrder flag is set; byte reversal is not permitted. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
+| `ST2067-21/VerticalSubsampling` | VerticalSubsampling is present with a value other than 01h (an absent item defaults to 1). | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
+| `ST2067-21/CodingStyle` | JPEG 2000 codestream coding style is not compliant. | Encoding | —✓ | —✓ | 6.5.1✓ error | 6.5.1✓ error | 7.5.1✓ error |
+| `ST2067-21/J2CLayout` | JPEG 2000 codestream layout does not meet App2E requirements. | Encoding | —✓ | —✓ | 6.5.1✓ error | 6.5.1✓ error | 7.5.1✓ error |
+| `ST2067-21/Jpeg2000SubDescriptor` | JPEG2000SubDescriptor is absent or incomplete. | Encoding | —✓ | —✓ | 6.5.1✓ warning | 6.5.1✓ warning | 7.5.1✓ warning |
+| `ST2067-21/J2KHtNotAllowed` | JPEG 2000 HT (ISO 15444-15) is not permitted by App2E 2020. | Encoding | —✓ | — | 5.5.2✓ error | —✓ | —✓ |
+| `ST2067-21/J2K4KResolution` | JPEG 2000 IMF 4K Profile: stored resolution is outside the permitted range. | Encoding | —✓ | — | 5.5.2✓ error | 5.5.2✓ error | 6.5.2✓ error |
+| `ST2067-21/J2K2KResolution` | JPEG 2000 IMF 2K Profile: stored resolution is outside the permitted range. | Encoding | —✓ | — | 5.5.2✓ error | 5.5.2✓ error | 6.5.2✓ error |
+| `ST2067-21/J2KBcpResolution` | JPEG 2000 Broadcast Contribution Profile: stored resolution is outside the permitted range. | Encoding | —✓ | — | 5.5.2✓ error | 5.5.2✓ error | 6.5.2✓ error |
+| `ST2067-21/J2KProfileNotAllowed` | The JPEG 2000 profile is not listed in the edition's JPEG 2000 profile table. | Encoding | —✓ | — | 5.5.2✓ error | 5.5.2✓ error | —✓ |
+| `ST2067-21/HomogeneousImageEssence` | Image essence characteristics or the JPEG 2000 profile differ between the image descriptors of one composition. | Video | —✓ | —✓ | 7.2✓ error | 7.2✓ error | 8.2✓ error |
+| `ST2067-21/SegmentDurationMultiple` | Segment duration must be an integer multiple of 5 edit units. | Timing | —✓ | —✓ | 7.4✓ error | 7.4✓ error | 8.3.2✓ error |
+| `ST2067-21/J2KExtendedCapabilities` | J2KExtendedCapabilities shall be present when ISO/IEC 15444-15 (HTJ2K) coding is used, but it is missing. | Encoding | —✓ | —✓ | —✓ | 6.5.1✓ error | 7.5.1✓ error |
+| `ST2067-21/HtIrvParameterBMax` | HTJ2K irreversible (APP2.HT.IRV) codestream: the MAGB_P set signalled in Ccap15 allows parameter B above 31. APP2.HT.REV is not checked: Table H.1 gives its B as a value calculated per Table H.2, not a limit (SMPTE st2067-21 issue 7, open for REV). | Encoding | —✓ | —✓ | —✓ | —✓ | H✓ error |
+| `ST2067-21/HtIrvParameterBRecommended` | HTJ2K irreversible (APP2.HT.IRV) codestream: the MAGB_P set signalled in Ccap15 allows parameter B above the recommended value for its bit depth and multiple component transform. | Encoding | —✓ | —✓ | —✓ | —✓ | H✓ warning |
+| `ST2067-21/J2K8KResolution` | JPEG 2000 IMF 8K Profile: stored resolution is outside the permitted range. | Encoding | —✓ | —✓ | —✓ | —✓ | 6.5.2✓ error |
+| `ST2067-21/RefLevelMissing` | Black Ref Level, White Ref Level or Color Range is absent from a CDCI descriptor. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
+| `ST2067-21/DisplayF2Offset` | DisplayF2Offset is absent where the edition requires it (2020: always; 2023 and 2026: interlaced structure). | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/J2CLayoutValue` | J2CLayout is not { 'R', x, 'G', x, 'B', x, 0, ... } (R'G'B') or { 'Y', x, 'U', x, 'V', x, 0, ... } (Y'C'BC'R), where x is the pixel bit depth. | Encoding | —✓ | —✓ | 6.5.2✓ error | 6.5.2✓ error | 7.5.2✓ error |
+| `ST2067-21/PictureEssenceCoding` | Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01. | Encoding | —✓ | 6.1.4✓ error | 6.2.5✓ error | 6.2.5✓ error | 7.2.5✓ error |
+| `ST2067-21/HtCodestreamConstraints` | HT-J2K codestream parameters carried by the JPEG 2000 sub-descriptor (Rsiz, CAP, SIZ, COD) break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1). | Encoding | —✓ | —✓ | —✓ | I✓ error | H✓ error |
 
-### 2020
+## SMPTE ST 2067-201 — IAB Level 0 Plug-in
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-21:2020:7.1/AppIdMismatch` | Application identifier in CPL ExtensionProperties does not match the expected App2E URI. | WARNING | Metadata |
+| Rule | Description | Category | 2019 | 2021 | 2026 |
+|------|-------------|----------|------|------|------|
+| `ST2067-201/CodecForbidden` | IABEssenceDescriptor: Codec item shall not be present (§5.9). | Audio | 5.9✓ error | 5.9✓ error | 5.9✓ error |
+| `ST2067-201/ElectrospatialFormulationInvalid` | IABEssenceDescriptor: ElectrospatialFormulation, if present, shall be 15 — multi-channel mode default (§5.9). | Audio | 5.9✓ error | 5.9✓ error | 5.9✓ error |
+| `ST2067-201/QuantizationBitsMissing` | IABEssenceDescriptor: QuantizationBits is missing; shall be 24. | Audio | 5.9✓ error | 5.9✓ error | 5.9✓ error |
+| `ST2067-201/QuantizationBitsInvalid` | IABEssenceDescriptor: QuantizationBits shall be 24. | Audio | 5.9✓ error | 5.9✓ error | 5.9✓ error |
+| `ST2067-201/ContainerFormatMissing` | IABEssenceDescriptor: ContainerFormat is missing. | Audio | 5.9✓ error | 5.9✓ error | 5.9✓ error |
+| `ST2067-201/EssenceContainerInvalid` | IABEssenceDescriptor: ContainerFormat is not the required IAB container UL. | Audio | 5.9✓ error | 5.9✓ error | 5.9✓ error |
+| `ST2067-201/AudioSamplingRateMissing` | IABEssenceDescriptor: AudioSampleRate shall be present (§5.9). | Audio | 5.9✓ error | 5.9✓ error | 5.9✓ error |
+| `ST2067-201/AudioSamplingRateInvalid` | IABEssenceDescriptor: AudioSampleRate shall match the bitstream SampleRate — 48 kHz or 96 kHz per ST 2098-2. | Audio | 5.9✓ error | 5.9✓ error | 5.9✓ error |
+| `ST2067-201/SoundCompressionMissing` | IABEssenceDescriptor: SoundCompression is missing. | Audio | 5.9✓ error | 5.9✓ error | 5.9✓ error |
+| `ST2067-201/SoundCompressionInvalid` | IABEssenceDescriptor: SoundCompression is not the required IAB compression UL. | Audio | 5.9✓ error | 5.9✓ error | 5.9✓ error |
+| `ST2067-201/ChannelCountNotZero` | IABEssenceDescriptor: ChannelCount shall be the distinguished value 0 (2019 edition). | Audio | 5.9✓ error | —✓ | —✓ |
+| `ST2067-201/SubDescriptorMissing` | IABEssenceDescriptor: IABSoundfieldLabelSubDescriptor shall be present. | Audio | 5.10.2✓ error | 5.10.2✓ error | 5.10.2✓ error |
+| `ST2067-201/MCATagSymbolMissing` | IABSoundfieldLabelSubDescriptor: MCATagSymbol is missing; shall be "IAB". | Audio | 5.10.4✓ error | 5.10.4✓ error | 5.10.4✓ error |
+| `ST2067-201/MCATagSymbolInvalid` | IABSoundfieldLabelSubDescriptor: MCATagSymbol shall be "IAB". | Audio | 5.10.4✓ error | 5.10.4✓ error | 5.10.4✓ error |
+| `ST2067-201/MCATagNameMissing` | IABSoundfieldLabelSubDescriptor: MCATagName is missing; shall be "IAB". | Audio | 5.10.3✓ error | 5.10.3✓ error | 5.10.3✓ error |
+| `ST2067-201/MCATagNameInvalid` | IABSoundfieldLabelSubDescriptor: MCATagName shall be "IAB". | Audio | 5.10.4✓ error | 5.10.4✓ error | 5.10.4✓ error |
+| `ST2067-201/MCALabelDictionaryIDMissing` | IABSoundfieldLabelSubDescriptor: MCALabelDictionaryID is missing. | Audio | 5.10.4✓ error | 5.10.4✓ error | 5.10.4✓ error |
+| `ST2067-201/MCALabelDictionaryIDInvalid` | IABSoundfieldLabelSubDescriptor: MCALabelDictionaryID is not the required IAB label UL. | Audio | 5.10.4✓ error | 5.10.4✓ error | 5.10.4✓ error |
+| `ST2067-201/IABSequenceNoResources` | IABSequence shall contain at least one Resource (§6.2). | Audio | 6.2✓ error | 6.2✓ error | 6.2.1✓ error |
+| `ST2067-201/IABSequenceSourceEncodingInvalid` | IABSequence Resource.SourceEncoding does not reference an IABEssenceDescriptor (§6.2). | Audio | 6.2✓ error | 6.2✓ error | 6.2.1✓ error |
+| `ST2067-201/ForbiddenMCASubDescriptor` | IAB Track File shall not contain AudioChannelLabel, SoundfieldGroupLabel or GroupOfSoundfieldGroupsLabel SubDescriptors (§5.10.2). | Audio | 5.10.2✓ error | 5.10.2✓ error | 5.10.2✓ error |
+| `ST2067-201/SubDescriptorDuplicate` | IAB Track File shall contain exactly one IABSoundfieldLabelSubDescriptor (§5.10.2). | Audio | 5.10.2✓ error | 5.10.2✓ error | 5.10.2✓ error |
+| `ST2067-201/MCAChannelIDForbidden` | MCAChannelID shall not be present in the IAB Soundfield Label SubDescriptor (Annex C.2). | Audio | C.2✓ error | C.2✓ error | C.2✓ error |
+| `ST2067-201/EditRateNotIntegerMultiple` | IAB Track File Edit Rate shall be an integer multiple of the Main Image Virtual Track Edit Rate (§6.2). | Audio | 6.2✓ error | 6.2✓ error | 6.2.1✓ error |
+| `ST2067-201/IabChannelSubDescriptorRecommended` | Track File should carry an IABChannelSubDescriptor for each channel of each BedDefinition (§5.10.2; set defined in Annex E). | Audio | —✓ | —✓ | 5.10.2✓ info |
+| `ST2067-201/ConformsToSpecificationsMissing` | IAB Track File: the ConformsToSpecifications element (Annex B) shall be present in the Preface (§5.2). | Audio | 5.2✓ error | 5.2✓ error | 5.2✓ error |
+| `ST2067-201/ConformsToSpecificationsInvalid` | IAB Track File: ConformsToSpecifications shall contain a single instance of the IMF IAB Track File Level 0 UL, urn:smpte:ul:060E2B34.0401010D.01010201.02000000 (§5.2). | Audio | 5.2✓ error | 5.2✓ error | 5.2✓ error |
+| `ST2067-201/EssenceNotHomogeneous` | BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence). | Audio | 6.2.1✓ error | 6.2.1✓ error | 6.2.2✓ error |
 
-### 2023
+## SMPTE ST 2067-202 — ISXD Plug-in
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-21:2023:5.2/FrameRate` | Frame rate is not in the permitted set for App2E. | ERROR | Video |
-| `ST2067-21:2023:5.2/Resolution` | Image resolution is not in the permitted set for App2E. | ERROR | Video |
-| `ST2067-21:2023:5.3/EmptyLanguageTag` | Locale language tag is empty. | ERROR | Metadata |
-| `ST2067-21:2023:5.3/MalformedLanguageTag` | Locale language tag is not a valid BCP-47 subtag. | ERROR | Metadata |
-| `ST2067-21:2023:5.3/RegionCode` | Region subtag in a language tag is not valid. | ERROR | Metadata |
-| `ST2067-21:2023:6.2/ColorSystem` | Color system designator is not in the permitted set. | ERROR | Video |
-| `ST2067-21:2023:6.2/Required-StoredWidth` | RGBA/CDCI descriptor is missing the required StoredWidth field. | ERROR | Encoding |
-| `ST2067-21:2023:6.2/Required-StoredHeight` | RGBA/CDCI descriptor is missing the required StoredHeight field. | ERROR | Encoding |
-| `ST2067-21:2023:6.2/Required-SampleRate` | RGBA/CDCI descriptor is missing the required SampleRate field. | ERROR | Encoding |
-| `ST2067-21:2023:6.2/Required-FrameLayout` | RGBA/CDCI descriptor is missing the required FrameLayout field. | ERROR | Encoding |
-| `ST2067-21:2023:6.2/Required-ColorPrimaries` | RGBA/CDCI descriptor is missing the required ColorPrimaries field. | ERROR | Encoding |
-| `ST2067-21:2023:6.2/Required-TransferCharacteristic` | RGBA/CDCI descriptor is missing the required TransferCharacteristic field. | ERROR | Encoding |
-| `ST2067-21:2023:6.2/Required-PictureCompression` | RGBA/CDCI descriptor is missing the required PictureCompression field. | ERROR | Encoding |
-| `ST2067-21:2023:6.2/Required-ComponentDepth` | CDCI descriptor is missing the required ComponentDepth field. | ERROR | Encoding |
-| `ST2067-21:2023:6.5/Required-ChannelCount` | WavePCM descriptor is missing the required ChannelCount field. | ERROR | Audio |
-| `ST2067-21:2023:6.5/Required-QuantizationBits` | WavePCM descriptor is missing the required QuantizationBits field. | ERROR | Audio |
-| `ST2067-21:2023:6.2.1/AlphaTransparency` | Alpha transparency mode is not permitted in App2E. | ERROR | Video |
-| `ST2067-21:2023:6.2.1/CodingEquations` | CodingEquations field is absent from the picture descriptor (Table 8). | ERROR | Video |
-| `ST2067-21:2023:6.2.1/ColorPrimaries` | ColorPrimaries field is absent from the picture descriptor (Table 8). | ERROR | Video |
-| `ST2067-21:2023:6.2.1/FieldDominance` | FieldDominance value is not permitted for the declared FrameLayout. | ERROR | Video |
-| `ST2067-21:2023:6.2.1/FrameLayout` | FrameLayout value is not in the permitted set for App2E. | ERROR | Video |
-| `ST2067-21:2023:6.2.1/FrameLayoutInterlaced` | FrameLayout declares interlaced content, which is not permitted in App2E. | ERROR | Video |
-| `ST2067-21:2023:6.2.1/ImageAlignmentOffset` | ImageAlignmentOffset must be zero. | ERROR | Video |
-| `ST2067-21:2023:6.2.1/ImageEndOffset` | ImageEndOffset must be zero. | ERROR | Video |
-| `ST2067-21:2023:6.2.1/ImageStartOffset` | ImageStartOffset must be zero. | ERROR | Video |
-| `ST2067-21:2023:6.2.1/SampledHeight` | SampledHeight must equal StoredHeight. | ERROR | Video |
-| `ST2067-21:2023:6.2.1/SampledWidth` | SampledWidth must equal StoredWidth. | ERROR | Video |
-| `ST2067-21:2023:6.2.1/SampledXOffset` | SampledXOffset must be zero. | ERROR | Video |
-| `ST2067-21:2023:6.2.1/SampledYOffset` | SampledYOffset must be zero. | ERROR | Video |
-| `ST2067-21:2023:6.2.1/StoredF2Offset` | StoredF2Offset must be zero. | ERROR | Video |
-| `ST2067-21:2023:6.2.1/TransferCharacteristic` | TransferCharacteristic field is absent from the picture descriptor (Table 8). | ERROR | Video |
-| `ST2067-21:2023:6.2.2/TransferCharacteristic` | TransferCharacteristic UL is present but not a recognized value. | ERROR | Video |
-| `ST2067-21:2023:6.2.3/CodingEquations` | CodingEquations UL is present but not a recognized value. | ERROR | Video |
-| `ST2067-21:2023:6.2.4/ColorPrimaries` | ColorPrimaries UL is present but not a recognized value. | ERROR | Video |
-| `ST2067-21:2023:6.2.5/J2KRequired` | Video essence is not JPEG 2000 encoded as required by App2E. | ERROR | Encoding |
-| `ST2067-21:2023:6.3/AlphaMaxRef` | AlphaMaxRef value is not permitted. | ERROR | Video |
-| `ST2067-21:2023:6.3/AlphaMinRef` | AlphaMinRef value is not permitted. | ERROR | Video |
-| `ST2067-21:2023:6.3/ComponentMaxRef` | ComponentMaxRef value is not in the permitted range. | ERROR | Video |
-| `ST2067-21:2023:6.3/ComponentMinRef` | ComponentMinRef value is not in the permitted range. | ERROR | Video |
-| `ST2067-21:2023:6.3/Palette` | Palette is present; palette images are not permitted in App2E. | ERROR | Video |
-| `ST2067-21:2023:6.3/PaletteLayout` | PaletteLayout is present; palette layout is not permitted in App2E. | ERROR | Video |
-| `ST2067-21:2023:6.3/ScanningDirection` | ScanningDirection value is not in the permitted set. | ERROR | Video |
-| `ST2067-21:2023:6.3.2/ComponentRefValues` | Component max/min reference values are inconsistent with bit depth. | ERROR | Video |
-| `ST2067-21:2023:6.4/AlphaSampleDepth` | AlphaSampleDepth value is not permitted. | ERROR | Video |
-| `ST2067-21:2023:6.4/ColorSiting` | ColorSiting value is not in the permitted set. | ERROR | Video |
-| `ST2067-21:2023:6.4/ComponentDepth` | ComponentDepth value is not in the permitted set (8 / 10 / 12 / 16). | ERROR | Video |
-| `ST2067-21:2023:6.4/HorizontalSubsampling` | HorizontalSubsampling value is not in the permitted set. | ERROR | Video |
-| `ST2067-21:2023:6.4/PaddingBits` | PaddingBits must be zero. | ERROR | Video |
-| `ST2067-21:2023:6.4/ReversedByteOrder` | ReversedByteOrder flag is set; byte reversal is not permitted. | ERROR | Video |
-| `ST2067-21:2023:6.4/VerticalSubsampling` | VerticalSubsampling value is not in the permitted set. | ERROR | Video |
-| `ST2067-21:2023:6.4.3/BlackRefLevel` | BlackRefLevel value is inconsistent with ComponentDepth. | ERROR | Video |
-| `ST2067-21:2023:6.4.3/ColorRange` | ColorRange value is not in the permitted set. | ERROR | Video |
-| `ST2067-21:2023:6.4.3/WhiteRefLevel` | WhiteRefLevel value is inconsistent with ComponentDepth. | ERROR | Video |
-| `ST2067-21:2023:6.5/AudioSampleRate` | Audio sample rate must be 48 000 Hz. | ERROR | Audio |
-| `ST2067-21:2023:6.5/QuantizationBits` | QuantizationBits must be 16 or 24. | ERROR | Audio |
-| `ST2067-21:2023:6.5.2/CodingStyle` | JPEG 2000 codestream coding style is not compliant. | ERROR | Encoding |
-| `ST2067-21:2023:6.5.2/J2CLayout` | JPEG 2000 codestream layout does not meet App2E requirements. | ERROR | Encoding |
-| `ST2067-21:2023:6.5.2/J2KExtendedCapabilities` | JPEG 2000 extended capabilities are declared but not permitted. | ERROR | Encoding |
-| `ST2067-21:2023:6.5.2/JPEG2000SubDescriptor` | JPEG2000SubDescriptor is absent or incomplete. | WARNING | Encoding |
-| `ST2067-21:2023:6.2.5/J2K-HT-Not-Allowed` | JPEG 2000 HT (ISO 15444-15) is not permitted by App2E 2020. | ERROR | Encoding |
-| `ST2067-21:2023:6.2.5/J2K-4K-Resolution` | JPEG 2000 IMF 4K Profile: stored resolution is outside the permitted range. | ERROR | Encoding |
-| `ST2067-21:2023:6.2.5/J2K-2K-Resolution` | JPEG 2000 IMF 2K Profile: stored resolution is outside the permitted range. | ERROR | Encoding |
-| `ST2067-21:2023:6.2.5/J2K-BCP-Resolution` | JPEG 2000 Broadcast Contribution Profile: stored resolution is outside the permitted range. | ERROR | Encoding |
-| `ST2067-21:2023:7.1/ApplicationIdentification` | ApplicationIdentification is required for App2E compositions. | ERROR | Metadata |
-| `ST2067-21:2023:7.1/ContentMaturityRating-Agency` | ContentMaturityRating Agency is empty. | ERROR | Metadata |
-| `ST2067-21:2023:7.1/ContentMaturityRating-Agency-URI` | ContentMaturityRating Agency is not a valid xs:anyURI. | ERROR | Metadata |
-| `ST2067-21:2023:7.2/HomogeneousImageEssence` | All image essence in a composition shall use the same color system. | ERROR | Video |
-| `ST2067-21:2023:7.1/AppIdMismatch` | Application identifier in CPL ExtensionProperties does not match the expected App2E URI. | WARNING | Metadata |
-| `ST2067-21:2023:7.4/SegmentDurationMultiple` | Segment duration must be an integer multiple of 5 edit units. | ERROR | Timing |
-| `ST2067-21:2023:7.5/MaxCLLMaxFALL` | MaxCLL / MaxFALL HDR metadata is absent; recommended for HDR content. | INFO | Video |
+| Rule | Description | Category | 2023 |
+|------|-------------|----------|------|
+| `ST2067-202/NamespaceUriMissing` | ISXDDataEssenceDescriptor: NamespaceURI shall be present (§9.2 Table 5, Req). | Data | 9.2✓ error |
+| `ST2067-202/ISXDSequenceNoResources` | ISXDSequence shall contain at least one Resource. | Data | 6✓ error |
+| `ST2067-202/ISXDSequenceSourceEncodingInvalid` | ISXDSequence Resource.SourceEncoding does not reference an ISXDDataEssenceDescriptor. | Data | 6✓ error |
+| `ST2067-202/NamespaceUriMismatch` | All ISXD Track Files referenced by an ISXD Virtual Track shall have an identical NamespaceURI value (§6). | Data | 6✓ error |
+| `ST2067-202/EditRateMismatch` | The Edit Rate of an ISXD Virtual Track shall be equal to the Edit Rate of the Main Image Virtual Track (§6). | Data | 6✓ error |
+| `ST2067-202/ISXDVirtualTrackMissing` | A Composition that references an ISXD Track File shall contain one or more ISXD Virtual Tracks (§6). | Data | 6✓ error |
+| `ST2067-202/DataEssenceCodingMissing` | ISXDDataEssenceDescriptor: DataEssenceCoding shall be present (§9.3). | Data | 9.3✓ error |
+| `ST2067-202/DataEssenceCodingInvalid` | ISXDDataEssenceDescriptor: DataEssenceCoding shall be the UTF-8 Text Data Essence Coding UL (§9.3 Table 6). | Data | 9.3✓ error |
+| `ST2067-202/EssenceContainerInvalid` | The Essence Container UL of an ISXD Track File, as carried in its Essence Descriptor (ContainerFormat), shall be the Frame Wrapped ISXD Container UL, urn:smpte:ul:060e2b34.04010105.0e090607.01010103 (§9.1 Table 3). | Data | 9.1✓ error |
 
-### 2025
+## SMPTE ST 2067-203 — MGA S-ADM Audio Plug-in
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-21:2025:5.6/FNTimedText` | Timed text track designated as Forced Narrative (FN) does not comply with §5.6. | ERROR | Subtitle |
-| `ST2067-21:2025:5.6/HICTimedText` | Timed text track designated as HI-Caption (HIC) does not comply with §5.6. | ERROR | Subtitle |
+| Rule | Description | Category | 2023 |
+|------|-------------|----------|------|
+| `ST2067-203/SequenceResourceNotTrackFile` | Each MGASADMSignalSequence element shall contain one or more Resource elements of type TrackFileResourceType, each referencing an MGA S-ADM Track File (§6.3.2): a Resource has no TrackFileId or no SourceEncoding, both required by TrackFileResourceType. | Audio | 6.3.2✓ error |
+| `ST2067-203/VirtualTrackParameterSetMissing` | The ExtensionProperties element of the Composition Playlist shall include exactly one MGASADMVirtualTrackParameterSet for each MGA S-ADM Virtual Track (§6.3.4.1): an MGA S-ADM Virtual Track (the MGASADMSignalSequence elements sharing one TrackId) has none. | Audio | 6.3.4.1✓ error |
+| `ST2067-203/VirtualTrackParameterSetDuplicate` | The ExtensionProperties element of the Composition Playlist shall include exactly one MGASADMVirtualTrackParameterSet for each MGA S-ADM Virtual Track (§6.3.4.1): an MGA S-ADM Virtual Track has more than one. | Audio | 6.3.4.1✓ error |
+| `ST2067-203/VirtualTrackParameterSetIdDuplicate` | No two MGASADMVirtualTrackParameterSet instances shall have the same Id values (§6.3.4.2). | Audio | 6.3.4.2✓ error |
+| `ST2067-203/VirtualTrackParameterSetOrphaned` | The TrackId of an MGASADMVirtualTrackParameterSet shall be the TrackId of the MGA S-ADM Virtual Track it describes (§6.3.4.3): no MGASADMSignalSequence in the Composition has that TrackId. | Audio | 6.3.4.3✓ error |
+| `ST2067-203/VirtualTrackParameterSetInvalid` | An MGASADMVirtualTrackParameterSet element shall be as defined in Table 6 (§6.3.4.1), and each MGASADMSoundfieldGroupSelector as defined in Table 7 (Subclause 6.3.5.1): Id, TrackId and MGASADMOperationalMode exactly once and in that order, Id, TrackId and ResourceId of type dcml:UUIDType, at least one MGASoundfieldGroupLinkID (dcml:UUIDType) per MGASADMSoundfieldGroupSelector. | Audio | 6.3.4.1✓ error |
+| `ST2067-203/OperationalModeUnknown` | The MGASADMOperationalMode shall be the URI of the Operational Mode to which the MGA S-ADM Virtual Track conforms (§6.3.4.4), and each Operational Mode is identified by a predefined URI (Subclause 7.1). The value is in this document's namespace (http://www.smpte-ra.org/ns/2067-203/2022) but names no Operational Mode this document defines: the only one is Operational Mode A, http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-A (Subclause 7.2.3). An empty value names no Operational Mode either. | Audio | 6.3.4.4✓ error |
+| `ST2067-203/OperationalModeNotRecognized` | An MGA S-ADM Virtual Track shall conform to an Operational Mode defined in this document or elsewhere (§7.1). Its MGASADMOperationalMode names an Operational Mode outside this document, which imferno does not know: conformance to that Operational Mode was not checked. | Audio | 7.1✓ warning |
+| `ST2067-203/SoundfieldGroupSelectorDuplicate` | There shall be zero or one MGASADMSoundfieldGroupSelector elements for each Resource in the MGA S-ADM Virtual Track (§6.3.4.5): an MGASADMVirtualTrackParameterSet has more than one for one Resource. | Audio | 6.3.4.5✓ error |
+| `ST2067-203/SoundfieldGroupSelectorResourceIdOrphaned` | The ResourceId of an MGASADMSoundfieldGroupSelector shall be the Id of the Resource from which soundfield groups are selected (§6.3.5.2), a Resource in the MGA S-ADM Virtual Track (Subclause 6.3.4.5): no Resource of the MGASADMSignalSequence elements with the parameter set's TrackId has that Id. | Audio | 6.3.5.2✓ error |
+| `ST2067-203/SoundfieldGroupLinkIdDuplicate` | Within each MGASADMSoundfieldGroupSelector element, no MGA Soundfield Group Label SubDescriptor instance shall be referenced more than once (§6.3.4.5): two MGASoundfieldGroupLinkID elements of one MGASADMSoundfieldGroupSelector carry the same value. | Audio | 6.3.4.5✓ error |
+| `ST2067-203/EditRateNotHomogeneous` | Within a given MGA S-ADM Virtual Track, the EditRate shall remain constant (§6.3.3): Resources of the MGASADMSignalSequence elements sharing one TrackId have different Edit Rates. | Audio | 6.3.3✓ error |
+| `ST2067-203/EditRateNotMultipleOfMainImage` | The Edit Rate of an MGASADMSignalSequence Resource shall be an integer multiple of the Edit Rate of the Main Image Virtual Track (§6.3.2). | Audio | 6.3.2✓ error |
 
-## ST 2067-201 — IAB Plug-in
+## SMPTE ST 2067-204 — Audio with ADM Metadata Plug-in
 
-### 2019
+| Rule | Description | Category | 2026-05 |
+|------|-------------|----------|------|
+| `ST2067-204/SequenceResourceNotTrackFile` | Each ADMAudioSequence element shall contain one or more Resource elements of type TrackFileResourceType, each referencing an ADM Audio Track File (§6.3.2): a Resource has no TrackFileId or no SourceEncoding, both required by TrackFileResourceType. | Audio | 6.3.2✓ error |
+| `ST2067-204/VirtualTrackParameterSetMissing` | The ExtensionProperties element of the Composition Playlist shall include exactly one ADMAudioVirtualTrackParameterSet for each ADM Audio Virtual Track (§6.3.4.1): an ADM Audio Virtual Track (the ADMAudioSequence elements sharing one TrackId) has none. | Audio | 6.3.4.1✓ error |
+| `ST2067-204/VirtualTrackParameterSetDuplicate` | The ExtensionProperties element of the Composition Playlist shall include exactly one ADMAudioVirtualTrackParameterSet for each ADM Audio Virtual Track (§6.3.4.1): an ADM Audio Virtual Track has more than one. | Audio | 6.3.4.1✓ error |
+| `ST2067-204/VirtualTrackParameterSetIdDuplicate` | No two ADMAudioVirtualTrackParameterSet instances shall have the same Id values (§6.3.4.2). | Audio | 6.3.4.2✓ error |
+| `ST2067-204/VirtualTrackParameterSetOrphaned` | The TrackId of an ADMAudioVirtualTrackParameterSet shall be the TrackId of the ADM Audio Virtual Track it describes (§6.3.4.3): no ADMAudioSequence in the Composition has that TrackId. | Audio | 6.3.4.3✓ error |
+| `ST2067-204/VirtualTrackParameterSetInvalid` | An ADMAudioVirtualTrackParameterSet element shall be as defined in Table 5 (§6.3.4.1), and each ADMSoundfieldGroupSelector as defined in Table 6 (Subclause 6.3.5.1): Id, TrackId and ADMOperationalMode exactly once and in that order, Id, TrackId and ResourceId of type dcml:UUIDType, at least one ADMSoundfieldGroupLinkID (dcml:UUIDType) per ADMSoundfieldGroupSelector. | Audio | 6.3.4.1✓ error |
+| `ST2067-204/OperationalModeUnknown` | The ADMOperationalMode shall be the URI of the Operational Mode to which the ADM Audio Virtual Track conforms (§6.3.4.4), and each Operational Mode is identified by a predefined URI (Subclause 7.1). The value is in this document's namespace (http://www.smpte-ra.org/ns/2067-204/2022) but names no Operational Mode this document defines: the only one is Operational Mode A, http://www.smpte-ra.org/ns/2067-204/2022#Operational-Mode-A (Subclause 7.2.3). An empty value names no Operational Mode either. | Audio | 6.3.4.4✓ error |
+| `ST2067-204/OperationalModeNotRecognized` | An ADM Audio Virtual Track shall conform to an Operational Mode defined in this document or elsewhere (§7.1). Its ADMOperationalMode names an Operational Mode outside this document, which imferno does not know: conformance to that Operational Mode was not checked. | Audio | 7.1✓ warning |
+| `ST2067-204/SoundfieldGroupSelectorDuplicate` | There shall be zero or one ADMSoundfieldGroupSelector elements for each Resource in the ADM Audio Virtual Track (§6.3.4.5): an ADMAudioVirtualTrackParameterSet has more than one for one Resource. | Audio | 6.3.4.5✓ error |
+| `ST2067-204/SoundfieldGroupSelectorResourceIdOrphaned` | The ResourceId of an ADMSoundfieldGroupSelector shall be the Id of the Resource from which soundfield groups are selected (§6.3.5.2), a Resource in the ADM Audio Virtual Track (Subclause 6.3.4.5): no Resource of the ADMAudioSequence elements with the parameter set's TrackId has that Id. | Audio | 6.3.5.2✓ error |
+| `ST2067-204/SoundfieldGroupLinkIdDuplicate` | Within each ADMSoundfieldGroupSelector element, no ADMSoundfieldGroupLabelSubDescriptor instance shall be referenced more than once (§6.3.4.5): two ADMSoundfieldGroupLinkID elements of one ADMSoundfieldGroupSelector carry the same value. | Audio | 6.3.4.5✓ error |
+| `ST2067-204/EditRateNotHomogeneous` | Within a given ADM Audio Virtual Track, the EditRate shall remain constant (§6.3.3): Resources of the ADMAudioSequence elements sharing one TrackId have different Edit Rates. | Audio | 6.3.3✓ error |
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-201:2019:5.9/CodecForbidden` | IABEssenceDescriptor: Codec item shall not be present (§5.9). | ERROR | Audio |
-| `ST2067-201:2019:5.9/ElectrospatialFormulationForbidden` | IABEssenceDescriptor: ElectrospatialFormulation shall not be present (§5.9). | ERROR | Audio |
-| `ST2067-201:2019:5.9/QuantizationBitsMissing` | IABEssenceDescriptor: QuantizationBits is missing; shall be 24. | WARNING | Audio |
-| `ST2067-201:2019:5.9/QuantizationBitsInvalid` | IABEssenceDescriptor: QuantizationBits shall be 24. | ERROR | Audio |
-| `ST2067-201:2019:5.3/ContainerFormatMissing` | IABEssenceDescriptor: ContainerFormat is missing. | WARNING | Audio |
-| `ST2067-201:2019:5.3/EssenceContainerInvalid` | IABEssenceDescriptor: ContainerFormat is not the required IAB container UL. | ERROR | Audio |
-| `ST2067-201:2019:5.9/AudioSamplingRateMissing` | IABEssenceDescriptor: AudioSampleRate is missing; shall be 48000/1. | WARNING | Audio |
-| `ST2067-201:2019:5.9/AudioSamplingRateInvalid` | IABEssenceDescriptor: AudioSampleRate shall be 48000/1. | ERROR | Audio |
-| `ST2067-201:2019:5.9/SoundCompressionMissing` | IABEssenceDescriptor: SoundCompression is missing. | WARNING | Audio |
-| `ST2067-201:2019:5.9/SoundCompressionInvalid` | IABEssenceDescriptor: SoundCompression is not the required IAB compression UL. | ERROR | Audio |
-| `ST2067-201:2019:5.9/ChannelCountNotZero` | IABEssenceDescriptor: ChannelCount shall be the distinguished value 0 (2019 edition). | ERROR | Audio |
-| `ST2067-201:2019:5.9/SubDescriptorMissing` | IABEssenceDescriptor: IABSoundfieldLabelSubDescriptor shall be present. | ERROR | Audio |
-| `ST2067-201:2019:5.9/MCATagSymbolMissing` | IABSoundfieldLabelSubDescriptor: MCATagSymbol is missing; shall be "IAB". | ERROR | Audio |
-| `ST2067-201:2019:5.9/MCATagSymbolInvalid` | IABSoundfieldLabelSubDescriptor: MCATagSymbol shall be "IAB". | ERROR | Audio |
-| `ST2067-201:2019:5.9/MCATagNameMissing` | IABSoundfieldLabelSubDescriptor: MCATagName is missing; shall be "IAB". | ERROR | Audio |
-| `ST2067-201:2019:5.9/MCATagNameInvalid` | IABSoundfieldLabelSubDescriptor: MCATagName shall be "IAB". | ERROR | Audio |
-| `ST2067-201:2019:5.9/MCALabelDictionaryIDMissing` | IABSoundfieldLabelSubDescriptor: MCALabelDictionaryID is missing. | ERROR | Audio |
-| `ST2067-201:2019:5.9/MCALabelDictionaryIDInvalid` | IABSoundfieldLabelSubDescriptor: MCALabelDictionaryID is not the required IAB label UL. | ERROR | Audio |
-| `ST2067-201:2019:6.2/MainAudioMissing` | Segment has IABSequence but no MainAudioSequence (§6.2). | ERROR | Audio |
-| `ST2067-201:2019:6.2/IABSequenceNoResources` | IABSequence shall contain at least one Resource (§6.2). | ERROR | Audio |
-| `ST2067-201:2019:6.2/IABSequenceSourceEncodingInvalid` | IABSequence Resource.SourceEncoding does not reference an IABEssenceDescriptor (§6.2). | ERROR | Audio |
+## XML Schema validation
 
-### 2021
+| Rule | Description | Category | CPL-2013 | CPL-2016 | CPL-2020 | PKL-2016 | DCI-PKL-2007 | SCM-2018 | OPL-2014 | AM-2014 | custom | unvendored |
+|------|-------------|----------|------|------|------|------|------|------|------|------|------|------|
+| `XSD/ElementMissing` | A required element is absent (XSD minOccurs violated). | Schema | 5.1 error | 5.1 error | 5.1 error | K error | 7 error | 6.2 error | 4.2 error | 11 error | · error | — |
+| `XSD/UnexpectedElement` | An element appears outside its declared content model. | Schema | 5.1 error | 5.1 error | 5.1 error | K error | 7 error | 6.2 error | 4.2 error | 11 error | · error | — |
+| `XSD/PatternInvalid` | A value violates an xs:pattern facet on its type. | Schema | 5.1 error | 5.1 error | 5.1 error | K error | 7 error | 6.2 error | 4.2 error | 11 error | · error | — |
+| `XSD/TypeInvalid` | A value violates its declared XSD type (built-in or restriction). | Schema | 5.1 error | 5.1 error | 5.1 error | K error | 7 error | 6.2 error | 4.2 error | 11 error | · error | — |
+| `XSD/SchemaConstraintFailed` | An XSD constraint failed; see message for details. | Schema | 5.1 error | 5.1 error | 5.1 error | K error | 7 error | 6.2 error | 4.2 error | 11 error | · error | — |
+| `XSD/ValidationAborted` | XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled. | Schema | 5.1 critical | 5.1 critical | 5.1 critical | K critical | 7 critical | 6.2 critical | 4.2 critical | 11 critical | · critical | — |
+| `XSD/NotValidated` | XSD validation was skipped: no vendored schema covers this document's namespace. | Schema | — | — | — | — | — | — | — | — | — | · info |
 
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-201:2021:5.9/CodecForbidden` | IABEssenceDescriptor: Codec item shall not be present (§5.9). | ERROR | Audio |
-| `ST2067-201:2021:5.9/ElectrospatialFormulationForbidden` | IABEssenceDescriptor: ElectrospatialFormulation shall not be present (§5.9). | ERROR | Audio |
-| `ST2067-201:2021:5.9/QuantizationBitsMissing` | IABEssenceDescriptor: QuantizationBits is missing; shall be 24. | WARNING | Audio |
-| `ST2067-201:2021:5.9/QuantizationBitsInvalid` | IABEssenceDescriptor: QuantizationBits shall be 24. | ERROR | Audio |
-| `ST2067-201:2021:5.3/ContainerFormatMissing` | IABEssenceDescriptor: ContainerFormat is missing. | WARNING | Audio |
-| `ST2067-201:2021:5.3/EssenceContainerInvalid` | IABEssenceDescriptor: ContainerFormat is not the required IAB container UL. | ERROR | Audio |
-| `ST2067-201:2021:5.9/AudioSamplingRateMissing` | IABEssenceDescriptor: AudioSampleRate is missing; shall be 48000/1. | WARNING | Audio |
-| `ST2067-201:2021:5.9/AudioSamplingRateInvalid` | IABEssenceDescriptor: AudioSampleRate shall be 48000/1. | ERROR | Audio |
-| `ST2067-201:2021:5.9/SoundCompressionMissing` | IABEssenceDescriptor: SoundCompression is missing. | WARNING | Audio |
-| `ST2067-201:2021:5.9/SoundCompressionInvalid` | IABEssenceDescriptor: SoundCompression is not the required IAB compression UL. | ERROR | Audio |
-| `ST2067-201:2021:5.9/ChannelCountNotZero` | IABEssenceDescriptor: ChannelCount shall be the distinguished value 0 (2019 edition). | ERROR | Audio |
-| `ST2067-201:2021:5.9/SubDescriptorMissing` | IABEssenceDescriptor: IABSoundfieldLabelSubDescriptor shall be present. | ERROR | Audio |
-| `ST2067-201:2021:5.9/MCATagSymbolMissing` | IABSoundfieldLabelSubDescriptor: MCATagSymbol is missing; shall be "IAB". | ERROR | Audio |
-| `ST2067-201:2021:5.9/MCATagSymbolInvalid` | IABSoundfieldLabelSubDescriptor: MCATagSymbol shall be "IAB". | ERROR | Audio |
-| `ST2067-201:2021:5.9/MCATagNameMissing` | IABSoundfieldLabelSubDescriptor: MCATagName is missing; shall be "IAB". | ERROR | Audio |
-| `ST2067-201:2021:5.9/MCATagNameInvalid` | IABSoundfieldLabelSubDescriptor: MCATagName shall be "IAB". | ERROR | Audio |
-| `ST2067-201:2021:5.9/MCALabelDictionaryIDMissing` | IABSoundfieldLabelSubDescriptor: MCALabelDictionaryID is missing. | ERROR | Audio |
-| `ST2067-201:2021:5.9/MCALabelDictionaryIDInvalid` | IABSoundfieldLabelSubDescriptor: MCALabelDictionaryID is not the required IAB label UL. | ERROR | Audio |
-| `ST2067-201:2021:6.2/MainAudioMissing` | Segment has IABSequence but no MainAudioSequence (§6.2). | ERROR | Audio |
-| `ST2067-201:2021:6.2/IABSequenceNoResources` | IABSequence shall contain at least one Resource (§6.2). | ERROR | Audio |
-| `ST2067-201:2021:6.2/IABSequenceSourceEncodingInvalid` | IABSequence Resource.SourceEncoding does not reference an IABEssenceDescriptor (§6.2). | ERROR | Audio |
+## imferno engine
 
-### 2026
+| Rule | Description | Category | Clause |
+|------|-------------|----------|------|
+| `IMFERNO/ExtensionSequenceNotValidated` | The CPL contains Sequences of a kind imferno does not validate (Extension Sequences, e.g. ST 2067-203 MGASADMSignalSequence or ST 2067-2 CommentarySequence). Their EssenceDescriptor and Track File references are counted, but their essence, their Track Files and the constraints of the specification that defines them were not checked. For ST 2067-203 MGASADMSignalSequence and ST 2067-204 ADMAudioSequence, whose CPL-level constraints imferno checks, the notice says so and names what was still not validated (the Track Files and the audio metadata). The report is therefore not fully validated (is_fully_validated = false); is_compliant is unaffected because nothing is known to be wrong. | Structure | Cpl warning |
+| `IMFERNO/SequenceListUnreadable` | The CPL XML is not well-formed (e.g. an end tag whose prefix differs from its start tag, which the namespace-stripping CPL model does not notice), so its Extension Sequences could not all be collected. Sequences after that point and their references are unknown: DanglingEssenceDescriptor is not checked for this CPL and the report is not fully validated (is_fully_validated = false). The well-formedness error itself is reported by the XSD pre-pass (XSD/ValidationAborted). | Structure | Cpl warning |
+| `IMFERNO/EditionAssumed` | The edition of a spec applied to a document (the package, a CPL, the Asset Map) could not be determined: its namespace is shared by several editions and nothing in it tells them apart, or the evidence names no single one of them. The newest candidate was applied; the message names the namespace seen and the edition used. | Structure | Package info |
+| `IMFERNO/EditionConflict` | The namespace of a document allows only one edition of a spec, but other evidence in it (e.g. the ApplicationIdentification) names another edition. The namespace's edition was applied; the message names both editions and the evidence. | Structure | Package warning |
+| `IMFERNO/EditionPinned` | The edition of a spec applied to a document (the package, a CPL, an MXF track file) was set by the caller: pinned by an option (coreSpec / --core-spec, cplSpec / --cpl-spec, iabSpec / --iab-spec), or following from a pinned ST 2067-2 edition through its dated references. The message names the edition applied, the pin it comes from, what the document itself declares and would give on its own (and whether that would have been an EditionConflict or EditionAssumed), and any evidence in the document that points elsewhere (the pin wins). For the package and CPLs reported whenever a pin was applied, also when it agrees with the document; for an MXF track file (ST 377-1, ST 377-4, ST 2067-201 in one notice) only when the pins change its editions. | Structure | Package info |
+| `IMFERNO/PinNotApplied` | A pin the caller gave could not be applied: a core_namespace_uri that is no Core Constraints namespace (nothing is pinned; the edition is resolved from the documents), a core_namespace_uri that disagrees with coreSpec / --core-spec (coreSpec wins), or a Core Constraints namespace URI in application_identification_uris (not applied: no validator, no pin, no evidence; pin with coreSpec / core_namespace_uri). The message names the pin and what was applied instead. Reported once per package (once per CPL when a CPL is validated on its own). | Structure | Package warning |
+| `IMFERNO/DeliveryNotChecked` | The package follows ST 2067-2:2013, which defines no delivery requirements (§7: an IMP is a Packing List and the assets it references): the delivery rules of later editions (Asset Map ingest, ASSETMAP.xml name, ST 429-9 Annex A paths, VOLINDEX) were not checked. Packing List Size and Hash are checked under ST 429-8. | Structure | Package info |
+| `IMFERNO/DiskChecksNotRun` | Asset presence, size and hash checks and MXF header checks were not run: the package has no local directory (in-memory XML, or remote input such as s3://). Reported only when the caller did not turn the disk checks off (skipDiskChecks / --skip-disk-checks); skipHashes has nothing to skip here. | Asset | Package info |
+| `IMFERNO/OpenFailed` | MXF file could not be opened for reading. | Container | Mxf critical |
+| `IMFERNO/PartitionPackParseFailed` | MXF header partition pack failed to parse. | Container | Mxf critical |
+| `IMFERNO/RegXmlConversionFailed` | MXF header metadata could not be converted to RegXML. | Container | Mxf warning |
+| `IMFERNO/MxfHeaderUnreadable` | MXF file could not be parsed; it may be truncated or corrupt. | Asset | Mxf warning |
+| `IMFERNO/EssenceContainersDetected` | Informational trace of how many essence containers the MXF declares. | Container | Mxf info |
+| `IMFERNO/IoError` | An I/O error prevented the asset from being read. | Asset | General error |
+| `IMFERNO/UnreferencedAsset` | Asset is present in the AssetMap but not referenced by any CPL Virtual Track and has no SCM declaration. Likely a sidecar essence without an SCM. | Structure | Package info |
+| `IMFERNO/UnlistedEssence` | File is present in the package directory but not listed in the AssetMap. The file is invisible to any conforming IMF reader. | Structure | Package info |
+| `IMFERNO/ParseError` | IMF package failed to parse due to a structural error. Nothing was validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off. | Structure | Package critical |
+| `IMFERNO/PklParseError` | A Packing List referenced by the AssetMap could not be parsed. It was not validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off. | Structure | Package error |
+| `IMFERNO/XmlAssetParseError` | An XML asset could not be parsed as CPL, OPL, or SCM. It was not validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off. | Structure | Package warning |
+| `IMFERNO/XmlReadError` | An XML file could not be read from disk. | Structure | Package warning |
+| `IMFERNO/ReadDirError` | Could not scan the package directory. | Structure | Package info |
+| `IMFERNO/DirEntryError` | Could not read a directory entry while scanning for unlisted essences. | Structure | Package info |
+| `IMFERNO/PathTraversal` | An asset chunk path attempts to escape the package root directory (path traversal): lexically, or through a symbolic link whose target is outside the root. Such an asset is not read. | Structure | Package error |
+| `IMFERNO/ApplicationProfileNotValidated` | Application-profile validation was not performed for the CPL: ApplicationIdentification is absent or lists URIs imferno has no validator for. | Structure | Package warning |
+| `IMFERNO/RuleNotInEdition` | Internal: a check reported a rule against an edition whose table row says the edition does not contain it. The finding was dropped; please report this as an imferno bug. | Structure | Engine warning |
 
-The 2026 revision keeps every 2021 rule verbatim (same namespace `/ns/2067-201/2019` per the canonical PDF and inline HTML schema). It adds **one** recommendation in the new Annex E. Select `AppIabPlugin2026` (or `St2067_201_2026` in `app_specs`) to opt in.
-
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-201:2026:Annex-E/IabChannelSubDescriptorRecommended` | Track File should carry an `IABChannelSubDescriptor` for each channel of each `BedDefinition` (Annex E §E.2). | WARNING | Audio |
-
-## ST 2067-202 — ISXD Plug-in
-
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `ST2067-202:2022:5/SubDescriptorMissing` | ISXDDataEssenceDescriptor: ContainerConstraintsSubDescriptor shall be present. | ERROR | Audio |
-| `ST2067-202:2022:5/NamespaceUriMissing` | ISXDDataEssenceDescriptor: NamespaceURI is absent. | WARNING | Audio |
-| `ST2067-202:2022:6/ISXDSequenceNoResources` | ISXDSequence shall contain at least one Resource. | ERROR | Audio |
-| `ST2067-202:2022:6/ISXDSequenceSourceEncodingInvalid` | ISXDSequence Resource.SourceEncoding does not reference an ISXDDataEssenceDescriptor. | ERROR | Audio |
-| `ST2067-202:2022:6/NamespaceUriMismatch` | Resources in the same ISXDSequence reference descriptors with inconsistent NamespaceURI values. | ERROR | Audio |
-
-## imferno
-
-Codes emitted by imferno's package-level logic for conditions that don't map to a specific SMPTE spec clause.
-
-| Code | Description | Default Severity | Category |
-|------|-------------|-----------------|----------|
-| `IMFERNO:Package/UnreferencedAsset` | Asset is present in the AssetMap but not referenced by any CPL Virtual Track and has no SCM declaration. Likely a sidecar essence without an SCM. | INFO | Structure |
-| `IMFERNO:Package/UnlistedEssence` | MXF file is present in the package directory but not listed in the AssetMap. The file is invisible to any conforming IMF reader. | WARNING | Structure |
-| `IMFERNO:Package/ParseError` | IMF package failed to parse due to a structural error. | CRITICAL | Structure |
-| `IMFERNO:Package/PklParseError` | A Packing List referenced by the AssetMap could not be parsed. | ERROR | Structure |
-| `IMFERNO:Package/XmlAssetParseError` | An XML asset could not be parsed as CPL, OPL, or SCM. | WARNING | Structure |
-| `IMFERNO:Package/XmlReadError` | An XML file could not be read from disk. | WARNING | Structure |
-| `IMFERNO:Package/ReadDirError` | Could not scan the package directory. | INFO | Structure |
-| `IMFERNO:Package/DirEntryError` | Could not read a directory entry while scanning for unlisted essences. | INFO | Structure |
-| `IMFERNO:Package/PathTraversal` | An asset chunk path attempts to escape the package root directory (path traversal). | ERROR | Structure |

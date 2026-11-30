@@ -3,24 +3,24 @@
 //! Implements the IAB (Immersive Audio Bitstream) plug-in constraints for
 //! SMPTE ST 2067-201:2019 and ST 2067-201:2021.
 //!
-//! Both plug-in validators run App2E base validation (ST 2067-21) internally,
-//! then apply IAB-specific descriptor and sequence constraints.
+//! The plug-in validators apply only IAB constraints. ST 2067-201 does not
+//! reference ST 2067-21; App #2E rules come from the App #2E validator the
+//! CPL's ApplicationIdentification selects, in that edition.
 
 // codes live in iab_codes.rs (declared from validation/mod.rs)
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
-use crate::cpl::{CompositionPlaylist, McaTagSymbol};
-use crate::diagnostics::{Category, Location, Severity, ValidationIssue};
-use crate::validation::{App2E2021, ConstraintsValidator};
-
-use crate::validation::iab_codes::{self as iab_codes, IabCode};
+use crate::catalogue::st2067_201::{self, St2067_201Edition};
+use crate::cpl::{CompositionPlaylist, IABEssenceDescriptor, McaTagSymbol};
+use crate::diagnostics::{Location, ValidationIssue};
+use crate::validation::ConstraintsValidator;
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
 /// ST 2067-201:2019 IAB Level 0 Plug-in validator.
 ///
-/// Runs App2E base validation plus ST 2067-201:2019-specific IAB constraints.
+/// Applies the ST 2067-201:2019 IAB constraints.
 /// In the 2019 edition ChannelCount shall be the distinguished value 0.
 pub struct AppIabPlugin2019;
 
@@ -30,17 +30,13 @@ impl ConstraintsValidator for AppIabPlugin2019 {
     }
 
     fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
-        let mut issues = Vec::new();
-        App2E2021.validate_all(cpl, true, &mut issues);
-        validate_iab_descriptors(cpl, iab_codes::St2067_201_2019::for_code, true, &mut issues);
-        validate_iab_sequences(cpl, iab_codes::St2067_201_2019::for_code, &mut issues);
-        issues
+        validate_iab(cpl, St2067_201Edition::V2019)
     }
 }
 
 /// ST 2067-201:2021 IAB Level 0 Plug-in validator.
 ///
-/// Runs App2E base validation plus ST 2067-201:2021-specific IAB constraints.
+/// Applies the ST 2067-201:2021 IAB constraints.
 /// In the 2021 edition ChannelCount is ignored (not checked).
 ///
 /// **Selected by explicit caller request, not by document namespace.**
@@ -59,16 +55,7 @@ impl ConstraintsValidator for AppIabPlugin2021 {
     }
 
     fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
-        let mut issues = Vec::new();
-        App2E2021.validate_all(cpl, true, &mut issues);
-        validate_iab_descriptors(
-            cpl,
-            iab_codes::St2067_201_2021::for_code,
-            false,
-            &mut issues,
-        );
-        validate_iab_sequences(cpl, iab_codes::St2067_201_2021::for_code, &mut issues);
-        issues
+        validate_iab(cpl, St2067_201Edition::V2021)
     }
 }
 
@@ -95,28 +82,37 @@ impl ConstraintsValidator for AppIabPlugin2026 {
     }
 
     fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
-        let mut issues = AppIabPlugin2021.validate_cpl(cpl);
+        let mut issues = validate_iab(cpl, St2067_201Edition::V2026);
         validate_iab_channel_sub_descriptor_recommendation(cpl, &mut issues);
         issues
     }
 }
 
-/// ST 2067-201:2026 Annex E §E.2 — Warning-level recommendation.
+/// The checks every edition shares, reported against `spec_ed`.
+/// ChannelCount is checked only where the edition contains the rule (2019).
+fn validate_iab(cpl: &CompositionPlaylist, spec_ed: St2067_201Edition) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+    let check_channel_count = st2067_201::ChannelCountNotZero.in_edition(spec_ed);
+    validate_iab_descriptors(cpl, spec_ed, check_channel_count, &mut issues);
+    validate_iab_sequences(cpl, spec_ed, &mut issues);
+    validate_iab_homogeneous_essence(cpl, spec_ed, &mut issues);
+    issues
+}
+
+/// ST 2067-201:2026 §5.10.2: "An IAB Track File should contain one instance
+/// of an IAB Channel SubDescriptor, as defined in Annex E, for each channel
+/// of each BedDefinition."
 ///
-/// Walks every `IABEssenceDescriptor` in the CPL and flags those
-/// whose `SubDescriptors` block carries zero `IABChannelSubDescriptor`
-/// entries. The 2026 prose says "should contain one instance for each
-/// channel of each BedDefinition" — without parsing the IAB bitstream
-/// we can't count BedDefinition channels, so we use the conservative
-/// "any presence" heuristic: zero entries → warn; one or more → assume
-/// the writer met the recommendation.
+/// The BedDefinitions are in the Immersive Audio Bitstream, which is not
+/// decoded (and the 2026 descriptor's ChannelCount "shall be ignored"), so
+/// zero `IABChannelSubDescriptor` entries cannot be told apart from an
+/// object-only bitstream, which meets the recommendation with none. The
+/// catalogue row is an Info notice saying so, not a Warning (review A5-9);
+/// one or more entries are taken to meet it.
 fn validate_iab_channel_sub_descriptor_recommendation(
     cpl: &CompositionPlaylist,
     issues: &mut Vec<ValidationIssue>,
 ) {
-    use crate::diagnostics::codes::ValidationCode;
-    use crate::validation::iab_codes::St2067_201_2026Delta;
-
     let edl = match &cpl.essence_descriptor_list {
         Some(edl) => edl,
         None => return,
@@ -134,18 +130,19 @@ fn validate_iab_channel_sub_descriptor_recommendation(
             .map(|sd| sd.iab_channel_sub_descriptors.len())
             .unwrap_or(0);
         if n == 0 {
-            let code = St2067_201_2026Delta::IabChannelSubDescriptorRecommended;
             let ed_loc = Location::new()
                 .with_cpl(cpl.id)
                 .with_path(format!("EssenceDescriptor/{}", ed.id));
             issues.push(
-                ValidationIssue::new(
-                    code.default_severity(),
-                    code.category(),
-                    code.code(),
+                ValidationIssue::from_rule(
+                    &st2067_201::IabChannelSubDescriptorRecommended,
+                    St2067_201Edition::V2026,
                     format!(
-                        "IABEssenceDescriptor {}: no <IABChannelSubDescriptor> entries — \
-                         ST 2067-201:2026 Annex E §E.2 recommends one per channel of each BedDefinition.",
+                        "IABEssenceDescriptor {}: no <IABChannelSubDescriptor> entries. \
+                         ST 2067-201:2026 §5.10.2 recommends one per channel of each \
+                         BedDefinition (Annex E); the Immersive Audio Bitstream is not \
+                         decoded, so whether it has any is unknown. With no BedDefinition \
+                         (object-only) none are needed.",
                         ed.id,
                     ),
                 )
@@ -189,8 +186,10 @@ fn ul_matches(provided: &str, canonical: &str) -> bool {
             if group.len() != 8 {
                 return None;
             }
-            for i in (0..8).step_by(2) {
-                bytes[idx] = u8::from_str_radix(&group[i..i + 2], 16).ok()?;
+            // Bytes, not `&group[i..i + 2]`: an 8-byte group can hold a
+            // multi-byte character, and a str slice through it panics.
+            for pair in group.as_bytes().as_chunks::<2>().0 {
+                bytes[idx] = crate::assetmap::hex_byte(pair)?;
                 idx += 1;
             }
         }
@@ -205,12 +204,12 @@ fn ul_matches(provided: &str, canonical: &str) -> bool {
 
 /// ST 2067-201 §5.9: Validate IABEssenceDescriptor constraints.
 ///
-/// `code`: edition dispatch function (e.g. `St2067_201_2019::for_code`).
+/// `spec_ed`: the ST 2067-201 edition applied.
 /// `check_channel_count`: true for 2019 (ChannelCount shall be 0);
 ///                        false for 2021 (ChannelCount is ignored).
 fn validate_iab_descriptors(
     cpl: &CompositionPlaylist,
-    code: fn(IabCode) -> &'static str,
+    spec_ed: St2067_201Edition,
     check_channel_count: bool,
     issues: &mut Vec<ValidationIssue>,
 ) {
@@ -236,10 +235,9 @@ fn validate_iab_descriptors(
         // §5.9: Codec item shall NOT be present.
         if iab.codec.is_some() {
             issues.push(
-                ValidationIssue::new(
-                    Severity::Error,
-                    Category::Audio,
-                    code(IabCode::CodecForbidden),
+                ValidationIssue::from_rule(
+                    &st2067_201::CodecForbidden,
+                    spec_ed,
                     format!(
                         "IABEssenceDescriptor {}: Codec item shall not be present \
                          (ST 2067-201 §5.9)",
@@ -257,10 +255,9 @@ fn validate_iab_descriptors(
         if let Some(esf) = iab.electrospatial_formulation {
             if esf != 15 {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Audio,
-                        code(IabCode::ElectrospatialFormulationInvalid),
+                    ValidationIssue::from_rule(
+                        &st2067_201::ElectrospatialFormulationInvalid,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: ElectrospatialFormulation {} shall be 15 \
                              — multi-channel mode default (ST 2067-201 §5.9)",
@@ -276,10 +273,9 @@ fn validate_iab_descriptors(
         match iab.quantization_bits {
             None => {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Warning,
-                        Category::Audio,
-                        code(IabCode::QuantizationBitsMissing),
+                    ValidationIssue::from_rule(
+                        &st2067_201::QuantizationBitsMissing,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: QuantizationBits is missing; \
                              ST 2067-201 §5.9 requires 24",
@@ -291,10 +287,9 @@ fn validate_iab_descriptors(
             }
             Some(qb) if qb != 24 => {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Audio,
-                        code(IabCode::QuantizationBitsInvalid),
+                    ValidationIssue::from_rule(
+                        &st2067_201::QuantizationBitsInvalid,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: QuantizationBits {} shall be 24 \
                              (ST 2067-201 §5.9)",
@@ -311,10 +306,9 @@ fn validate_iab_descriptors(
         match &iab.container_format {
             None => {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Warning,
-                        Category::Audio,
-                        code(IabCode::ContainerFormatMissing),
+                    ValidationIssue::from_rule(
+                        &st2067_201::ContainerFormatMissing,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: ContainerFormat is missing; \
                              should be {IAB_CONTAINER_FORMAT}",
@@ -326,10 +320,9 @@ fn validate_iab_descriptors(
             }
             Some(cf) if !ul_matches(cf, IAB_CONTAINER_FORMAT) => {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Audio,
-                        code(IabCode::EssenceContainerInvalid),
+                    ValidationIssue::from_rule(
+                        &st2067_201::EssenceContainerInvalid,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: ContainerFormat `{cf}` is not the \
                              required IAB container UL {IAB_CONTAINER_FORMAT} \
@@ -353,10 +346,9 @@ fn validate_iab_descriptors(
         match &iab.audio_sample_rate {
             None => {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Audio,
-                        code(IabCode::AudioSamplingRateMissing),
+                    ValidationIssue::from_rule(
+                        &st2067_201::AudioSamplingRateMissing,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: AudioSampleRate is missing; \
                              ST 2067-201 §5.9 requires it to be present",
@@ -371,10 +363,9 @@ fn validate_iab_descriptors(
                     || (rate.numerator != 48000 && rate.numerator != 96000) =>
             {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Audio,
-                        code(IabCode::AudioSamplingRateInvalid),
+                    ValidationIssue::from_rule(
+                        &st2067_201::AudioSamplingRateInvalid,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: AudioSampleRate {}/{} is not an \
                              ST 2098-2 sampling rate (48000/1 or 96000/1) \
@@ -392,10 +383,9 @@ fn validate_iab_descriptors(
         match &iab.sound_compression {
             None => {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Warning,
-                        Category::Audio,
-                        code(IabCode::SoundCompressionMissing),
+                    ValidationIssue::from_rule(
+                        &st2067_201::SoundCompressionMissing,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: SoundCompression is missing; \
                              should be {IAB_SOUND_COMPRESSION}",
@@ -407,10 +397,9 @@ fn validate_iab_descriptors(
             }
             Some(sc) if !ul_matches(sc, IAB_SOUND_COMPRESSION) => {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Audio,
-                        code(IabCode::SoundCompressionInvalid),
+                    ValidationIssue::from_rule(
+                        &st2067_201::SoundCompressionInvalid,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: SoundCompression `{sc}` is not the \
                              required IAB UL {IAB_SOUND_COMPRESSION} (ST 2067-201 §5.9)",
@@ -428,10 +417,9 @@ fn validate_iab_descriptors(
             match iab.channel_count {
                 Some(cc) if cc != 0 => {
                     issues.push(
-                        ValidationIssue::new(
-                            Severity::Error,
-                            Category::Audio,
-                            code(IabCode::ChannelCountNotZero),
+                        ValidationIssue::from_rule(
+                            &st2067_201::ChannelCountNotZero,
+                            spec_ed,
                             format!(
                                 "IABEssenceDescriptor {}: ChannelCount {cc} shall be the \
                                  distinguished value 0 (ST 2067-201 §5.9, ST 377-1 Annex F.5)",
@@ -453,10 +441,9 @@ fn validate_iab_descriptors(
 
         if soundfield.is_none() {
             issues.push(
-                ValidationIssue::new(
-                    Severity::Error,
-                    Category::Audio,
-                    code(IabCode::SubDescriptorMissing),
+                ValidationIssue::from_rule(
+                    &st2067_201::SubDescriptorMissing,
+                    spec_ed,
                     format!(
                         "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor shall be \
                          present (ST 2067-201 §5.10.2)",
@@ -478,10 +465,9 @@ fn validate_iab_descriptors(
         match &sf.mca_tag_symbol {
             None => {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Audio,
-                        code(IabCode::MCATagSymbolMissing),
+                    ValidationIssue::from_rule(
+                        &st2067_201::MCATagSymbolMissing,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
                              MCATagSymbol shall be \"IAB\" (ST 2067-201 §5.10.4)",
@@ -493,10 +479,9 @@ fn validate_iab_descriptors(
             }
             Some(sym) if *sym != McaTagSymbol::Iab => {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Audio,
-                        code(IabCode::MCATagSymbolInvalid),
+                    ValidationIssue::from_rule(
+                        &st2067_201::MCATagSymbolInvalid,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
                              MCATagSymbol shall be \"IAB\", got \"{sym:?}\" \
@@ -514,10 +499,7 @@ fn validate_iab_descriptors(
         match sf.mca_tag_name.as_deref() {
             None => {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Audio,
-                        code(IabCode::MCATagNameMissing),
+                    ValidationIssue::from_rule(&st2067_201::MCATagNameMissing, spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
                              MCATagName shall be present (ST 2067-201 §5.10.3) with value \"IAB\" (§5.10.4)",
@@ -529,10 +511,9 @@ fn validate_iab_descriptors(
             }
             Some(name) if name != "IAB" => {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Audio,
-                        code(IabCode::MCATagNameInvalid),
+                    ValidationIssue::from_rule(
+                        &st2067_201::MCATagNameInvalid,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
                              MCATagName shall be \"IAB\", got \"{name}\" \
@@ -550,10 +531,9 @@ fn validate_iab_descriptors(
         match sf.mca_label_dictionary_id.as_deref() {
             None => {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Audio,
-                        code(IabCode::MCALabelDictionaryIDMissing),
+                    ValidationIssue::from_rule(
+                        &st2067_201::MCALabelDictionaryIDMissing,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
                              MCALabelDictionaryID is missing; shall be {IAB_MCA_LABEL_DICT_ID} \
@@ -566,10 +546,9 @@ fn validate_iab_descriptors(
             }
             Some(id) if !ul_matches(id, IAB_MCA_LABEL_DICT_ID) => {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Audio,
-                        code(IabCode::MCALabelDictionaryIDInvalid),
+                    ValidationIssue::from_rule(
+                        &st2067_201::MCALabelDictionaryIDInvalid,
+                        spec_ed,
                         format!(
                             "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
                              MCALabelDictionaryID `{id}` shall be {IAB_MCA_LABEL_DICT_ID} \
@@ -595,7 +574,7 @@ fn validate_iab_descriptors(
 ///   ST 2067-3 §6.9.3).
 fn validate_iab_sequences(
     cpl: &CompositionPlaylist,
-    code: fn(IabCode) -> &'static str,
+    spec_ed: St2067_201Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
     let iab_ed_ids: HashSet<String> = cpl
@@ -637,10 +616,9 @@ fn validate_iab_sequences(
             // §6.2: IABSequence shall contain at least one Resource.
             if iab_seq.resource_list.resources.is_empty() {
                 issues.push(
-                    ValidationIssue::new(
-                        Severity::Error,
-                        Category::Audio,
-                        code(IabCode::IABSequenceNoResources),
+                    ValidationIssue::from_rule(
+                        &st2067_201::IABSequenceNoResources,
+                        spec_ed,
                         format!(
                             "IABSequence {}: shall contain at least one Resource \
                              (ST 2067-201 §6.2)",
@@ -662,10 +640,9 @@ fn validate_iab_sequences(
                     let integer_multiple = rhs != 0 && lhs % rhs == 0 && lhs / rhs >= 1;
                     if !integer_multiple {
                         issues.push(
-                            ValidationIssue::new(
-                                Severity::Error,
-                                Category::Audio,
-                                code(IabCode::EditRateNotIntegerMultiple),
+                            ValidationIssue::from_rule(
+                                &st2067_201::EditRateNotIntegerMultiple,
+                                spec_ed,
                                 format!(
                                     "IABSequence {}: Resource {} EditRate {}/{} is not an \
                                      integer multiple of the Main Image Virtual Track Edit \
@@ -687,10 +664,9 @@ fn validate_iab_sequences(
                     let se_str = se.to_string();
                     if !iab_ed_ids.contains(&se_str) {
                         issues.push(
-                            ValidationIssue::new(
-                                Severity::Error,
-                                Category::Audio,
-                                code(IabCode::IABSequenceSourceEncodingInvalid),
+                            ValidationIssue::from_rule(
+                                &st2067_201::IABSequenceSourceEncodingInvalid,
+                                spec_ed,
                                 format!(
                                     "IABSequence {}: Resource {} SourceEncoding {se_str} \
                                      does not reference an IABEssenceDescriptor \
@@ -704,6 +680,126 @@ fn validate_iab_sequences(
                 }
             }
         }
+    }
+}
+
+/// ST 2067-201 §6.2.1 (2019, 2021; 2026 §6.2.2) Homogeneous Essence: "The
+/// following characteristics of the Immersive Audio Bitstream shall remain
+/// constant for all IAB Track Files referenced by a given IAB Virtual
+/// Track: BitDepth, FrameRate, SampleRate".
+///
+/// §5.9 sets the descriptor items from the first instance of each in the
+/// bitstream: QuantizationBits (BitDepth), SampleRate (FrameRate) and
+/// AudioSampleRate (SampleRate). The descriptors the Resources of one
+/// Virtual Track (TrackId, across Segments) reference are compared on
+/// these items; an item absent from a descriptor is not compared (its
+/// absence is reported by the §5.9 rules). One finding per Virtual Track.
+fn validate_iab_homogeneous_essence(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_201Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    type Item = (
+        &'static str,
+        fn(&IABEssenceDescriptor) -> Option<(u64, u64)>,
+    );
+    const ITEMS: [Item; 3] = [
+        ("QuantizationBits (BitDepth)", |d| {
+            d.quantization_bits.map(|q| (u64::from(q), 1))
+        }),
+        ("SampleRate (FrameRate)", |d| {
+            d.sample_rate
+                .map(|r| (u64::from(r.numerator), u64::from(r.denominator)))
+        }),
+        ("AudioSampleRate (SampleRate)", |d| {
+            d.audio_sample_rate
+                .map(|r| (u64::from(r.numerator), u64::from(r.denominator)))
+        }),
+    ];
+
+    let Some(edl) = &cpl.essence_descriptor_list else {
+        return;
+    };
+    let descriptors: HashMap<String, &IABEssenceDescriptor> = edl
+        .essence_descriptors
+        .iter()
+        .filter_map(|ed| Some((ed.id.to_string(), ed.iab_essence_descriptor.as_ref()?)))
+        .collect();
+
+    // TrackId → the IAB descriptors its Resources reference, in CPL order.
+    let mut tracks: Vec<(String, Vec<String>)> = Vec::new();
+    for segment in &cpl.segment_list.segments {
+        for seq in &segment.sequence_list.iab_sequences {
+            let track = seq.track_id.to_string();
+            let at = match tracks.iter().position(|(t, _)| *t == track) {
+                Some(at) => at,
+                None => {
+                    tracks.push((track, Vec::new()));
+                    tracks.len() - 1
+                }
+            };
+            for resource in &seq.resource_list.resources {
+                let Some(se) = resource.source_encoding.as_ref().map(|s| s.to_string()) else {
+                    continue;
+                };
+                if descriptors.contains_key(&se) && !tracks[at].1.contains(&se) {
+                    tracks[at].1.push(se);
+                }
+            }
+        }
+    }
+
+    for (track, eds) in tracks {
+        if eds.len() < 2 {
+            continue;
+        }
+        let differing: Vec<String> = ITEMS
+            .iter()
+            .filter_map(|&(item, value)| {
+                let values: Vec<(&String, (u64, u64))> = eds
+                    .iter()
+                    .filter_map(|ed| Some((ed, value(descriptors[ed])?)))
+                    .collect();
+                let &(_, (n0, d0)) = values.first()?;
+                // Rationals compare by value: 48000/1 equals 96000/2.
+                if values.iter().all(|&(_, (n, d))| {
+                    u128::from(n) * u128::from(d0) == u128::from(n0) * u128::from(d)
+                }) {
+                    return None;
+                }
+                let shown: Vec<String> = values
+                    .iter()
+                    .map(|(ed, (n, d))| match item {
+                        "QuantizationBits (BitDepth)" => format!("{n} (EssenceDescriptor {ed})"),
+                        _ => format!("{n}/{d} (EssenceDescriptor {ed})"),
+                    })
+                    .collect();
+                Some(format!("{item}: {}", shown.join(", ")))
+            })
+            .collect();
+        if differing.is_empty() {
+            continue;
+        }
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_201::EssenceNotHomogeneous,
+                spec_ed,
+                format!(
+                    "IAB Virtual Track {track}: the CPL EssenceDescriptors of the IAB Track \
+                     Files it references differ in {}. BitDepth, FrameRate and SampleRate \
+                     shall remain constant for all IAB Track Files of an IAB Virtual Track \
+                     (ST 2067-201 Homogeneous Essence). The CPL descriptors are compared, so \
+                     either the bitstreams differ or a CPL descriptor does not match its \
+                     Track File.",
+                    differing.join("; "),
+                ),
+            )
+            .with_location(
+                Location::new()
+                    .with_cpl(cpl.id)
+                    .with_path(format!("IABSequence[TrackId={track}]")),
+            ),
+        );
     }
 }
 
@@ -761,21 +857,27 @@ mod plugin_2026_tests {
         )
     }
 
-    /// 2026 fires the §5.10.2 recommendation warning when the IAB
-    /// descriptor has zero `IABChannelSubDescriptor` entries.
+    /// 2026 §5.10.2: "An IAB Track File should contain one instance of an
+    /// IAB Channel SubDescriptor ... for each channel of each
+    /// BedDefinition." With zero entries the descriptor meets that for an
+    /// object-only bitstream (no BedDefinition) and misses it otherwise;
+    /// the bitstream is not decoded, so this is a notice (Info) that says
+    /// so, not a Warning that the recommendation is missed (review A5-9).
     #[test]
-    fn plugin_2026_warns_when_iab_channel_subdescriptors_absent() {
+    fn plugin_2026_notes_when_iab_channel_subdescriptors_absent() {
         let xml = cpl_xml_with_iab_subdescriptors("<IABSoundfieldLabelSubDescriptor/>");
         let cpl = parse_cpl(&xml).expect("CPL should parse");
         let issues = AppIabPlugin2026.validate_cpl(&cpl);
         let hit = issues
             .iter()
-            .find(|i| i.code == "ST2067-201:2026:5.10.2/IabChannelSubDescriptorRecommended");
+            .find(|i| i.code == "ST2067-201:2026:5.10.2/IabChannelSubDescriptorRecommended")
+            .unwrap_or_else(|| panic!("expected the §5.10.2 notice, got: {issues:#?}"));
+        assert_eq!(hit.severity, Severity::Info);
         assert!(
-            hit.is_some(),
-            "expected the §5.10.2 IABChannelSubDescriptor warning, got: {issues:#?}"
+            hit.message.contains("no BedDefinition"),
+            "the notice names the object-only case: {}",
+            hit.message
         );
-        assert_eq!(hit.unwrap().severity, Severity::Warning);
     }
 
     /// 2026 does NOT fire the warning when at least one
@@ -810,5 +912,26 @@ mod plugin_2026_tests {
                 .any(|i| i.code.contains("IabChannelSubDescriptorRecommended")),
             "AppIabPlugin2021 must not emit the 2026-only Annex E code"
         );
+    }
+
+    /// Same bug as the parse_xml fuzz crash in `SmpteUl::parse`: an 8-byte
+    /// group holding a 3-byte U+FEFF used to panic on a str slice. A
+    /// non-hex UL must simply not match.
+    #[test]
+    fn ul_matches_multibyte_group_is_mismatch_not_panic() {
+        let bad = "urn:smpte:ul:060e2b34.04010105.0d01\u{feff}0.01000000";
+        assert_eq!(bad.split('.').nth(2).map(str::len), Some(8));
+        let good = "urn:smpte:ul:060e2b34.0401010d.0d010301.021d0101";
+        assert!(!ul_matches(bad, good));
+        assert!(!ul_matches(good, bad));
+    }
+
+    /// A signed digit pair (`+f`) is not hex, though `from_str_radix` takes it.
+    #[test]
+    fn ul_matches_rejects_signed_pair() {
+        let canonical = "urn:smpte:ul:060e2b34.0401010f.0d010301.02010000";
+        let signed = "urn:smpte:ul:060e2b34.040101+f.0d010301.02010000";
+        assert!(ul_matches(canonical, canonical));
+        assert!(!ul_matches(signed, canonical));
     }
 }

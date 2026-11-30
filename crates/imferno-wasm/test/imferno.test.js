@@ -125,6 +125,45 @@ describe('buildReport', () => {
     it('rejects invalid coreSpec', () => {
         expect(() => wasm.buildReport(packageFiles, { coreSpec: 'v9999' })).toThrow();
     });
+
+    // MERIDIAN: 2013 namespaces, App #2E 2016 ApplicationIdentification.
+    const meridian = 'MERIDIAN_Netflix_Photon_161006';
+    const meridianFiles = Object.fromEntries(
+        [
+            'ASSETMAP.xml',
+            'VOLINDEX.xml',
+            'PKL_f5e93462-aed2-44ad-a4ba-2adb65823e7c.xml',
+            'CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml',
+            'OPL_8cf83c32-4949-4f00-b081-01e12b18932f.xml',
+        ].map((f) => [f, fixture(`${meridian}/${f}`)]),
+    );
+    const findings = (r) =>
+        ['critical', 'errors', 'warnings', 'info'].flatMap((k) => r.validation[k] ?? []);
+
+    it('coreSpec pins the ST 2067-3 edition it cites unless cplSpec pins it', () => {
+        const pinned = findings(wasm.buildReport(meridianFiles, { coreSpec: 'v2016' }));
+        expect(pinned.some((i) => i.rule === 'IMFERNO/EditionConflict')).toBe(false);
+        const cpl = pinned.filter((i) => i.spec === 'ST2067-3');
+        expect(cpl.length).toBeGreaterThan(0);
+        for (const i of cpl) expect(i.edition, i.code).toBe('2016');
+        const both = findings(
+            wasm.buildReport(meridianFiles, { coreSpec: 'v2016', cplSpec: 'v2013' }),
+        );
+        for (const i of both.filter((i) => i.spec === 'ST2067-3')) {
+            expect(i.edition, i.code).toBe('2013');
+        }
+    });
+
+    it('announces every pinned edition (EditionPinned)', () => {
+        const pinned = (opts) =>
+            findings(wasm.buildReport(meridianFiles, opts)).filter(
+                (i) => i.rule === 'IMFERNO/EditionPinned',
+            );
+        expect(pinned({})).toHaveLength(0);
+        const notices = pinned({ coreSpec: 'v2016' });
+        expect(notices).toHaveLength(3);
+        for (const n of notices) expect(n.message).toContain('coreSpec / --core-spec');
+    });
 });
 
 // ─── formatReport ────────────────────────────────────────────────────────────
@@ -140,6 +179,55 @@ describe('formatReport', () => {
         const report = wasm.buildReport(packageFiles);
         const formatted = wasm.formatReport(report);
         expect(formatted).toMatch(/ok|error|warning|valid/i);
+    });
+});
+
+// ─── SARIF + rule catalogue ──────────────────────────────────────────────────
+describe('report timestamp', () => {
+    // RFC 3339 UTC, `+00:00` offset (never `Z`), fraction absent or 3/6/9
+    // digits: the shape chrono's to_rfc3339() produced, kept after jiff.
+    // Also guards the wasm clock: std's SystemTime::now() panics here.
+    it('is RFC 3339 UTC in the pinned shape', () => {
+        const result = wasm.validate(packageFiles);
+        expect(result.validation.timestamp).toMatch(
+            /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3}|\.\d{6}|\.\d{9})?\+00:00$/,
+        );
+    });
+});
+
+describe('toSarif', () => {
+    it('returns a SARIF 2.1.0 log with one result per finding', () => {
+        const result = wasm.validate(packageFiles);
+        const log = wasm.toSarif(result);
+        expect(log.version).toBe('2.1.0');
+        const v = result.validation;
+        const findings = ['critical', 'errors', 'warnings', 'info', 'suppressed']
+            .reduce((n, k) => n + (v[k]?.length ?? 0), 0);
+        expect(log.runs[0].results.length).toBe(findings);
+        for (const r of log.runs[0].results) {
+            expect(r.ruleId).toMatch(/^[A-Z0-9-]+\/[A-Za-z0-9]+$/);
+        }
+    });
+
+    it('reports unknown rules keys as rule_warnings', () => {
+        const result = wasm.validate(packageFiles, { rules: { BogusKey: 'off' } });
+        expect(result.rule_warnings).toEqual([
+            { key: 'BogusKey', reason: { kind: 'matches_nothing' } },
+        ]);
+    });
+
+    it('rejects a non-report', () => {
+        expect(() => wasm.toSarif({ nope: true })).toThrow();
+    });
+});
+
+describe('listRules', () => {
+    it('returns every rule with its edition table', () => {
+        const rules = wasm.listRules();
+        expect(rules.length).toBeGreaterThan(100);
+        const seg = rules.find((r) => r.id === 'ST2067-3/SegmentDuration');
+        expect(seg.editions.map((e) => e.edition)).toEqual(['2013', '2016', '2020']);
+        expect(seg.editions[1].code).toBe('ST2067-3:2016:7.2/SegmentDuration');
     });
 });
 
@@ -225,5 +313,65 @@ describe('auto-init wrapper (index.js)', () => {
     it('buildReport with options works through wrapper', async () => {
         const result = await wrapper.buildReport(packageFiles, { coreSpec: 'auto' });
         expect(result).toHaveProperty('package');
+    });
+});
+
+// ─── Options are strict (same parser as @imferno/node) ──────────────────────
+describe('malformed options are errors', () => {
+    it.each([
+        [{ coreSpec: 2016 }, /coreSpec/],
+        [{ cplSpec: ['v2016'] }, /cplSpec/],
+        [{ iabSpec: true }, /iabSpec/],
+        [{ app2eSpec: 2020 }, /app2eSpec/],
+        [{ aggregateRepeats: 'yes' }, /aggregateRepeats/],
+        [{ core_spec: 'v2013' }, /core_spec/],
+        [{ appSpec: 'v2020' }, /appSpec/],
+        [{ skipHashes: true }, /skipHashes/],
+        [{ skipDiskChecks: true }, /skipDiskChecks/],
+    ])('validate(files, %j) throws', (opts, re) => {
+        expect(() => wasm.validate(packageFiles, opts)).toThrow(re);
+        expect(() => wasm.buildReport(packageFiles, opts)).toThrow(re);
+    });
+
+    it('null and undefined mean not set', () => {
+        expect(() => wasm.validate(packageFiles, { coreSpec: null, app2eSpec: undefined })).not.toThrow();
+    });
+
+    // A known disk key WASM does not take is fine as null.
+    it('null means not set for every known key', () => {
+        expect(() => wasm.validate(packageFiles, { skipHashes: null, skipDiskChecks: null })).not.toThrow();
+        expect(() => wasm.buildReport(packageFiles, { skipHashes: null, credentials: null })).not.toThrow();
+    });
+
+    // An unknown key is an error even when null: a typo does not pass silently.
+    it('an unknown key is an error even when null', () => {
+        expect(() => wasm.validate(packageFiles, { skipHash: null })).toThrow(/skipHash/);
+        expect(() => wasm.buildReport(packageFiles, { core_spec: null })).toThrow(/core_spec/);
+    });
+});
+
+describe('in-memory input has no disk', () => {
+    // The disk checks are off by definition, not "could not run": no notice.
+    it('reports no DiskChecksNotRun notice', () => {
+        const { validation } = wasm.validate(packageFiles);
+        const codes = validation.info.map((i) => i.code);
+        expect(codes.filter((c) => c.endsWith('/DiskChecksNotRun'))).toEqual([]);
+    });
+});
+
+describe('buildReport keeps rule warnings', () => {
+    it('returns ruleWarnings for a rules key that matches nothing', () => {
+        const r = wasm.buildReport(packageFiles, { rules: { SegmentDurations: 'off' } });
+        expect(r.ruleWarnings?.map((w) => w.key)).toEqual(['SegmentDurations']);
+    });
+});
+
+describe('an unloaded package is not fully validated', () => {
+    it('says so, also when the rules turn ParseError off', () => {
+        for (const rules of [undefined, { ParseError: 'off' }]) {
+            const { validation } = wasm.validate({}, rules ? { rules } : undefined);
+            expect(validation.is_fully_validated).toBe(false);
+            expect(validation.is_compliant).toBe(rules !== undefined);
+        }
     });
 });

@@ -22,16 +22,38 @@ Prebuilt binaries are provided for:
 
 ### Validate a package on disk
 
-```js
-import { buildReportFromPath } from "@imferno/node";
+```ts
+import { validatePath } from "@imferno/node";
 
-const report = buildReportFromPath("./my-imp");
+const { package: pkg, validation } = validatePath("./my-imp");
 
-console.log("Compliant:", report.validation.is_compliant);
-console.log("Errors:", report.validation.errors.length);
-console.log("Warnings:", report.validation.warnings.length);
-console.log("CPLs:", report.package.cplCount);
+console.log("Compliant:", validation.is_compliant);
+console.log("Errors:", validation.errors.length);
+for (const issue of validation.errors) {
+  console.log(issue.severity, issue.code, issue.message, issue.location.file);
+}
+console.log("CPLs:", Object.keys(pkg.compositionPlaylists).length);
 ```
+
+`validatePath` hashes every asset (several at a time, like the CLI) and
+blocks until done. To keep the event loop running, use the async variant:
+same arguments, same result, on the libuv thread pool.
+
+```ts
+import { validatePathAsync } from "@imferno/node";
+
+const { validation } = await validatePathAsync("./my-imp");
+```
+
+`validateUriAsync`, `buildReportFromPathAsync` and `buildReportFromUriAsync`
+work the same way.
+
+Each running `…Async` call holds one libuv worker thread for its whole run
+(the hashing itself runs on imferno's own threads). The pool has 4 workers
+by default and is shared with `fs`, `dns.lookup`, `crypto` and `zlib`, so
+more than a few concurrent validations queue each other and that I/O. To
+run more at once, raise the pool size before Node starts it, e.g.
+`UV_THREADPOOL_SIZE=16 node app.js` (max 1024).
 
 ### Validate from a URI (filesystem or S3)
 
@@ -44,6 +66,8 @@ const result2 = validateUri("file:///abs/path/to/my-imp");
 
 // S3 — prebuilt npm binaries include S3 support; uses the default AWS
 // credential chain (env vars, profile, or EC2/ECS/EKS IMDS)
+// Only the XML is read from S3: presence, size and hash checks do not run,
+// and the result says so (IMFERNO:Package/DiskChecksNotRun).
 const result3 = validateUri("s3://my-bucket/path/to/imp/");
 
 // Same options object as validatePath
@@ -54,26 +78,27 @@ const report = buildReportFromUri("s3://my-bucket/path/to/imp/", {
 
 ### Validate with options
 
-```js
-import { buildReportFromPath } from "@imferno/node";
+```ts
+import { validatePath, type PathValidateOptions } from "@imferno/node";
 
-const report = buildReportFromPath("./my-imp", {
+const options: PathValidateOptions = {
   coreSpec: "v2020",
   app2eSpec: "v2023",
   skipDiskChecks: true,
   rules: {
-    "ST2067-21:2023:7.1/AppIdMismatch": "error",
+    "ST2067-21:2023/AppIdMismatch": "error",
     "IMFERNO:Package/UnreferencedAsset": "off",
   },
-});
+};
+const result = validatePath("./my-imp", options);
 ```
 
 ### Validate from in-memory strings
 
 ```js
-import { buildReport } from "@imferno/node";
+import { validate } from "@imferno/node";
 
-const report = buildReport({
+const result = validate({
   "ASSETMAP.xml": assetmapXml,
   "PKL_abc.xml": pklXml,
   "CPL_def.xml": cplXml,
@@ -83,10 +108,10 @@ const report = buildReport({
 ### Pretty-print a report
 
 ```js
-import { buildReportFromPath, formatReport } from "@imferno/node";
+import { validatePath, formatReport } from "@imferno/node";
 
-const report = buildReportFromPath("./my-imp");
-console.log(formatReport(report));
+const result = validatePath("./my-imp");
+console.log(formatReport(result)); // same text as `imferno validate`
 ```
 
 ### Get the library version
@@ -109,18 +134,54 @@ console.log(getVersion()); // e.g. "2.0.0"
 | `buildReport(files, options?)` | Legacy: validate from strings (returns `ImfReport`) |
 | `buildReportFromPath(path, options?)` | Legacy: validate from disk (returns `ImfReport`) |
 | `buildReportFromUri(uri, options?)` | Legacy: validate via URI (returns `ImfReport`) |
-| `formatReport(report)` | Pretty-print a report as a human-readable string |
-| `listRules()` | Get the full catalogue of validation rule codes |
+| `formatReport(result)` | Pretty-print a `ValidationResult` (or legacy `ImfReport`) as text |
+| `listRules()` | Get the rule catalogue (one entry per rule, with its per-edition table) |
+| `toSarif(result)` | Convert a validation result to a SARIF 2.1.0 log |
 | `getVersion()` | Get the library version |
 
 ### Options
 
 | Option | Type | Description |
 |--------|------|-------------|
-| `coreSpec` | `"auto" \| "v2013" \| "v2016" \| "v2020"` | Core constraints spec version |
-| `app2eSpec` | `"auto" \| "none" \| "v2020" \| "v2021" \| "v2023"` | Application spec version |
-| `skipDiskChecks` | `boolean` | Skip file manifest and MXF checks (`buildReportFromPath` only) |
-| `rules` | `Record<string, "error" \| "warn" \| "info" \| "off">` | ESLint-style per-rule severity overrides |
+| `coreSpec` | `"auto" \| "v2013" \| "v2016" \| "v2020"` | Core constraints (ST 2067-2) edition; a pin also pins the editions it cites (ST 2067-3, ST 2067-201, ST 377-1/-4) |
+| `cplSpec` | `"auto" \| "v2013" \| "v2016" \| "v2020"` | Composition Playlist (ST 2067-3) edition; wins over the one `coreSpec` implies |
+| `iabSpec` | `"auto" \| "v2019" \| "v2021" \| "v2026"` | IAB plug-in (ST 2067-201) edition; wins over the one `coreSpec` implies |
+| `app2eSpec` | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | Application spec version |
+| `rules` | `Record<string, "off" \| "info" \| "warn" \| "error" \| "critical">` | ESLint-style per-rule severity overrides |
+| `aggregateRepeats` | `boolean` | Collapse repeated identical findings into one issue with `additional_instances` |
+| `skipDiskChecks` | `boolean` | Skip every disk read: asset existence, size and hash checks and MXF checks (path / URI functions only; in-memory input never touches disk) |
+| `skipHashes` | `boolean` | Skip hashing the assets; existence and size are still checked (path / URI functions only). Hashes are verified by default, like the CLI |
+| `credentials` | `S3Credentials \| null` | Explicit S3 credentials (URI functions only) |
+
+An option the function does not accept, or a value of the wrong type, throws.
+`null` and `undefined` mean not set for every option in the table, also one
+the function does not take; an unknown key throws even as `null`, so a typo
+like `{ skipHash: null }` is caught.
+
+### TypeScript
+
+The package ships precise declarations, generated from the Rust types (no
+`any`). Every function is synchronous, except the `…Async` variants, which
+return a Promise. All value types are exported from the
+main entry:
+
+```ts
+import type {
+  ValidationResult,   // validate*, { package, validation }
+  Imferno,            // parsePackage*, the full parsed package
+  ImfReport,          // buildReport* (legacy)
+  ValidationIssue,    // severity, category, code, message, location, ...
+  ValidateOptions,    // coreSpec, app2eSpec, rules, aggregateRepeats
+  PathValidateOptions,
+  UriValidateOptions,
+  RuleInfo,           // listRules() entries
+} from "@imferno/node";
+```
+
+Field casing follows the serialised output: the validation report uses
+snake_case (`is_compliant`, `cpl_id`), the parsed package uses camelCase at the
+top level (`compositionPlaylists`) and the SMPTE element names inside CPLs
+(`ContentTitle`, `SegmentList`).
 
 ### Return types
 
@@ -133,6 +194,7 @@ console.log(getVersion()); // e.g. "2.0.0"
     "is_compliant": true,
     "is_playable": true,
     "profile": "SMPTE",
+    "timestamp": "2026-01-01T12:00:00.000000+00:00",
     "critical": [],
     "errors": [],
     "warnings": [],

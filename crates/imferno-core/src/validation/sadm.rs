@@ -1,538 +1,829 @@
-//! SMPTE ST 2067-203 (S-ADM Audio) and ST 2067-204 (ADM Audio) plug-in
-//! CPL-level validators.
+//! SMPTE ST 2067-203 (MGA S-ADM Audio Plug-in) and ST 2067-204 (Audio with
+//! ADM Metadata Plug-in): CPL-level validators.
 //!
-//! The two specs are structural mirrors — same three CPL-level concepts
-//! (a `*SignalSequence` / `*AudioSequence` in the sequence list, a
-//! matching `*VirtualTrackParameterSet` under `ExtensionProperties`,
-//! zero-or-more `*SoundfieldGroupSelector` children on the parameter set).
-//! One shared implementation walks both by parameterizing over the
-//! sequence + parameter-set accessors.
+//! Each spec is checked against exactly its own edition: ST 2067-203:2023
+//! and ST 2067-204:2026-05 (the only published edition of ST 2067-204).
+//! Both define, in Clause 6, an Extension Sequence (`MGASADMSignalSequence`
+//! / `ADMAudioSequence`, of `cpl:SequenceType`) and a per-Virtual-Track
+//! parameter set under `ExtensionProperties`
+//! (`MGASADMVirtualTrackParameterSet` / `ADMAudioVirtualTrackParameterSet`),
+//! in namespaces whose year stays `/2022/`.
 //!
-//! Runs App2E base validation internally (the plug-in composes with an
-//! App2E CPL), then applies the three cross-reference / structural
-//! constraints defined in each spec's §5.4.
+//! The Sequences come from the CPL model's Extension Sequences
+//! (`SequenceList::extension_sequences`, matched by namespace and local
+//! name). The parameter sets are read from the CPL source XML by
+//! namespace, since the model strips namespaces.
+//!
+//! Not checked here: the Track Files (Clause 5, §7.2.2 — MXF descriptors
+//! and labels) and the audio metadata (ITU-R BS.2076 / BS.2125). See
+//! issue #117 (layers 2 and 3).
+//!
+//! ST 2067-203 and -204 do not reference ST 2067-21: the App #2E rules come
+//! from the validator the CPL's ApplicationIdentification selects.
 
-use crate::cpl::CompositionPlaylist;
-use crate::diagnostics::{Severity, ValidationIssue};
-use crate::validation::sadm_codes::{self as sadm_codes, SadmCode};
-use crate::validation::{App2E2021, ConstraintsValidator};
+use std::collections::{HashMap, HashSet};
+
+use crate::catalogue::st2067_203::{self, St2067_203Edition};
+use crate::catalogue::st2067_204::{self, St2067_204Edition};
+use crate::cpl::{CompositionPlaylist, EditRate};
+use crate::diagnostics::rule::{Edition, Rule};
+use crate::diagnostics::{Location, ValidationIssue};
+use crate::validation::{ConstraintsValidator, ExtensionCoverage};
+
+/// Namespace of ST 2067-203:2023 (§6.3.1 Table 4).
+pub const URI_2067_203_2022: &str = "http://www.smpte-ra.org/ns/2067-203/2022";
+/// Namespace of ST 2067-204:2026-05 (§6.3.1 Table 3).
+pub const URI_2067_204_2022: &str = "http://www.smpte-ra.org/ns/2067-204/2022";
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
-/// ST 2067-203:2023 S-ADM Audio Plug-in validator.
+/// ST 2067-203:2023 MGA S-ADM Audio Plug-in validator (CPL level).
 pub struct AppSadmPlugin2023;
 
 impl ConstraintsValidator for AppSadmPlugin2023 {
     fn spec_id(&self) -> &str {
-        "ST 2067-203:2023 (S-ADM Audio Plug-in)"
+        "ST 2067-203:2023 (MGA S-ADM Audio Plug-in)"
     }
 
     fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
         let mut issues = Vec::new();
-        App2E2021.validate_all(cpl, true, &mut issues);
-        validate_sadm_cpl(cpl, &mut issues);
+        validate(cpl, &SADM, St2067_203Edition::V2023, &mut issues);
         issues
+    }
+
+    fn extension_coverage(&self, cpl: &CompositionPlaylist) -> Option<ExtensionCoverage> {
+        cpl.source_xml.is_some().then_some(SADM.coverage)
     }
 }
 
-/// ST 2067-204:2023 ADM Audio Plug-in validator.
-pub struct AppAdmPlugin2023;
+/// ST 2067-204:2026-05 Audio with ADM Metadata Plug-in validator (CPL level).
+pub struct AppAdmPlugin2026;
 
-impl ConstraintsValidator for AppAdmPlugin2023 {
+impl ConstraintsValidator for AppAdmPlugin2026 {
     fn spec_id(&self) -> &str {
-        "ST 2067-204:2023 (ADM Audio Plug-in)"
+        "ST 2067-204:2026-05 (Audio with ADM Metadata Plug-in)"
     }
 
     fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
         let mut issues = Vec::new();
-        App2E2021.validate_all(cpl, true, &mut issues);
-        validate_adm_cpl(cpl, &mut issues);
+        validate(cpl, &ADM, St2067_204Edition::V2026_05, &mut issues);
         issues
     }
+
+    fn extension_coverage(&self, cpl: &CompositionPlaylist) -> Option<ExtensionCoverage> {
+        cpl.source_xml.is_some().then_some(ADM.coverage)
+    }
 }
 
-// ── Namespace URIs (frozen at /2022/ per each spec's §5) ─────────────────────
-
-pub const URI_2067_203_2022: &str = "http://www.smpte-ra.org/ns/2067-203/2022";
-pub const URI_2067_204_2022: &str = "http://www.smpte-ra.org/ns/2067-204/2022";
-
-// ── Internal helpers ─────────────────────────────────────────────────────────
-
-/// Collect (Signal-sequence TrackIds, Resource IDs by TrackId) across
-/// every segment for the S-ADM specs. Structurally identical to the ADM
-/// helper below; they differ only in which SequenceList field they walk.
-fn sadm_signal_view(
-    cpl: &CompositionPlaylist,
-) -> (
-    std::collections::HashSet<String>,
-    std::collections::HashMap<String, std::collections::HashSet<String>>,
-) {
-    let mut track_ids = std::collections::HashSet::new();
-    let mut resources_by_track_id: std::collections::HashMap<
-        String,
-        std::collections::HashSet<String>,
-    > = std::collections::HashMap::new();
-    for seg in &cpl.segment_list.segments {
-        for seq in &seg.sequence_list.mga_sadm_signal_sequences {
-            let tid = seq.track_id.to_string();
-            track_ids.insert(tid.clone());
-            let entry = resources_by_track_id.entry(tid).or_default();
-            for r in &seq.resource_list.resources {
-                entry.insert(r.id.to_string());
-            }
-        }
-    }
-    (track_ids, resources_by_track_id)
-}
-
-fn adm_signal_view(
-    cpl: &CompositionPlaylist,
-) -> (
-    std::collections::HashSet<String>,
-    std::collections::HashMap<String, std::collections::HashSet<String>>,
-) {
-    let mut track_ids = std::collections::HashSet::new();
-    let mut resources_by_track_id: std::collections::HashMap<
-        String,
-        std::collections::HashSet<String>,
-    > = std::collections::HashMap::new();
-    for seg in &cpl.segment_list.segments {
-        for seq in &seg.sequence_list.adm_audio_sequences {
-            let tid = seq.track_id.to_string();
-            track_ids.insert(tid.clone());
-            let entry = resources_by_track_id.entry(tid).or_default();
-            for r in &seq.resource_list.resources {
-                entry.insert(r.id.to_string());
-            }
-        }
-    }
-    (track_ids, resources_by_track_id)
-}
-
-/// ST 2067-203 §5.3/5.4 CPL-level constraints.
-fn validate_sadm_cpl(cpl: &CompositionPlaylist, issues: &mut Vec<ValidationIssue>) {
-    let code = sadm_codes::St2067_203_2023::for_code;
-    let (signal_track_ids, resources_by_track_id) = sadm_signal_view(cpl);
-
-    // §5.3 / ST 2067-3 §7.2 — every SignalSequence needs at least one Resource.
-    for seg in &cpl.segment_list.segments {
-        for seq in &seg.sequence_list.mga_sadm_signal_sequences {
-            if seq.resource_list.resources.is_empty() {
-                issues.push(ValidationIssue::new(
-                    Severity::Error,
-                    crate::diagnostics::Category::Audio,
-                    code(SadmCode::SignalSequenceNoResources),
-                    format!(
-                        "MGASADMSignalSequence (Id={}) has an empty ResourceList — \
-                         ST 2067-203 §5.3 / ST 2067-3 §7.2 require at least one Resource.",
-                        seq.id
-                    ),
-                ));
-            }
-        }
-    }
-
-    let (param_set_track_ids, param_sets) = if let Some(ext) = &cpl.extension_properties {
-        let ids: std::collections::HashSet<String> = ext
-            .mga_sadm_virtual_track_parameter_sets
-            .iter()
-            .map(|p| p.track_id.to_string())
-            .collect();
-        (ids, &ext.mga_sadm_virtual_track_parameter_sets[..])
-    } else {
-        (std::collections::HashSet::new(), &[][..])
+/// Whether the CPL uses the plug-in of namespace `ns`: an Extension
+/// Sequence of its kind, or (by a cheap text test) a parameter set.
+pub(crate) fn cpl_uses(cpl: &CompositionPlaylist, ns: &str) -> bool {
+    let p = match ns {
+        URI_2067_203_2022 => &SADM.names,
+        URI_2067_204_2022 => &ADM.names,
+        _ => return false,
     };
+    let has_sequence = cpl.segment_list.segments.iter().any(|s| {
+        let sl = &s.sequence_list;
+        sl.extension_sequences
+            .iter()
+            .any(|e| p.is_sequence(e.namespace.as_deref(), &e.name))
+            || sl
+                .unreadable_extension_sequences
+                .iter()
+                .any(|e| p.is_sequence(e.namespace.as_deref(), &e.name))
+    });
+    has_sequence
+        || cpl
+            .source_xml
+            .as_deref()
+            .is_some_and(|x| x.contains(p.parameter_set) && x.contains(p.ns))
+}
 
-    // §5.4 — every SignalSequence's TrackId must be referenced by a
-    // matching VirtualTrackParameterSet.
-    for tid in &signal_track_ids {
-        if !param_set_track_ids.contains(tid) {
-            issues.push(ValidationIssue::new(
-                Severity::Error,
-                crate::diagnostics::Category::Audio,
-                code(SadmCode::VirtualTrackParameterSetMissing),
-                format!(
-                    "MGASADMSignalSequence (TrackId={tid}) has no matching \
-                     MGASADMVirtualTrackParameterSet under ExtensionProperties — \
-                     ST 2067-203 §5.4 requires one per S-ADM VirtualTrack."
-                ),
+// ── Per-spec tables ──────────────────────────────────────────────────────────
+
+/// Element names of one plug-in.
+struct Names {
+    ns: &'static str,
+    sequence: &'static str,
+    parameter_set: &'static str,
+    operational_mode: &'static str,
+    selector: &'static str,
+    link_id: &'static str,
+    virtual_track: &'static str,
+    /// The Operational Modes this document defines (§7.2.3).
+    modes: &'static [&'static str],
+}
+
+impl Names {
+    fn is_sequence(&self, ns: Option<&str>, name: &str) -> bool {
+        ns == Some(self.ns) && name == self.sequence
+    }
+}
+
+struct Plugin<E: Edition + 'static> {
+    names: Names,
+    coverage: ExtensionCoverage,
+    resource_not_track_file: &'static Rule<E>,
+    missing: &'static Rule<E>,
+    duplicate: &'static Rule<E>,
+    id_duplicate: &'static Rule<E>,
+    orphaned: &'static Rule<E>,
+    invalid: &'static Rule<E>,
+    mode_unknown: &'static Rule<E>,
+    mode_not_recognized: &'static Rule<E>,
+    selector_duplicate: &'static Rule<E>,
+    selector_orphaned: &'static Rule<E>,
+    link_duplicate: &'static Rule<E>,
+    edit_rate_homogeneous: &'static Rule<E>,
+    /// ST 2067-203 §6.3.2 only; ST 2067-204 has no such rule.
+    edit_rate_multiple: Option<&'static Rule<E>>,
+}
+
+const NOT_VALIDATED_203: &str = "the MGA S-ADM Track Files (ST 2067-203 Clause 5 and §7.2.2: \
+     MGA Sound Essence Descriptor, S-ADM Audio Metadata SubDescriptor, MGA Soundfield Group \
+     Label SubDescriptors, wrapping and index table; and from Clause 6 the Resource EditRate \
+     against the Track File, a constant audio sampling rate, and each \
+     MGASoundfieldGroupLinkID against the Track File's MCALinkIDs) and the S-ADM metadata \
+     they carry (ITU-R BS.2076 / BS.2125, including the audioProgramme rules of Operational \
+     Mode A)";
+const NOT_VALIDATED_204: &str = "the ADM Audio Track Files (ST 2067-204 Clause 5 and §7.2.2: \
+     ADMAudioMetadataSubDescriptor and ADMSoundfieldGroupLabelSubDescriptors; and from \
+     Clause 6 the Resource EditRate against the Track File, a constant audio sampling rate, \
+     and each ADMSoundfieldGroupLinkID against the Track File's MCALinkIDs) and the ADM \
+     metadata they carry (ITU-R BS.2076, including the audioProgramme rules of Operational \
+     Mode A)";
+
+static SADM: Plugin<St2067_203Edition> = Plugin {
+    names: Names {
+        ns: URI_2067_203_2022,
+        sequence: "MGASADMSignalSequence",
+        parameter_set: "MGASADMVirtualTrackParameterSet",
+        operational_mode: "MGASADMOperationalMode",
+        selector: "MGASADMSoundfieldGroupSelector",
+        link_id: "MGASoundfieldGroupLinkID",
+        virtual_track: "MGA S-ADM Virtual Track",
+        modes: &["http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-A"],
+    },
+    coverage: ExtensionCoverage {
+        namespace: URI_2067_203_2022,
+        name: "MGASADMSignalSequence",
+        checked:
+            "the CPL-level constraints of ST 2067-203:2023 (Clause 6: Virtual Track Parameter \
+             Sets, Operational Mode, soundfield group selectors, Edit Rate) were checked",
+        not_checked: NOT_VALIDATED_203,
+    },
+    resource_not_track_file: &st2067_203::SequenceResourceNotTrackFile,
+    missing: &st2067_203::VirtualTrackParameterSetMissing,
+    duplicate: &st2067_203::VirtualTrackParameterSetDuplicate,
+    id_duplicate: &st2067_203::VirtualTrackParameterSetIdDuplicate,
+    orphaned: &st2067_203::VirtualTrackParameterSetOrphaned,
+    invalid: &st2067_203::VirtualTrackParameterSetInvalid,
+    mode_unknown: &st2067_203::OperationalModeUnknown,
+    mode_not_recognized: &st2067_203::OperationalModeNotRecognized,
+    selector_duplicate: &st2067_203::SoundfieldGroupSelectorDuplicate,
+    selector_orphaned: &st2067_203::SoundfieldGroupSelectorResourceIdOrphaned,
+    link_duplicate: &st2067_203::SoundfieldGroupLinkIdDuplicate,
+    edit_rate_homogeneous: &st2067_203::EditRateNotHomogeneous,
+    edit_rate_multiple: Some(&st2067_203::EditRateNotMultipleOfMainImage),
+};
+
+static ADM: Plugin<St2067_204Edition> = Plugin {
+    names: Names {
+        ns: URI_2067_204_2022,
+        sequence: "ADMAudioSequence",
+        parameter_set: "ADMAudioVirtualTrackParameterSet",
+        operational_mode: "ADMOperationalMode",
+        selector: "ADMSoundfieldGroupSelector",
+        link_id: "ADMSoundfieldGroupLinkID",
+        virtual_track: "ADM Audio Virtual Track",
+        modes: &["http://www.smpte-ra.org/ns/2067-204/2022#Operational-Mode-A"],
+    },
+    coverage: ExtensionCoverage {
+        namespace: URI_2067_204_2022,
+        name: "ADMAudioSequence",
+        checked: "the CPL-level constraints of ST 2067-204:2026-05 (Clause 6: Virtual Track \
+             Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate) were checked",
+        not_checked: NOT_VALIDATED_204,
+    },
+    resource_not_track_file: &st2067_204::SequenceResourceNotTrackFile,
+    missing: &st2067_204::VirtualTrackParameterSetMissing,
+    duplicate: &st2067_204::VirtualTrackParameterSetDuplicate,
+    id_duplicate: &st2067_204::VirtualTrackParameterSetIdDuplicate,
+    orphaned: &st2067_204::VirtualTrackParameterSetOrphaned,
+    invalid: &st2067_204::VirtualTrackParameterSetInvalid,
+    mode_unknown: &st2067_204::OperationalModeUnknown,
+    mode_not_recognized: &st2067_204::OperationalModeNotRecognized,
+    selector_duplicate: &st2067_204::SoundfieldGroupSelectorDuplicate,
+    selector_orphaned: &st2067_204::SoundfieldGroupSelectorResourceIdOrphaned,
+    link_duplicate: &st2067_204::SoundfieldGroupLinkIdDuplicate,
+    edit_rate_homogeneous: &st2067_204::EditRateNotHomogeneous,
+    edit_rate_multiple: None,
+};
+
+// ── Parameter sets, read from the source XML by namespace ────────────────────
+
+#[derive(Debug, Default)]
+struct Selector {
+    resource_id: String,
+    link_ids: Vec<String>,
+}
+
+/// One parameter set element, as read: its children in the plug-in
+/// namespace (others are the xs:any extension point and are skipped).
+#[derive(Debug, Default)]
+struct ParameterSet {
+    /// Local names of the children in the plug-in namespace, in order.
+    children: Vec<String>,
+    id: Vec<String>,
+    track_id: Vec<String>,
+    operational_mode: Vec<String>,
+    selectors: Vec<Selector>,
+    /// Local names of the children of each selector in the plug-in namespace.
+    selector_children: Vec<Vec<String>>,
+}
+
+/// The parameter sets of `ns` among the children of
+/// `CompositionPlaylist/ExtensionProperties`, in document order. `None`
+/// when the XML cannot be read to its end (it is reported elsewhere).
+fn parameter_sets(xml: &str, names: &Names) -> Option<Vec<ParameterSet>> {
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::NsReader::from_str(xml);
+    // (namespace, local name) per open element.
+    let mut path: Vec<(Option<String>, String)> = Vec::new();
+    let mut out: Vec<ParameterSet> = Vec::new();
+    let mut text = String::new();
+    loop {
+        let from = reader.buffer_position() as usize;
+        let (ns, event) = reader.read_resolved_event().ok()?;
+        let ns = match ns {
+            quick_xml::name::ResolveResult::Bound(n) => Some(n.as_ref().to_string()),
+            _ => None,
+        };
+        let to = reader.buffer_position() as usize;
+        let raw = &xml[from..to];
+        let empty = matches!(event, Event::Empty(_));
+        match event {
+            Event::Start(e) | Event::Empty(e) => {
+                let local = e.local_name().as_ref().to_string();
+                let in_ns = ns.as_deref() == Some(names.ns);
+                let depth = path.len() + 1;
+                // depth 1 CompositionPlaylist, 2 ExtensionProperties,
+                // 3 parameter set, 4 its children, 5 selector children.
+                let in_set = depth >= 3
+                    && path.get(1).is_some_and(|(_, n)| n == "ExtensionProperties")
+                    && (depth == 3
+                        || path.get(2).is_some_and(|(pns, n)| {
+                            pns.as_deref() == Some(names.ns) && n == names.parameter_set
+                        }));
+                if in_set && in_ns {
+                    if depth == 3 && local == names.parameter_set {
+                        out.push(ParameterSet::default());
+                    } else if depth == 4 {
+                        if let Some(set) = out.last_mut() {
+                            set.children.push(local.clone());
+                            if local == names.selector {
+                                set.selectors.push(Selector::default());
+                                set.selector_children.push(Vec::new());
+                            }
+                        }
+                    } else if depth == 5
+                        && path.get(3).is_some_and(|(pns, n)| {
+                            pns.as_deref() == Some(names.ns) && n == names.selector
+                        })
+                    {
+                        if let Some(c) = out.last_mut().and_then(|s| s.selector_children.last_mut())
+                        {
+                            c.push(local.clone());
+                        }
+                    }
+                }
+                text.clear();
+                if empty {
+                    record(&mut out, &path, ns.as_deref(), &local, "", names);
+                } else {
+                    path.push((ns, local));
+                }
+            }
+            Event::End(_) => {
+                if let Some((ns, local)) = path.pop() {
+                    let value = std::mem::take(&mut text);
+                    record(&mut out, &path, ns.as_deref(), &local, &value, names);
+                }
+            }
+            Event::Text(t) => {
+                if let Ok(v) = quick_xml::escape::unescape(&t) {
+                    text.push_str(&v);
+                }
+            }
+            Event::GeneralRef(_) => {
+                if let Ok(v) = quick_xml::escape::unescape(raw) {
+                    text.push_str(&v);
+                }
+            }
+            Event::CData(c) => {
+                let value: &str = &c;
+                text.push_str(value);
+            }
+            Event::Eof => return Some(out),
+            _ => {}
+        }
+    }
+}
+
+/// Record the text of a closed element at `parent_path` + (ns, local).
+fn record(
+    out: &mut [ParameterSet],
+    parent_path: &[(Option<String>, String)],
+    ns: Option<&str>,
+    local: &str,
+    value: &str,
+    names: &Names,
+) {
+    if ns != Some(names.ns) {
+        return;
+    }
+    let in_ext = parent_path
+        .get(1)
+        .is_some_and(|(_, n)| n == "ExtensionProperties");
+    let parent_is = |i: usize, name: &str| {
+        parent_path
+            .get(i)
+            .is_some_and(|(pns, n)| pns.as_deref() == Some(names.ns) && n == name)
+    };
+    let Some(set) = out.last_mut() else {
+        return;
+    };
+    if !in_ext || !parent_is(2, names.parameter_set) {
+        return;
+    }
+    let value = value.to_string();
+    match parent_path.len() {
+        3 => match local {
+            "Id" => set.id.push(value),
+            "TrackId" => set.track_id.push(value),
+            l if l == names.operational_mode => set.operational_mode.push(value),
+            _ => {}
+        },
+        4 if parent_is(3, names.selector) => {
+            if let Some(sel) = set.selectors.last_mut() {
+                match local {
+                    "ResourceId" => sel.resource_id = value,
+                    l if l == names.link_id => sel.link_ids.push(value),
+                    _ => {}
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn is_uuid(s: &str) -> bool {
+    crate::cpl::is_uuid_type(s)
+}
+
+fn norm(s: &str) -> String {
+    s.trim()
+        .to_ascii_lowercase()
+        .trim_start_matches("urn:uuid:")
+        .to_string()
+}
+
+/// What is wrong with a parameter set's structure (Table 6 / Table 7),
+/// `None` when it is as defined.
+fn structure_problem(set: &ParameterSet, names: &Names) -> Option<String> {
+    let order = [
+        "Id".to_string(),
+        "TrackId".to_string(),
+        names.operational_mode.to_string(),
+    ];
+    let head: Vec<&String> = set.children.iter().take(3).collect();
+    if head.len() < 3 || head.iter().zip(order.iter()).any(|(a, b)| *a != b) {
+        return Some(format!(
+            "its children in the {} namespace are [{}]; Id, TrackId and {} are required, \
+             exactly once and in that order",
+            names.ns,
+            set.children.join(", "),
+            names.operational_mode
+        ));
+    }
+    if let Some(other) = set.children[3..].iter().find(|c| *c != names.selector) {
+        return Some(format!(
+            "{other} is not an element of the {} (after {} only {} elements may follow)",
+            names.parameter_set, names.operational_mode, names.selector
+        ));
+    }
+    if !is_uuid(&set.id[0]) {
+        return Some(format!("Id '{}' is not a urn:uuid UUID", set.id[0].trim()));
+    }
+    if !is_uuid(&set.track_id[0]) {
+        return Some(format!(
+            "TrackId '{}' is not a urn:uuid UUID",
+            set.track_id[0].trim()
+        ));
+    }
+    for (i, (sel, children)) in set.selectors.iter().zip(&set.selector_children).enumerate() {
+        let n = i + 1;
+        let ok_order = children.first().is_some_and(|c| c == "ResourceId")
+            && children.len() >= 2
+            && children[1..].iter().all(|c| c == names.link_id);
+        if !ok_order {
+            return Some(format!(
+                "{} {n} has children [{}]; one ResourceId followed by one or more {} is required",
+                names.selector,
+                children.join(", "),
+                names.link_id
+            ));
+        }
+        if !is_uuid(&sel.resource_id) {
+            return Some(format!(
+                "{} {n} ResourceId '{}' is not a urn:uuid UUID",
+                names.selector,
+                sel.resource_id.trim()
+            ));
+        }
+        if let Some(bad) = sel.link_ids.iter().find(|l| !is_uuid(l)) {
+            return Some(format!(
+                "{} {n} {} '{}' is not a urn:uuid UUID",
+                names.selector,
+                names.link_id,
+                bad.trim()
             ));
         }
     }
+    None
+}
 
-    // §5.4 — every VirtualTrackParameterSet.TrackId must match a
-    // SignalSequence in the CPL (no orphaned parameter sets).
-    for ps in param_sets {
-        let tid = ps.track_id.to_string();
-        if !signal_track_ids.contains(&tid) {
-            issues.push(ValidationIssue::new(
-                Severity::Error,
-                crate::diagnostics::Category::Audio,
-                code(SadmCode::VirtualTrackParameterSetOrphaned),
-                format!(
-                    "MGASADMVirtualTrackParameterSet (Id={}) references TrackId={tid} \
-                     but no MGASADMSignalSequence in the CPL uses that TrackId — \
-                     ST 2067-203 §5.4 orphan.",
-                    ps.id
-                ),
-            ));
+// ── Validation ───────────────────────────────────────────────────────────────
+
+/// One Virtual Track of the plug-in's Sequence kind.
+#[derive(Default)]
+struct VirtualTrack {
+    /// Resource Ids (normalised), in order.
+    resources: HashSet<String>,
+    /// Resolved Edit Rates with the Resource Id that first has each.
+    edit_rates: Vec<(EditRate, String)>,
+    first_segment: usize,
+}
+
+fn validate<E: Edition>(
+    cpl: &CompositionPlaylist,
+    p: &Plugin<E>,
+    ed: E,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let names = &p.names;
+    let loc = || Location::new().with_cpl(cpl.id);
+
+    // Virtual Tracks of this kind, by TrackId, in first-seen order.
+    let mut tracks: Vec<(String, VirtualTrack)> = Vec::new();
+    let mut index: HashMap<String, usize> = HashMap::new();
+    let mut unreadable = false;
+    for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
+        let sl = &segment.sequence_list;
+        unreadable |= sl
+            .unreadable_extension_sequences
+            .iter()
+            .any(|s| names.is_sequence(s.namespace.as_deref(), &s.name));
+        for seq in sl
+            .extension_sequences
+            .iter()
+            .filter(|s| names.is_sequence(s.namespace.as_deref(), &s.name))
+        {
+            let key = norm(&seq.track_id.to_string());
+            let i = *index.entry(key.clone()).or_insert_with(|| {
+                tracks.push((
+                    key.clone(),
+                    VirtualTrack {
+                        first_segment: seg_idx,
+                        ..Default::default()
+                    },
+                ));
+                tracks.len() - 1
+            });
+            let track = &mut tracks[i].1;
+            for r in &seq.resource_list.resources {
+                let rid = norm(&r.id.to_string());
+                track.resources.insert(rid.clone());
+                // §6.3.2: Resources of type TrackFileResourceType.
+                let missing: Vec<&str> = [
+                    ("TrackFileId", r.track_file_id.is_none()),
+                    ("SourceEncoding", r.source_encoding.is_none()),
+                ]
+                .into_iter()
+                .filter_map(|(n, absent)| absent.then_some(n))
+                .collect();
+                if !missing.is_empty() {
+                    issues.push(
+                        ValidationIssue::from_rule(
+                            p.resource_not_track_file,
+                            ed,
+                            format!(
+                                "{} {}: Resource {} has no {}; Resources of an {} shall be of \
+                                 type TrackFileResourceType",
+                                names.sequence,
+                                seq.id,
+                                r.id,
+                                missing.join(" and no "),
+                                names.sequence
+                            ),
+                        )
+                        .with_location(loc().with_segment(seg_idx)),
+                    );
+                }
+                if let Some(er) = r.edit_rate.or(cpl.edit_rate) {
+                    if !track.edit_rates.iter().any(|(e, _)| *e == er) {
+                        track.edit_rates.push((er, r.id.to_string()));
+                    }
+                }
+            }
         }
+    }
 
-        if ps.mga_sadm_operational_mode.trim().is_empty() {
-            issues.push(ValidationIssue::new(
-                Severity::Error,
-                crate::diagnostics::Category::Audio,
-                code(SadmCode::OperationalModeEmpty),
-                format!(
-                    "MGASADMVirtualTrackParameterSet (Id={}) has empty \
-                     MGASADMOperationalMode — ST 2067-203 §5.4 requires a URI.",
-                    ps.id
-                ),
-            ));
-        }
-
-        // §5.4 — SoundfieldGroupSelector.ResourceId must point at a
-        // Resource in the referenced SignalSequence.
-        if let Some(known_resources) = resources_by_track_id.get(&tid) {
-            for sel in &ps.mga_sadm_soundfield_group_selector {
-                let rid = sel.resource_id.to_string();
-                if !known_resources.contains(&rid) {
-                    issues.push(ValidationIssue::new(
-                        Severity::Error,
-                        crate::diagnostics::Category::Audio,
-                        code(SadmCode::SoundfieldGroupSelectorResourceIdOrphaned),
+    // §6.3.3 EditRate constant within a Virtual Track.
+    for (track_id, t) in &tracks {
+        if let [(first, _), rest @ ..] = t.edit_rates.as_slice() {
+            for (er, rid) in rest {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        p.edit_rate_homogeneous,
+                        ed,
                         format!(
-                            "MGASADMSoundfieldGroupSelector.ResourceId={rid} \
-                             (in ParameterSet Id={}) doesn't match any Resource in the \
-                             MGASADMSignalSequence with TrackId={tid} — ST 2067-203 §5.4.",
-                            ps.id
+                            "{} urn:uuid:{track_id}: Resource {rid} has Edit Rate {}/{}, but \
+                             earlier Resources have {}/{}; the EditRate shall remain constant \
+                             within the Virtual Track",
+                            names.virtual_track,
+                            er.numerator,
+                            er.denominator,
+                            first.numerator,
+                            first.denominator
                         ),
-                    ));
+                    )
+                    .with_location(loc().with_segment(t.first_segment)),
+                );
+            }
+        }
+    }
+
+    // ST 2067-203 §6.3.2: integer multiple of the Main Image Edit Rate.
+    if let Some(rule) = p.edit_rate_multiple {
+        let main_image = cpl
+            .segment_list
+            .segments
+            .iter()
+            .flat_map(|s| &s.sequence_list.main_image_sequences)
+            .flat_map(|s| &s.resource_list.resources)
+            .find_map(|r| r.edit_rate.or(cpl.edit_rate));
+        if let Some(img) = main_image {
+            for (track_id, t) in &tracks {
+                for (er, rid) in &t.edit_rates {
+                    // er / img = (er.n * img.d) / (er.d * img.n) must be an integer.
+                    let num = er.numerator as u64 * img.denominator as u64;
+                    let den = er.denominator as u64 * img.numerator as u64;
+                    if den == 0 || num == 0 || !num.is_multiple_of(den) {
+                        issues.push(
+                            ValidationIssue::from_rule(
+                                rule,
+                                ed,
+                                format!(
+                                    "{} urn:uuid:{track_id}: Resource {rid} has Edit Rate {}/{}, \
+                                     which is not an integer multiple of the Main Image Virtual \
+                                     Track Edit Rate {}/{}",
+                                    names.virtual_track,
+                                    er.numerator,
+                                    er.denominator,
+                                    img.numerator,
+                                    img.denominator
+                                ),
+                            )
+                            .with_location(loc().with_segment(t.first_segment)),
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    // Parameter sets: only with the source XML (a CPL built in code has
+    // none to read, so nothing about them is claimed).
+    let Some(xml) = cpl.source_xml.as_deref() else {
+        return;
+    };
+    let Some(sets) = parameter_sets(xml, names) else {
+        return;
+    };
+    let path = |i: usize| format!("ExtensionProperties/{}[{}]", names.parameter_set, i + 1);
+
+    // §6.3.4.1 Table 6 / §6.3.5.1 Table 7: structure. Only well-formed
+    // sets take part in the cross-reference checks.
+    let mut good: Vec<(usize, &ParameterSet)> = Vec::new();
+    for (i, set) in sets.iter().enumerate() {
+        match structure_problem(set, names) {
+            Some(problem) => issues.push(
+                ValidationIssue::from_rule(
+                    p.invalid,
+                    ed,
+                    format!("{} {}: {problem}", names.parameter_set, i + 1),
+                )
+                .with_location(loc().with_path(path(i))),
+            ),
+            None => good.push((i, set)),
+        }
+    }
+
+    // §6.3.4.2 unique Id.
+    let mut ids: HashMap<String, usize> = HashMap::new();
+    for (i, set) in &good {
+        let id = norm(&set.id[0]);
+        if let Some(first) = ids.get(&id) {
+            issues.push(
+                ValidationIssue::from_rule(
+                    p.id_duplicate,
+                    ed,
+                    format!(
+                        "{} {} has Id {}, as {} {} has; no two shall have the same Id",
+                        names.parameter_set,
+                        i + 1,
+                        set.id[0].trim(),
+                        names.parameter_set,
+                        first + 1
+                    ),
+                )
+                .with_location(loc().with_path(path(*i))),
+            );
+        } else {
+            ids.insert(id, *i);
+        }
+    }
+
+    // §6.3.4.3 TrackId names a Virtual Track of this kind; §6.3.4.1 at
+    // most one per Virtual Track.
+    let mut by_track: HashMap<String, Vec<usize>> = HashMap::new();
+    for (i, set) in &good {
+        let tid = norm(&set.track_id[0]);
+        if !index.contains_key(&tid) {
+            // A Sequence of this kind that could not be read may carry it.
+            if !unreadable {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        p.orphaned,
+                        ed,
+                        format!(
+                            "{} {} has TrackId {}, which is the TrackId of no {} in the \
+                             Composition",
+                            names.parameter_set,
+                            i + 1,
+                            set.track_id[0].trim(),
+                            names.sequence
+                        ),
+                    )
+                    .with_location(loc().with_path(path(*i))),
+                );
+            }
+            continue;
+        }
+        by_track.entry(tid).or_default().push(*i);
+    }
+    for (track_id, t) in &tracks {
+        match by_track.get(track_id).map(Vec::as_slice) {
+            None | Some([]) => issues.push(
+                ValidationIssue::from_rule(
+                    p.missing,
+                    ed,
+                    format!(
+                        "{} urn:uuid:{track_id} has no {} in ExtensionProperties; exactly one \
+                         is required per {}",
+                        names.virtual_track, names.parameter_set, names.virtual_track
+                    ),
+                )
+                .with_location(loc().with_segment(t.first_segment)),
+            ),
+            Some([_]) => {}
+            Some(many) => issues.push(
+                ValidationIssue::from_rule(
+                    p.duplicate,
+                    ed,
+                    format!(
+                        "{} urn:uuid:{track_id} has {} {} elements ({}); exactly one is required",
+                        names.virtual_track,
+                        many.len(),
+                        names.parameter_set,
+                        many.iter()
+                            .map(|i| format!("#{}", i + 1))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ),
+                )
+                .with_location(loc().with_path(path(many[1]))),
+            ),
+        }
+    }
+
+    for (i, set) in &good {
+        // §6.3.4.4 / §7: the Operational Mode.
+        let mode = set.operational_mode[0].trim();
+        if !names.modes.contains(&mode) {
+            let (rule, why) = if mode.is_empty() || mode.starts_with(names.ns) {
+                (
+                    p.mode_unknown,
+                    format!(
+                        "names no Operational Mode this document defines (defined: {})",
+                        names.modes.join(", ")
+                    ),
+                )
+            } else {
+                (
+                    p.mode_not_recognized,
+                    "names an Operational Mode imferno does not know; conformance to it was not \
+                     checked"
+                        .to_string(),
+                )
+            };
+            issues.push(
+                ValidationIssue::from_rule(
+                    rule,
+                    ed,
+                    format!(
+                        "{} {}: {} '{mode}' {why}",
+                        names.parameter_set,
+                        i + 1,
+                        names.operational_mode
+                    ),
+                )
+                .with_location(loc().with_path(path(*i))),
+            );
+        }
+
+        // §6.3.4.5 / §6.3.5.2: selectors.
+        let track = index.get(&norm(&set.track_id[0])).map(|&t| &tracks[t].1);
+        let mut seen: HashSet<String> = HashSet::new();
+        for (n, sel) in set.selectors.iter().enumerate() {
+            let rid = norm(&sel.resource_id);
+            if !seen.insert(rid.clone()) {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        p.selector_duplicate,
+                        ed,
+                        format!(
+                            "{} {}: {} {} selects from Resource {}, as an earlier one does; zero \
+                             or one is allowed per Resource",
+                            names.parameter_set,
+                            i + 1,
+                            names.selector,
+                            n + 1,
+                            sel.resource_id.trim()
+                        ),
+                    )
+                    .with_location(loc().with_path(path(*i))),
+                );
+            }
+            if let Some(t) = track {
+                if !unreadable && !t.resources.contains(&rid) {
+                    issues.push(
+                        ValidationIssue::from_rule(
+                            p.selector_orphaned,
+                            ed,
+                            format!(
+                                "{} {}: {} {} has ResourceId {}, which is the Id of no Resource \
+                                 of {} urn:uuid:{}",
+                                names.parameter_set,
+                                i + 1,
+                                names.selector,
+                                n + 1,
+                                sel.resource_id.trim(),
+                                names.virtual_track,
+                                norm(&set.track_id[0])
+                            ),
+                        )
+                        .with_location(loc().with_path(path(*i))),
+                    );
+                }
+            }
+            let mut links: HashSet<String> = HashSet::new();
+            for l in &sel.link_ids {
+                if !links.insert(norm(l)) {
+                    issues.push(
+                        ValidationIssue::from_rule(
+                            p.link_duplicate,
+                            ed,
+                            format!(
+                                "{} {}: {} {} lists {} {} more than once",
+                                names.parameter_set,
+                                i + 1,
+                                names.selector,
+                                n + 1,
+                                names.link_id,
+                                l.trim()
+                            ),
+                        )
+                        .with_location(loc().with_path(path(*i))),
+                    );
                 }
             }
         }
     }
 }
-
-/// ST 2067-204 §5.3/5.4 CPL-level constraints — mirror of the S-ADM
-/// path, differing only in element names.
-fn validate_adm_cpl(cpl: &CompositionPlaylist, issues: &mut Vec<ValidationIssue>) {
-    let code = sadm_codes::St2067_204_2023::for_code;
-    let (signal_track_ids, resources_by_track_id) = adm_signal_view(cpl);
-
-    for seg in &cpl.segment_list.segments {
-        for seq in &seg.sequence_list.adm_audio_sequences {
-            if seq.resource_list.resources.is_empty() {
-                issues.push(ValidationIssue::new(
-                    Severity::Error,
-                    crate::diagnostics::Category::Audio,
-                    code(SadmCode::SignalSequenceNoResources),
-                    format!(
-                        "ADMAudioSequence (Id={}) has an empty ResourceList — \
-                         ST 2067-204 §5.3 / ST 2067-3 §7.2 require at least one Resource.",
-                        seq.id
-                    ),
-                ));
-            }
-        }
-    }
-
-    let (param_set_track_ids, param_sets) = if let Some(ext) = &cpl.extension_properties {
-        let ids: std::collections::HashSet<String> = ext
-            .adm_audio_virtual_track_parameter_sets
-            .iter()
-            .map(|p| p.track_id.to_string())
-            .collect();
-        (ids, &ext.adm_audio_virtual_track_parameter_sets[..])
-    } else {
-        (std::collections::HashSet::new(), &[][..])
-    };
-
-    for tid in &signal_track_ids {
-        if !param_set_track_ids.contains(tid) {
-            issues.push(ValidationIssue::new(
-                Severity::Error,
-                crate::diagnostics::Category::Audio,
-                code(SadmCode::VirtualTrackParameterSetMissing),
-                format!(
-                    "ADMAudioSequence (TrackId={tid}) has no matching \
-                     ADMAudioVirtualTrackParameterSet under ExtensionProperties — \
-                     ST 2067-204 §5.4 requires one per ADM VirtualTrack."
-                ),
-            ));
-        }
-    }
-
-    for ps in param_sets {
-        let tid = ps.track_id.to_string();
-        if !signal_track_ids.contains(&tid) {
-            issues.push(ValidationIssue::new(
-                Severity::Error,
-                crate::diagnostics::Category::Audio,
-                code(SadmCode::VirtualTrackParameterSetOrphaned),
-                format!(
-                    "ADMAudioVirtualTrackParameterSet (Id={}) references TrackId={tid} \
-                     but no ADMAudioSequence in the CPL uses that TrackId — \
-                     ST 2067-204 §5.4 orphan.",
-                    ps.id
-                ),
-            ));
-        }
-
-        if ps.adm_operational_mode.trim().is_empty() {
-            issues.push(ValidationIssue::new(
-                Severity::Error,
-                crate::diagnostics::Category::Audio,
-                code(SadmCode::OperationalModeEmpty),
-                format!(
-                    "ADMAudioVirtualTrackParameterSet (Id={}) has empty \
-                     ADMOperationalMode — ST 2067-204 §5.4 requires a URI.",
-                    ps.id
-                ),
-            ));
-        }
-
-        if let Some(known_resources) = resources_by_track_id.get(&tid) {
-            for sel in &ps.adm_soundfield_group_selector {
-                let rid = sel.resource_id.to_string();
-                if !known_resources.contains(&rid) {
-                    issues.push(ValidationIssue::new(
-                        Severity::Error,
-                        crate::diagnostics::Category::Audio,
-                        code(SadmCode::SoundfieldGroupSelectorResourceIdOrphaned),
-                        format!(
-                            "ADMSoundfieldGroupSelector.ResourceId={rid} \
-                             (in ParameterSet Id={}) doesn't match any Resource in the \
-                             ADMAudioSequence with TrackId={tid} — ST 2067-204 §5.4.",
-                            ps.id
-                        ),
-                    ));
-                }
-            }
-        }
-    }
-}
-
-// ── Tests ────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::cpl::parse_cpl;
-
-    /// Build a minimal CPL body embedding an arbitrary SequenceList and
-    /// ExtensionProperties fragment. Keeps the boilerplate out of the
-    /// individual tests.
-    fn cpl_xml(sequence_list_extras: &str, extension_properties_extras: &str) -> String {
-        format!(
-            r#"<?xml version="1.0" encoding="UTF-8"?>
-<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2016">
-    <Id>urn:uuid:00000000-0000-0000-0000-00000000c203</Id>
-    <IssueDate>2026-07-18T12:00:00Z</IssueDate>
-    <ContentTitle>SADM/ADM plug-in test CPL</ContentTitle>
-    <ContentKind>test</ContentKind>
-    <EditRate>48000 1</EditRate>
-    <ExtensionProperties>
-        {extension_properties_extras}
-    </ExtensionProperties>
-    <SegmentList>
-        <Segment>
-            <Id>urn:uuid:00000000-0000-0000-0000-00000000c001</Id>
-            <SequenceList>
-                {sequence_list_extras}
-            </SequenceList>
-        </Segment>
-    </SegmentList>
-</CompositionPlaylist>"#
-        )
-    }
-
-    // ── Shared shapes ────────────────────────────────────────────────────
-
-    /// A well-formed MGASADMSignalSequence with one resource.
-    const SADM_SIGNAL_SEQ: &str = r#"
-        <MGASADMSignalSequence>
-            <Id>urn:uuid:00000000-0000-0000-0000-00000000aa01</Id>
-            <TrackId>urn:uuid:00000000-0000-0000-0000-000000000a01</TrackId>
-            <ResourceList>
-                <Resource>
-                    <Id>urn:uuid:00000000-0000-0000-0000-000000000b01</Id>
-                    <IntrinsicDuration>48000</IntrinsicDuration>
-                    <SourceEncoding>urn:uuid:00000000-0000-0000-0000-000000000e01</SourceEncoding>
-                    <TrackFileId>urn:uuid:00000000-0000-0000-0000-000000000f01</TrackFileId>
-                </Resource>
-            </ResourceList>
-        </MGASADMSignalSequence>"#;
-
-    /// A well-formed MGASADMVirtualTrackParameterSet that references the
-    /// TrackId above.
-    const SADM_PARAM_SET_OK: &str = r#"
-        <MGASADMVirtualTrackParameterSet>
-            <Id>urn:uuid:00000000-0000-0000-0000-000000000101</Id>
-            <TrackId>urn:uuid:00000000-0000-0000-0000-000000000a01</TrackId>
-            <MGASADMOperationalMode>urn:smpte:ul:060e2b34.04010105.0e090607.00000000</MGASADMOperationalMode>
-        </MGASADMVirtualTrackParameterSet>"#;
-
-    // ── Positive paths ───────────────────────────────────────────────────
-
-    #[test]
-    fn sadm_signal_sequence_with_matching_parameter_set_is_clean() {
-        let xml = cpl_xml(SADM_SIGNAL_SEQ, SADM_PARAM_SET_OK);
-        let cpl = parse_cpl(&xml).expect("CPL should parse");
-        let issues = AppSadmPlugin2023.validate_cpl(&cpl);
-        let sadm_issues: Vec<_> = issues
-            .iter()
-            .filter(|i| i.code.starts_with("ST2067-203"))
-            .collect();
-        assert!(
-            sadm_issues.is_empty(),
-            "conformant S-ADM CPL should produce zero ST 2067-203 findings; got: {sadm_issues:#?}"
-        );
-    }
-
-    // ── Negative paths ───────────────────────────────────────────────────
-
-    #[test]
-    fn sadm_signal_sequence_without_parameter_set_fires_missing() {
-        // SignalSequence present, no matching ParameterSet.
-        let xml = cpl_xml(SADM_SIGNAL_SEQ, "");
-        let cpl = parse_cpl(&xml).expect("CPL should parse");
-        let issues = AppSadmPlugin2023.validate_cpl(&cpl);
-        assert!(
-            issues
-                .iter()
-                .any(|i| i.code == "ST2067-203:2023:5.4/VirtualTrackParameterSetMissing"),
-            "expected VirtualTrackParameterSetMissing; got: {issues:#?}"
-        );
-    }
-
-    #[test]
-    fn sadm_orphaned_parameter_set_fires_orphaned() {
-        // ParameterSet references a TrackId that no SignalSequence uses.
-        let orphan = r#"
-            <MGASADMVirtualTrackParameterSet>
-                <Id>urn:uuid:00000000-0000-0000-0000-000000000102</Id>
-                <TrackId>urn:uuid:ffffffff-ffff-ffff-ffff-ffffffffffff</TrackId>
-                <MGASADMOperationalMode>urn:smpte:ul:060e2b34.04010105.0e090607.00000000</MGASADMOperationalMode>
-            </MGASADMVirtualTrackParameterSet>"#;
-        let xml = cpl_xml("", orphan);
-        let cpl = parse_cpl(&xml).expect("CPL should parse");
-        let issues = AppSadmPlugin2023.validate_cpl(&cpl);
-        assert!(
-            issues
-                .iter()
-                .any(|i| i.code == "ST2067-203:2023:5.4/VirtualTrackParameterSetOrphaned"),
-            "expected VirtualTrackParameterSetOrphaned; got: {issues:#?}"
-        );
-    }
-
-    #[test]
-    fn sadm_empty_operational_mode_fires_error() {
-        let param_set_empty_mode = r#"
-            <MGASADMVirtualTrackParameterSet>
-                <Id>urn:uuid:00000000-0000-0000-0000-000000000103</Id>
-                <TrackId>urn:uuid:00000000-0000-0000-0000-000000000a01</TrackId>
-                <MGASADMOperationalMode></MGASADMOperationalMode>
-            </MGASADMVirtualTrackParameterSet>"#;
-        let xml = cpl_xml(SADM_SIGNAL_SEQ, param_set_empty_mode);
-        let cpl = parse_cpl(&xml).expect("CPL should parse");
-        let issues = AppSadmPlugin2023.validate_cpl(&cpl);
-        assert!(
-            issues
-                .iter()
-                .any(|i| i.code == "ST2067-203:2023:5.4/OperationalModeEmpty"),
-            "expected OperationalModeEmpty; got: {issues:#?}"
-        );
-    }
-
-    #[test]
-    fn sadm_soundfield_selector_with_unknown_resource_id_fires_orphan() {
-        let param_set_bad_ref = r#"
-            <MGASADMVirtualTrackParameterSet>
-                <Id>urn:uuid:00000000-0000-0000-0000-000000000104</Id>
-                <TrackId>urn:uuid:00000000-0000-0000-0000-000000000a01</TrackId>
-                <MGASADMOperationalMode>urn:smpte:ul:060e2b34.04010105.0e090607.00000000</MGASADMOperationalMode>
-                <MGASADMSoundfieldGroupSelector>
-                    <ResourceId>urn:uuid:deadbeef-dead-beef-dead-beefdeadbeef</ResourceId>
-                    <MGASoundfieldGroupLinkID>urn:uuid:00000000-0000-0000-0000-000000000c01</MGASoundfieldGroupLinkID>
-                </MGASADMSoundfieldGroupSelector>
-            </MGASADMVirtualTrackParameterSet>"#;
-        let xml = cpl_xml(SADM_SIGNAL_SEQ, param_set_bad_ref);
-        let cpl = parse_cpl(&xml).expect("CPL should parse");
-        let issues = AppSadmPlugin2023.validate_cpl(&cpl);
-        assert!(
-            issues
-                .iter()
-                .any(|i| i.code == "ST2067-203:2023:5.4/SoundfieldGroupSelectorResourceIdOrphaned"),
-            "expected SoundfieldGroupSelectorResourceIdOrphaned; got: {issues:#?}"
-        );
-    }
-
-    // ── ADM (ST 2067-204) — one positive + one negative to prove the
-    // parallel path is wired ────────────────────────────────────────────
-
-    const ADM_SIGNAL_SEQ: &str = r#"
-        <ADMAudioSequence>
-            <Id>urn:uuid:00000000-0000-0000-0000-000000000a04</Id>
-            <TrackId>urn:uuid:00000000-0000-0000-0000-000000000b04</TrackId>
-            <ResourceList>
-                <Resource>
-                    <Id>urn:uuid:00000000-0000-0000-0000-000000000c04</Id>
-                    <IntrinsicDuration>48000</IntrinsicDuration>
-                    <SourceEncoding>urn:uuid:00000000-0000-0000-0000-000000000d04</SourceEncoding>
-                    <TrackFileId>urn:uuid:00000000-0000-0000-0000-000000000e04</TrackFileId>
-                </Resource>
-            </ResourceList>
-        </ADMAudioSequence>"#;
-
-    const ADM_PARAM_SET_OK: &str = r#"
-        <ADMAudioVirtualTrackParameterSet>
-            <Id>urn:uuid:00000000-0000-0000-0000-000000000f04</Id>
-            <TrackId>urn:uuid:00000000-0000-0000-0000-000000000b04</TrackId>
-            <ADMOperationalMode>urn:smpte:ul:060e2b34.04010105.0e090607.00000000</ADMOperationalMode>
-        </ADMAudioVirtualTrackParameterSet>"#;
-
-    #[test]
-    fn adm_conformant_cpl_is_clean() {
-        let xml = cpl_xml(ADM_SIGNAL_SEQ, ADM_PARAM_SET_OK);
-        let cpl = parse_cpl(&xml).expect("CPL should parse");
-        let issues = AppAdmPlugin2023.validate_cpl(&cpl);
-        let adm_issues: Vec<_> = issues
-            .iter()
-            .filter(|i| i.code.starts_with("ST2067-204"))
-            .collect();
-        assert!(
-            adm_issues.is_empty(),
-            "conformant ADM CPL should produce zero ST 2067-204 findings; got: {adm_issues:#?}"
-        );
-    }
-
-    #[test]
-    fn adm_missing_parameter_set_fires_missing() {
-        let xml = cpl_xml(ADM_SIGNAL_SEQ, "");
-        let cpl = parse_cpl(&xml).expect("CPL should parse");
-        let issues = AppAdmPlugin2023.validate_cpl(&cpl);
-        assert!(
-            issues
-                .iter()
-                .any(|i| i.code == "ST2067-204:2023:5.4/VirtualTrackParameterSetMissing"),
-            "expected ADM VirtualTrackParameterSetMissing; got: {issues:#?}"
-        );
-    }
-
-    // ── Dispatch integration ──────────────────────────────────────────────
-
-    #[test]
-    fn presence_of_signal_sequence_dispatches_the_plugin() {
-        // Validating via `validate_cpl` (not via direct AppSadmPlugin2023
-        // construction) should pick up ST 2067-203 findings.
-        let xml = cpl_xml(SADM_SIGNAL_SEQ, "");
-        let cpl = parse_cpl(&xml).expect("CPL should parse");
-        let issues = crate::validation::validate_cpl(&cpl);
-        assert!(
-            issues.iter().any(|i| i.code.starts_with("ST2067-203")),
-            "sequence-presence dispatch should pick up the S-ADM plug-in; got codes: {:?}",
-            issues.iter().map(|i| i.code.as_str()).collect::<Vec<_>>()
-        );
-    }
-}
+#[path = "sadm_tests.rs"]
+mod tests;

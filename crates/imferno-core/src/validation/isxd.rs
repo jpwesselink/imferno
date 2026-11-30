@@ -7,24 +7,23 @@
 //! namespace year is frozen at `/2022/` (§6 Table 1), so [`URI_2022`] is
 //! correct and unchanged.
 //!
-//! The plug-in validator runs App2E base validation (ST 2067-21) internally,
-//! then applies ISXD-specific descriptor and sequence constraints.
-
-// codes live in isxd_codes.rs (declared from validation/mod.rs)
+//! The plug-in validator applies only ISXD constraints. ST 2067-202 does not
+//! reference ST 2067-21; App #2E rules come from the App #2E validator the
+//! CPL's ApplicationIdentification selects, in that edition.
 
 use std::collections::{HashMap, HashSet};
 
+use crate::assetmap::SmpteUl;
+use crate::catalogue::st2067_202::{self, St2067_202Edition};
 use crate::cpl::CompositionPlaylist;
-use crate::diagnostics::{Category, Severity, ValidationIssue};
-use crate::validation::{App2E2021, ConstraintsValidator};
-
-use crate::validation::isxd_codes::{self as isxd_codes, IsxdCode};
+use crate::diagnostics::ValidationIssue;
+use crate::validation::ConstraintsValidator;
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
 /// ST 2067-202:2023 ISXD Plug-in validator.
 ///
-/// Runs App2E base validation plus ST 2067-202:2023-specific ISXD constraints.
+/// Applies the ST 2067-202:2023 ISXD constraints.
 pub struct AppIsxdPlugin2023;
 
 impl ConstraintsValidator for AppIsxdPlugin2023 {
@@ -34,9 +33,8 @@ impl ConstraintsValidator for AppIsxdPlugin2023 {
 
     fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
         let mut issues = Vec::new();
-        App2E2021.validate_all(cpl, true, &mut issues);
-        validate_isxd_descriptors(cpl, isxd_codes::St2067_202_2023::for_code, &mut issues);
-        validate_isxd_sequences(cpl, isxd_codes::St2067_202_2023::for_code, &mut issues);
+        validate_isxd_descriptors(cpl, St2067_202Edition::V2023, &mut issues);
+        validate_isxd_sequences(cpl, St2067_202Edition::V2023, &mut issues);
         issues
     }
 }
@@ -50,10 +48,45 @@ const UTF8_TEXT_DATA_ESSENCE_CODING: &str = "urn:smpte:ul:060e2b34.04010105.0e09
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
+/// ST 2067-202:2023 §9.1 Table 3 — Frame Wrapped ISXD Container UL.
+pub(crate) const FRAME_WRAPPED_ISXD_CONTAINER: &str =
+    "urn:smpte:ul:060e2b34.04010105.0e090607.01010103";
+
+/// UL comparison ignoring byte 8, the version byte (ST 377-1 §6.3,
+/// ST 336 §5.2.3), as in the CPL enum and IAB checks. Agreed for this
+/// UL at the IMF UG plugfest: https://github.com/Netflix/photon/issues/408
+pub(crate) fn ul_is(ul: &str, canonical: &str) -> bool {
+    // Only the version byte is ignored. The value must still be the
+    // canonical URN form (`urn:smpte:ul:` and four dot-separated groups of
+    // eight hex digits); `SmpteUl::parse` alone is more lenient.
+    let ul = ul.trim().to_ascii_lowercase();
+    let well_formed = ul.strip_prefix("urn:smpte:ul:").is_some_and(|hex| {
+        let groups: Vec<&str> = hex.split('.').collect();
+        groups.len() == 4
+            && groups
+                .iter()
+                .all(|g| g.len() == 8 && g.bytes().all(|b| b.is_ascii_hexdigit()))
+    });
+    if !well_formed {
+        return false;
+    }
+    match (SmpteUl::parse(&ul), SmpteUl::parse(canonical)) {
+        (Ok(a), Ok(b)) => a.matches_ignoring_version(&b),
+        _ => false,
+    }
+}
+
+fn is_utf8_text_data_essence_coding(ul: &str) -> bool {
+    ul_is(ul, UTF8_TEXT_DATA_ESSENCE_CODING)
+}
+
 /// Validate ISXDDataEssenceDescriptor-level constraints.
 ///
 /// For every EssenceDescriptor that carries an ISXDDataEssenceDescriptor:
 /// - `NamespaceURI` shall be present (§9.2 Table 5, Req) → `NamespaceUriMissing`
+/// - `ContainerFormat`, when present, shall be the Frame Wrapped ISXD
+///   Container UL (§9.1 Table 3) → `EssenceContainerInvalid` (its presence
+///   is ST 2067-2 §6.8, `EssenceDescriptorContainerFormatMissing`)
 /// - `DataEssenceCoding` shall be present and shall be the UTF-8 Text Data
 ///   Essence Coding UL (§9.3 Table 6) → `DataEssenceCodingMissing`/`Invalid`
 ///   (AUDIT-21)
@@ -66,7 +99,7 @@ const UTF8_TEXT_DATA_ESSENCE_CODING: &str = "urn:smpte:ul:060e2b34.04010105.0e09
 /// (ST 2067-203), not to -202.
 fn validate_isxd_descriptors(
     cpl: &CompositionPlaylist,
-    code: fn(IsxdCode) -> &'static str,
+    spec_ed: St2067_202Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
     let eds = match cpl.essence_descriptor_list.as_ref() {
@@ -81,12 +114,11 @@ fn validate_isxd_descriptors(
         };
 
         if isxd.namespace_uri.is_none() {
-            issues.push(ValidationIssue::new(
+            issues.push(ValidationIssue::from_rule(
                 // §9.2 Table 5 marks NamespaceURI "Req" — SHALL, so Error
                 // (AUDIT-20; previously mis-emitted as Warning).
-                Severity::Error,
-                Category::Data,
-                code(IsxdCode::NamespaceUriMissing),
+                &st2067_202::NamespaceUriMissing,
+                spec_ed,
                 format!(
                     "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) is missing NamespaceURI \
                      (ST 2067-202 §9.2 Table 5, Req).",
@@ -95,16 +127,36 @@ fn validate_isxd_descriptors(
             ));
         }
 
+        // §9.1: "The value for the Essence Container UL shall be as
+        // defined in Table 3" (FrameWrappedISXDContainer). An absent
+        // ContainerFormat is ST 2067-2 §6.8 (CoreConstraints): §9.1
+        // constrains only the value.
+        match isxd.container_format.as_deref().map(str::trim) {
+            None | Some("") => {}
+            Some(ul) if !ul_is(ul, FRAME_WRAPPED_ISXD_CONTAINER) => {
+                issues.push(ValidationIssue::from_rule(
+                    &st2067_202::EssenceContainerInvalid,
+                    spec_ed,
+                    format!(
+                        "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) ContainerFormat \
+                         `{ul}` is not the Frame Wrapped ISXD Container UL \
+                         {FRAME_WRAPPED_ISXD_CONTAINER} (ST 2067-202 §9.1 Table 3).",
+                        ed.id
+                    ),
+                ));
+            }
+            _ => {}
+        }
+
         // §9.3: "The DataEssenceCoding item shall be present in the
         // ISXDDataEssenceDescriptor. The value ... shall be as defined in
         // Table 6": urn:smpte:ul:060e2b34.04010105.0e090606.00000000
         // (UTF-8 Text Data Essence Coding).
         match isxd.data_essence_coding.as_deref().map(str::trim) {
             None | Some("") => {
-                issues.push(ValidationIssue::new(
-                    Severity::Error,
-                    Category::Data,
-                    code(IsxdCode::DataEssenceCodingMissing),
+                issues.push(ValidationIssue::from_rule(
+                    &st2067_202::DataEssenceCodingMissing,
+                    spec_ed,
                     format!(
                         "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) is missing \
                          DataEssenceCoding (ST 2067-202 §9.3).",
@@ -112,11 +164,10 @@ fn validate_isxd_descriptors(
                     ),
                 ));
             }
-            Some(ul) if !ul.eq_ignore_ascii_case(UTF8_TEXT_DATA_ESSENCE_CODING) => {
-                issues.push(ValidationIssue::new(
-                    Severity::Error,
-                    Category::Data,
-                    code(IsxdCode::DataEssenceCodingInvalid),
+            Some(ul) if !is_utf8_text_data_essence_coding(ul) => {
+                issues.push(ValidationIssue::from_rule(
+                    &st2067_202::DataEssenceCodingInvalid,
+                    spec_ed,
                     format!(
                         "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) DataEssenceCoding \
                          `{ul}` is not the UTF-8 Text Data Essence Coding UL \
@@ -145,7 +196,7 @@ fn validate_isxd_descriptors(
 ///   one or more ISXD Virtual Tracks" → `ISXDVirtualTrackMissing` (AUDIT-21).
 fn validate_isxd_sequences(
     cpl: &CompositionPlaylist,
-    code: fn(IsxdCode) -> &'static str,
+    spec_ed: St2067_202Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
     // Build lookup: EssenceDescriptor UUID string → namespace_uri Option<String>
@@ -187,10 +238,9 @@ fn validate_isxd_sequences(
             let resources = &isxd_seq.resource_list.resources;
 
             if resources.is_empty() {
-                issues.push(ValidationIssue::new(
-                    Severity::Error,
-                    Category::Data,
-                    code(IsxdCode::ISXDSequenceNoResources),
+                issues.push(ValidationIssue::from_rule(
+                    &st2067_202::ISXDSequenceNoResources,
+                    spec_ed,
                     format!("ISXDSequence (Id={}) contains no Resources.", isxd_seq.id),
                 ));
                 continue;
@@ -201,10 +251,9 @@ fn validate_isxd_sequences(
                     (main_image_edit_rate, resource.edit_rate.or(cpl.edit_rate))
                 {
                     if isxd_er != main_er {
-                        issues.push(ValidationIssue::new(
-                            Severity::Error,
-                            Category::Data,
-                            code(IsxdCode::EditRateMismatch),
+                        issues.push(ValidationIssue::from_rule(
+                            &st2067_202::EditRateMismatch,
+                            spec_ed,
                             format!(
                                 "ISXDSequence (Id={}) Resource (Id={}) EditRate {}/{} does not \
                                  equal the Main Image Virtual Track Edit Rate {}/{} — \
@@ -235,10 +284,9 @@ fn validate_isxd_sequences(
                         }
                     }
                     None => {
-                        issues.push(ValidationIssue::new(
-                            Severity::Error,
-                            Category::Data,
-                            code(IsxdCode::ISXDSequenceSourceEncodingInvalid),
+                        issues.push(ValidationIssue::from_rule(
+                            &st2067_202::ISXDSequenceSourceEncodingInvalid,
+                            spec_ed,
                             format!(
                                 "ISXDSequence (Id={}) Resource (Id={}) SourceEncoding={} does not \
                                  reference an ISXDDataEssenceDescriptor.",
@@ -272,10 +320,9 @@ fn validate_isxd_sequences(
             })
         });
         if references_isxd {
-            issues.push(ValidationIssue::new(
-                Severity::Error,
-                Category::Data,
-                code(IsxdCode::ISXDVirtualTrackMissing),
+            issues.push(ValidationIssue::from_rule(
+                &st2067_202::ISXDVirtualTrackMissing,
+                spec_ed,
                 "Composition references an ISXD Track File but contains no ISXD Virtual \
                  Track — ST 2067-202 §6 requires one or more ISXD Virtual Tracks."
                     .to_string(),
@@ -290,16 +337,81 @@ fn validate_isxd_sequences(
         if uris_set.len() > 1 {
             let mut uris: Vec<_> = uris_set.iter().cloned().collect();
             uris.sort();
-            issues.push(ValidationIssue::new(
-                Severity::Error,
-                Category::Data,
-                code(IsxdCode::NamespaceUriMismatch),
+            issues.push(ValidationIssue::from_rule(
+                &st2067_202::NamespaceUriMismatch,
+                spec_ed,
                 format!(
                     "ISXD Virtual Track (TrackId={track_id}) references Track Files with \
                      inconsistent NamespaceURI values: {uris:?} — ST 2067-202 §6 requires an \
                      identical NamespaceURI across the Virtual Track.",
                 ),
             ));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cpl::parse_cpl;
+
+    const CPL: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-data/ISXD/CPL_ISXD_TEST_1.xml"
+    ));
+    const CANONICAL: &str = "urn:smpte:ul:060e2b34.04010105.0e090606.00000000";
+
+    fn coding_issues(coding: &str) -> Vec<ValidationIssue> {
+        let xml = CPL.replace(CANONICAL, coding);
+        let cpl = parse_cpl(&xml).expect("ISXD fixture parses");
+        AppIsxdPlugin2023
+            .validate_cpl(&cpl)
+            .into_iter()
+            .filter(|i| i.code.contains("DataEssenceCoding"))
+            .collect()
+    }
+
+    #[test]
+    fn canonical_ul_passes() {
+        assert!(CPL.contains(CANONICAL));
+        assert!(coding_issues(CANONICAL).is_empty());
+    }
+
+    /// https://github.com/Netflix/photon/issues/408: a different version
+    /// byte (byte 8) is the same UL.
+    #[test]
+    fn version_byte_variant_passes() {
+        for ul in [
+            "urn:smpte:ul:060e2b34.04010101.0e090606.00000000",
+            "URN:SMPTE:UL:060E2B34.0401010D.0E090606.00000000",
+        ] {
+            let issues = coding_issues(ul);
+            assert!(issues.is_empty(), "{ul}: {issues:#?}");
+        }
+    }
+
+    #[test]
+    fn different_ul_is_invalid() {
+        let issues = coding_issues("urn:smpte:ul:060e2b34.04010105.0e090607.01010103");
+        assert_eq!(issues.len(), 1, "{issues:#?}");
+        assert!(issues[0].code.ends_with("9.3/DataEssenceCodingInvalid"));
+    }
+
+    /// Only the version byte is ignored: a value that is not a canonical
+    /// `urn:smpte:ul:` URN (prefix, four dot-separated groups of eight hex
+    /// digits) is still invalid.
+    #[test]
+    fn malformed_urn_is_invalid() {
+        for ul in [
+            "060e2b34.04010105.0e090606.00000000",
+            "urn:smpte:ul:060e2b3404010105.0e090606.00000000",
+            "urn:smpte:ul:060e2b34.0401.0105.0e090606.00000000",
+            "urn:smpte:ul:060e2b34040101050e09060600000000",
+            "urn:smpte:ul:060e2b34.04010105.0e090606.0000000g",
+        ] {
+            let issues = coding_issues(ul);
+            assert_eq!(issues.len(), 1, "{ul}: {issues:#?}");
+            assert!(issues[0].code.ends_with("9.3/DataEssenceCodingInvalid"));
         }
     }
 }

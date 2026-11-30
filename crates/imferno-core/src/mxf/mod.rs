@@ -14,7 +14,6 @@
 /// singleton. Native-only.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod audio_mca;
-pub mod codes;
 /// MXF essence-header validation backed by `smpte-mxf`. Native-only —
 /// the wasm validator never sees MXF binaries (browser callers upload
 /// the XML side of an IMF package), so this module isn't compiled for
@@ -26,6 +25,10 @@ pub mod essence;
 // which exist on wasm32 (browsers don't see MXF binaries).
 #[cfg(not(target_arch = "wasm32"))]
 pub mod iab_labeling;
+/// ST 2067-202 §9.1 Essence Container UL of an ISXD Track File, against
+/// RegXML and the header partition pack. Native-only like `iab_labeling`.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod isxd;
 /// MXF header-metadata extraction via `regxml` — converts the full
 /// Preface tree (MaterialPackage, descriptors, MCA sub-descriptors)
 /// to RegXML for typed essence-rule application. Native-only.
@@ -34,6 +37,10 @@ pub mod metadata;
 /// ST 2067-2 §5.4 timed-text essence rules applied against RegXML.
 /// UCSEncoding=UTF-8, NamespaceURI ∈ IMSC1, MIMEType whitelist.
 /// Native-only.
+/// ST 377-1 Annex B structural-metadata rules applied against RegXML
+/// (Duration on Timeline Track components). Native-only.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod structural;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod timed_text;
 
@@ -136,7 +143,8 @@ pub struct MxfTimedTextDescriptor {
 
 /// Parse header-level information from an MXF file on disk.
 pub fn parse_mxf_header_info(path: &Path) -> Result<MxfHeaderInfo> {
-    let file = std::fs::File::open(path)?;
+    // Only a regular file: a FIFO would block the open forever.
+    let file = crate::storage::fs::open_regular_file(path)?;
     let mut reader = std::io::BufReader::new(file);
     parse_mxf_header_info_from_reader(&mut reader)
 }

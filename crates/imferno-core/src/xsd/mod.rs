@@ -31,24 +31,31 @@
 //! marks documents whose namespace has no vendored schema — the
 //! pre-pass was skipped, not passed.
 //!
-//! ## Schema composition limitation
+//! ## dcml types
 //!
 //! SMPTE XSDs use `<xs:import namespace="..."/>` with no
-//! `schemaLocation` attribute. uppsala (like every other XSD validator)
-//! skips namespace-only imports — lax-validating anything typed
-//! against the unresolved namespace. For full SMPTE coverage, callers
-//! need to either compose schemas inline (see
-//! `validate_against_composite_schema`) or accept the lax-validation
-//! gap for elements whose types come from the unresolved import.
+//! `schemaLocation` attribute for the ST 433 dcml types. uppsala cannot
+//! resolve that import from memory, so every entry point inlines the
+//! three dcml types into the primary schema before building the
+//! validator (see `inline_dcml_types`). dcml-typed values are checked
+//! against their facets on native and wasm alike.
+//!
+//! ## xmldsig
+//!
+//! The same schemas import the W3C XML Signature namespace (`Signer` is
+//! `ds:KeyInfoType`, `ds:Signature`, `HashAlgorithm` is
+//! `ds:DigestMethodType`). Those components live in their own namespace and
+//! cannot be inlined, so the signature parts of a document are validated
+//! separately against the vendored W3C schema (see the `compose` module).
 
 use std::path::Path;
 
-use crate::diagnostics::codes::ValidationCode;
-use crate::diagnostics::{Category, Location, Severity, ValidationIssue};
+mod compose;
+pub(crate) use compose::LineIndex;
 
-pub mod codes;
-
-use codes::XsdConstraintCode;
+use crate::catalogue::imferno::{self, ImfernoEdition};
+use crate::catalogue::xsd::{self, XsdSchema};
+use crate::diagnostics::{Location, Rule, ValidationIssue};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Embedded XSDs — vendored under `crates/imferno-core/specs/` and baked in at
@@ -59,35 +66,34 @@ use codes::XsdConstraintCode;
 // ─────────────────────────────────────────────────────────────────────────────
 
 const IMF_CPL_2013_XSD: &str = include_str!("../../specs/imf-cpl.xsd");
-// st2067-3a-2020.xsd is byte-identical to st2067-3a-2016.xsd apart from the
-// header text and reuses the 2016 namespace, so 2020-era CPLs validate against
-// this schema too.
+// st2067-3a-2020.xsd is identical to st2067-3a-2016.xsd apart from the header
+// text and keeps the 2016 namespace; a CPL resolved as ST 2067-3:2020 is
+// validated against (and labelled with) the 2020 file.
 const IMF_CPL_2016_XSD: &str = include_str!("../../specs/st2067-3a-2016.xsd");
+const IMF_CPL_2020_XSD: &str = include_str!("../../specs/st2067-3a-2020.xsd");
+// ST 2067-2 Core Constraints schemas, one per namespace. Their sequence
+// elements are typed with the CPL schema's types (cpl:SequenceType).
+const IMF_CC_2013_XSD: &str = include_str!("../../specs/imf-core-constraints-20130620.xsd");
+const IMF_CC_2016_XSD: &str = include_str!("../../specs/st2067-2a-2016.xsd");
+const IMF_CC_2020_XSD: &str = include_str!("../../specs/st2067-2a-2020.xsd");
+// ST 2067-21:2016 MaxCLL / MaxFALL; the 2020, 2023 and 2026 editions declare
+// the same elements in the same (2016) namespace.
+const IMF_APP2E_XSD: &str = include_str!("../../specs/st2067-21a-2016.xsd");
 const IMF_OPL_2014_XSD: &str = include_str!("../../specs/st2067-100a-2014.xsd");
 const IMF_SCM_2018_XSD: &str = include_str!("../../specs/st2067-9a-2018.xsd");
 const DCI_PKL_2007_XSD: &str = include_str!("../../specs/SMPTE-429-8-PKL-2007.xsd");
+// ST 429-9:2014 §11, transcribed from the standard (SMPTE-RA publishes no
+// file). One schema declares both the AssetMap and the VolumeIndex root.
+const ASSETMAP_2014_XSD: &str = include_str!("../../specs/st429-9-2014.xsd");
 // st2067-2b-2020.xsd targets the same namespace as st2067-2b-2016.xsd
 // (the 2020 publication reuses the 2016 PKL schema body modulo header
 // text), so a single vendored copy covers both editions.
 const IMF_PKL_2016_XSD: &str = include_str!("../../specs/st2067-2b-2016.xsd");
 // The dcml stub is no longer baked into the binary — `dcml_specs_dir()`
 // was the only consumer and it's been removed in v3.0.0 in favour of
-// uppsala's in-memory schema path. The stub XSD remains in `specs/` for
-// reference and for the future patch where uppsala grows an in-memory
-// schema resolver.
-//
-// const DCML_TYPES_STUB_XSD: &str =
-//     include_str!("../../specs/dcml-types-stub.xsd");
-
-// `dcml_specs_dir()` was removed in v3.0.0 — the helper wrote the dcml
-// stub to `std::env::temp_dir()` so uppsala could read it back via
-// `from_schema_with_base_path`. That round-trip panicked on wasm32
-// and defeated the entire reason uppsala was selected (pure-Rust,
-// browser-runnable). The current code uses uppsala's in-memory
-// `from_schema` path; the dcml `<xs:import>` directive is left
-// unresolved and uppsala lax-validates anything in the dcml namespace.
-// The dcml types are independently enforced at the parser layer
-// (`ImfUuid::parse_urn` etc.), so no structural correctness is lost.
+// The dcml types are inlined into each primary schema at validation time
+// (`inline_dcml_types`) rather than loaded from `specs/dcml-types-stub.xsd`,
+// so the in-memory path needs no filesystem and works on wasm32.
 
 /// Run the runtime-XSD validator against a parsed `CompositionPlaylist`.
 ///
@@ -100,30 +106,42 @@ const IMF_PKL_2016_XSD: &str = include_str!("../../specs/st2067-2b-2016.xsd");
 /// did via the raw-XML path.
 ///
 /// **Works identically on native and wasm.** Uses uppsala's pure-in-memory
-/// `from_schema` path (no filesystem, no `std::env::temp_dir()`). The
-/// `<xs:import namespace=".../dcmlTypes/">` directives in the vendored
-/// XSDs are left unresolved — uppsala lax-validates anything in the dcml
-/// namespace. We accept that tradeoff because: (a) the dcml types
-/// (`UUIDType`, `UserTextType`, `RationalType`) are also enforced at the
-/// parser layer (`ImfUuid::parse_urn` etc.), so structural-correctness
-/// signal is preserved; (b) the alternative was a temp-dir round-trip
-/// that panicked on wasm — which defeated the entire reason we picked
-/// uppsala in the first place.
+/// `from_schema` path (no filesystem, no `std::env::temp_dir()`), with the
+/// dcml types inlined into the primary schema (see `inline_dcml_types`).
 pub fn validate_parsed_cpl(cpl: &crate::cpl::CompositionPlaylist) -> Vec<ValidationIssue> {
+    validate_parsed_cpl_as(cpl, None)
+}
+
+/// [`validate_parsed_cpl`] for a CPL whose ST 2067-3 edition has been
+/// resolved: the findings carry that edition's schema label (the 2016 and
+/// 2020 editions share the 2016 namespace, so the namespace alone cannot
+/// tell them apart). An edition that does not fit the namespace (a pin the
+/// document contradicts) falls back to the namespace's schema.
+pub fn validate_parsed_cpl_as(
+    cpl: &crate::cpl::CompositionPlaylist,
+    edition: Option<crate::catalogue::st2067_3::St2067_3Edition>,
+) -> Vec<ValidationIssue> {
+    use crate::catalogue::st2067_3::St2067_3Edition;
     let Some(source_xml) = &cpl.source_xml else {
         return Vec::new();
     };
-    let primary_xsd = match &cpl.namespace {
-        crate::cpl::CplNamespace::Smpte2067_3_2013 => IMF_CPL_2013_XSD,
-        crate::cpl::CplNamespace::Smpte2067_3_2016 => IMF_CPL_2016_XSD,
+    let (primary_xsd, schema, foreign) = match &cpl.namespace {
+        crate::cpl::CplNamespace::Smpte2067_3_2013 => {
+            (IMF_CPL_2013_XSD, XsdSchema::Cpl2013, CPL_2013_FOREIGN)
+        }
+        crate::cpl::CplNamespace::Smpte2067_3_2016 if edition == Some(St2067_3Edition::V2020) => {
+            (IMF_CPL_2020_XSD, XsdSchema::Cpl2020, CPL_2016_FOREIGN)
+        }
+        crate::cpl::CplNamespace::Smpte2067_3_2016 => {
+            (IMF_CPL_2016_XSD, XsdSchema::Cpl2016, CPL_2016_FOREIGN)
+        }
         // No vendored XSD for DCI / Unknown. Don't fail — the semantic
         // prose-rule layer still runs — but say so: a silent skip reads
         // as "schema-clean" when the schema pre-pass never ran at all.
         // Emitted as Info (`XSD/NotValidated`); operators can silence it
         // with `XSD/NotValidated=off`.
         other => {
-            return vec![ValidationIssue::from_code(
-                XsdConstraintCode::NotValidated,
+            return vec![ValidationIssue::from_rule(&xsd::NotValidated, XsdSchema::Unvendored,
                 format!(
                     "XSD validation skipped for CPL {}: no vendored schema covers namespace '{}' ({})",
                     cpl.id,
@@ -134,8 +152,40 @@ pub fn validate_parsed_cpl(cpl: &crate::cpl::CompositionPlaylist) -> Vec<Validat
             .with_location(Location::new().with_cpl(cpl.id))];
         }
     };
-    validate_against_schema(source_xml, primary_xsd, Some(cpl.id))
+    validate_composed(source_xml, primary_xsd, foreign, Some(cpl.id), schema)
 }
+
+/// Lax-wildcard namespaces of a 2067-3:2013 CPL with a vendored schema.
+const CPL_2013_FOREIGN: &[compose::Foreign] = &[
+    compose::Foreign {
+        ns: "http://www.smpte-ra.org/schemas/2067-2/2013",
+        xsd: IMF_CC_2013_XSD,
+        merge: true,
+    },
+    APP2E_FOREIGN,
+];
+
+/// Lax-wildcard namespaces of a 2067-3:2016 CPL (ST 2067-2:2016 and :2020
+/// both build on it) with a vendored schema.
+const CPL_2016_FOREIGN: &[compose::Foreign] = &[
+    compose::Foreign {
+        ns: "http://www.smpte-ra.org/schemas/2067-2/2016",
+        xsd: IMF_CC_2016_XSD,
+        merge: true,
+    },
+    compose::Foreign {
+        ns: "http://www.smpte-ra.org/ns/2067-2/2020",
+        xsd: IMF_CC_2020_XSD,
+        merge: true,
+    },
+    APP2E_FOREIGN,
+];
+
+const APP2E_FOREIGN: compose::Foreign = compose::Foreign {
+    ns: "http://www.smpte-ra.org/schemas/2067-21/2016",
+    xsd: IMF_APP2E_XSD,
+    merge: false,
+};
 
 /// Run the runtime-XSD validator against an Output Profile List XML.
 ///
@@ -143,46 +193,91 @@ pub fn validate_parsed_cpl(cpl: &crate::cpl::CompositionPlaylist) -> Vec<Validat
 /// preserve `source_xml` like the CPL one does). Validates against
 /// `st2067-100a-2014.xsd`; OPL has only the 2014 edition published.
 pub fn validate_opl_xml(source_xml: &str) -> Vec<ValidationIssue> {
-    validate_against_schema(source_xml, IMF_OPL_2014_XSD, None)
+    validate_against_schema_as(source_xml, IMF_OPL_2014_XSD, None, XsdSchema::Opl2014)
 }
 
 /// Run the runtime-XSD validator against a Sidecar Composition Map XML.
 ///
 /// Validates against `st2067-9a-2018.xsd` — the only published SCM edition.
 pub fn validate_scm_xml(source_xml: &str) -> Vec<ValidationIssue> {
-    validate_against_schema(source_xml, IMF_SCM_2018_XSD, None)
+    validate_against_schema_as(source_xml, IMF_SCM_2018_XSD, None, XsdSchema::Scm2018)
+}
+
+/// Run the runtime-XSD validator against a Volume Index XML (ST 429-9:2014
+/// §11, the schema that also defines the Asset Map).
+///
+/// As for the Asset Map, only a document in the ST 429-9 namespace is run
+/// against that schema; any other namespace is skipped with an
+/// `XSD/NotValidated` Info.
+pub fn validate_volindex_xml(source_xml: &str) -> Vec<ValidationIssue> {
+    let namespace = crate::assetmap::detect_root_namespace(source_xml)
+        .map(|uri| crate::assetmap::AssetMapNamespace::from_uri(&uri))
+        .unwrap_or_else(|| crate::assetmap::AssetMapNamespace::Unknown(String::new()));
+    match namespace {
+        crate::assetmap::AssetMapNamespace::Dci429_9 => {
+            validate_against_schema_as(source_xml, ASSETMAP_2014_XSD, None, XsdSchema::AssetMap2014)
+        }
+        other => vec![ValidationIssue::from_rule(
+            &xsd::NotValidated,
+            XsdSchema::Unvendored,
+            format!("XSD validation skipped: no Volume Index schema covers namespace '{other}'"),
+        )],
+    }
+}
+
+/// Run the runtime-XSD validator against an Asset Map or Volume Index XML.
+///
+/// ST 429-9:2014 §11 defines both documents in one schema (namespace
+/// `http://www.smpte-ra.org/schemas/429-9/2007/AM`). A document in any other
+/// namespace is skipped with an `XSD/NotValidated` Info.
+pub fn validate_assetmap_xml(
+    source_xml: &str,
+    namespace: &crate::assetmap::AssetMapNamespace,
+) -> Vec<ValidationIssue> {
+    match namespace {
+        crate::assetmap::AssetMapNamespace::Dci429_9 => {
+            validate_against_schema_as(source_xml, ASSETMAP_2014_XSD, None, XsdSchema::AssetMap2014)
+        }
+        other => vec![ValidationIssue::from_rule(
+            &xsd::NotValidated,
+            XsdSchema::Unvendored,
+            format!("XSD validation skipped: no Asset Map schema covers namespace '{other}'"),
+        )],
+    }
 }
 
 /// Run the runtime-XSD validator against a Packing List XML.
 ///
-/// Three PKL namespaces have vendored XSDs:
-/// - **DCI 429-8:2007** — `SMPTE-429-8-PKL-2007.xsd`.
-/// - **ST 2067-2:2016 PKL** (`/schemas/2067-2/2016/PKL`) — `st2067-2b-2016.xsd`.
-/// - **ST 2067-2:2020 PKL** — the canonical 2020 publication's PKL XSD
-///   targets the same `/schemas/2067-2/2016/PKL` namespace and is
-///   structurally identical to the 2016 schema, so the 2016 file
-///   covers both editions.
+/// Two PKL namespaces have a schema:
+/// - **ST 429-8:2007** (`/schemas/429-8/2007/PKL`, also the ST 2067-2:2013
+///   IMF PKL) — `SMPTE-429-8-PKL-2007.xsd`.
+/// - **ST 2067-2:2016 and :2020** (`/schemas/2067-2/2016/PKL`; both
+///   editions' IMF Packing List annex replaces the 429-8 namespace with this
+///   one) — `st2067-2b-2016.xsd`.
 ///
-/// The bare `/schemas/2067-2/2013` and `/schemas/2067-2/2016` variants
-/// (without the `/PKL` suffix) skip the pre-pass — those forms are
-/// either inline-CPL representations or use the legacy DCI PKL XSD.
-///
-/// Callers still get catalogue-level semantic checks via the package
-/// validator regardless of whether the XSD pre-pass fired.
+/// Any other root namespace (the bare core-constraints namespaces, unknown
+/// URIs) is not a Packing List namespace of any edition; the pre-pass is
+/// skipped with an `XSD/NotValidated` Info rather than run against a schema
+/// whose root element cannot match.
 pub fn validate_pkl_xml(
     source_xml: &str,
     namespace: &crate::assetmap::PklNamespace,
 ) -> Vec<ValidationIssue> {
     use crate::assetmap::PklNamespace;
     match namespace {
-        PklNamespace::Dci429_8 => validate_against_schema(source_xml, DCI_PKL_2007_XSD, None),
-        PklNamespace::Smpte2067_2_2016Pkl | PklNamespace::Smpte2067_2_2020 => {
-            validate_against_schema(source_xml, IMF_PKL_2016_XSD, None)
+        PklNamespace::Dci429_8 => {
+            validate_against_schema_as(source_xml, DCI_PKL_2007_XSD, None, XsdSchema::DciPkl2007)
         }
-        // ST 2067-2:2013 and the bare 2016/2020 namespaces don't have a
-        // PKL-companion XSD in the wild. Skip — semantic checks still
-        // run downstream via the package validator.
-        _ => Vec::new(),
+        PklNamespace::Smpte2067_2_2016Pkl => {
+            validate_against_schema_as(source_xml, IMF_PKL_2016_XSD, None, XsdSchema::Pkl2016)
+        }
+        other => vec![ValidationIssue::from_rule(
+            &xsd::NotValidated,
+            XsdSchema::Unvendored,
+            format!(
+                "XSD validation skipped for Packing List: no schema covers namespace '{other}'"
+            ),
+        )],
     }
 }
 
@@ -195,31 +290,31 @@ pub fn validate_against_composite_schema_str(
     specs_dir: &Path,
     cpl_id: Option<crate::assetmap::ImfUuid>,
 ) -> Vec<ValidationIssue> {
-    let injected = inject_dcml_schema_location(primary_xsd);
+    let schema = XsdSchema::Custom;
+    let injected = inject_dcml_schema_location(&inline_dcml_types(primary_xsd));
     let schema_doc = match uppsala::parse(&injected) {
         Ok(d) => d,
-        Err(e) => return vec![parse_failure_issue("xsd-schema", e, cpl_id)],
+        Err(e) => return vec![parse_failure_issue("xsd-schema", e, cpl_id, schema)],
     };
     // uppsala's `from_schema_with_base_path` interprets `base_path` as a
     // *file* path and takes its parent to resolve `schemaLocation` URIs.
-    // Synthesise a virtual file inside `specs_dir` so that `parent()`
-    // returns `specs_dir` itself — otherwise relative imports resolve
-    // one directory too high and uppsala silently `continue`s past the
-    // missing file (dropping the import without an error).
-    let virtual_base = specs_dir.join("__primary.xsd");
+    // Since uppsala 0.12 that file must exist (it is canonicalised), so
+    // point at the dcml stub, which lives in `specs_dir` and is the
+    // import we resolve anyway.
+    let virtual_base = specs_dir.join(DCML_STUB_FILE);
     let validator =
         match uppsala::XsdValidator::from_schema_with_base_path(&schema_doc, Some(&virtual_base)) {
             Ok(v) => v,
-            Err(e) => return vec![schema_build_failure_issue(e, cpl_id)],
+            Err(e) => return vec![schema_build_failure_issue(e, cpl_id, schema)],
         };
     let instance_doc = match uppsala::parse(instance_xml) {
         Ok(d) => d,
-        Err(e) => return vec![parse_failure_issue("xml-instance", e, cpl_id)],
+        Err(e) => return vec![parse_failure_issue("xml-instance", e, cpl_id, schema)],
     };
     validator
         .validate(&instance_doc)
         .into_iter()
-        .map(|err| translate(err, cpl_id))
+        .map(|err| translate(err, cpl_id, schema))
         .collect()
 }
 
@@ -242,30 +337,128 @@ pub fn validate_against_schema(
     schema_xml: &str,
     cpl_id: Option<crate::assetmap::ImfUuid>,
 ) -> Vec<ValidationIssue> {
-    let schema_doc = match uppsala::parse(schema_xml) {
+    validate_against_schema_as(instance_xml, schema_xml, cpl_id, XsdSchema::Custom)
+}
+
+/// [`validate_against_schema`] reporting findings against `schema`, the
+/// vendored schema `schema_xml` is.
+fn validate_against_schema_as(
+    instance_xml: &str,
+    schema_xml: &str,
+    cpl_id: Option<crate::assetmap::ImfUuid>,
+    schema: XsdSchema,
+) -> Vec<ValidationIssue> {
+    validate_composed(instance_xml, schema_xml, &[], cpl_id, schema)
+}
+
+/// [`validate_against_schema_as`] that also validates the islands of the
+/// `foreign` namespaces (see the `compose` module).
+fn validate_composed(
+    instance_xml: &str,
+    schema_xml: &str,
+    foreign: &[compose::Foreign],
+    cpl_id: Option<crate::assetmap::ImfUuid>,
+    schema: XsdSchema,
+) -> Vec<ValidationIssue> {
+    let prepared = compose::prepare(&inline_dcml_types(schema_xml));
+    let schema_doc = match uppsala::parse(&prepared.text) {
         Ok(d) => d,
         Err(e) => {
-            return vec![parse_failure_issue("xsd-schema", e, cpl_id)];
+            return vec![parse_failure_issue("xsd-schema", e, cpl_id, schema)];
         }
     };
-    let validator = match uppsala::XsdValidator::from_schema(&schema_doc) {
+    let mut validator = match uppsala::XsdValidator::from_schema(&schema_doc) {
         Ok(v) => v,
         Err(e) => {
-            return vec![schema_build_failure_issue(e, cpl_id)];
+            return vec![schema_build_failure_issue(e, cpl_id, schema)];
         }
     };
+    configure(&mut validator);
     let instance_doc = match uppsala::parse(instance_xml) {
         Ok(d) => d,
         Err(e) => {
-            return vec![parse_failure_issue("xml-instance", e, cpl_id)];
+            return vec![parse_failure_issue("xml-instance", e, cpl_id, schema)];
         }
     };
 
-    validator
-        .validate(&instance_doc)
+    let mut unchecked_types = Vec::new();
+    let errors = compose::split_unknown_xsi_types(
+        drop_redundant(validator.validate(&instance_doc)),
+        &instance_doc,
+        instance_xml,
+        &compose::known_namespaces(&prepared, foreign),
+        &mut unchecked_types,
+    );
+    let mut issues: Vec<ValidationIssue> = errors
         .into_iter()
-        .map(|err| translate(err, cpl_id))
+        .map(|err| translate(err, cpl_id, schema))
+        .collect();
+    let (island_issues, island_unchecked) = compose::validate_islands(
+        instance_xml,
+        &instance_doc,
+        schema_xml,
+        &prepared,
+        foreign,
+        cpl_id,
+        schema,
+    );
+    issues.extend(island_issues);
+    for name in island_unchecked {
+        if !unchecked_types.contains(&name) {
+            unchecked_types.push(name);
+        }
+    }
+    if !unchecked_types.is_empty() {
+        let mut loc = Location::new();
+        if let Some(id) = cpl_id {
+            loc = loc.with_cpl(id);
+        }
+        issues.push(
+            ValidationIssue::from_rule(
+                &xsd::NotValidated,
+                XsdSchema::Unvendored,
+                format!(
+                    "XSD validation skipped for elements of type {}: no vendored schema covers that namespace",
+                    unchecked_types.join(", ")
+                ),
+            )
+            .with_location(loc),
+        );
+    }
+    issues
+}
+
+/// Drop uppsala's echo of a missing element.
+///
+/// When a required element is absent uppsala reports it twice at the same
+/// position: "Expected at least 1 occurrence(s) of element 'X'" and
+/// "Sequence must occur at least 1 time(s), found 0". The second says
+/// nothing the first does not; keep only the first.
+fn drop_redundant(errors: Vec<uppsala::ValidationError>) -> Vec<uppsala::ValidationError> {
+    let missing_at: Vec<(Option<usize>, Option<usize>)> = errors
+        .iter()
+        .filter(|e| std::ptr::eq(classify(&e.message), &xsd::ElementMissing))
+        .map(|e| (e.line, e.column))
+        .collect();
+    errors
+        .into_iter()
+        .filter(|e| {
+            !(e.message.starts_with("Sequence must occur at least")
+                && missing_at.contains(&(e.line, e.column)))
+        })
         .collect()
+}
+
+/// Validator settings shared by every schema imferno runs.
+///
+/// `set_lenient(true)` affects one check only: uppsala's strict mode rejects
+/// an `xs:anyURI` containing a space. W3C XML Schema 1.0 (2nd ed.) Part 2
+/// §3.2.17 says "Spaces are, in principle, allowed in the lexical space of
+/// anyURI" (the lexical mapping escapes them to `%20`), and XSD 1.1 widens
+/// the lexical space to any character sequence; so such a value is
+/// schema-valid. All other datatype and structure checks stay strict.
+fn configure(validator: &mut uppsala::XsdValidator) {
+    validator.set_lenient(true);
 }
 
 /// Validate an XML instance against a primary XSD that imports other
@@ -287,49 +480,42 @@ pub fn validate_against_schema(
 /// `primary_xsd_path` is read from disk to set the schema's base for
 /// import resolution.
 ///
-/// **Known uppsala v0.4.0 limitation**: pattern/restriction facets on
-/// types imported from another namespace are loaded but not applied
-/// during instance validation. So a `dcml:UUIDType`-typed element will
-/// accept any string under the composite path, even though the stub
-/// defines a UUID-URN regex. Built-in types (xs:dateTime, xs:integer
-/// etc.) are unaffected and validate normally. See the integration
-/// tests under `tests/xsd_runtime.rs` for the failing-as-of-v0.4.0
-/// case (marked `#[ignore]`).
+/// The dcml types themselves are inlined (see `inline_dcml_types`), so
+/// this path and `validate_against_schema` check them identically.
 pub fn validate_against_composite_schema(
     instance_xml: &str,
     primary_xsd_path: &Path,
     specs_dir: &Path,
     cpl_id: Option<crate::assetmap::ImfUuid>,
 ) -> Vec<ValidationIssue> {
+    let schema = XsdSchema::Custom;
     let primary_xsd = match std::fs::read_to_string(primary_xsd_path) {
         Ok(s) => s,
         Err(e) => {
-            return vec![parse_failure_issue("primary-xsd", e, cpl_id)];
+            return vec![parse_failure_issue("primary-xsd", e, cpl_id, schema)];
         }
     };
-    let injected = inject_dcml_schema_location(&primary_xsd);
+    let injected = inject_dcml_schema_location(&inline_dcml_types(&primary_xsd));
     let schema_doc = match uppsala::parse(&injected) {
         Ok(d) => d,
-        Err(e) => return vec![parse_failure_issue("xsd-schema", e, cpl_id)],
+        Err(e) => return vec![parse_failure_issue("xsd-schema", e, cpl_id, schema)],
     };
-    // See `validate_against_composite_schema_str` for why we synthesise
-    // a virtual file path inside `specs_dir` rather than passing the
-    // directory directly: uppsala treats the arg as a file and takes
-    // `.parent()` on it.
-    let virtual_base = specs_dir.join("__primary.xsd");
+    // See `validate_against_composite_schema_str` for why the base path
+    // is a file inside `specs_dir` rather than the directory itself.
+    let virtual_base = specs_dir.join(DCML_STUB_FILE);
     let validator =
         match uppsala::XsdValidator::from_schema_with_base_path(&schema_doc, Some(&virtual_base)) {
             Ok(v) => v,
-            Err(e) => return vec![schema_build_failure_issue(e, cpl_id)],
+            Err(e) => return vec![schema_build_failure_issue(e, cpl_id, schema)],
         };
     let instance_doc = match uppsala::parse(instance_xml) {
         Ok(d) => d,
-        Err(e) => return vec![parse_failure_issue("xml-instance", e, cpl_id)],
+        Err(e) => return vec![parse_failure_issue("xml-instance", e, cpl_id, schema)],
     };
     validator
         .validate(&instance_doc)
         .into_iter()
-        .map(|err| translate(err, cpl_id))
+        .map(|err| translate(err, cpl_id, schema))
         .collect()
 }
 
@@ -360,10 +546,9 @@ pub fn validate_cpl_xml(
             issues.extend(crate::validation::validate_cpl(&cpl));
         }
         Err(e) => {
-            issues.push(ValidationIssue::new(
-                Severity::Critical,
-                Category::Structure,
-                "IMFERNO:Package/ParseError",
+            issues.push(ValidationIssue::from_rule(
+                &imferno::ParseError,
+                ImfernoEdition::Current,
                 format!("CPL XML failed to parse: {e:?}"),
             ));
         }
@@ -372,12 +557,103 @@ pub fn validate_cpl_xml(
     issues
 }
 
+/// File name of the vendored ST 433 dcml stub in `specs/`.
+const DCML_STUB_FILE: &str = "dcml-types-stub.xsd";
+
+/// Inline the ST 433 dcml types into a primary schema so it validates
+/// without loading the dcml import from disk.
+///
+/// SMPTE XSDs `<xs:import>` the dcml namespace with no `schemaLocation`
+/// and reference `dcml:UUIDType`, `dcml:UserTextType` and
+/// `dcml:RationalType`. uppsala cannot resolve an import from memory, and
+/// since 0.12 an unresolved type reference is a hard "Type not found"
+/// error rather than lax validation. Reading the stub from disk is not an
+/// option on wasm32.
+///
+/// This rewrites the schema text: the three types are appended as
+/// top-level definitions in the schema's own target namespace (bound to a
+/// private `imfdcml` prefix) and every `"dcml:<Type>"` reference is
+/// pointed at them. The definitions mirror `specs/dcml-types-stub.xsd`,
+/// so dcml-typed values are now checked against their facets (e.g. the
+/// `urn:uuid:` pattern) instead of skipped. Schemas without dcml
+/// references are returned unchanged.
+fn inline_dcml_types(xsd_src: &str) -> std::borrow::Cow<'_, str> {
+    use std::borrow::Cow;
+
+    const TYPES: [&str; 3] = ["UUIDType", "UserTextType", "RationalType"];
+    const DEFINITIONS: &str = r#"
+  <xs:simpleType name="ImfernoDcmlUUIDType">
+    <xs:restriction base="xs:anyURI">
+      <xs:pattern value="urn:uuid:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="ImfernoDcmlUserTextType">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="language" type="xs:language" use="optional" default="en"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:simpleType name="ImfernoDcmlRationalType">
+    <xs:restriction>
+      <xs:simpleType>
+        <xs:list itemType="xs:integer"/>
+      </xs:simpleType>
+      <xs:length value="2"/>
+    </xs:restriction>
+  </xs:simpleType>
+"#;
+
+    if !TYPES
+        .iter()
+        .any(|t| xsd_src.contains(&format!("\"dcml:{t}\"")))
+    {
+        return Cow::Borrowed(xsd_src);
+    }
+
+    // Locate the root <xs:schema ...> start tag and its targetNamespace.
+    let Some(root_start) = xsd_src.find("<xs:schema") else {
+        return Cow::Borrowed(xsd_src);
+    };
+    let Some(root_end_rel) = xsd_src[root_start..].find('>') else {
+        return Cow::Borrowed(xsd_src);
+    };
+    let root_end = root_start + root_end_rel;
+    let root_tag = &xsd_src[root_start..root_end];
+    let Some(tns) = root_tag
+        .split_once("targetNamespace=\"")
+        .and_then(|(_, rest)| rest.split_once('"'))
+        .map(|(ns, _)| ns)
+    else {
+        return Cow::Borrowed(xsd_src);
+    };
+    let Some(close) = xsd_src.rfind("</xs:schema>") else {
+        return Cow::Borrowed(xsd_src);
+    };
+
+    // Root tag gets the private prefix; definitions go last because
+    // xs:import must precede all other top-level declarations.
+    let mut out = String::with_capacity(xsd_src.len() + DEFINITIONS.len() + 64);
+    out.push_str(&xsd_src[..root_end]);
+    out.push_str(&format!(" xmlns:imfdcml=\"{tns}\""));
+    out.push_str(&xsd_src[root_end..close]);
+    out.push_str(DEFINITIONS);
+    out.push_str(&xsd_src[close..]);
+
+    for t in TYPES {
+        out = out.replace(
+            &format!("\"dcml:{t}\""),
+            &format!("\"imfdcml:ImfernoDcml{t}\""),
+        );
+    }
+    Cow::Owned(out)
+}
+
 /// Inject `schemaLocation="dcml-types-stub.xsd"` into the `<xs:import>`
 /// for the ST 433 dcml namespace. Idempotent (no-op if a schemaLocation
 /// is already present).
 fn inject_dcml_schema_location(xsd_src: &str) -> String {
     const DCML_NS: &str = "http://www.smpte-ra.org/schemas/433/2008/dcmlTypes/";
-    const STUB_PATH: &str = "dcml-types-stub.xsd";
 
     // Find the <xs:import …> element targeting the dcml namespace and
     // append a schemaLocation attribute if one isn't already there.
@@ -404,7 +680,9 @@ fn inject_dcml_schema_location(xsd_src: &str) -> String {
     };
     let before_tag_end = &xsd_src[..start + needle.len()];
     let after_tag = &tail[end_rel + 1..];
-    format!(r#"{before_tag_end}{attr_body} schemaLocation="{STUB_PATH}"{terminator}{after_tag}"#)
+    format!(
+        r#"{before_tag_end}{attr_body} schemaLocation="{DCML_STUB_FILE}"{terminator}{after_tag}"#
+    )
 }
 
 /// Map a single uppsala diagnostic to a catalogue `ValidationIssue`.
@@ -416,21 +694,20 @@ fn inject_dcml_schema_location(xsd_src: &str) -> String {
 pub fn translate(
     err: uppsala::ValidationError,
     cpl_id: Option<crate::assetmap::ImfUuid>,
+    schema: XsdSchema,
 ) -> ValidationIssue {
     let kind = classify(&err.message);
     let mut loc = Location::new();
     if let Some(id) = cpl_id {
         loc = loc.with_cpl(id);
     }
-    // Per-element code discrimination (e.g. `XSD/ElementMissing/EditRate`
-    // vs the generic `XSD/ElementMissing`) reads `err.element_path`, which
-    // only exists on the patched uppsala fork at jpwesselink/uppsala —
-    // upstream uppsala 0.4 on crates.io lacks the field. We feature-gate
-    // the access so the lib compiles against vanilla uppsala for crates.io
-    // publishing while the workspace (which patches in the fork) gets the
-    // richer codes. See the `uppsala-patched` feature in Cargo.toml; once
-    // the patches land upstream this gate can be removed.
-    let code: String = element_path_code(kind, &err);
+    // The element path (e.g. `CompositionPlaylist/EditRate`) goes into
+    // the location; the rule stays one of the catalogue's XSD rules. It is
+    // only available with the patched uppsala fork (feature
+    // `uppsala-patched`); upstream uppsala lacks the field.
+    if let Some(path) = element_path(&err) {
+        loc = loc.with_path(path);
+    }
     // Until `Location` grows line/column fields, we fold the position
     // into the human-readable message body so the information isn't lost.
     let message = match (err.line, err.column) {
@@ -438,37 +715,36 @@ pub fn translate(
         (Some(line), None) => format!("{} (at line {line})", err.message),
         _ => err.message,
     };
-    ValidationIssue::new(kind.default_severity(), kind.category(), code, message).with_location(loc)
+    ValidationIssue::from_rule(kind, schema, message).with_location(loc)
 }
 
 #[cfg(feature = "uppsala-patched")]
-fn element_path_code(kind: XsdConstraintCode, err: &uppsala::ValidationError) -> String {
-    match &err.element_path {
-        Some(path) if !path.is_empty() => format!("{}/{}", kind.code(), path),
-        _ => kind.code().to_string(),
-    }
+fn element_path(err: &uppsala::ValidationError) -> Option<String> {
+    err.element_path.clone().filter(|p| !p.is_empty())
 }
 
 #[cfg(not(feature = "uppsala-patched"))]
-fn element_path_code(kind: XsdConstraintCode, _err: &uppsala::ValidationError) -> String {
-    kind.code().to_string()
+fn element_path(_err: &uppsala::ValidationError) -> Option<String> {
+    None
 }
 
-fn classify(message: &str) -> XsdConstraintCode {
+fn classify(message: &str) -> &'static Rule<XsdSchema> {
     // Patterns are observed from uppsala v0.4.0 — see the spike's
     // boundary probe + synthetic-broken-CPL output for the message
     // shapes these match. New uppsala versions may add new shapes;
     // anything unrecognized falls through to SchemaConstraintFailed.
     if message.contains("Expected at least") && message.contains("occurrence") {
-        XsdConstraintCode::ElementMissing
-    } else if message.contains("Unexpected element") {
-        XsdConstraintCode::UnexpectedElement
+        &xsd::ElementMissing
+    } else if message.contains("Unexpected element")
+        || message.contains("does not match any choice alternative")
+    {
+        &xsd::UnexpectedElement
     } else if message.contains("not match pattern") || message.contains("does not match") {
-        XsdConstraintCode::PatternInvalid
+        &xsd::PatternInvalid
     } else if message.contains("is not a valid") {
-        XsdConstraintCode::TypeInvalid
+        &xsd::TypeInvalid
     } else {
-        XsdConstraintCode::SchemaConstraintFailed
+        &xsd::SchemaConstraintFailed
     }
 }
 
@@ -476,15 +752,15 @@ fn parse_failure_issue(
     role: &'static str,
     err: impl std::fmt::Debug,
     cpl_id: Option<crate::assetmap::ImfUuid>,
+    schema: XsdSchema,
 ) -> ValidationIssue {
     let mut loc = Location::new();
     if let Some(id) = cpl_id {
         loc = loc.with_cpl(id);
     }
-    ValidationIssue::new(
-        Severity::Critical,
-        Category::Schema,
-        XsdConstraintCode::SchemaConstraintFailed.code(),
+    ValidationIssue::from_rule(
+        &xsd::ValidationAborted,
+        schema,
         format!("XSD validation aborted: failed to parse {role}: {err:?}"),
     )
     .with_location(loc)
@@ -493,15 +769,15 @@ fn parse_failure_issue(
 fn schema_build_failure_issue(
     err: impl std::fmt::Debug,
     cpl_id: Option<crate::assetmap::ImfUuid>,
+    schema: XsdSchema,
 ) -> ValidationIssue {
     let mut loc = Location::new();
     if let Some(id) = cpl_id {
         loc = loc.with_cpl(id);
     }
-    ValidationIssue::new(
-        Severity::Critical,
-        Category::Schema,
-        XsdConstraintCode::SchemaConstraintFailed.code(),
+    ValidationIssue::from_rule(
+        &xsd::ValidationAborted,
+        schema,
         format!(
             "XSD validation aborted: schema parsed but XsdValidator construction failed: {err:?}"
         ),
@@ -512,6 +788,7 @@ fn schema_build_failure_issue(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Severity;
 
     const MINI_XSD: &str = r#"<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
       <xs:element name="thing">
@@ -523,6 +800,28 @@ mod tests {
         </xs:complexType>
       </xs:element>
     </xs:schema>"#;
+
+    #[test]
+    fn inline_dcml_types_leaves_schemas_without_dcml_untouched() {
+        assert!(matches!(
+            inline_dcml_types(MINI_XSD),
+            std::borrow::Cow::Borrowed(_)
+        ));
+    }
+
+    #[test]
+    fn inline_dcml_types_rewrites_every_dcml_reference() {
+        let out = inline_dcml_types(IMF_CPL_2013_XSD);
+        assert!(!out.contains("\"dcml:"), "dcml reference left behind");
+        assert!(out.contains("xmlns:imfdcml="));
+        assert!(out.contains("name=\"ImfernoDcmlUUIDType\""));
+        // Definitions must come after xs:import (XSD ordering rule).
+        let import = out.find("<xs:import").expect("import kept");
+        let def = out
+            .find("ImfernoDcmlUUIDType\">")
+            .expect("definition added");
+        assert!(import < def);
+    }
 
     #[test]
     fn valid_doc_yields_no_issues() {
@@ -598,38 +897,46 @@ mod tests {
     #[test]
     fn classifier_pins_element_missing_shape() {
         let m = "Expected at least 1 occurrence of element 'EditRate'";
-        assert_eq!(classify(m), XsdConstraintCode::ElementMissing);
+        assert_eq!(classify(m), &xsd::ElementMissing);
     }
 
     #[test]
     fn classifier_pins_unexpected_element_shape() {
         let m = "Unexpected element 'BogusTag' encountered";
-        assert_eq!(classify(m), XsdConstraintCode::UnexpectedElement);
+        assert_eq!(classify(m), &xsd::UnexpectedElement);
     }
 
     #[test]
     fn classifier_pins_pattern_invalid_shape_v1() {
         let m = "Value 'abc' does not match pattern '[0-9]+'";
-        assert_eq!(classify(m), XsdConstraintCode::PatternInvalid);
+        assert_eq!(classify(m), &xsd::PatternInvalid);
+    }
+
+    #[test]
+    fn classifier_pins_choice_mismatch_as_unexpected_element() {
+        // An element that fits no branch of an xs:choice is a content-model
+        // violation, not a pattern facet ("does not match" is shared).
+        let m = "Element 'Bogus' does not match any choice alternative";
+        assert_eq!(classify(m), &xsd::UnexpectedElement);
     }
 
     #[test]
     fn classifier_pins_pattern_invalid_shape_v2() {
         // Some uppsala paths emit the truncated phrasing without "pattern".
         let m = "Value does not match the expected facet";
-        assert_eq!(classify(m), XsdConstraintCode::PatternInvalid);
+        assert_eq!(classify(m), &xsd::PatternInvalid);
     }
 
     #[test]
     fn classifier_pins_type_invalid_shape() {
         let m = "Value 'not-a-number' is not a valid xs:positiveInteger";
-        assert_eq!(classify(m), XsdConstraintCode::TypeInvalid);
+        assert_eq!(classify(m), &xsd::TypeInvalid);
     }
 
     #[test]
     fn classifier_falls_back_to_schema_constraint_failed() {
         let m = "Some new message shape we don't know yet";
-        assert_eq!(classify(m), XsdConstraintCode::SchemaConstraintFailed);
+        assert_eq!(classify(m), &xsd::SchemaConstraintFailed);
     }
 
     // ── FIX-9: non-CPL XSD pre-pass entry points ────────────────────────────
@@ -655,7 +962,7 @@ mod tests {
         // important property here is the pre-pass is invokable end-to-end.
         for i in &issues {
             assert!(
-                i.code.starts_with("XSD/"),
+                i.spec == crate::diagnostics::Spec::Xsd,
                 "expected XSD/* codes only, got {i:#?}"
             );
         }
@@ -674,7 +981,9 @@ mod tests {
 </OutputProfileList>"#;
         let issues = validate_opl_xml(xml);
         assert!(
-            issues.iter().any(|i| i.code.contains("XSD/")),
+            issues
+                .iter()
+                .any(|i| i.spec == crate::diagnostics::Spec::Xsd),
             "expected at least one XSD diagnostic for missing Issuer: {issues:#?}"
         );
     }
@@ -684,34 +993,36 @@ mod tests {
         let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
 <SidecarCompositionMap xmlns="http://www.smpte-ra.org/ns/2067-9/2018">
     <Id>urn:uuid:8cf83c32-4949-4f00-b081-01e12b18932f</Id>
-    <IssueDate>2024-01-01T00:00:00Z</IssueDate>
     <Properties>
-        <SidecarAssetList>
-            <SidecarAsset>
-                <Id>urn:uuid:0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85</Id>
-                <AssociatedCPLList>
-                    <CPLId>urn:uuid:75864667-c65e-4aae-a5b2-fa5ea5fe31b7</CPLId>
-                </AssociatedCPLList>
-            </SidecarAsset>
-        </SidecarAssetList>
+        <IssueDate>2024-01-01T00:00:00Z</IssueDate>
     </Properties>
+    <SidecarAssetList>
+        <SidecarAsset>
+            <Id>urn:uuid:0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85</Id>
+            <AssociatedCPLList>
+                <CPLId>urn:uuid:75864667-c65e-4aae-a5b2-fa5ea5fe31b7</CPLId>
+            </AssociatedCPLList>
+        </SidecarAsset>
+    </SidecarAssetList>
 </SidecarCompositionMap>"#;
         let issues = validate_scm_xml(xml);
-        for i in &issues {
-            assert!(
-                i.code.starts_with("XSD/"),
-                "expected XSD/* codes only, got {i:#?}"
-            );
-        }
+        assert!(issues.is_empty(), "{issues:#?}");
     }
 
     #[test]
     fn validate_pkl_xml_skips_namespace_without_pkl_companion() {
-        // The bare 2016 namespace (without the `/PKL` suffix) has no
-        // companion XSD — skipped.
+        // The bare core-constraints namespaces are not PKL namespaces of
+        // any edition: skipped, and said so.
         use crate::assetmap::PklNamespace;
-        let issues = validate_pkl_xml("<irrelevant/>", &PklNamespace::Smpte2067_2_2016);
-        assert!(issues.is_empty(), "expected skip on bare 2016 namespace");
+        for ns in [
+            PklNamespace::Smpte2067_2_2013,
+            PklNamespace::Smpte2067_2_2016,
+            PklNamespace::Smpte2067_2_2020,
+        ] {
+            let issues = validate_pkl_xml("<irrelevant/>", &ns);
+            assert_eq!(issues.len(), 1, "{ns}: {issues:#?}");
+            assert_eq!(issues[0].code, "XSD:unvendored/NotValidated");
+        }
     }
 
     #[test]
@@ -728,45 +1039,25 @@ mod tests {
         <Hash>2jmj7l5rSw0yVb/vlWAYkK/YBwk=</Hash>
         <Size>1024</Size>
         <Type>application/mxf</Type>
+        <HashAlgorithm Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
     </Asset></AssetList>
 </PackingList>"#;
         let issues = validate_pkl_xml(xml, &PklNamespace::Smpte2067_2_2016Pkl);
-        for i in &issues {
-            assert!(
-                i.code.starts_with("XSD/"),
-                "expected XSD/* codes only, got {i:#?}"
-            );
-        }
-    }
+        assert!(issues.is_empty(), "clean 2016 PKL: {issues:#?}");
 
-    #[test]
-    fn validate_pkl_xml_runs_for_2020_pkl_namespace() {
-        // 2020 PKLs declare the same /schemas/2067-2/2016/PKL namespace
-        // (the 2020 spec reused the schema), so they validate against
-        // the 2016 vendored XSD. PklNamespace::Smpte2067_2_2020 is the
-        // SMPTE-RA-landing-page form — it's a real namespace but PKL
-        // documents in the wild don't use it.
-        use crate::assetmap::PklNamespace;
-        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
-<PackingList xmlns="http://www.smpte-ra.org/schemas/2067-2/2016/PKL">
-    <Id>urn:uuid:f5e93462-aed2-44ad-a4ba-2adb65823e7c</Id>
-    <IssueDate>2024-01-01T00:00:00Z</IssueDate>
-    <Issuer>Imferno</Issuer>
-    <Creator>Imferno</Creator>
-    <AssetList><Asset>
-        <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
-        <Hash>2jmj7l5rSw0yVb/vlWAYkK/YBwk=</Hash>
-        <Size>1024</Size>
-        <Type>application/mxf</Type>
-    </Asset></AssetList>
-</PackingList>"#;
-        let issues = validate_pkl_xml(xml, &PklNamespace::Smpte2067_2_2020);
-        for i in &issues {
-            assert!(
-                i.code.starts_with("XSD/"),
-                "expected XSD/* codes only, got {i:#?}"
-            );
-        }
+        // HashAlgorithm is ds:DigestMethodType: its Algorithm attribute is
+        // required (W3C xmldsig schema).
+        let no_algorithm = xml.replace(
+            r#"<HashAlgorithm Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>"#,
+            "<HashAlgorithm/>",
+        );
+        let issues = validate_pkl_xml(&no_algorithm, &PklNamespace::Smpte2067_2_2016Pkl);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code.starts_with("XSD:PKL-2016:K/") && i.message.contains("Algorithm")),
+            "HashAlgorithm without Algorithm: {issues:#?}"
+        );
     }
 
     #[test]
@@ -790,7 +1081,7 @@ mod tests {
         let issues = validate_pkl_xml(xml, &PklNamespace::Dci429_8);
         for i in &issues {
             assert!(
-                i.code.starts_with("XSD/"),
+                i.spec == crate::diagnostics::Spec::Xsd,
                 "expected XSD/* codes only, got {i:#?}"
             );
         }
@@ -848,7 +1139,7 @@ mod tests {
             1,
             "expected exactly the skip notice: {issues:#?}"
         );
-        assert_eq!(issues[0].code, "XSD/NotValidated");
+        assert_eq!(issues[0].code, "XSD:unvendored/NotValidated");
         assert_eq!(issues[0].severity, Severity::Info);
         assert!(
             issues[0].message.contains("429-7/2006"),
@@ -883,7 +1174,7 @@ mod tests {
             1,
             "expected exactly the skip notice: {issues:#?}"
         );
-        assert_eq!(issues[0].code, "XSD/NotValidated");
+        assert_eq!(issues[0].code, "XSD:unvendored/NotValidated");
         assert_eq!(issues[0].severity, Severity::Info);
     }
 
@@ -905,7 +1196,9 @@ mod tests {
         let cpl = crate::cpl::parse_cpl(xml).expect("2013 CPL should parse");
         let issues = validate_parsed_cpl(&cpl);
         assert!(
-            !issues.iter().any(|i| i.code == "XSD/NotValidated"),
+            !issues
+                .iter()
+                .any(|i| i.code == "XSD:unvendored/NotValidated"),
             "known namespace must not emit the skip notice: {issues:#?}"
         );
     }

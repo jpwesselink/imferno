@@ -104,18 +104,13 @@ fn test_cli_cpl_invalid_uuid() {
 
 #[test]
 fn test_cli_validate_success() {
-    // The MERIDIAN reference fixture fires
-    // `ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch` — a real (Photon-
-    // injected) audio metadata defect we model since the photon-parity
-    // pass. Suppress that one rule via `--rule` so the test continues to
-    // verify the end-to-end CLI flow rather than re-litigating the
-    // MERIDIAN sample's known bug.
-    let (success, stdout, stderr) = run_cli_command(&[
-        "validate",
-        TEST_PACKAGE,
-        "--rule",
-        "SoundfieldGroupLinkIDMismatch=off",
-    ]);
+    // The MERIDIAN reference fixture's ContentKind "Test" is not a Table 3
+    // value (Table 3 lists lowercase "test"; ST 2067-3 §6.1.8 match is
+    // exact). Suppress that one rule via `--rule` so the test verifies the
+    // end-to-end CLI flow rather than re-litigating the sample's known
+    // finding.
+    let (success, stdout, stderr) =
+        run_cli_command(&["validate", TEST_PACKAGE, "--rule", "ContentKindUnknown=off"]);
 
     assert!(success, "CLI validate failed: {}", stderr);
     assert!(stdout.contains("ASSETMAP.xml"));
@@ -142,6 +137,28 @@ fn test_cli_validate_failure() {
     } else {
         // If it fails to parse, that's also expected
         assert!(!stderr.is_empty());
+    }
+}
+
+#[test]
+fn test_cli_validate_format_sarif() {
+    let (_, stdout, stderr) = run_cli_command(&[
+        "validate",
+        INVALID_PACKAGE,
+        "--skip-hashes",
+        "--format",
+        "sarif",
+    ]);
+    let log: serde_json::Value = serde_json::from_str(&stdout)
+        .unwrap_or_else(|e| panic!("stdout is not JSON ({e}); stderr: {stderr}"));
+    assert_eq!(log["version"], "2.1.0");
+    let run = &log["runs"][0];
+    assert_eq!(run["tool"]["driver"]["name"], "imferno");
+    let results = run["results"].as_array().expect("results");
+    assert!(results.iter().any(|r| r["level"] == "error"), "{log:#}");
+    for r in results {
+        let id = r["ruleId"].as_str().unwrap();
+        assert!(id.contains('/') && !id.contains(':'), "{id} is a rule id");
     }
 }
 
@@ -177,7 +194,7 @@ fn test_cli_performance() {
         let start = Instant::now();
         let mut args: Vec<&str> = vec![cmd, TEST_PACKAGE];
         if *cmd == "validate" {
-            args.extend_from_slice(&["--rule", "SoundfieldGroupLinkIDMismatch=off"]);
+            args.extend_from_slice(&["--rule", "ContentKindUnknown=off"]);
         }
         let (success, _stdout, _stderr) = run_cli_command(&args);
         let duration = start.elapsed();

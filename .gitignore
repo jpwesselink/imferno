@@ -65,4 +65,3 @@ tmp
 .cargo/*
 !.cargo/config.toml
 !.cargo/audit.toml
-.claude/worktrees/

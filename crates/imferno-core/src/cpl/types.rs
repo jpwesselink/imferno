@@ -6,9 +6,6 @@ use serde::{Deserialize, Serialize};
 #[cfg(feature = "typescript")]
 use ts_rs::TS;
 
-#[cfg(feature = "wasm")]
-use tsify::Tsify;
-
 /// Helper: parse a UL string and return normalized bytes (byte 8 zeroed).
 /// Used by `from_ul()` methods on enum types to implement version-agnostic matching.
 fn parse_and_normalize_ul(ul: &str) -> Option<[u8; 16]> {
@@ -25,7 +22,6 @@ fn parse_and_normalize_ul(ul: &str) -> Option<[u8; 16]> {
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "wasm", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
 pub struct EditRate {
     pub numerator: u32,
     pub denominator: u32,
@@ -92,7 +88,6 @@ impl std::fmt::Display for EditRate {
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "wasm", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
 pub struct LanguageTag(String);
 
 impl LanguageTag {
@@ -130,7 +125,6 @@ impl std::fmt::Display for LanguageTag {
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "wasm", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
 pub struct Resolution {
     pub width: u32,
     pub height: u32,
@@ -157,7 +151,6 @@ impl std::fmt::Display for Resolution {
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "wasm", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
 pub enum ContentKind {
     Feature,
     Trailer,
@@ -251,7 +244,6 @@ const fn ul_bytes(
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "wasm", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
 pub enum ColorPrimaries {
     /// ITU-R BT.601-7 625-line system — COLOR.1 per ST 2067-21:2023 Table 3
     /// Canonical UL: `060e2b34.04010100.04010101.03020000` (byte 8 masked)
@@ -344,7 +336,6 @@ impl std::fmt::Display for ColorPrimaries {
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "wasm", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
 pub enum TransferCharacteristic {
     /// Linear (scene-referred, e.g. ACES)
     /// Canonical UL: `060e2b34.04010100.04010101.01010000`
@@ -447,7 +438,6 @@ impl std::fmt::Display for TransferCharacteristic {
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "wasm", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
 pub enum VideoCodec {
     /// JPEG 2000 — generic/unspecified profile (ST 422 §A, byte [14]=0x01 without
     /// a recognized broadcast sub-level, or other unspecified node UL).
@@ -459,12 +449,21 @@ pub enum VideoCodec {
     /// JPEG 2000 — IMF 4K profile (ST 422 §A.3, byte [14]=0x03).
     /// Supports stored widths 2049–4096 per ST 2067-21.
     Jpeg2000Imf4k,
+    /// JPEG 2000 — IMF 8K profiles (byte [14]=0x04 Single Tile Lossy, 0x07
+    /// Single/Multi-Tile Reversible), at the Mainlevel/Sublevel combinations
+    /// ST 2067-21:2026 §6.5.2 Table 5 lists. Only the 2026 edition of
+    /// ST 2067-21 permits them.
+    Jpeg2000Imf8k,
     /// JPEG 2000 — Broadcast Contribution profile (ST 422 §A.1, byte [14]=0x01,
     /// sub-levels 0x11–0x17). Supports stored widths ≤ 3840 per ST 2067-21.
     Jpeg2000Broadcast,
     /// JPEG 2000 Part 15 — High Throughput (ISO 15444-15, ST 2067-21 §6.2.5).
     /// Only allowed in App #2E from spec year 2021 onward.
     Jpeg2000Ht,
+    /// The HT-J2K Picture Coding Scheme node label (03010800, a NODE in the
+    /// SMPTE Labels register). ST 2067-21:2023/2026 §6.2.5 require the
+    /// leaf label 03010801 ([`VideoCodec::Jpeg2000Ht`]) instead.
+    Jpeg2000HtNode,
     /// VC-5 (SMPTE ST 2117)
     Vc5,
     /// MPEG-2 (ISO 13818-2)
@@ -561,13 +560,67 @@ const CODEC_TABLE: &[([u8; 4], VideoCodec)] = &[
     ([0x03, 0x01, 0x06, 0x14], VideoCodec::Jpeg2000Imf4k), // 4K M7S0 reversible
     ([0x03, 0x01, 0x06, 0x1a], VideoCodec::Jpeg2000Imf4k), // 4K M8S0 reversible
     //
-    // Note: byte [14]=0x07 ("8K") is not a recognised App2E JPEG 2000
-    // profile per ST 2067-21. Intentionally absent → maps to Unknown →
-    // fails is_jpeg2000_family().
+    // ── JPEG 2000 IMF 8K profiles ─────────────────────────────────────────────
+    // ULs copied from the SMPTE Labels register (resources/registers/
+    // Labels.xml, entries "8K IMF Single Tile Lossy Profile (Mainlevel m
+    // Sublevel s)" = 04010202.030104xx and "8K IMF Single/Multi-Tile
+    // Reversible Profile (Mainlevel m Sublevel s)" = 04010202.030107xx).
+    // Only the combinations of ST 2067-21:2026 §6.5.2 Table 5 are listed:
+    // Mainlevels 1–10; lossy all Sublevels except 0, reversible Sublevel 0
+    // only. Other register entries (Mainlevel 0 or 11, other Sublevels)
+    // stay Unknown.
+    ([0x03, 0x01, 0x04, 0x03], VideoCodec::Jpeg2000Imf8k), // lossy M1S1
+    ([0x03, 0x01, 0x04, 0x05], VideoCodec::Jpeg2000Imf8k), // lossy M2S1
+    ([0x03, 0x01, 0x04, 0x07], VideoCodec::Jpeg2000Imf8k), // lossy M3S1
+    ([0x03, 0x01, 0x04, 0x09], VideoCodec::Jpeg2000Imf8k), // lossy M4S1
+    ([0x03, 0x01, 0x04, 0x0a], VideoCodec::Jpeg2000Imf8k), // lossy M4S2
+    ([0x03, 0x01, 0x04, 0x0c], VideoCodec::Jpeg2000Imf8k), // lossy M5S1
+    ([0x03, 0x01, 0x04, 0x0d], VideoCodec::Jpeg2000Imf8k), // lossy M5S2
+    ([0x03, 0x01, 0x04, 0x0e], VideoCodec::Jpeg2000Imf8k), // lossy M5S3
+    ([0x03, 0x01, 0x04, 0x10], VideoCodec::Jpeg2000Imf8k), // lossy M6S1
+    ([0x03, 0x01, 0x04, 0x11], VideoCodec::Jpeg2000Imf8k), // lossy M6S2
+    ([0x03, 0x01, 0x04, 0x12], VideoCodec::Jpeg2000Imf8k), // lossy M6S3
+    ([0x03, 0x01, 0x04, 0x13], VideoCodec::Jpeg2000Imf8k), // lossy M6S4
+    ([0x03, 0x01, 0x04, 0x15], VideoCodec::Jpeg2000Imf8k), // lossy M7S1
+    ([0x03, 0x01, 0x04, 0x16], VideoCodec::Jpeg2000Imf8k), // lossy M7S2
+    ([0x03, 0x01, 0x04, 0x17], VideoCodec::Jpeg2000Imf8k), // lossy M7S3
+    ([0x03, 0x01, 0x04, 0x18], VideoCodec::Jpeg2000Imf8k), // lossy M7S4
+    ([0x03, 0x01, 0x04, 0x19], VideoCodec::Jpeg2000Imf8k), // lossy M7S5
+    ([0x03, 0x01, 0x04, 0x1b], VideoCodec::Jpeg2000Imf8k), // lossy M8S1
+    ([0x03, 0x01, 0x04, 0x1c], VideoCodec::Jpeg2000Imf8k), // lossy M8S2
+    ([0x03, 0x01, 0x04, 0x1d], VideoCodec::Jpeg2000Imf8k), // lossy M8S3
+    ([0x03, 0x01, 0x04, 0x1e], VideoCodec::Jpeg2000Imf8k), // lossy M8S4
+    ([0x03, 0x01, 0x04, 0x1f], VideoCodec::Jpeg2000Imf8k), // lossy M8S5
+    ([0x03, 0x01, 0x04, 0x20], VideoCodec::Jpeg2000Imf8k), // lossy M8S6
+    ([0x03, 0x01, 0x04, 0x22], VideoCodec::Jpeg2000Imf8k), // lossy M9S1
+    ([0x03, 0x01, 0x04, 0x23], VideoCodec::Jpeg2000Imf8k), // lossy M9S2
+    ([0x03, 0x01, 0x04, 0x24], VideoCodec::Jpeg2000Imf8k), // lossy M9S3
+    ([0x03, 0x01, 0x04, 0x25], VideoCodec::Jpeg2000Imf8k), // lossy M9S4
+    ([0x03, 0x01, 0x04, 0x26], VideoCodec::Jpeg2000Imf8k), // lossy M9S5
+    ([0x03, 0x01, 0x04, 0x27], VideoCodec::Jpeg2000Imf8k), // lossy M9S6
+    ([0x03, 0x01, 0x04, 0x28], VideoCodec::Jpeg2000Imf8k), // lossy M9S7
+    ([0x03, 0x01, 0x04, 0x2a], VideoCodec::Jpeg2000Imf8k), // lossy M10S1
+    ([0x03, 0x01, 0x04, 0x2b], VideoCodec::Jpeg2000Imf8k), // lossy M10S2
+    ([0x03, 0x01, 0x04, 0x2c], VideoCodec::Jpeg2000Imf8k), // lossy M10S3
+    ([0x03, 0x01, 0x04, 0x2d], VideoCodec::Jpeg2000Imf8k), // lossy M10S4
+    ([0x03, 0x01, 0x04, 0x2e], VideoCodec::Jpeg2000Imf8k), // lossy M10S5
+    ([0x03, 0x01, 0x04, 0x2f], VideoCodec::Jpeg2000Imf8k), // lossy M10S6
+    ([0x03, 0x01, 0x04, 0x30], VideoCodec::Jpeg2000Imf8k), // lossy M10S7
+    ([0x03, 0x01, 0x04, 0x31], VideoCodec::Jpeg2000Imf8k), // lossy M10S8
+    ([0x03, 0x01, 0x07, 0x02], VideoCodec::Jpeg2000Imf8k), // reversible M1S0
+    ([0x03, 0x01, 0x07, 0x04], VideoCodec::Jpeg2000Imf8k), // reversible M2S0
+    ([0x03, 0x01, 0x07, 0x06], VideoCodec::Jpeg2000Imf8k), // reversible M3S0
+    ([0x03, 0x01, 0x07, 0x08], VideoCodec::Jpeg2000Imf8k), // reversible M4S0
+    ([0x03, 0x01, 0x07, 0x0b], VideoCodec::Jpeg2000Imf8k), // reversible M5S0
+    ([0x03, 0x01, 0x07, 0x0f], VideoCodec::Jpeg2000Imf8k), // reversible M6S0
+    ([0x03, 0x01, 0x07, 0x14], VideoCodec::Jpeg2000Imf8k), // reversible M7S0
+    ([0x03, 0x01, 0x07, 0x1a], VideoCodec::Jpeg2000Imf8k), // reversible M8S0
+    ([0x03, 0x01, 0x07, 0x21], VideoCodec::Jpeg2000Imf8k), // reversible M9S0
+    ([0x03, 0x01, 0x07, 0x29], VideoCodec::Jpeg2000Imf8k), // reversible M10S0
     //
     // ── JPEG 2000 HT (ISO 15444-15, ST 2067-21 §6.2.5 + Annex I) ──────────
-    ([0x03, 0x01, 0x08, 0x00], VideoCodec::Jpeg2000Ht), // HT-J2K generic
-    ([0x03, 0x01, 0x08, 0x01], VideoCodec::Jpeg2000Ht), // HT-J2K (ST 2067-21 §6.2.5)
+    ([0x03, 0x01, 0x08, 0x00], VideoCodec::Jpeg2000HtNode), // HT-J2K node label
+    ([0x03, 0x01, 0x08, 0x01], VideoCodec::Jpeg2000Ht),     // HT-J2K (ST 2067-21 §6.2.5)
     // ── VC-5 (ST 2117) ──────────────────────────────────────────────────────
     ([0x03, 0x05, 0x00, 0x00], VideoCodec::Vc5), // VC-5 (observed in test corpus)
     // ── MPEG-2 (ISO 13818-2) ────────────────────────────────────────────────
@@ -602,8 +655,10 @@ impl VideoCodec {
             Self::Jpeg2000
                 | Self::Jpeg2000Imf2k
                 | Self::Jpeg2000Imf4k
+                | Self::Jpeg2000Imf8k
                 | Self::Jpeg2000Broadcast
                 | Self::Jpeg2000Ht
+                | Self::Jpeg2000HtNode
         )
     }
 
@@ -641,8 +696,10 @@ impl std::fmt::Display for VideoCodec {
             Self::Jpeg2000 => write!(f, "JPEG 2000"),
             Self::Jpeg2000Imf2k => write!(f, "JPEG 2000 IMF 2K"),
             Self::Jpeg2000Imf4k => write!(f, "JPEG 2000 IMF 4K"),
+            Self::Jpeg2000Imf8k => write!(f, "JPEG 2000 IMF 8K"),
             Self::Jpeg2000Broadcast => write!(f, "JPEG 2000 Broadcast"),
             Self::Jpeg2000Ht => write!(f, "JPEG 2000 HT"),
+            Self::Jpeg2000HtNode => write!(f, "JPEG 2000 HT (node label)"),
             Self::Vc5 => write!(f, "VC-5"),
             Self::Mpeg2 => write!(f, "MPEG-2"),
             Self::H264 => write!(f, "H.264/AVC"),
@@ -664,7 +721,6 @@ impl std::fmt::Display for VideoCodec {
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "wasm", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
 pub enum CodingEquations {
     /// ITU-R BT.601 — COLOR.1/COLOR.2 per ST 2067-21:2023 Table 3
     /// Canonical UL: `060e2b34.04010100.04010101.02010000`
@@ -727,7 +783,6 @@ impl std::fmt::Display for CodingEquations {
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "wasm", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
 pub enum McaTagSymbol {
     // ── Soundfield group labels ──────────────────────────────────────────────
     /// 5.1 Surround
@@ -811,7 +866,6 @@ impl std::fmt::Display for McaTagSymbol {
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "wasm", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
 pub enum MarkerLabel {
     /// First Frame Of Content
     Ffoc,
@@ -874,7 +928,6 @@ impl std::fmt::Display for MarkerLabel {
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
-#[cfg_attr(feature = "wasm", derive(Tsify), tsify(into_wasm_abi, from_wasm_abi))]
 pub enum CplNamespace {
     /// SMPTE ST 2067-3:2013 — `http://www.smpte-ra.org/schemas/2067-3/2013`
     #[default]
@@ -1044,6 +1097,33 @@ mod tests {
     fn color_primaries_p3d65() {
         let cp = ColorPrimaries::from_ul("urn:smpte:ul:060e2b34.04010101.04010101.03060000");
         assert_eq!(cp, ColorPrimaries::P3D65);
+    }
+
+    /// Labels register: 8K IMF Single Tile Lossy ML1 S1 = …030104 03, ML10 S8
+    /// = …030104 31; Single/Multi-Tile Reversible ML1 S0 = …030107 02, ML10
+    /// S0 = …030107 29. ST 2067-21:2026 Table 5 excludes Mainlevel 0, lossy
+    /// Sublevel 0 and reversible Sublevels above 0.
+    #[test]
+    fn jpeg2000_imf_8k_profile_uls() {
+        for ul in [
+            "urn:smpte:ul:060e2b34.0401010d.04010202.03010403",
+            "urn:smpte:ul:060e2b34.0401010d.04010202.03010431",
+            "urn:smpte:ul:060e2b34.0401010d.04010202.03010702",
+            "urn:smpte:ul:060e2b34.0401010d.04010202.03010729",
+        ] {
+            assert_eq!(VideoCodec::from_ul(ul), VideoCodec::Jpeg2000Imf8k, "{ul}");
+        }
+        for ul in [
+            "urn:smpte:ul:060e2b34.0401010d.04010202.03010401",
+            "urn:smpte:ul:060e2b34.0401010d.04010202.03010402",
+            "urn:smpte:ul:060e2b34.0401010d.04010202.0301072a",
+            "urn:smpte:ul:060e2b34.0401010d.04010202.03010732",
+        ] {
+            assert!(
+                matches!(VideoCodec::from_ul(ul), VideoCodec::Unknown(_)),
+                "{ul}"
+            );
+        }
     }
 
     #[test]

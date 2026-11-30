@@ -1,0 +1,582 @@
+//! Rule table: SMPTE ST 2067-3 (Composition Playlist).
+//!
+//! Every row checked against the text of its edition (C1/C4; 2020 rows C9).
+
+#![allow(non_upper_case_globals)]
+
+use crate::diagnostics::rule::Strength::Shall;
+use crate::diagnostics::rule::{absent, checked, AnyRule, Rule, Spec};
+use crate::diagnostics::Category;
+
+crate::diagnostics::rule::editions! {
+    /// Editions of SMPTE ST 2067-3 (Composition Playlist) imferno knows.
+    pub enum St2067_3Edition for Spec::St2067_3 {
+        V2013 => "2013",
+        V2016 => "2016",
+        V2020 => "2020",
+    }
+}
+
+type E = St2067_3Edition;
+
+/// ContentKind uses an unrecognized value under the SMPTE scope.
+pub static ContentKindUnknown: Rule<E> = Rule {
+    name: "ContentKindUnknown",
+    category: Category::Metadata,
+    description: "ContentKind uses an unrecognized value under the SMPTE scope.",
+    example: Some("<ContentKind>Banana</ContentKind>  <!-- default scope: Table 3 values only -->"),
+    editions: &[
+        checked(E::V2013, "6.1.8", Shall).interpret("'match' read as exact, case-sensitive comparison against the Table 3/4 tokens (the text does not define case-insensitive matching). Netflix Photon (d5fe149) does not check ContentKind values at all.", None),
+        checked(E::V2016, "6.1.8", Shall).interpret("'match' read as exact, case-sensitive comparison against the Table 3/4 tokens (the text does not define case-insensitive matching). Netflix Photon (d5fe149) does not check ContentKind values at all.", None),
+        checked(E::V2020, "6.1.8", Shall).interpret("'match' read as exact, case-sensitive comparison against the Table 3/4 tokens (the text does not define case-insensitive matching). Netflix Photon (d5fe149) does not check ContentKind values at all.", None),
+    ],
+};
+
+/// SourceEncoding present but EssenceDescriptorList absent.
+pub static SourceEncodingNoEssenceDescriptorList: Rule<E> = Rule {
+    name: "SourceEncodingNoEssenceDescriptorList",
+    category: Category::Reference,
+    description: "SourceEncoding present but EssenceDescriptorList absent.",
+    example: Some("<Resource><SourceEncoding>urn:uuid:…</SourceEncoding></Resource>  <!-- but the CPL has no <EssenceDescriptorList> -->"),
+    editions: &[
+        checked(E::V2013, "6.12.1", Shall),
+        checked(E::V2016, "6.12.1", Shall),
+        checked(E::V2020, "6.12.1", Shall),
+    ],
+};
+
+/// SourceEncoding does not match any EssenceDescriptor Id.
+pub static SourceEncodingUnresolved: Rule<E> = Rule {
+    name: "SourceEncodingUnresolved",
+    category: Category::Reference,
+    description: "SourceEncoding does not match any EssenceDescriptor Id.",
+    example: Some("<SourceEncoding>urn:uuid:aaaa…</SourceEncoding>  <!-- no EssenceDescriptor with that Id -->"),
+    editions: &[
+        checked(E::V2013, "6.12.1", Shall),
+        checked(E::V2016, "6.12.1", Shall),
+        checked(E::V2020, "6.12.1", Shall),
+    ],
+};
+
+/// EssenceDescriptorList present but contains no descriptors.
+pub static EssenceDescriptorListEmpty: Rule<E> = Rule {
+    name: "EssenceDescriptorListEmpty",
+    category: Category::Structure,
+    description: "EssenceDescriptorList present but contains no descriptors.",
+    example: Some("<EssenceDescriptorList></EssenceDescriptorList>"),
+    editions: &[
+        checked(E::V2013, "6.1", Shall),
+        checked(E::V2016, "6.1", Shall),
+        checked(E::V2020, "6.1", Shall),
+    ],
+};
+
+/// ContentVersionList present but empty.
+pub static ContentVersionListEmpty: Rule<E> = Rule {
+    name: "ContentVersionListEmpty",
+    category: Category::Structure,
+    description: "ContentVersionList present but empty.",
+    example: Some("<ContentVersionList></ContentVersionList>"),
+    editions: &[
+        checked(E::V2013, "6.1", Shall),
+        checked(E::V2016, "6.1", Shall),
+        checked(E::V2020, "6.1", Shall),
+    ],
+};
+
+/// ContentVersion/Id is empty (shall be a URI).
+pub static ContentVersionIdInvalid: Rule<E> = Rule {
+    name: "ContentVersionIdInvalid",
+    category: Category::Metadata,
+    description: "ContentVersion/Id is empty (shall be a URI).",
+    example: Some("<ContentVersion><Id></Id>…</ContentVersion>"),
+    editions: &[
+        checked(E::V2013, "6.8.1", Shall),
+        checked(E::V2016, "6.8.1", Shall),
+        checked(E::V2020, "6.8.1", Shall),
+    ],
+};
+
+/// ContentVersion/LabelText is absent.
+pub static ContentVersionLabelTextMissing: Rule<E> = Rule {
+    name: "ContentVersionLabelTextMissing",
+    category: Category::Metadata,
+    description: "ContentVersion/LabelText is absent.",
+    example: Some("<ContentVersion><Id>urn:uuid:…</Id></ContentVersion>  <!-- no <LabelText> -->"),
+    editions: &[
+        checked(E::V2013, "6.8", Shall),
+        checked(E::V2016, "6.8", Shall),
+        checked(E::V2020, "6.8", Shall),
+    ],
+};
+
+/// Locale language tag does not conform to RFC 5646.
+pub static LocaleLanguageTagInvalid: Rule<E> = Rule {
+    name: "LocaleLanguageTagInvalid",
+    category: Category::Metadata,
+    description: "Locale language tag does not conform to RFC 5646.",
+    example: Some("<Locale><LanguageList><Language>en_US</Language></LanguageList></Locale>  <!-- not RFC 5646: subtags are separated by '-' -->"),
+    editions: &[
+        checked(E::V2013, "6.5.2", Shall).interpret("Checks that the tag is well-formed per the RFC 5646 ABNF (Language-Tag, case-insensitive); whether its subtags are registered (a valid tag) is not checked.", None),
+        checked(E::V2016, "6.5.2", Shall).interpret("Checks that the tag is well-formed per the RFC 5646 ABNF (Language-Tag, case-insensitive); whether its subtags are registered (a valid tag) is not checked.", None),
+        checked(E::V2020, "6.5.2", Shall).interpret("Checks that the tag is well-formed per the RFC 5646 ABNF (Language-Tag, case-insensitive); whether its subtags are registered (a valid tag) is not checked.", None),
+    ],
+};
+
+/// TrackId is not unique within a segment.
+pub static TrackIdNotUnique: Rule<E> = Rule {
+    name: "TrackIdNotUnique",
+    category: Category::Structure,
+    description: "TrackId is not unique within a segment.",
+    example: Some("<Sequence><TrackId>urn:uuid:abc…</TrackId>…</Sequence><Sequence><TrackId>urn:uuid:abc…</TrackId>…</Sequence>  <!-- same TrackId in two sequences of one segment -->"),
+    editions: &[
+        checked(E::V2013, "6.9.3", Shall),
+        checked(E::V2016, "6.9.3", Shall),
+        checked(E::V2020, "6.9.3", Shall),
+    ],
+};
+
+/// Marker offset exceeds the resource IntrinsicDuration.
+pub static MarkerOffsetOutOfRange: Rule<E> = Rule {
+    name: "MarkerOffsetOutOfRange",
+    category: Category::Timing,
+    description: "Marker offset exceeds the resource IntrinsicDuration.",
+    example: Some("<Marker><Offset>120</Offset></Marker>  <!-- resource IntrinsicDuration=100 -->"),
+    editions: &[
+        checked(E::V2013, "6.13", Shall).interpret("The bound is IntrinsicDuration, inclusive (Offset == IntrinsicDuration passes); EntryPoint/SourceDuration do not constrain Offset.", Some("https://github.com/Netflix/photon/issues/273")),
+        checked(E::V2016, "6.13", Shall).interpret("The bound is IntrinsicDuration, inclusive (Offset == IntrinsicDuration passes); EntryPoint/SourceDuration do not constrain Offset.", Some("https://github.com/Netflix/photon/issues/273")),
+        checked(E::V2020, "6.13", Shall).interpret("The bound is IntrinsicDuration, inclusive (Offset == IntrinsicDuration passes); EntryPoint/SourceDuration do not constrain Offset.", Some("https://github.com/Netflix/photon/issues/273")),
+    ],
+};
+
+/// Marker label is not a recognized SMPTE standard value.
+pub static MarkerLabelUnknown: Rule<E> = Rule {
+    name: "MarkerLabelUnknown",
+    category: Category::Metadata,
+    description: "Marker label is not a recognized SMPTE standard value.",
+    example: Some("<Marker><Label>NotARealMarker</Label></Marker>"),
+    editions: &[
+        checked(E::V2013, "6.14.2", Shall).interpret("Labels under the default scope must be in Table 19; other scopes are out of scope.", Some("https://github.com/Netflix/photon/issues/394")),
+        checked(E::V2016, "6.14.1.2", Shall).interpret("The scope attribute shall determine the permissible values; under a standard-marker scope those are the Table 21 values. 'May be used' grants use of the listed values; it does not widen the permissible set (JP, strictest reading).", Some("https://github.com/Netflix/photon/issues/394")),
+        checked(E::V2020, "6.14.1.2", Shall).interpret("The scope attribute shall determine the permissible values; under a standard-marker scope (2013, 2016, or the 2020 scope with FFEI/FFER/FFUN/LFEI/LFER/LFUN) those are the Table 21 values. 'May be used' grants use of the listed values; it does not widen the permissible set (JP, strictest reading).", Some("https://github.com/Netflix/photon/issues/394")),
+    ],
+};
+
+/// All virtual tracks in a segment must span the same number of edit units.
+pub static SegmentDuration: Rule<E> = Rule {
+    name: "SegmentDuration",
+    category: Category::Timing,
+    description: "All virtual tracks in a segment must span the same number of edit units.",
+    example: Some(
+        "Segment with MainImageSequence duration = 24f and MainAudioSequence duration = 25f",
+    ),
+    editions: &[
+        checked(E::V2013, "7.2", Shall),
+        checked(E::V2016, "7.2", Shall),
+        checked(E::V2020, "7.2", Shall),
+    ],
+};
+
+/// No two ContentVersion elements shall have identical Id values.
+pub static ContentVersionIdDuplicate: Rule<E> = Rule {
+    name: "ContentVersionIdDuplicate",
+    category: Category::Structure,
+    description: "No two ContentVersion elements shall have identical Id values.",
+    example: Some("<ContentVersion><Id>urn:uuid:a…</Id></ContentVersion><ContentVersion><Id>urn:uuid:a…</Id></ContentVersion>"),
+    editions: &[
+        checked(E::V2013, "6.1.9", Shall),
+        checked(E::V2016, "6.1.9", Shall),
+        checked(E::V2020, "6.1.9", Shall),
+    ],
+};
+
+/// Sequence duration shall be an integer number of Composition Edit Units.
+pub static SegmentDurationIntegerEditUnits: Rule<E> = Rule {
+    name: "SegmentDurationIntegerEditUnits",
+    category: Category::Timing,
+    description: "Sequence duration shall be an integer number of Composition Edit Units.",
+    example: Some("Sequence duration = 12.5 edit units (must be an integer multiple of the Composition Edit Unit)"),
+    editions: &[
+        checked(E::V2013, "7.3", Shall),
+        checked(E::V2016, "7.3", Shall),
+        checked(E::V2020, "7.3", Shall),
+    ],
+};
+
+/// Duplicate Segment Id within the CPL.
+pub static UniqueSegmentId: Rule<E> = Rule {
+    name: "UniqueSegmentId",
+    category: Category::Structure,
+    description: "Duplicate Segment Id within the CPL.",
+    example: Some("Two <Segment><Id>urn:uuid:abc…</Id></Segment> with the same Id"),
+    editions: &[
+        checked(E::V2013, "6.9.1", Shall),
+        checked(E::V2016, "6.9.1", Shall),
+        checked(E::V2020, "6.9.1", Shall),
+    ],
+};
+
+/// Duplicate EssenceDescriptor Id within the CPL.
+pub static UniqueEssenceDescriptorId: Rule<E> = Rule {
+    name: "UniqueEssenceDescriptorId",
+    category: Category::Structure,
+    description: "Duplicate EssenceDescriptor Id within the CPL.",
+    example: Some(
+        "Two <EssenceDescriptor><Id>urn:uuid:abc…</Id></EssenceDescriptor> with the same Id",
+    ),
+    editions: &[
+        checked(E::V2013, "6.7.1", Shall),
+        checked(E::V2016, "6.7.1", Shall),
+        checked(E::V2020, "6.7.1", Shall),
+    ],
+};
+
+/// Duplicate Resource Id within the CPL.
+pub static UniqueResourceId: Rule<E> = Rule {
+    name: "UniqueResourceId",
+    category: Category::Structure,
+    description: "Duplicate Resource Id within the CPL.",
+    example: Some("Two <Resource><Id>urn:uuid:abc…</Id></Resource> with the same Id"),
+    editions: &[
+        checked(E::V2013, "6.11.1", Shall),
+        checked(E::V2016, "6.11.1", Shall),
+        checked(E::V2020, "6.11.1", Shall).interpret("2020 allows two Resources with the same Id when they are identical; a duplicate Id is reported only when the Resources differ, compared on the raw Resource elements when the source XML is kept (names by namespace URI and local name, attributes sorted without namespace declarations, text with CDATA and character/predefined entity references resolved, trimmed; the Id case-insensitively), else as parsed (which omits content imferno does not parse). Values are compared lexically (01 is not 1) and QName values such as xsi:type are not resolved.", None),
+    ],
+};
+
+/// EntryPoint shall be less than IntrinsicDuration.
+pub static EntryPoint: Rule<E> = Rule {
+    name: "EntryPoint",
+    category: Category::Timing,
+    description: "EntryPoint exceeds IntrinsicDuration, leaving no valid SourceDuration.",
+    example: Some("<IntrinsicDuration>100</IntrinsicDuration><EntryPoint>150</EntryPoint>"),
+    editions: &[
+        checked(E::V2013, "6.11.6", Shall).interpret("Flags EntryPoint > IntrinsicDuration. EntryPoint == IntrinsicDuration is allowed: SourceDuration is then 0, which 6.11.6 permits.", None),
+        checked(E::V2016, "6.11.6", Shall).interpret("Flags EntryPoint > IntrinsicDuration. EntryPoint == IntrinsicDuration is allowed: SourceDuration is then 0, which 6.11.6 permits.", None),
+        checked(E::V2020, "6.11.6", Shall).interpret("Flags EntryPoint > IntrinsicDuration. EntryPoint == IntrinsicDuration is allowed: SourceDuration is then 0, which 6.11.6 permits.", None),
+    ],
+};
+
+/// EntryPoint + SourceDuration exceeds IntrinsicDuration.
+pub static ResourceDuration: Rule<E> = Rule {
+    name: "ResourceDuration",
+    category: Category::Timing,
+    description: "EntryPoint + SourceDuration exceeds IntrinsicDuration.",
+    example: Some("<IntrinsicDuration>100</IntrinsicDuration><EntryPoint>50</EntryPoint><SourceDuration>80</SourceDuration>  <!-- 50+80 > 100 -->"),
+    editions: &[
+        checked(E::V2013, "6.11.6", Shall),
+        checked(E::V2016, "6.11.6", Shall),
+        checked(E::V2020, "6.11.6", Shall),
+    ],
+};
+
+/// RepeatCount shall be a positive integer.
+pub static RepeatCount: Rule<E> = Rule {
+    name: "RepeatCount",
+    category: Category::Timing,
+    description: "RepeatCount shall be a positive integer.",
+    example: Some("<RepeatCount>0</RepeatCount>"),
+    editions: &[
+        checked(E::V2013, "6.11", Shall),
+        checked(E::V2016, "6.11", Shall),
+        checked(E::V2020, "6.11", Shall),
+    ],
+};
+
+/// A non-marker resource is missing a TrackFileId.
+pub static TrackFileId: Rule<E> = Rule {
+    name: "TrackFileId",
+    category: Category::Reference,
+    description: "A non-marker resource is missing a TrackFileId.",
+    example: Some("<Resource xsi:type=\"TrackFileResourceType\">…</Resource>  <!-- no <TrackFileId> child -->"),
+    editions: &[
+        checked(E::V2013, "6.12", Shall),
+        checked(E::V2016, "6.12", Shall),
+        checked(E::V2020, "6.12", Shall),
+    ],
+};
+
+/// A non-marker resource is missing its SourceEncoding.
+pub static SourceEncodingMissing: Rule<E> = Rule {
+    name: "SourceEncodingMissing",
+    category: Category::Reference,
+    description: "A non-marker resource is missing its SourceEncoding (a required element of TrackFileResourceType).",
+    example: Some("<Resource xsi:type=\"TrackFileResourceType\">…<TrackFileId>…</TrackFileId></Resource>  <!-- no <SourceEncoding> child -->"),
+    editions: &[
+        checked(E::V2013, "6.12", Shall),
+        checked(E::V2016, "6.12", Shall),
+        checked(E::V2020, "6.12", Shall),
+    ],
+};
+
+/// A virtual track is missing from one or more segments.
+pub static VirtualTrackContinuity: Rule<E> = Rule {
+    name: "VirtualTrackContinuity",
+    category: Category::Structure,
+    description: "A virtual track (MarkerSequence included) is missing from one or more segments.",
+    example: Some(
+        "Two <Segment> entries, MainAudio track present in segment 0 but absent from segment 1",
+    ),
+    editions: &[
+        checked(E::V2013, "6.9.3", Shall),
+        checked(E::V2016, "6.9.3", Shall),
+        checked(E::V2020, "6.9.3", Shall),
+    ],
+};
+
+/// One TrackId used by Sequences of different kinds in different segments.
+pub static VirtualTrackSequenceKind: Rule<E> = Rule {
+    name: "VirtualTrackSequenceKind",
+    category: Category::Structure,
+    description: "Sequences with equal TrackId are of different kinds in different segments; they shall belong to one Virtual Track, of a single kind of essence.",
+    example: Some(
+        "TrackId urn:uuid:abc… on a SubtitlesSequence in segment 1 and on a MainAudioSequence in segment 2",
+    ),
+    editions: &[
+        checked(E::V2013, "6.9.3", Shall).interpret("The kind of a Sequence is its element name (MainImageSequence, MarkerSequence, …); Extension Sequences imferno does not model are not checked.", None),
+        checked(E::V2016, "6.9.3", Shall).interpret("The kind of a Sequence is its element name (MainImageSequence, MarkerSequence, …); Extension Sequences imferno does not model are not checked.", None),
+        checked(E::V2020, "6.9.3", Shall).interpret("The kind of a Sequence is its element name (MainImageSequence, MarkerSequence, …); Extension Sequences imferno does not model are not checked.", None),
+    ],
+};
+
+/// A SequenceList child (an Extension Sequence) is not of SequenceType.
+pub static ExtensionSequenceNotSequenceType: Rule<E> = Rule {
+    name: "ExtensionSequenceNotSequenceType",
+    category: Category::Structure,
+    description: "An element in SequenceList is not a Sequence derived from SequenceType: in the CPL namespace, its Id or TrackId (UUIDType) is missing or malformed, its ResourceList is missing or has no Resource, or a Resource lacks a UUIDType Id or a non-negative integer IntrinsicDuration.",
+    example: Some("<imfsadm:MGASADMSignalSequence>…<Resource><Id>urn:uuid:…</Id><SourceEncoding>…</SourceEncoding></Resource>…  <!-- Resource without IntrinsicDuration -->"),
+    editions: &[
+        checked(E::V2013, "6.9.3", Shall).interpret(SEQUENCE_TYPE_READ, None),
+        checked(E::V2016, "6.9.3", Shall).interpret(SEQUENCE_TYPE_READ, None),
+        checked(E::V2020, "6.9.3", Shall).interpret(SEQUENCE_TYPE_READ, None),
+    ],
+};
+
+const SEQUENCE_TYPE_READ: &str = "\"All Extension Sequences shall be derived, directly or indirectly, from SequenceType\" is read as a rule on the document; \"an implementation shall ignore any Extension Sequence from a namespace it does not recognize\" is a processing rule and does not exempt the document. Checked for the SequenceList children imferno does not model (Extension Sequences), on only the content SequenceType and BaseResourceType require (the same in 2013, 2016 and 2020), in the CPL namespace: Id and TrackId as dcml:UUIDType, a ResourceList with at least one Resource, and per Resource an Id (UUIDType) and an IntrinsicDuration (xs:nonNegativeInteger, any size). Everything else is ignored: elements of other namespaces added by a type derived by extension (also with local names such as Id, TrackId, KeyId or Marker), optional BaseResourceType fields and the fields of derived Resource types such as TrackFileResourceType, which the XSD pass checks where a schema is vendored. When the XSD pass validates the element against a vendored schema (e.g. an ST 2067-2 CommentarySequence) and reports an error inside it, the element is not reported again here (one report per cause). A Sequence of SequenceType that imferno cannot read into its model is not reported here (ExtensionSequenceNotValidated says it was not validated). The element is kept either way: the SourceEncoding and TrackFileId values recovered from it only keep EssenceDescriptors and Track Files from being reported as unreferenced, never raise a finding.";
+
+/// The Resources of one Sequence are of different xsi:types.
+pub static ResourceTypeMixed: Rule<E> = Rule {
+    name: "ResourceTypeMixed",
+    category: Category::Structure,
+    description: "The Resource elements of a Sequence are not all of the same type.",
+    example: Some("<ResourceList><Resource xsi:type=\"TrackFileResourceType\">…</Resource><Resource xsi:type=\"x:OtherResourceType\">…</Resource></ResourceList>"),
+    editions: &[
+        checked(E::V2013, "6.10", Shall).interpret("Types are the xsi:type QNames resolved to namespace URI and local name; Resources without xsi:type, or whose prefix is unbound, are not compared. Extension Sequences imferno does not model are not checked.", None),
+        checked(E::V2016, "6.10", Shall).interpret("Types are the xsi:type QNames resolved to namespace URI and local name; Resources without xsi:type, or whose prefix is unbound, are not compared. Extension Sequences imferno does not model are not checked.", None),
+        checked(E::V2020, "6.10", Shall).interpret("Types are the xsi:type QNames resolved to namespace URI and local name; Resources without xsi:type, or whose prefix is unbound, are not compared. Extension Sequences imferno does not model are not checked.", None),
+    ],
+};
+
+/// A MarkerSequence holds a Resource that is not a MarkerResourceType.
+pub static MarkerSequenceResourceType: Rule<E> = Rule {
+    name: "MarkerSequenceResourceType",
+    category: Category::Structure,
+    description: "A MarkerSequence holds a Resource that is not an instance of MarkerResourceType.",
+    example: Some("<MarkerSequence>…<Resource xsi:type=\"TrackFileResourceType\">…</Resource>…</MarkerSequence>"),
+    editions: &[
+        checked(E::V2013, "6.9.3.1", Shall).interpret("Flags an xsi:type in the CPL namespace other than MarkerResourceType (that namespace defines no subclass of it). A type from another namespace may be a subclass and is not flagged.", None),
+        checked(E::V2016, "6.9.3.1", Shall).interpret("Flags an xsi:type in the CPL namespace other than MarkerResourceType (that namespace defines no subclass of it). A type from another namespace may be a subclass and is not flagged.", None),
+        checked(E::V2020, "6.9.3.1", Shall).interpret("Flags an xsi:type in the CPL namespace other than MarkerResourceType (that namespace defines no subclass of it). A type from another namespace may be a subclass and is not flagged.", None),
+    ],
+};
+
+/// EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource.
+pub static DanglingEssenceDescriptor: Rule<E> = Rule {
+    name: "DanglingEssenceDescriptor",
+    category: Category::Reference,
+    description: "EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource.",
+    example: Some("<EssenceDescriptor><Id>urn:uuid:abc…</Id></EssenceDescriptor>  <!-- no Resource references this Id -->"),
+    editions: &[
+        checked(E::V2013, "6.1.10.1", Shall).interpret("References from Extension Sequences (§6.9.3) count, also from Sequence kinds imferno does not model (e.g. ST 2067-203 MGASADMSignalSequence): §6.9.3's 'shall ignore' is not read as discarding their references.", None),
+        checked(E::V2016, "6.1.10.1", Shall).interpret("References from Extension Sequences (§6.9.3) count, also from Sequence kinds imferno does not model (e.g. ST 2067-203 MGASADMSignalSequence): §6.9.3's 'shall ignore' is not read as discarding their references.", None),
+        checked(E::V2020, "6.1.10.1", Shall).interpret("References from Extension Sequences (§6.9.3) count, also from Sequence kinds imferno does not model (e.g. ST 2067-203 MGASADMSignalSequence): §6.9.3's 'shall ignore' is not read as discarding their references.", None),
+    ],
+};
+
+/// ContentTitle is empty.
+pub static ContentTitleEmpty: Rule<E> = Rule {
+    name: "ContentTitleEmpty",
+    category: Category::Metadata,
+    description: "ContentTitle is empty; it shall contain a human-readable title.",
+    example: Some("<ContentTitle></ContentTitle>"),
+    editions: &[
+        checked(E::V2013, "6.1.7", Shall),
+        checked(E::V2016, "6.1.7", Shall),
+        checked(E::V2020, "6.1.7", Shall),
+    ],
+};
+
+/// A Sequence has an empty ResourceList.
+pub static ResourceListEmpty: Rule<E> = Rule {
+    name: "ResourceListEmpty",
+    category: Category::Structure,
+    description: "A Sequence has an empty ResourceList; the SequenceType schema requires one or more Resource elements.",
+    example: Some("<MainAudioSequence>…<ResourceList></ResourceList></MainAudioSequence>"),
+    editions: &[
+        checked(E::V2013, "6.10", Shall).interpret("Sequences sit in an xs:any lax slot, so the runtime XSD layer does not check Resource minOccurs; imferno does.", None),
+        checked(E::V2016, "6.10", Shall).interpret("Sequences sit in an xs:any lax slot, so the runtime XSD layer does not check Resource minOccurs; imferno does.", None),
+        checked(E::V2020, "6.10", Shall).interpret("Sequences sit in an xs:any lax slot, so the runtime XSD layer does not check Resource minOccurs; imferno does.", None),
+    ],
+};
+
+/// The Packing List gives a CPL a media type other than text/xml.
+pub static CplMediaType: Rule<E> = Rule {
+    name: "CplMediaType",
+    category: Category::Structure,
+    description: "The Packing List Type of a Composition Playlist is not text/xml (§5.3).",
+    example: Some("PKL <Asset> of CPL_….xml with <Type>application/xml</Type>"),
+    editions: &[
+        checked(E::V2013, "5.3", Shall).interpret("The Packing List Type element carries the MIME type of the asset (ST 429-8 6.5), so a CPL listed with another Type is declared with a media type other than text/xml.", None),
+        checked(E::V2016, "5.3", Shall).interpret("The Packing List Type element carries the MIME type of the asset (ST 429-8 6.5), so a CPL listed with another Type is declared with a media type other than text/xml.", None),
+        checked(E::V2020, "5.3", Shall).interpret("The Packing List Type element carries the MIME type of the asset (ST 429-8 6.5), so a CPL listed with another Type is declared with a media type other than text/xml.", None),
+    ],
+};
+
+/// Two Sequences share an Id.
+pub static UniqueSequenceId: Rule<E> = Rule {
+    name: "UniqueSequenceId",
+    category: Category::Structure,
+    description: "Two Sequences share an Id; the Id shall uniquely identify the Sequence.",
+    example: Some("<MainImageSequence><Id>urn:uuid:abc…</Id>…</MainImageSequence><MainAudioSequence><Id>urn:uuid:abc…</Id>…</MainAudioSequence>"),
+    editions: &[
+        checked(E::V2013, "6.10.1", Shall),
+        checked(E::V2016, "6.10.1", Shall),
+        checked(E::V2020, "6.10.1", Shall).interpret("2020 allows two Sequences with the same Id when they are identical; 'identical' is judged as for UniqueResourceId (raw Sequence elements compared by namespace URI and local name, attributes sorted, text resolved and trimmed, Ids case-insensitively), else on the parsed Sequences.", None),
+    ],
+};
+
+/// Two ContentMaturityRating elements of one Locale name the same Agency.
+pub static ContentMaturityRatingAgencyDuplicate: Rule<E> = Rule {
+    name: "ContentMaturityRatingAgencyDuplicate",
+    category: Category::Metadata,
+    description: "Two ContentMaturityRating elements of one ContentMaturityRatingList have the same Agency.",
+    example: Some("<ContentMaturityRating><Agency>http://www.mpaa.org/2003-ratings</Agency><Rating>R</Rating></ContentMaturityRating><ContentMaturityRating><Agency>http://www.mpaa.org/2003-ratings</Agency><Rating>PG-13</Rating></ContentMaturityRating>"),
+    editions: &[
+        checked(E::V2013, "6.5.4", Shall).interpret("Checked per ContentMaturityRatingList (one Locale), the list the sentence describes; Agency values are compared as written, after xs:anyURI whitespace collapsing.", None),
+        checked(E::V2016, "6.5.4", Shall).interpret("Checked per ContentMaturityRatingList (one Locale), the list the sentence describes; Agency values are compared as written, after xs:anyURI whitespace collapsing.", None),
+        checked(E::V2020, "6.5.4", Shall).interpret("Checked per ContentMaturityRatingList (one Locale), the list the sentence describes; Agency values are compared as written, after xs:anyURI whitespace collapsing.", None),
+    ],
+};
+
+/// Locale Region is not a region subtag.
+pub static LocaleRegionInvalid: Rule<E> = Rule {
+    name: "LocaleRegionInvalid",
+    category: Category::Metadata,
+    description: "Locale Region is not a region subtag (RFC 5646: 2ALPHA or 3DIGIT).",
+    example: Some("<RegionList><Region>USA</Region></RegionList>  <!-- region subtags are 2 letters or 3 digits -->"),
+    editions: &[
+        checked(E::V2013, "6.5.3", Shall).interpret("Checks the region subtag syntax (2ALPHA / 3DIGIT, any case); membership of the IANA Language Subtag Registry is not checked.", None),
+        checked(E::V2016, "6.5.3", Shall).interpret("Checks the region subtag syntax (2ALPHA / 3DIGIT, any case); membership of the IANA Language Subtag Registry is not checked.", None),
+        checked(E::V2020, "6.5.3", Shall).interpret("Checks the region subtag syntax (2ALPHA / 3DIGIT, any case); membership of the IANA Language Subtag Registry is not checked.", None),
+    ],
+};
+
+/// Signer present without Signature.
+pub static SignerWithoutSignature: Rule<E> = Rule {
+    name: "SignerWithoutSignature",
+    category: Category::Reference,
+    description: "The CPL has a Signer element but no Signature element.",
+    example: Some("<Signer>…</Signer> as a child of <CompositionPlaylist>, with no <ds:Signature>"),
+    editions: &[
+        checked(E::V2013, "6.1.17", Shall),
+        checked(E::V2016, "6.1.17", Shall),
+        checked(E::V2020, "6.1.17", Shall),
+    ],
+};
+
+/// Signature present without Signer.
+pub static SignatureWithoutSigner: Rule<E> = Rule {
+    name: "SignatureWithoutSigner",
+    category: Category::Reference,
+    description: "The CPL has a Signature element but no Signer element.",
+    example: Some(
+        "<ds:Signature>…</ds:Signature> as a child of <CompositionPlaylist>, with no <Signer>",
+    ),
+    editions: &[
+        checked(E::V2013, "6.1.18", Shall),
+        checked(E::V2016, "6.1.18", Shall),
+        checked(E::V2020, "6.1.18", Shall),
+    ],
+};
+
+/// A Resource has a Hash but no HashAlgorithm.
+pub static HashAlgorithmMissing: Rule<E> = Rule {
+    name: "HashAlgorithmMissing",
+    category: Category::Structure,
+    description: "A Resource has a Hash element but no HashAlgorithm element.",
+    example: Some("<Resource>…<Hash>yCsx…=</Hash></Resource>  <!-- no <HashAlgorithm> -->"),
+    editions: &[
+        absent(E::V2013).verified(),
+        absent(E::V2016).interpret("2016 §6.12.5 reads \"shall be present if the Hash algorithm is present\", which does not name the Hash element; not checked until the IMF User Group settles the reading.", None),
+        checked(E::V2020, "6.12.5", Shall),
+    ],
+};
+
+/// A Resource has a HashAlgorithm but no Hash.
+pub static HashAlgorithmWithoutHash: Rule<E> = Rule {
+    name: "HashAlgorithmWithoutHash",
+    category: Category::Structure,
+    description: "A Resource has a HashAlgorithm element but no Hash element.",
+    example: Some("<Resource>…<HashAlgorithm Algorithm=\"http://www.w3.org/2000/09/xmldsig#sha1\"/></Resource>  <!-- no <Hash> -->"),
+    editions: &[
+        absent(E::V2013).verified(),
+        absent(E::V2016).interpret("2016 §6.12.5 reads \"shall be present if the Hash algorithm is present\", which does not name the Hash element; not checked until the IMF User Group settles the reading.", None),
+        checked(E::V2020, "6.12.5", Shall),
+    ],
+};
+
+/// The Resource Hash does not match the track file.
+pub static ResourceHashMismatch: Rule<E> = Rule {
+    name: "ResourceHashMismatch",
+    category: Category::Asset,
+    description: "The Hash of a Resource does not match the digest of its track file.",
+    example: Some("<Hash>AAAA…=</Hash> with HashAlgorithm xmldsig#sha1, while the SHA-1 of the track file is yCsx…="),
+    editions: &[
+        absent(E::V2013).interpret("2013 §6.12.4 names SHA-256 and a \"160-bit integer\" (SHA-1's length); not checked until the IMF User Group settles which algorithm applies.", None),
+        checked(E::V2016, "6.12.4", Shall).interpret("Checked during hash verification, when the Resource has a HashAlgorithm and it is the algorithm of the track file's Packing List hash (the digest computed for the PKL check is reused).", None),
+        checked(E::V2020, "6.12.4", Shall).interpret("Checked during hash verification, when the Resource has a HashAlgorithm and it is the algorithm of the track file's Packing List hash (the digest computed for the PKL check is reused).", None),
+    ],
+};
+
+/// Every rule of this spec.
+pub static ALL: &[&dyn AnyRule] = &[
+    &ContentTitleEmpty,
+    &ResourceListEmpty,
+    &ContentKindUnknown,
+    &SourceEncodingNoEssenceDescriptorList,
+    &SourceEncodingUnresolved,
+    &EssenceDescriptorListEmpty,
+    &ContentVersionListEmpty,
+    &ContentVersionIdInvalid,
+    &ContentVersionLabelTextMissing,
+    &LocaleLanguageTagInvalid,
+    &TrackIdNotUnique,
+    &MarkerOffsetOutOfRange,
+    &MarkerLabelUnknown,
+    &SegmentDuration,
+    &ContentVersionIdDuplicate,
+    &SegmentDurationIntegerEditUnits,
+    &UniqueSegmentId,
+    &UniqueEssenceDescriptorId,
+    &UniqueResourceId,
+    &EntryPoint,
+    &ResourceDuration,
+    &RepeatCount,
+    &TrackFileId,
+    &SourceEncodingMissing,
+    &VirtualTrackContinuity,
+    &VirtualTrackSequenceKind,
+    &ExtensionSequenceNotSequenceType,
+    &ResourceTypeMixed,
+    &MarkerSequenceResourceType,
+    &DanglingEssenceDescriptor,
+    &CplMediaType,
+    &UniqueSequenceId,
+    &ContentMaturityRatingAgencyDuplicate,
+    &LocaleRegionInvalid,
+    &SignerWithoutSignature,
+    &SignatureWithoutSigner,
+    &HashAlgorithmMissing,
+    &HashAlgorithmWithoutHash,
+    &ResourceHashMismatch,
+];

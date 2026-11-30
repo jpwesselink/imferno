@@ -2153,11 +2153,12 @@ impl Imferno {
         }
 
         // File manifest + hash verification (subsumes validate_file_manifest)
-        for issue in self
-            .validate_file_hashes()
-            .iter()
-            .filter_map(|e| e.to_issue(spec_ed))
-        {
+        let file_errors = self.validate_file_hashes();
+        for issue in file_errors.iter().filter_map(|e| e.to_issue(spec_ed)) {
+            report.add(issue);
+        }
+        // ST 2067-3 §6.12.4: CPL Resource Hash against the same digests.
+        for issue in self.cpl_resource_hash_issues(&file_errors, selection) {
             report.add(issue);
         }
 
@@ -2192,6 +2193,124 @@ impl Imferno {
 
         Self::st429_9_edition_notice(&mut report);
         report
+    }
+
+    /// ST 2067-3 §6.12.4 (2016, 2020): a CPL Resource Hash "shall contain the
+    /// hash (message digest) of the underlying track file", computed with the
+    /// algorithm its HashAlgorithm names. Checked against the digests the
+    /// hash pass computed (`file_errors`, the result of
+    /// [`Self::validate_file_hashes`] or its parallel variant): a track file
+    /// whose PKL hash matched has that digest, one with a `HashMismatch` the
+    /// actual digest it reports. Resources without HashAlgorithm, with an
+    /// algorithm other than the track file's PKL hash algorithm, or whose
+    /// track file was not hashed are not checked.
+    pub fn cpl_resource_hash_issues(
+        &self,
+        file_errors: &[FileValidationError],
+        selection: &crate::validation::ValidatorSelection,
+    ) -> Vec<ValidationIssue> {
+        use crate::assetmap::HashAlgorithm;
+        use base64::Engine;
+        let b64 = base64::engine::general_purpose::STANDARD;
+
+        // The digest of each hashed track file, by asset Id.
+        let mut actual: HashMap<&str, &str> = HashMap::new();
+        let mut unhashed: std::collections::HashSet<&str> = std::collections::HashSet::new();
+        for e in file_errors {
+            match e {
+                FileValidationError::HashMismatch {
+                    uuid, actual: a, ..
+                } => {
+                    actual.insert(uuid, a);
+                }
+                other => {
+                    unhashed.insert(other.uuid());
+                }
+            }
+        }
+        let path_map = self.build_asset_path_map();
+        let mut digests: HashMap<ImfUuid, (HashAlgorithm, Vec<u8>)> = HashMap::new();
+        for pkl in self.packing_lists.values() {
+            for asset in &pkl.asset_list.assets {
+                let id = asset.id.to_string();
+                if unhashed.contains(id.as_str()) || !path_map.contains_key(&asset.id) {
+                    continue;
+                }
+                let bytes = match actual.get(id.as_str()) {
+                    Some(a) => match b64.decode(a) {
+                        Ok(b) => b,
+                        Err(_) => continue,
+                    },
+                    None => asset.hash.bytes().to_vec(),
+                };
+                digests
+                    .entry(asset.id)
+                    .or_insert((asset.hash.algorithm(), bytes));
+            }
+        }
+
+        let mut issues = Vec::new();
+        let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
+        cpls.sort_by_key(|c| c.id.to_string());
+        for cpl in cpls {
+            let ed = match selection.cpl_spec {
+                Some(t) => t.edition(),
+                None => {
+                    crate::validation::cpl_edition(
+                        cpl,
+                        selection.core_pin(),
+                        selection.iab_spec.map(|t| t.edition()),
+                    )
+                    .edition
+                }
+            };
+            if !st2067_3::ResourceHashMismatch.in_edition(ed) {
+                continue;
+            }
+            let Some(resources) = cpl
+                .source_xml
+                .as_deref()
+                .and_then(crate::cpl::validate::raw_resource_hashes)
+            else {
+                continue;
+            };
+            for r in resources {
+                let (Some(hash), Some(algorithm)) = (&r.hash, &r.hash_algorithm) else {
+                    continue;
+                };
+                let (Some(algorithm), Ok(track_file)) = (
+                    HashAlgorithm::from_uri(algorithm),
+                    ImfUuid::parse(&r.track_file_id),
+                ) else {
+                    continue;
+                };
+                let Some((file_algorithm, digest)) = digests.get(&track_file) else {
+                    continue;
+                };
+                if *file_algorithm != algorithm {
+                    continue;
+                }
+                let written: String = hash.split_whitespace().collect();
+                if b64.decode(&written).is_ok_and(|b| b == *digest) {
+                    continue;
+                }
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_3::ResourceHashMismatch,
+                        ed,
+                        format!(
+                            "Resource {} Hash '{written}' is not the {algorithm} digest of \
+                             track file {track_file} ('{}')",
+                            r.id,
+                            b64.encode(digest),
+                        ),
+                    )
+                    .with_location(Location::new().with_cpl(cpl.id))
+                    .with_context("asset_uuid", track_file.to_string()),
+                );
+            }
+        }
+        issues
     }
 
     /// Validate Sidecar Composition Map references (ST 2067-9:2018).
@@ -5585,5 +5704,173 @@ mod tests {
         assert!(found[0]
             .message
             .contains("99999999-b77b-4d3f-bbe5-7c69b15dca85"));
+    }
+
+    // ── ST 2067-3 §6.12.4 CPL Resource Hash ──────────────────────────────────
+
+    /// SHA-1 of the track file body `abc`.
+    const ABC_SHA1: &str = "qZk+NkcGgWq6PiVxeFDCbJzQ2J0=";
+    /// SHA-1 of the empty string (not the track file).
+    const EMPTY_SHA1: &str = "2jmj7l5rSw0yVb/vlWAYkK/YBwk=";
+
+    /// A package with one track file (`abc`) whose PKL hash is `pkl_hash`,
+    /// and a CPL in the 2067-3 `cpl_year` namespace whose Resource carries
+    /// `resource_hash` (with an xmldsig#sha1 HashAlgorithm when `algorithm`).
+    fn package_with_resource_hash(
+        cpl_year: &str,
+        pkl_hash: &str,
+        resource_hash: &str,
+        algorithm: bool,
+    ) -> (tempfile::TempDir, Imferno) {
+        let dir = tempfile::TempDir::new().unwrap();
+        let root = dir.path();
+        let core = if cpl_year == "2013" { "2013" } else { "2016" };
+        let algorithm = if algorithm {
+            r#"<HashAlgorithm Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>"#
+        } else {
+            ""
+        };
+        let cpl = format!(
+            r#"<?xml version="1.0"?><CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/{cpl_year}" xmlns:cc="http://www.smpte-ra.org/schemas/2067-2/{core}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<Id>urn:uuid:dddddddd-0000-0000-0000-000000000004</Id>
+<IssueDate>2024-01-01T00:00:00Z</IssueDate>
+<ContentTitle>T</ContentTitle>
+<EditRate>24 1</EditRate>
+<SegmentList><Segment><Id>urn:uuid:dddddddd-0000-0000-0000-000000000005</Id>
+<SequenceList><cc:MainImageSequence>
+<Id>urn:uuid:dddddddd-0000-0000-0000-000000000006</Id>
+<TrackId>urn:uuid:dddddddd-0000-0000-0000-000000000007</TrackId>
+<ResourceList><Resource xsi:type="TrackFileResourceType">
+<Id>urn:uuid:dddddddd-0000-0000-0000-000000000008</Id>
+<IntrinsicDuration>24</IntrinsicDuration>
+<SourceEncoding>urn:uuid:dddddddd-0000-0000-0000-000000000009</SourceEncoding>
+<TrackFileId>urn:uuid:bbbbbbbb-0000-0000-0000-000000000002</TrackFileId>
+<Hash>{resource_hash}</Hash>{algorithm}
+</Resource></ResourceList>
+</cc:MainImageSequence></SequenceList>
+</Segment></SegmentList>
+</CompositionPlaylist>"#
+        );
+        std::fs::write(root.join("CPL.xml"), &cpl).unwrap();
+        std::fs::write(root.join("track.mxf"), b"abc").unwrap();
+        let pkl = format!(
+            r#"<?xml version="1.0"?><PackingList xmlns="http://www.smpte-ra.org/schemas/2067-2/2016/PKL">
+<Id>urn:uuid:aaaaaaaa-0000-0000-0000-000000000001</Id>
+<IssueDate>2024-01-01T00:00:00Z</IssueDate>
+<Issuer>t</Issuer><Creator>t</Creator>
+<AssetList>
+  <Asset>
+    <Id>urn:uuid:bbbbbbbb-0000-0000-0000-000000000002</Id>
+    <Hash>{pkl_hash}</Hash>
+    <Size>3</Size>
+    <Type>application/mxf</Type>
+  </Asset>
+  <Asset>
+    <Id>urn:uuid:dddddddd-0000-0000-0000-000000000004</Id>
+    <Hash>{cpl_hash}</Hash>
+    <Size>{cpl_size}</Size>
+    <Type>text/xml</Type>
+  </Asset>
+</AssetList>
+</PackingList>"#,
+            cpl_hash = {
+                use sha1::Digest;
+                base64::Engine::encode(
+                    &base64::engine::general_purpose::STANDARD,
+                    sha1::Sha1::digest(cpl.as_bytes()),
+                )
+            },
+            cpl_size = cpl.len(),
+        );
+        std::fs::write(root.join("PKL.xml"), pkl).unwrap();
+        let assetmap = r#"<?xml version="1.0"?><AssetMap xmlns="http://www.smpte-ra.org/schemas/429-9/2007/AM">
+<Id>urn:uuid:cccccccc-0000-0000-0000-000000000003</Id>
+<Creator>test</Creator>
+<VolumeCount>1</VolumeCount>
+<IssueDate>2024-01-01T00:00:00Z</IssueDate>
+<Issuer>test</Issuer>
+<AssetList>
+  <Asset>
+    <Id>urn:uuid:aaaaaaaa-0000-0000-0000-000000000001</Id>
+    <PackingList>true</PackingList>
+    <ChunkList><Chunk><Path>PKL.xml</Path></Chunk></ChunkList>
+  </Asset>
+  <Asset>
+    <Id>urn:uuid:bbbbbbbb-0000-0000-0000-000000000002</Id>
+    <ChunkList><Chunk><Path>track.mxf</Path></Chunk></ChunkList>
+  </Asset>
+  <Asset>
+    <Id>urn:uuid:dddddddd-0000-0000-0000-000000000004</Id>
+    <ChunkList><Chunk><Path>CPL.xml</Path></Chunk></ChunkList>
+  </Asset>
+</AssetList>
+</AssetMap>"#;
+        std::fs::write(root.join("ASSETMAP.xml"), assetmap).unwrap();
+        let package = Imferno::parse(read_dir(root).unwrap()).expect("package parses");
+        (dir, package)
+    }
+
+    fn resource_hash_codes(
+        package: &Imferno,
+        selection: &crate::validation::ValidatorSelection,
+    ) -> Vec<String> {
+        let report = package.validate_package_with_hashes_for(|_| Vec::new(), selection);
+        report
+            .critical
+            .iter()
+            .chain(&report.errors)
+            .chain(&report.warnings)
+            .chain(&report.info)
+            .map(|i| i.code.clone())
+            .filter(|c| c.ends_with("/ResourceHashMismatch"))
+            .collect()
+    }
+
+    #[test]
+    fn resource_hash_that_is_not_the_track_file_digest_is_flagged() {
+        let (_dir, package) = package_with_resource_hash("2016", ABC_SHA1, EMPTY_SHA1, true);
+        assert_eq!(resource_hash_codes(&package, &Default::default()).len(), 1);
+        let pinned = crate::validation::ValidatorSelection {
+            cpl_spec: Some(crate::validation::CplSpecTarget::St2067_3_2016),
+            ..Default::default()
+        };
+        assert_eq!(
+            resource_hash_codes(&package, &pinned),
+            ["ST2067-3:2016:6.12.4/ResourceHashMismatch"]
+        );
+        let pinned = crate::validation::ValidatorSelection {
+            cpl_spec: Some(crate::validation::CplSpecTarget::St2067_3_2020),
+            ..Default::default()
+        };
+        assert_eq!(
+            resource_hash_codes(&package, &pinned),
+            ["ST2067-3:2020:6.12.4/ResourceHashMismatch"]
+        );
+        let pinned = crate::validation::ValidatorSelection {
+            cpl_spec: Some(crate::validation::CplSpecTarget::St2067_3_2013),
+            ..Default::default()
+        };
+        assert!(resource_hash_codes(&package, &pinned).is_empty());
+    }
+
+    #[test]
+    fn resource_hash_of_the_track_file_is_accepted() {
+        let (_dir, package) = package_with_resource_hash("2016", ABC_SHA1, ABC_SHA1, true);
+        assert!(resource_hash_codes(&package, &Default::default()).is_empty());
+        // A wrong PKL hash is the PKL's problem; the Resource Hash is right.
+        let (_dir, package) = package_with_resource_hash("2016", EMPTY_SHA1, ABC_SHA1, true);
+        assert!(resource_hash_codes(&package, &Default::default()).is_empty());
+        let (_dir, package) = package_with_resource_hash("2016", EMPTY_SHA1, EMPTY_SHA1, true);
+        assert_eq!(resource_hash_codes(&package, &Default::default()).len(), 1);
+    }
+
+    /// Without HashAlgorithm the algorithm is not specified (2016/2020), and
+    /// 2013 names SHA-256 with a 160-bit result (IMF UG question): unchecked.
+    #[test]
+    fn resource_hash_is_not_checked_without_algorithm_or_in_2013() {
+        let (_dir, package) = package_with_resource_hash("2016", ABC_SHA1, EMPTY_SHA1, false);
+        assert!(resource_hash_codes(&package, &Default::default()).is_empty());
+        let (_dir, package) = package_with_resource_hash("2013", ABC_SHA1, EMPTY_SHA1, true);
+        assert!(resource_hash_codes(&package, &Default::default()).is_empty());
     }
 }

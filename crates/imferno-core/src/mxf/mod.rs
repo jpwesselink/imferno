@@ -139,7 +139,8 @@ pub struct MxfTimedTextDescriptor {
 
 /// Parse header-level information from an MXF file on disk.
 pub fn parse_mxf_header_info(path: &Path) -> Result<MxfHeaderInfo> {
-    let file = std::fs::File::open(path)?;
+    // Only a regular file: a FIFO would block the open forever.
+    let file = crate::storage::fs::open_regular_file(path)?;
     let mut reader = std::io::BufReader::new(file);
     parse_mxf_header_info_from_reader(&mut reader)
 }

@@ -8,7 +8,7 @@
 //! against typed metadata. Native-only — wasm doesn't see MXF
 //! binaries.
 
-use std::io::Cursor;
+use std::io::{Read, Seek, Write};
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -68,11 +68,76 @@ pub fn parse_mxf_to_regxml(
             "imferno metadictionary failed to load — engine misconfigured".to_string(),
         )
     })?;
-    let file = std::fs::File::open(path).map_err(|e| MxfFragmentError::Io(e.to_string()))?;
+    let file = crate::storage::fs::open_regular_file(path)
+        .map_err(|e| MxfFragmentError::Io(e.to_string()))?;
     let mut reader = std::io::BufReader::new(file);
-    let mut buf: Vec<u8> = Vec::new();
-    MxfFragmentBuilder::from_reader(&mut reader, Cursor::new(&mut buf), dicts, options)?;
-    String::from_utf8(buf)
+    regxml_capped(&mut reader, dicts, options, MAX_REGXML_LEN)
+}
+
+/// [`parse_mxf_to_regxml`] on a reader already opened on the MXF file.
+pub fn parse_mxf_to_regxml_from_reader<R: Read + Seek>(
+    reader: &mut R,
+    options: MxfFragmentOptions,
+) -> Result<String, MxfFragmentError> {
+    let dicts = dictionaries().ok_or_else(|| {
+        MxfFragmentError::Xml(
+            "imferno metadictionary failed to load — engine misconfigured".to_string(),
+        )
+    })?;
+    reader
+        .rewind()
+        .map_err(|e| MxfFragmentError::Io(e.to_string()))?;
+    regxml_capped(reader, dicts, options, MAX_REGXML_LEN)
+}
+
+/// Largest RegXML document built from one MXF file's header metadata. Real
+/// header metadata converts to well under a megabyte; a file whose header
+/// claims far more is hostile or corrupt, and its conversion stops here
+/// instead of exhausting memory.
+pub const MAX_REGXML_LEN: usize = 64 * 1024 * 1024;
+
+/// An in-memory writer that refuses to grow beyond `cap` bytes.
+struct CappedWriter {
+    buf: Vec<u8>,
+    cap: usize,
+    overflowed: bool,
+}
+
+impl Write for CappedWriter {
+    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+        if self.buf.len() + data.len() > self.cap {
+            self.overflowed = true;
+            return Err(std::io::Error::other("RegXML output limit reached"));
+        }
+        self.buf.extend_from_slice(data);
+        Ok(data.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Convert with the RegXML output bounded to `cap` bytes.
+fn regxml_capped<R: Read + Seek>(
+    reader: &mut R,
+    dicts: &MetaDictionary,
+    options: MxfFragmentOptions,
+    cap: usize,
+) -> Result<String, MxfFragmentError> {
+    let mut out = CappedWriter {
+        buf: Vec::new(),
+        cap,
+        overflowed: false,
+    };
+    let result = MxfFragmentBuilder::from_reader(reader, &mut out, dicts, options);
+    if out.overflowed {
+        return Err(MxfFragmentError::Io(format!(
+            "the RegXML of its header metadata is larger than {cap} bytes; not converted"
+        )));
+    }
+    result?;
+    String::from_utf8(out.buf)
         .map_err(|e| MxfFragmentError::Xml(format!("RegXML output was not valid UTF-8: {e}")))
 }
 
@@ -94,12 +159,24 @@ pub fn parse_mxf_to_regxml_with_partition_fallback(
     path: &Path,
     root_mode: regxml::RootMode,
 ) -> Result<String, MxfFragmentError> {
+    let file = crate::storage::fs::open_regular_file(path)
+        .map_err(|e| MxfFragmentError::Io(e.to_string()))?;
+    let mut reader = std::io::BufReader::new(file);
+    parse_mxf_to_regxml_with_partition_fallback_from_reader(&mut reader, root_mode)
+}
+
+/// [`parse_mxf_to_regxml_with_partition_fallback`] on a reader already
+/// opened on the MXF file (each attempt starts from its beginning).
+pub fn parse_mxf_to_regxml_with_partition_fallback_from_reader<R: Read + Seek>(
+    reader: &mut R,
+    root_mode: regxml::RootMode,
+) -> Result<String, MxfFragmentError> {
     let footer_opts = MxfFragmentOptions {
         partition: regxml::PartitionTarget::Footer,
         root_mode,
         ..Default::default()
     };
-    match parse_mxf_to_regxml(path, footer_opts) {
+    match parse_mxf_to_regxml_from_reader(reader, footer_opts) {
         Ok(xml) => Ok(xml),
         Err(footer_err) if partition_error_indicates_missing_metadata(&footer_err) => {
             let header_opts = MxfFragmentOptions {
@@ -107,7 +184,7 @@ pub fn parse_mxf_to_regxml_with_partition_fallback(
                 root_mode,
                 ..Default::default()
             };
-            parse_mxf_to_regxml(path, header_opts)
+            parse_mxf_to_regxml_from_reader(reader, header_opts)
         }
         Err(other) => Err(other),
     }
@@ -187,6 +264,34 @@ mod tests {
         let xml = parse_mxf_to_regxml_with_partition_fallback(&path, regxml::RootMode::Preface)
             .expect("dual-partition fixture must parse via the wrapper");
         assert!(xml.contains("WAVEPCMDescriptor"));
+    }
+
+    /// The RegXML output is bounded: a conversion that would exceed the
+    /// cap stops with an error that says so, instead of growing without
+    /// limit.
+    #[test]
+    fn regxml_output_is_capped() {
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/mxf/audio1.mxf");
+        let open = || std::io::BufReader::new(std::fs::File::open(&path).unwrap());
+        let options = || MxfFragmentOptions {
+            partition: regxml::PartitionTarget::Footer,
+            ..Default::default()
+        };
+        let dicts = dictionaries().unwrap();
+        let full = regxml_capped(&mut open(), dicts, options(), MAX_REGXML_LEN).unwrap();
+        let err = regxml_capped(&mut open(), dicts, options(), full.len() / 2)
+            .expect_err("output over the cap must fail");
+        assert!(
+            err.to_string()
+                .contains(&format!("larger than {} bytes", full.len() / 2)),
+            "{err}"
+        );
+        // Exactly at the cap still converts.
+        assert_eq!(
+            regxml_capped(&mut open(), dicts, options(), full.len()).unwrap(),
+            full
+        );
     }
 
     #[test]

@@ -1068,3 +1068,109 @@ fn sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice() {
     let vendor = validate_with_ext(&seq("x:VendorSequence", 11, 101, &[res]));
     assert_eq!(not_sequence_type(&vendor).len(), 1, "{vendor:#?}");
 }
+
+// ── Untrusted XML is read in linear time ─────────────────────────────────────
+
+/// `parse_cpl` of a CPL whose vendor Sequence (after a valid one) holds a
+/// chain of CPL-namespace (default namespace) elements `depth` deep, and
+/// how long it took.
+fn parse_deeply_nested(depth: usize) -> (crate::cpl::CompositionPlaylist, std::time::Duration) {
+    let chain = format!("{}{}", "<a>".repeat(depth), "</a>".repeat(depth));
+    let xml = cpl_xml(
+        &[500, 501],
+        &[format!("{}{}", image(24), derived_ext(&chain, ""))],
+    );
+    let started = std::time::Instant::now();
+    let cpl = parse_cpl(&xml).expect("CPL parses");
+    (cpl, started.elapsed())
+}
+
+/// A vendor Sequence holding a chain of elements nested 60 000 deep is read
+/// in bounded time: the Sequence path checks do not rebuild the element
+/// stack per element (that was O(depth^2)). The chain is foreign content of
+/// a valid SequenceType, so it is no Error, and its reference is kept.
+#[test]
+fn deeply_nested_extension_sequence_content_is_read_in_linear_time() {
+    let (cpl, elapsed) = parse_deeply_nested(60_000);
+    assert!(
+        elapsed < std::time::Duration::from_secs(10),
+        "parse_cpl took {elapsed:?}"
+    );
+    assert_eq!(cpl.extension_sequence_scan_error, None);
+    let sl = &cpl.segment_list.segments[0].sequence_list;
+    let names: Vec<&str> = sl
+        .extension_sequences
+        .iter()
+        .map(|s| s.name.as_str())
+        .chain(
+            sl.unreadable_extension_sequences
+                .iter()
+                .map(|s| s.name.as_str()),
+        )
+        .collect();
+    assert_eq!(names, ["VendorSequence"]);
+    for s in &sl.unreadable_extension_sequences {
+        assert!(s.not_sequence_type.is_none(), "{:?}", s.not_sequence_type);
+        assert_eq!(s.track_file_ids[0].to_string(), u(601)[9..]);
+    }
+}
+
+/// Deeper than the XML reader supports (65 535 elements): also bounded in
+/// time, and the scan's failure is reported, not ignored.
+#[test]
+fn extension_sequence_nested_beyond_the_reader_limit_is_reported() {
+    let (cpl, elapsed) = parse_deeply_nested(200_000);
+    assert!(
+        elapsed < std::time::Duration::from_secs(10),
+        "parse_cpl took {elapsed:?}"
+    );
+    assert!(cpl.extension_sequence_scan_error.is_some());
+    let issues = validate_cpl(&cpl);
+    assert_eq!(
+        with_rule(&issues, "SequenceListUnreadable").len(),
+        1,
+        "{issues:#?}"
+    );
+}
+
+// ── XSD positions are byte columns ───────────────────────────────────────────
+
+/// uppsala reports columns in bytes. On a single-line CPL with multibyte
+/// text before a known Sequence whose XSD error suppresses its duplicate,
+/// the offsets must not overshoot: the known Sequence's duplicate stays
+/// suppressed, and a following vendor Sequence without TrackId is still
+/// reported. Several text lengths, so that reading the column as characters
+/// (2 bytes short per CJK character) would land past the known Sequence or
+/// inside the vendor one for some of them.
+#[test]
+fn xsd_error_columns_are_bytes_on_multibyte_lines() {
+    let res = tf(21, 24, 501, 601).replacen("<IntrinsicDuration>24</IntrinsicDuration>", "", 1);
+    let known = seq("cc:CommentarySequence", 11, 101, std::slice::from_ref(&res));
+    let vendor = format!(
+        "<x:VendorSequence><Id>{}</Id><ResourceList>{}</ResourceList></x:VendorSequence>",
+        u(12),
+        tf(22, 24, 501, 602)
+    );
+    for n in (0..=600).step_by(40) {
+        let xml = cpl_xml(&[500, 501], &[format!("{}{known}{vendor}", image(24))])
+            .replace('\n', "")
+            .replacen(
+                "<ContentTitle>Coverage</ContentTitle>",
+                &format!("<ContentTitle>{}</ContentTitle>", "映".repeat(n)),
+                1,
+            );
+        let issues = validate(&xml);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code.starts_with("XSD:") && i.message.contains("IntrinsicDuration")),
+            "{n}: {issues:#?}"
+        );
+        let found = not_sequence_type(&issues);
+        assert_eq!(found.len(), 1, "{n}: {issues:#?}");
+        assert!(
+            found[0].message.contains("VendorSequence"),
+            "{n}: {found:#?}"
+        );
+    }
+}

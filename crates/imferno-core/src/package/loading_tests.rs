@@ -405,22 +405,52 @@ fn sidecar_asset_used_by_associated_cpl_is_a_section_5_error() {
     );
 }
 
+/// How the Extension Sequence referencing the sidecar asset gets into the
+/// associated CPL.
+#[derive(Clone, Copy, PartialEq)]
+enum SidecarExtension {
+    /// Read into the model.
+    Readable,
+    /// Only recovered best effort from a Sequence of SequenceType imferno
+    /// could not read into its model.
+    Recovered,
+    /// In the CPL XML, a vendor Sequence that is not of SequenceType (no
+    /// TrackId), read by `parse_cpl`: references recovered from it.
+    ParsedNotSequenceType,
+}
+
 /// The SCM fixture plus the associated CPL (…0003) whose image Resource
 /// does not reference the sidecar asset, and an Extension Sequence that
-/// does: read into the model (`readable`), or only recovered best effort
-/// from a Sequence imferno could not read into its model.
-fn scm_fixture_with_extension_sequence_using_sidecar(readable: bool) -> ValidationReport {
+/// does (see [`SidecarExtension`]).
+fn scm_fixture_with_extension_sequence_using_sidecar(how: SidecarExtension) -> ValidationReport {
     let dir = copy_package(SCM_IMP);
     let mut package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
     let meridian = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-data/MERIDIAN_Netflix_Photon_161006")
         .join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
-    let mut cpl = crate::cpl::parse_cpl(&std::fs::read_to_string(meridian).unwrap()).unwrap();
+    let sidecar = ImfUuid::parse("urn:uuid:a0000000-0000-4000-8000-000000000005").unwrap();
+    let mut xml = std::fs::read_to_string(meridian).unwrap();
+    if how == SidecarExtension::ParsedNotSequenceType {
+        let vendor = format!(
+            "<SequenceList><x:VendorSequence xmlns:x=\"urn:example:extension\">\
+             <Id>urn:uuid:a0000000-0000-4000-8000-0000000000e1</Id><ResourceList>\
+             <Resource><Id>urn:uuid:a0000000-0000-4000-8000-0000000000e3</Id>\
+             <IntrinsicDuration>24</IntrinsicDuration><TrackFileId>{}</TrackFileId>\
+             </Resource></ResourceList></x:VendorSequence>",
+            sidecar.to_urn()
+        );
+        xml = xml.replacen("<SequenceList>", &vendor, 1);
+    }
+    let mut cpl = crate::cpl::parse_cpl(&xml).unwrap();
     let id = ImfUuid::parse("urn:uuid:a0000000-0000-4000-8000-000000000003").unwrap();
     cpl.id = id;
-    let sidecar = ImfUuid::parse("urn:uuid:a0000000-0000-4000-8000-000000000005").unwrap();
     let sl = &mut cpl.segment_list.segments[0].sequence_list;
-    if readable {
+    if how == SidecarExtension::ParsedNotSequenceType {
+        assert_eq!(sl.unreadable_extension_sequences.len(), 1);
+        let seq = &sl.unreadable_extension_sequences[0];
+        assert!(seq.not_sequence_type.is_some());
+        assert_eq!(seq.track_file_ids, [sidecar]);
+    } else if how == SidecarExtension::Readable {
         let image = &sl.main_image_sequences[0];
         let xml = format!(
             "<ExtensionSequence><Id>urn:uuid:a0000000-0000-4000-8000-0000000000e1</Id>\
@@ -435,7 +465,7 @@ fn scm_fixture_with_extension_sequence_using_sidecar(readable: bool) -> Validati
         ext.name = "VendorSequence".to_string();
         ext.namespace = Some("urn:example:extension".to_string());
         sl.extension_sequences.push(ext);
-    } else {
+    } else if how == SidecarExtension::Recovered {
         sl.unreadable_extension_sequences
             .push(crate::cpl::UnreadableExtensionSequence {
                 name: "VendorSequence".to_string(),
@@ -454,21 +484,28 @@ fn scm_fixture_with_extension_sequence_using_sidecar(readable: bool) -> Validati
 
 /// A reference recovered from a Sequence imferno could not read into its
 /// model is best effort: it may suppress findings, never raise the §5 Error.
+/// Also when the Sequence is not of SequenceType at all and the reference
+/// was recovered by `parse_cpl` from the CPL XML.
 #[test]
 fn recovered_extension_sequence_reference_is_not_a_section_5_error() {
-    let report = scm_fixture_with_extension_sequence_using_sidecar(false);
-    assert!(
-        referenced_by_virtual_track(&report).is_empty(),
-        "{:#?}",
-        all(&report)
-    );
+    for how in [
+        SidecarExtension::Recovered,
+        SidecarExtension::ParsedNotSequenceType,
+    ] {
+        let report = scm_fixture_with_extension_sequence_using_sidecar(how);
+        assert!(
+            referenced_by_virtual_track(&report).is_empty(),
+            "{:#?}",
+            all(&report)
+        );
+    }
 }
 
 /// An Extension Sequence read into the model is a Virtual Track like any
 /// other: referencing the Sidecar Asset breaks §5.
 #[test]
 fn readable_extension_sequence_reference_is_a_section_5_error() {
-    let report = scm_fixture_with_extension_sequence_using_sidecar(true);
+    let report = scm_fixture_with_extension_sequence_using_sidecar(SidecarExtension::Readable);
     assert_eq!(
         referenced_by_virtual_track(&report).len(),
         1,

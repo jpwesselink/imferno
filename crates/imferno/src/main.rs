@@ -3,13 +3,20 @@
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use imferno_core::package::{
-    format_validation_result, validate, FormatOptions, Imferno, ReportFormat, RulesConfig,
+    format_validation_result, validate_parallel, FormatOptions, Imferno, ReportFormat, RulesConfig,
     ValidationOptions, ValidationResult,
 };
 use imferno_core::validation::{AppSpecTarget, CoreSpecTarget, CplSpecTarget, IabSpecTarget};
-use imferno_core::{ValidationIssue, ValidationProfile, ValidationReport};
 use std::io::IsTerminal;
 use std::path::PathBuf;
+use std::process::ExitCode;
+
+/// Exit status when validation found errors or critical issues (including a
+/// package that could not be loaded), in every output format.
+const EXIT_FAILED: u8 = 1;
+/// Exit status when the command could not run: invalid arguments, an
+/// unreadable or invalid rules config, an output error.
+const EXIT_USAGE: u8 = 2;
 
 /// Read an IMF package's XML manifest files from a URI.
 ///
@@ -83,7 +90,8 @@ enum Commands {
         #[arg(value_name = "PATH")]
         path: PathBuf,
 
-        /// Skip SHA-1/SHA-256 hash verification of assets against PKL
+        /// Skip SHA-1/SHA-256 hash verification of assets against the PKL.
+        /// Presence and size are still checked
         #[arg(long)]
         skip_hashes: bool,
 
@@ -119,12 +127,14 @@ enum Commands {
         #[arg(long, value_enum, default_value = "auto")]
         app2e_spec: App2eSpecVersion,
 
-        /// Skip file existence/size checks and MXF header validation.
-        /// Only validates XML documents (ASSETMAP, PKL, CPL, VOLINDEX).
+        /// Skip every disk read: asset existence, size and hash checks and
+        /// MXF header validation (implies --skip-hashes). Only validates the
+        /// XML documents (ASSETMAP, PKL, CPL, VOLINDEX, OPL, SCM)
         #[arg(long)]
         skip_disk_checks: bool,
 
-        /// Always exit with code 0, even when validation errors are found
+        /// Exit with code 0 even when validation finds errors (or the package
+        /// cannot be loaded). Invalid arguments still exit with code 2
         #[arg(long)]
         exit_zero: bool,
 
@@ -192,10 +202,22 @@ enum App2eSpecVersion {
     V2026,
 }
 
+/// Exit codes, the same in every output format: 0 = no errors or critical
+/// issues (or `--exit-zero`), 1 = validation failed, 2 = the command could not
+/// run (clap uses 2 for invalid arguments too).
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn main() -> ExitCode {
     let cli = Cli::parse();
+    match run(cli).await {
+        Ok(code) => code,
+        Err(e) => {
+            eprintln!("Error: {e:#}");
+            ExitCode::from(EXIT_USAGE)
+        }
+    }
+}
 
+async fn run(cli: Cli) -> Result<ExitCode> {
     match cli.command {
         Commands::Validate {
             path,
@@ -227,7 +249,7 @@ async fn main() -> Result<()> {
             )
             .await
         }
-        Commands::Cpl { path, uuid } => cmd_cpl(&path, uuid).await,
+        Commands::Cpl { path, uuid } => cmd_cpl(&path, uuid).await.map(|()| ExitCode::SUCCESS),
     }
 }
 
@@ -290,6 +312,7 @@ fn make_options(
     iab_spec: IabSpecVersion,
     app2e_spec: App2eSpecVersion,
     skip_disk_checks: bool,
+    skip_hashes: bool,
     rules: RulesConfig,
 ) -> ValidationOptions {
     let core_spec_target = match core_spec {
@@ -330,6 +353,7 @@ fn make_options(
         iab_spec: iab_spec_target,
         app_specs: app_spec_targets,
         skip_disk_checks,
+        skip_hashes,
         ..Default::default()
     }
 }
@@ -350,7 +374,7 @@ async fn cmd_validate(
     exit_zero: bool,
     rules_config_path: Option<&std::path::Path>,
     inline_rules: &[String],
-) -> Result<()> {
+) -> Result<ExitCode> {
     anyhow::ensure!(
         hash_concurrency >= 1,
         "--hash-concurrency must be at least 1"
@@ -369,51 +393,39 @@ async fn cmd_validate(
         iab_spec,
         app2e_spec,
         skip_disk_checks,
+        !verify_hashes,
         rules,
     );
     let color = use_color() && !matches!(format, OutputFormat::Json | OutputFormat::Sarif);
 
-    // Read files
+    // Read files. A package that cannot be read is a failed validation
+    // (a ParseError finding), the same in every format.
     let files = match read_input(&path.to_string_lossy()).await {
         Ok(f) => f,
         Err(e) => {
+            let result = ValidationResult::load_failure(
+                format!("Failed to load IMF package: {e:#}"),
+                &options,
+            );
             if matches!(format, OutputFormat::Json | OutputFormat::Sarif) {
-                let mut validation = ValidationReport::new(ValidationProfile::SMPTE);
-                validation.add(
-                    ValidationIssue::from_rule(
-                        &imferno_core::catalogue::imferno::ParseError,
-                        imferno_core::catalogue::imferno::ImfernoEdition::Current,
-                        format!("Failed to load IMF package: {}", e),
-                    )
-                    .with_suggestion(
-                        "Ensure the directory contains VOLINDEX.xml and ASSETMAP.xml.",
-                    ),
-                );
-                let out = if matches!(format, OutputFormat::Sarif) {
-                    serde_json::to_value(imferno_core::diagnostics::to_sarif_with_root(
-                        &validation,
-                        Some(path),
-                    ))?
-                } else {
-                    serde_json::to_value(&validation)?
-                };
-                println!("{}", serde_json::to_string_pretty(&out)?);
-                return Ok(());
+                print_result(&result, format, color)?;
+            } else {
+                eprintln!("Error: Failed to load IMF package: {e:#}");
             }
-            return Err(e);
+            return Ok(exit_status(&result, exit_zero));
         }
     };
 
-    // Validate (parse + check in one call)
-    let mut result: ValidationResult = validate(files, &options);
-
-    // Hash verification — parallel with tokio
-    if verify_hashes {
+    // Parse and validate: one pipeline, the hash pass included, so rule
+    // overrides and options apply to every finding.
+    let hashing = verify_hashes && !skip_disk_checks;
+    let result = {
         use imferno_core::package::{HashFileStatus, HashProgressTracker};
         use std::sync::atomic::AtomicBool;
         use std::sync::Arc;
 
-        let show_progress = !matches!(format, OutputFormat::Json | OutputFormat::Sarif) && color;
+        let show_progress =
+            hashing && !matches!(format, OutputFormat::Json | OutputFormat::Sarif) && color;
         let tracker = Arc::new(HashProgressTracker::new());
 
         // Spawn progress display ticker
@@ -583,11 +595,8 @@ async fn cmd_validate(
             None
         };
 
-        // Run parallel hash verification
-        let errs = result
-            .package
-            .validate_file_hashes_parallel(hash_concurrency, tracker.clone())
-            .await;
+        // Parse + validate; hashes run concurrently inside the pipeline.
+        let result = validate_parallel(files, &options, hash_concurrency, tracker.clone()).await;
 
         // Stop progress ticker
         stop.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -603,17 +612,11 @@ async fn cmd_validate(
             eprint!("\x1b[2K");
         }
 
-        let hash_errs: Vec<_> = errs
-            .into_iter()
-            .filter(|e| {
-                !matches!(
-                    e,
-                    imferno_core::package::FileValidationError::Missing { .. }
-                )
-            })
-            .collect();
-        if !matches!(format, OutputFormat::Json | OutputFormat::Sarif) {
-            let snap = tracker.snapshot();
+        let snap = tracker.snapshot();
+        if hashing
+            && !snap.is_empty()
+            && !matches!(format, OutputFormat::Json | OutputFormat::Sarif)
+        {
             let total = snap.len();
             let verified = snap
                 .iter()
@@ -655,23 +658,18 @@ async fn cmd_validate(
                 println!("  FAIL  {}/{} verified, {} failed", verified, total, failed);
             }
         }
-        let spec_ed = result
-            .package
-            .package_edition(
-                options
-                    .core_spec
-                    .map(|t| imferno_core::validation::CorePin::spec(t.edition())),
-            )
-            .edition;
-        for err in &hash_errs {
-            result.validation.extend(err.to_issue(spec_ed));
-        }
-    }
+        result
+    };
 
-    // Output
+    print_result(&result, format, color)?;
+    Ok(exit_status(&result, exit_zero))
+}
+
+/// Print a validation result in the chosen output format.
+fn print_result(result: &ValidationResult, format: OutputFormat, color: bool) -> Result<()> {
     match format {
         OutputFormat::Json => {
-            println!("{}", serde_json::to_string_pretty(&result)?);
+            println!("{}", serde_json::to_string_pretty(result)?);
         }
         OutputFormat::Sarif => {
             let log = imferno_core::diagnostics::to_sarif_with_root(
@@ -690,16 +688,22 @@ async fn cmd_validate(
                 format: report_format,
                 color,
             };
-            print!("{}", format_validation_result(&result, &opts));
-            let has_errors =
-                !result.validation.critical.is_empty() || !result.validation.errors.is_empty();
-            if has_errors && !exit_zero {
-                return Err(anyhow::anyhow!("Validation failed"));
-            }
+            print!("{}", format_validation_result(result, &opts));
         }
     }
-
     Ok(())
+}
+
+/// Exit status for a validation result, the same for every output format:
+/// [`EXIT_FAILED`] when it has errors or critical issues, unless `exit_zero`.
+fn exit_status(result: &ValidationResult, exit_zero: bool) -> ExitCode {
+    let failed = !result.validation.critical.is_empty() || !result.validation.errors.is_empty();
+    if failed && !exit_zero {
+        eprintln!("Validation failed");
+        ExitCode::from(EXIT_FAILED)
+    } else {
+        ExitCode::SUCCESS
+    }
 }
 
 async fn cmd_cpl(path: &std::path::Path, uuid: Option<String>) -> Result<()> {

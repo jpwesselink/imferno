@@ -1,0 +1,288 @@
+//! CLI settings: rule overrides, `--skip-disk-checks` and exit codes.
+//!
+//! Each test builds a one-asset package in a temp directory (an ST 2067-2
+//! PKL listing `a.bin`) and runs the debug binary on it. The asset is then
+//! rewritten to give a hash mismatch (same size, other bytes) or a size
+//! mismatch.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+fn cli() -> PathBuf {
+    PathBuf::from(env!("CARGO_BIN_EXE_imferno"))
+}
+
+fn run(args: &[&str]) -> Output {
+    Command::new(cli())
+        .args(args)
+        .output()
+        .expect("run imferno")
+}
+
+const CONTENT: &[u8] = b"hello";
+/// Base64 SHA-1 of `hello`.
+const HASH: &str = "qvTGHdzF6KLavt4PO0gs2a6pQ00=";
+
+fn package(asset: &[u8]) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    std::fs::write(root.join("a.bin"), asset).unwrap();
+    std::fs::write(
+        root.join("PKL.xml"),
+        format!(
+            r#"<?xml version="1.0"?>
+<PackingList xmlns="http://www.smpte-ra.org/schemas/2067-2/2016/PKL">
+<Id>urn:uuid:aaaaaaaa-0000-4000-8000-000000000001</Id>
+<IssueDate>2024-01-01T00:00:00Z</IssueDate>
+<Issuer>t</Issuer><Creator>t</Creator>
+<AssetList>
+  <Asset>
+    <Id>urn:uuid:cccccccc-0000-4000-8000-000000000099</Id>
+    <Hash>{HASH}</Hash>
+    <Size>{}</Size>
+    <Type>application/octet-stream</Type>
+    <HashAlgorithm Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+  </Asset>
+</AssetList>
+</PackingList>"#,
+            CONTENT.len()
+        ),
+    )
+    .unwrap();
+    std::fs::write(
+        root.join("ASSETMAP.xml"),
+        r#"<?xml version="1.0"?>
+<AssetMap xmlns="http://www.smpte-ra.org/schemas/429-9/2007/AM">
+<Id>urn:uuid:dddddddd-0000-4000-8000-000000000004</Id>
+<Creator>t</Creator><VolumeCount>1</VolumeCount>
+<IssueDate>2024-01-01T00:00:00Z</IssueDate><Issuer>t</Issuer>
+<AssetList>
+  <Asset><Id>urn:uuid:aaaaaaaa-0000-4000-8000-000000000001</Id><PackingList>true</PackingList>
+    <ChunkList><Chunk><Path>PKL.xml</Path></Chunk></ChunkList></Asset>
+  <Asset><Id>urn:uuid:cccccccc-0000-4000-8000-000000000099</Id>
+    <ChunkList><Chunk><Path>a.bin</Path></Chunk></ChunkList></Asset>
+</AssetList>
+</AssetMap>"#,
+    )
+    .unwrap();
+    std::fs::write(
+        root.join("VOLINDEX.xml"),
+        r#"<?xml version="1.0"?>
+<VolumeIndex xmlns="http://www.smpte-ra.org/schemas/429-9/2007/AM"><Index>1</Index></VolumeIndex>"#,
+    )
+    .unwrap();
+    dir
+}
+
+/// Same size as the PKL says, other bytes: only the hash is wrong.
+fn hash_mismatch() -> tempfile::TempDir {
+    package(b"hellO")
+}
+
+/// One byte more than the PKL says.
+fn size_mismatch() -> tempfile::TempDir {
+    package(b"hello!")
+}
+
+fn clean() -> tempfile::TempDir {
+    package(CONTENT)
+}
+
+/// `validate <dir> -f json <extra>`: exit code and the codes per bucket.
+fn json(dir: &Path, extra: &[&str]) -> (i32, serde_json::Value) {
+    let mut args = vec!["validate", dir.to_str().unwrap(), "-f", "json"];
+    args.extend_from_slice(extra);
+    let out = run(&args);
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {
+        panic!(
+            "stdout is not JSON ({e}); stderr: {}",
+            String::from_utf8_lossy(&out.stderr)
+        )
+    });
+    (
+        out.status.code().expect("exit code"),
+        v["validation"].clone(),
+    )
+}
+
+/// Codes in one bucket (`errors`, `warnings`, `suppressed`, ...) ending in `/name`.
+fn count(validation: &serde_json::Value, bucket: &str, name: &str) -> usize {
+    validation[bucket]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter(|i| {
+                    i["code"]
+                        .as_str()
+                        .is_some_and(|c| c.ends_with(&format!("/{name}")))
+                })
+                .count()
+        })
+        .unwrap_or(0)
+}
+
+// ── K3: rule overrides apply to the hash pass ───────────────────────────────
+
+#[test]
+fn rule_off_suppresses_checksum_mismatch() {
+    let pkg = hash_mismatch();
+    let (code, v) = json(pkg.path(), &["--rule", "ChecksumMismatch=off"]);
+    assert_eq!(count(&v, "errors", "ChecksumMismatch"), 0, "{v:#}");
+    assert_eq!(count(&v, "suppressed", "ChecksumMismatch"), 1, "{v:#}");
+    assert_eq!(code, 0, "{v:#}");
+}
+
+#[test]
+fn rule_warn_downgrades_checksum_mismatch() {
+    let pkg = hash_mismatch();
+    let (code, v) = json(pkg.path(), &["--rule", "ChecksumMismatch=warn"]);
+    assert_eq!(count(&v, "errors", "ChecksumMismatch"), 0, "{v:#}");
+    assert_eq!(count(&v, "warnings", "ChecksumMismatch"), 1, "{v:#}");
+    assert_eq!(code, 0, "{v:#}");
+}
+
+#[test]
+fn rules_config_file_applies_to_hash_pass() {
+    let pkg = hash_mismatch();
+    let cfg = pkg.path().join("rules.json");
+    std::fs::write(&cfg, r#"{"ChecksumMismatch":"off"}"#).unwrap();
+    let (code, v) = json(pkg.path(), &["--rules-config", cfg.to_str().unwrap()]);
+    assert_eq!(count(&v, "errors", "ChecksumMismatch"), 0, "{v:#}");
+    assert_eq!(code, 0, "{v:#}");
+}
+
+#[test]
+fn rule_off_suppresses_size_mismatch_with_hashing_on() {
+    let pkg = size_mismatch();
+    let (code, v) = json(pkg.path(), &["--rule", "SizeMismatch=off"]);
+    assert_eq!(count(&v, "errors", "SizeMismatch"), 0, "{v:#}");
+    assert_eq!(code, 0, "{v:#}");
+}
+
+/// The hash pass does not report the size check a second time.
+#[test]
+fn size_mismatch_reported_once() {
+    let pkg = size_mismatch();
+    let (_, v) = json(pkg.path(), &[]);
+    assert_eq!(count(&v, "errors", "SizeMismatch"), 1, "{v:#}");
+}
+
+#[test]
+fn checksum_mismatch_is_an_error_by_default() {
+    let pkg = hash_mismatch();
+    let (code, v) = json(pkg.path(), &[]);
+    assert_eq!(count(&v, "errors", "ChecksumMismatch"), 1, "{v:#}");
+    assert_eq!(code, 1, "{v:#}");
+}
+
+#[test]
+fn skip_hashes_skips_the_hash_check() {
+    let pkg = hash_mismatch();
+    let (code, v) = json(pkg.path(), &["--skip-hashes"]);
+    assert_eq!(count(&v, "errors", "ChecksumMismatch"), 0, "{v:#}");
+    assert_eq!(code, 0, "{v:#}");
+}
+
+// ── K4: --skip-disk-checks skips size and hash checks ───────────────────────
+
+#[test]
+fn skip_disk_checks_skips_size_check() {
+    let pkg = size_mismatch();
+    let (code, v) = json(pkg.path(), &["--skip-disk-checks"]);
+    assert_eq!(count(&v, "errors", "SizeMismatch"), 0, "{v:#}");
+    assert_eq!(code, 0, "{v:#}");
+}
+
+#[test]
+fn skip_disk_checks_skips_hashing() {
+    let pkg = hash_mismatch();
+    let (code, v) = json(pkg.path(), &["--skip-disk-checks"]);
+    assert_eq!(count(&v, "errors", "ChecksumMismatch"), 0, "{v:#}");
+    assert_eq!(code, 0, "{v:#}");
+}
+
+// ── K5: exit codes in every output format ───────────────────────────────────
+
+const FORMATS: [&str; 5] = ["summary", "markdown", "csv", "json", "sarif"];
+
+fn exit_code(dir: &Path, format: &str, extra: &[&str]) -> i32 {
+    let mut args = vec!["validate", dir.to_str().unwrap(), "-f", format];
+    args.extend_from_slice(extra);
+    run(&args).status.code().expect("exit code")
+}
+
+#[test]
+fn exit_0_for_a_clean_package_in_every_format() {
+    let pkg = clean();
+    for f in FORMATS {
+        assert_eq!(exit_code(pkg.path(), f, &[]), 0, "format {f}");
+    }
+}
+
+#[test]
+fn exit_1_for_errors_in_every_format() {
+    let pkg = hash_mismatch();
+    for f in FORMATS {
+        assert_eq!(exit_code(pkg.path(), f, &[]), 1, "format {f}");
+    }
+}
+
+#[test]
+fn exit_zero_forces_0_in_every_format() {
+    let pkg = hash_mismatch();
+    for f in FORMATS {
+        assert_eq!(exit_code(pkg.path(), f, &["--exit-zero"]), 0, "format {f}");
+    }
+}
+
+#[test]
+fn exit_1_when_the_package_cannot_be_loaded_in_every_format() {
+    let dir = tempfile::tempdir().unwrap();
+    let missing = dir.path().join("does-not-exist");
+    for f in FORMATS {
+        assert_eq!(exit_code(dir.path(), f, &[]), 1, "empty dir, format {f}");
+        assert_eq!(exit_code(&missing, f, &[]), 1, "missing dir, format {f}");
+    }
+}
+
+#[test]
+fn exit_zero_forces_0_when_the_package_cannot_be_loaded() {
+    let dir = tempfile::tempdir().unwrap();
+    let missing = dir.path().join("does-not-exist");
+    for f in FORMATS {
+        for p in [dir.path(), missing.as_path()] {
+            assert_eq!(exit_code(p, f, &["--exit-zero"]), 0, "{p:?}, format {f}");
+        }
+    }
+}
+
+#[test]
+fn load_failure_in_json_is_a_parse_error_finding() {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, v) = json(dir.path(), &[]);
+    assert_eq!(count(&v, "critical", "ParseError"), 1, "{v:#}");
+    assert_eq!(code, 1);
+    let (code, v) = json(&dir.path().join("does-not-exist"), &[]);
+    assert_eq!(count(&v, "critical", "ParseError"), 1, "{v:#}");
+    assert_eq!(code, 1);
+}
+
+#[test]
+fn exit_2_for_an_invalid_invocation() {
+    let pkg = clean();
+    let p = pkg.path().to_str().unwrap();
+    for f in FORMATS {
+        // Bad --rule syntax, bad severity, unreadable rules config, bad flag.
+        for extra in [
+            &["--rule", "ChecksumMismatch"][..],
+            &["--rule", "ChecksumMismatch=loud"][..],
+            &["--rules-config", "/nonexistent/rules.json"][..],
+            &["--no-such-flag"][..],
+        ] {
+            let mut args = vec!["validate", p, "-f", f];
+            args.extend_from_slice(extra);
+            let code = run(&args).status.code().unwrap();
+            assert_eq!(code, 2, "format {f}, args {extra:?}");
+        }
+    }
+}

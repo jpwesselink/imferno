@@ -315,3 +315,32 @@ describe('auto-init wrapper (index.js)', () => {
         expect(result).toHaveProperty('package');
     });
 });
+
+// ─── Options are strict (same parser as @imferno/node) ──────────────────────
+describe('malformed options are errors', () => {
+    it.each([
+        [{ coreSpec: 2016 }, /coreSpec/],
+        [{ cplSpec: ['v2016'] }, /cplSpec/],
+        [{ iabSpec: true }, /iabSpec/],
+        [{ app2eSpec: 2020 }, /app2eSpec/],
+        [{ aggregateRepeats: 'yes' }, /aggregateRepeats/],
+        [{ core_spec: 'v2013' }, /core_spec/],
+        [{ appSpec: 'v2020' }, /appSpec/],
+        [{ skipHashes: true }, /skipHashes/],
+        [{ skipDiskChecks: true }, /skipDiskChecks/],
+    ])('validate(files, %j) throws', (opts, re) => {
+        expect(() => wasm.validate(packageFiles, opts)).toThrow(re);
+        expect(() => wasm.buildReport(packageFiles, opts)).toThrow(re);
+    });
+
+    it('null and undefined mean not set', () => {
+        expect(() => wasm.validate(packageFiles, { coreSpec: null, app2eSpec: undefined })).not.toThrow();
+    });
+});
+
+describe('buildReport keeps rule warnings', () => {
+    it('returns ruleWarnings for a rules key that matches nothing', () => {
+        const r = wasm.buildReport(packageFiles, { rules: { SegmentDurations: 'off' } });
+        expect(r.ruleWarnings?.map((w) => w.key)).toEqual(['SegmentDurations']);
+    });
+});

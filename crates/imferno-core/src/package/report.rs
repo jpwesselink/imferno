@@ -55,6 +55,11 @@ pub struct ImfReport {
     pub package: PackageSummary,
     pub cpls: Vec<CplReport>,
     pub validation: ValidationReport,
+    /// Keys of the `rules` option that select no rule (typos, unknown
+    /// editions); they were ignored. Absent when every key matched.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "typescript", ts(skip))]
+    pub rule_warnings: Vec<crate::diagnostics::rules::RuleValidationWarning>,
 }
 
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
@@ -491,6 +496,7 @@ pub fn build_report(
         package: pkg_summary,
         cpls,
         validation,
+        rule_warnings: options.rules.validate(),
     })
 }
 

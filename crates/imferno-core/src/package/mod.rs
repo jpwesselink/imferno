@@ -23,6 +23,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
+pub mod binding_options;
 pub mod report;
 
 #[allow(deprecated)]
@@ -35,6 +36,7 @@ pub use crate::cpl::{CompositionPlaylist, Resource as CplResource};
 pub use crate::diagnostics::{
     Category, Location, Severity, ValidationIssue, ValidationProfile, ValidationReport,
 };
+pub use binding_options::{parse_binding_options, OptionScope};
 
 /// Result of parsing and validating an IMF package.
 ///
@@ -61,6 +63,22 @@ impl ValidationResult {
     /// deserialise from their XML form by default.
     pub fn from_json(value: serde_json::Value) -> serde_json::Result<Self> {
         crate::cpl::de_helpers::json_mode(|| serde_json::from_value(value))
+    }
+
+    /// The result for a package that could not be read or parsed: an empty
+    /// package and one `ParseError` finding, with `options.rules` applied.
+    pub fn load_failure(message: impl Into<String>, options: &ValidationOptions) -> Self {
+        let mut validation = ValidationReport::new(ValidationProfile::SMPTE);
+        validation.add(ValidationIssue::from_rule(
+            &imferno::ParseError,
+            ImfernoEdition::Current,
+            message.into(),
+        ));
+        Self {
+            package: Imferno::empty(),
+            validation: validation.apply_rules(&options.rules),
+            rule_warnings: options.rules.validate(),
+        }
     }
 }
 
@@ -93,22 +111,34 @@ pub fn validate(
             }
         }
         Err(e) => {
-            let mut validation = ValidationReport::new(ValidationProfile::SMPTE);
-            validation.add(ValidationIssue::from_rule(
-                &imferno::ParseError,
-                ImfernoEdition::Current,
-                format!("Failed to parse IMF package: {e}"),
-            ));
-            // Return a minimal Imferno with what we could parse
-            // For now, this is unreachable in practice since parse only fails
-            // on missing ASSETMAP — but we handle it gracefully.
-            let validation = validation.apply_rules(&options.rules);
-            // Re-parse won't work since files are consumed. Use parse_and_validate fallback.
+            ValidationResult::load_failure(format!("Failed to parse IMF package: {e}"), options)
+        }
+    }
+}
+
+/// [`validate()`] with the asset hashes computed `concurrency` files at a
+/// time on the tokio runtime, reporting progress to `progress`. Same
+/// findings as [`validate()`] for the same options.
+#[cfg(feature = "tokio")]
+pub async fn validate_parallel(
+    files: std::collections::HashMap<String, String>,
+    options: &ValidationOptions,
+    concurrency: usize,
+    progress: std::sync::Arc<HashProgressTracker>,
+) -> ValidationResult {
+    match Imferno::parse(files) {
+        Ok(package) => {
+            let validation = package
+                .validate_parallel(options, concurrency, progress)
+                .await;
             ValidationResult {
-                package: Imferno::empty(),
+                package,
                 validation,
                 rule_warnings: options.rules.validate(),
             }
+        }
+        Err(e) => {
+            ValidationResult::load_failure(format!("Failed to parse IMF package: {e}"), options)
         }
     }
 }
@@ -763,42 +793,63 @@ impl Imferno {
     }
 
     /// Validate an already-parsed package. Applies rules from options.
+    ///
+    /// Unless `options.skip_disk_checks` is set (or the package has no
+    /// directory on disk, as for in-memory input and WASM), every asset the
+    /// Packing Lists list is checked on disk for presence and size, and
+    /// hashed against its PKL `<Hash>` unless `options.skip_hashes` is set.
+    /// Hashing reads every asset; [`Self::validate_parallel`] does it
+    /// concurrently.
     pub fn validate(&self, options: &ValidationOptions) -> ValidationReport {
-        use crate::validation::{
-            validate_cpl_with_registry, ConfigurableValidatorRegistry, ValidatorSelection,
-        };
-
-        let selection = ValidatorSelection {
-            core_spec: options.core_spec,
-            cpl_spec: options.cpl_spec,
-            iab_spec: options.iab_spec,
-            app_specs: options.app_specs.clone(),
-            ..Default::default()
-        };
-        let registry = ConfigurableValidatorRegistry::new(selection.clone());
-        #[cfg(not(target_arch = "wasm32"))]
-        let skip_disk = options.skip_disk_checks;
-        #[cfg(target_arch = "wasm32")]
-        let skip_disk = false;
-        let report = self.validate_package_structure_for(
-            |cpl| validate_cpl_with_registry(cpl, &registry),
-            skip_disk,
-            &selection,
-        );
-        let report = self.enrich_cpl_locations(report);
-        let report = report.apply_rules(&options.rules);
-        if options.aggregate_repeats {
-            report.aggregate()
-        } else {
-            report
-        }
+        let files = self.disk_checks_run(options).then(|| {
+            if options.skip_hashes {
+                self.validate_file_manifest()
+            } else {
+                self.validate_file_hashes()
+            }
+        });
+        self.validate_with_file_results(options, files)
     }
 
-    /// Validate + verify file hashes (expensive — reads every asset).
-    ///
-    /// Hash verification is only available on native targets (not WASM).
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn validate_hashes(&self, options: &ValidationOptions) -> ValidationReport {
+    /// [`Self::validate`] with the asset hashes computed `concurrency` files
+    /// at a time on the tokio runtime, reporting progress to `progress`.
+    /// Same findings as [`Self::validate`] for the same options.
+    #[cfg(feature = "tokio")]
+    pub async fn validate_parallel(
+        &self,
+        options: &ValidationOptions,
+        concurrency: usize,
+        progress: std::sync::Arc<HashProgressTracker>,
+    ) -> ValidationReport {
+        let files = if !self.disk_checks_run(options) {
+            None
+        } else if options.skip_hashes {
+            Some(self.validate_file_manifest())
+        } else {
+            Some(
+                self.validate_file_hashes_parallel(concurrency, progress)
+                    .await,
+            )
+        };
+        self.validate_with_file_results(options, files)
+    }
+
+    /// Whether the disk pass (presence, size, hashes, MXF headers) runs:
+    /// not when skipped, not without a package directory, never on WASM.
+    fn disk_checks_run(&self, options: &ValidationOptions) -> bool {
+        cfg!(not(target_arch = "wasm32"))
+            && !options.skip_disk_checks
+            && !self.root_path.as_os_str().is_empty()
+    }
+
+    /// The one validation pipeline: package and CPL checks, plus the disk
+    /// pass results in `files` (`None` = the disk pass did not run), then
+    /// locations, rule overrides and aggregation over all of them.
+    fn validate_with_file_results(
+        &self,
+        options: &ValidationOptions,
+        files: Option<Vec<FileValidationError>>,
+    ) -> ValidationReport {
         use crate::validation::{
             validate_cpl_with_registry, ConfigurableValidatorRegistry, ValidatorSelection,
         };
@@ -811,8 +862,9 @@ impl Imferno {
             ..Default::default()
         };
         let registry = ConfigurableValidatorRegistry::new(selection.clone());
-        let report = self.validate_package_with_hashes_for(
+        let report = self.package_report(
             |cpl| validate_cpl_with_registry(cpl, &registry),
+            files,
             &selection,
         );
         let report = self.enrich_cpl_locations(report);
@@ -1937,7 +1989,7 @@ impl Imferno {
     /// Callers should merge this with CPL-level validation results (e.g., from
     /// `crate::validation::ConstraintsValidator`) for a complete report.
     ///
-    /// For hash verification (expensive I/O), use `validate_package_with_hashes()`.
+    /// For hash verification (expensive I/O), use [`Self::validate`].
     pub fn validate_package_structure(&self) -> ValidationReport {
         self.validate_package_structure_with_cpl_validator(|_| Vec::new(), false)
     }
@@ -1966,6 +2018,25 @@ impl Imferno {
         &self,
         cpl_validator: F,
         skip_disk_checks: bool,
+        selection: &crate::validation::ValidatorSelection,
+    ) -> ValidationReport
+    where
+        F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
+    {
+        let disk = cfg!(not(target_arch = "wasm32"))
+            && !skip_disk_checks
+            && !self.root_path.as_os_str().is_empty();
+        let files = disk.then(|| self.validate_file_manifest());
+        self.package_report(cpl_validator, files, selection)
+    }
+
+    /// Package-level checks. `files` holds the disk pass results (presence
+    /// and size, plus hashes when they were verified); `None` means the
+    /// disk pass did not run, which also skips the MXF header checks.
+    fn package_report<F>(
+        &self,
+        cpl_validator: F,
+        files: Option<Vec<FileValidationError>>,
         selection: &crate::validation::ValidatorSelection,
     ) -> ValidationReport
     where
@@ -2016,22 +2087,12 @@ impl Imferno {
             report.add(issue);
         }
 
-        // File manifest: every PKL asset exists on disk with correct size
-        // (skipped on WASM — no real filesystem available, skipped when no root_path is set,
-        //  and skipped when skip_disk_checks is true)
-        #[cfg(not(target_arch = "wasm32"))]
-        let manifest_checked = !skip_disk_checks && !self.root_path.as_os_str().is_empty();
-        #[cfg(target_arch = "wasm32")]
-        let manifest_checked = false;
-        #[cfg(not(target_arch = "wasm32"))]
-        if manifest_checked {
-            for issue in self
-                .validate_file_manifest()
-                .iter()
-                .filter_map(|e| e.to_issue(spec_ed))
-            {
-                report.add(issue);
-            }
+        // Disk pass: every PKL asset exists on disk with the declared size
+        // (and hash, when verified). Run by the caller; absent on WASM,
+        // without a root_path and with skip_disk_checks.
+        let manifest_checked = files.is_some();
+        for issue in files.iter().flatten().filter_map(|e| e.to_issue(spec_ed)) {
+            report.add(issue);
         }
         // Without the disk pass, still report PKL assets missing from the
         // AssetMap (UnresolvedUuid): it needs only the XML, and
@@ -2079,10 +2140,9 @@ impl Imferno {
         // Multi-PKL consistency (ST 2067-2 §7)
         self.validate_multi_pkl_consistency(&mut report, spec_ed);
 
-        // MXF header cross-validation (ST 377-1) — skipped on WASM, when no root_path is set,
-        // and when skip_disk_checks is true
+        // MXF header cross-validation (ST 377-1) — part of the disk pass
         #[cfg(not(target_arch = "wasm32"))]
-        if !skip_disk_checks && !self.root_path.as_os_str().is_empty() {
+        if manifest_checked {
             self.validate_mxf_headers(&mut report, spec_ed, edition.determined, selection);
         }
 
@@ -2090,105 +2150,6 @@ impl Imferno {
         // asset, so this also runs with skip_disk_checks.
         #[cfg(not(target_arch = "wasm32"))]
         self.emit_unlisted_essence(&mut report);
-
-        Self::st429_9_edition_notice(&mut report);
-        report
-    }
-
-    /// Like `validate_package_structure()` but also verifies file hashes.
-    ///
-    /// **Warning:** This reads every asset file from disk to compute SHA-1/SHA-256
-    /// digests. For large packages this can be slow.
-    pub fn validate_package_with_hashes(&self) -> ValidationReport {
-        self.validate_package_with_hashes_with_cpl_validator(|_| Vec::new())
-    }
-
-    /// Hash-validating package-level validation with optional CPL-level validator injection.
-    pub fn validate_package_with_hashes_with_cpl_validator<F>(
-        &self,
-        cpl_validator: F,
-    ) -> ValidationReport
-    where
-        F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
-    {
-        self.validate_package_with_hashes_for(cpl_validator, &Default::default())
-    }
-
-    /// [`Self::validate_package_with_hashes_with_cpl_validator`] with the
-    /// ST 2067-2 edition pinned by `core_spec`.
-    pub fn validate_package_with_hashes_for<F>(
-        &self,
-        cpl_validator: F,
-        selection: &crate::validation::ValidatorSelection,
-    ) -> ValidationReport
-    where
-        F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
-    {
-        let edition = self.package_edition(selection.core_pin());
-        let spec_ed = edition.edition;
-        let delivery = spec_ed != St2067_2Edition::V2013;
-        let mut report = ValidationReport::new(ValidationProfile::SMPTE);
-        self.edition_notices(&edition, &mut report);
-        Self::pin_notices(selection, &mut report);
-
-        // VOLINDEX diagnostics (ST 429-9) — emitted first
-        for issue in &self.volindex_issues {
-            if delivery || !is_delivery_rule(issue) {
-                report.add(issue.clone());
-            }
-        }
-
-        // Parse-time diagnostics (PKL/CPL/OPL/SCM failures)
-        for issue in &self.parse_issues {
-            report.add(issue.clone());
-        }
-
-        // PKL structural constraints
-        for issue in self
-            .validate_pkl_constraints()
-            .iter()
-            .filter_map(|e| e.to_issue(spec_ed))
-        {
-            report.add(issue);
-        }
-
-        // File manifest + hash verification (subsumes validate_file_manifest)
-        for issue in self
-            .validate_file_hashes()
-            .iter()
-            .filter_map(|e| e.to_issue(spec_ed))
-        {
-            report.add(issue);
-        }
-
-        // CPL TrackFileId → AssetMap cross-references
-        let mut signature_notices = Vec::new();
-        for cpl in self.composition_playlists.values() {
-            self.validate_cpl_asset_references_accumulating(cpl, &mut report, spec_ed);
-
-            // Optional external CPL-level validation injection. A pin that
-            // could not be applied is reported once for the package
-            // (pin_notices), not once per CPL.
-            for issue in cpl_validator(cpl) {
-                if issue.is(&imferno::PinNotApplied) {
-                    continue;
-                }
-                if issue.code.ends_with("/DigitalSignature") {
-                    signature_notices.push(issue);
-                } else {
-                    report.add(issue);
-                }
-            }
-        }
-        if let Some(notice) = collapse_signature_notices(signature_notices) {
-            report.add(notice);
-        }
-
-        // Multi-PKL consistency
-        self.validate_multi_pkl_consistency(&mut report, spec_ed);
-
-        // MXF header cross-validation (ST 377-1)
-        self.validate_mxf_headers(&mut report, spec_ed, edition.determined, selection);
 
         Self::st429_9_edition_notice(&mut report);
         report
@@ -3209,15 +3170,16 @@ pub struct ValidationOptions {
     /// findings. Default `false` — preserves the legacy
     /// one-issue-per-occurrence shape.
     pub aggregate_repeats: bool,
-    /// Path used for hash verification (only meaningful on native targets).
-    /// When `Some`, hash verification is enabled; when `None` (the default), skipped.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub verify_hashes: Option<PathBuf>,
-    /// Skip all disk I/O checks: file manifest (existence/size) and MXF header inspection.
-    /// Useful for packages on slow or remote filesystems (e.g. S3 via MacFUSE) where
-    /// XML-only structural validation is sufficient.
-    #[cfg(not(target_arch = "wasm32"))]
+    /// Skip every disk read: asset presence, size and hash, and MXF header
+    /// inspection. Only the XML documents are validated. Useful for
+    /// packages on slow or remote filesystems (e.g. S3 via MacFUSE). Default
+    /// `false`. The disk pass never runs without a package directory
+    /// (in-memory input, WASM).
     pub skip_disk_checks: bool,
+    /// Skip hashing the assets against their Packing List `<Hash>` (ST 429-8
+    /// §6.3, ST 2067-2 Annex J/K). Presence and size are still checked.
+    /// Default `false`: hashes are verified whenever the disk pass runs.
+    pub skip_hashes: bool,
 }
 
 /// Per-file hash verification status.

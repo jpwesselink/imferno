@@ -15,8 +15,16 @@ export { codes } from "./codes";
 
 /** Options for validating a package on disk (`validatePath`, `buildReportFromPath`). */
 export interface PathValidateOptions extends ValidateOptions {
-  /** Skip file-manifest (size/presence) and MXF header checks. Default: `false`. */
+  /**
+   * Skip every disk read: asset presence, size and hash checks and MXF
+   * header checks (implies `skipHashes`). Only the XML is validated. Default: `false`.
+   */
   skipDiskChecks?: boolean;
+  /**
+   * Skip hashing the assets against their Packing List `<Hash>`; presence and
+   * size are still checked. Hashing reads every asset. Default: `false`.
+   */
+  skipHashes?: boolean;
 }
 
 /** Explicit S3 credentials for `s3://` URIs. Omit to use the default AWS credential chain. */

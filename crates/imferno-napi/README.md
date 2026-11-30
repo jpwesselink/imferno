@@ -127,8 +127,12 @@ console.log(getVersion()); // e.g. "2.0.0"
 | `app2eSpec` | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | Application spec version |
 | `rules` | `Record<string, "off" \| "info" \| "warn" \| "error" \| "critical">` | ESLint-style per-rule severity overrides |
 | `aggregateRepeats` | `boolean` | Collapse repeated identical findings into one issue with `additional_instances` |
-| `skipDiskChecks` | `boolean` | Skip file manifest and MXF checks (path / URI functions only; in-memory input never touches disk) |
+| `skipDiskChecks` | `boolean` | Skip every disk read: asset existence, size and hash checks and MXF checks (path / URI functions only; in-memory input never touches disk) |
+| `skipHashes` | `boolean` | Skip hashing the assets; existence and size are still checked (path / URI functions only). Hashes are verified by default, like the CLI |
 | `credentials` | `S3Credentials \| null` | Explicit S3 credentials (URI functions only) |
+
+An option the function does not accept, or a value of the wrong type, throws
+(`null` means not set).
 
 ### TypeScript
 

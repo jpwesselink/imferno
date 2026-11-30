@@ -14,12 +14,8 @@ use std::path::PathBuf;
 
 #[allow(deprecated)]
 use imferno_core::package::{
-    build_report, format_json_report, validate as validate_package, Imferno, RulesConfig,
-    ValidationOptions,
-};
-use imferno_core::validation::{
-    parse_app_spec_targets, parse_core_spec_target, parse_cpl_spec_target, parse_iab_spec_target,
-    AppSpecTarget, CoreSpecTarget, CplSpecTarget, IabSpecTarget,
+    build_report, format_json_report, parse_binding_options, validate as validate_package, Imferno,
+    OptionScope, ValidationOptions,
 };
 use napi_derive::napi;
 
@@ -69,17 +65,11 @@ pub fn build_report_js(
     files: HashMap<String, String>,
     options: Option<serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
-    let opts = parse_options(options.as_ref())?;
+    let validation_options = options_for(options.as_ref(), OptionScope::InMemory)?;
+    // In-memory XML: there is no package on disk to check.
     let validation_options = ValidationOptions {
-        rules: opts.rules,
-        core_spec: opts.core_spec,
-        cpl_spec: opts.cpl_spec,
-        iab_spec: opts.iab_spec,
-        app_specs: opts.app_specs,
-        aggregate_repeats: opts.aggregate_repeats,
-        // Hash verification not yet exposed via NAPI; skip disk checks for in-memory files.
-        verify_hashes: None,
         skip_disk_checks: true,
+        ..validation_options
     };
 
     let package = Imferno::parse(files)
@@ -100,7 +90,7 @@ pub fn build_report_js(
 /// `ImfReport` summary. Prefer `validatePath` for new code.
 ///
 /// @param path - Path to the IMP directory
-/// @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `skipDiskChecks`, `rules`, `aggregateRepeats`)
+/// @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `skipDiskChecks`, `skipHashes`, `rules`, `aggregateRepeats`)
 /// @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
 /// @throws If the directory cannot be read, the package cannot be parsed, or the options are invalid.
 #[allow(deprecated)]
@@ -113,23 +103,11 @@ pub fn build_report_from_path(
     path: String,
     options: Option<serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
-    let opts = parse_options(options.as_ref())?;
+    let validation_options = options_for(options.as_ref(), OptionScope::Path)?;
     let pkg_path = PathBuf::from(&path);
 
     let files = imferno_core::package::read_dir(&pkg_path)
         .map_err(|e| napi::Error::from_reason(format!("Failed to read directory: {}", e)))?;
-
-    let validation_options = ValidationOptions {
-        rules: opts.rules,
-        core_spec: opts.core_spec,
-        cpl_spec: opts.cpl_spec,
-        iab_spec: opts.iab_spec,
-        app_specs: opts.app_specs,
-        aggregate_repeats: opts.aggregate_repeats,
-        // Hash verification not yet exposed via NAPI options.
-        verify_hashes: None,
-        skip_disk_checks: opts.skip_disk_checks,
-    };
 
     let package = Imferno::parse(files)
         .map_err(|e| napi::Error::from_reason(format!("Failed to parse IMF package: {}", e)))?;
@@ -231,7 +209,7 @@ pub fn parse_package_from_path(path: String) -> napi::Result<serde_json::Value> 
 /// @param files - A map of filename to XML content
 /// @param options - Optional validation options
 /// @returns `{ package, validation }` — the full parsed package and all findings.
-/// @throws Only if the options are invalid.
+/// @throws Only if the options are invalid (wrong type, unknown key).
 #[napi(
     js_name = "validate",
     ts_args_type = "files: Record<string, string>, options?: ValidateOptions | undefined | null",
@@ -241,16 +219,11 @@ pub fn validate_js(
     files: HashMap<String, String>,
     options: Option<serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
-    let opts = parse_options(options.as_ref())?;
+    let validation_options = options_for(options.as_ref(), OptionScope::InMemory)?;
+    // In-memory XML: there is no package on disk to check.
     let validation_options = ValidationOptions {
-        rules: opts.rules,
-        core_spec: opts.core_spec,
-        cpl_spec: opts.cpl_spec,
-        iab_spec: opts.iab_spec,
-        app_specs: opts.app_specs,
-        aggregate_repeats: opts.aggregate_repeats,
-        verify_hashes: None,
         skip_disk_checks: true,
+        ..validation_options
     };
 
     let result = validate_package(files, &validation_options);
@@ -260,10 +233,15 @@ pub fn validate_js(
 
 /// Parse and validate an IMF package directory on disk.
 ///
+/// Like the CLI, checks every asset's presence and size and hashes it against
+/// its Packing List `<Hash>` unless `skipHashes` (or `skipDiskChecks`) is set.
+/// Hashing reads every asset and blocks until done.
+///
 /// @param path - Path to the IMP directory
 /// @param options - Optional validation options
 /// @returns `{ package, validation }` — the full parsed package and all findings.
-/// @throws If the directory cannot be read or the options are invalid.
+/// @throws If the directory cannot be read or the options are invalid
+///   (wrong type, unknown key).
 #[napi(
     js_name = "validatePath",
     ts_args_type = "path: string, options?: PathValidateOptions | undefined | null",
@@ -273,22 +251,10 @@ pub fn validate_path_js(
     path: String,
     options: Option<serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
-    let opts = parse_options(options.as_ref())?;
+    let validation_options = options_for(options.as_ref(), OptionScope::Path)?;
     let pkg_path = PathBuf::from(&path);
     let files = imferno_core::package::read_dir(&pkg_path)
         .map_err(|e| napi::Error::from_reason(format!("Failed to read directory: {}", e)))?;
-
-    let validation_options = ValidationOptions {
-        rules: opts.rules,
-        core_spec: opts.core_spec,
-        cpl_spec: opts.cpl_spec,
-        iab_spec: opts.iab_spec,
-        app_specs: opts.app_specs,
-        aggregate_repeats: opts.aggregate_repeats,
-        // Hash verification not yet exposed via NAPI options.
-        verify_hashes: None,
-        skip_disk_checks: opts.skip_disk_checks,
-    };
 
     let result = validate_package(files, &validation_options);
     serde_json::to_value(&result)
@@ -316,19 +282,8 @@ pub fn build_report_from_uri(
     uri: String,
     options: Option<serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
-    let opts = parse_options(options.as_ref())?;
-    let files = read_uri(&uri, opts.credentials.as_ref())?;
-
-    let validation_options = ValidationOptions {
-        rules: opts.rules,
-        core_spec: opts.core_spec,
-        cpl_spec: opts.cpl_spec,
-        iab_spec: opts.iab_spec,
-        app_specs: opts.app_specs,
-        aggregate_repeats: opts.aggregate_repeats,
-        verify_hashes: None,
-        skip_disk_checks: opts.skip_disk_checks,
-    };
+    let validation_options = options_for(options.as_ref(), OptionScope::Uri)?;
+    let files = read_uri(&uri, credentials(options.as_ref())?.as_ref())?;
 
     let package = Imferno::parse(files)
         .map_err(|e| napi::Error::from_reason(format!("Failed to parse IMF package: {}", e)))?;
@@ -358,19 +313,8 @@ pub fn validate_uri_js(
     uri: String,
     options: Option<serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
-    let opts = parse_options(options.as_ref())?;
-    let files = read_uri(&uri, opts.credentials.as_ref())?;
-
-    let validation_options = ValidationOptions {
-        rules: opts.rules,
-        core_spec: opts.core_spec,
-        cpl_spec: opts.cpl_spec,
-        iab_spec: opts.iab_spec,
-        app_specs: opts.app_specs,
-        aggregate_repeats: opts.aggregate_repeats,
-        verify_hashes: None,
-        skip_disk_checks: opts.skip_disk_checks,
-    };
+    let validation_options = options_for(options.as_ref(), OptionScope::Uri)?;
+    let files = read_uri(&uri, credentials(options.as_ref())?.as_ref())?;
 
     let result = validate_package(files, &validation_options);
     serde_json::to_value(&result)
@@ -429,17 +373,6 @@ fn read_uri(
 // Internal helpers
 // =============================================================================
 
-struct ParsedOptions {
-    rules: RulesConfig,
-    core_spec: Option<CoreSpecTarget>,
-    cpl_spec: Option<CplSpecTarget>,
-    iab_spec: Option<IabSpecTarget>,
-    app_specs: Option<Vec<AppSpecTarget>>,
-    aggregate_repeats: bool,
-    skip_disk_checks: bool,
-    credentials: Option<S3CredentialsInput>,
-}
-
 #[derive(Clone, Debug)]
 #[cfg_attr(not(feature = "aws-s3"), allow(dead_code))]
 struct S3CredentialsInput {
@@ -450,80 +383,24 @@ struct S3CredentialsInput {
     endpoint: Option<String>,
 }
 
-fn parse_options(options: Option<&serde_json::Value>) -> napi::Result<ParsedOptions> {
-    let Some(opts) = options else {
-        return Ok(ParsedOptions {
-            rules: Default::default(),
-            core_spec: None,
-            cpl_spec: None,
-            iab_spec: None,
-            app_specs: None,
-            aggregate_repeats: false,
-            skip_disk_checks: false,
-            credentials: None,
-        });
-    };
+/// Parse the options object with the parser the WASM binding shares
+/// (`imferno_core::package::parse_binding_options`): wrong types and unknown
+/// keys are errors, never silently ignored.
+fn options_for(
+    options: Option<&serde_json::Value>,
+    scope: OptionScope,
+) -> napi::Result<ValidationOptions> {
+    parse_binding_options(options, scope).map_err(napi::Error::from_reason)
+}
 
-    // Rules
-    let rules: RulesConfig = if let Some(rules_val) = opts.get("rules") {
-        serde_json::from_value(rules_val.clone())
-            .map_err(|e| napi::Error::from_reason(format!("Invalid rules: {}", e)))?
-    } else {
-        Default::default()
-    };
-
-    // Core spec
-    let core_spec = match opts.get("coreSpec").and_then(|v| v.as_str()) {
-        None => None,
-        Some(s) => parse_core_spec_target(s).map_err(napi::Error::from_reason)?,
-    };
-
-    // CPL (ST 2067-3) spec
-    let cpl_spec = match opts.get("cplSpec").and_then(|v| v.as_str()) {
-        None => None,
-        Some(s) => parse_cpl_spec_target(s).map_err(napi::Error::from_reason)?,
-    };
-
-    // IAB (ST 2067-201) spec
-    let iab_spec = match opts.get("iabSpec").and_then(|v| v.as_str()) {
-        None => None,
-        Some(s) => parse_iab_spec_target(s).map_err(napi::Error::from_reason)?,
-    };
-
-    // App2e spec
-    let app_specs = match opts.get("app2eSpec").and_then(|v| v.as_str()) {
-        None => None,
-        Some(s) => parse_app_spec_targets(s).map_err(napi::Error::from_reason)?,
-    };
-
-    let skip_disk_checks = opts
-        .get("skipDiskChecks")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
-
-    let aggregate_repeats = opts
-        .get("aggregateRepeats")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
-
-    // Optional explicit S3 credentials (skipped here for non-s3 URIs;
-    // read_uri ignores the field unless the scheme is s3).
-    let credentials = match opts.get("credentials") {
-        None => None,
-        Some(v) if v.is_null() => None,
-        Some(v) => Some(parse_s3_credentials(v)?),
-    };
-
-    Ok(ParsedOptions {
-        rules,
-        core_spec,
-        cpl_spec,
-        iab_spec,
-        app_specs,
-        aggregate_repeats,
-        skip_disk_checks,
-        credentials,
-    })
+/// Optional explicit S3 credentials (`credentials`, URI entry points only;
+/// ignored for filesystem URIs).
+fn credentials(options: Option<&serde_json::Value>) -> napi::Result<Option<S3CredentialsInput>> {
+    match options.and_then(|o| o.get("credentials")) {
+        None => Ok(None),
+        Some(v) if v.is_null() => Ok(None),
+        Some(v) => parse_s3_credentials(v).map(Some),
+    }
 }
 
 fn parse_s3_credentials(value: &serde_json::Value) -> napi::Result<S3CredentialsInput> {

@@ -785,9 +785,12 @@ fn validate_iab_homogeneous_essence(
                 &st2067_201::EssenceNotHomogeneous,
                 spec_ed,
                 format!(
-                    "IAB Virtual Track {track}: the IAB Track Files it references differ in {}. \
-                     BitDepth, FrameRate and SampleRate shall remain constant for all IAB \
-                     Track Files of an IAB Virtual Track (ST 2067-201 Homogeneous Essence).",
+                    "IAB Virtual Track {track}: the CPL EssenceDescriptors of the IAB Track \
+                     Files it references differ in {}. BitDepth, FrameRate and SampleRate \
+                     shall remain constant for all IAB Track Files of an IAB Virtual Track \
+                     (ST 2067-201 Homogeneous Essence). The CPL descriptors are compared, so \
+                     either the bitstreams differ or a CPL descriptor does not match its \
+                     Track File.",
                     differing.join("; "),
                 ),
             )

@@ -8,6 +8,9 @@ export const codes = {
     HeaderPartitionOpen: "ST377-1/HeaderPartitionOpen",
     MissingHeaderMetadata: "ST377-1/MissingHeaderMetadata",
     StructuralComponentDurationMissing: "ST377-1/StructuralComponentDurationMissing",
+    FileDescriptorEssenceContainerMissing: "ST377-1/FileDescriptorEssenceContainerMissing",
+    PrefaceEssenceContainersIncomplete: "ST377-1/PrefaceEssenceContainersIncomplete",
+    PartitionEssenceContainersIncomplete: "ST377-1/PartitionEssenceContainersIncomplete",
   },
   ST377_4: {
     MCALinkIDMissing: "ST377-4/MCALinkIDMissing",
@@ -67,6 +70,7 @@ export const codes = {
     SoundfieldChannelCount: "ST2067-2/SoundfieldChannelCount",
     DigitalSignature: "ST2067-2/DigitalSignature",
     EssenceDescriptorList: "ST2067-2/EssenceDescriptorList",
+    EssenceDescriptorContainerFormatMissing: "ST2067-2/EssenceDescriptorContainerFormatMissing",
     CplIdAssetMapMismatch: "ST2067-2/CplIdAssetMapMismatch",
     OperationalPatternNotOP1A: "ST2067-2/OperationalPatternNotOP1A",
     SoundDescriptorNotWAVEPCM: "ST2067-2/SoundDescriptorNotWAVEPCM",
@@ -260,7 +264,6 @@ export const codes = {
     ISXDVirtualTrackMissing: "ST2067-202/ISXDVirtualTrackMissing",
     DataEssenceCodingMissing: "ST2067-202/DataEssenceCodingMissing",
     DataEssenceCodingInvalid: "ST2067-202/DataEssenceCodingInvalid",
-    ContainerFormatMissing: "ST2067-202/ContainerFormatMissing",
     EssenceContainerInvalid: "ST2067-202/EssenceContainerInvalid",
   },
   XSD: {

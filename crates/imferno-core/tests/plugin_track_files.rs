@@ -1,8 +1,10 @@
 //! IAB (ST 2067-201) and ISXD (ST 2067-202) rules on the track files
 //! themselves, checked through a package validation of real MXF material.
 //!
-//! The MXF fixtures are not in git (`scripts/fetch-test-data.sh`); each test
-//! skips when its file is absent, like the other fixture-gated tests.
+//! The MXF fixtures are not in git (`scripts/fetch-test-data.sh`). Locally
+//! a test skips when its file is absent, like the other fixture-gated tests;
+//! in CI (`CI` set, where the workflow fetches them) an absent fixture fails
+//! the test instead of passing it silently.
 
 use std::path::{Path, PathBuf};
 
@@ -11,6 +13,30 @@ use imferno_core::ValidationIssue;
 
 fn test_data() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-data")
+}
+
+/// The bytes of the fixture `rel` (under `test-data`), or `None` when it is
+/// absent locally. In CI an absent fixture is a failure.
+fn fixture(rel: &str) -> Option<Vec<u8>> {
+    let path = test_data().join(rel);
+    match std::fs::read(&path) {
+        Ok(bytes) => Some(bytes),
+        Err(e) if std::env::var_os("CI").is_some() => {
+            panic!("fixture {} is missing in CI: {e}", path.display())
+        }
+        Err(_) => None,
+    }
+}
+
+/// Whether the fixture `rel` is present; in CI an absent fixture is a
+/// failure.
+fn has_fixture(rel: &str) -> bool {
+    let present = test_data().join(rel).exists();
+    assert!(
+        present || std::env::var_os("CI").is_none(),
+        "fixture {rel} is missing in CI"
+    );
+    present
 }
 
 /// Copy the package `name` into a temporary directory, with its track file
@@ -54,8 +80,7 @@ const IAB_TRACK_FILE: &str = "meridian_2398_Atmos_20190603_first10s.mxf";
 
 /// The IAB track file of `IAB/CompleteIMP` swapped for the corpus file `mxf`.
 fn iab_package_with(mxf: &str) -> Option<tempfile::TempDir> {
-    let path = test_data().join("IAB/MXF").join(mxf);
-    let bytes = std::fs::read(&path).ok()?;
+    let bytes = fixture(&format!("IAB/MXF/{mxf}"))?;
     Some(package_with(IAB_PACKAGE, IAB_TRACK_FILE, &bytes))
 }
 
@@ -106,7 +131,7 @@ fn iab_track_file_with_level_0_label_passes() {
         "meridian_2398_IAB_5f_wrong_subdesc_sg.mxf",
     ] {
         let Some(pkg) = iab_package_with(mxf) else {
-            return;
+            continue;
         };
         let issues = validate(pkg.path());
         assert!(
@@ -114,13 +139,13 @@ fn iab_track_file_with_level_0_label_passes() {
             "{mxf}: {issues:#?}"
         );
     }
-    if test_data().join(IAB_PACKAGE).join(IAB_TRACK_FILE).exists() {
+    if has_fixture(&format!("{IAB_PACKAGE}/{IAB_TRACK_FILE}")) {
         let issues = validate(&test_data().join(IAB_PACKAGE));
         assert!(codes_with(&issues, "ConformsToSpecifications").is_empty());
     }
 }
 
-// ── ST 2067-202 §9.1: Essence Container UL in the track file ─────────────────
+// ── The ISXD Essence Container UL in the track file ──────────────────────────
 
 const ISXD_PACKAGE: &str = "ISXD/CompleteIMP";
 const ISXD_TRACK_FILE: &str = "ISXD_TEST_1_01_dovi_isxd.mxf";
@@ -128,56 +153,120 @@ const ISXD_TRACK_FILE: &str = "ISXD_TEST_1_01_dovi_isxd.mxf";
 const ISXD_CONTAINER: [u8; 16] = [
     0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x05, 0x0e, 0x09, 0x06, 0x07, 0x01, 0x01, 0x01, 0x03,
 ];
+/// Local tag 3004 (Essence Container) with a 16-byte length: what precedes
+/// the UL in the File Descriptor, not in a batch.
+const DESCRIPTOR_ITEM: [u8; 4] = [0x30, 0x04, 0x00, 0x10];
 
-fn isxd_codes(issues: &[ValidationIssue]) -> Vec<&ValidationIssue> {
-    codes_with(issues, "ST2067-202:2023:9.1/")
-}
-
-/// ST 2067-202 §9.1: "The Essence Container UL is used within a batch of
-/// ULs in Partition Packs and the Preface set and on its own in the Essence
-/// Descriptor", and its value "shall be as defined in Table 3". The real
-/// ISXD track file with every copy of that UL changed (byte 13, so not the
-/// ignored version byte) is reported for the descriptor, the Preface and
-/// the header partition pack.
-#[test]
-fn isxd_track_file_with_another_essence_container_ul() {
-    let Ok(mut bytes) = std::fs::read(test_data().join(ISXD_PACKAGE).join(ISXD_TRACK_FILE)) else {
-        return;
-    };
-    let mut patched = 0;
-    for at in 0..bytes.len().saturating_sub(16) {
-        if bytes[at..at + 16] == ISXD_CONTAINER {
+/// The ISXD track file with byte 13 (not the ignored version byte) of the
+/// Table 3 UL changed: in the File Descriptor (`descriptor`) and/or in the
+/// Preface and partition pack batches (`batches`).
+fn isxd_package_patched(descriptor: bool, batches: bool) -> Option<tempfile::TempDir> {
+    let mut bytes = fixture(&format!("{ISXD_PACKAGE}/{ISXD_TRACK_FILE}"))?;
+    let (mut in_descriptor, mut in_batches) = (0, 0);
+    for at in 4..bytes.len().saturating_sub(16) {
+        if bytes[at..at + 16] != ISXD_CONTAINER {
+            continue;
+        }
+        let is_descriptor = bytes[at - 4..at] == DESCRIPTOR_ITEM;
+        if is_descriptor {
+            in_descriptor += 1;
+        } else {
+            in_batches += 1;
+        }
+        if (is_descriptor && descriptor) || (!is_descriptor && batches) {
             bytes[at + 12] = 0x02;
-            patched += 1;
         }
     }
-    assert!(patched >= 3, "partition packs, Preface and descriptor");
-    let pkg = package_with(ISXD_PACKAGE, ISXD_TRACK_FILE, &bytes);
-    let issues = validate(pkg.path());
-    let hits = isxd_codes(&issues);
-    assert!(
-        hits.iter()
-            .all(|i| i.code == "ST2067-202:2023:9.1/EssenceContainerInvalid"),
-        "{hits:#?}"
-    );
-    for place in ["Essence Descriptor", "Preface", "header partition pack"] {
-        assert!(
-            hits.iter().any(|i| i.message.contains(place)),
-            "{place}: {hits:#?}"
-        );
-    }
+    assert!(in_descriptor >= 1, "the File Descriptor");
+    assert!(in_batches >= 2, "the partition packs and the Preface");
+    Some(package_with(ISXD_PACKAGE, ISXD_TRACK_FILE, &bytes))
 }
 
-/// The real ISXD track file, unchanged, gets no §9.1 finding.
+/// The findings about the Essence Container UL: ST 2067-202 §9.1 (value),
+/// ST 377-1 Annex A.2 / §7.1 (batches) and Annex F.2 (presence).
+fn container_codes(issues: &[ValidationIssue]) -> Vec<&str> {
+    let mut codes: Vec<&str> = issues
+        .iter()
+        .map(|i| i.code.as_str())
+        .filter(|c| {
+            c.starts_with("ST2067-202:2023:9.1/")
+                || c.ends_with("/PrefaceEssenceContainersIncomplete")
+                || c.ends_with("/PartitionEssenceContainersIncomplete")
+                || c.ends_with("/FileDescriptorEssenceContainerMissing")
+        })
+        .collect();
+    codes.sort_unstable();
+    codes
+}
+
+/// ST 2067-202:2023 §9.1: "The value for the Essence Container UL shall be
+/// as defined in Table 3". Every copy of the UL changed: the descriptor
+/// value is reported; the batches still list the descriptor's value, so
+/// ST 377-1 has nothing to report.
+#[test]
+fn isxd_track_file_with_another_essence_container_ul() {
+    let Some(pkg) = isxd_package_patched(true, true) else {
+        return;
+    };
+    let issues = validate(pkg.path());
+    assert_eq!(
+        container_codes(&issues),
+        ["ST2067-202:2023:9.1/EssenceContainerInvalid"],
+        "{issues:#?}"
+    );
+    assert!(issues
+        .iter()
+        .any(|i| i.code.ends_with("/EssenceContainerInvalid")
+            && i.message.contains("Essence Descriptor")));
+}
+
+/// ST 377-1 Annex A.2 (Preface) and §7.1 (Partition Pack): each
+/// EssenceContainers "Batch shall contain all values that appear in the
+/// Essence Container Property of all File Descriptors". The batches with
+/// the UL changed no longer contain the descriptor's Table 3 UL.
+/// `ISXD/CompleteIMP` is ST 2067-2:2020, so ST 377-1:2011.
+#[test]
+fn isxd_track_file_with_batches_missing_the_descriptor_ul() {
+    let Some(pkg) = isxd_package_patched(false, true) else {
+        return;
+    };
+    let issues = validate(pkg.path());
+    assert_eq!(
+        container_codes(&issues),
+        [
+            "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+            "ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete",
+        ],
+        "{issues:#?}"
+    );
+}
+
+/// Only the descriptor changed: its value is not the Table 3 UL (§9.1), and
+/// the batches, which still carry the Table 3 UL, lack the descriptor's
+/// value (ST 377-1).
+#[test]
+fn isxd_track_file_with_another_descriptor_ul() {
+    let Some(pkg) = isxd_package_patched(true, false) else {
+        return;
+    };
+    let issues = validate(pkg.path());
+    assert_eq!(
+        container_codes(&issues),
+        [
+            "ST2067-202:2023:9.1/EssenceContainerInvalid",
+            "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+            "ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete",
+        ],
+        "{issues:#?}"
+    );
+}
+
+/// The real ISXD track file, unchanged, gets none of these findings.
 #[test]
 fn isxd_track_file_with_frame_wrapped_container_passes() {
-    if !test_data()
-        .join(ISXD_PACKAGE)
-        .join(ISXD_TRACK_FILE)
-        .exists()
-    {
+    if !has_fixture(&format!("{ISXD_PACKAGE}/{ISXD_TRACK_FILE}")) {
         return;
     }
     let issues = validate(&test_data().join(ISXD_PACKAGE));
-    assert!(isxd_codes(&issues).is_empty(), "{issues:#?}");
+    assert!(container_codes(&issues).is_empty(), "{issues:#?}");
 }

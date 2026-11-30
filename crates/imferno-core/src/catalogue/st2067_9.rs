@@ -28,13 +28,13 @@ pub static MalformedXml: Rule<E> = Rule {
         .reason("A Sidecar Composition Map that is not XML cannot be processed further.")],
 };
 
-/// A sidecar asset shall not be referenced by any Virtual Track in a CPL (§5).
+/// A sidecar asset shall not be referenced by any Virtual Track of its associated Compositions (§5).
 pub static SidecarAssetReferencedByVirtualTrack: Rule<E> = Rule {
     name: "SidecarAssetReferencedByVirtualTrack",
     category: Category::Reference,
-    description: "A sidecar asset shall not be referenced by any Virtual Track in a CPL (§5).",
+    description: "A sidecar asset shall not be referenced by any Virtual Track of its associated Compositions (§5).",
     example: Some(
-        "A CPL <Resource><TrackFileId> points at a sidecar asset declared in an SCM document.",
+        "A CPL listed in the sidecar asset's AssociatedCPLList has a <Resource><TrackFileId> that points at the sidecar asset.",
     ),
     editions: &[checked(E::V2018, "5", Shall)],
 };

@@ -2248,22 +2248,30 @@ impl Imferno {
             }
         };
 
-        // §5: Collect all TrackFileIds referenced by any Virtual Track in any CPL.
-        let virtual_track_file_ids: HashSet<ImfUuid> = self
+        // §5: the TrackFileIds referenced by the Virtual Tracks of each
+        // CPL, by CPL Id.
+        let virtual_track_file_ids: HashMap<ImfUuid, HashSet<ImfUuid>> = self
             .composition_playlists
             .values()
-            .flat_map(|cpl| cpl.segment_list.segments.iter())
-            .flat_map(|seg| {
-                seg.sequence_list
-                    .all_sequences()
-                    .into_iter()
-                    .flat_map(|seq| {
-                        seq.resource_list()
-                            .resources
-                            .iter()
-                            .filter_map(|r| r.track_file_id)
+            .map(|cpl| {
+                let ids = cpl
+                    .segment_list
+                    .segments
+                    .iter()
+                    .flat_map(|seg| {
+                        seg.sequence_list
+                            .all_sequences()
+                            .into_iter()
+                            .flat_map(|seq| {
+                                seq.resource_list()
+                                    .resources
+                                    .iter()
+                                    .filter_map(|r| r.track_file_id)
+                            })
+                            .collect::<Vec<_>>()
                     })
-                    .collect::<Vec<_>>()
+                    .collect();
+                (cpl.id, ids)
             })
             .collect();
 
@@ -2336,20 +2344,31 @@ impl Imferno {
                     );
                 }
 
-                // §5: Sidecar asset shall not be referenced by any Virtual Track.
-                if virtual_track_file_ids.contains(&sidecar_asset.id) {
-                    report.add(
-                        ValidationIssue::from_rule(
-                            &st2067_9::SidecarAssetReferencedByVirtualTrack,
-                            St2067_9Edition::V2018,
-                            format!(
-                            "Sidecar asset {} (SCM {}) is referenced by a Virtual Track in a CPL",
-                            sidecar_asset.id, scm.id
-                        ),
-                        )
-                        .with_context("scm_id", scm.id.to_string())
-                        .with_context("asset_id", sidecar_asset.id.to_string()),
-                    );
+                // §5: "no Virtual Track of the associated Compositions
+                // shall reference the Asset". Compositions the asset is not
+                // associated with are not constrained.
+                let mut associated = HashSet::new();
+                for cpl_id in &sidecar_asset.cpl_ids {
+                    if associated.insert(cpl_id)
+                        && virtual_track_file_ids
+                            .get(cpl_id)
+                            .is_some_and(|ids| ids.contains(&sidecar_asset.id))
+                    {
+                        report.add(
+                            ValidationIssue::from_rule(
+                                &st2067_9::SidecarAssetReferencedByVirtualTrack,
+                                St2067_9Edition::V2018,
+                                format!(
+                                    "Sidecar asset {} (SCM {}) is referenced by a Virtual Track \
+                                     of its associated CPL {}",
+                                    sidecar_asset.id, scm.id, cpl_id
+                                ),
+                            )
+                            .with_context("scm_id", scm.id.to_string())
+                            .with_context("asset_id", sidecar_asset.id.to_string())
+                            .with_context("cpl_id", cpl_id.to_string()),
+                        );
+                    }
                 }
 
                 // §7.3.1.1: CPL Ids within AssociatedCPLList.

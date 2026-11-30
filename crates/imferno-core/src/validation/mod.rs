@@ -38,11 +38,11 @@ mod sequence_coverage_tests;
 
 pub use app2e::{App2E, App2E2014, App2E2016, App2E2020, App2E2023, App2E2026, App2EEdition};
 pub use edition::{
-    application_identification_core_edition, core_pin_sources, cpl_core_edition,
+    any_has_iab, application_identification_core_edition, core_pin_sources, cpl_core_edition,
     cpl_core_edition_with, cpl_core_evidence, cpl_edition, cpl_edition_checked_with, cpl_evidence,
     cpl_iab_edition, declared_core_constraints_editions, iab_editions_citing, mxf_editions,
-    pinned_choice, pinned_message, resolve as resolve_edition, CorePin, EditionChoice, Evidence,
-    PinOption, PinSource, Pins,
+    package_core_edition_with, pinned_choice, pinned_message, resolve as resolve_edition, CorePin,
+    EditionChoice, Evidence, PinOption, PinSource, Pins,
 };
 pub use iab::{AppIabPlugin2019, AppIabPlugin2021, AppIabPlugin2026, URI_2019, URI_2019_SCHEMAS};
 pub use isxd::{AppIsxdPlugin2023, URI_2022};

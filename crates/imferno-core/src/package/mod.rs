@@ -1766,7 +1766,10 @@ impl Imferno {
 
     /// The ST 2067-2 edition applied to package-level rules.
     ///
-    /// 1. `core_spec`, when the caller pins one.
+    /// 1. The pins (`pins`), as for the CPLs: `core_spec`, else the
+    ///    ST 2067-2 edition a cplSpec pin, or (when a CPL has IAB Virtual
+    ///    Tracks) an iabSpec pin, cites
+    ///    ([`crate::validation::package_core_edition_with`]), announced.
     /// 2. The Packing Lists: an ST 429-8 PKL is ST 2067-2:2013 (2013 §7.1);
     ///    the `.../2067-2/2016/PKL` namespace is used by both 2016 (Annex K)
     ///    and 2020 (Annex J).
@@ -1776,7 +1779,7 @@ impl Imferno {
     ///
     /// When that leaves more than one edition, the newest is used and
     /// `assumed` says so ([`crate::validation::resolve_edition`]).
-    pub fn package_edition(&self, core_pin: Option<crate::validation::CorePin>) -> PackageEdition {
+    pub fn package_edition(&self, pins: &crate::validation::Pins) -> PackageEdition {
         use crate::assetmap::PklNamespace;
         use crate::diagnostics::Edition;
         use crate::validation::{resolve_edition, Evidence};
@@ -1818,22 +1821,23 @@ impl Imferno {
             })
             .collect();
 
-        if let Some(pin) = core_pin {
-            use crate::validation::{pinned_choice, PinSource};
+        if *pins != crate::validation::Pins::default() {
             let declared = if namespaces.is_empty() {
                 "it has no Packing List".to_string()
             } else {
-                namespace
+                namespace.clone()
             };
-            return pinned_choice(
-                pin.edition,
-                &PinSource::Direct(pin.option),
-                "the package",
+            let own = self.package_edition(&crate::validation::Pins::default());
+            if let Some(choice) = crate::validation::package_core_edition_with(
+                pins,
+                crate::validation::any_has_iab(self.composition_playlists.values()),
                 &declared,
                 &evidence,
-                &self.package_edition(None),
-                Vec::new(),
-            );
+                &own,
+            ) {
+                return choice;
+            }
+            return own;
         }
 
         // Only Packing List namespaces name editions: ST 429-8 (2013 §7.1)
@@ -2894,7 +2898,7 @@ impl Imferno {
     where
         F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
     {
-        let edition = self.package_edition(selection.core_pin());
+        let edition = self.package_edition(&selection.pins());
         let spec_ed = edition.edition;
         let delivery = spec_ed != St2067_2Edition::V2013;
         let mut report = ValidationReport::new(ValidationProfile::SMPTE);
@@ -3502,8 +3506,8 @@ impl Imferno {
         let iab_pin = pins.iab;
         // What the package gives without pins, for the MXF EditionPinned
         // notices (computed once, only when something is pinned).
-        let own_pkg =
-            (pins != crate::validation::Pins::default()).then(|| self.package_edition(None));
+        let own_pkg = (pins != crate::validation::Pins::default())
+            .then(|| self.package_edition(&crate::validation::Pins::default()));
         // WAVE PCM audio of each read track file, for the ST 2067-2 §6.2.1
         // / §6.3.2 checks across the files of a Composition.
         #[cfg(not(target_arch = "wasm32"))]
@@ -3541,7 +3545,7 @@ impl Imferno {
 
                 // The ST 2067-2 edition of this track file: its referencing
                 // CPLs' (announced when they disagree), else the package's.
-                let (file_core, file_core_pins) =
+                let (file_core, file_core_pins, file_core_notice) =
                     self.track_file_core_edition(&asset.id, &pins, (spec_ed, package_determined));
                 let file_ed = file_core.edition;
                 // The ST 377-1 / ST 377-4 editions of this track file, from the
@@ -3596,7 +3600,7 @@ impl Imferno {
                         .as_ref()
                         .filter(|c| c.determined)
                         .map(|c| c.edition);
-                    let (own_core, _) = self.track_file_core_edition(
+                    let (own_core, _, _) = self.track_file_core_edition(
                         &asset.id,
                         &no_pins,
                         (own_pkg.edition, own_pkg.determined),
@@ -3916,6 +3920,7 @@ impl Imferno {
                     (&imferno::EditionAssumed, c4.assumed),
                     (&imferno::EditionAssumed, iab_assumed),
                     (&imferno::EditionAssumed, file_core.assumed),
+                    (&imferno::EditionAssumed, file_core_notice),
                     (&imferno::EditionAssumed, iab_file_notice),
                     (&imferno::EditionConflict, file_core.conflict),
                     (&imferno::EditionConflict, c1.conflict),
@@ -4094,7 +4099,10 @@ impl Imferno {
     /// else the package's (`package`: edition, determined). CPLs that
     /// disagree leave it assumed (the newest, announced on the file). With
     /// it, the cplSpec / iabSpec pins it follows from (none for a coreSpec
-    /// pin, which sets the package edition itself).
+    /// pin, which sets the package edition itself), and the notice for a
+    /// file checked against its CPLs' edition rather than the package's
+    /// (not set by pins; announced, the switch is not silent).
+    #[allow(clippy::type_complexity)]
     fn track_file_core_edition(
         &self,
         id: &ImfUuid,
@@ -4103,6 +4111,7 @@ impl Imferno {
     ) -> (
         crate::validation::EditionChoice<St2067_2Edition>,
         Vec<(String, crate::validation::PinOption)>,
+        Option<String>,
     ) {
         use crate::diagnostics::Edition;
         let fallback = crate::validation::EditionChoice {
@@ -4113,12 +4122,13 @@ impl Imferno {
             pinned: None,
         };
         if pins.core.is_some() {
-            return (fallback, Vec::new());
+            return (fallback, Vec::new(), None);
         }
         let mut cpls = self.referencing_cpls(id);
         cpls.sort_by_key(|c| c.id.to_string());
         let mut evidence = Vec::new();
         let mut sources: Vec<(String, crate::validation::PinOption)> = Vec::new();
+        let mut cpl_ids = Vec::new();
         for cpl in cpls {
             let Some(c) = crate::validation::cpl_core_edition_with(cpl, pins) else {
                 continue;
@@ -4133,13 +4143,14 @@ impl Imferno {
                     }
                 }
             }
+            cpl_ids.push(format!("CPL {}", cpl.id));
             evidence.push(crate::validation::Evidence::one(
                 c.edition,
                 format!("CPL {} is ST 2067-2:{}", cpl.id, c.edition.label()),
             ));
         }
         if evidence.is_empty() {
-            return (fallback, Vec::new());
+            return (fallback, Vec::new(), None);
         }
         let choice = crate::validation::resolve_edition(
             "this MXF file",
@@ -4150,7 +4161,22 @@ impl Imferno {
         if !choice.determined {
             sources.clear();
         }
-        (choice, sources)
+        let notice = (choice.determined
+            && choice.edition != package.0
+            && sources.is_empty()
+            && choice.conflict.is_none())
+        .then(|| {
+            format!(
+                "This MXF file is checked against ST 2067-2:{ed}, not the package's \
+                 ST 2067-2:{pkg}: every CPL that references it is ST 2067-2:{ed} ({}). MXF \
+                 carries no namespace, so its ST 2067-2 edition is taken from the CPLs that \
+                 use it. If you know the edition, pin it (coreSpec / --core-spec).",
+                cpl_ids.join(", "),
+                ed = choice.edition.label(),
+                pkg = package.0.label(),
+            )
+        });
+        (choice, sources, notice)
     }
 
     /// The ST 2067-201 edition of IAB track file `id`, from the CPLs whose

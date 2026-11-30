@@ -177,6 +177,12 @@
               "code": "ST429-8:2007:6.3/ChecksumMismatch",
               "defaultSeverity": "error",
               "description": "The asset's SHA-1 message digest differs from the Hash element the Packing List declares for it."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-8:2007:5/MalformedXml",
+              "defaultSeverity": "error",
+              "description": "The Packing List document is not a well-formed XML 1.0 document (§5)."
             }
           ],
           "title": "2007"
@@ -259,6 +265,48 @@
               "code": "ST429-9:2014:11/AssetMapMalformedXml",
               "defaultSeverity": "error",
               "description": "The ASSETMAP.xml document is not well-formed XML."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-9:2014:6.3/PackingListFlagNotPkl",
+              "defaultSeverity": "error",
+              "description": "An Asset Map asset flagged as a Packing List is not a Packing List document (§6.3)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-9:2014:5.4/VolumeCountNotOne",
+              "defaultSeverity": "error",
+              "description": "The Asset Map VolumeCount element is not 1 (§5.4)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-9:2014:6.4/ChunkCountNotOne",
+              "defaultSeverity": "error",
+              "description": "An Asset Map ChunkList does not contain exactly one Chunk element (§6.4)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-9:2014:7.2/ChunkVolumeIndexNotOne",
+              "defaultSeverity": "error",
+              "description": "A Chunk VolumeIndex element is present and not 1 (§7.2)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-9:2014:7.3/ChunkOffsetNotZero",
+              "defaultSeverity": "error",
+              "description": "A Chunk Offset element is present and not 0 (§7.3)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-9:2014:7.4/ChunkLengthMismatch",
+              "defaultSeverity": "error",
+              "description": "A Chunk Length element is present and not the length in bytes of the asset (§7.4)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-9:2014:A.2/SymbolicLink",
+              "defaultSeverity": "warn",
+              "description": "An Asset Map Path resolves through a symbolic link, which should not be used (Basic Map Profile v2)."
             }
           ],
           "title": "2014"
@@ -283,6 +331,12 @@
               "description": "A Packing List document is not well-formed XML."
             },
             {
+              "category": "Structure",
+              "code": "ST2067-2:2013:7.1/NoPackingList",
+              "defaultSeverity": "critical",
+              "description": "The package has no Packing List: the Asset Map locates no asset that is a Packing List."
+            },
+            {
               "category": "Asset",
               "code": "ST2067-2:2013:7.1/FileNotFound",
               "defaultSeverity": "error",
@@ -304,7 +358,7 @@
               "category": "Structure",
               "code": "ST2067-2:2013:7.1/PklUnknownNamespace",
               "defaultSeverity": "error",
-              "description": "PKL document namespace is not one of the published SMPTE PKL namespaces."
+              "description": "PKL document namespace is not the Packing List namespace of the edition: ST 429-8 (2013 §7.1), http://www.smpte-ra.org/schemas/2067-2/2016/PKL (2016 Annex K, 2020 Annex J)."
             },
             {
               "category": "Timing",
@@ -551,6 +605,12 @@
               "code": "ST2067-2:2013:6.3.2/AudioVirtualTrackMissing",
               "defaultSeverity": "error",
               "description": "A Composition shall contain one or more Audio Virtual Tracks (ST 2067-2:2013 and 2016; 2020 allows zero)."
+            },
+            {
+              "category": "Asset",
+              "code": "ST2067-2:2013:5.1.6/TrackFileMediaType",
+              "defaultSeverity": "error",
+              "description": "The Packing List Type of a Track File is not application/mxf (§5.1.6)."
             }
           ],
           "title": "2013"
@@ -615,7 +675,7 @@
               "category": "Structure",
               "code": "ST2067-2:2016:K/PklUnknownNamespace",
               "defaultSeverity": "error",
-              "description": "PKL document namespace is not one of the published SMPTE PKL namespaces."
+              "description": "PKL document namespace is not the Packing List namespace of the edition: ST 429-8 (2013 §7.1), http://www.smpte-ra.org/schemas/2067-2/2016/PKL (2016 Annex K, 2020 Annex J)."
             },
             {
               "category": "Timing",
@@ -874,6 +934,12 @@
               "code": "ST2067-2:2016:6.3.2/AudioVirtualTrackMissing",
               "defaultSeverity": "error",
               "description": "A Composition shall contain one or more Audio Virtual Tracks (ST 2067-2:2013 and 2016; 2020 allows zero)."
+            },
+            {
+              "category": "Asset",
+              "code": "ST2067-2:2016:5.1.6/TrackFileMediaType",
+              "defaultSeverity": "error",
+              "description": "The Packing List Type of a Track File is not application/mxf (§5.1.6)."
             }
           ],
           "title": "2016"
@@ -938,7 +1004,7 @@
               "category": "Structure",
               "code": "ST2067-2:2020:J/PklUnknownNamespace",
               "defaultSeverity": "error",
-              "description": "PKL document namespace is not one of the published SMPTE PKL namespaces."
+              "description": "PKL document namespace is not the Packing List namespace of the edition: ST 429-8 (2013 §7.1), http://www.smpte-ra.org/schemas/2067-2/2016/PKL (2016 Annex K, 2020 Annex J)."
             },
             {
               "category": "Timing",
@@ -1191,6 +1257,12 @@
               "code": "ST2067-2:2020:6.3.1/MainImageVirtualTrackCount",
               "defaultSeverity": "error",
               "description": "A Composition shall contain exactly one Main Image Virtual Track."
+            },
+            {
+              "category": "Asset",
+              "code": "ST2067-2:2020:5.1.6/TrackFileMediaType",
+              "defaultSeverity": "error",
+              "description": "The Packing List Type of a Track File is not application/mxf (§5.1.6)."
             }
           ],
           "title": "2020"
@@ -1362,7 +1434,7 @@
               "category": "Structure",
               "code": "ST2067-3:2013:6.9.3/ExtensionSequenceNotSequenceType",
               "defaultSeverity": "error",
-              "description": "An element in SequenceList is not a Sequence derived from SequenceType: its Id, TrackId or ResourceList (with BaseResourceType Resources) is missing or malformed."
+              "description": "An element in SequenceList is not a Sequence derived from SequenceType: in the CPL namespace, its Id or TrackId (UUIDType) is missing or malformed, its ResourceList is missing or has no Resource, or a Resource lacks a UUIDType Id or a non-negative integer IntrinsicDuration."
             },
             {
               "category": "Structure",
@@ -1381,6 +1453,12 @@
               "code": "ST2067-3:2013:6.1.10.1/DanglingEssenceDescriptor",
               "defaultSeverity": "error",
               "description": "EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2013:5.3/CplMediaType",
+              "defaultSeverity": "error",
+              "description": "The Packing List Type of a Composition Playlist is not text/xml (§5.3)."
             },
             {
               "category": "Structure",
@@ -1577,7 +1655,7 @@
               "category": "Structure",
               "code": "ST2067-3:2016:6.9.3/ExtensionSequenceNotSequenceType",
               "defaultSeverity": "error",
-              "description": "An element in SequenceList is not a Sequence derived from SequenceType: its Id, TrackId or ResourceList (with BaseResourceType Resources) is missing or malformed."
+              "description": "An element in SequenceList is not a Sequence derived from SequenceType: in the CPL namespace, its Id or TrackId (UUIDType) is missing or malformed, its ResourceList is missing or has no Resource, or a Resource lacks a UUIDType Id or a non-negative integer IntrinsicDuration."
             },
             {
               "category": "Structure",
@@ -1596,6 +1674,12 @@
               "code": "ST2067-3:2016:6.1.10.1/DanglingEssenceDescriptor",
               "defaultSeverity": "error",
               "description": "EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2016:5.3/CplMediaType",
+              "defaultSeverity": "error",
+              "description": "The Packing List Type of a Composition Playlist is not text/xml (§5.3)."
             },
             {
               "category": "Structure",
@@ -1798,7 +1882,7 @@
               "category": "Structure",
               "code": "ST2067-3:2020:6.9.3/ExtensionSequenceNotSequenceType",
               "defaultSeverity": "error",
-              "description": "An element in SequenceList is not a Sequence derived from SequenceType: its Id, TrackId or ResourceList (with BaseResourceType Resources) is missing or malformed."
+              "description": "An element in SequenceList is not a Sequence derived from SequenceType: in the CPL namespace, its Id or TrackId (UUIDType) is missing or malformed, its ResourceList is missing or has no Resource, or a Resource lacks a UUIDType Id or a non-negative integer IntrinsicDuration."
             },
             {
               "category": "Structure",
@@ -1817,6 +1901,12 @@
               "code": "ST2067-3:2020:6.1.10.1/DanglingEssenceDescriptor",
               "defaultSeverity": "error",
               "description": "EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2020:5.3/CplMediaType",
+              "defaultSeverity": "error",
+              "description": "The Packing List Type of a Composition Playlist is not text/xml (§5.3)."
             },
             {
               "category": "Structure",
@@ -1913,7 +2003,7 @@
               "category": "Reference",
               "code": "ST2067-9:2018:5/SidecarAssetReferencedByVirtualTrack",
               "defaultSeverity": "error",
-              "description": "A sidecar asset shall not be referenced by any Virtual Track in a CPL (§5)."
+              "description": "A sidecar asset shall not be referenced by any Virtual Track of its associated Compositions (§5)."
             },
             {
               "category": "Reference",
@@ -1935,9 +2025,9 @@
             },
             {
               "category": "Reference",
-              "code": "ST2067-9:2018:7.3.1/SidecarAssetNotFound",
+              "code": "ST2067-9:2018:8/SidecarAssetNotFound",
               "defaultSeverity": "error",
-              "description": "SidecarAsset Id is not present in the package AssetMap (§7.3.1)."
+              "description": "SidecarAsset Id is not an asset of the Packing List of the IMP that carries the SCM (§8)."
             },
             {
               "category": "Reference",
@@ -4258,19 +4348,19 @@
               "category": "Structure",
               "code": "IMFERNO:Package/ParseError",
               "defaultSeverity": "critical",
-              "description": "IMF package failed to parse due to a structural error."
+              "description": "IMF package failed to parse due to a structural error. Nothing was validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off."
             },
             {
               "category": "Structure",
               "code": "IMFERNO:Package/PklParseError",
               "defaultSeverity": "error",
-              "description": "A Packing List referenced by the AssetMap could not be parsed."
+              "description": "A Packing List referenced by the AssetMap could not be parsed. It was not validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off."
             },
             {
               "category": "Structure",
               "code": "IMFERNO:Package/XmlAssetParseError",
               "defaultSeverity": "warn",
-              "description": "An XML asset could not be parsed as CPL, OPL, or SCM."
+              "description": "An XML asset could not be parsed as CPL, OPL, or SCM. It was not validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off."
             },
             {
               "category": "Structure",
@@ -4294,7 +4384,7 @@
               "category": "Structure",
               "code": "IMFERNO:Package/PathTraversal",
               "defaultSeverity": "error",
-              "description": "An asset chunk path attempts to escape the package root directory (path traversal)."
+              "description": "An asset chunk path attempts to escape the package root directory (path traversal): lexically, or through a symbolic link whose target is outside the root. Such an asset is not read."
             },
             {
               "category": "Structure",

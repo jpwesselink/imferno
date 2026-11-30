@@ -339,6 +339,21 @@ pub static VirtualTrackSequenceKind: Rule<E> = Rule {
     ],
 };
 
+/// A SequenceList child (an Extension Sequence) is not of SequenceType.
+pub static ExtensionSequenceNotSequenceType: Rule<E> = Rule {
+    name: "ExtensionSequenceNotSequenceType",
+    category: Category::Structure,
+    description: "An element in SequenceList is not a Sequence derived from SequenceType: its Id, TrackId or ResourceList (with BaseResourceType Resources) is missing or malformed.",
+    example: Some("<imfsadm:MGASADMSignalSequence>…<Resource><Id>urn:uuid:…</Id><SourceEncoding>…</SourceEncoding></Resource>…  <!-- Resource without IntrinsicDuration -->"),
+    editions: &[
+        checked(E::V2013, "6.9.3", Shall).interpret(SEQUENCE_TYPE_READ, None),
+        checked(E::V2016, "6.9.3", Shall).interpret(SEQUENCE_TYPE_READ, None),
+        checked(E::V2020, "6.9.3", Shall).interpret(SEQUENCE_TYPE_READ, None),
+    ],
+};
+
+const SEQUENCE_TYPE_READ: &str = "Checked for the SequenceList children imferno does not model (Extension Sequences): the element is read against SequenceType (§6.10): Id and TrackId as urn:uuid, a ResourceList whose Resources have an Id and an IntrinsicDuration, and well-formed optional BaseResourceType fields. The element is kept: the SourceEncoding and TrackFileId values that are UUIDs still count as references.";
+
 /// The Resources of one Sequence are of different xsi:types.
 pub static ResourceTypeMixed: Rule<E> = Rule {
     name: "ResourceTypeMixed",
@@ -538,6 +553,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SourceEncodingMissing,
     &VirtualTrackContinuity,
     &VirtualTrackSequenceKind,
+    &ExtensionSequenceNotSequenceType,
     &ResourceTypeMixed,
     &MarkerSequenceResourceType,
     &DanglingEssenceDescriptor,

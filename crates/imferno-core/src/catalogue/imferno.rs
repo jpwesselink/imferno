@@ -284,13 +284,29 @@ pub static ExtensionSequenceNotValidated: Rule<E> = Rule {
     )],
 };
 
+/// The CPL XML could not be read to its end while its Extension Sequences
+/// were collected: it is not well-formed. Sequences after that point, and
+/// their references, are unknown. A coverage notice: the well-formedness
+/// error itself is reported by `XSD/ValidationAborted`.
+pub static SequenceListUnreadable: Rule<E> = Rule {
+    name: "SequenceListUnreadable",
+    category: Category::Structure,
+    description: "The CPL XML is not well-formed (e.g. an end tag whose prefix differs from its start tag, which the namespace-stripping CPL model does not notice), so its Extension Sequences could not all be collected. Sequences after that point and their references are unknown: DanglingEssenceDescriptor is not checked for this CPL and the report is not fully validated (is_fully_validated = false). The well-formedness error itself is reported by the XSD pre-pass (XSD/ValidationAborted).",
+    example: Some("<imfadm:MGASADMSignalSequence>…</imfsadm:MGASADMSignalSequence>"),
+    editions: &[row(E::Current, "Cpl", Severity::Warning).reason(
+        "Says what went unchecked because of the malformed XML; the XML error itself is reported once, by XSD/ValidationAborted.",
+    )],
+};
+
 /// Rules whose findings mean part of the input was not validated: any of
 /// them left in a report clears `ValidationReport::is_fully_validated`.
-pub static NOT_VALIDATED: &[&dyn AnyRule] = &[&ExtensionSequenceNotValidated];
+pub static NOT_VALIDATED: &[&dyn AnyRule] =
+    &[&ExtensionSequenceNotValidated, &SequenceListUnreadable];
 
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
+    &SequenceListUnreadable,
     &EditionAssumed,
     &EditionConflict,
     &EditionPinned,

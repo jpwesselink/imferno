@@ -116,6 +116,7 @@ export const codes = {
     SourceEncodingMissing: "ST2067-3/SourceEncodingMissing",
     VirtualTrackContinuity: "ST2067-3/VirtualTrackContinuity",
     VirtualTrackSequenceKind: "ST2067-3/VirtualTrackSequenceKind",
+    ExtensionSequenceNotSequenceType: "ST2067-3/ExtensionSequenceNotSequenceType",
     ResourceTypeMixed: "ST2067-3/ResourceTypeMixed",
     MarkerSequenceResourceType: "ST2067-3/MarkerSequenceResourceType",
     DanglingEssenceDescriptor: "ST2067-3/DanglingEssenceDescriptor",
@@ -261,6 +262,7 @@ export const codes = {
   },
   IMFERNO: {
     ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated",
+    SequenceListUnreadable: "IMFERNO/SequenceListUnreadable",
     EditionAssumed: "IMFERNO/EditionAssumed",
     EditionConflict: "IMFERNO/EditionConflict",
     EditionPinned: "IMFERNO/EditionPinned",

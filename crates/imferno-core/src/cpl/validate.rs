@@ -191,26 +191,35 @@ fn validate_resource_types(
     let fmt = |(ns, local): &(String, String)| format!("{{{ns}}}{local}");
     for seq in seqs {
         let loc = Location::new().with_cpl(cpl.id).with_segment(seq.segment);
+        // Distinct types in first-seen order (a set for membership, so a
+        // hostile Sequence with many types stays linear).
+        let mut seen: std::collections::HashSet<&(String, String)> =
+            std::collections::HashSet::new();
         let mut distinct: Vec<&(String, String)> = Vec::new();
         for t in seq.types.iter().flatten() {
-            if !distinct.contains(&t) {
+            if seen.insert(t) {
                 distinct.push(t);
             }
         }
         if distinct.len() > 1 {
+            const SHOWN: usize = 10;
+            let mut listed = distinct
+                .iter()
+                .take(SHOWN)
+                .map(|t| fmt(t))
+                .collect::<Vec<_>>()
+                .join(", ");
+            if distinct.len() > SHOWN {
+                listed.push_str(&format!(" and {} more", distinct.len() - SHOWN));
+            }
             issues.push(
                 ValidationIssue::from_rule(
                     &st2067_3::ResourceTypeMixed,
                     spec_ed,
                     format!(
-                        "Segment {} {} mixes Resource types {}",
+                        "Segment {} {} mixes Resource types {listed}",
                         seq.segment + 1,
                         seq.name,
-                        distinct
-                            .iter()
-                            .map(|t| fmt(t))
-                            .collect::<Vec<_>>()
-                            .join(", "),
                     ),
                 )
                 .with_location(loc.clone()),
@@ -1312,6 +1321,7 @@ mod tests {
             iab_sequences: vec![],
             isxd_sequences: vec![],
             extension_sequences: vec![],
+            unreadable_extension_sequences: vec![],
         }
     }
 
@@ -1340,6 +1350,7 @@ mod tests {
             has_signature: false,
             assetmap_asset_id: None,
             source_xml: None,
+            extension_sequence_scan_error: None,
             segment_list: SegmentList { segments: vec![] },
         }
     }

@@ -400,9 +400,13 @@ impl fmt::Display for ValidationIssue {
 /// Whether `issue` says part of the input was not validated (a rule of
 /// [`crate::catalogue::imferno::NOT_VALIDATED`]).
 pub(crate) fn marks_not_validated(issue: &ValidationIssue) -> bool {
-    crate::catalogue::imferno::NOT_VALIDATED
-        .iter()
-        .any(|r| issue.rule.0 == format!("{}/{}", r.spec().id(), r.name()))
+    static IDS: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| {
+        crate::catalogue::imferno::NOT_VALIDATED
+            .iter()
+            .map(|r| format!("{}/{}", r.spec().id(), r.name()))
+            .collect()
+    });
+    IDS.contains(&issue.rule.0)
 }
 
 /// Comprehensive validation report
@@ -435,7 +439,9 @@ pub struct ValidationReport {
     /// Whether everything in the package was validated. False when a
     /// finding says part of it was not (e.g.
     /// `IMFERNO:Cpl/ExtensionSequenceNotValidated` for S-ADM audio): then
-    /// `is_compliant` only covers what was checked.
+    /// `is_compliant` only covers what was checked. A rule override that
+    /// switches such a finding `off` moves it to `suppressed` but keeps
+    /// this false.
     pub is_fully_validated: bool,
     /// Validation profile used
     pub profile: ValidationProfile,
@@ -956,7 +962,8 @@ mod tests {
 
     /// A notice that content was not validated keeps `is_compliant` (nothing
     /// is known to be wrong) but clears `is_fully_validated`; merge ANDs it,
-    /// and `apply_rules` recomputes it from the findings left.
+    /// and `apply_rules` recomputes it from the findings, suppressed ones
+    /// included.
     #[test]
     fn not_validated_notice_clears_is_fully_validated() {
         use crate::catalogue::imferno::{self, ImfernoEdition};
@@ -982,7 +989,14 @@ mod tests {
         let key = imferno::ExtensionSequenceNotValidated.id().0;
         let off: crate::diagnostics::rules::RulesConfig =
             serde_json::from_value(serde_json::json!({ key.clone(): "off" })).unwrap();
-        assert!(r.clone().apply_rules(&off).is_fully_validated);
+        // Switching the notice off hides the message, not the fact: the
+        // suppressed finding still clears is_fully_validated.
+        let switched_off = r.clone().apply_rules(&off);
+        assert_eq!(switched_off.suppressed.len(), 1);
+        assert!(!switched_off.is_fully_validated);
+        let all_off: crate::diagnostics::rules::RulesConfig =
+            serde_json::from_value(serde_json::json!({ "IMFERNO:*": "off" })).unwrap();
+        assert!(!r.clone().apply_rules(&all_off).is_fully_validated);
         let info: crate::diagnostics::rules::RulesConfig =
             serde_json::from_value(serde_json::json!({ key: "info" })).unwrap();
         assert!(!r.apply_rules(&info).is_fully_validated);

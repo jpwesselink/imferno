@@ -1683,6 +1683,12 @@
               "code": "ST2067-21:2016:7.2/MaxCLLMaxFALL",
               "defaultSeverity": "info",
               "description": "MaxCLL / MaxFALL HDR metadata is absent; recommended for HDR content."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-21:2016:6.1.4/PictureEssenceCoding",
+              "defaultSeverity": "error",
+              "description": "Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01."
             }
           ],
           "title": "2016"

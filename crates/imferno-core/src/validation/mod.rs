@@ -9099,6 +9099,49 @@ mod tests {
         }
     }
 
+    /// Two interlaced descriptors of one composition, one giving SampleRate
+    /// as the frame rate (25) and one as the field rate (50): ST 377-1 G.2.2
+    /// allows both (working group #33), so the frame rate is the same and
+    /// the composition is homogeneous.
+    #[test]
+    fn app2e_homogeneous_image_essence_equates_interlaced_field_and_frame_rate() {
+        let mut cpl = cpl_1080i(EditRate::new(25, 1));
+        cdci_mut(&mut cpl).sample_rate = Some(EditRate::new(25, 1));
+        let mut other = cpl
+            .essence_descriptor_list
+            .as_ref()
+            .unwrap()
+            .essence_descriptors[0]
+            .clone();
+        other.id = uuid(11);
+        other.cdci_descriptor.as_mut().unwrap().sample_rate = Some(EditRate::new(50, 1));
+        cpl.essence_descriptor_list
+            .as_mut()
+            .unwrap()
+            .essence_descriptors
+            .push(other);
+        cpl.segment_list.segments[0]
+            .sequence_list
+            .main_image_sequences[0]
+            .resource_list
+            .resources
+            .push(make_resource(Some(uuid(11))));
+        for v in [
+            &App2E2020 as &dyn ConstraintsValidator,
+            &App2E2023,
+            &App2E2026,
+        ] {
+            let issues = v.validate_cpl(&cpl);
+            assert!(
+                !issues
+                    .iter()
+                    .any(|i| i.code.ends_with("/HomogeneousImageEssence")),
+                "{}: SampleRate 25 vs 50 on interlaced descriptors is one frame rate: {issues:#?}",
+                v.spec_id()
+            );
+        }
+    }
+
     /// Table 12 (2020/2023; 2026 Table 11) says only "Vertical Subsampling
     /// | Shall be 01h." -- unlike Color Siting and the ref levels it has no
     /// "Shall be present". ST 377-1:2019 G.2.28 gives the item a default of
@@ -10021,6 +10064,8 @@ mod tests {
                 c.black_ref_level = Some(256);
                 c.white_ref_level = Some(3760);
                 c.color_range = Some(3585);
+                // §6.1.4: a profile label, not the JPEG 2000 node label.
+                c.picture_compression = Some(VideoCodec::Jpeg2000Broadcast);
             }
             c7.extension_properties.as_mut().unwrap().max_cll = Some(1000);
             c7.extension_properties.as_mut().unwrap().max_fall = Some(400);

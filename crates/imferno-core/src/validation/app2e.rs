@@ -686,6 +686,8 @@ impl App2E {
             App2EEdition::V2014 | App2EEdition::V2016 => {
                 self.validate_colorimetry_items_2014_2016(cpl, &mut issues);
                 if self.edition == App2EEdition::V2016 {
+                    // 2016 §6.1.4: Picture Essence Coding.
+                    self.check_picture_essence_coding_2016(cpl, &mut issues);
                     // 2016 §7.2: MaxCLL / MaxFALL for COLOR.6 / COLOR.7.
                     self.check_hdr_metadata_all(cpl, &mut issues);
                 }
@@ -2178,14 +2180,18 @@ impl App2E {
             ));
         }
         // Sub-sampling: (XRsiz = 1 for all i) or (XRsiz = 2 for i = {2, 3}
-        // and 1 otherwise), YRsiz = 1 for all i; i counts from one.
+        // and 1 otherwise), YRsiz = 1 for all i. The table does not say
+        // whether i counts from one (positions 1, 2: C'B, C'R) or from zero
+        // as in T.800 (positions 2, 3). Until the IMF UG rules, both
+        // readings are accepted; only what both reject is reported.
         let xr: Vec<u32> = sizing.iter().map(|c| c.xr_siz.unwrap_or(1)).collect();
         let yr_ok = sizing.iter().all(|c| c.yr_siz.unwrap_or(1) == 1);
-        let xr_ok = xr.iter().all(|&v| v == 1)
-            || xr
-                .iter()
+        let sub_sampled_at = |first: usize| {
+            xr.iter()
                 .enumerate()
-                .all(|(i, &v)| v == if i == 1 || i == 2 { 2 } else { 1 });
+                .all(|(i, &v)| v == if i == first || i == first + 1 { 2 } else { 1 })
+        };
+        let xr_ok = xr.iter().all(|&v| v == 1) || sub_sampled_at(1) || sub_sampled_at(2);
         if !(xr_ok && yr_ok) {
             let yr: Vec<u32> = sizing.iter().map(|c| c.yr_siz.unwrap_or(1)).collect();
             broken.push(format!("Sub-sampling: XRsiz {xr:?}, YRsiz {yr:?}"));
@@ -2263,12 +2269,18 @@ impl App2E {
             if !precincts_ok {
                 broken.push(format!(
                     "Precinct size: Scod {scod:#04x}, precincts {} (PPx = PPy = 7 for the \
-                     NLLL band, else 8)",
+                     NLLL band, else 8; the LOCAL set also limits the lowest resolution \
+                     level to PPx + PPy <= 14, ITU-T T.814 8.6, Annex {} NOTE 4)",
                     precincts
                         .iter()
                         .map(|p| format!("{p:02x}"))
                         .collect::<Vec<_>>()
-                        .join(" ")
+                        .join(" "),
+                    if self.edition == App2EEdition::V2026 {
+                        "H"
+                    } else {
+                        "I"
+                    }
                 ));
             }
             // Transformation and Ccap15 bit 5 select one column: APP2.HT.REV
@@ -2898,6 +2910,49 @@ impl App2E {
     /// descriptor carries a UL that only that edition's systems use; all of
     /// the system's items then have to carry the edition's values, and the
     /// edition's reference-level tables apply.
+    /// ST 2067-21:2016 §6.1.4: "The value of the Picture Essence Coding item
+    /// shall reflect the JPEG 2000 profile and operating level used to
+    /// encode the image essence." A JPEG 2000 node label (03010100, or the
+    /// HT-J2K node 03010800) names neither. Other labels are left alone:
+    /// 2016 has no profile table rules in imferno.
+    fn check_picture_essence_coding_2016(
+        &self,
+        cpl: &CompositionPlaylist,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        use crate::cpl::VideoCodec;
+        let Some(edl) = &cpl.essence_descriptor_list else {
+            return;
+        };
+        for ed in &edl.essence_descriptors {
+            let (kind, codec) = if let Some(ref rgba) = ed.rgba_descriptor {
+                ("RGBADescriptor", rgba.picture_compression.as_ref())
+            } else if let Some(ref cdci) = ed.cdci_descriptor {
+                ("CDCIDescriptor", cdci.picture_compression.as_ref())
+            } else {
+                continue;
+            };
+            let label = match codec {
+                Some(VideoCodec::Jpeg2000) => "JPEG 2000 node label (04010202.03010100)",
+                Some(VideoCodec::Jpeg2000HtNode) => "HT-J2K node label (04010202.03010800)",
+                _ => continue,
+            };
+            let loc = Location::new()
+                .with_cpl(cpl.id)
+                .with_path(format!("EssenceDescriptor[{}]/{}", ed.id, kind));
+            issues.extend(
+                self.issue(
+                    &st2067_21::PictureEssenceCoding,
+                    format!(
+                        "Picture Essence Coding is the {label}, which identifies no JPEG 2000 \
+                         profile or operating level"
+                    ),
+                )
+                .with_location(loc),
+            );
+        }
+    }
+
     fn validate_colorimetry_items_2014_2016(
         &self,
         cpl: &CompositionPlaylist,
@@ -3605,6 +3660,24 @@ mod image_item_tests {
         }
     }
 
+    /// ST 2067-21:2016 §6.1.4 has the same SHALL as 2020 §6.2.5: "The value
+    /// of the Picture Essence Coding item shall reflect the JPEG 2000 profile
+    /// and operating level used to encode the image essence."
+    #[test]
+    fn jpeg2000_node_label_names_no_profile_or_level_in_2016() {
+        let xml = edit(HT_LEAF, "04010202.03010100");
+        assert_eq!(
+            reported(App2EEdition::V2016, &xml, &st2067_21::PictureEssenceCoding).len(),
+            1
+        );
+        // A profile label (BCP Single Tile Level 1) reflects a profile and level.
+        let xml = edit(HT_LEAF, "04010202.03010111");
+        assert_eq!(
+            reported(App2EEdition::V2016, &xml, &st2067_21::PictureEssenceCoding),
+            Vec::<String>::new()
+        );
+    }
+
     // ── H40: HT-J2K constraints (2023 Table I.1, 2026 Table H.1) ─────────
 
     fn ht_findings(edition: App2EEdition, xml: &str) -> Vec<String> {
@@ -3683,8 +3756,93 @@ mod image_item_tests {
         );
     }
 
-    /// Sub-sampling row: XRsiz 2 for components i = 2 and 3 (counted from
-    /// one, i.e. C'B and C'R) and 1 otherwise, or XRsiz 1 everywhere.
+    /// The fixture with its PictureComponentSizing replaced by one entry
+    /// per XRsiz value (Ssiz 11, YRsiz 1).
+    fn with_xrsiz(xr: &[u32]) -> String {
+        let start = HT_CPL.find("<r1:PictureComponentSizing>").unwrap();
+        let end = HT_CPL.find("</r1:PictureComponentSizing>").unwrap()
+            + "</r1:PictureComponentSizing>".len();
+        let entries: String = xr
+            .iter()
+            .map(|x| {
+                format!(
+                    "<r2:J2KComponentSizing><r2:Ssiz>11</r2:Ssiz><r2:XRSiz>{x}</r2:XRSiz>\
+                     <r2:YRSiz>1</r2:YRSiz></r2:J2KComponentSizing>"
+                )
+            })
+            .collect();
+        let mut xml = HT_CPL.to_string();
+        xml.replace_range(
+            start..end,
+            &format!("<r1:PictureComponentSizing>{entries}</r1:PictureComponentSizing>"),
+        );
+        xml
+    }
+
+    /// Sub-sampling row "XRsiz = 2 for i = {2,3}": the text does not say
+    /// whether i counts from one (C'B, C'R) or from zero (T.800 numbering,
+    /// C'R and the fourth component). Until the IMF UG rules, both readings
+    /// are accepted and only what both reject is reported.
+    #[test]
+    fn ht_sub_sampling_accepts_both_component_numberings() {
+        for xr in [
+            &[1, 1, 1][..],
+            &[1, 2, 2],
+            &[1, 2, 2, 1],
+            &[1, 1, 2],
+            &[1, 1, 2, 2],
+            &[1, 1, 1, 1],
+        ] {
+            assert_eq!(
+                ht_findings(App2EEdition::V2023, &with_xrsiz(xr)),
+                Vec::<String>::new(),
+                "XRsiz {xr:?}"
+            );
+        }
+        for xr in [
+            &[2, 1, 1][..],
+            &[1, 2, 1],
+            &[1, 2, 2, 2],
+            &[2, 2, 2],
+            &[1, 3, 3],
+        ] {
+            assert_eq!(
+                ht_findings(App2EEdition::V2023, &with_xrsiz(xr)).len(),
+                1,
+                "XRsiz {xr:?}"
+            );
+        }
+    }
+
+    /// Items the sub-descriptor does not carry are not checked: no COD, no
+    /// CAP and no component sizing give no HtCodestreamConstraints finding.
+    #[test]
+    fn ht_constraints_skip_absent_items() {
+        let mut xml = HT_CPL.to_string();
+        for (open, close) in [
+            ("<r1:CodingStyleDefault>", "</r1:CodingStyleDefault>"),
+            (
+                "<r1:J2KExtendedCapabilities>",
+                "</r1:J2KExtendedCapabilities>",
+            ),
+            (
+                "<r1:PictureComponentSizing>",
+                "</r1:PictureComponentSizing>",
+            ),
+        ] {
+            let start = xml
+                .find(open)
+                .unwrap_or_else(|| panic!("fixture lacks {open}"));
+            let end = xml.find(close).unwrap() + close.len();
+            xml.replace_range(start..end, "");
+        }
+        for e in [App2EEdition::V2023, App2EEdition::V2026] {
+            assert_eq!(ht_findings(e, &xml), Vec::<String>::new(), "{e:?}");
+        }
+    }
+
+    /// Sub-sampling row: XRsiz 2 for C'B and C'R (i = 2, 3 counted from
+    /// one) and 1 otherwise, or XRsiz 1 everywhere; the first component is never sub-sampled.
     #[test]
     fn ht_sub_sampling() {
         const ONE: &str = "<r2:XRSiz>1</r2:XRSiz>";

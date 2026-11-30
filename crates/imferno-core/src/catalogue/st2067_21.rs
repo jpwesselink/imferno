@@ -1057,7 +1057,7 @@ pub static PictureEssenceCoding: Rule<E> = Rule {
     example: Some("<PictureCompression>urn:smpte:ul:060e2b34.04010107.04010202.03010100</PictureCompression>  <!-- JPEG 2000 node label -->"),
     editions: &[
         absent(E::V2014).verified(),
-        absent(E::V2016),
+        checked(E::V2016, "6.1.4", Shall).interpret("2016 has the same SHALL as later editions; only the JPEG 2000 node labels (03010100, 03010800), which name no profile or level, are reported.", None),
         checked(E::V2020, "6.2.5", Shall),
         checked(E::V2023, "6.2.5", Shall),
         checked(E::V2026, "7.2.5", Shall),
@@ -1074,8 +1074,8 @@ pub static HtCodestreamConstraints: Rule<E> = Rule {
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
         absent(E::V2020).verified(),
-        checked(E::V2023, "I", Shall).interpret("Only the items the CPL JPEG 2000 sub-descriptor carries are checked; items that need the codestream itself (PPM, TLM and POC markers, tile-parts) are not.", None),
-        checked(E::V2026, "H", Shall).interpret("Only the items the CPL JPEG 2000 sub-descriptor carries are checked; items that need the codestream itself (PPM, TLM and POC markers, tile-parts) are not.", None),
+        checked(E::V2023, "I", Shall).interpret("Only the items the CPL JPEG 2000 sub-descriptor carries are checked; items that need the codestream itself (PPM, TLM and POC markers, tile-parts) are not. Sub-sampling \"XRsiz = 2 for i = {2,3}\": the text does not say whether i counts from one (C'B, C'R) or from zero as in ITU-T T.800; until the IMF User Group rules, both readings are accepted and only what both reject is reported. Precinct size PPx = PPy = 7 for the NLLL band is required as written: the table also requires the LOCAL codestream set, which ITU-T T.814 8.6 defines with PPx + PPy <= 14 at the lowest resolution level (Annex I NOTE 4).", None),
+        checked(E::V2026, "H", Shall).interpret("Only the items the CPL JPEG 2000 sub-descriptor carries are checked; items that need the codestream itself (PPM, TLM and POC markers, tile-parts) are not. Sub-sampling \"XRsiz = 2 for i = {2,3}\": the text does not say whether i counts from one (C'B, C'R) or from zero as in ITU-T T.800; until the IMF User Group rules, both readings are accepted and only what both reject is reported. Precinct size PPx = PPy = 7 for the NLLL band is required as written: the table also requires the LOCAL codestream set, which ITU-T T.814 8.6 defines with PPx + PPy <= 14 at the lowest resolution level (Annex H NOTE 4).", None),
     ],
 };
 

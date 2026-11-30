@@ -55,6 +55,11 @@ pub struct ImfReport {
     pub package: PackageSummary,
     pub cpls: Vec<CplReport>,
     pub validation: ValidationReport,
+    /// Keys of the `rules` option that select no rule (typos, unknown
+    /// editions); they were ignored. Absent when every key matched.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "typescript", ts(skip))]
+    pub rule_warnings: Vec<crate::diagnostics::rules::RuleValidationWarning>,
 }
 
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
@@ -384,6 +389,36 @@ pub fn build_report(
     options: &super::ValidationOptions,
     ancestor: Option<&super::Imferno>,
 ) -> Result<ImfReport, String> {
+    report_with_validation(package, options, ancestor, package.validate(options))
+}
+
+/// [`build_report`] with the asset hashes computed `concurrency` files at a
+/// time on the tokio runtime (see [`super::Imferno::validate_parallel`]).
+/// Same report as [`build_report`] for the same options.
+#[cfg(feature = "tokio")]
+#[deprecated(
+    note = "Use `validate_parallel()` instead, which returns a `ValidationResult` with the \
+            full parsed package."
+)]
+pub async fn build_report_parallel(
+    package: &super::Imferno,
+    options: &super::ValidationOptions,
+    ancestor: Option<&super::Imferno>,
+    concurrency: usize,
+    progress: std::sync::Arc<super::HashProgressTracker>,
+) -> Result<ImfReport, String> {
+    let validation = package
+        .validate_parallel(options, concurrency, progress)
+        .await;
+    report_with_validation(package, options, ancestor, validation)
+}
+
+fn report_with_validation(
+    package: &super::Imferno,
+    options: &super::ValidationOptions,
+    ancestor: Option<&super::Imferno>,
+    validation: crate::ValidationReport,
+) -> Result<ImfReport, String> {
     // Unreferenced assets
     let unreferenced_assets: Vec<UnreferencedAsset> = package
         .unreferenced_assets()
@@ -484,13 +519,11 @@ pub fn build_report(
         });
     }
 
-    // Validation
-    let validation = package.validate(options);
-
     Ok(ImfReport {
         package: pkg_summary,
         cpls,
         validation,
+        rule_warnings: options.rules.validate(),
     })
 }
 
@@ -1189,7 +1222,7 @@ fn video_info_from_descriptor(ed: &EssenceDescriptor) -> Option<VideoInfo> {
         Some(VideoCodec::Jpeg2000Imf4k) => "JPEG 2000 (4K)".into(),
         Some(VideoCodec::Jpeg2000Imf8k) => "JPEG 2000 (8K)".into(),
         Some(VideoCodec::Jpeg2000Broadcast) => "JPEG 2000 (BCP)".into(),
-        Some(VideoCodec::Jpeg2000Ht) => "JPEG 2000 HT".into(),
+        Some(VideoCodec::Jpeg2000Ht | VideoCodec::Jpeg2000HtNode) => "JPEG 2000 HT".into(),
         Some(VideoCodec::Vc5) => "VC-5".into(),
         Some(VideoCodec::Mpeg2) => "MPEG-2".into(),
         Some(VideoCodec::H264) => "H.264".into(),

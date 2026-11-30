@@ -44,8 +44,11 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 
 | Rule | Description | Category | 2012 | 2021 |
 |------|-------------|----------|------|------|
-| `ST377-4/MCALinkIDMissing` | Every MCA sub-descriptor shall carry an MCALinkID (§6.3 Table 3, Req). | Audio | 6.3✓ error | 6.3✓ error |
-| `ST377-4/SoundfieldGroupLinkIDMismatch` | AudioChannelLabelSubDescriptor SoundfieldGroupLinkID shall equal the SoundfieldGroup's MCALinkID (§6.4.1). | Audio | 6.4.1✓ error | 6.4.1✓ error |
+| `ST377-4/MCALinkIDMissing` | Every MCA label sub-descriptor (AudioChannel, SoundfieldGroup, GroupOfSoundfieldGroups and the ST 2067-201 IAB Soundfield label) shall carry an MCALinkID (§6.3 Table 3, Req). | Audio | 6.3✓ error | 6.3✓ error |
+| `ST377-4/SoundfieldGroupLinkIDMismatch` | AudioChannelLabelSubDescriptor SoundfieldGroupLinkID shall be the MCALinkID of the SoundfieldGroupLabelSubDescriptor the channel belongs to; no SoundfieldGroup in the file carries it (§6.4.1). | Audio | 6.4.1✓ error | 6.4.1✓ error |
+| `ST377-4/MCALinkIDNotUnique` | Two MCA label sub-descriptors in one file carry the same MCALinkID; it shall uniquely identify the Audio Channel, Soundfield Group or Group of Soundfield Groups instance (§6.3.2). | Audio | 6.3.2✓ error | 6.3.2✓ error |
+| `ST377-4/MCATagSymbolSyntax` | MCATagSymbol shall be 2 to 8 alphanumeric characters starting with an alpha character (§6.3.3). | Audio | 6.3.3✓ error | 6.3.3✓ error |
+| `ST377-4/SoundfieldGroupUnreferenced` | A SoundfieldGroupLabelSubDescriptor shall be referenced by one or more AudioChannelLabelSubDescriptors (2012 §5.1.2, 2021 §5.1.2.1). | Audio | 5.1.2✓ error | 5.1.2.1✓ error |
 
 ## SMPTE ST 429-8 — Packing List
 
@@ -115,6 +118,13 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-2/SoundfieldGroupMissingMCATitleVersion` | SoundfieldGroupLabelSubDescriptor shall carry MCATitleVersion (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
 | `ST2067-2/SoundfieldGroupMissingMCAAudioContentKind` | SoundfieldGroupLabelSubDescriptor shall carry MCAAudioContentKind (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
 | `ST2067-2/SoundfieldGroupMissingMCAAudioElementKind` | SoundfieldGroupLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/MCATagNameMissing` | AudioChannel, SoundfieldGroup and GroupOfSoundfieldGroups label sub-descriptors shall carry MCATagName (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/GroupOfSoundfieldGroupsMissingMCATitle` | GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitle (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/GroupOfSoundfieldGroupsMissingMCATitleVersion` | GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitleVersion (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioContentKind` | GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioContentKind (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioElementKind` | GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/AudioEssenceNotHomogeneous` | Within a Composition, the audio Quantization and Sampling Rate (Table 11) shall remain constant across the Audio Track Files (§6.2.1). | Audio | 6.2.1✓ error | 6.2.1✓ error | 6.2.1✓ error |
+| `ST2067-2/AudioVirtualTrackLabelsDiffer` | All Audio Track Files referenced by one Virtual Track shall have identical sets of GroupOfSoundfieldGroups, SoundfieldGroup and AudioChannel label sub-descriptors (§6.3.2). | Audio | 6.3.2✓ error | 6.3.2✓ error | 6.3.2✓ error |
 | `ST2067-2/TimedTextUCSEncodingNotUTF8` | TimedTextDescriptor UCSEncoding must be UTF-8. | Subtitle | 5.4.2✓ error | 4.3✓ error | 4.3✓ error |
 | `ST2067-2/TimedTextNamespaceNotIMSC` | TimedTextDescriptor NamespaceURI must be one of the IMSC1 profile namespaces. | Subtitle | —✓ | 5.4.2✓ error | 5.4.2✓ error |
 | `ST2067-2/TimedTextResourceMIMETypeUnsupported` | TimeTextResourceSubDescriptor MIMEType must be image/png, font/otf (2020) or application/x-font-opentype. | Subtitle | 5.4.5✓ error | 5.4.5✓ error | 5.4.5✓ error |
@@ -149,6 +159,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-3/ResourceDuration` | EntryPoint + SourceDuration exceeds IntrinsicDuration. | Timing | 6.11.6✓ error | 6.11.6✓ error | 6.11.6✓ error |
 | `ST2067-3/RepeatCount` | RepeatCount shall be a positive integer. | Timing | 6.11✓ error | 6.11✓ error | 6.11✓ error |
 | `ST2067-3/TrackFileId` | A non-marker resource is missing a TrackFileId. | Reference | 6.12✓ error | 6.12✓ error | 6.12✓ error |
+| `ST2067-3/SourceEncodingMissing` | A non-marker resource is missing its SourceEncoding (a required element of TrackFileResourceType). | Reference | 6.12✓ error | 6.12✓ error | 6.12✓ error |
 | `ST2067-3/VirtualTrackContinuity` | A virtual track (MarkerSequence included) is missing from one or more segments. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
 | `ST2067-3/VirtualTrackSequenceKind` | Sequences with equal TrackId are of different kinds in different segments; they shall belong to one Virtual Track, of a single kind of essence. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
 | `ST2067-3/ResourceTypeMixed` | The Resource elements of a Sequence are not all of the same type. | Structure | 6.10✓ error | 6.10✓ error | 6.10✓ error |
@@ -188,10 +199,10 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-21/MaxCLLMaxFALL` | MaxCLL / MaxFALL HDR metadata is absent; recommended for HDR content. | Video | —✓ | 7.2✓ info | 7.5✓ info | 7.5✓ info | 8.3.3✓ info |
 | `ST2067-21/FrameRate` | Frame rate is not in the permitted set for App2E. | Video | —✓ | —✓ | 5.2✓ error | 5.2✓ error | 6.2.1✓ error |
 | `ST2067-21/Resolution` | Image resolution is not in the permitted set for App2E. | Video | —✓ | —✓ | 5.2✓ error | 5.2✓ error | 6.2.1✓ error |
-| `ST2067-21/RequiredStoredWidth` | RGBA/CDCI descriptor is missing the required StoredWidth field. | Encoding | —✓ | —✓ | 6.2.1.1✓ error | 6.2.1.1✓ error | 7.2.1.2✓ error |
-| `ST2067-21/RequiredStoredHeight` | RGBA/CDCI descriptor is missing the required StoredHeight field. | Encoding | —✓ | —✓ | 6.2.1.1✓ error | 6.2.1.1✓ error | 7.2.1.2✓ error |
-| `ST2067-21/RequiredSampleRate` | RGBA/CDCI descriptor is missing the required SampleRate field. | Encoding | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
-| `ST2067-21/RequiredFrameLayout` | RGBA/CDCI descriptor is missing the required FrameLayout field. | Encoding | —✓ | —✓ | 6.2.1.3✓ error | 6.2.1.3✓ error | 7.2.1.4✓ error |
+| `ST2067-21/RequiredStoredWidth` | RGBA/CDCI descriptor is missing the required StoredWidth field. | Encoding | —✓ | —✓ | 6.1.1✓ error | 6.1.1✓ error | 7.1.2✓ error |
+| `ST2067-21/RequiredStoredHeight` | RGBA/CDCI descriptor is missing the required StoredHeight field. | Encoding | —✓ | —✓ | 6.1.1✓ error | 6.1.1✓ error | 7.1.2✓ error |
+| `ST2067-21/RequiredSampleRate` | RGBA/CDCI descriptor is missing the required SampleRate field. | Encoding | —✓ | —✓ | 6.1.1✓ error | 6.1.1✓ error | 7.1.2✓ error |
+| `ST2067-21/RequiredFrameLayout` | RGBA/CDCI descriptor is missing the required FrameLayout field. | Encoding | —✓ | —✓ | 6.1.1✓ error | 6.1.1✓ error | 7.1.2✓ error |
 | `ST2067-21/RequiredColorPrimaries` | RGBA/CDCI descriptor is missing the required ColorPrimaries field. | Encoding | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
 | `ST2067-21/RequiredTransferCharacteristic` | RGBA/CDCI descriptor is missing the required TransferCharacteristic field. | Encoding | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
 | `ST2067-21/RequiredPictureCompression` | RGBA/CDCI descriptor is missing the required PictureCompression field. | Encoding | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
@@ -228,7 +239,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-21/HorizontalSubsampling` | HorizontalSubsampling value is not in the permitted set. | Video | —✓ | —✓ | 6.4.2✓ error | 6.4.2✓ error | 7.4.2✓ error |
 | `ST2067-21/PaddingBits` | PaddingBits must be zero. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
 | `ST2067-21/ReversedByteOrder` | ReversedByteOrder flag is set; byte reversal is not permitted. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
-| `ST2067-21/VerticalSubsampling` | VerticalSubsampling value is not in the permitted set. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
+| `ST2067-21/VerticalSubsampling` | VerticalSubsampling is present with a value other than 01h (an absent item defaults to 1). | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
 | `ST2067-21/CodingStyle` | JPEG 2000 codestream coding style is not compliant. | Encoding | —✓ | —✓ | 6.5.1✓ error | 6.5.1✓ error | 7.5.1✓ error |
 | `ST2067-21/J2CLayout` | JPEG 2000 codestream layout does not meet App2E requirements. | Encoding | —✓ | —✓ | 6.5.1✓ error | 6.5.1✓ error | 7.5.1✓ error |
 | `ST2067-21/Jpeg2000SubDescriptor` | JPEG2000SubDescriptor is absent or incomplete. | Encoding | —✓ | —✓ | 6.5.1✓ warning | 6.5.1✓ warning | 7.5.1✓ warning |
@@ -237,12 +248,17 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-21/J2K2KResolution` | JPEG 2000 IMF 2K Profile: stored resolution is outside the permitted range. | Encoding | —✓ | — | 5.5.2✓ error | 5.5.2✓ error | 6.5.2✓ error |
 | `ST2067-21/J2KBcpResolution` | JPEG 2000 Broadcast Contribution Profile: stored resolution is outside the permitted range. | Encoding | —✓ | — | 5.5.2✓ error | 5.5.2✓ error | 6.5.2✓ error |
 | `ST2067-21/J2KProfileNotAllowed` | The JPEG 2000 profile is not listed in the edition's JPEG 2000 profile table. | Encoding | —✓ | — | 5.5.2✓ error | 5.5.2✓ error | —✓ |
-| `ST2067-21/HomogeneousImageEssence` | All image essence in a composition shall use the same color system. | Video | —✓ | —✓ | 7.2✓ error | 7.2✓ error | 8.2✓ error |
+| `ST2067-21/HomogeneousImageEssence` | Image essence characteristics or the JPEG 2000 profile differ between the image descriptors of one composition. | Video | —✓ | —✓ | 7.2✓ error | 7.2✓ error | 8.2✓ error |
 | `ST2067-21/SegmentDurationMultiple` | Segment duration must be an integer multiple of 5 edit units. | Timing | —✓ | —✓ | 7.4✓ error | 7.4✓ error | 8.3.2✓ error |
 | `ST2067-21/J2KExtendedCapabilities` | J2KExtendedCapabilities shall be present when ISO/IEC 15444-15 (HTJ2K) coding is used, but it is missing. | Encoding | —✓ | —✓ | —✓ | 6.5.1✓ error | 7.5.1✓ error |
 | `ST2067-21/HtIrvParameterBMax` | HTJ2K irreversible (APP2.HT.IRV) codestream: the MAGB_P set signalled in Ccap15 allows parameter B above 31. APP2.HT.REV is not checked: Table H.1 gives its B as a value calculated per Table H.2, not a limit (SMPTE st2067-21 issue 7, open for REV). | Encoding | —✓ | —✓ | —✓ | —✓ | H✓ error |
 | `ST2067-21/HtIrvParameterBRecommended` | HTJ2K irreversible (APP2.HT.IRV) codestream: the MAGB_P set signalled in Ccap15 allows parameter B above the recommended value for its bit depth and multiple component transform. | Encoding | —✓ | —✓ | —✓ | —✓ | H✓ warning |
 | `ST2067-21/J2K8KResolution` | JPEG 2000 IMF 8K Profile: stored resolution is outside the permitted range. | Encoding | —✓ | —✓ | —✓ | —✓ | 6.5.2✓ error |
+| `ST2067-21/RefLevelMissing` | Black Ref Level, White Ref Level or Color Range is absent from a CDCI descriptor. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
+| `ST2067-21/DisplayF2Offset` | DisplayF2Offset is absent where the edition requires it (2020: always; 2023 and 2026: interlaced structure). | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
+| `ST2067-21/J2CLayoutValue` | J2CLayout is not { 'R', x, 'G', x, 'B', x, 0, ... } (R'G'B') or { 'Y', x, 'U', x, 'V', x, 0, ... } (Y'C'BC'R), where x is the pixel bit depth. | Encoding | —✓ | —✓ | 6.5.2✓ error | 6.5.2✓ error | 7.5.2✓ error |
+| `ST2067-21/PictureEssenceCoding` | Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01. | Encoding | —✓ | 6.1.4✓ error | 6.2.5✓ error | 6.2.5✓ error | 7.2.5✓ error |
+| `ST2067-21/HtCodestreamConstraints` | HT-J2K codestream parameters carried by the JPEG 2000 sub-descriptor (Rsiz, CAP, SIZ, COD) break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1). | Encoding | —✓ | —✓ | —✓ | I✓ error | H✓ error |
 
 ## SMPTE ST 2067-201 — IAB Level 0 Plug-in
 
@@ -289,15 +305,15 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 
 ## XML Schema validation
 
-| Rule | Description | Category | CPL-2013 | CPL-2016 | PKL-2016 | DCI-PKL-2007 | SCM-2018 | OPL-2014 | custom | unvendored |
-|------|-------------|----------|------|------|------|------|------|------|------|------|
-| `XSD/ElementMissing` | A required element is absent (XSD minOccurs violated). | Schema | · error | · error | · error | · error | · error | · error | · error | — |
-| `XSD/UnexpectedElement` | An element appears outside its declared content model. | Schema | · error | · error | · error | · error | · error | · error | · error | — |
-| `XSD/PatternInvalid` | A value violates an xs:pattern facet on its type. | Schema | · error | · error | · error | · error | · error | · error | · error | — |
-| `XSD/TypeInvalid` | A value violates its declared XSD type (built-in or restriction). | Schema | · error | · error | · error | · error | · error | · error | · error | — |
-| `XSD/SchemaConstraintFailed` | An XSD constraint failed; see message for details. | Schema | · error | · error | · error | · error | · error | · error | · error | — |
-| `XSD/ValidationAborted` | XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled. | Schema | · critical | · critical | · critical | · critical | · critical | · critical | · critical | — |
-| `XSD/NotValidated` | XSD validation was skipped: no vendored schema covers this document's namespace. | Schema | — | — | — | — | — | — | — | · info |
+| Rule | Description | Category | CPL-2013 | CPL-2016 | CPL-2020 | PKL-2016 | DCI-PKL-2007 | SCM-2018 | OPL-2014 | AM-2014 | custom | unvendored |
+|------|-------------|----------|------|------|------|------|------|------|------|------|------|------|
+| `XSD/ElementMissing` | A required element is absent (XSD minOccurs violated). | Schema | 5.1 error | 5.1 error | 5.1 error | K error | 7 error | 6.2 error | 4.2 error | 11 error | · error | — |
+| `XSD/UnexpectedElement` | An element appears outside its declared content model. | Schema | 5.1 error | 5.1 error | 5.1 error | K error | 7 error | 6.2 error | 4.2 error | 11 error | · error | — |
+| `XSD/PatternInvalid` | A value violates an xs:pattern facet on its type. | Schema | 5.1 error | 5.1 error | 5.1 error | K error | 7 error | 6.2 error | 4.2 error | 11 error | · error | — |
+| `XSD/TypeInvalid` | A value violates its declared XSD type (built-in or restriction). | Schema | 5.1 error | 5.1 error | 5.1 error | K error | 7 error | 6.2 error | 4.2 error | 11 error | · error | — |
+| `XSD/SchemaConstraintFailed` | An XSD constraint failed; see message for details. | Schema | 5.1 error | 5.1 error | 5.1 error | K error | 7 error | 6.2 error | 4.2 error | 11 error | · error | — |
+| `XSD/ValidationAborted` | XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled. | Schema | 5.1 critical | 5.1 critical | 5.1 critical | K critical | 7 critical | 6.2 critical | 4.2 critical | 11 critical | · critical | — |
+| `XSD/NotValidated` | XSD validation was skipped: no vendored schema covers this document's namespace. | Schema | — | — | — | — | — | — | — | — | — | · info |
 
 ## imferno engine
 
@@ -309,6 +325,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `IMFERNO/EditionPinned` | The edition of a spec applied to a document (the package, a CPL, an MXF track file) was set by the caller: pinned by an option (coreSpec / --core-spec, cplSpec / --cpl-spec, iabSpec / --iab-spec), or following from a pinned ST 2067-2 edition through its dated references. The message names the edition applied, the pin it comes from, what the document itself declares and would give on its own (and whether that would have been an EditionConflict or EditionAssumed), and any evidence in the document that points elsewhere (the pin wins). For the package and CPLs reported whenever a pin was applied, also when it agrees with the document; for an MXF track file (ST 377-1, ST 377-4, ST 2067-201 in one notice) only when the pins change its editions. | Structure | Package info |
 | `IMFERNO/PinNotApplied` | A pin the caller gave could not be applied: a core_namespace_uri that is no Core Constraints namespace (nothing is pinned; the edition is resolved from the documents), a core_namespace_uri that disagrees with coreSpec / --core-spec (coreSpec wins), or a Core Constraints namespace URI in application_identification_uris (not applied: no validator, no pin, no evidence; pin with coreSpec / core_namespace_uri). The message names the pin and what was applied instead. Reported once per package (once per CPL when a CPL is validated on its own). | Structure | Package warning |
 | `IMFERNO/DeliveryNotChecked` | The package follows ST 2067-2:2013, which defines no delivery requirements (§7: an IMP is a Packing List and the assets it references): the delivery rules of later editions (Asset Map ingest, ASSETMAP.xml name, ST 429-9 Annex A paths, VOLINDEX) were not checked. Packing List Size and Hash are checked under ST 429-8. | Structure | Package info |
+| `IMFERNO/DiskChecksNotRun` | Asset presence, size and hash checks and MXF header checks were not run: the package has no local directory (in-memory XML, or remote input such as s3://). Reported only when the caller did not turn the disk checks off (skipDiskChecks / --skip-disk-checks); skipHashes has nothing to skip here. | Asset | Package info |
 | `IMFERNO/OpenFailed` | MXF file could not be opened for reading. | Container | Mxf critical |
 | `IMFERNO/PartitionPackParseFailed` | MXF header partition pack failed to parse. | Container | Mxf critical |
 | `IMFERNO/RegXmlConversionFailed` | MXF header metadata could not be converted to RegXML. | Container | Mxf warning |

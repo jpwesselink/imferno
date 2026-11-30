@@ -12,6 +12,9 @@ export declare const codes: {
   readonly ST377_4: {
     readonly MCALinkIDMissing: "ST377-4/MCALinkIDMissing";
     readonly SoundfieldGroupLinkIDMismatch: "ST377-4/SoundfieldGroupLinkIDMismatch";
+    readonly MCALinkIDNotUnique: "ST377-4/MCALinkIDNotUnique";
+    readonly MCATagSymbolSyntax: "ST377-4/MCATagSymbolSyntax";
+    readonly SoundfieldGroupUnreferenced: "ST377-4/SoundfieldGroupUnreferenced";
   };
   readonly ST429_8: {
     readonly SizeMismatch: "ST429-8/SizeMismatch";
@@ -72,6 +75,13 @@ export declare const codes: {
     readonly SoundfieldGroupMissingMCATitleVersion: "ST2067-2/SoundfieldGroupMissingMCATitleVersion";
     readonly SoundfieldGroupMissingMCAAudioContentKind: "ST2067-2/SoundfieldGroupMissingMCAAudioContentKind";
     readonly SoundfieldGroupMissingMCAAudioElementKind: "ST2067-2/SoundfieldGroupMissingMCAAudioElementKind";
+    readonly MCATagNameMissing: "ST2067-2/MCATagNameMissing";
+    readonly GroupOfSoundfieldGroupsMissingMCATitle: "ST2067-2/GroupOfSoundfieldGroupsMissingMCATitle";
+    readonly GroupOfSoundfieldGroupsMissingMCATitleVersion: "ST2067-2/GroupOfSoundfieldGroupsMissingMCATitleVersion";
+    readonly GroupOfSoundfieldGroupsMissingMCAAudioContentKind: "ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioContentKind";
+    readonly GroupOfSoundfieldGroupsMissingMCAAudioElementKind: "ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioElementKind";
+    readonly AudioEssenceNotHomogeneous: "ST2067-2/AudioEssenceNotHomogeneous";
+    readonly AudioVirtualTrackLabelsDiffer: "ST2067-2/AudioVirtualTrackLabelsDiffer";
     readonly TimedTextUCSEncodingNotUTF8: "ST2067-2/TimedTextUCSEncodingNotUTF8";
     readonly TimedTextNamespaceNotIMSC: "ST2067-2/TimedTextNamespaceNotIMSC";
     readonly TimedTextResourceMIMETypeUnsupported: "ST2067-2/TimedTextResourceMIMETypeUnsupported";
@@ -103,6 +113,7 @@ export declare const codes: {
     readonly ResourceDuration: "ST2067-3/ResourceDuration";
     readonly RepeatCount: "ST2067-3/RepeatCount";
     readonly TrackFileId: "ST2067-3/TrackFileId";
+    readonly SourceEncodingMissing: "ST2067-3/SourceEncodingMissing";
     readonly VirtualTrackContinuity: "ST2067-3/VirtualTrackContinuity";
     readonly VirtualTrackSequenceKind: "ST2067-3/VirtualTrackSequenceKind";
     readonly ResourceTypeMixed: "ST2067-3/ResourceTypeMixed";
@@ -188,6 +199,11 @@ export declare const codes: {
     readonly HtIrvParameterBMax: "ST2067-21/HtIrvParameterBMax";
     readonly HtIrvParameterBRecommended: "ST2067-21/HtIrvParameterBRecommended";
     readonly J2K8KResolution: "ST2067-21/J2K8KResolution";
+    readonly RefLevelMissing: "ST2067-21/RefLevelMissing";
+    readonly DisplayF2Offset: "ST2067-21/DisplayF2Offset";
+    readonly J2CLayoutValue: "ST2067-21/J2CLayoutValue";
+    readonly PictureEssenceCoding: "ST2067-21/PictureEssenceCoding";
+    readonly HtCodestreamConstraints: "ST2067-21/HtCodestreamConstraints";
   };
   readonly ST2067_201: {
     readonly CodecForbidden: "ST2067-201/CodecForbidden";
@@ -242,6 +258,7 @@ export declare const codes: {
     readonly EditionPinned: "IMFERNO/EditionPinned";
     readonly PinNotApplied: "IMFERNO/PinNotApplied";
     readonly DeliveryNotChecked: "IMFERNO/DeliveryNotChecked";
+    readonly DiskChecksNotRun: "IMFERNO/DiskChecksNotRun";
     readonly OpenFailed: "IMFERNO/OpenFailed";
     readonly PartitionPackParseFailed: "IMFERNO/PartitionPackParseFailed";
     readonly RegXmlConversionFailed: "IMFERNO/RegXmlConversionFailed";

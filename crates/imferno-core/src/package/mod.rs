@@ -2431,6 +2431,11 @@ impl Imferno {
         // What the package gives without pins, for the MXF EditionPinned
         // notices (computed once, only when something is pinned).
         let own_pkg = (core_pin.is_some() || iab_pin.is_some()).then(|| self.package_edition(None));
+        // WAVE PCM audio of each read track file, for the ST 2067-2 §6.2.1
+        // / §6.3.2 checks across the files of a Composition.
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut audio_files: HashMap<ImfUuid, crate::mxf::audio_mca::AudioEssenceSummary> =
+            HashMap::new();
         // Collect MXF asset UUIDs from PKLs
         for pkl in self.packing_lists.values() {
             for asset in &pkl.asset_list.assets {
@@ -2609,6 +2614,11 @@ impl Imferno {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
+                            if let Some(audio) =
+                                crate::mxf::audio_mca::audio_essence_summary(&regxml)
+                            {
+                                audio_files.insert(asset.id, audio);
+                            }
                             for issue in
                                 crate::mxf::timed_text::check_timed_text(&regxml, path, spec_ed)
                             {
@@ -2721,6 +2731,23 @@ impl Imferno {
                             .with_location(Location::new().with_file(path.clone()))
                             .with_context("asset_uuid", asset.id.to_string()),
                     );
+                }
+            }
+        }
+
+        // ST 2067-2 §6.2.1 / §6.3.2 across the audio track files of each
+        // Composition, against that CPL's ST 2067-2 edition.
+        #[cfg(not(target_arch = "wasm32"))]
+        if !audio_files.is_empty() {
+            let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
+            cpls.sort_by_key(|c| c.id.to_string());
+            for cpl in cpls {
+                let ed = core_pin
+                    .map(|p| p.edition)
+                    .or_else(|| crate::validation::cpl_core_edition(cpl).map(|c| c.edition))
+                    .unwrap_or(spec_ed);
+                for issue in crate::mxf::audio_mca::check_composition_audio(cpl, &audio_files, ed) {
+                    report.add(issue);
                 }
             }
         }
@@ -3413,22 +3440,11 @@ mod tests {
     }
 
     /// `ValidationOptions::default()` plus the MERIDIAN-specific rule
-    /// suppressions needed so the reference fixture validates clean.
-    ///
-    /// The Photon-vintage MERIDIAN sample carries a real ST 377-4 §6.3.2
-    /// audio defect (`SoundfieldGroupLinkID` on the
-    /// `AudioChannelLabelSubDescriptor` doesn't match the
-    /// `SoundfieldGroupLabelSubDescriptor`'s `MCALinkID`). Our photon-
-    /// parity sweep now catches this — correctly — at Error severity, so
-    /// tests asserting "MERIDIAN validates without errors" need to opt
-    /// out of that single rule explicitly. The CLI tests do the same via
-    /// `--rule SoundfieldGroupLinkIDMismatch=off`.
+    /// suppression needed so the reference fixture validates clean. (Its
+    /// audio MCA labels are valid: the channel labels precede the
+    /// SoundfieldGroup and all reference its MCALinkID.)
     fn meridian_test_options() -> ValidationOptions {
         let mut rules = crate::diagnostics::rules::RulesConfig::default();
-        rules.set_raw(
-            "SoundfieldGroupLinkIDMismatch".to_string(),
-            crate::diagnostics::rules::RuleSeverity::Off,
-        );
         // MERIDIAN's ContentKind "Test" is not a Table 3 value (Table 3
         // lists lowercase "test"; ST 2067-3 §6.1.8 match is exact).
         rules.set_raw(
@@ -3458,7 +3474,7 @@ mod tests {
                 // `validate_structure()` is the legacy Result-shaped entry
                 // and can't accept rule overrides, so go through
                 // `validate(&meridian_test_options())` to suppress the
-                // known MERIDIAN ST 377-4 §6.3.2 audio defect (see helper).
+                // known MERIDIAN ContentKind finding (see helper).
                 let report = package.validate(&meridian_test_options());
                 assert!(
                     !report.has_errors(),

@@ -12,6 +12,9 @@ export declare const codes: {
   readonly ST377_4: {
     readonly MCALinkIDMissing: "ST377-4/MCALinkIDMissing";
     readonly SoundfieldGroupLinkIDMismatch: "ST377-4/SoundfieldGroupLinkIDMismatch";
+    readonly MCALinkIDNotUnique: "ST377-4/MCALinkIDNotUnique";
+    readonly MCATagSymbolSyntax: "ST377-4/MCATagSymbolSyntax";
+    readonly SoundfieldGroupUnreferenced: "ST377-4/SoundfieldGroupUnreferenced";
   };
   readonly ST429_8: {
     readonly SizeMismatch: "ST429-8/SizeMismatch";
@@ -72,6 +75,13 @@ export declare const codes: {
     readonly SoundfieldGroupMissingMCATitleVersion: "ST2067-2/SoundfieldGroupMissingMCATitleVersion";
     readonly SoundfieldGroupMissingMCAAudioContentKind: "ST2067-2/SoundfieldGroupMissingMCAAudioContentKind";
     readonly SoundfieldGroupMissingMCAAudioElementKind: "ST2067-2/SoundfieldGroupMissingMCAAudioElementKind";
+    readonly MCATagNameMissing: "ST2067-2/MCATagNameMissing";
+    readonly GroupOfSoundfieldGroupsMissingMCATitle: "ST2067-2/GroupOfSoundfieldGroupsMissingMCATitle";
+    readonly GroupOfSoundfieldGroupsMissingMCATitleVersion: "ST2067-2/GroupOfSoundfieldGroupsMissingMCATitleVersion";
+    readonly GroupOfSoundfieldGroupsMissingMCAAudioContentKind: "ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioContentKind";
+    readonly GroupOfSoundfieldGroupsMissingMCAAudioElementKind: "ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioElementKind";
+    readonly AudioEssenceNotHomogeneous: "ST2067-2/AudioEssenceNotHomogeneous";
+    readonly AudioVirtualTrackLabelsDiffer: "ST2067-2/AudioVirtualTrackLabelsDiffer";
     readonly TimedTextUCSEncodingNotUTF8: "ST2067-2/TimedTextUCSEncodingNotUTF8";
     readonly TimedTextNamespaceNotIMSC: "ST2067-2/TimedTextNamespaceNotIMSC";
     readonly TimedTextResourceMIMETypeUnsupported: "ST2067-2/TimedTextResourceMIMETypeUnsupported";

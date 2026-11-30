@@ -486,6 +486,88 @@ fn require_full_validation_on_a_fully_validated_package_exits_0() {
     }
 }
 
+/// The XML of the HT test package with its CPL's IntrinsicDuration beyond
+/// 64 bits: schema-valid (`xs:nonNegativeInteger`), but imferno cannot read
+/// the CPL, so its rules were not checked (CplUnparseable, a Warning).
+fn unreadable_cpl_package() -> tempfile::TempDir {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-data/HT/IMP");
+    let dir = tempfile::tempdir().unwrap();
+    for e in std::fs::read_dir(&src).unwrap() {
+        let path = e.unwrap().path();
+        if path.extension().is_some_and(|x| x == "xml") {
+            let mut xml = std::fs::read_to_string(&path).unwrap();
+            if path
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("CPL_")
+            {
+                let from = "<IntrinsicDuration>80</IntrinsicDuration>";
+                assert_eq!(xml.matches(from).count(), 1);
+                xml = xml.replacen(
+                    from,
+                    "<IntrinsicDuration>99999999999999999999999</IntrinsicDuration>",
+                    1,
+                );
+            }
+            std::fs::write(dir.path().join(path.file_name().unwrap()), xml).unwrap();
+        }
+    }
+    dir
+}
+
+#[test]
+fn unreadable_cpl_is_a_warning_and_not_fully_validated() {
+    let pkg = unreadable_cpl_package();
+    let (code, v) = json(pkg.path(), &["--skip-disk-checks"]);
+    assert_eq!(code, 0, "{v:#}");
+    assert_eq!(count(&v, "warnings", "CplUnparseable"), 1, "{v:#}");
+    assert_eq!(v["is_fully_validated"], false, "{v:#}");
+    for f in FORMATS {
+        assert_eq!(
+            exit_code(pkg.path(), f, &["--skip-disk-checks"]),
+            0,
+            "format {f}"
+        );
+        assert_eq!(
+            exit_code(
+                pkg.path(),
+                f,
+                &["--skip-disk-checks", "--require-full-validation"]
+            ),
+            4,
+            "format {f}"
+        );
+    }
+}
+
+/// Switching CplUnparseable off hides the notice, not the fact: still 4.
+#[test]
+fn unreadable_cpl_switched_off_still_exits_4_with_require_full_validation() {
+    let pkg = unreadable_cpl_package();
+    let off = ["--rule", "IMFERNO:Package/CplUnparseable=off"];
+    let (code, v) = json(pkg.path(), &[&["--skip-disk-checks"][..], &off].concat());
+    assert_eq!(code, 0, "{v:#}");
+    assert_eq!(count(&v, "warnings", "CplUnparseable"), 0, "{v:#}");
+    assert_eq!(count(&v, "suppressed", "CplUnparseable"), 1, "{v:#}");
+    assert_eq!(v["is_fully_validated"], false, "{v:#}");
+    for f in FORMATS {
+        assert_eq!(
+            exit_code(
+                pkg.path(),
+                f,
+                &[
+                    &["--skip-disk-checks", "--require-full-validation"][..],
+                    &off
+                ]
+                .concat()
+            ),
+            4,
+            "format {f}"
+        );
+    }
+}
+
 // ── `imferno cpl` exit codes ────────────────────────────────────────────────
 
 fn cpl_exit(args: &[&str]) -> (i32, String) {

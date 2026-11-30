@@ -6410,9 +6410,10 @@ mod tests {
         }
     }
 
-    /// A document that failed to parse (here a CPL, reported as
-    /// XmlAssetParseError, a Warning, or a Packing List, PklParseError) was
-    /// not validated, also when the finding is turned off.
+    /// A document that failed to parse (an XML asset, XmlAssetParseError, a
+    /// CPL imferno cannot read, CplUnparseable, both Warnings, or a Packing
+    /// List, PklParseError) was not validated, also when the finding is
+    /// turned off.
     #[test]
     fn document_that_failed_to_parse_is_not_fully_validated() {
         use crate::diagnostics::rules::RuleSeverity;
@@ -6449,8 +6450,14 @@ mod tests {
                 "<PackingList><Id>broken</Id></PackingList>".to_string(),
             ),
         ]);
+        let mut xml_files = cpl_files.clone();
+        xml_files.insert(
+            "CPL.xml".to_string(),
+            "<?xml version=\"1.0\"?><SomethingElse/>".to_string(),
+        );
         for (files, rule) in [
-            (cpl_files, imferno::XmlAssetParseError.id().0),
+            (xml_files, imferno::XmlAssetParseError.id().0),
+            (cpl_files, imferno::CplUnparseable.id().0),
             (pkl_files, imferno::PklParseError.id().0),
         ] {
             for off in [false, true] {

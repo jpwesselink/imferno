@@ -6,12 +6,12 @@
 <script src="/imferno/pr-114/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-114/static/css/styles.a6164f0427.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-114/static/js/async/route-31f8541a03fe.3fc997a045.js" as="script">
+<link rel="preload" href="/imferno/pr-114/static/js/async/route-31f8541a03fe.d3375fcb57.js" as="script">
 <script defer src="/imferno/pr-114/static/js/styles.6227844a5b.js"></script>
 <script defer src="/imferno/pr-114/static/js/lib-react.365a600316.js"></script>
 <script defer src="/imferno/pr-114/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/pr-114/static/js/f.064669a3ba.js"></script>
-<script defer src="/imferno/pr-114/static/js/index.c0e2edd4ab.js"></script>
+<script defer src="/imferno/pr-114/static/js/index.c81eeec9a9.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.5">
 <link rel="alternate" type="text/markdown" href="/imferno/pr-114/reference/cli.md">
@@ -111,7 +111,11 @@ checks do not run for S3 input; the report says so with an
 <h2 class="rp-toc-include" id="exit-codes"><a href="#exit-codes" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Exit codes</h2>
 <p>The exit code is the same in every output format (<code>summary</code>, <code>markdown</code>,
 <code>csv</code>, <code>json</code>, <code>sarif</code>), so CI can gate on it whatever it reads.</p>
-<div class="rp-table-scroll-container rp-scrollbar"><table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td><code>0</code></td><td>No errors or critical issues (warnings and info do not count), or <code>--exit-zero</code> was given</td></tr><tr><td><code>1</code></td><td>Validation failed: at least one error or critical issue after <code>--rule</code> / <code>--rules-config</code> overrides. A package that cannot be read or parsed counts too: it is reported as a critical <code>IMFERNO:Package/ParseError</code> finding (in <code>json</code> / <code>sarif</code> as a normal report; in the text formats as <code>Error: …</code> with a hint on stderr). If the rules turn <code>ParseError</code> off or below error, the text formats print a warning instead and the exit code follows the findings. For <code>imferno cpl</code>: the CPL file or package cannot be read or parsed, or the package has no CPLs</td></tr><tr><td><code>2</code></td><td>Invalid invocation: invalid arguments, an unknown or malformed <code>--rule</code>, an unreadable or invalid <code>--rules-config</code> file; for <code>imferno cpl</code>, a <code>--uuid</code> that names no CPL in the package</td></tr><tr><td><code>3</code></td><td>The output could not be written: stdout was closed or full, or the report could not be serialised</td></tr></tbody></table></div>
+<div class="rp-table-scroll-container rp-scrollbar"><table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td><code>0</code></td><td>No errors or critical issues (warnings and info do not count), or <code>--exit-zero</code> was given</td></tr><tr><td><code>1</code></td><td>Validation failed: at least one error or critical issue after <code>--rule</code> / <code>--rules-config</code> overrides. A package that cannot be read or parsed counts too: it is reported as a critical <code>IMFERNO:Package/ParseError</code> finding (in <code>json</code> / <code>sarif</code> as a normal report; in the text formats as <code>Error: …</code> with a hint on stderr). If the rules turn <code>ParseError</code> off or below error, the text formats print a warning instead and the exit code follows the findings. For <code>imferno cpl</code>: the CPL file or package cannot be read or parsed, or the package has no CPLs</td></tr><tr><td><code>2</code></td><td>Invalid invocation: invalid arguments, an unknown or malformed <code>--rule</code>, an unreadable or invalid <code>--rules-config</code> file; for <code>imferno cpl</code>, a <code>--uuid</code> that names no CPL in the package</td></tr><tr><td><code>3</code></td><td>The output could not be written (for example stdout is on a full disk), or the report could not be serialised</td></tr></tbody></table></div>
+<p>A reader that stops early is not an output error: in
+<code>imferno validate ./my-imp -f json | head -1</code>, once <code>head</code> closes the pipe
+imferno stops writing and exits quietly (nothing on stderr) with the code
+the validation gives, <code>0</code> or <code>1</code>.</p>
 <p>Rule overrides apply to every finding, including those from the hash pass
 (<code>ChecksumMismatch</code>, <code>SizeMismatch</code>): <code>--rule ChecksumMismatch=warn</code> turns a
 hash mismatch into a warning, so it no longer fails the run.</p>

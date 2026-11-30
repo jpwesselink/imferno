@@ -667,10 +667,27 @@ fn serialize_path_map<S: serde::Serializer>(
 /// would escape the package root. This prevents a malicious AssetMap from
 /// causing file reads outside the intended directory.
 fn sanitize_asset_path(root: &Path, chunk_path: &str) -> Option<PathBuf> {
+    resolve_asset_path(root, chunk_path).ok()
+}
+
+/// Why an Asset Map path was not resolved.
+#[derive(Debug, PartialEq)]
+enum PathEscape {
+    /// Absolute, or a `..` that leaves the root (ST 429-9 A.2).
+    Lexical,
+    /// Through a symbolic link whose target is outside the package root
+    /// (or cannot be resolved). Never followed: imferno does not read files
+    /// outside the package.
+    Symlink,
+}
+
+/// [`sanitize_asset_path`], saying why a path is rejected.
+fn resolve_asset_path(root: &Path, chunk_path: &str) -> std::result::Result<PathBuf, PathEscape> {
+    use PathEscape::Lexical;
     let rel = Path::new(chunk_path);
     // Reject absolute paths outright
     if rel.is_absolute() {
-        return None;
+        return Err(Lexical);
     }
     // ST 429-9:2014 A.2: "." and ".." segments are allowed (Note 3), but
     // every location traversed while resolving the path shall stay inside
@@ -683,7 +700,7 @@ fn sanitize_asset_path(root: &Path, chunk_path: &str) -> Option<PathBuf> {
         match component {
             std::path::Component::CurDir => {}
             std::path::Component::ParentDir => {
-                depth = depth.checked_sub(1)?;
+                depth = depth.checked_sub(1).ok_or(Lexical)?;
                 normalised.pop();
             }
             std::path::Component::Normal(part) => {
@@ -691,18 +708,23 @@ fn sanitize_asset_path(root: &Path, chunk_path: &str) -> Option<PathBuf> {
                 normalised.push(part);
             }
             // Prefix / RootDir: not a relative path.
-            _ => return None,
+            _ => return Err(Lexical),
         }
     }
     let joined = root.join(&normalised);
-    // A path through a symbolic link stays as written: A.2 only says links
-    // "should not be used" (reported as st429_9::SymbolicLink), so the
-    // asset is still read through the link, wherever it points.
+    // A path through a symbolic link: A.2 only says links "should not be
+    // used" (reported as st429_9::SymbolicLink), so a link that stays inside
+    // the package is followed. One whose target leaves the package root, or
+    // cannot be resolved, is not: imferno never reads outside the package.
     if through_symlink(root, &normalised) {
-        return Some(joined);
+        let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+        return match joined.canonicalize() {
+            Ok(target) if target.starts_with(&root) => Ok(joined),
+            _ => Err(PathEscape::Symlink),
+        };
     }
     // Otherwise the canonical path of an existing file.
-    Some(joined.canonicalize().unwrap_or(joined))
+    Ok(joined.canonicalize().unwrap_or(joined))
 }
 
 /// Whether resolving `rel` under `root` passes through a symbolic link.
@@ -1184,12 +1206,12 @@ impl Imferno {
             for chunk in &asset.chunk_list.chunks {
                 let path = if root_path.as_os_str().is_empty() {
                     // WASM / in-memory: no filesystem, keep relative path as-is
-                    Some(PathBuf::from(&chunk.path))
+                    Ok(PathBuf::from(&chunk.path))
                 } else {
-                    sanitize_asset_path(&root_path, &chunk.path)
+                    resolve_asset_path(&root_path, &chunk.path)
                 };
                 match path {
-                    Some(p) => {
+                    Ok(p) => {
                         if p.strip_prefix(&root_path)
                             .is_ok_and(|rel| through_symlink(&root_path, rel))
                         {
@@ -1197,12 +1219,25 @@ impl Imferno {
                         }
                         asset_paths.insert(asset.id, p);
                     }
-                    None => {
+                    Err(PathEscape::Lexical) => {
                         parse_issues.push(ValidationIssue::from_rule(
                             &imferno::PathTraversal,
                             ImfernoEdition::Current,
                             format!(
                                 "Asset '{}' chunk path '{}' escapes the package root directory",
+                                asset.id, chunk.path,
+                            ),
+                        ));
+                    }
+                    Err(PathEscape::Symlink) => {
+                        symlinked_assets.push((asset.id, chunk.path.clone()));
+                        parse_issues.push(ValidationIssue::from_rule(
+                            &imferno::PathTraversal,
+                            ImfernoEdition::Current,
+                            format!(
+                                "Asset '{}' chunk path '{}' goes through a symbolic link that \
+                                 leads outside the package root directory (or cannot be \
+                                 resolved); the asset was not read",
                                 asset.id, chunk.path,
                             ),
                         ));
@@ -1240,6 +1275,15 @@ impl Imferno {
                 };
                 if let Some(xml) = files.get(path.to_string_lossy().as_ref()) {
                     return Document::Text(std::borrow::Cow::Borrowed(xml));
+                }
+                // A top-level document under another spelling of the root
+                // (the file map holds the top-level XML files): match by
+                // file name, as before subdirectories were read.
+                let rel = Path::new(chunk.path.trim_start_matches("./"));
+                if rel.components().count() == 1 {
+                    if let Some(xml) = rel.to_str().and_then(find) {
+                        return Document::Text(std::borrow::Cow::Borrowed(xml));
+                    }
                 }
                 Document::read(path)
             };
@@ -1855,11 +1899,21 @@ impl Imferno {
 
         // Build UUID → path mapping from AssetMap
         let path_map = self.build_asset_path_map();
+        let asset_map_ids: std::collections::HashSet<ImfUuid> = self
+            .asset_map
+            .asset_list
+            .assets
+            .iter()
+            .map(|a| a.id)
+            .collect();
 
         for pkl in self.packing_lists.values() {
             for asset in &pkl.asset_list.assets {
                 let uuid_str = asset.id.to_string();
                 match path_map.get(&asset.id) {
+                    // In the Asset Map, but its path was rejected at load
+                    // (PathTraversal, already reported): nothing to read.
+                    None if asset_map_ids.contains(&asset.id) => {}
                     None => {
                         errors.push(FileValidationError::NotInAssetMap {
                             uuid: uuid_str,

@@ -41,7 +41,8 @@ Residual risk: containment is checked by path just before the open, not enforced
   for example an ST 2067-203 S-ADM Extension Sequence
   (`IMFERNO:Cpl/ExtensionSequenceNotValidated`), or a package or document
   that failed to parse (`ParseError`, `PklParseError`,
-  `XmlAssetParseError`). `is_compliant` then covers only what was checked.
+  `XmlAssetParseError`), or a CPL imferno could not read
+  (`IMFERNO:Package/CplUnparseable`). `is_compliant` then covers only what was checked.
   The summary reads `valid, not fully validated`, and SARIF carries
   `isFullyValidated`. Switching such a finding `off` with a rule
   override hides the message but keeps the flag `false`.

@@ -183,7 +183,10 @@ enum Commands {
         #[arg(long, value_enum, default_value = "auto")]
         iab_spec: IabSpecVersion,
 
-        /// Application profile selection (App2E + ST 2067-201 IAB plug-ins)
+        /// Application profile (App #2E, ST 2067-21) selection. Replaces the
+        /// application-profile validators only: the IAB (ST 2067-201) and
+        /// ISXD (ST 2067-202) plug-ins still run for CPLs with their
+        /// Sequences (pin the IAB edition with --iab-spec)
         #[arg(long, value_enum, default_value = "auto")]
         app2e_spec: App2eSpecVersion,
 

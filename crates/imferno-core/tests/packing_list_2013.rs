@@ -89,19 +89,27 @@ fn size_and_hash_mismatch_of_a_2013_imp_are_st429_8_findings() {
     );
 }
 
-/// An ST 429-9 finding comes with a notice naming the assumed 429-9 edition.
+/// An ST 429-9 finding comes with a notice naming the assumed 429-9 edition
+/// unless the package's ST 2067-2 edition is 2016 or 2020, which cite
+/// ST 429-9:2014 (dated; review 2026-11 L10). ST 2067-2:2013 cites none
+/// (see the package unit test `st429_9_notice_follows_the_package_edition`).
 #[test]
 fn st429_9_findings_announce_the_assumed_edition() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-data/ISXD/CompleteIMP");
     let mut pkg = Imferno::parse(read_dir(&dir).unwrap()).expect("parse");
     pkg.asset_map.asset_list.assets.clear();
-    let report = pkg.validate(&ValidationOptions::default());
-    assert!(all(&report)
-        .iter()
-        .any(|i| i.code == "ST429-9:2014:11/AssetListEmpty"));
-    let notices: Vec<_> = all(&report)
-        .into_iter()
-        .filter(|i| i.is(&imferno::EditionAssumed) && i.message.contains("ST 429-9:2014"))
-        .collect();
-    assert_eq!(notices.len(), 1, "{report}");
+    let notices = |options: ValidationOptions| {
+        let report = pkg.validate(&options);
+        let codes: Vec<String> = all(&report).iter().map(|i| i.code.clone()).collect();
+        assert!(
+            codes.iter().any(|c| c.starts_with("ST429-9:2014")),
+            "{codes:#?}"
+        );
+        all(&report)
+            .into_iter()
+            .filter(|i| i.is(&imferno::EditionAssumed) && i.message.contains("ST 429-9:2014"))
+            .count()
+    };
+    // Determined ST 2067-2:2020: ST 429-9:2014 follows, no notice.
+    assert_eq!(notices(ValidationOptions::default()), 0);
 }

@@ -426,16 +426,28 @@ fn every_pinned_edition_is_announced() {
     .filter(|i| i.is(&imferno::EditionPinned) && i.location.file.is_some())
     .cloned()
     .collect();
-    assert_eq!(notices.len(), 1, "{notices:#?}");
-    let m = &notices[0].message;
+    // ST 2067-201:2021 cites ST 2067-2:2020, so the CPL, and each of its
+    // three track files, is checked against ST 2067-2:2020 (review 2026-11
+    // M26, M27).
+    assert_eq!(notices.len(), 3, "{notices:#?}");
+    assert!(notices
+        .iter()
+        .all(|n| n.message.starts_with("ST 2067-2:2020, ST 377-1:")
+            && n.message
+                .contains("Without pins, this MXF file gives ST 2067-2:2016")));
+    let m = &notices
+        .iter()
+        .find(|n| n.message.contains("ST 2067-201:2021 applied"))
+        .unwrap_or_else(|| panic!("{notices:#?}"))
+        .message;
     assert!(
         m.starts_with(
-            "ST 377-1:2019, ST 377-4:2012 and ST 2067-201:2021 applied: follow from the \
-             ST 2067-201:2021 pin (iabSpec / --iab-spec)"
+            "ST 2067-2:2020, ST 377-1:2019, ST 377-4:2012 and ST 2067-201:2021 applied: follow \
+             from the ST 2067-201:2021 pin (iabSpec / --iab-spec)"
         ),
         "{m}"
     );
-    assert!(m.contains("gives ST 377-1:2011"), "{m}");
+    assert!(m.contains("gives ST 2067-2:2016, ST 377-1:2011"), "{m}");
 }
 
 /// What the unpinned resolution would have reported, and document evidence

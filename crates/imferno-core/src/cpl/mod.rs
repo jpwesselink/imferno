@@ -3196,6 +3196,14 @@ pub fn parse_cpl_with_options(
         }
     }
 
+    // An element named like the model's `ExtensionSequence` field is not that
+    // field (the list is rebuilt from the source XML below). Rename it, so a
+    // vendor element of that name is ignored like any unknown element instead
+    // of failing the parse (missing Id, or a non-adjacent repeat).
+    static EXT_FIELD_RE: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"<(/?)ExtensionSequence([\s/>])").unwrap());
+    let stripped = EXT_FIELD_RE.replace_all(&stripped, "<${1}ExtensionSequence.unmodelled${2}");
+
     let mut cpl: CompositionPlaylist = quick_xml::de::from_str(&stripped)?;
 
     // Extension Sequences are not fields of the model; keep them so their

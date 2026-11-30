@@ -339,6 +339,10 @@ export interface ValidationReport {
    */
   is_compliant: boolean;
   /**
+   * Whether everything in the package was validated. False when a finding says part of it was not (e.g. `IMFERNO:Cpl/ExtensionSequenceNotValidated` for S-ADM audio): then `is_compliant` only covers what was checked.
+   */
+  is_fully_validated: boolean;
+  /**
    * Whether the package is playable despite issues
    */
   is_playable: boolean;

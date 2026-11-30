@@ -397,6 +397,14 @@ impl fmt::Display for ValidationIssue {
     }
 }
 
+/// Whether `issue` says part of the input was not validated (a rule of
+/// [`crate::catalogue::imferno::NOT_VALIDATED`]).
+pub(crate) fn marks_not_validated(issue: &ValidationIssue) -> bool {
+    crate::catalogue::imferno::NOT_VALIDATED
+        .iter()
+        .any(|r| issue.rule.0 == format!("{}/{}", r.spec().id(), r.name()))
+}
+
 /// Comprehensive validation report
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -424,6 +432,11 @@ pub struct ValidationReport {
     pub is_playable: bool,
     /// Whether the package is compliant with base SMPTE standards
     pub is_compliant: bool,
+    /// Whether everything in the package was validated. False when a
+    /// finding says part of it was not (e.g.
+    /// `IMFERNO:Cpl/ExtensionSequenceNotValidated` for S-ADM audio): then
+    /// `is_compliant` only covers what was checked.
+    pub is_fully_validated: bool,
     /// Validation profile used
     pub profile: ValidationProfile,
     /// Timestamp of validation
@@ -440,12 +453,16 @@ impl ValidationReport {
             suppressed: Vec::new(),
             is_playable: true,
             is_compliant: true,
+            is_fully_validated: true,
             profile,
             timestamp: rfc3339_utc(jiff::Timestamp::now()),
         }
     }
 
     pub fn add(&mut self, issue: ValidationIssue) {
+        if marks_not_validated(&issue) {
+            self.is_fully_validated = false;
+        }
         match issue.severity {
             Severity::Critical => {
                 self.critical.push(issue);
@@ -520,6 +537,7 @@ impl ValidationReport {
         self.suppressed.extend(other.suppressed);
         self.is_playable = self.is_playable && other.is_playable;
         self.is_compliant = self.is_compliant && other.is_compliant;
+        self.is_fully_validated = self.is_fully_validated && other.is_fully_validated;
     }
 
     pub fn total_issues(&self) -> usize {
@@ -934,6 +952,40 @@ mod tests {
         report1.merge(report2);
         assert_eq!(report1.total_issues(), 2);
         assert!(report1.has_errors());
+    }
+
+    /// A notice that content was not validated keeps `is_compliant` (nothing
+    /// is known to be wrong) but clears `is_fully_validated`; merge ANDs it,
+    /// and `apply_rules` recomputes it from the findings left.
+    #[test]
+    fn not_validated_notice_clears_is_fully_validated() {
+        use crate::catalogue::imferno::{self, ImfernoEdition};
+        let notice = || {
+            ValidationIssue::from_rule(
+                &imferno::ExtensionSequenceNotValidated,
+                ImfernoEdition::Current,
+                "x",
+            )
+        };
+        let clean = ValidationReport::new(ValidationProfile::SMPTE);
+        assert!(clean.is_fully_validated);
+
+        let mut r = ValidationReport::new(ValidationProfile::SMPTE);
+        r.add(notice());
+        assert!(r.is_compliant && r.is_playable);
+        assert!(!r.is_fully_validated);
+
+        let mut merged = ValidationReport::new(ValidationProfile::SMPTE);
+        merged.merge(r.clone());
+        assert!(!merged.is_fully_validated);
+
+        let key = imferno::ExtensionSequenceNotValidated.id().0;
+        let off: crate::diagnostics::rules::RulesConfig =
+            serde_json::from_value(serde_json::json!({ key.clone(): "off" })).unwrap();
+        assert!(r.clone().apply_rules(&off).is_fully_validated);
+        let info: crate::diagnostics::rules::RulesConfig =
+            serde_json::from_value(serde_json::json!({ key: "info" })).unwrap();
+        assert!(!r.apply_rules(&info).is_fully_validated);
     }
 
     #[test]

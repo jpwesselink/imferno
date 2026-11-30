@@ -236,6 +236,7 @@ export const codes = {
     NotValidated: "XSD/NotValidated",
   },
   IMFERNO: {
+    ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated",
     EditionAssumed: "IMFERNO/EditionAssumed",
     EditionConflict: "IMFERNO/EditionConflict",
     EditionPinned: "IMFERNO/EditionPinned",

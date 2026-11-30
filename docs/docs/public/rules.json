@@ -3676,6 +3676,12 @@
           "rules": [
             {
               "category": "Structure",
+              "code": "IMFERNO:Cpl/ExtensionSequenceNotValidated",
+              "defaultSeverity": "warn",
+              "description": "The CPL contains Sequences of a kind imferno does not validate (Extension Sequences, e.g. ST 2067-203 MGASADMSignalSequence or ST 2067-2 CommentarySequence). Their EssenceDescriptor and Track File references are counted, but their essence, their Track Files and the constraints of the specification that defines them were not checked. The report is therefore not fully validated (is_fully_validated = false); is_compliant is unaffected because nothing is known to be wrong."
+            },
+            {
+              "category": "Structure",
               "code": "IMFERNO:Package/EditionAssumed",
               "defaultSeverity": "info",
               "description": "The edition of a spec applied to a document (the package, a CPL, the Asset Map) could not be determined: its namespace is shared by several editions and nothing in it tells them apart, or the evidence names no single one of them. The newest candidate was applied; the message names the namespace seen and the edition used."

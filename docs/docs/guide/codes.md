@@ -243,7 +243,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-21/RefLevelMissing` | Black Ref Level, White Ref Level or Color Range is absent from a CDCI descriptor. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
 | `ST2067-21/DisplayF2Offset` | DisplayF2Offset is absent where the edition requires it (2020: always; 2023 and 2026: interlaced structure). | Video | —✓ | —✓ | 6.2.1✓ error | 6.2.1✓ error | 7.2.1.1✓ error |
 | `ST2067-21/J2CLayoutValue` | J2CLayout is not { 'R', x, 'G', x, 'B', x, 0, ... } (R'G'B') or { 'Y', x, 'U', x, 'V', x, 0, ... } (Y'C'BC'R), where x is the pixel bit depth. | Encoding | —✓ | —✓ | 6.5.2✓ error | 6.5.2✓ error | 7.5.2✓ error |
-| `ST2067-21/PictureEssenceCoding` | Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01. | Encoding | —✓ | — | 6.2.5✓ error | 6.2.5✓ error | 7.2.5✓ error |
+| `ST2067-21/PictureEssenceCoding` | Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01. | Encoding | —✓ | 6.1.4✓ error | 6.2.5✓ error | 6.2.5✓ error | 7.2.5✓ error |
 | `ST2067-21/HtCodestreamConstraints` | HT-J2K codestream parameters carried by the JPEG 2000 sub-descriptor (Rsiz, CAP, SIZ, COD) break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1). | Encoding | —✓ | —✓ | —✓ | I✓ error | H✓ error |
 
 ## SMPTE ST 2067-201 — IAB Level 0 Plug-in

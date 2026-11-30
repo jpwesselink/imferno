@@ -1,7 +1,15 @@
-//! ST 2067-201 §5.10 / Annex C IAB labeling rules, evaluated against the
-//! RegXML produced by `mxf::metadata::parse_mxf_to_regxml` (AUDIT-18).
+//! ST 2067-201 §5.2 identification and §5.10 / Annex C IAB labeling rules,
+//! evaluated against the RegXML produced by `mxf::metadata::parse_mxf_to_regxml`
+//! (AUDIT-18).
 //!
-//! Three rules, all scoped to MXF files whose header metadata carries an
+//! - **§5.2** — "The ConformsToSpecifications element specified in Annex B
+//!   shall be present and contain a single instance of the Universal Label
+//!   (UL) specified in Table 4.1" (2026: Table 1), IMF_IABTrackFileLevel0
+//!   `060E2B34.0401010D.01010201.02000000`. Other ULs in the batch are
+//!   allowed (Annex B: each identifies a specification the file conforms
+//!   to); the comparison ignores the version byte.
+//!
+//! Three labeling rules, all scoped to MXF files whose header metadata carries an
 //! `IABEssenceDescriptor` (audio_mca.rs deliberately skips these files, so
 //! this module is the IAB counterpart of its §5.3.6 checks):
 //!
@@ -17,9 +25,8 @@
 //!   sub-descriptor type that could legitimately carry an MCAChannelID, any
 //!   occurrence in an IAB file violates Annex C Table C.1.
 //!
-//! Codes are emitted with the ST 2067-201:2021 prefix: the 2019 and 2021
-//! catalogues are bit-identical (verified snapshot diff), and at MXF level
-//! there is no CPL ApplicationIdentification to select an edition from.
+//! Codes carry the ST 2067-201 edition the package pass resolves for the
+//! track file (`spec_ed`).
 //!
 //! Native-only (same constraint as other `mxf::*` essence modules).
 
@@ -27,7 +34,22 @@ use std::path::Path;
 
 use crate::catalogue::st2067_201::{self, St2067_201Edition};
 use crate::diagnostics::{Location, ValidationIssue};
-use crate::mxf::audio_mca::count_elements;
+use crate::mxf::audio_mca::{count_elements, extract_all_fields, extract_field, parse_ul_bytes};
+
+/// ST 2067-201 §5.2 Table 4.1 (2026: Table 1) — IMF IAB Track File Level 0.
+const IMF_IAB_TRACK_FILE_LEVEL_0: &str = "urn:smpte:ul:060e2b34.0401010d.01010201.02000000";
+
+/// UL equality ignoring byte 8, the version byte (ST 377-1 §6.3).
+fn same_ul(a: &str, b: &str) -> bool {
+    match (parse_ul_bytes(a), parse_ul_bytes(b)) {
+        (Some(mut a), Some(mut b)) => {
+            a[7] = 0;
+            b[7] = 0;
+            a == b
+        }
+        _ => false,
+    }
+}
 
 /// Apply the §5.10.2 / Annex C.2 IAB labeling rules. Returns an empty Vec
 /// when no `IABEssenceDescriptor` is present (the file is not IAB essence).
@@ -45,6 +67,55 @@ pub fn check_iab_labeling(
     }
 
     let loc = || Location::new().with_file(path.to_path_buf());
+
+    // §5.2 — ConformsToSpecifications (Preface, Annex B) shall be present
+    // and contain a single instance of IMF_IABTrackFileLevel0.
+    match extract_field(regxml, "ConformsToSpecifications") {
+        None => issues.push(
+            ValidationIssue::from_rule(
+                &st2067_201::ConformsToSpecificationsMissing,
+                spec_ed,
+                format!(
+                    "MXF {} IAB Track File: the Preface carries no ConformsToSpecifications \
+                     element; ST 2067-201 §5.2 requires it, with a single instance of the IMF \
+                     IAB Track File Level 0 UL {IMF_IAB_TRACK_FILE_LEVEL_0}.",
+                    path.display(),
+                ),
+            )
+            .with_location(loc()),
+        ),
+        Some(batch) => {
+            let uls = extract_all_fields(&batch, "AUID");
+            let n = uls
+                .iter()
+                .filter(|ul| same_ul(ul, IMF_IAB_TRACK_FILE_LEVEL_0))
+                .count();
+            if n != 1 {
+                let listed = if uls.is_empty() {
+                    "no UL".to_string()
+                } else {
+                    uls.iter()
+                        .map(|u| format!("`{u}`"))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                };
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_201::ConformsToSpecificationsInvalid,
+                        spec_ed,
+                        format!(
+                            "MXF {} IAB Track File: ConformsToSpecifications holds {listed}, \
+                             with {n} instance(s) of the IMF IAB Track File Level 0 UL \
+                             {IMF_IAB_TRACK_FILE_LEVEL_0}; ST 2067-201 §5.2 requires a single \
+                             instance.",
+                            path.display(),
+                        ),
+                    )
+                    .with_location(loc()),
+                );
+            }
+        }
+    }
 
     // §5.10.2 — plain MCA label sub-descriptors are prohibited. The three
     // element names do not collide as substrings of each other or of
@@ -147,20 +218,73 @@ mod tests {
         );
     }
 
-    #[test]
-    fn clean_iab_file_passes() {
-        let xml = r#"<ns1:Preface><ns1:IABEssenceDescriptor>
+    /// A conformant IAB Preface with `conforms` as its
+    /// ConformsToSpecifications element.
+    fn iab_preface(conforms: &str) -> String {
+        format!(
+            r#"<ns1:Preface><ns1:IABEssenceDescriptor>
             <ns2:SubDescriptors>
                 <ns1:IABSoundfieldLabelSubDescriptor>
                     <ns2:MCATagSymbol>IAB</ns2:MCATagSymbol>
                 </ns1:IABSoundfieldLabelSubDescriptor>
             </ns2:SubDescriptors>
-        </ns1:IABEssenceDescriptor></ns1:Preface>"#;
-        let issues = check_iab_labeling(xml, Path::new("/iab.mxf"), St2067_201Edition::V2021);
+        </ns1:IABEssenceDescriptor>{conforms}</ns1:Preface>"#
+        )
+    }
+
+    fn conforms(uls: &[&str]) -> String {
+        let auids: String = uls
+            .iter()
+            .map(|u| format!("<ns3:AUID>{u}</ns3:AUID>"))
+            .collect();
+        format!("<ns2:ConformsToSpecifications>{auids}</ns2:ConformsToSpecifications>")
+    }
+
+    fn codes(xml: &str) -> Vec<String> {
+        check_iab_labeling(xml, Path::new("/iab.mxf"), St2067_201Edition::V2026)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    }
+
+    #[test]
+    fn clean_iab_file_passes() {
+        let xml = iab_preface(&conforms(&[IMF_IAB_TRACK_FILE_LEVEL_0]));
+        let issues = check_iab_labeling(&xml, Path::new("/iab.mxf"), St2067_201Edition::V2021);
         assert!(
             issues.is_empty(),
             "conformant IAB labeling must produce no issues, got: {issues:#?}"
         );
+    }
+
+    /// §5.2: other specifications may be listed besides IMF IAB Level 0,
+    /// and the version byte is ignored.
+    #[test]
+    fn conforms_to_specifications_with_other_uls_and_version_byte_passes() {
+        let xml = iab_preface(&conforms(&[
+            "urn:smpte:ul:060e2b34.04010101.0d010201.01010100",
+            "urn:smpte:ul:060e2b34.04010105.01010201.02000000",
+        ]));
+        assert!(codes(&xml).is_empty(), "{:?}", codes(&xml));
+    }
+
+    #[test]
+    fn conforms_to_specifications_missing_wrong_or_repeated_fires() {
+        assert_eq!(
+            codes(&iab_preface("")),
+            ["ST2067-201:2026:5.2/ConformsToSpecificationsMissing"]
+        );
+        for uls in [
+            &["urn:smpte:ul:060e2b34.0401010d.01010201.03000000"][..],
+            &[][..],
+            &[IMF_IAB_TRACK_FILE_LEVEL_0, IMF_IAB_TRACK_FILE_LEVEL_0][..],
+        ] {
+            assert_eq!(
+                codes(&iab_preface(&conforms(uls))),
+                ["ST2067-201:2026:5.2/ConformsToSpecificationsInvalid"],
+                "{uls:?}"
+            );
+        }
     }
 
     #[test]

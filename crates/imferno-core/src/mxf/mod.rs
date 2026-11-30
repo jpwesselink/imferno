@@ -29,6 +29,10 @@ pub mod iab_labeling;
 /// Top-level File Package UID, read from RegXML. Native-only.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod identification;
+/// ST 2067-202 §9.1 Essence Container UL of an ISXD Track File, against
+/// RegXML and the header partition pack. Native-only like `iab_labeling`.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod isxd;
 /// MXF header-metadata extraction via `regxml` — converts the full
 /// Preface tree (MaterialPackage, descriptors, MCA sub-descriptors)
 /// to RegXML for typed essence-rule application. Native-only.

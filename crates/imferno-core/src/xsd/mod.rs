@@ -69,6 +69,14 @@ const IMF_CPL_2013_XSD: &str = include_str!("../../specs/imf-cpl.xsd");
 // header text and reuses the 2016 namespace, so 2020-era CPLs validate against
 // this schema too.
 const IMF_CPL_2016_XSD: &str = include_str!("../../specs/st2067-3a-2016.xsd");
+// ST 2067-2 Core Constraints schemas, one per namespace. Their sequence
+// elements are typed with the CPL schema's types (cpl:SequenceType).
+const IMF_CC_2013_XSD: &str = include_str!("../../specs/imf-core-constraints-20130620.xsd");
+const IMF_CC_2016_XSD: &str = include_str!("../../specs/st2067-2a-2016.xsd");
+const IMF_CC_2020_XSD: &str = include_str!("../../specs/st2067-2a-2020.xsd");
+// ST 2067-21:2016 MaxCLL / MaxFALL; the 2020, 2023 and 2026 editions declare
+// the same elements in the same (2016) namespace.
+const IMF_APP2E_XSD: &str = include_str!("../../specs/st2067-21a-2016.xsd");
 const IMF_OPL_2014_XSD: &str = include_str!("../../specs/st2067-100a-2014.xsd");
 const IMF_SCM_2018_XSD: &str = include_str!("../../specs/st2067-9a-2018.xsd");
 const DCI_PKL_2007_XSD: &str = include_str!("../../specs/SMPTE-429-8-PKL-2007.xsd");
@@ -102,9 +110,13 @@ pub fn validate_parsed_cpl(cpl: &crate::cpl::CompositionPlaylist) -> Vec<Validat
     let Some(source_xml) = &cpl.source_xml else {
         return Vec::new();
     };
-    let (primary_xsd, schema) = match &cpl.namespace {
-        crate::cpl::CplNamespace::Smpte2067_3_2013 => (IMF_CPL_2013_XSD, XsdSchema::Cpl2013),
-        crate::cpl::CplNamespace::Smpte2067_3_2016 => (IMF_CPL_2016_XSD, XsdSchema::Cpl2016),
+    let (primary_xsd, schema, foreign) = match &cpl.namespace {
+        crate::cpl::CplNamespace::Smpte2067_3_2013 => {
+            (IMF_CPL_2013_XSD, XsdSchema::Cpl2013, CPL_2013_FOREIGN)
+        }
+        crate::cpl::CplNamespace::Smpte2067_3_2016 => {
+            (IMF_CPL_2016_XSD, XsdSchema::Cpl2016, CPL_2016_FOREIGN)
+        }
         // No vendored XSD for DCI / Unknown. Don't fail — the semantic
         // prose-rule layer still runs — but say so: a silent skip reads
         // as "schema-clean" when the schema pre-pass never ran at all.
@@ -122,8 +134,40 @@ pub fn validate_parsed_cpl(cpl: &crate::cpl::CompositionPlaylist) -> Vec<Validat
             .with_location(Location::new().with_cpl(cpl.id))];
         }
     };
-    validate_against_schema_as(source_xml, primary_xsd, Some(cpl.id), schema)
+    validate_composed(source_xml, primary_xsd, foreign, Some(cpl.id), schema)
 }
+
+/// Lax-wildcard namespaces of a 2067-3:2013 CPL with a vendored schema.
+const CPL_2013_FOREIGN: &[compose::Foreign] = &[
+    compose::Foreign {
+        ns: "http://www.smpte-ra.org/schemas/2067-2/2013",
+        xsd: IMF_CC_2013_XSD,
+        merge: true,
+    },
+    APP2E_FOREIGN,
+];
+
+/// Lax-wildcard namespaces of a 2067-3:2016 CPL (ST 2067-2:2016 and :2020
+/// both build on it) with a vendored schema.
+const CPL_2016_FOREIGN: &[compose::Foreign] = &[
+    compose::Foreign {
+        ns: "http://www.smpte-ra.org/schemas/2067-2/2016",
+        xsd: IMF_CC_2016_XSD,
+        merge: true,
+    },
+    compose::Foreign {
+        ns: "http://www.smpte-ra.org/ns/2067-2/2020",
+        xsd: IMF_CC_2020_XSD,
+        merge: true,
+    },
+    APP2E_FOREIGN,
+];
+
+const APP2E_FOREIGN: compose::Foreign = compose::Foreign {
+    ns: "http://www.smpte-ra.org/schemas/2067-21/2016",
+    xsd: IMF_APP2E_XSD,
+    merge: false,
+};
 
 /// Run the runtime-XSD validator against an Output Profile List XML.
 ///
@@ -270,6 +314,18 @@ fn validate_against_schema_as(
     cpl_id: Option<crate::assetmap::ImfUuid>,
     schema: XsdSchema,
 ) -> Vec<ValidationIssue> {
+    validate_composed(instance_xml, schema_xml, &[], cpl_id, schema)
+}
+
+/// [`validate_against_schema_as`] that also validates the islands of the
+/// `foreign` namespaces (see the `compose` module).
+fn validate_composed(
+    instance_xml: &str,
+    schema_xml: &str,
+    foreign: &[compose::Foreign],
+    cpl_id: Option<crate::assetmap::ImfUuid>,
+    schema: XsdSchema,
+) -> Vec<ValidationIssue> {
     let prepared = compose::prepare(&inline_dcml_types(schema_xml));
     let schema_doc = match uppsala::parse(&prepared.text) {
         Ok(d) => d,
@@ -294,7 +350,7 @@ fn validate_against_schema_as(
     let (errors, unchecked_types) = compose::split_unknown_xsi_types(
         drop_redundant(validator.validate(&instance_doc)),
         &instance_doc,
-        &compose::known_namespaces(&prepared),
+        &compose::known_namespaces(&prepared, foreign),
     );
     let mut issues: Vec<ValidationIssue> = errors
         .into_iter()
@@ -320,7 +376,9 @@ fn validate_against_schema_as(
     issues.extend(compose::validate_islands(
         instance_xml,
         &instance_doc,
+        schema_xml,
         &prepared,
+        foreign,
         cpl_id,
         schema,
     ));

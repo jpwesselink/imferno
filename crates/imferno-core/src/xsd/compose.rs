@@ -27,6 +27,18 @@
 //!    A `ds:` element in a slot that the primary schema reserves for a
 //!    specific element (`ref="ds:Signature"`) must be that element.
 //!
+//! The same island pass covers elements that sit in a lax `##other`
+//! wildcard of the primary schema and belong to a namespace imferno has a
+//! schema for (a [`Foreign`]): the ST 2067-2 Core Constraints sequences
+//! (`cc:MainImageSequence`, ...) and `ApplicationIdentification` in a CPL's
+//! SequenceList / ExtensionProperties, and the ST 2067-21 `MaxCLL` /
+//! `MaxFALL`. A lax wildcard validates an element whose global declaration
+//! is known, so these are checked when that declaration exists and skipped
+//! when it does not, exactly as lax processing prescribes. The ST 2067-2
+//! declarations are typed with the CPL's own types (`cpl:SequenceType`);
+//! for those islands the 2067-2 declarations are merged into the CPL schema
+//! and the island's 2067-2 namespace is mapped onto the CPL namespace.
+//!
 //! Islands keep their source position: the cut-out text is preceded by as
 //! many line breaks and spaces as preceded it in the original document, and
 //! the in-scope namespace declarations are added to the island's start tag
@@ -218,37 +230,71 @@ fn resolve_prefix(doc: &Document, node: NodeId, prefix: &str) -> Option<String> 
 }
 
 /// Namespaces whose components the primary pass can resolve.
-pub(super) fn known_namespaces(prepared: &Prepared) -> Vec<&str> {
-    vec![prepared.tns.as_str(), XMLDSIG_NS]
+pub(super) fn known_namespaces<'a>(prepared: &'a Prepared, foreign: &[Foreign]) -> Vec<&'a str> {
+    let mut known = vec![prepared.tns.as_str(), XMLDSIG_NS];
+    known.extend(foreign.iter().map(|f| f.ns));
+    known
+}
+
+/// A namespace the primary schema reaches through a lax wildcard, with the
+/// schema that declares it.
+pub(super) struct Foreign {
+    /// Target namespace of `xsd`.
+    pub ns: &'static str,
+    /// The schema text.
+    pub xsd: &'static str,
+    /// `xsd` declares its elements with types of the primary schema (the
+    /// ST 2067-2 sequences are `cpl:SequenceType`): validate its islands
+    /// against the primary schema with these declarations merged in.
+    pub merge: bool,
+}
+
+/// A compiled island validator and the global elements its schema declares.
+struct IslandSchema {
+    validator: uppsala::XsdValidator,
+    globals: Vec<String>,
 }
 
 /// Validate the islands of `doc` (see the module docs).
 pub(super) fn validate_islands(
     src: &str,
     doc: &Document,
+    primary_xsd: &str,
     prepared: &Prepared,
+    foreign: &[Foreign],
     cpl_id: Option<crate::assetmap::ImfUuid>,
     schema: XsdSchema,
 ) -> Vec<ValidationIssue> {
-    if prepared.typed.is_empty() && prepared.refs.is_empty() {
+    let has_ds = !(prepared.typed.is_empty() && prepared.refs.is_empty());
+    if !has_ds && foreign.is_empty() {
         return Vec::new();
     }
     let Some(root) = doc.document_element() else {
         return Vec::new();
     };
 
-    let mut validator: Option<Result<uppsala::XsdValidator, String>> = None;
+    let mut compiled: Vec<(&str, Result<IslandSchema, String>)> = Vec::new();
     let mut issues = Vec::new();
-    let mut stack: Vec<NodeId> = doc.children_iter(root).rev().collect();
-    while let Some(node) = stack.pop() {
+    // (node, namespace of the foreign island it lies in)
+    let mut stack: Vec<(NodeId, Option<&str>)> =
+        doc.children_iter(root).rev().map(|n| (n, None)).collect();
+    while let Some((node, inside)) = stack.pop() {
         let Some(elem) = doc.element(node) else {
             continue;
         };
-        let ns = elem.name.namespace_uri.as_deref();
+        let ns = elem.name.namespace_uri.as_deref().unwrap_or("");
         let local = elem.name.local_name.as_ref();
-        let rename = if ns == Some(XMLDSIG_NS) {
-            // A ds element directly under the document element sits in one
-            // of the root type's `ref="ds:E"` slots; it must be that element.
+        let push_children = |stack: &mut Vec<(NodeId, Option<&'static str>)>,
+                             inside: Option<&'static str>| {
+            stack.extend(doc.children_iter(node).rev().map(|n| (n, inside)));
+        };
+
+        // What this element is: an xmldsig island (as itself or renamed to
+        // the xmldsig element of its declared type), a foreign island, or
+        // neither.
+        let (island_ns, rename, collapse): (&str, Option<&'static str>, bool) = if has_ds
+            && ns == XMLDSIG_NS
+        {
             if doc.parent(node) == Some(root) && !prepared.refs.iter().any(|r| r == local) {
                 issues.push(position_issue(
                     doc,
@@ -267,38 +313,61 @@ pub(super) fn validate_islands(
                 ));
                 continue;
             }
-            None
-        } else if ns == Some(prepared.tns.as_str()) {
+            (XMLDSIG_NS, None, false)
+        } else if has_ds && ns == prepared.tns {
             match prepared.typed.iter().find(|(n, _)| n == local) {
-                Some((_, element)) => Some(*element),
+                Some((_, element)) => (XMLDSIG_NS, Some(*element), false),
                 None => {
-                    stack.extend(doc.children_iter(node).rev());
+                    push_children(&mut stack, inside_static(inside, foreign));
                     continue;
                 }
             }
+        } else if let Some(f) = foreign.iter().find(|f| f.ns == ns && inside != Some(f.ns)) {
+            // Its content is part of this island; look inside only for
+            // islands of other namespaces (e.g. ds-typed HashAlgorithm).
+            push_children(&mut stack, Some(f.ns));
+            (f.ns, None, f.merge)
         } else {
-            stack.extend(doc.children_iter(node).rev());
+            push_children(&mut stack, inside_static(inside, foreign));
             continue;
         };
 
-        let Some(text) = island_text(src, doc, node, rename) else {
-            continue;
+        let entry = match compiled.iter().position(|(n, _)| *n == island_ns) {
+            Some(at) => at,
+            None => {
+                compiled.push((
+                    island_ns,
+                    island_schema(island_ns, primary_xsd, prepared, foreign),
+                ));
+                compiled.len() - 1
+            }
         };
-        let v = validator.get_or_insert_with(xmldsig_validator);
-        let v = match v {
-            Ok(v) => v,
+        let island_schema = match &compiled[entry].1 {
+            Ok(s) => s,
             Err(e) => {
                 issues.push(
                     ValidationIssue::from_rule(
                         &xsd::ValidationAborted,
                         schema,
-                        format!("XSD validation aborted: xmldsig schema: {e}"),
+                        format!("XSD validation aborted: schema for {island_ns}: {e}"),
                     )
                     .with_location(cpl_location(cpl_id)),
                 );
                 return issues;
             }
         };
+        // Lax processing: an element without a global declaration is not
+        // assessed. (A renamed root always has one.)
+        if rename.is_none() && !island_schema.globals.iter().any(|g| g == local) {
+            continue;
+        }
+
+        let Some(mut text) = island_text(src, doc, node, rename) else {
+            continue;
+        };
+        if collapse {
+            text = collapse_namespace(&text, island_ns, &prepared.tns);
+        }
         let island = match uppsala::parse(&text) {
             Ok(d) => d,
             // The island is a well-formed part of a well-formed document;
@@ -315,7 +384,7 @@ pub(super) fn validate_islands(
                 continue;
             }
         };
-        for err in super::drop_redundant(v.validate(&island)) {
+        for err in super::drop_redundant(island_schema.validator.validate(&island)) {
             let mut issue = super::translate(err, cpl_id, schema);
             if let Some(element) = rename {
                 issue.message = format!(
@@ -332,12 +401,159 @@ pub(super) fn validate_islands(
     issues
 }
 
-fn xmldsig_validator() -> Result<uppsala::XsdValidator, String> {
-    let text = strip_doctype(XMLDSIG_XSD);
-    let doc = uppsala::parse(&text).map_err(|e| format!("{e:?}"))?;
-    let mut v = uppsala::XsdValidator::from_schema(&doc).map_err(|e| format!("{e:?}"))?;
-    super::configure(&mut v);
-    Ok(v)
+/// `inside` with the lifetime of the foreign table (namespaces are
+/// `'static` there).
+fn inside_static(inside: Option<&str>, foreign: &[Foreign]) -> Option<&'static str> {
+    inside.and_then(|ns| foreign.iter().find(|f| f.ns == ns).map(|f| f.ns))
+}
+
+/// Compile the schema islands of namespace `ns` are validated against.
+fn island_schema(
+    ns: &str,
+    primary_xsd: &str,
+    prepared: &Prepared,
+    foreign: &[Foreign],
+) -> Result<IslandSchema, String> {
+    if ns == XMLDSIG_NS {
+        let text = strip_doctype(XMLDSIG_XSD);
+        return compile(&text, global_elements(&text)?);
+    }
+    let f = foreign
+        .iter()
+        .find(|f| f.ns == ns)
+        .ok_or_else(|| format!("no schema for {ns}"))?;
+    let globals = global_elements(f.xsd)?;
+    if !f.merge {
+        return compile(f.xsd, globals);
+    }
+    let merged = merge_into_primary(primary_xsd, f.xsd, f.ns, &prepared.tns)?;
+    let merged = prepare(&super::inline_dcml_types(&merged)).text;
+    compile(&merged, globals)
+}
+
+fn compile(text: &str, globals: Vec<String>) -> Result<IslandSchema, String> {
+    let doc = uppsala::parse(text).map_err(|e| format!("{e:?}"))?;
+    let mut validator = uppsala::XsdValidator::from_schema(&doc).map_err(|e| format!("{e:?}"))?;
+    super::configure(&mut validator);
+    Ok(IslandSchema { validator, globals })
+}
+
+/// Names of the top-level `element` declarations of a schema.
+fn global_elements(xsd_text: &str) -> Result<Vec<String>, String> {
+    let doc = uppsala::parse(xsd_text).map_err(|e| format!("{e:?}"))?;
+    let root = doc
+        .document_element()
+        .ok_or_else(|| "schema has no root".to_string())?;
+    Ok(doc
+        .children_iter(root)
+        .filter_map(|n| doc.element(n))
+        .filter(|e| e.name.local_name == "element")
+        .filter_map(|e| e.get_attribute("name").map(str::to_string))
+        .collect())
+}
+
+/// Append the top-level declarations of `foreign_xsd` (target namespace
+/// `foreign_ns`) to `primary_xsd` (target namespace `tns`), re-targeted to
+/// `tns`: every child keeps the foreign root's namespace bindings, with the
+/// foreign namespace rebound to `tns`. Imports and annotations are dropped.
+fn merge_into_primary(
+    primary_xsd: &str,
+    foreign_xsd: &str,
+    foreign_ns: &str,
+    tns: &str,
+) -> Result<String, String> {
+    let doc = uppsala::parse(foreign_xsd).map_err(|e| format!("{e:?}"))?;
+    let root = doc
+        .document_element()
+        .ok_or_else(|| "schema has no root".to_string())?;
+    let mut bindings = String::new();
+    for (p, uri) in &doc
+        .element(root)
+        .ok_or("schema has no root")?
+        .namespace_declarations
+    {
+        let uri = if uri.as_ref() == foreign_ns {
+            tns
+        } else {
+            uri.as_ref()
+        };
+        if p.is_empty() {
+            bindings.push_str(&format!(" xmlns=\"{}\"", escape_attr(uri)));
+        } else {
+            bindings.push_str(&format!(" xmlns:{p}=\"{}\"", escape_attr(uri)));
+        }
+    }
+    let mut decls = String::new();
+    for child in doc.children_iter(root) {
+        let Some(e) = doc.element(child) else {
+            continue;
+        };
+        if matches!(
+            e.name.local_name.as_ref(),
+            "import" | "include" | "annotation"
+        ) {
+            continue;
+        }
+        let text = doc.node_source(child).ok_or("declaration without source")?;
+        let name_end = text[1..]
+            .find(|c: char| c.is_whitespace() || c == '/' || c == '>')
+            .map(|i| i + 1)
+            .ok_or("malformed declaration")?;
+        decls.push_str("\n  ");
+        decls.push_str(&text[..name_end]);
+        decls.push_str(&bindings);
+        decls.push_str(&text[name_end..]);
+    }
+    decls.push('\n');
+    let close = primary_xsd
+        .rfind("</xs:schema>")
+        .ok_or("primary schema has no </xs:schema>")?;
+    Ok(format!(
+        "{}{decls}{}",
+        &primary_xsd[..close],
+        &primary_xsd[close..]
+    ))
+}
+
+/// Rebind every `xmlns` / `xmlns:p` declaration of `from` in `text` to `to`.
+fn collapse_namespace(text: &str, from: &str, to: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find("xmlns") {
+        out.push_str(&rest[..at]);
+        let tail = &rest[at..];
+        // xmlns[:prefix] = "value"
+        let name_len = tail
+            .find(|c: char| c.is_whitespace() || c == '=')
+            .unwrap_or(tail.len());
+        let after_name = &tail[name_len..];
+        let trimmed = after_name.trim_start();
+        let replaced = trimmed.strip_prefix('=').and_then(|v| {
+            let v = v.trim_start();
+            let quote = v.chars().next().filter(|q| *q == '"' || *q == '\'')?;
+            let body = &v[1..];
+            let end = body.find(quote)?;
+            (&body[..end] == from).then(|| {
+                let consumed = tail.len() - body[end + 1..].len();
+                (
+                    format!("{}={quote}{to}{quote}", &tail[..name_len]),
+                    consumed,
+                )
+            })
+        });
+        match replaced {
+            Some((decl, consumed)) => {
+                out.push_str(&decl);
+                rest = &tail[consumed..];
+            }
+            None => {
+                out.push_str("xmlns");
+                rest = &tail[5..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 fn cpl_location(cpl_id: Option<crate::assetmap::ImfUuid>) -> Location {
@@ -532,7 +748,50 @@ mod tests {
 
     #[test]
     fn xmldsig_schema_compiles() {
-        xmldsig_validator().expect("vendored xmldsig schema compiles");
+        let p = prepare("");
+        let s = island_schema(XMLDSIG_NS, "", &p, &[]).expect("xmldsig schema compiles");
+        assert!(s.globals.iter().any(|g| g == "Signature"));
+    }
+
+    #[test]
+    fn collapse_namespace_rebinds_only_declarations() {
+        let t = r#"<a xmlns:cc="urn:x" xmlns='urn:x' b="urn:x">urn:x</a>"#;
+        assert_eq!(
+            collapse_namespace(t, "urn:x", "urn:y"),
+            r#"<a xmlns:cc="urn:y" xmlns='urn:y' b="urn:x">urn:x</a>"#
+        );
+    }
+
+    #[test]
+    fn merged_core_constraints_do_not_collide_with_the_cpl_schema() {
+        for (cpl, cc) in [
+            (
+                super::super::IMF_CPL_2013_XSD,
+                super::super::IMF_CC_2013_XSD,
+            ),
+            (
+                super::super::IMF_CPL_2016_XSD,
+                super::super::IMF_CC_2016_XSD,
+            ),
+            (
+                super::super::IMF_CPL_2016_XSD,
+                super::super::IMF_CC_2020_XSD,
+            ),
+        ] {
+            let cpl_names = global_names(cpl);
+            for n in global_names(cc) {
+                assert!(!cpl_names.contains(&n), "{n} is declared in both");
+            }
+        }
+    }
+
+    fn global_names(xsd: &str) -> Vec<String> {
+        let doc = uppsala::parse(xsd).unwrap();
+        let root = doc.document_element().unwrap();
+        doc.children_iter(root)
+            .filter_map(|n| doc.element(n))
+            .filter_map(|e| e.get_attribute("name").map(str::to_string))
+            .collect()
     }
 
     #[test]

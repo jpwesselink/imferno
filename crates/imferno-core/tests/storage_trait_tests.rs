@@ -44,3 +44,28 @@ fn fs_read_to_string_errors_on_non_utf8() {
 
     assert!(storage.read_to_string(&uri).is_err());
 }
+
+/// A top-level XML file swapped for a symbolic link out of the package
+/// between the listing and the read is not followed: `list` reports a link
+/// as no file, and `read_to_string` refuses one (O_NOFOLLOW).
+#[cfg(unix)]
+#[test]
+fn fs_read_to_string_does_not_follow_a_swapped_in_symlink() {
+    let dir = make_fixture();
+    let outside = tempfile::tempdir().unwrap();
+    fs::write(outside.path().join("secret.xml"), "<secret/>").unwrap();
+    let storage = FsStorage::new();
+    let uri = StorageUri::parse(dir.path().to_str().unwrap()).unwrap();
+    let listed = storage
+        .list(&uri)
+        .unwrap()
+        .into_iter()
+        .find(|e| e.uri.ends_with("CPL_test.xml"))
+        .unwrap();
+    // Swap the listed file for a link to a file outside the directory.
+    let cpl = dir.path().join("CPL_test.xml");
+    fs::remove_file(&cpl).unwrap();
+    std::os::unix::fs::symlink(outside.path().join("secret.xml"), &cpl).unwrap();
+    let read = storage.read_to_string(&StorageUri::parse(&listed.uri).unwrap());
+    assert!(read.is_err(), "followed the link: {read:?}");
+}

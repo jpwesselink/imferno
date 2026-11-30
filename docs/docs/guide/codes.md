@@ -56,6 +56,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 |------|-------------|----------|------|
 | `ST429-8/SizeMismatch` | The asset's size differs from the Size element the Packing List declares for it. | Asset | 6.4✓ error |
 | `ST429-8/ChecksumMismatch` | The asset's SHA-1 message digest differs from the Hash element the Packing List declares for it. | Asset | 6.3✓ error |
+| `ST429-8/MalformedXml` | The Packing List document is not a well-formed XML 1.0 document (§5). | Structure | 5✓ error |
 
 ## SMPTE ST 429-9 — Asset Mapping and File Segmentation
 
@@ -73,6 +74,13 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST429-9/AssetMapHasNoPackingList` | AssetMap declares no asset as a PackingList (ST 429-9 §6.3). | Structure | 6.3✓ critical |
 | `ST429-9/PklIdNotInAssetMap` | PKL document Id is not declared as a PackingList asset in the AssetMap. | Reference | 6.3✓ error |
 | `ST429-9/AssetMapMalformedXml` | The ASSETMAP.xml document is not well-formed XML. | Structure | 11✓ error |
+| `ST429-9/PackingListFlagNotPkl` | An Asset Map asset flagged as a Packing List is not a Packing List document (§6.3). | Structure | 6.3✓ error |
+| `ST429-9/VolumeCountNotOne` | The Asset Map VolumeCount element is not 1 (§5.4). | Structure | 5.4✓ error |
+| `ST429-9/ChunkCountNotOne` | An Asset Map ChunkList does not contain exactly one Chunk element (§6.4). | Structure | 6.4✓ error |
+| `ST429-9/ChunkVolumeIndexNotOne` | A Chunk VolumeIndex element is present and not 1 (§7.2). | Structure | 7.2✓ error |
+| `ST429-9/ChunkOffsetNotZero` | A Chunk Offset element is present and not 0 (§7.3). | Structure | 7.3✓ error |
+| `ST429-9/ChunkLengthMismatch` | A Chunk Length element is present and not the length in bytes of the asset (§7.4). | Structure | 7.4✓ error |
+| `ST429-9/SymbolicLink` | An Asset Map Path resolves through a symbolic link, which should not be used (Basic Map Profile v2). | Structure | A.2✓ warning |
 
 ## SMPTE ST 2067-2 — Core Constraints
 
@@ -80,6 +88,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 |------|-------------|----------|------|------|------|
 | `ST2067-2/NotImfCompositionPlaylist` | The CPL is not an IMF Composition Playlist: its namespace is not an ST 2067-3 namespace (e.g. a D-Cinema ST 429-7 CPL). No ST 2067-3, Core Constraints or application rules are applied to it. | Structure | 6.1✓ error | 6.1✓ error | 6.1✓ error |
 | `ST2067-2/PklMalformedXml` | A Packing List document is not well-formed XML. | Structure | 7.1✓ error | K✓ error | J✓ error |
+| `ST2067-2/NoPackingList` | The package has no Packing List: the Asset Map locates no asset that is a Packing List. | Structure | 7.1✓ critical | —✓ | —✓ |
 | `ST2067-2/NoCpls` | No CPL assets found in the AssetMap. | Structure | —✓ | 7.2.1✓ info | 7.2✓ info |
 | `ST2067-2/SizeMismatch` | Declared file size does not match the on-disk size. | Asset | —✓ | K✓ error | J✓ error |
 | `ST2067-2/FileNotFound` | A referenced asset file is not present at the declared path. | Asset | 7.1✓ error | 7.2.1✓ error | 7.2✓ error |
@@ -87,7 +96,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-2/UnresolvedUuid` | An asset listed in the Packing List is not in the AssetMap. | Reference | —✓ | 8.3✓ warning | 8.3✓ warning |
 | `ST2067-2/TrackFileNotInPackage` | A CPL track file is not in this package; an IMP need not contain complete compositions (e.g. a supplemental package referring to the original version). | Reference | 7.6✓ info | 7.2.3✓ info | 7.2✓ info |
 | `ST2067-2/DuplicateUuid` | Two or more assets within the package share the same UUID. | Reference | 7.2✓ error | 7.3.1✓ error | 7.3.1✓ error |
-| `ST2067-2/PklUnknownNamespace` | PKL document namespace is not one of the published SMPTE PKL namespaces. | Structure | 7.1✓ error | K✓ error | J✓ error |
+| `ST2067-2/PklUnknownNamespace` | PKL document namespace is not the Packing List namespace of the edition: ST 429-8 (2013 §7.1), http://www.smpte-ra.org/schemas/2067-2/2016/PKL (2016 Annex K, 2020 Annex J). | Structure | 7.1✓ error | K✓ error | J✓ error |
 | `ST2067-2/VirtualTrackEditRate` | All resources in a virtual track shall have the same edit rate. | Timing | 6.3✓ error | 6.3✓ error | 6.3✓ error |
 | `ST2067-2/TimedTextSampleRate` | DCTimedTextDescriptor SampleRate is missing. | Subtitle | 5.4.2✓ error | 5.4.2✓ error | 5.4.2✓ error |
 | `ST2067-2/TimedTextEmptyLanguageTag` | Empty language tag in RFC5646LanguageTagList. | Subtitle | 5.4.4✓ error | 5.4.4✓ error | 5.4.4✓ error |
@@ -131,6 +140,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-2/TimedTextMappingKindNot0x13` | Timed-text Essence Container UL Mapping Kind byte (byte 14) must be 13h, Timed Text (ST 429-5 Annex A Table A.1). | Container | 5.4.2✓ error | 5.4.2✓ error | 5.4.2✓ error |
 | `ST2067-2/MainImageVirtualTrackCount` | A Composition shall contain exactly one Main Image Virtual Track. | Structure | 6.3.1✓ error | 6.3.1✓ error | 6.3.1✓ error |
 | `ST2067-2/AudioVirtualTrackMissing` | A Composition shall contain one or more Audio Virtual Tracks (ST 2067-2:2013 and 2016; 2020 allows zero). | Structure | 6.3.2✓ error | 6.3.2✓ error | —✓ |
+| `ST2067-2/TrackFileMediaType` | The Packing List Type of a Track File is not application/mxf (§5.1.6). | Asset | 5.1.6✓ error | 5.1.6✓ error | 5.1.6✓ error |
 
 ## SMPTE ST 2067-3 — Composition Playlist
 
@@ -162,6 +172,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-3/SourceEncodingMissing` | A non-marker resource is missing its SourceEncoding (a required element of TrackFileResourceType). | Reference | 6.12✓ error | 6.12✓ error | 6.12✓ error |
 | `ST2067-3/VirtualTrackContinuity` | A virtual track is missing from one or more segments. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
 | `ST2067-3/DanglingEssenceDescriptor` | EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource. | Reference | 6.1.10.1✓ error | 6.1.10.1✓ error | 6.1.10.1✓ error |
+| `ST2067-3/CplMediaType` | The Packing List Type of a Composition Playlist is not text/xml (§5.3). | Structure | 5.3✓ error | 5.3✓ error | 5.3✓ error |
 | `ST2067-3/UniqueSequenceId` | Two Sequences share an Id; the Id shall uniquely identify the Sequence. | Structure | 6.10.1✓ error | 6.10.1✓ error | 6.10.1✓ error |
 | `ST2067-3/ContentMaturityRatingAgencyDuplicate` | Two ContentMaturityRating elements of one ContentMaturityRatingList have the same Agency. | Metadata | 6.5.4✓ error | 6.5.4✓ error | 6.5.4✓ error |
 | `ST2067-3/LocaleRegionInvalid` | Locale Region is not a region subtag (RFC 5646: 2ALPHA or 3DIGIT). | Metadata | 6.5.3✓ error | 6.5.3✓ error | 6.5.3✓ error |
@@ -182,11 +193,11 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | Rule | Description | Category | 2018 |
 |------|-------------|----------|------|
 | `ST2067-9/MalformedXml` | SidecarCompositionMap document is not well-formed XML (§6.1). | Reference | 6.1✓ critical |
-| `ST2067-9/SidecarAssetReferencedByVirtualTrack` | A sidecar asset shall not be referenced by any Virtual Track in a CPL (§5). | Reference | 5✓ error |
+| `ST2067-9/SidecarAssetReferencedByVirtualTrack` | A sidecar asset shall not be referenced by any Virtual Track of its associated Compositions (§5). | Reference | 5✓ error |
 | `ST2067-9/DuplicateAssetId` | Duplicate SidecarAsset Id within SidecarAssetList (§7.2.3). | Reference | 7.2.3✓ error |
 | `ST2067-9/SignerWithoutSignature` | Signer element is present but the required Signature element is absent (§7.2.4). | Reference | 7.2.4✓ error |
 | `ST2067-9/SignatureWithoutSigner` | Signature element is present but the required Signer element is absent (§7.2.5). | Reference | 7.2.5✓ error |
-| `ST2067-9/SidecarAssetNotFound` | SidecarAsset Id is not present in the package AssetMap (§7.3.1). | Reference | 7.3.1✓ error |
+| `ST2067-9/SidecarAssetNotFound` | SidecarAsset Id is not an asset of the Packing List of the IMP that carries the SCM (§8). | Reference | 8✓ error |
 | `ST2067-9/CplNotFound` | CPLId in AssociatedCPLList does not reference a known CPL in this package (§7.3.1.1). | Reference | 7.3.1.1✓ warning |
 | `ST2067-9/DuplicateCplId` | Duplicate CPLId within a single AssociatedCPLList (§7.3.1.1). | Reference | 7.3.1.1✓ error |
 
@@ -344,7 +355,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `IMFERNO/XmlReadError` | An XML file could not be read from disk. | Structure | Package warning |
 | `IMFERNO/ReadDirError` | Could not scan the package directory. | Structure | Package info |
 | `IMFERNO/DirEntryError` | Could not read a directory entry while scanning for unlisted essences. | Structure | Package info |
-| `IMFERNO/PathTraversal` | An asset chunk path attempts to escape the package root directory (path traversal). | Structure | Package error |
+| `IMFERNO/PathTraversal` | An asset chunk path attempts to escape the package root directory (path traversal): lexically, or through a symbolic link whose target is outside the root. Such an asset is not read. | Structure | Package error |
 | `IMFERNO/ApplicationProfileNotValidated` | Application-profile validation was not performed for the CPL: ApplicationIdentification is absent or lists URIs imferno has no validator for. | Structure | Package warning |
 | `IMFERNO/RuleNotInEdition` | Internal: a check reported a rule against an edition whose table row says the edition does not contain it. The finding was dropped; please report this as an imferno bug. | Structure | Engine warning |
 

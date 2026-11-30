@@ -840,3 +840,37 @@ fn notices_lead_with_one_short_plain_sentence() {
     // MXF EditionPinned is reported only when a pin changes a file's editions).
     assert!(seen >= 8, "{seen}");
 }
+
+/// An empty AssetList is not reported under ST 429-9:2014 §11 for a 2013
+/// package (ST 2067-2:2013 references no edition of ST 429-9); the package
+/// is still reported, under ST 2067-2:2013 §7.1, because its Asset Map then
+/// locates no Packing List. Checked as 2016 it gets the §11 finding.
+#[test]
+fn empty_asset_list_of_a_2013_package_is_reported_under_2067_2() {
+    let mut pkg = package("NYCbCrLT_3840x2160x23.98x10min");
+    pkg.asset_map.asset_list.assets.clear();
+    let opts = |core| ValidationOptions {
+        core_spec: Some(core),
+        skip_disk_checks: true,
+        ..Default::default()
+    };
+    let report = pkg.validate(&opts(CoreSpecTarget::St2067_2_2013));
+    let issues = all(&report);
+    assert!(
+        !issues.iter().any(|i| i.spec == imferno_core::Spec::St429_9),
+        "{report}"
+    );
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.code == "ST2067-2:2013:7.1/NoPackingList"),
+        "{report}"
+    );
+    let report = pkg.validate(&opts(CoreSpecTarget::St2067_2_2016));
+    assert!(
+        all(&report)
+            .iter()
+            .any(|i| i.code == "ST429-9:2014:11/AssetListEmpty"),
+        "{report}"
+    );
+}

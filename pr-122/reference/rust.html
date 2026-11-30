@@ -6,12 +6,12 @@
 <script src="/imferno/pr-122/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-122/static/css/styles.a6164f0427.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-122/static/js/async/route-20bfea7630bc.8438db9e80.js" as="script">
+<link rel="preload" href="/imferno/pr-122/static/js/async/route-20bfea7630bc.bba573d63d.js" as="script">
 <script defer src="/imferno/pr-122/static/js/styles.6227844a5b.js"></script>
 <script defer src="/imferno/pr-122/static/js/lib-react.365a600316.js"></script>
 <script defer src="/imferno/pr-122/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/pr-122/static/js/f.064669a3ba.js"></script>
-<script defer src="/imferno/pr-122/static/js/index.4a290cde1f.js"></script>
+<script defer src="/imferno/pr-122/static/js/index.994983d115.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.5">
 <link rel="alternate" type="text/markdown" href="/imferno/pr-122/reference/rust.md">
@@ -170,8 +170,13 @@ is now on by default (<code>skip_hashes</code> opts out).</p>
 <span class="line"><span style="color:var(--shiki-token-keyword)">    pub</span><span style="color:var(--shiki-foreground)"> errors</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-function)">       Vec</span><span style="color:var(--shiki-foreground)">&lt;</span><span style="color:var(--shiki-token-function)">ValidationIssue</span><span style="color:var(--shiki-foreground)">&gt;,</span></span>
 <span class="line"><span style="color:var(--shiki-token-keyword)">    pub</span><span style="color:var(--shiki-foreground)"> warnings</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-function)">     Vec</span><span style="color:var(--shiki-foreground)">&lt;</span><span style="color:var(--shiki-token-function)">ValidationIssue</span><span style="color:var(--shiki-foreground)">&gt;,</span></span>
 <span class="line"><span style="color:var(--shiki-token-keyword)">    pub</span><span style="color:var(--shiki-foreground)"> info</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-function)">         Vec</span><span style="color:var(--shiki-foreground)">&lt;</span><span style="color:var(--shiki-token-function)">ValidationIssue</span><span style="color:var(--shiki-foreground)">&gt;,</span></span>
+<span class="line"><span style="color:var(--shiki-token-keyword)">    pub</span><span style="color:var(--shiki-foreground)"> suppressed</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-function)">   Vec</span><span style="color:var(--shiki-foreground)">&lt;</span><span style="color:var(--shiki-token-function)">ValidationIssue</span><span style="color:var(--shiki-foreground)">&gt;, </span><span style="color:var(--shiki-token-comment)">// switched off by a rule override</span></span>
 <span class="line"><span style="color:var(--shiki-token-keyword)">    pub</span><span style="color:var(--shiki-foreground)"> is_playable</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-function)">  bool</span><span style="color:var(--shiki-foreground)">,</span></span>
 <span class="line"><span style="color:var(--shiki-token-keyword)">    pub</span><span style="color:var(--shiki-foreground)"> is_compliant</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-function)"> bool</span><span style="color:var(--shiki-foreground)">,</span></span>
+<span class="line"><span style="color:var(--shiki-token-comment)">    /// False when part of the package was not validated (e.g. an S-ADM</span></span>
+<span class="line"><span style="color:var(--shiki-token-comment)">    /// Extension Sequence): then `is_compliant` covers only what was</span></span>
+<span class="line"><span style="color:var(--shiki-token-comment)">    /// checked. Switching the notice off with a rule override keeps it false.</span></span>
+<span class="line"><span style="color:var(--shiki-token-keyword)">    pub</span><span style="color:var(--shiki-foreground)"> is_fully_validated</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-function)"> bool</span><span style="color:var(--shiki-foreground)">,</span></span>
 <span class="line"><span style="color:var(--shiki-token-keyword)">    pub</span><span style="color:var(--shiki-foreground)"> profile</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-function)">      ValidationProfile</span><span style="color:var(--shiki-foreground)">,</span></span>
 <span class="line"><span style="color:var(--shiki-token-keyword)">    pub</span><span style="color:var(--shiki-foreground)"> timestamp</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-function)">    String</span><span style="color:var(--shiki-foreground)">,</span></span>
 <span class="line"><span style="color:var(--shiki-foreground)">}</span></span>

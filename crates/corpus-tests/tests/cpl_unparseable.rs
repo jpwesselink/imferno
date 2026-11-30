@@ -147,9 +147,60 @@ fn schema_valid_cpl_imferno_cannot_read_is_a_warning_not_an_error() {
         "{:#?}",
         codes(&report)
     );
-    // TODO(#115): once ValidationReport::is_fully_validated lands, add
-    // CplUnparseable to its NOT_VALIDATED list and assert here that
-    // is_fully_validated is false (and CLI --require-full-validation exits 4).
+    // Not an error, but the CPL's rules were not checked.
+    assert!(report.is_compliant, "{:#?}", codes(&report));
+    assert!(!report.is_fully_validated, "{:#?}", codes(&report));
+}
+
+/// Switching the notice off hides it, not the fact that the CPL was not
+/// checked.
+#[test]
+fn cpl_unparseable_switched_off_is_still_not_fully_validated() {
+    use imferno_core::diagnostics::{RuleSeverity, RulesConfig};
+    let report = edited(
+        HT,
+        HT_CPL,
+        "<IntrinsicDuration>80</IntrinsicDuration>",
+        "<IntrinsicDuration>99999999999999999999999</IntrinsicDuration>",
+    );
+    let mut rules = RulesConfig::default();
+    rules.set_raw(
+        "IMFERNO:Package/CplUnparseable".to_string(),
+        RuleSeverity::Off,
+    );
+    let report = report.apply_rules(&rules);
+    assert!(
+        with_code(&report, "CplUnparseable").is_empty(),
+        "{:#?}",
+        codes(&report)
+    );
+    assert!(!report.is_fully_validated, "{:#?}", codes(&report));
+}
+
+/// ExtensionProperties is `xs:any` (untrusted): 100k unknown children or a
+/// 100k-deep unknown child go through the whole pipeline (schema pass,
+/// model, Core Constraints) quickly and without a crash.
+#[test]
+fn hostile_extension_properties_complete_quickly() {
+    const N: usize = 100_000;
+    let deep = format!("{}{}", "<v:O>".repeat(N), "</v:O>".repeat(N));
+    let many = "<v:O><v:X>1</v:X></v:O>".repeat(N);
+    for (what, children) in [("deep", deep), ("many", many)] {
+        let start = std::time::Instant::now();
+        let report = edited(
+            HT,
+            HT_CPL,
+            "<ExtensionProperties>",
+            &format!(r#"<ExtensionProperties><v:Wrap xmlns:v="urn:example:v">{children}</v:Wrap>"#),
+        );
+        let took = start.elapsed();
+        assert!(took.as_secs() < 20, "{what}: {took:?}");
+        assert!(
+            with_code(&report, "CplUnparseable").is_empty(),
+            "{what}: {:#?}",
+            codes(&report)
+        );
+    }
 }
 
 /// A CPL outside ST 2067-3 that imferno cannot read is still not an IMF

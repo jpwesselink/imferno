@@ -144,14 +144,13 @@ pub static XmlAssetParseError: Rule<E> = Rule {
 /// as Errors (ST 2067-3 §5.1 schema findings, or `XSD/ValidationAborted`
 /// when the document is not well-formed). This rule is a Warning: when the
 /// CPL is schema-valid the failure is imferno's own limitation, not a
-/// SHALL the CPL breaks, so it names what was not checked instead.
-// TODO(#115): add CplUnparseable to NOT_VALIDATED so that
-// `ValidationReport::is_fully_validated` is false and the CLI's
-// `--require-full-validation` exits 4 for it.
+/// SHALL the CPL breaks, so it names what was not checked instead. It is
+/// in [`NOT_VALIDATED`]: the report is not fully validated, also when the
+/// rules turn this notice off.
 pub static CplUnparseable: Rule<E> = Rule {
     name: "CplUnparseable",
     category: Category::Structure,
-    description: "A Composition Playlist could not be read, so its ST 2067-3, Core Constraints and application rules were not checked. Violations found by the schema pass on its text are reported separately as Errors.",
+    description: "A Composition Playlist could not be read, so its ST 2067-3, Core Constraints and application rules were not checked. Violations found by the schema pass on its text are reported separately as Errors. The report is not fully validated (is_fully_validated = false), also when the rules turn this finding off.",
     example: Some("<CompositionPlaylist xmlns=\"http://www.smpte-ra.org/schemas/2067-3/2016\"> … <IntrinsicDuration>99999999999999999999999</IntrinsicDuration>"),
     editions: &[
         row(E::Current, "Package", Severity::Warning).reason(
@@ -332,6 +331,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
+    &CplUnparseable,
 ];
 
 /// Every rule of this spec.

@@ -653,11 +653,12 @@ fn validate_content_version_uniqueness(
 // ─── §7.3 Sequence duration integer edit units ────────────────────────────────
 
 /// ST 2067-3 §7.3: The duration of a Sequence shall be an integer number of Composition Edit Units.
+/// §7.4: the duration of a Resource is SourceDuration × RepeatCount.
 ///
 /// When a resource carries a resource-level `EditRate` different from the Composition `EditRate`,
 /// the resource's contribution to the sequence duration (in Composition Edit Units) is:
 ///
-///   `source_duration × cpl_er.numerator × res_er.denominator`
+///   `source_duration × repeat_count × cpl_er.numerator × res_er.denominator`
 ///   ─────────────────────────────────────────────────────────
 ///   `res_er.numerator × cpl_er.denominator`
 ///
@@ -695,11 +696,15 @@ fn validate_sequence_duration_integer_edit_units(
                     has_cross_rate = true;
                 }
 
-                let src_dur = resource.source_duration.unwrap_or_else(|| {
-                    resource
-                        .intrinsic_duration
-                        .saturating_sub(resource.entry_point.unwrap_or(0))
-                });
+                // §7.4: the duration of a Resource is SourceDuration × RepeatCount.
+                let src_dur = resource
+                    .source_duration
+                    .unwrap_or_else(|| {
+                        resource
+                            .intrinsic_duration
+                            .saturating_sub(resource.entry_point.unwrap_or(0))
+                    })
+                    .saturating_mul(resource.repeat_count.unwrap_or(1));
 
                 let contrib_num = src_dur
                     .saturating_mul(cpl_er.numerator as u64)
@@ -941,6 +946,45 @@ mod tests {
                 .iter()
                 .any(|i| i.code.contains("SegmentDurationIntegerEditUnits")),
             "unexpected SegmentDurationIntegerEditUnits",
+        );
+    }
+
+    #[test]
+    fn sequence_duration_counts_repeat_count() {
+        // ST 2067-3 §7.4: "The duration of a Resource shall be SourceDuration
+        // times RepeatCount." Composition ER 24/1, resource ER 48000/1,
+        // SourceDuration 1000 × RepeatCount 48 = 48000 samples = 24 CEU.
+        let mut res = make_resource(1000, Some(1000), Some(EditRate::new(48000, 1)));
+        res.repeat_count = Some(48);
+        let mut cpl = minimal_cpl();
+        cpl.segment_list = SegmentList {
+            segments: vec![image_segment_with_resources(vec![res])],
+        };
+        let issues = validate_cpl(&cpl);
+        assert!(
+            !issues
+                .iter()
+                .any(|i| i.code.contains("SegmentDurationIntegerEditUnits")),
+            "RepeatCount must be part of the resource duration, got: {issues:?}",
+        );
+    }
+
+    #[test]
+    fn sequence_duration_repeat_count_can_make_it_non_integer() {
+        // 1001 samples × RepeatCount 3 = 3003 at 48000/1 against 24/1 =
+        // 1.5015 CEU: still not an integer once RepeatCount is applied.
+        let mut res = make_resource(1001, Some(1001), Some(EditRate::new(48000, 1)));
+        res.repeat_count = Some(3);
+        let mut cpl = minimal_cpl();
+        cpl.segment_list = SegmentList {
+            segments: vec![image_segment_with_resources(vec![res])],
+        };
+        let issues = validate_cpl(&cpl);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code.contains("SegmentDurationIntegerEditUnits")),
+            "expected SegmentDurationIntegerEditUnits, got: {issues:?}",
         );
     }
 

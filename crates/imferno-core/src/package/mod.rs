@@ -69,11 +69,17 @@ impl ValidationResult {
     /// package and one `ParseError` finding, with `options.rules` applied.
     pub fn load_failure(message: impl Into<String>, options: &ValidationOptions) -> Self {
         let mut validation = ValidationReport::new(ValidationProfile::SMPTE);
-        validation.add(ValidationIssue::from_rule(
-            &imferno::ParseError,
-            ImfernoEdition::Current,
-            message.into(),
-        ));
+        validation.add(
+            ValidationIssue::from_rule(
+                &imferno::ParseError,
+                ImfernoEdition::Current,
+                message.into(),
+            )
+            .with_suggestion(
+                "Check that the path is an IMF package directory: it must contain \
+                     ASSETMAP.xml and the Packing Lists it lists (VOLINDEX.xml is optional).",
+            ),
+        );
         Self {
             package: Imferno::empty(),
             validation: validation.apply_rules(&options.rules),
@@ -862,11 +868,22 @@ impl Imferno {
             ..Default::default()
         };
         let registry = ConfigurableValidatorRegistry::new(selection.clone());
-        let report = self.package_report(
+        let disk_checks_not_run = files.is_none() && !options.skip_disk_checks;
+        let mut report = self.package_report(
             |cpl| validate_cpl_with_registry(cpl, &registry),
             files,
             &selection,
         );
+        if disk_checks_not_run {
+            // The caller did not turn the disk checks off, but there is no
+            // directory to check: say so rather than report a clean package.
+            report.add(ValidationIssue::from_rule(
+                &imferno::DiskChecksNotRun,
+                ImfernoEdition::Current,
+                "Asset presence, size and hash checks and MXF header checks were not run: \
+                 no local package directory (in-memory XML or remote input such as s3://)",
+            ));
+        }
         let report = self.enrich_cpl_locations(report);
         let report = report.apply_rules(&options.rules);
         if options.aggregate_repeats {

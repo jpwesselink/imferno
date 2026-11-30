@@ -90,14 +90,14 @@ pub trait ConstraintsValidator {
 
 /// What a plug-in validator checks of an Extension Sequence kind, and what
 /// it leaves unchecked (see [`ConstraintsValidator::extension_coverage`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExtensionCoverage {
     /// Namespace URI of the Sequence element.
     pub namespace: &'static str,
     /// Local name of the Sequence element.
     pub name: &'static str,
-    /// What was checked.
-    pub checked: &'static str,
+    /// What was checked (only what actually ran for this CPL).
+    pub checked: String,
     /// What was not validated.
     pub not_checked: &'static str,
 }

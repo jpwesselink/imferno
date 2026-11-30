@@ -523,3 +523,138 @@ fn adm_resource_without_source_encoding_is_reported() {
         "{issues:#?}"
     );
 }
+
+// ── Review follow-up ─────────────────────────────────────────────────────────
+
+#[test]
+fn bad_id_with_a_good_track_id_is_only_invalid() {
+    // The set names its Virtual Track; one cause, one report (no Missing).
+    let bad = set("347920ac-14e3-4f53-9747-3e4443080724", TRACK_ID, MODE_A, "");
+    let issues = validate(&with_sets(&bad));
+    assert_eq!(
+        codes(&issues),
+        ["ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid"],
+        "{issues:#?}"
+    );
+}
+
+#[test]
+fn bad_link_id_with_a_good_track_id_is_only_invalid() {
+    let bad = set(
+        "urn:uuid:347920ac-14e3-4f53-9747-3e4443080724",
+        TRACK_ID,
+        MODE_A,
+        &selector(RESOURCE_ID, &["not-a-uuid"]),
+    );
+    let issues = validate(&with_sets(&bad));
+    assert_eq!(
+        codes(&issues),
+        ["ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid"],
+        "{issues:#?}"
+    );
+}
+
+#[test]
+fn invalid_second_set_for_a_virtual_track_is_a_duplicate() {
+    let other = set("not-a-uuid", TRACK_ID, MODE_A, "");
+    let issues = validate(&with_sets(&format!("{PARAMETER_SET}{other}")));
+    assert_eq!(
+        codes(&issues),
+        [
+            "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetDuplicate",
+            "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid",
+        ],
+        "{issues:#?}"
+    );
+}
+
+#[test]
+fn equal_edit_rates_written_differently_are_homogeneous() {
+    let second = "</Resource>\n            <Resource xsi:type=\"TrackFileResourceType\">\
+        <Id>urn:uuid:00000000-0000-4000-8000-000000000002</Id><EditRate>100 2</EditRate>\
+        <IntrinsicDuration>20</IntrinsicDuration><SourceDuration>20</SourceDuration>\
+        <SourceEncoding>urn:uuid:27487f12-11ac-48a6-b415-8a4322456bc6</SourceEncoding>\
+        <TrackFileId>urn:uuid:7f8c0ad3-1b06-4f6b-be23-cc7ae3fca304</TrackFileId>\
+        </Resource>\n          </ResourceList>\n        </imfsadm:MGASADMSignalSequence>";
+    let issues = validate(&edit(
+        "</Resource>\n          </ResourceList>\n        </imfsadm:MGASADMSignalSequence>",
+        second,
+    ));
+    assert!(plugin(&issues).is_empty(), "{issues:#?}");
+}
+
+#[test]
+fn degenerate_edit_rate_is_not_a_multiple_finding() {
+    // A zero Edit Rate, of the Virtual Track or of the Main Image, is no
+    // evidence about §6.3.2.
+    let sadm_zero = edit(
+        SADM_EDIT_RATE,
+        "<EditRate>0 1</EditRate>\n              <IntrinsicDuration>10</IntrinsicDuration>",
+    );
+    let image_zero = edit(
+        "<IntrinsicDuration>500</IntrinsicDuration>",
+        "<EditRate>0 1</EditRate><IntrinsicDuration>500</IntrinsicDuration>",
+    );
+    for xml in [sadm_zero, image_zero] {
+        // The plug-in rules alone: the Core Constraints' Segment duration
+        // check divides by a zero Main Image rate (a separate defect).
+        let cpl = parse_cpl(&xml).expect("CPL parses");
+        let mut issues = Vec::new();
+        super::validate(
+            &cpl,
+            &super::SADM,
+            crate::catalogue::st2067_203::St2067_203Edition::V2023,
+            &mut issues,
+        );
+        assert!(
+            !codes(&issues)
+                .contains(&"ST2067-203:2023:6.3.2/EditRateNotMultipleOfMainImage".into()),
+            "{issues:#?}"
+        );
+    }
+}
+
+#[test]
+fn notice_says_parameter_sets_were_not_checked_when_unreadable() {
+    let mut cpl = parse_cpl(COMPLIANT).expect("CPL parses");
+    // The source text cannot be read to its end.
+    cpl.source_xml = Some(COMPLIANT.replace("</CompositionPlaylist>", "</Broken>"));
+    let issues = validate_cpl(&cpl);
+    let found = notice(&issues);
+    assert_eq!(found.len(), 1, "{issues:#?}");
+    let m = &found[0].message;
+    assert!(
+        !m.contains("Virtual Track Parameter Sets, Operational Mode"),
+        "claims parameter sets were checked: {m}"
+    );
+    assert!(
+        m.contains("Virtual Track Parameter Sets could not be read"),
+        "{m}"
+    );
+}
+
+#[test]
+fn notice_says_track_ids_were_not_checked_with_an_unreadable_sequence() {
+    let mut cpl = parse_cpl(COMPLIANT).expect("CPL parses");
+    let sl = &mut cpl.segment_list.segments[0].sequence_list;
+    sl.unreadable_extension_sequences
+        .push(crate::cpl::UnreadableExtensionSequence {
+            name: "MGASADMSignalSequence".to_string(),
+            namespace: Some(super::URI_2067_203_2022.to_string()),
+            reason: "IntrinsicDuration beyond u64".to_string(),
+            not_sequence_type: None,
+            source_encodings: Vec::new(),
+            track_file_ids: Vec::new(),
+            unrecovered_references: 0,
+            span: 0..0,
+        });
+    let issues = validate_cpl(&cpl);
+    let m = &notice(&issues)[0].message;
+    assert!(
+        m.contains(
+            "could not be read, so its Resources and Edit Rate were not checked, nor whether each \
+         Virtual Track Parameter Set's TrackId"
+        ),
+        "{m}"
+    );
+}

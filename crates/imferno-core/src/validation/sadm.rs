@@ -52,7 +52,7 @@ impl ConstraintsValidator for AppSadmPlugin2023 {
     }
 
     fn extension_coverage(&self, cpl: &CompositionPlaylist) -> Option<ExtensionCoverage> {
-        cpl.source_xml.is_some().then_some(SADM.coverage)
+        coverage(cpl, &SADM)
     }
 }
 
@@ -71,7 +71,7 @@ impl ConstraintsValidator for AppAdmPlugin2026 {
     }
 
     fn extension_coverage(&self, cpl: &CompositionPlaylist) -> Option<ExtensionCoverage> {
-        cpl.source_xml.is_some().then_some(ADM.coverage)
+        coverage(cpl, &ADM)
     }
 }
 
@@ -123,7 +123,10 @@ impl Names {
 
 struct Plugin<E: Edition + 'static> {
     names: Names,
-    coverage: ExtensionCoverage,
+    /// The document and edition, as named in the not-validated notice.
+    spec: &'static str,
+    /// What the notice lists as not validated.
+    not_checked: &'static str,
     resource_not_track_file: &'static Rule<E>,
     missing: &'static Rule<E>,
     duplicate: &'static Rule<E>,
@@ -165,14 +168,8 @@ static SADM: Plugin<St2067_203Edition> = Plugin {
         virtual_track: "MGA S-ADM Virtual Track",
         modes: &["http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-A"],
     },
-    coverage: ExtensionCoverage {
-        namespace: URI_2067_203_2022,
-        name: "MGASADMSignalSequence",
-        checked:
-            "the CPL-level constraints of ST 2067-203:2023 (Clause 6: Virtual Track Parameter \
-             Sets, Operational Mode, soundfield group selectors, Edit Rate) were checked",
-        not_checked: NOT_VALIDATED_203,
-    },
+    spec: "ST 2067-203:2023",
+    not_checked: NOT_VALIDATED_203,
     resource_not_track_file: &st2067_203::SequenceResourceNotTrackFile,
     missing: &st2067_203::VirtualTrackParameterSetMissing,
     duplicate: &st2067_203::VirtualTrackParameterSetDuplicate,
@@ -199,13 +196,8 @@ static ADM: Plugin<St2067_204Edition> = Plugin {
         virtual_track: "ADM Audio Virtual Track",
         modes: &["http://www.smpte-ra.org/ns/2067-204/2022#Operational-Mode-A"],
     },
-    coverage: ExtensionCoverage {
-        namespace: URI_2067_204_2022,
-        name: "ADMAudioSequence",
-        checked: "the CPL-level constraints of ST 2067-204:2026-05 (Clause 6: Virtual Track \
-             Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate) were checked",
-        not_checked: NOT_VALIDATED_204,
-    },
+    spec: "ST 2067-204:2026-05",
+    not_checked: NOT_VALIDATED_204,
     resource_not_track_file: &st2067_204::SequenceResourceNotTrackFile,
     missing: &st2067_204::VirtualTrackParameterSetMissing,
     duplicate: &st2067_204::VirtualTrackParameterSetDuplicate,
@@ -220,6 +212,53 @@ static ADM: Plugin<St2067_204Edition> = Plugin {
     edit_rate_homogeneous: &st2067_204::EditRateNotHomogeneous,
     edit_rate_multiple: None,
 };
+
+/// What `validate` checks of `cpl` for plug-in `p`, for the narrowed
+/// not-validated notice: only what actually ran. `None` without the source
+/// XML (nothing is claimed of a CPL built in code).
+fn coverage<E: Edition>(cpl: &CompositionPlaylist, p: &Plugin<E>) -> Option<ExtensionCoverage> {
+    let names = &p.names;
+    let xml = cpl.source_xml.as_deref()?;
+    let sets_read = parameter_sets(xml, names).is_some();
+    let unreadable = cpl.segment_list.segments.iter().any(|s| {
+        s.sequence_list
+            .unreadable_extension_sequences
+            .iter()
+            .any(|u| names.is_sequence(u.namespace.as_deref(), &u.name))
+    });
+    let mut checked = if sets_read {
+        format!(
+            "the CPL-level constraints of {} (Clause 6: Virtual Track Parameter Sets, \
+             Operational Mode, soundfield group selectors, Edit Rate) were checked",
+            p.spec
+        )
+    } else {
+        format!(
+            "the CPL-level constraints of {} on the Resource type and Edit Rate (Clause 6) were \
+             checked; the Virtual Track Parameter Sets could not be read, so they (with the \
+             Operational Mode and soundfield group selectors) were not checked",
+            p.spec
+        )
+    };
+    if unreadable {
+        checked.push_str(&format!(
+            "; an {seq} could not be read, so its Resources and Edit Rate were not checked",
+            seq = names.sequence
+        ));
+        if sets_read {
+            checked.push_str(
+                ", nor whether each Virtual Track Parameter Set's TrackId names a Virtual Track \
+                 and each soundfield group selector's ResourceId one of its Resources",
+            );
+        }
+    }
+    Some(ExtensionCoverage {
+        namespace: names.ns,
+        name: names.sequence,
+        checked,
+        not_checked: p.not_checked,
+    })
+}
 
 // ── Parameter sets, read from the source XML by namespace ────────────────────
 
@@ -532,7 +571,7 @@ fn validate<E: Edition>(
                     );
                 }
                 if let Some(er) = r.edit_rate.or(cpl.edit_rate) {
-                    if !track.edit_rates.iter().any(|(e, _)| *e == er) {
+                    if !track.edit_rates.iter().any(|(e, _)| e.same_rate(er)) {
                         track.edit_rates.push((er, r.id.to_string()));
                     }
                 }
@@ -577,10 +616,14 @@ fn validate<E: Edition>(
         if let Some(img) = main_image {
             for (track_id, t) in &tracks {
                 for (er, rid) in &t.edit_rates {
+                    // A zero rate is no evidence about this rule.
+                    if [er.numerator, er.denominator, img.numerator, img.denominator].contains(&0) {
+                        continue;
+                    }
                     // er / img = (er.n * img.d) / (er.d * img.n) must be an integer.
                     let num = er.numerator as u64 * img.denominator as u64;
                     let den = er.denominator as u64 * img.numerator as u64;
-                    if den == 0 || num == 0 || !num.is_multiple_of(den) {
+                    if !num.is_multiple_of(den) {
                         issues.push(
                             ValidationIssue::from_rule(
                                 rule,
@@ -658,7 +701,21 @@ fn validate<E: Edition>(
 
     // §6.3.4.3 TrackId names a Virtual Track of this kind; §6.3.4.1 at
     // most one per Virtual Track.
+    // A set that is otherwise invalid but names its Virtual Track by a
+    // UUID TrackId still counts toward that track (Missing / Duplicate):
+    // its defect is reported once, as Invalid.
     let mut by_track: HashMap<String, Vec<usize>> = HashMap::new();
+    for (i, set) in sets.iter().enumerate() {
+        if good.iter().any(|(g, _)| *g == i) {
+            continue;
+        }
+        if let [tid] = set.track_id.as_slice() {
+            let tid = norm(tid);
+            if is_uuid(set.track_id[0].as_str()) && index.contains_key(&tid) {
+                by_track.entry(tid).or_default().push(i);
+            }
+        }
+    }
     for (i, set) in &good {
         let tid = norm(&set.track_id[0]);
         if !index.contains_key(&tid) {
@@ -683,6 +740,9 @@ fn validate<E: Edition>(
             continue;
         }
         by_track.entry(tid).or_default().push(*i);
+    }
+    for v in by_track.values_mut() {
+        v.sort_unstable();
     }
     for (track_id, t) in &tracks {
         match by_track.get(track_id).map(Vec::as_slice) {

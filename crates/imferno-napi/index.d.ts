@@ -13,7 +13,7 @@ import type {
 export * from "./types";
 export { codes } from "./codes";
 
-/** Options for validating a package on disk (`validatePath`, `buildReportFromPath`). */
+/** Options for validating a package on disk (`validatePath`, `buildReportFromPath` and their `…Async` variants). */
 export interface PathValidateOptions extends ValidateOptions {
   /**
    * Skip every disk read: asset presence, size and hash checks and MXF
@@ -36,7 +36,12 @@ export interface S3Credentials {
   endpoint?: string;
 }
 
-/** Options for `validateUri` / `buildReportFromUri`. */
+/**
+ * Options for `validateUri` / `buildReportFromUri` (and their `…Async` variants).
+ * For an `s3://` URI only the XML is read: the disk checks do not run, and the
+ * result carries an `IMFERNO:Package/DiskChecksNotRun` notice unless
+ * `skipDiskChecks` is set.
+ */
 export interface UriValidateOptions extends PathValidateOptions {
   /** Ignored for filesystem URIs. */
   credentials?: S3Credentials | null;
@@ -66,12 +71,25 @@ export declare function buildReport(files: Record<string, string>, options?: Val
  * Validate an IMF package directory on disk, returning the legacy
  * `ImfReport` summary. Prefer `validatePath` for new code.
  *
+ * Hashes the assets in parallel and blocks until done; see
+ * `buildReportFromPathAsync`.
+ *
  * @param path - Path to the IMP directory
  * @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `skipDiskChecks`, `skipHashes`, `rules`, `aggregateRepeats`)
  * @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
  * @throws If the directory cannot be read, the package cannot be parsed, or the options are invalid.
  */
 export declare function buildReportFromPath(path: string, options?: PathValidateOptions | undefined | null): ImfReport
+
+/**
+ * `buildReportFromPath` on the libuv thread pool: the event loop keeps
+ * running while the assets are hashed.
+ *
+ * @param path - Path to the IMP directory
+ * @param options - Optional validation options, as for `buildReportFromPath`
+ * @returns A Promise of the `ImfReport`; rejects where `buildReportFromPath` throws.
+ */
+export declare function buildReportFromPathAsync(path: string, options?: PathValidateOptions | undefined | null): Promise<ImfReport>
 
 /**
  * Build the legacy `ImfReport` summary from a URI. Accepts the same URI forms
@@ -83,6 +101,15 @@ export declare function buildReportFromPath(path: string, options?: PathValidate
  * @throws If the URI cannot be read, the package cannot be parsed, or the options are invalid.
  */
 export declare function buildReportFromUri(uri: string, options?: UriValidateOptions | undefined | null): ImfReport
+
+/**
+ * `buildReportFromUri` on the libuv thread pool.
+ *
+ * @param uri - Path or URI to the IMP
+ * @param options - Optional validation options, as for `buildReportFromUri`
+ * @returns A Promise of the `ImfReport`; rejects where `buildReportFromUri` throws.
+ */
+export declare function buildReportFromUriAsync(uri: string, options?: UriValidateOptions | undefined | null): Promise<ImfReport>
 
 /**
  * Pretty-print a validation result as a human-readable string.
@@ -156,7 +183,8 @@ export declare function validate(files: Record<string, string>, options?: Valida
  *
  * Like the CLI, checks every asset's presence and size and hashes it against
  * its Packing List `<Hash>` unless `skipHashes` (or `skipDiskChecks`) is set.
- * Hashing reads every asset and blocks until done.
+ * Hashing reads every asset (several at a time) and blocks until done; use
+ * `validatePathAsync` to keep the event loop running.
  *
  * @param path - Path to the IMP directory
  * @param options - Optional validation options
@@ -167,10 +195,23 @@ export declare function validate(files: Record<string, string>, options?: Valida
 export declare function validatePath(path: string, options?: PathValidateOptions | undefined | null): ValidationResult
 
 /**
+ * `validatePath` on the libuv thread pool: the event loop keeps running
+ * while the assets are hashed. Same result as `validatePath`.
+ *
+ * @param path - Path to the IMP directory
+ * @param options - Optional validation options, as for `validatePath`
+ * @returns A Promise of `{ package, validation }`; rejects where `validatePath` throws.
+ */
+export declare function validatePathAsync(path: string, options?: PathValidateOptions | undefined | null): Promise<ValidationResult>
+
+/**
  * Parse and validate an IMF package from a URI.
  *
  * Accepts `file://` URIs, bare filesystem paths, and (when built with the
  * `aws-s3` feature, as the prebuilt npm binaries are) `s3://bucket/prefix/`.
+ * Local packages get the disk checks of `validatePath`. An `s3://` package
+ * has only its XML read: presence, size and hash checks are not run, and the
+ * result says so with an `IMFERNO:Package/DiskChecksNotRun` notice.
  *
  * @param uri - Path or URI to the IMP
  * @param options - Optional validation options (plus `credentials` for S3)
@@ -178,3 +219,14 @@ export declare function validatePath(path: string, options?: PathValidateOptions
  * @throws If the URI cannot be read or the options are invalid.
  */
 export declare function validateUri(uri: string, options?: UriValidateOptions | undefined | null): ValidationResult
+
+/**
+ * `validateUri` on the libuv thread pool: the event loop keeps running
+ * while the package is read and its assets are hashed. Same result as
+ * `validateUri`.
+ *
+ * @param uri - Path or URI to the IMP
+ * @param options - Optional validation options (plus `credentials` for S3)
+ * @returns A Promise of `{ package, validation }`; rejects where `validateUri` throws.
+ */
+export declare function validateUriAsync(uri: string, options?: UriValidateOptions | undefined | null): Promise<ValidationResult>

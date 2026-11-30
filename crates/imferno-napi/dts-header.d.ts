@@ -13,7 +13,7 @@ import type {
 export * from "./types";
 export { codes } from "./codes";
 
-/** Options for validating a package on disk (`validatePath`, `buildReportFromPath`). */
+/** Options for validating a package on disk (`validatePath`, `buildReportFromPath` and their `…Async` variants). */
 export interface PathValidateOptions extends ValidateOptions {
   /**
    * Skip every disk read: asset presence, size and hash checks and MXF
@@ -36,7 +36,12 @@ export interface S3Credentials {
   endpoint?: string;
 }
 
-/** Options for `validateUri` / `buildReportFromUri`. */
+/**
+ * Options for `validateUri` / `buildReportFromUri` (and their `…Async` variants).
+ * For an `s3://` URI only the XML is read: the disk checks do not run, and the
+ * result carries an `IMFERNO:Package/DiskChecksNotRun` notice unless
+ * `skipDiskChecks` is set.
+ */
 export interface UriValidateOptions extends PathValidateOptions {
   /** Ignored for filesystem URIs. */
   credentials?: S3Credentials | null;

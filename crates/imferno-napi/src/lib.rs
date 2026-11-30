@@ -2,6 +2,9 @@
 //!
 //! Provides `buildReport` / `buildReportFromPath` / `buildReportFromUri`,
 //! `validate` / `validatePath` / `validateUri`, `formatReport`, and `getVersion`.
+//! The entry points that read a package from disk hash its assets in parallel
+//! (like the CLI) and have `…Async` variants that run on the libuv thread pool
+//! and return a Promise, so a large package does not block the event loop.
 //!
 //! Platform binaries are published to npm under the `@imferno/node-<platform>`
 //! scope (e.g. `@imferno/node-darwin-arm64`); the wrapper at `@imferno/node`
@@ -11,13 +14,20 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::{Arc, OnceLock};
 
 #[allow(deprecated)]
 use imferno_core::package::{
-    build_report, format_json_report, parse_binding_options, validate as validate_package, Imferno,
-    OptionScope, ValidationOptions,
+    build_report, build_report_parallel, format_json_report, parse_binding_options,
+    validate as validate_package, validate_parallel, HashProgressTracker, Imferno, OptionScope,
+    ValidationOptions,
 };
+use napi::bindgen_prelude::AsyncTask;
 use napi_derive::napi;
+
+/// Assets hashed at a time by the disk entry points (the CLI's default
+/// `--hash-concurrency`).
+const HASH_CONCURRENCY: usize = 8;
 
 // =============================================================================
 // Version
@@ -65,12 +75,8 @@ pub fn build_report_js(
     files: HashMap<String, String>,
     options: Option<serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
+    // In-memory XML: the parser turns the disk checks off (no disk).
     let validation_options = options_for(options.as_ref(), OptionScope::InMemory)?;
-    // In-memory XML: there is no package on disk to check.
-    let validation_options = ValidationOptions {
-        skip_disk_checks: true,
-        ..validation_options
-    };
 
     let package = Imferno::parse(files)
         .map_err(|e| napi::Error::from_reason(format!("Failed to parse IMF package: {}", e)))?;
@@ -89,11 +95,13 @@ pub fn build_report_js(
 /// Validate an IMF package directory on disk, returning the legacy
 /// `ImfReport` summary. Prefer `validatePath` for new code.
 ///
+/// Hashes the assets in parallel and blocks until done; see
+/// `buildReportFromPathAsync`.
+///
 /// @param path - Path to the IMP directory
 /// @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `skipDiskChecks`, `skipHashes`, `rules`, `aggregateRepeats`)
 /// @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
 /// @throws If the directory cannot be read, the package cannot be parsed, or the options are invalid.
-#[allow(deprecated)]
 #[napi(
     js_name = "buildReportFromPath",
     ts_args_type = "path: string, options?: PathValidateOptions | undefined | null",
@@ -103,20 +111,25 @@ pub fn build_report_from_path(
     path: String,
     options: Option<serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
-    let validation_options = options_for(options.as_ref(), OptionScope::Path)?;
-    let pkg_path = PathBuf::from(&path);
+    Job::BuildReportFromPath.run(&path, options.as_ref())
+}
 
-    let files = imferno_core::package::read_dir(&pkg_path)
-        .map_err(|e| napi::Error::from_reason(format!("Failed to read directory: {}", e)))?;
-
-    let package = Imferno::parse(files)
-        .map_err(|e| napi::Error::from_reason(format!("Failed to parse IMF package: {}", e)))?;
-
-    let report =
-        build_report(&package, &validation_options, None).map_err(napi::Error::from_reason)?;
-
-    serde_json::to_value(&report)
-        .map_err(|e| napi::Error::from_reason(format!("Serialization error: {}", e)))
+/// `buildReportFromPath` on the libuv thread pool: the event loop keeps
+/// running while the assets are hashed.
+///
+/// @param path - Path to the IMP directory
+/// @param options - Optional validation options, as for `buildReportFromPath`
+/// @returns A Promise of the `ImfReport`; rejects where `buildReportFromPath` throws.
+#[napi(
+    js_name = "buildReportFromPathAsync",
+    ts_args_type = "path: string, options?: PathValidateOptions | undefined | null",
+    ts_return_type = "Promise<ImfReport>"
+)]
+pub fn build_report_from_path_async(
+    path: String,
+    options: Option<serde_json::Value>,
+) -> AsyncTask<JobTask> {
+    JobTask::new(Job::BuildReportFromPath, path, options)
 }
 
 // =============================================================================
@@ -219,12 +232,8 @@ pub fn validate_js(
     files: HashMap<String, String>,
     options: Option<serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
+    // In-memory XML: the parser turns the disk checks off (no disk).
     let validation_options = options_for(options.as_ref(), OptionScope::InMemory)?;
-    // In-memory XML: there is no package on disk to check.
-    let validation_options = ValidationOptions {
-        skip_disk_checks: true,
-        ..validation_options
-    };
 
     let result = validate_package(files, &validation_options);
     serde_json::to_value(&result)
@@ -235,7 +244,8 @@ pub fn validate_js(
 ///
 /// Like the CLI, checks every asset's presence and size and hashes it against
 /// its Packing List `<Hash>` unless `skipHashes` (or `skipDiskChecks`) is set.
-/// Hashing reads every asset and blocks until done.
+/// Hashing reads every asset (several at a time) and blocks until done; use
+/// `validatePathAsync` to keep the event loop running.
 ///
 /// @param path - Path to the IMP directory
 /// @param options - Optional validation options
@@ -251,14 +261,22 @@ pub fn validate_path_js(
     path: String,
     options: Option<serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
-    let validation_options = options_for(options.as_ref(), OptionScope::Path)?;
-    let pkg_path = PathBuf::from(&path);
-    let files = imferno_core::package::read_dir(&pkg_path)
-        .map_err(|e| napi::Error::from_reason(format!("Failed to read directory: {}", e)))?;
+    Job::ValidatePath.run(&path, options.as_ref())
+}
 
-    let result = validate_package(files, &validation_options);
-    serde_json::to_value(&result)
-        .map_err(|e| napi::Error::from_reason(format!("Serialization error: {}", e)))
+/// `validatePath` on the libuv thread pool: the event loop keeps running
+/// while the assets are hashed. Same result as `validatePath`.
+///
+/// @param path - Path to the IMP directory
+/// @param options - Optional validation options, as for `validatePath`
+/// @returns A Promise of `{ package, validation }`; rejects where `validatePath` throws.
+#[napi(
+    js_name = "validatePathAsync",
+    ts_args_type = "path: string, options?: PathValidateOptions | undefined | null",
+    ts_return_type = "Promise<ValidationResult>"
+)]
+pub fn validate_path_async(path: String, options: Option<serde_json::Value>) -> AsyncTask<JobTask> {
+    JobTask::new(Job::ValidatePath, path, options)
 }
 
 // =============================================================================
@@ -272,7 +290,6 @@ pub fn validate_path_js(
 /// @param options - Optional validation options
 /// @returns An `ImfReport` with `package`, `cpls`, and `validation` fields.
 /// @throws If the URI cannot be read, the package cannot be parsed, or the options are invalid.
-#[allow(deprecated)]
 #[napi(
     js_name = "buildReportFromUri",
     ts_args_type = "uri: string, options?: UriValidateOptions | undefined | null",
@@ -282,23 +299,33 @@ pub fn build_report_from_uri(
     uri: String,
     options: Option<serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
-    let validation_options = options_for(options.as_ref(), OptionScope::Uri)?;
-    let files = read_uri(&uri, credentials(options.as_ref())?.as_ref())?;
+    Job::BuildReportFromUri.run(&uri, options.as_ref())
+}
 
-    let package = Imferno::parse(files)
-        .map_err(|e| napi::Error::from_reason(format!("Failed to parse IMF package: {}", e)))?;
-
-    let report =
-        build_report(&package, &validation_options, None).map_err(napi::Error::from_reason)?;
-
-    serde_json::to_value(&report)
-        .map_err(|e| napi::Error::from_reason(format!("Serialization error: {}", e)))
+/// `buildReportFromUri` on the libuv thread pool.
+///
+/// @param uri - Path or URI to the IMP
+/// @param options - Optional validation options, as for `buildReportFromUri`
+/// @returns A Promise of the `ImfReport`; rejects where `buildReportFromUri` throws.
+#[napi(
+    js_name = "buildReportFromUriAsync",
+    ts_args_type = "uri: string, options?: UriValidateOptions | undefined | null",
+    ts_return_type = "Promise<ImfReport>"
+)]
+pub fn build_report_from_uri_async(
+    uri: String,
+    options: Option<serde_json::Value>,
+) -> AsyncTask<JobTask> {
+    JobTask::new(Job::BuildReportFromUri, uri, options)
 }
 
 /// Parse and validate an IMF package from a URI.
 ///
 /// Accepts `file://` URIs, bare filesystem paths, and (when built with the
 /// `aws-s3` feature, as the prebuilt npm binaries are) `s3://bucket/prefix/`.
+/// Local packages get the disk checks of `validatePath`. An `s3://` package
+/// has only its XML read: presence, size and hash checks are not run, and the
+/// result says so with an `IMFERNO:Package/DiskChecksNotRun` notice.
 ///
 /// @param uri - Path or URI to the IMP
 /// @param options - Optional validation options (plus `credentials` for S3)
@@ -313,11 +340,161 @@ pub fn validate_uri_js(
     uri: String,
     options: Option<serde_json::Value>,
 ) -> napi::Result<serde_json::Value> {
-    let validation_options = options_for(options.as_ref(), OptionScope::Uri)?;
-    let files = read_uri(&uri, credentials(options.as_ref())?.as_ref())?;
+    Job::ValidateUri.run(&uri, options.as_ref())
+}
 
-    let result = validate_package(files, &validation_options);
-    serde_json::to_value(&result)
+/// `validateUri` on the libuv thread pool: the event loop keeps running
+/// while the package is read and its assets are hashed. Same result as
+/// `validateUri`.
+///
+/// @param uri - Path or URI to the IMP
+/// @param options - Optional validation options (plus `credentials` for S3)
+/// @returns A Promise of `{ package, validation }`; rejects where `validateUri` throws.
+#[napi(
+    js_name = "validateUriAsync",
+    ts_args_type = "uri: string, options?: UriValidateOptions | undefined | null",
+    ts_return_type = "Promise<ValidationResult>"
+)]
+pub fn validate_uri_async(uri: String, options: Option<serde_json::Value>) -> AsyncTask<JobTask> {
+    JobTask::new(Job::ValidateUri, uri, options)
+}
+
+// =============================================================================
+// Disk entry points: one implementation for the sync and async variants
+// =============================================================================
+
+/// A disk entry point; `run` does the work for both its variants.
+#[derive(Clone, Copy, Debug)]
+pub enum Job {
+    ValidatePath,
+    ValidateUri,
+    BuildReportFromPath,
+    BuildReportFromUri,
+}
+
+impl Job {
+    fn run(
+        self,
+        target: &str,
+        options: Option<&serde_json::Value>,
+    ) -> napi::Result<serde_json::Value> {
+        let (options, files) = match self {
+            Job::ValidatePath | Job::BuildReportFromPath => {
+                let opts = options_for(options, OptionScope::Path)?;
+                let files =
+                    imferno_core::package::read_dir(PathBuf::from(target)).map_err(|e| {
+                        napi::Error::from_reason(format!("Failed to read directory: {}", e))
+                    })?;
+                (opts, files)
+            }
+            Job::ValidateUri | Job::BuildReportFromUri => {
+                let opts = options_for(options, OptionScope::Uri)?;
+                let files = read_uri(target, credentials(options)?.as_ref())?;
+                (opts, files)
+            }
+        };
+        let progress = Arc::new(HashProgressTracker::new());
+        match self {
+            Job::ValidatePath | Job::ValidateUri => {
+                let result = runtime()?.block_on(validate_parallel(
+                    files,
+                    &options,
+                    HASH_CONCURRENCY,
+                    progress,
+                ));
+                to_json(&result)
+            }
+            Job::BuildReportFromPath | Job::BuildReportFromUri => {
+                let package = Imferno::parse(files).map_err(|e| {
+                    napi::Error::from_reason(format!("Failed to parse IMF package: {}", e))
+                })?;
+                #[allow(deprecated)]
+                let report = runtime()?
+                    .block_on(build_report_parallel(
+                        &package,
+                        &options,
+                        None,
+                        HASH_CONCURRENCY,
+                        progress,
+                    ))
+                    .map_err(napi::Error::from_reason)?;
+                to_json(&report)
+            }
+        }
+    }
+}
+
+/// A [`Job`] for the libuv thread pool (`…Async` entry points). Errors,
+/// invalid options included, reject the Promise.
+pub struct JobTask {
+    job: Job,
+    target: String,
+    options: Option<serde_json::Value>,
+}
+
+impl JobTask {
+    fn new(job: Job, target: String, options: Option<serde_json::Value>) -> AsyncTask<Self> {
+        AsyncTask::new(Self {
+            job,
+            target,
+            options,
+        })
+    }
+}
+
+impl napi::Task for JobTask {
+    type Output = serde_json::Value;
+    type JsValue = Json;
+
+    fn compute(&mut self) -> napi::Result<Self::Output> {
+        self.job.run(&self.target, self.options.as_ref())
+    }
+
+    fn resolve(&mut self, _env: napi::Env, output: Self::Output) -> napi::Result<Self::JsValue> {
+        Ok(Json(output))
+    }
+}
+
+/// A JSON value as a Promise result (`serde_json::Value` is no `TypeName`).
+pub struct Json(serde_json::Value);
+
+impl napi::bindgen_prelude::TypeName for Json {
+    fn type_name() -> &'static str {
+        "Object"
+    }
+
+    fn value_type() -> napi::ValueType {
+        napi::ValueType::Object
+    }
+}
+
+impl napi::bindgen_prelude::ToNapiValue for Json {
+    unsafe fn to_napi_value(
+        env: napi::sys::napi_env,
+        val: Self,
+    ) -> napi::Result<napi::sys::napi_value> {
+        // SAFETY: forwards the caller's env to serde_json::Value's impl.
+        unsafe { serde_json::Value::to_napi_value(env, val.0) }
+    }
+}
+
+/// The tokio runtime the parallel hash pass runs on, shared by every call.
+fn runtime() -> napi::Result<&'static tokio::runtime::Runtime> {
+    static RUNTIME: OnceLock<std::result::Result<tokio::runtime::Runtime, String>> =
+        OnceLock::new();
+    RUNTIME
+        .get_or_init(|| {
+            tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .build()
+                .map_err(|e| e.to_string())
+        })
+        .as_ref()
+        .map_err(|e| napi::Error::from_reason(format!("Failed to start the hash runtime: {e}")))
+}
+
+fn to_json<T: serde::Serialize>(value: &T) -> napi::Result<serde_json::Value> {
+    serde_json::to_value(value)
         .map_err(|e| napi::Error::from_reason(format!("Serialization error: {}", e)))
 }
 

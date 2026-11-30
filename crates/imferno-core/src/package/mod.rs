@@ -26,6 +26,9 @@ use thiserror::Error;
 pub mod binding_options;
 pub mod report;
 
+#[cfg(feature = "tokio")]
+#[allow(deprecated)]
+pub use self::report::build_report_parallel;
 #[allow(deprecated)]
 pub use self::report::{
     build_report, format_json_report, format_report, format_validation_result, FormatOptions,

@@ -35,6 +35,19 @@ for (const issue of validation.errors) {
 console.log("CPLs:", Object.keys(pkg.compositionPlaylists).length);
 ```
 
+`validatePath` hashes every asset (several at a time, like the CLI) and
+blocks until done. To keep the event loop running, use the async variant:
+same arguments, same result, on the libuv thread pool.
+
+```ts
+import { validatePathAsync } from "@imferno/node";
+
+const { validation } = await validatePathAsync("./my-imp");
+```
+
+`validateUriAsync`, `buildReportFromPathAsync` and `buildReportFromUriAsync`
+work the same way.
+
 ### Validate from a URI (filesystem or S3)
 
 ```js
@@ -46,6 +59,8 @@ const result2 = validateUri("file:///abs/path/to/my-imp");
 
 // S3 — prebuilt npm binaries include S3 support; uses the default AWS
 // credential chain (env vars, profile, or EC2/ECS/EKS IMDS)
+// Only the XML is read from S3: presence, size and hash checks do not run,
+// and the result says so (IMFERNO:Package/DiskChecksNotRun).
 const result3 = validateUri("s3://my-bucket/path/to/imp/");
 
 // Same options object as validatePath
@@ -132,12 +147,13 @@ console.log(getVersion()); // e.g. "2.0.0"
 | `credentials` | `S3Credentials \| null` | Explicit S3 credentials (URI functions only) |
 
 An option the function does not accept, or a value of the wrong type, throws
-(`null` means not set).
+(`null` and `undefined` mean not set, for every key).
 
 ### TypeScript
 
 The package ships precise declarations, generated from the Rust types (no
-`any`). Every function is synchronous. All value types are exported from the
+`any`). Every function is synchronous, except the `…Async` variants, which
+return a Promise. All value types are exported from the
 main entry:
 
 ```ts

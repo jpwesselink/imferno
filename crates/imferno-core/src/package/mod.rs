@@ -611,6 +611,14 @@ pub struct Imferno {
     #[serde(skip)]
     pub(crate) pkl_load_errors: Vec<FileValidationError>,
 
+    /// XML assets whose root is a `CompositionPlaylist` outside the ST
+    /// 2067-3 namespaces (D-Cinema ST 429-7, another or no namespace) that
+    /// [`crate::cpl::parse_cpl`] rejected: reported during validation as
+    /// `ST2067-2/NotImfCompositionPlaylist` against the package's ST 2067-2
+    /// edition.
+    #[serde(skip)]
+    pub(crate) unread_non_imf_cpls: Vec<UnreadNonImfCpl>,
+
     /// Assets whose Asset Map Path resolves through a symbolic link
     /// (asset Id, Path), reported during validation (ST 429-9 A.2).
     #[serde(skip)]
@@ -970,6 +978,54 @@ fn in_file(issues: Vec<ValidationIssue>, file: &str) -> Vec<ValidationIssue> {
         .collect()
 }
 
+/// A `CompositionPlaylist` outside the ST 2067-3 namespaces that
+/// [`crate::cpl::parse_cpl`] rejected (see [`Imferno::unread_non_imf_cpls`]).
+#[derive(Debug, Clone)]
+pub(crate) struct UnreadNonImfCpl {
+    basename: String,
+    asset_id: ImfUuid,
+    namespace: crate::cpl::CplNamespace,
+    /// Why the CPL parser rejected it.
+    reason: String,
+}
+
+/// Findings for an XML asset in an ST 2067-3 namespace whose root is a
+/// `CompositionPlaylist` but which [`crate::cpl::parse_cpl`] rejected: the
+/// schema pass on the raw text (ST 2067-3 §5.1 "Each Composition Playlist
+/// instance shall conform to the XML schema definitions ... found in this
+/// specification"; `XSD/ValidationAborted` when not well-formed), which
+/// reports what the CPL breaks as Errors, and
+/// `IMFERNO:Package/CplUnparseable` (Warning), which names the rules that
+/// did not run: a schema-valid CPL imferno cannot read is imferno's
+/// limitation, not a violation. The ST
+/// 2067-3 edition cannot be resolved without the model, so the schema is
+/// the one of the CPL's namespace (2016 for the namespace ST 2067-3:2016 and
+/// :2020 share; the two schema files are identical apart from the header).
+fn unparseable_cpl_issues(
+    xml: &str,
+    namespace: &crate::cpl::CplNamespace,
+    basename: &str,
+    asset_id: ImfUuid,
+    err: &crate::cpl::CplParseError,
+) -> Vec<ValidationIssue> {
+    let mut issues = in_file(
+        crate::xsd::validate_cpl_text_as(xml, namespace, None, None),
+        basename,
+    );
+    let mut unparseable = ValidationIssue::from_rule(
+        &imferno::CplUnparseable,
+        ImfernoEdition::Current,
+        format!(
+            "Composition Playlist '{basename}' ({asset_id}) could not be read: {err}. \
+             Its ST 2067-3, Core Constraints and application rules were not checked"
+        ),
+    )
+    .with_context("asset_uuid", asset_id.to_string());
+    unparseable.location.file = Some(PathBuf::from(basename));
+    issues.push(unparseable);
+    issues
+}
+
 impl Imferno {
     /// Create an empty Imferno (used when parse fails but we still need a struct).
     fn empty() -> Self {
@@ -996,6 +1052,7 @@ impl Imferno {
             sidecar_composition_maps: HashMap::new(),
             asset_paths: HashMap::new(),
             pkl_load_errors: Vec::new(),
+            unread_non_imf_cpls: Vec::new(),
             symlinked_assets: Vec::new(),
             not_pkl_assets: Default::default(),
         }
@@ -1514,6 +1571,7 @@ impl Imferno {
         let mut cpl_xml_content = HashMap::new();
         let mut output_profile_lists = HashMap::new();
         let mut sidecar_composition_maps = HashMap::new();
+        let mut unread_non_imf_cpls = Vec::new();
         for asset in &asset_map.asset_list.assets {
             if asset.packing_list == Some(true) && !flagged_not_pkl.contains(&asset.id) {
                 continue;
@@ -1574,6 +1632,19 @@ impl Imferno {
                                     );
                                 }
                                 sidecar_composition_maps.insert(asset.id, scm);
+                            } else if let Some(namespace) = crate::cpl::cpl_root_namespace(xml) {
+                                if crate::cpl::is_imf_cpl_namespace(&namespace) {
+                                    parse_issues.extend(unparseable_cpl_issues(
+                                        xml, &namespace, basename, asset.id, &cpl_err,
+                                    ));
+                                } else {
+                                    unread_non_imf_cpls.push(UnreadNonImfCpl {
+                                        basename: basename.to_string(),
+                                        asset_id: asset.id,
+                                        namespace,
+                                        reason: cpl_err.to_string(),
+                                    });
+                                }
                             } else {
                                 parse_issues.push(ValidationIssue::from_rule(&imferno::XmlAssetParseError, ImfernoEdition::Current,
                                     format!(
@@ -1601,6 +1672,7 @@ impl Imferno {
             sidecar_composition_maps,
             asset_paths,
             pkl_load_errors,
+            unread_non_imf_cpls,
             symlinked_assets,
             not_pkl_assets: flagged_not_pkl,
         })
@@ -2624,6 +2696,82 @@ impl Imferno {
         issues
     }
 
+    /// ST 2067-2 §4.2 and §7.3.1: the UUID versions of the Packing List Ids.
+    ///
+    /// UUIDs that identify assets have Version 4 (§4.2): the Asset Id of a
+    /// Track File (MXF), OPL and, in 2020 Table 19, SCM. The Packing List's
+    /// own Id is not checked: whether the Packing List is an asset under
+    /// §4.2 is open (an IMF UG question), and no Error without a clear SHALL.
+    /// 2016 and 2020 §7.3.1 give every asset Table 19 does not list a Type 5
+    /// Id; 2013 sets no such rule, so there every asset Id has Version 4.
+    /// A CPL's Id is checked by the CPL validator, not here. An XML asset
+    /// that was not read as a CPL, OPL or SCM (missing, or unparseable: its
+    /// kind is unknown) is skipped. Under 2016 an SCM is skipped too: 2016
+    /// Table 19 does not list it, while ST 2067-9 identifies it by its own
+    /// Id (an open question, not guessed).
+    fn asset_id_version_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
+        let mut pkls: Vec<_> = self.packing_lists.values().collect();
+        pkls.sort_by_key(|pkl| pkl.id.to_string());
+        let mut issues = Vec::new();
+        let version = |id: &ImfUuid| id.0.get_version_num();
+        let not_v4 = |what: String, id: &ImfUuid| {
+            pkg_issue(
+                &st2067_2::UuidNotVersion4,
+                spec_ed,
+                format!(
+                    "{what} {id} is a version {} UUID; UUIDs that identify assets shall have \
+                     Version 4",
+                    version(id)
+                ),
+            )
+            .map(|i| i.with_context("asset_uuid", id.to_string()))
+        };
+        for pkl in pkls {
+            for asset in &pkl.asset_list.assets {
+                if self.composition_playlists.contains_key(&asset.id) {
+                    continue;
+                }
+                let scm = self.sidecar_composition_maps.contains_key(&asset.id);
+                let listed = asset.mime_type.is_mxf()
+                    || self.output_profile_lists.contains_key(&asset.id)
+                    || (scm && spec_ed == St2067_2Edition::V2020);
+                if (scm && spec_ed == St2067_2Edition::V2016)
+                    || (!listed && !scm && asset.mime_type.is_xml())
+                {
+                    continue;
+                }
+                if listed || spec_ed == St2067_2Edition::V2013 {
+                    if version(&asset.id) != 4 {
+                        issues.extend(not_v4(format!("PKL {} asset", pkl.id), &asset.id));
+                    }
+                } else if version(&asset.id) != 5 {
+                    issues.extend(
+                        pkg_issue(
+                            &st2067_2::AssetIdNotType5,
+                            spec_ed,
+                            format!(
+                                "PKL {} lists asset {} ({}) with a version {} UUID; an asset \
+                                 Table 19 does not list (a CPL, Track File, OPL{}) shall have a \
+                                 Type 5 UUID made from its SHA-1 hash",
+                                pkl.id,
+                                asset.id,
+                                asset.mime_type,
+                                version(&asset.id),
+                                if spec_ed == St2067_2Edition::V2020 {
+                                    " or SCM"
+                                } else {
+                                    ""
+                                },
+                            ),
+                        )
+                        .map(|i| i.with_context("asset_uuid", asset.id.to_string())),
+                    );
+                }
+            }
+        }
+        issues
+    }
+
     /// PKL assets whose Id is not an AssetMap asset (XML only, no disk).
     fn pkl_assets_not_in_assetmap(&self) -> Vec<FileValidationError> {
         let assetmap_ids: std::collections::HashSet<ImfUuid> = self
@@ -2760,6 +2908,29 @@ impl Imferno {
                 report.add(issue.clone());
             }
         }
+        // A CPL outside the ST 2067-3 namespaces that could not be read is
+        // still not an IMF Composition Playlist (ST 2067-2 §6.1, ST 2067-3
+        // §5.1), against the package's ST 2067-2 edition; the ST 2067-3
+        // schema does not apply to it.
+        for cpl in &self.unread_non_imf_cpls {
+            if let Some(mut issue) = pkg_issue(
+                &st2067_2::NotImfCompositionPlaylist,
+                spec_ed,
+                format!(
+                    "Composition Playlist '{}' ({}) is not an IMF Composition Playlist: it has \
+                     {}. It could not be read either ({}); no ST 2067-3, Core Constraints or \
+                     application rules were applied to it",
+                    cpl.basename,
+                    cpl.asset_id,
+                    crate::validation::not_imf_namespace_phrase(&cpl.namespace),
+                    cpl.reason,
+                ),
+            ) {
+                issue = issue.with_context("asset_uuid", cpl.asset_id.to_string());
+                issue.location.file = Some(PathBuf::from(&cpl.basename));
+                report.add(issue);
+            }
+        }
         // ST 2067-2:2013 §7.1: "An Interoperable Master Package (IMP) shall
         // consist of one Packing List". The 2016/2020 delivery reports an
         // Asset Map that locates none under ST 429-9:2014 §6.3
@@ -2825,6 +2996,9 @@ impl Imferno {
             report.add(issue);
         }
         for issue in self.media_type_issues(spec_ed, selection) {
+            report.add(issue);
+        }
+        for issue in self.asset_id_version_issues(spec_ed) {
             report.add(issue);
         }
 
@@ -3478,6 +3652,8 @@ impl Imferno {
                 };
                 #[allow(unused_mut)]
                 let mut carries_iab = false;
+                #[allow(unused_mut, unused_variables)]
+                let mut isxd_containers: Option<Vec<String>> = None;
                 let iab_ed = iab_choice
                     .as_ref()
                     .map(|c| c.edition)
@@ -3524,6 +3700,16 @@ impl Imferno {
                             )
                         }) {
                         Ok(regxml) => {
+                            for issue in self.track_file_identity_issues(
+                                &pkl.id,
+                                asset.id,
+                                path,
+                                Some(&regxml),
+                                spec_ed,
+                                core_pin.map(|p| p.edition),
+                            ) {
+                                report.add(issue);
+                            }
                             for issue in crate::mxf::audio_mca::check_audio_mca(
                                 &regxml, path, spec_ed, c4.edition,
                             ) {
@@ -3559,12 +3745,36 @@ impl Imferno {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
+                            // The Essence Container UL of an ISXD Track
+                            // File: its value in the descriptor (ST 2067-202
+                            // §9.1), its presence (ST 377-1 Annex F.2) and
+                            // the Preface batch (ST 377-1 Annex A.2).
+                            if crate::mxf::isxd::is_isxd(&regxml) {
+                                isxd_containers =
+                                    Some(crate::mxf::isxd::descriptor_containers(&regxml));
+                            }
+                            for issue in crate::mxf::isxd::check_isxd_track_file(
+                                &regxml, path, c1.edition,
+                            ) {
+                                let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                                report.add(issue);
+                            }
                         }
                         Err(e) => {
                             report.add(
                                 crate::mxf::metadata::regxml_error_issue(path, &e)
                                     .with_context("asset_uuid", asset.id.to_string()),
                             );
+                            for issue in self.track_file_identity_issues(
+                                &pkl.id,
+                                asset.id,
+                                path,
+                                None,
+                                spec_ed,
+                                core_pin.map(|p| p.edition),
+                            ) {
+                                report.add(issue);
+                            }
                         }
                     }
                 }
@@ -3589,6 +3799,20 @@ impl Imferno {
                                 .with_location(Location::new().with_file(path.clone()))
                                 .with_context("asset_uuid", asset.id.to_string()),
                             );
+                        }
+                        // ST 377-1 §7.1: the header partition pack batch
+                        // of an ISXD Track File contains its descriptor's
+                        // Essence Container UL.
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if let Some(descriptor) = &isxd_containers {
+                            if let Some(issue) = crate::mxf::isxd::partition_pack_issue(
+                                &info.essence_containers,
+                                descriptor,
+                                path,
+                                c1.edition,
+                            ) {
+                                report.add(issue.with_context("asset_uuid", asset.id.to_string()));
+                            }
                         }
                     }
                     Err(crate::mxf::MxfParseError::NotMxf) => {
@@ -3708,6 +3932,113 @@ impl Imferno {
     }
 
     /// The CPLs any of whose Virtual Tracks reference track file `id`.
+    /// ST 2067-2 Track File identification of the MXF asset `id` that PKL
+    /// `pkl_id` lists, from its header metadata (`regxml`, `None` when it
+    /// did not convert): §5.1.5 form of the Top-level File Package UID,
+    /// 2013 §7.2 / 2016, 2020 §7.3.1 (the Packing List Asset Id, under the
+    /// package edition `spec_ed`) and §6.5 (the CPL TrackFileIds that
+    /// resolve to the file, under each CPL's edition or `core_pin`). When
+    /// the Top-level File Package cannot be told, a coverage notice.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn track_file_identity_issues(
+        &self,
+        pkl_id: &ImfUuid,
+        id: ImfUuid,
+        path: &Path,
+        regxml: Option<&str>,
+        spec_ed: St2067_2Edition,
+        core_pin: Option<St2067_2Edition>,
+    ) -> Vec<ValidationIssue> {
+        use crate::mxf::identification::{top_level_file_package, TopLevelPackage};
+        let file = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let at = |issue: ValidationIssue| {
+            issue
+                .with_location(Location::new().with_file(path.to_path_buf()))
+                .with_context("asset_uuid", id.to_string())
+        };
+        let not_validated = |why: String| {
+            vec![at(ValidationIssue::from_rule(
+                &imferno::TrackFileIdentityNotValidated,
+                ImfernoEdition::Current,
+                format!(
+                    "Track File '{file}' ({id}): {why}, so its Packing List Asset Id and the CPL \
+                     TrackFileIds that resolve to it were not compared with its Top-level File \
+                     Package UID"
+                ),
+            ))]
+        };
+        let umid = match regxml.map(top_level_file_package) {
+            None => return not_validated("its header metadata could not be read".into()),
+            Some(TopLevelPackage::NotFound) => {
+                return not_validated(
+                    "no File Package referenced by its Material Package was found".into(),
+                )
+            }
+            Some(TopLevelPackage::Several(v)) => {
+                return not_validated(format!(
+                    "its Material Package references {} File Packages",
+                    v.len()
+                ))
+            }
+            Some(TopLevelPackage::One(u)) => u,
+        };
+        let material = ImfUuid(umid.material_number());
+        let mut issues = Vec::new();
+        if !umid.has_imf_form() {
+            issues.extend(
+                pkg_issue(
+                    &st2067_2::PackageUidForm,
+                    spec_ed,
+                    format!(
+                        "Track File '{file}' ({id}) has Top-level File Package UID {umid}; its \
+                         first 16 bytes shall be 060a2b34.01010105.01010f20.13000000"
+                    ),
+                )
+                .map(at),
+            );
+        }
+        if material != id {
+            issues.extend(
+                pkg_issue(
+                    &st2067_2::AssetIdPackageUidMismatch,
+                    spec_ed,
+                    format!(
+                        "PKL {pkl_id} lists Track File '{file}' as {id}, but the material number \
+                         of its Top-level File Package UID {umid} is {material}"
+                    ),
+                )
+                .map(at),
+            );
+            let mut cpls = self.referencing_cpls(&id);
+            cpls.sort_by_key(|c| c.id.to_string());
+            for cpl in cpls {
+                let ed = core_pin
+                    .or_else(|| crate::validation::cpl_core_edition(cpl).map(|c| c.edition))
+                    .unwrap_or(spec_ed);
+                issues.push(
+                    at(ValidationIssue::from_rule(
+                        &st2067_2::TrackFileIdPackageUidMismatch,
+                        ed,
+                        format!(
+                        "CPL {} TrackFileId {id} resolves to Track File '{file}', whose Top-level \
+                         File Package UID {umid} has material number {material}",
+                        cpl.id
+                    ),
+                    ))
+                    .with_location(
+                        Location::new()
+                            .with_cpl(cpl.id)
+                            .with_file(path.to_path_buf()),
+                    ),
+                );
+            }
+        }
+        issues
+    }
+
     fn referencing_cpls(&self, id: &ImfUuid) -> Vec<&CompositionPlaylist> {
         self.composition_playlists
             .values()
@@ -6315,9 +6646,10 @@ mod tests {
         }
     }
 
-    /// A document that failed to parse (here a CPL, reported as
-    /// XmlAssetParseError, a Warning, or a Packing List, PklParseError) was
-    /// not validated, also when the finding is turned off.
+    /// A document that failed to parse (an XML asset, XmlAssetParseError, a
+    /// CPL imferno cannot read, CplUnparseable, both Warnings, or a Packing
+    /// List, PklParseError) was not validated, also when the finding is
+    /// turned off.
     #[test]
     fn document_that_failed_to_parse_is_not_fully_validated() {
         use crate::diagnostics::rules::RuleSeverity;
@@ -6354,8 +6686,14 @@ mod tests {
                 "<PackingList><Id>broken</Id></PackingList>".to_string(),
             ),
         ]);
+        let mut xml_files = cpl_files.clone();
+        xml_files.insert(
+            "CPL.xml".to_string(),
+            "<?xml version=\"1.0\"?><SomethingElse/>".to_string(),
+        );
         for (files, rule) in [
-            (cpl_files, imferno::XmlAssetParseError.id().0),
+            (xml_files, imferno::XmlAssetParseError.id().0),
+            (cpl_files, imferno::CplUnparseable.id().0),
             (pkl_files, imferno::PklParseError.id().0),
         ] {
             for off in [false, true] {

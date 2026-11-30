@@ -8,6 +8,9 @@ export declare const codes: {
     readonly HeaderPartitionOpen: "ST377-1/HeaderPartitionOpen";
     readonly MissingHeaderMetadata: "ST377-1/MissingHeaderMetadata";
     readonly StructuralComponentDurationMissing: "ST377-1/StructuralComponentDurationMissing";
+    readonly FileDescriptorEssenceContainerMissing: "ST377-1/FileDescriptorEssenceContainerMissing";
+    readonly PrefaceEssenceContainersIncomplete: "ST377-1/PrefaceEssenceContainersIncomplete";
+    readonly PartitionEssenceContainersIncomplete: "ST377-1/PartitionEssenceContainersIncomplete";
   };
   readonly ST377_4: {
     readonly MCALinkIDMissing: "ST377-4/MCALinkIDMissing";
@@ -44,6 +47,8 @@ export declare const codes: {
   };
   readonly ST2067_2: {
     readonly NotImfCompositionPlaylist: "ST2067-2/NotImfCompositionPlaylist";
+    readonly ApplicationIdentificationMissing: "ST2067-2/ApplicationIdentificationMissing";
+    readonly ApplicationIdentificationDuplicate: "ST2067-2/ApplicationIdentificationDuplicate";
     readonly PklMalformedXml: "ST2067-2/PklMalformedXml";
     readonly NoPackingList: "ST2067-2/NoPackingList";
     readonly NoCpls: "ST2067-2/NoCpls";
@@ -67,6 +72,7 @@ export declare const codes: {
     readonly SoundfieldChannelCount: "ST2067-2/SoundfieldChannelCount";
     readonly DigitalSignature: "ST2067-2/DigitalSignature";
     readonly EssenceDescriptorList: "ST2067-2/EssenceDescriptorList";
+    readonly EssenceDescriptorContainerFormatMissing: "ST2067-2/EssenceDescriptorContainerFormatMissing";
     readonly CplIdAssetMapMismatch: "ST2067-2/CplIdAssetMapMismatch";
     readonly OperationalPatternNotOP1A: "ST2067-2/OperationalPatternNotOP1A";
     readonly SoundDescriptorNotWAVEPCM: "ST2067-2/SoundDescriptorNotWAVEPCM";
@@ -98,6 +104,17 @@ export declare const codes: {
     readonly MainImageVirtualTrackCount: "ST2067-2/MainImageVirtualTrackCount";
     readonly AudioVirtualTrackMissing: "ST2067-2/AudioVirtualTrackMissing";
     readonly TrackFileMediaType: "ST2067-2/TrackFileMediaType";
+    readonly CompositionEditRateMismatch: "ST2067-2/CompositionEditRateMismatch";
+    readonly MainImageEditRateMismatch: "ST2067-2/MainImageEditRateMismatch";
+    readonly AudioEditRateMismatch: "ST2067-2/AudioEditRateMismatch";
+    readonly ContentVersionMissing: "ST2067-2/ContentVersionMissing";
+    readonly ReferenceImageEditRateMissing: "ST2067-2/ReferenceImageEditRateMissing";
+    readonly ReferenceImageEditRateMismatch: "ST2067-2/ReferenceImageEditRateMismatch";
+    readonly AssetIdPackageUidMismatch: "ST2067-2/AssetIdPackageUidMismatch";
+    readonly TrackFileIdPackageUidMismatch: "ST2067-2/TrackFileIdPackageUidMismatch";
+    readonly PackageUidForm: "ST2067-2/PackageUidForm";
+    readonly UuidNotVersion4: "ST2067-2/UuidNotVersion4";
+    readonly AssetIdNotType5: "ST2067-2/AssetIdNotType5";
   };
   readonly ST2067_3: {
     readonly ContentTitleEmpty: "ST2067-3/ContentTitleEmpty";
@@ -250,7 +267,11 @@ export declare const codes: {
     readonly SubDescriptorDuplicate: "ST2067-201/SubDescriptorDuplicate";
     readonly MCAChannelIDForbidden: "ST2067-201/MCAChannelIDForbidden";
     readonly EditRateNotIntegerMultiple: "ST2067-201/EditRateNotIntegerMultiple";
+    readonly ResourceEditRateNotSampleRate: "ST2067-201/ResourceEditRateNotSampleRate";
     readonly IabChannelSubDescriptorRecommended: "ST2067-201/IabChannelSubDescriptorRecommended";
+    readonly ConformsToSpecificationsMissing: "ST2067-201/ConformsToSpecificationsMissing";
+    readonly ConformsToSpecificationsInvalid: "ST2067-201/ConformsToSpecificationsInvalid";
+    readonly EssenceNotHomogeneous: "ST2067-201/EssenceNotHomogeneous";
   };
   readonly ST2067_202: {
     readonly NamespaceUriMissing: "ST2067-202/NamespaceUriMissing";
@@ -261,6 +282,7 @@ export declare const codes: {
     readonly ISXDVirtualTrackMissing: "ST2067-202/ISXDVirtualTrackMissing";
     readonly DataEssenceCodingMissing: "ST2067-202/DataEssenceCodingMissing";
     readonly DataEssenceCodingInvalid: "ST2067-202/DataEssenceCodingInvalid";
+    readonly EssenceContainerInvalid: "ST2067-202/EssenceContainerInvalid";
   };
   readonly XSD: {
     readonly ElementMissing: "XSD/ElementMissing";
@@ -274,6 +296,7 @@ export declare const codes: {
   readonly IMFERNO: {
     readonly ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated";
     readonly SequenceListUnreadable: "IMFERNO/SequenceListUnreadable";
+    readonly TrackFileIdentityNotValidated: "IMFERNO/TrackFileIdentityNotValidated";
     readonly EditionAssumed: "IMFERNO/EditionAssumed";
     readonly EditionConflict: "IMFERNO/EditionConflict";
     readonly EditionPinned: "IMFERNO/EditionPinned";
@@ -291,6 +314,7 @@ export declare const codes: {
     readonly ParseError: "IMFERNO/ParseError";
     readonly PklParseError: "IMFERNO/PklParseError";
     readonly XmlAssetParseError: "IMFERNO/XmlAssetParseError";
+    readonly CplUnparseable: "IMFERNO/CplUnparseable";
     readonly XmlReadError: "IMFERNO/XmlReadError";
     readonly ReadDirError: "IMFERNO/ReadDirError";
     readonly DirEntryError: "IMFERNO/DirEntryError";

@@ -605,6 +605,20 @@ pub(crate) mod de_helpers {
         }
     }
 
+    /// Like [`de_optional_edit_rate`], but an unparseable value (e.g. `0/0`)
+    /// becomes `None` instead of failing the whole CPL. For optional items
+    /// whose validator names a malformed value from `source_xml` (the XSD
+    /// pass does not check EssenceDescriptor contents).
+    pub fn de_lenient_optional_edit_rate<'de, D: Deserializer<'de>>(
+        d: D,
+    ) -> Result<Option<EditRate>, D::Error> {
+        if in_json_mode() {
+            return Option::deserialize(d);
+        }
+        let s = String::deserialize(d)?;
+        Ok(EditRate::parse(&s.trim().replace('/', " ")).ok())
+    }
+
     /// Shared helper: deserialize an optional string, trim, and apply a converter if non-empty.
     fn de_optional_ul_type<'de, D, T, F>(d: D, from_ul: F) -> Result<Option<T>, D::Error>
     where
@@ -1359,8 +1373,19 @@ pub struct RegionList {
 // Extension Properties
 // =============================================================================
 
+/// The CPL's `ExtensionProperties`: ApplicationIdentification (the
+/// Application IDs of every ST 2067-2 instance, space-separated), MaxCLL
+/// and MaxFALL.
+//
+// ST 2067-3 (2013, 2016, 2020) types ExtensionProperties as
+// `xs:any namespace="##other" processContents="lax" maxOccurs="unbounded"`:
+// an unordered bag of foreign elements. It is read with an order-tolerant
+// deserialiser (see the `Deserialize` impl) so that repeated or interleaved
+// children never make the whole CPL unreadable; for a CPL read from XML,
+// `application_identification` is then taken from the source in the
+// ST 2067-2 namespaces only (`application_identification_values`).
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
+#[derive(Debug, Serialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct ExtensionProperties {
@@ -1368,26 +1393,82 @@ pub struct ExtensionProperties {
         not(feature = "wasm"),
         serde(rename = "ApplicationIdentification", default)
     )]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "applicationIdentification",
-            alias = "ApplicationIdentification",
-            default
-        )
-    )]
+    #[cfg_attr(feature = "wasm", serde(rename = "applicationIdentification", default))]
     pub application_identification: Option<String>,
 
     #[cfg_attr(not(feature = "wasm"), serde(rename = "MaxCLL", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "maxCLL", alias = "MaxCLL", default))]
+    #[cfg_attr(feature = "wasm", serde(rename = "maxCLL", default))]
     pub max_cll: Option<u32>,
 
     #[cfg_attr(not(feature = "wasm"), serde(rename = "MaxFALL", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "maxFALL", alias = "MaxFALL", default)
-    )]
+    #[cfg_attr(feature = "wasm", serde(rename = "maxFALL", default))]
     pub max_fall: Option<u32>,
+}
+
+/// Order-tolerant: each child is taken as it comes, so repeats need not be
+/// adjacent (the derived impl fails with "duplicate field" on a
+/// non-adjacent repeat, as quick-xml only gathers adjacent ones).
+/// - `ApplicationIdentification`: every instance is read and their URI lists
+///   (each an `xs:list` of URIs) are joined; ST 2067-2 §6.1 requires a single
+///   instance, which the Core Constraints check
+///   (`ST2067-2/ApplicationIdentificationDuplicate`).
+/// - `MaxCLL` / `MaxFALL`: read as before; a repeat or a non-integer value
+///   is still an error (it is not silently dropped).
+/// - Any other child is skipped, as `xs:any` allows.
+///
+/// Accepts the XML names and both JSON spellings (PascalCase and the WASM
+/// camelCase).
+impl<'de> Deserialize<'de> for ExtensionProperties {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> serde::de::Visitor<'de> for V {
+            type Value = ExtensionProperties;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("ExtensionProperties")
+            }
+
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                mut map: A,
+            ) -> Result<Self::Value, A::Error> {
+                use serde::de::Error;
+                let mut app_ids: Vec<String> = Vec::new();
+                let mut max_cll: Option<Option<u32>> = None;
+                let mut max_fall: Option<Option<u32>> = None;
+                while let Some(key) = map.next_key::<String>()? {
+                    match key.as_str() {
+                        "ApplicationIdentification" | "applicationIdentification" => {
+                            if let Some(s) = map.next_value::<Option<String>>()? {
+                                app_ids.push(s.split_whitespace().collect::<Vec<_>>().join(" "));
+                            }
+                        }
+                        "MaxCLL" | "maxCLL" => {
+                            if max_cll.is_some() {
+                                return Err(A::Error::duplicate_field("MaxCLL"));
+                            }
+                            max_cll = Some(map.next_value()?);
+                        }
+                        "MaxFALL" | "maxFALL" => {
+                            if max_fall.is_some() {
+                                return Err(A::Error::duplicate_field("MaxFALL"));
+                            }
+                            max_fall = Some(map.next_value()?);
+                        }
+                        _ => {
+                            map.next_value::<serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                Ok(ExtensionProperties {
+                    application_identification: (!app_ids.is_empty()).then(|| app_ids.join(" ")),
+                    max_cll: max_cll.flatten(),
+                    max_fall: max_fall.flatten(),
+                })
+            }
+        }
+        d.deserialize_map(V)
+    }
 }
 
 // =============================================================================
@@ -2021,6 +2102,15 @@ pub struct WAVEPCMDescriptor {
     #[serde(rename = "LinkedTrackID", default)]
     pub linked_track_id: Option<u32>,
 
+    /// ST 2067-2 Annex F (2013, 2016) / Annex E (2020): the edit rate of
+    /// the image the audio is designed to sync to (§5.3.5 Table 6).
+    #[serde(
+        rename = "ReferenceImageEditRate",
+        default,
+        deserialize_with = "de_helpers::de_lenient_optional_edit_rate"
+    )]
+    pub reference_image_edit_rate: Option<EditRate>,
+
     #[serde(rename = "SubDescriptors", default)]
     pub sub_descriptors: Option<AudioSubDescriptors>,
 }
@@ -2139,13 +2229,57 @@ pub struct IABEssenceDescriptor {
     #[serde(rename = "Codec", default)]
     pub codec: Option<String>,
 
-    /// ST 2067-201 §5.9: ElectrospatialFormulation shall NOT be present.
+    /// ST 2067-201 §5.9: if present, ElectrospatialFormulation shall be 15
+    /// (multi-channel mode default). Kept as written: RegXML writes the
+    /// enumeration as its register symbol (`ElectroSpatialFormulation_MultiChannelMode`),
+    /// some writers as the number. See
+    /// [`IABEssenceDescriptor::electrospatial_formulation_value`].
     #[serde(rename = "ElectrospatialFormulation", default)]
-    pub electrospatial_formulation: Option<u32>,
+    pub electrospatial_formulation: Option<String>,
 
     #[serde(rename = "SubDescriptors", default)]
     pub sub_descriptors: Option<IABSubDescriptors>,
 }
+
+impl IABEssenceDescriptor {
+    /// The numeric value of `ElectrospatialFormulation`: the number as
+    /// written, or the value of its ElectroSpatialFormulation register symbol
+    /// (SMPTE Types register, `resources/registers/Types.xml`). `None` when
+    /// absent or neither a number nor a known symbol.
+    pub fn electrospatial_formulation_value(&self) -> Option<u32> {
+        let raw = self.electrospatial_formulation.as_deref()?.trim();
+        if let Ok(n) = raw.parse::<u32>() {
+            return Some(n);
+        }
+        ELECTROSPATIAL_FORMULATION_SYMBOLS
+            .iter()
+            .find(|(symbol, _)| *symbol == raw)
+            .map(|(_, value)| *value)
+    }
+}
+
+/// The ElectroSpatialFormulation enumeration of the SMPTE Types register
+/// (`resources/registers/Types.xml`, Symbol and Value of each Facet).
+const ELECTROSPATIAL_FORMULATION_SYMBOLS: &[(&str, u32)] = &[
+    ("ElectroSpatialFormulation_Default", 0),
+    ("ElectroSpatialFormulation_TwoChannelMode", 1),
+    ("ElectroSpatialFormulation_SingleChannelMode", 2),
+    ("ElectroSpatialFormulation_PrimarySecondaryMode", 3),
+    ("ElectroSpatialFormulation_StereophonicMode", 4),
+    (
+        "ElectroSpatialFormulation_SingleChannelDoubleSamplingFrequencyMode",
+        7,
+    ),
+    (
+        "ElectroSpatialFormulation_StereoLeftChannelDoubleSamplingFrequencyMode",
+        8,
+    ),
+    (
+        "ElectroSpatialFormulation_StereoRightChannelDoubleSamplingFrequencyMode",
+        9,
+    ),
+    ("ElectroSpatialFormulation_MultiChannelMode", 15),
+];
 
 /// SubDescriptors for IAB essence
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
@@ -2171,7 +2305,7 @@ pub struct IABSubDescriptors {
 /// The 2026 spec defines the full item set in Table E.1
 /// (`IABBedMetaID`, `IABChannelID`, `IABAudioDescription`,
 /// `IABAudioDescriptionText`); imferno's CPL parser only needs to count
-/// occurrences to fire the `IabChannelSubDescriptorRecommended` warning,
+/// occurrences to fire the `IabChannelSubDescriptorRecommended` notice,
 /// so the inner shape is intentionally permissive — any nested content
 /// deserialises into the catch-all map without affecting presence.
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
@@ -2258,6 +2392,11 @@ pub struct ISXDDataEssenceDescriptor {
         deserialize_with = "de_helpers::de_optional_edit_rate"
     )]
     pub sample_rate: Option<EditRate>,
+
+    /// ST 2067-202 §9.1: the Essence Container UL shall be the Frame
+    /// Wrapped ISXD Container UL (Table 3).
+    #[serde(rename = "ContainerFormat", default)]
+    pub container_format: Option<String>,
 
     #[serde(rename = "DataEssenceCoding", default)]
     pub data_essence_coding: Option<String>,
@@ -3675,6 +3814,139 @@ pub fn parse_cpl(xml_content: &str) -> Result<CompositionPlaylist, CplParseError
     parse_cpl_with_options(xml_content, &CplParseOptions::default())
 }
 
+/// Whether `namespace` is an ST 2067-3 CPL namespace (2013, or the 2016
+/// namespace ST 2067-3:2020 shares). Any other CPL (D-Cinema ST 429-7,
+/// another or no namespace) is not an IMF Composition Playlist.
+pub fn is_imf_cpl_namespace(namespace: &CplNamespace) -> bool {
+    matches!(
+        namespace,
+        CplNamespace::Smpte2067_3_2013 | CplNamespace::Smpte2067_3_2016
+    )
+}
+
+/// The namespace of the root element of `xml` when that element is a
+/// `CompositionPlaylist` (by local name, in any namespace; no namespace is
+/// `Unknown("")`). `None` when the root is another element or no start tag
+/// can be read. Used to recognise a CPL that [`parse_cpl`] rejects.
+pub fn cpl_root_namespace(xml: &str) -> Option<CplNamespace> {
+    use quick_xml::events::Event;
+    use quick_xml::name::ResolveResult;
+    let mut reader = quick_xml::NsReader::from_str(xml);
+    loop {
+        match reader.read_resolved_event().ok()? {
+            (ns, Event::Start(e)) | (ns, Event::Empty(e)) => {
+                if e.local_name().as_ref() != "CompositionPlaylist" {
+                    return None;
+                }
+                return Some(match ns {
+                    ResolveResult::Bound(n) => CplNamespace::from_uri(n.as_ref()),
+                    _ => CplNamespace::Unknown(String::new()),
+                });
+            }
+            (_, Event::Eof) => return None,
+            _ => {}
+        }
+    }
+}
+
+/// The namespaces of the ApplicationIdentification element (Table 10) of
+/// ST 2067-2:2013, :2016 and :2020 (each edition's Table 1 targetNamespace).
+const ST2067_2_CC_NAMESPACES: &[&str] = &[
+    "http://www.smpte-ra.org/schemas/2067-2/2013",
+    "http://www.smpte-ra.org/schemas/2067-2/2016",
+    "http://www.smpte-ra.org/ns/2067-2/2020",
+];
+
+/// The text of each `ApplicationIdentification` child of the root
+/// element's `ExtensionProperties` in `xml`, in document order, whitespace
+/// normalised. Only the element of ST 2067-2 (its 2013, 2016 or 2020
+/// namespace) counts: a vendor element with the same local name in another
+/// namespace is not it. ST 2067-2 §6.1 requires a single instance. Reading
+/// stops at the first XML error.
+pub(crate) fn application_identification_values(xml: &str) -> Vec<String> {
+    use quick_xml::events::Event;
+    use quick_xml::name::ResolveResult;
+    let mut reader = quick_xml::NsReader::from_str(xml);
+    let mut depth = 0usize;
+    let mut in_ext = false;
+    let mut current: Option<String> = None;
+    let mut values = Vec::new();
+    loop {
+        let (ns, event) = match reader.read_resolved_event() {
+            Ok(r) => r,
+            Err(_) => return values,
+        };
+        let is_cc = |ns: &ResolveResult| {
+            matches!(ns, ResolveResult::Bound(n)
+                if ST2067_2_CC_NAMESPACES.contains(&n.as_ref()))
+        };
+        match event {
+            Event::Start(e) => {
+                let local = e.local_name();
+                if depth == 1 && local.as_ref() == "ExtensionProperties" {
+                    in_ext = true;
+                } else if depth == 2
+                    && in_ext
+                    && local.as_ref() == "ApplicationIdentification"
+                    && is_cc(&ns)
+                {
+                    current = Some(String::new());
+                }
+                depth += 1;
+            }
+            Event::Empty(e) => {
+                if depth == 2
+                    && in_ext
+                    && e.local_name().as_ref() == "ApplicationIdentification"
+                    && is_cc(&ns)
+                {
+                    values.push(String::new());
+                }
+            }
+            Event::Text(t) => {
+                if let Some(cur) = current.as_mut() {
+                    match quick_xml::escape::unescape(&t) {
+                        Ok(u) => cur.push_str(&u),
+                        Err(_) => return values,
+                    }
+                }
+            }
+            Event::GeneralRef(r) => {
+                if let Some(cur) = current.as_mut() {
+                    let entity = format!("&{};", r.into_inner());
+                    match quick_xml::escape::unescape(&entity) {
+                        Ok(u) => cur.push_str(&u),
+                        Err(_) => return values,
+                    }
+                }
+            }
+            Event::CData(c) => {
+                if let Some(cur) = current.as_mut() {
+                    cur.push_str(&c);
+                }
+            }
+            Event::End(_) => {
+                depth = depth.saturating_sub(1);
+                if depth == 2 {
+                    if let Some(v) = current.take() {
+                        values.push(v.split_whitespace().collect::<Vec<_>>().join(" "));
+                    }
+                } else if depth == 1 {
+                    in_ext = false;
+                }
+            }
+            Event::Eof => return values,
+            _ => {}
+        }
+    }
+}
+
+/// Number of ST 2067-2 `ApplicationIdentification` elements in the root's
+/// `ExtensionProperties` (see [`application_identification_values`]).
+pub(crate) fn count_application_identification(xml: &str) -> usize {
+    application_identification_values(xml).len()
+}
+
 /// Whether the root element has a `Signer` and a `Signature` child (by local
 /// name; ST 2067-3 §6.1.17 / §6.1.18). Elements elsewhere in the document
 /// (an extension element called Signer, the words in text) do not count.
@@ -3796,6 +4068,14 @@ pub fn parse_cpl_with_options(
     cpl.namespace = namespace;
     cpl.has_signer = has_signer;
     cpl.has_signature = has_signature;
+    // The deserialiser reads namespace-stripped XML, so it cannot tell the
+    // ST 2067-2 ApplicationIdentification from a vendor element with the
+    // same local name; take the Application IDs from the source instead,
+    // the same elements the §6.1 count checks.
+    if let Some(ext) = cpl.extension_properties.as_mut() {
+        let ids = application_identification_values(xml_content);
+        ext.application_identification = (!ids.is_empty()).then(|| ids.join(" "));
+    }
     cpl.source_xml = Some(xml_content.to_string());
     Ok(cpl)
 }
@@ -5015,5 +5295,173 @@ mod tests {
             error.contains("xmlsec key load failed") || error.contains("xmlsec verify failed"),
             "unexpected error message: {error}"
         );
+    }
+}
+
+#[cfg(test)]
+mod application_identification_tests {
+    use super::*;
+
+    const ROOT: &str =
+        r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2016">"#;
+
+    fn with_ext(children: &str) -> String {
+        format!("{ROOT}<ExtensionProperties>{children}</ExtensionProperties></CompositionPlaylist>")
+    }
+
+    #[test]
+    fn counts_each_st_2067_2_namespace() {
+        for ns in [
+            "http://www.smpte-ra.org/schemas/2067-2/2013",
+            "http://www.smpte-ra.org/schemas/2067-2/2016",
+            "http://www.smpte-ra.org/ns/2067-2/2020",
+        ] {
+            let el = format!(
+                r#"<ApplicationIdentification xmlns="{ns}">urn:x</ApplicationIdentification>"#
+            );
+            assert_eq!(count_application_identification(&with_ext(&el)), 1, "{ns}");
+            let two = format!(
+                r#"{el}<cc:ApplicationIdentification xmlns:cc="{ns}">urn:y</cc:ApplicationIdentification>"#
+            );
+            assert_eq!(count_application_identification(&with_ext(&two)), 2, "{ns}");
+        }
+    }
+
+    #[test]
+    fn vendor_element_with_the_same_local_name_is_not_counted() {
+        let xml = with_ext(
+            r#"<ApplicationIdentification xmlns="http://www.smpte-ra.org/ns/2067-2/2020">urn:x</ApplicationIdentification><v:ApplicationIdentification xmlns:v="urn:example:vendor">urn:y</v:ApplicationIdentification><ApplicationIdentification>urn:z</ApplicationIdentification>"#,
+        );
+        assert_eq!(count_application_identification(&xml), 1);
+    }
+
+    #[test]
+    fn non_adjacent_instances_are_read_into_the_model() {
+        let ai = r#"<ApplicationIdentification xmlns="http://www.smpte-ra.org/ns/2067-2/2020">urn:a</ApplicationIdentification>"#;
+        let xml = format!(
+            r#"<ExtensionProperties>{ai}<n:MaxFALL xmlns:n="http://www.smpte-ra.org/schemas/2067-21/2016">7</n:MaxFALL><v:Other xmlns:v="urn:v"><v:Deep>1</v:Deep></v:Other>{ai}<n:MaxCLL xmlns:n="http://www.smpte-ra.org/schemas/2067-21/2016">9</n:MaxCLL></ExtensionProperties>"#
+        );
+        let ext: ExtensionProperties = quick_xml::de::from_str(&xml).expect("order-tolerant");
+        assert_eq!(
+            ext.application_identification.as_deref(),
+            Some("urn:a urn:a")
+        );
+        assert_eq!(ext.max_fall, Some(7));
+        assert_eq!(ext.max_cll, Some(9));
+    }
+
+    // ExtensionProperties is untrusted `xs:any`: hostile shapes must be read
+    // (or refused) in linear time, without recursion and without panics.
+
+    const N: usize = 100_000;
+
+    fn deep(name: &str, depth: usize) -> String {
+        let mut s = String::with_capacity(depth * (2 * name.len() + 5));
+        for _ in 0..depth {
+            s.push_str(&format!("<{name}>"));
+        }
+        for _ in 0..depth {
+            s.push_str(&format!("</{name}>"));
+        }
+        s
+    }
+
+    fn timed<T>(what: &str, f: impl FnOnce() -> T) -> T {
+        let start = std::time::Instant::now();
+        let out = f();
+        let took = start.elapsed();
+        assert!(took.as_secs() < 5, "{what} took {took:?}");
+        out
+    }
+
+    #[test]
+    fn many_unknown_children_are_skipped_quickly() {
+        let ai = r#"<ApplicationIdentification xmlns="http://www.smpte-ra.org/ns/2067-2/2020">urn:a</ApplicationIdentification>"#;
+        let xml = format!(
+            "<ExtensionProperties>{}{ai}</ExtensionProperties>",
+            "<v:Other xmlns:v=\"urn:v\"><v:X>1</v:X></v:Other>".repeat(N)
+        );
+        let ext: ExtensionProperties = timed("100k unknown children", || {
+            quick_xml::de::from_str(&xml).expect("unknown children are skipped")
+        });
+        assert_eq!(ext.application_identification.as_deref(), Some("urn:a"));
+        let children = format!(
+            "{}{ai}",
+            "<v:Other xmlns:v=\"urn:v\"><v:X>1</v:X></v:Other>".repeat(N)
+        );
+        assert_eq!(
+            timed("count", || count_application_identification(&with_ext(
+                &children
+            ))),
+            1
+        );
+    }
+
+    #[test]
+    fn many_application_identifications_are_read_in_linear_time() {
+        let ai = r#"<ApplicationIdentification xmlns="http://www.smpte-ra.org/ns/2067-2/2020">urn:a</ApplicationIdentification>"#;
+        let children = ai.repeat(N);
+        let ext: ExtensionProperties = timed("100k ApplicationIdentification", || {
+            quick_xml::de::from_str(&format!(
+                "<ExtensionProperties>{children}</ExtensionProperties>"
+            ))
+            .unwrap()
+        });
+        assert_eq!(
+            ext.application_identification.map(|s| s.split(' ').count()),
+            Some(N)
+        );
+        assert_eq!(
+            timed("count", || count_application_identification(&with_ext(
+                &children
+            ))),
+            N
+        );
+    }
+
+    #[test]
+    fn deeply_nested_unknown_child_is_skipped_without_recursion() {
+        let xml = format!(
+            r#"<ExtensionProperties><MaxCLL>9</MaxCLL>{}<MaxFALL>7</MaxFALL></ExtensionProperties>"#,
+            deep("Other", N)
+        );
+        let ext: ExtensionProperties = timed("depth 100k", || {
+            quick_xml::de::from_str(&xml).expect("deep unknown child is skipped")
+        });
+        assert_eq!((ext.max_cll, ext.max_fall), (Some(9), Some(7)));
+        assert_eq!(
+            timed("count", || count_application_identification(&with_ext(
+                &deep("Other", N)
+            ))),
+            0
+        );
+    }
+
+    /// Nesting inside a modelled child is refused (an error), not recursed.
+    #[test]
+    fn deeply_nested_known_child_is_an_error_not_a_crash() {
+        for name in ["ApplicationIdentification", "MaxCLL", "MaxFALL"] {
+            let xml = format!(
+                "<ExtensionProperties><{name}>{}</{name}></ExtensionProperties>",
+                deep("X", N)
+            );
+            let res = timed(name, || {
+                quick_xml::de::from_str::<ExtensionProperties>(&xml)
+            });
+            assert!(res.is_err(), "{name}: {res:?}");
+        }
+    }
+
+    /// The same shapes inside a whole CPL: parse_cpl does not hang or crash.
+    #[test]
+    fn hostile_extension_properties_in_a_cpl_do_not_hang() {
+        for children in [
+            "<v:Other xmlns:v=\"urn:v\"><v:X>1</v:X></v:Other>".repeat(N),
+            deep("Other", N),
+        ] {
+            let xml = with_ext(&children);
+            let _ = timed("parse_cpl", || parse_cpl(&xml));
+            let _ = timed("count", || count_application_identification(&xml));
+        }
     }
 }

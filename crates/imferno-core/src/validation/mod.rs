@@ -174,10 +174,19 @@ fn push_application_validators(
 /// Whether a CPL is outside IMF: its namespace is not an ST 2067-3
 /// namespace (a D-Cinema ST 429-7 CPL, or an unknown namespace).
 fn is_not_imf_cpl(cpl: &CompositionPlaylist) -> bool {
-    matches!(
-        cpl.namespace,
-        crate::cpl::CplNamespace::Dci429_7 | crate::cpl::CplNamespace::Unknown(_)
-    )
+    !crate::cpl::is_imf_cpl_namespace(&cpl.namespace)
+}
+
+/// What a CPL outside IMF has instead of an ST 2067-3 namespace, for the
+/// `ST2067-2/NotImfCompositionPlaylist` message.
+pub(crate) fn not_imf_namespace_phrase(namespace: &crate::cpl::CplNamespace) -> String {
+    match namespace {
+        crate::cpl::CplNamespace::Dci429_7 => {
+            format!("the D-Cinema ST 429-7 Composition Playlist namespace {namespace}")
+        }
+        crate::cpl::CplNamespace::Unknown(ns) if ns.is_empty() => "no namespace".into(),
+        ns => format!("the namespace {ns}, which is not an ST 2067-3 namespace"),
+    }
 }
 
 /// The ST 2067-3 edition a CPL is validated against under `selection`: the
@@ -226,14 +235,7 @@ impl ConstraintsValidator for NotImfCpl {
                 &[],
             ),
         };
-        let seen = match &cpl.namespace {
-            crate::cpl::CplNamespace::Dci429_7 => format!(
-                "the D-Cinema ST 429-7 Composition Playlist namespace {}",
-                cpl.namespace
-            ),
-            crate::cpl::CplNamespace::Unknown(ns) if ns.is_empty() => "no namespace".into(),
-            ns => format!("the namespace {ns}, which is not an ST 2067-3 namespace"),
-        };
+        let seen = not_imf_namespace_phrase(&cpl.namespace);
         let loc = Location::new().with_cpl(cpl.id);
         let mut out: Vec<ValidationIssue> = notices_of(&choice)
             .into_iter()
@@ -437,9 +439,11 @@ fn push_sequence_presence_plugins(
     };
 
     // Every published ST 2067-201 edition (2019/2021/2026) reuses the 2019
-    // namespace URI, so the sequence itself can't tell editions apart: the
-    // edition is resolved per CPL and announced when not determined
-    // ([`cpl_iab_edition`]); pin it with `ValidatorSelection::iab_spec`.
+    // namespace URI, so the sequence itself can't tell editions apart.
+    // `cpl_iab_edition` chooses: a pin (iabSpec, or the edition a coreSpec or
+    // cplSpec pin cites), else the ST 2067-2 edition the CPL itself names
+    // (2016 → 2019; 2020 → 2021 or 2026) and 2026-only items, announced when
+    // inferred or assumed.
     if has_iab && !already("2067-201", validators) {
         validators.push(iab_for_cpl(cpl, pins));
     }
@@ -1211,6 +1215,56 @@ fn validate_required_virtual_tracks(
     }
 }
 
+/// ST 2067-2 §6.1 (2013, 2016, 2020): "The ExtensionProperties element of
+/// the Composition Playlist instance shall include a single instance of the
+/// ApplicationIdentification element specified in Table 10." Counted in the
+/// source XML; a CPL without source XML (built in code or read from JSON)
+/// counts its parsed element. The `IMFERNO:Package/ApplicationProfileNotValidated`
+/// notice (decision B11) is separate: it says which profile was not checked.
+fn validate_application_identification_count(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_2Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let count = match &cpl.source_xml {
+        Some(xml) => crate::cpl::count_application_identification(xml),
+        None => usize::from(
+            cpl.extension_properties
+                .as_ref()
+                .is_some_and(|e| e.application_identification.is_some()),
+        ),
+    };
+    let loc = Location::new().with_cpl(cpl.id);
+    match count {
+        1 => {}
+        0 => issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::ApplicationIdentificationMissing,
+                spec_ed,
+                if cpl.extension_properties.is_none() {
+                    "The CPL has no ExtensionProperties, so no ApplicationIdentification; \
+                     a single instance is required"
+                } else {
+                    "The CPL's ExtensionProperties has no ApplicationIdentification; \
+                     a single instance is required"
+                },
+            )
+            .with_location(loc),
+        ),
+        n => issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::ApplicationIdentificationDuplicate,
+                spec_ed,
+                format!(
+                    "The CPL's ExtensionProperties has {n} ApplicationIdentification \
+                     elements; a single instance is required"
+                ),
+            )
+            .with_location(loc),
+        ),
+    }
+}
+
 /// Shared core structure checks applied by all spec versions.
 fn validate_core_structure(
     cpl: &CompositionPlaylist,
@@ -1239,6 +1293,9 @@ fn validate_core_structure(
     // ST 2067-3 constraints (see cpl::validate for the clauses)
     issues.extend(crate::cpl::validate::validate_cpl_for(cpl, cpl_ed));
 
+    // ApplicationIdentification: a single instance (ST 2067-2 §6.1)
+    validate_application_identification_count(cpl, spec_ed, issues);
+
     // Main Image / Audio Virtual Track presence (ST 2067-2 §6.3)
     validate_required_virtual_tracks(cpl, spec_ed, issues);
 
@@ -1253,6 +1310,14 @@ fn validate_core_structure(
 
     // Virtual track edit rate consistency
     validate_virtual_track_edit_rates(cpl, spec_ed, issues);
+
+    // Edit rates against the essence and the Composition Edit Rate
+    // (§6.3.1, §6.3.2, §6.4, §5.3.5 Table 6)
+    validate_essence_edit_rates(cpl, spec_ed, issues);
+
+    // ContentVersion (2013/2016 §6.7) and UUID versions (§4.2)
+    validate_content_version_present(cpl, spec_ed, issues);
+    validate_cpl_uuid_versions(cpl, spec_ed, issues);
 
     // Audio MCA label validation
     validate_audio_mca_labels(cpl, spec_ed, issues);
@@ -2102,7 +2167,7 @@ fn validate_virtual_track_edit_rates(
                         }
                         Some(&first_er) => {
                             // Subsequent resource — compare resolved values
-                            if resolved_er != first_er {
+                            if !resolved_er.same_rate(first_er) {
                                 issues.push(
                                 ValidationIssue::from_rule(&st2067_2::VirtualTrackEditRate, spec_ed,
                                     format!(
@@ -2147,6 +2212,262 @@ fn validate_virtual_track_edit_rates(
         for seq in &sl.isxd_sequences {
             check_sequence(seq, "ISXDSequence", issues, &mut track_edit_rates);
         }
+    }
+}
+
+/// ST 2067-2 §6.4, §6.3.1, §6.3.2 and §5.3.5 Table 6: the Resource EditRates
+/// against the essence their SourceEncoding describes (the CPL copy of the
+/// Track File's descriptor, §6.8), and the Composition Edit Rate against the
+/// Main Image edit rate. Rates are compared as rationals.
+fn validate_essence_edit_rates(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_2Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let descriptors: HashMap<crate::assetmap::ImfUuid, &crate::cpl::EssenceDescriptor> = cpl
+        .essence_descriptor_list
+        .iter()
+        .flat_map(|edl| &edl.essence_descriptors)
+        .map(|ed| (ed.id, ed))
+        .collect();
+    let loc = |seg_idx: usize| Location::new().with_cpl(cpl.id).with_segment(seg_idx);
+
+    // §6.4: one finding per distinct differing Main Image rate.
+    let mut composition_reported: Vec<EditRate> = Vec::new();
+    // §5.3.5: each sound descriptor once.
+    let mut sound_seen: HashSet<crate::assetmap::ImfUuid> = HashSet::new();
+
+    for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
+        for seq in &segment.sequence_list.main_image_sequences {
+            for resource in &seq.resource_list.resources {
+                let Some(er) = resource.edit_rate.or(cpl.edit_rate) else {
+                    continue;
+                };
+                if let (Some(own), Some(comp)) = (resource.edit_rate, cpl.edit_rate) {
+                    if !own.same_rate(comp)
+                        && !composition_reported.iter().any(|r| r.same_rate(own))
+                    {
+                        composition_reported.push(own);
+                        issues.push(
+                            ValidationIssue::from_rule(
+                                &st2067_2::CompositionEditRateMismatch,
+                                spec_ed,
+                                format!(
+                                    "Composition Edit Rate {comp} differs from the edit rate \
+                                     {own} of the image essence of the Main Image Virtual \
+                                     Track (Resource {})",
+                                    resource.id
+                                ),
+                            )
+                            .with_location(loc(seg_idx)),
+                        );
+                    }
+                }
+                let encodings: Vec<crate::assetmap::ImfUuid> = resource
+                    .source_encoding
+                    .into_iter()
+                    .chain(
+                        resource
+                            .stereo_eyes()
+                            .into_iter()
+                            .filter_map(|(_, eye)| eye.source_encoding),
+                    )
+                    .collect();
+                for se in encodings {
+                    let Some(ed) = descriptors.get(&se) else {
+                        continue;
+                    };
+                    let (sample_rate, frame_layout) = if let Some(d) = &ed.rgba_descriptor {
+                        (d.sample_rate, d.frame_layout.as_deref())
+                    } else if let Some(d) = &ed.cdci_descriptor {
+                        (d.sample_rate, d.frame_layout.as_deref())
+                    } else {
+                        continue;
+                    };
+                    let Some(sr) = sample_rate else { continue };
+                    // ST 377-1 G.2.2: SeparateFields essence may carry the
+                    // field rate (working-group resolution, photon#143).
+                    let field_rate = EditRate {
+                        numerator: er.numerator.saturating_mul(2),
+                        denominator: er.denominator,
+                    };
+                    let fields = frame_layout == Some("SeparateFields")
+                        && er.numerator.checked_mul(2).is_some()
+                        && sr.same_rate(field_rate);
+                    if !sr.same_rate(er) && !fields {
+                        issues.push(
+                            ValidationIssue::from_rule(
+                                &st2067_2::MainImageEditRateMismatch,
+                                spec_ed,
+                                format!(
+                                    "Main Image Resource {} has EditRate {er}, but the \
+                                     EssenceDescriptor {se} it references has SampleRate {sr}",
+                                    resource.id
+                                ),
+                            )
+                            .with_location(loc(seg_idx)),
+                        );
+                    }
+                }
+            }
+        }
+        for seq in &segment.sequence_list.main_audio_sequences {
+            for resource in &seq.resource_list.resources {
+                let Some(se) = resource.source_encoding else {
+                    continue;
+                };
+                let Some(wave) = descriptors
+                    .get(&se)
+                    .and_then(|ed| ed.wave_pcm_descriptor.as_ref())
+                else {
+                    continue;
+                };
+                if let (Some(er), Some(asr)) =
+                    (resource.edit_rate.or(cpl.edit_rate), wave.audio_sample_rate)
+                {
+                    if !er.same_rate(asr) {
+                        issues.push(
+                            ValidationIssue::from_rule(
+                                &st2067_2::AudioEditRateMismatch,
+                                spec_ed,
+                                format!(
+                                    "MainAudioSequence Resource {} has EditRate {er}, but the \
+                                     EssenceDescriptor {se} it references has AudioSampleRate \
+                                     {asr}",
+                                    resource.id
+                                ),
+                            )
+                            .with_location(loc(seg_idx)),
+                        );
+                    }
+                }
+                if !sound_seen.insert(se) {
+                    continue;
+                }
+                match wave.reference_image_edit_rate {
+                    None => {
+                        // The parser reads an unparseable value as absent;
+                        // name it (the XSD pass does not check descriptors).
+                        let raw = cpl
+                            .source_xml
+                            .as_deref()
+                            .and_then(|xml| raw_reference_image_edit_rate(xml, &se.to_string()));
+                        let what = match raw {
+                            Some(raw) => format!(
+                                "has ReferenceImageEditRate {raw:?}, which is not an edit rate"
+                            ),
+                            None => "has no ReferenceImageEditRate".to_string(),
+                        };
+                        issues.push(
+                            ValidationIssue::from_rule(
+                                &st2067_2::ReferenceImageEditRateMissing,
+                                spec_ed,
+                                format!("Sound EssenceDescriptor {se} {what} (§5.3.5 Table 6)"),
+                            )
+                            .with_location(loc(seg_idx)),
+                        )
+                    }
+                    Some(rier) => {
+                        if let Some(comp) = cpl.edit_rate {
+                            if st2067_2::ReferenceImageEditRateMismatch.in_edition(spec_ed)
+                                && !rier.same_rate(comp)
+                            {
+                                issues.push(
+                                    ValidationIssue::from_rule(
+                                        &st2067_2::ReferenceImageEditRateMismatch,
+                                        spec_ed,
+                                        format!(
+                                            "Sound EssenceDescriptor {se} has \
+                                             ReferenceImageEditRate {rier}, not the Composition \
+                                             Edit Rate {comp}"
+                                        ),
+                                    )
+                                    .with_location(loc(seg_idx)),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// ST 2067-2:2013 and 2016 §6.7: at least one ContentVersion element (2020
+/// dropped the requirement).
+fn validate_content_version_present(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_2Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    if !st2067_2::ContentVersionMissing.in_edition(spec_ed) {
+        return;
+    }
+    let versions = cpl
+        .content_version_list
+        .as_ref()
+        .map_or(0, |l| l.content_versions.len());
+    if versions == 0 {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::ContentVersionMissing,
+                spec_ed,
+                format!(
+                    "CPL {} contains no ContentVersion element; a Composition Playlist shall \
+                     contain at least one",
+                    cpl.id
+                ),
+            )
+            .with_location(Location::new().with_cpl(cpl.id)),
+        );
+    }
+}
+
+/// ST 2067-2 §4.2: UUIDs that identify assets (the CPL Id) or cryptographic
+/// information (KeyIds) have Version 4. Packing List Asset Ids are checked
+/// with the package.
+fn validate_cpl_uuid_versions(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_2Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let mut report = |what: String, id: crate::assetmap::ImfUuid| {
+        let version = id.0.get_version_num();
+        if version != 4 {
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_2::UuidNotVersion4,
+                    spec_ed,
+                    format!(
+                        "{what} {id} is a version {version} UUID; UUIDs that identify assets or \
+                         cryptographic information shall have Version 4"
+                    ),
+                )
+                .with_location(Location::new().with_cpl(cpl.id)),
+            );
+        }
+    };
+    report("CPL Id".to_string(), cpl.id);
+    let mut keys: Vec<crate::assetmap::ImfUuid> = Vec::new();
+    let mut seen: HashSet<crate::assetmap::ImfUuid> = HashSet::new();
+    for segment in &cpl.segment_list.segments {
+        for seq in segment.sequence_list.all_sequences() {
+            for resource in &seq.resource_list().resources {
+                let eyes = resource.stereo_eyes();
+                for key in resource
+                    .key_id
+                    .into_iter()
+                    .chain(eyes.iter().filter_map(|(_, eye)| eye.key_id))
+                {
+                    if seen.insert(key) {
+                        keys.push(key);
+                    }
+                }
+            }
+        }
+    }
+    for key in keys {
+        report("KeyId".to_string(), key);
     }
 }
 
@@ -2768,6 +3089,41 @@ impl ConstraintsValidator for CoreConstraints {
             );
         }
 
+        // §6.8: "The entire File Descriptor structure ... shall be mapped"
+        // to the EssenceDescriptor, and the File Descriptor's Essence
+        // Container is Required (ST 377-1 Annex F.2): a mapped
+        // ISXDDataEssenceDescriptor carries ContainerFormat.
+        for ed in cpl
+            .essence_descriptor_list
+            .iter()
+            .flat_map(|list| &list.essence_descriptors)
+        {
+            let Some(isxd) = ed.isxd_data_essence_descriptor.as_ref() else {
+                continue;
+            };
+            if isxd
+                .container_format
+                .as_deref()
+                .is_none_or(|ul| ul.trim().is_empty())
+            {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_2::EssenceDescriptorContainerFormatMissing,
+                        self.edition,
+                        format!(
+                            "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) has no Essence \
+                             Container UL (ContainerFormat), a Required File Descriptor item \
+                             (ST 377-1 Annex F.2) that the mapping of the entire File \
+                             Descriptor carries (ST 2067-2:{} §6.8).",
+                            ed.id,
+                            self.edition.label()
+                        ),
+                    )
+                    .with_location(Location::new().with_cpl(cpl.id)),
+                );
+            }
+        }
+
         issues
     }
 }
@@ -3003,6 +3359,27 @@ mod spec_target_tests {
     }
 }
 
+/// The text of the ReferenceImageEditRate item inside the CPL
+/// EssenceDescriptor whose Id is `id`, read from the CPL source: the parser
+/// reads an unparseable value as absent, and the finding names it.
+fn raw_reference_image_edit_rate(xml: &str, id: &str) -> Option<String> {
+    const TAG: &str = "ReferenceImageEditRate>";
+    let lower = xml.to_ascii_lowercase();
+    let id = id.to_ascii_lowercase();
+    let tag = TAG.to_ascii_lowercase();
+    for (at, _) in lower.match_indices(&id) {
+        let rest = &lower[at..];
+        let end = rest.find("essencedescriptor>").unwrap_or(rest.len());
+        let Some(open) = rest[..end].find(&tag) else {
+            continue;
+        };
+        let start = at + open + tag.len();
+        let len = xml[start..].find('<').unwrap_or(0);
+        return Some(xml[start..start + len].trim().to_string());
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3192,6 +3569,7 @@ mod tests {
                     channel_count: Some(6),
                     quantization_bits: Some(24),
                     linked_track_id: None,
+                    reference_image_edit_rate: None,
                     sub_descriptors: None,
                 }),
                 dc_timed_text_descriptor: None,
@@ -5202,6 +5580,7 @@ mod tests {
                         channel_count: Some(2),
                         quantization_bits: Some(24),
                         linked_track_id: None,
+                        reference_image_edit_rate: None,
                         sub_descriptors: None,
                     }),
                     dc_timed_text_descriptor: None,
@@ -6960,6 +7339,7 @@ mod tests {
             channel_count: Some(6),
             quantization_bits: Some(24),
             linked_track_id: None,
+            reference_image_edit_rate: None,
             sub_descriptors: None, // Missing!
         });
         let issues = CoreConstraints2020.validate_cpl(&cpl);
@@ -6981,6 +7361,7 @@ mod tests {
             channel_count: Some(6),
             quantization_bits: Some(24),
             linked_track_id: None,
+            reference_image_edit_rate: None,
             sub_descriptors: Some(AudioSubDescriptors {
                 soundfield_group_label_sub_descriptor: None, // Missing!
             }),
@@ -7008,6 +7389,7 @@ mod tests {
             channel_count: Some(2), // subset of a 5.1 soundfield
             quantization_bits: Some(24),
             linked_track_id: None,
+            reference_image_edit_rate: None,
             sub_descriptors: Some(AudioSubDescriptors {
                 soundfield_group_label_sub_descriptor: Some(SoundfieldGroupLabelSubDescriptor {
                     mca_tag_symbol: Some(McaTagSymbol::Sg51), // 5.1 expects 6 channels
@@ -7038,6 +7420,7 @@ mod tests {
             channel_count: Some(8),
             quantization_bits: Some(24),
             linked_track_id: None,
+            reference_image_edit_rate: None,
             sub_descriptors: Some(AudioSubDescriptors {
                 soundfield_group_label_sub_descriptor: Some(SoundfieldGroupLabelSubDescriptor {
                     mca_tag_symbol: Some(McaTagSymbol::Sg51),
@@ -7067,6 +7450,7 @@ mod tests {
             channel_count: Some(6), // Correct for 5.1
             quantization_bits: Some(24),
             linked_track_id: None,
+            reference_image_edit_rate: None,
             sub_descriptors: Some(AudioSubDescriptors {
                 soundfield_group_label_sub_descriptor: Some(SoundfieldGroupLabelSubDescriptor {
                     mca_tag_symbol: Some(McaTagSymbol::Sg51),
@@ -7093,6 +7477,7 @@ mod tests {
             channel_count: Some(0), // Invalid
             quantization_bits: Some(24),
             linked_track_id: None,
+            reference_image_edit_rate: None,
             sub_descriptors: None,
         });
         let issues = CoreConstraints2020.validate_cpl(&cpl);
@@ -7117,6 +7502,7 @@ mod tests {
             channel_count: Some(2),
             quantization_bits: Some(24),
             linked_track_id: None,
+            reference_image_edit_rate: None,
             sub_descriptors: Some(AudioSubDescriptors {
                 soundfield_group_label_sub_descriptor: Some(SoundfieldGroupLabelSubDescriptor {
                     mca_tag_symbol: Some(McaTagSymbol::SgSt),
@@ -8461,6 +8847,7 @@ mod tests {
                         quantization_bits: Some(24),
                         channel_count: Some(6),
                         linked_track_id: None,
+                        reference_image_edit_rate: None,
                         sub_descriptors: None,
                     }),
                     iab_essence_descriptor: None,
@@ -8478,6 +8865,7 @@ mod tests {
                         quantization_bits: Some(24),
                         channel_count: Some(6),
                         linked_track_id: None,
+                        reference_image_edit_rate: None,
                         sub_descriptors: None,
                     }),
                     iab_essence_descriptor: None,
@@ -8519,6 +8907,7 @@ mod tests {
                         quantization_bits: Some(24),
                         channel_count: Some(6), // 5.1
                         linked_track_id: None,
+                        reference_image_edit_rate: None,
                         sub_descriptors: None,
                     }),
                     iab_essence_descriptor: None,
@@ -8536,6 +8925,7 @@ mod tests {
                         quantization_bits: Some(24),
                         channel_count: Some(2), // Stereo — different!
                         linked_track_id: None,
+                        reference_image_edit_rate: None,
                         sub_descriptors: None,
                     }),
                     iab_essence_descriptor: None,
@@ -8643,6 +9033,7 @@ mod tests {
                     channel_count: Some(2),
                     audio_sample_rate: None,
                     linked_track_id: None,
+                    reference_image_edit_rate: None,
                     sub_descriptors: None,
                 }),
                 iab_essence_descriptor: None,
@@ -8706,6 +9097,7 @@ mod tests {
                     quantization_bits: Some(24),
                     channel_count: Some(2),
                     linked_track_id: None,
+                    reference_image_edit_rate: None,
                     sub_descriptors: None,
                     audio_sample_rate: None,
                 }),
@@ -10618,6 +11010,7 @@ mod tests {
             channel_count: None,
             audio_sample_rate: Some(EditRate::new(44100, 1)),
             linked_track_id: None,
+            reference_image_edit_rate: None,
             sub_descriptors: None,
         });
         let mut wave16 = cpl_with_audio(WAVEPCMDescriptor {
@@ -10627,6 +11020,7 @@ mod tests {
             channel_count: Some(2),
             audio_sample_rate: Some(EditRate::new(48000, 1)),
             linked_track_id: None,
+            reference_image_edit_rate: None,
             sub_descriptors: None,
         });
         for c in [&mut cpl, &mut wave16] {

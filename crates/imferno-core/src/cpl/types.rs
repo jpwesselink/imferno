@@ -57,6 +57,13 @@ impl EditRate {
         })
     }
 
+    /// Whether the two rates are the same rational number: `48000/2002`
+    /// equals `24000/1001` (the derived `PartialEq` compares the fields).
+    pub fn same_rate(self, other: EditRate) -> bool {
+        u64::from(self.numerator) * u64::from(other.denominator)
+            == u64::from(other.numerator) * u64::from(self.denominator)
+    }
+
     /// Returns the rate as a floating-point value.
     pub fn as_f64(self) -> f64 {
         self.numerator as f64 / self.denominator as f64

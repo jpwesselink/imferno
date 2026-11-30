@@ -920,9 +920,9 @@ export interface IABEssenceDescriptor {
    */
   ContainerFormat?: string | null;
   /**
-   * ST 2067-201 §5.9: ElectrospatialFormulation shall NOT be present.
+   * ST 2067-201 §5.9: if present, ElectrospatialFormulation shall be 15 (multi-channel mode default). Kept as written: RegXML writes the enumeration as its register symbol (`ElectroSpatialFormulation_MultiChannelMode`), some writers as the number. See `IABEssenceDescriptor::electrospatial_formulation_value`.
    */
-  ElectrospatialFormulation?: number | null;
+  ElectrospatialFormulation?: string | null;
   InstanceID?: string | null;
   LinkedTrackID?: number | null;
   /**
@@ -946,7 +946,7 @@ export interface IABSubDescriptors {
 /**
  * Presence-only stub for ST 2067-201:2026 Annex E `IABChannelSubDescriptor`.
  *
- * The 2026 spec defines the full item set in Table E.1 (`IABBedMetaID`, `IABChannelID`, `IABAudioDescription`, `IABAudioDescriptionText`); imferno's CPL parser only needs to count occurrences to fire the `IabChannelSubDescriptorRecommended` warning, so the inner shape is intentionally permissive — any nested content deserialises into the catch-all map without affecting presence.
+ * The 2026 spec defines the full item set in Table E.1 (`IABBedMetaID`, `IABChannelID`, `IABAudioDescription`, `IABAudioDescriptionText`); imferno's CPL parser only needs to count occurrences to fire the `IabChannelSubDescriptorRecommended` notice, so the inner shape is intentionally permissive — any nested content deserialises into the catch-all map without affecting presence.
  */
 export interface IABChannelSubDescriptor {
   /**
@@ -975,6 +975,10 @@ export interface IABSoundfieldLabelSubDescriptor {
  * ISXD (Immersive Sound XML Data) essence descriptor — Dolby Atmos sidecar format
  */
 export interface ISXDDataEssenceDescriptor {
+  /**
+   * ST 2067-202 §9.1: the Essence Container UL shall be the Frame Wrapped ISXD Container UL (Table 3).
+   */
+  ContainerFormat?: string | null;
   DataEssenceCoding?: string | null;
   InstanceID?: string | null;
   LinkedTrackID?: number | null;
@@ -1100,6 +1104,10 @@ export interface WAVEPCMDescriptor {
   InstanceID?: string | null;
   LinkedTrackID?: number | null;
   QuantizationBits?: number | null;
+  /**
+   * ST 2067-2 Annex F (2013, 2016) / Annex E (2020): the edit rate of the image the audio is designed to sync to (§5.3.5 Table 6).
+   */
+  ReferenceImageEditRate?: EditRate | null;
   SampleRate?: EditRate | null;
   SubDescriptors?: AudioSubDescriptors | null;
 }
@@ -1121,6 +1129,9 @@ export interface SoundfieldGroupLabelSubDescriptor {
    */
   RFC5646SpokenLanguage?: LanguageTag | null;
 }
+/**
+ * The CPL's `ExtensionProperties`: ApplicationIdentification (the Application IDs of every ST 2067-2 instance, space-separated), MaxCLL and MaxFALL.
+ */
 export interface ExtensionProperties {
   ApplicationIdentification?: string | null;
   MaxCLL?: number | null;

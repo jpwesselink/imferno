@@ -27,6 +27,8 @@ fn count(report: &ValidationReport, name: &str) -> usize {
 const HASH: &str = "qvTGHdzF6KLavt4PO0gs2a6pQ00=";
 
 /// One-asset package whose PKL says `a.bin` is `hello`; the file holds `asset`.
+/// `a.bin` is not a Table 19 asset: its Id is the Type 5 UUID of `hello`
+/// (ST 2067-2 §7.3.1).
 fn package(asset: &[u8]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
@@ -41,7 +43,7 @@ fn package(asset: &[u8]) -> tempfile::TempDir {
 <Issuer>t</Issuer><Creator>t</Creator>
 <AssetList>
   <Asset>
-    <Id>urn:uuid:cccccccc-0000-4000-8000-000000000099</Id>
+    <Id>urn:uuid:fa5f5d99-596b-54d9-8ac5-715b5fe0f3d9</Id>
     <Hash>{HASH}</Hash>
     <Size>5</Size>
     <Type>application/octet-stream</Type>
@@ -62,7 +64,7 @@ fn package(asset: &[u8]) -> tempfile::TempDir {
 <AssetList>
   <Asset><Id>urn:uuid:aaaaaaaa-0000-4000-8000-000000000001</Id><PackingList>true</PackingList>
     <ChunkList><Chunk><Path>PKL.xml</Path></Chunk></ChunkList></Asset>
-  <Asset><Id>urn:uuid:cccccccc-0000-4000-8000-000000000099</Id>
+  <Asset><Id>urn:uuid:fa5f5d99-596b-54d9-8ac5-715b5fe0f3d9</Id>
     <ChunkList><Chunk><Path>a.bin</Path></Chunk></ChunkList></Asset>
 </AssetList>
 </AssetMap>"#,

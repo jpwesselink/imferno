@@ -39,6 +39,9 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST377-1/HeaderPartitionOpen` | The header partition is Open and no Closed footer partition carries header metadata, so the MXF file is Open. | Container | 6.2.4✓ warning | 6.2.4✓ warning |
 | `ST377-1/MissingHeaderMetadata` | The header partition must carry header metadata (HeaderByteCount > 0). | Container | 6.1.1✓ error | 6.1.1✓ error |
 | `ST377-1/StructuralComponentDurationMissing` | A Structural Component on a Timeline Track has no Duration; it is a Best Effort property there and shall be encoded (-1 when unknown). | Container | B.8✓ error | B.8✓ error |
+| `ST377-1/FileDescriptorEssenceContainerMissing` | File Descriptor: the Essence Container item (ContainerFormat) is a Required property and shall be present (Annex F.2, Req). | Container | F.2✓ error | F.2✓ error |
+| `ST377-1/PrefaceEssenceContainersIncomplete` | The Preface EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages (Annex A.2). | Container | A.2✓ error | A.2✓ error |
+| `ST377-1/PartitionEssenceContainersIncomplete` | The header Partition Pack EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors that describe internal essence (§7.1). | Container | 7.1✓ warning | 7.1✓ warning |
 
 ## SMPTE ST 377-4 — MXF Multichannel Audio Labeling
 
@@ -110,6 +113,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-2/SoundfieldChannelCount` | WAVEPCMDescriptor.ChannelCount exceeds the number of channels of its soundfield group (a subset is allowed). | Audio | 5.3.6.6✓ error | 5.3.6.6✓ error | 5.3.6.6✓ error |
 | `ST2067-2/DigitalSignature` | The CPL carries a Signature (ST 2067-2 §6.9); signature verification is not performed. | Security | 6.9✓ info | 6.9✓ info | 6.9✓ info |
 | `ST2067-2/EssenceDescriptorList` | EssenceDescriptorList is absent: the File Descriptor of every Track File the CPL references shall be mapped to an EssenceDescriptor (§6.8). | Structure | 6.8✓ error | 6.8✓ error | 6.8✓ error |
+| `ST2067-2/EssenceDescriptorContainerFormatMissing` | An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2). | Data | 6.8✓ error | 6.8✓ error | 6.8✓ error |
 | `ST2067-2/CplIdAssetMapMismatch` | An AssetMap asset points at a CPL file whose Id differs from the asset Id. | Reference | 7.2✓ error | 7.3.1✓ error | 7.3.1✓ error |
 | `ST2067-2/OperationalPatternNotOP1A` | MXF essence Operational Pattern UL is not OP1a (ST 378:2004). | Container | 5.1.1✓ error | 5.1.1✓ error | 5.1.1✓ error |
 | `ST2067-2/SoundDescriptorNotWAVEPCM` | Audio essence descriptor must be WAVEPCMDescriptor. | Audio | 5.3.4.1✓ error | 5.3.4.1✓ error | 5.3.4.1✓ error |
@@ -308,7 +312,10 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-201/SubDescriptorDuplicate` | IAB Track File shall contain exactly one IABSoundfieldLabelSubDescriptor (§5.10.2). | Audio | 5.10.2✓ error | 5.10.2✓ error | 5.10.2✓ error |
 | `ST2067-201/MCAChannelIDForbidden` | MCAChannelID shall not be present in the IAB Soundfield Label SubDescriptor (Annex C.2). | Audio | C.2✓ error | C.2✓ error | C.2✓ error |
 | `ST2067-201/EditRateNotIntegerMultiple` | IAB Track File Edit Rate shall be an integer multiple of the Main Image Virtual Track Edit Rate (§6.2). | Audio | 6.2✓ error | 6.2✓ error | 6.2.1✓ error |
-| `ST2067-201/IabChannelSubDescriptorRecommended` | Track File should carry an IABChannelSubDescriptor for each channel of each BedDefinition (§5.10.2; set defined in Annex E). | Audio | —✓ | —✓ | 5.10.2✓ warning |
+| `ST2067-201/IabChannelSubDescriptorRecommended` | Track File should carry an IABChannelSubDescriptor for each channel of each BedDefinition (§5.10.2; set defined in Annex E). | Audio | —✓ | —✓ | 5.10.2✓ info |
+| `ST2067-201/ConformsToSpecificationsMissing` | IAB Track File: the ConformsToSpecifications element (Annex B) shall be present in the Preface (§5.2). | Audio | 5.2✓ error | 5.2✓ error | 5.2✓ error |
+| `ST2067-201/ConformsToSpecificationsInvalid` | IAB Track File: ConformsToSpecifications shall contain a single instance of the IMF IAB Track File Level 0 UL, urn:smpte:ul:060E2B34.0401010D.01010201.02000000 (§5.2). | Audio | 5.2✓ error | 5.2✓ error | 5.2✓ error |
+| `ST2067-201/EssenceNotHomogeneous` | BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence). | Audio | 6.2.1✓ error | 6.2.1✓ error | 6.2.2✓ error |
 
 ## SMPTE ST 2067-202 — ISXD Plug-in
 
@@ -322,6 +329,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-202/ISXDVirtualTrackMissing` | A Composition that references an ISXD Track File shall contain one or more ISXD Virtual Tracks (§6). | Data | 6✓ error |
 | `ST2067-202/DataEssenceCodingMissing` | ISXDDataEssenceDescriptor: DataEssenceCoding shall be present (§9.3). | Data | 9.3✓ error |
 | `ST2067-202/DataEssenceCodingInvalid` | ISXDDataEssenceDescriptor: DataEssenceCoding shall be the UTF-8 Text Data Essence Coding UL (§9.3 Table 6). | Data | 9.3✓ error |
+| `ST2067-202/EssenceContainerInvalid` | The Essence Container UL of an ISXD Track File, as carried in its Essence Descriptor (ContainerFormat), shall be the Frame Wrapped ISXD Container UL, urn:smpte:ul:060e2b34.04010105.0e090607.01010103 (§9.1 Table 3). | Data | 9.1✓ error |
 
 ## XML Schema validation
 

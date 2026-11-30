@@ -9,7 +9,9 @@
 //! Canonical code shape: `ST2067-201:{year}:{clause}/{cause}`.
 
 use corpus_tests::{errors, read_cpl};
-use imferno_core::validation::{AppIabPlugin2019, AppIabPlugin2021, ConstraintsValidator};
+use imferno_core::validation::{
+    AppIabPlugin2019, AppIabPlugin2021, AppIabPlugin2026, ConstraintsValidator,
+};
 
 // ── VALID ────────────────────────────────────────────────────────────────────
 
@@ -78,10 +80,12 @@ fn iab2021_invalid_codec_present() {
     );
 }
 
-/// ST 2067-201 §5.9: Non-homogeneous IAB track files detected.
+/// ST 2067-201 §5.9 on the descriptors of the non-homogeneous fixture.
 ///
 /// Two `IABEssenceDescriptor`s are present: one has `QuantizationBits = 36`
 /// (should be 24) and both have `AudioSampleRate = 24000/1001` (not 48000/1).
+/// The §6.2.1 homogeneity finding itself is pinned by
+/// `iab_virtual_track_bit_depth_not_homogeneous`.
 #[test]
 fn iab2021_invalid_homogeneous() {
     let cpl = read_cpl("IAB/CPL/IAB_CPL_invalid_homogeneous.xml");
@@ -319,4 +323,107 @@ fn iab2021_invalid_wrong_subdescriptor() {
         "expected SubDescriptorMissing (wrong sub-descriptor type); got: {:#?}",
         errors(&issues)
     );
+}
+
+// ── §6.2.1 (2019, 2021) / §6.2.2 (2026): Homogeneous Essence ────────────────
+
+/// Read a corpus CPL as text, for tests that edit one item.
+fn cpl_text(rel: &str) -> String {
+    let path = corpus_tests::corpus_dir().join(rel);
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+/// Replace the first `from` after `marker` (an item of one descriptor).
+fn replace_after(xml: &str, marker: &str, from: &str, to: &str) -> String {
+    let at = xml.find(marker).expect("marker") + marker.len();
+    let rel = xml[at..].find(from).expect("item after marker");
+    format!("{}{to}{}", &xml[..at + rel], &xml[at + rel + from.len()..])
+}
+
+/// The second IAB descriptor of `IAB_CPL_invalid_homogeneous.xml`.
+const SECOND_IAB_DESCRIPTOR: &str = "urn:uuid:2c8fdd97-7fa7-47a1-bd8b-7399d274cd44</Id>";
+
+fn homogeneity(issues: &[imferno_core::ValidationIssue]) -> Vec<&imferno_core::ValidationIssue> {
+    errors(issues)
+        .into_iter()
+        .filter(|i| i.code.contains("/EssenceNotHomogeneous"))
+        .collect()
+}
+
+/// ST 2067-201 §6.2.1: "The following characteristics of the Immersive
+/// Audio Bitstream shall remain constant for all IAB Track Files referenced
+/// by a given IAB Virtual Track: BitDepth, FrameRate, SampleRate". The one
+/// IAB Virtual Track of this Photon fixture references two track files
+/// whose descriptors carry QuantizationBits (BitDepth, §5.9) 36 and 24.
+#[test]
+fn iab_virtual_track_bit_depth_not_homogeneous() {
+    let cpl = read_cpl("IAB/CPL/IAB_CPL_invalid_homogeneous.xml");
+    for (issues, code) in [
+        (
+            AppIabPlugin2019.validate_cpl(&cpl),
+            "ST2067-201:2019:6.2.1/EssenceNotHomogeneous",
+        ),
+        (
+            AppIabPlugin2021.validate_cpl(&cpl),
+            "ST2067-201:2021:6.2.1/EssenceNotHomogeneous",
+        ),
+        (
+            AppIabPlugin2026.validate_cpl(&cpl),
+            "ST2067-201:2026:6.2.2/EssenceNotHomogeneous",
+        ),
+    ] {
+        let hits = homogeneity(&issues);
+        assert_eq!(hits.len(), 1, "{code}: {hits:#?}");
+        assert_eq!(hits[0].code, code);
+        assert!(
+            hits[0].message.contains("QuantizationBits"),
+            "{}",
+            hits[0].message
+        );
+    }
+}
+
+/// §6.2.1 SampleRate (the descriptor's AudioSampleRate, §5.9): 48 kHz and
+/// 96 kHz are each valid on their own, not within one Virtual Track.
+#[test]
+fn iab_virtual_track_sample_rate_not_homogeneous() {
+    let xml = cpl_text("IAB/CPL/IAB_CPL_invalid_homogeneous.xml")
+        .replace(
+            "<r1:QuantizationBits>36</r1:QuantizationBits>",
+            "<r1:QuantizationBits>24</r1:QuantizationBits>",
+        )
+        .replace(
+            "<r1:AudioSampleRate>24000/1001</r1:AudioSampleRate>",
+            "<r1:AudioSampleRate>48000/1</r1:AudioSampleRate>",
+        );
+    let xml = replace_after(
+        &xml,
+        SECOND_IAB_DESCRIPTOR,
+        "<r1:AudioSampleRate>48000/1</r1:AudioSampleRate>",
+        "<r1:AudioSampleRate>96000/1</r1:AudioSampleRate>",
+    );
+    let cpl = imferno_core::cpl::parse_cpl(&xml).expect("parses");
+    let issues = AppIabPlugin2021.validate_cpl(&cpl);
+    let hits = homogeneity(&issues);
+    assert_eq!(hits.len(), 1, "{hits:#?}");
+    assert!(
+        hits[0].message.contains("AudioSampleRate"),
+        "{}",
+        hits[0].message
+    );
+}
+
+/// The same descriptor values on one Virtual Track: no §6.2.1 finding; nor
+/// on the valid fixture, whose IAB Virtual Track has one track file.
+#[test]
+fn iab_homogeneous_virtual_tracks_pass() {
+    let xml = cpl_text("IAB/CPL/IAB_CPL_invalid_homogeneous.xml").replace(
+        "<r1:QuantizationBits>36</r1:QuantizationBits>",
+        "<r1:QuantizationBits>24</r1:QuantizationBits>",
+    );
+    let cpl = imferno_core::cpl::parse_cpl(&xml).expect("parses");
+    assert!(homogeneity(&AppIabPlugin2021.validate_cpl(&cpl)).is_empty());
+
+    let cpl = read_cpl("IAB/CPL/IAB_CPL_valid_iabsequence.xml");
+    assert!(homogeneity(&AppIabPlugin2021.validate_cpl(&cpl)).is_empty());
 }

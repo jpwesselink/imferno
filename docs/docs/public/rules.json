@@ -39,6 +39,24 @@
               "code": "ST377-1:2011:B.8/StructuralComponentDurationMissing",
               "defaultSeverity": "error",
               "description": "A Structural Component on a Timeline Track has no Duration; it is a Best Effort property there and shall be encoded (-1 when unknown)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:F.2/FileDescriptorEssenceContainerMissing",
+              "defaultSeverity": "error",
+              "description": "File Descriptor: the Essence Container item (ContainerFormat) is a Required property and shall be present (Annex F.2, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete",
+              "defaultSeverity": "error",
+              "description": "The Preface EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages (Annex A.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+              "defaultSeverity": "warn",
+              "description": "The header Partition Pack EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors that describe internal essence (§7.1)."
             }
           ],
           "title": "2011"
@@ -80,6 +98,24 @@
               "code": "ST377-1:2019:B.8/StructuralComponentDurationMissing",
               "defaultSeverity": "error",
               "description": "A Structural Component on a Timeline Track has no Duration; it is a Best Effort property there and shall be encoded (-1 when unknown)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:F.2/FileDescriptorEssenceContainerMissing",
+              "defaultSeverity": "error",
+              "description": "File Descriptor: the Essence Container item (ContainerFormat) is a Required property and shall be present (Annex F.2, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:A.2/PrefaceEssenceContainersIncomplete",
+              "defaultSeverity": "error",
+              "description": "The Preface EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages (Annex A.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/PartitionEssenceContainersIncomplete",
+              "defaultSeverity": "warn",
+              "description": "The header Partition Pack EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors that describe internal essence (§7.1)."
             }
           ],
           "title": "2019"
@@ -439,6 +475,12 @@
               "description": "EssenceDescriptorList is absent: the File Descriptor of every Track File the CPL references shall be mapped to an EssenceDescriptor (§6.8)."
             },
             {
+              "category": "Data",
+              "code": "ST2067-2:2013:6.8/EssenceDescriptorContainerFormatMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2)."
+            },
+            {
               "category": "Reference",
               "code": "ST2067-2:2013:7.2/CplIdAssetMapMismatch",
               "defaultSeverity": "error",
@@ -754,6 +796,12 @@
               "code": "ST2067-2:2016:6.8/EssenceDescriptorList",
               "defaultSeverity": "error",
               "description": "EssenceDescriptorList is absent: the File Descriptor of every Track File the CPL references shall be mapped to an EssenceDescriptor (§6.8)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2016:6.8/EssenceDescriptorContainerFormatMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2)."
             },
             {
               "category": "Reference",
@@ -1083,6 +1131,12 @@
               "code": "ST2067-2:2020:6.8/EssenceDescriptorList",
               "defaultSeverity": "error",
               "description": "EssenceDescriptorList is absent: the File Descriptor of every Track File the CPL references shall be mapped to an EssenceDescriptor (§6.8)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2020:6.8/EssenceDescriptorContainerFormatMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2)."
             },
             {
               "category": "Reference",
@@ -3502,6 +3556,24 @@
               "code": "ST2067-201:2019:6.2/EditRateNotIntegerMultiple",
               "defaultSeverity": "error",
               "description": "IAB Track File Edit Rate shall be an integer multiple of the Main Image Virtual Track Edit Rate (§6.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.2/ConformsToSpecificationsMissing",
+              "defaultSeverity": "error",
+              "description": "IAB Track File: the ConformsToSpecifications element (Annex B) shall be present in the Preface (§5.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.2/ConformsToSpecificationsInvalid",
+              "defaultSeverity": "error",
+              "description": "IAB Track File: ConformsToSpecifications shall contain a single instance of the IMF IAB Track File Level 0 UL, urn:smpte:ul:060E2B34.0401010D.01010201.02000000 (§5.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:6.2.1/EssenceNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence)."
             }
           ],
           "title": "2019"
@@ -3645,6 +3717,24 @@
               "code": "ST2067-201:2021:6.2/EditRateNotIntegerMultiple",
               "defaultSeverity": "error",
               "description": "IAB Track File Edit Rate shall be an integer multiple of the Main Image Virtual Track Edit Rate (§6.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.2/ConformsToSpecificationsMissing",
+              "defaultSeverity": "error",
+              "description": "IAB Track File: the ConformsToSpecifications element (Annex B) shall be present in the Preface (§5.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.2/ConformsToSpecificationsInvalid",
+              "defaultSeverity": "error",
+              "description": "IAB Track File: ConformsToSpecifications shall contain a single instance of the IMF IAB Track File Level 0 UL, urn:smpte:ul:060E2B34.0401010D.01010201.02000000 (§5.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:6.2.1/EssenceNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence)."
             }
           ],
           "title": "2021"
@@ -3792,8 +3882,26 @@
             {
               "category": "Audio",
               "code": "ST2067-201:2026:5.10.2/IabChannelSubDescriptorRecommended",
-              "defaultSeverity": "warn",
+              "defaultSeverity": "info",
               "description": "Track File should carry an IABChannelSubDescriptor for each channel of each BedDefinition (§5.10.2; set defined in Annex E)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.2/ConformsToSpecificationsMissing",
+              "defaultSeverity": "error",
+              "description": "IAB Track File: the ConformsToSpecifications element (Annex B) shall be present in the Preface (§5.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.2/ConformsToSpecificationsInvalid",
+              "defaultSeverity": "error",
+              "description": "IAB Track File: ConformsToSpecifications shall contain a single instance of the IMF IAB Track File Level 0 UL, urn:smpte:ul:060E2B34.0401010D.01010201.02000000 (§5.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:6.2.2/EssenceNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence)."
             }
           ],
           "title": "2026"
@@ -3852,6 +3960,12 @@
               "code": "ST2067-202:2023:9.3/DataEssenceCodingInvalid",
               "defaultSeverity": "error",
               "description": "ISXDDataEssenceDescriptor: DataEssenceCoding shall be the UTF-8 Text Data Essence Coding UL (§9.3 Table 6)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-202:2023:9.1/EssenceContainerInvalid",
+              "defaultSeverity": "error",
+              "description": "The Essence Container UL of an ISXD Track File, as carried in its Essence Descriptor (ContainerFormat), shall be the Frame Wrapped ISXD Container UL, urn:smpte:ul:060e2b34.04010105.0e090607.01010103 (§9.1 Table 3)."
             }
           ],
           "title": "2023"

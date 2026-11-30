@@ -91,10 +91,6 @@
       "path": "/pr-107/"
     },
     {
-      "label": "#113 fix/review-mca-audio-labels",
-      "path": "/pr-113/"
-    },
-    {
       "label": "#114 fix/review-cli-settings",
       "path": "/pr-114/"
     },
@@ -105,6 +101,10 @@
     {
       "label": "#116 fix/review-app2e-image",
       "path": "/pr-116/"
+    },
+    {
+      "label": "#113 fix/review-mca-audio-labels",
+      "path": "/pr-113/"
     }
   ],
   "latest": "/v3.0.1/"

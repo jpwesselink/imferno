@@ -91,12 +91,12 @@
       "path": "/pr-107/"
     },
     {
-      "label": "#120 fix/review-package-loading",
-      "path": "/pr-120/"
-    },
-    {
       "label": "#115 fix/review-extension-sequences",
       "path": "/pr-115/"
+    },
+    {
+      "label": "#120 fix/review-package-loading",
+      "path": "/pr-120/"
     }
   ],
   "latest": "/v3.0.1/"

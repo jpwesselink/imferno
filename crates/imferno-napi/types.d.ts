@@ -557,9 +557,20 @@ export interface ChunkList {
  */
 export interface Chunk {
   /**
+   * `<Length>` in bytes, when present.
+   */
+  length?: number | null;
+  /**
+   * `<Offset>` in bytes, when present.
+   */
+  offset?: number | null;
+  /**
    * File path relative to the IMP root directory.
    */
   path: string;
+  /**
+   * `<VolumeIndex>`; 1 when absent.
+   */
   volumeIndex: number;
 }
 /**

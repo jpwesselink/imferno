@@ -203,6 +203,9 @@ pub enum FileValidationError {
     },
     /// File expected on disk but not found.
     Missing { uuid: String, path: PathBuf },
+    /// The Asset Map locates a Packing List that is not there (ST 2067-2
+    /// §7: an IMP is one Packing List and the assets it references).
+    PackingListMissing { uuid: String, path: PathBuf },
     /// File exists but its byte size differs from the PKL declaration.
     SizeMismatch {
         uuid: String,
@@ -245,6 +248,7 @@ impl FileValidationError {
         match self {
             Self::NotInAssetMap { uuid, .. } => uuid,
             Self::Missing { uuid, .. } => uuid,
+            Self::PackingListMissing { uuid, .. } => uuid,
             Self::SizeMismatch { uuid, .. } => uuid,
             Self::HashMismatch { uuid, .. } => uuid,
             Self::Io { uuid, .. } => uuid,
@@ -275,6 +279,9 @@ impl std::fmt::Display for FileValidationError {
             }
             Self::Missing { uuid, path } => {
                 write!(f, "Missing file for {}: {}", uuid, path.display())
+            }
+            Self::PackingListMissing { uuid, path } => {
+                write!(f, "Missing Packing List {}: {}", uuid, path.display())
             }
             Self::SizeMismatch {
                 uuid,
@@ -428,6 +435,18 @@ impl FileValidationError {
             )?
             .with_location(Location::new().with_file(path.clone()))
             .with_context("asset_uuid", uuid.clone()),
+            FileValidationError::PackingListMissing { uuid, path } => pkg_issue(
+                &st2067_2::FileNotFound,
+                spec_ed,
+                format!(
+                    "Missing Packing List {}: the Asset Map locates it at {}, which holds no \
+                     file, so the IMP it heads cannot be checked",
+                    uuid,
+                    path.display()
+                ),
+            )?
+            .with_location(Location::new().with_file(path.clone()))
+            .with_context("asset_uuid", uuid.clone()),
             FileValidationError::SizeMismatch {
                 uuid,
                 path,
@@ -570,6 +589,60 @@ pub struct Imferno {
     #[serde(serialize_with = "serialize_path_map")]
     #[cfg_attr(feature = "jsonschema", schemars(with = "HashMap<ImfUuid, String>"))]
     pub asset_paths: HashMap<ImfUuid, PathBuf>,
+
+    /// Packing Lists the Asset Map locates but that could not be read
+    /// (missing or unreadable), reported during validation.
+    #[serde(skip)]
+    pub(crate) pkl_load_errors: Vec<FileValidationError>,
+
+    /// Assets whose Asset Map Path resolves through a symbolic link
+    /// (asset Id, Path), reported during validation (ST 429-9 A.2).
+    #[serde(skip)]
+    pub(crate) symlinked_assets: Vec<(ImfUuid, String)>,
+}
+
+/// An Asset Map document as the loader finds it.
+enum Document<'a> {
+    /// The document's text.
+    Text(std::borrow::Cow<'a, str>),
+    /// Not at its mapped path (or not among the in-memory files).
+    Missing(PathBuf),
+    /// Present but could not be read.
+    Unreadable(PathBuf, String),
+    /// Present but not a text document (not UTF-8, or too large to be one).
+    NotText(String),
+    /// Not resolved (path traversal, already reported).
+    Skipped,
+}
+
+impl Document<'_> {
+    /// Largest document read from disk: package XML documents are far
+    /// smaller; a larger file (essence) is not one.
+    const MAX_LEN: u64 = 64 * 1024 * 1024;
+
+    /// Read the document at `path` from disk.
+    fn read(path: &Path) -> Self {
+        if cfg!(target_arch = "wasm32") {
+            return Document::Missing(path.to_path_buf());
+        }
+        let meta = match std::fs::metadata(path) {
+            Ok(meta) => meta,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Document::Missing(path.to_path_buf())
+            }
+            Err(e) => return Document::Unreadable(path.to_path_buf(), e.to_string()),
+        };
+        if meta.len() > Self::MAX_LEN {
+            return Document::NotText(format!("it is {} bytes, not an XML document", meta.len()));
+        }
+        match std::fs::read(path) {
+            Ok(bytes) => match String::from_utf8(bytes) {
+                Ok(text) => Document::Text(std::borrow::Cow::Owned(text)),
+                Err(_) => Document::NotText("it is not UTF-8 text".into()),
+            },
+            Err(e) => Document::Unreadable(path.to_path_buf(), e.to_string()),
+        }
+    }
 }
 
 fn serialize_path<S: serde::Serializer>(path: &Path, s: S) -> std::result::Result<S::Ok, S::Error> {
@@ -621,16 +694,24 @@ fn sanitize_asset_path(root: &Path, chunk_path: &str) -> Option<PathBuf> {
             _ => return None,
         }
     }
-    let joined = root.join(normalised);
-    // If the file exists, verify the canonical path is still under root
-    if let Ok(canonical) = joined.canonicalize() {
-        if canonical.starts_with(root) {
-            return Some(canonical);
-        }
-        return None; // symlink escape
+    let joined = root.join(&normalised);
+    // A path through a symbolic link stays as written: A.2 only says links
+    // "should not be used" (reported as st429_9::SymbolicLink), so the
+    // asset is still read through the link, wherever it points.
+    if through_symlink(root, &normalised) {
+        return Some(joined);
     }
-    // File doesn't exist yet — lexical check above is sufficient
-    Some(joined)
+    // Otherwise the canonical path of an existing file.
+    Some(joined.canonicalize().unwrap_or(joined))
+}
+
+/// Whether resolving `rel` under `root` passes through a symbolic link.
+fn through_symlink(root: &Path, rel: &Path) -> bool {
+    let mut path = root.to_path_buf();
+    rel.components().any(|part| {
+        path.push(part);
+        std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink())
+    })
 }
 
 /// Read all files from a directory into a `HashMap<String, String>`.
@@ -795,6 +876,8 @@ impl Imferno {
             output_profile_lists: HashMap::new(),
             sidecar_composition_maps: HashMap::new(),
             asset_paths: HashMap::new(),
+            pkl_load_errors: Vec::new(),
+            symlinked_assets: Vec::new(),
         }
     }
 
@@ -1017,6 +1100,13 @@ impl Imferno {
                         crate::xsd::validate_volindex_xml(xml),
                         "VOLINDEX.xml",
                     ));
+                    if let Err(e) = crate::assetmap::check_well_formed(xml) {
+                        volindex_issues.push(ValidationIssue::from_rule(
+                            &st429_9::MalformedXml,
+                            St429_9Edition::V2014,
+                            format!("VOLINDEX.xml is not well-formed XML: {e}"),
+                        ));
+                    }
                     vi
                 }
                 Err(e) => {
@@ -1077,11 +1167,19 @@ impl Imferno {
             crate::xsd::validate_assetmap_xml(assetmap_xml, &asset_map.namespace),
             "ASSETMAP.xml",
         ));
+        if let Err(e) = crate::assetmap::check_well_formed(assetmap_xml) {
+            parse_issues.push(ValidationIssue::from_rule(
+                &st429_9::AssetMapMalformedXml,
+                St429_9Edition::V2014,
+                format!("ASSETMAP.xml is not well-formed XML: {e}"),
+            ));
+        }
 
         // Asset UUID → path mapping.
         // When root_path is known (native disk load), build absolute paths
         // with path traversal protection. Otherwise keep relative paths (WASM).
         let mut asset_paths: HashMap<ImfUuid, PathBuf> = HashMap::new();
+        let mut symlinked_assets = Vec::new();
         for asset in &asset_map.asset_list.assets {
             for chunk in &asset.chunk_list.chunks {
                 let path = if root_path.as_os_str().is_empty() {
@@ -1092,6 +1190,11 @@ impl Imferno {
                 };
                 match path {
                     Some(p) => {
+                        if p.strip_prefix(&root_path)
+                            .is_ok_and(|rel| through_symlink(&root_path, rel))
+                        {
+                            symlinked_assets.push((asset.id, chunk.path.clone()));
+                        }
                         asset_paths.insert(asset.id, p);
                     }
                     None => {
@@ -1108,36 +1211,138 @@ impl Imferno {
             }
         }
 
-        // Parse PKLs
-        let mut packing_lists = HashMap::new();
-        for asset in &asset_map.asset_list.assets {
-            if asset.packing_list == Some(true) {
-                for chunk in &asset.chunk_list.chunks {
-                    let basename = std::path::Path::new(&chunk.path)
+        // The document of an Asset Map asset, at its mapped path. ST 429-9
+        // A.1: the Mapped File Set is the whole tree under the Asset Map's
+        // directory, so a document in a subdirectory is read from disk when
+        // the file map (the top-level XML files) does not hold it.
+        let document =
+            |asset: &crate::assetmap::Asset, chunk: &crate::assetmap::Chunk| -> Document<'_> {
+                if root_path.as_os_str().is_empty() {
+                    // In-memory or remote input: the key is the Path itself,
+                    // or (as the callers pass them) its file name.
+                    let rel = chunk.path.trim_start_matches("./");
+                    let basename = Path::new(rel)
                         .file_name()
                         .and_then(|f| f.to_str())
-                        .unwrap_or(&chunk.path);
-                    if let Some(pkl_xml) = find(basename) {
-                        match crate::assetmap::parse_pkl(pkl_xml) {
-                            Ok(pkl) => {
-                                parse_issues.extend(in_file(
-                                    crate::xsd::validate_pkl_xml(pkl_xml, &pkl.namespace),
-                                    basename,
-                                ));
-                                packing_lists.insert(asset.id, pkl);
-                            }
-                            Err(e) => {
-                                parse_issues.push(ValidationIssue::from_rule(
-                                    &imferno::PklParseError,
-                                    ImfernoEdition::Current,
-                                    format!("PKL '{}' parse error: {}", basename, e),
-                                ));
-                            }
-                        }
+                        .unwrap_or(rel);
+                    return match files
+                        .get(rel)
+                        .map(String::as_str)
+                        .or_else(|| find(basename))
+                    {
+                        Some(xml) => Document::Text(std::borrow::Cow::Borrowed(xml)),
+                        None => Document::Missing(PathBuf::from(&chunk.path)),
+                    };
+                }
+                // Traversal paths have no entry: reported as PathTraversal.
+                let Some(path) = asset_paths.get(&asset.id) else {
+                    return Document::Skipped;
+                };
+                if let Some(xml) = files.get(path.to_string_lossy().as_ref()) {
+                    return Document::Text(std::borrow::Cow::Borrowed(xml));
+                }
+                Document::read(path)
+            };
+
+        // Parse PKLs. ST 2067-2 §7: an IMP is one Packing List and the
+        // assets it lists, so a Packing List that is not there is reported
+        // (FileNotFound), and an asset flagged as one that is not a Packing
+        // List breaks ST 429-9 §6.3.
+        let mut packing_lists = HashMap::new();
+        let mut pkl_load_errors = Vec::new();
+        let mut flagged_not_pkl: std::collections::HashSet<ImfUuid> =
+            std::collections::HashSet::new();
+        for asset in &asset_map.asset_list.assets {
+            if asset.packing_list != Some(true) {
+                continue;
+            }
+            for chunk in &asset.chunk_list.chunks {
+                let not_pkl = |why: String| {
+                    ValidationIssue::from_rule(
+                        &st429_9::PackingListFlagNotPkl,
+                        St429_9Edition::V2014,
+                        format!(
+                            "Asset {} ({}) is flagged <PackingList>true</PackingList> but is not \
+                             a Packing List: {why}",
+                            asset.id, chunk.path
+                        ),
+                    )
+                    .with_context("asset_uuid", asset.id.to_string())
+                };
+                let xml = match document(asset, chunk) {
+                    Document::Skipped => continue,
+                    Document::Missing(path) => {
+                        pkl_load_errors.push(FileValidationError::PackingListMissing {
+                            uuid: asset.id.to_string(),
+                            path,
+                        });
+                        continue;
+                    }
+                    Document::Unreadable(path, message) => {
+                        pkl_load_errors.push(FileValidationError::Io {
+                            uuid: asset.id.to_string(),
+                            path,
+                            message,
+                        });
+                        continue;
+                    }
+                    Document::NotText(why) => {
+                        flagged_not_pkl.insert(asset.id);
+                        parse_issues.push(not_pkl(why));
+                        continue;
+                    }
+                    Document::Text(xml) => xml,
+                };
+                let pkl_basename = Path::new(&chunk.path)
+                    .file_name()
+                    .and_then(|f| f.to_str())
+                    .unwrap_or(&chunk.path);
+                match crate::assetmap::root_element_name(&xml) {
+                    Some(root) if root == "PackingList" => {}
+                    Some(root) => {
+                        flagged_not_pkl.insert(asset.id);
+                        parse_issues.push(not_pkl(format!("its root element is {root}")));
+                        continue;
+                    }
+                    None => {
+                        flagged_not_pkl.insert(asset.id);
+                        parse_issues.push(not_pkl("it is not an XML document".into()));
+                        continue;
+                    }
+                }
+                if let Err(e) = crate::assetmap::check_well_formed(&xml) {
+                    parse_issues.push(
+                        ValidationIssue::from_rule(
+                            &st429_8::MalformedXml,
+                            St429_8Edition::V2007,
+                            format!("Packing List '{}' is not well-formed XML: {e}", chunk.path),
+                        )
+                        .with_context("asset_uuid", asset.id.to_string()),
+                    );
+                }
+                match crate::assetmap::parse_pkl(&xml) {
+                    Ok(pkl) => {
+                        parse_issues.extend(in_file(
+                            crate::xsd::validate_pkl_xml(&xml, &pkl.namespace),
+                            pkl_basename,
+                        ));
+                        packing_lists.insert(asset.id, pkl);
+                    }
+                    Err(e) => {
+                        parse_issues.push(ValidationIssue::from_rule(
+                            &imferno::PklParseError,
+                            ImfernoEdition::Current,
+                            format!("PKL '{}' parse error: {}", chunk.path, e),
+                        ));
                     }
                 }
             }
         }
+
+        let pkl_asset_ids: std::collections::HashSet<ImfUuid> = packing_lists
+            .values()
+            .flat_map(|pkl| pkl.asset_list.assets.iter().map(|a| a.id))
+            .collect();
 
         // Collect XML asset IDs from PKL MIME types
         let mut xml_asset_ids: std::collections::HashSet<ImfUuid> =
@@ -1156,7 +1361,7 @@ impl Imferno {
         let mut output_profile_lists = HashMap::new();
         let mut sidecar_composition_maps = HashMap::new();
         for asset in &asset_map.asset_list.assets {
-            if asset.packing_list == Some(true) {
+            if asset.packing_list == Some(true) && !flagged_not_pkl.contains(&asset.id) {
                 continue;
             }
             for chunk in &asset.chunk_list.chunks {
@@ -1176,10 +1381,19 @@ impl Imferno {
                     .file_name()
                     .and_then(|f| f.to_str())
                     .unwrap_or(&chunk.path);
-                if let Some(xml) = find(basename) {
+                // A missing or unreadable listed document is reported by
+                // the disk pass (FileNotFound / IoError).
+                if let Document::Text(xml) = document(asset, chunk) {
+                    let xml = xml.as_ref();
                     match crate::cpl::parse_cpl(xml) {
                         Ok(mut cpl) => {
-                            cpl.assetmap_asset_id = Some(asset.id);
+                            // The Id the Packing List uses for this CPL
+                            // (ST 2067-2 §7.2/§7.3.1 Asset Identification),
+                            // checked against the CPL Id; only known when a
+                            // Packing List lists the asset.
+                            if pkl_asset_ids.contains(&asset.id) {
+                                cpl.assetmap_asset_id = Some(asset.id);
+                            }
                             cpl_xml_content.insert(asset.id, xml.to_string());
                             composition_playlists.insert(asset.id, cpl);
                         }
@@ -1191,6 +1405,20 @@ impl Imferno {
                             } else if let Ok(scm) = crate::scm::parse_scm(xml) {
                                 parse_issues
                                     .extend(in_file(crate::xsd::validate_scm_xml(xml), basename));
+                                if let Err(e) = crate::assetmap::check_well_formed(xml) {
+                                    parse_issues.push(
+                                        ValidationIssue::from_rule(
+                                            &st2067_9::MalformedXml,
+                                            St2067_9Edition::V2018,
+                                            format!(
+                                                "Sidecar Composition Map '{}' is not \
+                                                 well-formed XML: {e}",
+                                                chunk.path
+                                            ),
+                                        )
+                                        .with_context("scm_id", scm.id.to_string()),
+                                    );
+                                }
                                 sidecar_composition_maps.insert(asset.id, scm);
                             } else {
                                 parse_issues.push(ValidationIssue::from_rule(&imferno::XmlAssetParseError, ImfernoEdition::Current,
@@ -1218,6 +1446,8 @@ impl Imferno {
             output_profile_lists,
             sidecar_composition_maps,
             asset_paths,
+            pkl_load_errors,
+            symlinked_assets,
         })
     }
 
@@ -1999,9 +2229,202 @@ impl Imferno {
         errors
     }
 
-    /// Build a map from asset UUID to sanitized relative file path.
-    ///
-    /// Paths that would escape the package root (path traversal) are excluded.
+    /// ST 429-9:2014 value constraints on the Asset Map: VolumeCount is 1
+    /// (§5.4), each ChunkList holds one Chunk (§6.4), and a Chunk's
+    /// VolumeIndex is 1 (§7.2), Offset 0 (§7.3) and Length the asset's length
+    /// (§7.4), or absent. The asset's length is the Size its Packing List
+    /// declares; an asset no Packing List lists is not checked for Length.
+    fn assetmap_value_issues(&self) -> Vec<ValidationIssue> {
+        let issue = |rule: &'static Rule<St429_9Edition>, asset: Option<&ImfUuid>, message| {
+            let issue = ValidationIssue::from_rule(rule, St429_9Edition::V2014, message);
+            match asset {
+                Some(id) => issue.with_context("asset_uuid", id.to_string()),
+                None => issue,
+            }
+        };
+        let sizes: HashMap<ImfUuid, u64> = self
+            .packing_lists
+            .values()
+            .flat_map(|pkl| pkl.asset_list.assets.iter().map(|a| (a.id, a.size)))
+            .collect();
+        let mut issues = Vec::new();
+        let map = &self.asset_map;
+        if map.volume_count != 1 {
+            issues.push(issue(
+                &st429_9::VolumeCountNotOne,
+                None,
+                format!(
+                    "Asset Map VolumeCount is {}; it shall be 1",
+                    map.volume_count
+                ),
+            ));
+        }
+        for asset in &map.asset_list.assets {
+            let chunks = &asset.chunk_list.chunks;
+            if chunks.len() != 1 {
+                issues.push(issue(
+                    &st429_9::ChunkCountNotOne,
+                    Some(&asset.id),
+                    format!(
+                        "Asset {} has {} Chunk elements; its ChunkList shall contain one",
+                        asset.id,
+                        chunks.len()
+                    ),
+                ));
+            }
+            for chunk in chunks {
+                if chunk.volume_index != 1 {
+                    issues.push(issue(
+                        &st429_9::ChunkVolumeIndexNotOne,
+                        Some(&asset.id),
+                        format!(
+                            "Asset {} Chunk '{}' has VolumeIndex {}; it shall be 1 or absent",
+                            asset.id, chunk.path, chunk.volume_index
+                        ),
+                    ));
+                }
+                if let Some(offset) = chunk.offset.filter(|o| *o != 0) {
+                    issues.push(issue(
+                        &st429_9::ChunkOffsetNotZero,
+                        Some(&asset.id),
+                        format!(
+                            "Asset {} Chunk '{}' has Offset {offset}; it shall be 0 or absent",
+                            asset.id, chunk.path
+                        ),
+                    ));
+                }
+                if let (Some(length), Some(size)) = (chunk.length, sizes.get(&asset.id)) {
+                    if length != *size {
+                        issues.push(issue(
+                            &st429_9::ChunkLengthMismatch,
+                            Some(&asset.id),
+                            format!(
+                                "Asset {} Chunk '{}' has Length {length}; the asset is {size} \
+                                 bytes (Packing List Size)",
+                                asset.id, chunk.path
+                            ),
+                        ));
+                    }
+                }
+            }
+        }
+        issues
+    }
+
+    /// The Packing List namespace of ST 2067-2 edition `spec_ed`: ST 429-8
+    /// for 2013 (§7.1), `.../2067-2/2016/PKL` for 2016 (Annex K) and 2020
+    /// (Annex J). A Packing List with another known namespace breaks that
+    /// edition; an unknown one is reported by [`Self::validate_pkl_constraints`].
+    fn pkl_namespace_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
+        use crate::assetmap::PklNamespace;
+        use crate::diagnostics::Edition;
+        let expected = match spec_ed {
+            St2067_2Edition::V2013 => PklNamespace::Dci429_8,
+            St2067_2Edition::V2016 | St2067_2Edition::V2020 => PklNamespace::Smpte2067_2_2016Pkl,
+        };
+        let mut pkls: Vec<_> = self.packing_lists.values().collect();
+        pkls.sort_by_key(|pkl| pkl.id.to_string());
+        pkls.into_iter()
+            .filter(|pkl| {
+                !matches!(pkl.namespace, PklNamespace::Unknown(_)) && pkl.namespace != expected
+            })
+            .filter_map(|pkl| {
+                pkg_issue(
+                    &st2067_2::PklUnknownNamespace,
+                    spec_ed,
+                    format!(
+                        "PKL {} has namespace '{}'; the Packing List namespace of \
+                         ST 2067-2:{} is '{}'",
+                        pkl.id,
+                        pkl.namespace,
+                        spec_ed.label(),
+                        expected
+                    ),
+                )
+                .map(|i| {
+                    i.with_context("pkl_id", pkl.id.to_string())
+                        .with_context("namespace", pkl.namespace.to_string())
+                })
+            })
+            .collect()
+    }
+
+    /// The Packing List Type (ST 429-8 §6.5: the MIME type of the asset)
+    /// of the CPLs and Track Files of the package: text/xml for a CPL
+    /// (ST 2067-3 §5.3, the CPL's edition), application/mxf for a Track File,
+    /// an asset a CPL Resource references by TrackFileId (ST 2067-2 §5.1.6).
+    fn media_type_issues(
+        &self,
+        spec_ed: St2067_2Edition,
+        selection: &crate::validation::ValidatorSelection,
+    ) -> Vec<ValidationIssue> {
+        use std::collections::HashSet;
+        let is = |declared: &str, wanted: &str| {
+            declared
+                .split(';')
+                .next()
+                .is_some_and(|t| t.trim().eq_ignore_ascii_case(wanted))
+        };
+        let track_files: HashSet<ImfUuid> = self
+            .composition_playlists
+            .values()
+            .flat_map(|cpl| cpl.segment_list.segments.iter())
+            .flat_map(|seg| {
+                seg.sequence_list
+                    .all_sequences()
+                    .into_iter()
+                    .flat_map(|seq| {
+                        seq.resource_list()
+                            .resources
+                            .iter()
+                            .filter_map(|r| r.track_file_id)
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        let mut pkls: Vec<_> = self.packing_lists.values().collect();
+        pkls.sort_by_key(|pkl| pkl.id.to_string());
+        let mut issues = Vec::new();
+        for pkl in pkls {
+            for asset in &pkl.asset_list.assets {
+                let declared = asset.mime_type.to_string();
+                if let Some(cpl) = self.composition_playlists.get(&asset.id) {
+                    if !is(&declared, "text/xml") {
+                        let edition =
+                            crate::validation::cpl_edition(cpl, selection.core_pin(), None).edition;
+                        issues.push(
+                            ValidationIssue::from_rule(
+                                &st2067_3::CplMediaType,
+                                edition,
+                                format!(
+                                    "PKL {} lists CPL {} with Type '{declared}'; the media type \
+                                     of a Composition Playlist is text/xml",
+                                    pkl.id, asset.id
+                                ),
+                            )
+                            .with_location(Location::new().with_cpl(cpl.id))
+                            .with_context("asset_uuid", asset.id.to_string()),
+                        );
+                    }
+                } else if track_files.contains(&asset.id) && !is(&declared, "application/mxf") {
+                    issues.extend(
+                        pkg_issue(
+                            &st2067_2::TrackFileMediaType,
+                            spec_ed,
+                            format!(
+                                "PKL {} lists Track File {} with Type '{declared}'; the media \
+                                 type of a Track File is application/mxf",
+                                pkl.id, asset.id
+                            ),
+                        )
+                        .map(|i| i.with_context("asset_uuid", asset.id.to_string())),
+                    );
+                }
+            }
+        }
+        issues
+    }
+
     /// PKL assets whose Id is not an AssetMap asset (XML only, no disk).
     fn pkl_assets_not_in_assetmap(&self) -> Vec<FileValidationError> {
         let assetmap_ids: std::collections::HashSet<ImfUuid> = self
@@ -2139,15 +2562,44 @@ impl Imferno {
                 for issue in crate::assetmap::map_profile::basic_map_profile_v2_issues(paths) {
                     report.add(issue);
                 }
+                for (id, path) in &self.symlinked_assets {
+                    report.add(
+                        ValidationIssue::from_rule(
+                            &st429_9::SymbolicLink,
+                            St429_9Edition::V2014,
+                            format!(
+                                "Asset {id} Path '{path}' resolves through a symbolic link; \
+                                 ST 429-9 A.2: symbolic links should not be used"
+                            ),
+                        )
+                        .with_context("asset_uuid", id.to_string()),
+                    );
+                }
             }
         }
 
-        // PKL structural constraints (ST 2067-2 §7/9)
+        // ST 429-9:2014 value constraints of the Asset Map, delivered under
+        // ST 2067-2:2016/2020 (dated reference to ST 429-9:2014).
+        if delivery {
+            for issue in self.assetmap_value_issues() {
+                report.add(issue);
+            }
+        }
+
+        // PKL structural constraints (ST 2067-2 §7/9), and the Packing
+        // Lists the Asset Map locates that could not be read.
         for issue in self
             .validate_pkl_constraints()
             .iter()
+            .chain(&self.pkl_load_errors)
             .filter_map(|e| e.to_issue(spec_ed))
         {
+            report.add(issue);
+        }
+        for issue in self.pkl_namespace_issues(spec_ed) {
+            report.add(issue);
+        }
+        for issue in self.media_type_issues(spec_ed, selection) {
             report.add(issue);
         }
 
@@ -5390,16 +5842,33 @@ mod tests {
                 </Asset>"#,
             ),
         );
-        // Deliberately malformed PKL
-        files.insert("PKL.xml".to_string(), "<not-a-pkl/>".to_string());
+        // A PackingList document missing its required elements.
+        files.insert(
+            "PKL.xml".to_string(),
+            "<PackingList><Id>broken</Id></PackingList>".to_string(),
+        );
 
-        let package = Imferno::parse(files).expect("parse should succeed even with bad PKL");
+        let package =
+            Imferno::parse(files.clone()).expect("parse should succeed even with bad PKL");
         assert!(
             package
                 .parse_issues
                 .iter()
                 .any(|i| i.is(&imferno::PklParseError)),
             "expected PklParseError issue, got: {:?}",
+            package.parse_issues,
+        );
+
+        // A document that is not a PackingList at all: the asset is flagged
+        // as a Packing List but is none (ST 429-9 §6.3).
+        files.insert("PKL.xml".to_string(), "<not-a-pkl/>".to_string());
+        let package = Imferno::parse(files).expect("parse should succeed even with bad PKL");
+        assert!(
+            package
+                .parse_issues
+                .iter()
+                .any(|i| i.is(&st429_9::PackingListFlagNotPkl)),
+            "expected PackingListFlagNotPkl issue, got: {:?}",
             package.parse_issues,
         );
     }

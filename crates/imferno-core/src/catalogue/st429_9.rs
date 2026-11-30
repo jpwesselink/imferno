@@ -4,7 +4,7 @@
 
 #![allow(non_upper_case_globals)]
 
-use crate::diagnostics::rule::Strength::{Deprecated, Shall};
+use crate::diagnostics::rule::Strength::{Deprecated, Shall, Should};
 use crate::diagnostics::rule::{checked, AnyRule, Rule, Spec};
 use crate::diagnostics::{Category, Severity};
 
@@ -146,6 +146,70 @@ pub static AssetMapMalformedXml: Rule<E> = Rule {
     ],
 };
 
+/// An asset flagged `<PackingList>true</PackingList>` is not a Packing List.
+pub static PackingListFlagNotPkl: Rule<E> = Rule {
+    name: "PackingListFlagNotPkl",
+    category: Category::Structure,
+    description:
+        "An Asset Map asset flagged as a Packing List is not a Packing List document (§6.3).",
+    example: Some("`<PackingList>true</PackingList>` on the asset of `video.mxf`, or of a CPL"),
+    editions: &[checked(E::V2014, "6.3", Shall)],
+};
+
+/// The Asset Map VolumeCount is not 1.
+pub static VolumeCountNotOne: Rule<E> = Rule {
+    name: "VolumeCountNotOne",
+    category: Category::Structure,
+    description: "The Asset Map VolumeCount element is not 1 (§5.4).",
+    example: Some("<VolumeCount>2</VolumeCount>"),
+    editions: &[checked(E::V2014, "5.4", Shall)],
+};
+
+/// An Asset Map ChunkList does not contain exactly one Chunk.
+pub static ChunkCountNotOne: Rule<E> = Rule {
+    name: "ChunkCountNotOne",
+    category: Category::Structure,
+    description: "An Asset Map ChunkList does not contain exactly one Chunk element (§6.4).",
+    example: Some("<ChunkList><Chunk>…</Chunk><Chunk>…</Chunk></ChunkList>"),
+    editions: &[checked(E::V2014, "6.4", Shall)],
+};
+
+/// A Chunk VolumeIndex is present and not 1.
+pub static ChunkVolumeIndexNotOne: Rule<E> = Rule {
+    name: "ChunkVolumeIndexNotOne",
+    category: Category::Structure,
+    description: "A Chunk VolumeIndex element is present and not 1 (§7.2).",
+    example: Some("<Chunk><Path>video.mxf</Path><VolumeIndex>2</VolumeIndex></Chunk>"),
+    editions: &[checked(E::V2014, "7.2", Shall)],
+};
+
+/// A Chunk Offset is present and not 0.
+pub static ChunkOffsetNotZero: Rule<E> = Rule {
+    name: "ChunkOffsetNotZero",
+    category: Category::Structure,
+    description: "A Chunk Offset element is present and not 0 (§7.3).",
+    example: Some("<Chunk><Path>video.mxf</Path><Offset>1024</Offset></Chunk>"),
+    editions: &[checked(E::V2014, "7.3", Shall)],
+};
+
+/// A Chunk Length is present and not the length of the asset.
+pub static ChunkLengthMismatch: Rule<E> = Rule {
+    name: "ChunkLengthMismatch",
+    category: Category::Structure,
+    description: "A Chunk Length element is present and not the length in bytes of the asset (§7.4).",
+    example: Some("<Length>99</Length> on an asset the Packing List gives <Size>1048576</Size>"),
+    editions: &[checked(E::V2014, "7.4", Shall).interpret("The length of the asset is the Size its Packing List declares (checked against the file by SizeMismatch); an asset no Packing List lists is not checked.", None)],
+};
+
+/// An Asset Map Path resolves through a symbolic link.
+pub static SymbolicLink: Rule<E> = Rule {
+    name: "SymbolicLink",
+    category: Category::Structure,
+    description: "An Asset Map Path resolves through a symbolic link, which should not be used (Basic Map Profile v2).",
+    example: Some("<Path>video.mxf</Path> where video.mxf is a symbolic link to /mnt/media/video.mxf"),
+    editions: &[checked(E::V2014, "A.2", Should)],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &AssetListEmpty,
@@ -160,4 +224,11 @@ pub static ALL: &[&dyn AnyRule] = &[
     &AssetMapHasNoPackingList,
     &PklIdNotInAssetMap,
     &AssetMapMalformedXml,
+    &PackingListFlagNotPkl,
+    &VolumeCountNotOne,
+    &ChunkCountNotOne,
+    &ChunkVolumeIndexNotOne,
+    &ChunkOffsetNotZero,
+    &ChunkLengthMismatch,
+    &SymbolicLink,
 ];

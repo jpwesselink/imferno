@@ -116,7 +116,7 @@ fn package_dir() -> tempfile::TempDir {
     write(
         &dir,
         "VOLINDEX.xml",
-        &format!(
+        format!(
             r#"<?xml version="1.0"?><VolumeIndex xmlns="{AM_NS}"><Index>1</Index></VolumeIndex>"#
         ),
     );
@@ -248,7 +248,8 @@ fn multi_pkl_same_algorithm_different_digest_is_a_mismatch() {
     );
 }
 
-/// Copy every file of a test-data package into a fresh temporary directory.
+/// Copy the files of a test-data package, except its MXF track files, into
+/// a fresh temporary directory.
 fn copy_package(name: &str) -> tempfile::TempDir {
     let src = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-data")
@@ -256,7 +257,7 @@ fn copy_package(name: &str) -> tempfile::TempDir {
     let dir = tempfile::TempDir::new().unwrap();
     for entry in std::fs::read_dir(&src).unwrap() {
         let path = entry.unwrap().path();
-        if path.is_file() {
+        if path.is_file() && path.extension().is_none_or(|e| e != "mxf") {
             std::fs::copy(&path, dir.path().join(path.file_name().unwrap())).unwrap();
         }
     }
@@ -391,6 +392,451 @@ fn sidecar_asset_used_by_associated_cpl_is_a_section_5_error() {
     assert_eq!(
         referenced_by_virtual_track(&report).len(),
         1,
+        "{:#?}",
+        all(&report)
+    );
+}
+
+// ── Synthetic delivery: one PKL and one asset ───────────────────────────────
+
+const A_BYTES: &[u8] = b"sidecar asset bytes";
+
+/// A conforming package: VOLINDEX, ASSETMAP, a PKL with namespace `ns` at
+/// `pkl_path`, and `a.bin` listed in the PKL.
+fn one_pkl_package(ns: &str, pkl_path: &str) -> tempfile::TempDir {
+    let dir = package_dir();
+    write(&dir, "a.bin", A_BYTES);
+    write(
+        &dir,
+        pkl_path,
+        pkl_xml(
+            ns,
+            PKL1,
+            &[PklEntry {
+                id: A_BIN,
+                bytes: A_BYTES,
+                mime: "application/octet-stream",
+                sha256: false,
+            }],
+        ),
+    );
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am_pkl(PKL1, pkl_path), am(A_BIN, "a.bin")]),
+    );
+    dir
+}
+
+fn has(report: &ValidationReport, code_suffix: &str) -> bool {
+    all(report).iter().any(|i| i.code.ends_with(code_suffix))
+}
+
+#[test]
+fn one_pkl_package_is_clean() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let report = validate_dir(&dir);
+    assert!(
+        report.errors.is_empty() && report.critical.is_empty(),
+        "{:#?}",
+        all(&report)
+    );
+    assert!(report.warnings.is_empty(), "{:#?}", all(&report));
+}
+
+/// H14 (review A3-5). ST 429-9:2014 A.1: "A Mapped File Set is the tree
+/// rooted at the directory containing an Asset Map file"; A.2 allows paths
+/// of up to 10 segments. A Packing List in a subdirectory is loaded, so its
+/// assets are checked: here a.bin is corrupt.
+#[test]
+fn pkl_in_subdirectory_is_loaded() {
+    let dir = one_pkl_package(PKL_NS_2016, "pkl/PKL.xml");
+    write(&dir, "a.bin", b"corrupted asset bytes");
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    assert_eq!(package.packing_lists.len(), 1);
+    let report = package.validate(&ValidationOptions::default());
+    assert!(has(&report, "/SizeMismatch"), "{:#?}", all(&report));
+}
+
+/// A CPL in a subdirectory is loaded and validated.
+#[test]
+fn cpl_in_subdirectory_is_loaded() {
+    let dir = copy_package(SCM_IMP);
+    let cpl = "CPL_a0000000-0000-4000-8000-000000000003.xml";
+    std::fs::create_dir(dir.path().join("cpl")).unwrap();
+    std::fs::rename(dir.path().join(cpl), dir.path().join("cpl").join(cpl)).unwrap();
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        &format!("<Path>{cpl}</Path>"),
+        &format!("<Path>cpl/{cpl}</Path>"),
+    );
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    assert_eq!(package.composition_playlists.len(), 1);
+}
+
+/// H13 (review A3-6, B3-4). ST 2067-2:2016 §7.2.1: "An Interoperable
+/// Master Package (IMP) consists of one IMF Packing List ... and all the
+/// assets it references." A Packing List the Asset Map locates but that is
+/// not there leaves no IMP; it is reported, not silently skipped.
+#[test]
+fn missing_pkl_file_is_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    std::fs::remove_file(dir.path().join("PKL.xml")).unwrap();
+    let report = validate_dir(&dir);
+    let found: Vec<_> = report
+        .errors
+        .iter()
+        .filter(|i| i.is(&st2067_2::FileNotFound))
+        .collect();
+    assert_eq!(found.len(), 1, "{:#?}", all(&report));
+    assert!(
+        found[0].message.contains("Packing List"),
+        "{}",
+        found[0].message
+    );
+}
+
+/// The same for in-memory input: the Packing List is not among the files.
+#[test]
+fn missing_pkl_document_in_memory_is_reported() {
+    let files = HashMap::from([(
+        "ASSETMAP.xml".to_string(),
+        assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am(A_BIN, "a.bin")]),
+    )]);
+    let report = Imferno::parse_and_validate(files, &ValidationOptions::default());
+    assert!(
+        report.errors.iter().any(|i| i.is(&st2067_2::FileNotFound)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+/// H17 (review A3-12). ST 429-9:2014 §6.3: "If the asset is a Packing
+/// List, the element shall be present and the value shall be true,
+/// otherwise the element shall be absent or its value shall be false."
+#[test]
+fn packing_list_flag_on_non_pkl_asset_is_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am_pkl(A_BIN, "a.bin")]),
+    );
+    let report = validate_dir(&dir);
+    let found: Vec<_> = report
+        .errors
+        .iter()
+        .filter(|i| i.is(&st429_9::PackingListFlagNotPkl))
+        .collect();
+    assert_eq!(found.len(), 1, "{:#?}", all(&report));
+    assert!(found[0].message.contains(A_BIN));
+}
+
+/// H15 (review A3-7). ST 429-9:2014 §11 / ST 429-8:2007 §5 ("A Packing
+/// List shall be encoded as an XML document [XML 1.0]") / ST 2067-9:2018
+/// §6.1: content after the root element and repeated attributes are not
+/// well-formed XML, though the serde parsers accept them.
+#[test]
+fn assetmap_with_content_after_root_is_malformed() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let xml = std::fs::read_to_string(dir.path().join("ASSETMAP.xml")).unwrap();
+    write(&dir, "ASSETMAP.xml", format!("{xml}<AssetMap><Id>"));
+    let report = validate_dir(&dir);
+    assert!(
+        all(&report)
+            .iter()
+            .any(|i| i.is(&st429_9::AssetMapMalformedXml)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+#[test]
+fn assetmap_with_duplicate_attribute_is_malformed() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        "<Creator>",
+        r#"<Creator a="1" a="2">"#,
+    );
+    let report = validate_dir(&dir);
+    assert!(
+        all(&report)
+            .iter()
+            .any(|i| i.is(&st429_9::AssetMapMalformedXml)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+#[test]
+fn pkl_with_content_after_root_is_malformed() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(&dir, "PKL.xml", "</PackingList>", "</PackingList>junk");
+    let report = validate_dir(&dir);
+    assert!(
+        report.errors.iter().any(|i| i.is(&st429_8::MalformedXml)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+#[test]
+fn volindex_with_content_after_root_is_malformed() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(&dir, "VOLINDEX.xml", "</VolumeIndex>", "</VolumeIndex><x>");
+    let report = validate_dir(&dir);
+    assert!(
+        all(&report).iter().any(|i| i.is(&st429_9::MalformedXml)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+#[test]
+fn scm_with_content_after_root_is_malformed() {
+    let dir = copy_package(SCM_IMP);
+    edit(
+        &dir,
+        "SCM_a0000000-0000-4000-8000-000000000004.xml",
+        "</SidecarCompositionMap>",
+        "</SidecarCompositionMap><junk>",
+    );
+    let report = validate_dir(&dir);
+    assert!(
+        all(&report).iter().any(|i| i.is(&st2067_9::MalformedXml)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+/// H16 (review A3-11). ST 429-9:2014 §5.4 "The VolumeCount element shall
+/// be 1 (one)", §6.4 "The ChunkList element shall contain one Chunk
+/// element", §7.2 VolumeIndex "equal to 1 or absent", §7.3 Offset "equal to
+/// 0 or absent", §7.4 Length "absent, or equal to the length in bytes of
+/// the asset". ST 2067-2:2016 and 2020 deliver under ST 429-9:2014.
+#[test]
+fn assetmap_value_constraints_of_429_9_2014() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        "<VolumeCount>1</VolumeCount>",
+        "<VolumeCount>2</VolumeCount>",
+    );
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        "<Path>a.bin</Path></Chunk>",
+        "<Path>a.bin</Path><VolumeIndex>2</VolumeIndex><Offset>3</Offset><Length>99</Length>\
+         </Chunk><Chunk><Path>b.bin</Path></Chunk>",
+    );
+    let report = validate_dir(&dir);
+    for rule in [
+        &st429_9::VolumeCountNotOne,
+        &st429_9::ChunkCountNotOne,
+        &st429_9::ChunkVolumeIndexNotOne,
+        &st429_9::ChunkOffsetNotZero,
+        &st429_9::ChunkLengthMismatch,
+    ] {
+        assert_eq!(
+            report.errors.iter().filter(|i| i.is(rule)).count(),
+            1,
+            "{}: {:#?}",
+            rule.name,
+            all(&report)
+        );
+    }
+}
+
+/// Length equal to the asset's size, VolumeIndex 1 and Offset 0 conform.
+#[test]
+fn assetmap_value_constraints_conforming_values() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        "<Path>a.bin</Path></Chunk>",
+        &format!(
+            "<Path>a.bin</Path><VolumeIndex>1</VolumeIndex><Offset>0</Offset>\
+             <Length>{}</Length></Chunk>",
+            A_BYTES.len()
+        ),
+    );
+    let report = validate_dir(&dir);
+    assert!(report.errors.is_empty(), "{:#?}", all(&report));
+}
+
+/// H12 (review A3-10). ST 2067-2:2016 Annex K: "The namespace name
+/// http://www.smpte-ra.org/schemas/429-8/2007/PKL shall be replaced with
+/// http://www.smpte-ra.org/schemas/2067-2/2016/PKL". A package checked as
+/// ST 2067-2:2020 with an ST 429-8 Packing List breaks Annex J.
+#[test]
+fn pkl_namespace_must_fit_the_pinned_edition() {
+    let dir = one_pkl_package("http://www.smpte-ra.org/schemas/429-8/2007/PKL", "PKL.xml");
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    let report = package.validate(&ValidationOptions {
+        core_spec: Some(crate::validation::CoreSpecTarget::St2067_2_2020),
+        ..ValidationOptions::default()
+    });
+    assert!(
+        report
+            .errors
+            .iter()
+            .any(|i| i.is(&st2067_2::PklUnknownNamespace)),
+        "{:#?}",
+        all(&report)
+    );
+    // Checked as ST 2067-2:2013 the ST 429-8 namespace is the right one.
+    let report = package.validate(&ValidationOptions {
+        core_spec: Some(crate::validation::CoreSpecTarget::St2067_2_2013),
+        ..ValidationOptions::default()
+    });
+    assert!(
+        !report
+            .errors
+            .iter()
+            .any(|i| i.is(&st2067_2::PklUnknownNamespace)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+/// H19 (review B2-5). ST 2067-3:2016 §5.3: "The MIME type ... of a
+/// Composition Playlist instance shall be text/xml." The WrongXmlMimeTypes
+/// package lists its CPL as application/xml.
+#[test]
+fn cpl_listed_with_wrong_media_type_is_reported() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-data/WrongXmlMimeTypes");
+    let package = Imferno::parse(read_dir(path).unwrap()).expect("parse");
+    let report = package.validate(&ValidationOptions {
+        skip_disk_checks: true,
+        ..ValidationOptions::default()
+    });
+    let found: Vec<_> = report
+        .errors
+        .iter()
+        .filter(|i| i.is(&st2067_3::CplMediaType))
+        .collect();
+    assert_eq!(found.len(), 1, "{:#?}", all(&report));
+    assert!(found[0]
+        .message
+        .contains("cdbc350c-3042-4bb2-849a-43a657455adb"));
+}
+
+/// ST 2067-2 §5.1.6: "The media type of a Track File shall be
+/// application/mxf". MERIDIAN with its image track file listed as
+/// application/octet-stream.
+#[test]
+fn track_file_listed_with_wrong_media_type_is_reported() {
+    let dir = copy_package("MERIDIAN_Netflix_Photon_161006");
+    edit(
+        &dir,
+        "PKL_f5e93462-aed2-44ad-a4ba-2adb65823e7c.xml",
+        "<Type>application/mxf</Type>",
+        "<Type>application/octet-stream</Type>",
+    );
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    let report = package.validate(&ValidationOptions {
+        skip_disk_checks: true,
+        ..ValidationOptions::default()
+    });
+    let found: Vec<_> = report
+        .errors
+        .iter()
+        .filter(|i| i.is(&st2067_2::TrackFileMediaType))
+        .collect();
+    assert_eq!(found.len(), 1, "{:#?}", all(&report));
+    assert!(found[0]
+        .message
+        .contains("61d91654-2650-4abf-abbc-ad2c7f640bf8"));
+    // The fixture as delivered has the right media types.
+    let dir = copy_package("MERIDIAN_Netflix_Photon_161006");
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    let report = package.validate(&ValidationOptions {
+        skip_disk_checks: true,
+        ..ValidationOptions::default()
+    });
+    assert!(!all(&report)
+        .iter()
+        .any(|i| i.is(&st2067_2::TrackFileMediaType) || i.is(&st2067_3::CplMediaType)));
+}
+
+/// M25 (review A7-9). ST 429-9:2014 A.2: "Even if offered by the
+/// filesystem, symbolic links should not be used". A symbolic link to a
+/// file outside the package is a Should-level finding; the asset stays in
+/// the package and is checked (here: its hash verifies).
+#[cfg(unix)]
+#[test]
+fn symlinked_asset_is_a_warning_and_still_checked() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let outside = tempfile::TempDir::new().unwrap();
+    let target = outside.path().join("a.bin");
+    std::fs::rename(dir.path().join("a.bin"), &target).unwrap();
+    std::os::unix::fs::symlink(&target, dir.path().join("a.bin")).unwrap();
+    let report = validate_dir(&dir);
+    assert!(
+        report.errors.is_empty() && report.critical.is_empty(),
+        "{:#?}",
+        all(&report)
+    );
+    let found: Vec<_> = report
+        .warnings
+        .iter()
+        .filter(|i| i.is(&st429_9::SymbolicLink))
+        .collect();
+    assert_eq!(found.len(), 1, "{:#?}", all(&report));
+    assert!(!has(&report, "/UnresolvedUuid"), "{:#?}", all(&report));
+    // Corrupt the target: the hash is still checked through the link.
+    std::fs::write(&target, b"corrupted asset bytes").unwrap();
+    let report = validate_dir(&dir);
+    assert!(has(&report, "/SizeMismatch"), "{:#?}", all(&report));
+}
+
+/// M28 (review B3-7). ST 2067-2:2013 §7.2 (Table 18) constrains the Id of
+/// the Packing List Asset element of a CPL; 2013 sets no Asset Map
+/// requirement. The ID_MISMATCH fixture (a 2013 IMP) lists the CPL under
+/// ...dca85 in both its Packing List and Asset Map, while the CPL says
+/// ...dca84: a §7.2 error. Without its Packing List, only the Asset Map
+/// carries ...dca85, which §7.2 does not govern.
+#[test]
+fn cpl_id_mismatch_needs_the_packing_list() {
+    let mismatches = |dir: &tempfile::TempDir| {
+        let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+        assert_eq!(package.composition_playlists.len(), 1);
+        let report = package.validate(&ValidationOptions {
+            skip_disk_checks: true,
+            ..ValidationOptions::default()
+        });
+        report
+            .errors
+            .iter()
+            .filter(|i| i.is(&st2067_2::CplIdAssetMapMismatch))
+            .count()
+    };
+    let dir = copy_package("MERIDIAN_Netflix_Photon_161006_ID_MISMATCH");
+    assert_eq!(mismatches(&dir), 1);
+    std::fs::remove_file(
+        dir.path()
+            .join("PKL_f5e93462-aed2-44ad-a4ba-2adb65823e7c.xml"),
+    )
+    .unwrap();
+    assert_eq!(mismatches(&dir), 0);
+}
+
+/// A1-9. A Core Constraints namespace is not a Packing List namespace in
+/// any edition.
+#[test]
+fn core_constraints_namespace_on_pkl_is_reported() {
+    let dir = one_pkl_package("http://www.smpte-ra.org/schemas/2067-2/2016", "PKL.xml");
+    let report = validate_dir(&dir);
+    assert!(
+        report
+            .errors
+            .iter()
+            .any(|i| i.is(&st2067_2::PklUnknownNamespace)),
         "{:#?}",
         all(&report)
     );

@@ -672,6 +672,10 @@ mod raw {
         pub path: String,
         #[serde(rename = "VolumeIndex", default = "default_volume_index")]
         pub volume_index: u32,
+        #[serde(rename = "Offset", default)]
+        pub offset: Option<u64>,
+        #[serde(rename = "Length", default)]
+        pub length: Option<u64>,
     }
 
     // ── OPL (ST 2067-100) ──────────────────────────────────────────────────
@@ -861,6 +865,8 @@ impl ChunkList {
                 .map(|c| Chunk {
                     path: c.path,
                     volume_index: c.volume_index,
+                    offset: c.offset,
+                    length: c.length,
                 })
                 .collect(),
         }
@@ -876,7 +882,14 @@ impl ChunkList {
 pub struct Chunk {
     /// File path relative to the IMP root directory.
     pub path: String,
+    /// `<VolumeIndex>`; 1 when absent.
     pub volume_index: u32,
+    /// `<Offset>` in bytes, when present.
+    #[serde(default)]
+    pub offset: Option<u64>,
+    /// `<Length>` in bytes, when present.
+    #[serde(default)]
+    pub length: Option<u64>,
 }
 
 /// OPL XML — Output Profile List (SMPTE ST 2067-100).
@@ -1101,6 +1114,80 @@ pub fn parse_assetmap(xml_content: &str) -> Result<AssetMap, AssetMapParseError>
         .unwrap_or_else(|| AssetMapNamespace::Unknown(String::new()));
     let raw: raw::AssetMap = quick_xml::de::from_str(xml_content)?;
     AssetMap::from_raw(raw, namespace)
+}
+
+/// Check that `xml` is a well-formed XML 1.0 document as far as a reader of
+/// the package documents needs: exactly one root element, matching end
+/// tags, no attribute repeated on an element, and nothing but white space,
+/// comments and processing instructions outside the root element.
+///
+/// The serde parsers stop at the end of the root element and accept
+/// duplicate attributes, so this runs as a separate pass.
+pub fn check_well_formed(xml: &str) -> Result<(), String> {
+    use quick_xml::events::Event;
+
+    fn attributes(e: &quick_xml::events::BytesStart) -> Result<(), String> {
+        for attr in e.attributes() {
+            attr.map_err(|err| err.to_string())?;
+        }
+        Ok(())
+    }
+
+    let mut reader = quick_xml::Reader::from_str(xml);
+    reader.config_mut().check_end_names = true;
+    let mut depth = 0usize;
+    let mut roots = 0usize;
+    loop {
+        let event = reader
+            .read_event()
+            .map_err(|e| format!("at byte {}: {e}", reader.error_position()))?;
+        let outside = depth == 0;
+        let at = reader.buffer_position();
+        match event {
+            Event::Eof if depth > 0 => return Err("the document ends inside an element".into()),
+            Event::Eof if roots == 0 => return Err("the document has no root element".into()),
+            Event::Eof => return Ok(()),
+            Event::Start(ref e) | Event::Empty(ref e) => {
+                if outside {
+                    roots += 1;
+                    if roots > 1 {
+                        return Err(format!("a second root element ends at byte {at}"));
+                    }
+                }
+                attributes(e).map_err(|err| format!("before byte {at}: {err}"))?;
+                if matches!(event, Event::Start(_)) {
+                    depth += 1;
+                }
+            }
+            Event::End(_) => depth = depth.saturating_sub(1),
+            Event::Text(ref t)
+                if outside && !t.chars().all(|c| matches!(c, ' ' | '\t' | '\r' | '\n')) =>
+            {
+                return Err(format!("text outside the root element ends at byte {at}"));
+            }
+            Event::CData(_) | Event::GeneralRef(_) if outside => {
+                return Err(format!(
+                    "content outside the root element ends at byte {at}"
+                ));
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Local name of the root element of `xml`, if the document starts with one.
+pub fn root_element_name(xml: &str) -> Option<String> {
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::Reader::from_str(xml);
+    loop {
+        match reader.read_event().ok()? {
+            Event::Start(e) | Event::Empty(e) => {
+                return Some(e.local_name().into_inner().to_string());
+            }
+            Event::Eof => return None,
+            _ => {}
+        }
+    }
 }
 
 /// Parse PKL XML (SMPTE ST 2067-2 §9).

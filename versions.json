@@ -97,6 +97,10 @@
     {
       "label": "#114 fix/review-cli-settings",
       "path": "/pr-114/"
+    },
+    {
+      "label": "#115 fix/review-extension-sequences",
+      "path": "/pr-115/"
     }
   ],
   "latest": "/v3.0.1/"

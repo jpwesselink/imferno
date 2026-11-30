@@ -554,7 +554,7 @@ fn unknown_element_inside_a_core_constraints_sequence_is_reported() {
     assert!(
         issues
             .iter()
-            .any(|i| i.code == "XSD:CPL-2016/UnexpectedElement"
+            .any(|i| i.code == "XSD:CPL-2016:5.1/UnexpectedElement"
                 && i.message.contains("Bogus")
                 && i.message.contains(&format!("line {line}"))),
         "{issues:#?}"
@@ -571,7 +571,9 @@ fn resource_element_order_inside_a_sequence_is_checked() {
     assert_ne!(xml, ht_cpl());
     let issues = xsd_issues_of(&xml);
     assert!(
-        issues.iter().any(|i| i.code.starts_with("XSD:CPL-2016/")),
+        issues
+            .iter()
+            .any(|i| i.code.starts_with("XSD:CPL-2016:5.1/")),
         "{issues:#?}"
     );
 }
@@ -586,9 +588,10 @@ fn track_file_resource_without_source_encoding_fails_the_schema() {
     assert_ne!(xml, ht_cpl());
     let issues = xsd_issues_of(&xml);
     assert!(
-        issues.iter().any(
-            |i| i.code == "XSD:CPL-2016/ElementMissing" && i.message.contains("SourceEncoding")
-        ),
+        issues
+            .iter()
+            .any(|i| i.code == "XSD:CPL-2016:5.1/ElementMissing"
+                && i.message.contains("SourceEncoding")),
         "{issues:#?}"
     );
 }
@@ -610,7 +613,7 @@ fn core_constraints_sequences_of_2013_cpls_are_checked() {
     assert!(
         issues
             .iter()
-            .any(|i| i.code == "XSD:CPL-2013/UnexpectedElement" && i.message.contains("Bogus")),
+            .any(|i| i.code == "XSD:CPL-2013:5.1/UnexpectedElement" && i.message.contains("Bogus")),
         "{issues:#?}"
     );
 }
@@ -625,7 +628,9 @@ fn empty_application_identification_fails_the_core_constraints_schema() {
     assert_ne!(xml, ht_cpl());
     let issues = xsd_issues_of(&xml);
     assert!(
-        issues.iter().any(|i| i.code.starts_with("XSD:CPL-2016/")),
+        issues
+            .iter()
+            .any(|i| i.code.starts_with("XSD:CPL-2016:5.1/")),
         "{issues:#?}"
     );
 }
@@ -638,7 +643,7 @@ fn max_cll_above_unsigned_short_fails_the_app2e_schema() {
     assert!(
         issues
             .iter()
-            .any(|i| i.code == "XSD:CPL-2016/TypeInvalid" && i.message.contains("70000")),
+            .any(|i| i.code == "XSD:CPL-2016:5.1/TypeInvalid" && i.message.contains("70000")),
         "{issues:#?}"
     );
     let ok = ht_cpl().replace(">0</n1:MaxCLL>", ">65535</n1:MaxCLL>");
@@ -673,7 +678,33 @@ fn other_datatypes_stay_strict() {
     assert_ne!(xml, ht_cpl());
     let issues = xsd_issues_of(&xml);
     assert!(
-        issues.iter().any(|i| i.code == "XSD:CPL-2016/TypeInvalid"),
+        issues
+            .iter()
+            .any(|i| i.code == "XSD:CPL-2016:5.1/TypeInvalid"),
         "{issues:#?}"
     );
+}
+
+/// XSD findings carry the resolved ST 2067-3 edition and the clause that
+/// makes the CPL conform to its schema (§5.1), not a borrowed 2016 label
+/// (review L7, A7-10).
+#[test]
+fn xsd_findings_carry_the_resolved_cpl_edition_and_clause() {
+    let xml = ht_cpl().replacen(
+        "<IssueDate>2024-09-30T13:25:04</IssueDate>",
+        "<IssueDate>2024-09-30 13:25:04</IssueDate>",
+        1,
+    );
+    let cpl = parse_cpl(&xml).unwrap();
+    let issues = validate_cpl(&cpl);
+    // The HT CPL (2067-3/2016 namespace, App #2E 2021 ApplicationIdentification
+    // in the ns/2067-2/2020 namespace) resolves to ST 2067-3:2020.
+    let cpl_edition = "2020";
+    let xsd = issues
+        .iter()
+        .find(|i| i.code.starts_with("XSD:"))
+        .expect("bad IssueDate is an XSD finding");
+    assert_eq!(xsd.edition, format!("CPL-{cpl_edition}"), "{xsd:#?}");
+    assert_eq!(xsd.clause, "5.1");
+    assert_eq!(xsd.code, format!("XSD:CPL-{cpl_edition}:5.1/TypeInvalid"));
 }

@@ -1227,7 +1227,7 @@ fn validate_core_structure(
     // checks may have been induced by them). No-op only when
     // source_xml is None (e.g., the CPL was constructed manually in
     // tests rather than parsed from XML).
-    issues.extend(crate::xsd::validate_parsed_cpl(cpl));
+    issues.extend(crate::xsd::validate_parsed_cpl_as(cpl, Some(cpl_ed)));
 
     // ───────────────────────────────────────────────────────────────────────────
     // XSD-overlap structural checks (ContentTitle, TotalRunningTime,

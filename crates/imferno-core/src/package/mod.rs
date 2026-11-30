@@ -1291,18 +1291,7 @@ impl Imferno {
             .composition_playlists
             .values()
             .flat_map(|cpl| cpl.segment_list.segments.iter())
-            .flat_map(|seg| {
-                seg.sequence_list
-                    .referencing_sequences()
-                    .into_iter()
-                    .flat_map(|seq| {
-                        seq.resource_list()
-                            .resources
-                            .iter()
-                            .filter_map(|r| r.track_file_id)
-                    })
-                    .collect::<Vec<_>>()
-            })
+            .flat_map(|seg| seg.sequence_list.referenced_track_file_ids())
             .collect();
 
         // Asset IDs already declared as SCM sidecars
@@ -2376,18 +2365,7 @@ impl Imferno {
             .composition_playlists
             .values()
             .flat_map(|cpl| cpl.segment_list.segments.iter())
-            .flat_map(|seg| {
-                seg.sequence_list
-                    .referencing_sequences()
-                    .into_iter()
-                    .flat_map(|seq| {
-                        seq.resource_list()
-                            .resources
-                            .iter()
-                            .filter_map(|r| r.track_file_id)
-                    })
-                    .collect::<Vec<_>>()
-            })
+            .flat_map(|seg| seg.sequence_list.referenced_track_file_ids())
             .collect();
 
         for scm in self.sidecar_composition_maps.values() {

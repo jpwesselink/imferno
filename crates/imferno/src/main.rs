@@ -22,6 +22,10 @@ const EXIT_USAGE: u8 = 2;
 /// report failed, or writing to stdout failed (full disk, I/O error). A
 /// reader that closed the pipe early is not a failure: see [`write_stdout`].
 const EXIT_OUTPUT: u8 = 3;
+/// Exit status with `--require-full-validation` when the report has no errors
+/// or critical issues but is not fully validated (`is_fully_validated` is
+/// false: part of the package, e.g. S-ADM audio, was not checked).
+const EXIT_INCOMPLETE: u8 = 4;
 
 /// A command that stopped early: what went wrong and the exit status.
 struct Failure {
@@ -194,6 +198,12 @@ enum Commands {
         #[arg(long)]
         exit_zero: bool,
 
+        /// Exit with code 4 when the package has no errors but was not fully
+        /// validated (part of it, e.g. an S-ADM Extension Sequence, was not
+        /// checked). Errors still exit 1; --exit-zero still forces 0
+        #[arg(long)]
+        require_full_validation: bool,
+
         /// Path to a JSON rules config file with ESLint-style severity overrides.
         #[arg(long, value_name = "PATH")]
         rules_config: Option<PathBuf>,
@@ -261,7 +271,8 @@ enum App2eSpecVersion {
 /// Exit codes, the same in every output format: 0 = no errors or critical
 /// issues (or `--exit-zero`), 1 = validation failed or the package/CPL could
 /// not be loaded, 2 = invalid invocation (clap uses 2 for invalid arguments
-/// too), 3 = the output could not be written.
+/// too), 3 = the output could not be written, 4 = no errors but not fully
+/// validated (only with `--require-full-validation`).
 #[tokio::main]
 async fn main() -> ExitCode {
     let cli = Cli::parse();
@@ -287,6 +298,7 @@ async fn run(cli: Cli) -> std::result::Result<ExitCode, Failure> {
             app2e_spec,
             skip_disk_checks,
             exit_zero,
+            require_full_validation,
             rules_config,
             rules,
         } => {
@@ -300,7 +312,10 @@ async fn run(cli: Cli) -> std::result::Result<ExitCode, Failure> {
                 iab_spec,
                 app2e_spec,
                 skip_disk_checks,
-                exit_zero,
+                ExitPolicy {
+                    exit_zero,
+                    require_full_validation,
+                },
                 rules_config.as_deref(),
                 &rules,
             )
@@ -428,7 +443,7 @@ async fn cmd_validate(
     iab_spec: IabSpecVersion,
     app2e_spec: App2eSpecVersion,
     skip_disk_checks: bool,
-    exit_zero: bool,
+    policy: ExitPolicy,
     rules_config_path: Option<&std::path::Path>,
     inline_rules: &[String],
 ) -> std::result::Result<ExitCode, Failure> {
@@ -495,7 +510,13 @@ async fn cmd_validate(
                     "warning: {message} (not counted as an error: the rules override ParseError)"
                 );
             }
-            return Ok(exit_status(&result, exit_zero));
+            // Nothing was validated: with --require-full-validation that is
+            // incomplete even when the rules turned ParseError off.
+            if policy.require_full_validation && !policy.exit_zero && !failed(&result) {
+                eprintln!("Validation incomplete: the package could not be loaded");
+                return Ok(ExitCode::from(EXIT_INCOMPLETE));
+            }
+            return Ok(exit_status(&result, policy));
         }
     };
 
@@ -775,7 +796,7 @@ async fn cmd_validate(
     };
 
     print_result(&result, format, color, path)?;
-    Ok(exit_status(&result, exit_zero))
+    Ok(exit_status(&result, policy))
 }
 
 /// Print a validation result in the chosen output format. `input` is the
@@ -830,12 +851,29 @@ fn failed(result: &ValidationResult) -> bool {
     !result.validation.critical.is_empty() || !result.validation.errors.is_empty()
 }
 
+/// The flags that decide the exit status of `validate`.
+#[derive(Clone, Copy)]
+struct ExitPolicy {
+    /// `--exit-zero`: always 0.
+    exit_zero: bool,
+    /// `--require-full-validation`: [`EXIT_INCOMPLETE`] when not fully
+    /// validated.
+    require_full_validation: bool,
+}
+
 /// Exit status for a validation result, the same for every output format:
-/// [`EXIT_FAILED`] when it has errors or critical issues, unless `exit_zero`.
-fn exit_status(result: &ValidationResult, exit_zero: bool) -> ExitCode {
-    if failed(result) && !exit_zero {
+/// [`EXIT_FAILED`] when it has errors or critical issues; otherwise, with
+/// `--require-full-validation`, [`EXIT_INCOMPLETE`] when it is not fully
+/// validated; 0 otherwise or with `--exit-zero`.
+fn exit_status(result: &ValidationResult, policy: ExitPolicy) -> ExitCode {
+    if policy.exit_zero {
+        ExitCode::SUCCESS
+    } else if failed(result) {
         eprintln!("Validation failed");
         ExitCode::from(EXIT_FAILED)
+    } else if policy.require_full_validation && !result.validation.is_fully_validated {
+        eprintln!("Validation incomplete: the package was not fully validated");
+        ExitCode::from(EXIT_INCOMPLETE)
     } else {
         ExitCode::SUCCESS
     }

@@ -2487,6 +2487,13 @@ pub struct CompositionPlaylist {
     #[serde(skip)]
     pub source_xml: Option<String>,
 
+    /// Why the source XML could not be read to its end while its Extension
+    /// Sequences were collected (it is not well-formed), set by
+    /// `parse_cpl()`. Extension Sequences after that point, and their
+    /// references, are unknown.
+    #[serde(skip)]
+    pub extension_sequence_scan_error: Option<String>,
+
     #[cfg_attr(not(feature = "wasm"), serde(rename = "SegmentList"))]
     #[cfg_attr(feature = "wasm", serde(rename = "segmentList", alias = "SegmentList"))]
     #[cfg_attr(feature = "typescript", ts(rename = "segmentList"))]
@@ -2685,6 +2692,14 @@ pub struct SequenceList {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "ExtensionSequence", default))]
     #[cfg_attr(feature = "wasm", serde(rename = "extensionSequences", default))]
     pub extension_sequences: Vec<ExtensionSequence>,
+
+    /// Sequences imferno does not model that could not be read as
+    /// SequenceType (ST 2067-3 §6.9.3: every element in SequenceList shall
+    /// derive from SequenceType), in document order. Kept so they are
+    /// reported, not dropped, and their readable references still count.
+    /// Filled by [`parse_cpl`]; not serialised.
+    #[serde(skip)]
+    pub unreadable_extension_sequences: Vec<UnreadableExtensionSequence>,
 }
 
 impl SequenceList {
@@ -2725,6 +2740,46 @@ impl SequenceList {
         let mut v = self.all_sequences();
         for s in &self.extension_sequences {
             v.push(s);
+        }
+        v
+    }
+
+    /// Every TrackFileId referenced by a non-marker Sequence, Extension
+    /// Sequences included, also those that could not be read as
+    /// SequenceType (their recovered references).
+    pub fn referenced_track_file_ids(&self) -> Vec<ImfUuid> {
+        let mut v: Vec<ImfUuid> = self
+            .referencing_sequences()
+            .into_iter()
+            .flat_map(|seq| {
+                seq.resource_list()
+                    .resources
+                    .iter()
+                    .filter_map(|r| r.track_file_id)
+            })
+            .collect();
+        for u in &self.unreadable_extension_sequences {
+            v.extend_from_slice(&u.track_file_ids);
+        }
+        v
+    }
+
+    /// Every SourceEncoding referenced by a non-marker Sequence, Extension
+    /// Sequences included, also those that could not be read as
+    /// SequenceType (their recovered references).
+    pub fn referenced_source_encodings(&self) -> Vec<ImfUuid> {
+        let mut v: Vec<ImfUuid> = self
+            .referencing_sequences()
+            .into_iter()
+            .flat_map(|seq| {
+                seq.resource_list()
+                    .resources
+                    .iter()
+                    .filter_map(|r| r.source_encoding)
+            })
+            .collect();
+        for u in &self.unreadable_extension_sequences {
+            v.extend_from_slice(&u.source_encodings);
         }
         v
     }
@@ -2841,7 +2896,7 @@ define_sequence_type!(ISXDSequence);
 /// A Sequence of a kind imferno does not model (ST 2067-3 §6.9.3 Extension
 /// Sequence). Every Sequence derives from SequenceType, so its Id, TrackId
 /// and Resources are kept; the element is named by `name` (local name) and
-/// `namespace` (namespace URI, `None` when unbound).
+/// `namespace` (namespace URI; null when the element has no namespace).
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "typescript", derive(TS))]
@@ -2883,6 +2938,27 @@ impl SequenceAccess for ExtensionSequence {
     }
 }
 
+/// A SequenceList child imferno does not model whose content could not be
+/// read as SequenceType (Id, TrackId, ResourceList of BaseResourceType
+/// Resources). Kept with its element name and the references that could
+/// still be read, so it is reported instead of vanishing.
+#[derive(Debug, Clone, PartialEq)]
+pub struct UnreadableExtensionSequence {
+    /// Local name of the element.
+    pub name: String,
+    /// Namespace URI of the element, `None` when it has none.
+    pub namespace: Option<String>,
+    /// Why it could not be read (the deserialiser's message).
+    pub reason: String,
+    /// `ResourceList/Resource/SourceEncoding` values that are UUIDs.
+    pub source_encodings: Vec<ImfUuid>,
+    /// `ResourceList/Resource/TrackFileId` values that are UUIDs.
+    pub track_file_ids: Vec<ImfUuid>,
+    /// SourceEncoding and TrackFileId values that are not UUIDs, so could
+    /// not be recovered as references.
+    pub unrecovered_references: usize,
+}
+
 /// Local names of the Sequence elements the CPL model has fields for. The
 /// model matches on local name only (namespaces are stripped first).
 pub(crate) const MODELLED_SEQUENCE_NAMES: &[&str] = &[
@@ -2897,14 +2973,17 @@ pub(crate) const MODELLED_SEQUENCE_NAMES: &[&str] = &[
     "ISXDSequence",
 ];
 
+/// The Extension Sequences of one Segment: those read as SequenceType and
+/// those that could not be.
+type SegmentExtensions = (Vec<ExtensionSequence>, Vec<UnreadableExtensionSequence>);
+
 /// The Extension Sequences of each Segment, in document order: every child
 /// of `SegmentList/Segment/SequenceList` whose local name is not modelled.
-/// A child without the SequenceType content (Id, TrackId, ResourceList with
-/// Resources) is skipped, as the model skips unknown elements. `None` when
-/// the XML cannot be read.
-fn extension_sequences_from_xml(xml: &str) -> Option<Vec<Vec<ExtensionSequence>>> {
+/// A child that cannot be read as SequenceType is kept as an
+/// [`UnreadableExtensionSequence`]. When the XML cannot be read to its end
+/// (not well-formed), the Segments read so far are returned with the error.
+fn extension_sequences_from_xml(xml: &str) -> (Vec<SegmentExtensions>, Option<String>) {
     use quick_xml::events::Event;
-    use quick_xml::name::ResolveResult;
 
     struct Open {
         depth: usize,
@@ -2913,60 +2992,148 @@ fn extension_sequences_from_xml(xml: &str) -> Option<Vec<Vec<ExtensionSequence>>
         namespace: Option<String>,
     }
 
+    /// Whether `path` ends in a direct child of
+    /// `SegmentList/Segment/SequenceList` that the model does not name.
+    fn is_extension(path: &[String]) -> bool {
+        path.len() == 5
+            && path[1] == "SegmentList"
+            && path[2] == "Segment"
+            && path[3] == "SequenceList"
+            && !MODELLED_SEQUENCE_NAMES.contains(&path[4].as_str())
+    }
+
     let mut reader = quick_xml::NsReader::from_str(xml);
-    let mut out: Vec<Vec<ExtensionSequence>> = Vec::new();
+    let mut out: Vec<SegmentExtensions> = Vec::new();
     // Element path by local name.
     let mut path: Vec<String> = Vec::new();
     let mut open: Option<Open> = None;
     loop {
         // Text is not trimmed, so the previous event ends where this one starts.
         let from = reader.buffer_position() as usize;
-        let (ns, event) = reader.read_resolved_event().ok()?;
+        let (ns, event) = match reader.read_resolved_event() {
+            Ok(r) => r,
+            Err(e) => {
+                let at = reader.error_position();
+                return (out, Some(format!("{e} (at byte {at})")));
+            }
+        };
         match event {
             Event::Start(e) => {
                 path.push(e.local_name().as_ref().to_string());
-                let in_segment =
-                    path.len() >= 3 && path[1] == "SegmentList" && path[2] == "Segment";
-                if in_segment && path.len() == 3 {
-                    out.push(Vec::new());
+                if path.len() == 3 && path[1] == "SegmentList" && path[2] == "Segment" {
+                    out.push((Vec::new(), Vec::new()));
                 }
-                if open.is_none()
-                    && in_segment
-                    && path.len() == 5
-                    && path[3] == "SequenceList"
-                    && !MODELLED_SEQUENCE_NAMES.contains(&path[4].as_str())
-                {
-                    let namespace = match ns {
-                        ResolveResult::Bound(n) => Some(n.as_ref().to_string()),
-                        _ => None,
-                    };
+                if open.is_none() && is_extension(&path) {
                     open = Some(Open {
                         depth: path.len(),
                         from,
                         name: path[4].clone(),
-                        namespace,
+                        namespace: bound_namespace(&ns),
                     });
                 }
+            }
+            Event::Empty(e) => {
+                // An empty element has no SequenceType content at all.
+                path.push(e.local_name().as_ref().to_string());
+                if open.is_none() && is_extension(&path) {
+                    if let Some((_, bad)) = out.last_mut() {
+                        bad.push(UnreadableExtensionSequence {
+                            name: path[4].clone(),
+                            namespace: bound_namespace(&ns),
+                            reason: "the element is empty".to_string(),
+                            source_encodings: Vec::new(),
+                            track_file_ids: Vec::new(),
+                            unrecovered_references: 0,
+                        });
+                    }
+                }
+                path.pop();
             }
             Event::End(_) => {
                 if open.as_ref().is_some_and(|o| o.depth == path.len()) {
                     let o = open.take().expect("open Extension Sequence");
                     let to = reader.buffer_position() as usize;
                     let fragment = strip_xml_namespaces(&xml[o.from..to]);
-                    if let Ok(mut seq) = quick_xml::de::from_str::<ExtensionSequence>(&fragment) {
-                        seq.name = o.name;
-                        seq.namespace = o.namespace;
-                        if let Some(list) = out.last_mut() {
-                            list.push(seq);
+                    if let Some((good, bad)) = out.last_mut() {
+                        match quick_xml::de::from_str::<ExtensionSequence>(&fragment) {
+                            Ok(mut seq) => {
+                                seq.name = o.name;
+                                seq.namespace = o.namespace;
+                                good.push(seq);
+                            }
+                            Err(e) => {
+                                let (source_encodings, track_file_ids, unrecovered_references) =
+                                    recover_references(&fragment);
+                                bad.push(UnreadableExtensionSequence {
+                                    name: o.name,
+                                    namespace: o.namespace,
+                                    reason: e.to_string(),
+                                    source_encodings,
+                                    track_file_ids,
+                                    unrecovered_references,
+                                });
+                            }
                         }
                     }
                 }
                 path.pop();
             }
-            Event::Eof => return Some(out),
+            Event::Eof => return (out, None),
             _ => {}
         }
     }
+}
+
+fn bound_namespace(ns: &quick_xml::name::ResolveResult) -> Option<String> {
+    match ns {
+        quick_xml::name::ResolveResult::Bound(n) => Some(n.as_ref().to_string()),
+        _ => None,
+    }
+}
+
+/// The `ResourceList/Resource/SourceEncoding` and `.../TrackFileId` values of
+/// a Sequence fragment (namespaces stripped) that could not be read as
+/// SequenceType: the UUIDs, and how many values are not UUIDs.
+fn recover_references(fragment: &str) -> (Vec<ImfUuid>, Vec<ImfUuid>, usize) {
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::Reader::from_str(fragment);
+    let mut path: Vec<String> = Vec::new();
+    let (mut encodings, mut files, mut unrecovered) = (Vec::new(), Vec::new(), 0usize);
+    let mut text = String::new();
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(e)) => {
+                path.push(e.local_name().as_ref().to_string());
+                text.clear();
+            }
+            Ok(Event::Text(t)) => {
+                if let Ok(t) = quick_xml::escape::unescape(&t) {
+                    text.push_str(&t);
+                }
+            }
+            Ok(Event::End(_)) => {
+                // [Sequence, ResourceList, Resource, leaf]
+                if path.len() == 4 && path[1] == "ResourceList" && path[2] == "Resource" {
+                    let target = match path[3].as_str() {
+                        "SourceEncoding" => Some(&mut encodings),
+                        "TrackFileId" => Some(&mut files),
+                        _ => None,
+                    };
+                    if let Some(target) = target {
+                        match ImfUuid::parse(text.trim()) {
+                            Ok(u) => target.push(u),
+                            Err(_) => unrecovered += 1,
+                        }
+                    }
+                }
+                path.pop();
+                text.clear();
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            _ => {}
+        }
+    }
+    (encodings, files, unrecovered)
 }
 
 // =============================================================================
@@ -3320,11 +3487,12 @@ pub fn parse_cpl_with_options(
 
     // Extension Sequences are not fields of the model; keep them so their
     // references resolve (ST 2067-3 §6.1.10.1, §6.9.3).
-    if let Some(per_segment) = extension_sequences_from_xml(xml_content) {
-        for (segment, ext) in cpl.segment_list.segments.iter_mut().zip(per_segment) {
-            segment.sequence_list.extension_sequences = ext;
-        }
+    let (per_segment, scan_error) = extension_sequences_from_xml(xml_content);
+    for (segment, (ext, unreadable)) in cpl.segment_list.segments.iter_mut().zip(per_segment) {
+        segment.sequence_list.extension_sequences = ext;
+        segment.sequence_list.unreadable_extension_sequences = unreadable;
     }
+    cpl.extension_sequence_scan_error = scan_error;
 
     if options.schema_strict_mode == SchemaStrictMode::Basic {
         validate_basic_schema_constraints(&cpl)?;
@@ -3988,6 +4156,7 @@ mod tests {
                 resource_list: rl(),
             }],
             extension_sequences: vec![],
+            unreadable_extension_sequences: vec![],
         }
     }
 
@@ -4025,6 +4194,7 @@ mod tests {
             iab_sequences: vec![],
             isxd_sequences: vec![],
             extension_sequences: vec![],
+            unreadable_extension_sequences: vec![],
         };
         assert!(sl.all_sequences().is_empty());
         assert!(sl.all_sequences_typed().is_empty());

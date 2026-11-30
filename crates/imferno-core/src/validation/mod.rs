@@ -1296,8 +1296,65 @@ fn validate_core_structure(
     // Asset Identification: CPL Id vs the AssetMap asset Id it was loaded under.
     validate_cpl_id_matches_assetmap(cpl, spec_ed, issues);
 
+    // SequenceList children that are not of SequenceType, and a SequenceList
+    // that could not be read to its end, are reported, not dropped.
+    report_unreadable_extension_sequences(cpl, cpl_ed, issues);
+
     // Content imferno does not validate is said so (review H8).
     report_extension_sequences_not_validated(cpl, issues);
+}
+
+/// `ST2067-3/ExtensionSequenceNotSequenceType` (§6.9.3): one Error per
+/// SequenceList child imferno does not model that could not be read as
+/// SequenceType; `IMFERNO:Cpl/SequenceListUnreadable` when the source XML
+/// could not be read to its end while they were collected.
+fn report_unreadable_extension_sequences(
+    cpl: &CompositionPlaylist,
+    cpl_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
+        for seq in &segment.sequence_list.unreadable_extension_sequences {
+            let ns = match &seq.namespace {
+                Some(ns) => format!("namespace {ns}"),
+                None => "no namespace".to_string(),
+            };
+            let refs = seq.source_encodings.len() + seq.track_file_ids.len();
+            let unrecovered = match seq.unrecovered_references {
+                0 => String::new(),
+                n => format!("; {n} SourceEncoding/TrackFileId value(s) are not UUIDs"),
+            };
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_3::ExtensionSequenceNotSequenceType,
+                    cpl_ed,
+                    format!(
+                        "{} ({ns}) in SequenceList could not be read as a Sequence of \
+                         SequenceType: {}. Each element in SequenceList shall be derived \
+                         from SequenceType. {refs} SourceEncoding/TrackFileId reference(s) \
+                         were recovered from it and still count{unrecovered}.",
+                        seq.name, seq.reason
+                    ),
+                )
+                .with_location(Location::new().with_cpl(cpl.id).with_segment(seg_idx)),
+            );
+        }
+    }
+    if let Some(err) = &cpl.extension_sequence_scan_error {
+        issues.push(
+            ValidationIssue::from_rule(
+                &imferno::SequenceListUnreadable,
+                ImfernoEdition::Current,
+                format!(
+                    "The CPL XML is not well-formed, so its Extension Sequences could not \
+                     all be collected: {err}. Extension Sequences after that point and \
+                     their references are unknown, so DanglingEssenceDescriptor was not \
+                     checked. The package is not fully validated."
+                ),
+            )
+            .with_location(Location::new().with_cpl(cpl.id)),
+        );
+    }
 }
 
 /// The specification behind a known Extension Sequence namespace, for the
@@ -1329,12 +1386,27 @@ fn report_extension_sequences_not_validated(
     /// ((namespace, name), count, first segment), in first-seen order.
     type Kind<'a> = ((Option<&'a str>, &'a str), usize, usize);
     let mut kinds: Vec<Kind> = Vec::new();
+    let mut index: HashMap<(Option<&str>, &str), usize> = HashMap::new();
     for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
-        for seq in &segment.sequence_list.extension_sequences {
-            let key = (seq.namespace.as_deref(), seq.name.as_str());
-            match kinds.iter_mut().find(|(k, _, _)| *k == key) {
-                Some((_, n, _)) => *n += 1,
-                None => kinds.push((key, 1, seg_idx)),
+        let sl = &segment.sequence_list;
+        // Those that could not be read as SequenceType were not validated
+        // either (they are also reported as ExtensionSequenceNotSequenceType).
+        let keys = sl
+            .extension_sequences
+            .iter()
+            .map(|s| (s.namespace.as_deref(), s.name.as_str()))
+            .chain(
+                sl.unreadable_extension_sequences
+                    .iter()
+                    .map(|s| (s.namespace.as_deref(), s.name.as_str())),
+            );
+        for key in keys {
+            match index.get(&key) {
+                Some(&i) => kinds[i].1 += 1,
+                None => {
+                    index.insert(key, kinds.len());
+                    kinds.push((key, 1, seg_idx));
+                }
             }
         }
     }
@@ -2534,17 +2606,38 @@ fn validate_dangling_essence_descriptors(
         None => return,
     };
 
+    // The references of an incompletely read SequenceList are unknown; that
+    // is reported as SequenceListUnreadable instead of guessing here.
+    if cpl.extension_sequence_scan_error.is_some() {
+        return;
+    }
+
     // Collect the set of all SourceEncoding UUIDs referenced by any Resource,
     // Extension Sequences included (§6.9.3): a Sequence kind imferno does not
-    // model still references its descriptors.
+    // model still references its descriptors, also one that could not be
+    // read as SequenceType (its recovered references).
     let referenced: HashSet<String> = cpl
         .segment_list
         .segments
         .iter()
-        .flat_map(|segment| segment.sequence_list.referencing_sequences())
-        .flat_map(|seq| seq.resource_list().resources.iter())
-        .filter_map(|r| r.source_encoding.as_ref().map(|se| se.to_string()))
+        .flat_map(|segment| segment.sequence_list.referenced_source_encodings())
+        .map(|se| se.to_string())
         .collect();
+    let unrecovered: usize = cpl
+        .segment_list
+        .segments
+        .iter()
+        .flat_map(|segment| &segment.sequence_list.unreadable_extension_sequences)
+        .map(|s| s.unrecovered_references)
+        .sum();
+    let note = if unrecovered > 0 {
+        format!(
+            "; {unrecovered} SourceEncoding/TrackFileId value(s) in Sequences that could not \
+             be read as SequenceType are not UUIDs and could not be read as references"
+        )
+    } else {
+        String::new()
+    };
 
     // Any ED whose ID is not in the referenced set is dangling.
     for ed in &edl.essence_descriptors {
@@ -2556,8 +2649,8 @@ fn validate_dangling_essence_descriptors(
                     cpl_ed,
                     format!(
                         "EssenceDescriptor {} is present in EssenceDescriptorList but not \
-                         referenced by any Resource's SourceEncoding (ST 2067-3 §6.1.10.1)",
-                        id
+                         referenced by any Resource's SourceEncoding (ST 2067-3 §6.1.10.1){}",
+                        id, note
                     ),
                 )
                 .with_location(Location::new().with_cpl(cpl.id)),
@@ -2622,19 +2715,10 @@ impl ConstraintsValidator for CoreConstraints {
         // 2067-3 makes it optional otherwise. SourceEncoding references are
         // checked by the ST 2067-3 rules (cpl::validate).
         let references_track_files = cpl.segment_list.segments.iter().any(|segment| {
-            segment
-                .sequence_list
-                .referencing_sequences()
-                .iter()
-                .chain(
-                    segment
-                        .sequence_list
-                        .modelled_sequences()
-                        .iter()
-                        .map(|(s, _)| s),
-                )
-                .any(|seq| {
-                    seq.resource_list()
+            let sl = &segment.sequence_list;
+            !sl.referenced_track_file_ids().is_empty()
+                || sl.marker_sequences.iter().any(|seq| {
+                    seq.resource_list
                         .resources
                         .iter()
                         .any(|r| r.track_file_id.is_some())
@@ -2932,6 +3016,7 @@ mod tests {
             iab_sequences: vec![],
             isxd_sequences: vec![],
             extension_sequences: vec![],
+            unreadable_extension_sequences: vec![],
         }
     }
 
@@ -2985,6 +3070,7 @@ mod tests {
             has_signature: false,
             assetmap_asset_id: None,
             source_xml: None,
+            extension_sequence_scan_error: None,
         }
     }
 
@@ -6109,6 +6195,7 @@ mod tests {
                 iab_sequences: vec![],
                 isxd_sequences: vec![],
                 extension_sequences: vec![],
+                unreadable_extension_sequences: vec![],
             },
         });
 
@@ -6157,6 +6244,7 @@ mod tests {
                 iab_sequences: vec![],
                 isxd_sequences: vec![],
                 extension_sequences: vec![],
+                unreadable_extension_sequences: vec![],
             },
         });
 
@@ -6214,6 +6302,7 @@ mod tests {
                 iab_sequences: vec![],
                 isxd_sequences: vec![],
                 extension_sequences: vec![],
+                unreadable_extension_sequences: vec![],
             },
         });
 
@@ -6350,6 +6439,7 @@ mod tests {
                 iab_sequences: vec![],
                 isxd_sequences: vec![],
                 extension_sequences: vec![],
+                unreadable_extension_sequences: vec![],
             },
         });
 

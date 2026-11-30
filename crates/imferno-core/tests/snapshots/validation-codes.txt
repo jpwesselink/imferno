@@ -271,6 +271,9 @@ ST2067-3/VirtualTrackContinuity | 2020 | ST2067-3:2020:6.9.3/VirtualTrackContinu
 ST2067-3/VirtualTrackSequenceKind | 2013 | ST2067-3:2013:6.9.3/VirtualTrackSequenceKind | Error | shall | verified
 ST2067-3/VirtualTrackSequenceKind | 2016 | ST2067-3:2016:6.9.3/VirtualTrackSequenceKind | Error | shall | verified
 ST2067-3/VirtualTrackSequenceKind | 2020 | ST2067-3:2020:6.9.3/VirtualTrackSequenceKind | Error | shall | verified
+ST2067-3/ExtensionSequenceNotSequenceType | 2013 | ST2067-3:2013:6.9.3/ExtensionSequenceNotSequenceType | Error | shall | verified
+ST2067-3/ExtensionSequenceNotSequenceType | 2016 | ST2067-3:2016:6.9.3/ExtensionSequenceNotSequenceType | Error | shall | verified
+ST2067-3/ExtensionSequenceNotSequenceType | 2020 | ST2067-3:2020:6.9.3/ExtensionSequenceNotSequenceType | Error | shall | verified
 ST2067-3/ResourceTypeMixed | 2013 | ST2067-3:2013:6.10/ResourceTypeMixed | Error | shall | verified
 ST2067-3/ResourceTypeMixed | 2016 | ST2067-3:2016:6.10/ResourceTypeMixed | Error | shall | verified
 ST2067-3/ResourceTypeMixed | 2020 | ST2067-3:2020:6.10/ResourceTypeMixed | Error | shall | verified
@@ -818,6 +821,7 @@ XSD/NotValidated | AM-2014 | absent
 XSD/NotValidated | custom | absent
 XSD/NotValidated | unvendored | XSD:unvendored/NotValidated | Info | may | unverified
 IMFERNO/ExtensionSequenceNotValidated | - | IMFERNO:Cpl/ExtensionSequenceNotValidated | Warning | should | unverified
+IMFERNO/SequenceListUnreadable | - | IMFERNO:Cpl/SequenceListUnreadable | Warning | should | unverified
 IMFERNO/EditionAssumed | - | IMFERNO:Package/EditionAssumed | Info | may | unverified
 IMFERNO/EditionConflict | - | IMFERNO:Package/EditionConflict | Warning | should | unverified
 IMFERNO/EditionPinned | - | IMFERNO:Package/EditionPinned | Info | may | unverified

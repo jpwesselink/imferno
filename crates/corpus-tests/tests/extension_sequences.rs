@@ -127,3 +127,44 @@ fn sadm_cpl_keeps_the_extension_sequence() {
         Some(SADM_TRACK_FILE)
     );
 }
+
+/// An MGASADMSignalSequence that cannot be read as SequenceType (its Resource
+/// lacks IntrinsicDuration) is an Error, but it is not dropped: its Track File
+/// is still referenced (no UnreferencedAsset), its descriptor is not dangling,
+/// and the package is not fully validated.
+#[test]
+fn unreadable_sadm_sequence_keeps_its_references_at_package_level() {
+    let mut files = xml_files(PKG);
+    let cpl = files
+        .get_mut("CPL_3a8d80e8-80ab-4152-be80-3ba86c032ead.xml")
+        .expect("CPL");
+    let start = cpl.find("<imfsadm:MGASADMSignalSequence").expect("S-ADM");
+    let tail = cpl[start..].replacen("<IntrinsicDuration>10</IntrinsicDuration>", "", 1);
+    cpl.replace_range(start.., &tail);
+    let report = validate_package(files);
+    let all: Vec<_> = report
+        .critical
+        .iter()
+        .chain(report.errors.iter())
+        .chain(report.warnings.iter())
+        .chain(report.info.iter())
+        .collect();
+    assert!(
+        report
+            .errors
+            .iter()
+            .any(|i| i.code.ends_with("/ExtensionSequenceNotSequenceType")),
+        "{all:#?}"
+    );
+    assert!(
+        !all.iter()
+            .any(|i| i.code.ends_with("/DanglingEssenceDescriptor")),
+        "{all:#?}"
+    );
+    assert!(
+        !all.iter()
+            .any(|i| i.code.ends_with("/UnreferencedAsset") && i.message.contains(SADM_TRACK_FILE)),
+        "{all:#?}"
+    );
+    assert!(!report.is_fully_validated);
+}

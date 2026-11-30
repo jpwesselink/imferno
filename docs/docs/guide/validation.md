@@ -24,6 +24,12 @@ Presence, size, hash and MXF header checks need the package's files on local dis
 
 - `is_compliant` — `false` when `critical` or `errors` is non-empty
 - `is_playable` — `false` when `critical` is non-empty
+- `is_fully_validated` — `false` when part of the package was not validated,
+  for example an ST 2067-203 S-ADM Extension Sequence
+  (`IMFERNO:Cpl/ExtensionSequenceNotValidated`). `is_compliant` then covers
+  only what was checked. The summary reads `valid, not fully validated`, and
+  SARIF carries `isFullyValidated`. Switching the notice `off` with a rule
+  override hides the message but keeps the flag `false`.
 
 ## Usage
 
@@ -45,7 +51,9 @@ imferno validate /path/to/your.imp --format json --exit-zero
 
 The exit code is the same in every format: `0` = no errors, `1` = errors or
 critical issues (or a package that cannot be loaded), `2` = invalid
-arguments. See [Exit codes](/reference/cli/#exit-codes).
+arguments, `3` = the output could not be written, `4` = no errors but not
+fully validated (only with `--require-full-validation`). See
+[Exit codes](/reference/cli/#exit-codes).
 
 ```sh
 ```

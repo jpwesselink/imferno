@@ -385,6 +385,38 @@ fn sequence_mixing_resource_types_is_reported() {
     );
 }
 
+/// Many distinct types: one finding, the list capped at ten names.
+#[test]
+fn mixed_resource_type_list_is_capped() {
+    let resources: Vec<String> = (0..25u32)
+        .map(|i| {
+            format!(
+                "<Resource xsi:type=\"x:Type{i}\"><Id>{}</Id>\
+                 <IntrinsicDuration>1</IntrinsicDuration>\
+                 <SourceEncoding>{}</SourceEncoding><TrackFileId>{}</TrackFileId></Resource>",
+                u(1000 + i),
+                u(500),
+                u(600)
+            )
+        })
+        .collect();
+    let xml = cpl_xml(&[500], &[seq("cc:MainImageSequence", 10, 100, &resources)]);
+    let issues = validate(&xml);
+    let found = with_rule(&issues, "ResourceTypeMixed");
+    assert_eq!(found.len(), 1, "{issues:#?}");
+    assert!(found[0].message.contains("}Type9 "), "{}", found[0].message);
+    assert!(
+        !found[0].message.contains("}Type10"),
+        "{}",
+        found[0].message
+    );
+    assert!(
+        found[0].message.ends_with("and 15 more"),
+        "{}",
+        found[0].message
+    );
+}
+
 #[test]
 fn marker_sequence_holding_a_track_file_resource_is_reported() {
     let xml = cpl_xml(
@@ -630,4 +662,147 @@ fn vendor_sequence_named_extension_sequence_is_kept() {
         .extension_sequences;
     assert_eq!(ext.len(), 1);
     assert_eq!(ext[0].name, "ExtensionSequence");
+}
+
+// ── Extension Sequences that cannot be read as SequenceType ────────────────────
+
+const SADM_CPL: &str = include_str!(
+    "../../../../test-data/SADM/ST2067-203_audio_track_file__compliant/CPL_3a8d80e8-80ab-4152-be80-3ba86c032ead.xml"
+);
+const SADM_ED: &str = "27487f12-11ac-48a6-b415-8a4322456bc6";
+const SADM_TRACK_FILE: &str = "7f8c0ad3-1b06-4f6b-be23-cc7ae3fca304";
+
+/// The S-ADM CPL with `from` replaced by `to` inside its MGASADMSignalSequence.
+fn sadm_with(from: &str, to: &str) -> String {
+    let start = SADM_CPL.find("<imfsadm:MGASADMSignalSequence").unwrap();
+    let (head, tail) = SADM_CPL.split_at(start);
+    assert!(tail.contains(from), "{from}");
+    format!("{head}{}", tail.replacen(from, to, 1))
+}
+
+fn not_sequence_type(issues: &[ValidationIssue]) -> Vec<&ValidationIssue> {
+    with_rule(issues, "ExtensionSequenceNotSequenceType")
+}
+
+/// An MGASADMSignalSequence whose Resource lacks IntrinsicDuration (required
+/// by BaseResourceType, ST 2067-3 §6.10) is not of SequenceType (§6.9.3): an
+/// Error naming it. It is not dropped: its references still count (no false
+/// DanglingEssenceDescriptor) and it is reported as not validated.
+#[test]
+fn extension_sequence_without_intrinsic_duration_is_reported_not_dropped() {
+    let xml = sadm_with("<IntrinsicDuration>10</IntrinsicDuration>", "");
+    let cpl = parse_cpl(&xml).expect("CPL parses");
+    let sl = &cpl.segment_list.segments[0].sequence_list;
+    assert!(sl.extension_sequences.is_empty());
+    assert_eq!(sl.unreadable_extension_sequences.len(), 1);
+    let bad = &sl.unreadable_extension_sequences[0];
+    assert_eq!(bad.name, "MGASADMSignalSequence");
+    assert_eq!(
+        bad.namespace.as_deref(),
+        Some("http://www.smpte-ra.org/ns/2067-203/2022")
+    );
+    assert_eq!(bad.source_encodings[0].to_string(), SADM_ED);
+    assert_eq!(bad.track_file_ids[0].to_string(), SADM_TRACK_FILE);
+
+    let issues = validate_cpl(&cpl);
+    let found = not_sequence_type(&issues);
+    assert_eq!(found.len(), 1, "{issues:#?}");
+    assert_eq!(found[0].severity, crate::Severity::Error);
+    assert!(found[0].message.contains("MGASADMSignalSequence"));
+    // The field name is camelCase in the WASM build.
+    assert!(
+        found[0]
+            .message
+            .to_lowercase()
+            .contains("intrinsicduration"),
+        "{}",
+        found[0].message
+    );
+    assert!(
+        with_rule(&issues, "DanglingEssenceDescriptor").is_empty(),
+        "{issues:#?}"
+    );
+    let notice = not_validated(&issues);
+    assert_eq!(notice.len(), 1, "{issues:#?}");
+    assert!(notice[0].message.contains("MGASADMSignalSequence"));
+}
+
+/// A malformed Resource Id: same, and the references are still recovered.
+#[test]
+fn extension_sequence_with_malformed_resource_id_is_reported_not_dropped() {
+    let xml = sadm_with(
+        "<Id>urn:uuid:f0b72e45-7c98-4f8f-8989-16950877f781</Id>",
+        "<Id>not-a-uuid</Id>",
+    );
+    let issues = validate(&xml);
+    assert_eq!(not_sequence_type(&issues).len(), 1, "{issues:#?}");
+    assert!(with_rule(&issues, "DanglingEssenceDescriptor").is_empty());
+    assert_eq!(not_validated(&issues).len(), 1);
+}
+
+/// A reference that cannot be recovered either (SourceEncoding is not a UUID)
+/// leaves the descriptor unreferenced; the DanglingEssenceDescriptor message
+/// says why, instead of reading as if nothing pointed at it.
+#[test]
+fn unrecoverable_reference_is_explained_in_the_dangling_message() {
+    let xml = sadm_with(
+        &format!("<SourceEncoding>urn:uuid:{SADM_ED}</SourceEncoding>"),
+        "<SourceEncoding>urn:uuid:27487f12-broken</SourceEncoding>",
+    );
+    let issues = validate(&xml);
+    assert_eq!(not_sequence_type(&issues).len(), 1, "{issues:#?}");
+    let dangling = with_rule(&issues, "DanglingEssenceDescriptor");
+    assert_eq!(dangling.len(), 1, "{issues:#?}");
+    assert!(
+        dangling[0].message.contains("could not be read"),
+        "{}",
+        dangling[0].message
+    );
+}
+
+/// A SequenceList child with no SequenceType content at all is not a
+/// Sequence (§6.9.3: each element in SequenceList shall be derived from
+/// SequenceType): reported, not skipped.
+#[test]
+fn sequence_list_child_without_sequence_type_content_is_reported() {
+    let xml = cpl_xml(
+        &[500],
+        &[format!("{}<x:Note>not a sequence</x:Note>", image(24))],
+    );
+    let issues = validate(&xml);
+    let found = not_sequence_type(&issues);
+    assert_eq!(found.len(), 1, "{issues:#?}");
+    assert!(found[0].message.contains("Note"));
+    assert_eq!(not_validated(&issues).len(), 1);
+}
+
+/// When the source XML cannot be read to its end while the Extension
+/// Sequences are collected (not well-formed: an end tag whose prefix differs
+/// from its start tag), the gap is reported, the report is not fully validated,
+/// and DanglingEssenceDescriptor is not raised from an incomplete scan.
+#[test]
+fn unreadable_sequence_list_is_reported_and_not_counted_as_dangling() {
+    // Mismatched prefixes, same local name: the model (which strips prefixes)
+    // still parses, the namespace-aware scan does not.
+    let xml = SADM_CPL.replacen(
+        "<imfsadm:MGASADMSignalSequence",
+        "<imfadm:MGASADMSignalSequence",
+        1,
+    );
+    let cpl = parse_cpl(&xml).expect("CPL parses");
+    assert!(cpl.extension_sequence_scan_error.is_some());
+    let issues = validate_cpl(&cpl);
+    let found = with_rule(&issues, "SequenceListUnreadable");
+    assert_eq!(found.len(), 1, "{issues:#?}");
+    // A coverage notice: the XML error itself is XSD/ValidationAborted's.
+    assert_eq!(found[0].severity, crate::Severity::Warning);
+    assert!(
+        with_rule(&issues, "DanglingEssenceDescriptor").is_empty(),
+        "{issues:#?}"
+    );
+    let mut report = crate::ValidationReport::new(crate::diagnostics::ValidationProfile::SMPTE);
+    for i in issues {
+        report.add(i);
+    }
+    assert!(!report.is_fully_validated);
 }

@@ -1117,6 +1117,9 @@ export interface SoundfieldGroupLabelSubDescriptor {
    */
   RFC5646SpokenLanguage?: LanguageTag | null;
 }
+/**
+ * The CPL's `ExtensionProperties`: ApplicationIdentification (the Application IDs of every ST 2067-2 instance, space-separated), MaxCLL and MaxFALL.
+ */
 export interface ExtensionProperties {
   ApplicationIdentification?: string | null;
   MaxCLL?: number | null;

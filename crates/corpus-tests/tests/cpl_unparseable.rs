@@ -100,18 +100,105 @@ fn unedited_ht_cpl_is_read_and_has_no_parse_finding() {
 
 // ── H1: an unparseable CPL is not skipped ───────────────────────────────────
 
-/// Asserts the CPL could not be read, that this is an Error (not a Warning),
-/// and that the package is not reported compliant.
+/// Asserts the CPL could not be read and that the package is not reported
+/// compliant. `CplUnparseable` is a Warning (imferno's own limitation: it
+/// names what was not checked); the Error comes from the schema pass, the
+/// SHALL that the CPL breaks (ST 2067-3 §5.1).
 fn assert_unparseable_cpl_fails(report: &ValidationReport) {
+    assert_cpl_not_checked(report);
+    assert!(!report.is_compliant, "{:#?}", codes(report));
+}
+
+/// Asserts exactly one `CplUnparseable` Warning that names what was not
+/// checked, and no `XmlAssetParseError`.
+fn assert_cpl_not_checked(report: &ValidationReport) {
     let found = with_code(report, "CplUnparseable");
     assert_eq!(found.len(), 1, "{:#?}", codes(report));
-    assert_eq!(found[0].severity, Severity::Error, "{:#?}", found[0]);
+    assert_eq!(found[0].severity, Severity::Warning, "{:#?}", found[0]);
+    assert!(
+        found[0]
+            .message
+            .contains("ST 2067-3, Core Constraints and application rules"),
+        "{}",
+        found[0].message
+    );
     assert!(
         with_code(report, "XmlAssetParseError").is_empty(),
         "a CPL root is not an unknown XML asset: {:#?}",
         codes(report)
     );
-    assert!(!report.is_compliant, "{:#?}", codes(report));
+}
+
+/// A schema-valid CPL that imferno cannot model (an IntrinsicDuration
+/// beyond 64 bits: `xs:nonNegativeInteger` has no upper bound) breaks no
+/// SHALL that imferno can name, so there is no Error: only the Warning that
+/// says what was not checked.
+#[test]
+fn schema_valid_cpl_imferno_cannot_read_is_a_warning_not_an_error() {
+    let report = edited(
+        HT,
+        HT_CPL,
+        "<IntrinsicDuration>80</IntrinsicDuration>",
+        "<IntrinsicDuration>99999999999999999999999</IntrinsicDuration>",
+    );
+    assert_cpl_not_checked(&report);
+    assert!(
+        report.errors.is_empty() && report.critical.is_empty(),
+        "{:#?}",
+        codes(&report)
+    );
+    // TODO(#115): once ValidationReport::is_fully_validated lands, add
+    // CplUnparseable to its NOT_VALIDATED list and assert here that
+    // is_fully_validated is false (and CLI --require-full-validation exits 4).
+}
+
+/// A CPL outside ST 2067-3 that imferno cannot read is still not an IMF
+/// CPL: ST 2067-2 §6.1 / ST 2067-3 §5.1 apply (NotImfCompositionPlaylist,
+/// Error), not the ST 2067-3 schema or the "could not be read" Warning.
+fn assert_not_imf(report: &ValidationReport) {
+    let not_imf = with_code(report, "NotImfCompositionPlaylist");
+    assert_eq!(not_imf.len(), 1, "{:#?}", codes(report));
+    assert_eq!(not_imf[0].severity, Severity::Error);
+    assert!(
+        not_imf[0].code.starts_with("ST2067-2:"),
+        "{}",
+        not_imf[0].code
+    );
+    assert!(
+        with_code(report, "CplUnparseable").is_empty(),
+        "{:#?}",
+        codes(report)
+    );
+    assert!(
+        all(report).iter().all(|i| !i.code.starts_with("XSD")),
+        "no ST 2067-3 schema pass on a non-IMF CPL: {:#?}",
+        codes(report)
+    );
+    assert!(!report.is_compliant);
+}
+
+const HT_ROOT: &str = r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2016""#;
+const HT_ID: &str = "<Id>urn:uuid:67be5fc8-87f1-4172-8d52-819ca14c7a20</Id>";
+
+fn ht_with_root(root: &str) -> ValidationReport {
+    let mut files = package(HT);
+    let xml = files.get_mut(HT_CPL).unwrap();
+    *xml = xml
+        .replacen(HT_ROOT, root, 1)
+        .replacen(HT_ID, "<Id>urn:uuid:NOT-A-UUID</Id>", 1);
+    validate_package(files)
+}
+
+#[test]
+fn unreadable_dcinema_cpl_is_not_an_imf_cpl() {
+    assert_not_imf(&ht_with_root(
+        r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/429-7/2006/CPL""#,
+    ));
+}
+
+#[test]
+fn unreadable_cpl_without_namespace_is_not_an_imf_cpl() {
+    assert_not_imf(&ht_with_root("<CompositionPlaylist"));
 }
 
 #[test]
@@ -326,16 +413,49 @@ fn iab_unknown_symbol_is_flagged() {
 }
 
 /// A second ApplicationIdentification after other ExtensionProperties
-/// children cannot be read into the model (the XML deserialiser only
-/// collects adjacent repeats). The CPL is then reported as unreadable: an
-/// Error, not the silent Warning it used to be.
+/// children: ExtensionProperties is `xs:any ##other lax` (ST 2067-3), so
+/// the CPL is schema-valid and is read; the second instance violates
+/// ST 2067-2 §6.1 of the CPL's edition.
 #[test]
-fn non_adjacent_second_application_identification_fails_the_package() {
+fn non_adjacent_second_application_identification_is_a_duplicate() {
     let maxfall =
         r#"<n2:MaxFALL xmlns:n2="http://www.smpte-ra.org/schemas/2067-21/2016">0</n2:MaxFALL>"#;
     let appid = r#"<ApplicationIdentification xmlns="http://www.smpte-ra.org/ns/2067-2/2020">http://www.smpte-ra.org/ns/2067-21/2021</ApplicationIdentification>"#;
     let report = edited(HT, HT_CPL, maxfall, &format!("{maxfall}\n    {appid}"));
-    assert_unparseable_cpl_fails(&report);
+    assert!(
+        with_code(&report, "CplUnparseable").is_empty(),
+        "{:#?}",
+        codes(&report)
+    );
+    let dup = with_code(&report, "ApplicationIdentificationDuplicate");
+    assert_eq!(dup.len(), 1, "{:#?}", codes(&report));
+    assert_eq!(dup[0].severity, Severity::Error);
+    assert!(
+        dup[0].code.starts_with("ST2067-2:2020:6.1/"),
+        "{}",
+        dup[0].code
+    );
+    assert!(!report.is_compliant);
+}
+
+/// A vendor element with the local name ApplicationIdentification in
+/// another namespace is not the ST 2067-2 element and is not counted.
+#[test]
+fn vendor_application_identification_is_not_counted() {
+    let maxfall =
+        r#"<n2:MaxFALL xmlns:n2="http://www.smpte-ra.org/schemas/2067-21/2016">0</n2:MaxFALL>"#;
+    let vendor = r#"<v:ApplicationIdentification xmlns:v="urn:example:vendor">x</v:ApplicationIdentification>"#;
+    let report = edited(HT, HT_CPL, maxfall, &format!("{maxfall}\n    {vendor}"));
+    assert!(
+        with_code(&report, "ApplicationIdentificationDuplicate").is_empty(),
+        "{:#?}",
+        codes(&report)
+    );
+    assert!(
+        with_code(&report, "CplUnparseable").is_empty(),
+        "{:#?}",
+        codes(&report)
+    );
 }
 
 /// A document whose root is not a CompositionPlaylist is still an unknown

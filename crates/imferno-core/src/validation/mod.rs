@@ -436,12 +436,9 @@ fn push_sequence_presence_plugins(
 
     // Every published ST 2067-201 edition (2019/2021/2026) reuses the 2019
     // namespace URI, so the sequence itself can't tell editions apart.
-    // Default to the 2021 rules: 2019's stricter ChannelCount==0 requirement
-    // was relaxed in 2021 (the corpus has a `valid_non_zero_essence_
-    // channelcount` fixture that 2019 rules would false-positive), and
-    // 2026 only adds an Annex E recommendation that pre-2026 content
-    // shouldn't be warned about by default. Pin a different edition via
-    // `ValidatorSelection::app_specs`.
+    // `cpl_iab_edition` chooses: a pin, else the ST 2067-2 edition the CPL
+    // itself names (2016 → 2019; 2020 → 2021 or 2026) and 2026-only items,
+    // else the newest edition left, announced as assumed (EditionAssumed).
     if has_iab && !already("2067-201", validators) {
         validators.push(iab_for_cpl(cpl, pins));
     }
@@ -2789,6 +2786,41 @@ impl ConstraintsValidator for CoreConstraints {
                 )
                 .with_location(Location::new().with_cpl(cpl.id)),
             );
+        }
+
+        // §6.8: "The entire File Descriptor structure ... shall be mapped"
+        // to the EssenceDescriptor, and the File Descriptor's Essence
+        // Container is Required (ST 377-1 Annex F.2): a mapped
+        // ISXDDataEssenceDescriptor carries ContainerFormat.
+        for ed in cpl
+            .essence_descriptor_list
+            .iter()
+            .flat_map(|list| &list.essence_descriptors)
+        {
+            let Some(isxd) = ed.isxd_data_essence_descriptor.as_ref() else {
+                continue;
+            };
+            if isxd
+                .container_format
+                .as_deref()
+                .is_none_or(|ul| ul.trim().is_empty())
+            {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_2::EssenceDescriptorContainerFormatMissing,
+                        self.edition,
+                        format!(
+                            "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) has no Essence \
+                             Container UL (ContainerFormat), a Required File Descriptor item \
+                             (ST 377-1 Annex F.2) that the mapping of the entire File \
+                             Descriptor carries (ST 2067-2:{} §6.8).",
+                            ed.id,
+                            self.edition.label()
+                        ),
+                    )
+                    .with_location(Location::new().with_cpl(cpl.id)),
+                );
+            }
         }
 
         issues

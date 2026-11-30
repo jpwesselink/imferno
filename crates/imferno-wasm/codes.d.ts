@@ -8,6 +8,9 @@ export declare const codes: {
     readonly HeaderPartitionOpen: "ST377-1/HeaderPartitionOpen";
     readonly MissingHeaderMetadata: "ST377-1/MissingHeaderMetadata";
     readonly StructuralComponentDurationMissing: "ST377-1/StructuralComponentDurationMissing";
+    readonly FileDescriptorEssenceContainerMissing: "ST377-1/FileDescriptorEssenceContainerMissing";
+    readonly PrefaceEssenceContainersIncomplete: "ST377-1/PrefaceEssenceContainersIncomplete";
+    readonly PartitionEssenceContainersIncomplete: "ST377-1/PartitionEssenceContainersIncomplete";
   };
   readonly ST377_4: {
     readonly MCALinkIDMissing: "ST377-4/MCALinkIDMissing";
@@ -67,6 +70,7 @@ export declare const codes: {
     readonly SoundfieldChannelCount: "ST2067-2/SoundfieldChannelCount";
     readonly DigitalSignature: "ST2067-2/DigitalSignature";
     readonly EssenceDescriptorList: "ST2067-2/EssenceDescriptorList";
+    readonly EssenceDescriptorContainerFormatMissing: "ST2067-2/EssenceDescriptorContainerFormatMissing";
     readonly CplIdAssetMapMismatch: "ST2067-2/CplIdAssetMapMismatch";
     readonly OperationalPatternNotOP1A: "ST2067-2/OperationalPatternNotOP1A";
     readonly SoundDescriptorNotWAVEPCM: "ST2067-2/SoundDescriptorNotWAVEPCM";
@@ -251,6 +255,9 @@ export declare const codes: {
     readonly MCAChannelIDForbidden: "ST2067-201/MCAChannelIDForbidden";
     readonly EditRateNotIntegerMultiple: "ST2067-201/EditRateNotIntegerMultiple";
     readonly IabChannelSubDescriptorRecommended: "ST2067-201/IabChannelSubDescriptorRecommended";
+    readonly ConformsToSpecificationsMissing: "ST2067-201/ConformsToSpecificationsMissing";
+    readonly ConformsToSpecificationsInvalid: "ST2067-201/ConformsToSpecificationsInvalid";
+    readonly EssenceNotHomogeneous: "ST2067-201/EssenceNotHomogeneous";
   };
   readonly ST2067_202: {
     readonly NamespaceUriMissing: "ST2067-202/NamespaceUriMissing";
@@ -261,6 +268,7 @@ export declare const codes: {
     readonly ISXDVirtualTrackMissing: "ST2067-202/ISXDVirtualTrackMissing";
     readonly DataEssenceCodingMissing: "ST2067-202/DataEssenceCodingMissing";
     readonly DataEssenceCodingInvalid: "ST2067-202/DataEssenceCodingInvalid";
+    readonly EssenceContainerInvalid: "ST2067-202/EssenceContainerInvalid";
   };
   readonly XSD: {
     readonly ElementMissing: "XSD/ElementMissing";

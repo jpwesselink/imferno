@@ -29,8 +29,10 @@ canonical source.
 
 - `cpl-iab-2026-missing-channel-subdescriptors.xml` — IAB descriptor
   with **zero** `IABChannelSubDescriptor` entries (only the
-  `IABSoundfieldLabelSubDescriptor` carried over from 2021). Annex E
-  recommendation violated; `AppIabPlugin2026` emits the
-  `ST2067-201:2026:5.10.2/IabChannelSubDescriptorRecommended` Warning.
+  `IABSoundfieldLabelSubDescriptor` carried over from 2021). The
+  recommendation is missed unless the bitstream is object-only (no
+  BedDefinition), which imferno cannot tell without decoding it;
+  `AppIabPlugin2026` emits the
+  `ST2067-201:2026:5.10.2/IabChannelSubDescriptorRecommended` Info notice.
   `AppIabPlugin2021` is silent on the same input (verified by
   `tests/iab_2026_fixture.rs`).

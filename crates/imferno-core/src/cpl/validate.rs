@@ -8,10 +8,14 @@
 //! - §6.1      CompositionPlaylistType schema (non-empty lists)
 //! - §6.1.8    ContentKind vocabulary under the SMPTE scopes
 //! - §6.1.9    ContentVersion/Id uniqueness within ContentVersionList
-//! - §6.5.2    Locale language tags (RFC 5646)
+//! - §6.1.17 / §6.1.18 Signer and Signature present together
+//! - §6.5.2    Locale language tags (RFC 5646 well-formed)
+//! - §6.5.3    Locale region subtags
+//! - §6.5.4    One ContentMaturityRating per Agency
 //! - §6.8      ContentVersion Id / LabelText
 //! - §6.9.3    TrackId uniqueness within a segment
 //! - §6.12.1   SourceEncoding → EssenceDescriptor cross-reference
+//! - §6.12.5 (2020) HashAlgorithm present exactly when Hash is
 //! - §6.13     Marker offset bounds
 //! - §6.14.2 (2013) / §6.14.1.2 (2016) Marker label vocabulary
 //! - §7.3      Sequence duration integer edit units
@@ -49,6 +53,10 @@ pub fn validate_cpl_for(
     validate_content_versions(cpl, spec_ed, &mut issues);
     validate_content_version_uniqueness(cpl, spec_ed, &mut issues);
     validate_locale_language_tags(cpl, spec_ed, &mut issues);
+    validate_locale_regions(cpl, spec_ed, &mut issues);
+    validate_content_maturity_agencies(cpl, spec_ed, &mut issues);
+    validate_signer_signature(cpl, spec_ed, &mut issues);
+    validate_hash_algorithm_presence(cpl, spec_ed, &mut issues);
     validate_track_id_uniqueness(cpl, spec_ed, &mut issues);
     validate_sequence_duration_integer_edit_units(cpl, spec_ed, &mut issues);
     validate_marker_offsets(cpl, spec_ed, &mut issues);
@@ -364,7 +372,8 @@ fn validate_content_versions(
 
 // ─── §6.5.2 Locale language tags ──────────────────────────────────────────────
 
-/// ST 2067-3 §6.5.2: Locale language tags shall conform to RFC 5646.
+/// ST 2067-3 §6.5.2: each Language "shall be a Language Tag as specified in
+/// RFC 5646"; checked for well-formedness ([`is_well_formed_language_tag`]).
 fn validate_locale_language_tags(
     cpl: &CompositionPlaylist,
     spec_ed: St2067_3Edition,
@@ -381,14 +390,14 @@ fn validate_locale_language_tags(
         if let Some(ref lang_list) = locale.language_list {
             for tag in &lang_list.languages {
                 let s = tag.as_str();
-                if s.is_empty() || !s.chars().next().unwrap_or(' ').is_ascii_alphabetic() {
+                if !is_well_formed_language_tag(s) {
                     issues.push(
                         ValidationIssue::from_rule(
                             &st2067_3::LocaleLanguageTagInvalid,
                             spec_ed,
                             format!(
-                                "Locale[{i}]: language tag '{s}' does not conform to RFC 5646 \
-                                 (must start with an ASCII letter)",
+                                "Locale[{i}]: language tag '{s}' is not a well-formed \
+                                 RFC 5646 Language-Tag",
                             ),
                         )
                         .with_location(loc.clone()),
@@ -396,6 +405,342 @@ fn validate_locale_language_tags(
                 }
             }
         }
+    }
+}
+
+/// RFC 5646 §2.1 irregular grandfathered tags (the regular ones also match
+/// the `langtag` production).
+const IRREGULAR_GRANDFATHERED: &[&str] = &[
+    "en-GB-oed",
+    "i-ami",
+    "i-bnn",
+    "i-default",
+    "i-enochian",
+    "i-hak",
+    "i-klingon",
+    "i-lux",
+    "i-mingo",
+    "i-navajo",
+    "i-pwn",
+    "i-tao",
+    "i-tay",
+    "i-tsu",
+    "sgn-BE-FR",
+    "sgn-BE-NL",
+    "sgn-CH-DE",
+];
+
+/// `tag` is a well-formed `Language-Tag` per the RFC 5646 §2.1 ABNF
+/// (`langtag / privateuse / grandfathered`, case-insensitive). Whether the
+/// subtags are registered (a "valid" tag, §2.2.9) is not checked.
+pub(crate) fn is_well_formed_language_tag(tag: &str) -> bool {
+    if IRREGULAR_GRANDFATHERED
+        .iter()
+        .any(|g| g.eq_ignore_ascii_case(tag))
+    {
+        return true;
+    }
+    let subtags: Vec<&str> = tag.split('-').collect();
+    if subtags
+        .iter()
+        .any(|s| s.is_empty() || s.len() > 8 || !s.bytes().all(|b| b.is_ascii_alphanumeric()))
+    {
+        return false;
+    }
+    let alpha = |s: &str| s.bytes().all(|b| b.is_ascii_alphabetic());
+    // privateuse = "x" 1*("-" (1*8alphanum))
+    let private_use = |rest: &[&str]| !rest.is_empty();
+
+    let mut i = 0;
+    let n = subtags.len();
+    if subtags[0].eq_ignore_ascii_case("x") {
+        return private_use(&subtags[1..]);
+    }
+    // language = 2*3ALPHA ["-" extlang] / 4ALPHA / 5*8ALPHA
+    let lang = subtags[0];
+    if !alpha(lang) || lang.len() < 2 {
+        return false;
+    }
+    i += 1;
+    if lang.len() <= 3 {
+        // extlang = 3ALPHA *2("-" 3ALPHA)
+        let mut ext = 0;
+        while i < n && ext < 3 && subtags[i].len() == 3 && alpha(subtags[i]) {
+            i += 1;
+            ext += 1;
+        }
+    }
+    // script = 4ALPHA
+    if i < n && subtags[i].len() == 4 && alpha(subtags[i]) {
+        i += 1;
+    }
+    // region = 2ALPHA / 3DIGIT
+    if i < n && is_region_subtag(subtags[i]) {
+        i += 1;
+    }
+    // variant = 5*8alphanum / (DIGIT 3alphanum)
+    while i < n
+        && (subtags[i].len() >= 5
+            || (subtags[i].len() == 4 && subtags[i].as_bytes()[0].is_ascii_digit()))
+    {
+        i += 1;
+    }
+    // extension = singleton 1*("-" (2*8alphanum)); singleton is not "x"
+    while i < n && subtags[i].len() == 1 && !subtags[i].eq_ignore_ascii_case("x") {
+        i += 1;
+        let start = i;
+        while i < n && subtags[i].len() >= 2 {
+            i += 1;
+        }
+        if i == start {
+            return false;
+        }
+    }
+    // ["-" privateuse]
+    if i < n && subtags[i].eq_ignore_ascii_case("x") {
+        return private_use(&subtags[i + 1..]);
+    }
+    i == n
+}
+
+/// `s` is a region subtag per RFC 5646 §2.1 (`2ALPHA / 3DIGIT`).
+fn is_region_subtag(s: &str) -> bool {
+    (s.len() == 2 && s.bytes().all(|b| b.is_ascii_alphabetic()))
+        || (s.len() == 3 && s.bytes().all(|b| b.is_ascii_digit()))
+}
+
+// ─── §6.5.3 Region subtags ────────────────────────────────────────────────────
+
+/// ST 2067-3 §6.5.3: each Region shall be a valid region subtag of the
+/// Language Subtag Registry. The syntax (2ALPHA / 3DIGIT) is checked; the
+/// registry itself is not consulted.
+fn validate_locale_regions(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let Some(ll) = &cpl.locale_list else { return };
+    for (i, locale) in ll.locales.iter().enumerate() {
+        let Some(rl) = &locale.region_list else {
+            continue;
+        };
+        for region in &rl.regions {
+            if !is_region_subtag(region) {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_3::LocaleRegionInvalid,
+                        spec_ed,
+                        format!(
+                            "Locale[{i}]: Region '{region}' is not a region subtag \
+                             (two letters or three digits, RFC 5646)",
+                        ),
+                    )
+                    .with_location(Location::new().with_cpl(cpl.id)),
+                );
+            }
+        }
+    }
+}
+
+// ─── §6.5.4 One ContentMaturityRating per Agency ──────────────────────────────
+
+/// ST 2067-3 §6.5.4: "There shall be only one ContentMaturityRating element
+/// with a given value of the Agency element", within a Locale's
+/// ContentMaturityRatingList.
+fn validate_content_maturity_agencies(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let Some(ll) = &cpl.locale_list else { return };
+    for (i, locale) in ll.locales.iter().enumerate() {
+        let Some(list) = &locale.content_maturity_rating_list else {
+            continue;
+        };
+        let mut seen = HashSet::new();
+        for rating in &list.ratings {
+            // xs:anyURI collapses whitespace.
+            let agency = rating
+                .agency
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            if !seen.insert(agency.clone()) {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_3::ContentMaturityRatingAgencyDuplicate,
+                        spec_ed,
+                        format!(
+                            "Locale[{i}]: more than one ContentMaturityRating has Agency \
+                             '{agency}'",
+                        ),
+                    )
+                    .with_location(Location::new().with_cpl(cpl.id)),
+                );
+            }
+        }
+    }
+}
+
+// ─── §6.1.17 / §6.1.18 Signer and Signature ───────────────────────────────────
+
+/// ST 2067-3 §6.1.17: "If the Signer element is present, then the Signature
+/// element shall also be present." §6.1.18: "If the Signature element is
+/// present, then the Signer element shall be present."
+fn validate_signer_signature(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let loc = Location::new().with_cpl(cpl.id);
+    if cpl.has_signer && !cpl.has_signature {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_3::SignerWithoutSignature,
+                spec_ed,
+                "The CPL has a Signer element but no Signature element",
+            )
+            .with_location(loc.clone()),
+        );
+    }
+    if cpl.has_signature && !cpl.has_signer {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_3::SignatureWithoutSigner,
+                spec_ed,
+                "The CPL has a Signature element but no Signer element",
+            )
+            .with_location(loc),
+        );
+    }
+}
+
+// ─── §6.12.5 HashAlgorithm ────────────────────────────────────────────────────
+
+/// The Hash and HashAlgorithm children of one `Resource` element of a CPL's
+/// source XML.
+#[derive(Debug, Default)]
+pub(crate) struct RawResourceHash {
+    /// The Resource Id as written.
+    pub id: String,
+    /// The TrackFileId as written (empty when absent).
+    pub track_file_id: String,
+    /// The Hash text (trimmed), when the element is present.
+    pub hash: Option<String>,
+    /// The `Algorithm` attribute of HashAlgorithm (empty when the element has
+    /// none), when the element is present.
+    pub hash_algorithm: Option<String>,
+}
+
+/// The Hash / HashAlgorithm children of every `Resource` element of `xml`,
+/// in document order (imferno's parsed Resource has no HashAlgorithm).
+/// `None` when the XML cannot be read.
+pub(crate) fn raw_resource_hashes(xml: &str) -> Option<Vec<RawResourceHash>> {
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::Reader::from_str(xml);
+    let mut out = Vec::new();
+    let mut depth = 0usize;
+    // (depth of the open Resource, its record)
+    let mut cur: Option<(usize, RawResourceHash)> = None;
+    // Local name of the open direct child of the Resource.
+    let mut child: Option<String> = None;
+    let mut text = String::new();
+    loop {
+        match reader.read_event().ok()? {
+            Event::Start(e) => {
+                depth += 1;
+                let local = e.local_name().as_ref().to_string();
+                match &mut cur {
+                    None if local == "Resource" => cur = Some((depth, RawResourceHash::default())),
+                    Some((d, r)) if depth == *d + 1 => {
+                        if local == "HashAlgorithm" {
+                            r.hash_algorithm = Some(algorithm_attr(&e));
+                        }
+                        child = Some(local);
+                        text.clear();
+                    }
+                    _ => {}
+                }
+            }
+            Event::Empty(e) => {
+                let local = e.local_name();
+                if let Some((d, r)) = &mut cur {
+                    if depth == *d {
+                        match local.as_ref() {
+                            "HashAlgorithm" => r.hash_algorithm = Some(algorithm_attr(&e)),
+                            "Hash" => r.hash = Some(String::new()),
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            Event::Text(t) if child.is_some() => {
+                text.push_str(&quick_xml::escape::unescape(&t).ok()?);
+            }
+            Event::End(_) => {
+                if let Some((d, r)) = &mut cur {
+                    if depth == *d + 1 {
+                        match child.take().as_deref() {
+                            Some("Id") => r.id = text.trim().to_string(),
+                            Some("TrackFileId") => r.track_file_id = text.trim().to_string(),
+                            Some("Hash") => r.hash = Some(text.trim().to_string()),
+                            _ => {}
+                        }
+                    } else if depth == *d {
+                        out.push(cur.take().expect("open Resource").1);
+                    }
+                }
+                depth = depth.saturating_sub(1);
+            }
+            Event::Eof => return Some(out),
+            _ => {}
+        }
+    }
+}
+
+fn algorithm_attr(e: &quick_xml::events::BytesStart<'_>) -> String {
+    e.attributes()
+        .flatten()
+        .find(|a| a.key.local_name().as_ref() == "Algorithm")
+        .and_then(|a| {
+            a.normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                .ok()
+                .map(|v| v.trim().to_string())
+        })
+        .unwrap_or_default()
+}
+
+/// ST 2067-3:2020 §6.12.5: "The HashAlgorithm element shall be present if
+/// the Hash element is present, and shall be absent otherwise." 2013 has no
+/// HashAlgorithm; the 2016 sentence ("if the Hash algorithm is present") is
+/// not checked (see the catalogue row).
+fn validate_hash_algorithm_presence(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    if !st2067_3::HashAlgorithmMissing.in_edition(spec_ed) {
+        return;
+    }
+    let Some(resources) = cpl.source_xml.as_deref().and_then(raw_resource_hashes) else {
+        return;
+    };
+    for r in resources {
+        let (rule, what) = match (&r.hash, &r.hash_algorithm) {
+            (Some(_), None) => (
+                &st2067_3::HashAlgorithmMissing,
+                "has a Hash element but no HashAlgorithm element",
+            ),
+            (None, Some(_)) => (
+                &st2067_3::HashAlgorithmWithoutHash,
+                "has a HashAlgorithm element but no Hash element",
+            ),
+            _ => continue,
+        };
+        issues.push(
+            ValidationIssue::from_rule(rule, spec_ed, format!("Resource {} {what}", r.id))
+                .with_location(Location::new().with_cpl(cpl.id)),
+        );
     }
 }
 
@@ -1476,5 +1821,281 @@ mod tests {
     fn marker_offset_beyond_intrinsic_duration_flagged() {
         let cpl = cpl_with_marker_offsets(100, None, None, &[101]);
         assert!(has_marker_offset_out_of_range(&cpl));
+    }
+
+    // ── CPL documents for the XML-level rules ────────────────────────────────
+
+    /// A one-segment CPL in the 2013 or 2016 namespace with `head` after
+    /// EditRate, `res` inside the image Resource and `tail` after SegmentList.
+    fn xml_cpl(year: &str, head: &str, res: &str, tail: &str) -> CompositionPlaylist {
+        let core = if year == "2013" { "2013" } else { "2016" };
+        let xml = format!(
+            r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/{year}" xmlns:cc="http://www.smpte-ra.org/schemas/2067-2/{core}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+            <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
+            <IssueDate>2024-01-01T00:00:00Z</IssueDate>
+            <ContentTitle>T</ContentTitle>
+            <EditRate>24 1</EditRate>{head}
+            <SegmentList><Segment>
+                <Id>urn:uuid:00000000-0000-0000-0000-000000000002</Id>
+                <SequenceList><cc:MainImageSequence>
+                    <Id>urn:uuid:00000000-0000-0000-0000-000000000010</Id>
+                    <TrackId>urn:uuid:00000000-0000-0000-0000-000000000011</TrackId>
+                    <ResourceList><Resource xsi:type="TrackFileResourceType">
+                        <Id>urn:uuid:00000000-0000-0000-0000-000000000020</Id>
+                        <IntrinsicDuration>24</IntrinsicDuration>
+                        <SourceEncoding>urn:uuid:00000000-0000-0000-0000-000000000021</SourceEncoding>
+                        <TrackFileId>urn:uuid:00000000-0000-0000-0000-000000000022</TrackFileId>{res}
+                    </Resource></ResourceList>
+                </cc:MainImageSequence></SequenceList>
+            </Segment></SegmentList>{tail}
+        </CompositionPlaylist>"#
+        );
+        crate::cpl::parse_cpl(&xml).expect("test CPL parses")
+    }
+
+    fn codes_for(cpl: &CompositionPlaylist, ed: St2067_3Edition, rule: &str) -> Vec<String> {
+        validate_cpl_for(cpl, ed)
+            .into_iter()
+            .map(|i| i.code)
+            .filter(|c| c.ends_with(&format!("/{rule}")))
+            .collect()
+    }
+
+    const ALL_EDITIONS: [St2067_3Edition; 3] = [
+        St2067_3Edition::V2013,
+        St2067_3Edition::V2016,
+        St2067_3Edition::V2020,
+    ];
+
+    fn locale(inner: &str) -> String {
+        format!("<LocaleList><Locale>{inner}</Locale></LocaleList>")
+    }
+
+    // ── §6.5.4 one ContentMaturityRating per Agency ──────────────────────────
+
+    fn rating(agency: &str, value: &str) -> String {
+        format!(
+            "<ContentMaturityRating><Agency>{agency}</Agency><Rating>{value}</Rating></ContentMaturityRating>"
+        )
+    }
+
+    #[test]
+    fn two_ratings_from_one_agency_in_a_locale_are_flagged() {
+        let mpaa = "http://www.mpaa.org/2003-ratings";
+        let head = locale(&format!(
+            "<ContentMaturityRatingList>{}{}</ContentMaturityRatingList>",
+            rating(mpaa, "R"),
+            rating(mpaa, "PG-13")
+        ));
+        let cpl = xml_cpl("2016", &head, "", "");
+        for ed in ALL_EDITIONS {
+            assert_eq!(
+                codes_for(&cpl, ed, "ContentMaturityRatingAgencyDuplicate").len(),
+                1,
+                "{ed:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn ratings_from_different_agencies_or_locales_are_not_flagged() {
+        let head = locale(&format!(
+            "<ContentMaturityRatingList>{}{}</ContentMaturityRatingList>",
+            rating("http://www.mpaa.org/2003-ratings", "R"),
+            rating("http://www.bbfc.co.uk", "12")
+        ));
+        let cpl = xml_cpl("2016", &head, "", "");
+        assert!(codes_for(
+            &cpl,
+            St2067_3Edition::V2020,
+            "ContentMaturityRatingAgencyDuplicate"
+        )
+        .is_empty());
+        // The same Agency in two Locales: one per list.
+        let one = format!(
+            "<ContentMaturityRatingList>{}</ContentMaturityRatingList>",
+            rating("http://www.mpaa.org/2003-ratings", "R")
+        );
+        let head = format!("<LocaleList><Locale>{one}</Locale><Locale>{one}</Locale></LocaleList>");
+        let cpl = xml_cpl("2016", &head, "", "");
+        assert!(codes_for(
+            &cpl,
+            St2067_3Edition::V2020,
+            "ContentMaturityRatingAgencyDuplicate"
+        )
+        .is_empty());
+    }
+
+    // ── §6.1.17 / §6.1.18 Signer and Signature together ──────────────────────
+
+    const SIGNER: &str =
+        "<Signer><ds:X509Data><ds:X509SubjectName>CN=x</ds:X509SubjectName></ds:X509Data></Signer>";
+    const SIGNATURE: &str = "<ds:Signature><ds:SignedInfo/></ds:Signature>";
+
+    #[test]
+    fn signer_without_signature_is_flagged() {
+        let cpl = xml_cpl("2013", "", "", SIGNER);
+        for ed in ALL_EDITIONS {
+            assert_eq!(codes_for(&cpl, ed, "SignerWithoutSignature").len(), 1);
+            assert!(codes_for(&cpl, ed, "SignatureWithoutSigner").is_empty());
+        }
+    }
+
+    #[test]
+    fn signature_without_signer_is_flagged() {
+        let cpl = xml_cpl("2016", "", "", SIGNATURE);
+        for ed in ALL_EDITIONS {
+            assert_eq!(codes_for(&cpl, ed, "SignatureWithoutSigner").len(), 1);
+            assert!(codes_for(&cpl, ed, "SignerWithoutSignature").is_empty());
+        }
+    }
+
+    #[test]
+    fn signer_and_signature_together_or_absent_are_not_flagged() {
+        let both = xml_cpl("2016", "", "", &format!("{SIGNER}{SIGNATURE}"));
+        let none = xml_cpl("2016", "", "", "");
+        for cpl in [&both, &none] {
+            assert!(codes_for(cpl, St2067_3Edition::V2020, "SignerWithoutSignature").is_empty());
+            assert!(codes_for(cpl, St2067_3Edition::V2020, "SignatureWithoutSigner").is_empty());
+        }
+    }
+
+    /// Only the CPL's own Signer and Signature children count: an
+    /// extension element named Signer, or the word in an Annotation, does not.
+    #[test]
+    fn signer_is_detected_as_a_root_child_only() {
+        let head =
+            r#"<ExtensionProperties><x:Signer xmlns:x="urn:x">me</x:Signer></ExtensionProperties>"#;
+        let cpl = xml_cpl("2016", head, "", "");
+        assert!(!cpl.has_signer);
+        assert!(codes_for(&cpl, St2067_3Edition::V2020, "SignerWithoutSignature").is_empty());
+        let head = "<Annotation>see &lt;Signer and x:Signature</Annotation>";
+        let cpl = xml_cpl("2016", head, "", "");
+        assert!(!cpl.has_signer && !cpl.has_signature);
+    }
+
+    // ── §6.5.2 Language tags (RFC 5646) ──────────────────────────────────────
+
+    fn language_codes(tag: &str) -> Vec<String> {
+        let head = locale(&format!(
+            "<LanguageList><Language>{tag}</Language></LanguageList>"
+        ));
+        let cpl = xml_cpl("2016", &head, "", "");
+        codes_for(&cpl, St2067_3Edition::V2020, "LocaleLanguageTagInvalid")
+    }
+
+    #[test]
+    fn malformed_language_tags_are_flagged() {
+        for tag in [
+            "en_US",
+            "e",
+            "en-",
+            "fr--CA",
+            "1en",
+            "en-US-",
+            "abcdefghi",
+            "en-a",
+            "x",
+            "en-x",
+            "en-US-a-",
+            "en-GB-oed-x",
+            "de-1",
+        ] {
+            assert_eq!(language_codes(tag).len(), 1, "{tag}");
+        }
+    }
+
+    /// Well-formed per the RFC 5646 ABNF. Whether a tag must also be valid
+    /// (registered subtags) is an open question, so "english" (5*8ALPHA) passes.
+    #[test]
+    fn well_formed_language_tags_are_accepted() {
+        for tag in [
+            "en",
+            "EN-us",
+            "de-CH-1996",
+            "zh-Hant-TW",
+            "sr-Latn-RS",
+            "es-419",
+            "zh-yue-HK",
+            "sl-rozaj-biske",
+            "en-a-bbb-x-a-ccc",
+            "x-whatever",
+            "i-klingon",
+            "en-GB-oed",
+            "art-lojban",
+            "qaa",
+            "english",
+        ] {
+            assert!(language_codes(tag).is_empty(), "{tag}");
+        }
+    }
+
+    // ── §6.5.3 Region subtags ────────────────────────────────────────────────
+
+    fn region_codes(region: &str, ed: St2067_3Edition) -> Vec<String> {
+        let head = locale(&format!(
+            "<RegionList><Region>{region}</Region></RegionList>"
+        ));
+        let cpl = xml_cpl("2016", &head, "", "");
+        codes_for(&cpl, ed, "LocaleRegionInvalid")
+    }
+
+    #[test]
+    fn malformed_region_subtags_are_flagged() {
+        for region in ["USA", "United States", "1", "U", "12", "1234", "U1"] {
+            for ed in ALL_EDITIONS {
+                assert_eq!(region_codes(region, ed).len(), 1, "{region}");
+            }
+        }
+    }
+
+    #[test]
+    fn region_subtags_are_accepted() {
+        for region in ["US", "nl", "419", "001"] {
+            assert!(
+                region_codes(region, St2067_3Edition::V2020).is_empty(),
+                "{region}"
+            );
+        }
+    }
+
+    // ── §6.12.5 HashAlgorithm with Hash (2020) ───────────────────────────────
+
+    const HASH: &str = "\n<Hash>yCsxE1M6xmEGkVoXAWWjvfq2VHM=</Hash>";
+    const HASH_ALGORITHM: &str =
+        "\n<HashAlgorithm Algorithm=\"http://www.w3.org/2000/09/xmldsig#sha1\"/>";
+
+    #[test]
+    fn hash_without_hash_algorithm_is_flagged_in_2020() {
+        let cpl = xml_cpl("2016", "", HASH, "");
+        assert_eq!(
+            codes_for(&cpl, St2067_3Edition::V2020, "HashAlgorithmMissing"),
+            ["ST2067-3:2020:6.12.5/HashAlgorithmMissing"]
+        );
+        let cpl = xml_cpl("2016", "", HASH_ALGORITHM, "");
+        assert_eq!(
+            codes_for(&cpl, St2067_3Edition::V2020, "HashAlgorithmWithoutHash"),
+            ["ST2067-3:2020:6.12.5/HashAlgorithmWithoutHash"]
+        );
+    }
+
+    #[test]
+    fn hash_with_hash_algorithm_or_neither_is_accepted() {
+        for res in [format!("{HASH}{HASH_ALGORITHM}"), String::new()] {
+            let cpl = xml_cpl("2016", "", &res, "");
+            assert!(codes_for(&cpl, St2067_3Edition::V2020, "HashAlgorithmMissing").is_empty());
+            assert!(codes_for(&cpl, St2067_3Edition::V2020, "HashAlgorithmWithoutHash").is_empty());
+        }
+    }
+
+    /// 2013 has no HashAlgorithm element; the 2016 sentence reads "if the
+    /// Hash algorithm is present" (an open question for the IMF UG), so the
+    /// rule is checked against 2020 only.
+    #[test]
+    fn hash_algorithm_presence_is_not_checked_before_2020() {
+        let cpl = xml_cpl("2016", "", HASH, "");
+        for ed in [St2067_3Edition::V2013, St2067_3Edition::V2016] {
+            assert!(codes_for(&cpl, ed, "HashAlgorithmMissing").is_empty());
+        }
     }
 }

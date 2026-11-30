@@ -115,6 +115,14 @@ export declare const codes: {
     readonly TrackFileId: "ST2067-3/TrackFileId";
     readonly VirtualTrackContinuity: "ST2067-3/VirtualTrackContinuity";
     readonly DanglingEssenceDescriptor: "ST2067-3/DanglingEssenceDescriptor";
+    readonly UniqueSequenceId: "ST2067-3/UniqueSequenceId";
+    readonly ContentMaturityRatingAgencyDuplicate: "ST2067-3/ContentMaturityRatingAgencyDuplicate";
+    readonly LocaleRegionInvalid: "ST2067-3/LocaleRegionInvalid";
+    readonly SignerWithoutSignature: "ST2067-3/SignerWithoutSignature";
+    readonly SignatureWithoutSigner: "ST2067-3/SignatureWithoutSigner";
+    readonly HashAlgorithmMissing: "ST2067-3/HashAlgorithmMissing";
+    readonly HashAlgorithmWithoutHash: "ST2067-3/HashAlgorithmWithoutHash";
+    readonly ResourceHashMismatch: "ST2067-3/ResourceHashMismatch";
   };
   readonly ST2067_5: {
     readonly OperationalPatternQualifier: "ST2067-5/OperationalPatternQualifier";

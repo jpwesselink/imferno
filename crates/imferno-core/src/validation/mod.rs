@@ -1330,6 +1330,21 @@ fn normalise_uuid(s: &str) -> String {
 /// compared lexically (`01` is not `1`) and QName-valued attributes such as
 /// `xsi:type` are not resolved. `None` when the XML cannot be read.
 fn raw_resource_forms(xml: &str) -> Option<HashMap<String, HashSet<String>>> {
+    let mut out: HashMap<String, HashSet<String>> = HashMap::new();
+    for (id, form) in raw_element_forms(xml, |_, local| local == "Resource")? {
+        out.entry(id).or_default().insert(form);
+    }
+    Some(out)
+}
+
+/// The (normalised Id, canonical form) of every element of `xml` that
+/// `select(parent local name, local name)` picks, in document order (an
+/// element inside a picked one is not picked). The canonical form is the
+/// one [`raw_resource_forms`] describes. `None` when the XML cannot be read.
+fn raw_element_forms(
+    xml: &str,
+    select: impl Fn(&str, &str) -> bool,
+) -> Option<Vec<(String, String)>> {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
 
@@ -1364,9 +1379,11 @@ fn raw_resource_forms(xml: &str) -> Option<HashMap<String, HashSet<String>>> {
     }
 
     let mut reader = quick_xml::NsReader::from_str(xml);
-    let mut out: HashMap<String, HashSet<String>> = HashMap::new();
+    let mut out: Vec<(String, String)> = Vec::new();
     let mut cur: Option<Open> = None;
     let mut depth = 0usize;
+    // Local names of the open elements outside a picked one.
+    let mut open: Vec<String> = Vec::new();
     loop {
         let (ns, event) = reader.read_resolved_event().ok()?;
         let ns = uri(&ns);
@@ -1393,8 +1410,9 @@ fn raw_resource_forms(xml: &str) -> Option<HashMap<String, HashSet<String>>> {
                 attrs.sort();
                 let tag = format!("<{{{ns}}}{local} {}>", attrs.join(" "));
                 depth += 1;
+                let parent = open.last().map(String::as_str).unwrap_or("");
                 match &mut cur {
-                    None if local == "Resource" => {
+                    None if select(parent, &local) => {
                         cur = Some(Open {
                             depth,
                             form: tag,
@@ -1416,11 +1434,13 @@ fn raw_resource_forms(xml: &str) -> Option<HashMap<String, HashSet<String>>> {
                         o.in_id = false;
                         o.form.push_str("</>");
                         if depth == o.depth {
-                            let o = cur.take().expect("open Resource");
-                            out.entry(normalise_uuid(&o.id)).or_default().insert(o.form);
+                            let o = cur.take().expect("open element");
+                            out.push((normalise_uuid(&o.id), o.form));
                         }
                     }
                     depth -= 1;
+                } else if cur.is_none() {
+                    open.push(local);
                 }
             }
             Event::Text(t) => {
@@ -1445,9 +1465,11 @@ fn raw_resource_forms(xml: &str) -> Option<HashMap<String, HashSet<String>>> {
                     o.in_id = false;
                     o.form.push_str("</>");
                     if depth == o.depth {
-                        let o = cur.take().expect("open Resource");
-                        out.entry(normalise_uuid(&o.id)).or_default().insert(o.form);
+                        let o = cur.take().expect("open element");
+                        out.push((normalise_uuid(&o.id), o.form));
                     }
+                } else {
+                    open.pop();
                 }
                 depth = depth.saturating_sub(1);
             }
@@ -1457,9 +1479,10 @@ fn raw_resource_forms(xml: &str) -> Option<HashMap<String, HashSet<String>>> {
     }
 }
 
-/// All Segment Ids, EssenceDescriptor Ids, and Resource Ids shall be unique within a CPL.
+/// All Segment, Sequence, EssenceDescriptor and Resource Ids shall be unique within a CPL.
 ///
-/// ST 2067-3 §6.9.1 (Segment), §6.7.1 (EssenceDescriptor), §6.11.1 (Resource):
+/// ST 2067-3 §6.9.1 (Segment), §6.10.1 (Sequence), §6.7.1 (EssenceDescriptor),
+/// §6.11.1 (Resource):
 /// each Id element "shall uniquely identify" its element.
 fn validate_uuid_uniqueness<'c>(
     cpl: &'c CompositionPlaylist,
@@ -1484,6 +1507,59 @@ fn validate_uuid_uniqueness<'c>(
         }
     }
 
+    // Sequence ID uniqueness (§6.10.1). 2020 allows the same Id on
+    // Sequences that are identical. Every child of a SequenceList is a
+    // Sequence, so the source XML (when kept) also covers types imferno does
+    // not parse; "identical" is judged on those raw elements.
+    let sequences: Vec<(String, String)> = match cpl
+        .source_xml
+        .as_deref()
+        .and_then(|xml| raw_element_forms(xml, |parent, _| parent == "SequenceList"))
+    {
+        Some(raw) => raw,
+        None => {
+            use crate::cpl::SequenceAccess;
+            let mut v = Vec::new();
+            for segment in &cpl.segment_list.segments {
+                let sl = &segment.sequence_list;
+                let mut all = sl.all_sequences_typed();
+                all.extend(
+                    sl.marker_sequences
+                        .iter()
+                        .map(|s| (s as &dyn SequenceAccess, "Marker")),
+                );
+                for (seq, kind) in all {
+                    v.push((
+                        normalise_uuid(&seq.id().to_string()),
+                        format!("{kind}|{}|{:?}", seq.track_id(), seq.resource_list()),
+                    ));
+                }
+            }
+            v
+        }
+    };
+    let identical_allowed = cpl_ed == St2067_3Edition::V2020;
+    let mut sequence_forms: HashMap<&str, &str> = HashMap::new();
+    for (id, form) in &sequences {
+        let duplicate = match sequence_forms.get(id.as_str()) {
+            None => {
+                sequence_forms.insert(id, form);
+                false
+            }
+            Some(first) => !(identical_allowed && first == form),
+        };
+        if duplicate {
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_3::UniqueSequenceId,
+                    cpl_ed,
+                    format!("Duplicate Sequence Id 'urn:uuid:{id}'"),
+                )
+                .with_location(cpl_loc.clone()),
+            );
+        }
+    }
+
     // EssenceDescriptor ID uniqueness
     // (empty EDL is reported by st2067-3::validate_cpl_constraints as 6.4.2/EssenceDescriptorListEmpty)
     if let Some(ref edl) = cpl.essence_descriptor_list {
@@ -1504,7 +1580,6 @@ fn validate_uuid_uniqueness<'c>(
     }
 
     // Resource ID uniqueness (across all segments and sequences). 2020
-    // §6.11.1 allows the same Id on Resources that are identical.
     let identical_allowed = cpl_ed == St2067_3Edition::V2020;
     // "Identical" is judged on the raw Resource elements when the source XML
     // was kept (parsed Resources omit content imferno does not parse).
@@ -10391,6 +10466,106 @@ mod tests {
         let d = id(res(r#"<x:Ext xmlns:x="urn:other">A&amp;B</x:Ext>"#), "ab");
         let differ = c1_cpl("2016", "T", &seq(&a, &d));
         assert_eq!(codes(&differ), ["ST2067-3:2020:6.11.1/UniqueResourceId"]);
+    }
+
+    /// A Sequence element `kind` (prefixed `cc:` unless it carries its own
+    /// prefix) with Sequence Id `id` and one Resource of `dur` edit units.
+    fn sequence_xml(kind: &str, id: &str, dur: u32) -> String {
+        let kind = if kind.contains(':') {
+            kind.to_string()
+        } else {
+            format!("cc:{kind}")
+        };
+        let xmlns = if kind.starts_with("x:") {
+            r#" xmlns:x="urn:x""#
+        } else {
+            ""
+        };
+        format!(
+            r#"<{kind}{xmlns}>
+            <Id>urn:uuid:00000000-0000-0000-0000-0000000000{id}</Id>
+            <TrackId>urn:uuid:00000000-0000-0000-0000-0000000001{id}</TrackId>
+            <ResourceList><Resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="TrackFileResourceType">
+                <Id>urn:uuid:00000000-0000-0000-0000-0000000002{id}</Id>
+                <IntrinsicDuration>{dur}</IntrinsicDuration>
+                <SourceEncoding>urn:uuid:00000000-0000-0000-0000-000000000021</SourceEncoding>
+                <TrackFileId>urn:uuid:00000000-0000-0000-0000-000000000022</TrackFileId>
+            </Resource></ResourceList>
+        </{kind}>"#
+        )
+    }
+
+    fn sequence_id_codes(cpl: &CompositionPlaylist, ed: St2067_3Edition) -> Vec<String> {
+        let mut issues = Vec::new();
+        validate_uuid_uniqueness(cpl, ed, &mut issues);
+        issues
+            .into_iter()
+            .map(|i| i.code)
+            .filter(|c| c.ends_with("/UniqueSequenceId"))
+            .collect()
+    }
+
+    /// ST 2067-3 §6.10.1: "The Id element shall uniquely identify the
+    /// Sequence" (2013, 2016); 2020: "No two Sequences shall have the same Id
+    /// value unless they are identical."
+    #[test]
+    fn two_sequences_with_one_id_are_flagged() {
+        let image = sequence_xml("MainImageSequence", "10", 24);
+        let audio = sequence_xml("MainAudioSequence", "10", 24);
+        let cpl = c1_cpl("2016", "T", &format!("{image}{audio}"));
+        for (ed, code) in [
+            (
+                St2067_3Edition::V2013,
+                "ST2067-3:2013:6.10.1/UniqueSequenceId",
+            ),
+            (
+                St2067_3Edition::V2016,
+                "ST2067-3:2016:6.10.1/UniqueSequenceId",
+            ),
+            (
+                St2067_3Edition::V2020,
+                "ST2067-3:2020:6.10.1/UniqueSequenceId",
+            ),
+        ] {
+            assert_eq!(sequence_id_codes(&cpl, ed), [code]);
+        }
+        let other = sequence_xml("MainAudioSequence", "12", 24);
+        let cpl = c1_cpl("2016", "T", &format!("{image}{other}"));
+        assert!(sequence_id_codes(&cpl, St2067_3Edition::V2016).is_empty());
+    }
+
+    #[test]
+    fn identical_sequences_may_share_an_id_in_2020_only() {
+        let image = sequence_xml("MainImageSequence", "10", 24);
+        let same = c1_cpl("2016", "T", &format!("{image}{image}"));
+        assert!(sequence_id_codes(&same, St2067_3Edition::V2020).is_empty());
+        assert_eq!(sequence_id_codes(&same, St2067_3Edition::V2016).len(), 1);
+        let longer = sequence_xml("MainImageSequence", "10", 48);
+        let differ = c1_cpl("2016", "T", &format!("{image}{longer}"));
+        assert_eq!(sequence_id_codes(&differ, St2067_3Edition::V2020).len(), 1);
+    }
+
+    /// Every child of a SequenceList is a Sequence, including types imferno
+    /// does not parse.
+    #[test]
+    fn unparsed_sequence_types_count_for_sequence_id_uniqueness() {
+        let image = sequence_xml("MainImageSequence", "10", 24);
+        let ext = sequence_xml("x:DataSequence", "10", 24);
+        let cpl = c1_cpl("2016", "T", &format!("{image}{ext}"));
+        assert_eq!(sequence_id_codes(&cpl, St2067_3Edition::V2020).len(), 1);
+    }
+
+    /// Without the source XML, the parsed Sequences are compared.
+    #[test]
+    fn sequence_ids_are_checked_on_parsed_sequences_without_source_xml() {
+        let image = sequence_xml("MainImageSequence", "10", 24);
+        let audio = sequence_xml("MainAudioSequence", "10", 24);
+        let mut cpl = c1_cpl("2016", "T", &format!("{image}{audio}"));
+        cpl.source_xml = None;
+        assert_eq!(sequence_id_codes(&cpl, St2067_3Edition::V2020).len(), 1);
+        let mut same = c1_cpl("2016", "T", &format!("{image}{image}"));
+        same.source_xml = None;
+        assert!(sequence_id_codes(&same, St2067_3Edition::V2020).is_empty());
     }
 
     fn c1_codes(issues: &[ValidationIssue]) -> Vec<String> {

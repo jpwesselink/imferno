@@ -235,6 +235,9 @@ ST2067-3/RepeatCount | 2020 | ST2067-3:2020:6.11/RepeatCount | Error | shall | v
 ST2067-3/TrackFileId | 2013 | ST2067-3:2013:6.12/TrackFileId | Error | shall | verified
 ST2067-3/TrackFileId | 2016 | ST2067-3:2016:6.12/TrackFileId | Error | shall | verified
 ST2067-3/TrackFileId | 2020 | ST2067-3:2020:6.12/TrackFileId | Error | shall | verified
+ST2067-3/SourceEncodingMissing | 2013 | ST2067-3:2013:6.12/SourceEncodingMissing | Error | shall | verified
+ST2067-3/SourceEncodingMissing | 2016 | ST2067-3:2016:6.12/SourceEncodingMissing | Error | shall | verified
+ST2067-3/SourceEncodingMissing | 2020 | ST2067-3:2020:6.12/SourceEncodingMissing | Error | shall | verified
 ST2067-3/VirtualTrackContinuity | 2013 | ST2067-3:2013:6.9.3/VirtualTrackContinuity | Error | shall | verified
 ST2067-3/VirtualTrackContinuity | 2016 | ST2067-3:2016:6.9.3/VirtualTrackContinuity | Error | shall | verified
 ST2067-3/VirtualTrackContinuity | 2020 | ST2067-3:2020:6.9.3/VirtualTrackContinuity | Error | shall | verified

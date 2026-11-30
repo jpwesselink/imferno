@@ -255,7 +255,10 @@ impl ValidationReport {
     /// All other matching issues have their severity remapped and re-bucketed.
     /// `is_playable` and `is_compliant` are recomputed from the updated
     /// buckets: a package is compliant when no finding has an effective
-    /// severity of Error or above.
+    /// severity of Error or above. `is_fully_validated` is recomputed from
+    /// every finding, suppressed ones included: turning a not-validated
+    /// notice off hides the message, not the fact that content went
+    /// unchecked.
     ///
     /// An empty [`RulesConfig`] is a no-op.
     pub fn apply_rules(mut self, rules: &RulesConfig) -> Self {
@@ -300,6 +303,15 @@ impl ValidationReport {
 
         self.is_playable = self.critical.is_empty();
         self.is_compliant = self.critical.is_empty() && self.errors.is_empty();
+        self.is_fully_validated = !self
+            .critical
+            .iter()
+            .chain(&self.errors)
+            .chain(&self.warnings)
+            .chain(&self.info)
+            // Switching a notice off hides the message, not the fact.
+            .chain(&self.suppressed)
+            .any(super::marks_not_validated);
         self
     }
 }

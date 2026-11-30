@@ -348,6 +348,144 @@ fn text_load_failure_message_matches_the_exit_status() {
     }
 }
 
+// ── --require-full-validation: exit 4 when not fully validated ──────────────
+
+/// Compliant ST 2067-203 test package: its MGASADMSignalSequence is not
+/// validated, so the report is compliant but not fully validated. Disk
+/// checks are skipped so the test does not need the MXF files.
+const SADM_PACKAGE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../test-data/SADM/ST2067-203_audio_track_file__compliant"
+);
+
+fn sadm_exit(format: &str, extra: &[&str]) -> i32 {
+    let mut args = vec!["--skip-disk-checks"];
+    args.extend_from_slice(extra);
+    exit_code(Path::new(SADM_PACKAGE), format, &args)
+}
+
+#[test]
+fn not_fully_validated_exits_0_by_default() {
+    for f in FORMATS {
+        assert_eq!(sadm_exit(f, &[]), 0, "format {f}");
+    }
+}
+
+#[test]
+fn require_full_validation_exits_4_when_not_fully_validated() {
+    for f in FORMATS {
+        assert_eq!(
+            sadm_exit(f, &["--require-full-validation"]),
+            4,
+            "format {f}"
+        );
+    }
+}
+
+/// Switching the notice off hides it, not the fact: still 4.
+#[test]
+fn require_full_validation_is_not_defeated_by_switching_the_notice_off() {
+    for f in FORMATS {
+        assert_eq!(
+            sadm_exit(
+                f,
+                &[
+                    "--require-full-validation",
+                    "--rule",
+                    "ExtensionSequenceNotValidated=off"
+                ]
+            ),
+            4,
+            "format {f}"
+        );
+    }
+}
+
+/// Errors take precedence: 1.
+#[test]
+fn require_full_validation_with_errors_exits_1() {
+    for f in FORMATS {
+        assert_eq!(
+            sadm_exit(
+                f,
+                &[
+                    "--require-full-validation",
+                    "--rule",
+                    "ExtensionSequenceNotValidated=error"
+                ]
+            ),
+            1,
+            "format {f}"
+        );
+    }
+}
+
+#[test]
+fn exit_zero_wins_over_require_full_validation() {
+    for f in FORMATS {
+        assert_eq!(
+            sadm_exit(f, &["--require-full-validation", "--exit-zero"]),
+            0,
+            "format {f}"
+        );
+    }
+}
+
+/// A package that could not be loaded was not validated at all: with the
+/// load failure's ParseError turned off it is still incomplete.
+#[test]
+fn require_full_validation_counts_an_unloaded_package_as_incomplete() {
+    let dir = tempfile::tempdir().unwrap();
+    for f in FORMATS {
+        assert_eq!(
+            exit_code(
+                dir.path(),
+                f,
+                &["--require-full-validation", "--rule", "ParseError=off"]
+            ),
+            4,
+            "format {f}"
+        );
+        assert_eq!(
+            exit_code(dir.path(), f, &["--require-full-validation"]),
+            1,
+            "format {f}"
+        );
+    }
+}
+
+/// The report of an unloaded package says it was not fully validated, also
+/// when the rules turn ParseError off: the exit status follows the report.
+#[test]
+fn unloaded_package_report_is_not_fully_validated() {
+    let dir = tempfile::tempdir().unwrap();
+    for extra in [&[][..], &["--rule", "ParseError=off"][..]] {
+        let (_, v) = json(dir.path(), extra);
+        assert_eq!(v["is_fully_validated"], false, "{extra:?}: {v:#}");
+
+        let mut args = vec!["validate", dir.path().to_str().unwrap(), "-f", "sarif"];
+        args.extend_from_slice(extra);
+        let out = run(&args);
+        let s: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(
+            s["runs"][0]["properties"]["isFullyValidated"], false,
+            "{extra:?}: {s:#}"
+        );
+    }
+}
+
+#[test]
+fn require_full_validation_on_a_fully_validated_package_exits_0() {
+    let pkg = clean();
+    for f in FORMATS {
+        assert_eq!(
+            exit_code(pkg.path(), f, &["--require-full-validation"]),
+            0,
+            "format {f}"
+        );
+    }
+}
+
 // ── `imferno cpl` exit codes ────────────────────────────────────────────────
 
 fn cpl_exit(args: &[&str]) -> (i32, String) {

@@ -356,6 +356,10 @@ export interface ValidationReport {
    */
   is_compliant: boolean;
   /**
+   * Whether everything in the package was validated. False when a finding says part of it was not (e.g. `IMFERNO:Cpl/ExtensionSequenceNotValidated` for S-ADM audio): then `is_compliant` only covers what was checked. A rule override that switches such a finding `off` moves it to `suppressed` but keeps this false.
+   */
+  is_fully_validated: boolean;
+  /**
    * Whether the package is playable despite issues
    */
   is_playable: boolean;
@@ -1169,6 +1173,10 @@ export interface Segment {
   sequenceList: SequenceList;
 }
 export interface SequenceList {
+  /**
+   * Sequences whose element imferno does not model (ST 2067-3 §6.9.3 Extension Sequences, e.g. ST 2067-203 `MGASADMSignalSequence` or ST 2067-2 `CommentarySequence`), in document order. Filled by `parse_cpl` from the source XML so their EssenceDescriptor and Track File references resolve; no other rules are applied to them.
+   */
+  extensionSequences?: ExtensionSequence[];
   forcedNarrativeSequences?: ForcedNarrativeSequence[];
   hearingImpairedCaptionsSequences?: HearingImpairedCaptionsSequence[];
   iabSequences?: IABSequence[];
@@ -1178,8 +1186,13 @@ export interface SequenceList {
   markerSequences?: MarkerSequence[];
   subtitlesSequences?: SubtitlesSequence[];
 }
-export interface ForcedNarrativeSequence {
+/**
+ * A Sequence of a kind imferno does not model (ST 2067-3 §6.9.3 Extension Sequence). Every Sequence derives from SequenceType, so its Id, TrackId and Resources are kept; the element is named by `name` (local name) and `namespace` (namespace URI; null when the element has no namespace).
+ */
+export interface ExtensionSequence {
   id: ImfUuid;
+  name?: string;
+  namespace?: string | null;
   resourceList: ResourceList;
   trackId: ImfUuid;
 }
@@ -1222,6 +1235,11 @@ export interface MarkerInfo {
   annotation?: string | null;
   label: MarkerLabelElement;
   offset: number;
+}
+export interface ForcedNarrativeSequence {
+  id: ImfUuid;
+  resourceList: ResourceList;
+  trackId: ImfUuid;
 }
 export interface HearingImpairedCaptionsSequence {
   id: ImfUuid;

@@ -6,12 +6,12 @@
 <script src="/imferno/pr-120/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-120/static/css/styles.a6164f0427.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-120/static/js/async/route-085c624368b3.243f05d177.js" as="script">
+<link rel="preload" href="/imferno/pr-120/static/js/async/route-085c624368b3.0df6250a86.js" as="script">
 <script defer src="/imferno/pr-120/static/js/styles.6227844a5b.js"></script>
 <script defer src="/imferno/pr-120/static/js/lib-react.365a600316.js"></script>
 <script defer src="/imferno/pr-120/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/pr-120/static/js/f.064669a3ba.js"></script>
-<script defer src="/imferno/pr-120/static/js/index.f3d3588a81.js"></script>
+<script defer src="/imferno/pr-120/static/js/index.e5ca19c626.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.5">
 <link rel="alternate" type="text/markdown" href="/imferno/pr-120/guide/validation.md">
@@ -40,9 +40,10 @@
 <ul>
 <li>A Path that is absolute or whose <code>..</code> leaves the root is reported as <code>IMFERNO/PathTraversal</code> and not read.</li>
 <li>A Path through a symbolic link that stays inside the root is followed and reported as the ST 429-9 A.2 <code>SymbolicLink</code> warning. A link whose target leaves the root, or cannot be resolved, is never followed: it is reported once, as <code>PathTraversal</code>, and the asset is not read.</li>
-<li>Containment is checked again immediately before each file is opened (XML documents, size and hash checks, MXF parsing), so a directory or link swapped after loading is not followed out of the package; such a file is reported as an <code>IMFERNO/IoError</code>.</li>
+<li>For every file the Asset Map locates, containment is checked again immediately before the file is opened: the Packing List, CPL, OPL and SCM documents, the size and manifest pass, the hash-progress total, both hashers, and MXF parsing. A directory or link swapped after loading is not followed out of the package; such a file is reported as an <code>IMFERNO/IoError</code>. An MXF track file is opened once, and the essence, RegXML and header parsers all read that open handle, never the path again.</li>
+<li>The top-level XML files of the package directory (read when it is loaded, such as <code>ASSETMAP.xml</code> and <code>VOLINDEX.xml</code>) are not containment-checked by path; instead a symbolic link is skipped when the directory is listed, and the read itself refuses a symbolic link (<code>O_NOFOLLOW</code> on unix; elsewhere the path is checked just before the open). A file swapped for a link between the listing and the read is not followed.</li>
 <li>Only regular files are opened. A FIFO, device or directory at an asset&#x27;s path is reported as an <code>IMFERNO/IoError</code> (&quot;not a regular file&quot;) and not read, so it cannot block or stall validation.</li>
-<li>An XML document is read up to 64 MiB, a limit that also holds while reading; a larger file is not treated as XML.</li>
+<li>An XML document is read up to 64 MiB, a limit that also holds while reading; a larger file is not treated as XML. The RegXML built from one MXF file&#x27;s header metadata is capped at 64 MiB too; a larger conversion stops and is reported as <code>IMFERNO/RegXmlConversionFailed</code>.</li>
 </ul>
 <p>Residual risk: containment is checked by path just before the open, not enforced by the open itself, so a link swapped in the short window between the check and the open is not caught. A hard link to a file outside the package cannot be detected by any path check. Validate packages from untrusted sources in a directory that other users cannot write to.</p>
 <h2 class="rp-toc-include" id="compliance-flags"><a href="#compliance-flags" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Compliance flags</h2>

@@ -2021,6 +2021,15 @@ pub struct WAVEPCMDescriptor {
     #[serde(rename = "LinkedTrackID", default)]
     pub linked_track_id: Option<u32>,
 
+    /// ST 2067-2 Annex F (2013, 2016) / Annex E (2020): the edit rate of
+    /// the image the audio is designed to sync to (§5.3.5 Table 6).
+    #[serde(
+        rename = "ReferenceImageEditRate",
+        default,
+        deserialize_with = "de_helpers::de_optional_edit_rate"
+    )]
+    pub reference_image_edit_rate: Option<EditRate>,
+
     #[serde(rename = "SubDescriptors", default)]
     pub sub_descriptors: Option<AudioSubDescriptors>,
 }

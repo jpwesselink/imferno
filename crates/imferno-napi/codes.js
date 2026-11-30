@@ -98,6 +98,17 @@ const codes = {
     MainImageVirtualTrackCount: "ST2067-2/MainImageVirtualTrackCount",
     AudioVirtualTrackMissing: "ST2067-2/AudioVirtualTrackMissing",
     TrackFileMediaType: "ST2067-2/TrackFileMediaType",
+    CompositionEditRateMismatch: "ST2067-2/CompositionEditRateMismatch",
+    MainImageEditRateMismatch: "ST2067-2/MainImageEditRateMismatch",
+    AudioEditRateMismatch: "ST2067-2/AudioEditRateMismatch",
+    ContentVersionMissing: "ST2067-2/ContentVersionMissing",
+    ReferenceImageEditRateMissing: "ST2067-2/ReferenceImageEditRateMissing",
+    ReferenceImageEditRateMismatch: "ST2067-2/ReferenceImageEditRateMismatch",
+    AssetIdPackageUidMismatch: "ST2067-2/AssetIdPackageUidMismatch",
+    TrackFileIdPackageUidMismatch: "ST2067-2/TrackFileIdPackageUidMismatch",
+    PackageUidForm: "ST2067-2/PackageUidForm",
+    UuidNotVersion4: "ST2067-2/UuidNotVersion4",
+    AssetIdNotType5: "ST2067-2/AssetIdNotType5",
   },
   ST2067_3: {
     ContentTitleEmpty: "ST2067-3/ContentTitleEmpty",
@@ -250,6 +261,7 @@ const codes = {
     SubDescriptorDuplicate: "ST2067-201/SubDescriptorDuplicate",
     MCAChannelIDForbidden: "ST2067-201/MCAChannelIDForbidden",
     EditRateNotIntegerMultiple: "ST2067-201/EditRateNotIntegerMultiple",
+    ResourceEditRateNotSampleRate: "ST2067-201/ResourceEditRateNotSampleRate",
     IabChannelSubDescriptorRecommended: "ST2067-201/IabChannelSubDescriptorRecommended",
   },
   ST2067_202: {
@@ -274,6 +286,7 @@ const codes = {
   IMFERNO: {
     ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated",
     SequenceListUnreadable: "IMFERNO/SequenceListUnreadable",
+    TrackFileIdentityNotValidated: "IMFERNO/TrackFileIdentityNotValidated",
     EditionAssumed: "IMFERNO/EditionAssumed",
     EditionConflict: "IMFERNO/EditionConflict",
     EditionPinned: "IMFERNO/EditionPinned",

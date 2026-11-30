@@ -254,6 +254,7 @@ export declare const codes: {
     readonly EditionPinned: "IMFERNO/EditionPinned";
     readonly PinNotApplied: "IMFERNO/PinNotApplied";
     readonly DeliveryNotChecked: "IMFERNO/DeliveryNotChecked";
+    readonly DiskChecksNotRun: "IMFERNO/DiskChecksNotRun";
     readonly OpenFailed: "IMFERNO/OpenFailed";
     readonly PartitionPackParseFailed: "IMFERNO/PartitionPackParseFailed";
     readonly RegXmlConversionFailed: "IMFERNO/RegXmlConversionFailed";

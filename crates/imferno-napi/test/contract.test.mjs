@@ -103,17 +103,23 @@ describe("declarations", () => {
 
 });
 
-describe("hand-written option types match what parse_options reads", () => {
+describe("hand-written option types match what the shared option parser accepts", () => {
   const declaredKeys = (t) => Object.keys(ajv.getSchema(`api#/definitions/${t}`).schema.properties).sort();
-  const readKeys = (rsPath) =>
-    [...new Set([...readFileSync(rsPath, "utf-8").matchAll(/opts\s*\.get\("([A-Za-z0-9]+)"\)/g)].map((m) => m[1]))].sort();
+  // Both bindings parse options with imferno-core's binding_options.rs; its
+  // COMMON / DISK lists (plus `credentials` for URIs) are the accepted keys.
+  const parserSrc = readFileSync(join(repoRoot, "crates/imferno-core/src/package/binding_options.rs"), "utf-8");
+  const list = (name) => {
+    const m = parserSrc.match(new RegExp(`const ${name}: &\\[&str\\] = &\\[([^\\]]*)\\]`));
+    if (!m) throw new Error(`${name} not found in binding_options.rs`);
+    return [...m[1].matchAll(/"([A-Za-z0-9]+)"/g)].map((x) => x[1]);
+  };
 
-  it("NAPI: UriValidateOptions declares exactly the keys src/lib.rs reads", () => {
-    expect(declaredKeys("UriValidateOptions")).toEqual(readKeys(join(pkgDir, "src/lib.rs")));
+  it("NAPI: UriValidateOptions declares exactly the keys a URI entry point accepts", () => {
+    expect(declaredKeys("UriValidateOptions")).toEqual([...list("COMMON"), ...list("DISK"), "credentials"].sort());
   });
 
-  it("WASM: ValidateOptions declares exactly the keys imferno-wasm/src/lib.rs reads", () => {
-    expect(declaredKeys("ValidateOptions")).toEqual(readKeys(join(repoRoot, "crates/imferno-wasm/src/lib.rs")));
+  it("NAPI/WASM: ValidateOptions declares exactly the keys an in-memory entry point accepts", () => {
+    expect(declaredKeys("ValidateOptions")).toEqual([...list("COMMON")].sort());
   });
 
   const literals = (t, prop) => {
@@ -127,19 +133,19 @@ describe("hand-written option types match what parse_options reads", () => {
     const core = literals("ValidateOptions", "coreSpec");
     const cpl = literals("ValidateOptions", "cplSpec");
     expect(cpl).toContain("auto");
-    for (const cplSpec of cpl) expect(() => api.validatePath(meridian, { cplSpec }), cplSpec).not.toThrow();
-    expect(() => api.validatePath(meridian, { cplSpec: "v2019" })).toThrow(/cplSpec/);
+    for (const cplSpec of cpl) expect(() => api.validatePath(meridian, { skipDiskChecks: true, cplSpec }), cplSpec).not.toThrow();
+    expect(() => api.validatePath(meridian, { skipDiskChecks: true, cplSpec: "v2019" })).toThrow(/cplSpec/);
     const iab = literals("ValidateOptions", "iabSpec");
     expect(iab).toContain("auto");
-    for (const iabSpec of iab) expect(() => api.validatePath(meridian, { iabSpec }), iabSpec).not.toThrow();
-    expect(() => api.validatePath(meridian, { iabSpec: "v2020" })).toThrow(/iabSpec/);
+    for (const iabSpec of iab) expect(() => api.validatePath(meridian, { skipDiskChecks: true, iabSpec }), iabSpec).not.toThrow();
+    expect(() => api.validatePath(meridian, { skipDiskChecks: true, iabSpec: "v2020" })).toThrow(/iabSpec/);
     const app = literals("ValidateOptions", "app2eSpec");
     expect(core).toContain("auto");
     expect(app).toContain("none");
-    for (const coreSpec of core) expect(() => api.validatePath(meridian, { coreSpec }), coreSpec).not.toThrow();
-    for (const app2eSpec of app) expect(() => api.validatePath(meridian, { app2eSpec }), app2eSpec).not.toThrow();
-    expect(() => api.validatePath(meridian, { coreSpec: "v2019" })).toThrow(/coreSpec/);
-    expect(() => api.validatePath(meridian, { app2eSpec: "v2021" })).toThrow(/app2eSpec/);
+    for (const coreSpec of core) expect(() => api.validatePath(meridian, { skipDiskChecks: true, coreSpec }), coreSpec).not.toThrow();
+    for (const app2eSpec of app) expect(() => api.validatePath(meridian, { skipDiskChecks: true, app2eSpec }), app2eSpec).not.toThrow();
+    expect(() => api.validatePath(meridian, { skipDiskChecks: true, coreSpec: "v2019" })).toThrow(/coreSpec/);
+    expect(() => api.validatePath(meridian, { skipDiskChecks: true, app2eSpec: "v2021" })).toThrow(/app2eSpec/);
   });
 
   it("every declared rule severity is accepted by the engine", () => {
@@ -148,8 +154,8 @@ describe("hand-written option types match what parse_options reads", () => {
     const ref = ap.$ref ?? ap.anyOf.find((s) => s.$ref).$ref;
     const sev = ajv.getSchema(`api${ref}`).schema.enum;
     expect(sev.length).toBeGreaterThan(0);
-    for (const s of sev) expect(() => api.validatePath(meridian, { rules: { SegmentDuration: s } }), s).not.toThrow();
-    expect(() => api.validatePath(meridian, { rules: { SegmentDuration: "fatal" } })).toThrow(/rules/);
+    for (const s of sev) expect(() => api.validatePath(meridian, { skipDiskChecks: true, rules: { SegmentDuration: s } }), s).not.toThrow();
+    expect(() => api.validatePath(meridian, { skipDiskChecks: true, rules: { SegmentDuration: "fatal" } })).toThrow(/rules/);
   });
 });
 

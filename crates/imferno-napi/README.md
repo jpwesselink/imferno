@@ -35,6 +35,26 @@ for (const issue of validation.errors) {
 console.log("CPLs:", Object.keys(pkg.compositionPlaylists).length);
 ```
 
+`validatePath` hashes every asset (several at a time, like the CLI) and
+blocks until done. To keep the event loop running, use the async variant:
+same arguments, same result, on the libuv thread pool.
+
+```ts
+import { validatePathAsync } from "@imferno/node";
+
+const { validation } = await validatePathAsync("./my-imp");
+```
+
+`validateUriAsync`, `buildReportFromPathAsync` and `buildReportFromUriAsync`
+work the same way.
+
+Each running `…Async` call holds one libuv worker thread for its whole run
+(the hashing itself runs on imferno's own threads). The pool has 4 workers
+by default and is shared with `fs`, `dns.lookup`, `crypto` and `zlib`, so
+more than a few concurrent validations queue each other and that I/O. To
+run more at once, raise the pool size before Node starts it, e.g.
+`UV_THREADPOOL_SIZE=16 node app.js` (max 1024).
+
 ### Validate from a URI (filesystem or S3)
 
 ```js
@@ -46,6 +66,8 @@ const result2 = validateUri("file:///abs/path/to/my-imp");
 
 // S3 — prebuilt npm binaries include S3 support; uses the default AWS
 // credential chain (env vars, profile, or EC2/ECS/EKS IMDS)
+// Only the XML is read from S3: presence, size and hash checks do not run,
+// and the result says so (IMFERNO:Package/DiskChecksNotRun).
 const result3 = validateUri("s3://my-bucket/path/to/imp/");
 
 // Same options object as validatePath
@@ -127,13 +149,20 @@ console.log(getVersion()); // e.g. "2.0.0"
 | `app2eSpec` | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | Application spec version |
 | `rules` | `Record<string, "off" \| "info" \| "warn" \| "error" \| "critical">` | ESLint-style per-rule severity overrides |
 | `aggregateRepeats` | `boolean` | Collapse repeated identical findings into one issue with `additional_instances` |
-| `skipDiskChecks` | `boolean` | Skip file manifest and MXF checks (path / URI functions only; in-memory input never touches disk) |
+| `skipDiskChecks` | `boolean` | Skip every disk read: asset existence, size and hash checks and MXF checks (path / URI functions only; in-memory input never touches disk) |
+| `skipHashes` | `boolean` | Skip hashing the assets; existence and size are still checked (path / URI functions only). Hashes are verified by default, like the CLI |
 | `credentials` | `S3Credentials \| null` | Explicit S3 credentials (URI functions only) |
+
+An option the function does not accept, or a value of the wrong type, throws.
+`null` and `undefined` mean not set for every option in the table, also one
+the function does not take; an unknown key throws even as `null`, so a typo
+like `{ skipHash: null }` is caught.
 
 ### TypeScript
 
 The package ships precise declarations, generated from the Rust types (no
-`any`). Every function is synchronous. All value types are exported from the
+`any`). Every function is synchronous, except the `…Async` variants, which
+return a Promise. All value types are exported from the
 main entry:
 
 ```ts

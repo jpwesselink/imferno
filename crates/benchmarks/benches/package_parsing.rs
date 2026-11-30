@@ -193,8 +193,13 @@ fn bench_package_validation(c: &mut Criterion) {
             group.bench_with_input(BenchmarkId::new("validate", name), path, |b, pkg_path| {
                 b.iter(|| {
                     if let Ok(package) = read_dir(black_box(pkg_path)).and_then(Imferno::parse) {
+                        // Hashing is on by default; skip it so the bench
+                        // measures parsing and validation, not disk reads.
                         let validation_result =
-                            package.validate(&imferno_core::package::ValidationOptions::default());
+                            package.validate(&imferno_core::package::ValidationOptions {
+                                skip_hashes: true,
+                                ..Default::default()
+                            });
                         black_box(!validation_result.has_errors())
                     } else {
                         black_box(false)

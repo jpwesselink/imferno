@@ -119,11 +119,80 @@ describe("malformed options are errors (M24)", () => {
 
   it("path entry points reject a non-boolean skipHashes and S3 credentials", () => {
     expect(() => api.validatePath(meridian, { skipHashes: "no" })).toThrow(/skipHashes/);
-    expect(() => api.validatePath(meridian, { credentials: null })).toThrow(/credentials/);
+    expect(() => api.validatePath(meridian, { credentials: {} })).toThrow(/credentials/);
   });
 
-  it("null means not set", () => {
+  // JS `undefined` in an options object arrives as null: null is "not set"
+  // for every key, also for keys the entry point does not take.
+  it("null means not set, for every key", () => {
     expect(() => api.validate(files, { coreSpec: null, app2eSpec: null })).not.toThrow();
+    expect(() => api.validate(files, { skipHashes: null, skipDiskChecks: null })).not.toThrow();
+    expect(() => api.validate(files, { skipHashes: undefined })).not.toThrow();
+    expect(() => api.buildReport(files, { skipHashes: null, credentials: null })).not.toThrow();
+    expect(() =>
+      api.validatePath(meridian, { skipDiskChecks: true, credentials: null }),
+    ).not.toThrow();
+  });
+});
+
+/** A result with the run-dependent parts normalised: no timestamps, and
+ *  arrays in a canonical order (CPLs are validated in hash-map order). */
+function canonical(v) {
+  if (Array.isArray(v)) {
+    return v.map(canonical).sort((a, b) => {
+      const x = JSON.stringify(a);
+      const y = JSON.stringify(b);
+      return x < y ? -1 : x > y ? 1 : 0;
+    });
+  }
+  if (v && typeof v === "object") {
+    return Object.fromEntries(
+      Object.keys(v)
+        .filter((k) => k !== "timestamp")
+        .sort()
+        .map((k) => [k, canonical(v[k])]),
+    );
+  }
+  return v;
+}
+
+describe("async variants (do not block the event loop)", () => {
+  let dir;
+  beforeEach(() => {
+    dir = makePackage("hellO");
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  const meridian = resolve(here, "../../../test-data/MERIDIAN_Netflix_Photon_161006");
+
+  it("return Promises", () => {
+    const p = api.validatePathAsync(dir);
+    expect(p).toBeInstanceOf(Promise);
+    return p;
+  });
+
+  it.each([
+    ["validatePath", (d) => d],
+    ["validateUri", (d) => pathToFileURL(d).href],
+    ["buildReportFromPath", (d) => d],
+    ["buildReportFromUri", (d) => pathToFileURL(d).href],
+  ])("%sAsync gives the result of %s", async (name, target) => {
+    for (const d of [dir, meridian]) {
+      for (const opts of [undefined, { skipHashes: true }, { rules: { ChecksumMismatch: "warn" } }]) {
+        const sync = api[name](target(d), opts);
+        const async_ = await api[`${name}Async`](target(d), opts);
+        expect(canonical(async_)).toEqual(canonical(sync));
+      }
+    }
+    const v = (await api[`${name}Async`](target(dir))).validation;
+    expect(count(v, "errors", "ChecksumMismatch")).toBe(1);
+  });
+
+  it("reject on invalid options and unreadable input, like the sync variants throw", async () => {
+    await expect(api.validatePathAsync(dir, { skipHashes: "no" })).rejects.toThrow(/skipHashes/);
+    await expect(api.validateUriAsync(pathToFileURL(dir).href, { verifyHashes: true })).rejects.toThrow(
+      /verifyHashes/,
+    );
+    await expect(api.buildReportFromPathAsync(join(dir, "missing"))).rejects.toThrow(/Failed to read/);
   });
 });
 

@@ -686,6 +686,62 @@ fn unknown_namespace_xsi_type_inside_a_sequence_is_not_validated() {
     );
 }
 
+/// ST 2067-2 (2013, 2016, 2020): `StereoImageTrackFileResourceType` carries
+/// its SourceEncoding and TrackFileId inside `LeftEye` / `RightEye` (each a
+/// `cpl:TrackFileResourceType`), not on the resource itself.
+fn ht_cpl_with_stereo_image(left_source_encoding: bool) -> String {
+    let eye = |name: &str, encoding: bool| {
+        let encoding = if encoding {
+            "<SourceEncoding>urn:uuid:8f05bbd7-6528-493d-a521-061a866bb35f</SourceEncoding>\n                "
+        } else {
+            ""
+        };
+        format!(
+            "<{name}>\n                <Id>urn:uuid:{}</Id>\n                <IntrinsicDuration>80</IntrinsicDuration>\n                {encoding}<TrackFileId>urn:uuid:6ed567b7-c030-46d6-9c1c-0f09bab4b962</TrackFileId>\n              </{name}>",
+            if name == "LeftEye" {
+                "1d8b7c56-1111-4a5e-9f00-000000000001"
+            } else {
+                "1d8b7c56-1111-4a5e-9f00-000000000002"
+            }
+        )
+    };
+    let xml = ht_cpl();
+    let start = xml
+        .find("<Resource xsi:type=\"TrackFileResourceType\">")
+        .unwrap();
+    let end = start + xml[start..].find("</Resource>").unwrap() + "</Resource>".len();
+    let stereo = format!(
+        "<Resource xsi:type=\"cc:StereoImageTrackFileResourceType\">\n              <Id>urn:uuid:4532a6e6-1e34-48fa-8f9a-aa12d48a2b2a</Id>\n              <EditRate>60000 1001</EditRate>\n              <IntrinsicDuration>80</IntrinsicDuration>\n              <EntryPoint>0</EntryPoint>\n              <SourceDuration>80</SourceDuration>\n              {}\n              {}\n            </Resource>",
+        eye("LeftEye", left_source_encoding),
+        eye("RightEye", true)
+    );
+    format!("{}{stereo}{}", &xml[..start], &xml[end..])
+}
+
+#[test]
+fn stereo_image_resource_is_not_missing_source_encoding_or_track_file_id() {
+    let xml = ht_cpl_with_stereo_image(true);
+    assert!(xsd_issues_of(&xml).is_empty(), "{:#?}", xsd_issues_of(&xml));
+    let issues = validate_cpl(&parse_cpl(&xml).unwrap());
+    let wrong: Vec<_> = issues
+        .iter()
+        .filter(|i| i.code.ends_with("/SourceEncodingMissing") || i.code.ends_with("/TrackFileId"))
+        .collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn stereo_eye_without_source_encoding_is_reported() {
+    let xml = ht_cpl_with_stereo_image(false);
+    let issues = validate_cpl(&parse_cpl(&xml).unwrap());
+    let found: Vec<_> = issues
+        .iter()
+        .filter(|i| i.code == "ST2067-3:2020:6.12/SourceEncodingMissing")
+        .collect();
+    assert_eq!(found.len(), 1, "{issues:#?}");
+    assert!(found[0].message.contains("LeftEye"), "{found:#?}");
+}
+
 #[test]
 fn resource_element_order_inside_a_sequence_is_checked() {
     let xml = ht_cpl().replacen(

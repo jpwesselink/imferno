@@ -1163,9 +1163,27 @@ export interface Resource {
   Id: ImfUuid;
   IntrinsicDuration: number;
   KeyId?: ImfUuid | null;
+  /**
+   * `LeftEye` of a `cc:StereoImageTrackFileResourceType` resource (ST 2067-2:2013, :2016 and :2020). A stereo resource carries its SourceEncoding and TrackFileId per eye, not on the resource itself.
+   */
+  LeftEye?: StereoEye | null;
   Marker?: MarkerInfo[];
   RepeatCount?: number | null;
+  /**
+   * `RightEye` of a `cc:StereoImageTrackFileResourceType` resource.
+   */
+  RightEye?: StereoEye | null;
   SourceDuration?: number | null;
+  SourceEncoding?: ImfUuid | null;
+  TrackFileId?: ImfUuid | null;
+}
+/**
+ * One eye of a stereo resource: a `cpl:TrackFileResourceType` (ST 2067-2). Only the track file reference fields are kept; the eye's timing fields are checked by the XSD layer.
+ */
+export interface StereoEye {
+  Hash?: string | null;
+  Id?: ImfUuid | null;
+  KeyId?: ImfUuid | null;
   SourceEncoding?: ImfUuid | null;
   TrackFileId?: ImfUuid | null;
 }

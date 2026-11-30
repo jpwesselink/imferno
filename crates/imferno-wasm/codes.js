@@ -113,6 +113,7 @@ export const codes = {
     ResourceDuration: "ST2067-3/ResourceDuration",
     RepeatCount: "ST2067-3/RepeatCount",
     TrackFileId: "ST2067-3/TrackFileId",
+    SourceEncodingMissing: "ST2067-3/SourceEncodingMissing",
     VirtualTrackContinuity: "ST2067-3/VirtualTrackContinuity",
     DanglingEssenceDescriptor: "ST2067-3/DanglingEssenceDescriptor",
     UniqueSequenceId: "ST2067-3/UniqueSequenceId",

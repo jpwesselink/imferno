@@ -331,6 +331,12 @@
               "description": "A Packing List document is not well-formed XML."
             },
             {
+              "category": "Structure",
+              "code": "ST2067-2:2013:7.1/NoPackingList",
+              "defaultSeverity": "critical",
+              "description": "The package has no Packing List: the Asset Map locates no asset that is a Packing List."
+            },
+            {
               "category": "Asset",
               "code": "ST2067-2:2013:7.1/FileNotFound",
               "defaultSeverity": "error",
@@ -622,6 +628,12 @@
               "code": "ST2067-2:2016:K/PklMalformedXml",
               "defaultSeverity": "error",
               "description": "A Packing List document is not well-formed XML."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2016:7.2.1/NoPackingList",
+              "defaultSeverity": "critical",
+              "description": "The package has no Packing List: the Asset Map locates no asset that is a Packing List."
             },
             {
               "category": "Structure",
@@ -951,6 +963,12 @@
               "code": "ST2067-2:2020:J/PklMalformedXml",
               "defaultSeverity": "error",
               "description": "A Packing List document is not well-formed XML."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2020:7.2/NoPackingList",
+              "defaultSeverity": "critical",
+              "description": "The package has no Packing List: the Asset Map locates no asset that is a Packing List."
             },
             {
               "category": "Structure",

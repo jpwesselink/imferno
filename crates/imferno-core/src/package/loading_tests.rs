@@ -804,7 +804,7 @@ fn symlink_inside_package_is_a_warning_and_still_checked() {
 
 /// A symbolic link that leads out of the package is not followed: imferno
 /// never reads files outside the package root. It is reported as
-/// PathTraversal (and the A.2 SymbolicLink warning), and the asset is not
+/// PathTraversal (only: not also the A.2 SymbolicLink warning), and the asset is not
 /// reported as missing from the Asset Map.
 #[cfg(unix)]
 #[test]
@@ -913,4 +913,455 @@ fn core_constraints_namespace_on_pkl_is_reported() {
         "{:#?}",
         all(&report)
     );
+}
+
+// ─── Review follow-up: untrusted input never hangs the validator and is
+// never read outside the package ──────────────────────────────────────────
+
+/// Run `f` on its own thread and fail if it does not return in time: a
+/// FIFO that blocks `open(2)` would otherwise hang the test run.
+#[cfg(unix)]
+fn promptly<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(f());
+    });
+    rx.recv_timeout(std::time::Duration::from_secs(30))
+        .expect("did not return: blocked reading a FIFO?")
+}
+
+#[cfg(unix)]
+fn mkfifo(path: &Path) {
+    let c = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()).unwrap();
+    // SAFETY: `c` is a valid NUL-terminated path.
+    assert_eq!(
+        unsafe { libc::mkfifo(c.as_ptr(), 0o644) },
+        0,
+        "mkfifo {path:?}"
+    );
+}
+
+/// A package whose PKL lists `name` as an empty asset, which is a FIFO on
+/// disk: the size check passes (a FIFO's length is 0).
+#[cfg(unix)]
+fn fifo_asset_package(name: &str, mime: &str) -> tempfile::TempDir {
+    let dir = package_dir();
+    write(
+        &dir,
+        "PKL.xml",
+        pkl_xml(
+            PKL_NS_2016,
+            PKL1,
+            &[PklEntry {
+                id: A_BIN,
+                bytes: b"",
+                mime,
+                sha256: false,
+            }],
+        ),
+    );
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am(A_BIN, name)]),
+    );
+    mkfifo(&dir.path().join(name));
+    dir
+}
+
+#[cfg(unix)]
+fn not_regular(report: &ValidationReport) -> bool {
+    all(report)
+        .iter()
+        .any(|i| i.is(&imferno::IoError) && i.message.contains("not a regular file"))
+}
+
+/// B1. A FIFO at the Packing List's mapped path (`mkfifo PKL.xml`) passes
+/// `metadata` (length 0); reading it blocked forever in open(2). It is
+/// reported as unreadable instead.
+#[cfg(unix)]
+#[test]
+fn fifo_packing_list_does_not_block() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    std::fs::remove_file(dir.path().join("PKL.xml")).unwrap();
+    mkfifo(&dir.path().join("PKL.xml"));
+    let path = dir.path().to_path_buf();
+    let report = promptly(move || {
+        let package = Imferno::parse(read_dir(&path).unwrap()).expect("parse");
+        package.validate(&ValidationOptions::default())
+    });
+    assert!(not_regular(&report), "{:#?}", all(&report));
+}
+
+/// B1. The same for a CPL candidate document in a subdirectory.
+#[cfg(unix)]
+#[test]
+fn fifo_xml_document_does_not_block() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[
+            am_pkl(PKL1, "PKL.xml"),
+            am(A_BIN, "a.bin"),
+            am(PKL2, "cpl/CPL.xml"),
+        ]),
+    );
+    std::fs::create_dir(dir.path().join("cpl")).unwrap();
+    mkfifo(&dir.path().join("cpl/CPL.xml"));
+    let path = dir.path().to_path_buf();
+    promptly(move || Imferno::parse(read_dir(&path).unwrap()).expect("parse"));
+}
+
+/// B1. A FIFO track file: the MXF header and essence readers do not open it.
+#[cfg(unix)]
+#[test]
+fn fifo_track_file_does_not_block() {
+    let dir = fifo_asset_package("a.mxf", "application/mxf");
+    let path = dir.path().to_path_buf();
+    let report = promptly(move || {
+        let package = Imferno::parse(read_dir(&path).unwrap()).expect("parse");
+        package.validate(&ValidationOptions::default())
+    });
+    assert!(not_regular(&report), "{:#?}", all(&report));
+    // The MXF header parser itself refuses a FIFO too.
+    let fifo = dir.path().join("a.mxf");
+    assert!(promptly(
+        move || crate::mxf::parse_mxf_header_info(&fifo).is_err()
+    ));
+}
+
+/// B1. Hash verification does not open a FIFO.
+#[cfg(unix)]
+#[test]
+fn fifo_asset_is_not_hashed() {
+    let dir = fifo_asset_package("a.bin", "application/octet-stream");
+    let path = dir.path().to_path_buf();
+    let errors = promptly(move || {
+        let package = Imferno::parse(read_dir(&path).unwrap()).expect("parse");
+        package.validate_file_hashes()
+    });
+    assert!(
+        errors
+            .iter()
+            .any(|e| matches!(e, FileValidationError::Io { message, .. }
+                if message.contains("not a regular file"))),
+        "{errors:#?}"
+    );
+}
+
+/// B1. The parallel hasher's per-file worker does not open a FIFO either.
+#[cfg(all(unix, feature = "tokio"))]
+#[test]
+fn fifo_asset_is_not_hashed_in_parallel() {
+    let dir = fifo_asset_package("a.bin", "application/octet-stream");
+    let fifo = dir.path().join("a.bin");
+    let root = dir.path().canonicalize().unwrap();
+    let error = promptly(move || {
+        hash_single_file(
+            &root,
+            A_BIN,
+            &fifo,
+            "",
+            crate::assetmap::HashAlgorithm::Sha1,
+            &std::sync::atomic::AtomicU64::new(0),
+        )
+    });
+    assert!(
+        matches!(&error, Some(FileValidationError::Io { message, .. })
+            if message.contains("not a regular file")),
+        "{error:?}"
+    );
+}
+
+/// B2. A path through a symbolic link inside the package resolves to the
+/// link's canonical target, so retargeting the link later changes nothing.
+#[cfg(unix)]
+#[test]
+fn symlinked_asset_resolves_to_its_target() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    std::fs::create_dir(dir.path().join("media")).unwrap();
+    let target = dir.path().join("media").join("a.bin");
+    std::fs::rename(dir.path().join("a.bin"), &target).unwrap();
+    std::os::unix::fs::symlink(&target, dir.path().join("a.bin")).unwrap();
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    let id = ImfUuid(uuid::Uuid::parse_str(A_BIN).unwrap());
+    assert_eq!(package.asset_paths[&id], target.canonicalize().unwrap());
+    // Still reported as going through a link (A.2).
+    assert_eq!(package.symlinked_assets.len(), 1);
+}
+
+/// B2. Containment is checked again just before a file is read: a
+/// directory swapped for a link out of the package after loading is not
+/// followed (no size or hash finding about the file outside).
+#[cfg(unix)]
+#[test]
+fn asset_swapped_out_of_package_after_load_is_not_read() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    std::fs::create_dir(dir.path().join("media")).unwrap();
+    std::fs::rename(dir.path().join("a.bin"), dir.path().join("media/a.bin")).unwrap();
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        "<Path>a.bin</Path>",
+        "<Path>media/a.bin</Path>",
+    );
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    assert!(package.validate_file_hashes().is_empty());
+    // Swap media/ for a link to a directory outside the package.
+    let outside = tempfile::TempDir::new().unwrap();
+    std::fs::write(outside.path().join("a.bin"), b"outside bytes, other size").unwrap();
+    std::fs::remove_dir_all(dir.path().join("media")).unwrap();
+    std::os::unix::fs::symlink(outside.path(), dir.path().join("media")).unwrap();
+    let errors = package.validate_file_hashes();
+    assert!(
+        errors
+            .iter()
+            .any(|e| matches!(e, FileValidationError::Io { message, .. }
+                if message.contains("outside the package"))),
+        "{errors:#?}"
+    );
+    assert!(
+        !errors.iter().any(|e| matches!(
+            e,
+            FileValidationError::SizeMismatch { .. } | FileValidationError::HashMismatch { .. }
+        )),
+        "{errors:#?}"
+    );
+}
+
+/// N3. A symbolic link that leaves the package is reported once, as
+/// PathTraversal, not also as the A.2 SymbolicLink warning.
+#[cfg(unix)]
+#[test]
+fn escaping_symlink_is_reported_once() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let outside = tempfile::TempDir::new().unwrap();
+    std::fs::write(outside.path().join("a.bin"), A_BYTES).unwrap();
+    std::fs::remove_file(dir.path().join("a.bin")).unwrap();
+    std::os::unix::fs::symlink(outside.path().join("a.bin"), dir.path().join("a.bin")).unwrap();
+    let report = validate_dir(&dir);
+    assert_eq!(
+        all(&report)
+            .iter()
+            .filter(|i| i.is(&imferno::PathTraversal))
+            .count(),
+        1,
+        "{:#?}",
+        all(&report)
+    );
+    assert!(
+        !all(&report).iter().any(|i| i.is(&st429_9::SymbolicLink)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+const PKL3: &str = "55555555-5555-4555-8555-555555555555";
+
+/// N1. Three Packing Lists hash one asset with one algorithm: one gives
+/// h1, the other two give h2. The finding count does not depend on the
+/// (HashMap) order the Packing Lists are visited in, so it is the same
+/// whichever PKL Id carries h1.
+#[test]
+fn multi_pkl_conflict_count_is_order_independent() {
+    let pkls = [PKL1, PKL2, PKL3];
+    let other: &[u8] = b"other bytes, same size";
+    let mut counts = std::collections::BTreeSet::new();
+    for odd_one in 0..3 {
+        let dir = package_dir();
+        write(&dir, "a.bin", A_BYTES);
+        let mut am_assets = vec![am(A_BIN, "a.bin")];
+        for (n, id) in pkls.iter().enumerate() {
+            let bytes = if n == odd_one { A_BYTES } else { other };
+            let name = format!("PKL{n}.xml");
+            let xml = pkl_xml(
+                PKL_NS_2016,
+                id,
+                &[PklEntry {
+                    id: A_BIN,
+                    bytes,
+                    mime: "application/octet-stream",
+                    sha256: false,
+                }],
+            )
+            .replace(
+                &format!("<Size>{}</Size>", bytes.len()),
+                &format!("<Size>{}</Size>", A_BYTES.len()),
+            );
+            write(&dir, &name, xml);
+            am_assets.push(am_pkl(id, &name));
+        }
+        write(&dir, "ASSETMAP.xml", assetmap_xml(&am_assets));
+        // Each parse builds its HashMaps with a fresh random seed, so the
+        // visiting order varies between parses.
+        for _ in 0..12 {
+            let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+            let report = package.validate(&ValidationOptions {
+                skip_disk_checks: true,
+                ..ValidationOptions::default()
+            });
+            counts.insert(
+                report
+                    .errors
+                    .iter()
+                    .filter(|i| i.code.ends_with("/ChecksumMismatch"))
+                    .count(),
+            );
+        }
+    }
+    assert_eq!(counts, std::collections::BTreeSet::from([1]));
+}
+
+/// N4. When the Packing Lists disagree on an asset's Size (reported as a
+/// multi-PKL SizeMismatch), the Chunk Length is not compared with whichever
+/// Size happened to be read last.
+#[test]
+fn chunk_length_not_checked_when_pkls_disagree_on_size() {
+    let dir = package_dir();
+    write(&dir, "a.bin", A_BYTES);
+    let entry = |sha256| PklEntry {
+        id: A_BIN,
+        bytes: A_BYTES,
+        mime: "application/octet-stream",
+        sha256,
+    };
+    write(
+        &dir,
+        "PKL1.xml",
+        pkl_xml(PKL_NS_2016, PKL1, &[entry(false)]),
+    );
+    write(
+        &dir,
+        "PKL2.xml",
+        pkl_xml(PKL_NS_2016, PKL2, &[entry(true)])
+            .replace(&format!("<Size>{}</Size>", A_BYTES.len()), "<Size>7</Size>"),
+    );
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[
+            am_pkl(PKL1, "PKL1.xml"),
+            am_pkl(PKL2, "PKL2.xml"),
+            am(A_BIN, "a.bin"),
+        ]),
+    );
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        "<Path>a.bin</Path></Chunk>",
+        &format!(
+            "<Path>a.bin</Path><Length>{}</Length></Chunk>",
+            A_BYTES.len()
+        ),
+    );
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    let report = package.validate(&ValidationOptions {
+        skip_disk_checks: true,
+        ..ValidationOptions::default()
+    });
+    assert!(
+        report
+            .errors
+            .iter()
+            .any(|i| i.code.ends_with("/SizeMismatch") && i.message.contains("different")),
+        "{:#?}",
+        all(&report)
+    );
+    assert!(
+        !all(&report)
+            .iter()
+            .any(|i| i.is(&st429_9::ChunkLengthMismatch)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+const PKL_NS_429_8: &str = "http://www.smpte-ra.org/schemas/429-8/2007/PKL";
+
+fn validate_as(
+    dir: &tempfile::TempDir,
+    core: crate::validation::CoreSpecTarget,
+) -> ValidationReport {
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    package.validate(&ValidationOptions {
+        core_spec: Some(core),
+        ..ValidationOptions::default()
+    })
+}
+
+fn st429_9_codes(report: &ValidationReport) -> Vec<String> {
+    codes(report)
+        .into_iter()
+        .filter(|c| c.starts_with("ST429-9"))
+        .collect()
+}
+
+/// N2. ST 2067-2:2013 references no edition of ST 429-9, so a 2013
+/// package gets no ST 429-9:2014 finding for a malformed ASSETMAP or
+/// VOLINDEX, or for a Packing List flag on an asset that is not one.
+#[test]
+fn no_st429_9_2014_findings_for_a_2013_package() {
+    use crate::validation::CoreSpecTarget;
+    let dir = one_pkl_package(PKL_NS_429_8, "PKL.xml");
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am_pkl(A_BIN, "a.bin")]),
+    );
+    let xml = std::fs::read_to_string(dir.path().join("ASSETMAP.xml")).unwrap();
+    write(&dir, "ASSETMAP.xml", format!("{xml}<AssetMap><Id>"));
+    edit(&dir, "VOLINDEX.xml", "</VolumeIndex>", "</VolumeIndex><x>");
+    let report = validate_as(&dir, CoreSpecTarget::St2067_2_2013);
+    assert!(st429_9_codes(&report).is_empty(), "{:#?}", all(&report));
+    // The same package checked as 2016 gets them.
+    let report = validate_as(&dir, CoreSpecTarget::St2067_2_2016);
+    for rule in [
+        &st429_9::AssetMapMalformedXml,
+        &st429_9::MalformedXml,
+        &st429_9::PackingListFlagNotPkl,
+    ] {
+        assert!(
+            all(&report).iter().any(|i| i.is(rule)),
+            "{}: {:#?}",
+            rule.name,
+            all(&report)
+        );
+    }
+}
+
+/// N2. A 2013 package whose Asset Map locates no Packing List is still
+/// reported, under ST 2067-2:2013 §7.1 ("An Interoperable Master Package
+/// (IMP) shall consist of one Packing List"), not under ST 429-9:2014 §6.3.
+#[test]
+fn package_2013_without_packing_list_is_reported_under_2067_2() {
+    use crate::validation::CoreSpecTarget::St2067_2_2013;
+    let no_pkl = |report: &ValidationReport| {
+        all(report)
+            .iter()
+            .filter(|i| i.is(&st2067_2::NoPackingList))
+            .count()
+    };
+    // No asset flagged as a Packing List.
+    let dir = one_pkl_package(PKL_NS_429_8, "PKL.xml");
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am(PKL1, "PKL.xml"), am(A_BIN, "a.bin")]),
+    );
+    let report = validate_as(&dir, St2067_2_2013);
+    assert!(st429_9_codes(&report).is_empty(), "{:#?}", all(&report));
+    assert_eq!(no_pkl(&report), 1, "{:#?}", all(&report));
+    // The only flagged asset is not a Packing List.
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am(PKL1, "PKL.xml"), am_pkl(A_BIN, "a.bin")]),
+    );
+    let report = validate_as(&dir, St2067_2_2013);
+    assert!(st429_9_codes(&report).is_empty(), "{:#?}", all(&report));
+    assert_eq!(no_pkl(&report), 1, "{:#?}", all(&report));
+    // With its Packing List there is no such finding.
+    let dir = one_pkl_package(PKL_NS_429_8, "PKL.xml");
+    assert_eq!(no_pkl(&validate_as(&dir, St2067_2_2013)), 0);
 }

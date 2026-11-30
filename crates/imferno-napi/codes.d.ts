@@ -45,6 +45,7 @@ export declare const codes: {
   readonly ST2067_2: {
     readonly NotImfCompositionPlaylist: "ST2067-2/NotImfCompositionPlaylist";
     readonly PklMalformedXml: "ST2067-2/PklMalformedXml";
+    readonly NoPackingList: "ST2067-2/NoPackingList";
     readonly NoCpls: "ST2067-2/NoCpls";
     readonly SizeMismatch: "ST2067-2/SizeMismatch";
     readonly FileNotFound: "ST2067-2/FileNotFound";

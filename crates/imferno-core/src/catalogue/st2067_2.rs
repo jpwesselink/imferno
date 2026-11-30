@@ -32,6 +32,28 @@ pub static PklMalformedXml: Rule<E> = Rule {
     ],
 };
 
+/// The package has no Packing List.
+pub static NoPackingList: Rule<E> = Rule {
+    name: "NoPackingList",
+    category: Category::Structure,
+    description: "The package has no Packing List: the Asset Map locates no asset that is a Packing List.",
+    example: Some("ASSETMAP.xml in which no asset carries `<PackingList>true</PackingList>`, or only an MXF file does"),
+    editions: &[
+        checked(E::V2013, "7.1", Shall)
+            .severity(Severity::Critical)
+            .reason("Without a Packing List the package cannot be processed further.")
+            .interpret("An IMP shall consist of one Packing List (ST 429-8). ST 2067-2:2013 references no edition of ST 429-9, so a 2013 package without one is reported here rather than under ST 429-9:2014 §6.3.", None),
+        checked(E::V2016, "7.2.1", Shall)
+            .severity(Severity::Critical)
+            .reason("Without a Packing List the package cannot be processed further.")
+            .interpret("An IMP consists of one IMF Packing List. Under the 2016 delivery (§8, ST 429-9:2014) an Asset Map that locates none is reported as ST429-9 AssetMapHasNoPackingList or PackingListFlagNotPkl, so this rule does not fire for a 2016 package.", None),
+        checked(E::V2020, "7.2", Shall)
+            .severity(Severity::Critical)
+            .reason("Without a Packing List the package cannot be processed further.")
+            .interpret("An IMP consists of one IMF Packing List. Under the 2020 delivery (§8, ST 429-9:2014) an Asset Map that locates none is reported as ST429-9 AssetMapHasNoPackingList or PackingListFlagNotPkl, so this rule does not fire for a 2020 package.", None),
+    ],
+};
+
 /// No CPL assets found in the AssetMap.
 pub static NoCpls: Rule<E> = Rule {
     name: "NoCpls",
@@ -824,6 +846,7 @@ pub static TrackFileMediaType: Rule<E> = Rule {
 pub static ALL: &[&dyn AnyRule] = &[
     &NotImfCompositionPlaylist,
     &PklMalformedXml,
+    &NoPackingList,
     &NoCpls,
     &SizeMismatch,
     &FileNotFound,

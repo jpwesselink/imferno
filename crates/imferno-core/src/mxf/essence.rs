@@ -62,7 +62,7 @@ pub fn validate_mxf_essence(
     st377_1: St377_1Edition,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
-    let file = match std::fs::File::open(path) {
+    let file = match crate::storage::fs::open_regular_file(path) {
         Ok(f) => f,
         Err(e) => {
             issues.push(open_failure_issue(path, &e));

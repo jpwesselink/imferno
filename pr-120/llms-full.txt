@@ -376,6 +376,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------- | ---------------- | ---------------- |
 | `ST2067-2/NotImfCompositionPlaylist`                         | The CPL is not an IMF Composition Playlist: its namespace is not an ST 2067-3 namespace (e.g. a D-Cinema ST 429-7 CPL). No ST 2067-3, Core Constraints or application rules are applied to it.                                  | Structure | 6.1✓ error       | 6.1✓ error       | 6.1✓ error       |
 | `ST2067-2/PklMalformedXml`                                   | A Packing List document is not well-formed XML.                                                                                                                                                                                 | Structure | 7.1✓ error       | K✓ error         | J✓ error         |
+| `ST2067-2/NoPackingList`                                     | The package has no Packing List: the Asset Map locates no asset that is a Packing List.                                                                                                                                         | Structure | 7.1✓ critical    | 7.2.1✓ critical  | 7.2✓ critical    |
 | `ST2067-2/NoCpls`                                            | No CPL assets found in the AssetMap.                                                                                                                                                                                            | Structure | —✓               | 7.2.1✓ info      | 7.2✓ info        |
 | `ST2067-2/SizeMismatch`                                      | Declared file size does not match the on-disk size.                                                                                                                                                                             | Asset     | —✓               | K✓ error         | J✓ error         |
 | `ST2067-2/FileNotFound`                                      | A referenced asset file is not present at the declared path.                                                                                                                                                                    | Asset     | 7.1✓ error       | 7.2.1✓ error     | 7.2✓ error       |
@@ -460,6 +461,14 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-3/VirtualTrackContinuity`                | A virtual track is missing from one or more segments.                                                 | Structure | 6.9.3✓ error    | 6.9.3✓ error    | 6.9.3✓ error    |
 | `ST2067-3/DanglingEssenceDescriptor`             | EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource.                | Reference | 6.1.10.1✓ error | 6.1.10.1✓ error | 6.1.10.1✓ error |
 | `ST2067-3/CplMediaType`                          | The Packing List Type of a Composition Playlist is not text/xml (§5.3).                               | Structure | 5.3✓ error      | 5.3✓ error      | 5.3✓ error      |
+| `ST2067-3/UniqueSequenceId`                      | Two Sequences share an Id; the Id shall uniquely identify the Sequence.                               | Structure | 6.10.1✓ error   | 6.10.1✓ error   | 6.10.1✓ error   |
+| `ST2067-3/ContentMaturityRatingAgencyDuplicate`  | Two ContentMaturityRating elements of one ContentMaturityRatingList have the same Agency.             | Metadata  | 6.5.4✓ error    | 6.5.4✓ error    | 6.5.4✓ error    |
+| `ST2067-3/LocaleRegionInvalid`                   | Locale Region is not a region subtag (RFC 5646: 2ALPHA or 3DIGIT).                                    | Metadata  | 6.5.3✓ error    | 6.5.3✓ error    | 6.5.3✓ error    |
+| `ST2067-3/SignerWithoutSignature`                | The CPL has a Signer element but no Signature element.                                                | Reference | 6.1.17✓ error   | 6.1.17✓ error   | 6.1.17✓ error   |
+| `ST2067-3/SignatureWithoutSigner`                | The CPL has a Signature element but no Signer element.                                                | Reference | 6.1.18✓ error   | 6.1.18✓ error   | 6.1.18✓ error   |
+| `ST2067-3/HashAlgorithmMissing`                  | A Resource has a Hash element but no HashAlgorithm element.                                           | Structure | —✓              | —               | 6.12.5✓ error   |
+| `ST2067-3/HashAlgorithmWithoutHash`              | A Resource has a HashAlgorithm element but no Hash element.                                           | Structure | —✓              | —               | 6.12.5✓ error   |
+| `ST2067-3/ResourceHashMismatch`                  | The Hash of a Resource does not match the digest of its track file.                                   | Asset     | —               | 6.12.4✓ error   | 6.12.4✓ error   |
 
 ## SMPTE ST 2067-5 — Essence Component
 
@@ -1413,6 +1422,18 @@ Validation returns a `ValidationReport` — a structured result with issues sort
 **Hash validation** — SHA-1/SHA-256 against PKL declarations (on by default for a package on local disk in the CLI, the Rust API and `@imferno/node`'s `validatePath` / `validateUri`; opt out with `--skip-hashes` / `skip_hashes` / `skipHashes`, or skip every disk read with `--skip-disk-checks` / `skip_disk_checks` / `skipDiskChecks`).
 
 Presence, size, hash and MXF header checks need the package's files on local disk. For S3 input (`s3://`) only the XML is read, and for in-memory XML (the Rust API with plain file names) there are no files: the checks do not run, and the report says so with an `IMFERNO:Package/DiskChecksNotRun` info notice, unless the disk checks were turned off on request. The in-memory JS entry points (`validate` / `buildReport` in `@imferno/node` and `@imferno/wasm`) have no disk by definition: their disk checks are always off and they report no notice.
+
+## Untrusted packages
+
+A package is untrusted input. imferno reads only what the Asset Map maps inside the package root (the directory of `ASSETMAP.xml`):
+
+- A Path that is absolute or whose `..` leaves the root is reported as `IMFERNO/PathTraversal` and not read.
+- A Path through a symbolic link that stays inside the root is followed and reported as the ST 429-9 A.2 `SymbolicLink` warning. A link whose target leaves the root, or cannot be resolved, is never followed: it is reported once, as `PathTraversal`, and the asset is not read.
+- Containment is checked again immediately before each file is opened (XML documents, size and hash checks, MXF parsing), so a directory or link swapped after loading is not followed out of the package; such a file is reported as an `IMFERNO/IoError`.
+- Only regular files are opened. A FIFO, device or directory at an asset's path is reported as an `IMFERNO/IoError` ("not a regular file") and not read, so it cannot block or stall validation.
+- An XML document is read up to 64 MiB, a limit that also holds while reading; a larger file is not treated as XML.
+
+Residual risk: containment is checked by path just before the open, not enforced by the open itself, so a link swapped in the short window between the check and the open is not caught. A hard link to a file outside the package cannot be detected by any path check. Validate packages from untrusted sources in a directory that other users cannot write to.
 
 ## Compliance flags
 

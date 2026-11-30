@@ -331,6 +331,12 @@
               "description": "A Packing List document is not well-formed XML."
             },
             {
+              "category": "Structure",
+              "code": "ST2067-2:2013:7.1/NoPackingList",
+              "defaultSeverity": "critical",
+              "description": "The package has no Packing List: the Asset Map locates no asset that is a Packing List."
+            },
+            {
               "category": "Asset",
               "code": "ST2067-2:2013:7.1/FileNotFound",
               "defaultSeverity": "error",
@@ -622,6 +628,12 @@
               "code": "ST2067-2:2016:K/PklMalformedXml",
               "defaultSeverity": "error",
               "description": "A Packing List document is not well-formed XML."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2016:7.2.1/NoPackingList",
+              "defaultSeverity": "critical",
+              "description": "The package has no Packing List: the Asset Map locates no asset that is a Packing List."
             },
             {
               "category": "Structure",
@@ -951,6 +963,12 @@
               "code": "ST2067-2:2020:J/PklMalformedXml",
               "defaultSeverity": "error",
               "description": "A Packing List document is not well-formed XML."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2020:7.2/NoPackingList",
+              "defaultSeverity": "critical",
+              "description": "The package has no Packing List: the Asset Map locates no asset that is a Packing List."
             },
             {
               "category": "Structure",
@@ -1429,6 +1447,36 @@
               "code": "ST2067-3:2013:5.3/CplMediaType",
               "defaultSeverity": "error",
               "description": "The Packing List Type of a Composition Playlist is not text/xml (§5.3)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2013:6.10.1/UniqueSequenceId",
+              "defaultSeverity": "error",
+              "description": "Two Sequences share an Id; the Id shall uniquely identify the Sequence."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-3:2013:6.5.4/ContentMaturityRatingAgencyDuplicate",
+              "defaultSeverity": "error",
+              "description": "Two ContentMaturityRating elements of one ContentMaturityRatingList have the same Agency."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-3:2013:6.5.3/LocaleRegionInvalid",
+              "defaultSeverity": "error",
+              "description": "Locale Region is not a region subtag (RFC 5646: 2ALPHA or 3DIGIT)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-3:2013:6.1.17/SignerWithoutSignature",
+              "defaultSeverity": "error",
+              "description": "The CPL has a Signer element but no Signature element."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-3:2013:6.1.18/SignatureWithoutSigner",
+              "defaultSeverity": "error",
+              "description": "The CPL has a Signature element but no Signer element."
             }
           ],
           "title": "2013"
@@ -1596,6 +1644,42 @@
               "code": "ST2067-3:2016:5.3/CplMediaType",
               "defaultSeverity": "error",
               "description": "The Packing List Type of a Composition Playlist is not text/xml (§5.3)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2016:6.10.1/UniqueSequenceId",
+              "defaultSeverity": "error",
+              "description": "Two Sequences share an Id; the Id shall uniquely identify the Sequence."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-3:2016:6.5.4/ContentMaturityRatingAgencyDuplicate",
+              "defaultSeverity": "error",
+              "description": "Two ContentMaturityRating elements of one ContentMaturityRatingList have the same Agency."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-3:2016:6.5.3/LocaleRegionInvalid",
+              "defaultSeverity": "error",
+              "description": "Locale Region is not a region subtag (RFC 5646: 2ALPHA or 3DIGIT)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-3:2016:6.1.17/SignerWithoutSignature",
+              "defaultSeverity": "error",
+              "description": "The CPL has a Signer element but no Signature element."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-3:2016:6.1.18/SignatureWithoutSigner",
+              "defaultSeverity": "error",
+              "description": "The CPL has a Signature element but no Signer element."
+            },
+            {
+              "category": "Asset",
+              "code": "ST2067-3:2016:6.12.4/ResourceHashMismatch",
+              "defaultSeverity": "error",
+              "description": "The Hash of a Resource does not match the digest of its track file."
             }
           ],
           "title": "2016"
@@ -1763,6 +1847,54 @@
               "code": "ST2067-3:2020:5.3/CplMediaType",
               "defaultSeverity": "error",
               "description": "The Packing List Type of a Composition Playlist is not text/xml (§5.3)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2020:6.10.1/UniqueSequenceId",
+              "defaultSeverity": "error",
+              "description": "Two Sequences share an Id; the Id shall uniquely identify the Sequence."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-3:2020:6.5.4/ContentMaturityRatingAgencyDuplicate",
+              "defaultSeverity": "error",
+              "description": "Two ContentMaturityRating elements of one ContentMaturityRatingList have the same Agency."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-3:2020:6.5.3/LocaleRegionInvalid",
+              "defaultSeverity": "error",
+              "description": "Locale Region is not a region subtag (RFC 5646: 2ALPHA or 3DIGIT)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-3:2020:6.1.17/SignerWithoutSignature",
+              "defaultSeverity": "error",
+              "description": "The CPL has a Signer element but no Signature element."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-3:2020:6.1.18/SignatureWithoutSigner",
+              "defaultSeverity": "error",
+              "description": "The CPL has a Signature element but no Signer element."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2020:6.12.5/HashAlgorithmMissing",
+              "defaultSeverity": "error",
+              "description": "A Resource has a Hash element but no HashAlgorithm element."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2020:6.12.5/HashAlgorithmWithoutHash",
+              "defaultSeverity": "error",
+              "description": "A Resource has a HashAlgorithm element but no Hash element."
+            },
+            {
+              "category": "Asset",
+              "code": "ST2067-3:2020:6.12.4/ResourceHashMismatch",
+              "defaultSeverity": "error",
+              "description": "The Hash of a Resource does not match the digest of its track file."
             }
           ],
           "title": "2020"

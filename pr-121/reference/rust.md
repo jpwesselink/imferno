@@ -213,8 +213,13 @@ pub struct ValidationReport {
     pub errors:       Vec<ValidationIssue>,
     pub warnings:     Vec<ValidationIssue>,
     pub info:         Vec<ValidationIssue>,
+    pub suppressed:   Vec<ValidationIssue>, // switched off by a rule override
     pub is_playable:  bool,
     pub is_compliant: bool,
+    /// False when part of the package was not validated (e.g. an S-ADM
+    /// Extension Sequence): then `is_compliant` covers only what was
+    /// checked. Switching the notice off with a rule override keeps it false.
+    pub is_fully_validated: bool,
     pub profile:      ValidationProfile,
     pub timestamp:    String,
 }

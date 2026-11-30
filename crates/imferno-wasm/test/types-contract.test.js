@@ -110,6 +110,21 @@ describe('WASM outputs conform to types.d.ts', () => {
         }
     });
 
+    it('the S-ADM fixture exercises the ExtensionSequence shape', () => {
+        const files = readXmlFiles(path.join(testData, 'SADM/ST2067-203_audio_track_file__compliant'));
+        const result = wasm.validate(files, undefined);
+        check('ValidationResult', result, 'validate(SADM)');
+        const [cpl] = Object.values(result.package.compositionPlaylists);
+        const ext = cpl.segmentList.segments[0].sequenceList.extensionSequences;
+        expect(ext).toHaveLength(1);
+        expect(ext[0].name).toBe('MGASADMSignalSequence');
+        expect(ext[0].namespace).toBe('http://www.smpte-ra.org/ns/2067-203/2022');
+        expect(ext[0].resourceList.resources[0].sourceEncoding).toBe('27487f12-11ac-48a6-b415-8a4322456bc6');
+        expect(result.validation.errors.map((i) => i.code)).not.toContain(
+            'ST2067-3:2020:6.1.10.1/DanglingEssenceDescriptor',
+        );
+    });
+
     it('degenerate inputs still return a ValidationResult', () => {
         check('ValidationResult', wasm.validate({}, undefined), 'validate({})');
         check('ValidationResult', wasm.validate({ 'ASSETMAP.xml': '<not-xml' }, undefined), 'validate(garbage)');

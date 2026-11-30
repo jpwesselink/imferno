@@ -149,7 +149,10 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-3/ResourceDuration` | EntryPoint + SourceDuration exceeds IntrinsicDuration. | Timing | 6.11.6✓ error | 6.11.6✓ error | 6.11.6✓ error |
 | `ST2067-3/RepeatCount` | RepeatCount shall be a positive integer. | Timing | 6.11✓ error | 6.11✓ error | 6.11✓ error |
 | `ST2067-3/TrackFileId` | A non-marker resource is missing a TrackFileId. | Reference | 6.12✓ error | 6.12✓ error | 6.12✓ error |
-| `ST2067-3/VirtualTrackContinuity` | A virtual track is missing from one or more segments. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
+| `ST2067-3/VirtualTrackContinuity` | A virtual track (MarkerSequence included) is missing from one or more segments. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
+| `ST2067-3/VirtualTrackSequenceKind` | Sequences with equal TrackId are of different kinds in different segments; they shall belong to one Virtual Track, of a single kind of essence. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
+| `ST2067-3/ResourceTypeMixed` | The Resource elements of a Sequence are not all of the same type. | Structure | 6.10✓ error | 6.10✓ error | 6.10✓ error |
+| `ST2067-3/MarkerSequenceResourceType` | A MarkerSequence holds a Resource that is not an instance of MarkerResourceType. | Structure | 6.9.3.1✓ error | 6.9.3.1✓ error | 6.9.3.1✓ error |
 | `ST2067-3/DanglingEssenceDescriptor` | EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource. | Reference | 6.1.10.1✓ error | 6.1.10.1✓ error | 6.1.10.1✓ error |
 
 ## SMPTE ST 2067-5 — Essence Component

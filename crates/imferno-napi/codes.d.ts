@@ -104,6 +104,9 @@ export declare const codes: {
     readonly RepeatCount: "ST2067-3/RepeatCount";
     readonly TrackFileId: "ST2067-3/TrackFileId";
     readonly VirtualTrackContinuity: "ST2067-3/VirtualTrackContinuity";
+    readonly VirtualTrackSequenceKind: "ST2067-3/VirtualTrackSequenceKind";
+    readonly ResourceTypeMixed: "ST2067-3/ResourceTypeMixed";
+    readonly MarkerSequenceResourceType: "ST2067-3/MarkerSequenceResourceType";
     readonly DanglingEssenceDescriptor: "ST2067-3/DanglingEssenceDescriptor";
   };
   readonly ST2067_5: {

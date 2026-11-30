@@ -3832,8 +3832,10 @@ mod tests {
         );
     }
 
-    /// With only ST 2067-3 pinned, the Core Constraints edition is resolved
-    /// once, with the listed Core Constraints URI as evidence.
+    /// With only ST 2067-3 pinned, the Core Constraints edition follows the
+    /// pin (ST 2067-3:2016 is cited by ST 2067-2:2016 only), announced with
+    /// the listed Core Constraints URI as the evidence against it (review
+    /// 2026-11 M26: pins narrow the other specs in every direction).
     #[test]
     fn core_uri_in_application_identification_under_a_cpl_pin() {
         use crate::diagnostics::Spec;
@@ -3848,9 +3850,17 @@ mod tests {
         let issues = validate_cpl_with_registry(&cpl, &registry);
         assert_eq!(
             editions_of(&issues, Spec::St2067_2),
-            ["2020"],
+            ["2016"],
             "{issues:#?}"
         );
+        assert!(issues.iter().any(|i| {
+            i.is(&imferno::EditionPinned)
+            && i.message.starts_with(
+                "ST 2067-2:2016 applied: follows from the ST 2067-3:2016 pin (cplSpec / --cpl-spec)"
+            )
+            && i.message
+                .contains("Against the pin, this CPL points to ST 2067-2:2020")
+        }));
         assert_eq!(
             editions_of(&issues, Spec::St2067_3),
             ["2016"],

@@ -4855,6 +4855,40 @@ mod loading_tests;
 mod tests {
     use super::*;
 
+    /// ST 2067-2:2016 and :2020 cite ST 429-9:2014 (dated, §3); 2013 cites
+    /// no ST 429-9 edition (review 2026-11 L10). The notice is given only
+    /// when the package edition does not settle it.
+    #[test]
+    fn st429_9_notice_follows_the_package_edition() {
+        use crate::catalogue::st429_9::{AssetListEmpty, St429_9Edition};
+        let count = |edition: St2067_2Edition, determined: bool| {
+            let mut report = ValidationReport::new(ValidationProfile::SMPTE);
+            report.add(ValidationIssue::from_rule(
+                &AssetListEmpty,
+                St429_9Edition::V2014,
+                "empty",
+            ));
+            let package = PackageEdition {
+                edition,
+                determined,
+                assumed: None,
+                conflict: None,
+                pinned: None,
+            };
+            Imferno::st429_9_edition_notice(&mut report, &package);
+            report
+                .info
+                .iter()
+                .chain(&report.warnings)
+                .filter(|i| i.is(&imferno::EditionAssumed))
+                .count()
+        };
+        assert_eq!(count(St2067_2Edition::V2016, true), 0);
+        assert_eq!(count(St2067_2Edition::V2020, true), 0);
+        assert_eq!(count(St2067_2Edition::V2013, true), 1);
+        assert_eq!(count(St2067_2Edition::V2020, false), 1);
+    }
+
     fn test_data(name: &str) -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-data")

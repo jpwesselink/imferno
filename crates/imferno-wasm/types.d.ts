@@ -120,6 +120,7 @@ export type VideoCodec =
   | "Jpeg2000Imf8k"
   | "Jpeg2000Broadcast"
   | "Jpeg2000Ht"
+  | "Jpeg2000HtNode"
   | "Vc5"
   | "Mpeg2"
   | "H264"

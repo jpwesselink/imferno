@@ -195,6 +195,11 @@ export declare const codes: {
     readonly HtIrvParameterBMax: "ST2067-21/HtIrvParameterBMax";
     readonly HtIrvParameterBRecommended: "ST2067-21/HtIrvParameterBRecommended";
     readonly J2K8KResolution: "ST2067-21/J2K8KResolution";
+    readonly RefLevelMissing: "ST2067-21/RefLevelMissing";
+    readonly DisplayF2Offset: "ST2067-21/DisplayF2Offset";
+    readonly J2CLayoutValue: "ST2067-21/J2CLayoutValue";
+    readonly PictureEssenceCoding: "ST2067-21/PictureEssenceCoding";
+    readonly HtCodestreamConstraints: "ST2067-21/HtCodestreamConstraints";
   };
   readonly ST2067_201: {
     readonly CodecForbidden: "ST2067-201/CodecForbidden";

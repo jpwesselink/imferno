@@ -33,6 +33,8 @@ mod app2e;
 pub(crate) mod edition;
 pub mod iab;
 pub mod isxd;
+#[cfg(test)]
+mod sequence_coverage_tests;
 
 pub use app2e::{App2E, App2E2014, App2E2016, App2E2020, App2E2023, App2E2026, App2EEdition};
 pub use edition::{
@@ -1293,6 +1295,195 @@ fn validate_core_structure(
 
     // Asset Identification: CPL Id vs the AssetMap asset Id it was loaded under.
     validate_cpl_id_matches_assetmap(cpl, spec_ed, issues);
+
+    // SequenceList children that are not of SequenceType, and a SequenceList
+    // that could not be read to its end, are reported, not dropped.
+    report_unreadable_extension_sequences(cpl, cpl_ed, issues);
+
+    // Content imferno does not validate is said so (review H8).
+    report_extension_sequences_not_validated(cpl, issues);
+}
+
+/// `ST2067-3/ExtensionSequenceNotSequenceType` (§6.9.3): one Error per
+/// SequenceList child imferno does not model that could not be read as
+/// SequenceType; `IMFERNO:Cpl/SequenceListUnreadable` when the source XML
+/// could not be read to its end while they were collected.
+fn report_unreadable_extension_sequences(
+    cpl: &CompositionPlaylist,
+    cpl_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    // Positions of the XSD pre-pass's errors (run first, same `issues`).
+    let xsd_errors = xsd_error_offsets(cpl, issues);
+    for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
+        for seq in &segment.sequence_list.unreadable_extension_sequences {
+            // Of SequenceType, only not readable into imferno's model: no
+            // requirement is violated; ExtensionSequenceNotValidated says
+            // it went unchecked.
+            let Some(problem) = &seq.not_sequence_type else {
+                continue;
+            };
+            // A known Extension Sequence whose schema is vendored: the XSD
+            // pass validated its content and already reports what is wrong
+            // inside it. One report per cause.
+            if any_offset_in(&xsd_errors, &seq.span) {
+                continue;
+            }
+            let ns = match &seq.namespace {
+                Some(ns) => format!("namespace {ns}"),
+                None => "no namespace".to_string(),
+            };
+            let refs = seq.source_encodings.len() + seq.track_file_ids.len();
+            let unrecovered = match seq.unrecovered_references {
+                0 => String::new(),
+                n => format!("; {n} SourceEncoding/TrackFileId value(s) are not UUIDs"),
+            };
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_3::ExtensionSequenceNotSequenceType,
+                    cpl_ed,
+                    format!(
+                        "{} ({ns}) in SequenceList is not of SequenceType: {problem} \
+                         (in the CPL namespace). Each element in SequenceList shall be \
+                         derived from SequenceType. {refs} SourceEncoding/TrackFileId \
+                         reference(s) were recovered from it; they only keep the \
+                         referenced EssenceDescriptors and Track Files from being \
+                         reported as unreferenced{unrecovered}.",
+                        seq.name
+                    ),
+                )
+                .with_location(Location::new().with_cpl(cpl.id).with_segment(seg_idx)),
+            );
+        }
+    }
+    if let Some(err) = &cpl.extension_sequence_scan_error {
+        issues.push(
+            ValidationIssue::from_rule(
+                &imferno::SequenceListUnreadable,
+                ImfernoEdition::Current,
+                format!(
+                    "The CPL XML is not well-formed, so its Extension Sequences could not \
+                     all be collected: {err}. Extension Sequences after that point and \
+                     their references are unknown, so DanglingEssenceDescriptor was not \
+                     checked. The package is not fully validated."
+                ),
+            )
+            .with_location(Location::new().with_cpl(cpl.id)),
+        );
+    }
+}
+
+/// Byte offsets in the CPL source XML of the XSD pre-pass's Error findings
+/// (their message ends in "(at line L, column C)", 1-based; uppsala's
+/// columns count bytes), sorted.
+fn xsd_error_offsets(cpl: &CompositionPlaylist, issues: &[ValidationIssue]) -> Vec<usize> {
+    use std::sync::LazyLock;
+    static AT: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"\(at line (\d+), column (\d+)\)$").unwrap());
+    let Some(xml) = &cpl.source_xml else {
+        return Vec::new();
+    };
+    let lines = crate::xsd::LineIndex::new(xml);
+    let mut offsets: Vec<usize> = issues
+        .iter()
+        .filter(|i| {
+            i.code.starts_with("XSD:")
+                && matches!(
+                    i.severity,
+                    crate::Severity::Error | crate::Severity::Critical
+                )
+        })
+        .filter_map(|i| {
+            let c = AT.captures(&i.message)?;
+            lines.offset(c[1].parse().ok()?, c[2].parse().ok()?)
+        })
+        .collect();
+    offsets.sort_unstable();
+    offsets
+}
+
+/// Whether a sorted offset falls in `span`, in O(log n).
+fn any_offset_in(sorted: &[usize], span: &std::ops::Range<usize>) -> bool {
+    let i = sorted.partition_point(|&at| at < span.start);
+    sorted.get(i).is_some_and(|&at| at < span.end)
+}
+
+/// The specification behind a known Extension Sequence namespace, for the
+/// notice text.
+fn extension_namespace_spec(namespace: &str) -> Option<&'static str> {
+    [
+        (
+            "http://www.smpte-ra.org/ns/2067-203/",
+            "ST 2067-203 MGA S-ADM",
+        ),
+        ("http://www.smpte-ra.org/ns/2067-204/", "ST 2067-204 ADM"),
+        ("http://www.smpte-ra.org/schemas/2067-2/", "ST 2067-2"),
+        ("http://www.smpte-ra.org/ns/2067-2/", "ST 2067-2"),
+    ]
+    .into_iter()
+    .find(|(prefix, _)| namespace.starts_with(prefix))
+    .map(|(_, spec)| spec)
+}
+
+/// `IMFERNO:Cpl/ExtensionSequenceNotValidated`: one Warning per Extension
+/// Sequence kind (element name and namespace) in the CPL. Their references
+/// are counted (§6.1.10.1), but nothing about their essence or the
+/// specification that defines them is checked, so the report must not read
+/// as fully validated (the rule clears `is_fully_validated`).
+fn report_extension_sequences_not_validated(
+    cpl: &CompositionPlaylist,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    /// ((namespace, name), count, first segment), in first-seen order.
+    type Kind<'a> = ((Option<&'a str>, &'a str), usize, usize);
+    let mut kinds: Vec<Kind> = Vec::new();
+    let mut index: HashMap<(Option<&str>, &str), usize> = HashMap::new();
+    for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
+        let sl = &segment.sequence_list;
+        // Those that could not be read as SequenceType were not validated
+        // either (they are also reported as ExtensionSequenceNotSequenceType).
+        let keys = sl
+            .extension_sequences
+            .iter()
+            .map(|s| (s.namespace.as_deref(), s.name.as_str()))
+            .chain(
+                sl.unreadable_extension_sequences
+                    .iter()
+                    .map(|s| (s.namespace.as_deref(), s.name.as_str())),
+            );
+        for key in keys {
+            match index.get(&key) {
+                Some(&i) => kinds[i].1 += 1,
+                None => {
+                    index.insert(key, kinds.len());
+                    kinds.push((key, 1, seg_idx));
+                }
+            }
+        }
+    }
+    for ((namespace, name), count, first_segment) in kinds {
+        let ns = match namespace {
+            Some(ns) => match extension_namespace_spec(ns) {
+                Some(spec) => format!("namespace {ns}, {spec}"),
+                None => format!("namespace {ns}"),
+            },
+            None => "no namespace".to_string(),
+        };
+        issues.push(
+            ValidationIssue::from_rule(
+                &imferno::ExtensionSequenceNotValidated,
+                ImfernoEdition::Current,
+                format!(
+                    "The CPL contains {count} {name} ({ns}), a Sequence kind imferno does not \
+                     validate: its references to EssenceDescriptors and Track Files are \
+                     counted, but its essence, its Track Files and the constraints of the \
+                     specification that defines it were not validated. The package is not \
+                     fully validated."
+                ),
+            )
+            .with_location(Location::new().with_cpl(cpl.id).with_segment(first_segment)),
+        );
+    }
 }
 
 /// Asset Identification (ST 2067-2:2013 §7.2 Table 18; 2016 and 2020 §7.3.1
@@ -1539,12 +1730,17 @@ fn validate_uuid_uniqueness<'c>(
             let mut v = Vec::new();
             for segment in &cpl.segment_list.segments {
                 let sl = &segment.sequence_list;
-                let mut all = sl.all_sequences_typed();
-                all.extend(
-                    sl.marker_sequences
-                        .iter()
-                        .map(|s| (s as &dyn SequenceAccess, "Marker")),
-                );
+                let mut all: Vec<(&dyn SequenceAccess, String)> = sl
+                    .modelled_sequences()
+                    .into_iter()
+                    .map(|(s, kind)| (s, kind.to_string()))
+                    .collect();
+                // Extension Sequences (§6.9.3) are Sequences too; their kind
+                // is the element name in its namespace.
+                all.extend(sl.extension_sequences.iter().map(|s| {
+                    let kind = format!("{{{}}}{}", s.namespace.as_deref().unwrap_or(""), s.name);
+                    (s as &dyn SequenceAccess, kind)
+                }));
                 for (seq, kind) in all {
                     v.push((
                         normalise_uuid(&seq.id().to_string()),
@@ -1644,30 +1840,8 @@ fn validate_uuid_uniqueness<'c>(
             }
         };
 
-        let sl = &segment.sequence_list;
-        for seq in &sl.main_image_sequences {
-            check_resources(&seq.resource_list.resources, "MainImageSequence");
-        }
-        for seq in &sl.main_audio_sequences {
-            check_resources(&seq.resource_list.resources, "MainAudioSequence");
-        }
-        for seq in &sl.subtitles_sequences {
-            check_resources(&seq.resource_list.resources, "SubtitlesSequence");
-        }
-        for seq in &sl.hearing_impaired_captions_sequences {
-            check_resources(
-                &seq.resource_list.resources,
-                "HearingImpairedCaptionsSequence",
-            );
-        }
-        for seq in &sl.forced_narrative_sequences {
-            check_resources(&seq.resource_list.resources, "ForcedNarrativeSequence");
-        }
-        for seq in &sl.iab_sequences {
-            check_resources(&seq.resource_list.resources, "IABSequence");
-        }
-        for seq in &sl.marker_sequences {
-            check_resources(&seq.resource_list.resources, "MarkerSequence");
+        for (seq, track_type) in segment.sequence_list.modelled_sequences() {
+            check_resources(&seq.resource_list().resources, track_type);
         }
     }
 }
@@ -1817,27 +1991,8 @@ fn validate_resource_constraints(
                 }
             };
 
-        let sl = &segment.sequence_list;
-        for seq in &sl.main_image_sequences {
-            validate_resources(seq, "MainImageSequence", false, issues);
-        }
-        for seq in &sl.main_audio_sequences {
-            validate_resources(seq, "MainAudioSequence", false, issues);
-        }
-        for seq in &sl.subtitles_sequences {
-            validate_resources(seq, "SubtitlesSequence", false, issues);
-        }
-        for seq in &sl.hearing_impaired_captions_sequences {
-            validate_resources(seq, "HearingImpairedCaptionsSequence", false, issues);
-        }
-        for seq in &sl.forced_narrative_sequences {
-            validate_resources(seq, "ForcedNarrativeSequence", false, issues);
-        }
-        for seq in &sl.iab_sequences {
-            validate_resources(seq, "IABSequence", false, issues);
-        }
-        for seq in &sl.marker_sequences {
-            validate_resources(seq, "MarkerSequence", true, issues);
+        for (seq, track_type) in segment.sequence_list.modelled_sequences() {
+            validate_resources(seq, track_type, track_type == "MarkerSequence", issues);
         }
     }
 }
@@ -1846,44 +2001,25 @@ fn validate_resource_constraints(
 // Virtual track continuity
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Helper: collect all (TrackId, track_type) pairs from a segment's sequences.
+/// Helper: collect all (TrackId, Sequence element name) pairs from a
+/// segment's modelled sequences, markers included (ST 2067-3 §6.9.3 applies
+/// to every Sequence; MarkerSequence is one).
 fn collect_track_ids(segment: &crate::cpl::Segment) -> HashMap<String, &'static str> {
-    use crate::cpl::SequenceAccess;
-
-    let mut track_ids = HashMap::new();
-    let sl = &segment.sequence_list;
-
-    for seq in &sl.main_image_sequences {
-        track_ids.insert(seq.track_id().to_string(), "MainImageSequence");
-    }
-    for seq in &sl.main_audio_sequences {
-        track_ids.insert(seq.track_id().to_string(), "MainAudioSequence");
-    }
-    for seq in &sl.subtitles_sequences {
-        track_ids.insert(seq.track_id().to_string(), "SubtitlesSequence");
-    }
-    for seq in &sl.hearing_impaired_captions_sequences {
-        track_ids.insert(
-            seq.track_id().to_string(),
-            "HearingImpairedCaptionsSequence",
-        );
-    }
-    for seq in &sl.forced_narrative_sequences {
-        track_ids.insert(seq.track_id().to_string(), "ForcedNarrativeSequence");
-    }
-    for seq in &sl.iab_sequences {
-        track_ids.insert(seq.track_id().to_string(), "IABSequence");
-    }
-    // Marker sequences participate in virtual tracks but are optional per segment
-
-    track_ids
+    segment
+        .sequence_list
+        .modelled_sequences()
+        .into_iter()
+        .map(|(seq, kind)| (seq.track_id().to_string(), kind))
+        .collect()
 }
 
-/// Virtual track continuity: essence-bearing tracks that appear in one segment
-/// must appear in all segments.
+/// Virtual track continuity: a TrackId used in one segment must be used in
+/// all segments, by the same kind of Sequence.
 ///
-/// ST 2067-2 §6.9: "A Virtual Track shall be present in every Segment of the
-/// Composition Playlist."
+/// ST 2067-3 §6.9.3 (2013, 2016, 2020): "if used in one Segment, it shall be
+/// used by exactly one Sequence in all other Segments", and "Each Sequence
+/// and Virtual Track shall be associated with a single aspect of the
+/// presentation and therefore a single kind of essence."
 fn validate_virtual_track_continuity(
     cpl: &CompositionPlaylist,
     cpl_ed: St2067_3Edition,
@@ -1898,11 +2034,28 @@ fn validate_virtual_track_continuity(
     let mut all_track_ids: HashMap<String, &'static str> = HashMap::new();
     let mut per_segment_tracks: Vec<HashSet<String>> = Vec::new();
 
-    for segment in segments {
+    for (seg_idx, segment) in segments.iter().enumerate() {
         let tracks = collect_track_ids(segment);
         let track_set: HashSet<String> = tracks.keys().cloned().collect();
-        for (id, tt) in &tracks {
-            all_track_ids.entry(id.clone()).or_insert(tt);
+        let mut sorted: Vec<_> = tracks.iter().collect();
+        sorted.sort();
+        for (id, tt) in sorted {
+            let first = *all_track_ids.entry(id.clone()).or_insert(tt);
+            if first != *tt {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_3::VirtualTrackSequenceKind,
+                        cpl_ed,
+                        format!(
+                            "Virtual track '{id}' is a {tt} in segment {} but a {first} in an \
+                             earlier segment; all Sequences with equal TrackId shall belong to \
+                             the same Virtual Track, of a single kind of essence",
+                            seg_idx + 1,
+                        ),
+                    )
+                    .with_location(Location::new().with_cpl(cpl.id).with_segment(seg_idx)),
+                );
+            }
         }
         per_segment_tracks.push(track_set);
     }
@@ -2260,7 +2413,7 @@ fn validate_audio_mca_labels(
 
 /// Validate timeline duration consistency within each segment.
 ///
-/// Per ST 2067-2, within a single segment all virtual tracks (essence sequences)
+/// Per ST 2067-3 §7.2, within a single segment all Sequences (markers included)
 /// must span the same total duration. The effective duration of a resource is:
 ///   effective = (SourceDuration or (IntrinsicDuration - EntryPoint)) × RepeatCount
 fn validate_segment_track_durations(
@@ -2374,7 +2527,7 @@ fn validate_segment_track_durations(
         let er = cpl.edit_rate.as_ref();
 
         // Collect (track_type, track_id, duration_seconds, duration in
-        // Composition Edit Units) for all non-marker sequences. Skip
+        // Composition Edit Units) for all sequences, markers last. Skip
         // sequences where no edit rate is available to normalise with.
         type TrackDuration<'a> = (&'a str, String, f64, Option<(i128, i128)>);
         let mut track_durations: Vec<TrackDuration> = Vec::new();
@@ -2410,6 +2563,10 @@ fn validate_segment_track_durations(
         }
         for seq in &sl.isxd_sequences {
             push(&mut track_durations, "ISXD", seq);
+        }
+        // §7.2 holds for every Sequence, MarkerSequence included.
+        for seq in &sl.marker_sequences {
+            push(&mut track_durations, "Marker", seq);
         }
 
         if track_durations.len() < 2 {
@@ -2500,61 +2657,38 @@ fn validate_dangling_essence_descriptors(
         None => return,
     };
 
-    // Collect the set of all SourceEncoding UUIDs referenced by any Resource.
-    let mut referenced: HashSet<String> = HashSet::new();
-
-    for segment in &cpl.segment_list.segments {
-        let sl = &segment.sequence_list;
-        for seq in &sl.main_image_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
-        for seq in &sl.main_audio_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
-        for seq in &sl.subtitles_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
-        for seq in &sl.iab_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
-        for seq in &sl.hearing_impaired_captions_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
-        for seq in &sl.forced_narrative_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
-        for seq in &sl.isxd_sequences {
-            for r in &seq.resource_list.resources {
-                if let Some(ref se) = r.source_encoding {
-                    referenced.insert(se.to_string());
-                }
-            }
-        }
+    // The references of an incompletely read SequenceList are unknown; that
+    // is reported as SequenceListUnreadable instead of guessing here.
+    if cpl.extension_sequence_scan_error.is_some() {
+        return;
     }
+
+    // Collect the set of all SourceEncoding UUIDs referenced by any Resource,
+    // Extension Sequences included (§6.9.3): a Sequence kind imferno does not
+    // model still references its descriptors, also one that could not be
+    // read as SequenceType (its recovered references).
+    let referenced: HashSet<String> = cpl
+        .segment_list
+        .segments
+        .iter()
+        .flat_map(|segment| segment.sequence_list.possibly_referenced_source_encodings())
+        .map(|se| se.to_string())
+        .collect();
+    let unrecovered: usize = cpl
+        .segment_list
+        .segments
+        .iter()
+        .flat_map(|segment| &segment.sequence_list.unreadable_extension_sequences)
+        .map(|s| s.unrecovered_references)
+        .sum();
+    let note = if unrecovered > 0 {
+        format!(
+            "; {unrecovered} SourceEncoding/TrackFileId value(s) in Sequences that could not \
+             be read as SequenceType are not UUIDs and could not be read as references"
+        )
+    } else {
+        String::new()
+    };
 
     // Any ED whose ID is not in the referenced set is dangling.
     for ed in &edl.essence_descriptors {
@@ -2566,8 +2700,8 @@ fn validate_dangling_essence_descriptors(
                     cpl_ed,
                     format!(
                         "EssenceDescriptor {} is present in EssenceDescriptorList but not \
-                         referenced by any Resource's SourceEncoding (ST 2067-3 §6.1.10.1)",
-                        id
+                         referenced by any Resource's SourceEncoding (ST 2067-3 §6.1.10.1){}",
+                        id, note
                     ),
                 )
                 .with_location(Location::new().with_cpl(cpl.id)),
@@ -2625,11 +2759,25 @@ impl ConstraintsValidator for CoreConstraints {
 
         validate_core_structure(cpl, self.edition, cpl_ed, &mut issues);
 
-        // §6.8 (every edition): each Track File's File Descriptor shall be
-        // mapped to an EssenceDescriptor, so the EssenceDescriptorList is
-        // required. SourceEncoding references are checked by the ST 2067-3
-        // rules (cpl::validate).
-        if cpl.essence_descriptor_list.is_none() {
+        // §6.8 (every edition): the File Descriptor of each Track File the
+        // CPL references shall be mapped to an EssenceDescriptor, so the
+        // EssenceDescriptorList is required once a Resource references a
+        // Track File (in any Sequence, Extension Sequences included); ST
+        // 2067-3 makes it optional otherwise. References recovered from
+        // Sequences imferno could not read into its model do not count:
+        // they suppress findings, never raise them. SourceEncoding references are
+        // checked by the ST 2067-3 rules (cpl::validate).
+        let references_track_files = cpl.segment_list.segments.iter().any(|segment| {
+            let sl = &segment.sequence_list;
+            !sl.referenced_track_file_ids().is_empty()
+                || sl.marker_sequences.iter().any(|seq| {
+                    seq.resource_list
+                        .resources
+                        .iter()
+                        .any(|r| r.track_file_id.is_some())
+                })
+        });
+        if cpl.essence_descriptor_list.is_none() && references_track_files {
             issues.push(
                 ValidationIssue::from_rule(
                     &st2067_2::EssenceDescriptorList,
@@ -2920,6 +3068,8 @@ mod tests {
             forced_narrative_sequences: vec![],
             iab_sequences: vec![],
             isxd_sequences: vec![],
+            extension_sequences: vec![],
+            unreadable_extension_sequences: vec![],
         }
     }
 
@@ -2973,6 +3123,7 @@ mod tests {
             has_signature: false,
             assetmap_asset_id: None,
             source_xml: None,
+            extension_sequence_scan_error: None,
         }
     }
 
@@ -3989,7 +4140,18 @@ mod tests {
 
     #[test]
     fn core_2020_requires_essence_descriptor_list() {
-        let cpl = minimal_cpl(); // no EDL
+        let mut cpl = minimal_cpl(); // no EDL
+                                     // §6.8 needs the EDL once a Resource references a Track File.
+        cpl.segment_list.segments[0]
+            .sequence_list
+            .main_image_sequences
+            .push(MainImageSequence {
+                id: uuid(3),
+                track_id: uuid(4),
+                resource_list: ResourceList {
+                    resources: vec![make_resource(None)],
+                },
+            });
         let v = CoreConstraints2020;
         let issues = v.validate_cpl(&cpl);
         let edl_issues: Vec<_> = issues
@@ -5873,6 +6035,17 @@ mod tests {
         let mut cpl = minimal_cpl();
         cpl.namespace = CplNamespace::Smpte2067_3_2016;
         cpl.essence_descriptor_list = None; // Missing — 2016 requires it
+                                            // §6.8 needs the EDL once a Resource references a Track File.
+        cpl.segment_list.segments[0]
+            .sequence_list
+            .main_image_sequences
+            .push(MainImageSequence {
+                id: uuid(3),
+                track_id: uuid(4),
+                resource_list: ResourceList {
+                    resources: vec![make_resource(None)],
+                },
+            });
         let issues = CoreConstraints2016.validate_cpl(&cpl);
         assert!(
             issues.iter().any(|i| mentions(i, "EssenceDescriptorList")),
@@ -6074,6 +6247,8 @@ mod tests {
                 marker_sequences: vec![],
                 iab_sequences: vec![],
                 isxd_sequences: vec![],
+                extension_sequences: vec![],
+                unreadable_extension_sequences: vec![],
             },
         });
 
@@ -6121,6 +6296,8 @@ mod tests {
                 marker_sequences: vec![],
                 iab_sequences: vec![],
                 isxd_sequences: vec![],
+                extension_sequences: vec![],
+                unreadable_extension_sequences: vec![],
             },
         });
 
@@ -6177,6 +6354,8 @@ mod tests {
                 marker_sequences: vec![],
                 iab_sequences: vec![],
                 isxd_sequences: vec![],
+                extension_sequences: vec![],
+                unreadable_extension_sequences: vec![],
             },
         });
 
@@ -6312,6 +6491,8 @@ mod tests {
                 marker_sequences: vec![],
                 iab_sequences: vec![],
                 isxd_sequences: vec![],
+                extension_sequences: vec![],
+                unreadable_extension_sequences: vec![],
             },
         });
 
@@ -10754,6 +10935,31 @@ mod tests {
         let mut same = c1_cpl("2016", "T", &format!("{image}{image}"));
         same.source_xml = None;
         assert!(sequence_id_codes(&same, St2067_3Edition::V2020).is_empty());
+    }
+
+    /// Without the source XML (a JSON-loaded CPL), Extension Sequences are
+    /// still Sequences for §6.10.1: one sharing an Id with a modelled
+    /// Sequence is flagged; two identical ones may share it in 2020.
+    #[test]
+    fn extension_sequence_ids_are_checked_without_source_xml() {
+        let image = sequence_xml("MainImageSequence", "10", 24);
+        let ext = sequence_xml("x:DataSequence", "10", 24);
+        let mut cpl = c1_cpl("2016", "T", &format!("{image}{ext}"));
+        assert_eq!(
+            cpl.segment_list.segments[0]
+                .sequence_list
+                .extension_sequences
+                .len(),
+            1
+        );
+        cpl.source_xml = None;
+        assert_eq!(sequence_id_codes(&cpl, St2067_3Edition::V2020).len(), 1);
+
+        let ext11 = sequence_xml("x:DataSequence", "11", 24);
+        let mut same = c1_cpl("2016", "T", &format!("{image}{ext11}{ext11}"));
+        same.source_xml = None;
+        assert!(sequence_id_codes(&same, St2067_3Edition::V2020).is_empty());
+        assert_eq!(sequence_id_codes(&same, St2067_3Edition::V2016).len(), 1);
     }
 
     fn c1_codes(issues: &[ValidationIssue]) -> Vec<String> {

@@ -233,12 +233,12 @@ fn element_positions(doc: &Document, src: &str) -> HashMap<(usize, usize), NodeI
 /// O(log n). (uppsala's `node_line` / `node_column` scan the document from
 /// its start on every call.) Lines and columns are 1-based; a column counts
 /// bytes, as uppsala's do.
-struct LineIndex {
+pub(crate) struct LineIndex {
     newlines: Vec<usize>,
 }
 
 impl LineIndex {
-    fn new(text: &str) -> Self {
+    pub(crate) fn new(text: &str) -> Self {
         LineIndex {
             newlines: text
                 .bytes()
@@ -259,7 +259,7 @@ impl LineIndex {
     }
 
     /// Byte offset of `(line, column)`, if that line exists.
-    fn offset(&self, line: usize, column: usize) -> Option<usize> {
+    pub(crate) fn offset(&self, line: usize, column: usize) -> Option<usize> {
         let start = match line {
             0 => return None,
             1 => 0,

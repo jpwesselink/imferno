@@ -106,7 +106,7 @@ pub static UnlistedEssence: Rule<E> = Rule {
 pub static ParseError: Rule<E> = Rule {
     name: "ParseError",
     category: Category::Structure,
-    description: "IMF package failed to parse due to a structural error.",
+    description: "IMF package failed to parse due to a structural error. Nothing was validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off.",
     example: Some("Top-level error parsing ASSETMAP.xml — e.g. missing root <AssetMap> element or truncated stream."),
     editions: &[
         row(E::Current, "Package", Severity::Critical)
@@ -118,7 +118,7 @@ pub static ParseError: Rule<E> = Rule {
 pub static PklParseError: Rule<E> = Rule {
     name: "PklParseError",
     category: Category::Structure,
-    description: "A Packing List referenced by the AssetMap could not be parsed.",
+    description: "A Packing List referenced by the AssetMap could not be parsed. It was not validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off.",
     example: Some("PKL_<uuid>.xml is referenced from ASSETMAP but is malformed XML or violates the PKL schema."),
     editions: &[
         row(E::Current, "Package", Severity::Error),
@@ -129,7 +129,7 @@ pub static PklParseError: Rule<E> = Rule {
 pub static XmlAssetParseError: Rule<E> = Rule {
     name: "XmlAssetParseError",
     category: Category::Structure,
-    description: "An XML asset could not be parsed as CPL, OPL, or SCM.",
+    description: "An XML asset could not be parsed as CPL, OPL, or SCM. It was not validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off.",
     example: Some("An asset listed with a .xml suffix doesn't parse as CPL, OPL, or SCM (likely a misnamed file or a sidecar XML)."),
     editions: &[
         row(E::Current, "Package", Severity::Warning),
@@ -270,8 +270,50 @@ pub static PinNotApplied: Rule<E> = Rule {
     editions: &[row(E::Current, "Package", Severity::Warning)],
 };
 
+/// The CPL contains Sequences of a kind imferno does not validate (ST 2067-3
+/// §6.9.3 Extension Sequences, e.g. ST 2067-203 MGASADMSignalSequence). One
+/// notice per Sequence kind and CPL. A coverage notice, not a finding: it
+/// clears `ValidationReport::is_fully_validated`, not `is_compliant`.
+pub static ExtensionSequenceNotValidated: Rule<E> = Rule {
+    name: "ExtensionSequenceNotValidated",
+    category: Category::Structure,
+    description: "The CPL contains Sequences of a kind imferno does not validate (Extension Sequences, e.g. ST 2067-203 MGASADMSignalSequence or ST 2067-2 CommentarySequence). Their EssenceDescriptor and Track File references are counted, but their essence, their Track Files and the constraints of the specification that defines them were not checked. The report is therefore not fully validated (is_fully_validated = false); is_compliant is unaffected because nothing is known to be wrong.",
+    example: Some("The CPL contains 1 MGASADMSignalSequence (namespace http://www.smpte-ra.org/ns/2067-203/2022, ST 2067-203 MGA S-ADM), which imferno does not validate."),
+    editions: &[row(E::Current, "Cpl", Severity::Warning).reason(
+        "Content went unchecked, so a clean report must not read as fully validated; it is not an Error because no requirement is known to be violated.",
+    )],
+};
+
+/// The CPL XML could not be read to its end while its Extension Sequences
+/// were collected: it is not well-formed. Sequences after that point, and
+/// their references, are unknown. A coverage notice: the well-formedness
+/// error itself is reported by `XSD/ValidationAborted`.
+pub static SequenceListUnreadable: Rule<E> = Rule {
+    name: "SequenceListUnreadable",
+    category: Category::Structure,
+    description: "The CPL XML is not well-formed (e.g. an end tag whose prefix differs from its start tag, which the namespace-stripping CPL model does not notice), so its Extension Sequences could not all be collected. Sequences after that point and their references are unknown: DanglingEssenceDescriptor is not checked for this CPL and the report is not fully validated (is_fully_validated = false). The well-formedness error itself is reported by the XSD pre-pass (XSD/ValidationAborted).",
+    example: Some("<imfadm:MGASADMSignalSequence>…</imfsadm:MGASADMSignalSequence>"),
+    editions: &[row(E::Current, "Cpl", Severity::Warning).reason(
+        "Says what went unchecked because of the malformed XML; the XML error itself is reported once, by XSD/ValidationAborted.",
+    )],
+};
+
+/// Rules whose findings mean part of the input was not validated: any of
+/// them in a report, also suppressed or demoted by the rules, clears
+/// `ValidationReport::is_fully_validated`. A package or document that
+/// failed to parse was not validated either.
+pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
+    &ExtensionSequenceNotValidated,
+    &SequenceListUnreadable,
+    &ParseError,
+    &PklParseError,
+    &XmlAssetParseError,
+];
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
+    &ExtensionSequenceNotValidated,
+    &SequenceListUnreadable,
     &EditionAssumed,
     &EditionConflict,
     &EditionPinned,

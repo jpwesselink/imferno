@@ -702,6 +702,18 @@ pub fn format_report(report: &ImfReport, color: bool) -> String {
             c_red("failed", color),
             c_bold(&reasons.join(", "), color)
         );
+    } else if !report.validation.is_fully_validated {
+        let _ = writeln!(
+            out,
+            "{}",
+            c_yellow(
+                &format!(
+                    "valid, not fully validated (see warnings)  {} warning(s)",
+                    total_warnings
+                ),
+                color
+            )
+        );
     } else if total_warnings > 0 {
         let _ = writeln!(
             out,
@@ -976,6 +988,12 @@ fn format_markdown(result: &ValidationResult) -> String {
             total_errors,
             v.warnings.len()
         );
+    } else if !v.is_fully_validated {
+        let _ = writeln!(
+            out,
+            "**Result: VALID, not fully validated** (see warnings) — {} warning(s)",
+            v.warnings.len()
+        );
     } else if !v.warnings.is_empty() {
         let _ = writeln!(out, "**Result: VALID** — {} warning(s)", v.warnings.len());
     } else {
@@ -1093,6 +1111,19 @@ fn format_summary_text(out: &mut String, v: &ValidationReport, color: bool) {
             "\n{} {}",
             c_red("failed", color),
             c_bold(&reasons.join(", "), color)
+        );
+    } else if !v.is_fully_validated {
+        // Clean for what was checked, but part of the package was not.
+        let _ = writeln!(
+            out,
+            "\n{}",
+            c_yellow(
+                &format!(
+                    "valid, not fully validated (see warnings)  {} warning(s)",
+                    total_warnings
+                ),
+                color
+            )
         );
     } else if total_warnings > 0 {
         let _ = writeln!(

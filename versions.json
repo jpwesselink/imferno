@@ -91,12 +91,12 @@
       "path": "/pr-107/"
     },
     {
-      "label": "#121 fix/review-cpl-parse-appid",
-      "path": "/pr-121/"
-    },
-    {
       "label": "#123 fix/review-editrate-identity",
       "path": "/pr-123/"
+    },
+    {
+      "label": "#121 fix/review-cpl-parse-appid",
+      "path": "/pr-121/"
     }
   ],
   "latest": "/v3.0.1/"

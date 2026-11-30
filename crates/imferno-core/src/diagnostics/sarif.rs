@@ -347,6 +347,10 @@ pub fn to_sarif_with_root(report: &ValidationReport, root: Option<&std::path::Pa
     let mut run_props = BTreeMap::new();
     run_props.insert("isCompliant".to_string(), json!(report.is_compliant));
     run_props.insert("isPlayable".to_string(), json!(report.is_playable));
+    run_props.insert(
+        "isFullyValidated".to_string(),
+        json!(report.is_fully_validated),
+    );
     run_props.insert("profile".to_string(), json!(report.profile));
     run_props.insert("timestamp".to_string(), json!(report.timestamp));
 

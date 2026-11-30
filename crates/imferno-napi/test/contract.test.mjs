@@ -236,6 +236,34 @@ describe("runtime outputs conform to their declared types", () => {
     expect(scms[0].sidecarAssets[0].cplIds).toHaveLength(1);
   });
 
+  it("the S-ADM fixture exercises the ExtensionSequence shape", () => {
+    const r = api.validatePath(join(testData, "SADM/ST2067-203_audio_track_file__compliant"));
+    check("ValidationResult", r, "validatePath(SADM)");
+    const [cpl] = Object.values(r.package.compositionPlaylists);
+    const ext = cpl.SegmentList.Segment[0].SequenceList.ExtensionSequence;
+    expect(ext).toHaveLength(1);
+    expect(ext[0].Name).toBe("MGASADMSignalSequence");
+    expect(ext[0].Namespace).toBe("http://www.smpte-ra.org/ns/2067-203/2022");
+    expect(ext[0].ResourceList.Resource[0].SourceEncoding).toBe("27487f12-11ac-48a6-b415-8a4322456bc6");
+    expect(r.validation.errors.map((i) => i.code)).not.toContain(
+      "ST2067-3:2020:6.1.10.1/DanglingEssenceDescriptor",
+    );
+    // The S-ADM content is not validated: compliant for what was checked,
+    // but not fully validated.
+    expect(r.validation.warnings.map((i) => i.code)).toContain(
+      "IMFERNO:Cpl/ExtensionSequenceNotValidated",
+    );
+    // No error but the missing MXF where the fixtures are not fetched (the
+    // NAPI CI job): with them the package is compliant.
+    expect(
+      r.validation.errors
+        .map((i) => i.code)
+        .filter((c) => c !== "ST2067-2:2020:7.2/FileNotFound"),
+    ).toEqual([]);
+    expect(r.validation.critical).toEqual([]);
+    expect(r.validation.is_fully_validated).toBe(false);
+  });
+
   it("listRules → RuleInfo[]", () => {
     const rules = api.listRules();
     expect(rules.length).toBeGreaterThan(100);

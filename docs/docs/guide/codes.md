@@ -304,7 +304,10 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-201/SubDescriptorDuplicate` | IAB Track File shall contain exactly one IABSoundfieldLabelSubDescriptor (§5.10.2). | Audio | 5.10.2✓ error | 5.10.2✓ error | 5.10.2✓ error |
 | `ST2067-201/MCAChannelIDForbidden` | MCAChannelID shall not be present in the IAB Soundfield Label SubDescriptor (Annex C.2). | Audio | C.2✓ error | C.2✓ error | C.2✓ error |
 | `ST2067-201/EditRateNotIntegerMultiple` | IAB Track File Edit Rate shall be an integer multiple of the Main Image Virtual Track Edit Rate (§6.2). | Audio | 6.2✓ error | 6.2✓ error | 6.2.1✓ error |
-| `ST2067-201/IabChannelSubDescriptorRecommended` | Track File should carry an IABChannelSubDescriptor for each channel of each BedDefinition (§5.10.2; set defined in Annex E). | Audio | —✓ | —✓ | 5.10.2✓ warning |
+| `ST2067-201/IabChannelSubDescriptorRecommended` | Track File should carry an IABChannelSubDescriptor for each channel of each BedDefinition (§5.10.2; set defined in Annex E). | Audio | —✓ | —✓ | 5.10.2✓ info |
+| `ST2067-201/ConformsToSpecificationsMissing` | IAB Track File: the ConformsToSpecifications element (Annex B) shall be present in the Preface (§5.2). | Audio | 5.2✓ error | 5.2✓ error | 5.2✓ error |
+| `ST2067-201/ConformsToSpecificationsInvalid` | IAB Track File: ConformsToSpecifications shall contain a single instance of the IMF IAB Track File Level 0 UL, urn:smpte:ul:060E2B34.0401010D.01010201.02000000 (§5.2). | Audio | 5.2✓ error | 5.2✓ error | 5.2✓ error |
+| `ST2067-201/EssenceNotHomogeneous` | BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence). | Audio | 6.2.1✓ error | 6.2.1✓ error | 6.2.2✓ error |
 
 ## SMPTE ST 2067-202 — ISXD Plug-in
 
@@ -318,6 +321,8 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-202/ISXDVirtualTrackMissing` | A Composition that references an ISXD Track File shall contain one or more ISXD Virtual Tracks (§6). | Data | 6✓ error |
 | `ST2067-202/DataEssenceCodingMissing` | ISXDDataEssenceDescriptor: DataEssenceCoding shall be present (§9.3). | Data | 9.3✓ error |
 | `ST2067-202/DataEssenceCodingInvalid` | ISXDDataEssenceDescriptor: DataEssenceCoding shall be the UTF-8 Text Data Essence Coding UL (§9.3 Table 6). | Data | 9.3✓ error |
+| `ST2067-202/ContainerFormatMissing` | ISXDDataEssenceDescriptor: the Essence Container UL (ContainerFormat) shall be present (§9.1). | Data | 9.1✓ error |
+| `ST2067-202/EssenceContainerInvalid` | The Essence Container UL of an ISXD Track File shall be the Frame Wrapped ISXD Container UL, urn:smpte:ul:060e2b34.04010105.0e090607.01010103 (§9.1 Table 3), in the Essence Descriptor, the Preface and the Partition Packs. | Data | 9.1✓ error |
 
 ## XML Schema validation
 

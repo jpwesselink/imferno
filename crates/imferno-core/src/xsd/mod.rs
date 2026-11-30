@@ -407,7 +407,16 @@ fn drop_redundant(errors: Vec<uppsala::ValidationError>) -> Vec<uppsala::Validat
 }
 
 /// Validator settings shared by every schema imferno runs.
-fn configure(_validator: &mut uppsala::XsdValidator) {}
+///
+/// `set_lenient(true)` affects one check only: uppsala's strict mode rejects
+/// an `xs:anyURI` containing a space. W3C XML Schema 1.0 (2nd ed.) Part 2
+/// §3.2.17 says "Spaces are, in principle, allowed in the lexical space of
+/// anyURI" (the lexical mapping escapes them to `%20`), and XSD 1.1 widens
+/// the lexical space to any character sequence; so such a value is
+/// schema-valid. All other datatype and structure checks stay strict.
+fn configure(validator: &mut uppsala::XsdValidator) {
+    validator.set_lenient(true);
+}
 
 /// Validate an XML instance against a primary XSD that imports other
 /// SMPTE namespaces, resolving imports against a vendored schema

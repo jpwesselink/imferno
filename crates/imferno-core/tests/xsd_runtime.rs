@@ -644,3 +644,36 @@ fn max_cll_above_unsigned_short_fails_the_app2e_schema() {
     let ok = ht_cpl().replace(">0</n1:MaxCLL>", ">65535</n1:MaxCLL>");
     assert!(xsd_issues_of(&ok).is_empty(), "{:#?}", xsd_issues_of(&ok));
 }
+
+/// W3C XML Schema 1.0 2nd ed. Part 2 §3.2.17: "Spaces are, in principle,
+/// allowed in the lexical space of anyURI" (the lexical mapping escapes
+/// them to %20); XSD 1.1 makes the lexical space any character sequence.
+/// ContentVersion/Id is plain xs:anyURI (review H46, A7-2).
+#[test]
+fn any_uri_with_a_space_is_schema_valid() {
+    let xml = ht_cpl();
+    let start = xml
+        .find("<ContentVersion>")
+        .expect("HT CPL has a ContentVersion");
+    let id_start = start + xml[start..].find("<Id>").unwrap() + 4;
+    let id_end = id_start + xml[id_start..].find("</Id>").unwrap();
+    let spaced = format!("{}v1 final{}", &xml[..id_start], &xml[id_end..]);
+    let issues = xsd_issues_of(&spaced);
+    assert!(issues.is_empty(), "{issues:#?}");
+}
+
+/// Leniency is limited to the space: other datatypes stay strict.
+#[test]
+fn other_datatypes_stay_strict() {
+    let xml = ht_cpl().replacen(
+        "<IssueDate>2024-09-30T13:25:04</IssueDate>",
+        "<IssueDate>2024-09-30 13:25:04</IssueDate>",
+        1,
+    );
+    assert_ne!(xml, ht_cpl());
+    let issues = xsd_issues_of(&xml);
+    assert!(
+        issues.iter().any(|i| i.code == "XSD:CPL-2016/TypeInvalid"),
+        "{issues:#?}"
+    );
+}

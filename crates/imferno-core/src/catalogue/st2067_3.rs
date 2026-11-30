@@ -5,7 +5,7 @@
 #![allow(non_upper_case_globals)]
 
 use crate::diagnostics::rule::Strength::Shall;
-use crate::diagnostics::rule::{checked, AnyRule, Rule, Spec};
+use crate::diagnostics::rule::{absent, checked, AnyRule, Rule, Spec};
 use crate::diagnostics::Category;
 
 crate::diagnostics::rule::editions! {
@@ -115,11 +115,11 @@ pub static LocaleLanguageTagInvalid: Rule<E> = Rule {
     name: "LocaleLanguageTagInvalid",
     category: Category::Metadata,
     description: "Locale language tag does not conform to RFC 5646.",
-    example: Some("<Locale><LanguageList><Language>english</Language></LanguageList></Locale>  <!-- not RFC 5646 -->"),
+    example: Some("<Locale><LanguageList><Language>en_US</Language></LanguageList></Locale>  <!-- not RFC 5646: subtags are separated by '-' -->"),
     editions: &[
-        checked(E::V2013, "6.5.2", Shall),
-        checked(E::V2016, "6.5.2", Shall),
-        checked(E::V2020, "6.5.2", Shall),
+        checked(E::V2013, "6.5.2", Shall).interpret("Checks that the tag is well-formed per the RFC 5646 ABNF (Language-Tag, case-insensitive); whether its subtags are registered (a valid tag) is not checked.", None),
+        checked(E::V2016, "6.5.2", Shall).interpret("Checks that the tag is well-formed per the RFC 5646 ABNF (Language-Tag, case-insensitive); whether its subtags are registered (a valid tag) is not checked.", None),
+        checked(E::V2020, "6.5.2", Shall).interpret("Checks that the tag is well-formed per the RFC 5646 ABNF (Language-Tag, case-insensitive); whether its subtags are registered (a valid tag) is not checked.", None),
     ],
 };
 
@@ -376,6 +376,112 @@ pub static CplMediaType: Rule<E> = Rule {
     ],
 };
 
+/// Two Sequences share an Id.
+pub static UniqueSequenceId: Rule<E> = Rule {
+    name: "UniqueSequenceId",
+    category: Category::Structure,
+    description: "Two Sequences share an Id; the Id shall uniquely identify the Sequence.",
+    example: Some("<MainImageSequence><Id>urn:uuid:abc…</Id>…</MainImageSequence><MainAudioSequence><Id>urn:uuid:abc…</Id>…</MainAudioSequence>"),
+    editions: &[
+        checked(E::V2013, "6.10.1", Shall),
+        checked(E::V2016, "6.10.1", Shall),
+        checked(E::V2020, "6.10.1", Shall).interpret("2020 allows two Sequences with the same Id when they are identical; 'identical' is judged as for UniqueResourceId (raw Sequence elements compared by namespace URI and local name, attributes sorted, text resolved and trimmed, Ids case-insensitively), else on the parsed Sequences.", None),
+    ],
+};
+
+/// Two ContentMaturityRating elements of one Locale name the same Agency.
+pub static ContentMaturityRatingAgencyDuplicate: Rule<E> = Rule {
+    name: "ContentMaturityRatingAgencyDuplicate",
+    category: Category::Metadata,
+    description: "Two ContentMaturityRating elements of one ContentMaturityRatingList have the same Agency.",
+    example: Some("<ContentMaturityRating><Agency>http://www.mpaa.org/2003-ratings</Agency><Rating>R</Rating></ContentMaturityRating><ContentMaturityRating><Agency>http://www.mpaa.org/2003-ratings</Agency><Rating>PG-13</Rating></ContentMaturityRating>"),
+    editions: &[
+        checked(E::V2013, "6.5.4", Shall).interpret("Checked per ContentMaturityRatingList (one Locale), the list the sentence describes; Agency values are compared as written, after xs:anyURI whitespace collapsing.", None),
+        checked(E::V2016, "6.5.4", Shall).interpret("Checked per ContentMaturityRatingList (one Locale), the list the sentence describes; Agency values are compared as written, after xs:anyURI whitespace collapsing.", None),
+        checked(E::V2020, "6.5.4", Shall).interpret("Checked per ContentMaturityRatingList (one Locale), the list the sentence describes; Agency values are compared as written, after xs:anyURI whitespace collapsing.", None),
+    ],
+};
+
+/// Locale Region is not a region subtag.
+pub static LocaleRegionInvalid: Rule<E> = Rule {
+    name: "LocaleRegionInvalid",
+    category: Category::Metadata,
+    description: "Locale Region is not a region subtag (RFC 5646: 2ALPHA or 3DIGIT).",
+    example: Some("<RegionList><Region>USA</Region></RegionList>  <!-- region subtags are 2 letters or 3 digits -->"),
+    editions: &[
+        checked(E::V2013, "6.5.3", Shall).interpret("Checks the region subtag syntax (2ALPHA / 3DIGIT, any case); membership of the IANA Language Subtag Registry is not checked.", None),
+        checked(E::V2016, "6.5.3", Shall).interpret("Checks the region subtag syntax (2ALPHA / 3DIGIT, any case); membership of the IANA Language Subtag Registry is not checked.", None),
+        checked(E::V2020, "6.5.3", Shall).interpret("Checks the region subtag syntax (2ALPHA / 3DIGIT, any case); membership of the IANA Language Subtag Registry is not checked.", None),
+    ],
+};
+
+/// Signer present without Signature.
+pub static SignerWithoutSignature: Rule<E> = Rule {
+    name: "SignerWithoutSignature",
+    category: Category::Reference,
+    description: "The CPL has a Signer element but no Signature element.",
+    example: Some("<Signer>…</Signer> as a child of <CompositionPlaylist>, with no <ds:Signature>"),
+    editions: &[
+        checked(E::V2013, "6.1.17", Shall),
+        checked(E::V2016, "6.1.17", Shall),
+        checked(E::V2020, "6.1.17", Shall),
+    ],
+};
+
+/// Signature present without Signer.
+pub static SignatureWithoutSigner: Rule<E> = Rule {
+    name: "SignatureWithoutSigner",
+    category: Category::Reference,
+    description: "The CPL has a Signature element but no Signer element.",
+    example: Some(
+        "<ds:Signature>…</ds:Signature> as a child of <CompositionPlaylist>, with no <Signer>",
+    ),
+    editions: &[
+        checked(E::V2013, "6.1.18", Shall),
+        checked(E::V2016, "6.1.18", Shall),
+        checked(E::V2020, "6.1.18", Shall),
+    ],
+};
+
+/// A Resource has a Hash but no HashAlgorithm.
+pub static HashAlgorithmMissing: Rule<E> = Rule {
+    name: "HashAlgorithmMissing",
+    category: Category::Structure,
+    description: "A Resource has a Hash element but no HashAlgorithm element.",
+    example: Some("<Resource>…<Hash>yCsx…=</Hash></Resource>  <!-- no <HashAlgorithm> -->"),
+    editions: &[
+        absent(E::V2013).verified(),
+        absent(E::V2016).interpret("2016 §6.12.5 reads \"shall be present if the Hash algorithm is present\", which does not name the Hash element; not checked until the IMF User Group settles the reading.", None),
+        checked(E::V2020, "6.12.5", Shall),
+    ],
+};
+
+/// A Resource has a HashAlgorithm but no Hash.
+pub static HashAlgorithmWithoutHash: Rule<E> = Rule {
+    name: "HashAlgorithmWithoutHash",
+    category: Category::Structure,
+    description: "A Resource has a HashAlgorithm element but no Hash element.",
+    example: Some("<Resource>…<HashAlgorithm Algorithm=\"http://www.w3.org/2000/09/xmldsig#sha1\"/></Resource>  <!-- no <Hash> -->"),
+    editions: &[
+        absent(E::V2013).verified(),
+        absent(E::V2016).interpret("2016 §6.12.5 reads \"shall be present if the Hash algorithm is present\", which does not name the Hash element; not checked until the IMF User Group settles the reading.", None),
+        checked(E::V2020, "6.12.5", Shall),
+    ],
+};
+
+/// The Resource Hash does not match the track file.
+pub static ResourceHashMismatch: Rule<E> = Rule {
+    name: "ResourceHashMismatch",
+    category: Category::Asset,
+    description: "The Hash of a Resource does not match the digest of its track file.",
+    example: Some("<Hash>AAAA…=</Hash> with HashAlgorithm xmldsig#sha1, while the SHA-1 of the track file is yCsx…="),
+    editions: &[
+        absent(E::V2013).interpret("2013 §6.12.4 names SHA-256 and a \"160-bit integer\" (SHA-1's length); not checked until the IMF User Group settles which algorithm applies.", None),
+        checked(E::V2016, "6.12.4", Shall).interpret("Checked during hash verification, when the Resource has a HashAlgorithm and it is the algorithm of the track file's Packing List hash (the digest computed for the PKL check is reused).", None),
+        checked(E::V2020, "6.12.4", Shall).interpret("Checked during hash verification, when the Resource has a HashAlgorithm and it is the algorithm of the track file's Packing List hash (the digest computed for the PKL check is reused).", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &ContentTitleEmpty,
@@ -405,4 +511,12 @@ pub static ALL: &[&dyn AnyRule] = &[
     &VirtualTrackContinuity,
     &DanglingEssenceDescriptor,
     &CplMediaType,
+    &UniqueSequenceId,
+    &ContentMaturityRatingAgencyDuplicate,
+    &LocaleRegionInvalid,
+    &SignerWithoutSignature,
+    &SignatureWithoutSigner,
+    &HashAlgorithmMissing,
+    &HashAlgorithmWithoutHash,
+    &ResourceHashMismatch,
 ];

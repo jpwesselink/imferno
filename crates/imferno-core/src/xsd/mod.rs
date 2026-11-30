@@ -120,11 +120,25 @@ pub fn validate_parsed_cpl_as(
     cpl: &crate::cpl::CompositionPlaylist,
     edition: Option<crate::catalogue::st2067_3::St2067_3Edition>,
 ) -> Vec<ValidationIssue> {
-    use crate::catalogue::st2067_3::St2067_3Edition;
     let Some(source_xml) = &cpl.source_xml else {
         return Vec::new();
     };
-    let (primary_xsd, schema, foreign) = match &cpl.namespace {
+    validate_cpl_text_as(source_xml, &cpl.namespace, Some(cpl.id), edition)
+}
+
+/// The schema pass of [`validate_parsed_cpl_as`] on the raw text of a CPL in
+/// `namespace`. Also used for a document whose root is a
+/// `CompositionPlaylist` but which imferno could not parse into a model
+/// (no CPL Id is known then; the findings carry no CPL location). A
+/// document that is not well-formed gives `XSD/ValidationAborted`.
+pub fn validate_cpl_text_as(
+    source_xml: &str,
+    namespace: &crate::cpl::CplNamespace,
+    cpl_id: Option<crate::assetmap::ImfUuid>,
+    edition: Option<crate::catalogue::st2067_3::St2067_3Edition>,
+) -> Vec<ValidationIssue> {
+    use crate::catalogue::st2067_3::St2067_3Edition;
+    let (primary_xsd, schema, foreign) = match namespace {
         crate::cpl::CplNamespace::Smpte2067_3_2013 => {
             (IMF_CPL_2013_XSD, XsdSchema::Cpl2013, CPL_2013_FOREIGN)
         }
@@ -140,18 +154,22 @@ pub fn validate_parsed_cpl_as(
         // Emitted as Info (`XSD/NotValidated`); operators can silence it
         // with `XSD/NotValidated=off`.
         other => {
+            let mut loc = Location::new();
+            if let Some(id) = cpl_id {
+                loc = loc.with_cpl(id);
+            }
             return vec![ValidationIssue::from_rule(&xsd::NotValidated, XsdSchema::Unvendored,
                 format!(
                     "XSD validation skipped for CPL {}: no vendored schema covers namespace '{}' ({})",
-                    cpl.id,
+                    cpl_id.map_or_else(|| "(unread)".to_string(), |id| id.to_string()),
                     other,
                     other.spec_id(),
                 ),
             )
-            .with_location(Location::new().with_cpl(cpl.id))];
+            .with_location(loc)];
         }
     };
-    validate_composed(source_xml, primary_xsd, foreign, Some(cpl.id), schema)
+    validate_composed(source_xml, primary_xsd, foreign, cpl_id, schema)
 }
 
 /// Lax-wildcard namespaces of a 2067-3:2013 CPL with a vendored schema.

@@ -95,16 +95,16 @@
       "path": "/pr-114/"
     },
     {
-      "label": "#115 fix/review-extension-sequences",
-      "path": "/pr-115/"
-    },
-    {
       "label": "#116 fix/review-app2e-image",
       "path": "/pr-116/"
     },
     {
       "label": "#113 fix/review-mca-audio-labels",
       "path": "/pr-113/"
+    },
+    {
+      "label": "#115 fix/review-extension-sequences",
+      "path": "/pr-115/"
     }
   ],
   "latest": "/v3.0.1/"

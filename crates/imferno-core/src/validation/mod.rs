@@ -2866,7 +2866,7 @@ mod tests {
                     color_primaries: Some(primaries),
                     transfer_characteristic: Some(transfer),
                     coding_equations: Some(coding_eq),
-                    picture_compression: Some(VideoCodec::Jpeg2000),
+                    picture_compression: Some(VideoCodec::Jpeg2000Broadcast),
                     component_depth: Some(depth),
                     frame_layout: Some("FullFrame".to_string()),
                     display_f2_offset: None,
@@ -6920,6 +6920,8 @@ mod tests {
         cdci.frame_layout = Some("SeparateFields".to_string());
         cdci.field_dominance = Some(1);
         cdci.display_f2_offset = Some(0);
+        // A JPEG 2000 profile label (§6.2.5); BCP covers 1920x1080.
+        cdci.picture_compression = Some(VideoCodec::Jpeg2000Broadcast);
         cpl
     }
 
@@ -7703,6 +7705,43 @@ mod tests {
         );
     }
 
+    /// Interlaced image whose SampleRate is the field rate. ST 377-1:2019
+    /// G.2.2: "Sample Rate shall equal to the rate of Stored Rectangles ...
+    /// typically either the rate of fields or frames"; with SeparateFields
+    /// the Stored Rectangle is one field (ST 2067-21 §6.2.1 Table 9), and
+    /// §5.2.2 makes the field rate twice the frame rate. Working group #33
+    /// (photon#143) / regression R20: no rate error. The frame rate checked
+    /// against the Table 3 (2026: Table 2) interlaced column is then half
+    /// the SampleRate.
+    #[test]
+    fn app2e_accepts_interlaced_sample_rate_at_field_rate() {
+        for (frame, field) in [
+            (EditRate::new(25, 1), EditRate::new(50, 1)),
+            (EditRate::new(30, 1), EditRate::new(60, 1)),
+            (EditRate::new(30000, 1001), EditRate::new(60000, 1001)),
+        ] {
+            let mut cpl = cpl_1080i(frame);
+            cdci_mut(&mut cpl).sample_rate = Some(field);
+            for v in [
+                &App2E2020 as &dyn ConstraintsValidator,
+                &App2E2023,
+                &App2E2026,
+            ] {
+                let rate_issues: Vec<_> = v
+                    .validate_cpl(&cpl)
+                    .into_iter()
+                    .filter(|i| i.code.ends_with("/FrameRate"))
+                    .collect();
+                assert!(
+                    rate_issues.is_empty(),
+                    "{}: interlaced SampleRate {field:?} (field rate of {frame:?}) \
+                     must not be a FrameRate error: {rate_issues:#?}",
+                    v.spec_id()
+                );
+            }
+        }
+    }
+
     /// ST 2067-21 §5.2 Table 3 (2020 p6, 2023 p7): the only interlaced
     /// column is <=1920x1080, COLOR.1/2/3, 8 or 10 bit, 25 / 30 / 30000/1001,
     /// 4:2:2 Y'C'BC'R. Interlaced content outside it fits no column; the
@@ -7741,9 +7780,11 @@ mod tests {
                 Box::new(|c| c.sample_rate = Some(EditRate::new(24, 1))),
             ),
             (
-                "50 fps",
+                // Neither a frame rate nor a field rate of the column
+                // (48 / 2 = 24).
+                "48 fps",
                 "/FrameRate",
-                Box::new(|c| c.sample_rate = Some(EditRate::new(50, 1))),
+                Box::new(|c| c.sample_rate = Some(EditRate::new(48, 1))),
             ),
             (
                 "frame height 2160 (stored 1080 per field)",
@@ -8897,31 +8938,238 @@ mod tests {
         );
     }
 
-    /// Table 12: Missing VerticalSubsampling shall be flagged.
+    /// Table 12 (2020/2023; 2026 Table 11): "Black Ref Level | Shall be
+    /// present", likewise White Ref level and Color Range. An absent item is
+    /// reported under §6.4.1 (2026 §7.4.1) whatever the colour system.
     #[test]
-    fn app2e_flags_cdci_vertical_subsampling_missing() {
+    fn app2e_flags_cdci_ref_levels_missing() {
+        type Mutation = fn(&mut CDCIDescriptor);
+        let cases: [(&str, Mutation); 3] = [
+            ("BlackRefLevel", |c| c.black_ref_level = None),
+            ("WhiteRefLevel", |c| c.white_ref_level = None),
+            ("ColorRange", |c| c.color_range = None),
+        ];
+        for (item, mutate) in cases {
+            let mut cpl = cpl_with_cdci_descriptor(
+                ColorPrimaries::Bt709,
+                TransferCharacteristic::Bt709,
+                CodingEquations::Bt709,
+                10,
+            );
+            mutate(cdci_mut(&mut cpl));
+            for (v, code) in [
+                (
+                    &App2E2020 as &dyn ConstraintsValidator,
+                    "ST2067-21:2020:6.4.1/RefLevelMissing",
+                ),
+                (&App2E2023, "ST2067-21:2023:6.4.1/RefLevelMissing"),
+                (&App2E2026, "ST2067-21:2026:7.4.1/RefLevelMissing"),
+            ] {
+                let found: Vec<_> = v
+                    .validate_cpl(&cpl)
+                    .into_iter()
+                    .filter(|i| i.code == code)
+                    .collect();
+                assert!(
+                    found.len() == 1 && found[0].message.contains(item),
+                    "{}: missing {item} must be reported once: {found:#?}",
+                    v.spec_id()
+                );
+            }
+        }
+    }
+
+    /// 2023 Table 8 / 2026 Table 7: DisplayF2Offset "Shall be present if
+    /// interlaced structure is used".
+    #[test]
+    fn app2e_flags_interlaced_without_display_f2_offset() {
+        let mut cpl = cpl_1080i(EditRate::new(25, 1));
+        assert!(!App2E2023
+            .validate_cpl(&cpl)
+            .iter()
+            .any(|i| i.code.ends_with("/DisplayF2Offset")));
+        cdci_mut(&mut cpl).display_f2_offset = None;
+        for (v, code) in [
+            (
+                &App2E2020 as &dyn ConstraintsValidator,
+                "ST2067-21:2020:6.2.1/DisplayF2Offset",
+            ),
+            (&App2E2023, "ST2067-21:2023:6.2.1/DisplayF2Offset"),
+            (&App2E2026, "ST2067-21:2026:7.2.1.1/DisplayF2Offset"),
+        ] {
+            assert!(
+                v.validate_cpl(&cpl).iter().any(|i| i.code == code),
+                "{}: interlaced without DisplayF2Offset must give {code}",
+                v.spec_id()
+            );
+        }
+    }
+
+    /// ST 2067-21:2020/2023 §7.2 (2026 §8.2): "all image essence
+    /// characteristics specified in Section 5" and the JPEG 2000 profile
+    /// (2020) / Encoding Constraints (2023, 2026) remain constant within a
+    /// composition. Two image descriptors of the same colour system that
+    /// differ in another Section 5 characteristic, or in JPEG 2000 profile,
+    /// are heterogeneous.
+    #[test]
+    fn app2e_homogeneous_image_essence_compares_section_5_characteristics() {
+        let two = |second: &dyn Fn(&mut CDCIDescriptor)| {
+            let mut cpl = cpl_with_cdci_descriptor(
+                ColorPrimaries::Bt709,
+                TransferCharacteristic::Bt709,
+                CodingEquations::Bt709,
+                10,
+            );
+            let first = cpl
+                .essence_descriptor_list
+                .as_ref()
+                .unwrap()
+                .essence_descriptors[0]
+                .clone();
+            let mut other = first.clone();
+            other.id = uuid(11);
+            second(other.cdci_descriptor.as_mut().unwrap());
+            cpl.essence_descriptor_list
+                .as_mut()
+                .unwrap()
+                .essence_descriptors
+                .push(other);
+            cpl.segment_list.segments[0]
+                .sequence_list
+                .main_image_sequences[0]
+                .resource_list
+                .resources
+                .push(make_resource(Some(uuid(11))));
+            cpl
+        };
+        let flagged = |cpl: &CompositionPlaylist| {
+            [
+                (
+                    &App2E2020 as &dyn ConstraintsValidator,
+                    "ST2067-21:2020:7.2/HomogeneousImageEssence",
+                ),
+                (&App2E2023, "ST2067-21:2023:7.2/HomogeneousImageEssence"),
+                (&App2E2026, "ST2067-21:2026:8.2/HomogeneousImageEssence"),
+            ]
+            .iter()
+            .all(|(v, code)| v.validate_cpl(cpl).iter().any(|i| i.code == *code))
+        };
+        let clean = |cpl: &CompositionPlaylist| {
+            !App2E2023
+                .validate_cpl(cpl)
+                .iter()
+                .any(|i| i.code.ends_with("/HomogeneousImageEssence"))
+        };
+
+        // Identical apart from InstanceID: homogeneous (photon#216).
+        assert!(clean(&two(&|c| c.instance_id = Some("x".into()))));
+
+        type Mutation = Box<dyn Fn(&mut CDCIDescriptor)>;
+        let cases: Vec<(&str, Mutation)> = vec![
+            (
+                "frame size",
+                Box::new(|c| {
+                    c.stored_width = Some(1280);
+                    c.stored_height = Some(720);
+                }),
+            ),
+            ("bit depth", Box::new(|c| c.component_depth = Some(12))),
+            ("sampling", Box::new(|c| c.horizontal_subsampling = Some(1))),
+            (
+                "frame rate",
+                Box::new(|c| c.sample_rate = Some(EditRate::new(25, 1))),
+            ),
+            (
+                "frame structure",
+                Box::new(|c| {
+                    c.frame_layout = Some("SeparateFields".into());
+                    c.stored_height = Some(540);
+                }),
+            ),
+            (
+                "JPEG 2000 profile",
+                Box::new(|c| c.picture_compression = Some(VideoCodec::Jpeg2000Imf2k)),
+            ),
+        ];
+        for (name, mutate) in cases {
+            assert!(
+                flagged(&two(mutate.as_ref())),
+                "image descriptors differing in {name} are heterogeneous"
+            );
+        }
+    }
+
+    /// Two interlaced descriptors of one composition, one giving SampleRate
+    /// as the frame rate (25) and one as the field rate (50): ST 377-1 G.2.2
+    /// allows both (working group #33), so the frame rate is the same and
+    /// the composition is homogeneous.
+    #[test]
+    fn app2e_homogeneous_image_essence_equates_interlaced_field_and_frame_rate() {
+        let mut cpl = cpl_1080i(EditRate::new(25, 1));
+        cdci_mut(&mut cpl).sample_rate = Some(EditRate::new(25, 1));
+        let mut other = cpl
+            .essence_descriptor_list
+            .as_ref()
+            .unwrap()
+            .essence_descriptors[0]
+            .clone();
+        other.id = uuid(11);
+        other.cdci_descriptor.as_mut().unwrap().sample_rate = Some(EditRate::new(50, 1));
+        cpl.essence_descriptor_list
+            .as_mut()
+            .unwrap()
+            .essence_descriptors
+            .push(other);
+        cpl.segment_list.segments[0]
+            .sequence_list
+            .main_image_sequences[0]
+            .resource_list
+            .resources
+            .push(make_resource(Some(uuid(11))));
+        for v in [
+            &App2E2020 as &dyn ConstraintsValidator,
+            &App2E2023,
+            &App2E2026,
+        ] {
+            let issues = v.validate_cpl(&cpl);
+            assert!(
+                !issues
+                    .iter()
+                    .any(|i| i.code.ends_with("/HomogeneousImageEssence")),
+                "{}: SampleRate 25 vs 50 on interlaced descriptors is one frame rate: {issues:#?}",
+                v.spec_id()
+            );
+        }
+    }
+
+    /// Table 12 (2020/2023; 2026 Table 11) says only "Vertical Subsampling
+    /// | Shall be 01h." -- unlike Color Siting and the ref levels it has no
+    /// "Shall be present". ST 377-1:2019 G.2.28 gives the item a default of
+    /// one and G.2.27 lists 4:4:4 / 4:2:2 as "1 (or omitted)", so an absent
+    /// item carries 01h and conforms. Its value is still checked when present.
+    #[test]
+    fn app2e_accepts_cdci_vertical_subsampling_missing() {
         let mut cpl = cpl_with_cdci_descriptor(
             ColorPrimaries::Bt709,
             TransferCharacteristic::Bt709,
             CodingEquations::Bt709,
             10,
         );
-        if let Some(ref mut edl) = cpl.essence_descriptor_list {
-            for ed in &mut edl.essence_descriptors {
-                if let Some(ref mut cdci) = ed.cdci_descriptor {
-                    cdci.vertical_subsampling = None;
-                }
-            }
+        cdci_mut(&mut cpl).vertical_subsampling = None;
+        for v in [
+            &App2E2020 as &dyn ConstraintsValidator,
+            &App2E2023,
+            &App2E2026,
+        ] {
+            let issues = v.validate_cpl(&cpl);
+            assert!(
+                !issues
+                    .iter()
+                    .any(|i| i.code.ends_with("/VerticalSubsampling")),
+                "{}: absent VerticalSubsampling (default 1) must not be flagged: {issues:#?}",
+                v.spec_id()
+            );
         }
-        let v = App2E2023;
-        let issues = v.validate_cpl(&cpl);
-        assert!(
-            issues
-                .iter()
-                .any(|i| mentions(i, "6.4.1/VerticalSubsampling")),
-            "Should flag missing VerticalSubsampling: {:#?}",
-            issues,
-        );
     }
 
     /// Table 12: ComponentDepth not in {8,10,12,16} shall be flagged.
@@ -9816,6 +10064,8 @@ mod tests {
                 c.black_ref_level = Some(256);
                 c.white_ref_level = Some(3760);
                 c.color_range = Some(3585);
+                // §6.1.4: a profile label, not the JPEG 2000 node label.
+                c.picture_compression = Some(VideoCodec::Jpeg2000Broadcast);
             }
             c7.extension_properties.as_mut().unwrap().max_cll = Some(1000);
             c7.extension_properties.as_mut().unwrap().max_fall = Some(400);

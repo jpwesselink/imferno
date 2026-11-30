@@ -609,6 +609,108 @@ pub static SoundfieldGroupMissingMCAAudioElementKind: Rule<E> = Rule {
     ],
 };
 
+/// Every MCA label sub-descriptor shall carry MCATagName (§5.3.6.5 Table 7).
+pub static MCATagNameMissing: Rule<E> = Rule {
+    name: "MCATagNameMissing",
+    category: Category::Audio,
+    description: "AudioChannel, SoundfieldGroup and GroupOfSoundfieldGroups label sub-descriptors shall carry MCATagName (§5.3.6.5 Table 7).",
+    example: Some("AudioChannelLabelSubDescriptor with no <MCATagName> item"),
+    editions: &[
+        checked(E::V2013, "5.3.6.5", Shall),
+        checked(E::V2016, "5.3.6.5", Shall),
+        checked(E::V2020, "5.3.6.5", Shall),
+    ],
+};
+
+/// GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitle (§5.3.6.5 Table 7).
+pub static GroupOfSoundfieldGroupsMissingMCATitle: Rule<E> = Rule {
+    name: "GroupOfSoundfieldGroupsMissingMCATitle",
+    category: Category::Audio,
+    description:
+        "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitle (§5.3.6.5 Table 7).",
+    example: Some("GroupOfSoundfieldGroupsLabelSubDescriptor with no <MCATitle> item"),
+    editions: &[
+        checked(E::V2013, "5.3.6.5", Shall),
+        checked(E::V2016, "5.3.6.5", Shall),
+        checked(E::V2020, "5.3.6.5", Shall),
+    ],
+};
+
+/// GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitleVersion (§5.3.6.5 Table 7).
+pub static GroupOfSoundfieldGroupsMissingMCATitleVersion: Rule<E> = Rule {
+    name: "GroupOfSoundfieldGroupsMissingMCATitleVersion",
+    category: Category::Audio,
+    description:
+        "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitleVersion (§5.3.6.5 Table 7).",
+    example: Some("GroupOfSoundfieldGroupsLabelSubDescriptor with no <MCATitleVersion> item"),
+    editions: &[
+        checked(E::V2013, "5.3.6.5", Shall),
+        checked(E::V2016, "5.3.6.5", Shall),
+        checked(E::V2020, "5.3.6.5", Shall),
+    ],
+};
+
+/// GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioContentKind (§5.3.6.5 Table 7).
+pub static GroupOfSoundfieldGroupsMissingMCAAudioContentKind: Rule<E> = Rule {
+    name: "GroupOfSoundfieldGroupsMissingMCAAudioContentKind",
+    category: Category::Audio,
+    description: "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioContentKind (§5.3.6.5 Table 7).",
+    example: Some("GroupOfSoundfieldGroupsLabelSubDescriptor with no <MCAAudioContentKind> item"),
+    editions: &[
+        checked(E::V2013, "5.3.6.5", Shall),
+        checked(E::V2016, "5.3.6.5", Shall),
+        checked(E::V2020, "5.3.6.5", Shall),
+    ],
+};
+
+/// GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7).
+pub static GroupOfSoundfieldGroupsMissingMCAAudioElementKind: Rule<E> = Rule {
+    name: "GroupOfSoundfieldGroupsMissingMCAAudioElementKind",
+    category: Category::Audio,
+    description: "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7).",
+    example: Some("GroupOfSoundfieldGroupsLabelSubDescriptor with no <MCAAudioElementKind> item"),
+    editions: &[
+        checked(E::V2013, "5.3.6.5", Shall),
+        checked(E::V2016, "5.3.6.5", Shall),
+        checked(E::V2020, "5.3.6.5", Shall),
+    ],
+};
+
+/// The audio Quantization and Sampling Rate shall remain constant within a Composition (§6.2.1 Table 11).
+pub static AudioEssenceNotHomogeneous: Rule<E> = Rule {
+    name: "AudioEssenceNotHomogeneous",
+    category: Category::Audio,
+    description: "Within a Composition, the audio Quantization and Sampling Rate (Table 11) shall remain constant across the Audio Track Files (§6.2.1).",
+    example: Some("One MainAudioSequence references a 48000/1 track file, another a 96000/1 one"),
+    editions: &[
+        checked(E::V2013, "6.2.1", Shall),
+        checked(E::V2016, "6.2.1", Shall),
+        checked(E::V2020, "6.2.1", Shall),
+    ],
+};
+
+/// Audio Track Files of one Virtual Track shall have identical sets of MCA label sub-descriptors (§6.3.2).
+pub static AudioVirtualTrackLabelsDiffer: Rule<E> = Rule {
+    name: "AudioVirtualTrackLabelsDiffer",
+    category: Category::Audio,
+    description: "All Audio Track Files referenced by one Virtual Track shall have identical sets of GroupOfSoundfieldGroups, SoundfieldGroup and AudioChannel label sub-descriptors (§6.3.2).",
+    example: Some("One Audio Virtual Track whose first Resource is a 5.1 track file and whose second is a stereo one"),
+    editions: &[
+        checked(E::V2013, "6.3.2", Shall).interpret(
+            "Checked as a necessary condition: the files' labels, by kind and MCA Label Dictionary ID, shall be the same multiset. MCALinkIDs are per-file UUIDs and are not compared.",
+            None,
+        ),
+        checked(E::V2016, "6.3.2", Shall).interpret(
+            "Checked as a necessary condition: the files' labels, by kind and MCA Label Dictionary ID, shall be the same multiset. MCALinkIDs are per-file UUIDs and are not compared.",
+            None,
+        ),
+        checked(E::V2020, "6.3.2", Shall).interpret(
+            "Checked as a necessary condition: the files' labels, by kind and MCA Label Dictionary ID, shall be the same multiset. MCALinkIDs are per-file UUIDs and are not compared.",
+            None,
+        ),
+    ],
+};
+
 /// TimedTextDescriptor UCSEncoding must be UTF-8.
 pub static TimedTextUCSEncodingNotUTF8: Rule<E> = Rule {
     name: "TimedTextUCSEncodingNotUTF8",
@@ -747,6 +849,13 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SoundfieldGroupMissingMCATitleVersion,
     &SoundfieldGroupMissingMCAAudioContentKind,
     &SoundfieldGroupMissingMCAAudioElementKind,
+    &MCATagNameMissing,
+    &GroupOfSoundfieldGroupsMissingMCATitle,
+    &GroupOfSoundfieldGroupsMissingMCATitleVersion,
+    &GroupOfSoundfieldGroupsMissingMCAAudioContentKind,
+    &GroupOfSoundfieldGroupsMissingMCAAudioElementKind,
+    &AudioEssenceNotHomogeneous,
+    &AudioVirtualTrackLabelsDiffer,
     &TimedTextUCSEncodingNotUTF8,
     &TimedTextNamespaceNotIMSC,
     &TimedTextResourceMIMETypeUnsupported,

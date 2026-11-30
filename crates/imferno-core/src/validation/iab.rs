@@ -9,10 +9,10 @@
 
 // codes live in iab_codes.rs (declared from validation/mod.rs)
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::catalogue::st2067_201::{self, St2067_201Edition};
-use crate::cpl::{CompositionPlaylist, McaTagSymbol};
+use crate::cpl::{CompositionPlaylist, IABEssenceDescriptor, McaTagSymbol};
 use crate::diagnostics::{Location, ValidationIssue};
 use crate::validation::ConstraintsValidator;
 
@@ -95,18 +95,20 @@ fn validate_iab(cpl: &CompositionPlaylist, spec_ed: St2067_201Edition) -> Vec<Va
     let check_channel_count = st2067_201::ChannelCountNotZero.in_edition(spec_ed);
     validate_iab_descriptors(cpl, spec_ed, check_channel_count, &mut issues);
     validate_iab_sequences(cpl, spec_ed, &mut issues);
+    validate_iab_homogeneous_essence(cpl, spec_ed, &mut issues);
     issues
 }
 
-/// ST 2067-201:2026 Annex E §E.2 — Warning-level recommendation.
+/// ST 2067-201:2026 §5.10.2: "An IAB Track File should contain one instance
+/// of an IAB Channel SubDescriptor, as defined in Annex E, for each channel
+/// of each BedDefinition."
 ///
-/// Walks every `IABEssenceDescriptor` in the CPL and flags those
-/// whose `SubDescriptors` block carries zero `IABChannelSubDescriptor`
-/// entries. The 2026 prose says "should contain one instance for each
-/// channel of each BedDefinition" — without parsing the IAB bitstream
-/// we can't count BedDefinition channels, so we use the conservative
-/// "any presence" heuristic: zero entries → warn; one or more → assume
-/// the writer met the recommendation.
+/// The BedDefinitions are in the Immersive Audio Bitstream, which is not
+/// decoded (and the 2026 descriptor's ChannelCount "shall be ignored"), so
+/// zero `IABChannelSubDescriptor` entries cannot be told apart from an
+/// object-only bitstream, which meets the recommendation with none. The
+/// catalogue row is an Info notice saying so, not a Warning (review A5-9);
+/// one or more entries are taken to meet it.
 fn validate_iab_channel_sub_descriptor_recommendation(
     cpl: &CompositionPlaylist,
     issues: &mut Vec<ValidationIssue>,
@@ -136,8 +138,11 @@ fn validate_iab_channel_sub_descriptor_recommendation(
                     &st2067_201::IabChannelSubDescriptorRecommended,
                     St2067_201Edition::V2026,
                     format!(
-                        "IABEssenceDescriptor {}: no <IABChannelSubDescriptor> entries — \
-                         ST 2067-201:2026 Annex E §E.2 recommends one per channel of each BedDefinition.",
+                        "IABEssenceDescriptor {}: no <IABChannelSubDescriptor> entries. \
+                         ST 2067-201:2026 §5.10.2 recommends one per channel of each \
+                         BedDefinition (Annex E); the Immersive Audio Bitstream is not \
+                         decoded, so whether it has any is unknown. With no BedDefinition \
+                         (object-only) none are needed.",
                         ed.id,
                     ),
                 )
@@ -679,6 +684,126 @@ fn validate_iab_sequences(
     }
 }
 
+/// ST 2067-201 §6.2.1 (2019, 2021; 2026 §6.2.2) Homogeneous Essence: "The
+/// following characteristics of the Immersive Audio Bitstream shall remain
+/// constant for all IAB Track Files referenced by a given IAB Virtual
+/// Track: BitDepth, FrameRate, SampleRate".
+///
+/// §5.9 sets the descriptor items from the first instance of each in the
+/// bitstream: QuantizationBits (BitDepth), SampleRate (FrameRate) and
+/// AudioSampleRate (SampleRate). The descriptors the Resources of one
+/// Virtual Track (TrackId, across Segments) reference are compared on
+/// these items; an item absent from a descriptor is not compared (its
+/// absence is reported by the §5.9 rules). One finding per Virtual Track.
+fn validate_iab_homogeneous_essence(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_201Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    type Item = (
+        &'static str,
+        fn(&IABEssenceDescriptor) -> Option<(u64, u64)>,
+    );
+    const ITEMS: [Item; 3] = [
+        ("QuantizationBits (BitDepth)", |d| {
+            d.quantization_bits.map(|q| (u64::from(q), 1))
+        }),
+        ("SampleRate (FrameRate)", |d| {
+            d.sample_rate
+                .map(|r| (u64::from(r.numerator), u64::from(r.denominator)))
+        }),
+        ("AudioSampleRate (SampleRate)", |d| {
+            d.audio_sample_rate
+                .map(|r| (u64::from(r.numerator), u64::from(r.denominator)))
+        }),
+    ];
+
+    let Some(edl) = &cpl.essence_descriptor_list else {
+        return;
+    };
+    let descriptors: HashMap<String, &IABEssenceDescriptor> = edl
+        .essence_descriptors
+        .iter()
+        .filter_map(|ed| Some((ed.id.to_string(), ed.iab_essence_descriptor.as_ref()?)))
+        .collect();
+
+    // TrackId → the IAB descriptors its Resources reference, in CPL order.
+    let mut tracks: Vec<(String, Vec<String>)> = Vec::new();
+    for segment in &cpl.segment_list.segments {
+        for seq in &segment.sequence_list.iab_sequences {
+            let track = seq.track_id.to_string();
+            let at = match tracks.iter().position(|(t, _)| *t == track) {
+                Some(at) => at,
+                None => {
+                    tracks.push((track, Vec::new()));
+                    tracks.len() - 1
+                }
+            };
+            for resource in &seq.resource_list.resources {
+                let Some(se) = resource.source_encoding.as_ref().map(|s| s.to_string()) else {
+                    continue;
+                };
+                if descriptors.contains_key(&se) && !tracks[at].1.contains(&se) {
+                    tracks[at].1.push(se);
+                }
+            }
+        }
+    }
+
+    for (track, eds) in tracks {
+        if eds.len() < 2 {
+            continue;
+        }
+        let differing: Vec<String> = ITEMS
+            .iter()
+            .filter_map(|&(item, value)| {
+                let values: Vec<(&String, (u64, u64))> = eds
+                    .iter()
+                    .filter_map(|ed| Some((ed, value(descriptors[ed])?)))
+                    .collect();
+                let &(_, (n0, d0)) = values.first()?;
+                // Rationals compare by value: 48000/1 equals 96000/2.
+                if values.iter().all(|&(_, (n, d))| {
+                    u128::from(n) * u128::from(d0) == u128::from(n0) * u128::from(d)
+                }) {
+                    return None;
+                }
+                let shown: Vec<String> = values
+                    .iter()
+                    .map(|(ed, (n, d))| match item {
+                        "QuantizationBits (BitDepth)" => format!("{n} (EssenceDescriptor {ed})"),
+                        _ => format!("{n}/{d} (EssenceDescriptor {ed})"),
+                    })
+                    .collect();
+                Some(format!("{item}: {}", shown.join(", ")))
+            })
+            .collect();
+        if differing.is_empty() {
+            continue;
+        }
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_201::EssenceNotHomogeneous,
+                spec_ed,
+                format!(
+                    "IAB Virtual Track {track}: the CPL EssenceDescriptors of the IAB Track \
+                     Files it references differ in {}. BitDepth, FrameRate and SampleRate \
+                     shall remain constant for all IAB Track Files of an IAB Virtual Track \
+                     (ST 2067-201 Homogeneous Essence). The CPL descriptors are compared, so \
+                     either the bitstreams differ or a CPL descriptor does not match its \
+                     Track File.",
+                    differing.join("; "),
+                ),
+            )
+            .with_location(
+                Location::new()
+                    .with_cpl(cpl.id)
+                    .with_path(format!("IABSequence[TrackId={track}]")),
+            ),
+        );
+    }
+}
+
 #[cfg(test)]
 mod namespace_tests {
     use super::*;
@@ -733,21 +858,27 @@ mod plugin_2026_tests {
         )
     }
 
-    /// 2026 fires the §5.10.2 recommendation warning when the IAB
-    /// descriptor has zero `IABChannelSubDescriptor` entries.
+    /// 2026 §5.10.2: "An IAB Track File should contain one instance of an
+    /// IAB Channel SubDescriptor ... for each channel of each
+    /// BedDefinition." With zero entries the descriptor meets that for an
+    /// object-only bitstream (no BedDefinition) and misses it otherwise;
+    /// the bitstream is not decoded, so this is a notice (Info) that says
+    /// so, not a Warning that the recommendation is missed (review A5-9).
     #[test]
-    fn plugin_2026_warns_when_iab_channel_subdescriptors_absent() {
+    fn plugin_2026_notes_when_iab_channel_subdescriptors_absent() {
         let xml = cpl_xml_with_iab_subdescriptors("<IABSoundfieldLabelSubDescriptor/>");
         let cpl = parse_cpl(&xml).expect("CPL should parse");
         let issues = AppIabPlugin2026.validate_cpl(&cpl);
         let hit = issues
             .iter()
-            .find(|i| i.code == "ST2067-201:2026:5.10.2/IabChannelSubDescriptorRecommended");
+            .find(|i| i.code == "ST2067-201:2026:5.10.2/IabChannelSubDescriptorRecommended")
+            .unwrap_or_else(|| panic!("expected the §5.10.2 notice, got: {issues:#?}"));
+        assert_eq!(hit.severity, Severity::Info);
         assert!(
-            hit.is_some(),
-            "expected the §5.10.2 IABChannelSubDescriptor warning, got: {issues:#?}"
+            hit.message.contains("no BedDefinition"),
+            "the notice names the object-only case: {}",
+            hit.message
         );
-        assert_eq!(hit.unwrap().severity, Severity::Warning);
     }
 
     /// 2026 does NOT fire the warning when at least one

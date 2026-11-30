@@ -25,6 +25,10 @@ pub mod essence;
 // which exist on wasm32 (browsers don't see MXF binaries).
 #[cfg(not(target_arch = "wasm32"))]
 pub mod iab_labeling;
+/// ST 2067-2 §5.1.5 / §6.5 / §7.3.1 Track File identification: the
+/// Top-level File Package UID, read from RegXML. Native-only.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod identification;
 /// ST 2067-202 §9.1 Essence Container UL of an ISXD Track File, against
 /// RegXML and the header partition pack. Native-only like `iab_labeling`.
 #[cfg(not(target_arch = "wasm32"))]

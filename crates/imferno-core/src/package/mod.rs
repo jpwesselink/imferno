@@ -2696,6 +2696,82 @@ impl Imferno {
         issues
     }
 
+    /// ST 2067-2 §4.2 and §7.3.1: the UUID versions of the Packing List Ids.
+    ///
+    /// UUIDs that identify assets have Version 4 (§4.2): the Asset Id of a
+    /// Track File (MXF), OPL and, in 2020 Table 19, SCM. The Packing List's
+    /// own Id is not checked: whether the Packing List is an asset under
+    /// §4.2 is open (an IMF UG question), and no Error without a clear SHALL.
+    /// 2016 and 2020 §7.3.1 give every asset Table 19 does not list a Type 5
+    /// Id; 2013 sets no such rule, so there every asset Id has Version 4.
+    /// A CPL's Id is checked by the CPL validator, not here. An XML asset
+    /// that was not read as a CPL, OPL or SCM (missing, or unparseable: its
+    /// kind is unknown) is skipped. Under 2016 an SCM is skipped too: 2016
+    /// Table 19 does not list it, while ST 2067-9 identifies it by its own
+    /// Id (an open question, not guessed).
+    fn asset_id_version_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
+        let mut pkls: Vec<_> = self.packing_lists.values().collect();
+        pkls.sort_by_key(|pkl| pkl.id.to_string());
+        let mut issues = Vec::new();
+        let version = |id: &ImfUuid| id.0.get_version_num();
+        let not_v4 = |what: String, id: &ImfUuid| {
+            pkg_issue(
+                &st2067_2::UuidNotVersion4,
+                spec_ed,
+                format!(
+                    "{what} {id} is a version {} UUID; UUIDs that identify assets shall have \
+                     Version 4",
+                    version(id)
+                ),
+            )
+            .map(|i| i.with_context("asset_uuid", id.to_string()))
+        };
+        for pkl in pkls {
+            for asset in &pkl.asset_list.assets {
+                if self.composition_playlists.contains_key(&asset.id) {
+                    continue;
+                }
+                let scm = self.sidecar_composition_maps.contains_key(&asset.id);
+                let listed = asset.mime_type.is_mxf()
+                    || self.output_profile_lists.contains_key(&asset.id)
+                    || (scm && spec_ed == St2067_2Edition::V2020);
+                if (scm && spec_ed == St2067_2Edition::V2016)
+                    || (!listed && !scm && asset.mime_type.is_xml())
+                {
+                    continue;
+                }
+                if listed || spec_ed == St2067_2Edition::V2013 {
+                    if version(&asset.id) != 4 {
+                        issues.extend(not_v4(format!("PKL {} asset", pkl.id), &asset.id));
+                    }
+                } else if version(&asset.id) != 5 {
+                    issues.extend(
+                        pkg_issue(
+                            &st2067_2::AssetIdNotType5,
+                            spec_ed,
+                            format!(
+                                "PKL {} lists asset {} ({}) with a version {} UUID; an asset \
+                                 Table 19 does not list (a CPL, Track File, OPL{}) shall have a \
+                                 Type 5 UUID made from its SHA-1 hash",
+                                pkl.id,
+                                asset.id,
+                                asset.mime_type,
+                                version(&asset.id),
+                                if spec_ed == St2067_2Edition::V2020 {
+                                    " or SCM"
+                                } else {
+                                    ""
+                                },
+                            ),
+                        )
+                        .map(|i| i.with_context("asset_uuid", asset.id.to_string())),
+                    );
+                }
+            }
+        }
+        issues
+    }
+
     /// PKL assets whose Id is not an AssetMap asset (XML only, no disk).
     fn pkl_assets_not_in_assetmap(&self) -> Vec<FileValidationError> {
         let assetmap_ids: std::collections::HashSet<ImfUuid> = self
@@ -2920,6 +2996,9 @@ impl Imferno {
             report.add(issue);
         }
         for issue in self.media_type_issues(spec_ed, selection) {
+            report.add(issue);
+        }
+        for issue in self.asset_id_version_issues(spec_ed) {
             report.add(issue);
         }
 
@@ -3621,6 +3700,16 @@ impl Imferno {
                             )
                         }) {
                         Ok(regxml) => {
+                            for issue in self.track_file_identity_issues(
+                                &pkl.id,
+                                asset.id,
+                                path,
+                                Some(&regxml),
+                                spec_ed,
+                                core_pin.map(|p| p.edition),
+                            ) {
+                                report.add(issue);
+                            }
                             for issue in crate::mxf::audio_mca::check_audio_mca(
                                 &regxml, path, spec_ed, c4.edition,
                             ) {
@@ -3676,6 +3765,16 @@ impl Imferno {
                                 crate::mxf::metadata::regxml_error_issue(path, &e)
                                     .with_context("asset_uuid", asset.id.to_string()),
                             );
+                            for issue in self.track_file_identity_issues(
+                                &pkl.id,
+                                asset.id,
+                                path,
+                                None,
+                                spec_ed,
+                                core_pin.map(|p| p.edition),
+                            ) {
+                                report.add(issue);
+                            }
                         }
                     }
                 }
@@ -3833,6 +3932,113 @@ impl Imferno {
     }
 
     /// The CPLs any of whose Virtual Tracks reference track file `id`.
+    /// ST 2067-2 Track File identification of the MXF asset `id` that PKL
+    /// `pkl_id` lists, from its header metadata (`regxml`, `None` when it
+    /// did not convert): §5.1.5 form of the Top-level File Package UID,
+    /// 2013 §7.2 / 2016, 2020 §7.3.1 (the Packing List Asset Id, under the
+    /// package edition `spec_ed`) and §6.5 (the CPL TrackFileIds that
+    /// resolve to the file, under each CPL's edition or `core_pin`). When
+    /// the Top-level File Package cannot be told, a coverage notice.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn track_file_identity_issues(
+        &self,
+        pkl_id: &ImfUuid,
+        id: ImfUuid,
+        path: &Path,
+        regxml: Option<&str>,
+        spec_ed: St2067_2Edition,
+        core_pin: Option<St2067_2Edition>,
+    ) -> Vec<ValidationIssue> {
+        use crate::mxf::identification::{top_level_file_package, TopLevelPackage};
+        let file = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let at = |issue: ValidationIssue| {
+            issue
+                .with_location(Location::new().with_file(path.to_path_buf()))
+                .with_context("asset_uuid", id.to_string())
+        };
+        let not_validated = |why: String| {
+            vec![at(ValidationIssue::from_rule(
+                &imferno::TrackFileIdentityNotValidated,
+                ImfernoEdition::Current,
+                format!(
+                    "Track File '{file}' ({id}): {why}, so its Packing List Asset Id and the CPL \
+                     TrackFileIds that resolve to it were not compared with its Top-level File \
+                     Package UID"
+                ),
+            ))]
+        };
+        let umid = match regxml.map(top_level_file_package) {
+            None => return not_validated("its header metadata could not be read".into()),
+            Some(TopLevelPackage::NotFound) => {
+                return not_validated(
+                    "no File Package referenced by its Material Package was found".into(),
+                )
+            }
+            Some(TopLevelPackage::Several(v)) => {
+                return not_validated(format!(
+                    "its Material Package references {} File Packages",
+                    v.len()
+                ))
+            }
+            Some(TopLevelPackage::One(u)) => u,
+        };
+        let material = ImfUuid(umid.material_number());
+        let mut issues = Vec::new();
+        if !umid.has_imf_form() {
+            issues.extend(
+                pkg_issue(
+                    &st2067_2::PackageUidForm,
+                    spec_ed,
+                    format!(
+                        "Track File '{file}' ({id}) has Top-level File Package UID {umid}; its \
+                         first 16 bytes shall be 060a2b34.01010105.01010f20.13000000"
+                    ),
+                )
+                .map(at),
+            );
+        }
+        if material != id {
+            issues.extend(
+                pkg_issue(
+                    &st2067_2::AssetIdPackageUidMismatch,
+                    spec_ed,
+                    format!(
+                        "PKL {pkl_id} lists Track File '{file}' as {id}, but the material number \
+                         of its Top-level File Package UID {umid} is {material}"
+                    ),
+                )
+                .map(at),
+            );
+            let mut cpls = self.referencing_cpls(&id);
+            cpls.sort_by_key(|c| c.id.to_string());
+            for cpl in cpls {
+                let ed = core_pin
+                    .or_else(|| crate::validation::cpl_core_edition(cpl).map(|c| c.edition))
+                    .unwrap_or(spec_ed);
+                issues.push(
+                    at(ValidationIssue::from_rule(
+                        &st2067_2::TrackFileIdPackageUidMismatch,
+                        ed,
+                        format!(
+                        "CPL {} TrackFileId {id} resolves to Track File '{file}', whose Top-level \
+                         File Package UID {umid} has material number {material}",
+                        cpl.id
+                    ),
+                    ))
+                    .with_location(
+                        Location::new()
+                            .with_cpl(cpl.id)
+                            .with_file(path.to_path_buf()),
+                    ),
+                );
+            }
+        }
+        issues
+    }
+
     fn referencing_cpls(&self, id: &ImfUuid) -> Vec<&CompositionPlaylist> {
         self.composition_playlists
             .values()

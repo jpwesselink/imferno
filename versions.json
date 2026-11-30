@@ -89,6 +89,10 @@
     {
       "label": "#107 ci/wasm-pack-from-crates",
       "path": "/pr-107/"
+    },
+    {
+      "label": "#113 fix/review-mca-audio-labels",
+      "path": "/pr-113/"
     }
   ],
   "latest": "/v3.0.1/"

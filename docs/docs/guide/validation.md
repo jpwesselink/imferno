@@ -16,7 +16,9 @@ Validation returns a `ValidationReport` — a structured result with issues sort
 
 **Application profile validation** — ST 2067-21 App2E, ST 2067-201 IAB, ST 2067-202 ISXD
 
-**Hash validation** — SHA-1/SHA-256 against PKL declarations (on by default in the CLI, the Rust API and `@imferno/node`'s `validatePath` / `validateUri`; opt out with `--skip-hashes` / `skip_hashes` / `skipHashes`, or skip every disk read with `--skip-disk-checks`; not available in WASM or for in-memory input, which have no files to hash)
+**Hash validation** — SHA-1/SHA-256 against PKL declarations (on by default for a package on local disk in the CLI, the Rust API and `@imferno/node`'s `validatePath` / `validateUri`; opt out with `--skip-hashes` / `skip_hashes` / `skipHashes`, or skip every disk read with `--skip-disk-checks` / `skip_disk_checks` / `skipDiskChecks`).
+
+Presence, size, hash and MXF header checks need the package's files on local disk. For S3 input (`s3://`) only the XML is read, and for in-memory XML (the Rust API with plain file names) there are no files: the checks do not run, and the report says so with an `IMFERNO:Package/DiskChecksNotRun` info notice, unless the disk checks were turned off on request. The in-memory JS entry points (`validate` / `buildReport` in `@imferno/node` and `@imferno/wasm`) have no disk by definition: their disk checks are always off and they report no notice.
 
 ## Compliance flags
 

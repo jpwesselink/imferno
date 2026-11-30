@@ -60,7 +60,7 @@ pub fn parse_binding_options(
     scope: OptionScope,
 ) -> Result<ValidationOptions, String> {
     let obj = match value {
-        None | Some(serde_json::Value::Null) => return Ok(ValidationOptions::default()),
+        None | Some(serde_json::Value::Null) => return Ok(defaults(scope)),
         Some(serde_json::Value::Object(obj)) => obj,
         Some(other) => {
             return Err(format!(
@@ -69,6 +69,13 @@ pub fn parse_binding_options(
             ))
         }
     };
+
+    // `null` is "not set" for every key, before any other check.
+    let obj: serde_json::Map<String, serde_json::Value> = obj
+        .iter()
+        .filter(|(_, v)| !v.is_null())
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
 
     for key in obj.keys() {
         if !scope.accepts(key) {
@@ -79,7 +86,7 @@ pub fn parse_binding_options(
         }
     }
 
-    let get = |key: &str| obj.get(key).filter(|v| !v.is_null());
+    let get = |key: &str| obj.get(key);
     let string = |key: &str| -> Result<Option<&str>, String> {
         match get(key) {
             None => Ok(None),
@@ -125,9 +132,18 @@ pub fn parse_binding_options(
             .transpose()?
             .flatten(),
         aggregate_repeats: boolean("aggregateRepeats")?,
-        skip_disk_checks: boolean("skipDiskChecks")?,
+        // In-memory XML has no disk: the disk checks are off, not "could
+        // not run" (no `DiskChecksNotRun` notice).
+        skip_disk_checks: scope == OptionScope::InMemory || boolean("skipDiskChecks")?,
         skip_hashes: boolean("skipHashes")?,
     })
+}
+
+fn defaults(scope: OptionScope) -> ValidationOptions {
+    ValidationOptions {
+        skip_disk_checks: scope == OptionScope::InMemory,
+        ..ValidationOptions::default()
+    }
 }
 
 fn type_name(v: &serde_json::Value) -> &'static str {
@@ -199,6 +215,46 @@ mod tests {
         .unwrap();
         assert!(o.skip_hashes && o.skip_disk_checks);
         assert!(parse(json!({"credentials": null}), OptionScope::Uri).is_ok());
+    }
+
+    /// `null` is "not set" for every key, before the scope check: JS
+    /// `undefined` in an options object arrives as `null`.
+    #[test]
+    fn null_is_not_set_for_every_key_in_every_scope() {
+        for scope in [OptionScope::InMemory, OptionScope::Path, OptionScope::Uri] {
+            let o = parse(
+                json!({"skipHashes": null, "skipDiskChecks": null, "credentials": null, "coreSpec": null}),
+                scope,
+            )
+            .unwrap_or_else(|e| panic!("{scope:?}: {e}"));
+            assert!(!o.skip_hashes, "{scope:?}");
+        }
+    }
+
+    /// In-memory XML has no package directory: the disk checks are off by
+    /// construction, not "could not run".
+    #[test]
+    fn in_memory_scope_turns_disk_checks_off() {
+        assert!(
+            parse(json!({}), OptionScope::InMemory)
+                .unwrap()
+                .skip_disk_checks
+        );
+        assert!(
+            parse_binding_options(None, OptionScope::InMemory)
+                .unwrap()
+                .skip_disk_checks
+        );
+        assert!(
+            !parse(json!({}), OptionScope::Path)
+                .unwrap()
+                .skip_disk_checks
+        );
+        assert!(
+            !parse_binding_options(None, OptionScope::Uri)
+                .unwrap()
+                .skip_disk_checks
+        );
     }
 
     #[test]

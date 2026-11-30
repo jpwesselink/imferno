@@ -178,7 +178,8 @@ fn to_js_value<T: Serialize>(value: &T) -> Result<JsValue, JsValue> {
 /// in-memory keys are accepted.
 fn parse_options(options_js: &JsValue) -> Result<ValidationOptions, JsValue> {
     if options_js.is_null() || options_js.is_undefined() {
-        return Ok(ValidationOptions::default());
+        return parse_binding_options(None, OptionScope::InMemory)
+            .map_err(|e| JsValue::from_str(&e));
     }
     let opts: serde_json::Value = serde_wasm_bindgen::from_value(options_js.clone())
         .map_err(|e| JsValue::from_str(&format!("Invalid options argument: {}", e)))?;

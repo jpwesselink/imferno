@@ -336,6 +336,21 @@ describe('malformed options are errors', () => {
     it('null and undefined mean not set', () => {
         expect(() => wasm.validate(packageFiles, { coreSpec: null, app2eSpec: undefined })).not.toThrow();
     });
+
+    // Before the scope check too: a disk key WASM does not take is fine as null.
+    it('null means not set for every key', () => {
+        expect(() => wasm.validate(packageFiles, { skipHashes: null, skipDiskChecks: null })).not.toThrow();
+        expect(() => wasm.buildReport(packageFiles, { skipHashes: null, credentials: null })).not.toThrow();
+    });
+});
+
+describe('in-memory input has no disk', () => {
+    // The disk checks are off by definition, not "could not run": no notice.
+    it('reports no DiskChecksNotRun notice', () => {
+        const { validation } = wasm.validate(packageFiles);
+        const codes = validation.info.map((i) => i.code);
+        expect(codes.filter((c) => c.endsWith('/DiskChecksNotRun'))).toEqual([]);
+    });
 });
 
 describe('buildReport keeps rule warnings', () => {

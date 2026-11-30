@@ -145,3 +145,153 @@ fn size_mismatch_is_reported_once() {
     assert_eq!(count(&report, "SizeMismatch"), 1, "{report}");
     assert_eq!(count(&report, "ChecksumMismatch"), 0, "{report}");
 }
+
+// ── Disk checks that cannot run ─────────────────────────────────────────────
+
+/// The package's XML keyed the way `read_xml_files` keys an S3 listing.
+fn s3_file_map(dir: &tempfile::TempDir) -> std::collections::HashMap<String, String> {
+    ["ASSETMAP.xml", "PKL.xml"]
+        .iter()
+        .map(|name| {
+            let xml = std::fs::read_to_string(dir.path().join(name)).unwrap();
+            (format!("s3://bucket/pkg/{name}"), xml)
+        })
+        .collect()
+}
+
+/// Remote input (s3://) has no local directory: presence, size and hash
+/// checks cannot run, and the report says so rather than staying silent.
+#[test]
+fn remote_input_reports_that_disk_checks_did_not_run() {
+    let dir = package(b"hellO");
+    for skip_hashes in [false, true] {
+        let options = ValidationOptions {
+            skip_hashes,
+            ..Default::default()
+        };
+        let result = validate(s3_file_map(&dir), &options);
+        assert_eq!(
+            count(&result.validation, "DiskChecksNotRun"),
+            1,
+            "skip_hashes {skip_hashes}: {}",
+            result.validation
+        );
+        assert_eq!(count(&result.validation, "ChecksumMismatch"), 0);
+    }
+}
+
+/// Plain file names (in-memory XML) have no directory either.
+#[test]
+fn in_memory_input_reports_that_disk_checks_did_not_run() {
+    let dir = package(b"hello");
+    let files = ["ASSETMAP.xml", "PKL.xml"]
+        .iter()
+        .map(|n| {
+            (
+                n.to_string(),
+                std::fs::read_to_string(dir.path().join(n)).unwrap(),
+            )
+        })
+        .collect();
+    let result = validate(files, &ValidationOptions::default());
+    assert_eq!(count(&result.validation, "DiskChecksNotRun"), 1);
+}
+
+/// No notice when the disk checks ran, or when the caller turned them off.
+#[test]
+fn no_disk_notice_when_checks_ran_or_were_skipped_on_request() {
+    let dir = package(b"hello");
+    let local = validate(read_dir(dir.path()).unwrap(), &ValidationOptions::default());
+    assert_eq!(count(&local.validation, "DiskChecksNotRun"), 0);
+    let skipped = validate(
+        s3_file_map(&dir),
+        &ValidationOptions {
+            skip_disk_checks: true,
+            ..Default::default()
+        },
+    );
+    assert_eq!(count(&skipped.validation, "DiskChecksNotRun"), 0);
+}
+
+// ── validate_parallel = validate ────────────────────────────────────────────
+
+/// Every package directory under `test-data/` (one with an ASSETMAP.xml).
+#[cfg(feature = "tokio")]
+fn test_data_packages() -> Vec<std::path::PathBuf> {
+    fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        let mut subdirs = Vec::new();
+        for e in entries.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                subdirs.push(p);
+            } else if p
+                .file_name()
+                .is_some_and(|n| n.eq_ignore_ascii_case("ASSETMAP.xml"))
+            {
+                out.push(dir.to_path_buf());
+            }
+        }
+        for d in subdirs {
+            walk(&d, out);
+        }
+    }
+    let mut out = Vec::new();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-data");
+    walk(&root, &mut out);
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// Every finding per bucket, serialised and sorted: CPLs are validated in
+/// hash-map order and contexts are hash maps, so order is not stable
+/// between runs; `Value` maps serialise with sorted keys.
+#[cfg(feature = "tokio")]
+fn findings(report: &ValidationReport) -> Vec<(&'static str, Vec<String>)> {
+    let bucket = |name, issues: &[ValidationIssue]| {
+        let mut v: Vec<String> = issues
+            .iter()
+            .map(|i| serde_json::to_value(i).unwrap().to_string())
+            .collect();
+        v.sort();
+        (name, v)
+    };
+    vec![
+        bucket("critical", &report.critical),
+        bucket("errors", &report.errors),
+        bucket("warnings", &report.warnings),
+        bucket("info", &report.info),
+        bucket("suppressed", &report.suppressed),
+    ]
+}
+
+/// The parallel hash pass (CLI, Node) gives exactly the findings of the
+/// sequential one, on every test-data package.
+#[cfg(feature = "tokio")]
+#[test]
+fn validate_parallel_matches_validate_on_test_data() {
+    use imferno_core::package::{validate_parallel, HashProgressTracker};
+    let packages = test_data_packages();
+    assert!(packages.len() > 10, "test-data not found: {packages:?}");
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    for dir in packages {
+        let files = read_dir(&dir).unwrap();
+        let options = ValidationOptions::default();
+        let seq = validate(files.clone(), &options);
+        let par = rt.block_on(validate_parallel(
+            files,
+            &options,
+            4,
+            std::sync::Arc::new(HashProgressTracker::new()),
+        ));
+        assert_eq!(
+            findings(&seq.validation),
+            findings(&par.validation),
+            "{}",
+            dir.display()
+        );
+    }
+}

@@ -720,6 +720,7 @@ IMFERNO/EditionConflict | - | IMFERNO:Package/EditionConflict | Warning | should
 IMFERNO/EditionPinned | - | IMFERNO:Package/EditionPinned | Info | may | unverified
 IMFERNO/PinNotApplied | - | IMFERNO:Package/PinNotApplied | Warning | should | unverified
 IMFERNO/DeliveryNotChecked | - | IMFERNO:Package/DeliveryNotChecked | Info | may | unverified
+IMFERNO/DiskChecksNotRun | - | IMFERNO:Package/DiskChecksNotRun | Info | may | unverified
 IMFERNO/OpenFailed | - | IMFERNO:Mxf/OpenFailed | Critical | shall | unverified
 IMFERNO/PartitionPackParseFailed | - | IMFERNO:Mxf/PartitionPackParseFailed | Critical | shall | unverified
 IMFERNO/RegXmlConversionFailed | - | IMFERNO:Mxf/RegXmlConversionFailed | Warning | should | unverified

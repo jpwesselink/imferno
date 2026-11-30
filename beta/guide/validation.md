@@ -16,7 +16,9 @@ Validation returns a `ValidationReport` — a structured result with issues sort
 
 **Application profile validation** — ST 2067-21 App2E, ST 2067-201 IAB, ST 2067-202 ISXD
 
-**Hash validation** — SHA-1/SHA-256 against PKL declarations (on by default; use `--skip-hashes` to opt out; not available in WASM)
+**Hash validation** — SHA-1/SHA-256 against PKL declarations (on by default for a package on local disk in the CLI, the Rust API and `@imferno/node`'s `validatePath` / `validateUri`; opt out with `--skip-hashes` / `skip_hashes` / `skipHashes`, or skip every disk read with `--skip-disk-checks` / `skip_disk_checks` / `skipDiskChecks`).
+
+Presence, size, hash and MXF header checks need the package's files on local disk. For S3 input (`s3://`) only the XML is read, and for in-memory XML (the Rust API with plain file names) there are no files: the checks do not run, and the report says so with an `IMFERNO:Package/DiskChecksNotRun` info notice, unless the disk checks were turned off on request. The in-memory JS entry points (`validate` / `buildReport` in `@imferno/node` and `@imferno/wasm`) have no disk by definition: their disk checks are always off and they report no notice.
 
 ## Compliance flags
 
@@ -37,8 +39,15 @@ imferno validate /path/to/your.imp --skip-hashes
 # JSON output (full ValidationReport)
 imferno validate /path/to/your.imp --format json
 
-# CI mode — always exit 0
+# CI mode — report only, always exit 0
 imferno validate /path/to/your.imp --format json --exit-zero
+```
+
+The exit code is the same in every format: `0` = no errors, `1` = errors or
+critical issues (or a package that cannot be loaded), `2` = invalid
+arguments. See [Exit codes](/imferno/beta/reference/cli/index.md#exit-codes).
+
+```sh
 ```
 
 The CLI also accepts `file://` URIs and (with `--features aws-s3`)
@@ -70,7 +79,10 @@ println!("{}", report.summary());
 ```rust
 let files = read_dir("/path/to/your.imp")?;
 let pkg = Imferno::parse(files)?;
-let report = pkg.validate_hashes(&ValidationOptions::default());
+// Hashes are verified by default whenever the package is on disk.
+let report = pkg.validate(&ValidationOptions::default());
+// Presence and size only:
+let report = pkg.validate(&ValidationOptions { skip_hashes: true, ..Default::default() });
 ```
 
 #### Cloud storage (S3)

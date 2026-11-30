@@ -242,6 +242,13 @@ describe("runtime outputs conform to their declared types", () => {
     expect(r.validation.errors.map((i) => i.code)).not.toContain(
       "ST2067-3:2020:6.1.10.1/DanglingEssenceDescriptor",
     );
+    // The S-ADM content is not validated: compliant for what was checked,
+    // but not fully validated.
+    expect(r.validation.warnings.map((i) => i.code)).toContain(
+      "IMFERNO:Cpl/ExtensionSequenceNotValidated",
+    );
+    expect(r.validation.is_compliant).toBe(true);
+    expect(r.validation.is_fully_validated).toBe(false);
   });
 
   it("listRules → RuleInfo[]", () => {

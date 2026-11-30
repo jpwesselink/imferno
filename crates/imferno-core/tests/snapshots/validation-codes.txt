@@ -724,6 +724,7 @@ XSD/NotValidated | SCM-2018 | absent
 XSD/NotValidated | OPL-2014 | absent
 XSD/NotValidated | custom | absent
 XSD/NotValidated | unvendored | XSD:unvendored/NotValidated | Info | may | unverified
+IMFERNO/ExtensionSequenceNotValidated | - | IMFERNO:Cpl/ExtensionSequenceNotValidated | Warning | should | unverified
 IMFERNO/EditionAssumed | - | IMFERNO:Package/EditionAssumed | Info | may | unverified
 IMFERNO/EditionConflict | - | IMFERNO:Package/EditionConflict | Warning | should | unverified
 IMFERNO/EditionPinned | - | IMFERNO:Package/EditionPinned | Info | may | unverified

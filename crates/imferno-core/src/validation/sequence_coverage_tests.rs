@@ -515,3 +515,119 @@ fn extension_sequences_are_kept_per_segment() {
     assert!(second.extension_sequences.is_empty());
     assert_eq!(second.main_image_sequences.len(), 1);
 }
+
+// ── H8: content imferno does not validate is reported ───────────────────────
+
+fn not_validated(issues: &[ValidationIssue]) -> Vec<&ValidationIssue> {
+    issues
+        .iter()
+        .filter(|i| i.code == "IMFERNO:Cpl/ExtensionSequenceNotValidated")
+        .collect()
+}
+
+/// The ST 2067-203 test material: one notice naming the S-ADM sequence, a
+/// Warning (not an Error: nothing is known to be wrong).
+#[test]
+fn sadm_signal_sequence_is_reported_as_not_validated() {
+    let xml = include_str!(
+        "../../../../test-data/SADM/ST2067-203_audio_track_file__compliant/CPL_3a8d80e8-80ab-4152-be80-3ba86c032ead.xml"
+    );
+    let issues = validate(xml);
+    let found = not_validated(&issues);
+    assert_eq!(found.len(), 1, "{issues:#?}");
+    assert_eq!(found[0].severity, crate::Severity::Warning);
+    for s in [
+        "MGASADMSignalSequence",
+        "http://www.smpte-ra.org/ns/2067-203/2022",
+        "ST 2067-203",
+        "not validated",
+    ] {
+        assert!(found[0].message.contains(s), "{s}: {}", found[0].message);
+    }
+}
+
+/// One notice per Sequence kind and CPL, however many Segments carry it;
+/// each kind is named.
+#[test]
+fn one_notice_per_extension_sequence_kind() {
+    let xml = cpl_xml(
+        &[500, 501],
+        &[
+            format!(
+                "{}{}{}",
+                image(24),
+                seq("x:VendorSequence", 11, 101, &[tf(21, 24, 501, 601)]),
+                seq("cc:CommentarySequence", 12, 102, &[tf(22, 24, 501, 601)])
+            ),
+            format!(
+                "{}{}{}",
+                seq("cc:MainImageSequence", 13, 100, &[tf(23, 24, 500, 600)]),
+                seq("x:VendorSequence", 14, 101, &[tf(24, 24, 501, 601)]),
+                seq("cc:CommentarySequence", 15, 102, &[tf(25, 24, 501, 601)])
+            ),
+        ],
+    );
+    let issues = validate(&xml);
+    let found = not_validated(&issues);
+    assert_eq!(found.len(), 2, "{issues:#?}");
+    assert!(found.iter().any(|i| i.message.contains("VendorSequence")));
+    assert!(found
+        .iter()
+        .any(|i| i.message.contains("CommentarySequence")));
+}
+
+/// Control: a CPL with only modelled Sequences gets no notice.
+#[test]
+fn modelled_sequences_get_no_not_validated_notice() {
+    let xml = cpl_xml(
+        &[500],
+        &[format!(
+            "{}{}",
+            seq("MarkerSequence", 11, 101, &[marker(21, 24)]),
+            image(24)
+        )],
+    );
+    assert!(not_validated(&validate(&xml)).is_empty());
+}
+
+// ── An unknown element named like the model's field cannot break parsing ──────
+
+/// A vendor element that happens to be called `ExtensionSequence` (the name
+/// the model's field serialises under), malformed or repeated, must not make
+/// a CPL fail to parse: unknown SequenceList children are ignored as before.
+#[test]
+fn vendor_element_named_extension_sequence_does_not_break_parsing() {
+    for vendor in [
+        "<x:ExtensionSequence>not a sequence</x:ExtensionSequence>".to_string(),
+        "<x:ExtensionSequence><Foo>1</Foo></x:ExtensionSequence>".to_string(),
+        format!(
+            "<x:ExtensionSequence/>{}<x:ExtensionSequence>junk</x:ExtensionSequence>",
+            seq("cc:MainAudioSequence", 12, 102, &[tf(22, 24, 500, 600)])
+        ),
+    ] {
+        let xml = cpl_xml(&[500], &[format!("{}{vendor}", image(24))]);
+        let cpl = parse_cpl(&xml).unwrap_or_else(|e| panic!("{vendor}: {e}"));
+        let sl = &cpl.segment_list.segments[0].sequence_list;
+        assert_eq!(sl.main_image_sequences.len(), 1, "{vendor}");
+        assert!(sl.extension_sequences.is_empty(), "{vendor}");
+    }
+}
+
+/// A well-formed one is an Extension Sequence like any other.
+#[test]
+fn vendor_sequence_named_extension_sequence_is_kept() {
+    let xml = cpl_xml(
+        &[500, 501],
+        &[format!(
+            "{}{}",
+            image(24),
+            seq("x:ExtensionSequence", 11, 101, &[tf(21, 24, 501, 601)])
+        )],
+    );
+    let cpl = parse_cpl(&xml).expect("CPL parses");
+    let ext = &cpl.segment_list.segments[0]
+        .sequence_list
+        .extension_sequences;
+    assert_eq!(ext.len(), 1);
+    assert_eq!(ext[0].name, "ExtensionSequence");
+}

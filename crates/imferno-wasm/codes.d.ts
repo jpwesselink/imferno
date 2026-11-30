@@ -236,6 +236,7 @@ export declare const codes: {
     readonly NotValidated: "XSD/NotValidated";
   };
   readonly IMFERNO: {
+    readonly ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated";
     readonly EditionAssumed: "IMFERNO/EditionAssumed";
     readonly EditionConflict: "IMFERNO/EditionConflict";
     readonly EditionPinned: "IMFERNO/EditionPinned";

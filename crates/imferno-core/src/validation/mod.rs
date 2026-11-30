@@ -1278,6 +1278,72 @@ fn validate_core_structure(
 
     // Asset Identification: CPL Id vs the AssetMap asset Id it was loaded under.
     validate_cpl_id_matches_assetmap(cpl, spec_ed, issues);
+
+    // Content imferno does not validate is said so (review H8).
+    report_extension_sequences_not_validated(cpl, issues);
+}
+
+/// The specification behind a known Extension Sequence namespace, for the
+/// notice text.
+fn extension_namespace_spec(namespace: &str) -> Option<&'static str> {
+    [
+        (
+            "http://www.smpte-ra.org/ns/2067-203/",
+            "ST 2067-203 MGA S-ADM",
+        ),
+        ("http://www.smpte-ra.org/ns/2067-204/", "ST 2067-204 ADM"),
+        ("http://www.smpte-ra.org/schemas/2067-2/", "ST 2067-2"),
+        ("http://www.smpte-ra.org/ns/2067-2/", "ST 2067-2"),
+    ]
+    .into_iter()
+    .find(|(prefix, _)| namespace.starts_with(prefix))
+    .map(|(_, spec)| spec)
+}
+
+/// `IMFERNO:Cpl/ExtensionSequenceNotValidated`: one Warning per Extension
+/// Sequence kind (element name and namespace) in the CPL. Their references
+/// are counted (§6.1.10.1), but nothing about their essence or the
+/// specification that defines them is checked, so the report must not read
+/// as fully validated (the rule clears `is_fully_validated`).
+fn report_extension_sequences_not_validated(
+    cpl: &CompositionPlaylist,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    /// ((namespace, name), count, first segment), in first-seen order.
+    type Kind<'a> = ((Option<&'a str>, &'a str), usize, usize);
+    let mut kinds: Vec<Kind> = Vec::new();
+    for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
+        for seq in &segment.sequence_list.extension_sequences {
+            let key = (seq.namespace.as_deref(), seq.name.as_str());
+            match kinds.iter_mut().find(|(k, _, _)| *k == key) {
+                Some((_, n, _)) => *n += 1,
+                None => kinds.push((key, 1, seg_idx)),
+            }
+        }
+    }
+    for ((namespace, name), count, first_segment) in kinds {
+        let ns = match namespace {
+            Some(ns) => match extension_namespace_spec(ns) {
+                Some(spec) => format!("namespace {ns}, {spec}"),
+                None => format!("namespace {ns}"),
+            },
+            None => "no namespace".to_string(),
+        };
+        issues.push(
+            ValidationIssue::from_rule(
+                &imferno::ExtensionSequenceNotValidated,
+                ImfernoEdition::Current,
+                format!(
+                    "The CPL contains {count} {name} ({ns}), a Sequence kind imferno does not \
+                     validate: its references to EssenceDescriptors and Track Files are \
+                     counted, but its essence, its Track Files and the constraints of the \
+                     specification that defines it were not validated. The package is not \
+                     fully validated."
+                ),
+            )
+            .with_location(Location::new().with_cpl(cpl.id).with_segment(first_segment)),
+        );
+    }
 }
 
 /// Asset Identification (ST 2067-2:2013 §7.2 Table 18; 2016 and 2020 §7.3.1

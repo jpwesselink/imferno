@@ -259,8 +259,27 @@ pub static PinNotApplied: Rule<E> = Rule {
     editions: &[row(E::Current, "Package", Severity::Warning)],
 };
 
+/// The CPL contains Sequences of a kind imferno does not validate (ST 2067-3
+/// §6.9.3 Extension Sequences, e.g. ST 2067-203 MGASADMSignalSequence). One
+/// notice per Sequence kind and CPL. A coverage notice, not a finding: it
+/// clears `ValidationReport::is_fully_validated`, not `is_compliant`.
+pub static ExtensionSequenceNotValidated: Rule<E> = Rule {
+    name: "ExtensionSequenceNotValidated",
+    category: Category::Structure,
+    description: "The CPL contains Sequences of a kind imferno does not validate (Extension Sequences, e.g. ST 2067-203 MGASADMSignalSequence or ST 2067-2 CommentarySequence). Their EssenceDescriptor and Track File references are counted, but their essence, their Track Files and the constraints of the specification that defines them were not checked. The report is therefore not fully validated (is_fully_validated = false); is_compliant is unaffected because nothing is known to be wrong.",
+    example: Some("The CPL contains 1 MGASADMSignalSequence (namespace http://www.smpte-ra.org/ns/2067-203/2022, ST 2067-203 MGA S-ADM), which imferno does not validate."),
+    editions: &[row(E::Current, "Cpl", Severity::Warning).reason(
+        "Content went unchecked, so a clean report must not read as fully validated; it is not an Error because no requirement is known to be violated.",
+    )],
+};
+
+/// Rules whose findings mean part of the input was not validated: any of
+/// them left in a report clears `ValidationReport::is_fully_validated`.
+pub static NOT_VALIDATED: &[&dyn AnyRule] = &[&ExtensionSequenceNotValidated];
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
+    &ExtensionSequenceNotValidated,
     &EditionAssumed,
     &EditionConflict,
     &EditionPinned,

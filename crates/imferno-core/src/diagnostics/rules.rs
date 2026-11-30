@@ -300,6 +300,13 @@ impl ValidationReport {
 
         self.is_playable = self.critical.is_empty();
         self.is_compliant = self.critical.is_empty() && self.errors.is_empty();
+        self.is_fully_validated = !self
+            .critical
+            .iter()
+            .chain(&self.errors)
+            .chain(&self.warnings)
+            .chain(&self.info)
+            .any(super::marks_not_validated);
         self
     }
 }

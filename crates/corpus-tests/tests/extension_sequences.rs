@@ -46,6 +46,63 @@ fn sadm_package_keeps_extension_sequence_references() {
     );
 }
 
+/// Every S-ADM package, the deliberately non-compliant ones included, says
+/// its S-ADM content was not validated: exactly one notice per CPL, and the
+/// report is not "fully validated" even where it is compliant.
+#[test]
+fn sadm_packages_are_not_reported_as_fully_validated() {
+    let root = corpus_dir().join("SADM");
+    let mut dirs: Vec<_> = std::fs::read_dir(&root)
+        .expect("SADM fixtures")
+        .flatten()
+        .filter(|e| e.path().is_dir())
+        .map(|e| e.path())
+        .collect();
+    dirs.sort();
+    assert_eq!(dirs.len(), 22);
+    for dir in dirs {
+        let rel = dir.strip_prefix(corpus_dir()).unwrap().to_string_lossy();
+        let report = validate_package(xml_files(&rel));
+        let notices: Vec<_> = report
+            .warnings
+            .iter()
+            .filter(|i| i.code == "IMFERNO:Cpl/ExtensionSequenceNotValidated")
+            .collect();
+        assert_eq!(notices.len(), 1, "{rel}: {:#?}", report.warnings);
+        assert!(
+            notices[0].message.contains("MGASADMSignalSequence"),
+            "{rel}"
+        );
+        assert!(!report.is_fully_validated, "{rel}");
+    }
+}
+
+/// The text and Markdown summaries and SARIF say the compliant S-ADM package
+/// was not fully validated.
+#[test]
+fn sadm_summary_says_not_fully_validated() {
+    use imferno_core::package::{format_validation_result, validate, FormatOptions, ReportFormat};
+    let result = validate(xml_files(PKG), &Default::default());
+    assert!(result.validation.is_compliant);
+    assert!(!result.validation.is_fully_validated);
+    for format in [ReportFormat::Text, ReportFormat::Markdown] {
+        let opts = FormatOptions {
+            format,
+            ..FormatOptions::default()
+        };
+        let out = format_validation_result(&result, &opts);
+        assert!(out.contains("not fully validated"), "{out}");
+    }
+    let sarif = imferno_core::diagnostics::sarif_from_json(
+        serde_json::to_value(&result).expect("serialise"),
+    )
+    .expect("sarif");
+    assert!(
+        sarif.to_string().contains("\"isFullyValidated\":false"),
+        "{sarif}"
+    );
+}
+
 #[test]
 fn sadm_cpl_keeps_the_extension_sequence() {
     let cpl = corpus_tests::read_cpl(&format!(

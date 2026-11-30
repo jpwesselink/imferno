@@ -123,6 +123,13 @@ describe('WASM outputs conform to types.d.ts', () => {
         expect(result.validation.errors.map((i) => i.code)).not.toContain(
             'ST2067-3:2020:6.1.10.1/DanglingEssenceDescriptor',
         );
+        // The S-ADM content is not validated: compliant for what was checked,
+        // but not fully validated.
+        expect(result.validation.warnings.map((i) => i.code)).toContain(
+            'IMFERNO:Cpl/ExtensionSequenceNotValidated',
+        );
+        expect(result.validation.is_compliant).toBe(true);
+        expect(result.validation.is_fully_validated).toBe(false);
     });
 
     it('degenerate inputs still return a ValidationResult', () => {

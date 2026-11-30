@@ -6,12 +6,12 @@
 <script src="/imferno/pr-115/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-115/static/css/styles.a6164f0427.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-115/static/js/async/route-73301319d503.f34776cfeb.js" as="script">
+<link rel="preload" href="/imferno/pr-115/static/js/async/route-73301319d503.41dd773032.js" as="script">
 <script defer src="/imferno/pr-115/static/js/styles.6227844a5b.js"></script>
 <script defer src="/imferno/pr-115/static/js/lib-react.365a600316.js"></script>
 <script defer src="/imferno/pr-115/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/pr-115/static/js/f.064669a3ba.js"></script>
-<script defer src="/imferno/pr-115/static/js/index.3049a53fc3.js"></script>
+<script defer src="/imferno/pr-115/static/js/index.97cffcc4a1.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.5">
 <link rel="alternate" type="text/markdown" href="/imferno/pr-115/reference/node.md">
@@ -188,6 +188,7 @@ option throws even as <code>null</code>, so a typo like <code>{ skipHash: null }
 <span class="line"><span style="color:var(--shiki-foreground)">    info</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-function)"> ValidationIssue</span><span style="color:var(--shiki-foreground)">[];</span></span>
 <span class="line"><span style="color:var(--shiki-foreground)">    is_playable</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> boolean</span><span style="color:var(--shiki-foreground)">;</span></span>
 <span class="line"><span style="color:var(--shiki-foreground)">    is_compliant</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> boolean</span><span style="color:var(--shiki-foreground)">;</span></span>
+<span class="line"><span style="color:var(--shiki-foreground)">    is_fully_validated</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> boolean</span><span style="color:var(--shiki-foreground)">; </span><span style="color:var(--shiki-token-comment)">// false when part of the package was not validated (e.g. S-ADM audio)</span></span>
 <span class="line"><span style="color:var(--shiki-foreground)">    profile</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> string</span><span style="color:var(--shiki-foreground)">;</span></span>
 <span class="line"><span style="color:var(--shiki-foreground)">    timestamp</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> string</span><span style="color:var(--shiki-foreground)">;</span></span>
 <span class="line"><span style="color:var(--shiki-foreground)">  };</span></span>
@@ -229,6 +230,7 @@ option throws even as <code>null</code>, so a typo like <code>{ skipHash: null }
 <span class="line"><span style="color:var(--shiki-foreground)">    info</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-function)"> ValidationIssue</span><span style="color:var(--shiki-foreground)">[];</span></span>
 <span class="line"><span style="color:var(--shiki-foreground)">    is_playable</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> boolean</span><span style="color:var(--shiki-foreground)">;</span></span>
 <span class="line"><span style="color:var(--shiki-foreground)">    is_compliant</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> boolean</span><span style="color:var(--shiki-foreground)">;</span></span>
+<span class="line"><span style="color:var(--shiki-foreground)">    is_fully_validated</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> boolean</span><span style="color:var(--shiki-foreground)">; </span><span style="color:var(--shiki-token-comment)">// false when part of the package was not validated (e.g. S-ADM audio)</span></span>
 <span class="line"><span style="color:var(--shiki-foreground)">    profile</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> string</span><span style="color:var(--shiki-foreground)">;</span></span>
 <span class="line"><span style="color:var(--shiki-foreground)">    timestamp</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> string</span><span style="color:var(--shiki-foreground)">;</span></span>
 <span class="line"><span style="color:var(--shiki-foreground)">  };</span></span>

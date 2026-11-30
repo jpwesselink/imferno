@@ -363,6 +363,19 @@ pub static ResourceListEmpty: Rule<E> = Rule {
     ],
 };
 
+/// The Packing List gives a CPL a media type other than text/xml.
+pub static CplMediaType: Rule<E> = Rule {
+    name: "CplMediaType",
+    category: Category::Structure,
+    description: "The Packing List Type of a Composition Playlist is not text/xml (§5.3).",
+    example: Some("PKL <Asset> of CPL_….xml with <Type>application/xml</Type>"),
+    editions: &[
+        checked(E::V2013, "5.3", Shall).interpret("The Packing List Type element carries the MIME type of the asset (ST 429-8 6.5), so a CPL listed with another Type is declared with a media type other than text/xml.", None),
+        checked(E::V2016, "5.3", Shall).interpret("The Packing List Type element carries the MIME type of the asset (ST 429-8 6.5), so a CPL listed with another Type is declared with a media type other than text/xml.", None),
+        checked(E::V2020, "5.3", Shall).interpret("The Packing List Type element carries the MIME type of the asset (ST 429-8 6.5), so a CPL listed with another Type is declared with a media type other than text/xml.", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &ContentTitleEmpty,
@@ -391,4 +404,5 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SourceEncodingMissing,
     &VirtualTrackContinuity,
     &DanglingEssenceDescriptor,
+    &CplMediaType,
 ];

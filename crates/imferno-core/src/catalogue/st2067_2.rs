@@ -127,11 +127,11 @@ pub static DuplicateUuid: Rule<E> = Rule {
     ],
 };
 
-/// PKL document namespace is not one of the published SMPTE PKL namespaces.
+/// PKL document namespace is not the Packing List namespace of the edition.
 pub static PklUnknownNamespace: Rule<E> = Rule {
     name: "PklUnknownNamespace",
     category: Category::Structure,
-    description: "PKL document namespace is not one of the published SMPTE PKL namespaces.",
+    description: "PKL document namespace is not the Packing List namespace of the edition: ST 429-8 (2013 §7.1), http://www.smpte-ra.org/schemas/2067-2/2016/PKL (2016 Annex K, 2020 Annex J).",
     example: Some("PKL with `xmlns=\"http://example.org/not-a-pkl-namespace\"`"),
     editions: &[
         checked(E::V2013, "7.1", Shall),
@@ -326,9 +326,9 @@ pub static CplIdAssetMapMismatch: Rule<E> = Rule {
     description: "An AssetMap asset points at a CPL file whose Id differs from the asset Id.",
     example: Some("AssetMap `<Id>urn:uuid:aaa…</Id>` with `<Path>CPL.xml</Path>`, but CPL.xml carries `<Id>urn:uuid:bbb…</Id>`"),
     editions: &[
-        checked(E::V2013, "7.2", Shall).interpret("The AssetMap asset Id that locates a CPL must equal the CPL Id (Table 18).", Some("https://github.com/Netflix/photon/issues/265")),
-        checked(E::V2016, "7.3.1", Shall).interpret("The AssetMap asset Id that locates a CPL must equal the CPL Id (Table 19).", Some("https://github.com/Netflix/photon/issues/265")),
-        checked(E::V2020, "7.3.1", Shall).interpret("The AssetMap asset Id that locates a CPL must equal the CPL Id (Table 19).", Some("https://github.com/Netflix/photon/issues/265")),
+        checked(E::V2013, "7.2", Shall).interpret("The Packing List Asset Id of a CPL (the Id the AssetMap locates the CPL file under, when a Packing List lists it) must equal the CPL Id (Table 18). An Id only the AssetMap carries is not checked here.", Some("https://github.com/Netflix/photon/issues/265")),
+        checked(E::V2016, "7.3.1", Shall).interpret("The Packing List Asset Id of a CPL (the Id the AssetMap locates the CPL file under, when a Packing List lists it) must equal the CPL Id (Table 19). An Id only the AssetMap carries is not checked here.", Some("https://github.com/Netflix/photon/issues/265")),
+        checked(E::V2020, "7.3.1", Shall).interpret("The Packing List Asset Id of a CPL (the Id the AssetMap locates the CPL file under, when a Packing List lists it) must equal the CPL Id (Table 19). An Id only the AssetMap carries is not checked here.", Some("https://github.com/Netflix/photon/issues/265")),
     ],
 };
 
@@ -807,6 +807,19 @@ pub static NotImfCompositionPlaylist: Rule<E> = Rule {
     ],
 };
 
+/// The Packing List gives a Track File a media type other than application/mxf.
+pub static TrackFileMediaType: Rule<E> = Rule {
+    name: "TrackFileMediaType",
+    category: Category::Asset,
+    description: "The Packing List Type of a Track File is not application/mxf (§5.1.6).",
+    example: Some("PKL <Asset> of a CPL TrackFileId with <Type>application/octet-stream</Type>"),
+    editions: &[
+        checked(E::V2013, "5.1.6", Shall).interpret("The Packing List Type element carries the MIME type of the asset (ST 429-8 6.5); a Track File is an asset a CPL Resource references by TrackFileId.", None),
+        checked(E::V2016, "5.1.6", Shall).interpret("The Packing List Type element carries the MIME type of the asset (ST 429-8 6.5); a Track File is an asset a CPL Resource references by TrackFileId.", None),
+        checked(E::V2020, "5.1.6", Shall).interpret("The Packing List Type element carries the MIME type of the asset (ST 429-8 6.5); a Track File is an asset a CPL Resource references by TrackFileId.", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NotImfCompositionPlaylist,
@@ -862,4 +875,5 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimedTextMappingKindNot0x13,
     &MainImageVirtualTrackCount,
     &AudioVirtualTrackMissing,
+    &TrackFileMediaType,
 ];

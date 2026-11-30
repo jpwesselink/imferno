@@ -19,6 +19,7 @@ export declare const codes: {
   readonly ST429_8: {
     readonly SizeMismatch: "ST429-8/SizeMismatch";
     readonly ChecksumMismatch: "ST429-8/ChecksumMismatch";
+    readonly MalformedXml: "ST429-8/MalformedXml";
   };
   readonly ST429_9: {
     readonly AssetListEmpty: "ST429-9/AssetListEmpty";
@@ -33,6 +34,13 @@ export declare const codes: {
     readonly AssetMapHasNoPackingList: "ST429-9/AssetMapHasNoPackingList";
     readonly PklIdNotInAssetMap: "ST429-9/PklIdNotInAssetMap";
     readonly AssetMapMalformedXml: "ST429-9/AssetMapMalformedXml";
+    readonly PackingListFlagNotPkl: "ST429-9/PackingListFlagNotPkl";
+    readonly VolumeCountNotOne: "ST429-9/VolumeCountNotOne";
+    readonly ChunkCountNotOne: "ST429-9/ChunkCountNotOne";
+    readonly ChunkVolumeIndexNotOne: "ST429-9/ChunkVolumeIndexNotOne";
+    readonly ChunkOffsetNotZero: "ST429-9/ChunkOffsetNotZero";
+    readonly ChunkLengthMismatch: "ST429-9/ChunkLengthMismatch";
+    readonly SymbolicLink: "ST429-9/SymbolicLink";
   };
   readonly ST2067_2: {
     readonly NotImfCompositionPlaylist: "ST2067-2/NotImfCompositionPlaylist";
@@ -88,6 +96,7 @@ export declare const codes: {
     readonly TimedTextMappingKindNot0x13: "ST2067-2/TimedTextMappingKindNot0x13";
     readonly MainImageVirtualTrackCount: "ST2067-2/MainImageVirtualTrackCount";
     readonly AudioVirtualTrackMissing: "ST2067-2/AudioVirtualTrackMissing";
+    readonly TrackFileMediaType: "ST2067-2/TrackFileMediaType";
   };
   readonly ST2067_3: {
     readonly ContentTitleEmpty: "ST2067-3/ContentTitleEmpty";
@@ -116,6 +125,7 @@ export declare const codes: {
     readonly SourceEncodingMissing: "ST2067-3/SourceEncodingMissing";
     readonly VirtualTrackContinuity: "ST2067-3/VirtualTrackContinuity";
     readonly DanglingEssenceDescriptor: "ST2067-3/DanglingEssenceDescriptor";
+    readonly CplMediaType: "ST2067-3/CplMediaType";
   };
   readonly ST2067_5: {
     readonly OperationalPatternQualifier: "ST2067-5/OperationalPatternQualifier";

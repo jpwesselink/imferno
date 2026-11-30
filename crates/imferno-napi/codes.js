@@ -19,6 +19,7 @@ const codes = {
   ST429_8: {
     SizeMismatch: "ST429-8/SizeMismatch",
     ChecksumMismatch: "ST429-8/ChecksumMismatch",
+    MalformedXml: "ST429-8/MalformedXml",
   },
   ST429_9: {
     AssetListEmpty: "ST429-9/AssetListEmpty",
@@ -33,6 +34,13 @@ const codes = {
     AssetMapHasNoPackingList: "ST429-9/AssetMapHasNoPackingList",
     PklIdNotInAssetMap: "ST429-9/PklIdNotInAssetMap",
     AssetMapMalformedXml: "ST429-9/AssetMapMalformedXml",
+    PackingListFlagNotPkl: "ST429-9/PackingListFlagNotPkl",
+    VolumeCountNotOne: "ST429-9/VolumeCountNotOne",
+    ChunkCountNotOne: "ST429-9/ChunkCountNotOne",
+    ChunkVolumeIndexNotOne: "ST429-9/ChunkVolumeIndexNotOne",
+    ChunkOffsetNotZero: "ST429-9/ChunkOffsetNotZero",
+    ChunkLengthMismatch: "ST429-9/ChunkLengthMismatch",
+    SymbolicLink: "ST429-9/SymbolicLink",
   },
   ST2067_2: {
     NotImfCompositionPlaylist: "ST2067-2/NotImfCompositionPlaylist",
@@ -88,6 +96,7 @@ const codes = {
     TimedTextMappingKindNot0x13: "ST2067-2/TimedTextMappingKindNot0x13",
     MainImageVirtualTrackCount: "ST2067-2/MainImageVirtualTrackCount",
     AudioVirtualTrackMissing: "ST2067-2/AudioVirtualTrackMissing",
+    TrackFileMediaType: "ST2067-2/TrackFileMediaType",
   },
   ST2067_3: {
     ContentTitleEmpty: "ST2067-3/ContentTitleEmpty",
@@ -116,6 +125,7 @@ const codes = {
     SourceEncodingMissing: "ST2067-3/SourceEncodingMissing",
     VirtualTrackContinuity: "ST2067-3/VirtualTrackContinuity",
     DanglingEssenceDescriptor: "ST2067-3/DanglingEssenceDescriptor",
+    CplMediaType: "ST2067-3/CplMediaType",
   },
   ST2067_5: {
     OperationalPatternQualifier: "ST2067-5/OperationalPatternQualifier",

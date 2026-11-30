@@ -286,3 +286,144 @@ fn exit_2_for_an_invalid_invocation() {
         }
     }
 }
+
+/// A rule raised to `error` fails the run like any other error, in every
+/// format: `UnreferencedAsset` is an info notice by default (`a.bin` is not
+/// referenced by any CPL).
+#[test]
+fn rule_raised_to_error_gives_exit_1() {
+    let pkg = clean();
+    for f in FORMATS {
+        assert_eq!(exit_code(pkg.path(), f, &[]), 0, "default, format {f}");
+        assert_eq!(
+            exit_code(pkg.path(), f, &["--rule", "UnreferencedAsset=error"]),
+            1,
+            "format {f}"
+        );
+    }
+}
+
+/// SARIF for a package that cannot be loaded names the input path as the
+/// package root and keeps the hint about the required files.
+#[test]
+fn sarif_load_failure_names_the_input_path_and_hints() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path().to_str().unwrap();
+    for target in [p.to_string(), format!("{p}/does-not-exist")] {
+        let out = run(&["validate", &target, "-f", "sarif"]);
+        assert_eq!(out.status.code(), Some(1));
+        let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let base = v["runs"][0]["originalUriBaseIds"]["PKGROOT"]["uri"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
+        let last = Path::new(&target).file_name().unwrap().to_str().unwrap();
+        assert!(base.contains(last), "PKGROOT {base:?} for {target}: {v:#}");
+        let text = v.to_string();
+        assert!(text.contains("ASSETMAP.xml"), "{v:#}");
+    }
+}
+
+/// A load failure (unreadable or unparsable package) in text formats: an
+/// error with a hint and exit 1, or, when the rules turn `ParseError` off,
+/// a warning that says why and exit 0. Never "Error:" with exit 0.
+#[test]
+fn text_load_failure_message_matches_the_exit_status() {
+    let dir = tempfile::tempdir().unwrap();
+    let missing = dir.path().join("does-not-exist");
+    for p in [dir.path(), missing.as_path()] {
+        let p = p.to_str().unwrap();
+        let out = run(&["validate", p]);
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(1), "{p}: {stderr}");
+        assert!(stderr.contains("Error: Failed to"), "{p}: {stderr}");
+        assert!(stderr.contains("ASSETMAP.xml"), "{p}: hint: {stderr}");
+
+        let out = run(&["validate", p, "--rule", "ParseError=off"]);
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(0), "{p}: {stderr}");
+        assert!(!stderr.contains("Error:"), "{p}: {stderr}");
+        assert!(stderr.contains("Failed to"), "{p}: {stderr}");
+        assert!(stderr.contains("ParseError"), "{p}: {stderr}");
+    }
+}
+
+// ── `imferno cpl` exit codes ────────────────────────────────────────────────
+
+fn cpl_exit(args: &[&str]) -> (i32, String) {
+    let mut all = vec!["cpl"];
+    all.extend_from_slice(args);
+    let out = run(&all);
+    (
+        out.status.code().expect("exit code"),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+const SAMPLE_CPL: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../test-data/IMF-2020/CPL-2020_no-audio-track.xml"
+);
+
+#[test]
+fn cpl_exit_0_for_a_cpl() {
+    assert_eq!(cpl_exit(&[SAMPLE_CPL]).0, 0);
+}
+
+/// Document problems (unparsable CPL, no CPLs, unreadable package) are
+/// failures (1), not invalid invocations (2).
+#[test]
+fn cpl_document_problems_exit_1() {
+    let dir = tempfile::tempdir().unwrap();
+    let bad = dir.path().join("CPL.xml");
+    std::fs::write(&bad, "<CompositionPlaylist>").unwrap();
+    let (code, err) = cpl_exit(&[bad.to_str().unwrap()]);
+    assert_eq!(code, 1, "parse error: {err}");
+
+    let pkg = clean();
+    let (code, err) = cpl_exit(&[pkg.path().to_str().unwrap()]);
+    assert_eq!(code, 1, "no CPLs: {err}");
+
+    let (code, err) = cpl_exit(&[dir.path().join("missing").to_str().unwrap()]);
+    assert_eq!(code, 1, "unreadable package: {err}");
+}
+
+/// A `--uuid` that names no CPL in the package is an invalid argument (2).
+#[test]
+fn cpl_unknown_uuid_exits_2() {
+    let pkg = clean();
+    let (code, err) = cpl_exit(&[
+        pkg.path().to_str().unwrap(),
+        "--uuid",
+        "urn:uuid:00000000-0000-4000-8000-000000000000",
+    ]);
+    assert_eq!(code, 2, "{err}");
+    assert!(err.contains("not found"), "{err}");
+}
+
+/// Output that cannot be written is exit 3, in every format and for `cpl`.
+#[cfg(target_os = "linux")]
+#[test]
+fn unwritable_output_exits_3() {
+    let full = || {
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open("/dev/full")
+            .unwrap()
+    };
+    let pkg = clean();
+    for f in FORMATS {
+        let out = Command::new(cli())
+            .args(["validate", pkg.path().to_str().unwrap(), "-f", f])
+            .stdout(full())
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(3), "format {f}");
+    }
+    let out = Command::new(cli())
+        .args(["cpl", SAMPLE_CPL])
+        .stdout(full())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(3), "cpl");
+}

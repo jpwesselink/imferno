@@ -117,7 +117,10 @@ imferno validate s3://my-bucket/path/to/imp/
 
 Only XML manifest files (`ASSETMAP.xml`, `PKL_*.xml`, `CPL_*.xml`,
 `VOLINDEX.xml`) are fetched over the network. MXF essence files are
-**not** downloaded.
+**not** downloaded, so asset presence, size and hash checks and MXF header
+checks do not run for S3 input; the report says so with an
+`IMFERNO:Package/DiskChecksNotRun` info notice (not given with
+`--skip-disk-checks`, which asks for exactly that).
 
 ---
 
@@ -150,8 +153,9 @@ The exit code is the same in every output format (`summary`, `markdown`,
 | Code | Meaning |
 |------|---------|
 | `0` | No errors or critical issues (warnings and info do not count), or `--exit-zero` was given |
-| `1` | Validation failed: at least one error or critical issue after `--rule` / `--rules-config` overrides. A package that cannot be loaded counts too: it is reported as a critical `IMFERNO:Package/ParseError` finding (in `json` / `sarif` as a normal report) |
-| `2` | The command could not run: invalid arguments, an unknown or malformed `--rule`, an unreadable or invalid `--rules-config` file |
+| `1` | Validation failed: at least one error or critical issue after `--rule` / `--rules-config` overrides. A package that cannot be read or parsed counts too: it is reported as a critical `IMFERNO:Package/ParseError` finding (in `json` / `sarif` as a normal report; in the text formats as `Error: …` with a hint on stderr). If the rules turn `ParseError` off or below error, the text formats print a warning instead and the exit code follows the findings. For `imferno cpl`: the CPL file or package cannot be read or parsed, or the package has no CPLs |
+| `2` | Invalid invocation: invalid arguments, an unknown or malformed `--rule`, an unreadable or invalid `--rules-config` file; for `imferno cpl`, a `--uuid` that names no CPL in the package |
+| `3` | The output could not be written: stdout was closed or full, or the report could not be serialised |
 
 Rule overrides apply to every finding, including those from the hash pass
 (`ChecksumMismatch`, `SizeMismatch`): `--rule ChecksumMismatch=warn` turns a

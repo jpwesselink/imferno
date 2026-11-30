@@ -1341,6 +1341,12 @@
               "description": "A non-marker resource is missing a TrackFileId."
             },
             {
+              "category": "Reference",
+              "code": "ST2067-3:2013:6.12/SourceEncodingMissing",
+              "defaultSeverity": "error",
+              "description": "A non-marker resource is missing its SourceEncoding (a required element of TrackFileResourceType)."
+            },
+            {
               "category": "Structure",
               "code": "ST2067-3:2013:6.9.3/VirtualTrackContinuity",
               "defaultSeverity": "error",
@@ -1496,6 +1502,12 @@
               "description": "A non-marker resource is missing a TrackFileId."
             },
             {
+              "category": "Reference",
+              "code": "ST2067-3:2016:6.12/SourceEncodingMissing",
+              "defaultSeverity": "error",
+              "description": "A non-marker resource is missing its SourceEncoding (a required element of TrackFileResourceType)."
+            },
+            {
               "category": "Structure",
               "code": "ST2067-3:2016:6.9.3/VirtualTrackContinuity",
               "defaultSeverity": "error",
@@ -1649,6 +1661,12 @@
               "code": "ST2067-3:2020:6.12/TrackFileId",
               "defaultSeverity": "error",
               "description": "A non-marker resource is missing a TrackFileId."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-3:2020:6.12/SourceEncodingMissing",
+              "defaultSeverity": "error",
+              "description": "A non-marker resource is missing its SourceEncoding (a required element of TrackFileResourceType)."
             },
             {
               "category": "Structure",
@@ -3571,37 +3589,37 @@
           "rules": [
             {
               "category": "Schema",
-              "code": "XSD:CPL-2013/ElementMissing",
+              "code": "XSD:CPL-2013:5.1/ElementMissing",
               "defaultSeverity": "error",
               "description": "A required element is absent (XSD minOccurs violated)."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2013/UnexpectedElement",
+              "code": "XSD:CPL-2013:5.1/UnexpectedElement",
               "defaultSeverity": "error",
               "description": "An element appears outside its declared content model."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2013/PatternInvalid",
+              "code": "XSD:CPL-2013:5.1/PatternInvalid",
               "defaultSeverity": "error",
               "description": "A value violates an xs:pattern facet on its type."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2013/TypeInvalid",
+              "code": "XSD:CPL-2013:5.1/TypeInvalid",
               "defaultSeverity": "error",
               "description": "A value violates its declared XSD type (built-in or restriction)."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2013/SchemaConstraintFailed",
+              "code": "XSD:CPL-2013:5.1/SchemaConstraintFailed",
               "defaultSeverity": "error",
               "description": "An XSD constraint failed; see message for details."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2013/ValidationAborted",
+              "code": "XSD:CPL-2013:5.1/ValidationAborted",
               "defaultSeverity": "critical",
               "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
             }
@@ -3612,37 +3630,37 @@
           "rules": [
             {
               "category": "Schema",
-              "code": "XSD:CPL-2016/ElementMissing",
+              "code": "XSD:CPL-2016:5.1/ElementMissing",
               "defaultSeverity": "error",
               "description": "A required element is absent (XSD minOccurs violated)."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2016/UnexpectedElement",
+              "code": "XSD:CPL-2016:5.1/UnexpectedElement",
               "defaultSeverity": "error",
               "description": "An element appears outside its declared content model."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2016/PatternInvalid",
+              "code": "XSD:CPL-2016:5.1/PatternInvalid",
               "defaultSeverity": "error",
               "description": "A value violates an xs:pattern facet on its type."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2016/TypeInvalid",
+              "code": "XSD:CPL-2016:5.1/TypeInvalid",
               "defaultSeverity": "error",
               "description": "A value violates its declared XSD type (built-in or restriction)."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2016/SchemaConstraintFailed",
+              "code": "XSD:CPL-2016:5.1/SchemaConstraintFailed",
               "defaultSeverity": "error",
               "description": "An XSD constraint failed; see message for details."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2016/ValidationAborted",
+              "code": "XSD:CPL-2016:5.1/ValidationAborted",
               "defaultSeverity": "critical",
               "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
             }
@@ -3653,37 +3671,78 @@
           "rules": [
             {
               "category": "Schema",
-              "code": "XSD:PKL-2016/ElementMissing",
+              "code": "XSD:CPL-2020:5.1/ElementMissing",
               "defaultSeverity": "error",
               "description": "A required element is absent (XSD minOccurs violated)."
             },
             {
               "category": "Schema",
-              "code": "XSD:PKL-2016/UnexpectedElement",
+              "code": "XSD:CPL-2020:5.1/UnexpectedElement",
               "defaultSeverity": "error",
               "description": "An element appears outside its declared content model."
             },
             {
               "category": "Schema",
-              "code": "XSD:PKL-2016/PatternInvalid",
+              "code": "XSD:CPL-2020:5.1/PatternInvalid",
               "defaultSeverity": "error",
               "description": "A value violates an xs:pattern facet on its type."
             },
             {
               "category": "Schema",
-              "code": "XSD:PKL-2016/TypeInvalid",
+              "code": "XSD:CPL-2020:5.1/TypeInvalid",
               "defaultSeverity": "error",
               "description": "A value violates its declared XSD type (built-in or restriction)."
             },
             {
               "category": "Schema",
-              "code": "XSD:PKL-2016/SchemaConstraintFailed",
+              "code": "XSD:CPL-2020:5.1/SchemaConstraintFailed",
               "defaultSeverity": "error",
               "description": "An XSD constraint failed; see message for details."
             },
             {
               "category": "Schema",
-              "code": "XSD:PKL-2016/ValidationAborted",
+              "code": "XSD:CPL-2020:5.1/ValidationAborted",
+              "defaultSeverity": "critical",
+              "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
+            }
+          ],
+          "title": "CPL-2020"
+        },
+        {
+          "rules": [
+            {
+              "category": "Schema",
+              "code": "XSD:PKL-2016:K/ElementMissing",
+              "defaultSeverity": "error",
+              "description": "A required element is absent (XSD minOccurs violated)."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:PKL-2016:K/UnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element appears outside its declared content model."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:PKL-2016:K/PatternInvalid",
+              "defaultSeverity": "error",
+              "description": "A value violates an xs:pattern facet on its type."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:PKL-2016:K/TypeInvalid",
+              "defaultSeverity": "error",
+              "description": "A value violates its declared XSD type (built-in or restriction)."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:PKL-2016:K/SchemaConstraintFailed",
+              "defaultSeverity": "error",
+              "description": "An XSD constraint failed; see message for details."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:PKL-2016:K/ValidationAborted",
               "defaultSeverity": "critical",
               "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
             }
@@ -3694,37 +3753,37 @@
           "rules": [
             {
               "category": "Schema",
-              "code": "XSD:DCI-PKL-2007/ElementMissing",
+              "code": "XSD:DCI-PKL-2007:7/ElementMissing",
               "defaultSeverity": "error",
               "description": "A required element is absent (XSD minOccurs violated)."
             },
             {
               "category": "Schema",
-              "code": "XSD:DCI-PKL-2007/UnexpectedElement",
+              "code": "XSD:DCI-PKL-2007:7/UnexpectedElement",
               "defaultSeverity": "error",
               "description": "An element appears outside its declared content model."
             },
             {
               "category": "Schema",
-              "code": "XSD:DCI-PKL-2007/PatternInvalid",
+              "code": "XSD:DCI-PKL-2007:7/PatternInvalid",
               "defaultSeverity": "error",
               "description": "A value violates an xs:pattern facet on its type."
             },
             {
               "category": "Schema",
-              "code": "XSD:DCI-PKL-2007/TypeInvalid",
+              "code": "XSD:DCI-PKL-2007:7/TypeInvalid",
               "defaultSeverity": "error",
               "description": "A value violates its declared XSD type (built-in or restriction)."
             },
             {
               "category": "Schema",
-              "code": "XSD:DCI-PKL-2007/SchemaConstraintFailed",
+              "code": "XSD:DCI-PKL-2007:7/SchemaConstraintFailed",
               "defaultSeverity": "error",
               "description": "An XSD constraint failed; see message for details."
             },
             {
               "category": "Schema",
-              "code": "XSD:DCI-PKL-2007/ValidationAborted",
+              "code": "XSD:DCI-PKL-2007:7/ValidationAborted",
               "defaultSeverity": "critical",
               "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
             }
@@ -3735,37 +3794,37 @@
           "rules": [
             {
               "category": "Schema",
-              "code": "XSD:SCM-2018/ElementMissing",
+              "code": "XSD:SCM-2018:6.2/ElementMissing",
               "defaultSeverity": "error",
               "description": "A required element is absent (XSD minOccurs violated)."
             },
             {
               "category": "Schema",
-              "code": "XSD:SCM-2018/UnexpectedElement",
+              "code": "XSD:SCM-2018:6.2/UnexpectedElement",
               "defaultSeverity": "error",
               "description": "An element appears outside its declared content model."
             },
             {
               "category": "Schema",
-              "code": "XSD:SCM-2018/PatternInvalid",
+              "code": "XSD:SCM-2018:6.2/PatternInvalid",
               "defaultSeverity": "error",
               "description": "A value violates an xs:pattern facet on its type."
             },
             {
               "category": "Schema",
-              "code": "XSD:SCM-2018/TypeInvalid",
+              "code": "XSD:SCM-2018:6.2/TypeInvalid",
               "defaultSeverity": "error",
               "description": "A value violates its declared XSD type (built-in or restriction)."
             },
             {
               "category": "Schema",
-              "code": "XSD:SCM-2018/SchemaConstraintFailed",
+              "code": "XSD:SCM-2018:6.2/SchemaConstraintFailed",
               "defaultSeverity": "error",
               "description": "An XSD constraint failed; see message for details."
             },
             {
               "category": "Schema",
-              "code": "XSD:SCM-2018/ValidationAborted",
+              "code": "XSD:SCM-2018:6.2/ValidationAborted",
               "defaultSeverity": "critical",
               "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
             }
@@ -3776,42 +3835,83 @@
           "rules": [
             {
               "category": "Schema",
-              "code": "XSD:OPL-2014/ElementMissing",
+              "code": "XSD:OPL-2014:4.2/ElementMissing",
               "defaultSeverity": "error",
               "description": "A required element is absent (XSD minOccurs violated)."
             },
             {
               "category": "Schema",
-              "code": "XSD:OPL-2014/UnexpectedElement",
+              "code": "XSD:OPL-2014:4.2/UnexpectedElement",
               "defaultSeverity": "error",
               "description": "An element appears outside its declared content model."
             },
             {
               "category": "Schema",
-              "code": "XSD:OPL-2014/PatternInvalid",
+              "code": "XSD:OPL-2014:4.2/PatternInvalid",
               "defaultSeverity": "error",
               "description": "A value violates an xs:pattern facet on its type."
             },
             {
               "category": "Schema",
-              "code": "XSD:OPL-2014/TypeInvalid",
+              "code": "XSD:OPL-2014:4.2/TypeInvalid",
               "defaultSeverity": "error",
               "description": "A value violates its declared XSD type (built-in or restriction)."
             },
             {
               "category": "Schema",
-              "code": "XSD:OPL-2014/SchemaConstraintFailed",
+              "code": "XSD:OPL-2014:4.2/SchemaConstraintFailed",
               "defaultSeverity": "error",
               "description": "An XSD constraint failed; see message for details."
             },
             {
               "category": "Schema",
-              "code": "XSD:OPL-2014/ValidationAborted",
+              "code": "XSD:OPL-2014:4.2/ValidationAborted",
               "defaultSeverity": "critical",
               "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
             }
           ],
           "title": "OPL-2014"
+        },
+        {
+          "rules": [
+            {
+              "category": "Schema",
+              "code": "XSD:AM-2014:11/ElementMissing",
+              "defaultSeverity": "error",
+              "description": "A required element is absent (XSD minOccurs violated)."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:AM-2014:11/UnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element appears outside its declared content model."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:AM-2014:11/PatternInvalid",
+              "defaultSeverity": "error",
+              "description": "A value violates an xs:pattern facet on its type."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:AM-2014:11/TypeInvalid",
+              "defaultSeverity": "error",
+              "description": "A value violates its declared XSD type (built-in or restriction)."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:AM-2014:11/SchemaConstraintFailed",
+              "defaultSeverity": "error",
+              "description": "An XSD constraint failed; see message for details."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:AM-2014:11/ValidationAborted",
+              "defaultSeverity": "critical",
+              "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
+            }
+          ],
+          "title": "AM-2014"
         },
         {
           "rules": [

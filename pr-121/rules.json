@@ -4317,8 +4317,8 @@
             {
               "category": "Structure",
               "code": "IMFERNO:Package/CplUnparseable",
-              "defaultSeverity": "error",
-              "description": "A Composition Playlist could not be read, so none of its ST 2067-3, Core Constraints or application rules were checked."
+              "defaultSeverity": "warn",
+              "description": "A Composition Playlist could not be read, so its ST 2067-3, Core Constraints and application rules were not checked. Violations found by the schema pass on its text are reported separately as Errors."
             },
             {
               "category": "Structure",

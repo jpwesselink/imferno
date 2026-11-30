@@ -346,14 +346,25 @@ impl ValidationIssue {
     }
 
     /// Report `rule` with a notice written as prose: its first sentence is
-    /// the message, a sentence starting `If you know the edition` is the
-    /// suggestion, and the other sentences are the detail.
+    /// the message, the sentences from the first one starting `If you know
+    /// the edition` or `Pin ` are the suggestion, and the other sentences
+    /// are the detail.
     pub fn from_notice<E: Edition>(rule: &'static Rule<E>, edition: E, text: &str) -> Self {
-        let (message, rest) = match text.split_once(". ") {
-            Some((first, rest)) => (format!("{first}."), rest.trim()),
+        let (message, rest) = match first_sentence_end(text) {
+            Some(i) => (text[..=i].to_string(), text[i + 1..].trim()),
             None => (text.to_string(), ""),
         };
-        let (detail, suggestion) = match rest.find("If you know the edition") {
+        // The suggestion: from the first sentence that tells what to do.
+        let starts_sentence = |i: usize| i == 0 || rest[..i].ends_with(". ");
+        let suggestion_at = ["If you know the edition", "Pin "]
+            .iter()
+            .filter_map(|m| {
+                rest.match_indices(m)
+                    .map(|(i, _)| i)
+                    .find(|&i| starts_sentence(i))
+            })
+            .min();
+        let (detail, suggestion) = match suggestion_at {
             Some(i) => (rest[..i].trim(), Some(rest[i..].trim())),
             None => (rest, None),
         };
@@ -415,6 +426,13 @@ impl ValidationIssue {
         self
     }
 
+    /// Set the location's file: the full name a message may shorten (see
+    /// [`short_name`]).
+    pub fn with_file(mut self, file: impl Into<PathBuf>) -> Self {
+        self.location.file = Some(file.into());
+        self
+    }
+
     pub fn with_context(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
         self.context.insert(key.into(), value.into());
         self
@@ -461,6 +479,37 @@ pub fn short_name(name: &str) -> String {
     let head: String = chars[..28].iter().collect();
     let tail: String = chars[chars.len() - 28..].iter().collect();
     format!("{head}…{tail}")
+}
+
+/// The byte index of the full stop that ends the first sentence of `text`:
+/// the first `". "` that is not part of an abbreviation (`e.g.`, `i.e.`,
+/// `cf.`, `vs.`), of leading numbering (`§6.1. `, `2. `) or followed by a
+/// lower-case word. `None` when `text` is one sentence.
+pub(crate) fn first_sentence_end(text: &str) -> Option<usize> {
+    const ABBREVIATIONS: [&str; 4] = ["e.g", "i.e", "cf", "vs"];
+    for (i, _) in text.match_indices(". ") {
+        let word = text[..i]
+            .rsplit(|c: char| c.is_whitespace() || c == '(')
+            .next()
+            .unwrap_or("");
+        if ABBREVIATIONS.iter().any(|a| word.eq_ignore_ascii_case(a)) {
+            continue;
+        }
+        let numbering = word.len() == i
+            && word
+                .trim_start_matches('§')
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '.')
+            && word.chars().any(|c| c.is_ascii_digit());
+        if numbering {
+            continue;
+        }
+        if text[i + 2..].starts_with(|c: char| c.is_lowercase()) {
+            continue;
+        }
+        return Some(i);
+    }
+    None
 }
 
 /// The longest message a finding should have: one short sentence.
@@ -848,6 +897,47 @@ mod tests {
     use crate::catalogue::st2067_21::{self, App2EEdition};
     use crate::catalogue::st2067_3::{self, St2067_3Edition};
     use crate::catalogue::xsd::{self, XsdSchema};
+
+    /// The first sentence ends at a full stop, not inside `e.g.`, `i.e.`,
+    /// leading section numbering or before a lower-case word.
+    #[test]
+    fn first_sentence_skips_abbreviations_and_numbering() {
+        let first = |t: &'static str| first_sentence_end(t).map(|i| &t[..=i]);
+        assert_eq!(first("One. Two."), Some("One."));
+        assert_eq!(first("One sentence."), None);
+        assert_eq!(
+            first("Pin an edition, e.g. ST 2067-2:2020. Then rerun."),
+            Some("Pin an edition, e.g. ST 2067-2:2020.")
+        );
+        assert_eq!(
+            first("A later edition (i.e. 2020) applies. More."),
+            Some("A later edition (i.e. 2020) applies.")
+        );
+        assert_eq!(
+            first("§6.1. The Asset Map is required. More."),
+            Some("§6.1. The Asset Map is required.")
+        );
+        assert_eq!(
+            first("Version 2. and more. End."),
+            Some("Version 2. and more.")
+        );
+
+        let issue = ValidationIssue::from_notice(
+            &imf::EditionConflict,
+            ImfernoEdition::Current,
+            "Applied ST 2067-2:2020, e.g. for the Packing List. The CPL says 2016. \
+             If you know the edition, pin it.",
+        );
+        assert_eq!(
+            issue.message,
+            "Applied ST 2067-2:2020, e.g. for the Packing List."
+        );
+        assert_eq!(issue.detail.as_deref(), Some("The CPL says 2016."));
+        assert_eq!(
+            issue.suggestion.as_deref(),
+            Some("If you know the edition, pin it.")
+        );
+    }
 
     /// Pins the on-wire format of `ValidationReport.timestamp`.
     #[test]

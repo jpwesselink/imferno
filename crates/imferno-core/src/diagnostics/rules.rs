@@ -170,13 +170,18 @@ impl RulesConfig {
 
     /// The override that applies to `issue` and the key it came from.
     fn lookup(&self, issue: &ValidationIssue) -> Option<(&str, &RuleSeverity)> {
-        let mut best: Option<(Specificity, &str, &RuleSeverity)> = None;
+        // Ranked by specificity, then a key with the current edition label
+        // over one with a former label that says the same (so the result
+        // does not depend on the map's order).
+        let mut best: Option<((Specificity, bool), &str, &RuleSeverity)> = None;
         let candidates = candidate_keys(issue);
         for (k, v) in &self.0 {
             let key = canonical_key(k);
+            let current = *k == key;
             for (spec, candidate) in &candidates {
-                if *candidate == key && best.is_none_or(|(s, _, _)| *spec > s) {
-                    best = Some((*spec, k.as_str(), v));
+                let rank = (*spec, current);
+                if *candidate == key && best.is_none_or(|(r, _, _)| rank > r) {
+                    best = Some((rank, k.as_str(), v));
                 }
             }
         }
@@ -193,7 +198,7 @@ impl RulesConfig {
                 .collect();
             sources.sort_by(|a, b| a.0.cmp(b.0));
             if let Some((k, v)) = sources.into_iter().next() {
-                best = Some((Specificity::Source, k.as_str(), v));
+                best = Some(((Specificity::Source, true), k.as_str(), v));
             }
         }
         best.map(|(_, k, v)| (k, v))
@@ -589,6 +594,38 @@ mod tests {
                 Some(Severity::Warning),
                 "{key}"
             );
+        }
+    }
+
+    /// A config with both the former and the current label for one rule:
+    /// the current label wins, whatever the map's order.
+    #[test]
+    fn current_edition_label_wins_over_the_renamed_one() {
+        let not_validated =
+            || ValidationIssue::from_rule(&xsd::NotValidated, XsdSchema::NoSchema, "x.");
+        for (old, new) in [
+            ("XSD:unvendored/NotValidated", "XSD:NoSchema/NotValidated"),
+            ("XSD:unvendored:*", "XSD:NoSchema:*"),
+        ] {
+            for (o, n, want) in [
+                ("off", "error", Some(Severity::Error)),
+                ("error", "warn", Some(Severity::Warning)),
+                ("warn", "off", None),
+            ] {
+                let mut map = serde_json::Map::new();
+                map.insert(old.into(), o.into());
+                map.insert(new.into(), n.into());
+                // Many maps, so differing hash orders are covered.
+                for _ in 0..32 {
+                    let json: RulesConfig =
+                        serde_json::from_value(serde_json::Value::Object(map.clone())).unwrap();
+                    assert_eq!(
+                        severity(not_validated(), &json),
+                        want,
+                        "{old}={o}, {new}={n}"
+                    );
+                }
+            }
         }
     }
 

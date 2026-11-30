@@ -224,3 +224,175 @@ fn text_report_leads_with_the_sentence_and_counts_per_severity() {
     );
     assert!(text.contains(&summary), "{summary}: {text}");
 }
+
+/// Where `short_name` shortened a name in the message (`head…tail`), the full
+/// name is in the detail, the location's file or a context value.
+fn shortened_names_missing_in_full(i: &ValidationIssue) -> Vec<String> {
+    let chars: Vec<char> = i.message.chars().collect();
+    let mut places: Vec<String> = i.detail.iter().cloned().collect();
+    places.extend(i.location.file.iter().map(|f| f.display().to_string()));
+    places.extend(i.context.values().cloned());
+    let mut missing = Vec::new();
+    for (at, _) in chars.iter().enumerate().filter(|(_, c)| **c == '…') {
+        if at < 28 || at + 29 > chars.len() {
+            continue;
+        }
+        let head: String = chars[at - 28..at].iter().collect();
+        let tail: String = chars[at + 1..at + 29].iter().collect();
+        let found = places.iter().any(|p| {
+            p.find(&head)
+                .is_some_and(|h| p[h + head.len()..].contains(&tail))
+        });
+        if !found {
+            missing.push(format!("{}: {}", i.rule.0, i.message));
+        }
+    }
+    missing
+}
+
+/// Every finding on the test packages that shortens a name keeps it in full.
+#[test]
+fn every_shortened_name_on_the_test_packages_is_kept_in_full() {
+    let mut dirs = Vec::new();
+    packages(&test_data(), &mut dirs);
+    let mut bad = Vec::new();
+    for dir in &dirs {
+        for options in [
+            ValidationOptions::default(),
+            ValidationOptions {
+                skip_disk_checks: true,
+                ..Default::default()
+            },
+        ] {
+            for i in findings(&run(dir, &options)) {
+                bad.extend(shortened_names_missing_in_full(i));
+            }
+        }
+    }
+    bad.sort();
+    bad.dedup();
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// A package whose Asset Map lists long names: each finding that shortens
+/// one keeps the full name in its detail, location or context.
+#[test]
+fn long_asset_map_paths_are_kept_in_full() {
+    let long = |tag: &str| format!("{tag}_{}_END_OF_THE_LONG_NAME.xml", "x".repeat(60));
+    let src = test_data().join("ISXD/CompleteIMP");
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let dir = tmp.path();
+    for e in std::fs::read_dir(&src).expect("read the package").flatten() {
+        let p = e.path();
+        if p.extension().is_some_and(|x| x == "xml") {
+            std::fs::copy(&p, dir.join(p.file_name().unwrap())).unwrap();
+        }
+    }
+    let asset = |n: u32, path: &str, extra: &str| {
+        format!(
+            "<Asset><Id>urn:uuid:00000000-0000-4000-8000-{n:012}</Id>{extra}<ChunkList><Chunk>\
+             <Path>{path}</Path><VolumeIndex>{vi}</VolumeIndex>{off}</Chunk></ChunkList></Asset>",
+            vi = if n == 3 { 2 } else { 1 },
+            off = if n == 3 { "<Offset>5</Offset>" } else { "" },
+        )
+    };
+    let not_pkl = long("NOT_A_PKL");
+    let broken_pkl = long("BROKEN_PKL");
+    let traversal = format!("../{}", long("OUTSIDE"));
+    let odd_chunk = long("ODD_CHUNK");
+    let unlisted = long("UNLISTED");
+    std::fs::write(dir.join(&not_pkl), "plain text").unwrap();
+    std::fs::write(
+        dir.join(&broken_pkl),
+        "<PackingList xmlns=\"http://www.smpte-ra.org/schemas/2067-2/2016/PKL\"><Id>",
+    )
+    .unwrap();
+    std::fs::write(dir.join(&odd_chunk), "<Foo/>").unwrap();
+    std::fs::write(dir.join(&unlisted), "<Foo/>").unwrap();
+    let extra = [
+        asset(1, &not_pkl, "<PackingList>true</PackingList>"),
+        asset(2, &broken_pkl, "<PackingList>true</PackingList>"),
+        asset(3, &odd_chunk, ""),
+        asset(4, &traversal, ""),
+    ]
+    .concat();
+    let am = dir.join("ASSETMAP.xml");
+    let xml = std::fs::read_to_string(&am).unwrap();
+    std::fs::write(
+        &am,
+        xml.replacen("<AssetList>", &format!("<AssetList>{extra}"), 1),
+    )
+    .unwrap();
+
+    let result = run(dir, &ValidationOptions::default());
+    let all = findings(&result);
+    let mut bad = Vec::new();
+    let mut shortened = std::collections::BTreeSet::new();
+    for i in &all {
+        if i.message.contains('…') {
+            shortened.insert(i.rule_name().to_string());
+        }
+        bad.extend(shortened_names_missing_in_full(i));
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+    for rule in [
+        "PackingListFlagNotPkl",
+        "MalformedXml",
+        "PklParseError",
+        "ChunkVolumeIndexNotOne",
+        "ChunkOffsetNotZero",
+        "UnreferencedAsset",
+        "PathTraversal",
+        "UnlistedEssence",
+    ] {
+        assert!(
+            shortened.contains(rule),
+            "{rule} not shortened: {shortened:?}"
+        );
+    }
+    let traversal_issue = all
+        .iter()
+        .find(|i| i.rule_name() == "PathTraversal")
+        .expect("PathTraversal");
+    assert!(
+        traversal_issue
+            .detail
+            .as_deref()
+            .is_some_and(|d| d.contains(&traversal)),
+        "{traversal_issue:?}"
+    );
+}
+
+/// Markdown: XML in a detail shows as text, not as HTML tags.
+#[test]
+fn markdown_report_escapes_xml_in_the_detail() {
+    use imferno_core::package::report::{format_validation_result, FormatOptions, ReportFormat};
+    let mut result = run(
+        &test_data().join("MERIDIAN_Netflix_Photon_161006"),
+        &ValidationOptions {
+            skip_disk_checks: true,
+            ..Default::default()
+        },
+    );
+    let v = &mut result.validation;
+    let mut issue = v
+        .warnings
+        .first()
+        .or(v.errors.first())
+        .cloned()
+        .expect("a finding");
+    issue.detail = Some("found <PackingList>true</PackingList> & more".into());
+    v.warnings = vec![issue];
+    let md = format_validation_result(
+        &result,
+        &FormatOptions {
+            format: ReportFormat::Markdown,
+            color: false,
+        },
+    );
+    assert!(
+        md.contains("found &lt;PackingList&gt;true&lt;/PackingList&gt; &amp; more"),
+        "{md}"
+    );
+    assert!(!md.contains("<PackingList>"), "{md}");
+}

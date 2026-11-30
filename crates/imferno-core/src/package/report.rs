@@ -887,17 +887,17 @@ fn format_markdown(result: &ValidationResult) -> String {
                 Severity::Warning => "🟡 **Warning**",
                 Severity::Info => "🔵 **Info**",
             };
-            let _ = writeln!(out, "- {} {}", sev, issue.message);
+            let _ = writeln!(out, "- {} {}", sev, escape_html(&issue.message));
             if let Some(ref s) = issue.suggestion {
-                let _ = writeln!(out, "  - {}", s);
+                let _ = writeln!(out, "  - {}", escape_html(s));
             }
             let location = issue_location(issue);
             let mut tech = format!("`{}`", issue.code);
             if !location.is_empty() {
-                tech.push_str(&format!(" {}", location));
+                tech.push_str(&format!(" {}", escape_html(&location)));
             }
             if let Some(ref d) = issue.detail {
-                tech.push_str(&format!(" — {}", d));
+                tech.push_str(&format!(" — {}", escape_html(d)));
             }
             let _ = writeln!(out, "  - <sub>{}</sub>", tech);
         }
@@ -916,6 +916,14 @@ fn format_markdown(result: &ValidationResult) -> String {
     }
 
     out
+}
+
+/// `text` with `&`, `<` and `>` as HTML entities, so an XML fragment such
+/// as `<PackingList>true</PackingList>` shows as text in Markdown.
+fn escape_html(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 fn format_csv(result: &ValidationResult) -> String {

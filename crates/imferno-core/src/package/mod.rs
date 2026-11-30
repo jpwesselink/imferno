@@ -445,7 +445,10 @@ impl FileValidationError {
                     None => "A Packing List asset is not in the Asset Map.".to_string(),
                 },
             )?
-            .with_detail(format!("Asset Id {uuid}"))
+            .with_detail(match original_file_name {
+                Some(name) => format!("Asset Id {uuid}; OriginalFileName {name}"),
+                None => format!("Asset Id {uuid}"),
+            })
             .with_context("asset_uuid", uuid.clone()),
             FileValidationError::Missing { uuid, path } => pkg_issue(
                 &st2067_2::FileNotFound,
@@ -1430,7 +1433,7 @@ impl Imferno {
                                     crate::diagnostics::short_name(&chunk.path)
                                 ),
                             )
-                            .with_detail(format!("Asset Id {}", asset.id)),
+                            .with_detail(format!("Asset Id {}; path {}", asset.id, chunk.path)),
                         );
                     }
                     // Reported once, as PathTraversal: not also as the
@@ -1446,9 +1449,9 @@ impl Imferno {
                             ),
                             )
                             .with_detail(format!(
-                            "Asset Id {}: a symbolic link on the path leads outside the package \
-                             folder (or cannot be resolved); the asset was not read.",
-                            asset.id
+                            "Asset Id {}; path {}: a symbolic link on the path leads outside the \
+                             package folder (or cannot be resolved); the asset was not read.",
+                            asset.id, chunk.path
                         )),
                         );
                     }
@@ -1521,6 +1524,7 @@ impl Imferno {
                         ),
                     )
                     .with_detail(format!("Asset Id {}: {why}", asset.id))
+                    .with_file(&chunk.path)
                     .with_context("asset_uuid", asset.id.to_string())
                 };
                 let xml = match document(asset, chunk) {
@@ -1575,6 +1579,7 @@ impl Imferno {
                             ),
                         )
                         .with_detail(e.to_string())
+                        .with_file(&chunk.path)
                         .with_context("asset_uuid", asset.id.to_string()),
                     );
                 }
@@ -1596,7 +1601,8 @@ impl Imferno {
                                     crate::diagnostics::short_name(&chunk.path)
                                 ),
                             )
-                            .with_detail(e.to_string()),
+                            .with_detail(e.to_string())
+                            .with_file(&chunk.path),
                         );
                     }
                 }
@@ -1682,6 +1688,7 @@ impl Imferno {
                                             ),
                                         )
                                         .with_detail(e.to_string())
+                                        .with_file(&chunk.path)
                                         .with_context("scm_id", scm.id.to_string()),
                                     );
                                 }
@@ -1710,7 +1717,8 @@ impl Imferno {
                                             crate::diagnostics::short_name(basename)
                                         ),
                                     )
-                                    .with_detail(format!("Asset Id {}: {cpl_err}", asset.id)),
+                                    .with_detail(format!("Asset Id {}: {cpl_err}", asset.id))
+                                    .with_file(basename),
                                 );
                             }
                         }
@@ -2030,7 +2038,8 @@ impl Imferno {
                         crate::diagnostics::short_name(path)
                     ),
                 )
-                .with_detail(format!("Asset Id {}", asset.id)),
+                .with_detail(format!("Asset Id {}", asset.id))
+                .with_file(path),
             );
         }
     }
@@ -2115,14 +2124,18 @@ impl Imferno {
             if known.iter().any(|k| k.eq_ignore_ascii_case(&filename)) {
                 continue;
             }
-            report.add(ValidationIssue::from_rule(
-                &imferno::UnlistedEssence,
-                ImfernoEdition::Current,
-                format!(
-                    "'{}' is in the package folder but not in the Asset Map.",
-                    crate::diagnostics::short_name(&filename)
-                ),
-            ));
+            let message = format!(
+                "'{}' is in the package folder but not in the Asset Map.",
+                crate::diagnostics::short_name(&filename)
+            );
+            report.add(
+                ValidationIssue::from_rule(
+                    &imferno::UnlistedEssence,
+                    ImfernoEdition::Current,
+                    message,
+                )
+                .with_file(filename),
+            );
         }
     }
 
@@ -2641,7 +2654,8 @@ impl Imferno {
                         .with_detail(format!(
                             "Asset Id {}; VolumeIndex shall be 1 or absent",
                             asset.id
-                        )),
+                        ))
+                        .with_file(&chunk.path),
                     );
                 }
                 if let Some(offset) = chunk.offset.filter(|o| *o != 0) {
@@ -2657,7 +2671,8 @@ impl Imferno {
                         .with_detail(format!(
                             "Asset Id {}; Offset shall be 0 or absent",
                             asset.id
-                        )),
+                        ))
+                        .with_file(&chunk.path),
                     );
                 }
                 if let (Some(length), Some(Some(size))) = (chunk.length, sizes.get(&asset.id)) {
@@ -2672,7 +2687,8 @@ impl Imferno {
                                 crate::diagnostics::short_name(&chunk.path)
                             ),
                             )
-                            .with_detail(format!("Asset Id {}", asset.id)),
+                            .with_detail(format!("Asset Id {}", asset.id))
+                            .with_file(&chunk.path),
                         );
                     }
                 }
@@ -3090,6 +3106,7 @@ impl Imferno {
                         .with_detail(format!(
                             "Asset Id {id}; ST 429-9 Annex A.2: symbolic links should not be used"
                         ))
+                        .with_file(path)
                         .with_context("asset_uuid", id.to_string()),
                     );
                 }

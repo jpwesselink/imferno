@@ -198,9 +198,13 @@ fn lower_first(s: &str) -> String {
     }
 }
 
-/// The first sentence of a message (up to the first `". "`).
+/// The first sentence of a message, without its full stop (see
+/// [`crate::diagnostics::first_sentence_end`]).
 fn first_sentence(s: &str) -> &str {
-    s.split(". ").next().unwrap_or(s).trim_end_matches('.')
+    match crate::diagnostics::first_sentence_end(s) {
+        Some(i) => &s[..i],
+        None => s.trim_end_matches('.'),
+    }
 }
 
 /// The option that pins `E`'s spec, if any.

@@ -36,9 +36,10 @@ pub const SARIF_SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
 /// The documentation page that lists every rule, per spec and edition.
 pub const RULES_DOC_URI: &str = "https://jpwesselink.github.io/imferno/guide/codes";
 
-/// The first sentence of `text` (up to and including the first `. `).
+/// The first sentence of `text`, with its full stop (see
+/// [`crate::diagnostics::first_sentence_end`]).
 fn first_sentence(text: &str) -> String {
-    match text.find(". ") {
+    match crate::diagnostics::first_sentence_end(text) {
         Some(i) => text[..=i].to_string(),
         None => text.to_string(),
     }

@@ -876,7 +876,7 @@ impl ValidatorSelection {
                 .map(|u| {
                     format!(
                         "A Core Constraints namespace in application_identification_uris was \
-                         ignored. `{u}` gives no validator, no pin and no evidence; pin the \
+                         ignored. `{u}` gives no validator, no pin and no evidence. Pin the \
                          ST 2067-2 edition with coreSpec / --core-spec or core_namespace_uri \
                          instead."
                     )
@@ -3977,11 +3977,23 @@ mod tests {
             .collect();
         assert_eq!(n.len(), 1, "{issues:#?}");
         assert!(
-            n[0].full_text().contains("application_identification_uris")
-                && n[0].full_text().contains("coreSpec")
-                && n[0].full_text().contains("core_namespace_uri"),
+            n[0].message.contains("application_identification_uris"),
             "{}",
             n[0].message
+        );
+        // What to do is the suggestion; the detail is only the evidence.
+        let suggestion = n[0].suggestion.as_deref().unwrap_or_default();
+        assert!(
+            suggestion.contains("coreSpec / --core-spec")
+                && suggestion.contains("core_namespace_uri"),
+            "{suggestion}"
+        );
+        assert!(
+            n[0].detail
+                .as_deref()
+                .is_some_and(|d| !d.contains("coreSpec")),
+            "{:?}",
+            n[0].detail
         );
     }
 

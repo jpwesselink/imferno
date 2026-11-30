@@ -770,6 +770,40 @@ fn in_file(issues: Vec<ValidationIssue>, file: &str) -> Vec<ValidationIssue> {
         .collect()
 }
 
+/// Findings for an XML asset whose root is a `CompositionPlaylist` but which
+/// [`crate::cpl::parse_cpl`] rejected: the schema pass on the raw text (ST
+/// 2067-3 §5.1 "Each Composition Playlist instance shall conform to the XML
+/// schema definitions ... found in this specification"; `XSD/ValidationAborted`
+/// when not well-formed) and `IMFERNO:Package/CplUnparseable` (Error): none
+/// of its rules ran, so the package must not be reported valid. The ST
+/// 2067-3 edition cannot be resolved without the model, so the schema is
+/// the one of the CPL's namespace (2016 for the namespace ST 2067-3:2016 and
+/// :2020 share; the two schema files are identical apart from the header).
+fn unparseable_cpl_issues(
+    xml: &str,
+    namespace: &crate::cpl::CplNamespace,
+    basename: &str,
+    asset_id: ImfUuid,
+    err: &crate::cpl::CplParseError,
+) -> Vec<ValidationIssue> {
+    let mut issues = in_file(
+        crate::xsd::validate_cpl_text_as(xml, namespace, None, None),
+        basename,
+    );
+    let mut unparseable = ValidationIssue::from_rule(
+        &imferno::CplUnparseable,
+        ImfernoEdition::Current,
+        format!(
+            "Composition Playlist '{basename}' ({asset_id}) could not be read: {err}. \
+             None of its ST 2067-3, Core Constraints or application rules were checked"
+        ),
+    )
+    .with_context("asset_uuid", asset_id.to_string());
+    unparseable.location.file = Some(PathBuf::from(basename));
+    issues.push(unparseable);
+    issues
+}
+
 impl Imferno {
     /// Create an empty Imferno (used when parse fails but we still need a struct).
     fn empty() -> Self {
@@ -1201,6 +1235,10 @@ impl Imferno {
                                 parse_issues
                                     .extend(in_file(crate::xsd::validate_scm_xml(xml), basename));
                                 sidecar_composition_maps.insert(asset.id, scm);
+                            } else if let Some(namespace) = crate::cpl::cpl_root_namespace(xml) {
+                                parse_issues.extend(unparseable_cpl_issues(
+                                    xml, &namespace, basename, asset.id, &cpl_err,
+                                ));
                             } else {
                                 parse_issues.push(ValidationIssue::from_rule(&imferno::XmlAssetParseError, ImfernoEdition::Current,
                                     format!(

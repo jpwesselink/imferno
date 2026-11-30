@@ -905,9 +905,9 @@ export interface IABEssenceDescriptor {
    */
   ContainerFormat?: string | null;
   /**
-   * ST 2067-201 §5.9: ElectrospatialFormulation shall NOT be present.
+   * ST 2067-201 §5.9: if present, ElectrospatialFormulation shall be 15 (multi-channel mode default). Kept as written: RegXML writes the enumeration as its register symbol (`ElectroSpatialFormulation_MultiChannelMode`), some writers as the number. See `IABEssenceDescriptor::electrospatial_formulation_value`.
    */
-  ElectrospatialFormulation?: number | null;
+  ElectrospatialFormulation?: string | null;
   InstanceID?: string | null;
   LinkedTrackID?: number | null;
   /**

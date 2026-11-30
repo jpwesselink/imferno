@@ -278,6 +278,18 @@
             },
             {
               "category": "Structure",
+              "code": "ST2067-2:2013:6.1/ApplicationIdentificationMissing",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has none."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2013:6.1/ApplicationIdentificationDuplicate",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has more than one."
+            },
+            {
+              "category": "Structure",
               "code": "ST2067-2:2013:7.1/PklMalformedXml",
               "defaultSeverity": "error",
               "description": "A Packing List document is not well-formed XML."
@@ -562,6 +574,18 @@
               "code": "ST2067-2:2016:6.1/NotImfCompositionPlaylist",
               "defaultSeverity": "error",
               "description": "The CPL is not an IMF Composition Playlist: its namespace is not an ST 2067-3 namespace (e.g. a D-Cinema ST 429-7 CPL). No ST 2067-3, Core Constraints or application rules are applied to it."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2016:6.1/ApplicationIdentificationMissing",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has none."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2016:6.1/ApplicationIdentificationDuplicate",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has more than one."
             },
             {
               "category": "Structure",
@@ -885,6 +909,18 @@
               "code": "ST2067-2:2020:6.1/NotImfCompositionPlaylist",
               "defaultSeverity": "error",
               "description": "The CPL is not an IMF Composition Playlist: its namespace is not an ST 2067-3 namespace (e.g. a D-Cinema ST 429-7 CPL). No ST 2067-3, Core Constraints or application rules are applied to it."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2020:6.1/ApplicationIdentificationMissing",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has none."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2020:6.1/ApplicationIdentificationDuplicate",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has more than one."
             },
             {
               "category": "Structure",
@@ -4187,6 +4223,12 @@
               "code": "IMFERNO:Package/XmlAssetParseError",
               "defaultSeverity": "warn",
               "description": "An XML asset could not be parsed as CPL, OPL, or SCM."
+            },
+            {
+              "category": "Structure",
+              "code": "IMFERNO:Package/CplUnparseable",
+              "defaultSeverity": "error",
+              "description": "A Composition Playlist could not be read, so none of its ST 2067-3, Core Constraints or application rules were checked."
             },
             {
               "category": "Structure",

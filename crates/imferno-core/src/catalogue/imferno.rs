@@ -136,6 +136,26 @@ pub static XmlAssetParseError: Rule<E> = Rule {
     ],
 };
 
+/// A Composition Playlist could not be read: none of its rules were checked.
+///
+/// Fires for an XML asset whose root element is `CompositionPlaylist` when
+/// imferno cannot build its model of it. The schema pass still runs on the
+/// raw text and reports the schema violation (or `XSD/ValidationAborted`
+/// when the document is not well-formed) under ST 2067-3 §5.1; this rule
+/// says that the ST 2067-3, Core Constraints and application rules did not
+/// run, so the package cannot be reported valid.
+pub static CplUnparseable: Rule<E> = Rule {
+    name: "CplUnparseable",
+    category: Category::Structure,
+    description: "A Composition Playlist could not be read, so none of its ST 2067-3, Core Constraints or application rules were checked.",
+    example: Some("<CompositionPlaylist xmlns=\"http://www.smpte-ra.org/schemas/2067-3/2016\"><Id>urn:uuid:NOT-A-UUID</Id>…"),
+    editions: &[
+        row(E::Current, "Package", Severity::Error).reason(
+            "A CPL that was not checked must not leave the package reported valid.",
+        ),
+    ],
+};
+
 /// An XML file could not be read from disk.
 pub static XmlReadError: Rule<E> = Rule {
     name: "XmlReadError",
@@ -289,6 +309,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
+    &CplUnparseable,
     &XmlReadError,
     &ReadDirError,
     &DirEntryError,

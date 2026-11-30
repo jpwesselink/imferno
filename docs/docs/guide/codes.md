@@ -79,6 +79,8 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | Rule | Description | Category | 2013 | 2016 | 2020 |
 |------|-------------|----------|------|------|------|
 | `ST2067-2/NotImfCompositionPlaylist` | The CPL is not an IMF Composition Playlist: its namespace is not an ST 2067-3 namespace (e.g. a D-Cinema ST 429-7 CPL). No ST 2067-3, Core Constraints or application rules are applied to it. | Structure | 6.1✓ error | 6.1✓ error | 6.1✓ error |
+| `ST2067-2/ApplicationIdentificationMissing` | The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has none. | Structure | 6.1✓ error | 6.1✓ error | 6.1✓ error |
+| `ST2067-2/ApplicationIdentificationDuplicate` | The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has more than one. | Structure | 6.1✓ error | 6.1✓ error | 6.1✓ error |
 | `ST2067-2/PklMalformedXml` | A Packing List document is not well-formed XML. | Structure | 7.1✓ error | K✓ error | J✓ error |
 | `ST2067-2/NoCpls` | No CPL assets found in the AssetMap. | Structure | —✓ | 7.2.1✓ info | 7.2✓ info |
 | `ST2067-2/SizeMismatch` | Declared file size does not match the on-disk size. | Asset | —✓ | K✓ error | J✓ error |
@@ -341,6 +343,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `IMFERNO/ParseError` | IMF package failed to parse due to a structural error. | Structure | Package critical |
 | `IMFERNO/PklParseError` | A Packing List referenced by the AssetMap could not be parsed. | Structure | Package error |
 | `IMFERNO/XmlAssetParseError` | An XML asset could not be parsed as CPL, OPL, or SCM. | Structure | Package warning |
+| `IMFERNO/CplUnparseable` | A Composition Playlist could not be read, so none of its ST 2067-3, Core Constraints or application rules were checked. | Structure | Package error |
 | `IMFERNO/XmlReadError` | An XML file could not be read from disk. | Structure | Package warning |
 | `IMFERNO/ReadDirError` | Could not scan the package directory. | Structure | Package info |
 | `IMFERNO/DirEntryError` | Could not read a directory entry while scanning for unlisted essences. | Structure | Package info |

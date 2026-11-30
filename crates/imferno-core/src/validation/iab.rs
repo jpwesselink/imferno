@@ -247,8 +247,8 @@ fn validate_iab_descriptors(
         // IAB Essence Descriptor shall be set to a value of 15
         // (multi-channel mode default)." Presence is legal (AUDIT-15
         // fixed the inverted shall-not-be-present check).
-        if let Some(esf) = iab.electrospatial_formulation {
-            if esf != 15 {
+        if let Some(esf) = iab.electrospatial_formulation.as_deref() {
+            if iab.electrospatial_formulation_value() != Some(15) {
                 issues.push(
                     ValidationIssue::from_rule(
                         &st2067_201::ElectrospatialFormulationInvalid,
@@ -256,7 +256,8 @@ fn validate_iab_descriptors(
                         format!(
                             "IABEssenceDescriptor {}: ElectrospatialFormulation {} shall be 15 \
                              — multi-channel mode default (ST 2067-201 §5.9)",
-                            ed.id, esf,
+                            ed.id,
+                            esf.trim(),
                         ),
                     )
                     .with_location(ed_loc.clone()),

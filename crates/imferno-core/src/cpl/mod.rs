@@ -586,6 +586,30 @@ pub(crate) mod de_helpers {
         JSON_MODE.with(|m| m.get())
     }
 
+    /// `ApplicationIdentification`: ST 2067-2 §6.1 requires a single
+    /// instance. Adjacent repeated instances are read rather than failing
+    /// the whole CPL; their URI lists are joined (each is an `xs:list` of
+    /// URIs), and the count is checked by the Core Constraints
+    /// (`ST2067-2/ApplicationIdentificationDuplicate`).
+    pub fn de_application_identification<'de, D: Deserializer<'de>>(
+        d: D,
+    ) -> Result<Option<String>, D::Error> {
+        if in_json_mode() {
+            return Option::deserialize(d);
+        }
+        let all = Vec::<String>::deserialize(d)?;
+        if all.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(
+            all.iter()
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<_>>()
+                .join(" "),
+        ))
+    }
+
     pub fn de_optional_edit_rate<'de, D: Deserializer<'de>>(
         d: D,
     ) -> Result<Option<EditRate>, D::Error> {
@@ -1366,14 +1390,19 @@ pub struct RegionList {
 pub struct ExtensionProperties {
     #[cfg_attr(
         not(feature = "wasm"),
-        serde(rename = "ApplicationIdentification", default)
+        serde(
+            rename = "ApplicationIdentification",
+            default,
+            deserialize_with = "de_helpers::de_application_identification"
+        )
     )]
     #[cfg_attr(
         feature = "wasm",
         serde(
             rename = "applicationIdentification",
             alias = "ApplicationIdentification",
-            default
+            default,
+            deserialize_with = "de_helpers::de_application_identification"
         )
     )]
     pub application_identification: Option<String>,
@@ -2139,13 +2168,57 @@ pub struct IABEssenceDescriptor {
     #[serde(rename = "Codec", default)]
     pub codec: Option<String>,
 
-    /// ST 2067-201 §5.9: ElectrospatialFormulation shall NOT be present.
+    /// ST 2067-201 §5.9: if present, ElectrospatialFormulation shall be 15
+    /// (multi-channel mode default). Kept as written: RegXML writes the
+    /// enumeration as its register symbol (`ElectroSpatialFormulation_MultiChannelMode`),
+    /// some writers as the number. See
+    /// [`IABEssenceDescriptor::electrospatial_formulation_value`].
     #[serde(rename = "ElectrospatialFormulation", default)]
-    pub electrospatial_formulation: Option<u32>,
+    pub electrospatial_formulation: Option<String>,
 
     #[serde(rename = "SubDescriptors", default)]
     pub sub_descriptors: Option<IABSubDescriptors>,
 }
+
+impl IABEssenceDescriptor {
+    /// The numeric value of `ElectrospatialFormulation`: the number as
+    /// written, or the value of its ElectroSpatialFormulation register symbol
+    /// (SMPTE Types register, `resources/registers/Types.xml`). `None` when
+    /// absent or neither a number nor a known symbol.
+    pub fn electrospatial_formulation_value(&self) -> Option<u32> {
+        let raw = self.electrospatial_formulation.as_deref()?.trim();
+        if let Ok(n) = raw.parse::<u32>() {
+            return Some(n);
+        }
+        ELECTROSPATIAL_FORMULATION_SYMBOLS
+            .iter()
+            .find(|(symbol, _)| *symbol == raw)
+            .map(|(_, value)| *value)
+    }
+}
+
+/// The ElectroSpatialFormulation enumeration of the SMPTE Types register
+/// (`resources/registers/Types.xml`, Symbol and Value of each Facet).
+const ELECTROSPATIAL_FORMULATION_SYMBOLS: &[(&str, u32)] = &[
+    ("ElectroSpatialFormulation_Default", 0),
+    ("ElectroSpatialFormulation_TwoChannelMode", 1),
+    ("ElectroSpatialFormulation_SingleChannelMode", 2),
+    ("ElectroSpatialFormulation_PrimarySecondaryMode", 3),
+    ("ElectroSpatialFormulation_StereophonicMode", 4),
+    (
+        "ElectroSpatialFormulation_SingleChannelDoubleSamplingFrequencyMode",
+        7,
+    ),
+    (
+        "ElectroSpatialFormulation_StereoLeftChannelDoubleSamplingFrequencyMode",
+        8,
+    ),
+    (
+        "ElectroSpatialFormulation_StereoRightChannelDoubleSamplingFrequencyMode",
+        9,
+    ),
+    ("ElectroSpatialFormulation_MultiChannelMode", 15),
+];
 
 /// SubDescriptors for IAB essence
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
@@ -3030,6 +3103,63 @@ pub struct TrackInfo {
 /// code to apply version-specific validation rules.
 pub fn parse_cpl(xml_content: &str) -> Result<CompositionPlaylist, CplParseError> {
     parse_cpl_with_options(xml_content, &CplParseOptions::default())
+}
+
+/// The namespace of the root element of `xml` when that element is a
+/// `CompositionPlaylist` (by local name, in any namespace; no namespace is
+/// `Unknown("")`). `None` when the root is another element or no start tag
+/// can be read. Used to recognise a CPL that [`parse_cpl`] rejects.
+pub fn cpl_root_namespace(xml: &str) -> Option<CplNamespace> {
+    use quick_xml::events::Event;
+    use quick_xml::name::ResolveResult;
+    let mut reader = quick_xml::NsReader::from_str(xml);
+    loop {
+        match reader.read_resolved_event().ok()? {
+            (ns, Event::Start(e)) | (ns, Event::Empty(e)) => {
+                if e.local_name().as_ref() != "CompositionPlaylist" {
+                    return None;
+                }
+                return Some(match ns {
+                    ResolveResult::Bound(n) => CplNamespace::from_uri(n.as_ref()),
+                    _ => CplNamespace::Unknown(String::new()),
+                });
+            }
+            (_, Event::Eof) => return None,
+            _ => {}
+        }
+    }
+}
+
+/// Number of `ApplicationIdentification` children of the root element's
+/// `ExtensionProperties` children in `xml` (by local name). ST 2067-2 §6.1
+/// requires exactly one. Counting stops at the first XML error.
+pub(crate) fn count_application_identification(xml: &str) -> usize {
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::Reader::from_str(xml);
+    let mut path: Vec<String> = Vec::new();
+    let mut count = 0;
+    loop {
+        let (e, opens) = match reader.read_event() {
+            Ok(Event::Start(e)) => (e, true),
+            Ok(Event::Empty(e)) => (e, false),
+            Ok(Event::End(_)) => {
+                path.pop();
+                continue;
+            }
+            Ok(Event::Eof) | Err(_) => return count,
+            Ok(_) => continue,
+        };
+        let name = e.local_name().as_ref().to_string();
+        if path.len() == 2
+            && path[1] == "ExtensionProperties"
+            && name == "ApplicationIdentification"
+        {
+            count += 1;
+        }
+        if opens {
+            path.push(name);
+        }
+    }
 }
 
 /// Whether the root element has a `Signer` and a `Signature` child (by local

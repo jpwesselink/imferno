@@ -129,6 +129,15 @@ imferno validate ./my-package --app2e-spec v2023
 imferno validate ./my-package --app2e-spec none
 ```
 
+An application profile pin (or `none`) replaces the App #2E validators only;
+the IAB (ST 2067-201) and ISXD (ST 2067-202) plug-in rules still run for CPLs
+with IAB or ISXD Sequences. The edition pins narrow each other through their
+dated references: `--cpl-spec v2016` also sets ST 2067-2:2016 and
+ST 2067-201:2019, `--iab-spec v2021` also sets ST 2067-2:2020 and
+ST 2067-3:2020, each announced as `EditionPinned`. When two pins point to
+different editions of one spec, `--core-spec` wins over `--cpl-spec`, which
+wins over `--iab-spec`; a pin always wins for its own spec.
+
 ### Rust
 
 ```rust

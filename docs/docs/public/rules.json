@@ -95,13 +95,31 @@
               "category": "Audio",
               "code": "ST377-4:2012:6.3/MCALinkIDMissing",
               "defaultSeverity": "error",
-              "description": "Every MCA sub-descriptor shall carry an MCALinkID (§6.3 Table 3, Req)."
+              "description": "Every MCA label sub-descriptor (AudioChannel, SoundfieldGroup, GroupOfSoundfieldGroups and the ST 2067-201 IAB Soundfield label) shall carry an MCALinkID (§6.3 Table 3, Req)."
             },
             {
               "category": "Audio",
               "code": "ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch",
               "defaultSeverity": "error",
-              "description": "AudioChannelLabelSubDescriptor SoundfieldGroupLinkID shall equal the SoundfieldGroup's MCALinkID (§6.4.1)."
+              "description": "AudioChannelLabelSubDescriptor SoundfieldGroupLinkID shall be the MCALinkID of the SoundfieldGroupLabelSubDescriptor the channel belongs to; no SoundfieldGroup in the file carries it (§6.4.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2012:6.3.2/MCALinkIDNotUnique",
+              "defaultSeverity": "error",
+              "description": "Two MCA label sub-descriptors in one file carry the same MCALinkID; it shall uniquely identify the Audio Channel, Soundfield Group or Group of Soundfield Groups instance (§6.3.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2012:6.3.3/MCATagSymbolSyntax",
+              "defaultSeverity": "error",
+              "description": "MCATagSymbol shall be 2 to 8 alphanumeric characters starting with an alpha character (§6.3.3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2012:5.1.2/SoundfieldGroupUnreferenced",
+              "defaultSeverity": "error",
+              "description": "A SoundfieldGroupLabelSubDescriptor shall be referenced by one or more AudioChannelLabelSubDescriptors (2012 §5.1.2, 2021 §5.1.2.1)."
             }
           ],
           "title": "2012"
@@ -112,13 +130,31 @@
               "category": "Audio",
               "code": "ST377-4:2021:6.3/MCALinkIDMissing",
               "defaultSeverity": "error",
-              "description": "Every MCA sub-descriptor shall carry an MCALinkID (§6.3 Table 3, Req)."
+              "description": "Every MCA label sub-descriptor (AudioChannel, SoundfieldGroup, GroupOfSoundfieldGroups and the ST 2067-201 IAB Soundfield label) shall carry an MCALinkID (§6.3 Table 3, Req)."
             },
             {
               "category": "Audio",
               "code": "ST377-4:2021:6.4.1/SoundfieldGroupLinkIDMismatch",
               "defaultSeverity": "error",
-              "description": "AudioChannelLabelSubDescriptor SoundfieldGroupLinkID shall equal the SoundfieldGroup's MCALinkID (§6.4.1)."
+              "description": "AudioChannelLabelSubDescriptor SoundfieldGroupLinkID shall be the MCALinkID of the SoundfieldGroupLabelSubDescriptor the channel belongs to; no SoundfieldGroup in the file carries it (§6.4.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2021:6.3.2/MCALinkIDNotUnique",
+              "defaultSeverity": "error",
+              "description": "Two MCA label sub-descriptors in one file carry the same MCALinkID; it shall uniquely identify the Audio Channel, Soundfield Group or Group of Soundfield Groups instance (§6.3.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2021:6.3.3/MCATagSymbolSyntax",
+              "defaultSeverity": "error",
+              "description": "MCATagSymbol shall be 2 to 8 alphanumeric characters starting with an alpha character (§6.3.3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2021:5.1.2.1/SoundfieldGroupUnreferenced",
+              "defaultSeverity": "error",
+              "description": "A SoundfieldGroupLabelSubDescriptor shall be referenced by one or more AudioChannelLabelSubDescriptors (2012 §5.1.2, 2021 §5.1.2.1)."
             }
           ],
           "title": "2021"
@@ -445,6 +481,48 @@
               "description": "SoundfieldGroupLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7)."
             },
             {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.6.5/MCATagNameMissing",
+              "defaultSeverity": "error",
+              "description": "AudioChannel, SoundfieldGroup and GroupOfSoundfieldGroups label sub-descriptors shall carry MCATagName (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitle",
+              "defaultSeverity": "error",
+              "description": "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitle (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitleVersion",
+              "defaultSeverity": "error",
+              "description": "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitleVersion (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioContentKind",
+              "defaultSeverity": "error",
+              "description": "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioContentKind (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioElementKind",
+              "defaultSeverity": "error",
+              "description": "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:6.2.1/AudioEssenceNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "Within a Composition, the audio Quantization and Sampling Rate (Table 11) shall remain constant across the Audio Track Files (§6.2.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:6.3.2/AudioVirtualTrackLabelsDiffer",
+              "defaultSeverity": "error",
+              "description": "All Audio Track Files referenced by one Virtual Track shall have identical sets of GroupOfSoundfieldGroups, SoundfieldGroup and AudioChannel label sub-descriptors (§6.3.2)."
+            },
+            {
               "category": "Subtitle",
               "code": "ST2067-2:2013:5.4.2/TimedTextUCSEncodingNotUTF8",
               "defaultSeverity": "error",
@@ -718,6 +796,48 @@
               "code": "ST2067-2:2016:5.3.6.5/SoundfieldGroupMissingMCAAudioElementKind",
               "defaultSeverity": "error",
               "description": "SoundfieldGroupLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.6.5/MCATagNameMissing",
+              "defaultSeverity": "error",
+              "description": "AudioChannel, SoundfieldGroup and GroupOfSoundfieldGroups label sub-descriptors shall carry MCATagName (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitle",
+              "defaultSeverity": "error",
+              "description": "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitle (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitleVersion",
+              "defaultSeverity": "error",
+              "description": "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitleVersion (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioContentKind",
+              "defaultSeverity": "error",
+              "description": "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioContentKind (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioElementKind",
+              "defaultSeverity": "error",
+              "description": "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:6.2.1/AudioEssenceNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "Within a Composition, the audio Quantization and Sampling Rate (Table 11) shall remain constant across the Audio Track Files (§6.2.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:6.3.2/AudioVirtualTrackLabelsDiffer",
+              "defaultSeverity": "error",
+              "description": "All Audio Track Files referenced by one Virtual Track shall have identical sets of GroupOfSoundfieldGroups, SoundfieldGroup and AudioChannel label sub-descriptors (§6.3.2)."
             },
             {
               "category": "Subtitle",
@@ -1001,6 +1121,48 @@
               "description": "SoundfieldGroupLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7)."
             },
             {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.6.5/MCATagNameMissing",
+              "defaultSeverity": "error",
+              "description": "AudioChannel, SoundfieldGroup and GroupOfSoundfieldGroups label sub-descriptors shall carry MCATagName (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitle",
+              "defaultSeverity": "error",
+              "description": "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitle (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitleVersion",
+              "defaultSeverity": "error",
+              "description": "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitleVersion (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioContentKind",
+              "defaultSeverity": "error",
+              "description": "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioContentKind (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioElementKind",
+              "defaultSeverity": "error",
+              "description": "GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:6.2.1/AudioEssenceNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "Within a Composition, the audio Quantization and Sampling Rate (Table 11) shall remain constant across the Audio Track Files (§6.2.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:6.3.2/AudioVirtualTrackLabelsDiffer",
+              "defaultSeverity": "error",
+              "description": "All Audio Track Files referenced by one Virtual Track shall have identical sets of GroupOfSoundfieldGroups, SoundfieldGroup and AudioChannel label sub-descriptors (§6.3.2)."
+            },
+            {
               "category": "Subtitle",
               "code": "ST2067-2:2020:4.3/TimedTextUCSEncodingNotUTF8",
               "defaultSeverity": "error",
@@ -1179,6 +1341,12 @@
               "description": "A non-marker resource is missing a TrackFileId."
             },
             {
+              "category": "Reference",
+              "code": "ST2067-3:2013:6.12/SourceEncodingMissing",
+              "defaultSeverity": "error",
+              "description": "A non-marker resource is missing its SourceEncoding (a required element of TrackFileResourceType)."
+            },
+            {
               "category": "Structure",
               "code": "ST2067-3:2013:6.9.3/VirtualTrackContinuity",
               "defaultSeverity": "error",
@@ -1334,6 +1502,12 @@
               "description": "A non-marker resource is missing a TrackFileId."
             },
             {
+              "category": "Reference",
+              "code": "ST2067-3:2016:6.12/SourceEncodingMissing",
+              "defaultSeverity": "error",
+              "description": "A non-marker resource is missing its SourceEncoding (a required element of TrackFileResourceType)."
+            },
+            {
               "category": "Structure",
               "code": "ST2067-3:2016:6.9.3/VirtualTrackContinuity",
               "defaultSeverity": "error",
@@ -1487,6 +1661,12 @@
               "code": "ST2067-3:2020:6.12/TrackFileId",
               "defaultSeverity": "error",
               "description": "A non-marker resource is missing a TrackFileId."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-3:2020:6.12/SourceEncodingMissing",
+              "defaultSeverity": "error",
+              "description": "A non-marker resource is missing its SourceEncoding (a required element of TrackFileResourceType)."
             },
             {
               "category": "Structure",
@@ -3409,37 +3589,37 @@
           "rules": [
             {
               "category": "Schema",
-              "code": "XSD:CPL-2013/ElementMissing",
+              "code": "XSD:CPL-2013:5.1/ElementMissing",
               "defaultSeverity": "error",
               "description": "A required element is absent (XSD minOccurs violated)."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2013/UnexpectedElement",
+              "code": "XSD:CPL-2013:5.1/UnexpectedElement",
               "defaultSeverity": "error",
               "description": "An element appears outside its declared content model."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2013/PatternInvalid",
+              "code": "XSD:CPL-2013:5.1/PatternInvalid",
               "defaultSeverity": "error",
               "description": "A value violates an xs:pattern facet on its type."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2013/TypeInvalid",
+              "code": "XSD:CPL-2013:5.1/TypeInvalid",
               "defaultSeverity": "error",
               "description": "A value violates its declared XSD type (built-in or restriction)."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2013/SchemaConstraintFailed",
+              "code": "XSD:CPL-2013:5.1/SchemaConstraintFailed",
               "defaultSeverity": "error",
               "description": "An XSD constraint failed; see message for details."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2013/ValidationAborted",
+              "code": "XSD:CPL-2013:5.1/ValidationAborted",
               "defaultSeverity": "critical",
               "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
             }
@@ -3450,37 +3630,37 @@
           "rules": [
             {
               "category": "Schema",
-              "code": "XSD:CPL-2016/ElementMissing",
+              "code": "XSD:CPL-2016:5.1/ElementMissing",
               "defaultSeverity": "error",
               "description": "A required element is absent (XSD minOccurs violated)."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2016/UnexpectedElement",
+              "code": "XSD:CPL-2016:5.1/UnexpectedElement",
               "defaultSeverity": "error",
               "description": "An element appears outside its declared content model."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2016/PatternInvalid",
+              "code": "XSD:CPL-2016:5.1/PatternInvalid",
               "defaultSeverity": "error",
               "description": "A value violates an xs:pattern facet on its type."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2016/TypeInvalid",
+              "code": "XSD:CPL-2016:5.1/TypeInvalid",
               "defaultSeverity": "error",
               "description": "A value violates its declared XSD type (built-in or restriction)."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2016/SchemaConstraintFailed",
+              "code": "XSD:CPL-2016:5.1/SchemaConstraintFailed",
               "defaultSeverity": "error",
               "description": "An XSD constraint failed; see message for details."
             },
             {
               "category": "Schema",
-              "code": "XSD:CPL-2016/ValidationAborted",
+              "code": "XSD:CPL-2016:5.1/ValidationAborted",
               "defaultSeverity": "critical",
               "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
             }
@@ -3491,37 +3671,78 @@
           "rules": [
             {
               "category": "Schema",
-              "code": "XSD:PKL-2016/ElementMissing",
+              "code": "XSD:CPL-2020:5.1/ElementMissing",
               "defaultSeverity": "error",
               "description": "A required element is absent (XSD minOccurs violated)."
             },
             {
               "category": "Schema",
-              "code": "XSD:PKL-2016/UnexpectedElement",
+              "code": "XSD:CPL-2020:5.1/UnexpectedElement",
               "defaultSeverity": "error",
               "description": "An element appears outside its declared content model."
             },
             {
               "category": "Schema",
-              "code": "XSD:PKL-2016/PatternInvalid",
+              "code": "XSD:CPL-2020:5.1/PatternInvalid",
               "defaultSeverity": "error",
               "description": "A value violates an xs:pattern facet on its type."
             },
             {
               "category": "Schema",
-              "code": "XSD:PKL-2016/TypeInvalid",
+              "code": "XSD:CPL-2020:5.1/TypeInvalid",
               "defaultSeverity": "error",
               "description": "A value violates its declared XSD type (built-in or restriction)."
             },
             {
               "category": "Schema",
-              "code": "XSD:PKL-2016/SchemaConstraintFailed",
+              "code": "XSD:CPL-2020:5.1/SchemaConstraintFailed",
               "defaultSeverity": "error",
               "description": "An XSD constraint failed; see message for details."
             },
             {
               "category": "Schema",
-              "code": "XSD:PKL-2016/ValidationAborted",
+              "code": "XSD:CPL-2020:5.1/ValidationAborted",
+              "defaultSeverity": "critical",
+              "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
+            }
+          ],
+          "title": "CPL-2020"
+        },
+        {
+          "rules": [
+            {
+              "category": "Schema",
+              "code": "XSD:PKL-2016:K/ElementMissing",
+              "defaultSeverity": "error",
+              "description": "A required element is absent (XSD minOccurs violated)."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:PKL-2016:K/UnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element appears outside its declared content model."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:PKL-2016:K/PatternInvalid",
+              "defaultSeverity": "error",
+              "description": "A value violates an xs:pattern facet on its type."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:PKL-2016:K/TypeInvalid",
+              "defaultSeverity": "error",
+              "description": "A value violates its declared XSD type (built-in or restriction)."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:PKL-2016:K/SchemaConstraintFailed",
+              "defaultSeverity": "error",
+              "description": "An XSD constraint failed; see message for details."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:PKL-2016:K/ValidationAborted",
               "defaultSeverity": "critical",
               "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
             }
@@ -3532,37 +3753,37 @@
           "rules": [
             {
               "category": "Schema",
-              "code": "XSD:DCI-PKL-2007/ElementMissing",
+              "code": "XSD:DCI-PKL-2007:7/ElementMissing",
               "defaultSeverity": "error",
               "description": "A required element is absent (XSD minOccurs violated)."
             },
             {
               "category": "Schema",
-              "code": "XSD:DCI-PKL-2007/UnexpectedElement",
+              "code": "XSD:DCI-PKL-2007:7/UnexpectedElement",
               "defaultSeverity": "error",
               "description": "An element appears outside its declared content model."
             },
             {
               "category": "Schema",
-              "code": "XSD:DCI-PKL-2007/PatternInvalid",
+              "code": "XSD:DCI-PKL-2007:7/PatternInvalid",
               "defaultSeverity": "error",
               "description": "A value violates an xs:pattern facet on its type."
             },
             {
               "category": "Schema",
-              "code": "XSD:DCI-PKL-2007/TypeInvalid",
+              "code": "XSD:DCI-PKL-2007:7/TypeInvalid",
               "defaultSeverity": "error",
               "description": "A value violates its declared XSD type (built-in or restriction)."
             },
             {
               "category": "Schema",
-              "code": "XSD:DCI-PKL-2007/SchemaConstraintFailed",
+              "code": "XSD:DCI-PKL-2007:7/SchemaConstraintFailed",
               "defaultSeverity": "error",
               "description": "An XSD constraint failed; see message for details."
             },
             {
               "category": "Schema",
-              "code": "XSD:DCI-PKL-2007/ValidationAborted",
+              "code": "XSD:DCI-PKL-2007:7/ValidationAborted",
               "defaultSeverity": "critical",
               "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
             }
@@ -3573,37 +3794,37 @@
           "rules": [
             {
               "category": "Schema",
-              "code": "XSD:SCM-2018/ElementMissing",
+              "code": "XSD:SCM-2018:6.2/ElementMissing",
               "defaultSeverity": "error",
               "description": "A required element is absent (XSD minOccurs violated)."
             },
             {
               "category": "Schema",
-              "code": "XSD:SCM-2018/UnexpectedElement",
+              "code": "XSD:SCM-2018:6.2/UnexpectedElement",
               "defaultSeverity": "error",
               "description": "An element appears outside its declared content model."
             },
             {
               "category": "Schema",
-              "code": "XSD:SCM-2018/PatternInvalid",
+              "code": "XSD:SCM-2018:6.2/PatternInvalid",
               "defaultSeverity": "error",
               "description": "A value violates an xs:pattern facet on its type."
             },
             {
               "category": "Schema",
-              "code": "XSD:SCM-2018/TypeInvalid",
+              "code": "XSD:SCM-2018:6.2/TypeInvalid",
               "defaultSeverity": "error",
               "description": "A value violates its declared XSD type (built-in or restriction)."
             },
             {
               "category": "Schema",
-              "code": "XSD:SCM-2018/SchemaConstraintFailed",
+              "code": "XSD:SCM-2018:6.2/SchemaConstraintFailed",
               "defaultSeverity": "error",
               "description": "An XSD constraint failed; see message for details."
             },
             {
               "category": "Schema",
-              "code": "XSD:SCM-2018/ValidationAborted",
+              "code": "XSD:SCM-2018:6.2/ValidationAborted",
               "defaultSeverity": "critical",
               "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
             }
@@ -3614,42 +3835,83 @@
           "rules": [
             {
               "category": "Schema",
-              "code": "XSD:OPL-2014/ElementMissing",
+              "code": "XSD:OPL-2014:4.2/ElementMissing",
               "defaultSeverity": "error",
               "description": "A required element is absent (XSD minOccurs violated)."
             },
             {
               "category": "Schema",
-              "code": "XSD:OPL-2014/UnexpectedElement",
+              "code": "XSD:OPL-2014:4.2/UnexpectedElement",
               "defaultSeverity": "error",
               "description": "An element appears outside its declared content model."
             },
             {
               "category": "Schema",
-              "code": "XSD:OPL-2014/PatternInvalid",
+              "code": "XSD:OPL-2014:4.2/PatternInvalid",
               "defaultSeverity": "error",
               "description": "A value violates an xs:pattern facet on its type."
             },
             {
               "category": "Schema",
-              "code": "XSD:OPL-2014/TypeInvalid",
+              "code": "XSD:OPL-2014:4.2/TypeInvalid",
               "defaultSeverity": "error",
               "description": "A value violates its declared XSD type (built-in or restriction)."
             },
             {
               "category": "Schema",
-              "code": "XSD:OPL-2014/SchemaConstraintFailed",
+              "code": "XSD:OPL-2014:4.2/SchemaConstraintFailed",
               "defaultSeverity": "error",
               "description": "An XSD constraint failed; see message for details."
             },
             {
               "category": "Schema",
-              "code": "XSD:OPL-2014/ValidationAborted",
+              "code": "XSD:OPL-2014:4.2/ValidationAborted",
               "defaultSeverity": "critical",
               "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
             }
           ],
           "title": "OPL-2014"
+        },
+        {
+          "rules": [
+            {
+              "category": "Schema",
+              "code": "XSD:AM-2014:11/ElementMissing",
+              "defaultSeverity": "error",
+              "description": "A required element is absent (XSD minOccurs violated)."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:AM-2014:11/UnexpectedElement",
+              "defaultSeverity": "error",
+              "description": "An element appears outside its declared content model."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:AM-2014:11/PatternInvalid",
+              "defaultSeverity": "error",
+              "description": "A value violates an xs:pattern facet on its type."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:AM-2014:11/TypeInvalid",
+              "defaultSeverity": "error",
+              "description": "A value violates its declared XSD type (built-in or restriction)."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:AM-2014:11/SchemaConstraintFailed",
+              "defaultSeverity": "error",
+              "description": "An XSD constraint failed; see message for details."
+            },
+            {
+              "category": "Schema",
+              "code": "XSD:AM-2014:11/ValidationAborted",
+              "defaultSeverity": "critical",
+              "description": "XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled."
+            }
+          ],
+          "title": "AM-2014"
         },
         {
           "rules": [

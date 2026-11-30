@@ -65,10 +65,11 @@ use crate::diagnostics::{Location, Rule, ValidationIssue};
 // ─────────────────────────────────────────────────────────────────────────────
 
 const IMF_CPL_2013_XSD: &str = include_str!("../../specs/imf-cpl.xsd");
-// st2067-3a-2020.xsd is byte-identical to st2067-3a-2016.xsd apart from the
-// header text and reuses the 2016 namespace, so 2020-era CPLs validate against
-// this schema too.
+// st2067-3a-2020.xsd is identical to st2067-3a-2016.xsd apart from the header
+// text and keeps the 2016 namespace; a CPL resolved as ST 2067-3:2020 is
+// validated against (and labelled with) the 2020 file.
 const IMF_CPL_2016_XSD: &str = include_str!("../../specs/st2067-3a-2016.xsd");
+const IMF_CPL_2020_XSD: &str = include_str!("../../specs/st2067-3a-2020.xsd");
 // ST 2067-2 Core Constraints schemas, one per namespace. Their sequence
 // elements are typed with the CPL schema's types (cpl:SequenceType).
 const IMF_CC_2013_XSD: &str = include_str!("../../specs/imf-core-constraints-20130620.xsd");
@@ -107,12 +108,28 @@ const IMF_PKL_2016_XSD: &str = include_str!("../../specs/st2067-2b-2016.xsd");
 /// `from_schema` path (no filesystem, no `std::env::temp_dir()`), with the
 /// dcml types inlined into the primary schema (see `inline_dcml_types`).
 pub fn validate_parsed_cpl(cpl: &crate::cpl::CompositionPlaylist) -> Vec<ValidationIssue> {
+    validate_parsed_cpl_as(cpl, None)
+}
+
+/// [`validate_parsed_cpl`] for a CPL whose ST 2067-3 edition has been
+/// resolved: the findings carry that edition's schema label (the 2016 and
+/// 2020 editions share the 2016 namespace, so the namespace alone cannot
+/// tell them apart). An edition that does not fit the namespace (a pin the
+/// document contradicts) falls back to the namespace's schema.
+pub fn validate_parsed_cpl_as(
+    cpl: &crate::cpl::CompositionPlaylist,
+    edition: Option<crate::catalogue::st2067_3::St2067_3Edition>,
+) -> Vec<ValidationIssue> {
+    use crate::catalogue::st2067_3::St2067_3Edition;
     let Some(source_xml) = &cpl.source_xml else {
         return Vec::new();
     };
     let (primary_xsd, schema, foreign) = match &cpl.namespace {
         crate::cpl::CplNamespace::Smpte2067_3_2013 => {
             (IMF_CPL_2013_XSD, XsdSchema::Cpl2013, CPL_2013_FOREIGN)
+        }
+        crate::cpl::CplNamespace::Smpte2067_3_2016 if edition == Some(St2067_3Edition::V2020) => {
+            (IMF_CPL_2020_XSD, XsdSchema::Cpl2020, CPL_2016_FOREIGN)
         }
         crate::cpl::CplNamespace::Smpte2067_3_2016 => {
             (IMF_CPL_2016_XSD, XsdSchema::Cpl2016, CPL_2016_FOREIGN)
@@ -1012,7 +1029,7 @@ mod tests {
         assert!(
             issues
                 .iter()
-                .any(|i| i.code.starts_with("XSD:PKL-2016/") && i.message.contains("Algorithm")),
+                .any(|i| i.code.starts_with("XSD:PKL-2016:K/") && i.message.contains("Algorithm")),
             "HashAlgorithm without Algorithm: {issues:#?}"
         );
     }

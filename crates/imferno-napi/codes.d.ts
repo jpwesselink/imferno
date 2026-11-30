@@ -103,6 +103,7 @@ export declare const codes: {
     readonly ResourceDuration: "ST2067-3/ResourceDuration";
     readonly RepeatCount: "ST2067-3/RepeatCount";
     readonly TrackFileId: "ST2067-3/TrackFileId";
+    readonly SourceEncodingMissing: "ST2067-3/SourceEncodingMissing";
     readonly VirtualTrackContinuity: "ST2067-3/VirtualTrackContinuity";
     readonly DanglingEssenceDescriptor: "ST2067-3/DanglingEssenceDescriptor";
   };

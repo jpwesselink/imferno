@@ -71,13 +71,13 @@ fn pkl_schema_violations_are_reported() {
     assert!(
         found
             .iter()
-            .any(|i| i.code.starts_with("XSD:PKL-2016/") && i.message.contains("Issuer")),
+            .any(|i| i.code.starts_with("XSD:PKL-2016:K/") && i.message.contains("Issuer")),
         "missing Issuer: {found:#?}"
     );
     assert!(
         found
             .iter()
-            .any(|i| i.code == "XSD:PKL-2016/UnexpectedElement" && i.message.contains("Bogus")),
+            .any(|i| i.code == "XSD:PKL-2016:K/UnexpectedElement" && i.message.contains("Bogus")),
         "unknown <Bogus/>: {found:#?}"
     );
 }
@@ -102,7 +102,7 @@ fn scm_schema_violations_are_reported() {
     assert!(
         !xsd(&clean)
             .iter()
-            .any(|i| i.code.starts_with("XSD:SCM-2018/")),
+            .any(|i| i.code.starts_with("XSD:SCM-2018:6.2/")),
         "{:#?}",
         xsd(&clean)
     );
@@ -116,7 +116,7 @@ fn scm_schema_violations_are_reported() {
     assert!(
         found
             .iter()
-            .any(|i| i.code == "XSD:SCM-2018/UnexpectedElement" && i.message.contains("Bogus")),
+            .any(|i| i.code == "XSD:SCM-2018:6.2/UnexpectedElement" && i.message.contains("Bogus")),
         "{found:#?}"
     );
 }
@@ -166,7 +166,7 @@ fn opl_with_empty_macro_list_is_an_xsd_error() {
     let found = xsd(&all);
     assert_eq!(found.len(), 1, "{found:#?}");
     assert!(
-        found[0].code == "XSD:OPL-2014/ElementMissing" && found[0].message.contains("Macro"),
+        found[0].code == "XSD:OPL-2014:4.2/ElementMissing" && found[0].message.contains("Macro"),
         "{found:#?}"
     );
 }
@@ -207,7 +207,8 @@ fn xsi_type_unknown_in_a_vendored_namespace_stays_an_error() {
     assert!(
         found
             .iter()
-            .any(|i| i.code.starts_with("XSD:OPL-2014/") && i.message.contains("NoSuchMacroType")),
+            .any(|i| i.code.starts_with("XSD:OPL-2014:4.2/")
+                && i.message.contains("NoSuchMacroType")),
         "{found:#?}"
     );
 }
@@ -232,13 +233,13 @@ fn asset_map_schema_violations_are_reported() {
     assert!(
         found
             .iter()
-            .any(|i| i.code.starts_with("XSD:AM-2014/") && i.message.contains("Creator")),
+            .any(|i| i.code.starts_with("XSD:AM-2014:11/") && i.message.contains("Creator")),
         "missing Creator: {found:#?}"
     );
     assert!(
         found
             .iter()
-            .any(|i| i.code == "XSD:AM-2014/UnexpectedElement" && i.message.contains("Bogus")),
+            .any(|i| i.code == "XSD:AM-2014:11/UnexpectedElement" && i.message.contains("Bogus")),
         "{found:#?}"
     );
     assert!(
@@ -263,7 +264,7 @@ fn volume_index_schema_violations_are_reported() {
     assert!(
         found
             .iter()
-            .any(|i| i.code == "XSD:AM-2014/TypeInvalid" && i.message.contains("'0'")),
+            .any(|i| i.code == "XSD:AM-2014:11/TypeInvalid" && i.message.contains("'0'")),
         "Index is xs:positiveInteger: {found:#?}"
     );
 }

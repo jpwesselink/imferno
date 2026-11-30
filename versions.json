@@ -79,10 +79,6 @@
       "path": "/pr-72/"
     },
     {
-      "label": "#77 feat/st2067-203-204-cpl-plugin-semantics",
-      "path": "/pr-77/"
-    },
-    {
       "label": "#93 chore/minor-dep-bumps",
       "path": "/pr-93/"
     },
@@ -93,6 +89,10 @@
     {
       "label": "#123 fix/review-editrate-identity",
       "path": "/pr-123/"
+    },
+    {
+      "label": "#77 feat/st2067-203-204-cpl-plugin-semantics",
+      "path": "/pr-77/"
     }
   ],
   "latest": "/v3.0.1/"

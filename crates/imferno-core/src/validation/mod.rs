@@ -38,11 +38,11 @@ mod sequence_coverage_tests;
 
 pub use app2e::{App2E, App2E2014, App2E2016, App2E2020, App2E2023, App2E2026, App2EEdition};
 pub use edition::{
-    application_identification_core_edition, cpl_core_edition, cpl_core_edition_pinned,
-    cpl_core_evidence, cpl_edition, cpl_edition_checked_with, cpl_edition_pinned, cpl_evidence,
-    cpl_iab_edition, declared_core_constraints_editions, iab_editions_citing, mxf_editions,
-    pinned_choice, pinned_message, resolve as resolve_edition, CorePin, EditionChoice, Evidence,
-    PinOption, PinSource,
+    application_identification_core_edition, cpl_core_edition, cpl_core_edition_with,
+    cpl_core_evidence, cpl_edition, cpl_edition_checked_with, cpl_evidence, cpl_iab_edition,
+    declared_core_constraints_editions, iab_editions_citing, mxf_editions, pinned_choice,
+    pinned_message, resolve as resolve_edition, CorePin, EditionChoice, Evidence, PinOption,
+    PinSource, Pins,
 };
 pub use iab::{AppIabPlugin2019, AppIabPlugin2021, AppIabPlugin2026, URI_2019, URI_2019_SCHEMAS};
 pub use isxd::{AppIsxdPlugin2023, URI_2022};
@@ -93,7 +93,7 @@ pub trait ValidatorRegistry {
 
         if let Some(core) = cpl_core_edition(cpl) {
             // The ST 2067-3 rules run inside the Core Constraints validator.
-            let cpl_choice = cpl_edition(cpl, None, None);
+            let cpl_choice = cpl_edition(cpl, &Pins::default());
             let v: Box<dyn ConstraintsValidator> = Box::new(CoreConstraints {
                 edition: core.edition,
                 cpl: Some(cpl_choice.edition),
@@ -192,14 +192,7 @@ pub(crate) fn selected_cpl_edition(
     if is_not_imf_cpl(cpl) {
         return None;
     }
-    Some(match selection.cpl_spec {
-        Some(t) => cpl_edition_pinned(cpl, t.edition()),
-        None => cpl_edition(
-            cpl,
-            selection.core_pin(),
-            selection.iab_spec.map(|t| t.edition()),
-        ),
-    })
+    Some(cpl_edition(cpl, &selection.pins()))
 }
 
 /// Reports `ST2067-2/NotImfCompositionPlaylist` for a CPL outside IMF (the
@@ -215,8 +208,17 @@ impl ConstraintsValidator for NotImfCpl {
     }
 
     fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
-        let choice = match self.core_pin {
-            Some(pin) => cpl_core_edition_pinned(cpl, pin),
+        let pinned = self.core_pin.and_then(|pin| {
+            cpl_core_edition_with(
+                cpl,
+                &Pins {
+                    core: Some(pin),
+                    ..Pins::default()
+                },
+            )
+        });
+        let choice = match pinned {
+            Some(choice) => choice,
             None => resolve_edition(
                 "this CPL",
                 &format!("its namespace `{}`", cpl.namespace),
@@ -435,13 +437,9 @@ fn push_sequence_presence_plugins(
     };
 
     // Every published ST 2067-201 edition (2019/2021/2026) reuses the 2019
-    // namespace URI, so the sequence itself can't tell editions apart.
-    // Default to the 2021 rules: 2019's stricter ChannelCount==0 requirement
-    // was relaxed in 2021 (the corpus has a `valid_non_zero_essence_
-    // channelcount` fixture that 2019 rules would false-positive), and
-    // 2026 only adds an Annex E recommendation that pre-2026 content
-    // shouldn't be warned about by default. Pin a different edition via
-    // `ValidatorSelection::app_specs`.
+    // namespace URI, so the sequence itself can't tell editions apart: the
+    // edition is resolved per CPL and announced when not determined
+    // ([`cpl_iab_edition`]); pin it with `ValidatorSelection::iab_spec`.
     if has_iab && !already("2067-201", validators) {
         validators.push(iab_for_cpl(cpl, pins));
     }
@@ -475,15 +473,8 @@ impl ConstraintsValidator for IabPerCpl {
     }
 }
 
-/// The editions a caller pinned that bear on the IAB edition of a CPL.
-#[derive(Debug, Clone, Copy, Default)]
-struct Pins {
-    core: Option<CorePin>,
-    iab: Option<St2067_201Edition>,
-}
-
 fn iab_for_cpl(cpl: &CompositionPlaylist, pins: Pins) -> Box<dyn ConstraintsValidator> {
-    let choice = cpl_iab_edition(cpl, pins.core, pins.iab);
+    let choice = cpl_iab_edition(cpl, &pins);
     EditionNotices::wrap(iab_validator(choice.edition), notices_of(&choice))
 }
 
@@ -805,6 +796,15 @@ pub struct ValidatorSelection {
 }
 
 impl ValidatorSelection {
+    /// The editions pinned: [`Self::core_pin`], `cpl_spec` and `iab_spec`.
+    pub fn pins(&self) -> Pins {
+        Pins {
+            core: self.core_pin(),
+            cpl: self.cpl_spec.map(|t| t.edition()),
+            iab: self.iab_spec.map(|t| t.edition()),
+        }
+    }
+
     /// The ST 2067-2 edition pinned by the caller and the option that set
     /// it: `core_spec`, else `core_namespace_uri` when it is a Core
     /// Constraints namespace.
@@ -893,15 +893,8 @@ impl ValidatorRegistry for ConfigurableValidatorRegistry {
     fn resolve_for_cpl(&self, cpl: &CompositionPlaylist) -> Vec<Box<dyn ConstraintsValidator>> {
         let mut validators: Vec<Box<dyn ConstraintsValidator>> = Vec::new();
 
-        let iab_pin = self.selection.iab_spec.map(|t| t.edition());
-        // A core edition pinned by the caller is evidence for the ST 2067-3
-        // edition (its dated reference); a resolved one counts only when
-        // determined (cpl_evidence).
-        let core_pin = self.selection.core_pin();
-        let pins = Pins {
-            core: core_pin,
-            iab: iab_pin,
-        };
+        let pins = self.selection.pins();
+        let core_pin = pins.core;
         // Pins that could not be applied: reported with the CPL when it is
         // validated on its own (package validation reports them once for
         // the package instead and drops these).
@@ -927,15 +920,12 @@ impl ValidatorRegistry for ConfigurableValidatorRegistry {
                 cpl: Some(cpl_ed),
             })
         };
-        let core = if let Some(pin) = core_pin {
-            notices.splice(0..0, notices_of(&cpl_core_edition_pinned(cpl, pin)));
-            Some(core_of(pin.edition))
-        } else {
-            cpl_core_edition(cpl).map(|core| {
-                notices.splice(0..0, notices_of(&core));
-                core_of(core.edition)
-            })
-        };
+        // The ST 2067-2 edition: a coreSpec pin, else the one a cplSpec or
+        // iabSpec pin cites, else the CPL's own.
+        let core = cpl_core_edition_with(cpl, &pins).map(|core| {
+            notices.splice(0..0, notices_of(&core));
+            core_of(core.edition)
+        });
 
         if let Some(v) = core {
             // The ST 2067-3 rules run inside the Core Constraints validator.
@@ -961,34 +951,21 @@ impl ValidatorRegistry for ConfigurableValidatorRegistry {
                 }
             }
         }
-        if self.selection.app_specs.is_some()
-            || self.selection.application_identification_uris.is_some()
+        if self.selection.app_specs.is_none()
+            && self.selection.application_identification_uris.is_none()
         {
-            // A pinned app selection adds no plug-in by itself; a pinned IAB
-            // edition still applies to a CPL with IAB Virtual Tracks.
-            let has_iab = cpl
-                .segment_list
-                .segments
-                .iter()
-                .any(|s| !s.sequence_list.iab_sequences.is_empty());
-            if let Some(e) = iab_pin {
-                if has_iab && !validators.iter().any(|v| v.spec_id().contains("2067-201")) {
-                    validators.push(iab_validator(e));
-                }
-            }
-        } else {
-            // Auto mode — no caller-pinned app selection. Resolve from the
-            // CPL's declared ApplicationIdentification, then add plug-ins
-            // signaled by sequence presence (IAB/ISXD). When the caller
-            // pinned app_specs/app_uris above, we respect that pin and do
-            // NOT auto-add plug-ins.
+            // Auto mode — no caller-pinned app selection: resolve from the
+            // CPL's declared ApplicationIdentification.
             push_application_validators(
                 cpl,
                 |uri| resolve_in_cpl(cpl, uri, pins, |u| self.resolve_namespace(u)),
                 &mut validators,
             );
-            push_sequence_presence_plugins(cpl, pins, &mut validators);
         }
+        // Plug-ins signalled by their Sequences (IAB, ISXD) run whatever the
+        // application-profile selection: an app pin (or `none`) replaces the
+        // application-profile validators only, never the plug-ins' rules.
+        push_sequence_presence_plugins(cpl, pins, &mut validators);
 
         validators
     }
@@ -2748,7 +2725,7 @@ impl ConstraintsValidator for CoreConstraints {
             None => {
                 // Announce the choice (assumed / conflict) instead of
                 // dropping it.
-                let choice = cpl_edition_checked_with(cpl, Some(self.edition), None);
+                let choice = cpl_edition_checked_with(cpl, Some(self.edition));
                 issues.extend(notices_of(&choice).into_iter().map(|(rule, m)| {
                     ValidationIssue::from_rule(rule, ImfernoEdition::Current, m)
                         .with_location(Location::new().with_cpl(cpl.id))
@@ -5136,7 +5113,7 @@ mod tests {
 
     fn segment_duration_issues(cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
         let mut issues = Vec::new();
-        validate_segment_track_durations(cpl, cpl_edition(cpl, None, None).edition, &mut issues);
+        validate_segment_track_durations(cpl, cpl_edition(cpl, &Pins::default()).edition, &mut issues);
         issues
             .into_iter()
             .filter(|i| i.code.ends_with("/SegmentDuration"))

@@ -63,8 +63,190 @@ pub fn validate_cpl_for(
     validate_marker_labels(cpl, spec_ed, &mut issues);
     validate_content_title(cpl, spec_ed, &mut issues);
     validate_resource_lists_non_empty(cpl, spec_ed, &mut issues);
+    validate_resource_types(cpl, spec_ed, &mut issues);
 
     issues
+}
+
+// ─── §6.10 / §6.9.3.1 Resource types ────────────────────────────────────────
+
+const XSI_NS: &str = "http://www.w3.org/2001/XMLSchema-instance";
+
+/// A modelled Sequence of the source XML with the `xsi:type` of each of its
+/// Resources, resolved to (namespace URI, local name); `None` when the
+/// Resource has no `xsi:type` or its prefix is unbound.
+struct RawSequence {
+    segment: usize,
+    name: String,
+    namespace: Option<String>,
+    types: Vec<Option<(String, String)>>,
+}
+
+/// The modelled Sequences of `xml` (`SegmentList/Segment/SequenceList/*`)
+/// with their Resource types. `None` when the XML cannot be read.
+fn raw_sequence_resource_types(xml: &str) -> Option<Vec<RawSequence>> {
+    use quick_xml::events::Event;
+    use quick_xml::name::{QName, ResolveResult};
+
+    fn bound(r: ResolveResult<'_>) -> Option<String> {
+        match r {
+            ResolveResult::Bound(n) => Some(n.as_ref().to_string()),
+            _ => None,
+        }
+    }
+
+    let mut reader = quick_xml::NsReader::from_str(xml);
+    let mut out = Vec::new();
+    let mut path: Vec<String> = Vec::new();
+    let mut segment: Option<usize> = None;
+    let mut open: Option<RawSequence> = None;
+    loop {
+        let (ns, event) = reader.read_resolved_event().ok()?;
+        let is_start = matches!(event, Event::Start(_));
+        match event {
+            Event::Start(e) | Event::Empty(e) => {
+                let local = e.local_name().as_ref().to_string();
+                // Depth of this element (an empty element is not pushed).
+                let depth = path.len() + 1;
+                let in_segment = path.len() >= 2 && path[1] == "SegmentList";
+                if is_start && in_segment && depth == 3 && local == "Segment" {
+                    segment = Some(segment.map_or(0, |s| s + 1));
+                }
+                if is_start
+                    && in_segment
+                    && depth == 5
+                    && path[2] == "Segment"
+                    && path[3] == "SequenceList"
+                    && crate::cpl::MODELLED_SEQUENCE_NAMES.contains(&local.as_str())
+                {
+                    open = Some(RawSequence {
+                        segment: segment.unwrap_or(0),
+                        name: local.clone(),
+                        namespace: bound(ns),
+                        types: Vec::new(),
+                    });
+                }
+                if depth == 7 && local == "Resource" && path[5] == "ResourceList" {
+                    if let Some(seq) = &mut open {
+                        let ty = e
+                            .attributes()
+                            .flatten()
+                            .find(|a| {
+                                let (ans, alocal) = reader.resolver().resolve_attribute(a.key);
+                                bound(ans).as_deref() == Some(XSI_NS) && alocal.as_ref() == "type"
+                            })
+                            .and_then(|a| {
+                                let v = a
+                                    .normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                                    .ok()?
+                                    .trim()
+                                    .to_string();
+                                let (tns, tlocal) = reader.resolver().resolve(QName(&v), true);
+                                Some((bound(tns)?, tlocal.as_ref().to_string()))
+                            });
+                        seq.types.push(ty);
+                    }
+                }
+                if is_start {
+                    path.push(local);
+                }
+            }
+            Event::End(_) => {
+                if path.len() == 5 {
+                    if let Some(seq) = open.take() {
+                        out.push(seq);
+                    }
+                }
+                path.pop();
+            }
+            Event::Eof => return Some(out),
+            _ => {}
+        }
+    }
+}
+
+/// ST 2067-3 §6.10 (2013, 2016, 2020): "All Resources elements within a
+/// Sequence shall be of the same type, as defined in [XML Schema Part 1:
+/// Structures]." §6.9.3.1: "The MarkerSequence element shall contain
+/// Resources that are instances or subclasses of type MarkerResourceType."
+///
+/// Read from the source XML (types are `xsi:type` QNames, which the model
+/// does not keep); no-op without it. Only the modelled Sequence kinds are
+/// checked. A MarkerSequence Resource is flagged when its type is in the
+/// namespace of the MarkerSequence element (the CPL namespace, which
+/// defines no subclass of MarkerResourceType) and is not
+/// MarkerResourceType; a type from another namespace may be a subclass.
+fn validate_resource_types(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let Some(seqs) = cpl
+        .source_xml
+        .as_deref()
+        .and_then(raw_sequence_resource_types)
+    else {
+        return;
+    };
+    let fmt = |(ns, local): &(String, String)| format!("{{{ns}}}{local}");
+    for seq in seqs {
+        let loc = Location::new().with_cpl(cpl.id).with_segment(seq.segment);
+        // Distinct types in first-seen order (a set for membership, so a
+        // hostile Sequence with many types stays linear).
+        let mut seen: std::collections::HashSet<&(String, String)> =
+            std::collections::HashSet::new();
+        let mut distinct: Vec<&(String, String)> = Vec::new();
+        for t in seq.types.iter().flatten() {
+            if seen.insert(t) {
+                distinct.push(t);
+            }
+        }
+        if distinct.len() > 1 {
+            const SHOWN: usize = 10;
+            let mut listed = distinct
+                .iter()
+                .take(SHOWN)
+                .map(|t| fmt(t))
+                .collect::<Vec<_>>()
+                .join(", ");
+            if distinct.len() > SHOWN {
+                listed.push_str(&format!(" and {} more", distinct.len() - SHOWN));
+            }
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_3::ResourceTypeMixed,
+                    spec_ed,
+                    format!(
+                        "Segment {} {} mixes Resource types {listed}",
+                        seq.segment + 1,
+                        seq.name,
+                    ),
+                )
+                .with_location(loc.clone()),
+            );
+        }
+        if seq.name == "MarkerSequence" {
+            for (res_idx, t) in seq.types.iter().enumerate() {
+                let Some(t) = t else { continue };
+                if Some(&t.0) == seq.namespace.as_ref() && t.1 != "MarkerResourceType" {
+                    issues.push(
+                        ValidationIssue::from_rule(
+                            &st2067_3::MarkerSequenceResourceType,
+                            spec_ed,
+                            format!(
+                                "Segment {} MarkerSequence Resource {} is a {}, not a \
+                                 MarkerResourceType",
+                                seq.segment + 1,
+                                res_idx,
+                                t.1,
+                            ),
+                        )
+                        .with_location(loc.clone().with_resource(res_idx)),
+                    );
+                }
+            }
+        }
+    }
 }
 
 // ─── §6.1.8 ContentKind vocabulary ────────────────────────────────────────
@@ -1027,7 +1209,11 @@ fn validate_sequence_duration_integer_edit_units(
     for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
         let sl = &segment.sequence_list;
 
-        let all_seqs = sl.all_sequences_typed();
+        // §7.3 holds for every Sequence, MarkerSequence included.
+        let mut all_seqs = sl.all_sequences_typed();
+        for s in &sl.marker_sequences {
+            all_seqs.push((s, "Marker"));
+        }
 
         for (seq, track_type) in all_seqs {
             let mut sum_num: u64 = 0;
@@ -1134,6 +1320,8 @@ mod tests {
             forced_narrative_sequences: vec![],
             iab_sequences: vec![],
             isxd_sequences: vec![],
+            extension_sequences: vec![],
+            unreadable_extension_sequences: vec![],
         }
     }
 
@@ -1162,6 +1350,7 @@ mod tests {
             has_signature: false,
             assetmap_asset_id: None,
             source_xml: None,
+            extension_sequence_scan_error: None,
             segment_list: SegmentList { segments: vec![] },
         }
     }

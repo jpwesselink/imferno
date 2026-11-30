@@ -553,6 +553,43 @@ pub fn cpl_core_edition_with(
     }
 }
 
+/// The ST 2067-2 edition of the package under `pins`, as for its CPLs
+/// ([`cpl_core_edition_with`]): a coreSpec pin; else the edition a cplSpec
+/// pin or (when `iab`: some CPL has IAB Virtual Tracks) an iabSpec pin
+/// cites, announced as following from them (EditionPinned); `None` when no
+/// pin bears on it (the caller applies `own`, the unpinned choice).
+/// `declared` names its Packing List namespace, `evidence` the CPLs' own
+/// editions.
+pub fn package_core_edition_with(
+    pins: &Pins,
+    iab: bool,
+    declared: &str,
+    evidence: &[Evidence<St2067_2Edition>],
+    own: &EditionChoice<St2067_2Edition>,
+) -> Option<EditionChoice<St2067_2Edition>> {
+    let mut follows = Vec::new();
+    if let Some(c) = pins.cpl {
+        follows.push(Follow::new(c, PinOption::Cpl, vec![core_of_st2067_3(c)]));
+    }
+    if let (Some(i), true) = (pins.iab, iab) {
+        follows.push(Follow::new(i, PinOption::Iab, vec![core_of_iab(i)]));
+    }
+    apply_pins(
+        pins.core.map(|p| (p.edition, p.option)),
+        follows,
+        "the package",
+        declared,
+        evidence,
+        &[],
+        own,
+    )
+}
+
+/// Whether any of `cpls` has IAB Virtual Tracks.
+pub fn any_has_iab<'a>(mut cpls: impl Iterator<Item = &'a CompositionPlaylist>) -> bool {
+    cpls.any(has_iab)
+}
+
 /// Something in a document that only some editions' text defines.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Evidence<E> {
@@ -856,9 +893,6 @@ fn st2067_3_of_iab(iab: St2067_201Edition) -> St2067_3Edition {
     }
 }
 
-/// The ST 2067-2 edition that cites ST 2067-3 edition `cpl` (2013 §6.1
-/// uses the ST 2067-3:2013 namespace; 2016 and 2020 §3 cite
-/// ST 2067-3:2016 / :2020): one per ST 2067-3 edition.
 /// The cplSpec / iabSpec pins that cite ST 2067-2 edition `core` for `cpl`
 /// (its ST 2067-2 edition then follows from them; a coreSpec pin is not
 /// listed): `(ST 2067-3:2020, cplSpec)`, `(ST 2067-201:2019, iabSpec)`.
@@ -877,6 +911,9 @@ pub fn core_pin_sources(
     v
 }
 
+/// The ST 2067-2 edition that cites ST 2067-3 edition `cpl` (2013 §6.1
+/// uses the ST 2067-3:2013 namespace; 2016 and 2020 §3 cite
+/// ST 2067-3:2016 / :2020): one per ST 2067-3 edition.
 fn core_of_st2067_3(cpl: St2067_3Edition) -> St2067_2Edition {
     match cpl {
         St2067_3Edition::V2013 => St2067_2Edition::V2013,
@@ -1022,6 +1059,21 @@ pub fn cpl_iab_edition(cpl: &CompositionPlaylist, pins: &Pins) -> EditionChoice<
             follows.push(Follow::new(c, PinOption::Cpl, editions));
         }
     }
+    if pins.iab.is_none() && follows.is_empty() {
+        // A pinned 2013 edition replaces the CPL's own ST 2067-2 edition,
+        // but no ST 2067-201 edition cites it: only the rest of the CPL's
+        // evidence is left.
+        let mut uncited = Vec::new();
+        if let Some(core) = pins.core.filter(|c| c.edition == St2067_2Edition::V2013) {
+            uncited.push(format!("{} ({})", core.label(), core.option.name()));
+        }
+        if let Some(c) = pins.cpl.filter(|c| *c == St2067_3Edition::V2013) {
+            uncited.push(format!("{} ({})", label_of(c), PinOption::Cpl.name()));
+        }
+        if !uncited.is_empty() {
+            return iab_edition_under_uncited_pins(cpl, &uncited);
+        }
+    }
     apply_pins(
         pins.iab.map(|e| (e, PinOption::Iab)),
         follows,
@@ -1036,6 +1088,58 @@ pub fn cpl_iab_edition(cpl: &CompositionPlaylist, pins: &Pins) -> EditionChoice<
         &own,
     )
     .unwrap_or(own)
+}
+
+/// [`cpl_iab_edition`] under pinned 2013 editions (`uncited`: `ST 2067-2:2013
+/// (coreSpec / --core-spec)`), which no ST 2067-201 edition cites: the CPL's
+/// evidence other than its own (overridden) ST 2067-2 edition decides; else
+/// the newest left is applied, announced.
+fn iab_edition_under_uncited_pins(
+    cpl: &CompositionPlaylist,
+    uncited: &[String],
+) -> EditionChoice<St2067_201Edition> {
+    let free = iab_evidence(cpl, false);
+    let left: Vec<St2067_201Edition> = St2067_201Edition::ALL
+        .iter()
+        .copied()
+        .filter(|c| free.iter().all(|ev| ev.editions.contains(c)))
+        .collect();
+    if let [only] = left.as_slice() {
+        return EditionChoice {
+            edition: *only,
+            determined: true,
+            conflict: None,
+            assumed: None,
+            pinned: None,
+        };
+    }
+    let candidates = if left.is_empty() {
+        St2067_201Edition::ALL.to_vec()
+    } else {
+        left
+    };
+    let edition = *candidates.iter().max().expect("several candidates");
+    let seen: Vec<&str> = free.iter().map(|ev| ev.what.as_str()).collect();
+    let tells = if seen.is_empty() {
+        "nothing in the CPL tells them apart".to_string()
+    } else {
+        format!("{} does not tell them apart", seen.join("; "))
+    };
+    EditionChoice {
+        edition,
+        determined: false,
+        conflict: None,
+        pinned: None,
+        assumed: Some(format!(
+            "Could not tell which ST 2067-201 edition this CPL follows; checked against \
+             ST 2067-201:{} (the newest). No ST 2067-201 edition cites the pinned {}, so the \
+             pin names none of {}, and {tells}.{}",
+            edition.label(),
+            and_list(uncited),
+            labels(&candidates),
+            pin_hint::<St2067_201Edition>(),
+        )),
+    }
 }
 
 /// [`cpl_iab_edition`] without pins.
@@ -1065,6 +1169,9 @@ fn cpl_iab_edition_unpinned(cpl: &CompositionPlaylist) -> EditionChoice<St2067_2
         .filter(|c| c.determined)
         .map(|c| c.edition)
     {
+        // Assumed, so not evidence for the editions that follow from it
+        // (the core edition it comes from already is).
+        choice.determined = false;
         choice.assumed = Some(format!(
             "Could not tell which ST 2067-201 edition this CPL follows; checked against \
              ST 2067-201:{ed}, which its core edition cites. Every ST 2067-201 edition uses its \
@@ -1599,9 +1706,17 @@ mod tests {
         let iab = crate::cpl::parse_cpl(&std::fs::read_to_string(path).unwrap()).unwrap();
         // The CPL's own core edition is 2016; pinning 2020 moves IAB along.
         let c = cpl_iab_edition(&iab, &Pins::default());
-        assert_eq!((c.edition, c.determined), (St2067_201Edition::V2019, true));
         // Named only through the core edition's dated reference: announced
-        // (A5-6), still evidence for the editions that follow from it.
+        // (A5-6) and not determined, so not evidence for other editions
+        // (the core edition it comes from already is).
+        assert_eq!((c.edition, c.determined), (St2067_201Edition::V2019, false));
+        let ev = cpl_evidence(&iab, None);
+        assert!(!ev.iter().any(|e| e.what.contains("ST 2067-201")), "{ev:?}");
+        // The ST 2067-3 edition is the same: the core edition gives it.
+        assert_eq!(
+            cpl_edition(&iab, &Pins::default()).edition,
+            St2067_3Edition::V2016
+        );
         let why = c.assumed.expect("inferred from the core edition");
         assert!(
             why.starts_with(

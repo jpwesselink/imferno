@@ -33,7 +33,7 @@ fn shared_pkl_namespace_is_resolved_by_the_cpl_core_namespace() {
         ("ISXD/CompleteIMP", St2067_2Edition::V2020),
         ("IAB/CompleteIMP", St2067_2Edition::V2016),
     ] {
-        let e = package(name).package_edition(None);
+        let e = package(name).package_edition(&Default::default());
         assert_eq!(e.edition, edition, "{name}");
         assert_eq!(e.assumed, None, "{name}");
     }
@@ -45,7 +45,7 @@ fn shared_pkl_namespace_is_resolved_by_the_cpl_core_namespace() {
 #[test]
 fn missing_files_package_is_checked_against_2020_with_a_notice() {
     let pkg = package("MissingFilesAndAssetMapEntries");
-    let e = pkg.package_edition(None);
+    let e = pkg.package_edition(&Default::default());
     assert_eq!(e.edition, St2067_2Edition::V2020);
     assert!(e.assumed.is_some());
     let report = pkg.validate(&ValidationOptions::default());
@@ -71,7 +71,7 @@ fn missing_files_package_is_checked_against_2020_with_a_notice() {
 #[test]
 fn st429_8_pkl_is_an_st2067_2_2013_package() {
     let pkg = package("NYCbCrLT_3840x2160x23.98x10min");
-    let e = pkg.package_edition(None);
+    let e = pkg.package_edition(&Default::default());
     assert_eq!(e.edition, St2067_2Edition::V2013);
     assert_eq!(e.assumed, None);
     let report = pkg.validate(&ValidationOptions {
@@ -109,9 +109,12 @@ fn st429_8_pkl_is_an_st2067_2_2013_package() {
 #[test]
 fn core_spec_pins_the_package_edition() {
     let pkg = package("NYCbCrLT_3840x2160x23.98x10min");
-    let e = pkg.package_edition(Some(imferno_core::validation::CorePin::spec(
-        St2067_2Edition::V2016,
-    )));
+    let e = pkg.package_edition(&imferno_core::validation::Pins {
+        core: Some(imferno_core::validation::CorePin::spec(
+            St2067_2Edition::V2016,
+        )),
+        ..Default::default()
+    });
     assert_eq!(e.edition, St2067_2Edition::V2016);
     let report = pkg.validate(&ValidationOptions {
         core_spec: Some(CoreSpecTarget::St2067_2_2016),
@@ -131,7 +134,7 @@ fn ambiguous_edition_uses_the_newest_and_says_so() {
     for cpl in pkg.composition_playlists.values_mut() {
         cpl.source_xml = None;
     }
-    let e = pkg.package_edition(None);
+    let e = pkg.package_edition(&Default::default());
     assert_eq!(e.edition, St2067_2Edition::V2020);
     let why = e.assumed.expect("assumed");
     assert!(why.contains("ST 2067-2:2020"), "{why}");
@@ -157,7 +160,7 @@ fn package_and_cpl_core_editions_agree() {
             .expect("ExtensionProperties")
             .application_identification = Some("http://www.smpte-ra.org/ns/2067-21/2020".into());
     }
-    let e = pkg.package_edition(None);
+    let e = pkg.package_edition(&Default::default());
     assert_eq!(e.edition, St2067_2Edition::V2020);
     assert!(e.assumed.is_some());
     for cpl in pkg.composition_playlists.values() {
@@ -205,13 +208,13 @@ fn core_constraints_namespace_on_a_pkl_names_no_edition() {
     for pkl in pkg.packing_lists.values_mut() {
         pkl.namespace = PklNamespace::Smpte2067_2_2013;
     }
-    let e = pkg.package_edition(None);
+    let e = pkg.package_edition(&Default::default());
     assert_eq!(e.edition, St2067_2Edition::V2016, "{:?}", e.assumed);
     assert_eq!(e.assumed, None);
     for pkl in pkg.packing_lists.values_mut() {
         pkl.namespace = PklNamespace::Smpte2067_2_2020;
     }
-    let e = pkg.package_edition(None);
+    let e = pkg.package_edition(&Default::default());
     assert_eq!((e.edition, e.assumed), (St2067_2Edition::V2016, None));
 }
 

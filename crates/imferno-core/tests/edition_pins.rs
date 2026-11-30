@@ -605,3 +605,151 @@ fn st429_9_edition_follows_the_package_edition() {
         "{issues:#?}"
     );
 }
+
+// ── Review follow-up (PR #124) ───────────────────────────────────────────────
+
+/// IAB/CompleteIMP with `edit` applied to the file ending in `file`.
+fn edited(file: &str, edit: impl Fn(String) -> String) -> HashMap<String, String> {
+    let mut f = files("IAB/CompleteIMP");
+    let k = key(&f, file);
+    let xml = edit(f.remove(&k).unwrap());
+    f.insert(k, xml);
+    f
+}
+
+/// The package-level notices: those without a file or CPL location.
+fn package_notices<'a>(
+    issues: &'a [ValidationIssue],
+    rule: &imferno_core::diagnostics::Rule<imferno::ImfernoEdition>,
+) -> Vec<&'a str> {
+    issues
+        .iter()
+        .filter(|i| i.is(rule) && i.location.file.is_none() && i.location.cpl_id.is_none())
+        .map(|i| i.message.as_str())
+        .collect()
+}
+
+/// A cplSpec pin sets the package's ST 2067-2 edition as it sets the CPLs':
+/// PKL in the `2067-2/2016/PKL` namespace, CPL without Core Constraints
+/// evidence, `--cpl-spec v2016` → the package is ST 2067-2:2016, pinned,
+/// not assumed as 2020.
+#[test]
+fn package_edition_follows_a_cpl_pin() {
+    let pkg = iab_package(undetermined_core);
+    let issues = run(
+        &pkg,
+        ValidationOptions {
+            skip_disk_checks: true,
+            cpl_spec: Some(CplSpecTarget::St2067_3_2016),
+            ..Default::default()
+        },
+    );
+    assert!(
+        !package_notices(&issues, &imferno::EditionAssumed)
+            .iter()
+            .any(|m| m.contains("ST 2067-2 edition the package follows")),
+        "{issues:#?}"
+    );
+    let pinned = package_notices(&issues, &imferno::EditionPinned);
+    assert!(
+        pinned.iter().any(|m| m.starts_with(
+            "ST 2067-2:2016 applied: follows from the ST 2067-3:2016 pin (cplSpec / --cpl-spec)"
+        ) && m.contains("the package")),
+        "{pinned:#?}"
+    );
+}
+
+/// `--cpl-spec v2013` makes the package ST 2067-2:2013 too: its delivery
+/// rules are not checked (DeliveryNotChecked), as for the CPLs.
+#[test]
+fn package_delivery_follows_a_cpl_2013_pin() {
+    let pkg = iab_package(undetermined_core);
+    let unpinned = run(
+        &pkg,
+        ValidationOptions {
+            skip_disk_checks: true,
+            ..Default::default()
+        },
+    );
+    assert!(!has(&unpinned, "IMFERNO:Package/DeliveryNotChecked"));
+    let issues = run(
+        &pkg,
+        ValidationOptions {
+            skip_disk_checks: true,
+            cpl_spec: Some(CplSpecTarget::St2067_3_2013),
+            ..Default::default()
+        },
+    );
+    assert!(
+        notices(&issues, &imferno::DeliveryNotChecked).len() == 1,
+        "{issues:#?}"
+    );
+    let pinned = package_notices(&issues, &imferno::EditionPinned);
+    assert!(
+        pinned.iter().any(|m| m.starts_with(
+            "ST 2067-2:2013 applied: follows from the ST 2067-3:2013 pin (cplSpec / --cpl-spec)"
+        )),
+        "{pinned:#?}"
+    );
+}
+
+/// No ST 2067-201 edition cites ST 2067-2:2013: under a coreSpec 2013 pin
+/// the IAB notice says so, and does not name the CPL's own (overridden)
+/// ST 2067-2:2016.
+#[test]
+fn iab_notice_under_a_core_2013_pin_is_truthful() {
+    let pkg = iab_package(|x| x);
+    let issues = run(
+        &pkg,
+        ValidationOptions {
+            skip_disk_checks: true,
+            core_spec: Some(CoreSpecTarget::St2067_2_2013),
+            ..Default::default()
+        },
+    );
+    let a = notices(&issues, &imferno::EditionAssumed);
+    let iab = a
+        .iter()
+        .find(|m| m.starts_with("Could not tell which ST 2067-201 edition this CPL follows"))
+        .unwrap_or_else(|| panic!("{a:#?}"));
+    assert!(!iab.contains("ST 2067-2:2016"), "{iab}");
+    assert!(
+        iab.contains(
+            "No ST 2067-201 edition cites the pinned ST 2067-2:2013 (coreSpec / --core-spec)"
+        ),
+        "{iab}"
+    );
+}
+
+/// A track file whose referencing CPLs agree on an ST 2067-2 edition other
+/// than the package's is checked against theirs, announced on the file.
+#[test]
+fn track_file_edition_other_than_the_package_is_announced() {
+    // An ST 429-8 PKL makes the package ST 2067-2:2013; the CPL is 2016.
+    let f = edited("PKL_ea472ed7-fe1f-451d-b1fa-b2b9e7b7da98.xml", |x| {
+        x.replace(
+            "http://www.smpte-ra.org/schemas/2067-2/2016/PKL",
+            "http://www.smpte-ra.org/schemas/429-8/2007/PKL",
+        )
+    });
+    let pkg = Imferno::parse(f).unwrap();
+    let issues = run(&pkg, ValidationOptions::default());
+    let video: Vec<&ValidationIssue> = issues
+        .iter()
+        .filter(|i| {
+            i.is(&imferno::EditionAssumed)
+                && i.location
+                    .file
+                    .as_ref()
+                    .is_some_and(|f| f.to_string_lossy().contains("VIDEO_"))
+        })
+        .collect();
+    assert_eq!(video.len(), 1, "{issues:#?}");
+    let m = &video[0].message;
+    assert!(
+        m.starts_with(
+            "This MXF file is checked against ST 2067-2:2016, not the package's ST 2067-2:2013"
+        ),
+        "{m}"
+    );
+}

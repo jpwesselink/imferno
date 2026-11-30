@@ -56,7 +56,10 @@ fn size_and_hash_mismatch_of_a_2013_imp_are_st429_8_findings() {
     std::fs::write(root.join("PKL.xml"), PKL_429_8).unwrap();
     std::fs::write(root.join("ASSETMAP.xml"), ASSETMAP).unwrap();
     let pkg = Imferno::parse(read_dir(root).unwrap()).expect("parse");
-    assert_eq!(pkg.package_edition(None).edition, St2067_2Edition::V2013);
+    assert_eq!(
+        pkg.package_edition(&Default::default()).edition,
+        St2067_2Edition::V2013
+    );
 
     let report = pkg.validate(&ValidationOptions::default());
     // A wrong size is not also reported as a wrong hash.

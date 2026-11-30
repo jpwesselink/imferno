@@ -44,8 +44,11 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 
 | Rule | Description | Category | 2012 | 2021 |
 |------|-------------|----------|------|------|
-| `ST377-4/MCALinkIDMissing` | Every MCA sub-descriptor shall carry an MCALinkID (§6.3 Table 3, Req). | Audio | 6.3✓ error | 6.3✓ error |
-| `ST377-4/SoundfieldGroupLinkIDMismatch` | AudioChannelLabelSubDescriptor SoundfieldGroupLinkID shall equal the SoundfieldGroup's MCALinkID (§6.4.1). | Audio | 6.4.1✓ error | 6.4.1✓ error |
+| `ST377-4/MCALinkIDMissing` | Every MCA label sub-descriptor (AudioChannel, SoundfieldGroup, GroupOfSoundfieldGroups and the ST 2067-201 IAB Soundfield label) shall carry an MCALinkID (§6.3 Table 3, Req). | Audio | 6.3✓ error | 6.3✓ error |
+| `ST377-4/SoundfieldGroupLinkIDMismatch` | AudioChannelLabelSubDescriptor SoundfieldGroupLinkID shall be the MCALinkID of the SoundfieldGroupLabelSubDescriptor the channel belongs to; no SoundfieldGroup in the file carries it (§6.4.1). | Audio | 6.4.1✓ error | 6.4.1✓ error |
+| `ST377-4/MCALinkIDNotUnique` | Two MCA label sub-descriptors in one file carry the same MCALinkID; it shall uniquely identify the Audio Channel, Soundfield Group or Group of Soundfield Groups instance (§6.3.2). | Audio | 6.3.2✓ error | 6.3.2✓ error |
+| `ST377-4/MCATagSymbolSyntax` | MCATagSymbol shall be 2 to 8 alphanumeric characters starting with an alpha character (§6.3.3). | Audio | 6.3.3✓ error | 6.3.3✓ error |
+| `ST377-4/SoundfieldGroupUnreferenced` | A SoundfieldGroupLabelSubDescriptor shall be referenced by one or more AudioChannelLabelSubDescriptors (2012 §5.1.2, 2021 §5.1.2.1). | Audio | 5.1.2✓ error | 5.1.2.1✓ error |
 
 ## SMPTE ST 429-8 — Packing List
 
@@ -115,6 +118,13 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-2/SoundfieldGroupMissingMCATitleVersion` | SoundfieldGroupLabelSubDescriptor shall carry MCATitleVersion (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
 | `ST2067-2/SoundfieldGroupMissingMCAAudioContentKind` | SoundfieldGroupLabelSubDescriptor shall carry MCAAudioContentKind (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
 | `ST2067-2/SoundfieldGroupMissingMCAAudioElementKind` | SoundfieldGroupLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/MCATagNameMissing` | AudioChannel, SoundfieldGroup and GroupOfSoundfieldGroups label sub-descriptors shall carry MCATagName (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/GroupOfSoundfieldGroupsMissingMCATitle` | GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitle (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/GroupOfSoundfieldGroupsMissingMCATitleVersion` | GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCATitleVersion (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioContentKind` | GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioContentKind (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioElementKind` | GroupOfSoundfieldGroupsLabelSubDescriptor shall carry MCAAudioElementKind (§5.3.6.5 Table 7). | Audio | 5.3.6.5✓ error | 5.3.6.5✓ error | 5.3.6.5✓ error |
+| `ST2067-2/AudioEssenceNotHomogeneous` | Within a Composition, the audio Quantization and Sampling Rate (Table 11) shall remain constant across the Audio Track Files (§6.2.1). | Audio | 6.2.1✓ error | 6.2.1✓ error | 6.2.1✓ error |
+| `ST2067-2/AudioVirtualTrackLabelsDiffer` | All Audio Track Files referenced by one Virtual Track shall have identical sets of GroupOfSoundfieldGroups, SoundfieldGroup and AudioChannel label sub-descriptors (§6.3.2). | Audio | 6.3.2✓ error | 6.3.2✓ error | 6.3.2✓ error |
 | `ST2067-2/TimedTextUCSEncodingNotUTF8` | TimedTextDescriptor UCSEncoding must be UTF-8. | Subtitle | 5.4.2✓ error | 4.3✓ error | 4.3✓ error |
 | `ST2067-2/TimedTextNamespaceNotIMSC` | TimedTextDescriptor NamespaceURI must be one of the IMSC1 profile namespaces. | Subtitle | —✓ | 5.4.2✓ error | 5.4.2✓ error |
 | `ST2067-2/TimedTextResourceMIMETypeUnsupported` | TimeTextResourceSubDescriptor MIMEType must be image/png, font/otf (2020) or application/x-font-opentype. | Subtitle | 5.4.5✓ error | 5.4.5✓ error | 5.4.5✓ error |
@@ -151,6 +161,14 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-3/TrackFileId` | A non-marker resource is missing a TrackFileId. | Reference | 6.12✓ error | 6.12✓ error | 6.12✓ error |
 | `ST2067-3/VirtualTrackContinuity` | A virtual track is missing from one or more segments. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
 | `ST2067-3/DanglingEssenceDescriptor` | EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource. | Reference | 6.1.10.1✓ error | 6.1.10.1✓ error | 6.1.10.1✓ error |
+| `ST2067-3/UniqueSequenceId` | Two Sequences share an Id; the Id shall uniquely identify the Sequence. | Structure | 6.10.1✓ error | 6.10.1✓ error | 6.10.1✓ error |
+| `ST2067-3/ContentMaturityRatingAgencyDuplicate` | Two ContentMaturityRating elements of one ContentMaturityRatingList have the same Agency. | Metadata | 6.5.4✓ error | 6.5.4✓ error | 6.5.4✓ error |
+| `ST2067-3/LocaleRegionInvalid` | Locale Region is not a region subtag (RFC 5646: 2ALPHA or 3DIGIT). | Metadata | 6.5.3✓ error | 6.5.3✓ error | 6.5.3✓ error |
+| `ST2067-3/SignerWithoutSignature` | The CPL has a Signer element but no Signature element. | Reference | 6.1.17✓ error | 6.1.17✓ error | 6.1.17✓ error |
+| `ST2067-3/SignatureWithoutSigner` | The CPL has a Signature element but no Signer element. | Reference | 6.1.18✓ error | 6.1.18✓ error | 6.1.18✓ error |
+| `ST2067-3/HashAlgorithmMissing` | A Resource has a Hash element but no HashAlgorithm element. | Structure | —✓ | — | 6.12.5✓ error |
+| `ST2067-3/HashAlgorithmWithoutHash` | A Resource has a HashAlgorithm element but no Hash element. | Structure | —✓ | — | 6.12.5✓ error |
+| `ST2067-3/ResourceHashMismatch` | The Hash of a Resource does not match the digest of its track file. | Asset | — | 6.12.4✓ error | 6.12.4✓ error |
 
 ## SMPTE ST 2067-5 — Essence Component
 

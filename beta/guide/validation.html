@@ -6,12 +6,12 @@
 <script src="/imferno/beta/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/beta/static/css/styles.a6164f0427.css" rel="stylesheet">
-<link rel="preload" href="/imferno/beta/static/js/async/route-085c624368b3.8d2be134f9.js" as="script">
+<link rel="preload" href="/imferno/beta/static/js/async/route-085c624368b3.80e0afd2e2.js" as="script">
 <script defer src="/imferno/beta/static/js/styles.6227844a5b.js"></script>
 <script defer src="/imferno/beta/static/js/lib-react.365a600316.js"></script>
 <script defer src="/imferno/beta/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/beta/static/js/f.064669a3ba.js"></script>
-<script defer src="/imferno/beta/static/js/index.e8da74fa7c.js"></script>
+<script defer src="/imferno/beta/static/js/index.29311a2d18.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.5">
 <link rel="alternate" type="text/markdown" href="/imferno/beta/guide/validation.md">
@@ -54,7 +54,8 @@
 for example an ST 2067-203 S-ADM Extension Sequence
 (<code>IMFERNO:Cpl/ExtensionSequenceNotValidated</code>), or a package or document
 that failed to parse (<code>ParseError</code>, <code>PklParseError</code>,
-<code>XmlAssetParseError</code>). <code>is_compliant</code> then covers only what was checked.
+<code>XmlAssetParseError</code>), or a CPL imferno could not read
+(<code>IMFERNO:Package/CplUnparseable</code>). <code>is_compliant</code> then covers only what was checked.
 The summary reads <code>valid, not fully validated</code>, and SARIF carries
 <code>isFullyValidated</code>. Switching such a finding <code>off</code> with a rule
 override hides the message but keeps the flag <code>false</code>.</li>

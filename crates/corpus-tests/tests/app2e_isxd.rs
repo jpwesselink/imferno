@@ -185,14 +185,25 @@ fn isxd_descriptor_with_another_essence_container_ul() {
     );
 }
 
-/// §9.1: the descriptor carries no Essence Container UL at all.
+/// The descriptor carries no Essence Container UL at all. ST 2067-202 §9.1
+/// constrains only its value; its presence follows from ST 2067-2 §6.8
+/// ("The entire File Descriptor structure ... shall be mapped to ... a
+/// single EssenceDescriptor") with the File Descriptor's Essence Container
+/// a Required item (ST 377-1 Annex F.2). `CPL_ISXD_TEST_1.xml` is
+/// ST 2067-2:2020.
 #[test]
 fn isxd_descriptor_without_essence_container_ul() {
     let cpl = isxd_complete_imp_cpl("");
-    let issues = AppIsxdPlugin2023.validate_cpl(&cpl);
+    let issues = imferno_core::validation::validate_cpl(&cpl);
+    assert!(container_codes(&issues).is_empty(), "{issues:#?}");
+    let missing: Vec<&str> = errors(&issues)
+        .into_iter()
+        .map(|i| i.code.as_str())
+        .filter(|c| c.contains("ContainerFormatMissing"))
+        .collect();
     assert_eq!(
-        container_codes(&issues),
-        ["ST2067-202:2023:9.1/ContainerFormatMissing"],
+        missing,
+        ["ST2067-2:2020:6.8/EssenceDescriptorContainerFormatMissing"],
         "{issues:#?}"
     );
 }

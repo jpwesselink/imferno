@@ -84,8 +84,9 @@ fn is_utf8_text_data_essence_coding(ul: &str) -> bool {
 ///
 /// For every EssenceDescriptor that carries an ISXDDataEssenceDescriptor:
 /// - `NamespaceURI` shall be present (§9.2 Table 5, Req) → `NamespaceUriMissing`
-/// - `ContainerFormat` shall be the Frame Wrapped ISXD Container UL (§9.1
-///   Table 3) → `ContainerFormatMissing`/`EssenceContainerInvalid`
+/// - `ContainerFormat`, when present, shall be the Frame Wrapped ISXD
+///   Container UL (§9.1 Table 3) → `EssenceContainerInvalid` (its presence
+///   is ST 2067-2 §6.8, `EssenceDescriptorContainerFormatMissing`)
 /// - `DataEssenceCoding` shall be present and shall be the UTF-8 Text Data
 ///   Essence Coding UL (§9.3 Table 6) → `DataEssenceCodingMissing`/`Invalid`
 ///   (AUDIT-21)
@@ -127,21 +128,11 @@ fn validate_isxd_descriptors(
         }
 
         // §9.1: "The value for the Essence Container UL shall be as
-        // defined in Table 3" (FrameWrappedISXDContainer); it is used "on
-        // its own in the Essence Descriptor".
+        // defined in Table 3" (FrameWrappedISXDContainer). An absent
+        // ContainerFormat is ST 2067-2 §6.8 (CoreConstraints): §9.1
+        // constrains only the value.
         match isxd.container_format.as_deref().map(str::trim) {
-            None | Some("") => {
-                issues.push(ValidationIssue::from_rule(
-                    &st2067_202::ContainerFormatMissing,
-                    spec_ed,
-                    format!(
-                        "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) is missing the \
-                         Essence Container UL (ContainerFormat); ST 2067-202 §9.1 requires \
-                         {FRAME_WRAPPED_ISXD_CONTAINER}.",
-                        ed.id
-                    ),
-                ));
-            }
+            None | Some("") => {}
             Some(ul) if !ul_is(ul, FRAME_WRAPPED_ISXD_CONTAINER) => {
                 issues.push(ValidationIssue::from_rule(
                     &st2067_202::EssenceContainerInvalid,

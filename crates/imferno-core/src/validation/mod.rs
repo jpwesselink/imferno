@@ -2640,6 +2640,41 @@ impl ConstraintsValidator for CoreConstraints {
             );
         }
 
+        // §6.8: "The entire File Descriptor structure ... shall be mapped"
+        // to the EssenceDescriptor, and the File Descriptor's Essence
+        // Container is Required (ST 377-1 Annex F.2): a mapped
+        // ISXDDataEssenceDescriptor carries ContainerFormat.
+        for ed in cpl
+            .essence_descriptor_list
+            .iter()
+            .flat_map(|list| &list.essence_descriptors)
+        {
+            let Some(isxd) = ed.isxd_data_essence_descriptor.as_ref() else {
+                continue;
+            };
+            if isxd
+                .container_format
+                .as_deref()
+                .is_none_or(|ul| ul.trim().is_empty())
+            {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_2::EssenceDescriptorContainerFormatMissing,
+                        self.edition,
+                        format!(
+                            "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) has no Essence \
+                             Container UL (ContainerFormat), a Required File Descriptor item \
+                             (ST 377-1 Annex F.2) that the mapping of the entire File \
+                             Descriptor carries (ST 2067-2:{} §6.8).",
+                            ed.id,
+                            self.edition.label()
+                        ),
+                    )
+                    .with_location(Location::new().with_cpl(cpl.id)),
+                );
+            }
+        }
+
         issues
     }
 }

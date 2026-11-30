@@ -90,6 +90,42 @@ pub static StructuralComponentDurationMissing: Rule<E> = Rule {
     ],
 };
 
+/// File Descriptor: the Essence Container item (ContainerFormat) shall be present (Annex F.2, Req).
+pub static FileDescriptorEssenceContainerMissing: Rule<E> = Rule {
+    name: "FileDescriptorEssenceContainerMissing",
+    category: Category::Container,
+    description: "File Descriptor: the Essence Container item (ContainerFormat) is a Required property and shall be present (Annex F.2, Req).",
+    example: Some("An ISXD Track File whose ISXDDataEssenceDescriptor carries no ContainerFormat item."),
+    editions: &[
+        checked(E::V2011, "F.2", Shall).interpret("Annex F.2 marks Essence Container Req, which §4.4 Table 3 defines as \"Shall encode\". Checked on the ISXDDataEssenceDescriptor of ISXD Track Files.", None),
+        checked(E::V2019, "F.2", Shall).interpret("Annex F.2 marks Essence Container Req, which §4.4 Table 3 defines as \"Shall encode\". Checked on the ISXDDataEssenceDescriptor of ISXD Track Files.", None),
+    ],
+};
+
+/// The Preface EssenceContainers batch shall contain the Essence Container value of every File Descriptor (Annex A.2).
+pub static PrefaceEssenceContainersIncomplete: Rule<E> = Rule {
+    name: "PrefaceEssenceContainersIncomplete",
+    category: Category::Container,
+    description: "The Preface EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages (Annex A.2).",
+    example: Some("An ISXD Track File whose descriptor carries the Frame Wrapped ISXD Container UL but whose Preface EssenceContainers batch lists only another container UL."),
+    editions: &[
+        checked(E::V2011, "A.2", Shall).interpret("Checked on ISXD Track Files against the ContainerFormat of their ISXDDataEssenceDescriptors; ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. A Preface without the batch contains none of the values.", None),
+        checked(E::V2019, "A.2", Shall).interpret("Checked on ISXD Track Files against the ContainerFormat of their ISXDDataEssenceDescriptors; ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. A Preface without the batch contains none of the values.", None),
+    ],
+};
+
+/// The Partition Pack EssenceContainers batch shall contain the Essence Container value of every File Descriptor that describes internal essence (§7.1).
+pub static PartitionEssenceContainersIncomplete: Rule<E> = Rule {
+    name: "PartitionEssenceContainersIncomplete",
+    category: Category::Container,
+    description: "The header Partition Pack EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors that describe internal essence (§7.1).",
+    example: Some("An ISXD Track File whose header partition pack batch lists a container UL other than its descriptor's Frame Wrapped ISXD Container UL."),
+    editions: &[
+        checked(E::V2011, "7.1", Shall).severity(Severity::Warning).reason("§7.1 relaxes completeness to should while the Partition is Open, and the check does not test the partition status.").interpret("Checked on the header partition pack of ISXD Track Files against the ContainerFormat of their ISXDDataEssenceDescriptors; ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. An empty batch is NoEssenceContainers.", None),
+        checked(E::V2019, "7.1", Shall).severity(Severity::Warning).reason("§7.1 relaxes completeness to should while the Partition is Open, and the check does not test the partition status.").interpret("Checked on the header partition pack of ISXD Track Files against the ContainerFormat of their ISXDDataEssenceDescriptors; ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. An empty batch is NoEssenceContainers.", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NotMxf,
@@ -98,4 +134,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &HeaderPartitionOpen,
     &MissingHeaderMetadata,
     &StructuralComponentDurationMissing,
+    &FileDescriptorEssenceContainerMissing,
+    &PrefaceEssenceContainersIncomplete,
+    &PartitionEssenceContainersIncomplete,
 ];

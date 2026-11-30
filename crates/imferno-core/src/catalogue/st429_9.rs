@@ -27,7 +27,8 @@ pub static AssetListEmpty: Rule<E> = Rule {
     example: Some("<AssetMap>…<AssetList></AssetList></AssetMap>"),
     editions: &[checked(E::V2014, "11", Shall)
         .severity(Severity::Critical)
-        .reason("A package whose Asset Map lists no asset cannot be ingested at all.")],
+        .reason("A package whose Asset Map lists no asset cannot be ingested at all.")
+        .interpret("Applied under the ST 2067-2:2016/2020 delivery (§8, ST 429-9:2014); not to an ST 2067-2:2013 package, which references no edition of ST 429-9; a 2013 package with an empty AssetList is reported as ST2067-2 NoPackingList (2013 §7.1).", None)],
 };
 
 /// No volume-index document found in the package root.
@@ -107,7 +108,10 @@ pub static AssetMapFileName: Rule<E> = Rule {
     category: Category::Structure,
     description: "The Asset Map file is not named exactly ASSETMAP.xml (Basic Map Profile v2).",
     example: Some("Package root holds assetmap.xml instead of ASSETMAP.xml"),
-    editions: &[checked(E::V2014, "A.4", Shall)],
+    editions: &[checked(E::V2014, "A.4", Shall).interpret(
+        "Applied under the ST 2067-2:2016/2020 delivery (§8, ST 429-9:2014); not to an ST 2067-2:2013 package, which references no edition of ST 429-9. A misnamed Asset Map is still found (case-insensitively) and read; issue #80 reported this for every edition.",
+        Some("https://github.com/jpwesselink/imferno/issues/80"),
+    )],
 };
 
 /// AssetMap declares no asset as a PackingList (ST 429-9 §6.3).

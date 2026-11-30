@@ -631,12 +631,6 @@
             },
             {
               "category": "Structure",
-              "code": "ST2067-2:2016:7.2.1/NoPackingList",
-              "defaultSeverity": "critical",
-              "description": "The package has no Packing List: the Asset Map locates no asset that is a Packing List."
-            },
-            {
-              "category": "Structure",
               "code": "ST2067-2:2016:7.2.1/NoCpls",
               "defaultSeverity": "info",
               "description": "No CPL assets found in the AssetMap."
@@ -963,12 +957,6 @@
               "code": "ST2067-2:2020:J/PklMalformedXml",
               "defaultSeverity": "error",
               "description": "A Packing List document is not well-formed XML."
-            },
-            {
-              "category": "Structure",
-              "code": "ST2067-2:2020:7.2/NoPackingList",
-              "defaultSeverity": "critical",
-              "description": "The package has no Packing List: the Asset Map locates no asset that is a Packing List."
             },
             {
               "category": "Structure",

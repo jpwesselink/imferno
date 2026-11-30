@@ -13,11 +13,22 @@ pub(crate) const MAX_XML_LEN: u64 = 64 * 1024 * 1024;
 /// A package is untrusted input: a FIFO at an asset's path would block
 /// `open(2)` forever, and a device would never end. On unix the file is
 /// opened with `O_NONBLOCK` (so opening a FIFO returns at once; the flag has
-/// no effect on reads of a regular file) and then checked with `fstat`, so
-/// the check holds for the file actually opened, not for one swapped in
+/// no effect on reads of a regular file) and `O_NOCTTY` (a terminal device
+/// never becomes the controlling terminal), and then checked with `fstat`,
+/// so the check holds for the file actually opened, not for one swapped in
 /// between a check and the open. Elsewhere the path is checked before it
 /// is opened.
 pub(crate) fn open_regular_file(path: &Path) -> std::io::Result<std::fs::File> {
+    open_regular(path, false)
+}
+
+/// [`open_regular_file`], and on unix not through a symbolic link in the
+/// last path component (`O_NOFOLLOW`): the open fails instead.
+pub(crate) fn open_regular_file_nofollow(path: &Path) -> std::io::Result<std::fs::File> {
+    open_regular(path, true)
+}
+
+fn open_regular(path: &Path, nofollow: bool) -> std::io::Result<std::fs::File> {
     let not_regular = || {
         std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
@@ -29,11 +40,19 @@ pub(crate) fn open_regular_file(path: &Path) -> std::io::Result<std::fs::File> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NONBLOCK);
+        let nofollow = if nofollow { libc::O_NOFOLLOW } else { 0 };
+        options.custom_flags(libc::O_NONBLOCK | libc::O_NOCTTY | nofollow);
     }
     #[cfg(not(unix))]
-    if !std::fs::metadata(path)?.is_file() {
-        return Err(not_regular());
+    {
+        let meta = if nofollow {
+            std::fs::symlink_metadata(path)?
+        } else {
+            std::fs::metadata(path)?
+        };
+        if !meta.is_file() {
+            return Err(not_regular());
+        }
     }
     let file = options.open(path)?;
     if !file.metadata()?.is_file() {
@@ -42,11 +61,10 @@ pub(crate) fn open_regular_file(path: &Path) -> std::io::Result<std::fs::File> {
     Ok(file)
 }
 
-/// Read the regular file at `path`, at most `max` bytes of it: the limit
+/// Read the opened regular `file`, at most `max` bytes of it: the limit
 /// holds while reading, so a file that grows after it was opened cannot
 /// exhaust memory. `Ok(None)` when the file is larger than `max`.
-pub(crate) fn read_regular_file(path: &Path, max: u64) -> std::io::Result<Option<Vec<u8>>> {
-    let file = open_regular_file(path)?;
+fn read_open_file(file: std::fs::File, max: u64) -> std::io::Result<Option<Vec<u8>>> {
     if file.metadata()?.len() > max {
         return Ok(None);
     }
@@ -96,7 +114,12 @@ impl Storage for FsStorage {
         if uri.scheme != Scheme::File {
             return Err(StorageError::UnsupportedScheme(format!("{:?}", uri.scheme)));
         }
-        let bytes = read_regular_file(Path::new(&uri.path), MAX_XML_LEN)?.ok_or_else(|| {
+        // Not through a symbolic link: `list` reports a link as no file
+        // (lstat), and a file swapped for a link between the listing and
+        // this read is refused here rather than followed out of the
+        // package directory.
+        let file = open_regular_file_nofollow(Path::new(&uri.path))?;
+        let bytes = read_open_file(file, MAX_XML_LEN)?.ok_or_else(|| {
             StorageError::Backend(format!(
                 "larger than {MAX_XML_LEN} bytes, not an XML document: {}",
                 uri.path

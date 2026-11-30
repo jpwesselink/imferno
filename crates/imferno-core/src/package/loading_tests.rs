@@ -247,3 +247,95 @@ fn multi_pkl_same_algorithm_different_digest_is_a_mismatch() {
         all(&report)
     );
 }
+
+/// Copy every file of a test-data package into a fresh temporary directory.
+fn copy_package(name: &str) -> tempfile::TempDir {
+    let src = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-data")
+        .join(name);
+    let dir = tempfile::TempDir::new().unwrap();
+    for entry in std::fs::read_dir(&src).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_file() {
+            std::fs::copy(&path, dir.path().join(path.file_name().unwrap())).unwrap();
+        }
+    }
+    dir
+}
+
+/// Replace `from` with `to` in a package file; `from` must occur.
+fn edit(dir: &tempfile::TempDir, rel: &str, from: &str, to: &str) {
+    let path = dir.path().join(rel);
+    let xml = std::fs::read_to_string(&path).unwrap();
+    assert!(xml.contains(from), "{rel} does not contain {from:?}");
+    std::fs::write(&path, xml.replacen(from, to, 1)).unwrap();
+}
+
+const SCM_IMP: &str = "SCM/SidecarIMP";
+const SCM_PKL: &str = "PKL_a0000000-0000-4000-8000-000000000002.xml";
+const SIDECAR_NOTES_AM: &str = "<Asset>
+      <Id>urn:uuid:a0000000-0000-4000-8000-000000000005</Id>
+      <ChunkList>
+        <Chunk>
+          <Path>sidecar_notes.txt</Path>
+          <VolumeIndex>1</VolumeIndex>
+        </Chunk>
+      </ChunkList>
+    </Asset>";
+const SIDECAR_NOTES_PKL: &str = "<Asset>
+      <Id>urn:uuid:a0000000-0000-4000-8000-000000000005</Id>
+      <Hash>3iCsTWc72/GfzYcPTSwZNKPjXPw=</Hash>
+      <Size>58</Size>
+      <Type>text/plain</Type>
+      <OriginalFileName>sidecar_notes.txt</OriginalFileName>
+    </Asset>";
+
+fn sidecar_not_found(report: &ValidationReport) -> Vec<&ValidationIssue> {
+    all(report)
+        .into_iter()
+        .filter(|i| i.is(&st2067_9::SidecarAssetNotFound))
+        .collect()
+}
+
+/// The SCM fixture as delivered passes.
+#[test]
+fn scm_fixture_sidecar_asset_in_pkl() {
+    let dir = copy_package(SCM_IMP);
+    let report = validate_dir(&dir);
+    assert!(sidecar_not_found(&report).is_empty(), "{:#?}", all(&report));
+}
+
+/// K9 (review A3-4), case (a). ST 2067-9:2018 §7.3.1: the SidecarAsset Id
+/// "shall be the Id used by the Packing List to reference the Asset". The
+/// asset is in the Packing List, so §7.3.1 and §8 hold; that the Asset Map
+/// does not list it is the ST 2067-2 §8.3 Should (UnresolvedUuid), not an
+/// SCM error.
+#[test]
+fn scm_sidecar_asset_in_pkl_but_not_in_assetmap_is_not_sidecar_error() {
+    let dir = copy_package(SCM_IMP);
+    edit(&dir, "ASSETMAP.xml", SIDECAR_NOTES_AM, "");
+    let report = validate_dir(&dir);
+    assert!(sidecar_not_found(&report).is_empty(), "{:#?}", all(&report));
+    assert!(
+        report
+            .warnings
+            .iter()
+            .any(|i| i.is(&st2067_2::UnresolvedUuid)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+/// K9 (review A3-4), case (b). ST 2067-9:2018 §8: "Each such Sidecar
+/// Composition Map instance shall only reference Sidecar Assets contained
+/// in the same IMP." The asset is in the Asset Map but not in the Packing
+/// List of the IMP that carries the SCM, so it is not in that IMP.
+#[test]
+fn scm_sidecar_asset_in_assetmap_but_not_in_pkl_is_an_error() {
+    let dir = copy_package(SCM_IMP);
+    edit(&dir, SCM_PKL, SIDECAR_NOTES_PKL, "");
+    let report = validate_dir(&dir);
+    let found = sidecar_not_found(&report);
+    assert_eq!(found.len(), 1, "{:#?}", all(&report));
+    assert_eq!(found[0].severity, Severity::Error);
+}

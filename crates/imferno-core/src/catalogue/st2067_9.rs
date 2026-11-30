@@ -66,14 +66,14 @@ pub static SignatureWithoutSigner: Rule<E> = Rule {
     editions: &[checked(E::V2018, "7.2.5", Shall)],
 };
 
-/// SidecarAsset Id is not present in the package AssetMap (§7.3.1).
+/// SidecarAsset Id is not an asset of the Packing List of the IMP that carries the SCM (§8).
 pub static SidecarAssetNotFound: Rule<E> = Rule {
     name: "SidecarAssetNotFound",
     category: Category::Reference,
-    description: "SidecarAsset Id is not present in the package AssetMap (§7.3.1).",
-    example: Some("<SidecarAsset><Id>urn:uuid:abc…</Id> references a UUID that is not present in ASSETMAP.xml."),
+    description: "SidecarAsset Id is not an asset of the Packing List of the IMP that carries the SCM (§8).",
+    example: Some("<SidecarAsset><Id>urn:uuid:abc…</Id> references a UUID that the Packing List listing the SCM does not list."),
     editions: &[
-        checked(E::V2018, "7.3.1", Shall),
+        checked(E::V2018, "8", Shall).interpret("8: an SCM shall only reference Sidecar Assets contained in the same IMP, and 7.3.1: the SidecarAsset Id is the Id the Packing List uses for the asset. The IMP is the Packing List that lists the SCM. An asset the Packing List lists but the Asset Map lacks is ST 2067-2 8.3 UnresolvedUuid (should), not this rule.", None),
     ],
 };
 

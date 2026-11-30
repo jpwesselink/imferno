@@ -2225,13 +2225,28 @@ impl Imferno {
     fn validate_scm_references(&self, report: &mut ValidationReport) {
         use std::collections::HashSet;
 
-        let asset_ids: HashSet<_> = self
-            .asset_map
-            .asset_list
-            .assets
-            .iter()
-            .map(|a| a.id)
-            .collect();
+        // §8: an SCM shall only reference Sidecar Assets of its own IMP,
+        // the Packing List that lists the SCM (§7.3.1: the SidecarAsset Id
+        // is the Id that Packing List uses). An SCM no loaded Packing List
+        // lists is checked against all of them; without any Packing List
+        // there is no IMP to check against.
+        let pkl_asset_ids = |scm_id: Option<&ImfUuid>| -> HashSet<ImfUuid> {
+            self.packing_lists
+                .values()
+                .filter(|pkl| {
+                    scm_id.is_none_or(|id| pkl.asset_list.assets.iter().any(|a| a.id == *id))
+                })
+                .flat_map(|pkl| pkl.asset_list.assets.iter().map(|a| a.id))
+                .collect()
+        };
+        let imp_asset_ids = |scm_id: &ImfUuid| -> HashSet<ImfUuid> {
+            let carrying = pkl_asset_ids(Some(scm_id));
+            if carrying.is_empty() {
+                pkl_asset_ids(None)
+            } else {
+                carrying
+            }
+        };
 
         // §5: Collect all TrackFileIds referenced by any Virtual Track in any CPL.
         let virtual_track_file_ids: HashSet<ImfUuid> = self
@@ -2252,7 +2267,8 @@ impl Imferno {
             })
             .collect();
 
-        for scm in self.sidecar_composition_maps.values() {
+        for (scm_asset_id, scm) in &self.sidecar_composition_maps {
+            let asset_ids = imp_asset_ids(scm_asset_id);
             // §7.2.4: Signer present → Signature must be present.
             if scm.has_signer && !scm.has_signature {
                 report.add(
@@ -2301,14 +2317,17 @@ impl Imferno {
                     );
                 }
 
-                // §7.3.1: SidecarAsset Id must exist in the AssetMap.
-                if !asset_ids.contains(&sidecar_asset.id) {
+                // §7.3.1, §8: SidecarAsset Id is an asset of the IMP's
+                // Packing List. (An asset the Asset Map lacks is the
+                // ST 2067-2 §8.3 UnresolvedUuid, reported for the PKL.)
+                if !self.packing_lists.is_empty() && !asset_ids.contains(&sidecar_asset.id) {
                     report.add(
                         ValidationIssue::from_rule(
                             &st2067_9::SidecarAssetNotFound,
                             St2067_9Edition::V2018,
                             format!(
-                                "SCM {} references sidecar asset {} not found in AssetMap",
+                                "SCM {} references sidecar asset {}, which the Packing List \
+                                 of its IMP does not list",
                                 scm.id, sidecar_asset.id
                             ),
                         )

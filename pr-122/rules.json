@@ -39,6 +39,24 @@
               "code": "ST377-1:2011:B.8/StructuralComponentDurationMissing",
               "defaultSeverity": "error",
               "description": "A Structural Component on a Timeline Track has no Duration; it is a Best Effort property there and shall be encoded (-1 when unknown)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:F.2/FileDescriptorEssenceContainerMissing",
+              "defaultSeverity": "error",
+              "description": "File Descriptor: the Essence Container item (ContainerFormat) is a Required property and shall be present (Annex F.2, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete",
+              "defaultSeverity": "error",
+              "description": "The Preface EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages (Annex A.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+              "defaultSeverity": "warn",
+              "description": "The header Partition Pack EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors that describe internal essence (§7.1)."
             }
           ],
           "title": "2011"
@@ -80,6 +98,24 @@
               "code": "ST377-1:2019:B.8/StructuralComponentDurationMissing",
               "defaultSeverity": "error",
               "description": "A Structural Component on a Timeline Track has no Duration; it is a Best Effort property there and shall be encoded (-1 when unknown)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:F.2/FileDescriptorEssenceContainerMissing",
+              "defaultSeverity": "error",
+              "description": "File Descriptor: the Essence Container item (ContainerFormat) is a Required property and shall be present (Annex F.2, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:A.2/PrefaceEssenceContainersIncomplete",
+              "defaultSeverity": "error",
+              "description": "The Preface EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages (Annex A.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/PartitionEssenceContainersIncomplete",
+              "defaultSeverity": "warn",
+              "description": "The header Partition Pack EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors that describe internal essence (§7.1)."
             }
           ],
           "title": "2019"
@@ -439,6 +475,12 @@
               "description": "EssenceDescriptorList is absent: the File Descriptor of every Track File the CPL references shall be mapped to an EssenceDescriptor (§6.8)."
             },
             {
+              "category": "Data",
+              "code": "ST2067-2:2013:6.8/EssenceDescriptorContainerFormatMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2)."
+            },
+            {
               "category": "Reference",
               "code": "ST2067-2:2013:7.2/CplIdAssetMapMismatch",
               "defaultSeverity": "error",
@@ -754,6 +796,12 @@
               "code": "ST2067-2:2016:6.8/EssenceDescriptorList",
               "defaultSeverity": "error",
               "description": "EssenceDescriptorList is absent: the File Descriptor of every Track File the CPL references shall be mapped to an EssenceDescriptor (§6.8)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2016:6.8/EssenceDescriptorContainerFormatMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2)."
             },
             {
               "category": "Reference",
@@ -1083,6 +1131,12 @@
               "code": "ST2067-2:2020:6.8/EssenceDescriptorList",
               "defaultSeverity": "error",
               "description": "EssenceDescriptorList is absent: the File Descriptor of every Track File the CPL references shall be mapped to an EssenceDescriptor (§6.8)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2020:6.8/EssenceDescriptorContainerFormatMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2)."
             },
             {
               "category": "Reference",
@@ -3837,15 +3891,9 @@
             },
             {
               "category": "Data",
-              "code": "ST2067-202:2023:9.1/ContainerFormatMissing",
-              "defaultSeverity": "error",
-              "description": "ISXDDataEssenceDescriptor: the Essence Container UL (ContainerFormat) shall be present (§9.1)."
-            },
-            {
-              "category": "Data",
               "code": "ST2067-202:2023:9.1/EssenceContainerInvalid",
               "defaultSeverity": "error",
-              "description": "The Essence Container UL of an ISXD Track File shall be the Frame Wrapped ISXD Container UL, urn:smpte:ul:060e2b34.04010105.0e090607.01010103 (§9.1 Table 3), in the Essence Descriptor, the Preface and the Partition Packs."
+              "description": "The Essence Container UL of an ISXD Track File, as carried in its Essence Descriptor (ContainerFormat), shall be the Frame Wrapped ISXD Container UL, urn:smpte:ul:060e2b34.04010105.0e090607.01010103 (§9.1 Table 3)."
             }
           ],
           "title": "2023"

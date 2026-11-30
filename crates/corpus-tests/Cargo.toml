@@ -9,3 +9,6 @@ publish = false
 
 [dependencies]
 imferno-core = { path = "../imferno-core", features = ["uppsala-patched"] }
+
+[dev-dependencies]
+serde_json = { workspace = true }

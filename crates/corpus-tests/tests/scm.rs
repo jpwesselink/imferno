@@ -13,6 +13,7 @@ const CPL_ID: &str = "urn:uuid:cc000001-0000-0000-0000-000000000001";
 const SCM_ID: &str = "urn:uuid:cc000002-0000-0000-0000-000000000002";
 const SIDECAR_ID: &str = "urn:uuid:cc000003-0000-0000-0000-000000000003";
 const UNKNOWN_ID: &str = "urn:uuid:dd000099-0000-0000-0000-000000000099";
+const PKL_ID: &str = "urn:uuid:cc000004-0000-0000-0000-000000000004";
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -195,9 +196,39 @@ fn scm_signer_without_signature() -> String {
     )
 }
 
+/// The Packing List of the IMP: the CPL, the SCM and the sidecar asset.
+fn pkl() -> String {
+    let asset = |id: &str, mime: &str| {
+        format!(
+            "<Asset><Id>{id}</Id><Hash>2jmj7l5rSw0yVb/vlWAYkK/YBwk=</Hash>\
+             <Size>0</Size><Type>{mime}</Type></Asset>"
+        )
+    };
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<PackingList xmlns="http://www.smpte-ra.org/schemas/2067-2/2016/PKL">
+  <Id>{PKL_ID}</Id>
+  <IssueDate>2024-01-01T00:00:00Z</IssueDate>
+  <Issuer>test</Issuer>
+  <Creator>test</Creator>
+  <AssetList>{}{}{}</AssetList>
+</PackingList>"#,
+        asset(CPL_ID, "text/xml"),
+        asset(SCM_ID, "text/xml"),
+        asset(SIDECAR_ID, "application/mxf"),
+    )
+}
+
 fn base_package(scm_xml: String) -> HashMap<String, String> {
     HashMap::from([
-        ("ASSETMAP.xml".into(), assetmap("")),
+        (
+            "ASSETMAP.xml".into(),
+            assetmap(&format!(
+                "<Asset><Id>{PKL_ID}</Id><PackingList>true</PackingList>\
+                 <ChunkList><Chunk><Path>PKL_test.xml</Path></Chunk></ChunkList></Asset>"
+            )),
+        ),
+        ("PKL_test.xml".into(), pkl()),
         ("CPL_test.xml".into(), cpl().into()),
         ("SCM_test.xml".into(), scm_xml),
     ])
@@ -230,9 +261,9 @@ fn scm_valid_no_errors() {
     );
 }
 
-/// ST 2067-9:2018 §7.3.1: SCM SidecarAsset.Id is not in the AssetMap.
+/// ST 2067-9:2018 §8: SCM SidecarAsset.Id is not in the Packing List of its IMP.
 ///
-/// Canonical code: `ST2067-9:2018:7.3.1/SidecarAssetNotFound`
+/// Canonical code: `ST2067-9:2018:8/SidecarAssetNotFound`
 #[test]
 fn scm_invalid_sidecar_asset_not_found() {
     let report = validate_package(base_package(scm_unknown_asset()));

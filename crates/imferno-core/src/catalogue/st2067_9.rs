@@ -28,13 +28,13 @@ pub static MalformedXml: Rule<E> = Rule {
         .reason("A Sidecar Composition Map that is not XML cannot be processed further.")],
 };
 
-/// A sidecar asset shall not be referenced by any Virtual Track in a CPL (§5).
+/// A sidecar asset shall not be referenced by any Virtual Track of its associated Compositions (§5).
 pub static SidecarAssetReferencedByVirtualTrack: Rule<E> = Rule {
     name: "SidecarAssetReferencedByVirtualTrack",
     category: Category::Reference,
-    description: "A sidecar asset shall not be referenced by any Virtual Track in a CPL (§5).",
+    description: "A sidecar asset shall not be referenced by any Virtual Track of its associated Compositions (§5).",
     example: Some(
-        "A CPL <Resource><TrackFileId> points at a sidecar asset declared in an SCM document.",
+        "A CPL listed in the sidecar asset's AssociatedCPLList has a <Resource><TrackFileId> that points at the sidecar asset.",
     ),
     editions: &[checked(E::V2018, "5", Shall)],
 };
@@ -66,14 +66,14 @@ pub static SignatureWithoutSigner: Rule<E> = Rule {
     editions: &[checked(E::V2018, "7.2.5", Shall)],
 };
 
-/// SidecarAsset Id is not present in the package AssetMap (§7.3.1).
+/// SidecarAsset Id is not an asset of the Packing List of the IMP that carries the SCM (§8).
 pub static SidecarAssetNotFound: Rule<E> = Rule {
     name: "SidecarAssetNotFound",
     category: Category::Reference,
-    description: "SidecarAsset Id is not present in the package AssetMap (§7.3.1).",
-    example: Some("<SidecarAsset><Id>urn:uuid:abc…</Id> references a UUID that is not present in ASSETMAP.xml."),
+    description: "SidecarAsset Id is not an asset of the Packing List of the IMP that carries the SCM (§8).",
+    example: Some("<SidecarAsset><Id>urn:uuid:abc…</Id> references a UUID that the Packing List listing the SCM does not list."),
     editions: &[
-        checked(E::V2018, "7.3.1", Shall),
+        checked(E::V2018, "8", Shall).interpret("8: an SCM shall only reference Sidecar Assets contained in the same IMP, and 7.3.1: the SidecarAsset Id is the Id the Packing List uses for the asset. The IMP is the Packing List that lists the SCM. An asset the Packing List lists but the Asset Map lacks is ST 2067-2 8.3 UnresolvedUuid (should), not this rule.", None),
     ],
 };
 

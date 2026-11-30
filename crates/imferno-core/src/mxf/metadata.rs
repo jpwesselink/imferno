@@ -68,7 +68,8 @@ pub fn parse_mxf_to_regxml(
             "imferno metadictionary failed to load — engine misconfigured".to_string(),
         )
     })?;
-    let file = std::fs::File::open(path).map_err(|e| MxfFragmentError::Io(e.to_string()))?;
+    let file = crate::storage::fs::open_regular_file(path)
+        .map_err(|e| MxfFragmentError::Io(e.to_string()))?;
     let mut reader = std::io::BufReader::new(file);
     let mut buf: Vec<u8> = Vec::new();
     MxfFragmentBuilder::from_reader(&mut reader, Cursor::new(&mut buf), dicts, options)?;

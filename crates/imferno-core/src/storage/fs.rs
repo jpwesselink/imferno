@@ -1,7 +1,59 @@
 //! Local-filesystem implementation of the [`Storage`](super::Storage) trait.
 
 use super::{Entry, Scheme, Storage, StorageError, StorageUri};
+use std::io::Read;
 use std::path::Path;
+
+/// Largest XML document read into memory: package XML documents are far
+/// smaller; a larger file is not one.
+pub(crate) const MAX_XML_LEN: u64 = 64 * 1024 * 1024;
+
+/// Open `path` for reading, only if it is a regular file.
+///
+/// A package is untrusted input: a FIFO at an asset's path would block
+/// `open(2)` forever, and a device would never end. On unix the file is
+/// opened with `O_NONBLOCK` (so opening a FIFO returns at once; the flag has
+/// no effect on reads of a regular file) and then checked with `fstat`, so
+/// the check holds for the file actually opened, not for one swapped in
+/// between a check and the open. Elsewhere the path is checked before it
+/// is opened.
+pub(crate) fn open_regular_file(path: &Path) -> std::io::Result<std::fs::File> {
+    let not_regular = || {
+        std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "not a regular file (a FIFO, device or directory is not read)",
+        )
+    };
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NONBLOCK);
+    }
+    #[cfg(not(unix))]
+    if !std::fs::metadata(path)?.is_file() {
+        return Err(not_regular());
+    }
+    let file = options.open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(not_regular());
+    }
+    Ok(file)
+}
+
+/// Read the regular file at `path`, at most `max` bytes of it: the limit
+/// holds while reading, so a file that grows after it was opened cannot
+/// exhaust memory. `Ok(None)` when the file is larger than `max`.
+pub(crate) fn read_regular_file(path: &Path, max: u64) -> std::io::Result<Option<Vec<u8>>> {
+    let file = open_regular_file(path)?;
+    if file.metadata()?.len() > max {
+        return Ok(None);
+    }
+    let mut bytes = Vec::new();
+    file.take(max + 1).read_to_end(&mut bytes)?;
+    Ok((bytes.len() as u64 <= max).then_some(bytes))
+}
 
 /// Storage backend reading from the local filesystem.
 ///
@@ -44,11 +96,13 @@ impl Storage for FsStorage {
         if uri.scheme != Scheme::File {
             return Err(StorageError::UnsupportedScheme(format!("{:?}", uri.scheme)));
         }
-        std::fs::read_to_string(&uri.path).map_err(|e| match e.kind() {
-            std::io::ErrorKind::InvalidData => {
-                StorageError::Backend(format!("non-UTF-8 contents: {}", uri.path))
-            }
-            _ => StorageError::Io(e),
-        })
+        let bytes = read_regular_file(Path::new(&uri.path), MAX_XML_LEN)?.ok_or_else(|| {
+            StorageError::Backend(format!(
+                "larger than {MAX_XML_LEN} bytes, not an XML document: {}",
+                uri.path
+            ))
+        })?;
+        String::from_utf8(bytes)
+            .map_err(|_| StorageError::Backend(format!("non-UTF-8 contents: {}", uri.path)))
     }
 }

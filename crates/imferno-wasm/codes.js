@@ -45,6 +45,7 @@ export const codes = {
   ST2067_2: {
     NotImfCompositionPlaylist: "ST2067-2/NotImfCompositionPlaylist",
     PklMalformedXml: "ST2067-2/PklMalformedXml",
+    NoPackingList: "ST2067-2/NoPackingList",
     NoCpls: "ST2067-2/NoCpls",
     SizeMismatch: "ST2067-2/SizeMismatch",
     FileNotFound: "ST2067-2/FileNotFound",

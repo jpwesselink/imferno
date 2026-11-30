@@ -435,3 +435,96 @@ fn issue_date_xs_datetime_forms_are_pinned() {
     }
     assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
 }
+
+// ── xmldsig (review K12 / A7-1) ─────────────────────────────────────────────
+//
+// Every CPL/PKL/SCM/OPL schema declares `Signer` as `ds:KeyInfoType` and
+// references `ds:Signature` from the W3C XML Signature namespace. Those
+// components must resolve: a signed document that is schema-valid must not
+// get "Type not found" / "Element reference not found" errors, and the
+// signature content itself is checked against the xmldsig schema.
+
+const DS_SIGNER: &str = r#"<Signer><ds:X509Data xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:X509IssuerSerial><ds:X509IssuerName>CN=x</ds:X509IssuerName><ds:X509SerialNumber>1</ds:X509SerialNumber></ds:X509IssuerSerial></ds:X509Data></Signer>"#;
+const DS_SIGNATURE: &str = r#"<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315#WithComments"/><ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/><ds:Reference URI=""><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue>AAAA</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>AAAA</ds:SignatureValue></ds:Signature>"#;
+
+fn ht_cpl_signed(signer: &str, signature: &str) -> String {
+    let xml = fs::read_to_string(
+        repo_root().join("test-data/HT/IMP/CPL_67be5fc8-87f1-4172-8d52-819ca14c7a20.xml"),
+    )
+    .unwrap();
+    xml.replace(
+        "</CompositionPlaylist>",
+        &format!("  {signer}\n  {signature}\n</CompositionPlaylist>"),
+    )
+}
+
+fn xsd_issues_of(xml: &str) -> Vec<imferno_core::diagnostics::ValidationIssue> {
+    let cpl = parse_cpl(xml).expect("signed CPL parses");
+    imferno_core::xsd::validate_parsed_cpl(&cpl)
+}
+
+#[test]
+fn unsigned_ht_cpl_is_xsd_clean() {
+    let issues = xsd_issues_of(&ht_cpl_signed("", ""));
+    assert!(issues.is_empty(), "{issues:#?}");
+}
+
+#[test]
+fn signed_cpl_resolves_xmldsig_components() {
+    let issues = xsd_issues_of(&ht_cpl_signed(DS_SIGNER, DS_SIGNATURE));
+    assert!(
+        issues.is_empty(),
+        "a schema-valid Signer + ds:Signature must not produce XSD findings: {issues:#?}"
+    );
+}
+
+#[test]
+fn signature_content_is_checked_against_the_xmldsig_schema() {
+    // ds:SignatureValue is required by ds:SignatureType.
+    let bad = DS_SIGNATURE.replace("<ds:SignatureValue>AAAA</ds:SignatureValue>", "");
+    let xml = ht_cpl_signed(DS_SIGNER, &bad);
+    let issues = xsd_issues_of(&xml);
+    assert!(
+        issues.iter().any(|i| i.code.ends_with("/ElementMissing")),
+        "missing ds:SignatureValue must be an XSD error: {issues:#?}"
+    );
+    // The finding points at the CPL line that holds the signature.
+    let line = xml
+        .lines()
+        .position(|l| l.contains("<ds:Signature "))
+        .unwrap()
+        + 1;
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.message.contains(&format!("line {line}"))),
+        "expected the position of the signature (line {line}): {issues:#?}"
+    );
+}
+
+#[test]
+fn signer_content_is_checked_as_key_info_type() {
+    let bad = DS_SIGNER.replace(
+        "<ds:X509Data",
+        "<ds:Bogus xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\"/><ds:X509Data",
+    );
+    let issues = xsd_issues_of(&ht_cpl_signed(&bad, DS_SIGNATURE));
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.code.ends_with("/UnexpectedElement") && i.message.contains("Bogus")),
+        "ds:Bogus is not allowed in ds:KeyInfoType: {issues:#?}"
+    );
+}
+
+#[test]
+fn only_ds_signature_may_fill_the_signature_slot() {
+    let wrong = r#"<ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:KeyName>k</ds:KeyName></ds:KeyInfo>"#;
+    let issues = xsd_issues_of(&ht_cpl_signed(DS_SIGNER, wrong));
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.code.ends_with("/UnexpectedElement") && i.message.contains("KeyInfo")),
+        "the CPL schema references ds:Signature only: {issues:#?}"
+    );
+}

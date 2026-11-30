@@ -66,6 +66,11 @@ smpte-types = { version = "0.1" }
 regxml = { version = "0.1" }
 regxml-dict = { version = "0.1" }
 
+# Opening package files with O_NONBLOCK, so a FIFO in a package cannot
+# block the validator (see `storage::fs::open_regular_file`).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [dev-dependencies]
 jsonschema = { version = "0.60", default-features = false }
 pretty_assertions = { workspace = true }

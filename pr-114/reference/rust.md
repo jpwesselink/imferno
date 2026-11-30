@@ -121,7 +121,8 @@ Use `Imferno::parse()` when you need the parsed package without running validati
 fn validate(&self, options: &ValidationOptions) -> ValidationReport
 
 // The same, hashing `concurrency` files at a time on tokio.
-// Requires feature = "tokio". Same findings as validate().
+// Requires feature = "tokio". Same findings as validate() (the free
+// function `validate_parallel(files, ...)` parses first, like `validate`).
 async fn validate_parallel(
     &self,
     options: &ValidationOptions,
@@ -195,12 +196,12 @@ pub struct ValidationOptions {
 }
 ```
 
-The disk pass never runs without a package directory (in-memory input,
-WASM). `verify_hashes: Option<PathBuf>` was removed: it was never read, and
-hashing is now on by default (`skip_hashes` opts out).
-
-```rust
-```
+The disk pass never runs without a local package directory (in-memory
+input with plain file names, `s3://` input, WASM). Unless `skip_disk_checks`
+is set, the report then carries an `IMFERNO:Package/DiskChecksNotRun` info
+notice, so a package whose assets were never checked does not look clean.
+`verify_hashes: Option<PathBuf>` was removed: it was never read, and hashing
+is now on by default (`skip_hashes` opts out).
 
 ***
 

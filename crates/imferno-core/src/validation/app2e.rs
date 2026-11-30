@@ -497,6 +497,17 @@ fn reduce_rate(rate: &EditRate) -> Option<(u32, u32)> {
     Some((rate.numerator / g, rate.denominator / g))
 }
 
+/// Half of a reduced rate, reduced again: the frame rate of interlaced
+/// content whose SampleRate is the field rate. ST 377-1:2019 G.2.2 makes
+/// Sample Rate the rate of the Stored Rectangles, "typically either the
+/// rate of fields or frames"; with SeparateFields a Stored Rectangle is one
+/// field (ST 2067-21 §6.2.1 Table 9), and the field rate is twice the frame
+/// rate (2020/2023 §5.2.2 "Frame Rate", 2026 §6.2.3.5). Working group #33
+/// (photon#143): either value is accepted.
+fn half_rate((n, d): (u32, u32)) -> Option<(u32, u32)> {
+    reduce_rate(&EditRate::new(n, d.checked_mul(2)?))
+}
+
 /// Pixel bit depth and quantization system of an R'G'B' descriptor, from
 /// its Component Max Ref / Min Ref (2020/2023 §6.3.2 Table 11, 2026 §7.3.2
 /// Table 10). `None` when the values are not in the table.
@@ -548,7 +559,11 @@ impl ImageColumn {
         if f.structure.is_some_and(|s| s != self.structure) {
             out.push(Characteristic::Structure);
         }
-        if f.frame_rate.is_some_and(|r| !self.frame_rates.contains(&r)) {
+        if f.frame_rate.is_some_and(|r| {
+            !self.frame_rates.contains(&r)
+                && !(f.structure == Some(FrameStructure::Interlaced)
+                    && half_rate(r).is_some_and(|h| self.frame_rates.contains(&h)))
+        }) {
             out.push(Characteristic::FrameRate);
         }
         if f.sampling.is_some_and(|s| s != self.sampling) {

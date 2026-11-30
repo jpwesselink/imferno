@@ -7703,6 +7703,43 @@ mod tests {
         );
     }
 
+    /// Interlaced image whose SampleRate is the field rate. ST 377-1:2019
+    /// G.2.2: "Sample Rate shall equal to the rate of Stored Rectangles ...
+    /// typically either the rate of fields or frames"; with SeparateFields
+    /// the Stored Rectangle is one field (ST 2067-21 §6.2.1 Table 9), and
+    /// §5.2.2 makes the field rate twice the frame rate. Working group #33
+    /// (photon#143) / regression R20: no rate error. The frame rate checked
+    /// against the Table 3 (2026: Table 2) interlaced column is then half
+    /// the SampleRate.
+    #[test]
+    fn app2e_accepts_interlaced_sample_rate_at_field_rate() {
+        for (frame, field) in [
+            (EditRate::new(25, 1), EditRate::new(50, 1)),
+            (EditRate::new(30, 1), EditRate::new(60, 1)),
+            (EditRate::new(30000, 1001), EditRate::new(60000, 1001)),
+        ] {
+            let mut cpl = cpl_1080i(frame);
+            cdci_mut(&mut cpl).sample_rate = Some(field);
+            for v in [
+                &App2E2020 as &dyn ConstraintsValidator,
+                &App2E2023,
+                &App2E2026,
+            ] {
+                let rate_issues: Vec<_> = v
+                    .validate_cpl(&cpl)
+                    .into_iter()
+                    .filter(|i| i.code.ends_with("/FrameRate"))
+                    .collect();
+                assert!(
+                    rate_issues.is_empty(),
+                    "{}: interlaced SampleRate {field:?} (field rate of {frame:?}) \
+                     must not be a FrameRate error: {rate_issues:#?}",
+                    v.spec_id()
+                );
+            }
+        }
+    }
+
     /// ST 2067-21 §5.2 Table 3 (2020 p6, 2023 p7): the only interlaced
     /// column is <=1920x1080, COLOR.1/2/3, 8 or 10 bit, 25 / 30 / 30000/1001,
     /// 4:2:2 Y'C'BC'R. Interlaced content outside it fits no column; the
@@ -7741,9 +7778,11 @@ mod tests {
                 Box::new(|c| c.sample_rate = Some(EditRate::new(24, 1))),
             ),
             (
-                "50 fps",
+                // Neither a frame rate nor a field rate of the column
+                // (48 / 2 = 24).
+                "48 fps",
                 "/FrameRate",
-                Box::new(|c| c.sample_rate = Some(EditRate::new(50, 1))),
+                Box::new(|c| c.sample_rate = Some(EditRate::new(48, 1))),
             ),
             (
                 "frame height 2160 (stored 1080 per field)",

@@ -142,9 +142,9 @@ pub static FrameRate: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
-        checked(E::V2020, "5.2", Shall),
-        checked(E::V2023, "5.2", Shall),
-        checked(E::V2026, "6.2.1", Shall),
+        checked(E::V2020, "5.2", Shall).interpret("For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate (ST 377-1 G.2.2: the rate of Stored Rectangles, here fields); the frame rate checked against the table is then half the SampleRate.", Some("https://github.com/Netflix/photon/issues/143")),
+        checked(E::V2023, "5.2", Shall).interpret("For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate (ST 377-1 G.2.2: the rate of Stored Rectangles, here fields); the frame rate checked against the table is then half the SampleRate.", Some("https://github.com/Netflix/photon/issues/143")),
+        checked(E::V2026, "6.2.1", Shall).interpret("For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate (ST 377-1 G.2.2: the rate of Stored Rectangles, here fields); the frame rate checked against the table is then half the SampleRate.", Some("https://github.com/Netflix/photon/issues/143")),
     ],
 };
 

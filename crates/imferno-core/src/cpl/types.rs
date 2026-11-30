@@ -460,6 +460,10 @@ pub enum VideoCodec {
     /// JPEG 2000 Part 15 — High Throughput (ISO 15444-15, ST 2067-21 §6.2.5).
     /// Only allowed in App #2E from spec year 2021 onward.
     Jpeg2000Ht,
+    /// The HT-J2K Picture Coding Scheme node label (03010800, a NODE in the
+    /// SMPTE Labels register). ST 2067-21:2023/2026 §6.2.5 require the
+    /// leaf label 03010801 ([`VideoCodec::Jpeg2000Ht`]) instead.
+    Jpeg2000HtNode,
     /// VC-5 (SMPTE ST 2117)
     Vc5,
     /// MPEG-2 (ISO 13818-2)
@@ -615,8 +619,8 @@ const CODEC_TABLE: &[([u8; 4], VideoCodec)] = &[
     ([0x03, 0x01, 0x07, 0x29], VideoCodec::Jpeg2000Imf8k), // reversible M10S0
     //
     // ── JPEG 2000 HT (ISO 15444-15, ST 2067-21 §6.2.5 + Annex I) ──────────
-    ([0x03, 0x01, 0x08, 0x00], VideoCodec::Jpeg2000Ht), // HT-J2K generic
-    ([0x03, 0x01, 0x08, 0x01], VideoCodec::Jpeg2000Ht), // HT-J2K (ST 2067-21 §6.2.5)
+    ([0x03, 0x01, 0x08, 0x00], VideoCodec::Jpeg2000HtNode), // HT-J2K node label
+    ([0x03, 0x01, 0x08, 0x01], VideoCodec::Jpeg2000Ht),     // HT-J2K (ST 2067-21 §6.2.5)
     // ── VC-5 (ST 2117) ──────────────────────────────────────────────────────
     ([0x03, 0x05, 0x00, 0x00], VideoCodec::Vc5), // VC-5 (observed in test corpus)
     // ── MPEG-2 (ISO 13818-2) ────────────────────────────────────────────────
@@ -654,6 +658,7 @@ impl VideoCodec {
                 | Self::Jpeg2000Imf8k
                 | Self::Jpeg2000Broadcast
                 | Self::Jpeg2000Ht
+                | Self::Jpeg2000HtNode
         )
     }
 
@@ -694,6 +699,7 @@ impl std::fmt::Display for VideoCodec {
             Self::Jpeg2000Imf8k => write!(f, "JPEG 2000 IMF 8K"),
             Self::Jpeg2000Broadcast => write!(f, "JPEG 2000 Broadcast"),
             Self::Jpeg2000Ht => write!(f, "JPEG 2000 HT"),
+            Self::Jpeg2000HtNode => write!(f, "JPEG 2000 HT (node label)"),
             Self::Vc5 => write!(f, "VC-5"),
             Self::Mpeg2 => write!(f, "MPEG-2"),
             Self::H264 => write!(f, "H.264/AVC"),

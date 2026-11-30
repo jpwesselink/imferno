@@ -2866,7 +2866,7 @@ mod tests {
                     color_primaries: Some(primaries),
                     transfer_characteristic: Some(transfer),
                     coding_equations: Some(coding_eq),
-                    picture_compression: Some(VideoCodec::Jpeg2000),
+                    picture_compression: Some(VideoCodec::Jpeg2000Broadcast),
                     component_depth: Some(depth),
                     frame_layout: Some("FullFrame".to_string()),
                     display_f2_offset: None,
@@ -6920,6 +6920,8 @@ mod tests {
         cdci.frame_layout = Some("SeparateFields".to_string());
         cdci.field_dominance = Some(1);
         cdci.display_f2_offset = Some(0);
+        // A JPEG 2000 profile label (§6.2.5); BCP covers 1920x1080.
+        cdci.picture_compression = Some(VideoCodec::Jpeg2000Broadcast);
         cpl
     }
 
@@ -8934,6 +8936,167 @@ mod tests {
             "Should flag VerticalSubsampling ≠ 1: {:#?}",
             issues,
         );
+    }
+
+    /// Table 12 (2020/2023; 2026 Table 11): "Black Ref Level | Shall be
+    /// present", likewise White Ref level and Color Range. An absent item is
+    /// reported under §6.4.1 (2026 §7.4.1) whatever the colour system.
+    #[test]
+    fn app2e_flags_cdci_ref_levels_missing() {
+        type Mutation = fn(&mut CDCIDescriptor);
+        let cases: [(&str, Mutation); 3] = [
+            ("BlackRefLevel", |c| c.black_ref_level = None),
+            ("WhiteRefLevel", |c| c.white_ref_level = None),
+            ("ColorRange", |c| c.color_range = None),
+        ];
+        for (item, mutate) in cases {
+            let mut cpl = cpl_with_cdci_descriptor(
+                ColorPrimaries::Bt709,
+                TransferCharacteristic::Bt709,
+                CodingEquations::Bt709,
+                10,
+            );
+            mutate(cdci_mut(&mut cpl));
+            for (v, code) in [
+                (
+                    &App2E2020 as &dyn ConstraintsValidator,
+                    "ST2067-21:2020:6.4.1/RefLevelMissing",
+                ),
+                (&App2E2023, "ST2067-21:2023:6.4.1/RefLevelMissing"),
+                (&App2E2026, "ST2067-21:2026:7.4.1/RefLevelMissing"),
+            ] {
+                let found: Vec<_> = v
+                    .validate_cpl(&cpl)
+                    .into_iter()
+                    .filter(|i| i.code == code)
+                    .collect();
+                assert!(
+                    found.len() == 1 && found[0].message.contains(item),
+                    "{}: missing {item} must be reported once: {found:#?}",
+                    v.spec_id()
+                );
+            }
+        }
+    }
+
+    /// 2023 Table 8 / 2026 Table 7: DisplayF2Offset "Shall be present if
+    /// interlaced structure is used".
+    #[test]
+    fn app2e_flags_interlaced_without_display_f2_offset() {
+        let mut cpl = cpl_1080i(EditRate::new(25, 1));
+        assert!(!App2E2023
+            .validate_cpl(&cpl)
+            .iter()
+            .any(|i| i.code.ends_with("/DisplayF2Offset")));
+        cdci_mut(&mut cpl).display_f2_offset = None;
+        for (v, code) in [
+            (
+                &App2E2020 as &dyn ConstraintsValidator,
+                "ST2067-21:2020:6.2.1/DisplayF2Offset",
+            ),
+            (&App2E2023, "ST2067-21:2023:6.2.1/DisplayF2Offset"),
+            (&App2E2026, "ST2067-21:2026:7.2.1.1/DisplayF2Offset"),
+        ] {
+            assert!(
+                v.validate_cpl(&cpl).iter().any(|i| i.code == code),
+                "{}: interlaced without DisplayF2Offset must give {code}",
+                v.spec_id()
+            );
+        }
+    }
+
+    /// ST 2067-21:2020/2023 §7.2 (2026 §8.2): "all image essence
+    /// characteristics specified in Section 5" and the JPEG 2000 profile
+    /// (2020) / Encoding Constraints (2023, 2026) remain constant within a
+    /// composition. Two image descriptors of the same colour system that
+    /// differ in another Section 5 characteristic, or in JPEG 2000 profile,
+    /// are heterogeneous.
+    #[test]
+    fn app2e_homogeneous_image_essence_compares_section_5_characteristics() {
+        let two = |second: &dyn Fn(&mut CDCIDescriptor)| {
+            let mut cpl = cpl_with_cdci_descriptor(
+                ColorPrimaries::Bt709,
+                TransferCharacteristic::Bt709,
+                CodingEquations::Bt709,
+                10,
+            );
+            let first = cpl
+                .essence_descriptor_list
+                .as_ref()
+                .unwrap()
+                .essence_descriptors[0]
+                .clone();
+            let mut other = first.clone();
+            other.id = uuid(11);
+            second(other.cdci_descriptor.as_mut().unwrap());
+            cpl.essence_descriptor_list
+                .as_mut()
+                .unwrap()
+                .essence_descriptors
+                .push(other);
+            cpl.segment_list.segments[0]
+                .sequence_list
+                .main_image_sequences[0]
+                .resource_list
+                .resources
+                .push(make_resource(Some(uuid(11))));
+            cpl
+        };
+        let flagged = |cpl: &CompositionPlaylist| {
+            [
+                (
+                    &App2E2020 as &dyn ConstraintsValidator,
+                    "ST2067-21:2020:7.2/HomogeneousImageEssence",
+                ),
+                (&App2E2023, "ST2067-21:2023:7.2/HomogeneousImageEssence"),
+                (&App2E2026, "ST2067-21:2026:8.2/HomogeneousImageEssence"),
+            ]
+            .iter()
+            .all(|(v, code)| v.validate_cpl(cpl).iter().any(|i| i.code == *code))
+        };
+        let clean = |cpl: &CompositionPlaylist| {
+            !App2E2023
+                .validate_cpl(cpl)
+                .iter()
+                .any(|i| i.code.ends_with("/HomogeneousImageEssence"))
+        };
+
+        // Identical apart from InstanceID: homogeneous (photon#216).
+        assert!(clean(&two(&|c| c.instance_id = Some("x".into()))));
+
+        type Mutation = Box<dyn Fn(&mut CDCIDescriptor)>;
+        let cases: Vec<(&str, Mutation)> = vec![
+            (
+                "frame size",
+                Box::new(|c| {
+                    c.stored_width = Some(1280);
+                    c.stored_height = Some(720);
+                }),
+            ),
+            ("bit depth", Box::new(|c| c.component_depth = Some(12))),
+            ("sampling", Box::new(|c| c.horizontal_subsampling = Some(1))),
+            (
+                "frame rate",
+                Box::new(|c| c.sample_rate = Some(EditRate::new(25, 1))),
+            ),
+            (
+                "frame structure",
+                Box::new(|c| {
+                    c.frame_layout = Some("SeparateFields".into());
+                    c.stored_height = Some(540);
+                }),
+            ),
+            (
+                "JPEG 2000 profile",
+                Box::new(|c| c.picture_compression = Some(VideoCodec::Jpeg2000Imf2k)),
+            ),
+        ];
+        for (name, mutate) in cases {
+            assert!(
+                flagged(&two(mutate.as_ref())),
+                "image descriptors differing in {name} are heterogeneous"
+            );
+        }
     }
 
     /// Table 12 (2020/2023; 2026 Table 11) says only "Vertical Subsampling

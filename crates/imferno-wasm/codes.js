@@ -185,6 +185,11 @@ export const codes = {
     HtIrvParameterBMax: "ST2067-21/HtIrvParameterBMax",
     HtIrvParameterBRecommended: "ST2067-21/HtIrvParameterBRecommended",
     J2K8KResolution: "ST2067-21/J2K8KResolution",
+    RefLevelMissing: "ST2067-21/RefLevelMissing",
+    DisplayF2Offset: "ST2067-21/DisplayF2Offset",
+    J2CLayoutValue: "ST2067-21/J2CLayoutValue",
+    PictureEssenceCoding: "ST2067-21/PictureEssenceCoding",
+    HtCodestreamConstraints: "ST2067-21/HtCodestreamConstraints",
   },
   ST2067_201: {
     CodecForbidden: "ST2067-201/CodecForbidden",

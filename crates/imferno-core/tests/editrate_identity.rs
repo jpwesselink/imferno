@@ -238,6 +238,35 @@ fn reference_image_edit_rate_missing_or_unequal_is_reported_per_edition() {
     }
 }
 
+/// An unparseable optional ReferenceImageEditRate does not make the whole
+/// CPL fail to deserialize: the CPL still parses and other checks still run.
+#[test]
+fn unparseable_reference_image_edit_rate_does_not_fail_the_cpl() {
+    let xml = replace_nth(
+        &meridian_cpl(),
+        "0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85",
+        "0eb3d1b9-b77b-1d3f-bbe5-7c69b15dca85",
+        0,
+    )
+    .replace(
+        "<r1:ReferenceImageEditRate>60000/1001<",
+        "<r1:ReferenceImageEditRate>0/0<",
+    );
+    assert!(xml.contains(">0/0<"));
+    let cpl = parse_cpl(&xml).expect("CPL with an unparseable optional rate parses");
+    let found = validate_cpl(&cpl);
+    assert_eq!(
+        with(&found, &st2067_2::UuidNotVersion4).len(),
+        1,
+        "{found:#?}"
+    );
+    // The malformed value is not lost: one finding names it.
+    let hits = with(&found, &st2067_2::ReferenceImageEditRateMissing);
+    assert_eq!(hits.len(), 1, "{found:#?}");
+    assert!(hits[0].message.contains("\"0/0\""), "{}", hits[0].message);
+    assert!(with(&found, &st2067_2::ReferenceImageEditRateMismatch).is_empty());
+}
+
 // ── H38: IAB Resource EditRate vs descriptor SampleRate (ST 2067-201 §6.2) ──
 
 #[test]
@@ -513,6 +542,30 @@ fn packing_list_asset_id_that_is_not_version_4_is_reported() {
         hits[0].message.contains("8cf83c32-4949-1f00"),
         "{}",
         hits[0].message
+    );
+}
+
+/// The Packing List's own Id is not checked: whether the Packing List is an
+/// asset under §4.2 is open (no Error without a clear SHALL).
+#[test]
+fn packing_list_id_that_is_not_version_4_is_not_reported() {
+    let dir = copy_xml(MERIDIAN);
+    let (old, new) = (
+        "f5e93462-aed2-44ad-a4ba-2adb65823e7c",
+        "f5e93462-aed2-14ad-a4ba-2adb65823e7c",
+    );
+    edit_all(dir.path(), old, new);
+    std::fs::rename(
+        dir.path().join(format!("PKL_{old}.xml")),
+        dir.path().join(format!("PKL_{new}.xml")),
+    )
+    .unwrap();
+    let report = validate(dir.path());
+    assert_eq!(
+        count(&report, &st2067_2::UuidNotVersion4),
+        0,
+        "{:#?}",
+        all(&report)
     );
 }
 

@@ -2308,17 +2308,28 @@ fn validate_essence_edit_rates(
                     continue;
                 }
                 match wave.reference_image_edit_rate {
-                    None => issues.push(
-                        ValidationIssue::from_rule(
-                            &st2067_2::ReferenceImageEditRateMissing,
-                            spec_ed,
-                            format!(
-                                "Sound EssenceDescriptor {se} has no ReferenceImageEditRate \
-                                 (§5.3.5 Table 6)"
+                    None => {
+                        // The parser reads an unparseable value as absent;
+                        // name it (the XSD pass does not check descriptors).
+                        let raw = cpl
+                            .source_xml
+                            .as_deref()
+                            .and_then(|xml| raw_reference_image_edit_rate(xml, &se.to_string()));
+                        let what = match raw {
+                            Some(raw) => format!(
+                                "has ReferenceImageEditRate {raw:?}, which is not an edit rate"
                             ),
+                            None => "has no ReferenceImageEditRate".to_string(),
+                        };
+                        issues.push(
+                            ValidationIssue::from_rule(
+                                &st2067_2::ReferenceImageEditRateMissing,
+                                spec_ed,
+                                format!("Sound EssenceDescriptor {se} {what} (§5.3.5 Table 6)"),
+                            )
+                            .with_location(loc(seg_idx)),
                         )
-                        .with_location(loc(seg_idx)),
-                    ),
+                    }
                     Some(rier) => {
                         if let Some(comp) = cpl.edit_rate {
                             if st2067_2::ReferenceImageEditRateMismatch.in_edition(spec_ed)
@@ -3309,6 +3320,27 @@ mod spec_target_tests {
     fn parse_app_spec_targets_invalid() {
         assert!(parse_app_spec_targets("garbage").is_err());
     }
+}
+
+/// The text of the ReferenceImageEditRate item inside the CPL
+/// EssenceDescriptor whose Id is `id`, read from the CPL source: the parser
+/// reads an unparseable value as absent, and the finding names it.
+fn raw_reference_image_edit_rate(xml: &str, id: &str) -> Option<String> {
+    const TAG: &str = "ReferenceImageEditRate>";
+    let lower = xml.to_ascii_lowercase();
+    let id = id.to_ascii_lowercase();
+    let tag = TAG.to_ascii_lowercase();
+    for (at, _) in lower.match_indices(&id) {
+        let rest = &lower[at..];
+        let end = rest.find("essencedescriptor>").unwrap_or(rest.len());
+        let Some(open) = rest[..end].find(&tag) else {
+            continue;
+        };
+        let start = at + open + tag.len();
+        let len = xml[start..].find('<').unwrap_or(0);
+        return Some(xml[start..start + len].trim().to_string());
+    }
+    None
 }
 
 #[cfg(test)]

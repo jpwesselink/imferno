@@ -434,12 +434,9 @@ fn push_sequence_presence_plugins(
 
     // Every published ST 2067-201 edition (2019/2021/2026) reuses the 2019
     // namespace URI, so the sequence itself can't tell editions apart.
-    // Default to the 2021 rules: 2019's stricter ChannelCount==0 requirement
-    // was relaxed in 2021 (the corpus has a `valid_non_zero_essence_
-    // channelcount` fixture that 2019 rules would false-positive), and
-    // 2026 only adds an Annex E recommendation that pre-2026 content
-    // shouldn't be warned about by default. Pin a different edition via
-    // `ValidatorSelection::app_specs`.
+    // `cpl_iab_edition` chooses: a pin, else the ST 2067-2 edition the CPL
+    // itself names (2016 → 2019; 2020 → 2021 or 2026) and 2026-only items,
+    // else the newest edition left, announced as assumed (EditionAssumed).
     if has_iab && !already("2067-201", validators) {
         validators.push(iab_for_cpl(cpl, pins));
     }

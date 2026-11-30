@@ -236,6 +236,9 @@ export const codes = {
     MCAChannelIDForbidden: "ST2067-201/MCAChannelIDForbidden",
     EditRateNotIntegerMultiple: "ST2067-201/EditRateNotIntegerMultiple",
     IabChannelSubDescriptorRecommended: "ST2067-201/IabChannelSubDescriptorRecommended",
+    ConformsToSpecificationsMissing: "ST2067-201/ConformsToSpecificationsMissing",
+    ConformsToSpecificationsInvalid: "ST2067-201/ConformsToSpecificationsInvalid",
+    EssenceNotHomogeneous: "ST2067-201/EssenceNotHomogeneous",
   },
   ST2067_202: {
     NamespaceUriMissing: "ST2067-202/NamespaceUriMissing",
@@ -246,6 +249,8 @@ export const codes = {
     ISXDVirtualTrackMissing: "ST2067-202/ISXDVirtualTrackMissing",
     DataEssenceCodingMissing: "ST2067-202/DataEssenceCodingMissing",
     DataEssenceCodingInvalid: "ST2067-202/DataEssenceCodingInvalid",
+    ContainerFormatMissing: "ST2067-202/ContainerFormatMissing",
+    EssenceContainerInvalid: "ST2067-202/EssenceContainerInvalid",
   },
   XSD: {
     ElementMissing: "XSD/ElementMissing",

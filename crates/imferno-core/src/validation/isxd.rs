@@ -48,37 +48,44 @@ const UTF8_TEXT_DATA_ESSENCE_CODING: &str = "urn:smpte:ul:060e2b34.04010105.0e09
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
+/// ST 2067-202:2023 §9.1 Table 3 — Frame Wrapped ISXD Container UL.
+pub(crate) const FRAME_WRAPPED_ISXD_CONTAINER: &str =
+    "urn:smpte:ul:060e2b34.04010105.0e090607.01010103";
+
 /// UL comparison ignoring byte 8, the version byte (ST 377-1 §6.3,
 /// ST 336 §5.2.3), as in the CPL enum and IAB checks. Agreed for this
 /// UL at the IMF UG plugfest: https://github.com/Netflix/photon/issues/408
-fn is_utf8_text_data_essence_coding(ul: &str) -> bool {
+pub(crate) fn ul_is(ul: &str, canonical: &str) -> bool {
     // Only the version byte is ignored. The value must still be the
     // canonical URN form (`urn:smpte:ul:` and four dot-separated groups of
     // eight hex digits); `SmpteUl::parse` alone is more lenient.
-    let ul = ul.to_ascii_lowercase();
-    let canonical = ul.strip_prefix("urn:smpte:ul:").is_some_and(|hex| {
+    let ul = ul.trim().to_ascii_lowercase();
+    let well_formed = ul.strip_prefix("urn:smpte:ul:").is_some_and(|hex| {
         let groups: Vec<&str> = hex.split('.').collect();
         groups.len() == 4
             && groups
                 .iter()
                 .all(|g| g.len() == 8 && g.bytes().all(|b| b.is_ascii_hexdigit()))
     });
-    if !canonical {
+    if !well_formed {
         return false;
     }
-    match (
-        SmpteUl::parse(&ul),
-        SmpteUl::parse(UTF8_TEXT_DATA_ESSENCE_CODING),
-    ) {
+    match (SmpteUl::parse(&ul), SmpteUl::parse(canonical)) {
         (Ok(a), Ok(b)) => a.matches_ignoring_version(&b),
         _ => false,
     }
+}
+
+fn is_utf8_text_data_essence_coding(ul: &str) -> bool {
+    ul_is(ul, UTF8_TEXT_DATA_ESSENCE_CODING)
 }
 
 /// Validate ISXDDataEssenceDescriptor-level constraints.
 ///
 /// For every EssenceDescriptor that carries an ISXDDataEssenceDescriptor:
 /// - `NamespaceURI` shall be present (§9.2 Table 5, Req) → `NamespaceUriMissing`
+/// - `ContainerFormat` shall be the Frame Wrapped ISXD Container UL (§9.1
+///   Table 3) → `ContainerFormatMissing`/`EssenceContainerInvalid`
 /// - `DataEssenceCoding` shall be present and shall be the UTF-8 Text Data
 ///   Essence Coding UL (§9.3 Table 6) → `DataEssenceCodingMissing`/`Invalid`
 ///   (AUDIT-21)
@@ -117,6 +124,37 @@ fn validate_isxd_descriptors(
                     ed.id
                 ),
             ));
+        }
+
+        // §9.1: "The value for the Essence Container UL shall be as
+        // defined in Table 3" (FrameWrappedISXDContainer); it is used "on
+        // its own in the Essence Descriptor".
+        match isxd.container_format.as_deref().map(str::trim) {
+            None | Some("") => {
+                issues.push(ValidationIssue::from_rule(
+                    &st2067_202::ContainerFormatMissing,
+                    spec_ed,
+                    format!(
+                        "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) is missing the \
+                         Essence Container UL (ContainerFormat); ST 2067-202 §9.1 requires \
+                         {FRAME_WRAPPED_ISXD_CONTAINER}.",
+                        ed.id
+                    ),
+                ));
+            }
+            Some(ul) if !ul_is(ul, FRAME_WRAPPED_ISXD_CONTAINER) => {
+                issues.push(ValidationIssue::from_rule(
+                    &st2067_202::EssenceContainerInvalid,
+                    spec_ed,
+                    format!(
+                        "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) ContainerFormat \
+                         `{ul}` is not the Frame Wrapped ISXD Container UL \
+                         {FRAME_WRAPPED_ISXD_CONTAINER} (ST 2067-202 §9.1 Table 3).",
+                        ed.id
+                    ),
+                ));
+            }
+            _ => {}
         }
 
         // §9.3: "The DataEssenceCoding item shall be present in the

@@ -611,6 +611,14 @@ pub struct Imferno {
     #[serde(skip)]
     pub(crate) pkl_load_errors: Vec<FileValidationError>,
 
+    /// XML assets whose root is a `CompositionPlaylist` outside the ST
+    /// 2067-3 namespaces (D-Cinema ST 429-7, another or no namespace) that
+    /// [`crate::cpl::parse_cpl`] rejected: reported during validation as
+    /// `ST2067-2/NotImfCompositionPlaylist` against the package's ST 2067-2
+    /// edition.
+    #[serde(skip)]
+    pub(crate) unread_non_imf_cpls: Vec<UnreadNonImfCpl>,
+
     /// Assets whose Asset Map Path resolves through a symbolic link
     /// (asset Id, Path), reported during validation (ST 429-9 A.2).
     #[serde(skip)]
@@ -970,12 +978,26 @@ fn in_file(issues: Vec<ValidationIssue>, file: &str) -> Vec<ValidationIssue> {
         .collect()
 }
 
-/// Findings for an XML asset whose root is a `CompositionPlaylist` but which
-/// [`crate::cpl::parse_cpl`] rejected: the schema pass on the raw text (ST
-/// 2067-3 §5.1 "Each Composition Playlist instance shall conform to the XML
-/// schema definitions ... found in this specification"; `XSD/ValidationAborted`
-/// when not well-formed) and `IMFERNO:Package/CplUnparseable` (Error): none
-/// of its rules ran, so the package must not be reported valid. The ST
+/// A `CompositionPlaylist` outside the ST 2067-3 namespaces that
+/// [`crate::cpl::parse_cpl`] rejected (see [`Imferno::unread_non_imf_cpls`]).
+#[derive(Debug, Clone)]
+pub(crate) struct UnreadNonImfCpl {
+    basename: String,
+    asset_id: ImfUuid,
+    namespace: crate::cpl::CplNamespace,
+    /// Why the CPL parser rejected it.
+    reason: String,
+}
+
+/// Findings for an XML asset in an ST 2067-3 namespace whose root is a
+/// `CompositionPlaylist` but which [`crate::cpl::parse_cpl`] rejected: the
+/// schema pass on the raw text (ST 2067-3 §5.1 "Each Composition Playlist
+/// instance shall conform to the XML schema definitions ... found in this
+/// specification"; `XSD/ValidationAborted` when not well-formed), which
+/// reports what the CPL breaks as Errors, and
+/// `IMFERNO:Package/CplUnparseable` (Warning), which names the rules that
+/// did not run: a schema-valid CPL imferno cannot read is imferno's
+/// limitation, not a violation. The ST
 /// 2067-3 edition cannot be resolved without the model, so the schema is
 /// the one of the CPL's namespace (2016 for the namespace ST 2067-3:2016 and
 /// :2020 share; the two schema files are identical apart from the header).
@@ -995,7 +1017,7 @@ fn unparseable_cpl_issues(
         ImfernoEdition::Current,
         format!(
             "Composition Playlist '{basename}' ({asset_id}) could not be read: {err}. \
-             None of its ST 2067-3, Core Constraints or application rules were checked"
+             Its ST 2067-3, Core Constraints and application rules were not checked"
         ),
     )
     .with_context("asset_uuid", asset_id.to_string());
@@ -1030,6 +1052,7 @@ impl Imferno {
             sidecar_composition_maps: HashMap::new(),
             asset_paths: HashMap::new(),
             pkl_load_errors: Vec::new(),
+            unread_non_imf_cpls: Vec::new(),
             symlinked_assets: Vec::new(),
             not_pkl_assets: Default::default(),
         }
@@ -1548,6 +1571,7 @@ impl Imferno {
         let mut cpl_xml_content = HashMap::new();
         let mut output_profile_lists = HashMap::new();
         let mut sidecar_composition_maps = HashMap::new();
+        let mut unread_non_imf_cpls = Vec::new();
         for asset in &asset_map.asset_list.assets {
             if asset.packing_list == Some(true) && !flagged_not_pkl.contains(&asset.id) {
                 continue;
@@ -1609,9 +1633,18 @@ impl Imferno {
                                 }
                                 sidecar_composition_maps.insert(asset.id, scm);
                             } else if let Some(namespace) = crate::cpl::cpl_root_namespace(xml) {
-                                parse_issues.extend(unparseable_cpl_issues(
-                                    xml, &namespace, basename, asset.id, &cpl_err,
-                                ));
+                                if crate::cpl::is_imf_cpl_namespace(&namespace) {
+                                    parse_issues.extend(unparseable_cpl_issues(
+                                        xml, &namespace, basename, asset.id, &cpl_err,
+                                    ));
+                                } else {
+                                    unread_non_imf_cpls.push(UnreadNonImfCpl {
+                                        basename: basename.to_string(),
+                                        asset_id: asset.id,
+                                        namespace,
+                                        reason: cpl_err.to_string(),
+                                    });
+                                }
                             } else {
                                 parse_issues.push(ValidationIssue::from_rule(&imferno::XmlAssetParseError, ImfernoEdition::Current,
                                     format!(
@@ -1639,6 +1672,7 @@ impl Imferno {
             sidecar_composition_maps,
             asset_paths,
             pkl_load_errors,
+            unread_non_imf_cpls,
             symlinked_assets,
             not_pkl_assets: flagged_not_pkl,
         })
@@ -2805,6 +2839,29 @@ impl Imferno {
         for issue in &self.parse_issues {
             if delivery || !is_delivery_rule(issue) {
                 report.add(issue.clone());
+            }
+        }
+        // A CPL outside the ST 2067-3 namespaces that could not be read is
+        // still not an IMF Composition Playlist (ST 2067-2 §6.1, ST 2067-3
+        // §5.1), against the package's ST 2067-2 edition; the ST 2067-3
+        // schema does not apply to it.
+        for cpl in &self.unread_non_imf_cpls {
+            if let Some(mut issue) = pkg_issue(
+                &st2067_2::NotImfCompositionPlaylist,
+                spec_ed,
+                format!(
+                    "Composition Playlist '{}' ({}) is not an IMF Composition Playlist: it has \
+                     {}. It could not be read either ({}); no ST 2067-3, Core Constraints or \
+                     application rules were applied to it",
+                    cpl.basename,
+                    cpl.asset_id,
+                    crate::validation::not_imf_namespace_phrase(&cpl.namespace),
+                    cpl.reason,
+                ),
+            ) {
+                issue = issue.with_context("asset_uuid", cpl.asset_id.to_string());
+                issue.location.file = Some(PathBuf::from(&cpl.basename));
+                report.add(issue);
             }
         }
         // ST 2067-2:2013 §7.1: "An Interoperable Master Package (IMP) shall

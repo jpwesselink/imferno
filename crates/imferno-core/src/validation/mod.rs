@@ -172,10 +172,19 @@ fn push_application_validators(
 /// Whether a CPL is outside IMF: its namespace is not an ST 2067-3
 /// namespace (a D-Cinema ST 429-7 CPL, or an unknown namespace).
 fn is_not_imf_cpl(cpl: &CompositionPlaylist) -> bool {
-    matches!(
-        cpl.namespace,
-        crate::cpl::CplNamespace::Dci429_7 | crate::cpl::CplNamespace::Unknown(_)
-    )
+    !crate::cpl::is_imf_cpl_namespace(&cpl.namespace)
+}
+
+/// What a CPL outside IMF has instead of an ST 2067-3 namespace, for the
+/// `ST2067-2/NotImfCompositionPlaylist` message.
+pub(crate) fn not_imf_namespace_phrase(namespace: &crate::cpl::CplNamespace) -> String {
+    match namespace {
+        crate::cpl::CplNamespace::Dci429_7 => {
+            format!("the D-Cinema ST 429-7 Composition Playlist namespace {namespace}")
+        }
+        crate::cpl::CplNamespace::Unknown(ns) if ns.is_empty() => "no namespace".into(),
+        ns => format!("the namespace {ns}, which is not an ST 2067-3 namespace"),
+    }
 }
 
 /// The ST 2067-3 edition a CPL is validated against under `selection`: the
@@ -222,14 +231,7 @@ impl ConstraintsValidator for NotImfCpl {
                 &[],
             ),
         };
-        let seen = match &cpl.namespace {
-            crate::cpl::CplNamespace::Dci429_7 => format!(
-                "the D-Cinema ST 429-7 Composition Playlist namespace {}",
-                cpl.namespace
-            ),
-            crate::cpl::CplNamespace::Unknown(ns) if ns.is_empty() => "no namespace".into(),
-            ns => format!("the namespace {ns}, which is not an ST 2067-3 namespace"),
-        };
+        let seen = not_imf_namespace_phrase(&cpl.namespace);
         let loc = Location::new().with_cpl(cpl.id);
         let mut out: Vec<ValidationIssue> = notices_of(&choice)
             .into_iter()

@@ -39,6 +39,24 @@
               "code": "ST377-1:2011:B.8/StructuralComponentDurationMissing",
               "defaultSeverity": "error",
               "description": "A Structural Component on a Timeline Track has no Duration; it is a Best Effort property there and shall be encoded (-1 when unknown)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:F.2/FileDescriptorEssenceContainerMissing",
+              "defaultSeverity": "error",
+              "description": "File Descriptor: the Essence Container item (ContainerFormat) is a Required property and shall be present (Annex F.2, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete",
+              "defaultSeverity": "error",
+              "description": "The Preface EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages (Annex A.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+              "defaultSeverity": "warn",
+              "description": "The header Partition Pack EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors that describe internal essence (§7.1)."
             }
           ],
           "title": "2011"
@@ -80,6 +98,24 @@
               "code": "ST377-1:2019:B.8/StructuralComponentDurationMissing",
               "defaultSeverity": "error",
               "description": "A Structural Component on a Timeline Track has no Duration; it is a Best Effort property there and shall be encoded (-1 when unknown)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:F.2/FileDescriptorEssenceContainerMissing",
+              "defaultSeverity": "error",
+              "description": "File Descriptor: the Essence Container item (ContainerFormat) is a Required property and shall be present (Annex F.2, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:A.2/PrefaceEssenceContainersIncomplete",
+              "defaultSeverity": "error",
+              "description": "The Preface EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages (Annex A.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/PartitionEssenceContainersIncomplete",
+              "defaultSeverity": "warn",
+              "description": "The header Partition Pack EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors that describe internal essence (§7.1)."
             }
           ],
           "title": "2019"
@@ -326,6 +362,18 @@
             },
             {
               "category": "Structure",
+              "code": "ST2067-2:2013:6.1/ApplicationIdentificationMissing",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has none."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2013:6.1/ApplicationIdentificationDuplicate",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has more than one."
+            },
+            {
+              "category": "Structure",
               "code": "ST2067-2:2013:7.1/PklMalformedXml",
               "defaultSeverity": "error",
               "description": "A Packing List document is not well-formed XML."
@@ -437,6 +485,12 @@
               "code": "ST2067-2:2013:6.8/EssenceDescriptorList",
               "defaultSeverity": "error",
               "description": "EssenceDescriptorList is absent: the File Descriptor of every Track File the CPL references shall be mapped to an EssenceDescriptor (§6.8)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2013:6.8/EssenceDescriptorContainerFormatMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2)."
             },
             {
               "category": "Reference",
@@ -611,6 +665,66 @@
               "code": "ST2067-2:2013:5.1.6/TrackFileMediaType",
               "defaultSeverity": "error",
               "description": "The Packing List Type of a Track File is not application/mxf (§5.1.6)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2013:6.4/CompositionEditRateMismatch",
+              "defaultSeverity": "error",
+              "description": "The Composition Edit Rate shall be equal to the edit rate of the image essence referenced by the Main Image Virtual Track (§6.4)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2013:6.3.1/MainImageEditRateMismatch",
+              "defaultSeverity": "error",
+              "description": "The Edit Rate of the Main Image Resource elements shall be equal to the image frame rate of the underlying essence (2013, 2016) / the Sample Rate item of its Generic Picture Essence Descriptor (2020) (§6.3.1)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2013:6.3.2/AudioEditRateMismatch",
+              "defaultSeverity": "error",
+              "description": "The Edit Rate of the MainAudioSequence Resource elements shall be equal to the audio sampling rate of the underlying essence (§6.3.2)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2013:6.7/ContentVersionMissing",
+              "defaultSeverity": "error",
+              "description": "A Composition Playlist instance shall contain at least one ContentVersion element (ST 2067-2:2013 and 2016 §6.7; dropped in 2020)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.5/ReferenceImageEditRateMissing",
+              "defaultSeverity": "error",
+              "description": "The Reference Image Edit Rate item of the sound essence descriptor is absent: it shall be present (2013) / should be present (2016, 2020) (§5.3.5 Table 6)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.5/ReferenceImageEditRateMismatch",
+              "defaultSeverity": "error",
+              "description": "The Reference Image Edit Rate of the sound essence descriptor shall be equal to the Composition Edit Rate (ST 2067-2:2013 §5.3.5 Table 6; 2016 and 2020 drop the equality)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2013:7.2/AssetIdPackageUidMismatch",
+              "defaultSeverity": "error",
+              "description": "The Packing List Asset Id of a Track File shall be the Package UID value (2013 §7.2 Table 18) / the material number of the Package UID value (2016, 2020 §7.3.1 Table 19) of its Top-level File Package."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2013:6.5/TrackFileIdPackageUidMismatch",
+              "defaultSeverity": "error",
+              "description": "The UUID value of the TrackFileId element shall be equal to the material number part of the Package UID of the Top-level File Package of the Track File (§6.5)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2013:5.1.5/PackageUidForm",
+              "defaultSeverity": "error",
+              "description": "The Package UID of a Track File shall be a basic UMID with a UUID material number, whose first 16 bytes are 060a2b34.01010105.01010f20.13000000 (byte 11 0Fh, byte 12 20h, instance number 0) (§5.1.5)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2013:4.2/UuidNotVersion4",
+              "defaultSeverity": "error",
+              "description": "UUID values that identify assets or cryptographic information shall be generated from a (pseudo-)random number source and have a Version field value of 4 (§4.2)."
             }
           ],
           "title": "2013"
@@ -622,6 +736,18 @@
               "code": "ST2067-2:2016:6.1/NotImfCompositionPlaylist",
               "defaultSeverity": "error",
               "description": "The CPL is not an IMF Composition Playlist: its namespace is not an ST 2067-3 namespace (e.g. a D-Cinema ST 429-7 CPL). No ST 2067-3, Core Constraints or application rules are applied to it."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2016:6.1/ApplicationIdentificationMissing",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has none."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2016:6.1/ApplicationIdentificationDuplicate",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has more than one."
             },
             {
               "category": "Structure",
@@ -754,6 +880,12 @@
               "code": "ST2067-2:2016:6.8/EssenceDescriptorList",
               "defaultSeverity": "error",
               "description": "EssenceDescriptorList is absent: the File Descriptor of every Track File the CPL references shall be mapped to an EssenceDescriptor (§6.8)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2016:6.8/EssenceDescriptorContainerFormatMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2)."
             },
             {
               "category": "Reference",
@@ -940,6 +1072,66 @@
               "code": "ST2067-2:2016:5.1.6/TrackFileMediaType",
               "defaultSeverity": "error",
               "description": "The Packing List Type of a Track File is not application/mxf (§5.1.6)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2016:6.4/CompositionEditRateMismatch",
+              "defaultSeverity": "error",
+              "description": "The Composition Edit Rate shall be equal to the edit rate of the image essence referenced by the Main Image Virtual Track (§6.4)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2016:6.3.1/MainImageEditRateMismatch",
+              "defaultSeverity": "error",
+              "description": "The Edit Rate of the Main Image Resource elements shall be equal to the image frame rate of the underlying essence (2013, 2016) / the Sample Rate item of its Generic Picture Essence Descriptor (2020) (§6.3.1)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2016:6.3.2/AudioEditRateMismatch",
+              "defaultSeverity": "error",
+              "description": "The Edit Rate of the MainAudioSequence Resource elements shall be equal to the audio sampling rate of the underlying essence (§6.3.2)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2016:6.7/ContentVersionMissing",
+              "defaultSeverity": "error",
+              "description": "A Composition Playlist instance shall contain at least one ContentVersion element (ST 2067-2:2013 and 2016 §6.7; dropped in 2020)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.5/ReferenceImageEditRateMissing",
+              "defaultSeverity": "warn",
+              "description": "The Reference Image Edit Rate item of the sound essence descriptor is absent: it shall be present (2013) / should be present (2016, 2020) (§5.3.5 Table 6)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:7.3.1/AssetIdPackageUidMismatch",
+              "defaultSeverity": "error",
+              "description": "The Packing List Asset Id of a Track File shall be the Package UID value (2013 §7.2 Table 18) / the material number of the Package UID value (2016, 2020 §7.3.1 Table 19) of its Top-level File Package."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:6.5/TrackFileIdPackageUidMismatch",
+              "defaultSeverity": "error",
+              "description": "The UUID value of the TrackFileId element shall be equal to the material number part of the Package UID of the Top-level File Package of the Track File (§6.5)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2016:5.1.5/PackageUidForm",
+              "defaultSeverity": "error",
+              "description": "The Package UID of a Track File shall be a basic UMID with a UUID material number, whose first 16 bytes are 060a2b34.01010105.01010f20.13000000 (byte 11 0Fh, byte 12 20h, instance number 0) (§5.1.5)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:4.2/UuidNotVersion4",
+              "defaultSeverity": "error",
+              "description": "UUID values that identify assets or cryptographic information shall be generated from a (pseudo-)random number source and have a Version field value of 4 (§4.2)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:7.3.1/AssetIdNotType5",
+              "defaultSeverity": "error",
+              "description": "For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1)."
             }
           ],
           "title": "2016"
@@ -951,6 +1143,18 @@
               "code": "ST2067-2:2020:6.1/NotImfCompositionPlaylist",
               "defaultSeverity": "error",
               "description": "The CPL is not an IMF Composition Playlist: its namespace is not an ST 2067-3 namespace (e.g. a D-Cinema ST 429-7 CPL). No ST 2067-3, Core Constraints or application rules are applied to it."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2020:6.1/ApplicationIdentificationMissing",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has none."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2020:6.1/ApplicationIdentificationDuplicate",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has more than one."
             },
             {
               "category": "Structure",
@@ -1083,6 +1287,12 @@
               "code": "ST2067-2:2020:6.8/EssenceDescriptorList",
               "defaultSeverity": "error",
               "description": "EssenceDescriptorList is absent: the File Descriptor of every Track File the CPL references shall be mapped to an EssenceDescriptor (§6.8)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2020:6.8/EssenceDescriptorContainerFormatMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2)."
             },
             {
               "category": "Reference",
@@ -1263,6 +1473,60 @@
               "code": "ST2067-2:2020:5.1.6/TrackFileMediaType",
               "defaultSeverity": "error",
               "description": "The Packing List Type of a Track File is not application/mxf (§5.1.6)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2020:6.4/CompositionEditRateMismatch",
+              "defaultSeverity": "error",
+              "description": "The Composition Edit Rate shall be equal to the edit rate of the image essence referenced by the Main Image Virtual Track (§6.4)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2020:6.3.1/MainImageEditRateMismatch",
+              "defaultSeverity": "error",
+              "description": "The Edit Rate of the Main Image Resource elements shall be equal to the image frame rate of the underlying essence (2013, 2016) / the Sample Rate item of its Generic Picture Essence Descriptor (2020) (§6.3.1)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2020:6.3.2/AudioEditRateMismatch",
+              "defaultSeverity": "error",
+              "description": "The Edit Rate of the MainAudioSequence Resource elements shall be equal to the audio sampling rate of the underlying essence (§6.3.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.5/ReferenceImageEditRateMissing",
+              "defaultSeverity": "warn",
+              "description": "The Reference Image Edit Rate item of the sound essence descriptor is absent: it shall be present (2013) / should be present (2016, 2020) (§5.3.5 Table 6)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:7.3.1/AssetIdPackageUidMismatch",
+              "defaultSeverity": "error",
+              "description": "The Packing List Asset Id of a Track File shall be the Package UID value (2013 §7.2 Table 18) / the material number of the Package UID value (2016, 2020 §7.3.1 Table 19) of its Top-level File Package."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:6.5/TrackFileIdPackageUidMismatch",
+              "defaultSeverity": "error",
+              "description": "The UUID value of the TrackFileId element shall be equal to the material number part of the Package UID of the Top-level File Package of the Track File (§6.5)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2020:5.1.5/PackageUidForm",
+              "defaultSeverity": "error",
+              "description": "The Package UID of a Track File shall be a basic UMID with a UUID material number, whose first 16 bytes are 060a2b34.01010105.01010f20.13000000 (byte 11 0Fh, byte 12 20h, instance number 0) (§5.1.5)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:4.2/UuidNotVersion4",
+              "defaultSeverity": "error",
+              "description": "UUID values that identify assets or cryptographic information shall be generated from a (pseudo-)random number source and have a Version field value of 4 (§4.2)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:7.3.1/AssetIdNotType5",
+              "defaultSeverity": "error",
+              "description": "For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1)."
             }
           ],
           "title": "2020"
@@ -3502,6 +3766,30 @@
               "code": "ST2067-201:2019:6.2/EditRateNotIntegerMultiple",
               "defaultSeverity": "error",
               "description": "IAB Track File Edit Rate shall be an integer multiple of the Main Image Virtual Track Edit Rate (§6.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:6.2/ResourceEditRateNotSampleRate",
+              "defaultSeverity": "error",
+              "description": "The EditRate of an IABSequence Resource shall equal the Edit Rate of the Essence Track of the referenced IAB Track File (§6.2), which the Single Sound Essence Track clause sets to the Sample Rate of the IAB Essence Descriptor."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.2/ConformsToSpecificationsMissing",
+              "defaultSeverity": "error",
+              "description": "IAB Track File: the ConformsToSpecifications element (Annex B) shall be present in the Preface (§5.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.2/ConformsToSpecificationsInvalid",
+              "defaultSeverity": "error",
+              "description": "IAB Track File: ConformsToSpecifications shall contain a single instance of the IMF IAB Track File Level 0 UL, urn:smpte:ul:060E2B34.0401010D.01010201.02000000 (§5.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:6.2.1/EssenceNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence)."
             }
           ],
           "title": "2019"
@@ -3645,6 +3933,30 @@
               "code": "ST2067-201:2021:6.2/EditRateNotIntegerMultiple",
               "defaultSeverity": "error",
               "description": "IAB Track File Edit Rate shall be an integer multiple of the Main Image Virtual Track Edit Rate (§6.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:6.2/ResourceEditRateNotSampleRate",
+              "defaultSeverity": "error",
+              "description": "The EditRate of an IABSequence Resource shall equal the Edit Rate of the Essence Track of the referenced IAB Track File (§6.2), which the Single Sound Essence Track clause sets to the Sample Rate of the IAB Essence Descriptor."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.2/ConformsToSpecificationsMissing",
+              "defaultSeverity": "error",
+              "description": "IAB Track File: the ConformsToSpecifications element (Annex B) shall be present in the Preface (§5.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.2/ConformsToSpecificationsInvalid",
+              "defaultSeverity": "error",
+              "description": "IAB Track File: ConformsToSpecifications shall contain a single instance of the IMF IAB Track File Level 0 UL, urn:smpte:ul:060E2B34.0401010D.01010201.02000000 (§5.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:6.2.1/EssenceNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence)."
             }
           ],
           "title": "2021"
@@ -3791,9 +4103,33 @@
             },
             {
               "category": "Audio",
+              "code": "ST2067-201:2026:6.2.1/ResourceEditRateNotSampleRate",
+              "defaultSeverity": "error",
+              "description": "The EditRate of an IABSequence Resource shall equal the Edit Rate of the Essence Track of the referenced IAB Track File (§6.2), which the Single Sound Essence Track clause sets to the Sample Rate of the IAB Essence Descriptor."
+            },
+            {
+              "category": "Audio",
               "code": "ST2067-201:2026:5.10.2/IabChannelSubDescriptorRecommended",
-              "defaultSeverity": "warn",
+              "defaultSeverity": "info",
               "description": "Track File should carry an IABChannelSubDescriptor for each channel of each BedDefinition (§5.10.2; set defined in Annex E)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.2/ConformsToSpecificationsMissing",
+              "defaultSeverity": "error",
+              "description": "IAB Track File: the ConformsToSpecifications element (Annex B) shall be present in the Preface (§5.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.2/ConformsToSpecificationsInvalid",
+              "defaultSeverity": "error",
+              "description": "IAB Track File: ConformsToSpecifications shall contain a single instance of the IMF IAB Track File Level 0 UL, urn:smpte:ul:060E2B34.0401010D.01010201.02000000 (§5.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:6.2.2/EssenceNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence)."
             }
           ],
           "title": "2026"
@@ -3852,6 +4188,12 @@
               "code": "ST2067-202:2023:9.3/DataEssenceCodingInvalid",
               "defaultSeverity": "error",
               "description": "ISXDDataEssenceDescriptor: DataEssenceCoding shall be the UTF-8 Text Data Essence Coding UL (§9.3 Table 6)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-202:2023:9.1/EssenceContainerInvalid",
+              "defaultSeverity": "error",
+              "description": "The Essence Container UL of an ISXD Track File, as carried in its Essence Descriptor (ContainerFormat), shall be the Frame Wrapped ISXD Container UL, urn:smpte:ul:060e2b34.04010105.0e090607.01010103 (§9.1 Table 3)."
             }
           ],
           "title": "2023"
@@ -4261,6 +4603,12 @@
               "description": "The CPL XML is not well-formed (e.g. an end tag whose prefix differs from its start tag, which the namespace-stripping CPL model does not notice), so its Extension Sequences could not all be collected. Sequences after that point and their references are unknown: DanglingEssenceDescriptor is not checked for this CPL and the report is not fully validated (is_fully_validated = false). The well-formedness error itself is reported by the XSD pre-pass (XSD/ValidationAborted)."
             },
             {
+              "category": "Reference",
+              "code": "IMFERNO:Mxf/TrackFileIdentityNotValidated",
+              "defaultSeverity": "warn",
+              "description": "The Top-level File Package UID of an MXF Track File could not be read (its header metadata did not convert, or no single File Package is referenced by the Material Package), so its Packing List Asset Id and the CPL TrackFileIds that resolve to it were not compared with it (ST 2067-2 §6.5, 2013 §7.2 / 2016, 2020 §7.3.1). The report is not fully validated (is_fully_validated = false)."
+            },
+            {
               "category": "Structure",
               "code": "IMFERNO:Package/EditionAssumed",
               "defaultSeverity": "info",
@@ -4361,6 +4709,12 @@
               "code": "IMFERNO:Package/XmlAssetParseError",
               "defaultSeverity": "warn",
               "description": "An XML asset could not be parsed as CPL, OPL, or SCM. It was not validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off."
+            },
+            {
+              "category": "Structure",
+              "code": "IMFERNO:Package/CplUnparseable",
+              "defaultSeverity": "warn",
+              "description": "A Composition Playlist could not be read, so its ST 2067-3, Core Constraints and application rules were not checked. Violations found by the schema pass on its text are reported separately as Errors. The report is not fully validated (is_fully_validated = false), also when the rules turn this finding off."
             },
             {
               "category": "Structure",

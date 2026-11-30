@@ -127,6 +127,10 @@ export declare const codes: {
     readonly TrackFileId: "ST2067-3/TrackFileId";
     readonly SourceEncodingMissing: "ST2067-3/SourceEncodingMissing";
     readonly VirtualTrackContinuity: "ST2067-3/VirtualTrackContinuity";
+    readonly VirtualTrackSequenceKind: "ST2067-3/VirtualTrackSequenceKind";
+    readonly ExtensionSequenceNotSequenceType: "ST2067-3/ExtensionSequenceNotSequenceType";
+    readonly ResourceTypeMixed: "ST2067-3/ResourceTypeMixed";
+    readonly MarkerSequenceResourceType: "ST2067-3/MarkerSequenceResourceType";
     readonly DanglingEssenceDescriptor: "ST2067-3/DanglingEssenceDescriptor";
     readonly CplMediaType: "ST2067-3/CplMediaType";
     readonly UniqueSequenceId: "ST2067-3/UniqueSequenceId";
@@ -270,6 +274,8 @@ export declare const codes: {
     readonly NotValidated: "XSD/NotValidated";
   };
   readonly IMFERNO: {
+    readonly ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated";
+    readonly SequenceListUnreadable: "IMFERNO/SequenceListUnreadable";
     readonly EditionAssumed: "IMFERNO/EditionAssumed";
     readonly EditionConflict: "IMFERNO/EditionConflict";
     readonly EditionPinned: "IMFERNO/EditionPinned";

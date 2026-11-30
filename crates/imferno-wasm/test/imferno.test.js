@@ -365,3 +365,13 @@ describe('buildReport keeps rule warnings', () => {
         expect(r.ruleWarnings?.map((w) => w.key)).toEqual(['SegmentDurations']);
     });
 });
+
+describe('an unloaded package is not fully validated', () => {
+    it('says so, also when the rules turn ParseError off', () => {
+        for (const rules of [undefined, { ParseError: 'off' }]) {
+            const { validation } = wasm.validate({}, rules ? { rules } : undefined);
+            expect(validation.is_fully_validated).toBe(false);
+            expect(validation.is_compliant).toBe(rules !== undefined);
+        }
+    });
+});

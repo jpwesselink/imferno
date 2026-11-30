@@ -142,9 +142,9 @@ pub static FrameRate: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
-        checked(E::V2020, "5.2", Shall),
-        checked(E::V2023, "5.2", Shall),
-        checked(E::V2026, "6.2.1", Shall),
+        checked(E::V2020, "5.2", Shall).interpret("For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate (ST 377-1 G.2.2: the rate of Stored Rectangles, here fields); the frame rate checked against the table is then half the SampleRate.", Some("https://github.com/Netflix/photon/issues/143")),
+        checked(E::V2023, "5.2", Shall).interpret("For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate (ST 377-1 G.2.2: the rate of Stored Rectangles, here fields); the frame rate checked against the table is then half the SampleRate.", Some("https://github.com/Netflix/photon/issues/143")),
+        checked(E::V2026, "6.2.1", Shall).interpret("For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate (ST 377-1 G.2.2: the rate of Stored Rectangles, here fields); the frame rate checked against the table is then half the SampleRate.", Some("https://github.com/Netflix/photon/issues/143")),
     ],
 };
 
@@ -172,9 +172,9 @@ pub static RequiredStoredWidth: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
-        checked(E::V2020, "6.2.1.1", Shall),
-        checked(E::V2023, "6.2.1.1", Shall),
-        checked(E::V2026, "7.2.1.2", Shall),
+        checked(E::V2020, "6.1.1", Shall).interpret("Presence comes from the ST 377-1 picture descriptor the Image Track File shall reference (ST 377-1: Sample Rate Required; Frame Layout, Stored Width and Stored Height Best Effort, which shall be encoded); the Generic Picture Essence Descriptor table only constrains the values.", None),
+        checked(E::V2023, "6.1.1", Shall).interpret("Presence comes from the ST 377-1 picture descriptor the Image Track File shall reference (ST 377-1: Sample Rate Required; Frame Layout, Stored Width and Stored Height Best Effort, which shall be encoded); the Generic Picture Essence Descriptor table only constrains the values.", None),
+        checked(E::V2026, "7.1.2", Shall).interpret("Presence comes from the ST 377-1 picture descriptor the Image Track File shall reference (ST 377-1: Sample Rate Required; Frame Layout, Stored Width and Stored Height Best Effort, which shall be encoded); the Generic Picture Essence Descriptor table only constrains the values.", None),
     ],
 };
 
@@ -187,9 +187,9 @@ pub static RequiredStoredHeight: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
-        checked(E::V2020, "6.2.1.1", Shall),
-        checked(E::V2023, "6.2.1.1", Shall),
-        checked(E::V2026, "7.2.1.2", Shall),
+        checked(E::V2020, "6.1.1", Shall).interpret("Presence comes from the ST 377-1 picture descriptor the Image Track File shall reference (ST 377-1: Sample Rate Required; Frame Layout, Stored Width and Stored Height Best Effort, which shall be encoded); the Generic Picture Essence Descriptor table only constrains the values.", None),
+        checked(E::V2023, "6.1.1", Shall).interpret("Presence comes from the ST 377-1 picture descriptor the Image Track File shall reference (ST 377-1: Sample Rate Required; Frame Layout, Stored Width and Stored Height Best Effort, which shall be encoded); the Generic Picture Essence Descriptor table only constrains the values.", None),
+        checked(E::V2026, "7.1.2", Shall).interpret("Presence comes from the ST 377-1 picture descriptor the Image Track File shall reference (ST 377-1: Sample Rate Required; Frame Layout, Stored Width and Stored Height Best Effort, which shall be encoded); the Generic Picture Essence Descriptor table only constrains the values.", None),
     ],
 };
 
@@ -202,9 +202,9 @@ pub static RequiredSampleRate: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
-        checked(E::V2020, "6.2.1", Shall),
-        checked(E::V2023, "6.2.1", Shall),
-        checked(E::V2026, "7.2.1.1", Shall),
+        checked(E::V2020, "6.1.1", Shall).interpret("Presence comes from the ST 377-1 picture descriptor the Image Track File shall reference (ST 377-1: Sample Rate Required; Frame Layout, Stored Width and Stored Height Best Effort, which shall be encoded); the Generic Picture Essence Descriptor table only constrains the values.", None),
+        checked(E::V2023, "6.1.1", Shall).interpret("Presence comes from the ST 377-1 picture descriptor the Image Track File shall reference (ST 377-1: Sample Rate Required; Frame Layout, Stored Width and Stored Height Best Effort, which shall be encoded); the Generic Picture Essence Descriptor table only constrains the values.", None),
+        checked(E::V2026, "7.1.2", Shall).interpret("Presence comes from the ST 377-1 picture descriptor the Image Track File shall reference (ST 377-1: Sample Rate Required; Frame Layout, Stored Width and Stored Height Best Effort, which shall be encoded); the Generic Picture Essence Descriptor table only constrains the values.", None),
     ],
 };
 
@@ -217,9 +217,9 @@ pub static RequiredFrameLayout: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
-        checked(E::V2020, "6.2.1.3", Shall),
-        checked(E::V2023, "6.2.1.3", Shall),
-        checked(E::V2026, "7.2.1.4", Shall),
+        checked(E::V2020, "6.1.1", Shall).interpret("Presence comes from the ST 377-1 picture descriptor the Image Track File shall reference (ST 377-1: Sample Rate Required; Frame Layout, Stored Width and Stored Height Best Effort, which shall be encoded); the Generic Picture Essence Descriptor table only constrains the values.", None),
+        checked(E::V2023, "6.1.1", Shall).interpret("Presence comes from the ST 377-1 picture descriptor the Image Track File shall reference (ST 377-1: Sample Rate Required; Frame Layout, Stored Width and Stored Height Best Effort, which shall be encoded); the Generic Picture Essence Descriptor table only constrains the values.", None),
+        checked(E::V2026, "7.1.2", Shall).interpret("Presence comes from the ST 377-1 picture descriptor the Image Track File shall reference (ST 377-1: Sample Rate Required; Frame Layout, Stored Width and Stored Height Best Effort, which shall be encoded); the Generic Picture Essence Descriptor table only constrains the values.", None),
     ],
 };
 
@@ -769,12 +769,13 @@ pub static ReversedByteOrder: Rule<E> = Rule {
     ],
 };
 
-/// VerticalSubsampling value is not in the permitted set.
+/// VerticalSubsampling is present with a value other than 01h.
 pub static VerticalSubsampling: Rule<E> = Rule {
     name: "VerticalSubsampling",
     category: Category::Video,
-    description: "VerticalSubsampling value is not in the permitted set.",
-    example: Some("<VerticalSubsampling>3</VerticalSubsampling>  <!-- not in {1,2} -->"),
+    description:
+        "VerticalSubsampling is present with a value other than 01h (an absent item defaults to 1).",
+    example: Some("<VerticalSubsampling>2</VerticalSubsampling>  <!-- shall be 01h -->"),
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
@@ -908,20 +909,20 @@ pub static J2KProfileNotAllowed: Rule<E> = Rule {
     ],
 };
 
-/// All image essence in a composition shall use the same color system.
+/// Image essence characteristics or the JPEG 2000 profile differ within a composition.
 pub static HomogeneousImageEssence: Rule<E> = Rule {
     name: "HomogeneousImageEssence",
     category: Category::Video,
-    description: "All image essence in a composition shall use the same color system.",
+    description: "Image essence characteristics or the JPEG 2000 profile differ between the image descriptors of one composition.",
     example: Some(
         "Composition mixes Color1 (BT.709) and Color3 (BT.2020) resources across segments",
     ),
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
-        checked(E::V2020, "7.2", Shall).interpret("Only the colour system is compared; InstanceID, J2K defaults and aspect-ratio spelling are not.", Some("https://github.com/Netflix/photon/issues/216")),
-        checked(E::V2023, "7.2", Shall).interpret("Only the colour system is compared; InstanceID, J2K defaults and aspect-ratio spelling are not.", Some("https://github.com/Netflix/photon/issues/216")),
-        checked(E::V2026, "8.2", Shall).interpret("Only the colour system is compared; InstanceID, J2K defaults and aspect-ratio spelling are not.", Some("https://github.com/Netflix/photon/issues/216")),
+        checked(E::V2020, "7.2", Shall).interpret("Compared per image descriptor: frame size, colorimetry, pixel bit depth, frame structure, frame rate (an interlaced SampleRate may be the field rate), sampling, colour components, quantization and the JPEG 2000 profile of Picture Essence Coding; the operating level is not, as the CPL model keeps only the profile. InstanceID, J2K defaults and aspect-ratio spelling are not compared.", Some("https://github.com/Netflix/photon/issues/216")),
+        checked(E::V2023, "7.2", Shall).interpret("Compared per image descriptor: frame size, colorimetry, pixel bit depth, frame structure, frame rate (an interlaced SampleRate may be the field rate), sampling, colour components, quantization and the JPEG 2000 profile of Picture Essence Coding; the operating level is not, as the CPL model keeps only the profile. InstanceID, J2K defaults and aspect-ratio spelling are not compared.", Some("https://github.com/Netflix/photon/issues/216")),
+        checked(E::V2026, "8.2", Shall).interpret("Compared per image descriptor: frame size, colorimetry, pixel bit depth, frame structure, frame rate (an interlaced SampleRate may be the field rate), sampling, colour components, quantization and the JPEG 2000 profile of Picture Essence Coding; the operating level is not, as the CPL model keeps only the profile. InstanceID, J2K defaults and aspect-ratio spelling are not compared.", Some("https://github.com/Netflix/photon/issues/216")),
     ],
 };
 
@@ -1002,6 +1003,82 @@ pub static J2K8KResolution: Rule<E> = Rule {
     ],
 };
 
+/// Black Ref Level, White Ref Level or Color Range is absent from a CDCI descriptor.
+pub static RefLevelMissing: Rule<E> = Rule {
+    name: "RefLevelMissing",
+    category: Category::Video,
+    description:
+        "Black Ref Level, White Ref Level or Color Range is absent from a CDCI descriptor.",
+    example: Some("<CDCIDescriptor>…</CDCIDescriptor>  <!-- no <BlackRefLevel> child -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        checked(E::V2020, "6.4.1", Shall),
+        checked(E::V2023, "6.4.1", Shall),
+        checked(E::V2026, "7.4.1", Shall),
+    ],
+};
+
+/// DisplayF2Offset is absent where the edition requires it.
+pub static DisplayF2Offset: Rule<E> = Rule {
+    name: "DisplayF2Offset",
+    category: Category::Video,
+    description: "DisplayF2Offset is absent where the edition requires it (2020: always; 2023 and 2026: interlaced structure).",
+    example: Some("<FrameLayout>SeparateFields</FrameLayout>  <!-- and no <DisplayF2Offset> -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        checked(E::V2020, "6.2.1", Shall),
+        checked(E::V2023, "6.2.1", Shall),
+        checked(E::V2026, "7.2.1.1", Shall),
+    ],
+};
+
+/// J2CLayout value does not match the sampling and pixel bit depth.
+pub static J2CLayoutValue: Rule<E> = Rule {
+    name: "J2CLayoutValue",
+    category: Category::Encoding,
+    description: "J2CLayout is not { 'R', x, 'G', x, 'B', x, 0, ... } (R'G'B') or { 'Y', x, 'U', x, 'V', x, 0, ... } (Y'C'BC'R), where x is the pixel bit depth.",
+    example: Some("<RGBAComponent><Code>CompRed</Code><ComponentSize>8</ComponentSize></RGBAComponent>  <!-- 12-bit image -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        checked(E::V2020, "6.5.2", Shall),
+        checked(E::V2023, "6.5.2", Shall),
+        checked(E::V2026, "7.5.2", Shall),
+    ],
+};
+
+/// Picture Essence Coding does not identify a JPEG 2000 profile and level, or is not the HT-J2K label.
+pub static PictureEssenceCoding: Rule<E> = Rule {
+    name: "PictureEssenceCoding",
+    category: Category::Encoding,
+    description: "Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01.",
+    example: Some("<PictureCompression>urn:smpte:ul:060e2b34.04010107.04010202.03010100</PictureCompression>  <!-- JPEG 2000 node label -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        checked(E::V2016, "6.1.4", Shall).interpret("2016 has the same SHALL as later editions; only the JPEG 2000 node labels (03010100, 03010800), which name no profile or level, are reported.", None),
+        checked(E::V2020, "6.2.5", Shall),
+        checked(E::V2023, "6.2.5", Shall),
+        checked(E::V2026, "7.2.5", Shall),
+    ],
+};
+
+/// HT-J2K codestream parameters carried by the JPEG 2000 sub-descriptor break the HT-J2K constraints table.
+pub static HtCodestreamConstraints: Rule<E> = Rule {
+    name: "HtCodestreamConstraints",
+    category: Category::Encoding,
+    description: "HT-J2K codestream parameters carried by the JPEG 2000 sub-descriptor (Rsiz, CAP, SIZ, COD) break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1).",
+    example: Some("<Csiz>5</Csiz>  <!-- Csiz <= 4 -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        absent(E::V2020).verified(),
+        checked(E::V2023, "I", Shall).interpret("Only the items the CPL JPEG 2000 sub-descriptor carries are checked; items that need the codestream itself (PPM, TLM and POC markers, tile-parts) are not. Sub-sampling \"XRsiz = 2 for i = {2,3}\": the text does not say whether i counts from one (C'B, C'R) or from zero as in ITU-T T.800; until the IMF User Group rules, both readings are accepted and only what both reject is reported. Precinct size PPx = PPy = 7 for the NLLL band is required as written: the table also requires the LOCAL codestream set, which ITU-T T.814 8.6 defines with PPx + PPy <= 14 at the lowest resolution level (Annex I NOTE 4).", None),
+        checked(E::V2026, "H", Shall).interpret("Only the items the CPL JPEG 2000 sub-descriptor carries are checked; items that need the codestream itself (PPM, TLM and POC markers, tile-parts) are not. Sub-sampling \"XRsiz = 2 for i = {2,3}\": the text does not say whether i counts from one (C'B, C'R) or from zero as in ITU-T T.800; until the IMF User Group rules, both readings are accepted and only what both reject is reported. Precinct size PPx = PPy = 7 for the NLLL band is required as written: the table also requires the LOCAL codestream set, which ITU-T T.814 8.6 defines with PPx + PPy <= 14 at the lowest resolution level (Annex H NOTE 4).", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &ColorSystem,
@@ -1069,4 +1146,9 @@ pub static ALL: &[&dyn AnyRule] = &[
     &HtIrvParameterBMax,
     &HtIrvParameterBRecommended,
     &J2K8KResolution,
+    &RefLevelMissing,
+    &DisplayF2Offset,
+    &J2CLayoutValue,
+    &PictureEssenceCoding,
+    &HtCodestreamConstraints,
 ];

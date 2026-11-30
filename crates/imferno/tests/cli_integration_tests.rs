@@ -104,22 +104,13 @@ fn test_cli_cpl_invalid_uuid() {
 
 #[test]
 fn test_cli_validate_success() {
-    // The MERIDIAN reference fixture fires
-    // `ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch` — a real (Photon-
-    // injected) audio metadata defect we model since the photon-parity
-    // pass. Suppress that one rule via `--rule` so the test continues to
-    // verify the end-to-end CLI flow rather than re-litigating the
-    // MERIDIAN sample's known bug. Its ContentKind "Test" is not a Table 3
+    // The MERIDIAN reference fixture's ContentKind "Test" is not a Table 3
     // value (Table 3 lists lowercase "test"; ST 2067-3 §6.1.8 match is
-    // exact), so ContentKindUnknown is suppressed for the same reason.
-    let (success, stdout, stderr) = run_cli_command(&[
-        "validate",
-        TEST_PACKAGE,
-        "--rule",
-        "SoundfieldGroupLinkIDMismatch=off",
-        "--rule",
-        "ContentKindUnknown=off",
-    ]);
+    // exact). Suppress that one rule via `--rule` so the test verifies the
+    // end-to-end CLI flow rather than re-litigating the sample's known
+    // finding.
+    let (success, stdout, stderr) =
+        run_cli_command(&["validate", TEST_PACKAGE, "--rule", "ContentKindUnknown=off"]);
 
     assert!(success, "CLI validate failed: {}", stderr);
     assert!(stdout.contains("ASSETMAP.xml"));
@@ -203,12 +194,7 @@ fn test_cli_performance() {
         let start = Instant::now();
         let mut args: Vec<&str> = vec![cmd, TEST_PACKAGE];
         if *cmd == "validate" {
-            args.extend_from_slice(&[
-                "--rule",
-                "SoundfieldGroupLinkIDMismatch=off",
-                "--rule",
-                "ContentKindUnknown=off",
-            ]);
+            args.extend_from_slice(&["--rule", "ContentKindUnknown=off"]);
         }
         let (success, _stdout, _stderr) = run_cli_command(&args);
         let duration = start.elapsed();

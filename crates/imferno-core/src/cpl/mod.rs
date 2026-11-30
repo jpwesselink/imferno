@@ -605,6 +605,20 @@ pub(crate) mod de_helpers {
         }
     }
 
+    /// Like [`de_optional_edit_rate`], but an unparseable value (e.g. `0/0`)
+    /// becomes `None` instead of failing the whole CPL. For optional items
+    /// whose validator names a malformed value from `source_xml` (the XSD
+    /// pass does not check EssenceDescriptor contents).
+    pub fn de_lenient_optional_edit_rate<'de, D: Deserializer<'de>>(
+        d: D,
+    ) -> Result<Option<EditRate>, D::Error> {
+        if in_json_mode() {
+            return Option::deserialize(d);
+        }
+        let s = String::deserialize(d)?;
+        Ok(EditRate::parse(&s.trim().replace('/', " ")).ok())
+    }
+
     /// Shared helper: deserialize an optional string, trim, and apply a converter if non-empty.
     fn de_optional_ul_type<'de, D, T, F>(d: D, from_ul: F) -> Result<Option<T>, D::Error>
     where
@@ -2026,7 +2040,7 @@ pub struct WAVEPCMDescriptor {
     #[serde(
         rename = "ReferenceImageEditRate",
         default,
-        deserialize_with = "de_helpers::de_optional_edit_rate"
+        deserialize_with = "de_helpers::de_lenient_optional_edit_rate"
     )]
     pub reference_image_edit_rate: Option<EditRate>,
 

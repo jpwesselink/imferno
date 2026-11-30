@@ -2626,8 +2626,10 @@ impl Imferno {
 
     /// ST 2067-2 §4.2 and §7.3.1: the UUID versions of the Packing List Ids.
     ///
-    /// UUIDs that identify assets have Version 4 (§4.2): the Packing List Id
-    /// and the Asset Id of a Track File (MXF), OPL and, in 2020 Table 19, SCM.
+    /// UUIDs that identify assets have Version 4 (§4.2): the Asset Id of a
+    /// Track File (MXF), OPL and, in 2020 Table 19, SCM. The Packing List's
+    /// own Id is not checked: whether the Packing List is an asset under
+    /// §4.2 is open (an IMF UG question), and no Error without a clear SHALL.
     /// 2016 and 2020 §7.3.1 give every asset Table 19 does not list a Type 5
     /// Id; 2013 sets no such rule, so there every asset Id has Version 4.
     /// A CPL's Id is checked by the CPL validator, not here. An XML asset
@@ -2653,9 +2655,6 @@ impl Imferno {
             .map(|i| i.with_context("asset_uuid", id.to_string()))
         };
         for pkl in pkls {
-            if version(&pkl.id) != 4 {
-                issues.extend(not_v4("Packing List Id".to_string(), &pkl.id));
-            }
             for asset in &pkl.asset_list.assets {
                 if self.composition_playlists.contains_key(&asset.id) {
                     continue;

@@ -225,7 +225,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-21/HorizontalSubsampling` | HorizontalSubsampling value is not in the permitted set. | Video | —✓ | —✓ | 6.4.2✓ error | 6.4.2✓ error | 7.4.2✓ error |
 | `ST2067-21/PaddingBits` | PaddingBits must be zero. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
 | `ST2067-21/ReversedByteOrder` | ReversedByteOrder flag is set; byte reversal is not permitted. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
-| `ST2067-21/VerticalSubsampling` | VerticalSubsampling value is not in the permitted set. | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
+| `ST2067-21/VerticalSubsampling` | VerticalSubsampling is present with a value other than 01h (an absent item defaults to 1). | Video | —✓ | —✓ | 6.4.1✓ error | 6.4.1✓ error | 7.4.1✓ error |
 | `ST2067-21/CodingStyle` | JPEG 2000 codestream coding style is not compliant. | Encoding | —✓ | —✓ | 6.5.1✓ error | 6.5.1✓ error | 7.5.1✓ error |
 | `ST2067-21/J2CLayout` | JPEG 2000 codestream layout does not meet App2E requirements. | Encoding | —✓ | —✓ | 6.5.1✓ error | 6.5.1✓ error | 7.5.1✓ error |
 | `ST2067-21/Jpeg2000SubDescriptor` | JPEG2000SubDescriptor is absent or incomplete. | Encoding | —✓ | —✓ | 6.5.1✓ warning | 6.5.1✓ warning | 7.5.1✓ warning |

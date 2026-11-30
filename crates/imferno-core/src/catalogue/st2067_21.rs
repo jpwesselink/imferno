@@ -769,12 +769,13 @@ pub static ReversedByteOrder: Rule<E> = Rule {
     ],
 };
 
-/// VerticalSubsampling value is not in the permitted set.
+/// VerticalSubsampling is present with a value other than 01h.
 pub static VerticalSubsampling: Rule<E> = Rule {
     name: "VerticalSubsampling",
     category: Category::Video,
-    description: "VerticalSubsampling value is not in the permitted set.",
-    example: Some("<VerticalSubsampling>3</VerticalSubsampling>  <!-- not in {1,2} -->"),
+    description:
+        "VerticalSubsampling is present with a value other than 01h (an absent item defaults to 1).",
+    example: Some("<VerticalSubsampling>2</VerticalSubsampling>  <!-- shall be 01h -->"),
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),

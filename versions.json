@@ -91,16 +91,16 @@
       "path": "/pr-107/"
     },
     {
-      "label": "#122 fix/review-iab-isxd",
-      "path": "/pr-122/"
-    },
-    {
       "label": "#115 fix/review-extension-sequences",
       "path": "/pr-115/"
     },
     {
       "label": "#121 fix/review-cpl-parse-appid",
       "path": "/pr-121/"
+    },
+    {
+      "label": "#122 fix/review-iab-isxd",
+      "path": "/pr-122/"
     }
   ],
   "latest": "/v3.0.1/"

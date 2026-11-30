@@ -833,6 +833,8 @@ mod tests {
             repeat_count: None,
             key_id: None,
             hash: None,
+            left_eye: None,
+            right_eye: None,
             markers: vec![],
         }
     }

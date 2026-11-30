@@ -645,9 +645,10 @@ pub(crate) fn check_composition_audio(
         let Some((first, rest)) = ids.split_first() else {
             continue;
         };
+        let reference = label_set_key(&files[first].labels);
         if let Some(other) = rest
             .iter()
-            .find(|id| files[*id].labels != files[first].labels)
+            .find(|id| label_set_key(&files[*id].labels) != reference)
         {
             issues.push(
                 ValidationIssue::from_rule(
@@ -667,6 +668,40 @@ pub(crate) fn check_composition_audio(
         }
     }
     issues
+}
+
+/// One MCA label as §6.3.2 compares it: a dictionary ID that parses as a
+/// UL is compared with its registry-version byte (byte 8) masked, as for
+/// ChannelAssignment above, so reels written by tools that register a
+/// different UL version still match. Anything else compares raw.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum LabelKey<'a> {
+    Ul([u8; 16]),
+    Raw(&'a str),
+    Missing,
+}
+
+/// The label set of one track file, normalised and sorted (the version
+/// byte can change the raw sort order) for the §6.3.2 comparison.
+fn label_set_key(labels: &[(McaLabelKind, Option<String>)]) -> Vec<(McaLabelKind, LabelKey<'_>)> {
+    let mut keys: Vec<_> = labels
+        .iter()
+        .map(|(kind, id)| {
+            let key = match id.as_deref() {
+                None => LabelKey::Missing,
+                Some(raw) => match parse_ul_bytes(raw) {
+                    Some(mut b) => {
+                        b[7] = 0;
+                        LabelKey::Ul(b)
+                    }
+                    None => LabelKey::Raw(raw),
+                },
+            };
+            (*kind, key)
+        })
+        .collect();
+    keys.sort();
+    keys
 }
 
 /// "1 SoundfieldGroup + 2 AudioChannel" style summary for messages.
@@ -2405,6 +2440,53 @@ mod tests {
 
         let mixed: HashMap<_, _> = [(uuid(HT_AUDIO), stereo), (uuid(OTHER_AUDIO), surround)].into();
         let issues = check_composition_audio(&cpl, &mixed, St2067_2Edition::V2020);
+        assert_eq!(
+            codes(&issues),
+            vec!["ST2067-2:2020:6.3.2/AudioVirtualTrackLabelsDiffer".to_string()],
+            "{issues:#?}"
+        );
+    }
+
+    /// §6.3.2: two reels written by tools that differ only in the UL
+    /// registry-version byte (byte 8) carry the same labels — no finding.
+    /// A really different label still fires.
+    #[test]
+    fn audio_virtual_track_labels_ignore_ul_version_byte() {
+        let (Some(cpl), Some(stereo)) = (
+            ht_cpl_with_second_audio_resource(OTHER_AUDIO),
+            summary_of("HT/IMP/AUDIO_b285d8f3-0294-4207-8ea8-4f0b72314213.mxf"),
+        ) else {
+            return;
+        };
+        // Rewrite byte 8 of every label's UL to a different version.
+        let mut reel2 = stereo.clone();
+        assert!(!reel2.labels.is_empty());
+        for (_, id) in &mut reel2.labels {
+            let s = id.as_mut().expect("HT labels carry a dictionary ID");
+            let b = parse_ul_bytes(s).expect("dictionary ID is a UL");
+            let v = if b[7] == 0x0d { 0x0e } else { 0x0d };
+            // urn:smpte:ul:XXXXXXXX.XXXXXX|VV| — byte 8 is chars 28..30.
+            assert_eq!(&s[..13], "urn:smpte:ul:");
+            s.replace_range(28..30, &format!("{v:02x}"));
+            assert_eq!(parse_ul_bytes(s).unwrap()[7], v);
+        }
+        assert_ne!(reel2.labels, stereo.labels);
+        let files: HashMap<_, _> = [
+            (uuid(HT_AUDIO), stereo.clone()),
+            (uuid(OTHER_AUDIO), reel2.clone()),
+        ]
+        .into();
+        let issues = check_composition_audio(&cpl, &files, St2067_2Edition::V2020);
+        assert!(issues.is_empty(), "{issues:#?}");
+
+        // A really different label (byte 14 changed) still fires.
+        let s = reel2.labels[0].1.as_mut().unwrap();
+        let b = parse_ul_bytes(s).unwrap();
+        // The last dotted group holds bytes 13..16; byte 14 is its 2nd pair.
+        let last = s.len() - 8;
+        s.replace_range(last + 2..last + 4, &format!("{:02x}", b[13] ^ 0x7f));
+        let files: HashMap<_, _> = [(uuid(HT_AUDIO), stereo), (uuid(OTHER_AUDIO), reel2)].into();
+        let issues = check_composition_audio(&cpl, &files, St2067_2Edition::V2020);
         assert_eq!(
             codes(&issues),
             vec!["ST2067-2:2020:6.3.2/AudioVirtualTrackLabelsDiffer".to_string()],

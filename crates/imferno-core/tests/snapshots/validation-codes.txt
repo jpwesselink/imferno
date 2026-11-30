@@ -288,6 +288,30 @@ ST2067-3/DanglingEssenceDescriptor | 2020 | ST2067-3:2020:6.1.10.1/DanglingEssen
 ST2067-3/CplMediaType | 2013 | ST2067-3:2013:5.3/CplMediaType | Error | shall | verified
 ST2067-3/CplMediaType | 2016 | ST2067-3:2016:5.3/CplMediaType | Error | shall | verified
 ST2067-3/CplMediaType | 2020 | ST2067-3:2020:5.3/CplMediaType | Error | shall | verified
+ST2067-3/UniqueSequenceId | 2013 | ST2067-3:2013:6.10.1/UniqueSequenceId | Error | shall | verified
+ST2067-3/UniqueSequenceId | 2016 | ST2067-3:2016:6.10.1/UniqueSequenceId | Error | shall | verified
+ST2067-3/UniqueSequenceId | 2020 | ST2067-3:2020:6.10.1/UniqueSequenceId | Error | shall | verified
+ST2067-3/ContentMaturityRatingAgencyDuplicate | 2013 | ST2067-3:2013:6.5.4/ContentMaturityRatingAgencyDuplicate | Error | shall | verified
+ST2067-3/ContentMaturityRatingAgencyDuplicate | 2016 | ST2067-3:2016:6.5.4/ContentMaturityRatingAgencyDuplicate | Error | shall | verified
+ST2067-3/ContentMaturityRatingAgencyDuplicate | 2020 | ST2067-3:2020:6.5.4/ContentMaturityRatingAgencyDuplicate | Error | shall | verified
+ST2067-3/LocaleRegionInvalid | 2013 | ST2067-3:2013:6.5.3/LocaleRegionInvalid | Error | shall | verified
+ST2067-3/LocaleRegionInvalid | 2016 | ST2067-3:2016:6.5.3/LocaleRegionInvalid | Error | shall | verified
+ST2067-3/LocaleRegionInvalid | 2020 | ST2067-3:2020:6.5.3/LocaleRegionInvalid | Error | shall | verified
+ST2067-3/SignerWithoutSignature | 2013 | ST2067-3:2013:6.1.17/SignerWithoutSignature | Error | shall | verified
+ST2067-3/SignerWithoutSignature | 2016 | ST2067-3:2016:6.1.17/SignerWithoutSignature | Error | shall | verified
+ST2067-3/SignerWithoutSignature | 2020 | ST2067-3:2020:6.1.17/SignerWithoutSignature | Error | shall | verified
+ST2067-3/SignatureWithoutSigner | 2013 | ST2067-3:2013:6.1.18/SignatureWithoutSigner | Error | shall | verified
+ST2067-3/SignatureWithoutSigner | 2016 | ST2067-3:2016:6.1.18/SignatureWithoutSigner | Error | shall | verified
+ST2067-3/SignatureWithoutSigner | 2020 | ST2067-3:2020:6.1.18/SignatureWithoutSigner | Error | shall | verified
+ST2067-3/HashAlgorithmMissing | 2013 | absent
+ST2067-3/HashAlgorithmMissing | 2016 | absent
+ST2067-3/HashAlgorithmMissing | 2020 | ST2067-3:2020:6.12.5/HashAlgorithmMissing | Error | shall | verified
+ST2067-3/HashAlgorithmWithoutHash | 2013 | absent
+ST2067-3/HashAlgorithmWithoutHash | 2016 | absent
+ST2067-3/HashAlgorithmWithoutHash | 2020 | ST2067-3:2020:6.12.5/HashAlgorithmWithoutHash | Error | shall | verified
+ST2067-3/ResourceHashMismatch | 2013 | absent
+ST2067-3/ResourceHashMismatch | 2016 | ST2067-3:2016:6.12.4/ResourceHashMismatch | Error | shall | verified
+ST2067-3/ResourceHashMismatch | 2020 | ST2067-3:2020:6.12.4/ResourceHashMismatch | Error | shall | verified
 ST2067-5/OperationalPatternQualifier | 2013 | ST2067-5:2013:5.2.1/OperationalPatternQualifier | Error | shall | verified
 ST2067-5/OperationalPatternQualifier | 2020 | ST2067-5:2020:5.2.1/OperationalPatternQualifier | Error | shall | verified
 ST2067-9/MalformedXml | 2018 | ST2067-9:2018:6.1/MalformedXml | Critical | shall | verified

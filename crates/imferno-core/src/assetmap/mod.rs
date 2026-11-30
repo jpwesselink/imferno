@@ -269,7 +269,7 @@ pub struct AssetHash {
 /// SHA-256 is supported via the `<HashAlgorithm>` element using
 /// XML Digital Signature algorithm URIs.
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum HashAlgorithm {
     /// SHA-1 (default per ST 2067-2 §9).
     /// URI: `http://www.w3.org/2000/09/xmldsig#sha1`

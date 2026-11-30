@@ -7,6 +7,7 @@ use sha1::Digest;
 
 const AM_NS: &str = "http://www.smpte-ra.org/schemas/429-9/2007/AM";
 const PKL_NS_2016: &str = "http://www.smpte-ra.org/schemas/2067-2/2016/PKL";
+const SHA1: &str = "http://www.w3.org/2000/09/xmldsig#sha1";
 const SHA256: &str = "http://www.w3.org/2001/04/xmlenc#sha256";
 
 fn sha1_b64(bytes: &[u8]) -> String {
@@ -85,6 +86,12 @@ fn pkl_xml(ns: &str, id: &str, entries: &[PklEntry]) -> String {
                 (
                     sha256_b64(e.bytes),
                     format!(r#"<HashAlgorithm Algorithm="{SHA256}"/>"#),
+                )
+            } else if ns == PKL_NS_2016 {
+                // The 2016 PKL schema (Annex K) requires HashAlgorithm.
+                (
+                    sha1_b64(e.bytes),
+                    format!(r#"<HashAlgorithm Algorithm="{SHA1}"/>"#),
                 )
             } else {
                 (sha1_b64(e.bytes), String::new())
@@ -289,6 +296,7 @@ const SIDECAR_NOTES_PKL: &str = "<Asset>
       <Size>58</Size>
       <Type>text/plain</Type>
       <OriginalFileName>sidecar_notes.txt</OriginalFileName>
+      <HashAlgorithm Algorithm=\"http://www.w3.org/2000/09/xmldsig#sha1\"/>
     </Asset>";
 
 fn sidecar_not_found(report: &ValidationReport) -> Vec<&ValidationIssue> {
@@ -766,14 +774,14 @@ fn track_file_listed_with_wrong_media_type_is_reported() {
 
 /// M25 (review A7-9). ST 429-9:2014 A.2: "Even if offered by the
 /// filesystem, symbolic links should not be used". A symbolic link to a
-/// file outside the package is a Should-level finding; the asset stays in
-/// the package and is checked (here: its hash verifies).
+/// file inside the package is a Should-level finding; the asset is read
+/// through it and checked.
 #[cfg(unix)]
 #[test]
-fn symlinked_asset_is_a_warning_and_still_checked() {
+fn symlink_inside_package_is_a_warning_and_still_checked() {
     let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
-    let outside = tempfile::TempDir::new().unwrap();
-    let target = outside.path().join("a.bin");
+    std::fs::create_dir(dir.path().join("media")).unwrap();
+    let target = dir.path().join("media").join("a.bin");
     std::fs::rename(dir.path().join("a.bin"), &target).unwrap();
     std::os::unix::fs::symlink(&target, dir.path().join("a.bin")).unwrap();
     let report = validate_dir(&dir);
@@ -788,11 +796,76 @@ fn symlinked_asset_is_a_warning_and_still_checked() {
         .filter(|i| i.is(&st429_9::SymbolicLink))
         .collect();
     assert_eq!(found.len(), 1, "{:#?}", all(&report));
-    assert!(!has(&report, "/UnresolvedUuid"), "{:#?}", all(&report));
-    // Corrupt the target: the hash is still checked through the link.
+    // Corrupt the target: the asset is still checked through the link.
     std::fs::write(&target, b"corrupted asset bytes").unwrap();
     let report = validate_dir(&dir);
     assert!(has(&report, "/SizeMismatch"), "{:#?}", all(&report));
+}
+
+/// A symbolic link that leads out of the package is not followed: imferno
+/// never reads files outside the package root. It is reported as
+/// PathTraversal (and the A.2 SymbolicLink warning), and the asset is not
+/// reported as missing from the Asset Map.
+#[cfg(unix)]
+#[test]
+fn symlink_out_of_package_is_not_read() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let outside = tempfile::TempDir::new().unwrap();
+    let target = outside.path().join("a.bin");
+    std::fs::write(&target, b"bytes outside the package, other size").unwrap();
+    std::fs::remove_file(dir.path().join("a.bin")).unwrap();
+    std::os::unix::fs::symlink(&target, dir.path().join("a.bin")).unwrap();
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    assert!(!package
+        .asset_paths
+        .values()
+        .any(|p| p.starts_with(outside.path()) || p.ends_with("a.bin")));
+    let report = package.validate(&ValidationOptions::default());
+    let traversal: Vec<_> = report
+        .errors
+        .iter()
+        .filter(|i| i.is(&imferno::PathTraversal))
+        .collect();
+    assert_eq!(traversal.len(), 1, "{:#?}", all(&report));
+    assert!(traversal[0].message.contains("symbolic link"));
+    // Not read: no size or hash finding for the outside file.
+    assert!(!has(&report, "/SizeMismatch"), "{:#?}", all(&report));
+    assert!(!has(&report, "/ChecksumMismatch"), "{:#?}", all(&report));
+    assert!(!has(&report, "/UnresolvedUuid"), "{:#?}", all(&report));
+}
+
+/// A symbolic link to a directory outside the package is not followed
+/// for a document either.
+#[cfg(unix)]
+#[test]
+fn pkl_behind_symlinked_directory_out_of_package_is_not_read() {
+    let dir = one_pkl_package(PKL_NS_2016, "pkl/PKL.xml");
+    let outside = tempfile::TempDir::new().unwrap();
+    std::fs::rename(dir.path().join("pkl"), outside.path().join("pkl")).unwrap();
+    std::os::unix::fs::symlink(outside.path().join("pkl"), dir.path().join("pkl")).unwrap();
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    assert!(package.packing_lists.is_empty());
+    assert!(package
+        .parse_issues
+        .iter()
+        .any(|i| i.is(&imferno::PathTraversal)));
+}
+
+/// Reading the package directory does not follow a top-level symbolic
+/// link out of the package either.
+#[cfg(unix)]
+#[test]
+fn read_dir_skips_xml_symlinked_out_of_package() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let outside = tempfile::TempDir::new().unwrap();
+    std::fs::rename(dir.path().join("PKL.xml"), outside.path().join("PKL.xml")).unwrap();
+    std::os::unix::fs::symlink(outside.path().join("PKL.xml"), dir.path().join("PKL.xml")).unwrap();
+    let files = read_dir(dir.path()).unwrap();
+    assert!(
+        !files.keys().any(|k| k.ends_with("PKL.xml")),
+        "{:?}",
+        files.keys()
+    );
 }
 
 /// M28 (review B3-7). ST 2067-2:2013 §7.2 (Table 18) constrains the Id of

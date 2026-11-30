@@ -88,7 +88,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 |------|-------------|----------|------|------|------|
 | `ST2067-2/NotImfCompositionPlaylist` | The CPL is not an IMF Composition Playlist: its namespace is not an ST 2067-3 namespace (e.g. a D-Cinema ST 429-7 CPL). No ST 2067-3, Core Constraints or application rules are applied to it. | Structure | 6.1✓ error | 6.1✓ error | 6.1✓ error |
 | `ST2067-2/PklMalformedXml` | A Packing List document is not well-formed XML. | Structure | 7.1✓ error | K✓ error | J✓ error |
-| `ST2067-2/NoPackingList` | The package has no Packing List: the Asset Map locates no asset that is a Packing List. | Structure | 7.1✓ critical | 7.2.1✓ critical | 7.2✓ critical |
+| `ST2067-2/NoPackingList` | The package has no Packing List: the Asset Map locates no asset that is a Packing List. | Structure | 7.1✓ critical | —✓ | —✓ |
 | `ST2067-2/NoCpls` | No CPL assets found in the AssetMap. | Structure | —✓ | 7.2.1✓ info | 7.2✓ info |
 | `ST2067-2/SizeMismatch` | Declared file size does not match the on-disk size. | Asset | —✓ | K✓ error | J✓ error |
 | `ST2067-2/FileNotFound` | A referenced asset file is not present at the declared path. | Asset | 7.1✓ error | 7.2.1✓ error | 7.2✓ error |

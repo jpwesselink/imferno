@@ -1365,3 +1365,168 @@ fn package_2013_without_packing_list_is_reported_under_2067_2() {
     let dir = one_pkl_package(PKL_NS_429_8, "PKL.xml");
     assert_eq!(no_pkl(&validate_as(&dir, St2067_2_2013)), 0);
 }
+
+/// ST 2067-2:2013 references no edition of ST 429-9, so the ST 429-9:2014
+/// A.4 file name rule is not applied to a 2013 package (issue #80 applied
+/// it to every edition). The misnamed Asset Map is still found
+/// (case-insensitively) and read, so the package loads and its Packing List
+/// is checked. The same package checked as 2016 still gets the finding.
+#[test]
+fn asset_map_file_name_is_not_checked_for_a_2013_package() {
+    use crate::validation::CoreSpecTarget;
+    let dir = one_pkl_package(PKL_NS_429_8, "PKL.xml");
+    std::fs::rename(
+        dir.path().join("ASSETMAP.xml"),
+        dir.path().join("assetmap.xml"),
+    )
+    .unwrap();
+    let report = validate_as(&dir, CoreSpecTarget::St2067_2_2013);
+    assert!(st429_9_codes(&report).is_empty(), "{:#?}", all(&report));
+    assert!(
+        !all(&report).iter().any(|i| i.is(&st2067_2::NoPackingList)),
+        "the misnamed Asset Map was not read: {:#?}",
+        all(&report)
+    );
+    let report = validate_as(&dir, CoreSpecTarget::St2067_2_2016);
+    assert!(
+        all(&report)
+            .iter()
+            .any(|i| i.is(&st429_9::AssetMapFileName)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+/// The findings about asset `A_BIN` other than an unreadable-file IoError.
+#[cfg(unix)]
+fn asset_findings_other_than_io(report: &ValidationReport) -> Vec<String> {
+    all(report)
+        .iter()
+        .filter(|i| i.context.get("asset_uuid").map(String::as_str) == Some(A_BIN))
+        .filter(|i| !i.is(&imferno::IoError))
+        .map(|i| format!("{}: {}", i.code, i.message))
+        .collect()
+}
+
+/// A package whose only asset is `media/a.mxf` (application/mxf) holding
+/// `bytes`.
+#[cfg(unix)]
+fn mxf_package(bytes: &[u8]) -> tempfile::TempDir {
+    let dir = package_dir();
+    write(&dir, "media/a.mxf", bytes);
+    write(
+        &dir,
+        "PKL.xml",
+        pkl_xml(
+            PKL_NS_2016,
+            PKL1,
+            &[PklEntry {
+                id: A_BIN,
+                bytes,
+                mime: "application/mxf",
+                sha256: false,
+            }],
+        ),
+    );
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am(A_BIN, "media/a.mxf")]),
+    );
+    dir
+}
+
+/// A header partition pack (ST 377-1 §7.1) with no essence container: the
+/// header parser reads it and reports NoEssenceContainers.
+#[cfg(unix)]
+fn partition_pack_without_essence_containers() -> Vec<u8> {
+    let mut bytes = vec![
+        0x06, 0x0E, 0x2B, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0D, 0x01, 0x02, 0x01, 0x01, 0x04, 0x04,
+        0x00, 0x58,
+    ];
+    let mut body = vec![0u8; 88];
+    body[1] = 1; // MajorVersion 1
+    body[3] = 3; // MinorVersion 3
+    body[83] = 16; // essence container batch: count 0, item length 16
+    bytes.extend(body);
+    bytes
+}
+
+/// Security re-review 1. The MXF track file is opened once, with the
+/// containment check, and that handle is what the essence, RegXML and
+/// header parsers read. A directory swapped for a link out of the package
+/// between that open and the parsing does not change what is parsed:
+/// before, each parser re-opened the file by path and read the file
+/// outside the package.
+#[cfg(unix)]
+#[test]
+fn mxf_swapped_after_the_containment_check_is_not_read() {
+    let dir = mxf_package(b"not an MXF file, but mapped as one");
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    let outside = tempfile::TempDir::new().unwrap();
+    std::fs::write(
+        outside.path().join("a.mxf"),
+        partition_pack_without_essence_containers(),
+    )
+    .unwrap();
+    let media = dir.path().join("media");
+    let target = outside.path().to_path_buf();
+    AFTER_MXF_OPEN.with(|hook| {
+        *hook.borrow_mut() = Some(Box::new(move || {
+            std::fs::remove_dir_all(&media).unwrap();
+            std::os::unix::fs::symlink(&target, &media).unwrap();
+        }))
+    });
+    let report = package.validate(&ValidationOptions::default());
+    assert!(
+        AFTER_MXF_OPEN.with(|hook| hook.borrow().is_none()),
+        "the hook did not run"
+    );
+    assert!(
+        !all(&report)
+            .iter()
+            .any(|i| i.is(&st377_1::NoEssenceContainers)),
+        "the MXF outside the package was parsed: {:#?}",
+        all(&report)
+    );
+    // What was parsed is the file inside the package, through the handle.
+    assert!(
+        all(&report).iter().any(|i| i.is(&st377_1::NotMxf)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+/// The same swap made after loading and before validation: the MXF is not
+/// opened at all, and the escape is reported.
+#[cfg(unix)]
+#[test]
+fn mxf_swapped_out_of_package_after_load_is_not_parsed() {
+    let dir = mxf_package(b"not an MXF file, but mapped as one");
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    // Before the swap the MXF parsers read the file (it is not an MXF).
+    let report = package.validate(&ValidationOptions::default());
+    assert!(
+        !asset_findings_other_than_io(&report).is_empty(),
+        "{:#?}",
+        all(&report)
+    );
+    // Swap media/ for a link to a directory outside the package.
+    let outside = tempfile::TempDir::new().unwrap();
+    std::fs::write(outside.path().join("a.mxf"), b"outside, also not an MXF").unwrap();
+    std::fs::remove_dir_all(dir.path().join("media")).unwrap();
+    std::os::unix::fs::symlink(outside.path(), dir.path().join("media")).unwrap();
+    let report = package.validate(&ValidationOptions::default());
+    assert!(
+        asset_findings_other_than_io(&report).is_empty(),
+        "the MXF outside the package was parsed: {:#?}",
+        asset_findings_other_than_io(&report)
+    );
+    assert!(
+        all(&report)
+            .iter()
+            .any(|i| i.is(&imferno::IoError) && i.message.contains("outside the package")),
+        "{:#?}",
+        all(&report)
+    );
+}

@@ -61,15 +61,28 @@ pub fn validate_mxf_essence(
     spec_ed: St2067_2Edition,
     st377_1: St377_1Edition,
 ) -> Vec<ValidationIssue> {
+    let reader = crate::storage::fs::open_regular_file(path).map(std::io::BufReader::new);
+    validate_mxf_essence_from_reader(reader, path, spec_ed, st377_1)
+}
+
+/// [`validate_mxf_essence`] on a reader already opened on the file (or the
+/// error opening it); `path` names the file in the findings. The package
+/// validator opens each track file once, inside the package, and passes
+/// that handle here.
+pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
+    reader: std::io::Result<R>,
+    path: &Path,
+    spec_ed: St2067_2Edition,
+    st377_1: St377_1Edition,
+) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
-    let file = match crate::storage::fs::open_regular_file(path) {
-        Ok(f) => f,
+    let mut reader = match reader {
+        Ok(r) => r,
         Err(e) => {
             issues.push(open_failure_issue(path, &e));
             return issues;
         }
     };
-    let mut reader = std::io::BufReader::new(file);
     match parse_header_pack(&mut reader) {
         Ok((header_offset, pack)) => {
             // ST 377-1 §6.2.4: an Open header partition is fine when a

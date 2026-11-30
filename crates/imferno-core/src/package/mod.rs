@@ -396,16 +396,15 @@ pub type PackageEdition = crate::validation::EditionChoice<St2067_2Edition>;
 /// v2, the VOLINDEX of the deprecated profile, the Asset Map document):
 /// ST 2067-2:2016/2020 §8 apply them to IMP delivery; ST 2067-2:2013
 /// defines no delivery and references no edition of ST 429-9, so they are
-/// not reported for a 2013 package.
-///
-/// `AssetMapFileName` (A.4) is not listed: it is reported for every
-/// edition, as before (issue #80); whether it should be gated too is an
-/// open question.
+/// not reported for a 2013 package. That includes `AssetMapFileName`
+/// (A.4), which issue #80 applied to every edition: a misnamed Asset Map of
+/// a 2013 package is still found (case-insensitively) and read.
 fn is_delivery_rule(issue: &ValidationIssue) -> bool {
     [
         &st429_9::VolindexMissing,
         &st429_9::MalformedXml,
         &st429_9::AssetMapMalformedXml,
+        &st429_9::AssetMapFileName,
         &st429_9::PackingListFlagNotPkl,
         &st429_9::PathNotRelative,
         &st429_9::PathCharacters,
@@ -685,6 +684,14 @@ impl Document<'_> {
             Err(_) => Document::NotText("it is not UTF-8 text".into()),
         }
     }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Test hook: runs once on this thread right after an MXF track file is
+    /// opened for parsing, to swap the filesystem under the open handle.
+    pub(crate) static AFTER_MXF_OPEN: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
+        const { std::cell::RefCell::new(None) };
 }
 
 /// Open the file at `path` for reading, only if it is a regular file whose
@@ -1253,7 +1260,8 @@ impl Imferno {
         // ASSETMAP.xml — required. ST 429-9:2014 Annex A.4: the file shall be
         // named exactly "ASSETMAP.xml". Prefer that name; fall back to a
         // case-insensitive match so the rest of the validation still runs,
-        // and report the wrong name.
+        // and report the wrong name (under the 2016/2020 delivery only: see
+        // is_delivery_rule). No match at all is a load failure.
         let mut parse_issues: Vec<ValidationIssue> = Vec::new();
         let basename_of = |k: &str| -> String {
             std::path::Path::new(k)
@@ -2220,9 +2228,12 @@ impl Imferno {
             .values()
             .flat_map(|pkl| pkl.asset_list.assets.iter())
             .filter_map(|asset| {
+                // Sized through the same containment-checked open as the
+                // hashers, so a file they will not read is not counted.
                 path_map
                     .get(&asset.id)
-                    .and_then(|p| std::fs::metadata(p).ok())
+                    .and_then(|p| open_in_package(&self.root_path, p).ok())
+                    .and_then(|f| f.metadata().ok())
                     .map(|m| m.len())
             })
             .sum()
@@ -3345,12 +3356,24 @@ impl Imferno {
                     None => continue, // Missing file already reported by validate_file_manifest
                 };
                 // Only a regular file inside the package is parsed
-                // (containment checked again just before the reads). A
-                // missing, non-regular or escaping file is reported by
-                // validate_file_manifest.
-                if open_in_package(&self.root_path, path).is_err() {
-                    continue;
+                // (containment checked again just before the open). It is
+                // opened once, and every MXF parser below reads that handle,
+                // never the path again, so a swap after the check is not
+                // followed. A missing, non-regular or escaping file is
+                // reported by validate_file_manifest.
+                let file = match open_in_package(&self.root_path, path) {
+                    Ok(file) => file,
+                    Err(_) => continue,
+                };
+                #[cfg(test)]
+                if let Some(hook) = AFTER_MXF_OPEN.with(|h| h.borrow_mut().take()) {
+                    hook();
                 }
+                // A buffered reader over the handle, rewound to the start.
+                let reader = || -> std::io::Result<std::io::BufReader<&std::fs::File>> {
+                    std::io::Seek::rewind(&mut &file)?;
+                    Ok(std::io::BufReader::new(&file))
+                };
 
                 // The ST 377-1 / ST 377-4 editions of this track file, from the
                 // dated references of the specs that apply to it; the ST 2067-201
@@ -3486,7 +3509,12 @@ impl Imferno {
                 // doesn't link smpte-mxf, and browser callers don't
                 // see MXF binaries anyway (they upload XML only).
                 #[cfg(not(target_arch = "wasm32"))]
-                for issue in crate::mxf::essence::validate_mxf_essence(path, spec_ed, c1.edition) {
+                for issue in crate::mxf::essence::validate_mxf_essence_from_reader(
+                    reader(),
+                    path,
+                    spec_ed,
+                    c1.edition,
+                ) {
                     let issue = issue.with_context("asset_uuid", asset.id.to_string());
                     report.add(issue);
                 }
@@ -3505,10 +3533,14 @@ impl Imferno {
                     // partition, while standalone track files (e.g. the
                     // Fraunhofer ST 2067-203/-204 corpus) may only have it
                     // in the header.
-                    match crate::mxf::metadata::parse_mxf_to_regxml_with_partition_fallback(
-                        path,
-                        regxml::RootMode::Preface,
-                    ) {
+                    match reader()
+                        .map_err(|e| regxml::MxfFragmentError::Io(e.to_string()))
+                        .and_then(|mut r| {
+                            crate::mxf::metadata::parse_mxf_to_regxml_with_partition_fallback_from_reader(
+                                &mut r,
+                                regxml::RootMode::Preface,
+                            )
+                        }) {
                         Ok(regxml) => {
                             for issue in crate::mxf::audio_mca::check_audio_mca(
                                 &regxml, path, spec_ed, c4.edition,
@@ -3555,7 +3587,10 @@ impl Imferno {
                     }
                 }
 
-                match crate::mxf::parse_mxf_header_info(path) {
+                match reader()
+                    .map_err(crate::mxf::MxfParseError::Io)
+                    .and_then(|mut r| crate::mxf::parse_mxf_header_info_from_reader(&mut r))
+                {
                     Ok(info) => {
                         // OP1a is checked by `mxf::essence::validate_mxf_essence`
                         // (ST 2067-2 OperationalPatternNotOP1A).
@@ -3815,15 +3850,20 @@ impl Imferno {
         if self.asset_map.asset_list.assets.is_empty() {
             // ST 429-9 §11: AssetList has one or more Asset elements. The
             // Asset Map namespace (`.../429-9/2007/AM`) is shared by the
-            // 2007 and 2014 editions; the current edition is applied.
-            report.add(
-                ValidationIssue::from_rule(
-                    &st429_9::AssetListEmpty,
-                    St429_9Edition::V2014,
-                    "AssetMap contains no assets",
-                )
-                .with_location(Location::new().with_cpl(cpl.id)),
-            );
+            // 2007 and 2014 editions; the current edition is applied, under
+            // the 2016/2020 delivery only. ST 2067-2:2013 references no
+            // edition of ST 429-9; a 2013 package with an empty AssetList
+            // is reported as st2067_2::NoPackingList (§7.1).
+            if spec_ed != St2067_2Edition::V2013 {
+                report.add(
+                    ValidationIssue::from_rule(
+                        &st429_9::AssetListEmpty,
+                        St429_9Edition::V2014,
+                        "AssetMap contains no assets",
+                    )
+                    .with_location(Location::new().with_cpl(cpl.id)),
+                );
+            }
             return;
         }
 
@@ -6377,8 +6417,12 @@ mod tests {
 
     /// ST 429-9:2014 Annex A.4: each Asset Map document shall be a file
     /// named exactly "ASSETMAP.xml". A lower-case `assetmap.xml` is still
-    /// read, so the rest of the validation runs, but it is reported: on a
-    /// case-sensitive filesystem a conforming reader finds no Asset Map.
+    /// read, so the rest of the validation runs, but it is reported under
+    /// the 2016/2020 delivery: on a case-sensitive filesystem a conforming
+    /// reader finds no Asset Map. MERIDIAN is a 2013 IMP, and ST 2067-2:2013
+    /// references no edition of ST 429-9, so it is checked here with a
+    /// 2016 pin; without the pin there is no finding (issue #80 reported it
+    /// for every edition).
     /// https://github.com/jpwesselink/imferno/issues/80
     #[test]
     fn assetmap_file_name_must_be_exact() {
@@ -6405,6 +6449,15 @@ mod tests {
         // Still parsed: the CPL is found through the Asset Map.
         assert_eq!(package.composition_playlists.len(), 1);
         let report = package.validate(&skip_disk_options());
+        assert!(
+            !report.errors.iter().any(|i| i.code == code),
+            "{:#?}",
+            report.errors
+        );
+        let report = package.validate(&ValidationOptions {
+            core_spec: Some(crate::validation::CoreSpecTarget::St2067_2_2016),
+            ..skip_disk_options()
+        });
         let found: Vec<_> = report.errors.iter().filter(|i| i.code == code).collect();
         assert_eq!(found.len(), 1, "{:#?}", report.errors);
         assert!(found[0].message.contains("'assetmap.xml'"));

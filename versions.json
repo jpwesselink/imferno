@@ -91,16 +91,16 @@
       "path": "/pr-107/"
     },
     {
-      "label": "#116 fix/review-app2e-image",
-      "path": "/pr-116/"
-    },
-    {
       "label": "#115 fix/review-extension-sequences",
       "path": "/pr-115/"
     },
     {
       "label": "#114 fix/review-cli-settings",
       "path": "/pr-114/"
+    },
+    {
+      "label": "#116 fix/review-app2e-image",
+      "path": "/pr-116/"
     }
   ],
   "latest": "/v3.0.1/"

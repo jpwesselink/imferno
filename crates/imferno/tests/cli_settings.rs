@@ -23,6 +23,8 @@ const CONTENT: &[u8] = b"hello";
 /// Base64 SHA-1 of `hello`.
 const HASH: &str = "qvTGHdzF6KLavt4PO0gs2a6pQ00=";
 
+/// A one-asset package. The asset is not a Table 19 asset, so its Id is the
+/// Type 5 UUID of `hello` (ST 2067-2 §7.3.1: SHA-1 digest as the name).
 fn package(asset: &[u8]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
@@ -37,7 +39,7 @@ fn package(asset: &[u8]) -> tempfile::TempDir {
 <Issuer>t</Issuer><Creator>t</Creator>
 <AssetList>
   <Asset>
-    <Id>urn:uuid:cccccccc-0000-4000-8000-000000000099</Id>
+    <Id>urn:uuid:fa5f5d99-596b-54d9-8ac5-715b5fe0f3d9</Id>
     <Hash>{HASH}</Hash>
     <Size>{}</Size>
     <Type>application/octet-stream</Type>
@@ -59,7 +61,7 @@ fn package(asset: &[u8]) -> tempfile::TempDir {
 <AssetList>
   <Asset><Id>urn:uuid:aaaaaaaa-0000-4000-8000-000000000001</Id><PackingList>true</PackingList>
     <ChunkList><Chunk><Path>PKL.xml</Path></Chunk></ChunkList></Asset>
-  <Asset><Id>urn:uuid:cccccccc-0000-4000-8000-000000000099</Id>
+  <Asset><Id>urn:uuid:fa5f5d99-596b-54d9-8ac5-715b5fe0f3d9</Id>
     <ChunkList><Chunk><Path>a.bin</Path></Chunk></ChunkList></Asset>
 </AssetList>
 </AssetMap>"#,
@@ -481,6 +483,88 @@ fn require_full_validation_on_a_fully_validated_package_exits_0() {
         assert_eq!(
             exit_code(pkg.path(), f, &["--require-full-validation"]),
             0,
+            "format {f}"
+        );
+    }
+}
+
+/// The XML of the HT test package with its CPL's IntrinsicDuration beyond
+/// 64 bits: schema-valid (`xs:nonNegativeInteger`), but imferno cannot read
+/// the CPL, so its rules were not checked (CplUnparseable, a Warning).
+fn unreadable_cpl_package() -> tempfile::TempDir {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-data/HT/IMP");
+    let dir = tempfile::tempdir().unwrap();
+    for e in std::fs::read_dir(&src).unwrap() {
+        let path = e.unwrap().path();
+        if path.extension().is_some_and(|x| x == "xml") {
+            let mut xml = std::fs::read_to_string(&path).unwrap();
+            if path
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("CPL_")
+            {
+                let from = "<IntrinsicDuration>80</IntrinsicDuration>";
+                assert_eq!(xml.matches(from).count(), 1);
+                xml = xml.replacen(
+                    from,
+                    "<IntrinsicDuration>99999999999999999999999</IntrinsicDuration>",
+                    1,
+                );
+            }
+            std::fs::write(dir.path().join(path.file_name().unwrap()), xml).unwrap();
+        }
+    }
+    dir
+}
+
+#[test]
+fn unreadable_cpl_is_a_warning_and_not_fully_validated() {
+    let pkg = unreadable_cpl_package();
+    let (code, v) = json(pkg.path(), &["--skip-disk-checks"]);
+    assert_eq!(code, 0, "{v:#}");
+    assert_eq!(count(&v, "warnings", "CplUnparseable"), 1, "{v:#}");
+    assert_eq!(v["is_fully_validated"], false, "{v:#}");
+    for f in FORMATS {
+        assert_eq!(
+            exit_code(pkg.path(), f, &["--skip-disk-checks"]),
+            0,
+            "format {f}"
+        );
+        assert_eq!(
+            exit_code(
+                pkg.path(),
+                f,
+                &["--skip-disk-checks", "--require-full-validation"]
+            ),
+            4,
+            "format {f}"
+        );
+    }
+}
+
+/// Switching CplUnparseable off hides the notice, not the fact: still 4.
+#[test]
+fn unreadable_cpl_switched_off_still_exits_4_with_require_full_validation() {
+    let pkg = unreadable_cpl_package();
+    let off = ["--rule", "IMFERNO:Package/CplUnparseable=off"];
+    let (code, v) = json(pkg.path(), &[&["--skip-disk-checks"][..], &off].concat());
+    assert_eq!(code, 0, "{v:#}");
+    assert_eq!(count(&v, "warnings", "CplUnparseable"), 0, "{v:#}");
+    assert_eq!(count(&v, "suppressed", "CplUnparseable"), 1, "{v:#}");
+    assert_eq!(v["is_fully_validated"], false, "{v:#}");
+    for f in FORMATS {
+        assert_eq!(
+            exit_code(
+                pkg.path(),
+                f,
+                &[
+                    &["--skip-disk-checks", "--require-full-validation"][..],
+                    &off
+                ]
+                .concat()
+            ),
+            4,
             "format {f}"
         );
     }

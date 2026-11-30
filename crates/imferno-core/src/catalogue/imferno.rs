@@ -136,6 +136,29 @@ pub static XmlAssetParseError: Rule<E> = Rule {
     ],
 };
 
+/// A Composition Playlist could not be read: its rules were not checked.
+///
+/// Fires for an XML asset in an ST 2067-3 namespace whose root element is
+/// `CompositionPlaylist` when imferno cannot build its model of it. The
+/// schema pass still runs on the raw text and reports what the CPL breaks
+/// as Errors (ST 2067-3 §5.1 schema findings, or `XSD/ValidationAborted`
+/// when the document is not well-formed). This rule is a Warning: when the
+/// CPL is schema-valid the failure is imferno's own limitation, not a
+/// SHALL the CPL breaks, so it names what was not checked instead. It is
+/// in [`NOT_VALIDATED`]: the report is not fully validated, also when the
+/// rules turn this notice off.
+pub static CplUnparseable: Rule<E> = Rule {
+    name: "CplUnparseable",
+    category: Category::Structure,
+    description: "A Composition Playlist could not be read, so its ST 2067-3, Core Constraints and application rules were not checked. Violations found by the schema pass on its text are reported separately as Errors. The report is not fully validated (is_fully_validated = false), also when the rules turn this finding off.",
+    example: Some("<CompositionPlaylist xmlns=\"http://www.smpte-ra.org/schemas/2067-3/2016\"> … <IntrinsicDuration>99999999999999999999999</IntrinsicDuration>"),
+    editions: &[
+        row(E::Current, "Package", Severity::Warning).reason(
+            "imferno's own limitation is not a SHALL the CPL breaks: the schema pass reports the CPL's violations as Errors, and this notice names what was not checked.",
+        ),
+    ],
+};
+
 /// An XML file could not be read from disk.
 pub static XmlReadError: Rule<E> = Rule {
     name: "XmlReadError",
@@ -209,7 +232,7 @@ pub static RuleNotInEdition: Rule<E> = Rule {
 pub static EditionAssumed: Rule<E> = Rule {
     name: "EditionAssumed",
     category: Category::Structure,
-    description: "The edition of a spec applied to a document (the package, a CPL, the Asset Map) could not be determined: its namespace is shared by several editions and nothing in it tells them apart, or the evidence names no single one of them. The newest candidate was applied; the message names the namespace seen and the edition used.",
+    description: "The edition of a spec applied to a document (the package, a CPL, an MXF track file, the Asset Map) could not be determined: its namespace is shared by several editions and nothing in it tells them apart, or the evidence names no single one of them (for a track file: the CPLs that reference it disagree). The newest candidate was applied; the message names the namespace seen and the edition used. Also given when the ST 2067-201 edition of a CPL is inferred only from its ST 2067-2 edition (the one ST 2067-201 edition that cites it), since the CPL itself names none; and when an MXF track file, which carries no namespace, is checked against the ST 2067-2 edition its referencing CPLs agree on rather than the package's.",
     example: Some("Could not tell which ST 2067-2 edition this CPL follows; checked against ST 2067-2:2020 (the newest). Its namespace `http://www.smpte-ra.org/schemas/2067-3/2016` is used by ST 2067-2:2016 and ST 2067-2:2020, and nothing in it tells them apart. If you know the edition, pin it (coreSpec / --core-spec)."),
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
@@ -246,15 +269,16 @@ pub static DiskChecksNotRun: Rule<E> = Rule {
 };
 
 /// The edition of a spec applied to a document was set by the caller: pinned
-/// directly by an option, or following from a pinned ST 2067-2 edition
-/// through its dated references. For the package and CPLs reported whenever
+/// directly by an option, or following from another pinned edition (ST
+/// 2067-2, ST 2067-3, ST 2067-201) through the dated references between
+/// them. For the package and CPLs reported whenever
 /// a pin was applied, also when it agrees with the document, so a report
 /// always shows manual choices; for an MXF track file only when the pins
 /// change its editions.
 pub static EditionPinned: Rule<E> = Rule {
     name: "EditionPinned",
     category: Category::Structure,
-    description: "The edition of a spec applied to a document (the package, a CPL, an MXF track file) was set by the caller: pinned by an option (coreSpec / --core-spec, cplSpec / --cpl-spec, iabSpec / --iab-spec), or following from a pinned ST 2067-2 edition through its dated references. The message names the edition applied, the pin it comes from, what the document itself declares and would give on its own (and whether that would have been an EditionConflict or EditionAssumed), and any evidence in the document that points elsewhere (the pin wins). For the package and CPLs reported whenever a pin was applied, also when it agrees with the document; for an MXF track file (ST 377-1, ST 377-4, ST 2067-201 in one notice) only when the pins change its editions.",
+    description: "The edition of a spec applied to a document (the package, a CPL, an MXF track file) was set by the caller: pinned by an option (coreSpec / --core-spec, cplSpec / --cpl-spec, iabSpec / --iab-spec), or following from another pinned edition (ST 2067-2, ST 2067-3, ST 2067-201) through the dated references between them; where two pins point to different editions of one spec, the pin for that spec wins, else coreSpec, then cplSpec, then iabSpec, and the notice names the pin that pointed elsewhere. The message names the edition applied, the pin it comes from, what the document itself declares and would give on its own (and whether that would have been an EditionConflict or EditionAssumed), and any evidence in the document that points elsewhere (the pin wins). For the package and CPLs reported whenever a pin was applied, also when it agrees with the document; for an MXF track file (ST 2067-2 when a cplSpec or iabSpec pin sets it, ST 377-1, ST 377-4, ST 2067-201 in one notice) only when the pins change its editions.",
     example: Some("ST 2067-3:2016 applied: follows from the ST 2067-2:2016 pin (coreSpec / --core-spec). Without pins, this CPL gives ST 2067-3:2013 (its namespace `http://www.smpte-ra.org/schemas/2067-3/2013`)."),
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
@@ -298,6 +322,19 @@ pub static SequenceListUnreadable: Rule<E> = Rule {
     )],
 };
 
+/// The Top-level File Package UID of an MXF Track File could not be read, so
+/// its Packing List Asset Id and the CPL TrackFileIds that resolve to it were
+/// not compared with it (ST 2067-2 §6.5, §7.2/§7.3.1). A coverage notice.
+pub static TrackFileIdentityNotValidated: Rule<E> = Rule {
+    name: "TrackFileIdentityNotValidated",
+    category: Category::Reference,
+    description: "The Top-level File Package UID of an MXF Track File could not be read (its header metadata did not convert, or no single File Package is referenced by the Material Package), so its Packing List Asset Id and the CPL TrackFileIds that resolve to it were not compared with it (ST 2067-2 §6.5, 2013 §7.2 / 2016, 2020 §7.3.1). The report is not fully validated (is_fully_validated = false).",
+    example: Some("MXF whose Material Package references two File Packages: the Track File identity was not checked."),
+    editions: &[row(E::Current, "Mxf", Severity::Warning).reason(
+        "A requirement went unchecked, so a clean report must not read as fully validated; it is not an Error because no requirement is known to be violated.",
+    )],
+};
+
 /// Rules whose findings mean part of the input was not validated: any of
 /// them in a report, also suppressed or demoted by the rules, clears
 /// `ValidationReport::is_fully_validated`. A package or document that
@@ -305,15 +342,18 @@ pub static SequenceListUnreadable: Rule<E> = Rule {
 pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
     &SequenceListUnreadable,
+    &TrackFileIdentityNotValidated,
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
+    &CplUnparseable,
 ];
 
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
     &SequenceListUnreadable,
+    &TrackFileIdentityNotValidated,
     &EditionAssumed,
     &EditionConflict,
     &EditionPinned,
@@ -331,6 +371,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
+    &CplUnparseable,
     &XmlReadError,
     &ReadDirError,
     &DirEntryError,

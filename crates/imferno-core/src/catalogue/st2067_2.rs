@@ -822,6 +822,34 @@ pub static AudioVirtualTrackMissing: Rule<E> = Rule {
     ],
 };
 
+/// The CPL has no ApplicationIdentification element (or no
+/// ExtensionProperties at all).
+pub static ApplicationIdentificationMissing: Rule<E> = Rule {
+    name: "ApplicationIdentificationMissing",
+    category: Category::Structure,
+    description: "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has none.",
+    example: Some("<CompositionPlaylist …>  <!-- no <ExtensionProperties><ApplicationIdentification> -->"),
+    editions: &[
+        checked(E::V2013, "6.1", Shall),
+        checked(E::V2016, "6.1", Shall),
+        checked(E::V2020, "6.1", Shall),
+    ],
+};
+
+/// The CPL's ExtensionProperties has more than one ApplicationIdentification
+/// element.
+pub static ApplicationIdentificationDuplicate: Rule<E> = Rule {
+    name: "ApplicationIdentificationDuplicate",
+    category: Category::Structure,
+    description: "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has more than one.",
+    example: Some("<ExtensionProperties><ApplicationIdentification>…</ApplicationIdentification><ApplicationIdentification>…</ApplicationIdentification></ExtensionProperties>"),
+    editions: &[
+        checked(E::V2013, "6.1", Shall).interpret("Multiple Applications are listed in the one element (Table 10: an xs:list of URIs), not in repeated elements. imferno reads the URIs of every instance for application dispatch.", None),
+        checked(E::V2016, "6.1", Shall).interpret("Multiple Applications are listed in the one element (Table 10: an xs:list of URIs), not in repeated elements. imferno reads the URIs of every instance for application dispatch.", None),
+        checked(E::V2020, "6.1", Shall).interpret("Multiple Applications are listed in the one element (Table 10: an xs:list of URIs), not in repeated elements. imferno reads the URIs of every instance for application dispatch.", None),
+    ],
+};
+
 /// The CPL is not an IMF Composition Playlist: its namespace is not an
 /// ST 2067-3 namespace (a D-Cinema ST 429-7 CPL, or an unknown namespace).
 pub static NotImfCompositionPlaylist: Rule<E> = Rule {
@@ -849,9 +877,154 @@ pub static TrackFileMediaType: Rule<E> = Rule {
     ],
 };
 
+/// The Composition Edit Rate differs from the edit rate of the image essence of the Main Image Virtual Track (§6.4).
+pub static CompositionEditRateMismatch: Rule<E> = Rule {
+    name: "CompositionEditRateMismatch",
+    category: Category::Timing,
+    description: "The Composition Edit Rate shall be equal to the edit rate of the image essence referenced by the Main Image Virtual Track (§6.4).",
+    example: Some("<CompositionPlaylist><EditRate>30000 1001</EditRate> … <MainImageSequence> … <Resource><EditRate>60000 1001</EditRate>"),
+    editions: &[
+        checked(E::V2013, "6.4", Shall).interpret("The edit rate of the image essence is read from the EditRate of the Main Image Resources (§6.3.1 sets it to the image frame rate); a Resource without EditRate takes the Composition Edit Rate (ST 2067-3) and cannot differ. A Resource EditRate that differs from the essence itself is MainImageEditRateMismatch.", None),
+        checked(E::V2016, "6.4", Shall).interpret("The edit rate of the image essence is read from the EditRate of the Main Image Resources (§6.3.1 sets it to the image frame rate); a Resource without EditRate takes the Composition Edit Rate (ST 2067-3) and cannot differ. A Resource EditRate that differs from the essence itself is MainImageEditRateMismatch.", None),
+        checked(E::V2020, "6.4", Shall).interpret("The edit rate of the image essence is read from the EditRate of the Main Image Resources (§6.3.1 sets it to the Sample Rate of the picture descriptor); a Resource without EditRate takes the Composition Edit Rate (ST 2067-3) and cannot differ. A Resource EditRate that differs from the essence itself is MainImageEditRateMismatch.", None),
+    ],
+};
+
+/// A Main Image Resource EditRate differs from the image rate of its essence (§6.3.1).
+pub static MainImageEditRateMismatch: Rule<E> = Rule {
+    name: "MainImageEditRateMismatch",
+    category: Category::Timing,
+    description: "The Edit Rate of the Main Image Resource elements shall be equal to the image frame rate of the underlying essence (2013, 2016) / the Sample Rate item of its Generic Picture Essence Descriptor (2020) (§6.3.1).",
+    example: Some("MainImageSequence Resource with <EditRate>30000 1001</EditRate> whose EssenceDescriptor has <SampleRate>60000/1001</SampleRate>"),
+    editions: &[
+        checked(E::V2013, "6.3.1", Shall).interpret("The image frame rate is the SampleRate of the EssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's picture descriptor, §6.8). For SeparateFields (interlaced) essence SampleRate may be the field rate (ST 377-1 G.2.2), so twice the frame rate is accepted (working-group resolution, photon#143).", Some("https://github.com/Netflix/photon/issues/143")),
+        checked(E::V2016, "6.3.1", Shall).interpret("The image frame rate is the SampleRate of the EssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's picture descriptor, §6.8). For SeparateFields (interlaced) essence SampleRate may be the field rate (ST 377-1 G.2.2), so twice the frame rate is accepted (working-group resolution, photon#143).", Some("https://github.com/Netflix/photon/issues/143")),
+        checked(E::V2020, "6.3.1", Shall).interpret("Compared with the SampleRate of the EssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's picture descriptor, §6.8). For SeparateFields (interlaced) essence SampleRate may be the field rate (ST 377-1 G.2.2), so twice the Resource EditRate is accepted (working-group resolution, photon#143).", Some("https://github.com/Netflix/photon/issues/143")),
+    ],
+};
+
+/// A Main Audio Resource EditRate differs from the audio sampling rate of its essence (§6.3.2).
+pub static AudioEditRateMismatch: Rule<E> = Rule {
+    name: "AudioEditRateMismatch",
+    category: Category::Timing,
+    description: "The Edit Rate of the MainAudioSequence Resource elements shall be equal to the audio sampling rate of the underlying essence (§6.3.2).",
+    example: Some("MainAudioSequence Resource with <EditRate>96000 1</EditRate> whose WAVEPCMDescriptor has <AudioSampleRate>48000/1</AudioSampleRate>"),
+    editions: &[
+        checked(E::V2013, "6.3.2", Shall).interpret("Compared with the AudioSampleRate of the EssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's sound descriptor, §6.8).", None),
+        checked(E::V2016, "6.3.2", Shall).interpret("Compared with the AudioSampleRate of the EssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's sound descriptor, §6.8).", None),
+        checked(E::V2020, "6.3.2", Shall).interpret("Compared with the AudioSampleRate of the EssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's sound descriptor, §6.8).", None),
+    ],
+};
+
+/// The Composition Playlist has no ContentVersion element (2013 and 2016 only).
+pub static ContentVersionMissing: Rule<E> = Rule {
+    name: "ContentVersionMissing",
+    category: Category::Structure,
+    description: "A Composition Playlist instance shall contain at least one ContentVersion element (ST 2067-2:2013 and 2016 §6.7; dropped in 2020).",
+    example: Some("A CPL without <ContentVersionList>"),
+    editions: &[
+        checked(E::V2013, "6.7", Shall).interpret("Dropped in 2067-2:2020.", Some("https://github.com/Netflix/photon/issues/227")),
+        checked(E::V2016, "6.7", Shall).interpret("Dropped in 2067-2:2020.", Some("https://github.com/Netflix/photon/issues/227")),
+        absent(E::V2020).verified(),
+    ],
+};
+
+/// A sound EssenceDescriptor has no Reference Image Edit Rate (§5.3.5 Table 6).
+pub static ReferenceImageEditRateMissing: Rule<E> = Rule {
+    name: "ReferenceImageEditRateMissing",
+    category: Category::Audio,
+    description: "The Reference Image Edit Rate item of the sound essence descriptor is absent: it shall be present (2013) / should be present (2016, 2020) (§5.3.5 Table 6).",
+    example: Some("<WAVEPCMDescriptor>…</WAVEPCMDescriptor>  <!-- no ReferenceImageEditRate -->"),
+    editions: &[
+        checked(E::V2013, "5.3.5", Shall).interpret("Checked on the WAVEPCMDescriptors of the CPL that MainAudioSequence Resources reference (the CPL copies of the Track Files' sound descriptors, §6.8).", None),
+        checked(E::V2016, "5.3.5", Should).interpret("Checked on the WAVEPCMDescriptors of the CPL that MainAudioSequence Resources reference (the CPL copies of the Track Files' sound descriptors, §6.8).", None),
+        checked(E::V2020, "5.3.5", Should).interpret("Checked on the WAVEPCMDescriptors of the CPL that MainAudioSequence Resources reference (the CPL copies of the Track Files' sound descriptors, §6.8).", None),
+    ],
+};
+
+/// The Reference Image Edit Rate differs from the Composition Edit Rate (2013 only).
+pub static ReferenceImageEditRateMismatch: Rule<E> = Rule {
+    name: "ReferenceImageEditRateMismatch",
+    category: Category::Audio,
+    description: "The Reference Image Edit Rate of the sound essence descriptor shall be equal to the Composition Edit Rate (ST 2067-2:2013 §5.3.5 Table 6; 2016 and 2020 drop the equality).",
+    example: Some("<ReferenceImageEditRate>24/1</ReferenceImageEditRate> in a CPL with <EditRate>60000 1001</EditRate>"),
+    editions: &[
+        checked(E::V2013, "5.3.5", Shall).interpret("Checked on the WAVEPCMDescriptors of the CPL that MainAudioSequence Resources reference (the CPL copies of the Track Files' sound descriptors, §6.8).", None),
+        absent(E::V2016).verified().interpret("2016 Table 6: should be present; its Note says it does not necessarily reflect the Composition Edit Rate.", None),
+        absent(E::V2020).verified().interpret("2020 Table 6: should be present; its Note says Audio Track Files can be used in Compositions of other edit rates.", None),
+    ],
+};
+
+/// A Packing List Asset Id of a Track File differs from the material number of the Track File's Top-level File Package UID.
+pub static AssetIdPackageUidMismatch: Rule<E> = Rule {
+    name: "AssetIdPackageUidMismatch",
+    category: Category::Reference,
+    description: "The Packing List Asset Id of a Track File shall be the Package UID value (2013 §7.2 Table 18) / the material number of the Package UID value (2016, 2020 §7.3.1 Table 19) of its Top-level File Package.",
+    example: Some("PKL <Id>urn:uuid:…0bf9</Id> for an MXF whose Top-level File Package UID ends in …0bf8"),
+    editions: &[
+        checked(E::V2013, "7.2", Shall).interpret("Table 18 names the Package UID value; a UUID Id can only stand for it through its material number (§6.5: the two are equivalent under §5.1.5), which is what is compared. The Top-level File Package is the File Package the Material Package's Source Clips reference.", None),
+        checked(E::V2016, "7.3.1", Shall).interpret("The Top-level File Package is the File Package the Material Package's Source Clips reference.", None),
+        checked(E::V2020, "7.3.1", Shall).interpret("The Top-level File Package is the File Package the Material Package's Source Clips reference.", None),
+    ],
+};
+
+/// A CPL TrackFileId differs from the material number of the referenced Track File's Top-level File Package UID (§6.5).
+pub static TrackFileIdPackageUidMismatch: Rule<E> = Rule {
+    name: "TrackFileIdPackageUidMismatch",
+    category: Category::Reference,
+    description: "The UUID value of the TrackFileId element shall be equal to the material number part of the Package UID of the Top-level File Package of the Track File (§6.5).",
+    example: Some("<TrackFileId>urn:uuid:…0bf9</TrackFileId> resolving to an MXF whose Top-level File Package UID ends in …0bf8"),
+    editions: &[
+        checked(E::V2013, "6.5", Shall).interpret("The Track File is the file the Asset Map locates under the TrackFileId. The Top-level File Package is the File Package the Material Package's Source Clips reference.", None),
+        checked(E::V2016, "6.5", Shall).interpret("The Track File is the file the Asset Map locates under the TrackFileId. The Top-level File Package is the File Package the Material Package's Source Clips reference.", None),
+        checked(E::V2020, "6.5", Shall).interpret("The Track File is the file the Asset Map locates under the TrackFileId. The Top-level File Package is the File Package the Material Package's Source Clips reference.", None),
+    ],
+};
+
+/// The Package UID of a Track File's Top-level File Package is not of the form §5.1.5 requires.
+pub static PackageUidForm: Rule<E> = Rule {
+    name: "PackageUidForm",
+    category: Category::Container,
+    description: "The Package UID of a Track File shall be a basic UMID with a UUID material number, whose first 16 bytes are 060a2b34.01010105.01010f20.13000000 (byte 11 0Fh, byte 12 20h, instance number 0) (§5.1.5).",
+    example: Some("Top-level File Package UID urn:smpte:umid:060a2b34.01010105.01010f13.00000000.…"),
+    editions: &[
+        checked(E::V2013, "5.1.5", Shall).interpret("Checked on the Top-level File Package, the File Package the Material Package's Source Clips reference.", None),
+        checked(E::V2016, "5.1.5", Shall).interpret("Checked on the Top-level File Package, the File Package the Material Package's Source Clips reference.", None),
+        checked(E::V2020, "5.1.5", Shall).interpret("Checked on the Top-level File Package, the File Package the Material Package's Source Clips reference.", None),
+    ],
+};
+
+/// A UUID that identifies an asset or cryptographic information is not a version 4 UUID (§4.2).
+pub static UuidNotVersion4: Rule<E> = Rule {
+    name: "UuidNotVersion4",
+    category: Category::Reference,
+    description: "UUID values that identify assets or cryptographic information shall be generated from a (pseudo-)random number source and have a Version field value of 4 (§4.2).",
+    example: Some("<Id>urn:uuid:6ba7b810-9dad-11d1-80b4-00c04fd430c8</Id>  <!-- version 1 -->"),
+    editions: &[
+        checked(E::V2013, "4.2", Shall).interpret("Checked on the Packing List Asset Ids (every asset: 2013 sets no Type 5 rule), the CPL Id and the CPL KeyIds. PKL Id not checked: whether the Packing List is an asset under §4.2 is open (IMF UG question). Only the Version field is checked; randomness cannot be.", None),
+        checked(E::V2016, "4.2", Shall).interpret("Checked on the Packing List Asset Ids of the assets Table 19 lists (CPL, Track File, OPL; §7.3.1 gives the others Type 5 Ids), the CPL Id and the CPL KeyIds. PKL Id not checked: whether the Packing List is an asset under §4.2 is open (IMF UG question). Only the Version field is checked; randomness cannot be.", None),
+        checked(E::V2020, "4.2", Shall).interpret("Checked on the Packing List Asset Ids of the assets Table 19 lists (CPL, Track File, OPL, SCM; §7.3.1 gives the others Type 5 Ids), the CPL Id and the CPL KeyIds. PKL Id not checked: whether the Packing List is an asset under §4.2 is open (IMF UG question). Only the Version field is checked; randomness cannot be.", None),
+    ],
+};
+
+/// The Packing List Asset Id of an asset Table 19 does not list is not a Type 5 UUID (§7.3.1).
+pub static AssetIdNotType5: Rule<E> = Rule {
+    name: "AssetIdNotType5",
+    category: Category::Reference,
+    description: "For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1).",
+    example: Some("PKL <Asset> of a text/plain QC note with <Id>urn:uuid:…-4…</Id>  <!-- version 4 -->"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 §7.2 lets the Packing List reference other assets without constraining their Id.", None),
+        checked(E::V2016, "7.3.1", Shall).interpret("Only the Version field (5) is checked. Whether the Type 5 Name is the 20-byte SHA-1 digest or another encoding of it is not settled, so the Id value itself is not recomputed.", None),
+        checked(E::V2020, "7.3.1", Shall).interpret("Only the Version field (5) is checked. Whether the Type 5 Name is the 20-byte SHA-1 digest or another encoding of it is not settled, so the Id value itself is not recomputed.", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NotImfCompositionPlaylist,
+    &ApplicationIdentificationMissing,
+    &ApplicationIdentificationDuplicate,
     &PklMalformedXml,
     &NoPackingList,
     &NoCpls,
@@ -907,4 +1080,15 @@ pub static ALL: &[&dyn AnyRule] = &[
     &MainImageVirtualTrackCount,
     &AudioVirtualTrackMissing,
     &TrackFileMediaType,
+    &CompositionEditRateMismatch,
+    &MainImageEditRateMismatch,
+    &AudioEditRateMismatch,
+    &ContentVersionMissing,
+    &ReferenceImageEditRateMissing,
+    &ReferenceImageEditRateMismatch,
+    &AssetIdPackageUidMismatch,
+    &TrackFileIdPackageUidMismatch,
+    &PackageUidForm,
+    &UuidNotVersion4,
+    &AssetIdNotType5,
 ];

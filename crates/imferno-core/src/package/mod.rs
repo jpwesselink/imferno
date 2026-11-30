@@ -611,6 +611,14 @@ pub struct Imferno {
     #[serde(skip)]
     pub(crate) pkl_load_errors: Vec<FileValidationError>,
 
+    /// XML assets whose root is a `CompositionPlaylist` outside the ST
+    /// 2067-3 namespaces (D-Cinema ST 429-7, another or no namespace) that
+    /// [`crate::cpl::parse_cpl`] rejected: reported during validation as
+    /// `ST2067-2/NotImfCompositionPlaylist` against the package's ST 2067-2
+    /// edition.
+    #[serde(skip)]
+    pub(crate) unread_non_imf_cpls: Vec<UnreadNonImfCpl>,
+
     /// Assets whose Asset Map Path resolves through a symbolic link
     /// (asset Id, Path), reported during validation (ST 429-9 A.2).
     #[serde(skip)]
@@ -970,6 +978,54 @@ fn in_file(issues: Vec<ValidationIssue>, file: &str) -> Vec<ValidationIssue> {
         .collect()
 }
 
+/// A `CompositionPlaylist` outside the ST 2067-3 namespaces that
+/// [`crate::cpl::parse_cpl`] rejected (see [`Imferno::unread_non_imf_cpls`]).
+#[derive(Debug, Clone)]
+pub(crate) struct UnreadNonImfCpl {
+    basename: String,
+    asset_id: ImfUuid,
+    namespace: crate::cpl::CplNamespace,
+    /// Why the CPL parser rejected it.
+    reason: String,
+}
+
+/// Findings for an XML asset in an ST 2067-3 namespace whose root is a
+/// `CompositionPlaylist` but which [`crate::cpl::parse_cpl`] rejected: the
+/// schema pass on the raw text (ST 2067-3 §5.1 "Each Composition Playlist
+/// instance shall conform to the XML schema definitions ... found in this
+/// specification"; `XSD/ValidationAborted` when not well-formed), which
+/// reports what the CPL breaks as Errors, and
+/// `IMFERNO:Package/CplUnparseable` (Warning), which names the rules that
+/// did not run: a schema-valid CPL imferno cannot read is imferno's
+/// limitation, not a violation. The ST
+/// 2067-3 edition cannot be resolved without the model, so the schema is
+/// the one of the CPL's namespace (2016 for the namespace ST 2067-3:2016 and
+/// :2020 share; the two schema files are identical apart from the header).
+fn unparseable_cpl_issues(
+    xml: &str,
+    namespace: &crate::cpl::CplNamespace,
+    basename: &str,
+    asset_id: ImfUuid,
+    err: &crate::cpl::CplParseError,
+) -> Vec<ValidationIssue> {
+    let mut issues = in_file(
+        crate::xsd::validate_cpl_text_as(xml, namespace, None, None),
+        basename,
+    );
+    let mut unparseable = ValidationIssue::from_rule(
+        &imferno::CplUnparseable,
+        ImfernoEdition::Current,
+        format!(
+            "Composition Playlist '{basename}' ({asset_id}) could not be read: {err}. \
+             Its ST 2067-3, Core Constraints and application rules were not checked"
+        ),
+    )
+    .with_context("asset_uuid", asset_id.to_string());
+    unparseable.location.file = Some(PathBuf::from(basename));
+    issues.push(unparseable);
+    issues
+}
+
 impl Imferno {
     /// Create an empty Imferno (used when parse fails but we still need a struct).
     fn empty() -> Self {
@@ -996,6 +1052,7 @@ impl Imferno {
             sidecar_composition_maps: HashMap::new(),
             asset_paths: HashMap::new(),
             pkl_load_errors: Vec::new(),
+            unread_non_imf_cpls: Vec::new(),
             symlinked_assets: Vec::new(),
             not_pkl_assets: Default::default(),
         }
@@ -1514,6 +1571,7 @@ impl Imferno {
         let mut cpl_xml_content = HashMap::new();
         let mut output_profile_lists = HashMap::new();
         let mut sidecar_composition_maps = HashMap::new();
+        let mut unread_non_imf_cpls = Vec::new();
         for asset in &asset_map.asset_list.assets {
             if asset.packing_list == Some(true) && !flagged_not_pkl.contains(&asset.id) {
                 continue;
@@ -1574,6 +1632,19 @@ impl Imferno {
                                     );
                                 }
                                 sidecar_composition_maps.insert(asset.id, scm);
+                            } else if let Some(namespace) = crate::cpl::cpl_root_namespace(xml) {
+                                if crate::cpl::is_imf_cpl_namespace(&namespace) {
+                                    parse_issues.extend(unparseable_cpl_issues(
+                                        xml, &namespace, basename, asset.id, &cpl_err,
+                                    ));
+                                } else {
+                                    unread_non_imf_cpls.push(UnreadNonImfCpl {
+                                        basename: basename.to_string(),
+                                        asset_id: asset.id,
+                                        namespace,
+                                        reason: cpl_err.to_string(),
+                                    });
+                                }
                             } else {
                                 parse_issues.push(ValidationIssue::from_rule(&imferno::XmlAssetParseError, ImfernoEdition::Current,
                                     format!(
@@ -1601,6 +1672,7 @@ impl Imferno {
             sidecar_composition_maps,
             asset_paths,
             pkl_load_errors,
+            unread_non_imf_cpls,
             symlinked_assets,
             not_pkl_assets: flagged_not_pkl,
         })
@@ -1694,7 +1766,10 @@ impl Imferno {
 
     /// The ST 2067-2 edition applied to package-level rules.
     ///
-    /// 1. `core_spec`, when the caller pins one.
+    /// 1. The pins (`pins`), as for the CPLs: `core_spec`, else the
+    ///    ST 2067-2 edition a cplSpec pin, or (when a CPL has IAB Virtual
+    ///    Tracks) an iabSpec pin, cites
+    ///    ([`crate::validation::package_core_edition_with`]), announced.
     /// 2. The Packing Lists: an ST 429-8 PKL is ST 2067-2:2013 (2013 §7.1);
     ///    the `.../2067-2/2016/PKL` namespace is used by both 2016 (Annex K)
     ///    and 2020 (Annex J).
@@ -1704,7 +1779,7 @@ impl Imferno {
     ///
     /// When that leaves more than one edition, the newest is used and
     /// `assumed` says so ([`crate::validation::resolve_edition`]).
-    pub fn package_edition(&self, core_pin: Option<crate::validation::CorePin>) -> PackageEdition {
+    pub fn package_edition(&self, pins: &crate::validation::Pins) -> PackageEdition {
         use crate::assetmap::PklNamespace;
         use crate::diagnostics::Edition;
         use crate::validation::{resolve_edition, Evidence};
@@ -1746,22 +1821,23 @@ impl Imferno {
             })
             .collect();
 
-        if let Some(pin) = core_pin {
-            use crate::validation::{pinned_choice, PinSource};
+        if *pins != crate::validation::Pins::default() {
             let declared = if namespaces.is_empty() {
                 "it has no Packing List".to_string()
             } else {
-                namespace
+                namespace.clone()
             };
-            return pinned_choice(
-                pin.edition,
-                &PinSource::Direct(pin.option),
-                "the package",
+            let own = self.package_edition(&crate::validation::Pins::default());
+            if let Some(choice) = crate::validation::package_core_edition_with(
+                pins,
+                crate::validation::any_has_iab(self.composition_playlists.values()),
                 &declared,
                 &evidence,
-                &self.package_edition(None),
-                Vec::new(),
-            );
+                &own,
+            ) {
+                return choice;
+            }
+            return own;
         }
 
         // Only Packing List namespaces name editions: ST 429-8 (2013 §7.1)
@@ -1793,8 +1869,14 @@ impl Imferno {
 
     /// One notice naming the ST 429-9 edition assumed when the report holds
     /// ST 429-9 findings: the 2007 and 2014 editions share the Asset Map
-    /// namespace, so the newest is applied.
-    fn st429_9_edition_notice(report: &mut ValidationReport) {
+    /// namespace, so the newest is applied. None when the package's
+    /// ST 2067-2 edition is determined (or pinned) as 2016 or 2020: both cite
+    /// ST 429-9:2014 (dated, §3), so the edition is not assumed. ST 2067-2:2013
+    /// cites no ST 429-9 edition.
+    fn st429_9_edition_notice(report: &mut ValidationReport, package: &PackageEdition) {
+        if package.determined && package.edition != St2067_2Edition::V2013 {
+            return;
+        }
         let any = report
             .critical
             .iter()
@@ -2590,7 +2672,7 @@ impl Imferno {
                 if let Some(cpl) = self.composition_playlists.get(&asset.id) {
                     if !is(&declared, "text/xml") {
                         let edition =
-                            crate::validation::cpl_edition(cpl, selection.core_pin(), None).edition;
+                            crate::validation::cpl_edition(cpl, &selection.pins()).edition;
                         issues.push(
                             ValidationIssue::from_rule(
                                 &st2067_3::CplMediaType,
@@ -2614,6 +2696,82 @@ impl Imferno {
                                 "PKL {} lists Track File {} with Type '{declared}'; the media \
                                  type of a Track File is application/mxf",
                                 pkl.id, asset.id
+                            ),
+                        )
+                        .map(|i| i.with_context("asset_uuid", asset.id.to_string())),
+                    );
+                }
+            }
+        }
+        issues
+    }
+
+    /// ST 2067-2 §4.2 and §7.3.1: the UUID versions of the Packing List Ids.
+    ///
+    /// UUIDs that identify assets have Version 4 (§4.2): the Asset Id of a
+    /// Track File (MXF), OPL and, in 2020 Table 19, SCM. The Packing List's
+    /// own Id is not checked: whether the Packing List is an asset under
+    /// §4.2 is open (an IMF UG question), and no Error without a clear SHALL.
+    /// 2016 and 2020 §7.3.1 give every asset Table 19 does not list a Type 5
+    /// Id; 2013 sets no such rule, so there every asset Id has Version 4.
+    /// A CPL's Id is checked by the CPL validator, not here. An XML asset
+    /// that was not read as a CPL, OPL or SCM (missing, or unparseable: its
+    /// kind is unknown) is skipped. Under 2016 an SCM is skipped too: 2016
+    /// Table 19 does not list it, while ST 2067-9 identifies it by its own
+    /// Id (an open question, not guessed).
+    fn asset_id_version_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
+        let mut pkls: Vec<_> = self.packing_lists.values().collect();
+        pkls.sort_by_key(|pkl| pkl.id.to_string());
+        let mut issues = Vec::new();
+        let version = |id: &ImfUuid| id.0.get_version_num();
+        let not_v4 = |what: String, id: &ImfUuid| {
+            pkg_issue(
+                &st2067_2::UuidNotVersion4,
+                spec_ed,
+                format!(
+                    "{what} {id} is a version {} UUID; UUIDs that identify assets shall have \
+                     Version 4",
+                    version(id)
+                ),
+            )
+            .map(|i| i.with_context("asset_uuid", id.to_string()))
+        };
+        for pkl in pkls {
+            for asset in &pkl.asset_list.assets {
+                if self.composition_playlists.contains_key(&asset.id) {
+                    continue;
+                }
+                let scm = self.sidecar_composition_maps.contains_key(&asset.id);
+                let listed = asset.mime_type.is_mxf()
+                    || self.output_profile_lists.contains_key(&asset.id)
+                    || (scm && spec_ed == St2067_2Edition::V2020);
+                if (scm && spec_ed == St2067_2Edition::V2016)
+                    || (!listed && !scm && asset.mime_type.is_xml())
+                {
+                    continue;
+                }
+                if listed || spec_ed == St2067_2Edition::V2013 {
+                    if version(&asset.id) != 4 {
+                        issues.extend(not_v4(format!("PKL {} asset", pkl.id), &asset.id));
+                    }
+                } else if version(&asset.id) != 5 {
+                    issues.extend(
+                        pkg_issue(
+                            &st2067_2::AssetIdNotType5,
+                            spec_ed,
+                            format!(
+                                "PKL {} lists asset {} ({}) with a version {} UUID; an asset \
+                                 Table 19 does not list (a CPL, Track File, OPL{}) shall have a \
+                                 Type 5 UUID made from its SHA-1 hash",
+                                pkl.id,
+                                asset.id,
+                                asset.mime_type,
+                                version(&asset.id),
+                                if spec_ed == St2067_2Edition::V2020 {
+                                    " or SCM"
+                                } else {
+                                    ""
+                                },
                             ),
                         )
                         .map(|i| i.with_context("asset_uuid", asset.id.to_string())),
@@ -2740,7 +2898,7 @@ impl Imferno {
     where
         F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
     {
-        let edition = self.package_edition(selection.core_pin());
+        let edition = self.package_edition(&selection.pins());
         let spec_ed = edition.edition;
         let delivery = spec_ed != St2067_2Edition::V2013;
         let mut report = ValidationReport::new(ValidationProfile::SMPTE);
@@ -2758,6 +2916,29 @@ impl Imferno {
         for issue in &self.parse_issues {
             if delivery || !is_delivery_rule(issue) {
                 report.add(issue.clone());
+            }
+        }
+        // A CPL outside the ST 2067-3 namespaces that could not be read is
+        // still not an IMF Composition Playlist (ST 2067-2 §6.1, ST 2067-3
+        // §5.1), against the package's ST 2067-2 edition; the ST 2067-3
+        // schema does not apply to it.
+        for cpl in &self.unread_non_imf_cpls {
+            if let Some(mut issue) = pkg_issue(
+                &st2067_2::NotImfCompositionPlaylist,
+                spec_ed,
+                format!(
+                    "Composition Playlist '{}' ({}) is not an IMF Composition Playlist: it has \
+                     {}. It could not be read either ({}); no ST 2067-3, Core Constraints or \
+                     application rules were applied to it",
+                    cpl.basename,
+                    cpl.asset_id,
+                    crate::validation::not_imf_namespace_phrase(&cpl.namespace),
+                    cpl.reason,
+                ),
+            ) {
+                issue = issue.with_context("asset_uuid", cpl.asset_id.to_string());
+                issue.location.file = Some(PathBuf::from(&cpl.basename));
+                report.add(issue);
             }
         }
         // ST 2067-2:2013 §7.1: "An Interoperable Master Package (IMP) shall
@@ -2827,6 +3008,9 @@ impl Imferno {
         for issue in self.media_type_issues(spec_ed, selection) {
             report.add(issue);
         }
+        for issue in self.asset_id_version_issues(spec_ed) {
+            report.add(issue);
+        }
 
         // Disk pass: every PKL asset exists on disk with the declared size
         // (and hash, when verified). Run by the caller; absent on WASM,
@@ -2892,7 +3076,7 @@ impl Imferno {
         #[cfg(not(target_arch = "wasm32"))]
         self.emit_unlisted_essence(&mut report);
 
-        Self::st429_9_edition_notice(&mut report);
+        Self::st429_9_edition_notice(&mut report, &edition);
         report
     }
 
@@ -3317,11 +3501,13 @@ impl Imferno {
         package_determined: bool,
         selection: &crate::validation::ValidatorSelection,
     ) {
-        let core_pin = selection.core_pin();
-        let iab_pin = selection.iab_spec.map(|t| t.edition());
+        let pins = selection.pins();
+        let core_pin = pins.core;
+        let iab_pin = pins.iab;
         // What the package gives without pins, for the MXF EditionPinned
         // notices (computed once, only when something is pinned).
-        let own_pkg = (core_pin.is_some() || iab_pin.is_some()).then(|| self.package_edition(None));
+        let own_pkg = (pins != crate::validation::Pins::default())
+            .then(|| self.package_edition(&crate::validation::Pins::default()));
         // WAVE PCM audio of each read track file, for the ST 2067-2 §6.2.1
         // / §6.3.2 checks across the files of a Composition.
         #[cfg(not(target_arch = "wasm32"))]
@@ -3357,15 +3543,27 @@ impl Imferno {
                     Ok(std::io::BufReader::new(&file))
                 };
 
+                // The ST 2067-2 edition of this track file: its referencing
+                // CPLs' (announced when they disagree), else the package's.
+                let (file_core, file_core_pins, file_core_notice) =
+                    self.track_file_core_edition(&asset.id, &pins, (spec_ed, package_determined));
+                let file_ed = file_core.edition;
                 // The ST 377-1 / ST 377-4 editions of this track file, from the
                 // dated references of the specs that apply to it; the ST 2067-201
                 // edition from the CPLs whose IAB Virtual Tracks reference it.
-                // The IAB edition of a referenced file is its CPL's (the CPL
-                // announces it when assumed); only a determined (pinned) edition
-                // is evidence for the ST 377 editions.
-                let iab_cpl = self.iab_referencing_cpls(&asset.id).first().copied();
-                let iab_choice =
-                    iab_cpl.map(|cpl| crate::validation::cpl_iab_edition(cpl, core_pin, iab_pin));
+                // The IAB edition of a file one CPL (or CPLs that agree)
+                // references is that CPL's (the CPL announces it when
+                // assumed); CPLs that disagree are announced on the file. Only
+                // a determined (pinned) edition is evidence for the ST 377
+                // editions.
+                let (iab_choice, iab_file_notice) =
+                    match self.track_file_iab_edition(&asset.id, &pins) {
+                        Some((c, own)) => {
+                            let notice = if own { c.assumed.clone() } else { None };
+                            (Some(c), notice)
+                        }
+                        None => (None, None),
+                    };
                 let iab_ref = iab_choice
                     .as_ref()
                     .filter(|c| c.determined)
@@ -3374,44 +3572,58 @@ impl Imferno {
                 let (c1, c4) = self.mxf_editions_of(
                     &asset.id,
                     subject,
-                    core_pin.map(|p| p.edition),
+                    &pins,
                     iab_ref,
-                    (spec_ed, package_determined),
+                    (file_ed, file_core.determined),
                 );
-                // A pinned ST 2067-2 edition (or a pinned ST 2067-201 edition
-                // for a file a CPL IAB Virtual Track references) sets them.
-                // Announced only when the pins change the file's editions
-                // (ST 377-1, ST 377-4, ST 2067-201) from what it gives without
-                // pins (JP): every ST 2067-2 edition cites the same ST 377
-                // editions, so a core pin alone rarely does.
-                let iab_pinned = iab_choice.is_some() && iab_pin.is_some();
-                let pinned_notice = if let (true, Some(own_pkg)) =
-                    (core_pin.is_some() || iab_pinned, own_pkg.as_ref())
-                {
+                // A pinned ST 2067-2 edition (or a pinned ST 2067-3 or
+                // ST 2067-201 edition, through the dated references of the
+                // CPLs that reference the file) sets them. Announced only when
+                // the pins change the file's editions (ST 2067-2 when set by a
+                // cplSpec / iabSpec pin, ST 377-1, ST 377-4, ST 2067-201) from
+                // what it gives without pins (JP): every ST 2067-2 edition
+                // cites the same ST 377 editions, so a core pin alone rarely
+                // does.
+                let iab_pinned = iab_choice.as_ref().is_some_and(|c| c.pinned.is_some());
+                let core_followed = !file_core_pins.is_empty();
+                let pinned_notice = if let (true, Some(own_pkg)) = (
+                    core_pin.is_some() || iab_pinned || core_followed,
+                    own_pkg.as_ref(),
+                ) {
                     use crate::diagnostics::Edition;
                     use crate::validation::{pinned_message, PinOption, PinSource};
-                    let own_iab_choice =
-                        iab_cpl.map(|cpl| crate::validation::cpl_iab_edition(cpl, None, None));
+                    let no_pins = crate::validation::Pins::default();
+                    let own_iab_choice = self
+                        .track_file_iab_edition(&asset.id, &no_pins)
+                        .map(|(c, _)| c);
                     let own_iab = own_iab_choice
                         .as_ref()
                         .filter(|c| c.determined)
                         .map(|c| c.edition);
+                    let (own_core, _, _) = self.track_file_core_edition(
+                        &asset.id,
+                        &no_pins,
+                        (own_pkg.edition, own_pkg.determined),
+                    );
                     let (o1, o4) = self.mxf_editions_of(
                         &asset.id,
                         subject,
-                        None,
+                        &no_pins,
                         own_iab,
-                        (own_pkg.edition, own_pkg.determined),
+                        (own_core.edition, own_core.determined),
                     );
-                    let labels = |one: St377_1Edition,
+                    let labels = |core: St2067_2Edition,
+                                  one: St377_1Edition,
                                   four: St377_4Edition,
                                   iab: Option<
                         crate::catalogue::st2067_201::St2067_201Edition,
                     >| {
-                        let mut v = vec![
-                            format!("ST 377-1:{}", one.label()),
-                            format!("ST 377-4:{}", four.label()),
-                        ];
+                        let mut v = Vec::new();
+                        if core_followed {
+                            v.push(format!("ST 2067-2:{}", core.label()));
+                        }
+                        v.push(format!("ST 377-1:{}", one.label()));
+                        v.push(format!("ST 377-4:{}", four.label()));
                         if let Some(iab) = iab {
                             v.push(format!("ST 2067-201:{}", iab.label()));
                         }
@@ -3420,13 +3632,20 @@ impl Imferno {
                     // An undetermined IAB edition is assumed, not set by the
                     // pin: it is named as such, not as applied by the pin.
                     let iab_determined = iab_choice.as_ref().filter(|c| c.determined);
-                    let applied = labels(c1.edition, c4.edition, iab_determined.map(|c| c.edition));
+                    let applied = labels(
+                        file_ed,
+                        c1.edition,
+                        c4.edition,
+                        iab_determined.map(|c| c.edition),
+                    );
                     let own = labels(
+                        own_core.edition,
                         o1.edition,
                         o4.edition,
                         own_iab_choice.as_ref().map(|c| c.edition),
                     );
                     let changed = labels(
+                        file_ed,
                         c1.edition,
                         c4.edition,
                         iab_choice.as_ref().map(|c| c.edition),
@@ -3435,8 +3654,9 @@ impl Imferno {
                         .as_ref()
                         .filter(|c| !c.determined)
                         .map(|c| {
-                            let among =
-                                crate::validation::iab_editions_citing(core_pin.map(|p| p.edition));
+                            let among = crate::validation::iab_editions_citing(
+                                (core_pin.is_some() || core_followed).then_some(file_ed),
+                            );
                             let names: Vec<String> = among
                                 .iter()
                                 .map(|e| format!("ST 2067-201:{}", e.label()))
@@ -3459,8 +3679,16 @@ impl Imferno {
                         if let Some(core) = core_pin {
                             pins.push((format!("ST 2067-2:{}", core.edition.label()), core.option));
                         }
+                        for src in &file_core_pins {
+                            if !pins.contains(src) {
+                                pins.push(src.clone());
+                            }
+                        }
                         if let (true, Some(iab)) = (iab_pinned, iab_pin) {
-                            pins.push((format!("ST 2067-201:{}", iab.label()), PinOption::Iab));
+                            let src = (format!("ST 2067-201:{}", iab.label()), PinOption::Iab);
+                            if !pins.contains(&src) {
+                                pins.push(src);
+                            }
                         }
                         pinned_message(
                             &applied,
@@ -3496,7 +3724,7 @@ impl Imferno {
                 for issue in crate::mxf::essence::validate_mxf_essence_from_reader(
                     reader(),
                     path,
-                    spec_ed,
+                    file_ed,
                     c1.edition,
                 ) {
                     let issue = issue.with_context("asset_uuid", asset.id.to_string());
@@ -3526,8 +3754,18 @@ impl Imferno {
                             )
                         }) {
                         Ok(regxml) => {
+                            for issue in self.track_file_identity_issues(
+                                &pkl.id,
+                                asset.id,
+                                path,
+                                Some(&regxml),
+                                spec_ed,
+                                &pins,
+                            ) {
+                                report.add(issue);
+                            }
                             for issue in crate::mxf::audio_mca::check_audio_mca(
-                                &regxml, path, spec_ed, c4.edition,
+                                &regxml, path, file_ed, c4.edition,
                             ) {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
@@ -3538,7 +3776,7 @@ impl Imferno {
                                 audio_files.insert(asset.id, audio);
                             }
                             for issue in
-                                crate::mxf::timed_text::check_timed_text(&regxml, path, spec_ed)
+                                crate::mxf::timed_text::check_timed_text(&regxml, path, file_ed)
                             {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
@@ -3581,6 +3819,16 @@ impl Imferno {
                                 crate::mxf::metadata::regxml_error_issue(path, &e)
                                     .with_context("asset_uuid", asset.id.to_string()),
                             );
+                            for issue in self.track_file_identity_issues(
+                                &pkl.id,
+                                asset.id,
+                                path,
+                                None,
+                                spec_ed,
+                                &pins,
+                            ) {
+                                report.add(issue);
+                            }
                         }
                     }
                 }
@@ -3671,6 +3919,10 @@ impl Imferno {
                     (&imferno::EditionAssumed, c1.assumed),
                     (&imferno::EditionAssumed, c4.assumed),
                     (&imferno::EditionAssumed, iab_assumed),
+                    (&imferno::EditionAssumed, file_core.assumed),
+                    (&imferno::EditionAssumed, file_core_notice),
+                    (&imferno::EditionAssumed, iab_file_notice),
+                    (&imferno::EditionConflict, file_core.conflict),
                     (&imferno::EditionConflict, c1.conflict),
                     (&imferno::EditionConflict, c4.conflict),
                 ];
@@ -3691,9 +3943,8 @@ impl Imferno {
             let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
             cpls.sort_by_key(|c| c.id.to_string());
             for cpl in cpls {
-                let ed = core_pin
-                    .map(|p| p.edition)
-                    .or_else(|| crate::validation::cpl_core_edition(cpl).map(|c| c.edition))
+                let ed = crate::validation::cpl_core_edition_with(cpl, &pins)
+                    .map(|c| c.edition)
                     .unwrap_or(spec_ed);
                 for issue in crate::mxf::audio_mca::check_composition_audio(cpl, &audio_files, ed) {
                     report.add(issue);
@@ -3702,9 +3953,9 @@ impl Imferno {
         }
     }
 
-    /// The ST 377-1 / ST 377-4 editions of track file `id`: from the pinned
-    /// ST 2067-2 edition (`core_pin`), else the determined ST 2067-2 editions
-    /// of the CPLs that reference it, else the package's (`package`: edition,
+    /// The ST 377-1 / ST 377-4 editions of track file `id`: from the
+    /// determined ST 2067-2 editions of the CPLs that reference it (under
+    /// `pins`), else the package's (`package`: edition,
     /// determined) when determined; plus the ST 2067-201 edition `iab` of the
     /// CPL IAB Virtual Tracks that reference it. An assumed edition is not
     /// evidence ([`crate::validation::mxf_editions`] then uses what every
@@ -3713,7 +3964,7 @@ impl Imferno {
         &self,
         id: &ImfUuid,
         subject: &str,
-        core_pin: Option<St2067_2Edition>,
+        pins: &crate::validation::Pins,
         iab: Option<crate::catalogue::st2067_201::St2067_201Edition>,
         package: (St2067_2Edition, bool),
     ) -> (
@@ -3724,11 +3975,9 @@ impl Imferno {
             .referencing_cpls(id)
             .into_iter()
             .filter_map(|cpl| {
-                core_pin.or_else(|| {
-                    crate::validation::cpl_core_edition(cpl)
-                        .filter(|c| c.determined)
-                        .map(|c| c.edition)
-                })
+                crate::validation::cpl_core_edition_with(cpl, pins)
+                    .filter(|c| c.determined)
+                    .map(|c| c.edition)
             })
             .collect();
         if cores.is_empty() && package.1 {
@@ -3738,6 +3987,247 @@ impl Imferno {
     }
 
     /// The CPLs any of whose Virtual Tracks reference track file `id`.
+    /// ST 2067-2 Track File identification of the MXF asset `id` that PKL
+    /// `pkl_id` lists, from its header metadata (`regxml`, `None` when it
+    /// did not convert): §5.1.5 form of the Top-level File Package UID,
+    /// 2013 §7.2 / 2016, 2020 §7.3.1 (the Packing List Asset Id, under the
+    /// package edition `spec_ed`) and §6.5 (the CPL TrackFileIds that
+    /// resolve to the file, under each CPL's edition under `pins`). When
+    /// the Top-level File Package cannot be told, a coverage notice.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn track_file_identity_issues(
+        &self,
+        pkl_id: &ImfUuid,
+        id: ImfUuid,
+        path: &Path,
+        regxml: Option<&str>,
+        spec_ed: St2067_2Edition,
+        pins: &crate::validation::Pins,
+    ) -> Vec<ValidationIssue> {
+        use crate::mxf::identification::{top_level_file_package, TopLevelPackage};
+        let file = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let at = |issue: ValidationIssue| {
+            issue
+                .with_location(Location::new().with_file(path.to_path_buf()))
+                .with_context("asset_uuid", id.to_string())
+        };
+        let not_validated = |why: String| {
+            vec![at(ValidationIssue::from_rule(
+                &imferno::TrackFileIdentityNotValidated,
+                ImfernoEdition::Current,
+                format!(
+                    "Track File '{file}' ({id}): {why}, so its Packing List Asset Id and the CPL \
+                     TrackFileIds that resolve to it were not compared with its Top-level File \
+                     Package UID"
+                ),
+            ))]
+        };
+        let umid = match regxml.map(top_level_file_package) {
+            None => return not_validated("its header metadata could not be read".into()),
+            Some(TopLevelPackage::NotFound) => {
+                return not_validated(
+                    "no File Package referenced by its Material Package was found".into(),
+                )
+            }
+            Some(TopLevelPackage::Several(v)) => {
+                return not_validated(format!(
+                    "its Material Package references {} File Packages",
+                    v.len()
+                ))
+            }
+            Some(TopLevelPackage::One(u)) => u,
+        };
+        let material = ImfUuid(umid.material_number());
+        let mut issues = Vec::new();
+        if !umid.has_imf_form() {
+            issues.extend(
+                pkg_issue(
+                    &st2067_2::PackageUidForm,
+                    spec_ed,
+                    format!(
+                        "Track File '{file}' ({id}) has Top-level File Package UID {umid}; its \
+                         first 16 bytes shall be 060a2b34.01010105.01010f20.13000000"
+                    ),
+                )
+                .map(at),
+            );
+        }
+        if material != id {
+            issues.extend(
+                pkg_issue(
+                    &st2067_2::AssetIdPackageUidMismatch,
+                    spec_ed,
+                    format!(
+                        "PKL {pkl_id} lists Track File '{file}' as {id}, but the material number \
+                         of its Top-level File Package UID {umid} is {material}"
+                    ),
+                )
+                .map(at),
+            );
+            let mut cpls = self.referencing_cpls(&id);
+            cpls.sort_by_key(|c| c.id.to_string());
+            for cpl in cpls {
+                let ed = crate::validation::cpl_core_edition_with(cpl, pins)
+                    .map(|c| c.edition)
+                    .unwrap_or(spec_ed);
+                issues.push(
+                    at(ValidationIssue::from_rule(
+                        &st2067_2::TrackFileIdPackageUidMismatch,
+                        ed,
+                        format!(
+                        "CPL {} TrackFileId {id} resolves to Track File '{file}', whose Top-level \
+                         File Package UID {umid} has material number {material}",
+                        cpl.id
+                    ),
+                    ))
+                    .with_location(
+                        Location::new()
+                            .with_cpl(cpl.id)
+                            .with_file(path.to_path_buf()),
+                    ),
+                );
+            }
+        }
+        issues
+    }
+
+    /// The ST 2067-2 edition of track file `id`, for its ST 2067-2 MXF rules:
+    /// the determined editions (under `pins`) of the CPLs that reference it,
+    /// else the package's (`package`: edition, determined). CPLs that
+    /// disagree leave it assumed (the newest, announced on the file). With
+    /// it, the cplSpec / iabSpec pins it follows from (none for a coreSpec
+    /// pin, which sets the package edition itself), and the notice for a
+    /// file checked against its CPLs' edition rather than the package's
+    /// (not set by pins; announced, the switch is not silent).
+    #[allow(clippy::type_complexity)]
+    fn track_file_core_edition(
+        &self,
+        id: &ImfUuid,
+        pins: &crate::validation::Pins,
+        package: (St2067_2Edition, bool),
+    ) -> (
+        crate::validation::EditionChoice<St2067_2Edition>,
+        Vec<(String, crate::validation::PinOption)>,
+        Option<String>,
+    ) {
+        use crate::diagnostics::Edition;
+        let fallback = crate::validation::EditionChoice {
+            edition: package.0,
+            determined: package.1,
+            assumed: None,
+            conflict: None,
+            pinned: None,
+        };
+        if pins.core.is_some() {
+            return (fallback, Vec::new(), None);
+        }
+        let mut cpls = self.referencing_cpls(id);
+        cpls.sort_by_key(|c| c.id.to_string());
+        let mut evidence = Vec::new();
+        let mut sources: Vec<(String, crate::validation::PinOption)> = Vec::new();
+        let mut cpl_ids = Vec::new();
+        for cpl in cpls {
+            let Some(c) = crate::validation::cpl_core_edition_with(cpl, pins) else {
+                continue;
+            };
+            if !c.determined {
+                continue;
+            }
+            if c.pinned.is_some() {
+                for src in crate::validation::core_pin_sources(cpl, pins, c.edition) {
+                    if !sources.contains(&src) {
+                        sources.push(src);
+                    }
+                }
+            }
+            cpl_ids.push(format!("CPL {}", cpl.id));
+            evidence.push(crate::validation::Evidence::one(
+                c.edition,
+                format!("CPL {} is ST 2067-2:{}", cpl.id, c.edition.label()),
+            ));
+        }
+        if evidence.is_empty() {
+            return (fallback, Vec::new(), None);
+        }
+        let choice = crate::validation::resolve_edition(
+            "this MXF file",
+            "",
+            St2067_2Edition::all(),
+            &evidence,
+        );
+        if !choice.determined {
+            sources.clear();
+        }
+        let notice = (choice.determined
+            && choice.edition != package.0
+            && sources.is_empty()
+            && choice.conflict.is_none())
+        .then(|| {
+            format!(
+                "This MXF file is checked against ST 2067-2:{ed}, not the package's \
+                 ST 2067-2:{pkg}: every CPL that references it is ST 2067-2:{ed} ({}). MXF \
+                 carries no namespace, so its ST 2067-2 edition is taken from the CPLs that \
+                 use it. If you know the edition, pin it (coreSpec / --core-spec).",
+                cpl_ids.join(", "),
+                ed = choice.edition.label(),
+                pkg = package.0.label(),
+            )
+        });
+        (choice, sources, notice)
+    }
+
+    /// The ST 2067-201 edition of IAB track file `id`, from the CPLs whose
+    /// IAB Virtual Tracks reference it (under `pins`); `None` when none
+    /// does. One CPL, or CPLs that agree: its edition (the CPL announces it
+    /// when assumed). CPLs that disagree: the newest, assumed, with the
+    /// file's own notice (`true`).
+    #[allow(clippy::type_complexity)]
+    fn track_file_iab_edition(
+        &self,
+        id: &ImfUuid,
+        pins: &crate::validation::Pins,
+    ) -> Option<(
+        crate::validation::EditionChoice<crate::catalogue::st2067_201::St2067_201Edition>,
+        bool,
+    )> {
+        use crate::catalogue::st2067_201::St2067_201Edition;
+        use crate::diagnostics::Edition;
+        let choices: Vec<_> = self
+            .iab_referencing_cpls(id)
+            .into_iter()
+            .map(|cpl| (cpl.id, crate::validation::cpl_iab_edition(cpl, pins)))
+            .collect();
+        let (_, first) = choices.first()?;
+        if choices.iter().all(|(_, c)| c.edition == first.edition) {
+            return Some((first.clone(), false));
+        }
+        let evidence: Vec<_> = choices
+            .iter()
+            .map(|(cpl, c)| {
+                crate::validation::Evidence::one(
+                    c.edition,
+                    format!(
+                        "CPL {cpl} is ST 2067-201:{}{}",
+                        c.edition.label(),
+                        if c.determined { "" } else { " (assumed)" }
+                    ),
+                )
+            })
+            .collect();
+        Some((
+            crate::validation::resolve_edition(
+                "this MXF file",
+                "",
+                St2067_201Edition::all(),
+                &evidence,
+            ),
+            true,
+        ))
+    }
+
     fn referencing_cpls(&self, id: &ImfUuid) -> Vec<&CompositionPlaylist> {
         self.composition_playlists
             .values()
@@ -3756,8 +4246,7 @@ impl Imferno {
 
     /// The CPLs whose IAB Virtual Tracks reference track file `id`.
     fn iab_referencing_cpls(&self, id: &ImfUuid) -> Vec<&CompositionPlaylist> {
-        // Sorted by id: the first one decides the file's IAB edition, the
-        // same one in every run.
+        // Sorted by id: the same order (and notices) in every run.
         let mut cpls: Vec<&CompositionPlaylist> = self
             .composition_playlists
             .values()
@@ -3832,7 +4321,7 @@ impl Imferno {
                         report.add(
                             ValidationIssue::from_rule(
                                 &st2067_3::SegmentDuration,
-                                crate::validation::cpl_edition(cpl, None, None).edition,
+                                crate::validation::cpl_edition(cpl, &Default::default()).edition,
                                 format!(
                                     "Segment {} has mismatched virtual track durations: \
                                      track {} = {:.6}s but track {} = {:.6}s",
@@ -4391,6 +4880,40 @@ mod loading_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ST 2067-2:2016 and :2020 cite ST 429-9:2014 (dated, §3); 2013 cites
+    /// no ST 429-9 edition (review 2026-11 L10). The notice is given only
+    /// when the package edition does not settle it.
+    #[test]
+    fn st429_9_notice_follows_the_package_edition() {
+        use crate::catalogue::st429_9::{AssetListEmpty, St429_9Edition};
+        let count = |edition: St2067_2Edition, determined: bool| {
+            let mut report = ValidationReport::new(ValidationProfile::SMPTE);
+            report.add(ValidationIssue::from_rule(
+                &AssetListEmpty,
+                St429_9Edition::V2014,
+                "empty",
+            ));
+            let package = PackageEdition {
+                edition,
+                determined,
+                assumed: None,
+                conflict: None,
+                pinned: None,
+            };
+            Imferno::st429_9_edition_notice(&mut report, &package);
+            report
+                .info
+                .iter()
+                .chain(&report.warnings)
+                .filter(|i| i.is(&imferno::EditionAssumed))
+                .count()
+        };
+        assert_eq!(count(St2067_2Edition::V2016, true), 0);
+        assert_eq!(count(St2067_2Edition::V2020, true), 0);
+        assert_eq!(count(St2067_2Edition::V2013, true), 1);
+        assert_eq!(count(St2067_2Edition::V2020, false), 1);
+    }
 
     fn test_data(name: &str) -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -6345,9 +6868,10 @@ mod tests {
         }
     }
 
-    /// A document that failed to parse (here a CPL, reported as
-    /// XmlAssetParseError, a Warning, or a Packing List, PklParseError) was
-    /// not validated, also when the finding is turned off.
+    /// A document that failed to parse (an XML asset, XmlAssetParseError, a
+    /// CPL imferno cannot read, CplUnparseable, both Warnings, or a Packing
+    /// List, PklParseError) was not validated, also when the finding is
+    /// turned off.
     #[test]
     fn document_that_failed_to_parse_is_not_fully_validated() {
         use crate::diagnostics::rules::RuleSeverity;
@@ -6384,8 +6908,14 @@ mod tests {
                 "<PackingList><Id>broken</Id></PackingList>".to_string(),
             ),
         ]);
+        let mut xml_files = cpl_files.clone();
+        xml_files.insert(
+            "CPL.xml".to_string(),
+            "<?xml version=\"1.0\"?><SomethingElse/>".to_string(),
+        );
         for (files, rule) in [
-            (cpl_files, imferno::XmlAssetParseError.id().0),
+            (xml_files, imferno::XmlAssetParseError.id().0),
+            (cpl_files, imferno::CplUnparseable.id().0),
             (pkl_files, imferno::PklParseError.id().0),
         ] {
             for off in [false, true] {

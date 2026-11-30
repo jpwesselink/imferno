@@ -922,9 +922,9 @@ export interface IABEssenceDescriptor {
    */
   ContainerFormat?: string | null;
   /**
-   * ST 2067-201 §5.9: ElectrospatialFormulation shall NOT be present.
+   * ST 2067-201 §5.9: if present, ElectrospatialFormulation shall be 15 (multi-channel mode default). Kept as written: RegXML writes the enumeration as its register symbol (`ElectroSpatialFormulation_MultiChannelMode`), some writers as the number. See `IABEssenceDescriptor::electrospatial_formulation_value`.
    */
-  ElectrospatialFormulation?: number | null;
+  ElectrospatialFormulation?: string | null;
   InstanceID?: string | null;
   LinkedTrackID?: number | null;
   /**
@@ -1106,6 +1106,10 @@ export interface WAVEPCMDescriptor {
   InstanceID?: string | null;
   LinkedTrackID?: number | null;
   QuantizationBits?: number | null;
+  /**
+   * ST 2067-2 Annex F (2013, 2016) / Annex E (2020): the edit rate of the image the audio is designed to sync to (§5.3.5 Table 6).
+   */
+  ReferenceImageEditRate?: EditRate | null;
   SampleRate?: EditRate | null;
   SubDescriptors?: AudioSubDescriptors | null;
 }
@@ -1127,6 +1131,9 @@ export interface SoundfieldGroupLabelSubDescriptor {
    */
   RFC5646SpokenLanguage?: LanguageTag | null;
 }
+/**
+ * The CPL's `ExtensionProperties`: ApplicationIdentification (the Application IDs of every ST 2067-2 instance, space-separated), MaxCLL and MaxFALL.
+ */
 export interface ExtensionProperties {
   applicationIdentification?: string | null;
   maxCLL?: number | null;

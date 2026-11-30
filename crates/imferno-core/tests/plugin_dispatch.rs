@@ -132,10 +132,10 @@ fn uri_and_sequence_presence_dedupe_to_one_iab_validator() {
 // ── Pinned-selection semantics ───────────────────────────────────────────────
 
 #[test]
-fn pinned_app_uris_suppress_sequence_presence_auto_add() {
-    // When the caller explicitly pins application URIs, auto plug-in
-    // dispatch must respect the pin — even if the CPL carries IAB
-    // sequences.
+fn pinned_app_uris_keep_sequence_presence_plugins() {
+    // Pinned application URIs replace the application-profile validators
+    // only: the IAB plug-in, signalled by the CPL's IAB Sequences, still
+    // runs (review 2026-11 H3: the pin used to drop its SHALLs silently).
     let xml =
         read_fixture("test-data/IAB/CompleteIMP/CPL_e0265fda-cb35-4e35-a4e4-4f44d82d2a52.xml");
     let cpl = parse_cpl(&xml).expect("IAB CompleteIMP CPL should parse");
@@ -147,9 +147,10 @@ fn pinned_app_uris_suppress_sequence_presence_auto_add() {
     });
     let validators = registry.resolve_for_cpl(&cpl);
     let ids: Vec<&str> = validators.iter().map(|v| v.spec_id()).collect();
-    assert!(
-        !ids.iter().any(|id| id.contains("2067-201")),
-        "pinned app selection must suppress auto plug-in dispatch; got: {ids:?}"
+    assert_eq!(
+        ids.iter().filter(|id| id.contains("2067-201")).count(),
+        1,
+        "pinned app selection keeps the IAB plug-in; got: {ids:?}"
     );
 }
 
@@ -157,7 +158,8 @@ fn pinned_app_uris_suppress_sequence_presence_auto_add() {
 
 /// Every ST 2067-201 edition (2019, 2021, 2026) uses the 2019 namespace. The
 /// dated references decide: 2019 cites ST 2067-2:2016, 2021 and 2026 cite
-/// ST 2067-2:2020. A determined 2016 core gives 2019; a 2020 core leaves
+/// ST 2067-2:2020. A determined 2016 core gives 2019, announced as inferred
+/// (review 2026-11 M1); a 2020 core leaves
 /// 2021 and 2026, so the newest is applied and announced; a pin wins.
 #[test]
 fn iab_edition_follows_the_core_edition_unless_pinned() {
@@ -175,7 +177,11 @@ fn iab_edition_follows_the_core_edition_unless_pinned() {
     // The CPL is ST 2067-2:2016 (App #2E 2016, 2016 cc namespace).
     assert_eq!(iab.spec_id(), "ST 2067-201:2019 (IAB Level 0 Plug-in)");
     let issues = iab.validate_cpl(&cpl);
-    assert!(!issues.iter().any(|i| i.is(&EditionAssumed)), "{issues:#?}");
+    let inferred: Vec<_> = issues.iter().filter(|i| i.is(&EditionAssumed)).collect();
+    assert_eq!(inferred.len(), 1, "{issues:#?}");
+    assert!(inferred[0]
+        .message
+        .contains("checked against ST 2067-201:2019, which its core edition cites"));
     assert!(!issues
         .iter()
         .any(|i| i.rule.0 == "ST2067-201/IabChannelSubDescriptorRecommended"));
@@ -225,8 +231,11 @@ fn iab_uri_validator_resolves_the_edition_per_cpl() {
         read_fixture("test-data/IAB/CompleteIMP/CPL_e0265fda-cb35-4e35-a4e4-4f44d82d2a52.xml");
     let mut cpl = parse_cpl(&xml).expect("IAB CompleteIMP CPL should parse");
     let v = get_validator(URI_2019).expect("IAB validator");
-    // Core ST 2067-2:2016 is determined: ST 2067-201:2019, nothing announced.
-    assert!(!v.validate_cpl(&cpl).iter().any(|i| i.is(&EditionAssumed)));
+    // Core ST 2067-2:2016 is determined: ST 2067-201:2019, announced as
+    // inferred from it (review 2026-11 M1).
+    assert!(v.validate_cpl(&cpl).iter().any(|i| i.is(&EditionAssumed)
+        && i.message
+            .contains("checked against ST 2067-201:2019, which its core edition cites")));
     // Without that evidence the edition is assumed and announced.
     cpl.source_xml = None;
     cpl.extension_properties = None;

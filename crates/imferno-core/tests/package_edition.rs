@@ -33,7 +33,7 @@ fn shared_pkl_namespace_is_resolved_by_the_cpl_core_namespace() {
         ("ISXD/CompleteIMP", St2067_2Edition::V2020),
         ("IAB/CompleteIMP", St2067_2Edition::V2016),
     ] {
-        let e = package(name).package_edition(None);
+        let e = package(name).package_edition(&Default::default());
         assert_eq!(e.edition, edition, "{name}");
         assert_eq!(e.assumed, None, "{name}");
     }
@@ -45,7 +45,7 @@ fn shared_pkl_namespace_is_resolved_by_the_cpl_core_namespace() {
 #[test]
 fn missing_files_package_is_checked_against_2020_with_a_notice() {
     let pkg = package("MissingFilesAndAssetMapEntries");
-    let e = pkg.package_edition(None);
+    let e = pkg.package_edition(&Default::default());
     assert_eq!(e.edition, St2067_2Edition::V2020);
     assert!(e.assumed.is_some());
     let report = pkg.validate(&ValidationOptions::default());
@@ -71,7 +71,7 @@ fn missing_files_package_is_checked_against_2020_with_a_notice() {
 #[test]
 fn st429_8_pkl_is_an_st2067_2_2013_package() {
     let pkg = package("NYCbCrLT_3840x2160x23.98x10min");
-    let e = pkg.package_edition(None);
+    let e = pkg.package_edition(&Default::default());
     assert_eq!(e.edition, St2067_2Edition::V2013);
     assert_eq!(e.assumed, None);
     let report = pkg.validate(&ValidationOptions {
@@ -109,9 +109,12 @@ fn st429_8_pkl_is_an_st2067_2_2013_package() {
 #[test]
 fn core_spec_pins_the_package_edition() {
     let pkg = package("NYCbCrLT_3840x2160x23.98x10min");
-    let e = pkg.package_edition(Some(imferno_core::validation::CorePin::spec(
-        St2067_2Edition::V2016,
-    )));
+    let e = pkg.package_edition(&imferno_core::validation::Pins {
+        core: Some(imferno_core::validation::CorePin::spec(
+            St2067_2Edition::V2016,
+        )),
+        ..Default::default()
+    });
     assert_eq!(e.edition, St2067_2Edition::V2016);
     let report = pkg.validate(&ValidationOptions {
         core_spec: Some(CoreSpecTarget::St2067_2_2016),
@@ -131,7 +134,7 @@ fn ambiguous_edition_uses_the_newest_and_says_so() {
     for cpl in pkg.composition_playlists.values_mut() {
         cpl.source_xml = None;
     }
-    let e = pkg.package_edition(None);
+    let e = pkg.package_edition(&Default::default());
     assert_eq!(e.edition, St2067_2Edition::V2020);
     let why = e.assumed.expect("assumed");
     assert!(why.contains("ST 2067-2:2020"), "{why}");
@@ -157,7 +160,7 @@ fn package_and_cpl_core_editions_agree() {
             .expect("ExtensionProperties")
             .application_identification = Some("http://www.smpte-ra.org/ns/2067-21/2020".into());
     }
-    let e = pkg.package_edition(None);
+    let e = pkg.package_edition(&Default::default());
     assert_eq!(e.edition, St2067_2Edition::V2020);
     assert!(e.assumed.is_some());
     for cpl in pkg.composition_playlists.values() {
@@ -205,13 +208,13 @@ fn core_constraints_namespace_on_a_pkl_names_no_edition() {
     for pkl in pkg.packing_lists.values_mut() {
         pkl.namespace = PklNamespace::Smpte2067_2_2013;
     }
-    let e = pkg.package_edition(None);
+    let e = pkg.package_edition(&Default::default());
     assert_eq!(e.edition, St2067_2Edition::V2016, "{:?}", e.assumed);
     assert_eq!(e.assumed, None);
     for pkl in pkg.packing_lists.values_mut() {
         pkl.namespace = PklNamespace::Smpte2067_2_2020;
     }
-    let e = pkg.package_edition(None);
+    let e = pkg.package_edition(&Default::default());
     assert_eq!((e.edition, e.assumed), (St2067_2Edition::V2016, None));
 }
 
@@ -426,16 +429,28 @@ fn every_pinned_edition_is_announced() {
     .filter(|i| i.is(&imferno::EditionPinned) && i.location.file.is_some())
     .cloned()
     .collect();
-    assert_eq!(notices.len(), 1, "{notices:#?}");
-    let m = &notices[0].message;
+    // ST 2067-201:2021 cites ST 2067-2:2020, so the CPL, and each of its
+    // three track files, is checked against ST 2067-2:2020 (review 2026-11
+    // M26, M27).
+    assert_eq!(notices.len(), 3, "{notices:#?}");
+    assert!(notices
+        .iter()
+        .all(|n| n.message.starts_with("ST 2067-2:2020, ST 377-1:")
+            && n.message
+                .contains("Without pins, this MXF file gives ST 2067-2:2016")));
+    let m = &notices
+        .iter()
+        .find(|n| n.message.contains("ST 2067-201:2021 applied"))
+        .unwrap_or_else(|| panic!("{notices:#?}"))
+        .message;
     assert!(
         m.starts_with(
-            "ST 377-1:2019, ST 377-4:2012 and ST 2067-201:2021 applied: follow from the \
-             ST 2067-201:2021 pin (iabSpec / --iab-spec)"
+            "ST 2067-2:2020, ST 377-1:2019, ST 377-4:2012 and ST 2067-201:2021 applied: follow \
+             from the ST 2067-201:2021 pin (iabSpec / --iab-spec)"
         ),
         "{m}"
     );
-    assert!(m.contains("gives ST 377-1:2011"), "{m}");
+    assert!(m.contains("gives ST 2067-2:2016, ST 377-1:2011"), "{m}");
 }
 
 /// What the unpinned resolution would have reported, and document evidence

@@ -157,7 +157,8 @@ fn codes(report: &ValidationReport) -> Vec<String> {
 
 const PKL1: &str = "11111111-1111-4111-8111-111111111111";
 const PKL2: &str = "44444444-4444-4444-8444-444444444444";
-const A_BIN: &str = "22222222-2222-4222-8222-222222222222";
+/// Not a Table 19 asset: a Type 5 Id (ST 2067-2:2016/2020 §7.3.1).
+const A_BIN: &str = "22222222-2222-5222-8222-222222222222";
 
 /// K8 (review A3-3). ST 2067-2:2016 Annex K / 2020 Annex J: "the
 /// algorithm used to compute the value of the Hash element shall be
@@ -1506,13 +1507,14 @@ fn asset_map_file_name_is_not_checked_for_a_2013_package() {
     );
 }
 
-/// The findings about asset `A_BIN` other than an unreadable-file IoError.
+/// The findings about asset `A_BIN` other than an unreadable-file IoError
+/// and the version of its Id (from the Packing List, not the file).
 #[cfg(unix)]
 fn asset_findings_other_than_io(report: &ValidationReport) -> Vec<String> {
     all(report)
         .iter()
         .filter(|i| i.context.get("asset_uuid").map(String::as_str) == Some(A_BIN))
-        .filter(|i| !i.is(&imferno::IoError))
+        .filter(|i| !i.is(&imferno::IoError) && !i.is(&st2067_2::UuidNotVersion4))
         .map(|i| format!("{}: {}", i.code, i.message))
         .collect()
 }

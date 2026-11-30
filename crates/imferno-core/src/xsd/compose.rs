@@ -39,13 +39,16 @@
 //! for those islands the 2067-2 declarations are merged into the CPL schema
 //! and the island's 2067-2 namespace is mapped onto the CPL namespace.
 //!
-//! Islands keep their source position: the cut-out text is preceded by as
-//! many line breaks and spaces as preceded it in the original document, and
-//! the in-scope namespace declarations are added to the island's start tag
-//! (same line), so line numbers in the findings are those of the original
-//! document.
+//! Islands are cut out as they are, with the in-scope namespace
+//! declarations added to their start tag. The island text records which of
+//! its bytes were copied from where in the original document, so a finding
+//! in an island is reported at its line and column in the original
+//! document. Islands are not padded to their original position: that would
+//! make the pass quadratic in the size of the document.
 
 use std::borrow::Cow;
+use std::collections::HashMap;
+use std::ops::Range;
 
 use uppsala::{Document, NodeId, NodeKind};
 
@@ -176,15 +179,19 @@ fn rewrite_element_tag(tag: &str, ds_prefix: &str, prepared: &mut Prepared) -> S
 /// resolves to a namespace outside `known`: the instance names a type from a
 /// schema imferno does not have (e.g. the ST 2067-101 OPL macro types), so
 /// the element was not checked, which is not the same as invalid. Returns
-/// the remaining errors and the skipped `{ns}T` names. A type in a known
-/// namespace that does not exist stays an error.
+/// the remaining errors and adds the skipped `{ns}T` names to `skipped`. A
+/// type in a known namespace that does not exist stays an error. `src` is
+/// the text `doc` was parsed from.
 pub(super) fn split_unknown_xsi_types(
     errors: Vec<uppsala::ValidationError>,
     doc: &Document,
+    src: &str,
     known: &[&str],
-) -> (Vec<uppsala::ValidationError>, Vec<String>) {
+    skipped: &mut Vec<String>,
+) -> Vec<uppsala::ValidationError> {
     let mut kept = Vec::new();
-    let mut skipped = Vec::new();
+    // Built on the first "xsi:type not found" error only.
+    let mut elements: Option<HashMap<(usize, usize), NodeId>> = None;
     for err in errors {
         let foreign = err
             .message
@@ -192,7 +199,8 @@ pub(super) fn split_unknown_xsi_types(
             .and_then(|r| r.split_once("' not found"))
             .and_then(|(qname, _)| {
                 let (prefix, local) = qname.split_once(':').unwrap_or(("", qname));
-                let node = element_at(doc, err.line?, err.column?)?;
+                let at = elements.get_or_insert_with(|| element_positions(doc, src));
+                let node = *at.get(&(err.line?, err.column?))?;
                 let ns = resolve_prefix(doc, node, prefix)?;
                 (!known.contains(&ns.as_str())).then(|| format!("{{{ns}}}{local}"))
             });
@@ -205,16 +213,60 @@ pub(super) fn split_unknown_xsi_types(
             None => kept.push(err),
         }
     }
-    (kept, skipped)
+    kept
 }
 
-fn element_at(doc: &Document, line: usize, column: usize) -> Option<NodeId> {
-    let root = doc.document_element()?;
+/// Every element of `doc` (parsed from `src`) by its line and column.
+fn element_positions(doc: &Document, src: &str) -> HashMap<(usize, usize), NodeId> {
+    let lines = LineIndex::new(src);
+    let Some(root) = doc.document_element() else {
+        return HashMap::new();
+    };
     std::iter::once(root)
         .chain(doc.descendants(root))
-        .find(|&n| {
-            doc.element(n).is_some() && doc.node_line(n) == line && doc.node_column(n) == column
-        })
+        .filter(|&n| doc.element(n).is_some())
+        .filter_map(|n| Some((lines.position(doc.node_range(n)?.start), n)))
+        .collect()
+}
+
+/// Byte offsets of the line breaks of a text, for line/column lookups in
+/// O(log n). (uppsala's `node_line` / `node_column` scan the document from
+/// its start on every call.) Lines and columns are 1-based; a column counts
+/// bytes, as uppsala's do.
+struct LineIndex {
+    newlines: Vec<usize>,
+}
+
+impl LineIndex {
+    fn new(text: &str) -> Self {
+        LineIndex {
+            newlines: text
+                .bytes()
+                .enumerate()
+                .filter(|(_, b)| *b == b'\n')
+                .map(|(i, _)| i)
+                .collect(),
+        }
+    }
+
+    fn position(&self, byte: usize) -> (usize, usize) {
+        let line = self.newlines.partition_point(|&nl| nl < byte);
+        let start = match line {
+            0 => 0,
+            n => self.newlines[n - 1] + 1,
+        };
+        (line + 1, byte - start + 1)
+    }
+
+    /// Byte offset of `(line, column)`, if that line exists.
+    fn offset(&self, line: usize, column: usize) -> Option<usize> {
+        let start = match line {
+            0 => return None,
+            1 => 0,
+            n => self.newlines.get(n - 2)? + 1,
+        };
+        Some(start + column.saturating_sub(1))
+    }
 }
 
 fn resolve_prefix(doc: &Document, node: NodeId, prefix: &str) -> Option<String> {
@@ -255,7 +307,10 @@ struct IslandSchema {
     globals: Vec<String>,
 }
 
-/// Validate the islands of `doc` (see the module docs).
+/// Validate the islands of `doc` (see the module docs). Returns the
+/// findings and, as [`split_unknown_xsi_types`] does for the primary pass,
+/// the `{ns}T` names of `xsi:type`s from namespaces imferno has no schema
+/// for.
 pub(super) fn validate_islands(
     src: &str,
     doc: &Document,
@@ -264,14 +319,17 @@ pub(super) fn validate_islands(
     foreign: &[Foreign],
     cpl_id: Option<crate::assetmap::ImfUuid>,
     schema: XsdSchema,
-) -> Vec<ValidationIssue> {
+) -> (Vec<ValidationIssue>, Vec<String>) {
     let has_ds = !(prepared.typed.is_empty() && prepared.refs.is_empty());
+    let mut unchecked_types = Vec::new();
     if !has_ds && foreign.is_empty() {
-        return Vec::new();
+        return (Vec::new(), unchecked_types);
     }
     let Some(root) = doc.document_element() else {
-        return Vec::new();
+        return (Vec::new(), unchecked_types);
     };
+    let lines = LineIndex::new(src);
+    let known = known_namespaces(prepared, foreign);
 
     let mut compiled: Vec<(&str, Result<IslandSchema, String>)> = Vec::new();
     let mut issues = Vec::new();
@@ -296,21 +354,27 @@ pub(super) fn validate_islands(
             && ns == XMLDSIG_NS
         {
             if doc.parent(node) == Some(root) && !prepared.refs.iter().any(|r| r == local) {
-                issues.push(position_issue(
-                    doc,
-                    node,
-                    format!(
-                        "Unexpected element '{{{XMLDSIG_NS}}}{local}': the schema allows only {} here",
-                        prepared
-                            .refs
-                            .iter()
-                            .map(|r| format!("ds:{r}"))
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    ),
-                    cpl_id,
-                    schema,
-                ));
+                // With no `ref="ds:E"` slot at all (the SCM declares its own
+                // `Signature`), the element sits where the primary schema
+                // expects another one, and the primary pass reports it.
+                if !prepared.refs.is_empty() {
+                    issues.push(position_issue(
+                        doc,
+                        &lines,
+                        node,
+                        format!(
+                            "Unexpected element '{{{XMLDSIG_NS}}}{local}': the schema allows only {} here",
+                            prepared
+                                .refs
+                                .iter()
+                                .map(|r| format!("ds:{r}"))
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        ),
+                        cpl_id,
+                        schema,
+                    ));
+                }
                 continue;
             }
             (XMLDSIG_NS, None, false)
@@ -353,7 +417,7 @@ pub(super) fn validate_islands(
                     )
                     .with_location(cpl_location(cpl_id)),
                 );
-                return issues;
+                return (issues, unchecked_types);
             }
         };
         // Lax processing: an element without a global declaration is not
@@ -362,13 +426,11 @@ pub(super) fn validate_islands(
             continue;
         }
 
-        let Some(mut text) = island_text(src, doc, node, rename) else {
+        let collapse = collapse.then_some((island_ns, prepared.tns.as_str()));
+        let Some(island) = Island::cut(src, doc, node, rename, collapse) else {
             continue;
         };
-        if collapse {
-            text = collapse_namespace(&text, island_ns, &prepared.tns);
-        }
-        let island = match uppsala::parse(&text) {
+        let island_doc = match uppsala::parse(&island.text) {
             Ok(d) => d,
             // The island is a well-formed part of a well-formed document;
             // a parse failure here is an engine fault, not a finding.
@@ -384,7 +446,22 @@ pub(super) fn validate_islands(
                 continue;
             }
         };
-        for err in super::drop_redundant(island_schema.validator.validate(&island)) {
+        let errors = split_unknown_xsi_types(
+            super::drop_redundant(island_schema.validator.validate(&island_doc)),
+            &island_doc,
+            &island.text,
+            &known,
+            &mut unchecked_types,
+        );
+        let island_lines = LineIndex::new(&island.text);
+        for mut err in errors {
+            if let (Some(line), Some(column)) = (err.line, err.column) {
+                if let Some(at) = island_lines.offset(line, column) {
+                    let (line, column) = lines.position(island.original_offset(at));
+                    err.line = Some(line);
+                    err.column = Some(column);
+                }
+            }
             let mut issue = super::translate(err, cpl_id, schema);
             if let Some(element) = rename {
                 issue.message = format!(
@@ -398,7 +475,7 @@ pub(super) fn validate_islands(
             issues.push(issue);
         }
     }
-    issues
+    (issues, unchecked_types)
 }
 
 /// `inside` with the lifetime of the foreign table (namespaces are
@@ -515,44 +592,51 @@ fn merge_into_primary(
     ))
 }
 
-/// Rebind every `xmlns` / `xmlns:p` declaration of `from` in `text` to `to`.
-fn collapse_namespace(text: &str, from: &str, to: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(at) = rest.find("xmlns") {
-        out.push_str(&rest[..at]);
-        let tail = &rest[at..];
+/// Ranges of the values of the `xmlns` / `xmlns:p` declarations in `text`
+/// that bind `ns`.
+fn namespace_rebinds(text: &str, ns: &str) -> Vec<Range<usize>> {
+    let mut found = Vec::new();
+    let mut pos = 0;
+    while let Some(rel) = text[pos..].find("xmlns") {
+        let at = pos + rel;
+        let tail = &text[at..];
         // xmlns[:prefix] = "value"
         let name_len = tail
             .find(|c: char| c.is_whitespace() || c == '=')
             .unwrap_or(tail.len());
         let after_name = &tail[name_len..];
-        let trimmed = after_name.trim_start();
-        let replaced = trimmed.strip_prefix('=').and_then(|v| {
+        let value = after_name.trim_start().strip_prefix('=').and_then(|v| {
             let v = v.trim_start();
             let quote = v.chars().next().filter(|q| *q == '"' || *q == '\'')?;
             let body = &v[1..];
             let end = body.find(quote)?;
-            (&body[..end] == from).then(|| {
-                let consumed = tail.len() - body[end + 1..].len();
-                (
-                    format!("{}={quote}{to}{quote}", &tail[..name_len]),
-                    consumed,
-                )
-            })
+            let start = text.len() - body.len();
+            Some(start..start + end)
         });
-        match replaced {
-            Some((decl, consumed)) => {
-                out.push_str(&decl);
-                rest = &tail[consumed..];
+        match value {
+            Some(range) => {
+                pos = range.end + 1;
+                if &text[range.clone()] == ns {
+                    found.push(range);
+                }
             }
-            None => {
-                out.push_str("xmlns");
-                rest = &tail[5..];
-            }
+            None => pos = at + 5,
         }
     }
-    out.push_str(rest);
+    found
+}
+
+/// Rebind every `xmlns` / `xmlns:p` declaration of `from` in `text` to `to`.
+#[cfg(test)]
+fn collapse_namespace(text: &str, from: &str, to: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut pos = 0;
+    for range in namespace_rebinds(text, from) {
+        out.push_str(&text[pos..range.start]);
+        out.push_str(to);
+        pos = range.end;
+    }
+    out.push_str(&text[pos..]);
     out
 }
 
@@ -565,13 +649,13 @@ fn cpl_location(cpl_id: Option<crate::assetmap::ImfUuid>) -> Location {
 
 fn position_issue(
     doc: &Document,
+    lines: &LineIndex,
     node: NodeId,
     message: String,
     cpl_id: Option<crate::assetmap::ImfUuid>,
     schema: XsdSchema,
 ) -> ValidationIssue {
-    let line = doc.node_line(node);
-    let column = doc.node_column(node);
+    let (line, column) = lines.position(doc.node_range(node).map_or(0, |r| r.start));
     let mut loc = cpl_location(cpl_id);
     if let Some(e) = doc.element(node) {
         loc = loc.with_path(e.name.local_name.to_string());
@@ -584,72 +668,142 @@ fn position_issue(
     .with_location(loc)
 }
 
-/// Cut the element `node` out of `src` as a standalone document that keeps
-/// its line/column position. With `rename`, the root becomes the xmldsig
-/// element of that name.
-fn island_text(src: &str, doc: &Document, node: NodeId, rename: Option<&str>) -> Option<String> {
-    let range = doc.node_range(node)?;
-    let text = src.get(range)?;
-    let elem = doc.element(node)?;
+/// An element cut out of the instance as a standalone document.
+struct Island {
+    text: String,
+    /// Where each piece of `text` comes from, in order of its start in
+    /// `text`.
+    pieces: Vec<(usize, Origin)>,
+}
 
-    // In-scope namespace declarations from the ancestors (nearest wins)
-    // that the element does not redeclare itself.
-    let mut decls: Vec<(String, String)> = Vec::new();
-    let own: Vec<&str> = elem
-        .namespace_declarations
-        .iter()
-        .map(|(p, _)| p.as_ref())
-        .collect();
-    for anc in doc.ancestors(node) {
-        let Some(NodeKind::Element(a)) = doc.node_kind(anc) else {
-            continue;
-        };
-        for (p, uri) in &a.namespace_declarations {
-            if own.contains(&p.as_ref()) || decls.iter().any(|(q, _)| q == p.as_ref()) {
+enum Origin {
+    /// Copied verbatim from this offset of the original document.
+    Copied(usize),
+    /// Added (namespace declarations, a renamed tag, a rebound namespace);
+    /// stands for this offset of the original document.
+    Added(usize),
+}
+
+impl Island {
+    /// Cut the element `node` out of `src`. With `rename`, the root becomes
+    /// the xmldsig element of that name. With `collapse = (from, to)`, every
+    /// declaration of namespace `from` is rebound to `to`.
+    fn cut(
+        src: &str,
+        doc: &Document,
+        node: NodeId,
+        rename: Option<&str>,
+        collapse: Option<(&str, &str)>,
+    ) -> Option<Island> {
+        let range = doc.node_range(node)?;
+        let text = src.get(range.clone())?;
+        let elem = doc.element(node)?;
+
+        // In-scope namespace declarations from the ancestors (nearest wins)
+        // that the element does not redeclare itself.
+        let mut decls: Vec<(String, String)> = Vec::new();
+        let own: Vec<&str> = elem
+            .namespace_declarations
+            .iter()
+            .map(|(p, _)| p.as_ref())
+            .collect();
+        for anc in doc.ancestors(node) {
+            let Some(NodeKind::Element(a)) = doc.node_kind(anc) else {
                 continue;
+            };
+            for (p, uri) in &a.namespace_declarations {
+                if own.contains(&p.as_ref()) || decls.iter().any(|(q, _)| q == p.as_ref()) {
+                    continue;
+                }
+                let uri = match collapse {
+                    Some((from, to)) if uri.as_ref() == from => to,
+                    _ => uri.as_ref(),
+                };
+                decls.push((p.to_string(), uri.to_string()));
             }
-            decls.push((p.to_string(), uri.to_string()));
         }
-    }
 
-    let name_end = text[1..]
-        .find(|c: char| c.is_whitespace() || c == '/' || c == '>')
-        .map(|i| i + 1)?;
-    let original_name = &text[1..name_end];
-    let new_name: Cow<str> = match rename {
-        Some(element) => Cow::Owned(format!("{ISLAND_DS_PREFIX}:{element}")),
-        None => Cow::Borrowed(original_name),
-    };
+        let name_end = text[1..]
+            .find(|c: char| c.is_whitespace() || c == '/' || c == '>')
+            .map(|i| i + 1)?;
+        let new_name: Cow<str> = match rename {
+            Some(element) => Cow::Owned(format!("{ISLAND_DS_PREFIX}:{element}")),
+            None => Cow::Borrowed(&text[1..name_end]),
+        };
 
-    let mut out = String::with_capacity(text.len() + 256);
-    let line = doc.node_line(node);
-    let column = doc.node_column(node);
-    out.push_str(&"\n".repeat(line.saturating_sub(1)));
-    out.push_str(&" ".repeat(column.saturating_sub(1)));
-    out.push('<');
-    out.push_str(&new_name);
-    if rename.is_some() {
-        out.push_str(&format!(
-            " xmlns:{ISLAND_DS_PREFIX}=\"{}\"",
-            escape_attr(XMLDSIG_NS)
-        ));
-    }
-    for (p, uri) in &decls {
-        if p.is_empty() {
-            out.push_str(&format!(" xmlns=\"{}\"", escape_attr(uri)));
+        let mut head = format!("<{new_name}");
+        if rename.is_some() {
+            head.push_str(&format!(
+                " xmlns:{ISLAND_DS_PREFIX}=\"{}\"",
+                escape_attr(XMLDSIG_NS)
+            ));
+        }
+        for (p, uri) in &decls {
+            if p.is_empty() {
+                head.push_str(&format!(" xmlns=\"{}\"", escape_attr(uri)));
+            } else {
+                head.push_str(&format!(" xmlns:{p}=\"{}\"", escape_attr(uri)));
+            }
+        }
+        let mut island = Island {
+            text: String::with_capacity(text.len() + head.len() + 64),
+            pieces: Vec::new(),
+        };
+        island.add(&head, range.start);
+
+        let body_start = range.start + name_end;
+        let body = &text[name_end..];
+        let (body_end, close) = if rename.is_some() && !body.trim_end().ends_with("/>") {
+            (
+                body_start + body.rfind("</")?,
+                Some(format!("</{new_name}>")),
+            )
         } else {
-            out.push_str(&format!(" xmlns:{p}=\"{}\"", escape_attr(uri)));
+            (range.end, None)
+        };
+        let mut at = body_start;
+        if let Some((from, to)) = collapse {
+            for value in namespace_rebinds(&src[body_start..body_end], from) {
+                island.copy(src, at..body_start + value.start);
+                island.add(to, body_start + value.start);
+                at = body_start + value.end;
+            }
+        }
+        island.copy(src, at..body_end);
+        if let Some(close) = close {
+            island.add(&close, body_end);
+        }
+        Some(island)
+    }
+
+    fn copy(&mut self, src: &str, range: Range<usize>) {
+        if !range.is_empty() {
+            self.pieces
+                .push((self.text.len(), Origin::Copied(range.start)));
+            self.text.push_str(&src[range]);
         }
     }
-    let body = &text[name_end..];
-    if rename.is_some() && !body.trim_end().ends_with("/>") {
-        let close = body.rfind("</")?;
-        out.push_str(&body[..close]);
-        out.push_str(&format!("</{new_name}>"));
-    } else {
-        out.push_str(body);
+
+    fn add(&mut self, text: &str, stands_for: usize) {
+        if !text.is_empty() {
+            self.pieces
+                .push((self.text.len(), Origin::Added(stands_for)));
+            self.text.push_str(text);
+        }
     }
-    Some(out)
+
+    /// The offset in the original document of byte `at` of the island.
+    fn original_offset(&self, at: usize) -> usize {
+        let i = self
+            .pieces
+            .partition_point(|(start, _)| *start <= at)
+            .saturating_sub(1);
+        match self.pieces.get(i) {
+            Some((start, Origin::Copied(from))) => from + (at - start),
+            Some((_, Origin::Added(from))) => *from,
+            None => 0,
+        }
+    }
 }
 
 fn escape_attr(s: &str) -> String {

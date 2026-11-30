@@ -204,8 +204,24 @@ pub fn validate_scm_xml(source_xml: &str) -> Vec<ValidationIssue> {
 
 /// Run the runtime-XSD validator against a Volume Index XML (ST 429-9:2014
 /// §11, the schema that also defines the Asset Map).
+///
+/// As for the Asset Map, only a document in the ST 429-9 namespace is run
+/// against that schema; any other namespace is skipped with an
+/// `XSD/NotValidated` Info.
 pub fn validate_volindex_xml(source_xml: &str) -> Vec<ValidationIssue> {
-    validate_against_schema_as(source_xml, ASSETMAP_2014_XSD, None, XsdSchema::AssetMap2014)
+    let namespace = crate::assetmap::detect_root_namespace(source_xml)
+        .map(|uri| crate::assetmap::AssetMapNamespace::from_uri(&uri))
+        .unwrap_or_else(|| crate::assetmap::AssetMapNamespace::Unknown(String::new()));
+    match namespace {
+        crate::assetmap::AssetMapNamespace::Dci429_9 => {
+            validate_against_schema_as(source_xml, ASSETMAP_2014_XSD, None, XsdSchema::AssetMap2014)
+        }
+        other => vec![ValidationIssue::from_rule(
+            &xsd::NotValidated,
+            XsdSchema::Unvendored,
+            format!("XSD validation skipped: no Volume Index schema covers namespace '{other}'"),
+        )],
+    }
 }
 
 /// Run the runtime-XSD validator against an Asset Map or Volume Index XML.
@@ -364,15 +380,33 @@ fn validate_composed(
         }
     };
 
-    let (errors, unchecked_types) = compose::split_unknown_xsi_types(
+    let mut unchecked_types = Vec::new();
+    let errors = compose::split_unknown_xsi_types(
         drop_redundant(validator.validate(&instance_doc)),
         &instance_doc,
+        instance_xml,
         &compose::known_namespaces(&prepared, foreign),
+        &mut unchecked_types,
     );
     let mut issues: Vec<ValidationIssue> = errors
         .into_iter()
         .map(|err| translate(err, cpl_id, schema))
         .collect();
+    let (island_issues, island_unchecked) = compose::validate_islands(
+        instance_xml,
+        &instance_doc,
+        schema_xml,
+        &prepared,
+        foreign,
+        cpl_id,
+        schema,
+    );
+    issues.extend(island_issues);
+    for name in island_unchecked {
+        if !unchecked_types.contains(&name) {
+            unchecked_types.push(name);
+        }
+    }
     if !unchecked_types.is_empty() {
         let mut loc = Location::new();
         if let Some(id) = cpl_id {
@@ -390,15 +424,6 @@ fn validate_composed(
             .with_location(loc),
         );
     }
-    issues.extend(compose::validate_islands(
-        instance_xml,
-        &instance_doc,
-        schema_xml,
-        &prepared,
-        foreign,
-        cpl_id,
-        schema,
-    ));
     issues
 }
 

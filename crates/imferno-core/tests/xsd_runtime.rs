@@ -517,6 +517,74 @@ fn signer_content_is_checked_as_key_info_type() {
     );
 }
 
+/// Position of `needle` in `xml` as uppsala reports it: 1-based line and
+/// 1-based byte column.
+fn position_of(xml: &str, needle: &str) -> (usize, usize) {
+    let at = xml.find(needle).expect("needle in document");
+    let line = xml[..at].matches('\n').count() + 1;
+    let column = at - xml[..at].rfind('\n').map_or(0, |nl| nl + 1) + 1;
+    (line, column)
+}
+
+/// An island's start tag gains namespace declarations (and `Signer` is
+/// renamed for validation); a finding further along that same line must
+/// still carry the column of the original document.
+#[test]
+fn island_findings_on_the_first_line_keep_their_original_column() {
+    let bad = DS_SIGNER.replace(
+        "<ds:X509Data",
+        "<ds:Bogus xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\"/><ds:X509Data",
+    );
+    let xml = ht_cpl_signed(&bad, DS_SIGNATURE);
+    let (line, column) = position_of(&xml, "<ds:Bogus");
+    let issues = xsd_issues_of(&xml);
+    assert!(
+        issues.iter().any(|i| i.message.contains("Bogus")
+            && i.message
+                .contains(&format!("(at line {line}, column {column})"))),
+        "expected line {line}, column {column}: {issues:#?}"
+    );
+}
+
+/// A Core Constraints island has its namespace declaration rebound to the
+/// CPL namespace (a value of another length); a finding after it on the
+/// same line keeps its original column.
+#[test]
+fn sequence_island_findings_after_a_rebound_namespace_keep_their_column() {
+    let xml = ht_cpl().replacen(
+        "<cc:MainImageSequence xmlns:cc=\"http://www.smpte-ra.org/ns/2067-2/2020\">",
+        "<cc:MainImageSequence xmlns:cc=\"http://www.smpte-ra.org/ns/2067-2/2020\"><Bogus/>",
+        1,
+    );
+    assert_ne!(xml, ht_cpl());
+    let (line, column) = position_of(&xml, "<Bogus/>");
+    let issues = xsd_issues_of(&xml);
+    assert!(
+        issues.iter().any(|i| i.message.contains("Bogus")
+            && i.message
+                .contains(&format!("(at line {line}, column {column})"))),
+        "expected line {line}, column {column}: {issues:#?}"
+    );
+}
+
+/// The same finding on a later line of a multi-line island.
+#[test]
+fn island_findings_on_later_lines_keep_their_original_position() {
+    let bad = DS_SIGNER.replace(
+        "<ds:X509Data",
+        "\n      <ds:Bogus xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\"/><ds:X509Data",
+    );
+    let xml = ht_cpl_signed(&bad, DS_SIGNATURE);
+    let (line, column) = position_of(&xml, "<ds:Bogus");
+    let issues = xsd_issues_of(&xml);
+    assert!(
+        issues.iter().any(|i| i.message.contains("Bogus")
+            && i.message
+                .contains(&format!("(at line {line}, column {column})"))),
+        "expected line {line}, column {column}: {issues:#?}"
+    );
+}
+
 #[test]
 fn only_ds_signature_may_fill_the_signature_slot() {
     let wrong = r#"<ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:KeyName>k</ds:KeyName></ds:KeyInfo>"#;
@@ -557,6 +625,63 @@ fn unknown_element_inside_a_core_constraints_sequence_is_reported() {
             .any(|i| i.code == "XSD:CPL-2016:5.1/UnexpectedElement"
                 && i.message.contains("Bogus")
                 && i.message.contains(&format!("line {line}"))),
+        "{issues:#?}"
+    );
+}
+
+/// The HT CPL's sequences are in the `ns/2067-2/2020` namespace; the same
+/// sequence in the `schemas/2067-2/2016` namespace is checked against the
+/// 2016 schema. Both catch an element the schema does not allow.
+#[test]
+fn core_constraints_sequences_of_both_2016_cpl_namespaces_are_checked() {
+    const NS_2020: &str = "http://www.smpte-ra.org/ns/2067-2/2020";
+    const NS_2016: &str = "http://www.smpte-ra.org/schemas/2067-2/2016";
+    let xml = ht_cpl();
+    assert!(xml.contains(&format!("<cc:MainImageSequence xmlns:cc=\"{NS_2020}\">")));
+    for ns in [NS_2020, NS_2016] {
+        let doc = xml.replace(
+            &format!("xmlns:cc=\"{NS_2020}\""),
+            &format!("xmlns:cc=\"{ns}\""),
+        );
+        assert!(
+            xsd_issues_of(&doc).is_empty(),
+            "{ns}: {:#?}",
+            xsd_issues_of(&doc)
+        );
+        let bad = doc.replacen("<TrackId>", "<Bogus/><TrackId>", 1);
+        let issues = xsd_issues_of(&bad);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code == "XSD:CPL-2016:5.1/UnexpectedElement"
+                    && i.message.contains("Bogus")),
+            "{ns}: {issues:#?}"
+        );
+    }
+}
+
+/// An `xsi:type` from a namespace imferno has no schema for, inside a
+/// Core Constraints sequence, is not validated (Info), as it is in the
+/// primary pass, not an error.
+#[test]
+fn unknown_namespace_xsi_type_inside_a_sequence_is_not_validated() {
+    let xml = ht_cpl().replacen(
+        "<Resource xsi:type=\"TrackFileResourceType\">",
+        "<Resource xmlns:foo=\"urn:example:unvendored\" xsi:type=\"foo:FooResourceType\">",
+        1,
+    );
+    assert_ne!(xml, ht_cpl());
+    let issues = xsd_issues_of(&xml);
+    assert!(
+        issues
+            .iter()
+            .all(|i| i.code == "XSD:unvendored/NotValidated"),
+        "{issues:#?}"
+    );
+    assert!(
+        issues.iter().any(|i| i
+            .message
+            .contains("{urn:example:unvendored}FooResourceType")),
         "{issues:#?}"
     );
 }

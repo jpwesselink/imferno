@@ -3,8 +3,8 @@
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use imferno_core::package::{
-    format_validation_result, validate_parallel, FormatOptions, Imferno, ReportFormat, RulesConfig,
-    ValidationOptions, ValidationResult,
+    format_validation_result, FormatOptions, Imferno, ReportFormat, RulesConfig, ValidationOptions,
+    ValidationResult,
 };
 use imferno_core::validation::{AppSpecTarget, CoreSpecTarget, CplSpecTarget, IabSpecTarget};
 use std::io::IsTerminal;
@@ -14,9 +14,50 @@ use std::process::ExitCode;
 /// Exit status when validation found errors or critical issues (including a
 /// package that could not be loaded), in every output format.
 const EXIT_FAILED: u8 = 1;
-/// Exit status when the command could not run: invalid arguments, an
-/// unreadable or invalid rules config, an output error.
+/// Exit status for an invalid invocation: bad arguments or flag values, an
+/// unreadable or invalid rules config, a `--uuid` that names no CPL in the
+/// package.
 const EXIT_USAGE: u8 = 2;
+/// Exit status when the output could not be produced: serialising the
+/// report failed, or writing to stdout failed (closed pipe, full disk).
+const EXIT_OUTPUT: u8 = 3;
+
+/// A command that stopped early: what went wrong and the exit status.
+struct Failure {
+    code: u8,
+    error: anyhow::Error,
+}
+
+impl Failure {
+    fn new(code: u8, error: impl Into<anyhow::Error>) -> Self {
+        Self {
+            code,
+            error: error.into(),
+        }
+    }
+}
+
+/// `?` on an invocation error (argument, rules config) gives [`EXIT_USAGE`];
+/// other failures name their status with [`Failure::new`].
+impl From<anyhow::Error> for Failure {
+    fn from(error: anyhow::Error) -> Self {
+        Self::new(EXIT_USAGE, error)
+    }
+}
+
+/// Write `text` to stdout; a write error is [`EXIT_OUTPUT`].
+fn write_stdout(text: &str) -> std::result::Result<(), Failure> {
+    use std::io::Write;
+    let mut out = std::io::stdout().lock();
+    out.write_all(text.as_bytes())
+        .and_then(|()| out.flush())
+        .map_err(|e| {
+            Failure::new(
+                EXIT_OUTPUT,
+                anyhow::Error::from(e).context("writing output"),
+            )
+        })
+}
 
 /// Read an IMF package's XML manifest files from a URI.
 ///
@@ -203,21 +244,22 @@ enum App2eSpecVersion {
 }
 
 /// Exit codes, the same in every output format: 0 = no errors or critical
-/// issues (or `--exit-zero`), 1 = validation failed, 2 = the command could not
-/// run (clap uses 2 for invalid arguments too).
+/// issues (or `--exit-zero`), 1 = validation failed or the package/CPL could
+/// not be loaded, 2 = invalid invocation (clap uses 2 for invalid arguments
+/// too), 3 = the output could not be written.
 #[tokio::main]
 async fn main() -> ExitCode {
     let cli = Cli::parse();
     match run(cli).await {
         Ok(code) => code,
-        Err(e) => {
-            eprintln!("Error: {e:#}");
-            ExitCode::from(EXIT_USAGE)
+        Err(Failure { code, error }) => {
+            eprintln!("Error: {error:#}");
+            ExitCode::from(code)
         }
     }
 }
 
-async fn run(cli: Cli) -> Result<ExitCode> {
+async fn run(cli: Cli) -> std::result::Result<ExitCode, Failure> {
     match cli.command {
         Commands::Validate {
             path,
@@ -374,11 +416,10 @@ async fn cmd_validate(
     exit_zero: bool,
     rules_config_path: Option<&std::path::Path>,
     inline_rules: &[String],
-) -> Result<ExitCode> {
-    anyhow::ensure!(
-        hash_concurrency >= 1,
-        "--hash-concurrency must be at least 1"
-    );
+) -> std::result::Result<ExitCode, Failure> {
+    if hash_concurrency < 1 {
+        return Err(anyhow::anyhow!("--hash-concurrency must be at least 1").into());
+    }
     let rules = parse_rules(rules_config_path, inline_rules)?;
     for w in rules.validate() {
         eprintln!(
@@ -398,19 +439,35 @@ async fn cmd_validate(
     );
     let color = use_color() && !matches!(format, OutputFormat::Json | OutputFormat::Sarif);
 
-    // Read files. A package that cannot be read is a failed validation
-    // (a ParseError finding), the same in every format.
-    let files = match read_input(&path.to_string_lossy()).await {
-        Ok(f) => f,
-        Err(e) => {
-            let result = ValidationResult::load_failure(
-                format!("Failed to load IMF package: {e:#}"),
-                &options,
-            );
+    // Read and parse. A package that cannot be read or parsed is a failed
+    // validation (a ParseError finding), the same in every format.
+    let loaded = match read_input(&path.to_string_lossy()).await {
+        Ok(files) => Imferno::parse(files).map_err(|e| format!("Failed to parse IMF package: {e}")),
+        Err(e) => Err(format!("Failed to load IMF package: {e:#}")),
+    };
+    let package = match loaded {
+        Ok(package) => package,
+        Err(message) => {
+            let result = ValidationResult::load_failure(message.clone(), &options);
             if matches!(format, OutputFormat::Json | OutputFormat::Sarif) {
-                print_result(&result, format, color)?;
+                print_result(&result, format, color, path)?;
+            } else if failed(&result) {
+                eprintln!("Error: {message}");
+                if let Some(hint) = result
+                    .validation
+                    .critical
+                    .iter()
+                    .chain(&result.validation.errors)
+                    .find_map(|i| i.suggestion.as_deref())
+                {
+                    eprintln!("hint: {hint}");
+                }
             } else {
-                eprintln!("Error: Failed to load IMF package: {e:#}");
+                // The rules turned ParseError off or below error: say so,
+                // and exit as the findings say.
+                eprintln!(
+                    "warning: {message} (not counted as an error: the rules override ParseError)"
+                );
             }
             return Ok(exit_status(&result, exit_zero));
         }
@@ -596,7 +653,14 @@ async fn cmd_validate(
         };
 
         // Parse + validate; hashes run concurrently inside the pipeline.
-        let result = validate_parallel(files, &options, hash_concurrency, tracker.clone()).await;
+        let validation = package
+            .validate_parallel(&options, hash_concurrency, tracker.clone())
+            .await;
+        let result = ValidationResult {
+            package,
+            validation,
+            rule_warnings: options.rules.validate(),
+        };
 
         // Stop progress ticker
         stop.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -613,6 +677,8 @@ async fn cmd_validate(
         }
 
         let snap = tracker.snapshot();
+        let mut hash_lines = String::new();
+        use std::fmt::Write as _;
         if hashing
             && !snap.is_empty()
             && !matches!(format, OutputFormat::Json | OutputFormat::Sarif)
@@ -631,52 +697,89 @@ async fn cmd_validate(
                 match status {
                     HashFileStatus::Done => {
                         if color {
-                            println!(
+                            let _ = writeln!(
+                                hash_lines,
                                 "  \x1b[32mok\x1b[0m  {} — SHA-1 verified ({})",
                                 name, size_str
                             );
                         } else {
-                            println!("  ok  {} — SHA-1 verified ({})", name, size_str);
+                            let _ = writeln!(
+                                hash_lines,
+                                "  ok  {} — SHA-1 verified ({})",
+                                name, size_str
+                            );
                         }
                     }
                     HashFileStatus::Failed => {
                         if color {
-                            println!(
+                            let _ = writeln!(
+                                hash_lines,
                                 "  \x1b[31mFAIL\x1b[0m  {} — hash mismatch ({})",
                                 name, size_str
                             );
                         } else {
-                            println!("  FAIL  {} — hash mismatch ({})", name, size_str);
+                            let _ = writeln!(
+                                hash_lines,
+                                "  FAIL  {} — hash mismatch ({})",
+                                name, size_str
+                            );
                         }
                     }
                     _ => {}
                 }
             }
             if failed == 0 {
-                println!("  ok  {}/{} asset hashes verified", verified, total);
+                let _ = writeln!(
+                    hash_lines,
+                    "  ok  {}/{} asset hashes verified",
+                    verified, total
+                );
             } else {
-                println!("  FAIL  {}/{} verified, {} failed", verified, total, failed);
+                let _ = writeln!(
+                    hash_lines,
+                    "  FAIL  {}/{} verified, {} failed",
+                    verified, total, failed
+                );
             }
         }
+        write_stdout(&hash_lines)?;
         result
     };
 
-    print_result(&result, format, color)?;
+    print_result(&result, format, color, path)?;
     Ok(exit_status(&result, exit_zero))
 }
 
-/// Print a validation result in the chosen output format.
-fn print_result(result: &ValidationResult, format: OutputFormat, color: bool) -> Result<()> {
+/// Print a validation result in the chosen output format. `input` is the
+/// path given on the command line: the SARIF package root when the package
+/// has none (it could not be loaded).
+fn print_result(
+    result: &ValidationResult,
+    format: OutputFormat,
+    color: bool,
+    input: &std::path::Path,
+) -> std::result::Result<(), Failure> {
+    let serialise = |e: serde_json::Error| {
+        Failure::new(
+            EXIT_OUTPUT,
+            anyhow::Error::from(e).context("serialising the report"),
+        )
+    };
     match format {
         OutputFormat::Json => {
-            println!("{}", serde_json::to_string_pretty(result)?);
+            let json = serde_json::to_string_pretty(result).map_err(serialise)?;
+            write_stdout(&format!("{json}\n"))?;
         }
         OutputFormat::Sarif => {
-            let log = imferno_core::diagnostics::to_sarif_with_root(
-                &result.validation,
-                Some(&result.package.root_path),
-            );
-            println!("{}", serde_json::to_string_pretty(&log)?);
+            let root = if result.package.root_path.as_os_str().is_empty() {
+                std::path::absolute(input).unwrap_or_else(|_| input.to_path_buf())
+            } else {
+                result.package.root_path.clone()
+            };
+            let log =
+                imferno_core::diagnostics::to_sarif_with_root(&result.validation, Some(&root));
+            let json = serde_json::to_string_pretty(&log).map_err(serialise)?;
+            write_stdout(&format!("{json}\n"))?;
         }
         OutputFormat::Summary | OutputFormat::Markdown | OutputFormat::Csv => {
             let report_format = match format {
@@ -688,17 +791,21 @@ fn print_result(result: &ValidationResult, format: OutputFormat, color: bool) ->
                 format: report_format,
                 color,
             };
-            print!("{}", format_validation_result(result, &opts));
+            write_stdout(&format_validation_result(result, &opts))?;
         }
     }
     Ok(())
 }
 
+/// Whether `result` has errors or critical issues.
+fn failed(result: &ValidationResult) -> bool {
+    !result.validation.critical.is_empty() || !result.validation.errors.is_empty()
+}
+
 /// Exit status for a validation result, the same for every output format:
 /// [`EXIT_FAILED`] when it has errors or critical issues, unless `exit_zero`.
 fn exit_status(result: &ValidationResult, exit_zero: bool) -> ExitCode {
-    let failed = !result.validation.critical.is_empty() || !result.validation.errors.is_empty();
-    if failed && !exit_zero {
+    if failed(result) && !exit_zero {
         eprintln!("Validation failed");
         ExitCode::from(EXIT_FAILED)
     } else {
@@ -706,57 +813,80 @@ fn exit_status(result: &ValidationResult, exit_zero: bool) -> ExitCode {
     }
 }
 
-async fn cmd_cpl(path: &std::path::Path, uuid: Option<String>) -> Result<()> {
+/// `imferno cpl`: a CPL file or package that cannot be read or parsed, or a
+/// package without CPLs, is [`EXIT_FAILED`]; a `--uuid` that names no CPL in
+/// the package is [`EXIT_USAGE`].
+async fn cmd_cpl(path: &std::path::Path, uuid: Option<String>) -> std::result::Result<(), Failure> {
+    use std::fmt::Write;
+
+    let doc = |e: anyhow::Error| Failure::new(EXIT_FAILED, e);
     let details = if path.is_file() {
         let xml = std::fs::read_to_string(path)
-            .with_context(|| format!("reading CPL file {}", path.display()))?;
+            .with_context(|| format!("reading CPL file {}", path.display()))
+            .map_err(doc)?;
         let cpl = imferno_core::cpl::parse_cpl(&xml)
-            .with_context(|| format!("parsing CPL file {}", path.display()))?;
+            .with_context(|| format!("parsing CPL file {}", path.display()))
+            .map_err(doc)?;
         imferno_core::package::cpl_details_from(&cpl)
     } else {
-        let package = Imferno::parse(read_input(&path.to_string_lossy()).await?)?;
+        let files = read_input(&path.to_string_lossy()).await.map_err(doc)?;
+        let package = Imferno::parse(files)
+            .with_context(|| format!("parsing IMF package {}", path.display()))
+            .map_err(doc)?;
         let cpl_uuid = if let Some(uuid) = uuid {
             uuid
         } else if let Some(cpl) = package.get_main_cpl() {
             cpl.id.to_string()
         } else {
-            return Err(anyhow::anyhow!("No CPLs found in package"));
+            return Err(doc(anyhow::anyhow!(
+                "No CPLs found in package {}",
+                path.display()
+            )));
         };
-        package
-            .get_cpl_details(&cpl_uuid)
-            .ok_or_else(|| anyhow::anyhow!("CPL with UUID {} not found", cpl_uuid))?
+        package.get_cpl_details(&cpl_uuid).ok_or_else(|| {
+            Failure::new(
+                EXIT_USAGE,
+                anyhow::anyhow!(
+                    "CPL with UUID {} not found in the package (--uuid)",
+                    cpl_uuid
+                ),
+            )
+        })?
     };
 
-    println!("CPL Details");
-    println!("===========");
-    println!("ID: {}", details.id);
-    println!("Title: {}", details.title);
-    println!("Kind: {}", details.kind);
-    println!("Issue Date: {}", details.issue_date);
+    // Writing to a String cannot fail.
+    let mut out = String::new();
+    let _ = writeln!(out, "CPL Details");
+    let _ = writeln!(out, "===========");
+    let _ = writeln!(out, "ID: {}", details.id);
+    let _ = writeln!(out, "Title: {}", details.title);
+    let _ = writeln!(out, "Kind: {}", details.kind);
+    let _ = writeln!(out, "Issue Date: {}", details.issue_date);
 
     if let Some(ref annotation) = details.annotation {
-        println!("Annotation: {}", annotation);
+        let _ = writeln!(out, "Annotation: {}", annotation);
     }
     if let Some(ref issuer) = details.issuer {
-        println!("Issuer: {}", issuer);
+        let _ = writeln!(out, "Issuer: {}", issuer);
     }
     if let Some(ref creator) = details.creator {
-        println!("Creator: {}", creator);
+        let _ = writeln!(out, "Creator: {}", creator);
     }
     if let Some(ref originator) = details.content_originator {
-        println!("Content Originator: {}", originator);
+        let _ = writeln!(out, "Content Originator: {}", originator);
     }
 
     if !details.content_versions.is_empty() {
-        println!("\nContent Versions:");
+        let _ = writeln!(out, "\nContent Versions:");
         for version in &details.content_versions {
-            println!("  - {}", version);
+            let _ = writeln!(out, "  - {}", version);
         }
     }
 
-    println!("\nSegments: {}", details.segments.len());
+    let _ = writeln!(out, "\nSegments: {}", details.segments.len());
     for (i, segment) in details.segments.iter().enumerate() {
-        println!(
+        let _ = writeln!(
+            out,
             "  Segment {}: {} ({} sequences)",
             i + 1,
             segment.id,
@@ -764,5 +894,5 @@ async fn cmd_cpl(path: &std::path::Path, uuid: Option<String>) -> Result<()> {
         );
     }
 
-    Ok(())
+    write_stdout(&out)
 }

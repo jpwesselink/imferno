@@ -2662,7 +2662,7 @@ impl Imferno {
                 if let Some(cpl) = self.composition_playlists.get(&asset.id) {
                     if !is(&declared, "text/xml") {
                         let edition =
-                            crate::validation::cpl_edition(cpl, selection.core_pin(), None).edition;
+                            crate::validation::cpl_edition(cpl, &selection.pins()).edition;
                         issues.push(
                             ValidationIssue::from_rule(
                                 &st2067_3::CplMediaType,
@@ -3491,8 +3491,9 @@ impl Imferno {
         package_determined: bool,
         selection: &crate::validation::ValidatorSelection,
     ) {
-        let core_pin = selection.core_pin();
-        let iab_pin = selection.iab_spec.map(|t| t.edition());
+        let pins = selection.pins();
+        let core_pin = pins.core;
+        let iab_pin = pins.iab;
         // What the package gives without pins, for the MXF EditionPinned
         // notices (computed once, only when something is pinned).
         let own_pkg = (core_pin.is_some() || iab_pin.is_some()).then(|| self.package_edition(None));
@@ -3539,7 +3540,7 @@ impl Imferno {
                 // is evidence for the ST 377 editions.
                 let iab_cpl = self.iab_referencing_cpls(&asset.id).first().copied();
                 let iab_choice =
-                    iab_cpl.map(|cpl| crate::validation::cpl_iab_edition(cpl, core_pin, iab_pin));
+                    iab_cpl.map(|cpl| crate::validation::cpl_iab_edition(cpl, &pins));
                 let iab_ref = iab_choice
                     .as_ref()
                     .filter(|c| c.determined)
@@ -3565,7 +3566,7 @@ impl Imferno {
                     use crate::diagnostics::Edition;
                     use crate::validation::{pinned_message, PinOption, PinSource};
                     let own_iab_choice =
-                        iab_cpl.map(|cpl| crate::validation::cpl_iab_edition(cpl, None, None));
+                        iab_cpl.map(|cpl| crate::validation::cpl_iab_edition(cpl, &Default::default()));
                     let own_iab = own_iab_choice
                         .as_ref()
                         .filter(|c| c.determined)
@@ -4133,7 +4134,7 @@ impl Imferno {
                         report.add(
                             ValidationIssue::from_rule(
                                 &st2067_3::SegmentDuration,
-                                crate::validation::cpl_edition(cpl, None, None).edition,
+                                crate::validation::cpl_edition(cpl, &Default::default()).edition,
                                 format!(
                                     "Segment {} has mismatched virtual track durations: \
                                      track {} = {:.6}s but track {} = {:.6}s",

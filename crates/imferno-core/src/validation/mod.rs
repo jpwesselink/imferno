@@ -174,10 +174,19 @@ fn push_application_validators(
 /// Whether a CPL is outside IMF: its namespace is not an ST 2067-3
 /// namespace (a D-Cinema ST 429-7 CPL, or an unknown namespace).
 fn is_not_imf_cpl(cpl: &CompositionPlaylist) -> bool {
-    matches!(
-        cpl.namespace,
-        crate::cpl::CplNamespace::Dci429_7 | crate::cpl::CplNamespace::Unknown(_)
-    )
+    !crate::cpl::is_imf_cpl_namespace(&cpl.namespace)
+}
+
+/// What a CPL outside IMF has instead of an ST 2067-3 namespace, for the
+/// `ST2067-2/NotImfCompositionPlaylist` message.
+pub(crate) fn not_imf_namespace_phrase(namespace: &crate::cpl::CplNamespace) -> String {
+    match namespace {
+        crate::cpl::CplNamespace::Dci429_7 => {
+            format!("the D-Cinema ST 429-7 Composition Playlist namespace {namespace}")
+        }
+        crate::cpl::CplNamespace::Unknown(ns) if ns.is_empty() => "no namespace".into(),
+        ns => format!("the namespace {ns}, which is not an ST 2067-3 namespace"),
+    }
 }
 
 /// The ST 2067-3 edition a CPL is validated against under `selection`: the
@@ -224,14 +233,7 @@ impl ConstraintsValidator for NotImfCpl {
                 &[],
             ),
         };
-        let seen = match &cpl.namespace {
-            crate::cpl::CplNamespace::Dci429_7 => format!(
-                "the D-Cinema ST 429-7 Composition Playlist namespace {}",
-                cpl.namespace
-            ),
-            crate::cpl::CplNamespace::Unknown(ns) if ns.is_empty() => "no namespace".into(),
-            ns => format!("the namespace {ns}, which is not an ST 2067-3 namespace"),
-        };
+        let seen = not_imf_namespace_phrase(&cpl.namespace);
         let loc = Location::new().with_cpl(cpl.id);
         let mut out: Vec<ValidationIssue> = notices_of(&choice)
             .into_iter()
@@ -1231,6 +1233,56 @@ fn validate_required_virtual_tracks(
     }
 }
 
+/// ST 2067-2 §6.1 (2013, 2016, 2020): "The ExtensionProperties element of
+/// the Composition Playlist instance shall include a single instance of the
+/// ApplicationIdentification element specified in Table 10." Counted in the
+/// source XML; a CPL without source XML (built in code or read from JSON)
+/// counts its parsed element. The `IMFERNO:Package/ApplicationProfileNotValidated`
+/// notice (decision B11) is separate: it says which profile was not checked.
+fn validate_application_identification_count(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_2Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let count = match &cpl.source_xml {
+        Some(xml) => crate::cpl::count_application_identification(xml),
+        None => usize::from(
+            cpl.extension_properties
+                .as_ref()
+                .is_some_and(|e| e.application_identification.is_some()),
+        ),
+    };
+    let loc = Location::new().with_cpl(cpl.id);
+    match count {
+        1 => {}
+        0 => issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::ApplicationIdentificationMissing,
+                spec_ed,
+                if cpl.extension_properties.is_none() {
+                    "The CPL has no ExtensionProperties, so no ApplicationIdentification; \
+                     a single instance is required"
+                } else {
+                    "The CPL's ExtensionProperties has no ApplicationIdentification; \
+                     a single instance is required"
+                },
+            )
+            .with_location(loc),
+        ),
+        n => issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::ApplicationIdentificationDuplicate,
+                spec_ed,
+                format!(
+                    "The CPL's ExtensionProperties has {n} ApplicationIdentification \
+                     elements; a single instance is required"
+                ),
+            )
+            .with_location(loc),
+        ),
+    }
+}
+
 /// Shared core structure checks applied by all spec versions.
 fn validate_core_structure(
     cpl: &CompositionPlaylist,
@@ -1258,6 +1310,9 @@ fn validate_core_structure(
 
     // ST 2067-3 constraints (see cpl::validate for the clauses)
     issues.extend(crate::cpl::validate::validate_cpl_for(cpl, cpl_ed));
+
+    // ApplicationIdentification: a single instance (ST 2067-2 §6.1)
+    validate_application_identification_count(cpl, spec_ed, issues);
 
     // Main Image / Audio Virtual Track presence (ST 2067-2 §6.3)
     validate_required_virtual_tracks(cpl, spec_ed, issues);

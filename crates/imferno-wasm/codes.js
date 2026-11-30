@@ -47,6 +47,8 @@ export const codes = {
   },
   ST2067_2: {
     NotImfCompositionPlaylist: "ST2067-2/NotImfCompositionPlaylist",
+    ApplicationIdentificationMissing: "ST2067-2/ApplicationIdentificationMissing",
+    ApplicationIdentificationDuplicate: "ST2067-2/ApplicationIdentificationDuplicate",
     PklMalformedXml: "ST2067-2/PklMalformedXml",
     NoPackingList: "ST2067-2/NoPackingList",
     NoCpls: "ST2067-2/NoCpls",
@@ -312,6 +314,7 @@ export const codes = {
     ParseError: "IMFERNO/ParseError",
     PklParseError: "IMFERNO/PklParseError",
     XmlAssetParseError: "IMFERNO/XmlAssetParseError",
+    CplUnparseable: "IMFERNO/CplUnparseable",
     XmlReadError: "IMFERNO/XmlReadError",
     ReadDirError: "IMFERNO/ReadDirError",
     DirEntryError: "IMFERNO/DirEntryError",

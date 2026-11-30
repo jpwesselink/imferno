@@ -822,6 +822,34 @@ pub static AudioVirtualTrackMissing: Rule<E> = Rule {
     ],
 };
 
+/// The CPL has no ApplicationIdentification element (or no
+/// ExtensionProperties at all).
+pub static ApplicationIdentificationMissing: Rule<E> = Rule {
+    name: "ApplicationIdentificationMissing",
+    category: Category::Structure,
+    description: "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has none.",
+    example: Some("<CompositionPlaylist …>  <!-- no <ExtensionProperties><ApplicationIdentification> -->"),
+    editions: &[
+        checked(E::V2013, "6.1", Shall),
+        checked(E::V2016, "6.1", Shall),
+        checked(E::V2020, "6.1", Shall),
+    ],
+};
+
+/// The CPL's ExtensionProperties has more than one ApplicationIdentification
+/// element.
+pub static ApplicationIdentificationDuplicate: Rule<E> = Rule {
+    name: "ApplicationIdentificationDuplicate",
+    category: Category::Structure,
+    description: "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has more than one.",
+    example: Some("<ExtensionProperties><ApplicationIdentification>…</ApplicationIdentification><ApplicationIdentification>…</ApplicationIdentification></ExtensionProperties>"),
+    editions: &[
+        checked(E::V2013, "6.1", Shall).interpret("Multiple Applications are listed in the one element (Table 10: an xs:list of URIs), not in repeated elements. imferno reads the URIs of every instance for application dispatch.", None),
+        checked(E::V2016, "6.1", Shall).interpret("Multiple Applications are listed in the one element (Table 10: an xs:list of URIs), not in repeated elements. imferno reads the URIs of every instance for application dispatch.", None),
+        checked(E::V2020, "6.1", Shall).interpret("Multiple Applications are listed in the one element (Table 10: an xs:list of URIs), not in repeated elements. imferno reads the URIs of every instance for application dispatch.", None),
+    ],
+};
+
 /// The CPL is not an IMF Composition Playlist: its namespace is not an
 /// ST 2067-3 namespace (a D-Cinema ST 429-7 CPL, or an unknown namespace).
 pub static NotImfCompositionPlaylist: Rule<E> = Rule {
@@ -995,6 +1023,8 @@ pub static AssetIdNotType5: Rule<E> = Rule {
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NotImfCompositionPlaylist,
+    &ApplicationIdentificationMissing,
+    &ApplicationIdentificationDuplicate,
     &PklMalformedXml,
     &NoPackingList,
     &NoCpls,

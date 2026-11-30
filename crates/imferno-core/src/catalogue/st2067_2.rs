@@ -335,6 +335,19 @@ pub static EssenceDescriptorList: Rule<E> = Rule {
     ],
 };
 
+/// An ISXDDataEssenceDescriptor in the CPL lacks the Essence Container UL (ContainerFormat) of the mapped File Descriptor (§6.8).
+pub static EssenceDescriptorContainerFormatMissing: Rule<E> = Rule {
+    name: "EssenceDescriptorContainerFormatMissing",
+    category: Category::Data,
+    description: "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2).",
+    example: Some("<ISXDDataEssenceDescriptor>  <!-- no <ContainerFormat> UL --> </ISXDDataEssenceDescriptor>"),
+    editions: &[
+        checked(E::V2013, "6.8", Shall).interpret("A File Descriptor carries its Essence Container (Req in ST 377-1 Annex F.2), so a complete mapping carries ContainerFormat. Checked on ISXDDataEssenceDescriptors.", None),
+        checked(E::V2016, "6.8", Shall).interpret("A File Descriptor carries its Essence Container (Req in ST 377-1 Annex F.2), so a complete mapping carries ContainerFormat. Checked on ISXDDataEssenceDescriptors.", None),
+        checked(E::V2020, "6.8", Shall).interpret("A File Descriptor carries its Essence Container (Req in ST 377-1 Annex F.2), so a complete mapping carries ContainerFormat. Checked on ISXDDataEssenceDescriptors.", None),
+    ],
+};
+
 /// An AssetMap asset points at a CPL file whose Id differs from the asset Id.
 pub static CplIdAssetMapMismatch: Rule<E> = Rule {
     name: "CplIdAssetMapMismatch",
@@ -1005,6 +1018,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SoundfieldChannelCount,
     &DigitalSignature,
     &EssenceDescriptorList,
+    &EssenceDescriptorContainerFormatMissing,
     &CplIdAssetMapMismatch,
     &OperationalPatternNotOP1A,
     &SoundDescriptorNotWAVEPCM,

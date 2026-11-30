@@ -6,7 +6,7 @@
 
 use crate::diagnostics::rule::Strength::{Shall, Should};
 use crate::diagnostics::rule::{absent, checked, AnyRule, Rule, Spec};
-use crate::diagnostics::Category;
+use crate::diagnostics::{Category, Severity};
 
 crate::diagnostics::rule::editions! {
     /// Editions of SMPTE ST 2067-201 (IAB Level 0 Plug-in) imferno knows.
@@ -358,7 +358,48 @@ pub static IabChannelSubDescriptorRecommended: Rule<E> = Rule {
     editions: &[
         absent(E::V2019).verified(),
         absent(E::V2021).verified(),
-        checked(E::V2026, "5.10.2", Should),
+        checked(E::V2026, "5.10.2", Should)
+            .severity(Severity::Info)
+            .reason("The recommendation is per channel of each BedDefinition in the Immersive Audio Bitstream, which imferno does not decode: zero IABChannelSubDescriptors meet it for an object-only bitstream. A notice that the count cannot be checked, not a finding that the recommendation is missed."),
+    ],
+};
+
+/// The ConformsToSpecifications element (Annex B) shall be present in an IAB Track File (§5.2).
+pub static ConformsToSpecificationsMissing: Rule<E> = Rule {
+    name: "ConformsToSpecificationsMissing",
+    category: Category::Audio,
+    description: "IAB Track File: the ConformsToSpecifications element (Annex B) shall be present in the Preface (§5.2).",
+    example: Some("IAB Track File whose Preface carries no ConformsToSpecifications batch."),
+    editions: &[
+        checked(E::V2019, "5.2", Shall),
+        checked(E::V2021, "5.2", Shall),
+        checked(E::V2026, "5.2", Shall),
+    ],
+};
+
+/// ConformsToSpecifications shall contain a single instance of the IMF IAB Track File Level 0 UL (§5.2).
+pub static ConformsToSpecificationsInvalid: Rule<E> = Rule {
+    name: "ConformsToSpecificationsInvalid",
+    category: Category::Audio,
+    description: "IAB Track File: ConformsToSpecifications shall contain a single instance of the IMF IAB Track File Level 0 UL, urn:smpte:ul:060E2B34.0401010D.01010201.02000000 (§5.2).",
+    example: Some("ConformsToSpecifications carrying urn:smpte:ul:060e2b34.0401010d.01010201.03000000 instead of the IMF_IABTrackFileLevel0 UL."),
+    editions: &[
+        checked(E::V2019, "5.2", Shall).interpret("Other ULs in the batch are allowed (Annex B: each UL identifies a specification the file conforms to); the IMF_IABTrackFileLevel0 UL shall occur exactly once, compared ignoring its version byte (byte 8): byte 8 is the registry version in which the label first appeared, and ST 377-1:2011 §6.3 notes that ST 336 lets parsers ignore the version number.", None),
+        checked(E::V2021, "5.2", Shall).interpret("Other ULs in the batch are allowed (Annex B: each UL identifies a specification the file conforms to); the IMF_IABTrackFileLevel0 UL shall occur exactly once, compared ignoring its version byte (byte 8): byte 8 is the registry version in which the label first appeared, and ST 377-1:2019 §6.3 notes that ST 336 lets parsers ignore the version number.", None),
+        checked(E::V2026, "5.2", Shall).interpret("Other ULs in the batch are allowed (Annex B: each UL identifies a specification the file conforms to); the IMF_IABTrackFileLevel0 UL shall occur exactly once, compared ignoring its version byte (byte 8): byte 8 is the registry version in which the label first appeared, and ST 377-1:2019 §6.3 notes that ST 336 lets parsers ignore the version number.", None),
+    ],
+};
+
+/// BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by one IAB Virtual Track (§6.2.1; 2026 §6.2.2).
+pub static EssenceNotHomogeneous: Rule<E> = Rule {
+    name: "EssenceNotHomogeneous",
+    category: Category::Audio,
+    description: "BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence).",
+    example: Some("One IAB Virtual Track (TrackId) whose Resources reference IABEssenceDescriptors with AudioSampleRate 48000/1 and 96000/1."),
+    editions: &[
+        checked(E::V2019, "6.2.1", Shall).interpret("Checked on the CPL's IABEssenceDescriptors, which §5.9 ties to the bitstream: QuantizationBits (BitDepth), SampleRate (FrameRate) and AudioSampleRate (SampleRate).", None),
+        checked(E::V2021, "6.2.1", Shall).interpret("Checked on the CPL's IABEssenceDescriptors, which §5.9 ties to the bitstream: QuantizationBits (BitDepth), SampleRate (FrameRate) and AudioSampleRate (SampleRate).", None),
+        checked(E::V2026, "6.2.2", Shall).interpret("Checked on the CPL's IABEssenceDescriptors, which §5.9 ties to the bitstream: QuantizationBits (BitDepth), SampleRate (FrameRate) and AudioSampleRate (SampleRate).", None),
     ],
 };
 
@@ -390,4 +431,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &EditRateNotIntegerMultiple,
     &ResourceEditRateNotSampleRate,
     &IabChannelSubDescriptorRecommended,
+    &ConformsToSpecificationsMissing,
+    &ConformsToSpecificationsInvalid,
+    &EssenceNotHomogeneous,
 ];

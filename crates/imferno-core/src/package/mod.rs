@@ -3558,6 +3558,8 @@ impl Imferno {
                 };
                 #[allow(unused_mut)]
                 let mut carries_iab = false;
+                #[allow(unused_mut, unused_variables)]
+                let mut isxd_containers: Option<Vec<String>> = None;
                 let iab_ed = iab_choice
                     .as_ref()
                     .map(|c| c.edition)
@@ -3649,6 +3651,20 @@ impl Imferno {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
+                            // The Essence Container UL of an ISXD Track
+                            // File: its value in the descriptor (ST 2067-202
+                            // §9.1), its presence (ST 377-1 Annex F.2) and
+                            // the Preface batch (ST 377-1 Annex A.2).
+                            if crate::mxf::isxd::is_isxd(&regxml) {
+                                isxd_containers =
+                                    Some(crate::mxf::isxd::descriptor_containers(&regxml));
+                            }
+                            for issue in crate::mxf::isxd::check_isxd_track_file(
+                                &regxml, path, c1.edition,
+                            ) {
+                                let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                                report.add(issue);
+                            }
                         }
                         Err(e) => {
                             report.add(
@@ -3689,6 +3705,20 @@ impl Imferno {
                                 .with_location(Location::new().with_file(path.clone()))
                                 .with_context("asset_uuid", asset.id.to_string()),
                             );
+                        }
+                        // ST 377-1 §7.1: the header partition pack batch
+                        // of an ISXD Track File contains its descriptor's
+                        // Essence Container UL.
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if let Some(descriptor) = &isxd_containers {
+                            if let Some(issue) = crate::mxf::isxd::partition_pack_issue(
+                                &info.essence_containers,
+                                descriptor,
+                                path,
+                                c1.edition,
+                            ) {
+                                report.add(issue.with_context("asset_uuid", asset.id.to_string()));
+                            }
                         }
                     }
                     Err(crate::mxf::MxfParseError::NotMxf) => {

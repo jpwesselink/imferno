@@ -2180,7 +2180,7 @@ pub struct IABSubDescriptors {
 /// The 2026 spec defines the full item set in Table E.1
 /// (`IABBedMetaID`, `IABChannelID`, `IABAudioDescription`,
 /// `IABAudioDescriptionText`); imferno's CPL parser only needs to count
-/// occurrences to fire the `IabChannelSubDescriptorRecommended` warning,
+/// occurrences to fire the `IabChannelSubDescriptorRecommended` notice,
 /// so the inner shape is intentionally permissive — any nested content
 /// deserialises into the catch-all map without affecting presence.
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
@@ -2267,6 +2267,11 @@ pub struct ISXDDataEssenceDescriptor {
         deserialize_with = "de_helpers::de_optional_edit_rate"
     )]
     pub sample_rate: Option<EditRate>,
+
+    /// ST 2067-202 §9.1: the Essence Container UL shall be the Frame
+    /// Wrapped ISXD Container UL (Table 3).
+    #[serde(rename = "ContainerFormat", default)]
+    pub container_format: Option<String>,
 
     #[serde(rename = "DataEssenceCoding", default)]
     pub data_essence_coding: Option<String>,

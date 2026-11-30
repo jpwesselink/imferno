@@ -339,3 +339,59 @@ fn scm_sidecar_asset_in_assetmap_but_not_in_pkl_is_an_error() {
     assert_eq!(found.len(), 1, "{:#?}", all(&report));
     assert_eq!(found[0].severity, Severity::Error);
 }
+
+/// The SCM fixture plus a CPL with Id `cpl_id` whose first image Resource
+/// references the sidecar asset as its track file.
+fn scm_fixture_with_cpl_using_sidecar(cpl_id: &str) -> ValidationReport {
+    let dir = copy_package(SCM_IMP);
+    let mut package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    let meridian = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-data/MERIDIAN_Netflix_Photon_161006")
+        .join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
+    let mut cpl = crate::cpl::parse_cpl(&std::fs::read_to_string(meridian).unwrap()).unwrap();
+    let id = ImfUuid::parse(cpl_id).unwrap();
+    cpl.id = id;
+    cpl.segment_list.segments[0]
+        .sequence_list
+        .main_image_sequences[0]
+        .resource_list
+        .resources[0]
+        .track_file_id =
+        Some(ImfUuid::parse("urn:uuid:a0000000-0000-4000-8000-000000000005").unwrap());
+    package.composition_playlists.insert(id, cpl);
+    package.validate_package_structure_with_cpl_validator(|_| Vec::new(), true)
+}
+
+fn referenced_by_virtual_track(report: &ValidationReport) -> Vec<&ValidationIssue> {
+    all(report)
+        .into_iter()
+        .filter(|i| i.is(&st2067_9::SidecarAssetReferencedByVirtualTrack))
+        .collect()
+}
+
+/// M17 (review A3-13). ST 2067-9:2018 §5: "no Virtual Track of the
+/// associated Compositions shall reference the Asset". A Composition the
+/// Sidecar Asset is not associated with is not constrained.
+#[test]
+fn sidecar_asset_used_by_unassociated_cpl_is_not_a_section_5_error() {
+    let report =
+        scm_fixture_with_cpl_using_sidecar("urn:uuid:a0000000-0000-4000-8000-0000000000ff");
+    assert!(
+        referenced_by_virtual_track(&report).is_empty(),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+/// The associated Composition referencing the Sidecar Asset breaks §5.
+#[test]
+fn sidecar_asset_used_by_associated_cpl_is_a_section_5_error() {
+    let report =
+        scm_fixture_with_cpl_using_sidecar("urn:uuid:a0000000-0000-4000-8000-000000000003");
+    assert_eq!(
+        referenced_by_virtual_track(&report).len(),
+        1,
+        "{:#?}",
+        all(&report)
+    );
+}

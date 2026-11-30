@@ -859,6 +859,24 @@ fn st2067_3_of_iab(iab: St2067_201Edition) -> St2067_3Edition {
 /// The ST 2067-2 edition that cites ST 2067-3 edition `cpl` (2013 §6.1
 /// uses the ST 2067-3:2013 namespace; 2016 and 2020 §3 cite
 /// ST 2067-3:2016 / :2020): one per ST 2067-3 edition.
+/// The cplSpec / iabSpec pins that cite ST 2067-2 edition `core` for `cpl`
+/// (its ST 2067-2 edition then follows from them; a coreSpec pin is not
+/// listed): `(ST 2067-3:2020, cplSpec)`, `(ST 2067-201:2019, iabSpec)`.
+pub fn core_pin_sources(
+    cpl: &CompositionPlaylist,
+    pins: &Pins,
+    core: St2067_2Edition,
+) -> Vec<(String, PinOption)> {
+    let mut v = Vec::new();
+    if let Some(c) = pins.cpl.filter(|c| core_of_st2067_3(*c) == core) {
+        v.push((label_of(c), PinOption::Cpl));
+    }
+    if let Some(i) = pins.iab.filter(|i| has_iab(cpl) && core_of_iab(*i) == core) {
+        v.push((label_of(i), PinOption::Iab));
+    }
+    v
+}
+
 fn core_of_st2067_3(cpl: St2067_3Edition) -> St2067_2Edition {
     match cpl {
         St2067_3Edition::V2013 => St2067_2Edition::V2013,
@@ -987,10 +1005,7 @@ pub fn mxf_editions(
 /// An edition named only through the CPL's ST 2067-2 edition (its dated
 /// reference) is applied but announced (EditionAssumed): the CPL itself
 /// names no ST 2067-201 edition (IMF UG question #8).
-pub fn cpl_iab_edition(
-    cpl: &CompositionPlaylist,
-    pins: &Pins,
-) -> EditionChoice<St2067_201Edition> {
+pub fn cpl_iab_edition(cpl: &CompositionPlaylist, pins: &Pins) -> EditionChoice<St2067_201Edition> {
     let own = cpl_iab_edition_unpinned(cpl);
     let mut follows = Vec::new();
     if let Some(core) = pins.core {
@@ -1469,7 +1484,13 @@ mod tests {
         // A pinned ST 2067-201 edition pins the ST 2067-3 edition it cites
         // (2019: ST 2067-3:2016; 2021: :2020, against the 2016 core), as
         // following from that pin, never silently (C1-1).
-        let c = cpl_edition(&iab, &Pins { iab: Some(St2067_201Edition::V2019), ..Default::default() });
+        let c = cpl_edition(
+            &iab,
+            &Pins {
+                iab: Some(St2067_201Edition::V2019),
+                ..Default::default()
+            },
+        );
         assert_eq!((c.edition, c.assumed), (St2067_3Edition::V2016, None));
         let m = c.pinned.expect("pinned");
         assert!(
@@ -1478,7 +1499,13 @@ mod tests {
             ),
             "{m}"
         );
-        let c = cpl_edition(&iab, &Pins { iab: Some(St2067_201Edition::V2021), ..Default::default() });
+        let c = cpl_edition(
+            &iab,
+            &Pins {
+                iab: Some(St2067_201Edition::V2021),
+                ..Default::default()
+            },
+        );
         assert_eq!((c.edition, c.assumed), (St2067_3Edition::V2020, None));
         let m = c.pinned.expect("pinned");
         assert!(
@@ -1487,11 +1514,23 @@ mod tests {
         );
         // A CPL without IAB Virtual Tracks: the ST 2067-201 pin does not apply.
         let bare = with_namespace(CplNamespace::Smpte2067_3_2013);
-        let c = cpl_edition(&bare, &Pins { iab: Some(St2067_201Edition::V2021), ..Default::default() });
+        let c = cpl_edition(
+            &bare,
+            &Pins {
+                iab: Some(St2067_201Edition::V2021),
+                ..Default::default()
+            },
+        );
         assert_eq!((c.edition, c.pinned), (St2067_3Edition::V2013, None));
 
         let bare = with_namespace(CplNamespace::Smpte2067_3_2016);
-        let c = cpl_edition(&bare, &Pins { core: Some(CorePin::spec(St2067_2Edition::V2016)), ..Default::default() });
+        let c = cpl_edition(
+            &bare,
+            &Pins {
+                core: Some(CorePin::spec(St2067_2Edition::V2016)),
+                ..Default::default()
+            },
+        );
         assert_eq!((c.edition, c.assumed), (St2067_3Edition::V2016, None));
     }
 
@@ -1509,7 +1548,13 @@ mod tests {
         assert_eq!((c.edition, c.assumed), (St2067_3Edition::V2020, None));
         // A pinned ST 2067-2 edition pins the ST 2067-3 edition it cites;
         // the document's evidence does not override the pin.
-        let c = cpl_edition(&cpl, &Pins { core: Some(CorePin::spec(St2067_2Edition::V2016)), ..Default::default() });
+        let c = cpl_edition(
+            &cpl,
+            &Pins {
+                core: Some(CorePin::spec(St2067_2Edition::V2016)),
+                ..Default::default()
+            },
+        );
         assert_eq!(c.edition, St2067_3Edition::V2016);
         assert_eq!((c.assumed, c.conflict), (None, None));
         // The evidence the pin overrides is named in its notice.
@@ -1530,7 +1575,13 @@ mod tests {
             (St2067_2Edition::V2016, St2067_3Edition::V2016),
             (St2067_2Edition::V2020, St2067_3Edition::V2020),
         ] {
-            let c = cpl_edition(&cpl, &Pins { core: Some(CorePin::spec(core)), ..Default::default() });
+            let c = cpl_edition(
+                &cpl,
+                &Pins {
+                    core: Some(CorePin::spec(core)),
+                    ..Default::default()
+                },
+            );
             assert_eq!(c.edition, cpl_ed, "{core:?}");
             assert_eq!((c.assumed, c.conflict), (None, None), "{core:?}");
         }
@@ -1561,16 +1612,34 @@ mod tests {
         );
         // A pinned ST 2067-3 edition narrows it too (C1-6): 2016 is cited by
         // ST 2067-201:2019 only.
-        let c = cpl_iab_edition(&iab, &Pins { cpl: Some(St2067_3Edition::V2016), ..Default::default() });
+        let c = cpl_iab_edition(
+            &iab,
+            &Pins {
+                cpl: Some(St2067_3Edition::V2016),
+                ..Default::default()
+            },
+        );
         assert_eq!((c.edition, c.assumed), (St2067_201Edition::V2019, None));
         assert!(c
             .pinned
             .unwrap()
             .starts_with("ST 2067-201:2019 applied: follows from the ST 2067-3:2016 pin"));
-        let c = cpl_iab_edition(&iab, &Pins { core: Some(CorePin::spec(St2067_2Edition::V2016)), ..Default::default() });
+        let c = cpl_iab_edition(
+            &iab,
+            &Pins {
+                core: Some(CorePin::spec(St2067_2Edition::V2016)),
+                ..Default::default()
+            },
+        );
         assert_eq!((c.edition, c.determined), (St2067_201Edition::V2019, true));
         assert_eq!((c.assumed, c.conflict), (None, None));
-        let c = cpl_iab_edition(&iab, &Pins { core: Some(CorePin::spec(St2067_2Edition::V2020)), ..Default::default() });
+        let c = cpl_iab_edition(
+            &iab,
+            &Pins {
+                core: Some(CorePin::spec(St2067_2Edition::V2020)),
+                ..Default::default()
+            },
+        );
         assert_eq!(c.edition, St2067_201Edition::V2026);
         assert!(!c.determined);
         let why = c.assumed.expect("2021 and 2026 both cite ST 2067-2:2020");
@@ -1597,20 +1666,36 @@ mod tests {
             &xml[..at],
             &xml[at..]
         ));
-        let c = cpl_iab_edition(&with_2026, &Pins { core: Some(CorePin::spec(St2067_2Edition::V2020)), ..Default::default() });
+        let c = cpl_iab_edition(
+            &with_2026,
+            &Pins {
+                core: Some(CorePin::spec(St2067_2Edition::V2020)),
+                ..Default::default()
+            },
+        );
         assert_eq!((c.edition, c.assumed), (St2067_201Edition::V2026, None));
         let m = c.pinned.expect("pinned");
         assert!(
             m.contains("The ST 2067-2:2020 pin leaves ST 2067-201:2021 and ST 2067-201:2026"),
             "{m}"
         );
-        let c = cpl_iab_edition(&iab, &Pins { core: Some(CorePin::spec(St2067_2Edition::V2016)), iab: Some(St2067_201Edition::V2021), ..Default::default() });
+        let c = cpl_iab_edition(
+            &iab,
+            &Pins {
+                core: Some(CorePin::spec(St2067_2Edition::V2016)),
+                iab: Some(St2067_201Edition::V2021),
+                ..Default::default()
+            },
+        );
         assert_eq!(c.edition, St2067_201Edition::V2021);
     }
 
     #[test]
     fn st2067_3_2013_namespace_is_determined() {
-        let c = cpl_edition(&with_namespace(CplNamespace::Smpte2067_3_2013), &Pins::default());
+        let c = cpl_edition(
+            &with_namespace(CplNamespace::Smpte2067_3_2013),
+            &Pins::default(),
+        );
         assert_eq!(c.edition, St2067_3Edition::V2013);
         assert_eq!(c.assumed, None);
     }
@@ -1618,7 +1703,10 @@ mod tests {
     /// 2016 and 2020 share the namespace; nothing tells them apart.
     #[test]
     fn st2067_3_2016_namespace_assumes_2020_and_says_so() {
-        let c = cpl_edition(&with_namespace(CplNamespace::Smpte2067_3_2016), &Pins::default());
+        let c = cpl_edition(
+            &with_namespace(CplNamespace::Smpte2067_3_2016),
+            &Pins::default(),
+        );
         assert_eq!(c.edition, St2067_3Edition::V2020);
         let why = c.assumed.expect("announced");
         assert!(

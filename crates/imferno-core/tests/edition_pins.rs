@@ -10,8 +10,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use imferno_core::catalogue::imferno;
-use imferno_core::package::{parse_binding_options, read_dir, Imferno, OptionScope};
 use imferno_core::package::ValidationOptions;
+use imferno_core::package::{parse_binding_options, read_dir, Imferno, OptionScope};
 use imferno_core::validation::{
     AppSpecTarget, CoreSpecTarget, CplSpecTarget, IabSpecTarget, ValidatorRegistry,
     ValidatorSelection,
@@ -20,6 +20,7 @@ use imferno_core::ValidationIssue;
 
 const IAB_CPL: &str = "CPL_e0265fda-cb35-4e35-a4e4-4f44d82d2a52.xml";
 const APP2E_2016: &str = "http://www.smpte-ra.org/schemas/2067-21/2016";
+const APP2E_2020: &str = "http://www.smpte-ra.org/ns/2067-21/2020";
 const CC_2016: &str = "http://www.smpte-ra.org/schemas/2067-2/2016";
 const CC_2020: &str = "http://www.smpte-ra.org/ns/2067-2/2020";
 
@@ -58,7 +59,9 @@ fn iab_package(edit: impl Fn(String) -> String) -> Imferno {
 /// undetermined (C1-1 scenario).
 fn undetermined_core(xml: String) -> String {
     let start = xml.find("<cc:ApplicationIdentification").expect("AppId");
-    let end = xml.find("</cc:ApplicationIdentification>").expect("AppId end")
+    let end = xml
+        .find("</cc:ApplicationIdentification>")
+        .expect("AppId end")
         + "</cc:ApplicationIdentification>".len();
     let xml = format!("{}{}", &xml[..start], &xml[end..]);
     xml.replacen(
@@ -243,8 +246,14 @@ fn iab_pin_announces_the_st2067_3_edition_it_sets() {
         st3.contains("follows from the ST 2067-201:2019 pin (iabSpec / --iab-spec)"),
         "{st3}"
     );
-    assert!(st3.contains("Without pins, this CPL gives ST 2067-3:2020"), "{st3}");
-    for i in pinned.iter().filter(|i| i.spec == imferno_core::Spec::St2067_3) {
+    assert!(
+        st3.contains("Without pins, this CPL gives ST 2067-3:2020"),
+        "{st3}"
+    );
+    for i in pinned
+        .iter()
+        .filter(|i| i.spec == imferno_core::Spec::St2067_3)
+    {
         assert_eq!(i.edition, "2016", "{}", i.code);
     }
 
@@ -356,10 +365,12 @@ fn every_pin_sets_the_editions_it_cites() {
         },
     );
     assert!(
-        notices(&issues, &imferno::EditionAssumed).iter().any(|m| m.contains(
-            "The pinned ST 2067-3:2020 (cplSpec / --cpl-spec) is cited only by \
+        notices(&issues, &imferno::EditionAssumed)
+            .iter()
+            .any(|m| m.contains(
+                "The pinned ST 2067-3:2020 (cplSpec / --cpl-spec) is cited only by \
              ST 2067-201:2021 and ST 2067-201:2026"
-        )),
+            )),
         "{issues:#?}"
     );
 }
@@ -412,12 +423,16 @@ fn disagreeing_pins_are_named() {
 /// the pin to override it (IMF UG question #8).
 #[test]
 fn iab_edition_inferred_from_the_core_is_announced() {
-    let xml =
-        std::fs::read_to_string(dir("IAB/CPL").join("IAB_CPL_valid_non_zero_essence_channelcount.xml"))
-            .unwrap();
+    let xml = std::fs::read_to_string(
+        dir("IAB/CPL").join("IAB_CPL_valid_non_zero_essence_channelcount.xml"),
+    )
+    .unwrap();
     let cpl = imferno_core::cpl::parse_cpl(&xml).unwrap();
     let issues = imferno_core::validation::validate_cpl(&cpl);
-    assert!(has(&issues, "ST2067-201/ChannelCountNotZero"), "{issues:#?}");
+    assert!(
+        has(&issues, "ST2067-201/ChannelCountNotZero"),
+        "{issues:#?}"
+    );
     let a = notices(&issues, &imferno::EditionAssumed);
     let iab = a
         .iter()
@@ -443,8 +458,9 @@ fn iab_edition_inferred_from_the_core_is_announced() {
 
 // ── M27 (C1-8), L9 (C1-9): track files follow their referencing CPLs ────────
 
-/// IAB/CompleteIMP plus a second CPL (another Id, ST 2067-2:2020 and an
-/// ST 2067-201:2026-only item) referencing the same track files.
+/// IAB/CompleteIMP plus a second CPL (another Id, ST 2067-2:2020 by its
+/// Core Constraints namespace and App #2E:2020 ApplicationIdentification,
+/// and an ST 2067-201:2026-only item) referencing the same track files.
 fn two_cpl_package() -> Imferno {
     let mut f = files("IAB/CompleteIMP");
     let k = key(&f, IAB_CPL);
@@ -461,7 +477,8 @@ fn two_cpl_package() -> Imferno {
         &format!("urn:uuid:{second_id}"),
         1,
     )
-    .replace(CC_2016, CC_2020);
+    .replace(CC_2016, CC_2020)
+    .replace(APP2E_2016, APP2E_2020);
     let name = format!("CPL_{second_id}.xml");
     f.insert(k.replace(IAB_CPL, &name), second);
     let am = key(&f, "ASSETMAP.xml");
@@ -521,8 +538,16 @@ fn track_file_editions_follow_the_referencing_cpls() {
         })
         .collect();
     assert_eq!(iab.len(), 1, "the IAB file: {file_notices:#?}");
-    assert!(iab[0].message.contains("ST 2067-201:2019"), "{}", iab[0].message);
-    assert!(iab[0].message.contains("ST 2067-201:2026"), "{}", iab[0].message);
+    assert!(
+        iab[0].message.contains("ST 2067-201:2019"),
+        "{}",
+        iab[0].message
+    );
+    assert!(
+        iab[0].message.contains("ST 2067-201:2026"),
+        "{}",
+        iab[0].message
+    );
 }
 
 /// A cplSpec pin sets the ST 2067-2 edition of the CPL and so of the track
@@ -570,9 +595,7 @@ fn st429_9_edition_follows_the_package_edition() {
         },
     );
     assert!(
-        issues
-            .iter()
-            .any(|i| i.spec == imferno_core::Spec::St429_9),
+        issues.iter().any(|i| i.spec == imferno_core::Spec::St429_9),
         "{issues:#?}"
     );
     assert!(

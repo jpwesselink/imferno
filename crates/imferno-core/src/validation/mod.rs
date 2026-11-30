@@ -38,11 +38,11 @@ mod sequence_coverage_tests;
 
 pub use app2e::{App2E, App2E2014, App2E2016, App2E2020, App2E2023, App2E2026, App2EEdition};
 pub use edition::{
-    application_identification_core_edition, cpl_core_edition, cpl_core_edition_with,
-    cpl_core_evidence, cpl_edition, cpl_edition_checked_with, cpl_evidence, cpl_iab_edition,
-    declared_core_constraints_editions, iab_editions_citing, mxf_editions, pinned_choice,
-    pinned_message, resolve as resolve_edition, CorePin, EditionChoice, Evidence, PinOption,
-    PinSource, Pins,
+    application_identification_core_edition, core_pin_sources, cpl_core_edition,
+    cpl_core_edition_with, cpl_core_evidence, cpl_edition, cpl_edition_checked_with, cpl_evidence,
+    cpl_iab_edition, declared_core_constraints_editions, iab_editions_citing, mxf_editions,
+    pinned_choice, pinned_message, resolve as resolve_edition, CorePin, EditionChoice, Evidence,
+    PinOption, PinSource, Pins,
 };
 pub use iab::{AppIabPlugin2019, AppIabPlugin2021, AppIabPlugin2026, URI_2019, URI_2019_SCHEMAS};
 pub use isxd::{AppIsxdPlugin2023, URI_2022};
@@ -5491,7 +5491,11 @@ mod tests {
 
     fn segment_duration_issues(cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
         let mut issues = Vec::new();
-        validate_segment_track_durations(cpl, cpl_edition(cpl, &Pins::default()).edition, &mut issues);
+        validate_segment_track_durations(
+            cpl,
+            cpl_edition(cpl, &Pins::default()).edition,
+            &mut issues,
+        );
         issues
             .into_iter()
             .filter(|i| i.code.ends_with("/SegmentDuration"))

@@ -59,6 +59,13 @@ fn size_and_hash_mismatch_of_a_2013_imp_are_st429_8_findings() {
     assert_eq!(pkg.package_edition(None).edition, St2067_2Edition::V2013);
 
     let report = pkg.validate(&ValidationOptions::default());
+    // A wrong size is not also reported as a wrong hash.
+    assert!(
+        !all(&report)
+            .iter()
+            .any(|i| i.rule_name() == "ChecksumMismatch"),
+        "{report}"
+    );
     let size: Vec<_> = all(&report)
         .into_iter()
         .filter(|i| i.rule_name() == "SizeMismatch")
@@ -73,7 +80,7 @@ fn size_and_hash_mismatch_of_a_2013_imp_are_st429_8_findings() {
     )
     .unwrap();
     let pkg = Imferno::parse(read_dir(root).unwrap()).expect("parse");
-    let hashed = pkg.validate_hashes(&ValidationOptions::default());
+    let hashed = pkg.validate(&ValidationOptions::default());
     assert!(
         all(&hashed)
             .iter()

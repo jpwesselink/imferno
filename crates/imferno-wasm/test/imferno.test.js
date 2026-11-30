@@ -315,3 +315,53 @@ describe('auto-init wrapper (index.js)', () => {
         expect(result).toHaveProperty('package');
     });
 });
+
+// ─── Options are strict (same parser as @imferno/node) ──────────────────────
+describe('malformed options are errors', () => {
+    it.each([
+        [{ coreSpec: 2016 }, /coreSpec/],
+        [{ cplSpec: ['v2016'] }, /cplSpec/],
+        [{ iabSpec: true }, /iabSpec/],
+        [{ app2eSpec: 2020 }, /app2eSpec/],
+        [{ aggregateRepeats: 'yes' }, /aggregateRepeats/],
+        [{ core_spec: 'v2013' }, /core_spec/],
+        [{ appSpec: 'v2020' }, /appSpec/],
+        [{ skipHashes: true }, /skipHashes/],
+        [{ skipDiskChecks: true }, /skipDiskChecks/],
+    ])('validate(files, %j) throws', (opts, re) => {
+        expect(() => wasm.validate(packageFiles, opts)).toThrow(re);
+        expect(() => wasm.buildReport(packageFiles, opts)).toThrow(re);
+    });
+
+    it('null and undefined mean not set', () => {
+        expect(() => wasm.validate(packageFiles, { coreSpec: null, app2eSpec: undefined })).not.toThrow();
+    });
+
+    // A known disk key WASM does not take is fine as null.
+    it('null means not set for every known key', () => {
+        expect(() => wasm.validate(packageFiles, { skipHashes: null, skipDiskChecks: null })).not.toThrow();
+        expect(() => wasm.buildReport(packageFiles, { skipHashes: null, credentials: null })).not.toThrow();
+    });
+
+    // An unknown key is an error even when null: a typo does not pass silently.
+    it('an unknown key is an error even when null', () => {
+        expect(() => wasm.validate(packageFiles, { skipHash: null })).toThrow(/skipHash/);
+        expect(() => wasm.buildReport(packageFiles, { core_spec: null })).toThrow(/core_spec/);
+    });
+});
+
+describe('in-memory input has no disk', () => {
+    // The disk checks are off by definition, not "could not run": no notice.
+    it('reports no DiskChecksNotRun notice', () => {
+        const { validation } = wasm.validate(packageFiles);
+        const codes = validation.info.map((i) => i.code);
+        expect(codes.filter((c) => c.endsWith('/DiskChecksNotRun'))).toEqual([]);
+    });
+});
+
+describe('buildReport keeps rule warnings', () => {
+    it('returns ruleWarnings for a rules key that matches nothing', () => {
+        const r = wasm.buildReport(packageFiles, { rules: { SegmentDurations: 'off' } });
+        expect(r.ruleWarnings?.map((w) => w.key)).toEqual(['SegmentDurations']);
+    });
+});

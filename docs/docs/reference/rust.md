@@ -116,20 +116,24 @@ Use `Imferno::parse()` when you need the parsed package without running validati
 ### Validate an existing package
 
 ```rust
-// Structural check — no MXF reads
+// Full validation. On disk (unless skip_disk_checks) it also checks every
+// asset's presence and size, hashes it (unless skip_hashes) and reads the
+// MXF headers. Rule overrides apply to all findings.
 fn validate(&self, options: &ValidationOptions) -> ValidationReport
 
-// Sequential hash verification (reads every file)
-fn validate_file_hashes(&self) -> Vec<FileValidationError>
-
-// Parallel hash verification with tokio
-// Requires feature = "tokio"
-fn hash_verification_size(&self) -> u64  // total bytes to hash
-async fn validate_file_hashes_parallel(
+// The same, hashing `concurrency` files at a time on tokio.
+// Requires feature = "tokio". Same findings as validate() (the free
+// function `validate_parallel(files, ...)` parses first, like `validate`).
+async fn validate_parallel(
     &self,
+    options: &ValidationOptions,
     concurrency: usize,
     progress: Arc<HashProgressTracker>,  // per-file progress tracking
-) -> Vec<FileValidationError>
+) -> ValidationReport
+
+// Raw disk-pass results, without rules (presence/size, plus hashes)
+fn validate_file_manifest(&self) -> Vec<FileValidationError>
+fn validate_file_hashes(&self) -> Vec<FileValidationError>
 ```
 
 ### Query
@@ -176,19 +180,29 @@ pub struct ValidationOptions {
 
     /// Core constraints spec version. None = auto-detect from CPL namespace.
     pub core_spec: Option<CoreSpecTarget>,
+    pub cpl_spec: Option<CplSpecTarget>,
+    pub iab_spec: Option<IabSpecTarget>,
 
     /// Application profile spec versions. None = auto-detect from CPL.
     pub app_specs: Option<Vec<AppSpecTarget>>,
 
-    /// Path for hash verification (native only). None = skip.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub verify_hashes: Option<PathBuf>,
+    pub aggregate_repeats: bool,
 
-    /// Skip file manifest and MXF header checks (native only).
-    #[cfg(not(target_arch = "wasm32"))]
+    /// Skip every disk read: asset presence, size and hash, MXF headers.
     pub skip_disk_checks: bool,
+
+    /// Skip hashing the assets (presence and size are still checked).
+    /// Default false: hashes are verified whenever the disk pass runs.
+    pub skip_hashes: bool,
 }
 ```
+
+The disk pass never runs without a local package directory (in-memory
+input with plain file names, `s3://` input, WASM). Unless `skip_disk_checks`
+is set, the report then carries an `IMFERNO:Package/DiskChecksNotRun` info
+notice, so a package whose assets were never checked does not look clean.
+`verify_hashes: Option<PathBuf>` was removed: it was never read, and hashing
+is now on by default (`skip_hashes` opts out).
 
 ---
 

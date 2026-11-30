@@ -2547,8 +2547,10 @@ pub struct CompositionPlaylist {
     pub has_signature: bool,
 
     /// The Id of the AssetMap asset this CPL was loaded through, set by the
-    /// package loader. `None` for a CPL parsed on its own. The core
-    /// constraints compare it with `id` (Asset Identification, ST 2067-2).
+    /// package loader when a Packing List lists that Id (so it is the Id the
+    /// Packing List uses for the CPL). `None` for a CPL parsed on its own or
+    /// listed by no loaded Packing List. The core constraints compare it with
+    /// `id` (Asset Identification, ST 2067-2 2013 §7.2, 2016/2020 §7.3.1).
     #[serde(skip)]
     pub assetmap_asset_id: Option<ImfUuid>,
 

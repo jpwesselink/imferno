@@ -193,7 +193,7 @@ pub static DirEntryError: Rule<E> = Rule {
 pub static PathTraversal: Rule<E> = Rule {
     name: "PathTraversal",
     category: Category::Structure,
-    description: "An asset chunk path attempts to escape the package root directory (path traversal).",
+    description: "An asset chunk path attempts to escape the package root directory (path traversal): lexically, or through a symbolic link whose target is outside the root. Such an asset is not read.",
     example: Some("<Chunk><Path>../../etc/passwd</Path></Chunk> — the asset path resolves outside the package root."),
     editions: &[
         row(E::Current, "Package", Severity::Error),

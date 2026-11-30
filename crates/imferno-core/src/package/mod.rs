@@ -2232,11 +2232,14 @@ impl Imferno {
     /// hash (message digest) of the underlying track file", computed with the
     /// algorithm its HashAlgorithm names. Checked against the digests the
     /// hash pass computed (`file_errors`, the result of
-    /// [`Self::validate_file_hashes`] or its parallel variant): a track file
-    /// whose PKL hash matched has that digest, one with a `HashMismatch` the
-    /// actual digest it reports. Resources without HashAlgorithm, with an
-    /// algorithm other than the track file's PKL hash algorithm, or whose
-    /// track file was not hashed are not checked.
+    /// [`Self::validate_file_hashes`] or its parallel variant), per PKL
+    /// entry: an entry whose hash matched has that digest, one with a
+    /// `HashMismatch` the actual digest it reports, each for the entry's
+    /// algorithm. Resources without HashAlgorithm, with an algorithm no PKL
+    /// entry of the track file uses, or whose track file was not hashed are
+    /// not checked. A Resource Hash equal to a PKL hash that failed for the
+    /// same algorithm is not reported: the PKL `HashMismatch` already reports
+    /// the track file.
     fn cpl_resource_hash_issues(
         &self,
         file_errors: &[FileValidationError],
@@ -2246,15 +2249,19 @@ impl Imferno {
         use base64::Engine;
         let b64 = base64::engine::general_purpose::STANDARD;
 
-        // The digest of each hashed track file, by asset Id.
-        let mut actual: HashMap<&str, &str> = HashMap::new();
+        // The actual digest of each failed PKL entry, by asset Id and the
+        // (base64) PKL hash it was checked against.
+        let mut actual: HashMap<(&str, &str), &str> = HashMap::new();
         let mut unhashed: std::collections::HashSet<&str> = std::collections::HashSet::new();
         for e in file_errors {
             match e {
                 FileValidationError::HashMismatch {
-                    uuid, actual: a, ..
+                    uuid,
+                    expected,
+                    actual: a,
+                    ..
                 } => {
-                    actual.insert(uuid, a);
+                    actual.insert((uuid, expected), a);
                 }
                 other => {
                     unhashed.insert(other.uuid());
@@ -2262,23 +2269,28 @@ impl Imferno {
             }
         }
         let path_map = self.build_asset_path_map();
-        let mut digests: HashMap<ImfUuid, (HashAlgorithm, Vec<u8>)> = HashMap::new();
+        // The digest of each hashed track file, by asset Id and algorithm,
+        // and the PKL hashes that failed for it.
+        let mut digests: HashMap<(ImfUuid, HashAlgorithm), Vec<u8>> = HashMap::new();
+        let mut failed: HashMap<(ImfUuid, HashAlgorithm), Vec<&[u8]>> = HashMap::new();
         for pkl in self.packing_lists.values() {
             for asset in &pkl.asset_list.assets {
                 let id = asset.id.to_string();
                 if unhashed.contains(id.as_str()) || !path_map.contains_key(&asset.id) {
                     continue;
                 }
-                let bytes = match actual.get(id.as_str()) {
+                let key = (asset.id, asset.hash.algorithm());
+                let bytes = match actual.get(&(id.as_str(), asset.hash.to_base64().as_str())) {
                     Some(a) => match b64.decode(a) {
-                        Ok(b) => b,
+                        Ok(b) => {
+                            failed.entry(key).or_default().push(asset.hash.bytes());
+                            b
+                        }
                         Err(_) => continue,
                     },
                     None => asset.hash.bytes().to_vec(),
                 };
-                digests
-                    .entry(asset.id)
-                    .or_insert((asset.hash.algorithm(), bytes));
+                digests.entry(key).or_insert(bytes);
             }
         }
 
@@ -2286,16 +2298,10 @@ impl Imferno {
         let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
         cpls.sort_by_key(|c| c.id.to_string());
         for cpl in cpls {
-            let ed = match selection.cpl_spec {
-                Some(t) => t.edition(),
-                None => {
-                    crate::validation::cpl_edition(
-                        cpl,
-                        selection.core_pin(),
-                        selection.iab_spec.map(|t| t.edition()),
-                    )
-                    .edition
-                }
+            let Some(ed) =
+                crate::validation::selected_cpl_edition(cpl, selection).map(|c| c.edition)
+            else {
+                continue;
             };
             if !st2067_3::ResourceHashMismatch.in_edition(ed) {
                 continue;
@@ -2317,15 +2323,20 @@ impl Imferno {
                 ) else {
                     continue;
                 };
-                let Some((file_algorithm, digest)) = digests.get(&track_file) else {
+                let Some(digest) = digests.get(&(track_file, algorithm)) else {
                     continue;
                 };
-                if *file_algorithm != algorithm {
+                let written: String = hash.split_whitespace().collect();
+                let written_bytes = b64.decode(&written).ok();
+                if written_bytes.as_deref() == Some(digest.as_slice()) {
                     continue;
                 }
-                let written: String = hash.split_whitespace().collect();
-                if b64.decode(&written).is_ok_and(|b| b == *digest) {
-                    continue;
+                // The track file differs from the digest both the PKL and
+                // the CPL carry: one cause, reported by the PKL HashMismatch.
+                if let (Some(w), Some(f)) = (&written_bytes, failed.get(&(track_file, algorithm))) {
+                    if f.contains(&w.as_slice()) {
+                        continue;
+                    }
                 }
                 issues.push(
                     ValidationIssue::from_rule(
@@ -5768,6 +5779,10 @@ mod tests {
     const ABC_SHA1: &str = "qZk+NkcGgWq6PiVxeFDCbJzQ2J0=";
     /// SHA-1 of the empty string (not the track file).
     const EMPTY_SHA1: &str = "2jmj7l5rSw0yVb/vlWAYkK/YBwk=";
+    /// SHA-1 of `a` (not the track file).
+    const A_SHA1: &str = "hvfkN/qlp/zhXR3cuerq6jd2Z7g=";
+    /// SHA-256 of `wrong` (not the track file).
+    const WRONG_SHA256: &str = "iBCtWB5Z8rw5KLJhcHpxMI9+E56wSCA2bcTVwY2YAiU=";
 
     /// A package with one track file (`abc`) whose PKL hash is `pkl_hash`,
     /// and a CPL in the 2067-3 `cpl_year` namespace whose Resource carries
@@ -5775,6 +5790,18 @@ mod tests {
     fn package_with_resource_hash(
         cpl_year: &str,
         pkl_hash: &str,
+        resource_hash: &str,
+        algorithm: bool,
+    ) -> (tempfile::TempDir, Imferno) {
+        package_with_resource_hash_in_pkls(cpl_year, &[(pkl_hash, None)], resource_hash, algorithm)
+    }
+
+    /// Like [`package_with_resource_hash`], with one PKL per `pkls` entry
+    /// (the track file hash and, when given, its HashAlgorithm URI), each
+    /// listing the track file; the first also lists the CPL.
+    fn package_with_resource_hash_in_pkls(
+        cpl_year: &str,
+        pkls: &[(&str, Option<&str>)],
         resource_hash: &str,
         algorithm: bool,
     ) -> (tempfile::TempDir, Imferno) {
@@ -5809,26 +5836,14 @@ mod tests {
         );
         std::fs::write(root.join("CPL.xml"), &cpl).unwrap();
         std::fs::write(root.join("track.mxf"), b"abc").unwrap();
-        let pkl = format!(
-            r#"<?xml version="1.0"?><PackingList xmlns="http://www.smpte-ra.org/schemas/2067-2/2016/PKL">
-<Id>urn:uuid:aaaaaaaa-0000-0000-0000-000000000001</Id>
-<IssueDate>2024-01-01T00:00:00Z</IssueDate>
-<Issuer>t</Issuer><Creator>t</Creator>
-<AssetList>
-  <Asset>
-    <Id>urn:uuid:bbbbbbbb-0000-0000-0000-000000000002</Id>
-    <Hash>{pkl_hash}</Hash>
-    <Size>3</Size>
-    <Type>application/mxf</Type>
-  </Asset>
+        let cpl_asset = format!(
+            r#"
   <Asset>
     <Id>urn:uuid:dddddddd-0000-0000-0000-000000000004</Id>
     <Hash>{cpl_hash}</Hash>
     <Size>{cpl_size}</Size>
     <Type>text/xml</Type>
-  </Asset>
-</AssetList>
-</PackingList>"#,
+  </Asset>"#,
             cpl_hash = {
                 use sha1::Digest;
                 base64::Engine::encode(
@@ -5838,19 +5853,52 @@ mod tests {
             },
             cpl_size = cpl.len(),
         );
-        std::fs::write(root.join("PKL.xml"), pkl).unwrap();
-        let assetmap = r#"<?xml version="1.0"?><AssetMap xmlns="http://www.smpte-ra.org/schemas/429-9/2007/AM">
+        let mut pkl_assets = String::new();
+        for (i, (pkl_hash, pkl_algorithm)) in pkls.iter().enumerate() {
+            let pkl_algorithm = pkl_algorithm
+                .map(|uri| format!(r#"<HashAlgorithm Algorithm="{uri}"/>"#))
+                .unwrap_or_default();
+            let pkl = format!(
+                r#"<?xml version="1.0"?><PackingList xmlns="http://www.smpte-ra.org/schemas/2067-2/2016/PKL">
+<Id>urn:uuid:aaaaaaaa-0000-0000-0000-00000000000{n}</Id>
+<IssueDate>2024-01-01T00:00:00Z</IssueDate>
+<Issuer>t</Issuer><Creator>t</Creator>
+<AssetList>
+  <Asset>
+    <Id>urn:uuid:bbbbbbbb-0000-0000-0000-000000000002</Id>
+    <Hash>{pkl_hash}</Hash>
+    <Size>3</Size>
+    <Type>application/mxf</Type>{pkl_algorithm}
+  </Asset>{cpl_asset}
+</AssetList>
+</PackingList>"#,
+                n = i + 1,
+                cpl_asset = if i == 0 { cpl_asset.as_str() } else { "" },
+            );
+            let name = if i == 0 {
+                "PKL.xml".to_string()
+            } else {
+                format!("PKL{i}.xml")
+            };
+            std::fs::write(root.join(&name), pkl).unwrap();
+            pkl_assets.push_str(&format!(
+                r#"
+  <Asset>
+    <Id>urn:uuid:aaaaaaaa-0000-0000-0000-00000000000{n}</Id>
+    <PackingList>true</PackingList>
+    <ChunkList><Chunk><Path>{name}</Path></Chunk></ChunkList>
+  </Asset>"#,
+                n = i + 1,
+            ));
+        }
+        let assetmap = format!(
+            r#"<?xml version="1.0"?><AssetMap xmlns="http://www.smpte-ra.org/schemas/429-9/2007/AM">
 <Id>urn:uuid:cccccccc-0000-0000-0000-000000000003</Id>
 <Creator>test</Creator>
 <VolumeCount>1</VolumeCount>
 <IssueDate>2024-01-01T00:00:00Z</IssueDate>
 <Issuer>test</Issuer>
-<AssetList>
-  <Asset>
-    <Id>urn:uuid:aaaaaaaa-0000-0000-0000-000000000001</Id>
-    <PackingList>true</PackingList>
-    <ChunkList><Chunk><Path>PKL.xml</Path></Chunk></ChunkList>
-  </Asset>
+<AssetList>{pkl_assets}
   <Asset>
     <Id>urn:uuid:bbbbbbbb-0000-0000-0000-000000000002</Id>
     <ChunkList><Chunk><Path>track.mxf</Path></Chunk></ChunkList>
@@ -5860,7 +5908,8 @@ mod tests {
     <ChunkList><Chunk><Path>CPL.xml</Path></Chunk></ChunkList>
   </Asset>
 </AssetList>
-</AssetMap>"#;
+</AssetMap>"#
+        );
         std::fs::write(root.join("ASSETMAP.xml"), assetmap).unwrap();
         let package = Imferno::parse(read_dir(root).unwrap()).expect("package parses");
         (dir, package)
@@ -5927,8 +5976,48 @@ mod tests {
         // A wrong PKL hash is the PKL's problem; the Resource Hash is right.
         let (_dir, package) = package_with_resource_hash("2016", EMPTY_SHA1, ABC_SHA1, true);
         assert!(resource_hash_codes(&package, &Default::default()).is_empty());
+    }
+
+    /// A corrupted track file whose PKL and CPL both carry its original
+    /// digest is one cause: the PKL HashMismatch reports it, the Resource
+    /// Hash is not reported again. A Resource Hash that differs from the
+    /// failed PKL hash is still reported.
+    #[test]
+    fn resource_hash_equal_to_a_failed_pkl_hash_is_reported_once() {
         let (_dir, package) = package_with_resource_hash("2016", EMPTY_SHA1, EMPTY_SHA1, true);
+        assert!(resource_hash_codes(&package, &Default::default()).is_empty());
+        let report = package.validate(&Default::default());
+        assert!(
+            report
+                .critical
+                .iter()
+                .chain(&report.errors)
+                .any(|i| i.code.ends_with("/ChecksumMismatch")),
+            "the PKL hash mismatch is still reported"
+        );
+        let (_dir, package) = package_with_resource_hash("2016", EMPTY_SHA1, A_SHA1, true);
         assert_eq!(resource_hash_codes(&package, &Default::default()).len(), 1);
+    }
+
+    /// The track file's digest is only taken from a PKL entry with the
+    /// Resource's algorithm: a SHA-256 HashMismatch in another PKL is no
+    /// SHA-1 digest. Repeated, as the PKLs are visited in HashMap order.
+    #[test]
+    fn resource_hash_uses_the_digest_of_its_own_algorithm() {
+        let pkls = [
+            (ABC_SHA1, None),
+            (
+                WRONG_SHA256,
+                Some("http://www.w3.org/2001/04/xmlenc#sha256"),
+            ),
+        ];
+        for _ in 0..16 {
+            let (_dir, package) = package_with_resource_hash_in_pkls("2016", &pkls, ABC_SHA1, true);
+            assert!(resource_hash_codes(&package, &Default::default()).is_empty());
+            let (_dir, package) =
+                package_with_resource_hash_in_pkls("2016", &pkls, EMPTY_SHA1, true);
+            assert_eq!(resource_hash_codes(&package, &Default::default()).len(), 1);
+        }
     }
 
     /// Without HashAlgorithm the algorithm is not specified (2016/2020), and

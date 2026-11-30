@@ -178,6 +178,28 @@ fn is_not_imf_cpl(cpl: &CompositionPlaylist) -> bool {
     )
 }
 
+/// The ST 2067-3 edition a CPL is validated against under `selection`: the
+/// caller's `cpl_spec` pin, else the edition resolved from the CPL and the
+/// core and IAB pins. `None` for a CPL outside IMF (no ST 2067-3 rule
+/// applies). Shared by the validator registry and the package-level CPL
+/// checks so the two resolve the same edition.
+pub(crate) fn selected_cpl_edition(
+    cpl: &CompositionPlaylist,
+    selection: &ValidatorSelection,
+) -> Option<EditionChoice<St2067_3Edition>> {
+    if is_not_imf_cpl(cpl) {
+        return None;
+    }
+    Some(match selection.cpl_spec {
+        Some(t) => cpl_edition_pinned(cpl, t.edition()),
+        None => cpl_edition(
+            cpl,
+            selection.core_pin(),
+            selection.iab_spec.map(|t| t.edition()),
+        ),
+    })
+}
+
 /// Reports `ST2067-2/NotImfCompositionPlaylist` for a CPL outside IMF (the
 /// only validator such a CPL gets), against the pinned ST 2067-2 edition,
 /// else the newest, announced.
@@ -869,7 +891,6 @@ impl ValidatorRegistry for ConfigurableValidatorRegistry {
     fn resolve_for_cpl(&self, cpl: &CompositionPlaylist) -> Vec<Box<dyn ConstraintsValidator>> {
         let mut validators: Vec<Box<dyn ConstraintsValidator>> = Vec::new();
 
-        let pinned_cpl = self.selection.cpl_spec.map(|t| t.edition());
         let iab_pin = self.selection.iab_spec.map(|t| t.edition());
         // A core edition pinned by the caller is evidence for the ST 2067-3
         // edition (its dated reference); a resolved one counts only when
@@ -891,15 +912,11 @@ impl ValidatorRegistry for ConfigurableValidatorRegistry {
         if !pin_notices.is_empty() {
             validators.push(Box::new(CplNotices(pin_notices)));
         }
-        if is_not_imf_cpl(cpl) {
+        let Some(cpl_choice) = selected_cpl_edition(cpl, &self.selection) else {
             validators.push(Box::new(NotImfCpl { core_pin }));
             return validators;
-        }
-        let mut notices = Vec::new();
-        let cpl_choice = match pinned_cpl {
-            Some(e) => cpl_edition_pinned(cpl, e),
-            None => cpl_edition(cpl, core_pin, iab_pin),
         };
+        let mut notices = Vec::new();
         notices.extend(notices_of(&cpl_choice));
         let cpl_ed = cpl_choice.edition;
         let core_of = |edition| -> Box<dyn ConstraintsValidator> {
@@ -1541,6 +1558,10 @@ fn validate_uuid_uniqueness<'c>(
     let identical_allowed = cpl_ed == St2067_3Edition::V2020;
     let mut sequence_forms: HashMap<&str, &str> = HashMap::new();
     for (id, form) in &sequences {
+        // A Sequence without an Id is a schema error, not a duplicate.
+        if id.is_empty() {
+            continue;
+        }
         let duplicate = match sequence_forms.get(id.as_str()) {
             None => {
                 sequence_forms.insert(id, form);
@@ -1580,6 +1601,7 @@ fn validate_uuid_uniqueness<'c>(
     }
 
     // Resource ID uniqueness (across all segments and sequences). 2020
+    // §6.11.1 allows the same Id on Resources that are identical.
     let identical_allowed = cpl_ed == St2067_3Edition::V2020;
     // "Identical" is judged on the raw Resource elements when the source XML
     // was kept (parsed Resources omit content imferno does not parse).
@@ -10700,6 +10722,25 @@ mod tests {
         let ext = sequence_xml("x:DataSequence", "10", 24);
         let cpl = c1_cpl("2016", "T", &format!("{image}{ext}"));
         assert_eq!(sequence_id_codes(&cpl, St2067_3Edition::V2020).len(), 1);
+    }
+
+    /// A Sequence without an Id is a schema error, not a duplicate of
+    /// another Sequence without one.
+    #[test]
+    fn sequences_without_an_id_are_no_duplicates() {
+        let no_id = |id| {
+            sequence_xml("x:DataSequence", id, 24).replace(
+                &format!("<Id>urn:uuid:00000000-0000-0000-0000-0000000000{id}</Id>"),
+                "",
+            )
+        };
+        let image = sequence_xml("MainImageSequence", "10", 24);
+        let cpl = c1_cpl(
+            "2016",
+            "T",
+            &format!("{image}{}{}", no_id("11"), no_id("12")),
+        );
+        assert!(sequence_id_codes(&cpl, St2067_3Edition::V2016).is_empty());
     }
 
     /// Without the source XML, the parsed Sequences are compared.

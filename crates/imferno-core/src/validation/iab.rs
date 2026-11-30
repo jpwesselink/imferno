@@ -589,6 +589,16 @@ fn validate_iab_sequences(
                 .collect()
         })
         .unwrap_or_default();
+    // §5.4: the Essence Track Edit Rate equals the descriptor SampleRate.
+    let iab_sample_rates: std::collections::HashMap<String, crate::cpl::EditRate> = cpl
+        .essence_descriptor_list
+        .iter()
+        .flat_map(|edl| &edl.essence_descriptors)
+        .filter_map(|ed| {
+            let sr = ed.iab_essence_descriptor.as_ref()?.sample_rate?;
+            Some((ed.id.to_string(), sr))
+        })
+        .collect();
 
     // §6.2: "The IAB Virtual Track shall reference an IAB Track File whose
     // Edit Rate ... is an integer multiple of the Edit Rate of the Main
@@ -663,6 +673,27 @@ fn validate_iab_sequences(
 
                 if let Some(ref se) = resource.source_encoding {
                     let se_str = se.to_string();
+                    // §6.2 with §5.4: Resource EditRate = descriptor SampleRate.
+                    if let (Some(er), Some(sr)) = (
+                        resource.edit_rate.or(cpl.edit_rate),
+                        iab_sample_rates.get(&se_str),
+                    ) {
+                        if !er.same_rate(*sr) {
+                            issues.push(
+                                ValidationIssue::from_rule(
+                                    &st2067_201::ResourceEditRateNotSampleRate,
+                                    spec_ed,
+                                    format!(
+                                        "IABSequence {}: Resource {} EditRate {er} differs from \
+                                         the SampleRate {sr} of the IABEssenceDescriptor \
+                                         {se_str} it references (ST 2067-201 §6.2, §5.4)",
+                                        iab_seq.id, resource.id,
+                                    ),
+                                )
+                                .with_location(seq_loc.clone()),
+                            );
+                        }
+                    }
                     if !iab_ed_ids.contains(&se_str) {
                         issues.push(
                             ValidationIssue::from_rule(

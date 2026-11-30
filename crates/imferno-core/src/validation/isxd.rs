@@ -250,7 +250,7 @@ fn validate_isxd_sequences(
                 if let (Some(main_er), Some(isxd_er)) =
                     (main_image_edit_rate, resource.edit_rate.or(cpl.edit_rate))
                 {
-                    if isxd_er != main_er {
+                    if !isxd_er.same_rate(main_er) {
                         issues.push(ValidationIssue::from_rule(
                             &st2067_202::EditRateMismatch,
                             spec_ed,

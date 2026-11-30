@@ -321,6 +321,19 @@ pub static SequenceListUnreadable: Rule<E> = Rule {
     )],
 };
 
+/// The Top-level File Package UID of an MXF Track File could not be read, so
+/// its Packing List Asset Id and the CPL TrackFileIds that resolve to it were
+/// not compared with it (ST 2067-2 §6.5, §7.2/§7.3.1). A coverage notice.
+pub static TrackFileIdentityNotValidated: Rule<E> = Rule {
+    name: "TrackFileIdentityNotValidated",
+    category: Category::Reference,
+    description: "The Top-level File Package UID of an MXF Track File could not be read (its header metadata did not convert, or no single File Package is referenced by the Material Package), so its Packing List Asset Id and the CPL TrackFileIds that resolve to it were not compared with it (ST 2067-2 §6.5, 2013 §7.2 / 2016, 2020 §7.3.1). The report is not fully validated (is_fully_validated = false).",
+    example: Some("MXF whose Material Package references two File Packages: the Track File identity was not checked."),
+    editions: &[row(E::Current, "Mxf", Severity::Warning).reason(
+        "A requirement went unchecked, so a clean report must not read as fully validated; it is not an Error because no requirement is known to be violated.",
+    )],
+};
+
 /// Rules whose findings mean part of the input was not validated: any of
 /// them in a report, also suppressed or demoted by the rules, clears
 /// `ValidationReport::is_fully_validated`. A package or document that
@@ -328,6 +341,7 @@ pub static SequenceListUnreadable: Rule<E> = Rule {
 pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
     &SequenceListUnreadable,
+    &TrackFileIdentityNotValidated,
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
@@ -338,6 +352,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
 pub static ALL: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
     &SequenceListUnreadable,
+    &TrackFileIdentityNotValidated,
     &EditionAssumed,
     &EditionConflict,
     &EditionPinned,

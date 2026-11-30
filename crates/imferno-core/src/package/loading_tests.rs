@@ -405,6 +405,78 @@ fn sidecar_asset_used_by_associated_cpl_is_a_section_5_error() {
     );
 }
 
+/// The SCM fixture plus the associated CPL (…0003) whose image Resource
+/// does not reference the sidecar asset, and an Extension Sequence that
+/// does: read into the model (`readable`), or only recovered best effort
+/// from a Sequence imferno could not read into its model.
+fn scm_fixture_with_extension_sequence_using_sidecar(readable: bool) -> ValidationReport {
+    let dir = copy_package(SCM_IMP);
+    let mut package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    let meridian = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-data/MERIDIAN_Netflix_Photon_161006")
+        .join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
+    let mut cpl = crate::cpl::parse_cpl(&std::fs::read_to_string(meridian).unwrap()).unwrap();
+    let id = ImfUuid::parse("urn:uuid:a0000000-0000-4000-8000-000000000003").unwrap();
+    cpl.id = id;
+    let sidecar = ImfUuid::parse("urn:uuid:a0000000-0000-4000-8000-000000000005").unwrap();
+    let sl = &mut cpl.segment_list.segments[0].sequence_list;
+    if readable {
+        let image = &sl.main_image_sequences[0];
+        let xml = format!(
+            "<ExtensionSequence><Id>urn:uuid:a0000000-0000-4000-8000-0000000000e1</Id>\
+             <TrackId>urn:uuid:a0000000-0000-4000-8000-0000000000e2</TrackId><ResourceList>\
+             <Resource><Id>urn:uuid:a0000000-0000-4000-8000-0000000000e3</Id>\
+             <IntrinsicDuration>{}</IntrinsicDuration><TrackFileId>{}</TrackFileId>\
+             </Resource></ResourceList></ExtensionSequence>",
+            image.resource_list.resources[0].intrinsic_duration,
+            sidecar.to_urn()
+        );
+        let mut ext: crate::cpl::ExtensionSequence = quick_xml::de::from_str(&xml).unwrap();
+        ext.name = "VendorSequence".to_string();
+        ext.namespace = Some("urn:example:extension".to_string());
+        sl.extension_sequences.push(ext);
+    } else {
+        sl.unreadable_extension_sequences
+            .push(crate::cpl::UnreadableExtensionSequence {
+                name: "VendorSequence".to_string(),
+                namespace: Some("urn:example:extension".to_string()),
+                reason: "IntrinsicDuration beyond u64".to_string(),
+                not_sequence_type: None,
+                source_encodings: Vec::new(),
+                track_file_ids: vec![sidecar],
+                unrecovered_references: 0,
+                span: 0..0,
+            });
+    }
+    package.composition_playlists.insert(id, cpl);
+    package.validate_package_structure_with_cpl_validator(|_| Vec::new(), true)
+}
+
+/// A reference recovered from a Sequence imferno could not read into its
+/// model is best effort: it may suppress findings, never raise the §5 Error.
+#[test]
+fn recovered_extension_sequence_reference_is_not_a_section_5_error() {
+    let report = scm_fixture_with_extension_sequence_using_sidecar(false);
+    assert!(
+        referenced_by_virtual_track(&report).is_empty(),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+/// An Extension Sequence read into the model is a Virtual Track like any
+/// other: referencing the Sidecar Asset breaks §5.
+#[test]
+fn readable_extension_sequence_reference_is_a_section_5_error() {
+    let report = scm_fixture_with_extension_sequence_using_sidecar(true);
+    assert_eq!(
+        referenced_by_virtual_track(&report).len(),
+        1,
+        "{:#?}",
+        all(&report)
+    );
+}
+
 // ── Synthetic delivery: one PKL and one asset ───────────────────────────────
 
 const A_BYTES: &[u8] = b"sidecar asset bytes";

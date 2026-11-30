@@ -742,7 +742,10 @@ fn extension_sequence_with_malformed_resource_id_is_reported_not_dropped() {
 
 /// A reference that cannot be recovered either (SourceEncoding is not a UUID)
 /// leaves the descriptor unreferenced; the DanglingEssenceDescriptor message
-/// says why, instead of reading as if nothing pointed at it.
+/// says why, instead of reading as if nothing pointed at it. SourceEncoding
+/// is not SequenceType / BaseResourceType content (it belongs to
+/// TrackFileResourceType), so this is no ExtensionSequenceNotSequenceType;
+/// the malformed value is the XSD pass's to report.
 #[test]
 fn unrecoverable_reference_is_explained_in_the_dangling_message() {
     let xml = sadm_with(
@@ -750,7 +753,8 @@ fn unrecoverable_reference_is_explained_in_the_dangling_message() {
         "<SourceEncoding>urn:uuid:27487f12-broken</SourceEncoding>",
     );
     let issues = validate(&xml);
-    assert_eq!(not_sequence_type(&issues).len(), 1, "{issues:#?}");
+    assert!(not_sequence_type(&issues).is_empty(), "{issues:#?}");
+    assert_eq!(not_validated(&issues).len(), 1, "{issues:#?}");
     let dangling = with_rule(&issues, "DanglingEssenceDescriptor");
     assert_eq!(dangling.len(), 1, "{issues:#?}");
     assert!(
@@ -805,4 +809,262 @@ fn unreadable_sequence_list_is_reported_and_not_counted_as_dangling() {
         report.add(i);
     }
     assert!(!report.is_fully_validated);
+}
+
+// ── §6.9.3 SequenceType: only the required CPL-namespace content is judged ────
+//
+// "All Extension Sequences shall be derived, directly or indirectly, from
+// SequenceType" is a rule on the document; whether it holds is decided on
+// the content SequenceType and BaseResourceType require, in the CPL
+// namespace, and nothing else. A type derived by extension may add elements
+// in its own namespace, also with local names the CPL model uses.
+
+/// A vendor Sequence of SequenceType whose Resource is of a type derived by
+/// extension in the vendor namespace, with `extra` added to the Resource and
+/// `seq_extra` added to the Sequence. References ED 501 and Track File 601.
+fn derived_ext(seq_extra: &str, extra: &str) -> String {
+    format!(
+        "<x:VendorSequence><Id>{}</Id><TrackId>{}</TrackId>{seq_extra}<ResourceList>\
+         <Resource xsi:type=\"x:FooResourceType\"><Id>{}</Id>\
+         <IntrinsicDuration>24</IntrinsicDuration>\
+         <SourceEncoding>{}</SourceEncoding><TrackFileId>{}</TrackFileId>{extra}</Resource>\
+         </ResourceList></x:VendorSequence>",
+        u(11),
+        u(101),
+        u(21),
+        u(501),
+        u(601)
+    )
+}
+
+/// Validates a CPL with the image sequence and `ext`, EDs 500 and 501.
+fn validate_with_ext(ext: &str) -> Vec<ValidationIssue> {
+    validate(&cpl_xml(&[500, 501], &[format!("{}{ext}", image(24))]))
+}
+
+#[test]
+fn derived_resource_with_foreign_elements_is_sequence_type() {
+    for extra in [
+        "<x:Marker>vendor marker</x:Marker>",
+        "<x:KeyId>label</x:KeyId>",
+        "<x:Id>vendor id</x:Id>",
+        "<x:TrackFileId>not a uuid</x:TrackFileId>",
+        "<x:IntrinsicDuration>forever</x:IntrinsicDuration>",
+        "<x:Marker>a</x:Marker><x:KeyId>b</x:KeyId><x:Id>c</x:Id>",
+    ] {
+        let issues = validate_with_ext(&derived_ext("", extra));
+        assert!(
+            not_sequence_type(&issues).is_empty(),
+            "{extra}: {issues:#?}"
+        );
+        assert!(
+            with_rule(&issues, "DanglingEssenceDescriptor").is_empty(),
+            "{extra}: {issues:#?}"
+        );
+        assert_eq!(not_validated(&issues).len(), 1, "{extra}: {issues:#?}");
+    }
+}
+
+/// A Sequence type derived by extension that adds an element named TrackId
+/// (or Id, ResourceList) in its own namespace.
+#[test]
+fn derived_sequence_with_foreign_track_id_is_sequence_type() {
+    for seq_extra in [
+        "<x:TrackId>vendor track</x:TrackId>",
+        "<x:Id>vendor</x:Id><x:ResourceList/>",
+    ] {
+        let issues = validate_with_ext(&derived_ext(seq_extra, ""));
+        assert!(
+            not_sequence_type(&issues).is_empty(),
+            "{seq_extra}: {issues:#?}"
+        );
+        assert_eq!(not_validated(&issues).len(), 1);
+    }
+}
+
+/// The CPL namespace bound to a prefix with a hyphen inside the Extension
+/// Sequence, and a vendor prefix with a hyphen.
+#[test]
+fn hyphenated_prefixes_are_resolved_by_namespace() {
+    let cpl_bound = format!(
+        "<x:VendorSequence xmlns:c-pl=\"{CPL_NS}\"><c-pl:Id>{}</c-pl:Id>\
+         <c-pl:TrackId>{}</c-pl:TrackId><c-pl:ResourceList>\
+         <c-pl:Resource xsi:type=\"c-pl:TrackFileResourceType\"><c-pl:Id>{}</c-pl:Id>\
+         <c-pl:IntrinsicDuration>24</c-pl:IntrinsicDuration>\
+         <c-pl:SourceEncoding>{}</c-pl:SourceEncoding>\
+         <c-pl:TrackFileId>{}</c-pl:TrackFileId></c-pl:Resource>\
+         </c-pl:ResourceList></x:VendorSequence>",
+        u(11),
+        u(101),
+        u(21),
+        u(501),
+        u(601)
+    );
+    let vendor = format!(
+        "<x-ext:VendorSequence xmlns:x-ext=\"urn:example:hyphen\"><Id>{}</Id>\
+         <TrackId>{}</TrackId><x-ext:Id>v</x-ext:Id><ResourceList>\
+         <Resource xsi:type=\"x-ext:FooResourceType\"><Id>{}</Id>\
+         <IntrinsicDuration>24</IntrinsicDuration><SourceEncoding>{}</SourceEncoding>\
+         <x-ext:KeyId>label</x-ext:KeyId><x-ext:Id>v</x-ext:Id></Resource>\
+         </ResourceList></x-ext:VendorSequence>",
+        u(11),
+        u(101),
+        u(21),
+        u(501)
+    );
+    for ext in [cpl_bound, vendor] {
+        let issues = validate_with_ext(&ext);
+        assert!(not_sequence_type(&issues).is_empty(), "{ext}: {issues:#?}");
+        assert!(
+            with_rule(&issues, "DanglingEssenceDescriptor").is_empty(),
+            "{ext}: {issues:#?}"
+        );
+        assert_eq!(not_validated(&issues).len(), 1, "{ext}: {issues:#?}");
+    }
+}
+
+/// xs:nonNegativeInteger has no upper bound.
+#[test]
+fn intrinsic_duration_beyond_u64_is_sequence_type() {
+    let ext = seq(
+        "x:VendorSequence",
+        11,
+        101,
+        &[tf(21, 24, 501, 601).replace(
+            "<IntrinsicDuration>24</IntrinsicDuration>",
+            "<IntrinsicDuration>123456789012345678901234567890</IntrinsicDuration>",
+        )],
+    );
+    let issues = validate_with_ext(&ext);
+    assert!(not_sequence_type(&issues).is_empty(), "{issues:#?}");
+    assert!(
+        with_rule(&issues, "DanglingEssenceDescriptor").is_empty(),
+        "{issues:#?}"
+    );
+    assert_eq!(not_validated(&issues).len(), 1);
+}
+
+/// Each required item of SequenceType / BaseResourceType missing or not of
+/// its type is one Error, also when a vendor element of the same local name
+/// stands in for it.
+#[test]
+fn missing_or_malformed_sequence_type_content_is_reported() {
+    let ok = derived_ext("", "");
+    let id = format!("<Id>{}</Id>", u(11));
+    let track = format!("<TrackId>{}</TrackId>", u(101));
+    let res_id = format!("<Id>{}</Id>", u(21));
+    let duration = "<IntrinsicDuration>24</IntrinsicDuration>";
+    let cases: Vec<(&str, String)> = vec![
+        ("Sequence Id missing", ok.replacen(&id, "", 1)),
+        (
+            "Sequence Id only in the vendor namespace",
+            ok.replacen(&id, &format!("<x:Id>{}</x:Id>", u(11)), 1),
+        ),
+        (
+            "Sequence Id not a urn:uuid",
+            ok.replacen(&id, "<Id>00000000-0000-0000-0000-000000000011</Id>", 1),
+        ),
+        ("TrackId missing", ok.replacen(&track, "", 1)),
+        (
+            "TrackId only in the vendor namespace",
+            ok.replacen(&track, &format!("<x:TrackId>{}</x:TrackId>", u(101)), 1),
+        ),
+        (
+            "ResourceList missing",
+            format!("<x:VendorSequence>{id}{track}</x:VendorSequence>"),
+        ),
+        (
+            "ResourceList without Resource",
+            format!("<x:VendorSequence>{id}{track}<ResourceList/></x:VendorSequence>"),
+        ),
+        ("Resource Id missing", ok.replacen(&res_id, "", 1)),
+        (
+            "Resource Id not a UUID",
+            ok.replacen(&res_id, "<Id>urn:uuid:nope</Id>", 1),
+        ),
+        ("IntrinsicDuration missing", ok.replacen(duration, "", 1)),
+        (
+            "IntrinsicDuration negative",
+            ok.replacen(duration, "<IntrinsicDuration>-1</IntrinsicDuration>", 1),
+        ),
+        (
+            "IntrinsicDuration only in the vendor namespace",
+            ok.replacen(duration, "<x:IntrinsicDuration>24</x:IntrinsicDuration>", 1),
+        ),
+    ];
+    for (what, ext) in cases {
+        let issues = validate_with_ext(&ext);
+        let found = not_sequence_type(&issues);
+        assert_eq!(found.len(), 1, "{what}: {issues:#?}");
+        assert_eq!(found[0].severity, crate::Severity::Error, "{what}");
+        assert!(found[0].message.contains("VendorSequence"), "{what}");
+        assert_eq!(not_validated(&issues).len(), 1, "{what}: {issues:#?}");
+    }
+}
+
+// ── Recovered references only suppress findings, never raise them ────────────
+
+/// A Track File referenced only from a Sequence imferno could not read into
+/// its model (here: IntrinsicDuration beyond u64, a valid SequenceType) is a
+/// best-effort reference: it does not make the EssenceDescriptorList
+/// required (§6.8). A modelled reference does (control above).
+#[test]
+fn recovered_track_file_reference_does_not_require_essence_descriptor_list() {
+    let res = format!(
+        "<Resource xsi:type=\"TrackFileResourceType\"><Id>{}</Id>\
+         <IntrinsicDuration>123456789012345678901234567890</IntrinsicDuration>\
+         <TrackFileId>{}</TrackFileId></Resource>",
+        u(21),
+        u(601)
+    );
+    for ext in [
+        seq("x:VendorSequence", 11, 101, std::slice::from_ref(&res)),
+        // Not of SequenceType at all (no TrackId): reported, references
+        // recovered for suppression only.
+        format!(
+            "<x:VendorSequence><Id>{}</Id><ResourceList>{res}</ResourceList></x:VendorSequence>",
+            u(11)
+        ),
+    ] {
+        let xml = cpl_xml(&[], std::slice::from_ref(&ext));
+        let cpl = parse_cpl(&xml).expect("CPL parses");
+        let sl = &cpl.segment_list.segments[0].sequence_list;
+        assert_eq!(sl.unreadable_extension_sequences.len(), 1, "{ext}");
+        assert_eq!(
+            sl.unreadable_extension_sequences[0].track_file_ids[0].to_string(),
+            u(601)[9..],
+            "{ext}"
+        );
+        let issues = validate_cpl(&cpl);
+        assert!(
+            with_rule(&issues, "EssenceDescriptorList").is_empty(),
+            "{ext}: {issues:#?}"
+        );
+    }
+}
+
+/// A known Extension Sequence (ST 2067-2 CommentarySequence) whose schema is
+/// vendored: the XSD pass already reports its missing IntrinsicDuration, so
+/// it is not reported a second time as ExtensionSequenceNotSequenceType
+/// (one report per cause). A vendor one, which no schema covers, is.
+#[test]
+fn sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice() {
+    let res = tf(21, 24, 501, 601).replacen("<IntrinsicDuration>24</IntrinsicDuration>", "", 1);
+    let known = validate_with_ext(&seq(
+        "cc:CommentarySequence",
+        11,
+        101,
+        std::slice::from_ref(&res),
+    ));
+    assert!(
+        known
+            .iter()
+            .any(|i| i.code.starts_with("XSD:") && i.message.contains("IntrinsicDuration")),
+        "{known:#?}"
+    );
+    assert!(not_sequence_type(&known).is_empty(), "{known:#?}");
+    assert_eq!(not_validated(&known).len(), 1, "{known:#?}");
+
+    let vendor = validate_with_ext(&seq("x:VendorSequence", 11, 101, &[res]));
+    assert_eq!(not_sequence_type(&vendor).len(), 1, "{vendor:#?}");
 }

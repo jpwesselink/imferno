@@ -39,9 +39,11 @@ Residual risk: containment is checked by path just before the open, not enforced
 - `is_playable` — `false` when `critical` is non-empty
 - `is_fully_validated` — `false` when part of the package was not validated,
   for example an ST 2067-203 S-ADM Extension Sequence
-  (`IMFERNO:Cpl/ExtensionSequenceNotValidated`). `is_compliant` then covers
-  only what was checked. The summary reads `valid, not fully validated`, and
-  SARIF carries `isFullyValidated`. Switching the notice `off` with a rule
+  (`IMFERNO:Cpl/ExtensionSequenceNotValidated`), or a package or document
+  that failed to parse (`ParseError`, `PklParseError`,
+  `XmlAssetParseError`). `is_compliant` then covers only what was checked.
+  The summary reads `valid, not fully validated`, and SARIF carries
+  `isFullyValidated`. Switching such a finding `off` with a rule
   override hides the message but keeps the flag `false`.
 
 ## Usage

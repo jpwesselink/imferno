@@ -1313,8 +1313,22 @@ fn report_unreadable_extension_sequences(
     cpl_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
+    // Positions of the XSD pre-pass's errors (run first, same `issues`).
+    let xsd_errors = xsd_error_offsets(cpl, issues);
     for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
         for seq in &segment.sequence_list.unreadable_extension_sequences {
+            // Of SequenceType, only not readable into imferno's model: no
+            // requirement is violated; ExtensionSequenceNotValidated says
+            // it went unchecked.
+            let Some(problem) = &seq.not_sequence_type else {
+                continue;
+            };
+            // A known Extension Sequence whose schema is vendored: the XSD
+            // pass validated its content and already reports what is wrong
+            // inside it. One report per cause.
+            if xsd_errors.iter().any(|at| seq.span.contains(at)) {
+                continue;
+            }
             let ns = match &seq.namespace {
                 Some(ns) => format!("namespace {ns}"),
                 None => "no namespace".to_string(),
@@ -1329,11 +1343,13 @@ fn report_unreadable_extension_sequences(
                     &st2067_3::ExtensionSequenceNotSequenceType,
                     cpl_ed,
                     format!(
-                        "{} ({ns}) in SequenceList could not be read as a Sequence of \
-                         SequenceType: {}. Each element in SequenceList shall be derived \
-                         from SequenceType. {refs} SourceEncoding/TrackFileId reference(s) \
-                         were recovered from it and still count{unrecovered}.",
-                        seq.name, seq.reason
+                        "{} ({ns}) in SequenceList is not of SequenceType: {problem} \
+                         (in the CPL namespace). Each element in SequenceList shall be \
+                         derived from SequenceType. {refs} SourceEncoding/TrackFileId \
+                         reference(s) were recovered from it; they only keep the \
+                         referenced EssenceDescriptors and Track Files from being \
+                         reported as unreferenced{unrecovered}.",
+                        seq.name
                     ),
                 )
                 .with_location(Location::new().with_cpl(cpl.id).with_segment(seg_idx)),
@@ -1355,6 +1371,42 @@ fn report_unreadable_extension_sequences(
             .with_location(Location::new().with_cpl(cpl.id)),
         );
     }
+}
+
+/// Byte offsets in the CPL source XML of the XSD pre-pass's Error findings
+/// (their message ends in "(at line L, column C)", 1-based).
+fn xsd_error_offsets(cpl: &CompositionPlaylist, issues: &[ValidationIssue]) -> Vec<usize> {
+    use std::sync::LazyLock;
+    static AT: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"\(at line (\d+), column (\d+)\)$").unwrap());
+    let Some(xml) = &cpl.source_xml else {
+        return Vec::new();
+    };
+    let line_starts: Vec<usize> = std::iter::once(0)
+        .chain(xml.match_indices('\n').map(|(i, _)| i + 1))
+        .collect();
+    issues
+        .iter()
+        .filter(|i| {
+            i.code.starts_with("XSD:")
+                && matches!(
+                    i.severity,
+                    crate::Severity::Error | crate::Severity::Critical
+                )
+        })
+        .filter_map(|i| {
+            let c = AT.captures(&i.message)?;
+            let line: usize = c[1].parse().ok()?;
+            let column: usize = c[2].parse().ok()?;
+            let start = *line_starts.get(line.checked_sub(1)?)?;
+            // Columns count characters.
+            let offset = xml[start..]
+                .char_indices()
+                .nth(column.saturating_sub(1))
+                .map_or(xml.len(), |(o, _)| start + o);
+            Some(offset)
+        })
+        .collect()
 }
 
 /// The specification behind a known Extension Sequence namespace, for the
@@ -2620,7 +2672,7 @@ fn validate_dangling_essence_descriptors(
         .segment_list
         .segments
         .iter()
-        .flat_map(|segment| segment.sequence_list.referenced_source_encodings())
+        .flat_map(|segment| segment.sequence_list.possibly_referenced_source_encodings())
         .map(|se| se.to_string())
         .collect();
     let unrecovered: usize = cpl
@@ -2712,7 +2764,9 @@ impl ConstraintsValidator for CoreConstraints {
         // CPL references shall be mapped to an EssenceDescriptor, so the
         // EssenceDescriptorList is required once a Resource references a
         // Track File (in any Sequence, Extension Sequences included); ST
-        // 2067-3 makes it optional otherwise. SourceEncoding references are
+        // 2067-3 makes it optional otherwise. References recovered from
+        // Sequences imferno could not read into its model do not count:
+        // they suppress findings, never raise them. SourceEncoding references are
         // checked by the ST 2067-3 rules (cpl::validate).
         let references_track_files = cpl.segment_list.segments.iter().any(|segment| {
             let sl = &segment.sequence_list;

@@ -1662,12 +1662,14 @@ impl Imferno {
             .copied()
             .collect();
 
-        // TrackFileIds referenced by any CPL Virtual Track
+        // TrackFileIds referenced by any CPL Virtual Track, also those
+        // recovered from Sequences imferno could not read (they only
+        // suppress this notice).
         let track_file_ids: HashSet<ImfUuid> = self
             .composition_playlists
             .values()
             .flat_map(|cpl| cpl.segment_list.segments.iter())
-            .flat_map(|seg| seg.sequence_list.referenced_track_file_ids())
+            .flat_map(|seg| seg.sequence_list.possibly_referenced_track_file_ids())
             .collect();
 
         // Asset IDs already declared as SCM sidecars
@@ -3053,7 +3055,9 @@ impl Imferno {
         };
 
         // §5: the TrackFileIds referenced by the Virtual Tracks of each
-        // CPL, by CPL Id.
+        // CPL, by CPL Id. Only references read into the model: those
+        // recovered from Sequences imferno could not read do not raise
+        // this Error.
         let virtual_track_file_ids: HashMap<ImfUuid, HashSet<ImfUuid>> = self
             .composition_playlists
             .values()
@@ -6292,6 +6296,86 @@ mod tests {
             "expected XmlAssetParseError issue, got: {:?}",
             package.parse_issues,
         );
+    }
+
+    /// A package that could not be loaded was not validated at all: the
+    /// report says so, also when the rules turn ParseError off.
+    #[test]
+    fn unloaded_package_is_not_fully_validated() {
+        use crate::diagnostics::rules::RuleSeverity;
+        for off in [false, true] {
+            let mut options = ValidationOptions::default();
+            if off {
+                options.rules.set(&imferno::ParseError, RuleSeverity::Off);
+            }
+            let result = validate(HashMap::new(), &options);
+            assert!(!result.validation.is_fully_validated, "off: {off}");
+            let report = Imferno::parse_and_validate(HashMap::new(), &options);
+            assert!(!report.is_fully_validated, "off: {off}");
+        }
+    }
+
+    /// A document that failed to parse (here a CPL, reported as
+    /// XmlAssetParseError, a Warning, or a Packing List, PklParseError) was
+    /// not validated, also when the finding is turned off.
+    #[test]
+    fn document_that_failed_to_parse_is_not_fully_validated() {
+        use crate::diagnostics::rules::RuleSeverity;
+        let cpl_files = HashMap::from([
+            (
+                "ASSETMAP.xml".to_string(),
+                minimal_assetmap(
+                    r#"<Asset>
+                  <Id>urn:uuid:00000000-0000-0000-0000-000000000003</Id>
+                  <ChunkList><Chunk><Path>CPL.xml</Path><VolumeIndex>1</VolumeIndex></Chunk></ChunkList>
+                </Asset>"#,
+                ),
+            ),
+            (
+                "CPL.xml".to_string(),
+                "<CompositionPlaylist xmlns=\"http://www.smpte-ra.org/schemas/2067-3/2016\">\
+                 <Id>broken</Id></CompositionPlaylist>"
+                    .to_string(),
+            ),
+        ]);
+        let pkl_files = HashMap::from([
+            (
+                "ASSETMAP.xml".to_string(),
+                minimal_assetmap(
+                    r#"<Asset>
+                  <Id>urn:uuid:00000000-0000-0000-0000-000000000002</Id>
+                  <PackingList>true</PackingList>
+                  <ChunkList><Chunk><Path>PKL.xml</Path><VolumeIndex>1</VolumeIndex></Chunk></ChunkList>
+                </Asset>"#,
+                ),
+            ),
+            (
+                "PKL.xml".to_string(),
+                "<PackingList><Id>broken</Id></PackingList>".to_string(),
+            ),
+        ]);
+        for (files, rule) in [
+            (cpl_files, imferno::XmlAssetParseError.id().0),
+            (pkl_files, imferno::PklParseError.id().0),
+        ] {
+            for off in [false, true] {
+                let mut options = ValidationOptions::default();
+                if off {
+                    options.rules.set_raw(rule.clone(), RuleSeverity::Off);
+                }
+                let result = validate(files.clone(), &options);
+                let v = &result.validation;
+                assert!(
+                    v.warnings
+                        .iter()
+                        .chain(&v.errors)
+                        .chain(&v.suppressed)
+                        .any(|i| i.rule.0 == rule),
+                    "{rule}: {v:#?}"
+                );
+                assert!(!v.is_fully_validated, "{rule} off: {off}");
+            }
+        }
     }
 
     #[test]

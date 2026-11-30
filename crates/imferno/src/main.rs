@@ -510,12 +510,9 @@ async fn cmd_validate(
                     "warning: {message} (not counted as an error: the rules override ParseError)"
                 );
             }
-            // Nothing was validated: with --require-full-validation that is
-            // incomplete even when the rules turned ParseError off.
-            if policy.require_full_validation && !policy.exit_zero && !failed(&result) {
-                eprintln!("Validation incomplete: the package could not be loaded");
-                return Ok(ExitCode::from(EXIT_INCOMPLETE));
-            }
+            // Nothing was validated: the report says so (ParseError is in
+            // NOT_VALIDATED, also when the rules turn it off), so the exit
+            // status follows from the report like any other.
             return Ok(exit_status(&result, policy));
         }
     };

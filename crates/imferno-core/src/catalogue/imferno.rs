@@ -106,7 +106,7 @@ pub static UnlistedEssence: Rule<E> = Rule {
 pub static ParseError: Rule<E> = Rule {
     name: "ParseError",
     category: Category::Structure,
-    description: "IMF package failed to parse due to a structural error.",
+    description: "IMF package failed to parse due to a structural error. Nothing was validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off.",
     example: Some("Top-level error parsing ASSETMAP.xml — e.g. missing root <AssetMap> element or truncated stream."),
     editions: &[
         row(E::Current, "Package", Severity::Critical)
@@ -118,7 +118,7 @@ pub static ParseError: Rule<E> = Rule {
 pub static PklParseError: Rule<E> = Rule {
     name: "PklParseError",
     category: Category::Structure,
-    description: "A Packing List referenced by the AssetMap could not be parsed.",
+    description: "A Packing List referenced by the AssetMap could not be parsed. It was not validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off.",
     example: Some("PKL_<uuid>.xml is referenced from ASSETMAP but is malformed XML or violates the PKL schema."),
     editions: &[
         row(E::Current, "Package", Severity::Error),
@@ -129,7 +129,7 @@ pub static PklParseError: Rule<E> = Rule {
 pub static XmlAssetParseError: Rule<E> = Rule {
     name: "XmlAssetParseError",
     category: Category::Structure,
-    description: "An XML asset could not be parsed as CPL, OPL, or SCM.",
+    description: "An XML asset could not be parsed as CPL, OPL, or SCM. It was not validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off.",
     example: Some("An asset listed with a .xml suffix doesn't parse as CPL, OPL, or SCM (likely a misnamed file or a sidecar XML)."),
     editions: &[
         row(E::Current, "Package", Severity::Warning),
@@ -299,9 +299,16 @@ pub static SequenceListUnreadable: Rule<E> = Rule {
 };
 
 /// Rules whose findings mean part of the input was not validated: any of
-/// them left in a report clears `ValidationReport::is_fully_validated`.
-pub static NOT_VALIDATED: &[&dyn AnyRule] =
-    &[&ExtensionSequenceNotValidated, &SequenceListUnreadable];
+/// them in a report, also suppressed or demoted by the rules, clears
+/// `ValidationReport::is_fully_validated`. A package or document that
+/// failed to parse was not validated either.
+pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
+    &ExtensionSequenceNotValidated,
+    &SequenceListUnreadable,
+    &ParseError,
+    &PklParseError,
+    &XmlAssetParseError,
+];
 
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[

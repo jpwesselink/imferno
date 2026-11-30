@@ -454,6 +454,26 @@ fn require_full_validation_counts_an_unloaded_package_as_incomplete() {
     }
 }
 
+/// The report of an unloaded package says it was not fully validated, also
+/// when the rules turn ParseError off: the exit status follows the report.
+#[test]
+fn unloaded_package_report_is_not_fully_validated() {
+    let dir = tempfile::tempdir().unwrap();
+    for extra in [&[][..], &["--rule", "ParseError=off"][..]] {
+        let (_, v) = json(dir.path(), extra);
+        assert_eq!(v["is_fully_validated"], false, "{extra:?}: {v:#}");
+
+        let mut args = vec!["validate", dir.path().to_str().unwrap(), "-f", "sarif"];
+        args.extend_from_slice(extra);
+        let out = run(&args);
+        let s: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(
+            s["runs"][0]["properties"]["isFullyValidated"], false,
+            "{extra:?}: {s:#}"
+        );
+    }
+}
+
 #[test]
 fn require_full_validation_on_a_fully_validated_package_exits_0() {
     let pkg = clean();

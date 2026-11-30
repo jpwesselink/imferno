@@ -2368,9 +2368,10 @@ impl Imferno {
 
     /// Validate consistency across multiple PKLs.
     ///
-    /// Per ST 2067-2 §7, when the same asset UUID appears in multiple PKLs,
-    /// the hash and size must be identical. Conflicting metadata indicates
-    /// a corrupt or inconsistent package delivery.
+    /// When the same asset UUID appears in multiple PKLs, the sizes must be
+    /// identical, and so must the hashes computed with the same
+    /// HashAlgorithm. Conflicting metadata indicates a corrupt or
+    /// inconsistent package delivery.
     fn validate_multi_pkl_consistency(
         &self,
         report: &mut ValidationReport,
@@ -2380,12 +2381,14 @@ impl Imferno {
             return; // Nothing to cross-validate
         }
 
-        // Build: asset UUID → Vec<(pkl_id, hash_b64, size)>
-        let mut asset_records: HashMap<ImfUuid, Vec<(ImfUuid, String, u64)>> = HashMap::new();
+        // Build: asset UUID → Vec<(pkl_id, hash algorithm, hash_b64, size)>
+        type Record = (ImfUuid, crate::assetmap::HashAlgorithm, String, u64);
+        let mut asset_records: HashMap<ImfUuid, Vec<Record>> = HashMap::new();
         for (pkl_id, pkl) in &self.packing_lists {
             for asset in &pkl.asset_list.assets {
                 asset_records.entry(asset.id).or_default().push((
                     *pkl_id,
+                    asset.hash.algorithm(),
                     asset.hash.to_base64(),
                     asset.size,
                 ));
@@ -2396,9 +2399,16 @@ impl Imferno {
             if records.len() < 2 {
                 continue;
             }
-            let (first_pkl, ref first_hash, first_size) = records[0];
-            for (pkl_id, hash, size) in &records[1..] {
-                if hash != first_hash {
+            let (first_pkl, _, _, first_size) = records[0];
+            for (i, (pkl_id, algorithm, hash, size)) in records.iter().enumerate().skip(1) {
+                // ST 2067-2:2016 Annex K / 2020 Annex J: each Packing List
+                // names the algorithm of its Hash. Digests of different
+                // algorithms cannot be compared (each is verified against
+                // the file on its own), so compare with the first record
+                // of the same algorithm.
+                let same_algorithm = records[..i].iter().find(|r| r.1 == *algorithm);
+                if let Some((first_pkl, _, first_hash, _)) = same_algorithm.filter(|r| r.2 != *hash)
+                {
                     report.extend(
                         pkg_or_pkl_issue(
                             &st2067_2::ChecksumMismatch,
@@ -3454,6 +3464,9 @@ fn hash_single_file(
         None
     }
 }
+
+#[cfg(test)]
+mod loading_tests;
 
 #[cfg(test)]
 mod tests {

@@ -946,7 +946,7 @@ export interface IABSubDescriptors {
 /**
  * Presence-only stub for ST 2067-201:2026 Annex E `IABChannelSubDescriptor`.
  *
- * The 2026 spec defines the full item set in Table E.1 (`IABBedMetaID`, `IABChannelID`, `IABAudioDescription`, `IABAudioDescriptionText`); imferno's CPL parser only needs to count occurrences to fire the `IabChannelSubDescriptorRecommended` warning, so the inner shape is intentionally permissive — any nested content deserialises into the catch-all map without affecting presence.
+ * The 2026 spec defines the full item set in Table E.1 (`IABBedMetaID`, `IABChannelID`, `IABAudioDescription`, `IABAudioDescriptionText`); imferno's CPL parser only needs to count occurrences to fire the `IabChannelSubDescriptorRecommended` notice, so the inner shape is intentionally permissive — any nested content deserialises into the catch-all map without affecting presence.
  */
 export interface IABChannelSubDescriptor {
   /**
@@ -975,6 +975,10 @@ export interface IABSoundfieldLabelSubDescriptor {
  * ISXD (Immersive Sound XML Data) essence descriptor — Dolby Atmos sidecar format
  */
 export interface ISXDDataEssenceDescriptor {
+  /**
+   * ST 2067-202 §9.1: the Essence Container UL shall be the Frame Wrapped ISXD Container UL (Table 3).
+   */
+  ContainerFormat?: string | null;
   DataEssenceCoding?: string | null;
   InstanceID?: string | null;
   LinkedTrackID?: number | null;

@@ -103,6 +103,17 @@ pub static DataEssenceCodingInvalid: Rule<E> = Rule {
     ],
 };
 
+/// The Essence Container UL shall be the Frame Wrapped ISXD Container UL (§9.1 Table 3).
+pub static EssenceContainerInvalid: Rule<E> = Rule {
+    name: "EssenceContainerInvalid",
+    category: Category::Data,
+    description: "The Essence Container UL of an ISXD Track File, as carried in its Essence Descriptor (ContainerFormat), shall be the Frame Wrapped ISXD Container UL, urn:smpte:ul:060e2b34.04010105.0e090607.01010103 (§9.1 Table 3).",
+    example: Some("<ContainerFormat>urn:smpte:ul:060e2b34.0401010d.0d010301.02060200</ContainerFormat>  <!-- clip-wrapped WAV container on an ISXDDataEssenceDescriptor -->"),
+    editions: &[
+        checked(E::V2023, "9.1", Shall).interpret("Checked on the ISXDDataEssenceDescriptor in the CPL and in the Track File; the UL is compared ignoring its version byte (byte 8). Its presence, and its inclusion in the Preface and Partition Pack batches, are ST 377-1 (Annex F.2, Annex A.2, §7.1) and ST 2067-2 §6.8 rules.", Some("https://github.com/Netflix/photon/issues/408")),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NamespaceUriMissing,
@@ -113,4 +124,5 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ISXDVirtualTrackMissing,
     &DataEssenceCodingMissing,
     &DataEssenceCodingInvalid,
+    &EssenceContainerInvalid,
 ];

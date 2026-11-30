@@ -278,7 +278,7 @@ ST2067-9/SidecarAssetReferencedByVirtualTrack | 2018 | ST2067-9:2018:5/SidecarAs
 ST2067-9/DuplicateAssetId | 2018 | ST2067-9:2018:7.2.3/DuplicateAssetId | Error | shall | verified
 ST2067-9/SignerWithoutSignature | 2018 | ST2067-9:2018:7.2.4/SignerWithoutSignature | Error | shall | verified
 ST2067-9/SignatureWithoutSigner | 2018 | ST2067-9:2018:7.2.5/SignatureWithoutSigner | Error | shall | verified
-ST2067-9/SidecarAssetNotFound | 2018 | ST2067-9:2018:7.3.1/SidecarAssetNotFound | Error | shall | verified
+ST2067-9/SidecarAssetNotFound | 2018 | ST2067-9:2018:8/SidecarAssetNotFound | Error | shall | verified
 ST2067-9/CplNotFound | 2018 | ST2067-9:2018:7.3.1.1/CplNotFound | Warning | shall | verified
 ST2067-9/DuplicateCplId | 2018 | ST2067-9:2018:7.3.1.1/DuplicateCplId | Error | shall | verified
 ST2067-21/ColorSystem | 2014 | ST2067-21:2014:6.1/ColorSystem | Error | shall | verified

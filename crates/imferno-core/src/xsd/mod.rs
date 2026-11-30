@@ -140,20 +140,17 @@ pub fn validate_scm_xml(source_xml: &str) -> Vec<ValidationIssue> {
 
 /// Run the runtime-XSD validator against a Packing List XML.
 ///
-/// Three PKL namespaces have vendored XSDs:
-/// - **DCI 429-8:2007** — `SMPTE-429-8-PKL-2007.xsd`.
-/// - **ST 2067-2:2016 PKL** (`/schemas/2067-2/2016/PKL`) — `st2067-2b-2016.xsd`.
-/// - **ST 2067-2:2020 PKL** — the canonical 2020 publication's PKL XSD
-///   targets the same `/schemas/2067-2/2016/PKL` namespace and is
-///   structurally identical to the 2016 schema, so the 2016 file
-///   covers both editions.
+/// Two PKL namespaces have a schema:
+/// - **ST 429-8:2007** (`/schemas/429-8/2007/PKL`, also the ST 2067-2:2013
+///   IMF PKL) — `SMPTE-429-8-PKL-2007.xsd`.
+/// - **ST 2067-2:2016 and :2020** (`/schemas/2067-2/2016/PKL`; both
+///   editions' IMF Packing List annex replaces the 429-8 namespace with this
+///   one) — `st2067-2b-2016.xsd`.
 ///
-/// The bare `/schemas/2067-2/2013` and `/schemas/2067-2/2016` variants
-/// (without the `/PKL` suffix) skip the pre-pass — those forms are
-/// either inline-CPL representations or use the legacy DCI PKL XSD.
-///
-/// Callers still get catalogue-level semantic checks via the package
-/// validator regardless of whether the XSD pre-pass fired.
+/// Any other root namespace (the bare core-constraints namespaces, unknown
+/// URIs) is not a Packing List namespace of any edition; the pre-pass is
+/// skipped with an `XSD/NotValidated` Info rather than run against a schema
+/// whose root element cannot match.
 pub fn validate_pkl_xml(
     source_xml: &str,
     namespace: &crate::assetmap::PklNamespace,
@@ -163,13 +160,16 @@ pub fn validate_pkl_xml(
         PklNamespace::Dci429_8 => {
             validate_against_schema_as(source_xml, DCI_PKL_2007_XSD, None, XsdSchema::DciPkl2007)
         }
-        PklNamespace::Smpte2067_2_2016Pkl | PklNamespace::Smpte2067_2_2020 => {
+        PklNamespace::Smpte2067_2_2016Pkl => {
             validate_against_schema_as(source_xml, IMF_PKL_2016_XSD, None, XsdSchema::Pkl2016)
         }
-        // ST 2067-2:2013 and the bare 2016/2020 namespaces don't have a
-        // PKL-companion XSD in the wild. Skip — semantic checks still
-        // run downstream via the package validator.
-        _ => Vec::new(),
+        other => vec![ValidationIssue::from_rule(
+            &xsd::NotValidated,
+            XsdSchema::Unvendored,
+            format!(
+                "XSD validation skipped for Packing List: no schema covers namespace '{other}'"
+            ),
+        )],
     }
 }
 
@@ -261,11 +261,32 @@ fn validate_against_schema_as(
         }
     };
 
-    let mut issues: Vec<ValidationIssue> = validator
-        .validate(&instance_doc)
+    let (errors, unchecked_types) = compose::split_unknown_xsi_types(
+        drop_redundant(validator.validate(&instance_doc)),
+        &instance_doc,
+        &compose::known_namespaces(&prepared),
+    );
+    let mut issues: Vec<ValidationIssue> = errors
         .into_iter()
         .map(|err| translate(err, cpl_id, schema))
         .collect();
+    if !unchecked_types.is_empty() {
+        let mut loc = Location::new();
+        if let Some(id) = cpl_id {
+            loc = loc.with_cpl(id);
+        }
+        issues.push(
+            ValidationIssue::from_rule(
+                &xsd::NotValidated,
+                XsdSchema::Unvendored,
+                format!(
+                    "XSD validation skipped for elements of type {}: no vendored schema covers that namespace",
+                    unchecked_types.join(", ")
+                ),
+            )
+            .with_location(loc),
+        );
+    }
     issues.extend(compose::validate_islands(
         instance_xml,
         &instance_doc,
@@ -274,6 +295,27 @@ fn validate_against_schema_as(
         schema,
     ));
     issues
+}
+
+/// Drop uppsala's echo of a missing element.
+///
+/// When a required element is absent uppsala reports it twice at the same
+/// position: "Expected at least 1 occurrence(s) of element 'X'" and
+/// "Sequence must occur at least 1 time(s), found 0". The second says
+/// nothing the first does not; keep only the first.
+fn drop_redundant(errors: Vec<uppsala::ValidationError>) -> Vec<uppsala::ValidationError> {
+    let missing_at: Vec<(Option<usize>, Option<usize>)> = errors
+        .iter()
+        .filter(|e| std::ptr::eq(classify(&e.message), &xsd::ElementMissing))
+        .map(|e| (e.line, e.column))
+        .collect();
+    errors
+        .into_iter()
+        .filter(|e| {
+            !(e.message.starts_with("Sequence must occur at least")
+                && missing_at.contains(&(e.line, e.column)))
+        })
+        .collect()
 }
 
 /// Validator settings shared by every schema imferno runs.
@@ -811,34 +853,36 @@ mod tests {
         let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
 <SidecarCompositionMap xmlns="http://www.smpte-ra.org/ns/2067-9/2018">
     <Id>urn:uuid:8cf83c32-4949-4f00-b081-01e12b18932f</Id>
-    <IssueDate>2024-01-01T00:00:00Z</IssueDate>
     <Properties>
-        <SidecarAssetList>
-            <SidecarAsset>
-                <Id>urn:uuid:0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85</Id>
-                <AssociatedCPLList>
-                    <CPLId>urn:uuid:75864667-c65e-4aae-a5b2-fa5ea5fe31b7</CPLId>
-                </AssociatedCPLList>
-            </SidecarAsset>
-        </SidecarAssetList>
+        <IssueDate>2024-01-01T00:00:00Z</IssueDate>
     </Properties>
+    <SidecarAssetList>
+        <SidecarAsset>
+            <Id>urn:uuid:0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85</Id>
+            <AssociatedCPLList>
+                <CPLId>urn:uuid:75864667-c65e-4aae-a5b2-fa5ea5fe31b7</CPLId>
+            </AssociatedCPLList>
+        </SidecarAsset>
+    </SidecarAssetList>
 </SidecarCompositionMap>"#;
         let issues = validate_scm_xml(xml);
-        for i in &issues {
-            assert!(
-                i.spec == crate::diagnostics::Spec::Xsd,
-                "expected XSD/* codes only, got {i:#?}"
-            );
-        }
+        assert!(issues.is_empty(), "{issues:#?}");
     }
 
     #[test]
     fn validate_pkl_xml_skips_namespace_without_pkl_companion() {
-        // The bare 2016 namespace (without the `/PKL` suffix) has no
-        // companion XSD — skipped.
+        // The bare core-constraints namespaces are not PKL namespaces of
+        // any edition: skipped, and said so.
         use crate::assetmap::PklNamespace;
-        let issues = validate_pkl_xml("<irrelevant/>", &PklNamespace::Smpte2067_2_2016);
-        assert!(issues.is_empty(), "expected skip on bare 2016 namespace");
+        for ns in [
+            PklNamespace::Smpte2067_2_2013,
+            PklNamespace::Smpte2067_2_2016,
+            PklNamespace::Smpte2067_2_2020,
+        ] {
+            let issues = validate_pkl_xml("<irrelevant/>", &ns);
+            assert_eq!(issues.len(), 1, "{ns}: {issues:#?}");
+            assert_eq!(issues[0].code, "XSD:unvendored/NotValidated");
+        }
     }
 
     #[test]
@@ -874,36 +918,6 @@ mod tests {
                 .any(|i| i.code.starts_with("XSD:PKL-2016/") && i.message.contains("Algorithm")),
             "HashAlgorithm without Algorithm: {issues:#?}"
         );
-    }
-
-    #[test]
-    fn validate_pkl_xml_runs_for_2020_pkl_namespace() {
-        // 2020 PKLs declare the same /schemas/2067-2/2016/PKL namespace
-        // (the 2020 spec reused the schema), so they validate against
-        // the 2016 vendored XSD. PklNamespace::Smpte2067_2_2020 is the
-        // SMPTE-RA-landing-page form — it's a real namespace but PKL
-        // documents in the wild don't use it.
-        use crate::assetmap::PklNamespace;
-        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
-<PackingList xmlns="http://www.smpte-ra.org/schemas/2067-2/2016/PKL">
-    <Id>urn:uuid:f5e93462-aed2-44ad-a4ba-2adb65823e7c</Id>
-    <IssueDate>2024-01-01T00:00:00Z</IssueDate>
-    <Issuer>Imferno</Issuer>
-    <Creator>Imferno</Creator>
-    <AssetList><Asset>
-        <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
-        <Hash>2jmj7l5rSw0yVb/vlWAYkK/YBwk=</Hash>
-        <Size>1024</Size>
-        <Type>application/mxf</Type>
-    </Asset></AssetList>
-</PackingList>"#;
-        let issues = validate_pkl_xml(xml, &PklNamespace::Smpte2067_2_2020);
-        for i in &issues {
-            assert!(
-                i.spec == crate::diagnostics::Spec::Xsd,
-                "expected XSD/* codes only, got {i:#?}"
-            );
-        }
     }
 
     #[test]

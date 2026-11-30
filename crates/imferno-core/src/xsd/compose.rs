@@ -160,6 +160,68 @@ fn rewrite_element_tag(tag: &str, ds_prefix: &str, prepared: &mut Prepared) -> S
     tag.to_string()
 }
 
+/// Split off uppsala's "xsi:type 'p:T' not found" errors whose prefix
+/// resolves to a namespace outside `known`: the instance names a type from a
+/// schema imferno does not have (e.g. the ST 2067-101 OPL macro types), so
+/// the element was not checked, which is not the same as invalid. Returns
+/// the remaining errors and the skipped `{ns}T` names. A type in a known
+/// namespace that does not exist stays an error.
+pub(super) fn split_unknown_xsi_types(
+    errors: Vec<uppsala::ValidationError>,
+    doc: &Document,
+    known: &[&str],
+) -> (Vec<uppsala::ValidationError>, Vec<String>) {
+    let mut kept = Vec::new();
+    let mut skipped = Vec::new();
+    for err in errors {
+        let foreign = err
+            .message
+            .strip_prefix("xsi:type '")
+            .and_then(|r| r.split_once("' not found"))
+            .and_then(|(qname, _)| {
+                let (prefix, local) = qname.split_once(':').unwrap_or(("", qname));
+                let node = element_at(doc, err.line?, err.column?)?;
+                let ns = resolve_prefix(doc, node, prefix)?;
+                (!known.contains(&ns.as_str())).then(|| format!("{{{ns}}}{local}"))
+            });
+        match foreign {
+            Some(name) => {
+                if !skipped.contains(&name) {
+                    skipped.push(name);
+                }
+            }
+            None => kept.push(err),
+        }
+    }
+    (kept, skipped)
+}
+
+fn element_at(doc: &Document, line: usize, column: usize) -> Option<NodeId> {
+    let root = doc.document_element()?;
+    std::iter::once(root)
+        .chain(doc.descendants(root))
+        .find(|&n| {
+            doc.element(n).is_some() && doc.node_line(n) == line && doc.node_column(n) == column
+        })
+}
+
+fn resolve_prefix(doc: &Document, node: NodeId, prefix: &str) -> Option<String> {
+    std::iter::once(node)
+        .chain(doc.ancestors(node))
+        .filter_map(|n| doc.element(n))
+        .find_map(|e| {
+            e.namespace_declarations
+                .iter()
+                .find(|(p, _)| p.as_ref() == prefix)
+                .map(|(_, uri)| uri.to_string())
+        })
+}
+
+/// Namespaces whose components the primary pass can resolve.
+pub(super) fn known_namespaces(prepared: &Prepared) -> Vec<&str> {
+    vec![prepared.tns.as_str(), XMLDSIG_NS]
+}
+
 /// Validate the islands of `doc` (see the module docs).
 pub(super) fn validate_islands(
     src: &str,
@@ -253,7 +315,7 @@ pub(super) fn validate_islands(
                 continue;
             }
         };
-        for err in v.validate(&island) {
+        for err in super::drop_redundant(v.validate(&island)) {
             let mut issue = super::translate(err, cpl_id, schema);
             if let Some(element) = rename {
                 issue.message = format!(

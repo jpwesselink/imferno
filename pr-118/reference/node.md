@@ -8,7 +8,7 @@
 npm install @imferno/node
 ```
 
-Native bindings via NAPI. Provides filesystem access for path-based validation. All functions are **synchronous**.
+Native bindings via NAPI. Provides filesystem access for path-based validation. Functions are **synchronous**; the ones that read a package from disk (`validatePath`, `validateUri`, `buildReportFromPath`, `buildReportFromUri`) also have an `…Async` variant that returns a Promise (see [Async variants](#async-variants)).
 
 ***
 
@@ -68,6 +68,33 @@ of the box. The prebuilt `@imferno/node` binaries on npm include the
 2. `~/.aws/credentials` profile (set `AWS_PROFILE` to pick one)
 3. EC2 / ECS / EKS instance metadata service (IMDSv2)
 
+Only the XML is read from S3: asset presence, size and hash checks and MXF
+header checks do not run, and the result says so with an
+`IMFERNO:Package/DiskChecksNotRun` info notice (not given when
+`skipDiskChecks` is set).
+
+### Async variants
+
+`validatePath` and `validateUri` hash every asset (several at a time, like
+the CLI) and block the event loop until done. `validatePathAsync`,
+`validateUriAsync`, `buildReportFromPathAsync` and `buildReportFromUriAsync`
+take the same arguments, do the same work on the libuv thread pool, and
+return a Promise of the same result; where the sync variant throws (invalid
+options, unreadable input), the Promise rejects.
+
+Each running `…Async` call holds one libuv worker thread for its whole run
+(the hashing itself runs on imferno's own threads). The pool has 4 workers
+by default and is shared with `fs`, `dns.lookup`, `crypto` and `zlib`, so
+more than a few concurrent validations queue each other and that I/O. To
+run more at once, raise the pool size before Node starts it, e.g.
+`UV_THREADPOOL_SIZE=16 node app.js` (max 1024).
+
+```javascript
+import { validatePathAsync } from '@imferno/node';
+
+const result = await validatePathAsync('./my-imp');
+```
+
 Region resolution follows the standard AWS resolution order
 (`AWS_REGION` env → profile config → IMDS).
 
@@ -89,6 +116,7 @@ const result = validatePath('./my-imp', {
   coreSpec: 'v2020',
   app2eSpec: 'v2023',
   skipDiskChecks: false,
+  skipHashes: false,
   rules: {
     'ST2067-21:2023/AppIdMismatch': 'error',
     'IMFERNO:Package/UnreferencedAsset': 'off',
@@ -96,14 +124,27 @@ const result = validatePath('./my-imp', {
 });
 ```
 
-| Option           | Type                                                                      | Default  | Description                                    |
-| ---------------- | ------------------------------------------------------------------------- | -------- | ---------------------------------------------- |
-| `coreSpec`       | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"` | Core constraints spec version                  |
-| `cplSpec`        | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"` | Composition Playlist (ST 2067-3) edition       |
-| `iabSpec`        | `"auto" \| "v2019" \| "v2021" \| "v2026"`                                 | `"auto"` | IAB plug-in (ST 2067-201) edition              |
-| `app2eSpec`      | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | `"auto"` | Application profile version                    |
-| `skipDiskChecks` | `boolean`                                                                 | `false`  | Skip file existence/size and MXF header checks |
-| `rules`          | `Record<string, string>`                                                  | `{}`     | ESLint-style severity overrides                |
+| Option             | Type                                                                      | Default       | Description                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------- |
+| `coreSpec`         | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"`      | Core constraints spec version                                                                                 |
+| `cplSpec`          | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"`      | Composition Playlist (ST 2067-3) edition                                                                      |
+| `iabSpec`          | `"auto" \| "v2019" \| "v2021" \| "v2026"`                                 | `"auto"`      | IAB plug-in (ST 2067-201) edition                                                                             |
+| `app2eSpec`        | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | `"auto"`      | Application profile version                                                                                   |
+| `skipDiskChecks`   | `boolean`                                                                 | `false`       | Skip every disk read: asset existence, size and hash checks and MXF header checks (path / URI functions only) |
+| `skipHashes`       | `boolean`                                                                 | `false`       | Skip hashing the assets against the PKL; existence and size are still checked (path / URI functions only)     |
+| `aggregateRepeats` | `boolean`                                                                 | `false`       | Collapse repeated identical findings into one issue                                                           |
+| `rules`            | `Record<string, string>`                                                  | `{}`          | ESLint-style severity overrides                                                                               |
+| `credentials`      | `S3Credentials \| null`                                                   | default chain | Explicit S3 credentials (URI functions only)                                                                  |
+
+`validatePath` and `validateUri` verify asset hashes by default, like the
+CLI; hashing reads every asset and blocks until done (use the
+[async variants](#async-variants) to keep the event loop running). Options
+are checked strictly, in `@imferno/node` and `@imferno/wasm` alike: a key
+the function does not accept, or a value of the wrong type
+(`coreSpec: 2016`), throws. `null` (and `undefined`) means not set for
+every option in the table, also one the function does not take:
+`{ skipHashes: null }` is accepted by `validate` too. A key that is not an
+option throws even as `null`, so a typo like `{ skipHash: null }` is caught.
 
 ***
 

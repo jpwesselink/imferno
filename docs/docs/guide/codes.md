@@ -172,7 +172,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-3/SourceEncodingMissing` | A non-marker resource is missing its SourceEncoding (a required element of TrackFileResourceType). | Reference | 6.12✓ error | 6.12✓ error | 6.12✓ error |
 | `ST2067-3/VirtualTrackContinuity` | A virtual track (MarkerSequence included) is missing from one or more segments. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
 | `ST2067-3/VirtualTrackSequenceKind` | Sequences with equal TrackId are of different kinds in different segments; they shall belong to one Virtual Track, of a single kind of essence. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
-| `ST2067-3/ExtensionSequenceNotSequenceType` | An element in SequenceList is not a Sequence derived from SequenceType: its Id, TrackId or ResourceList (with BaseResourceType Resources) is missing or malformed. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
+| `ST2067-3/ExtensionSequenceNotSequenceType` | An element in SequenceList is not a Sequence derived from SequenceType: in the CPL namespace, its Id or TrackId (UUIDType) is missing or malformed, its ResourceList is missing or has no Resource, or a Resource lacks a UUIDType Id or a non-negative integer IntrinsicDuration. | Structure | 6.9.3✓ error | 6.9.3✓ error | 6.9.3✓ error |
 | `ST2067-3/ResourceTypeMixed` | The Resource elements of a Sequence are not all of the same type. | Structure | 6.10✓ error | 6.10✓ error | 6.10✓ error |
 | `ST2067-3/MarkerSequenceResourceType` | A MarkerSequence holds a Resource that is not an instance of MarkerResourceType. | Structure | 6.9.3.1✓ error | 6.9.3.1✓ error | 6.9.3.1✓ error |
 | `ST2067-3/DanglingEssenceDescriptor` | EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource. | Reference | 6.1.10.1✓ error | 6.1.10.1✓ error | 6.1.10.1✓ error |
@@ -355,9 +355,9 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `IMFERNO/IoError` | An I/O error prevented the asset from being read. | Asset | General error |
 | `IMFERNO/UnreferencedAsset` | Asset is present in the AssetMap but not referenced by any CPL Virtual Track and has no SCM declaration. Likely a sidecar essence without an SCM. | Structure | Package info |
 | `IMFERNO/UnlistedEssence` | File is present in the package directory but not listed in the AssetMap. The file is invisible to any conforming IMF reader. | Structure | Package info |
-| `IMFERNO/ParseError` | IMF package failed to parse due to a structural error. | Structure | Package critical |
-| `IMFERNO/PklParseError` | A Packing List referenced by the AssetMap could not be parsed. | Structure | Package error |
-| `IMFERNO/XmlAssetParseError` | An XML asset could not be parsed as CPL, OPL, or SCM. | Structure | Package warning |
+| `IMFERNO/ParseError` | IMF package failed to parse due to a structural error. Nothing was validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off. | Structure | Package critical |
+| `IMFERNO/PklParseError` | A Packing List referenced by the AssetMap could not be parsed. It was not validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off. | Structure | Package error |
+| `IMFERNO/XmlAssetParseError` | An XML asset could not be parsed as CPL, OPL, or SCM. It was not validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off. | Structure | Package warning |
 | `IMFERNO/XmlReadError` | An XML file could not be read from disk. | Structure | Package warning |
 | `IMFERNO/ReadDirError` | Could not scan the package directory. | Structure | Package info |
 | `IMFERNO/DirEntryError` | Could not read a directory entry while scanning for unlisted essences. | Structure | Package info |

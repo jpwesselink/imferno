@@ -1434,7 +1434,7 @@
               "category": "Structure",
               "code": "ST2067-3:2013:6.9.3/ExtensionSequenceNotSequenceType",
               "defaultSeverity": "error",
-              "description": "An element in SequenceList is not a Sequence derived from SequenceType: its Id, TrackId or ResourceList (with BaseResourceType Resources) is missing or malformed."
+              "description": "An element in SequenceList is not a Sequence derived from SequenceType: in the CPL namespace, its Id or TrackId (UUIDType) is missing or malformed, its ResourceList is missing or has no Resource, or a Resource lacks a UUIDType Id or a non-negative integer IntrinsicDuration."
             },
             {
               "category": "Structure",
@@ -1655,7 +1655,7 @@
               "category": "Structure",
               "code": "ST2067-3:2016:6.9.3/ExtensionSequenceNotSequenceType",
               "defaultSeverity": "error",
-              "description": "An element in SequenceList is not a Sequence derived from SequenceType: its Id, TrackId or ResourceList (with BaseResourceType Resources) is missing or malformed."
+              "description": "An element in SequenceList is not a Sequence derived from SequenceType: in the CPL namespace, its Id or TrackId (UUIDType) is missing or malformed, its ResourceList is missing or has no Resource, or a Resource lacks a UUIDType Id or a non-negative integer IntrinsicDuration."
             },
             {
               "category": "Structure",
@@ -1882,7 +1882,7 @@
               "category": "Structure",
               "code": "ST2067-3:2020:6.9.3/ExtensionSequenceNotSequenceType",
               "defaultSeverity": "error",
-              "description": "An element in SequenceList is not a Sequence derived from SequenceType: its Id, TrackId or ResourceList (with BaseResourceType Resources) is missing or malformed."
+              "description": "An element in SequenceList is not a Sequence derived from SequenceType: in the CPL namespace, its Id or TrackId (UUIDType) is missing or malformed, its ResourceList is missing or has no Resource, or a Resource lacks a UUIDType Id or a non-negative integer IntrinsicDuration."
             },
             {
               "category": "Structure",
@@ -4348,19 +4348,19 @@
               "category": "Structure",
               "code": "IMFERNO:Package/ParseError",
               "defaultSeverity": "critical",
-              "description": "IMF package failed to parse due to a structural error."
+              "description": "IMF package failed to parse due to a structural error. Nothing was validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off."
             },
             {
               "category": "Structure",
               "code": "IMFERNO:Package/PklParseError",
               "defaultSeverity": "error",
-              "description": "A Packing List referenced by the AssetMap could not be parsed."
+              "description": "A Packing List referenced by the AssetMap could not be parsed. It was not validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off."
             },
             {
               "category": "Structure",
               "code": "IMFERNO:Package/XmlAssetParseError",
               "defaultSeverity": "warn",
-              "description": "An XML asset could not be parsed as CPL, OPL, or SCM."
+              "description": "An XML asset could not be parsed as CPL, OPL, or SCM. It was not validated, so the report is not fully validated (is_fully_validated = false), also when the rules turn this finding off."
             },
             {
               "category": "Structure",

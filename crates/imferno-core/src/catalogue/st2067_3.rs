@@ -343,7 +343,7 @@ pub static VirtualTrackSequenceKind: Rule<E> = Rule {
 pub static ExtensionSequenceNotSequenceType: Rule<E> = Rule {
     name: "ExtensionSequenceNotSequenceType",
     category: Category::Structure,
-    description: "An element in SequenceList is not a Sequence derived from SequenceType: its Id, TrackId or ResourceList (with BaseResourceType Resources) is missing or malformed.",
+    description: "An element in SequenceList is not a Sequence derived from SequenceType: in the CPL namespace, its Id or TrackId (UUIDType) is missing or malformed, its ResourceList is missing or has no Resource, or a Resource lacks a UUIDType Id or a non-negative integer IntrinsicDuration.",
     example: Some("<imfsadm:MGASADMSignalSequence>…<Resource><Id>urn:uuid:…</Id><SourceEncoding>…</SourceEncoding></Resource>…  <!-- Resource without IntrinsicDuration -->"),
     editions: &[
         checked(E::V2013, "6.9.3", Shall).interpret(SEQUENCE_TYPE_READ, None),
@@ -352,7 +352,7 @@ pub static ExtensionSequenceNotSequenceType: Rule<E> = Rule {
     ],
 };
 
-const SEQUENCE_TYPE_READ: &str = "Checked for the SequenceList children imferno does not model (Extension Sequences): the element is read against SequenceType (§6.10): Id and TrackId as urn:uuid, a ResourceList whose Resources have an Id and an IntrinsicDuration, and well-formed optional BaseResourceType fields. The element is kept: the SourceEncoding and TrackFileId values that are UUIDs still count as references.";
+const SEQUENCE_TYPE_READ: &str = "\"All Extension Sequences shall be derived, directly or indirectly, from SequenceType\" is read as a rule on the document; \"an implementation shall ignore any Extension Sequence from a namespace it does not recognize\" is a processing rule and does not exempt the document. Checked for the SequenceList children imferno does not model (Extension Sequences), on only the content SequenceType and BaseResourceType require (the same in 2013, 2016 and 2020), in the CPL namespace: Id and TrackId as dcml:UUIDType, a ResourceList with at least one Resource, and per Resource an Id (UUIDType) and an IntrinsicDuration (xs:nonNegativeInteger, any size). Everything else is ignored: elements of other namespaces added by a type derived by extension (also with local names such as Id, TrackId, KeyId or Marker), optional BaseResourceType fields and the fields of derived Resource types such as TrackFileResourceType, which the XSD pass checks where a schema is vendored. When the XSD pass validates the element against a vendored schema (e.g. an ST 2067-2 CommentarySequence) and reports an error inside it, the element is not reported again here (one report per cause). A Sequence of SequenceType that imferno cannot read into its model is not reported here (ExtensionSequenceNotValidated says it was not validated). The element is kept either way: the SourceEncoding and TrackFileId values recovered from it only keep EssenceDescriptors and Track Files from being reported as unreferenced, never raise a finding.";
 
 /// The Resources of one Sequence are of different xsi:types.
 pub static ResourceTypeMixed: Rule<E> = Rule {

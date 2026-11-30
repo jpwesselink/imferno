@@ -296,6 +296,19 @@ pub static TrackFileId: Rule<E> = Rule {
     ],
 };
 
+/// A non-marker resource is missing its SourceEncoding.
+pub static SourceEncodingMissing: Rule<E> = Rule {
+    name: "SourceEncodingMissing",
+    category: Category::Reference,
+    description: "A non-marker resource is missing its SourceEncoding (a required element of TrackFileResourceType).",
+    example: Some("<Resource xsi:type=\"TrackFileResourceType\">…<TrackFileId>…</TrackFileId></Resource>  <!-- no <SourceEncoding> child -->"),
+    editions: &[
+        checked(E::V2013, "6.12", Shall),
+        checked(E::V2016, "6.12", Shall),
+        checked(E::V2020, "6.12", Shall),
+    ],
+};
+
 /// A virtual track is missing from one or more segments.
 pub static VirtualTrackContinuity: Rule<E> = Rule {
     name: "VirtualTrackContinuity",
@@ -416,6 +429,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ResourceDuration,
     &RepeatCount,
     &TrackFileId,
+    &SourceEncodingMissing,
     &VirtualTrackContinuity,
     &VirtualTrackSequenceKind,
     &ResourceTypeMixed,

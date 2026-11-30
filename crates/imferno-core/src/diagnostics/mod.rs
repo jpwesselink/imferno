@@ -857,7 +857,7 @@ mod tests {
         assert_eq!(engine.source, IssueSource::EngineInternal);
         assert_eq!(engine.severity, Severity::Critical);
         let schema = ValidationIssue::from_rule(&xsd::TypeInvalid, XsdSchema::Cpl2016, "x");
-        assert_eq!(schema.code, "XSD:CPL-2016/TypeInvalid");
+        assert_eq!(schema.code, "XSD:CPL-2016:5.1/TypeInvalid");
         assert_eq!(schema.source, IssueSource::XsdLayer);
     }
 

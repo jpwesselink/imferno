@@ -234,6 +234,17 @@ pub static DeliveryNotChecked: Rule<E> = Rule {
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
 
+/// The disk checks were not run because the package has no local directory
+/// (in-memory XML, or remote input such as `s3://`), although the caller did
+/// not turn them off.
+pub static DiskChecksNotRun: Rule<E> = Rule {
+    name: "DiskChecksNotRun",
+    category: Category::Asset,
+    description: "Asset presence, size and hash checks and MXF header checks were not run: the package has no local directory (in-memory XML, or remote input such as s3://). Reported only when the caller did not turn the disk checks off (skipDiskChecks / --skip-disk-checks); skipHashes has nothing to skip here.",
+    example: Some("validateUri(\"s3://bucket/imp/\"): presence, size and hash checks were not run: no local package directory."),
+    editions: &[row(E::Current, "Package", Severity::Info)],
+};
+
 /// The edition of a spec applied to a document was set by the caller: pinned
 /// directly by an option, or following from a pinned ST 2067-2 edition
 /// through its dated references. For the package and CPLs reported whenever
@@ -285,6 +296,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &EditionPinned,
     &PinNotApplied,
     &DeliveryNotChecked,
+    &DiskChecksNotRun,
     &OpenFailed,
     &PartitionPackParseFailed,
     &RegXmlConversionFailed,

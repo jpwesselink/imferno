@@ -6,6 +6,18 @@
  * ship their own copy: the WASM build serialises some CPL fields in camelCase.
  */
 
+export type RuleValidationReason =
+  | {
+      kind: "unknown_source";
+      variant: string;
+    }
+  | {
+      kind: "matches_nothing";
+    }
+  | {
+      hint: string;
+      kind: "unsupported_pattern";
+    };
 /**
  * A SMPTE IMF UUID, serialised as a bare UUID string (e.g. "0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85")
  */
@@ -120,6 +132,7 @@ export type VideoCodec =
   | "Jpeg2000Imf8k"
   | "Jpeg2000Broadcast"
   | "Jpeg2000Ht"
+  | "Jpeg2000HtNode"
   | "Vc5"
   | "Mpeg2"
   | "H264"
@@ -206,18 +219,6 @@ export type MimeType =
  * Mirrors ESLint's `"off"` / `"warn"` / `"error"` vocabulary, extended with the two IMF severity levels.
  */
 export type RuleSeverity = "off" | "info" | "warn" | "error" | "critical";
-export type RuleValidationReason =
-  | {
-      kind: "unknown_source";
-      variant: string;
-    }
-  | {
-      kind: "matches_nothing";
-    }
-  | {
-      hint: string;
-      kind: "unsupported_pattern";
-    };
 
 /**
  * @deprecated
@@ -228,6 +229,10 @@ export type RuleValidationReason =
 export interface ImfReport {
   cpls: CplReport[];
   package: PackageSummary;
+  /**
+   * Keys of the `rules` option that select no rule (typos, unknown editions); they were ignored. Absent when every key matched.
+   */
+  ruleWarnings?: RuleValidationWarning[];
   validation: ValidationReport;
 }
 export interface CplReport {
@@ -317,6 +322,18 @@ export interface PackageSummary {
 export interface UnreferencedAsset {
   id: string;
   path: string;
+}
+/**
+ * A diagnostic about a `RulesConfig` key that the engine couldn't match.
+ *
+ * Produced by `RulesConfig::validate`. Operators can use these at config-load time to catch typos before any validation work runs.
+ */
+export interface RuleValidationWarning {
+  /**
+   * The configured key that triggered the warning.
+   */
+  key: string;
+  reason: RuleValidationReason;
 }
 /**
  * Comprehensive validation report
@@ -1175,9 +1192,27 @@ export interface Resource {
   id: ImfUuid;
   intrinsicDuration: number;
   keyId?: ImfUuid | null;
+  /**
+   * `LeftEye` of a `cc:StereoImageTrackFileResourceType` resource (ST 2067-2:2013, :2016 and :2020). A stereo resource carries its SourceEncoding and TrackFileId per eye, not on the resource itself.
+   */
+  leftEye?: StereoEye | null;
   markers?: MarkerInfo[];
   repeatCount?: number | null;
+  /**
+   * `RightEye` of a `cc:StereoImageTrackFileResourceType` resource.
+   */
+  rightEye?: StereoEye | null;
   sourceDuration?: number | null;
+  sourceEncoding?: ImfUuid | null;
+  trackFileId?: ImfUuid | null;
+}
+/**
+ * One eye of a stereo resource: a `cpl:TrackFileResourceType` (ST 2067-2). Only the track file reference fields are kept; the eye's timing fields are checked by the XSD layer.
+ */
+export interface StereoEye {
+  hash?: string | null;
+  id?: ImfUuid | null;
+  keyId?: ImfUuid | null;
   sourceEncoding?: ImfUuid | null;
   trackFileId?: ImfUuid | null;
 }
@@ -1461,18 +1496,6 @@ export interface ValidationResult {
    */
   rule_warnings?: RuleValidationWarning[];
   validation: ValidationReport;
-}
-/**
- * A diagnostic about a `RulesConfig` key that the engine couldn't match.
- *
- * Produced by `RulesConfig::validate`. Operators can use these at config-load time to catch typos before any validation work runs.
- */
-export interface RuleValidationWarning {
-  /**
-   * The configured key that triggered the warning.
-   */
-  key: string;
-  reason: RuleValidationReason;
 }
 
 /**

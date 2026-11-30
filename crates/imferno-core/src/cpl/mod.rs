@@ -3074,6 +3074,87 @@ pub struct Resource {
     #[cfg_attr(not(feature = "wasm"), serde(rename = "Marker", default))]
     #[cfg_attr(feature = "wasm", serde(rename = "markers", alias = "Marker", default))]
     pub markers: Vec<MarkerInfo>,
+
+    /// `LeftEye` of a `cc:StereoImageTrackFileResourceType` resource
+    /// (ST 2067-2:2013, :2016 and :2020). A stereo resource carries its
+    /// SourceEncoding and TrackFileId per eye, not on the resource itself.
+    #[cfg_attr(
+        not(feature = "wasm"),
+        serde(rename = "LeftEye", default, skip_serializing_if = "Option::is_none")
+    )]
+    #[cfg_attr(
+        feature = "wasm",
+        serde(
+            rename = "leftEye",
+            alias = "LeftEye",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
+    #[cfg_attr(feature = "typescript", ts(optional))]
+    pub left_eye: Option<StereoEye>,
+
+    /// `RightEye` of a `cc:StereoImageTrackFileResourceType` resource.
+    #[cfg_attr(
+        not(feature = "wasm"),
+        serde(rename = "RightEye", default, skip_serializing_if = "Option::is_none")
+    )]
+    #[cfg_attr(
+        feature = "wasm",
+        serde(
+            rename = "rightEye",
+            alias = "RightEye",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
+    #[cfg_attr(feature = "typescript", ts(optional))]
+    pub right_eye: Option<StereoEye>,
+}
+
+impl Resource {
+    /// The eyes of a stereo resource, named; empty for any other resource.
+    pub fn stereo_eyes(&self) -> Vec<(&'static str, &StereoEye)> {
+        [("LeftEye", &self.left_eye), ("RightEye", &self.right_eye)]
+            .into_iter()
+            .filter_map(|(name, eye)| eye.as_ref().map(|e| (name, e)))
+            .collect()
+    }
+}
+
+/// One eye of a stereo resource: a `cpl:TrackFileResourceType` (ST 2067-2).
+/// Only the track file reference fields are kept; the eye's timing fields
+/// are checked by the XSD layer.
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "typescript", derive(TS))]
+#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
+pub struct StereoEye {
+    #[cfg_attr(not(feature = "wasm"), serde(rename = "Id", default))]
+    #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id", default))]
+    pub id: Option<ImfUuid>,
+
+    #[cfg_attr(not(feature = "wasm"), serde(rename = "SourceEncoding", default))]
+    #[cfg_attr(
+        feature = "wasm",
+        serde(rename = "sourceEncoding", alias = "SourceEncoding", default)
+    )]
+    pub source_encoding: Option<ImfUuid>,
+
+    #[cfg_attr(not(feature = "wasm"), serde(rename = "TrackFileId", default))]
+    #[cfg_attr(
+        feature = "wasm",
+        serde(rename = "trackFileId", alias = "TrackFileId", default)
+    )]
+    pub track_file_id: Option<ImfUuid>,
+
+    #[cfg_attr(not(feature = "wasm"), serde(rename = "KeyId", default))]
+    #[cfg_attr(feature = "wasm", serde(rename = "keyId", alias = "KeyId", default))]
+    pub key_id: Option<ImfUuid>,
+
+    #[cfg_attr(not(feature = "wasm"), serde(rename = "Hash", default))]
+    #[cfg_attr(feature = "wasm", serde(rename = "hash", alias = "Hash", default))]
+    pub hash: Option<String>,
 }
 
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]

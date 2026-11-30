@@ -89,10 +89,6 @@
     {
       "label": "#77 feat/st2067-203-204-cpl-plugin-semantics",
       "path": "/pr-77/"
-    },
-    {
-      "label": "#123 fix/review-editrate-identity",
-      "path": "/pr-123/"
     }
   ],
   "latest": "/v3.0.1/"

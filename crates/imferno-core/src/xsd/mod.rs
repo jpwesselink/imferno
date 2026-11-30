@@ -72,6 +72,9 @@ const IMF_CPL_2016_XSD: &str = include_str!("../../specs/st2067-3a-2016.xsd");
 const IMF_OPL_2014_XSD: &str = include_str!("../../specs/st2067-100a-2014.xsd");
 const IMF_SCM_2018_XSD: &str = include_str!("../../specs/st2067-9a-2018.xsd");
 const DCI_PKL_2007_XSD: &str = include_str!("../../specs/SMPTE-429-8-PKL-2007.xsd");
+// ST 429-9:2014 §11, transcribed from the standard (SMPTE-RA publishes no
+// file). One schema declares both the AssetMap and the VolumeIndex root.
+const ASSETMAP_2014_XSD: &str = include_str!("../../specs/st429-9-2014.xsd");
 // st2067-2b-2020.xsd targets the same namespace as st2067-2b-2016.xsd
 // (the 2020 publication reuses the 2016 PKL schema body modulo header
 // text), so a single vendored copy covers both editions.
@@ -136,6 +139,33 @@ pub fn validate_opl_xml(source_xml: &str) -> Vec<ValidationIssue> {
 /// Validates against `st2067-9a-2018.xsd` — the only published SCM edition.
 pub fn validate_scm_xml(source_xml: &str) -> Vec<ValidationIssue> {
     validate_against_schema_as(source_xml, IMF_SCM_2018_XSD, None, XsdSchema::Scm2018)
+}
+
+/// Run the runtime-XSD validator against a Volume Index XML (ST 429-9:2014
+/// §11, the schema that also defines the Asset Map).
+pub fn validate_volindex_xml(source_xml: &str) -> Vec<ValidationIssue> {
+    validate_against_schema_as(source_xml, ASSETMAP_2014_XSD, None, XsdSchema::AssetMap2014)
+}
+
+/// Run the runtime-XSD validator against an Asset Map or Volume Index XML.
+///
+/// ST 429-9:2014 §11 defines both documents in one schema (namespace
+/// `http://www.smpte-ra.org/schemas/429-9/2007/AM`). A document in any other
+/// namespace is skipped with an `XSD/NotValidated` Info.
+pub fn validate_assetmap_xml(
+    source_xml: &str,
+    namespace: &crate::assetmap::AssetMapNamespace,
+) -> Vec<ValidationIssue> {
+    match namespace {
+        crate::assetmap::AssetMapNamespace::Dci429_9 => {
+            validate_against_schema_as(source_xml, ASSETMAP_2014_XSD, None, XsdSchema::AssetMap2014)
+        }
+        other => vec![ValidationIssue::from_rule(
+            &xsd::NotValidated,
+            XsdSchema::Unvendored,
+            format!("XSD validation skipped: no Asset Map schema covers namespace '{other}'"),
+        )],
+    }
 }
 
 /// Run the runtime-XSD validator against a Packing List XML.

@@ -665,6 +665,7 @@ XSD/ElementMissing | PKL-2016 | XSD:PKL-2016/ElementMissing | Error | shall | un
 XSD/ElementMissing | DCI-PKL-2007 | XSD:DCI-PKL-2007/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | SCM-2018 | XSD:SCM-2018/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | OPL-2014 | XSD:OPL-2014/ElementMissing | Error | shall | unverified
+XSD/ElementMissing | AM-2014 | XSD:AM-2014/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | custom | XSD:custom/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | unvendored | absent
 XSD/UnexpectedElement | CPL-2013 | XSD:CPL-2013/UnexpectedElement | Error | shall | unverified
@@ -673,6 +674,7 @@ XSD/UnexpectedElement | PKL-2016 | XSD:PKL-2016/UnexpectedElement | Error | shal
 XSD/UnexpectedElement | DCI-PKL-2007 | XSD:DCI-PKL-2007/UnexpectedElement | Error | shall | unverified
 XSD/UnexpectedElement | SCM-2018 | XSD:SCM-2018/UnexpectedElement | Error | shall | unverified
 XSD/UnexpectedElement | OPL-2014 | XSD:OPL-2014/UnexpectedElement | Error | shall | unverified
+XSD/UnexpectedElement | AM-2014 | XSD:AM-2014/UnexpectedElement | Error | shall | unverified
 XSD/UnexpectedElement | custom | XSD:custom/UnexpectedElement | Error | shall | unverified
 XSD/UnexpectedElement | unvendored | absent
 XSD/PatternInvalid | CPL-2013 | XSD:CPL-2013/PatternInvalid | Error | shall | unverified
@@ -681,6 +683,7 @@ XSD/PatternInvalid | PKL-2016 | XSD:PKL-2016/PatternInvalid | Error | shall | un
 XSD/PatternInvalid | DCI-PKL-2007 | XSD:DCI-PKL-2007/PatternInvalid | Error | shall | unverified
 XSD/PatternInvalid | SCM-2018 | XSD:SCM-2018/PatternInvalid | Error | shall | unverified
 XSD/PatternInvalid | OPL-2014 | XSD:OPL-2014/PatternInvalid | Error | shall | unverified
+XSD/PatternInvalid | AM-2014 | XSD:AM-2014/PatternInvalid | Error | shall | unverified
 XSD/PatternInvalid | custom | XSD:custom/PatternInvalid | Error | shall | unverified
 XSD/PatternInvalid | unvendored | absent
 XSD/TypeInvalid | CPL-2013 | XSD:CPL-2013/TypeInvalid | Error | shall | unverified
@@ -689,6 +692,7 @@ XSD/TypeInvalid | PKL-2016 | XSD:PKL-2016/TypeInvalid | Error | shall | unverifi
 XSD/TypeInvalid | DCI-PKL-2007 | XSD:DCI-PKL-2007/TypeInvalid | Error | shall | unverified
 XSD/TypeInvalid | SCM-2018 | XSD:SCM-2018/TypeInvalid | Error | shall | unverified
 XSD/TypeInvalid | OPL-2014 | XSD:OPL-2014/TypeInvalid | Error | shall | unverified
+XSD/TypeInvalid | AM-2014 | XSD:AM-2014/TypeInvalid | Error | shall | unverified
 XSD/TypeInvalid | custom | XSD:custom/TypeInvalid | Error | shall | unverified
 XSD/TypeInvalid | unvendored | absent
 XSD/SchemaConstraintFailed | CPL-2013 | XSD:CPL-2013/SchemaConstraintFailed | Error | shall | unverified
@@ -697,6 +701,7 @@ XSD/SchemaConstraintFailed | PKL-2016 | XSD:PKL-2016/SchemaConstraintFailed | Er
 XSD/SchemaConstraintFailed | DCI-PKL-2007 | XSD:DCI-PKL-2007/SchemaConstraintFailed | Error | shall | unverified
 XSD/SchemaConstraintFailed | SCM-2018 | XSD:SCM-2018/SchemaConstraintFailed | Error | shall | unverified
 XSD/SchemaConstraintFailed | OPL-2014 | XSD:OPL-2014/SchemaConstraintFailed | Error | shall | unverified
+XSD/SchemaConstraintFailed | AM-2014 | XSD:AM-2014/SchemaConstraintFailed | Error | shall | unverified
 XSD/SchemaConstraintFailed | custom | XSD:custom/SchemaConstraintFailed | Error | shall | unverified
 XSD/SchemaConstraintFailed | unvendored | absent
 XSD/ValidationAborted | CPL-2013 | XSD:CPL-2013/ValidationAborted | Critical | shall | unverified
@@ -705,6 +710,7 @@ XSD/ValidationAborted | PKL-2016 | XSD:PKL-2016/ValidationAborted | Critical | s
 XSD/ValidationAborted | DCI-PKL-2007 | XSD:DCI-PKL-2007/ValidationAborted | Critical | shall | unverified
 XSD/ValidationAborted | SCM-2018 | XSD:SCM-2018/ValidationAborted | Critical | shall | unverified
 XSD/ValidationAborted | OPL-2014 | XSD:OPL-2014/ValidationAborted | Critical | shall | unverified
+XSD/ValidationAborted | AM-2014 | XSD:AM-2014/ValidationAborted | Critical | shall | unverified
 XSD/ValidationAborted | custom | XSD:custom/ValidationAborted | Critical | shall | unverified
 XSD/ValidationAborted | unvendored | absent
 XSD/NotValidated | CPL-2013 | absent
@@ -713,6 +719,7 @@ XSD/NotValidated | PKL-2016 | absent
 XSD/NotValidated | DCI-PKL-2007 | absent
 XSD/NotValidated | SCM-2018 | absent
 XSD/NotValidated | OPL-2014 | absent
+XSD/NotValidated | AM-2014 | absent
 XSD/NotValidated | custom | absent
 XSD/NotValidated | unvendored | XSD:unvendored/NotValidated | Info | may | unverified
 IMFERNO/EditionAssumed | - | IMFERNO:Package/EditionAssumed | Info | may | unverified

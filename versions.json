@@ -89,6 +89,10 @@
     {
       "label": "#129 fix/clear-not-checked-messages",
       "path": "/pr-129/"
+    },
+    {
+      "label": "#130 fix/package-edition-from-cpls",
+      "path": "/pr-130/"
     }
   ],
   "latest": "/v3.0.1/"

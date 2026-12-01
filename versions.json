@@ -97,6 +97,10 @@
     {
       "label": "#135 ci/fuzz-pr-replay",
       "path": "/pr-135/"
+    },
+    {
+      "label": "#136 docs/homepage-standards-table",
+      "path": "/pr-136/"
     }
   ],
   "latest": "/v3.0.1/"

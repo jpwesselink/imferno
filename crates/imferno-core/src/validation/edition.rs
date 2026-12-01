@@ -15,7 +15,7 @@ use crate::catalogue::st377_4::St377_4Edition;
 use crate::cpl::{CompositionPlaylist, CplNamespace};
 use crate::diagnostics::rule::Edition;
 
-use super::{App2EEdition, CoreSpecTarget};
+use super::{App2EEdition, App2Edition, CoreSpecTarget};
 
 /// The edition applied to a document, and whether it was assumed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1304,12 +1304,22 @@ fn core_edition_of_app2e(app: App2EEdition) -> St2067_2Edition {
     }
 }
 
+/// The ST 2067-2 edition an Application #2 edition references: ST 2067-20
+/// §3 lists ST 2067-2:2013 (2013 edition) and ST 2067-2:2016 (2016).
+fn core_edition_of_app2(app: App2Edition) -> St2067_2Edition {
+    match app {
+        App2Edition::V2013 => St2067_2Edition::V2013,
+        App2Edition::V2016 => St2067_2Edition::V2016,
+    }
+}
+
 /// What in a CPL names an ST 2067-2 edition:
 /// - the namespace of its `ApplicationIdentification` element (ST 2067-2
 ///   §6.1 defines it in its edition's Core Constraints namespace), else every
 ///   Core Constraints namespace it declares;
 /// - every App #2E edition its `ApplicationIdentification` lists, by the
-///   ST 2067-2 edition that edition references.
+///   ST 2067-2 edition that edition references; likewise every Application
+///   #2 edition.
 pub fn cpl_core_evidence(cpl: &CompositionPlaylist) -> Vec<Evidence<St2067_2Edition>> {
     let mut out = Vec::new();
     if let Some(e) = application_identification_core_edition(cpl) {
@@ -1348,6 +1358,21 @@ pub fn cpl_core_evidence(cpl: &CompositionPlaylist) -> Vec<Evidence<St2067_2Edit
             e,
             format!(
                 "its ApplicationIdentification lists the ST 2067-2:{} Core Constraints namespace",
+                e.label()
+            ),
+        ));
+    }
+    for app in app_ids
+        .split_whitespace()
+        .filter_map(App2Edition::from_application_identification)
+    {
+        let e = core_edition_of_app2(app);
+        out.push(Evidence::one(
+            e,
+            format!(
+                "its ApplicationIdentification lists ST 2067-20:{}, which references \
+                 ST 2067-2:{}",
+                app.label(),
                 e.label()
             ),
         ));

@@ -5080,6 +5080,12 @@ mod tests {
             "ContentKindUnknown".to_string(),
             crate::diagnostics::rules::RuleSeverity::Off,
         );
+        // Its App #2E 2016 image descriptor has no DisplayF2Offset, which
+        // ST 2067-20:2016 Table 7 (applied by ST 2067-21:2016 §4.1) requires.
+        rules.set_raw(
+            "ST2067-20/DisplayF2Offset".to_string(),
+            crate::diagnostics::rules::RuleSeverity::Off,
+        );
         ValidationOptions {
             rules,
             ..ValidationOptions::default()

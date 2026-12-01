@@ -150,6 +150,7 @@ imferno validate s3://my-bucket/path/to/imp/
 | ST 2067-2 | Core Constraints & Packing List | Complete |
 | ST 2067-3 | Composition Playlist | Complete |
 | ST 2067-9 | Sidecar Composition Map | Complete |
+| ST 2067-20 | Application #2 (HD) | Partial — CPL level only |
 | ST 2067-21 | Application #2E (UHD/HDR) | Complete |
 | ST 2067-201 | IAB Level 0 Plug-in | Complete |
 | ST 2067-202 | ISXD Plug-in | Complete |

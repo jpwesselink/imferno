@@ -106,11 +106,19 @@ fn test_cli_cpl_invalid_uuid() {
 fn test_cli_validate_success() {
     // The MERIDIAN reference fixture's ContentKind "Test" is not a Table 3
     // value (Table 3 lists lowercase "test"; ST 2067-3 §6.1.8 match is
-    // exact). Suppress that one rule via `--rule` so the test verifies the
-    // end-to-end CLI flow rather than re-litigating the sample's known
-    // finding.
-    let (success, stdout, stderr) =
-        run_cli_command(&["validate", TEST_PACKAGE, "--rule", "ContentKindUnknown=off"]);
+    // exact). Its App #2E 2016 image descriptor also has no DisplayF2Offset,
+    // which ST 2067-20:2016 Table 7 (applied by ST 2067-21:2016 §4.1)
+    // requires. Suppress those two rules via `--rule` so the test verifies
+    // the end-to-end CLI flow rather than re-litigating the sample's known
+    // findings.
+    let (success, stdout, stderr) = run_cli_command(&[
+        "validate",
+        TEST_PACKAGE,
+        "--rule",
+        "ContentKindUnknown=off",
+        "--rule",
+        "ST2067-20/DisplayF2Offset=off",
+    ]);
 
     assert!(success, "CLI validate failed: {}", stderr);
     assert!(stdout.contains("ASSETMAP.xml"));
@@ -194,7 +202,12 @@ fn test_cli_performance() {
         let start = Instant::now();
         let mut args: Vec<&str> = vec![cmd, TEST_PACKAGE];
         if *cmd == "validate" {
-            args.extend_from_slice(&["--rule", "ContentKindUnknown=off"]);
+            args.extend_from_slice(&[
+                "--rule",
+                "ContentKindUnknown=off",
+                "--rule",
+                "ST2067-20/DisplayF2Offset=off",
+            ]);
         }
         let (success, _stdout, _stderr) = run_cli_command(&args);
         let duration = start.elapsed();

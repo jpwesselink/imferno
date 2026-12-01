@@ -1036,6 +1036,38 @@ ST2067-204/TrackFileChannelAssignment | 2026-05 | ST2067-204:2026-05:5.1/TrackFi
 ST2067-204/ForbiddenMCASubDescriptor | 2026-05 | ST2067-204:2026-05:5.4.1/ForbiddenMCASubDescriptor | Error | shall | verified
 ST2067-204/ResourceEditRateNotTrackFile | 2026-05 | ST2067-204:2026-05:6.3.2/ResourceEditRateNotTrackFile | Error | shall | verified
 ST2067-204/AudioSampleRateNotHomogeneous | 2026-05 | ST2067-204:2026-05:6.3.3/AudioSampleRateNotHomogeneous | Error | shall | verified
+ST2067-100/DuplicateAlias | 2014 | ST2067-100:2014:5.2.9/DuplicateAlias | Error | shall | verified
+ST2067-100/DuplicateMacroName | 2014 | ST2067-100:2014:5.2.10/DuplicateMacroName | Error | shall | verified
+ST2067-100/SignerWithoutSignature | 2014 | ST2067-100:2014:5.2.11/SignerWithoutSignature | Error | shall | verified
+ST2067-100/SignatureWithoutSigner | 2014 | ST2067-100:2014:5.2.12/SignatureWithoutSigner | Error | shall | verified
+ST2067-100/MacroOrder | 2014 | ST2067-100:2014:7/MacroOrder | Error | shall | verified
+ST2067-100/HandleNotRelativePath | 2014 | ST2067-100:2014:8.1/HandleNotRelativePath | Error | shall | verified
+ST2067-100/HandleUnresolved | 2014 | ST2067-100:2014:8.2/HandleUnresolved | Error | shall | verified
+ST2067-100/PresetNotAlone | 2014 | ST2067-100:2014:B/PresetNotAlone | Error | shall | verified
+ST2067-101/PixelDecoderStructure | 2014 | ST2067-101:2014:7.1/PixelDecoderStructure | Error | shall | verified
+ST2067-101/PixelDecoderStructure | 2018 | ST2067-101:2018:7.1/PixelDecoderStructure | Error | shall | verified
+ST2067-101/PixelEncoderStructure | 2014 | ST2067-101:2014:8.1/PixelEncoderStructure | Error | shall | verified
+ST2067-101/PixelEncoderStructure | 2018 | ST2067-101:2018:8.1/PixelEncoderStructure | Error | shall | verified
+ST2067-101/ImageCropStructure | 2014 | ST2067-101:2014:9.1/ImageCropStructure | Error | shall | verified
+ST2067-101/ImageCropStructure | 2018 | ST2067-101:2018:9.1/ImageCropStructure | Error | shall | verified
+ST2067-101/ImageScaleStructure | 2014 | ST2067-101:2014:10.1/ImageScaleStructure | Error | shall | verified
+ST2067-101/ImageScaleStructure | 2018 | ST2067-101:2018:10.1/ImageScaleStructure | Error | shall | verified
+ST2067-101/ColorEncodingUnknown | 2014 | ST2067-101:2014:8.1.2.2/ColorEncodingUnknown | Error | shall | verified
+ST2067-101/ColorEncodingUnknown | 2018 | ST2067-101:2018:8.1.2.2/ColorEncodingUnknown | Error | shall | verified
+ST2067-101/FillColorUnknown | 2014 | ST2067-101:2014:9.2.4.3/FillColorUnknown | Error | shall | verified
+ST2067-101/FillColorUnknown | 2018 | ST2067-101:2018:9.2.4.3/FillColorUnknown | Error | shall | verified
+ST2067-102/PixelValueOutOfRange | 2014 | ST2067-102:2014:4.2/PixelValueOutOfRange | Error | shall | verified
+ST2067-102/PixelValueOutOfRange | 2017 | ST2067-102:2017:4.2/PixelValueOutOfRange | Error | shall | verified
+ST2067-102/PixelValueOutOfRange | 2022 | ST2067-102:2022:4.2/PixelValueOutOfRange | Error | shall | verified
+ST2067-102/DeprecatedColorScheme | 2014 | absent
+ST2067-102/DeprecatedColorScheme | 2017 | absent
+ST2067-102/DeprecatedColorScheme | 2022 | ST2067-102:2022:10/DeprecatedColorScheme | Warning | should | verified
+ST2067-103/AudioRoutingStructure | 2014 | ST2067-103:2014:6.2/AudioRoutingStructure | Error | shall | verified
+ST2067-103/AudioRoutingStructure | 2021 | ST2067-103:2021:6.2/AudioRoutingStructure | Error | shall | verified
+ST2067-103/DuplicateOutputChannelHandle | 2014 | ST2067-103:2014:6.2.1/DuplicateOutputChannelHandle | Error | shall | verified
+ST2067-103/DuplicateOutputChannelHandle | 2021 | ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle | Error | shall | verified
+ST2067-103/DuplicateInputEntityHandle | 2014 | ST2067-103:2014:6.3.3/DuplicateInputEntityHandle | Error | shall | verified
+ST2067-103/DuplicateInputEntityHandle | 2021 | ST2067-103:2021:6.3.3/DuplicateInputEntityHandle | Error | shall | verified
 XSD/ElementMissing | CPL-2013 | XSD:CPL-2013:5.1/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | CPL-2016 | XSD:CPL-2016:5.1/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | CPL-2020 | XSD:CPL-2020:5.1/ElementMissing | Error | shall | unverified
@@ -1107,6 +1139,7 @@ XSD/NotValidated | AM-2014 | absent
 XSD/NotValidated | custom | absent
 XSD/NotValidated | NoSchema | XSD:NoSchema/NotValidated | Info | may | unverified
 IMFERNO/ExtensionSequenceNotValidated | - | IMFERNO:Cpl/ExtensionSequenceNotValidated | Warning | should | unverified
+IMFERNO/OplNotFullyValidated | - | IMFERNO:Package/OplNotFullyValidated | Warning | should | unverified
 IMFERNO/SequenceListUnreadable | - | IMFERNO:Cpl/SequenceListUnreadable | Warning | should | unverified
 IMFERNO/TrackFileIdentityNotValidated | - | IMFERNO:Mxf/TrackFileIdentityNotValidated | Warning | should | unverified
 IMFERNO/EditionAssumed | - | IMFERNO:Package/EditionAssumed | Info | may | unverified

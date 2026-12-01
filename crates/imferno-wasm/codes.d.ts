@@ -432,6 +432,33 @@ export declare const codes: {
     readonly ResourceEditRateNotTrackFile: "ST2067-204/ResourceEditRateNotTrackFile";
     readonly AudioSampleRateNotHomogeneous: "ST2067-204/AudioSampleRateNotHomogeneous";
   };
+  readonly ST2067_100: {
+    readonly DuplicateAlias: "ST2067-100/DuplicateAlias";
+    readonly DuplicateMacroName: "ST2067-100/DuplicateMacroName";
+    readonly SignerWithoutSignature: "ST2067-100/SignerWithoutSignature";
+    readonly SignatureWithoutSigner: "ST2067-100/SignatureWithoutSigner";
+    readonly MacroOrder: "ST2067-100/MacroOrder";
+    readonly HandleNotRelativePath: "ST2067-100/HandleNotRelativePath";
+    readonly HandleUnresolved: "ST2067-100/HandleUnresolved";
+    readonly PresetNotAlone: "ST2067-100/PresetNotAlone";
+  };
+  readonly ST2067_101: {
+    readonly PixelDecoderStructure: "ST2067-101/PixelDecoderStructure";
+    readonly PixelEncoderStructure: "ST2067-101/PixelEncoderStructure";
+    readonly ImageCropStructure: "ST2067-101/ImageCropStructure";
+    readonly ImageScaleStructure: "ST2067-101/ImageScaleStructure";
+    readonly ColorEncodingUnknown: "ST2067-101/ColorEncodingUnknown";
+    readonly FillColorUnknown: "ST2067-101/FillColorUnknown";
+  };
+  readonly ST2067_102: {
+    readonly PixelValueOutOfRange: "ST2067-102/PixelValueOutOfRange";
+    readonly DeprecatedColorScheme: "ST2067-102/DeprecatedColorScheme";
+  };
+  readonly ST2067_103: {
+    readonly AudioRoutingStructure: "ST2067-103/AudioRoutingStructure";
+    readonly DuplicateOutputChannelHandle: "ST2067-103/DuplicateOutputChannelHandle";
+    readonly DuplicateInputEntityHandle: "ST2067-103/DuplicateInputEntityHandle";
+  };
   readonly XSD: {
     readonly ElementMissing: "XSD/ElementMissing";
     readonly UnexpectedElement: "XSD/UnexpectedElement";
@@ -443,6 +470,7 @@ export declare const codes: {
   };
   readonly IMFERNO: {
     readonly ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated";
+    readonly OplNotFullyValidated: "IMFERNO/OplNotFullyValidated";
     readonly SequenceListUnreadable: "IMFERNO/SequenceListUnreadable";
     readonly TrackFileIdentityNotValidated: "IMFERNO/TrackFileIdentityNotValidated";
     readonly EditionAssumed: "IMFERNO/EditionAssumed";

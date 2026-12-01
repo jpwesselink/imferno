@@ -68,8 +68,26 @@
   {
     "doc": "ST 2067-100",
     "editions": "2014",
-    "status": "Schema only",
+    "status": "Partial",
     "title": "Interoperable Master Format — Output Profile List"
+  },
+  {
+    "doc": "ST 2067-101",
+    "editions": "2014, 2018",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Output Profile List — Common Image Definitions and Macros"
+  },
+  {
+    "doc": "ST 2067-102",
+    "editions": "2014, 2017, 2022",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Common Image Pixel Color Schemes"
+  },
+  {
+    "doc": "ST 2067-103",
+    "editions": "2014, 2021",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Output Profile List — Common Audio Definition and Macros"
   },
   {
     "doc": "ST 429-9",

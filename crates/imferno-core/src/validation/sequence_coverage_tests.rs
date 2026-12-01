@@ -1084,31 +1084,26 @@ fn sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice() {
 
 // ── Untrusted XML is read in linear time ─────────────────────────────────────
 
-/// `parse_cpl` of a CPL whose vendor Sequence (after a valid one) holds a
-/// chain of CPL-namespace (default namespace) elements `depth` deep, and
-/// how long it took.
-fn parse_deeply_nested(depth: usize) -> (crate::cpl::CompositionPlaylist, std::time::Duration) {
+/// A CPL whose vendor Sequence (after a valid one) holds a chain of
+/// CPL-namespace (default namespace) elements `depth` deep.
+fn deeply_nested(depth: usize) -> String {
     let chain = format!("{}{}", "<a>".repeat(depth), "</a>".repeat(depth));
-    let xml = cpl_xml(
+    cpl_xml(
         &[500, 501],
         &[format!("{}{}", image(24), derived_ext(&chain, ""))],
-    );
-    let started = std::time::Instant::now();
-    let cpl = parse_cpl(&xml).expect("CPL parses");
-    (cpl, started.elapsed())
+    )
 }
 
-/// A vendor Sequence holding a chain of elements nested 60 000 deep is read
-/// in bounded time: the Sequence path checks do not rebuild the element
-/// stack per element (that was O(depth^2)). The chain is foreign content of
+/// A vendor Sequence holding a chain of elements nested 6 000 and 60 000
+/// deep is read in linear time: the Sequence path checks do not rebuild the
+/// element stack per element (that was O(depth^2)). The chain is foreign content of
 /// a valid SequenceType, so it is no Error, and its reference is kept.
 #[test]
 fn deeply_nested_extension_sequence_content_is_read_in_linear_time() {
-    let (cpl, elapsed) = parse_deeply_nested(60_000);
-    assert!(
-        elapsed < std::time::Duration::from_secs(10),
-        "parse_cpl took {elapsed:?}"
-    );
+    crate::test_timing::assert_linear("parse_cpl", 6_000, deeply_nested, |xml| {
+        parse_cpl(xml).expect("CPL parses")
+    });
+    let cpl = parse_cpl(&deeply_nested(60_000)).expect("CPL parses");
     assert_eq!(cpl.extension_sequence_scan_error, None);
     let sl = &cpl.segment_list.segments[0].sequence_list;
     let names: Vec<&str> = sl
@@ -1128,15 +1123,15 @@ fn deeply_nested_extension_sequence_content_is_read_in_linear_time() {
     }
 }
 
-/// Deeper than the XML reader supports (65 535 elements): also bounded in
-/// time, and the scan's failure is reported, not ignored.
+/// Deeper than the XML reader supports (65 535 elements): time still grows
+/// linearly from 7 000 to 70 000 deep, and the scan's failure is reported,
+/// not ignored.
 #[test]
 fn extension_sequence_nested_beyond_the_reader_limit_is_reported() {
-    let (cpl, elapsed) = parse_deeply_nested(200_000);
-    assert!(
-        elapsed < std::time::Duration::from_secs(10),
-        "parse_cpl took {elapsed:?}"
-    );
+    crate::test_timing::assert_linear("parse_cpl", 7_000, deeply_nested, |xml| {
+        parse_cpl(xml).expect("CPL parses")
+    });
+    let cpl = parse_cpl(&deeply_nested(70_000)).expect("CPL parses");
     assert!(cpl.extension_sequence_scan_error.is_some());
     let issues = validate_cpl(&cpl);
     assert_eq!(

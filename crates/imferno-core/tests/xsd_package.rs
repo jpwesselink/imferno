@@ -9,6 +9,9 @@ use std::path::PathBuf;
 use imferno_core::diagnostics::ValidationIssue;
 use imferno_core::package::{read_dir, Imferno};
 
+#[path = "../src/test_timing.rs"]
+mod test_timing;
+
 fn test_data(rel: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-data")
@@ -338,17 +341,33 @@ fn misplaced_ds_signature_in_an_scm_is_reported_once() {
 }
 
 /// Islands are validated without re-padding the document for each one: a
-/// PKL with many `HashAlgorithm` islands validates in bounded time, and
-/// positions still point into the original document.
+/// PKL's validation time grows linearly with its `HashAlgorithm` islands,
+/// and positions still point into the original document.
 #[test]
-fn large_pkl_validates_in_bounded_time_with_correct_positions() {
-    const ASSETS: usize = 20_000;
+fn large_pkl_validates_in_linear_time_with_correct_positions() {
+    test_timing::assert_linear("validate_pkl_xml", 1_000, pkl_with_assets, |(xml, line)| {
+        let found = imferno_core::xsd::validate_pkl_xml(
+            xml,
+            &imferno_core::assetmap::PklNamespace::Smpte2067_2_2016Pkl,
+        );
+        assert_eq!(found.len(), 1, "{found:#?}");
+        assert!(
+            found[0]
+                .full_text()
+                .contains(&format!("(at line {line}, column 7)")),
+            "expected line {line}, column 7: {found:#?}"
+        );
+    });
+}
+
+/// A PKL with `assets` assets, the last one lacking the required Algorithm
+/// attribute, and the line of that asset's `HashAlgorithm`.
+fn pkl_with_assets(assets: usize) -> (String, usize) {
     let mut xml = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<PackingList xmlns=\"http://www.smpte-ra.org/schemas/2067-2/2016/PKL\">\n  <Id>urn:uuid:52f61ec0-1517-49b7-a8e2-941c0200c69a</Id>\n  <IssueDate>2024-09-30T13:25:04</IssueDate>\n  <Issuer>imferno</Issuer>\n  <Creator>imferno</Creator>\n  <AssetList>\n",
     );
-    for n in 0..ASSETS {
-        // The last asset lacks the required Algorithm attribute.
-        let algorithm = if n == ASSETS - 1 {
+    for n in 0..assets {
+        let algorithm = if n == assets - 1 {
             ""
         } else {
             " Algorithm=\"http://www.w3.org/2000/09/xmldsig#sha1\""
@@ -364,21 +383,5 @@ fn large_pkl_validates_in_bounded_time_with_correct_positions() {
         .unwrap()
         + 1;
 
-    let start = std::time::Instant::now();
-    let found = imferno_core::xsd::validate_pkl_xml(
-        &xml,
-        &imferno_core::assetmap::PklNamespace::Smpte2067_2_2016Pkl,
-    );
-    let elapsed = start.elapsed();
-    assert!(
-        elapsed < std::time::Duration::from_secs(20),
-        "took {elapsed:?}"
-    );
-    assert_eq!(found.len(), 1, "{found:#?}");
-    assert!(
-        found[0]
-            .full_text()
-            .contains(&format!("(at line {line}, column 7)")),
-        "expected line {line}, column 7: {found:#?}"
-    );
+    (xml, line)
 }

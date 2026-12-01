@@ -255,7 +255,12 @@ pub(crate) const TRACK_FILES_CHECKED_203: &str = "the MXF header metadata of its
      MGA Sound Essence Descriptor, ContainerConstraintsSubDescriptor, clip wrapping, S-ADM Audio \
      Metadata SubDescriptor, MGA Soundfield Group Label SubDescriptor items; the Resource \
      EditRate, constant audio sampling rate and MGASoundfieldGroupLinkID references of Clause 6; \
-     the label items of §7.2.2 Table 8) and that the CPL EssenceDescriptors match them";
+     the label items of §7.2.2 Table 8) and, of ST 2067-2 §6.8, only these items of the CPL \
+     EssenceDescriptors against the File Descriptor of the top-level File Package: the kind of \
+     descriptor, AudioSampleRate, ChannelCount, QuantizationBits, the kinds of SubDescriptors, \
+     the File Descriptors of a Multiple Descriptor, and of each MGA Soundfield Group Label \
+     SubDescriptor matched by MCALinkID its MCATagSymbol, MCATagName, MCATitle, \
+     MCATitleVersion, MCAContent, MCAUseClass and ADMAudioProgrammeID";
 /// What stays unchecked once the Track Files were read.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) const NOT_VALIDATED_203_AFTER_TRACK_FILES: &str = "the S-ADM metadata (ITU-R BS.2076 \

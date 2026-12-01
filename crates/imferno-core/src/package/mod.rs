@@ -4170,32 +4170,54 @@ impl Imferno {
                     }
                 }
             }
-            for issue in tf::check_composition_sadm(cpl, &sadm, files, ed, &mut mode_a_done) {
+            let (issues, not_compared) =
+                tf::check_composition_sadm(cpl, &sadm, files, ed, &mut mode_a_done);
+            for issue in issues {
                 report.add(issue);
             }
             for issue in tf::check_composition_adm(cpl, &adm, files) {
                 report.add(issue);
             }
+            let skipped_203 = if not_compared.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "; of the CPL EssenceDescriptors, not compared were: {}",
+                    not_compared.join("; ")
+                )
+            };
+            let ran_203: fn(&tf::TrackFileHeader) -> bool = tf::sadm_checks_ran;
+            let ran_204: fn(&tf::TrackFileHeader) -> bool = tf::adm_checks_ran;
             let narrow = [
                 (
                     &sadm,
+                    ran_203,
                     s::URI_2067_203_2022,
                     "MGASADMSignalSequence",
                     "S-ADM metadata",
                     s::TRACK_FILES_CHECKED_203,
                     s::NOT_VALIDATED_203_AFTER_TRACK_FILES,
+                    skipped_203.as_str(),
                 ),
                 (
                     &adm,
+                    ran_204,
                     s::URI_2067_204_2022,
                     "ADMAudioSequence",
                     "ADM labels and metadata",
                     s::TRACK_FILES_CHECKED_204,
                     s::NOT_VALIDATED_204_AFTER_TRACK_FILES,
+                    "",
                 ),
             ];
-            for (uses, ns, name, rest, checked, not_checked) in narrow {
-                if uses.is_empty() || !uses.iter().all(|u| files.contains_key(&u.track_file_id)) {
+            for (uses, ran, ns, name, rest, checked, not_checked, skipped) in narrow {
+                // Narrowed only when every Track File was read and its
+                // Track File checks ran on it.
+                if uses.is_empty()
+                    || !uses
+                        .iter()
+                        .all(|u| files.get(&u.track_file_id).is_some_and(|(_, h)| ran(h)))
+                {
                     continue;
                 }
                 let path = format!("{{{ns}}}{name}");
@@ -4212,8 +4234,8 @@ impl Imferno {
                         if let Some(cut) = detail.find("; not validated were ") {
                             detail.truncate(cut);
                             detail.push_str(&format!(
-                                "; at Track File level, {checked} were checked; not validated \
-                                 were {not_checked}. The package is not fully validated."
+                                "; at Track File level, {checked} were checked{skipped}; not \
+                                 validated were {not_checked}. The package is not fully validated."
                             ));
                         }
                     }

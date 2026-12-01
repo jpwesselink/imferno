@@ -33,6 +33,7 @@ use crate::cpl::{CompositionPlaylist, EditRate};
 use crate::diagnostics::rule::{Edition, Rule};
 use crate::diagnostics::{Location, ValidationIssue};
 use crate::mxf::audio_mca::parse_ul_bytes;
+use crate::mxf::identification::{top_level_file_package, TopLevelPackage, Umid};
 use crate::validation::sadm::{TrackFileUse, SADM_MODE_A};
 
 /// Elements read into one tree at most (all subtrees of a document together).
@@ -204,13 +205,27 @@ fn essence_descriptor(top: &Node) -> Node {
     top.clone()
 }
 
-/// Read the File Descriptor of the top-level File Package (the first Source
-/// Package with an EssenceDescription) from `regxml`.
+/// Read the File Descriptor of the top-level File Package from `regxml`:
+/// the File Package the Material Package's Source Clips reference, or,
+/// when no reference names one, the only Source Package with an
+/// EssenceDescription. `None` when it cannot be told.
 pub fn read_header(regxml: &str) -> Option<TrackFileHeader> {
     let packages = subtrees(regxml, "SourcePackage")?;
-    let sp = packages
-        .iter()
-        .find(|p| p.child("EssenceDescription").is_some())?;
+    let sp = match top_level_file_package(regxml) {
+        TopLevelPackage::One(umid) => packages
+            .iter()
+            .find(|p| p.value("PackageID").and_then(Umid::parse) == Some(umid))?,
+        TopLevelPackage::NotFound => {
+            let mut described = packages
+                .iter()
+                .filter(|p| p.child("EssenceDescription").is_some());
+            match (described.next(), described.next()) {
+                (Some(one), None) => one,
+                _ => return None,
+            }
+        }
+        TopLevelPackage::Several(_) => return None,
+    };
     let top = sp.child("EssenceDescription")?.children.first()?.clone();
     let descriptor = essence_descriptor(&top);
     let tracks: Vec<&Node> = sp
@@ -335,7 +350,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
         out.push(issue(rule, ed, path, message, suggestion, detail));
     };
 
-    if d.name != "MGASoundEssenceDescriptor" {
+    if !sadm_checks_ran(h) {
         push(
             &mut out,
             &st2067_203::TrackFileNotMGA,
@@ -670,6 +685,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
         );
     }
     let mut bad_values: Vec<String> = Vec::new();
+    let mut no_dictionary: Vec<&str> = Vec::new();
     let mut no_name = 0;
     let mut channel_id = 0;
     let mut should_missing: Vec<&str> = Vec::new();
@@ -677,13 +693,16 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     for l in &labels {
         let symbol = l.value("MCATagSymbol");
         let tag_name = l.value("MCATagName");
-        let mga = l
-            .value("MCALabelDictionaryID")
-            .is_some_and(|u| same_ul(u, MGA_SOUNDFIELD_UL));
-        let ok = if mga {
-            symbol == Some("MGASf") && tag_name.is_none_or(|n| n == "MGA Soundfield")
-        } else {
-            symbol.is_some_and(|s| s.starts_with("sg"))
+        let ok = match l.value("MCALabelDictionaryID") {
+            // Without it, which values apply cannot be told.
+            None => {
+                no_dictionary.push(l.value("MCALinkID").unwrap_or("(absent)"));
+                true
+            }
+            Some(u) if same_ul(u, MGA_SOUNDFIELD_UL) => {
+                symbol == Some("MGASf") && tag_name.is_none_or(|n| n == "MGA Soundfield")
+            }
+            Some(_) => symbol.is_some_and(|s| s.starts_with("sg")),
         };
         if !ok {
             bad_values.push(format!(
@@ -728,6 +747,25 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
                  Soundfield' (ST 2127-1:2022 Table 12), or for a channel-based configuration ST \
                  377-42 values, a symbol \"prepended with the string 'sg'\".",
                 bad_values.join("; ")
+            ),
+        );
+    }
+    if !no_dictionary.is_empty() {
+        push(
+            &mut out,
+            &st2067_203::SoundfieldGroupLabelValue,
+            format!(
+                "{} of this S-ADM track file have no label dictionary ID.",
+                of_labels(no_dictionary.len(), total)
+            ),
+            "Set MCALabelDictionaryID to the MGA Soundfield UL.",
+            format!(
+                "MXF {name}: MGASoundfieldGroupLabelSubDescriptor(s) with MCALinkID {} have no \
+                 MCALabelDictionaryID, so their MCATagSymbol and MCATagName were not checked; ST \
+                 2067-203:2023 §5.6.2 Table 3: MCALabelDictionaryID the MGA Soundfield UL \
+                 {MGA_SOUNDFIELD_UL} (or, for a channel-based configuration, an ST 377-42 \
+                 value).",
+                no_dictionary.join(", ")
             ),
         );
     }
@@ -836,7 +874,7 @@ pub fn check_adm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<ValidationI
     let ed = St2067_204Edition::V2026_05;
     let d = &h.descriptor;
     let name = file_name(path);
-    if d.name != "WAVEPCMDescriptor" {
+    if !adm_checks_ran(h) {
         return vec![issue(
             &st2067_204::TrackFileNotWAVEPCM,
             ed,
@@ -1004,36 +1042,121 @@ fn check_rates<E: Edition>(
     }
 }
 
-/// ST 2067-2 §6.8: the CPL EssenceDescriptor against the Track File's File
-/// Descriptor; the differences found, empty when none.
-fn descriptor_differences(cpl_d: &Node, file_d: &Node) -> Vec<String> {
-    let mut diffs = Vec::new();
-    if cpl_d.name != file_d.name {
-        diffs.push(format!(
-            "descriptor {} in the CPL, {} in the Track File",
-            cpl_d.name, file_d.name
-        ));
-        return diffs;
-    }
-    for item in ["AudioSampleRate", "ChannelCount", "QuantizationBits"] {
-        let (a, b) = (cpl_d.value(item), file_d.value(item));
-        if a != b {
-            diffs.push(format!(
-                "{item} {} in the CPL, {} in the Track File",
+/// Whether the Clause 5 checks of [`check_sadm_track_file`] ran on `h`
+/// (its descriptor is an MGA Sound Essence Descriptor).
+pub(crate) fn sadm_checks_ran(h: &TrackFileHeader) -> bool {
+    h.descriptor.name == "MGASoundEssenceDescriptor"
+}
+
+/// Whether the checks of [`check_adm_track_file`] ran on `h` (its
+/// descriptor is a Wave Audio Essence Descriptor).
+pub(crate) fn adm_checks_ran(h: &TrackFileHeader) -> bool {
+    h.descriptor.name == "WAVEPCMDescriptor"
+}
+
+/// The outcome of comparing a CPL EssenceDescriptor with a File Descriptor.
+#[derive(Debug, Default)]
+struct Comparison {
+    /// Differences found.
+    diffs: Vec<String>,
+    /// What could not be compared, and why.
+    not_compared: Vec<String>,
+}
+
+const NOT_IN_REGISTERS: &str = "not named in the SMPTE registers imferno embeds";
+
+/// Whether the SMPTE registers imferno embeds define `symbol`. RegXML
+/// carries names only: a name they define stands for the one UL they give
+/// it; a name they do not define may be another register version's name
+/// for an item, so what it might stand for is not compared.
+fn in_register(symbol: &str) -> bool {
+    crate::mxf::metadata::dictionaries()
+        .is_some_and(|d| d.get_definition_by_symbol(symbol).is_some())
+}
+
+/// The names of the children of `d` the registers do not define.
+fn unknown_names(d: &Node) -> Vec<&str> {
+    d.children
+        .iter()
+        .map(|c| c.name.as_str())
+        .filter(|n| !in_register(n))
+        .collect()
+}
+
+/// Compare `items` of `cpl` and `file`. An item absent from `cpl` while
+/// `cpl` has children the registers do not name is not compared.
+fn compare_items(cpl: &Node, file: &Node, items: &[&str], what: &str, c: &mut Comparison) {
+    let unknown = unknown_names(cpl);
+    for item in items {
+        let (a, b) = (cpl.value(item), file.value(item));
+        if a == b {
+            continue;
+        }
+        if a.is_none() && !unknown.is_empty() {
+            c.not_compared.push(format!(
+                "{what}{item} (the CPL has {}, {NOT_IN_REGISTERS})",
+                unknown.join(", ")
+            ));
+        } else {
+            c.diffs.push(format!(
+                "{what}{item} {} in the CPL, {} in the Track File",
                 a.unwrap_or("(absent)"),
                 b.unwrap_or("(absent)")
             ));
         }
     }
+}
+
+/// ST 2067-2 §6.8: the CPL EssenceDescriptor against the File Descriptor
+/// the top-level File Package references (a Multiple Descriptor together
+/// with its File Descriptors), items matched by register name.
+fn descriptor_differences(cpl_d: &Node, file_d: &Node) -> Comparison {
+    let mut c = Comparison::default();
+    compare_descriptor(cpl_d, file_d, "", &mut c);
+    c
+}
+
+fn compare_descriptor(cpl_d: &Node, file_d: &Node, what: &str, c: &mut Comparison) {
+    if cpl_d.name != file_d.name {
+        if in_register(&cpl_d.name) {
+            c.diffs.push(format!(
+                "{what}descriptor {} in the CPL, {} in the Track File",
+                cpl_d.name, file_d.name
+            ));
+        } else {
+            c.not_compared.push(format!(
+                "{what}the descriptor (the CPL names it {}, {NOT_IN_REGISTERS})",
+                cpl_d.name
+            ));
+        }
+        return;
+    }
+    compare_items(
+        cpl_d,
+        file_d,
+        &["AudioSampleRate", "ChannelCount", "QuantizationBits"],
+        what,
+        c,
+    );
     let kinds = |d: &Node| {
         let mut k: Vec<String> = d.subs().iter().map(|s| s.name.clone()).collect();
         k.sort();
         k
     };
     let (ka, kb) = (kinds(cpl_d), kinds(file_d));
-    if ka != kb {
-        diffs.push(format!(
-            "SubDescriptors [{}] in the CPL, [{}] in the Track File",
+    let unknown_kinds: Vec<&str> = ka
+        .iter()
+        .map(String::as_str)
+        .filter(|k| !in_register(k))
+        .collect();
+    if !unknown_kinds.is_empty() {
+        c.not_compared.push(format!(
+            "{what}the SubDescriptors (the CPL has {}, {NOT_IN_REGISTERS})",
+            unknown_kinds.join(", ")
+        ));
+    } else if ka != kb {
+        c.diffs.push(format!(
+            "{what}SubDescriptors [{}] in the CPL, [{}] in the Track File",
             ka.join(", "),
             kb.join(", ")
         ));
@@ -1048,41 +1171,61 @@ fn descriptor_differences(cpl_d: &Node, file_d: &Node) -> Vec<String> {
     ids.sort();
     for id in ids {
         let Some(a) = la.get(id) else { continue };
-        let b = &lb[id];
-        for item in [
-            "MCATagSymbol",
-            "MCATagName",
-            "MCATitle",
-            "MCATitleVersion",
-            "MCAContent",
-            "MCAUseClass",
-            "ADMAudioProgrammeID",
-        ] {
-            let (x, y) = (a.value(item), b.value(item));
-            if x != y {
-                diffs.push(format!(
-                    "label {id} {item} {} in the CPL, {} in the Track File",
-                    x.unwrap_or("(absent)"),
-                    y.unwrap_or("(absent)")
-                ));
+        compare_items(
+            a,
+            &lb[id],
+            &[
+                "MCATagSymbol",
+                "MCATagName",
+                "MCATitle",
+                "MCATitleVersion",
+                "MCAContent",
+                "MCAUseClass",
+                "ADMAudioProgrammeID",
+            ],
+            &format!("{what}label {id} "),
+            c,
+        );
+    }
+    // A Multiple Descriptor: its File Descriptors, in order.
+    fn inner(d: &Node) -> Option<&[Node]> {
+        d.child("FileDescriptors").map(|f| f.children.as_slice())
+    }
+    match (inner(cpl_d), inner(file_d)) {
+        (None, None) => {}
+        (Some(a), Some(b)) if a.len() == b.len() => {
+            for (i, (x, y)) in a.iter().zip(b).enumerate() {
+                compare_descriptor(x, y, &format!("{what}File Descriptor {} ", i + 1), c);
             }
         }
+        (None, Some(_)) if !unknown_names(cpl_d).is_empty() => {
+            c.not_compared.push(format!(
+                "{what}FileDescriptors (the CPL has {}, {NOT_IN_REGISTERS})",
+                unknown_names(cpl_d).join(", ")
+            ));
+        }
+        (a, b) => c.diffs.push(format!(
+            "{what}{} File Descriptors in the CPL, {} in the Track File",
+            a.map_or(0, <[Node]>::len),
+            b.map_or(0, <[Node]>::len)
+        )),
     }
-    diffs
 }
 
 /// The Track File checks of one CPL's MGA S-ADM Virtual Tracks that need
 /// the CPL: §6.3.2, §6.3.3, §6.3.5.3, §7.2.2 Table 8 and ST 2067-2 §6.8.
 /// `mode_a_done` holds the Track Files already checked for Operational
-/// Mode A (by another CPL).
+/// Mode A (by another CPL). Also returns what of ST 2067-2 §6.8 was not
+/// compared, and why.
 pub(crate) fn check_composition_sadm(
     cpl: &CompositionPlaylist,
     uses: &[TrackFileUse],
     files: &HashMap<ImfUuid, (PathBuf, TrackFileHeader)>,
     core_ed: St2067_2Edition,
     mode_a_done: &mut HashSet<ImfUuid>,
-) -> Vec<ValidationIssue> {
+) -> (Vec<ValidationIssue>, Vec<String>) {
     let mut out = Vec::new();
+    let mut not_compared = Vec::new();
     check_rates(cpl, uses, files, &SADM_RULES, &mut out);
     let descriptors = cpl.source_xml.as_deref().and_then(cpl_descriptors);
     let mut compared: HashSet<(String, ImfUuid)> = HashSet::new();
@@ -1090,7 +1233,7 @@ pub(crate) fn check_composition_sadm(
         let Some((path, h)) = files.get(&u.track_file_id) else {
             continue;
         };
-        if h.descriptor.name != "MGASoundEssenceDescriptor" {
+        if !sadm_checks_ran(h) {
             continue;
         }
         let loc = Location::new()
@@ -1146,6 +1289,10 @@ pub(crate) fn check_composition_sadm(
         }
         // ST 2067-2 §6.8.
         let Some(enc) = u.source_encoding else {
+            not_compared.push(format!(
+                "Resource {}: it has no SourceEncoding",
+                u.resource_id
+            ));
             continue;
         };
         let key = norm_uuid(&enc.to_string());
@@ -1153,10 +1300,24 @@ pub(crate) fn check_composition_sadm(
             continue;
         }
         let Some(cpl_d) = descriptors.as_ref().and_then(|d| d.get(&key)) else {
+            not_compared.push(format!("EssenceDescriptor {enc}: not read from the CPL"));
             continue;
         };
-        let diffs = descriptor_differences(cpl_d, &h.descriptor);
+        let Comparison {
+            diffs,
+            not_compared: skipped,
+        } = descriptor_differences(cpl_d, &h.top);
+        not_compared.extend(
+            skipped
+                .iter()
+                .map(|s| format!("EssenceDescriptor {enc}: {s}")),
+        );
         if !diffs.is_empty() {
+            let also = if skipped.is_empty() {
+                String::new()
+            } else {
+                format!("; not compared: {}", skipped.join("; "))
+            };
             out.push(
                 ValidationIssue::from_rule(
                     &st2067_2::EssenceDescriptorDiffersFromTrackFile,
@@ -1168,7 +1329,7 @@ pub(crate) fn check_composition_sadm(
                 )
                 .with_suggestion("Copy the track file's descriptor into the CPL EssenceDescriptor.")
                 .with_detail(format!(
-                    "EssenceDescriptor {enc} (SourceEncoding of Resource {}) against MXF {}: {}; \
+                    "EssenceDescriptor {enc} (SourceEncoding of Resource {}) against MXF {}: {}{also}; \
                      ST 2067-2 §6.8: \"The entire File Descriptor structure (including Sub \
                      Descriptors) ... shall be mapped\" to the EssenceDescriptor.",
                     u.resource_id,
@@ -1179,7 +1340,7 @@ pub(crate) fn check_composition_sadm(
             );
         }
     }
-    out
+    (out, not_compared)
 }
 
 /// The Track File checks of one CPL's ADM Audio Virtual Tracks that need

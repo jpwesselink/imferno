@@ -256,14 +256,14 @@ fn descriptor_differences_are_found() {
     let file = read_header(&regxml(&good_subs(), GOOD_ITEMS))
         .unwrap()
         .descriptor;
-    assert!(descriptor_differences(&file, &file).is_empty());
+    assert!(descriptor_differences(&file, &file).diffs.is_empty());
     let cpl = read_header(&regxml(
         &good_subs().replace("APR_1001", "APR_9"),
         &GOOD_ITEMS.replace(">24<", ">16<"),
     ))
     .unwrap()
     .descriptor;
-    let d = descriptor_differences(&cpl, &file);
+    let d = descriptor_differences(&cpl, &file).diffs;
     assert_eq!(d.len(), 2, "{d:?}");
 }
 
@@ -311,4 +311,136 @@ fn hostile_xml_is_bounded() {
         }
         let _ = cpl_descriptors(&s);
     }
+}
+
+const UMID_IMPORT: &str =
+    "urn:smpte:umid:060a2b34.01010105.01010f20.13000000.11111111.11111111.11111111.11111111";
+const UMID_FILE: &str =
+    "urn:smpte:umid:060a2b34.01010105.01010f20.13000000.2d74e41a.176141d2.783ad3e5.ce3e3eb0";
+
+/// `regxml` with the descriptor wrapped in a Multiple Descriptor.
+fn multiple(xml: &str) -> String {
+    xml.replace(
+        "<r2:EssenceDescription><r1:MGASoundEssenceDescriptor>",
+        "<r2:EssenceDescription><r1:MultipleDescriptor><r2:SampleRate>50/1</r2:SampleRate>\
+         <r2:SubDescriptors><r1:ContainerConstraintsSubDescriptor/></r2:SubDescriptors>\
+         <r2:FileDescriptors><r1:MGASoundEssenceDescriptor>",
+    )
+    .replace(
+        "</r1:MGASoundEssenceDescriptor></r2:EssenceDescription>",
+        "</r1:MGASoundEssenceDescriptor></r2:FileDescriptors></r1:MultipleDescriptor></r2:EssenceDescription>",
+    )
+}
+
+#[test]
+fn a_multiple_descriptor_is_compared_whole() {
+    let h = read_header(&multiple(&regxml(&good_subs(), GOOD_ITEMS))).unwrap();
+    assert_eq!(h.top.name, "MultipleDescriptor");
+    assert_eq!(h.descriptor.name, "MGASoundEssenceDescriptor");
+    // The CPL carries the Multiple Descriptor: nothing differs.
+    let same = descriptor_differences(&h.top, &h.top);
+    assert!(
+        same.diffs.is_empty() && same.not_compared.is_empty(),
+        "{same:?}"
+    );
+    // An inner item differing is found through the Multiple Descriptor.
+    let cpl = read_header(&multiple(&regxml(
+        &good_subs(),
+        &GOOD_ITEMS.replace(">24<", ">16<"),
+    )))
+    .unwrap()
+    .top;
+    assert_eq!(descriptor_differences(&cpl, &h.top).diffs.len(), 1);
+}
+
+#[test]
+fn the_top_level_file_package_is_read_not_the_first_source_package() {
+    let xml = regxml(&good_subs(), GOOD_ITEMS)
+        .replace(
+            "<r1:MaterialPackage><r2:PackageTracks><r1:TimelineTrack>",
+            &format!(
+                "<r1:MaterialPackage><r2:PackageTracks><r1:TimelineTrack><r2:TrackSegment>\
+                 <r1:SourceClip><r2:SourcePackageID>{UMID_FILE}</r2:SourcePackageID></r1:SourceClip>\
+                 </r2:TrackSegment>"
+            ),
+        )
+        .replace(
+            "<r1:SourcePackage><r2:PackageTracks>",
+            &format!(
+                "<r1:SourcePackage><r2:PackageID>{UMID_IMPORT}</r2:PackageID>\
+                 <r2:PackageTracks><r1:TimelineTrack><r2:TrackID>1</r2:TrackID>\
+                 <r2:EditRate>1/1</r2:EditRate></r1:TimelineTrack></r2:PackageTracks>\
+                 <r2:EssenceDescription><r1:ImportDescriptor/></r2:EssenceDescription>\
+                 </r1:SourcePackage>\
+                 <r1:SourcePackage><r2:PackageID>{UMID_FILE}</r2:PackageID><r2:PackageTracks>"
+            ),
+        );
+    let h = read_header(&xml).unwrap();
+    assert_eq!(h.descriptor.name, "MGASoundEssenceDescriptor");
+    assert_eq!(h.edit_rate.as_deref(), Some("50/1"));
+}
+
+#[test]
+fn items_named_by_another_register_version_are_not_compared() {
+    let file = read_header(&regxml(&good_subs(), GOOD_ITEMS)).unwrap().top;
+    // A CPL naming AudioSampleRate and MCATagSymbol differently.
+    let cpl = read_header(&regxml(
+        &good_subs().replace("MCATagSymbol>", "MCATagSymbolX>"),
+        &GOOD_ITEMS.replace("AudioSampleRate>", "AudioSamplingRate>"),
+    ))
+    .unwrap()
+    .top;
+    let c = descriptor_differences(&cpl, &file);
+    assert!(c.diffs.is_empty(), "{c:?}");
+    assert_eq!(c.not_compared.len(), 2, "{c:?}");
+    assert!(c.not_compared.iter().any(|n| n.contains("AudioSampleRate")));
+    // A CPL lacking an item, all names known: a difference.
+    let cpl = read_header(&regxml(
+        &good_subs(),
+        &GOOD_ITEMS.replace("<r2:QuantizationBits>24</r2:QuantizationBits>", ""),
+    ))
+    .unwrap()
+    .top;
+    let c = descriptor_differences(&cpl, &file);
+    assert_eq!(c.diffs.len(), 1, "{c:?}");
+    // A descriptor named by another register: not compared at all.
+    let mut cpl = file.clone();
+    cpl.name = "MGASoundEssenceDescriptorX".into();
+    let c = descriptor_differences(&cpl, &file);
+    assert!(c.diffs.is_empty() && c.not_compared.len() == 1, "{c:?}");
+}
+
+#[test]
+fn a_label_without_dictionary_id_is_reported_as_such() {
+    let subs = good_subs().replace(
+        &format!("<r2:MCALabelDictionaryID>{MGA_SOUNDFIELD_UL}</r2:MCALabelDictionaryID>"),
+        "",
+    );
+    let h = read_header(&regxml(&subs, GOOD_ITEMS)).unwrap();
+    let found: Vec<ValidationIssue> = check_sadm_track_file(&h, Path::new("a.mxf"))
+        .into_iter()
+        .filter(|i| i.code.ends_with("/SoundfieldGroupLabelValue"))
+        .collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].message.contains("no label dictionary ID"),
+        "{}",
+        found[0].message
+    );
+}
+
+#[test]
+fn the_notice_is_narrowed_only_when_clause_5_ran_on_every_file() {
+    use crate::validation::sadm::TRACK_FILES_CHECKED_203;
+    assert!(!TRACK_FILES_CHECKED_203.contains("match them"));
+    assert!(TRACK_FILES_CHECKED_203.contains("QuantizationBits"));
+    let mga = read_header(&regxml(&good_subs(), GOOD_ITEMS)).unwrap();
+    let wave = read_header(
+        &regxml(&good_subs(), GOOD_ITEMS).replace("MGASoundEssenceDescriptor", "WAVEPCMDescriptor"),
+    )
+    .unwrap();
+    assert!(sadm_checks_ran(&mga));
+    assert!(!sadm_checks_ran(&wave));
+    assert!(adm_checks_ran(&wave));
+    assert!(!adm_checks_ran(&mga));
 }

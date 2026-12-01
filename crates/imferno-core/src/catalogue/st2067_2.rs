@@ -348,7 +348,7 @@ pub static EssenceDescriptorContainerFormatMissing: Rule<E> = Rule {
     ],
 };
 
-const DESCRIPTOR_DIFFERS_READ: &str = "Checked for MGA S-ADM Track Files (ST 2067-203) in the package, against the EssenceDescriptor their Resource's SourceEncoding references, on: the kind of File Descriptor, AudioSampleRate, ChannelCount, QuantizationBits, the kinds and number of SubDescriptors, and for each MGA Soundfield Group Label SubDescriptor (matched by MCALinkID) its MCATagSymbol, MCATagName, MCATitle, MCATitleVersion, MCAContent, MCAUseClass and ADMAudioProgrammeID. Values are compared as text after trimming whitespace.";
+const DESCRIPTOR_DIFFERS_READ: &str = "Checked for MGA S-ADM Track Files (ST 2067-203) in the package, against the EssenceDescriptor their Resource's SourceEncoding references. Compared with the File Descriptor the top-level File Package references (a Multiple Descriptor together with its File Descriptors, in order): the kind of File Descriptor, AudioSampleRate, ChannelCount, QuantizationBits, the kinds and number of SubDescriptors, and for each MGA Soundfield Group Label SubDescriptor (matched by MCALinkID) its MCATagSymbol, MCATagName, MCATitle, MCATitleVersion, MCAContent, MCAUseClass and ADMAudioProgrammeID. Values are compared as text after trimming whitespace. RegXML names items only: a name the SMPTE registers imferno embeds define stands for its UL; an item the CPL may carry under a name those registers do not define (another register version's) is not compared and not reported as a difference.";
 
 /// A CPL EssenceDescriptor does not carry the File Descriptor of the Track File it describes (§6.8).
 pub static EssenceDescriptorDiffersFromTrackFile: Rule<E> = Rule {

@@ -193,7 +193,19 @@ pub struct ValidationOptions {
     /// Skip hashing the assets (presence and size are still checked).
     /// Default false: hashes are verified whenever the disk pass runs.
     pub skip_hashes: bool,
+
+    /// Packages this one depends on, e.g. the original package of a
+    /// supplemental package: CPL track files are looked up there too.
+    pub dependencies: Vec<Arc<Imferno>>,
 }
+```
+
+A supplemental package with its original:
+
+```rust
+let original = Arc::new(Imferno::parse(read_dir("./original-ov")?)?);
+let options = ValidationOptions { dependencies: vec![original], ..Default::default() };
+let report = Imferno::parse(read_dir("./dutch-vf")?)?.validate(&options);
 ```
 
 The disk pass never runs without a local package directory (in-memory

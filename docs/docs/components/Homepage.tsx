@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import ImfPlayground from './ImfPlayground';
 import { base } from './base';
+import standards from './standards.json';
 import './Homepage.css';
 
 declare global {
@@ -132,12 +133,30 @@ export default function Homepage() {
       <section className="section">
         <h2 className="section-title">Standards coverage</h2>
         <p className="section-subtitle">
-          imferno checks the IMF core standards (ST 2067-2, ST 2067-3), Applications #2 and #2E,
-          the IAB and ISXD plug-ins and, in part, the S-ADM and ADM audio plug-ins, the Asset Map
-          and Packing Lists, and the header metadata of MXF track files. Essence is not decoded.{' '}
-          <a href={`${base}reference/standards`}>Standards Coverage</a> lists each standard, the
-          editions imferno knows and what is not checked.
+          What imferno checks, per standard. Most rows are partial: the{' '}
+          <a href={`${base}reference/standards`}>full table</a> says what is and is not checked.
         </p>
+        <div className="table-wrap">
+          <table className="std-table">
+            <thead>
+              <tr><th>Standard</th><th>Title</th><th>Editions</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {standards.map((s) => (
+                <tr key={s.doc}>
+                  <td>{s.doc}</td>
+                  <td>{s.title.replace(/^Interoperable Master Format — /, '')}</td>
+                  <td>{s.editions || '—'}</td>
+                  <td>
+                    <span className={`badge ${s.status === 'Complete' ? 'done' : s.status === 'Not checked' ? 'none' : 'partial'}`}>
+                      {s.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       {/* Sponsor */}

@@ -1,0 +1,122 @@
+[
+  {
+    "doc": "ST 2067-2",
+    "editions": "2013, 2016, 2020",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Core Constraints"
+  },
+  {
+    "doc": "ST 2067-3",
+    "editions": "2013, 2016, 2020",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Composition Playlist"
+  },
+  {
+    "doc": "ST 2067-5",
+    "editions": "2013, 2020",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Essence Component"
+  },
+  {
+    "doc": "ST 2067-9",
+    "editions": "2018",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Sidecar Composition Map"
+  },
+  {
+    "doc": "ST 2067-20",
+    "editions": "2013, 2016",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Application #2"
+  },
+  {
+    "doc": "ST 2067-21",
+    "editions": "2014, 2016, 2020, 2023, 2026",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Application #2E"
+  },
+  {
+    "doc": "ST 2067-50",
+    "editions": "2018",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Application #5 ACES"
+  },
+  {
+    "doc": "ST 2067-201",
+    "editions": "2019, 2021, 2026",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Immersive Audio Bitstream Level 0 Plug-in"
+  },
+  {
+    "doc": "ST 2067-202",
+    "editions": "2023",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Isochronous Stream of XML Documents (ISXD) Plug-in"
+  },
+  {
+    "doc": "ST 2067-203",
+    "editions": "2023",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Audio with Frame-based S-ADM Metadata Plug-in"
+  },
+  {
+    "doc": "ST 2067-204",
+    "editions": "2026-05",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Audio with ADM Metadata Plug-in"
+  },
+  {
+    "doc": "ST 2067-100",
+    "editions": "2014",
+    "status": "Schema only",
+    "title": "Interoperable Master Format — Output Profile List"
+  },
+  {
+    "doc": "ST 429-9",
+    "editions": "2014",
+    "status": "Partial",
+    "title": "D-Cinema Packaging — Asset Mapping and File Segmentation"
+  },
+  {
+    "doc": "ST 429-8",
+    "editions": "2007",
+    "status": "Partial",
+    "title": "D-Cinema Packaging — Packing List"
+  },
+  {
+    "doc": "ST 377-1",
+    "editions": "2011, 2019",
+    "status": "Partial",
+    "title": "Material Exchange Format (MXF) — File Format Specification"
+  },
+  {
+    "doc": "ST 377-4",
+    "editions": "2012, 2021",
+    "status": "Partial",
+    "title": "MXF Multichannel Audio Labeling Framework"
+  },
+  {
+    "doc": "ST 377-41",
+    "editions": "—",
+    "status": "Not checked",
+    "title": "MXF Multichannel Audio Controlled Vocabulary: Content Property Values"
+  },
+  {
+    "doc": "ST 379-2",
+    "editions": "—",
+    "status": "Not checked",
+    "title": "MXF Constrained Generic Container"
+  },
+  {
+    "doc": "ST 422",
+    "editions": "—",
+    "status": "Not checked",
+    "title": "Mapping JPEG 2000 Codestreams into the MXF Generic Container"
+  },
+  {
+    "doc": "ST 2065-5",
+    "editions": "2016",
+    "status": "Partial",
+    "title": "Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container"
+  }
+]

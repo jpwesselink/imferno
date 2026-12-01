@@ -36,6 +36,12 @@
     "title": "Interoperable Master Format — Application #2E"
   },
   {
+    "doc": "ST 2067-50",
+    "editions": "2018",
+    "status": "Partial",
+    "title": "Interoperable Master Format — Application #5 ACES"
+  },
+  {
     "doc": "ST 2067-201",
     "editions": "2019, 2021, 2026",
     "status": "Partial",
@@ -106,5 +112,11 @@
     "editions": "—",
     "status": "Not checked",
     "title": "Mapping JPEG 2000 Codestreams into the MXF Generic Container"
+  },
+  {
+    "doc": "ST 2065-5",
+    "editions": "2016",
+    "status": "Partial",
+    "title": "Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container"
   }
 ]

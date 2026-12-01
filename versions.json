@@ -87,12 +87,12 @@
       "path": "/pr-107/"
     },
     {
-      "label": "#137 feat/supplemental-packages",
-      "path": "/pr-137/"
-    },
-    {
       "label": "#138 feat/opl-validation",
       "path": "/pr-138/"
+    },
+    {
+      "label": "#137 feat/supplemental-packages",
+      "path": "/pr-137/"
     }
   ],
   "latest": "/v3.0.1/"

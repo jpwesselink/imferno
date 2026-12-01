@@ -778,21 +778,63 @@ pub static TimedTextNamespaceNotIMSC: Rule<E> = Rule {
     ),
     editions: &[
         absent(E::V2013).verified(),
-        checked(E::V2016, "5.4.2", Shall),
+        checked(E::V2016, "5.4.2", Shall).interpret("2016 §5.4.2 names the profiles of IMSC 1.0 (W3C TTML Text and Image Profiles for Internet Media Subtitles and Captions 1.0): only their designators http://www.w3.org/ns/ttml/profile/imsc1/text and .../imsc1/image are accepted. The 2020 superset-profile Note does not apply.", None),
         checked(E::V2020, "5.4.2", Shall).interpret("2020 §5.4.2 Note: NamespaceURI may hold designators of superset profiles beyond IMSC 1.1; only an empty value is reported.", None),
     ],
 };
 
-/// TimeTextResourceSubDescriptor MIMEType must be image/png, font/otf (2020) or application/x-font-opentype.
+/// DCTimedTextResourceSubDescriptor MIMEType is not a media type the edition allows.
 pub static TimedTextResourceMIMETypeUnsupported: Rule<E> = Rule {
     name: "TimedTextResourceMIMETypeUnsupported",
     category: Category::Subtitle,
-    description: "TimeTextResourceSubDescriptor MIMEType must be image/png, font/otf (2020) or application/x-font-opentype.",
-    example: Some("<TimeTextResourceSubDescriptor><MIMEType>application/json</MIMEType></TimeTextResourceSubDescriptor>"),
+    description: "DCTimedTextResourceSubDescriptor MIMEType must be image/png (image resources) or application/x-font-opentype (font resources); ST 2067-2:2020 also allows font/otf.",
+    example: Some("<DCTimedTextResourceSubDescriptor><MIMEType>application/json</MIMEType></DCTimedTextResourceSubDescriptor>"),
     editions: &[
-        checked(E::V2013, "5.4.5", Shall).interpret("Also enforces the font-resource MIME type of 5.4.6.", None),
-        checked(E::V2016, "5.4.5", Shall).interpret("Also enforces the font-resource MIME type of 5.4.6.", None),
-        checked(E::V2020, "5.4.5", Shall).interpret("Also enforces the font-resource MIME type of 5.4.6.", None),
+        checked(E::V2013, "5.4.5", Shall).interpret("Also enforces the font-resource MIME type of 5.4.6 (application/x-font-opentype). font/otf is a 2020 addition and is not accepted.", None),
+        checked(E::V2016, "5.4.5", Shall).interpret("Also enforces the font-resource MIME type of 5.4.6 (application/x-font-opentype). font/otf is a 2020 addition and is not accepted.", None),
+        checked(E::V2020, "5.4.5", Shall).interpret("Also enforces the font-resource MIME type of 5.4.6 (font/otf or application/x-font-opentype).", None),
+    ],
+};
+
+/// A Timed Text Track File carries DataEssenceCoding items (2020 §5.4.1).
+pub static TimedTextDataEssenceCodingPresent: Rule<E> = Rule {
+    name: "TimedTextDataEssenceCodingPresent",
+    category: Category::Subtitle,
+    description: "The DataEssenceCoding items shall not be present in a Timed Text Track File.",
+    example: Some("A DCTimedTextDescriptor that carries a DataEssenceCoding item."),
+    editions: &[
+        absent(E::V2013).verified(),
+        absent(E::V2016).verified(),
+        checked(E::V2020, "5.4.1", Shall).interpret("Checked anywhere in the header metadata of a track file that carries a DCTimedTextDescriptor.", None),
+    ],
+};
+
+/// The Origin of a Track of the Top-Level File Package is not zero (§5.1.7).
+pub static TopLevelFilePackageOriginNotZero: Rule<E> = Rule {
+    name: "TopLevelFilePackageOriginNotZero",
+    category: Category::Container,
+    description:
+        "The Origin Property of all Track items in the Top-Level File Package shall be zero.",
+    example: Some("A track file whose Top-Level File Package Timeline Track carries Origin 10."),
+    editions: &[
+        absent(E::V2013).verified(),
+        checked(E::V2016, "5.1.7", Shall).interpret(TOP_LEVEL, None),
+        checked(E::V2020, "5.1.7", Shall).interpret(TOP_LEVEL, None),
+    ],
+};
+
+const TOP_LEVEL: &str = "The Top-Level File Packages are the Source Packages that the Material Package's Source Clips reference (ST 377-1). Nothing is checked when the Material Package references none of the file's Source Packages.";
+
+/// The Top-Level File Package references a Filler component (§5.1.8).
+pub static TopLevelFilePackageFiller: Rule<E> = Rule {
+    name: "TopLevelFilePackageFiller",
+    category: Category::Container,
+    description: "The Structural Components item of the Top-Level File Package shall not reference any Filler component, i.e. the Essence Element of the Essence Container is not empty.",
+    example: Some("A track file whose Top-Level File Package Sequence holds a Filler."),
+    editions: &[
+        absent(E::V2013).verified(),
+        checked(E::V2016, "5.1.8", Shall).interpret(TOP_LEVEL, None),
+        checked(E::V2020, "5.1.8", Shall).interpret(TOP_LEVEL, None),
     ],
 };
 
@@ -1093,6 +1135,9 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimedTextNamespaceNotIMSC,
     &TimedTextResourceMIMETypeUnsupported,
     &TimedTextMappingKindNot0x13,
+    &TimedTextDataEssenceCodingPresent,
+    &TopLevelFilePackageOriginNotZero,
+    &TopLevelFilePackageFiller,
     &MainImageVirtualTrackCount,
     &AudioVirtualTrackMissing,
     &TrackFileMediaType,

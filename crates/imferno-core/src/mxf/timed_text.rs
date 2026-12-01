@@ -1,30 +1,35 @@
 //! ST 2067-2 §5.4 timed-text essence rules, evaluated against the
 //! RegXML produced by `mxf::metadata::parse_mxf_to_regxml`.
 //!
-//! Four rules:
+//! The rules run on track files that carry a `DCTimedTextDescriptor` (the
+//! RegXML class of the ST 429-5 Timed Text Descriptor):
 //!
 //! - **§5.4.2 / ST 429-5 Annex A Table A.1** — Mapping Kind byte in the
 //!   essence container UL must be `0x13` (Timed Text).
 //! - **§5.4** — `UCSEncoding` must be UTF-8.
-//! - **§5.4** — Timed-text `NamespaceURI` must be one of the IMSC1
-//!   profiles.
-//! - **§5.4.5/6** — `TimeTextResourceSubDescriptor.MIMEType` must be
-//!   `image/png` or `application/x-font-opentype`.
-//!
-//! Unit-tested against synthetic snippets only; no IMF timed-text MXF
-//! is vendored. End-to-end verification lands when one is added.
+//! - **§5.4.2** — `NamespaceURI` is an IMSC 1.0 profile designator (2016);
+//!   not empty (2020); 2013 (SMPTE-TT) has no such rule.
+//! - **§5.4.5/6** — `DCTimedTextResourceSubDescriptor.MIMEType` is
+//!   `image/png` or `application/x-font-opentype`; 2020 also allows
+//!   `font/otf`.
+//! - **2020 §5.4.1** — no `DataEssenceCoding` item.
 //!
 //! Native-only (same constraint as other `mxf::*` essence modules).
 
 use std::path::Path;
 
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
+use crate::diagnostics::rule::Edition;
 use crate::diagnostics::{Location, ValidationIssue};
 
-/// Walk a RegXML document for the TimedTextDescriptor and apply the
-/// timed-text rules. Returns an empty Vec when no timed-text descriptor
-/// is present (the file is audio/video) — these checks only fire on
-/// timed-text essence.
+/// Whether the RegXML is that of a timed-text track file: it carries a
+/// `DCTimedTextDescriptor`.
+pub fn is_timed_text(regxml: &str) -> bool {
+    regxml.contains(":DCTimedTextDescriptor")
+}
+
+/// Apply the timed-text rules to the RegXML of a track file. Returns an
+/// empty Vec when the file carries no timed-text descriptor.
 /// `spec_ed` is the ST 2067-2 edition applied to the track file.
 pub fn check_timed_text(
     regxml: &str,
@@ -32,14 +37,31 @@ pub fn check_timed_text(
     spec_ed: St2067_2Edition,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
-
-    // Sniff for timed-text essence shape. ST 2067-2 timed text uses
-    // `TimedTextDescriptor` (the AAF name). Some emitters use
-    // `IMFTimedTextDescriptor` for the IMF-specific subclass.
-    let has_timed_text =
-        regxml.contains(":TimedTextDescriptor") || regxml.contains(":IMFTimedTextDescriptor");
-    if !has_timed_text {
+    if !is_timed_text(regxml) {
         return issues;
+    }
+    let on_file =
+        |issue: ValidationIssue| issue.with_location(Location::new().with_file(path.to_path_buf()));
+
+    // 2020 §5.4.1: "The DataEssenceCoding items shall not be present in a
+    // Timed Text Track File."
+    if st2067_2::TimedTextDataEssenceCodingPresent.in_edition(spec_ed) {
+        if let Some(coding) = extract_field(regxml, "DataEssenceCoding") {
+            issues.push(on_file(
+                ValidationIssue::from_rule(
+                    &st2067_2::TimedTextDataEssenceCodingPresent,
+                    spec_ed,
+                    "This timed text track file carries a DataEssenceCoding item, which is not allowed.",
+                )
+                .with_suggestion("Remove the DataEssenceCoding item from the header metadata.")
+                .with_detail(format!(
+                    "MXF {} carries DataEssenceCoding = '{}'; ST 2067-2:2020 §5.4.1: the \
+                     DataEssenceCoding items shall not be present in a Timed Text Track File.",
+                    path.display(),
+                    coding.trim(),
+                )),
+            ));
+        }
     }
 
     // §5.4.2 / ST 429-5 Annex A Table A.1 — timed-text essence container
@@ -51,7 +73,7 @@ pub fn check_timed_text(
     if let Some(cf) = extract_field(regxml, "ContainerFormat") {
         if let Some(bytes) = crate::mxf::audio_mca::parse_ul_bytes(&cf) {
             if bytes[13] != 0x13 {
-                issues.push(
+                issues.push(on_file(
                     ValidationIssue::from_rule(
                         &st2067_2::TimedTextMappingKindNot0x13,
                         spec_ed,
@@ -59,14 +81,13 @@ pub fn check_timed_text(
                     )
                     .with_detail(format!(
                         "MXF {} timed-text ContainerFormat UL byte 14 = 0x{:02x} \
-                             — ST 429-5 §7 requires Mapping Kind = 0x13 for IMSC. \
-                             ContainerFormat = {}",
+                         — ST 429-5 §7 requires Mapping Kind = 0x13 for IMSC. \
+                         ContainerFormat = {}",
                         path.display(),
                         bytes[13],
                         cf.trim(),
-                    ))
-                    .with_location(Location::new().with_file(path.to_path_buf())),
-                );
+                    )),
+                ));
             }
         }
     }
@@ -75,31 +96,30 @@ pub fn check_timed_text(
     if let Some(enc) = extract_field(regxml, "UCSEncoding") {
         let enc = enc.trim();
         if !enc.eq_ignore_ascii_case("UTF-8") && !enc.eq_ignore_ascii_case("UTF8") {
-            issues.push(
-                ValidationIssue::from_rule(&st2067_2::TimedTextUCSEncodingNotUTF8, spec_ed, format!("This timed text track file uses {enc} encoding; IMF requires UTF-8."),
+            issues.push(on_file(
+                ValidationIssue::from_rule(
+                    &st2067_2::TimedTextUCSEncodingNotUTF8,
+                    spec_ed,
+                    format!("This timed text track file uses {enc} encoding; IMF requires UTF-8."),
                 )
-.with_detail(format!(
-                        "MXF {} TimedTextDescriptor UCSEncoding = '{}' — ST 2067-2 §5.4 requires UTF-8.",
-                        path.display(),
-                        enc,
-                    ))
-                .with_location(Location::new().with_file(path.to_path_buf())),
-            );
+                .with_detail(format!(
+                    "MXF {} DCTimedTextDescriptor UCSEncoding = '{}' — ST 2067-2 §5.4 requires UTF-8.",
+                    path.display(),
+                    enc,
+                )),
+            ));
         }
     }
 
-    // §5.4 — TimedText NamespaceURI must be one of the IMSC1 profiles.
-    // The exact set: IMSC1 text profile + IMSC1 image profile, plus
-    // their TTML-superset namespaces.
-    // ST 2067-2:2013 carries SMPTE-TT, not IMSC1: no namespace rule there.
+    // §5.4.2 — NamespaceURI. 2016 names the IMSC 1.0 profiles; the IMSC 1.1
+    // designators are a 2020 matter. ST 2067-2:2013 carries SMPTE-TT, not
+    // IMSC: no namespace rule there.
     let ns_rule = st2067_2::TimedTextNamespaceNotIMSC.in_edition(spec_ed);
     if let Some(ns) = extract_field(regxml, "NamespaceURI").filter(|_| ns_rule) {
         let ns = ns.trim();
-        const ACCEPTABLE: &[&str] = &[
+        const IMSC1: &[&str] = &[
             "http://www.w3.org/ns/ttml/profile/imsc1/text",
             "http://www.w3.org/ns/ttml/profile/imsc1/image",
-            "http://www.w3.org/ns/ttml/profile/imsc1.1/text",
-            "http://www.w3.org/ns/ttml/profile/imsc1.1/image",
         ];
         // 2020 §5.4.2: NamespaceURI shall be a profile designator of a
         // profile the Document Instance conforms to, and its Note allows
@@ -109,56 +129,58 @@ pub fn check_timed_text(
         let violates = if spec_ed == St2067_2Edition::V2020 {
             ns.is_empty()
         } else {
-            !ACCEPTABLE.contains(&ns)
+            !IMSC1.contains(&ns)
         };
         if violates {
-            issues.push(
+            issues.push(on_file(
                 ValidationIssue::from_rule(
                     &st2067_2::TimedTextNamespaceNotIMSC,
                     spec_ed,
-                    "This timed text track file does not use an IMSC1 namespace.",
+                    "This timed text track file does not name an IMSC1 profile.",
                 )
                 .with_detail(format!(
-                    "MXF {} TimedTextDescriptor NamespaceURI = '{}' — ST 2067-2 §5.4 \
-                         requires one of the IMSC1 profile namespaces (text or image, 1.0 or 1.1).",
+                    "MXF {} DCTimedTextDescriptor NamespaceURI = '{}' — ST 2067-2:{} §5.4.2 \
+                     requires {}.",
                     path.display(),
                     ns,
-                ))
-                .with_location(Location::new().with_file(path.to_path_buf())),
-            );
+                    spec_ed.label(),
+                    if spec_ed == St2067_2Edition::V2020 {
+                        "a profile designator"
+                    } else {
+                        "an IMSC 1.0 profile designator (imsc1/text or imsc1/image)"
+                    },
+                )),
+            ));
         }
     }
 
-    // §5.4.5/6 — TimeTextResourceSubDescriptor MIME types: image/png
-    // (image resources) or an OpenType font MIME (font resources).
-    //
-    // Edition note (AUDIT-13): 2016 allows only
-    // application/x-font-opentype; 2020 §5.4.6 allows "font/otf, as
-    // specified in RFC 8081, or application/x-font-opentype" (and says
-    // x-font-opentype "should not be used" except for backwards
-    // compatibility). MXF-level checks can't see the CPL edition, so the
-    // whitelist is the union of the editions — rejecting font/otf would
-    // false-Error on every valid 2020-edition file. The full §5.4:2020
-    // edition model (IMSC 1.1, §5.4.1/§5.4.7) is tracked in AUDIT-13.
+    // §5.4.5/6 — DCTimedTextResourceSubDescriptor MIME types: image/png
+    // (image resources) or an OpenType font MIME (font resources). font/otf
+    // is a 2020 addition (§5.4.6); 2013 and 2016 allow only
+    // application/x-font-opentype.
+    let acceptable: &[&str] = if spec_ed == St2067_2Edition::V2020 {
+        &["image/png", "application/x-font-opentype", "font/otf"]
+    } else {
+        &["image/png", "application/x-font-opentype"]
+    };
     for mime in extract_all_fields(regxml, "MIMEType") {
         let mime = mime.trim();
-        const ACCEPTABLE: &[&str] = &["image/png", "application/x-font-opentype", "font/otf"];
-        if !ACCEPTABLE.contains(&mime) {
-            issues.push(
+        if !acceptable.contains(&mime) {
+            issues.push(on_file(
                 ValidationIssue::from_rule(
                     &st2067_2::TimedTextResourceMIMETypeUnsupported,
                     spec_ed,
                     format!("A timed text resource has type '{mime}', which IMF does not allow."),
                 )
                 .with_detail(format!(
-                    "MXF {} TimeTextResourceSubDescriptor MIMEType = '{}' — ST 2067-2 \
-                         §5.4.5/6 requires image/png, font/otf (2020) or \
-                         application/x-font-opentype.",
+                    "MXF {} DCTimedTextResourceSubDescriptor MIMEType = '{}' — ST 2067-2:{} \
+                     §5.4.5/6 allows {}.",
                     path.display(),
                     mime,
-                ))
-                .with_location(Location::new().with_file(path.to_path_buf())),
-            );
+                    spec_ed.label(),
+                    acceptable.join(", "),
+                )),
+            ));
         }
     }
 
@@ -173,18 +195,68 @@ use crate::mxf::audio_mca::{extract_all_fields, extract_field};
 mod tests {
     use super::*;
 
+    /// The header metadata of a real IMSC text track file
+    /// (TimedTextImageAndTextProfile/Plugfest_IMSC_text_IMP1_01_en_tt.mxf)
+    /// as `mxf::metadata` converts it, with the given values.
+    fn descriptor(cf: &str, ucs: &str, ns: &str, extra: &str) -> String {
+        format!(
+            r#"<ns1:SourcePackage xmlns:ns1="http://www.smpte-ra.org/reg/395/2014/13/1/aaf">
+  <ns2:EssenceDescription xmlns:ns2="http://www.smpte-ra.org/reg/335/2012">
+    <ns1:DCTimedTextDescriptor>
+      <ns2:InstanceID>urn:uuid:a2f8a3b8-81db-40e2-a442-8b21910a756b</ns2:InstanceID>
+      {extra}
+      <ns2:LinkedTrackID>2</ns2:LinkedTrackID>
+      <ns2:SampleRate>24000/1001</ns2:SampleRate>
+      <ns2:EssenceLength>6240</ns2:EssenceLength>
+      <ns2:ContainerFormat>{cf}</ns2:ContainerFormat>
+      <ns2:ResourceID>urn:uuid:f11df682-3d2f-4b4a-862f-e460b94bd366</ns2:ResourceID>
+      <ns2:UCSEncoding>{ucs}</ns2:UCSEncoding>
+      <ns2:NamespaceURI>{ns}</ns2:NamespaceURI>
+      <ns2:RFC5646LanguageTagList>en</ns2:RFC5646LanguageTagList>
+    </ns1:DCTimedTextDescriptor>
+  </ns2:EssenceDescription>
+</ns1:SourcePackage>"#
+        )
+    }
+
+    const CF: &str = "urn:smpte:ul:060e2b34.0401010a.0d010301.02130101";
+    const IMSC1_TEXT: &str = "http://www.w3.org/ns/ttml/profile/imsc1/text";
+    const IMSC11_TEXT: &str = "http://www.w3.org/ns/ttml/profile/imsc1.1/text";
+
+    fn real(ucs: &str, ns: &str, extra: &str) -> String {
+        descriptor(CF, ucs, ns, extra)
+    }
+
+    fn resource(mime: &str) -> String {
+        format!(
+            r#"<ns2:SubDescriptors><ns1:DCTimedTextResourceSubDescriptor>
+        <ns2:AncillaryResourceID>urn:uuid:3dab08a2-6aab-57c3-bd80-e07d58bece3f</ns2:AncillaryResourceID>
+        <ns2:MIMEType>{mime}</ns2:MIMEType>
+        <ns2:EssenceStreamID>10</ns2:EssenceStreamID>
+      </ns1:DCTimedTextResourceSubDescriptor></ns2:SubDescriptors>"#
+        )
+    }
+
+    fn codes(xml: &str, ed: St2067_2Edition) -> Vec<String> {
+        check_timed_text(xml, Path::new("/tt.mxf"), ed)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    }
+
     #[test]
     fn skips_non_timed_text_mxf() {
         let xml = r#"<ns1:Preface><ns1:WAVEPCMDescriptor/></ns1:Preface>"#;
-        let issues = check_timed_text(
-            xml,
-            std::path::Path::new("/synth.mxf"),
-            St2067_2Edition::V2016,
-        );
-        assert!(
-            issues.is_empty(),
-            "timed text pipeline must be silent on non-timed-text MXF, got: {:#?}",
-            issues
+        assert!(codes(xml, St2067_2Edition::V2016).is_empty());
+    }
+
+    /// The rules run on a `DCTimedTextDescriptor`.
+    #[test]
+    fn dc_timed_text_descriptor_is_checked() {
+        assert!(codes(&real("UTF-8", IMSC1_TEXT, ""), St2067_2Edition::V2016).is_empty());
+        assert_eq!(
+            codes(&real("UTF-7", IMSC1_TEXT, ""), St2067_2Edition::V2016),
+            ["ST2067-2:2016:4.3/TimedTextUCSEncodingNotUTF8"]
         );
     }
 
@@ -192,107 +264,48 @@ mod tests {
     fn flags_timed_text_mapping_kind_not_0x13() {
         // Mapping Kind (index 13, zero-indexed) = 0x12, not 0x13; index 14
         // is 0x01 as in the canonical UL, so only the correct byte trips it.
-        let xml = r#"<ns1:TimedTextDescriptor>
-            <ns2:ContainerFormat>urn:smpte:ul:060e2b34.0401010a.0d010301.02120101</ns2:ContainerFormat>
-            <ns2:UCSEncoding>UTF-8</ns2:UCSEncoding>
-            <ns2:NamespaceURI>http://www.w3.org/ns/ttml/profile/imsc1/text</ns2:NamespaceURI>
-        </ns1:TimedTextDescriptor>"#;
-        let issues = check_timed_text(
-            xml,
-            std::path::Path::new("/synth.mxf"),
-            St2067_2Edition::V2016,
+        let xml = descriptor(
+            "urn:smpte:ul:060e2b34.0401010a.0d010301.02120101",
+            "UTF-8",
+            IMSC1_TEXT,
+            "",
         );
-        assert!(
-            issues
-                .iter()
-                .any(|i| i.code.contains("TimedTextMappingKindNot0x13")),
-            "expected TimedTextMappingKindNot0x13, got: {:#?}",
-            issues
-        );
-    }
-
-    /// AUDIT-7 regression: the canonical ST 429-5 container UL
-    /// (060e2b34.0401010a.0d010301.02130101 — Mapping Kind 0x13 at
-    /// index 13, 0x01 at index 14) must NOT trip the check. The old
-    /// code compared `bytes[14]` and false-positived on every
-    /// conformant IMF timed-text file.
-    #[test]
-    fn accepts_canonical_st429_5_container_ul() {
-        let xml = r#"<ns1:TimedTextDescriptor>
-            <ns2:ContainerFormat>urn:smpte:ul:060e2b34.0401010a.0d010301.02130101</ns2:ContainerFormat>
-            <ns2:UCSEncoding>UTF-8</ns2:UCSEncoding>
-            <ns2:NamespaceURI>http://www.w3.org/ns/ttml/profile/imsc1/text</ns2:NamespaceURI>
-        </ns1:TimedTextDescriptor>"#;
-        let issues = check_timed_text(
-            xml,
-            std::path::Path::new("/synth.mxf"),
-            St2067_2Edition::V2016,
-        );
-        assert!(
-            !issues
-                .iter()
-                .any(|i| i.code.contains("TimedTextMappingKindNot0x13")),
-            "canonical ST 429-5 UL must not trip Mapping Kind check (AUDIT-7), got: {:#?}",
-            issues
-        );
-    }
-
-    #[test]
-    fn flags_non_utf8_encoding() {
-        let xml = r#"<ns1:TimedTextDescriptor>
-            <ns2:UCSEncoding>ISO-8859-1</ns2:UCSEncoding>
-            <ns2:NamespaceURI>http://www.w3.org/ns/ttml/profile/imsc1/text</ns2:NamespaceURI>
-        </ns1:TimedTextDescriptor>"#;
-        let issues = check_timed_text(
-            xml,
-            std::path::Path::new("/synth.mxf"),
-            St2067_2Edition::V2016,
-        );
-        assert!(
-            issues
-                .iter()
-                .any(|i| i.code.contains("TimedTextUCSEncodingNotUTF8")),
-            "expected TimedTextUCSEncodingNotUTF8, got: {:#?}",
-            issues
+        assert_eq!(
+            codes(&xml, St2067_2Edition::V2016),
+            ["ST2067-2:2016:5.4.2/TimedTextMappingKindNot0x13"]
         );
     }
 
     #[test]
     fn flags_non_imsc_namespace() {
-        let xml = r#"<ns1:TimedTextDescriptor>
-            <ns2:UCSEncoding>UTF-8</ns2:UCSEncoding>
-            <ns2:NamespaceURI>http://example.org/not-imsc</ns2:NamespaceURI>
-        </ns1:TimedTextDescriptor>"#;
-        let issues = check_timed_text(
-            xml,
-            std::path::Path::new("/synth.mxf"),
-            St2067_2Edition::V2016,
+        let xml = real("UTF-8", "http://example.org/not-imsc", "");
+        assert_eq!(
+            codes(&xml, St2067_2Edition::V2016),
+            ["ST2067-2:2016:5.4.2/TimedTextNamespaceNotIMSC"]
         );
-        assert!(
-            issues
-                .iter()
-                .any(|i| i.code.contains("TimedTextNamespaceNotIMSC")),
-            "expected TimedTextNamespaceNotIMSC, got: {:#?}",
-            issues
+    }
+
+    /// 2016 §5.4.2 names the IMSC 1.0 profiles; an IMSC 1.1 designator is a
+    /// 2020 addition. 2013 (SMPTE-TT) has no namespace rule.
+    #[test]
+    fn namespace_imsc11_is_2020_only() {
+        let xml = real("UTF-8", IMSC11_TEXT, "");
+        assert_eq!(
+            codes(&xml, St2067_2Edition::V2016),
+            ["ST2067-2:2016:5.4.2/TimedTextNamespaceNotIMSC"]
         );
+        assert!(codes(&xml, St2067_2Edition::V2020).is_empty());
+        assert!(codes(&xml, St2067_2Edition::V2013).is_empty());
     }
 
     /// 2020 §5.4.2 Note: designators of superset profiles are allowed, so a
     /// non-IMSC designator is not reported for 2020; an empty one is.
     #[test]
     fn namespace_2020_accepts_superset_designators() {
-        let xml = |ns: &str| {
-            format!(
-                r#"<ns1:TimedTextDescriptor>
-            <ns2:UCSEncoding>UTF-8</ns2:UCSEncoding>
-            <ns2:NamespaceURI>{ns}</ns2:NamespaceURI>
-        </ns1:TimedTextDescriptor>"#
-            )
-        };
         let flagged = |ns: &str| {
             check_timed_text(
-                &xml(ns),
-                std::path::Path::new("/synth.mxf"),
+                &real("UTF-8", ns, ""),
+                Path::new("/synth.mxf"),
                 St2067_2Edition::V2020,
             )
             .iter()
@@ -304,73 +317,64 @@ mod tests {
 
     #[test]
     fn flags_unsupported_resource_mime_type() {
-        let xml = r#"<ns1:TimedTextDescriptor>
-            <ns2:UCSEncoding>UTF-8</ns2:UCSEncoding>
-            <ns2:NamespaceURI>http://www.w3.org/ns/ttml/profile/imsc1/text</ns2:NamespaceURI>
-            <ns1:TimeTextResourceSubDescriptor>
-                <ns2:MIMEType>application/json</ns2:MIMEType>
-            </ns1:TimeTextResourceSubDescriptor>
-        </ns1:TimedTextDescriptor>"#;
-        let issues = check_timed_text(
-            xml,
-            std::path::Path::new("/synth.mxf"),
-            St2067_2Edition::V2016,
-        );
-        assert!(
-            issues
-                .iter()
-                .any(|i| i.code.contains("TimedTextResourceMIMETypeUnsupported")),
-            "expected TimedTextResourceMIMETypeUnsupported, got: {:#?}",
-            issues
+        let xml = real("UTF-8", IMSC1_TEXT, &resource("application/json"));
+        assert_eq!(
+            codes(&xml, St2067_2Edition::V2016),
+            ["ST2067-2:2016:5.4.5/TimedTextResourceMIMETypeUnsupported"]
         );
     }
 
     #[test]
-    fn accepts_clean_imsc_timed_text_descriptor() {
-        let xml = r#"<ns1:TimedTextDescriptor>
-            <ns2:UCSEncoding>UTF-8</ns2:UCSEncoding>
-            <ns2:NamespaceURI>http://www.w3.org/ns/ttml/profile/imsc1.1/text</ns2:NamespaceURI>
-            <ns1:TimeTextResourceSubDescriptor>
-                <ns2:MIMEType>image/png</ns2:MIMEType>
-            </ns1:TimeTextResourceSubDescriptor>
-            <ns1:TimeTextResourceSubDescriptor>
-                <ns2:MIMEType>application/x-font-opentype</ns2:MIMEType>
-            </ns1:TimeTextResourceSubDescriptor>
-        </ns1:TimedTextDescriptor>"#;
-        let issues = check_timed_text(
-            xml,
-            std::path::Path::new("/synth.mxf"),
+    fn accepts_png_and_opentype_resources() {
+        let xml = real(
+            "UTF-8",
+            IMSC1_TEXT,
+            &format!(
+                "{}{}",
+                resource("image/png"),
+                resource("application/x-font-opentype")
+            ),
+        );
+        for ed in [
+            St2067_2Edition::V2013,
             St2067_2Edition::V2016,
-        );
-        assert!(
-            issues.is_empty(),
-            "clean IMSC1.1 + acceptable MIME types should produce zero diagnostics, got: {:#?}",
-            issues
-        );
+            St2067_2Edition::V2020,
+        ] {
+            assert!(codes(&xml, ed).is_empty(), "{ed:?}");
+        }
     }
 
-    /// AUDIT-13 regression: ST 2067-2:2020 §5.4.6 allows "font/otf, as
-    /// specified in RFC 8081, or application/x-font-opentype" for font
-    /// resources — font/otf must not draw a MIME-type Error.
+    /// font/otf is a 2020 addition (§5.4.6); 2013 and 2016 allow only
+    /// application/x-font-opentype.
     #[test]
-    fn accepts_font_otf_mime_type_2020() {
-        let xml = r#"<ns1:TimedTextDescriptor>
-            <ns2:UCSEncoding>UTF-8</ns2:UCSEncoding>
-            <ns2:NamespaceURI>http://www.w3.org/ns/ttml/profile/imsc1.1/text</ns2:NamespaceURI>
-            <ns1:TimeTextResourceSubDescriptor>
-                <ns2:MIMEType>font/otf</ns2:MIMEType>
-            </ns1:TimeTextResourceSubDescriptor>
-        </ns1:TimedTextDescriptor>"#;
-        let issues = check_timed_text(
-            xml,
-            std::path::Path::new("/synth.mxf"),
-            St2067_2Edition::V2016,
+    fn font_otf_is_2020_only() {
+        let otf = real("UTF-8", IMSC1_TEXT, &resource("font/otf"));
+        for ed in [St2067_2Edition::V2013, St2067_2Edition::V2016] {
+            assert_eq!(
+                codes(&otf, ed),
+                [format!(
+                    "ST2067-2:{}:5.4.5/TimedTextResourceMIMETypeUnsupported",
+                    ed.label()
+                )]
+            );
+        }
+        assert!(codes(&otf, St2067_2Edition::V2020).is_empty());
+    }
+
+    /// 2020 §5.4.1 forbids DataEssenceCoding in a Timed Text Track File;
+    /// 2013 and 2016 have no such rule.
+    #[test]
+    fn data_essence_coding_in_timed_text_is_2020_only() {
+        let xml = real(
+            "UTF-8",
+            IMSC1_TEXT,
+            "<ns2:DataEssenceCoding>urn:smpte:ul:060e2b34.04010105.0e090606.00000000</ns2:DataEssenceCoding>",
         );
-        assert!(
-            !issues
-                .iter()
-                .any(|i| i.code.contains("TimedTextResourceMIMETypeUnsupported")),
-            "font/otf is valid per ST 2067-2:2020 §5.4.6 (AUDIT-13), got: {issues:#?}"
+        assert_eq!(
+            codes(&xml, St2067_2Edition::V2020),
+            ["ST2067-2:2020:5.4.1/TimedTextDataEssenceCodingPresent"]
         );
+        assert!(codes(&xml, St2067_2Edition::V2016).is_empty());
+        assert!(codes(&xml, St2067_2Edition::V2013).is_empty());
     }
 }

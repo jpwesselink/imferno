@@ -14,8 +14,22 @@ ST377-1/FileDescriptorEssenceContainerMissing | 2011 | ST377-1:2011:F.2/FileDesc
 ST377-1/FileDescriptorEssenceContainerMissing | 2019 | ST377-1:2019:F.2/FileDescriptorEssenceContainerMissing | Error | shall | verified
 ST377-1/PrefaceEssenceContainersIncomplete | 2011 | ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete | Error | shall | verified
 ST377-1/PrefaceEssenceContainersIncomplete | 2019 | ST377-1:2019:A.2/PrefaceEssenceContainersIncomplete | Error | shall | verified
-ST377-1/PartitionEssenceContainersIncomplete | 2011 | ST377-1:2011:7.1/PartitionEssenceContainersIncomplete | Warning | shall | verified
-ST377-1/PartitionEssenceContainersIncomplete | 2019 | ST377-1:2019:7.1/PartitionEssenceContainersIncomplete | Warning | shall | verified
+ST377-1/PartitionEssenceContainersIncomplete | 2011 | ST377-1:2011:7.1/PartitionEssenceContainersIncomplete | Error | shall | verified
+ST377-1/PartitionEssenceContainersIncomplete | 2019 | ST377-1:2019:7.1/PartitionEssenceContainersIncomplete | Error | shall | verified
+ST377-1/OpenPartitionEssenceContainersIncomplete | 2011 | ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete | Warning | should | verified
+ST377-1/OpenPartitionEssenceContainersIncomplete | 2019 | ST377-1:2019:7.1/OpenPartitionEssenceContainersIncomplete | Warning | should | verified
+ST377-1/FooterPartitionMissing | 2011 | ST377-1:2011:6.2.7/FooterPartitionMissing | Error | shall | verified
+ST377-1/FooterPartitionMissing | 2019 | ST377-1:2019:6.2.7/FooterPartitionMissing | Error | shall | verified
+ST377-1/RunInPresent | 2011 | ST377-1:2011:6.2.1/RunInPresent | Error | shall | verified
+ST377-1/RunInPresent | 2019 | ST377-1:2019:6.2.1/RunInPresent | Error | shall | verified
+ST377-1/OperationalPatternMarkerBit | 2011 | ST377-1:2011:8.3.3/OperationalPatternMarkerBit | Error | shall | verified
+ST377-1/OperationalPatternMarkerBit | 2019 | ST377-1:2019:8.3.3/OperationalPatternMarkerBit | Error | shall | verified
+ST377-1/SequenceDurationMismatch | 2011 | ST377-1:2011:B.9/SequenceDurationMismatch | Error | shall | verified
+ST377-1/SequenceDurationMismatch | 2019 | ST377-1:2019:B.9/SequenceDurationMismatch | Error | shall | verified
+ST377-1/StaticTrackComponentDuration | 2011 | ST377-1:2011:B.8/StaticTrackComponentDuration | Error | shall | verified
+ST377-1/StaticTrackComponentDuration | 2019 | ST377-1:2019:B.8/StaticTrackComponentDuration | Error | shall | verified
+ST377-1/StaticTrackDmComponentDuration | 2011 | ST377-1:2011:B.27/StaticTrackDmComponentDuration | Error | shall | verified
+ST377-1/StaticTrackDmComponentDuration | 2019 | ST377-1:2019:B.27/StaticTrackDmComponentDuration | Error | shall | verified
 ST377-4/MCALinkIDMissing | 2012 | ST377-4:2012:6.3/MCALinkIDMissing | Error | shall | verified
 ST377-4/MCALinkIDMissing | 2021 | ST377-4:2021:6.3/MCALinkIDMissing | Error | shall | verified
 ST377-4/SoundfieldGroupLinkIDMismatch | 2012 | ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch | Error | shall | verified
@@ -216,6 +230,15 @@ ST2067-2/TimedTextResourceMIMETypeUnsupported | 2020 | ST2067-2:2020:5.4.5/Timed
 ST2067-2/TimedTextMappingKindNot0x13 | 2013 | ST2067-2:2013:5.4.2/TimedTextMappingKindNot0x13 | Error | shall | verified
 ST2067-2/TimedTextMappingKindNot0x13 | 2016 | ST2067-2:2016:5.4.2/TimedTextMappingKindNot0x13 | Error | shall | verified
 ST2067-2/TimedTextMappingKindNot0x13 | 2020 | ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13 | Error | shall | verified
+ST2067-2/TimedTextDataEssenceCodingPresent | 2013 | absent
+ST2067-2/TimedTextDataEssenceCodingPresent | 2016 | absent
+ST2067-2/TimedTextDataEssenceCodingPresent | 2020 | ST2067-2:2020:5.4.1/TimedTextDataEssenceCodingPresent | Error | shall | verified
+ST2067-2/TopLevelFilePackageOriginNotZero | 2013 | absent
+ST2067-2/TopLevelFilePackageOriginNotZero | 2016 | ST2067-2:2016:5.1.7/TopLevelFilePackageOriginNotZero | Error | shall | verified
+ST2067-2/TopLevelFilePackageOriginNotZero | 2020 | ST2067-2:2020:5.1.7/TopLevelFilePackageOriginNotZero | Error | shall | verified
+ST2067-2/TopLevelFilePackageFiller | 2013 | absent
+ST2067-2/TopLevelFilePackageFiller | 2016 | ST2067-2:2016:5.1.8/TopLevelFilePackageFiller | Error | shall | verified
+ST2067-2/TopLevelFilePackageFiller | 2020 | ST2067-2:2020:5.1.8/TopLevelFilePackageFiller | Error | shall | verified
 ST2067-2/MainImageVirtualTrackCount | 2013 | ST2067-2:2013:6.3.1/MainImageVirtualTrackCount | Error | shall | verified
 ST2067-2/MainImageVirtualTrackCount | 2016 | ST2067-2:2016:6.3.1/MainImageVirtualTrackCount | Error | shall | verified
 ST2067-2/MainImageVirtualTrackCount | 2020 | ST2067-2:2020:6.3.1/MainImageVirtualTrackCount | Error | shall | verified
@@ -377,6 +400,10 @@ ST2067-3/ResourceHashMismatch | 2016 | ST2067-3:2016:6.12.4/ResourceHashMismatch
 ST2067-3/ResourceHashMismatch | 2020 | ST2067-3:2020:6.12.4/ResourceHashMismatch | Error | shall | verified
 ST2067-5/OperationalPatternQualifier | 2013 | ST2067-5:2013:5.2.1/OperationalPatternQualifier | Error | shall | verified
 ST2067-5/OperationalPatternQualifier | 2020 | ST2067-5:2020:5.2.1/OperationalPatternQualifier | Error | shall | verified
+ST2067-5/KagSizeNotOne | 2013 | ST2067-5:2013:5.2.5/KagSizeNotOne | Error | shall | verified
+ST2067-5/KagSizeNotOne | 2020 | ST2067-5:2020:5.2.5/KagSizeNotOne | Error | shall | verified
+ST2067-5/EssenceContainerLabelNotSingle | 2013 | ST2067-5:2013:5.2.2/EssenceContainerLabelNotSingle | Error | shall | verified
+ST2067-5/EssenceContainerLabelNotSingle | 2020 | ST2067-5:2020:5.2.2/EssenceContainerLabelNotSingle | Error | shall | verified
 ST2067-9/MalformedXml | 2018 | ST2067-9:2018:6.1/MalformedXml | Critical | shall | verified
 ST2067-9/SidecarAssetReferencedByVirtualTrack | 2018 | ST2067-9:2018:5/SidecarAssetReferencedByVirtualTrack | Error | shall | verified
 ST2067-9/DuplicateAssetId | 2018 | ST2067-9:2018:7.2.3/DuplicateAssetId | Error | shall | verified
@@ -1065,6 +1092,7 @@ IMFERNO/OpenFailed | - | IMFERNO:Mxf/OpenFailed | Critical | shall | unverified
 IMFERNO/PartitionPackParseFailed | - | IMFERNO:Mxf/PartitionPackParseFailed | Critical | shall | unverified
 IMFERNO/RegXmlConversionFailed | - | IMFERNO:Mxf/RegXmlConversionFailed | Warning | should | unverified
 IMFERNO/MxfHeaderUnreadable | - | IMFERNO:Mxf/MxfHeaderUnreadable | Warning | should | unverified
+IMFERNO/MxfFooterNotLocated | - | IMFERNO:Mxf/MxfFooterNotLocated | Warning | should | unverified
 IMFERNO/EssenceContainersDetected | - | IMFERNO:Mxf/EssenceContainersDetected | Info | may | unverified
 IMFERNO/IoError | - | IMFERNO:General/IoError | Error | shall | unverified
 IMFERNO/UnreferencedAsset | - | IMFERNO:Package/UnreferencedAsset | Info | may | unverified

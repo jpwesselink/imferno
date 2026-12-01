@@ -8,11 +8,10 @@
 //!   ISXDDataEssenceDescriptor.
 //! - ST 377-1 Annex F.2: the File Descriptor's Essence Container is a
 //!   Required ("Req") item, which an encoder shall encode (§4.4 Table 3).
-//! - ST 377-1 Annex A.2 (Preface) and §7.1 (Partition Pack): the
-//!   EssenceContainers "Batch shall contain all values that appear in the
-//!   Essence Container Property of all File Descriptors". [`check_isxd_track_file`]
-//!   checks the Preface; [`partition_pack_issue`] checks the header
-//!   partition pack batch the package pass reads.
+//! - ST 377-1 Annex A.2 (Preface): the EssenceContainers "Batch shall
+//!   contain all values that appear in the Essence Container Property of
+//!   all File Descriptors". The partition pack batches (§7.1) are checked
+//!   for every track file by `mxf::essence`.
 //!
 //! The ST 377-1 edition is the file's ([`crate::validation::mxf_editions`]).
 //!
@@ -148,41 +147,6 @@ pub fn check_isxd_track_file(
     issues
 }
 
-/// ST 377-1 §7.1 on the header partition pack's EssenceContainers batch of
-/// an ISXD Track File: it shall contain the descriptors' Essence Container
-/// values (`descriptor`, from [`descriptor_containers`]).
-pub fn partition_pack_issue(
-    essence_containers: &[String],
-    descriptor: &[String],
-    path: &Path,
-    st377_1: St377_1Edition,
-) -> Option<ValidationIssue> {
-    if essence_containers.is_empty() {
-        // An empty batch is ST 377-1 NoEssenceContainers.
-        return None;
-    }
-    let absent = absent_from(essence_containers, descriptor);
-    if absent.is_empty() {
-        return None;
-    }
-    Some(on_file(
-        ValidationIssue::from_rule(
-            &st377_1::PartitionEssenceContainersIncomplete,
-            st377_1,
-            "The header partition of this ISXD track file does not list its essence container.",
-        )
-        .with_detail(format!(
-            "MXF {} ISXD Track File: the header partition pack EssenceContainers batch \
-                 ({}) does not contain the Essence Container UL {} of the Essence Descriptor \
-                 (ST 377-1 §7.1).",
-            path.display(),
-            quoted(essence_containers),
-            quoted(&absent),
-        )),
-        path,
-    ))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -268,21 +232,5 @@ mod tests {
     fn non_isxd_file_is_skipped() {
         let xml = r#"<ns1:Preface><ns2:EssenceContainers><ns3:AUID>urn:smpte:ul:060e2b34.0401010d.0d010301.02060200</ns3:AUID></ns2:EssenceContainers></ns1:Preface>"#;
         assert!(check_isxd_track_file(xml, Path::new("/a.mxf"), ED).is_empty());
-    }
-
-    #[test]
-    fn partition_pack_batch() {
-        let p = Path::new("/isxd.mxf");
-        let isxd = [FRAME_WRAPPED_ISXD_CONTAINER.to_string()];
-        let wav = [WAV.to_string()];
-        assert!(partition_pack_issue(&isxd, &isxd, p, ED).is_none());
-        assert!(partition_pack_issue(&wav, &wav, p, ED).is_none());
-        assert!(partition_pack_issue(&[], &isxd, p, ED).is_none());
-        assert!(partition_pack_issue(&wav, &[], p, ED).is_none());
-        let issue = partition_pack_issue(&wav, &isxd, p, ED).expect("absent");
-        assert_eq!(
-            issue.code,
-            "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete"
-        );
     }
 }

@@ -11,6 +11,13 @@ export declare const codes: {
     readonly FileDescriptorEssenceContainerMissing: "ST377-1/FileDescriptorEssenceContainerMissing";
     readonly PrefaceEssenceContainersIncomplete: "ST377-1/PrefaceEssenceContainersIncomplete";
     readonly PartitionEssenceContainersIncomplete: "ST377-1/PartitionEssenceContainersIncomplete";
+    readonly OpenPartitionEssenceContainersIncomplete: "ST377-1/OpenPartitionEssenceContainersIncomplete";
+    readonly FooterPartitionMissing: "ST377-1/FooterPartitionMissing";
+    readonly RunInPresent: "ST377-1/RunInPresent";
+    readonly OperationalPatternMarkerBit: "ST377-1/OperationalPatternMarkerBit";
+    readonly SequenceDurationMismatch: "ST377-1/SequenceDurationMismatch";
+    readonly StaticTrackComponentDuration: "ST377-1/StaticTrackComponentDuration";
+    readonly StaticTrackDmComponentDuration: "ST377-1/StaticTrackDmComponentDuration";
   };
   readonly ST377_4: {
     readonly MCALinkIDMissing: "ST377-4/MCALinkIDMissing";
@@ -102,6 +109,9 @@ export declare const codes: {
     readonly TimedTextNamespaceNotIMSC: "ST2067-2/TimedTextNamespaceNotIMSC";
     readonly TimedTextResourceMIMETypeUnsupported: "ST2067-2/TimedTextResourceMIMETypeUnsupported";
     readonly TimedTextMappingKindNot0x13: "ST2067-2/TimedTextMappingKindNot0x13";
+    readonly TimedTextDataEssenceCodingPresent: "ST2067-2/TimedTextDataEssenceCodingPresent";
+    readonly TopLevelFilePackageOriginNotZero: "ST2067-2/TopLevelFilePackageOriginNotZero";
+    readonly TopLevelFilePackageFiller: "ST2067-2/TopLevelFilePackageFiller";
     readonly MainImageVirtualTrackCount: "ST2067-2/MainImageVirtualTrackCount";
     readonly AudioVirtualTrackMissing: "ST2067-2/AudioVirtualTrackMissing";
     readonly TrackFileMediaType: "ST2067-2/TrackFileMediaType";
@@ -160,6 +170,8 @@ export declare const codes: {
   };
   readonly ST2067_5: {
     readonly OperationalPatternQualifier: "ST2067-5/OperationalPatternQualifier";
+    readonly KagSizeNotOne: "ST2067-5/KagSizeNotOne";
+    readonly EssenceContainerLabelNotSingle: "ST2067-5/EssenceContainerLabelNotSingle";
   };
   readonly ST2067_9: {
     readonly MalformedXml: "ST2067-9/MalformedXml";
@@ -416,6 +428,7 @@ export declare const codes: {
     readonly PartitionPackParseFailed: "IMFERNO/PartitionPackParseFailed";
     readonly RegXmlConversionFailed: "IMFERNO/RegXmlConversionFailed";
     readonly MxfHeaderUnreadable: "IMFERNO/MxfHeaderUnreadable";
+    readonly MxfFooterNotLocated: "IMFERNO/MxfFooterNotLocated";
     readonly EssenceContainersDetected: "IMFERNO/EssenceContainersDetected";
     readonly IoError: "IMFERNO/IoError";
     readonly UnreferencedAsset: "IMFERNO/UnreferencedAsset";

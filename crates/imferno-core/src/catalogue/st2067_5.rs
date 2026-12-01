@@ -38,13 +38,47 @@ type E = St2067_5Edition;
 pub static OperationalPatternQualifier: Rule<E> = Rule {
     name: "OperationalPatternQualifier",
     category: Category::Container,
-    description: "Operational Pattern UL byte 15 qualifier bits 1-3 shall be 0 (internal essence, stream file, uni-track); with the ST 377-1 marker bit 0 set, the low nibble is 0x1.",
+    description: "Operational Pattern UL byte 15 qualifier bits 1-3 shall be 0 (internal essence, stream file, uni-track).",
     example: Some("Operational Pattern UL 060e2b34.04010102.0d010201.01010900: qualifier 0x09 sets bit 3 (multi-track)"),
     editions: &[
-        checked(E::V2013, "5.2.1", Shall).interpret("Bits 4-7 are reserved (ST 377-1 Table 11) and not checked.", None),
-        checked(E::V2020, "5.2.1", Shall).interpret("Bits 4-7 are reserved (ST 377-1 Table 11) and not checked.", None),
+        checked(E::V2013, "5.2.1", Shall).interpret(QUALIFIER, None),
+        checked(E::V2020, "5.2.1", Shall).interpret(QUALIFIER, None),
     ],
 };
 
+const QUALIFIER: &str = "Only bits 1-3 are checked here. The marker bit 0 is an ST 377-1 §8.3.3 requirement (OperationalPatternMarkerBit); bits 4-7 are reserved (ST 377-1 Table 11) and not checked.";
+
+/// The KAG size of an IMF Essence Component is not 1.
+pub static KagSizeNotOne: Rule<E> = Rule {
+    name: "KagSizeNotOne",
+    category: Category::Container,
+    description: "IMF Essence Components shall have a KAG size of 1, unless this requirement conflicts with the underlying essence container specification (§5.2.5).",
+    example: Some("A track file whose header partition pack carries KAGSize 512."),
+    editions: &[
+        checked(E::V2013, "5.2.5", Shall).interpret(KAG, None),
+        checked(E::V2020, "5.2.5", Shall).interpret(KAG, None),
+    ],
+};
+
+const KAG: &str = "Checked on the KAGSize of the header partition pack and, when found, the footer partition pack. None of the essence container specifications IMF track files use is known to set another KAG size, so the §5.2.5 exception is not applied; §5.1.1 item 12 states the requirement without it.";
+
+/// An IMF Essence Component specifies more than one essence container label.
+pub static EssenceContainerLabelNotSingle: Rule<E> = Rule {
+    name: "EssenceContainerLabelNotSingle",
+    category: Category::Container,
+    description: "IMF Essence Components shall each specify one essence container label that corresponds to the essence container used in the file (§5.2.2).",
+    example: Some("A track file whose header partition pack batch lists both the WAVE clip-wrapped and the JPEG 2000 frame-wrapped container labels."),
+    editions: &[
+        checked(E::V2013, "5.2.2", Shall).interpret(LABEL, None),
+        checked(E::V2020, "5.2.2", Shall).interpret(LABEL, None),
+    ],
+};
+
+const LABEL: &str = "Checked on the EssenceContainers batch of the header partition pack. The Generic Container multiple-wrappings label (060e2b34.0401010x.0d010301.027f01xx) that some writers add next to the specific label is not counted, as it names no essence container of its own. Whether the label corresponds to the container used is PartitionEssenceContainersIncomplete (ST 377-1 §7.1).";
+
 /// Every rule of this spec.
-pub static ALL: &[&dyn AnyRule] = &[&OperationalPatternQualifier];
+pub static ALL: &[&dyn AnyRule] = &[
+    &OperationalPatternQualifier,
+    &KagSizeNotOne,
+    &EssenceContainerLabelNotSingle,
+];

@@ -14,7 +14,7 @@ Validation returns a `ValidationReport` — a structured result with issues sort
 - No duplicate UUIDs
 - CPL structure conforms to ST 2067-2 and ST 2067-3 Core Constraints
 
-**Application profile validation** — ST 2067-21 App2E, ST 2067-201 IAB, ST 2067-202 ISXD
+**Application profile validation** — ST 2067-20 App2, ST 2067-21 App2E, ST 2067-201 IAB, ST 2067-202 ISXD
 
 **Hash validation** — SHA-1/SHA-256 against PKL declarations (on by default for a package on local disk in the CLI, the Rust API and `@imferno/node`'s `validatePath` / `validateUri`; opt out with `--skip-hashes` / `skip_hashes` / `skipHashes`, or skip every disk read with `--skip-disk-checks` / `skip_disk_checks` / `skipDiskChecks`).
 

@@ -6,12 +6,12 @@
 <script src="/imferno/pr-126/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-126/static/css/styles.54daa47815.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-126/static/js/async/route-085c624368b3.635c3cd9a3.js" as="script">
+<link rel="preload" href="/imferno/pr-126/static/js/async/route-085c624368b3.191ed031aa.js" as="script">
 <script defer src="/imferno/pr-126/static/js/styles.6227844a5b.js"></script>
 <script defer src="/imferno/pr-126/static/js/lib-react.365a600316.js"></script>
 <script defer src="/imferno/pr-126/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/pr-126/static/js/f.064669a3ba.js"></script>
-<script defer src="/imferno/pr-126/static/js/index.dc39c7f982.js"></script>
+<script defer src="/imferno/pr-126/static/js/index.2cac621c5b.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.5">
 <link rel="alternate" type="text/markdown" href="/imferno/pr-126/guide/validation.md">
@@ -32,7 +32,7 @@
 <li>No duplicate UUIDs</li>
 <li>CPL structure conforms to ST 2067-2 and ST 2067-3 Core Constraints</li>
 </ul>
-<p><strong>Application profile validation</strong> — ST 2067-21 App2E, ST 2067-201 IAB, ST 2067-202 ISXD</p>
+<p><strong>Application profile validation</strong> — ST 2067-20 App2, ST 2067-21 App2E, ST 2067-201 IAB, ST 2067-202 ISXD</p>
 <p><strong>Hash validation</strong> — SHA-1/SHA-256 against PKL declarations (on by default for a package on local disk in the CLI, the Rust API and <code>@imferno/node</code>&#x27;s <code>validatePath</code> / <code>validateUri</code>; opt out with <code>--skip-hashes</code> / <code>skip_hashes</code> / <code>skipHashes</code>, or skip every disk read with <code>--skip-disk-checks</code> / <code>skip_disk_checks</code> / <code>skipDiskChecks</code>).</p>
 <p>Presence, size, hash and MXF header checks need the package&#x27;s files on local disk. For S3 input (<code>s3://</code>) only the XML is read, and for in-memory XML (the Rust API with plain file names) there are no files: the checks do not run, and the report says so with an <code>IMFERNO:Package/DiskChecksNotRun</code> info notice, unless the disk checks were turned off on request. The in-memory JS entry points (<code>validate</code> / <code>buildReport</code> in <code>@imferno/node</code> and <code>@imferno/wasm</code>) have no disk by definition: their disk checks are always off and they report no notice.</p>
 <h2 class="rp-toc-include" id="untrusted-packages"><a href="#untrusted-packages" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Untrusted packages</h2>

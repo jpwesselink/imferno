@@ -2472,6 +2472,603 @@
         {
           "rules": [
             {
+              "category": "Metadata",
+              "code": "ST2067-20:2013:7.1/ApplicationIdentification",
+              "defaultSeverity": "error",
+              "description": "ApplicationIdentification is required for Application #2 compositions."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-20:2013:7.1/AppIdMismatch",
+              "defaultSeverity": "warn",
+              "description": "ApplicationIdentification does not include the Application #2 value of the edition."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:5.1.2/ImageCharacteristics",
+              "defaultSeverity": "error",
+              "description": "The image frame fits no combination of characteristics of Table 2 (frame size, bit depth, structure, frame rate, sampling, quantization, colour components, colorimetry)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.5/TransferCharacteristic",
+              "defaultSeverity": "error",
+              "description": "Transfer Characteristic is not ITU-R BT.709 (06.0E.2B.34.04.01.01.01.04.01.01.01.01.02.00.00), the value of COLOR.1, COLOR.2 and COLOR.3."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.6/CodingEquations",
+              "defaultSeverity": "error",
+              "description": "Coding Equations are not ITU BT-601 (COLOR.1, COLOR.2) or ITU BT-709 (COLOR.3) as the Color Primaries require."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.7/ColorPrimaries",
+              "defaultSeverity": "error",
+              "description": "Color Primaries are not SMPTE 170M (COLOR.2), ITU-R BT.470 PAL (COLOR.1) or ITU-R BT.709 (COLOR.3)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-20:2013:6.1.2/J2KRequired",
+              "defaultSeverity": "error",
+              "description": "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-20:2013:6.1.2.1.8/PictureEssenceCoding",
+              "defaultSeverity": "error",
+              "description": "Picture Essence Coding is the JPEG 2000 node label, which reflects no profile and level."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.4/FrameLayout",
+              "defaultSeverity": "error",
+              "description": "Frame Layout is not 00h (FULL_FRAME, progressive) or 01h (SEPARATE_FIELDS, interlaced)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/StoredF2Offset",
+              "defaultSeverity": "error",
+              "description": "StoredF2Offset is present; Table 7 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/SampledWidth",
+              "defaultSeverity": "error",
+              "description": "SampledWidth is present and differs from StoredWidth."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/SampledHeight",
+              "defaultSeverity": "error",
+              "description": "SampledHeight is present and differs from StoredHeight."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/SampledXOffset",
+              "defaultSeverity": "error",
+              "description": "SampledXOffset is present and not 0."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/SampledYOffset",
+              "defaultSeverity": "error",
+              "description": "SampledYOffset is present and not 0."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/DisplayF2Offset",
+              "defaultSeverity": "error",
+              "description": "DisplayF2Offset is absent; Table 7 says it shall be present."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/AlphaTransparency",
+              "defaultSeverity": "error",
+              "description": "AlphaTransparency is present; Table 7 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/ImageAlignmentOffset",
+              "defaultSeverity": "error",
+              "description": "ImageAlignmentOffset is present; Table 7 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/ImageStartOffset",
+              "defaultSeverity": "error",
+              "description": "ImageStartOffset is present; Table 7 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/ImageEndOffset",
+              "defaultSeverity": "error",
+              "description": "ImageEndOffset is present; Table 7 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/FieldDominance",
+              "defaultSeverity": "error",
+              "description": "FieldDominance is absent for an interlaced image, or present for a progressive one."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/TransferCharacteristicMissing",
+              "defaultSeverity": "error",
+              "description": "TransferCharacteristic is absent; Table 7 says it shall be present."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/ColorPrimariesMissing",
+              "defaultSeverity": "error",
+              "description": "ColorPrimaries is absent; Table 7 says it shall be present."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/CodingEquationsMissing",
+              "defaultSeverity": "error",
+              "description": "CodingEquations is absent from a Y'C'BC'R (CDCI) descriptor; Table 7 says it shall be present."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.1/RequiredPictureCompression",
+              "defaultSeverity": "error",
+              "description": "PictureCompression (Picture Essence Coding) is absent; Table 7 says it shall be present."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.2.1/ComponentMaxRef",
+              "defaultSeverity": "error",
+              "description": "ComponentMaxRef is absent from an RGBA descriptor."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.2.1/ComponentMinRef",
+              "defaultSeverity": "error",
+              "description": "ComponentMinRef is absent from an RGBA descriptor."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.2.1/AlphaMaxRef",
+              "defaultSeverity": "error",
+              "description": "AlphaMaxRef is present; Table 9 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.2.1/AlphaMinRef",
+              "defaultSeverity": "error",
+              "description": "AlphaMinRef is present; Table 9 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.2.1/ScanningDirection",
+              "defaultSeverity": "error",
+              "description": "ScanningDirection is absent or not 00h (left to right, top to bottom)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.2.1/Palette",
+              "defaultSeverity": "error",
+              "description": "Palette is present; Table 9 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.2.1/PaletteLayout",
+              "defaultSeverity": "error",
+              "description": "PaletteLayout is present; Table 9 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.2.2/ComponentRefValues",
+              "defaultSeverity": "error",
+              "description": "ComponentMinRef / ComponentMaxRef are not a pair of Table 10 (QE.1 16/235, 64/940; QE.2 0/255, 0/1023)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.3.1/ComponentDepth",
+              "defaultSeverity": "error",
+              "description": "ComponentDepth is absent from a CDCI descriptor."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.3.1/VerticalSubsampling",
+              "defaultSeverity": "error",
+              "description": "VerticalSubsampling is not 1."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.3.1/ColorSiting",
+              "defaultSeverity": "error",
+              "description": "ColorSiting is absent or not 0 (co-sited)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.3.1/ReversedByteOrder",
+              "defaultSeverity": "error",
+              "description": "ReversedByteOrder is present; Table 11 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.3.1/PaddingBits",
+              "defaultSeverity": "error",
+              "description": "PaddingBits is present; Table 11 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.3.1/AlphaSampleDepth",
+              "defaultSeverity": "error",
+              "description": "AlphaSampleDepth is present; Table 11 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.3.1/RefLevelMissing",
+              "defaultSeverity": "error",
+              "description": "BlackRefLevel, WhiteRefLevel or ColorRange is absent from a CDCI descriptor."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.3.2/HorizontalSubsampling",
+              "defaultSeverity": "error",
+              "description": "HorizontalSubsampling is absent or neither 1 (4:4:4) nor 2 (4:2:2)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.3.3/BlackRefLevel",
+              "defaultSeverity": "error",
+              "description": "BlackRefLevel is not the Table 12 value for the pixel bit depth (16 at 8 bit, 64 at 10 bit)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.3.3/WhiteRefLevel",
+              "defaultSeverity": "error",
+              "description": "WhiteRefLevel is not the Table 12 value for the pixel bit depth (235 at 8 bit, 940 at 10 bit)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.3.3/ColorRange",
+              "defaultSeverity": "error",
+              "description": "ColorRange is not the Table 12 value for the pixel bit depth (225 at 8 bit, 897 at 10 bit)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-20:2013:6.1.2.4.1/Jpeg2000SubDescriptor",
+              "defaultSeverity": "warn",
+              "description": "The image descriptor has no JPEG 2000 Picture Sub Descriptor."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-20:2013:6.1.2.4.1/CodingStyle",
+              "defaultSeverity": "error",
+              "description": "The JPEG 2000 Picture Sub Descriptor has no Coding Style (CodingStyleDefault)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-20:2013:6.1.2.4.1/J2CLayout",
+              "defaultSeverity": "error",
+              "description": "The JPEG 2000 Picture Sub Descriptor has no J2CLayout."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:7.2.1/HomogeneousImageEssence",
+              "defaultSeverity": "error",
+              "description": "Image essence characteristics or the JPEG 2000 profile differ between the image descriptors of one composition."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-20:2013:7.4/SegmentDurationMultiple",
+              "defaultSeverity": "error",
+              "description": "Segment duration must be an integer multiple of 5 edit units when the audio samples per Composition Edit Unit are not an integer."
+            }
+          ],
+          "title": "2013"
+        },
+        {
+          "rules": [
+            {
+              "category": "Metadata",
+              "code": "ST2067-20:2016:7.1/ApplicationIdentification",
+              "defaultSeverity": "error",
+              "description": "ApplicationIdentification is required for Application #2 compositions."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-20:2016:7.1/AppIdMismatch",
+              "defaultSeverity": "warn",
+              "description": "ApplicationIdentification does not include the Application #2 value of the edition."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:5.1.2/ImageCharacteristics",
+              "defaultSeverity": "error",
+              "description": "The image frame fits no combination of characteristics of Table 2 (frame size, bit depth, structure, frame rate, sampling, quantization, colour components, colorimetry)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.5/TransferCharacteristic",
+              "defaultSeverity": "error",
+              "description": "Transfer Characteristic is not ITU-R BT.709 (06.0E.2B.34.04.01.01.01.04.01.01.01.01.02.00.00), the value of COLOR.1, COLOR.2 and COLOR.3."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.6/CodingEquations",
+              "defaultSeverity": "error",
+              "description": "Coding Equations are not ITU BT-601 (COLOR.1, COLOR.2) or ITU BT-709 (COLOR.3) as the Color Primaries require."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.7/ColorPrimaries",
+              "defaultSeverity": "error",
+              "description": "Color Primaries are not SMPTE 170M (COLOR.2), ITU-R BT.470 PAL (COLOR.1) or ITU-R BT.709 (COLOR.3)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-20:2016:6.1.2/J2KRequired",
+              "defaultSeverity": "error",
+              "description": "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding",
+              "defaultSeverity": "error",
+              "description": "Picture Essence Coding is the JPEG 2000 node label, which reflects no profile and level."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.4/FrameLayout",
+              "defaultSeverity": "error",
+              "description": "Frame Layout is not 00h (FULL_FRAME, progressive) or 01h (SEPARATE_FIELDS, interlaced)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/StoredF2Offset",
+              "defaultSeverity": "error",
+              "description": "StoredF2Offset is present; Table 7 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/SampledWidth",
+              "defaultSeverity": "error",
+              "description": "SampledWidth is present and differs from StoredWidth."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/SampledHeight",
+              "defaultSeverity": "error",
+              "description": "SampledHeight is present and differs from StoredHeight."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/SampledXOffset",
+              "defaultSeverity": "error",
+              "description": "SampledXOffset is present and not 0."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/SampledYOffset",
+              "defaultSeverity": "error",
+              "description": "SampledYOffset is present and not 0."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/DisplayF2Offset",
+              "defaultSeverity": "error",
+              "description": "DisplayF2Offset is absent; Table 7 says it shall be present."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/AlphaTransparency",
+              "defaultSeverity": "error",
+              "description": "AlphaTransparency is present; Table 7 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/ImageAlignmentOffset",
+              "defaultSeverity": "error",
+              "description": "ImageAlignmentOffset is present; Table 7 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/ImageStartOffset",
+              "defaultSeverity": "error",
+              "description": "ImageStartOffset is present; Table 7 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/ImageEndOffset",
+              "defaultSeverity": "error",
+              "description": "ImageEndOffset is present; Table 7 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/FieldDominance",
+              "defaultSeverity": "error",
+              "description": "FieldDominance is absent for an interlaced image, or present for a progressive one."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/TransferCharacteristicMissing",
+              "defaultSeverity": "error",
+              "description": "TransferCharacteristic is absent; Table 7 says it shall be present."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/ColorPrimariesMissing",
+              "defaultSeverity": "error",
+              "description": "ColorPrimaries is absent; Table 7 says it shall be present."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/CodingEquationsMissing",
+              "defaultSeverity": "error",
+              "description": "CodingEquations is absent from a Y'C'BC'R (CDCI) descriptor; Table 7 says it shall be present."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.1/RequiredPictureCompression",
+              "defaultSeverity": "error",
+              "description": "PictureCompression (Picture Essence Coding) is absent; Table 7 says it shall be present."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.2.1/ComponentMaxRef",
+              "defaultSeverity": "error",
+              "description": "ComponentMaxRef is absent from an RGBA descriptor."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.2.1/ComponentMinRef",
+              "defaultSeverity": "error",
+              "description": "ComponentMinRef is absent from an RGBA descriptor."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.2.1/AlphaMaxRef",
+              "defaultSeverity": "error",
+              "description": "AlphaMaxRef is present; Table 9 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.2.1/AlphaMinRef",
+              "defaultSeverity": "error",
+              "description": "AlphaMinRef is present; Table 9 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.2.1/ScanningDirection",
+              "defaultSeverity": "error",
+              "description": "ScanningDirection is absent or not 00h (left to right, top to bottom)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.2.1/Palette",
+              "defaultSeverity": "error",
+              "description": "Palette is present; Table 9 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.2.1/PaletteLayout",
+              "defaultSeverity": "error",
+              "description": "PaletteLayout is present; Table 9 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.2.2/ComponentRefValues",
+              "defaultSeverity": "error",
+              "description": "ComponentMinRef / ComponentMaxRef are not a pair of Table 10 (QE.1 16/235, 64/940; QE.2 0/255, 0/1023)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.3.1/ComponentDepth",
+              "defaultSeverity": "error",
+              "description": "ComponentDepth is absent from a CDCI descriptor."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.3.1/VerticalSubsampling",
+              "defaultSeverity": "error",
+              "description": "VerticalSubsampling is not 1."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.3.1/ColorSiting",
+              "defaultSeverity": "error",
+              "description": "ColorSiting is absent or not 0 (co-sited)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.3.1/ReversedByteOrder",
+              "defaultSeverity": "error",
+              "description": "ReversedByteOrder is present; Table 11 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.3.1/PaddingBits",
+              "defaultSeverity": "error",
+              "description": "PaddingBits is present; Table 11 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.3.1/AlphaSampleDepth",
+              "defaultSeverity": "error",
+              "description": "AlphaSampleDepth is present; Table 11 says it shall not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.3.1/RefLevelMissing",
+              "defaultSeverity": "error",
+              "description": "BlackRefLevel, WhiteRefLevel or ColorRange is absent from a CDCI descriptor."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.3.2/HorizontalSubsampling",
+              "defaultSeverity": "error",
+              "description": "HorizontalSubsampling is absent or neither 1 (4:4:4) nor 2 (4:2:2)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.3.3/BlackRefLevel",
+              "defaultSeverity": "error",
+              "description": "BlackRefLevel is not the Table 12 value for the pixel bit depth (16 at 8 bit, 64 at 10 bit)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.3.3/WhiteRefLevel",
+              "defaultSeverity": "error",
+              "description": "WhiteRefLevel is not the Table 12 value for the pixel bit depth (235 at 8 bit, 940 at 10 bit)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.3.3/ColorRange",
+              "defaultSeverity": "error",
+              "description": "ColorRange is not the Table 12 value for the pixel bit depth (225 at 8 bit, 897 at 10 bit)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor",
+              "defaultSeverity": "warn",
+              "description": "The image descriptor has no JPEG 2000 Picture Sub Descriptor."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-20:2016:6.1.2.4.1/CodingStyle",
+              "defaultSeverity": "error",
+              "description": "The JPEG 2000 Picture Sub Descriptor has no Coding Style (CodingStyleDefault)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-20:2016:6.1.2.4.1/J2CLayout",
+              "defaultSeverity": "error",
+              "description": "The JPEG 2000 Picture Sub Descriptor has no J2CLayout."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-20:2016:6.1.2.4.2/J2CLayoutValue",
+              "defaultSeverity": "error",
+              "description": "J2CLayout is not { 'R', x, 'G', x, 'B', x, 0, ... } (R'G'B') or { 'Y', x, 'U', x, 'V', x, 0, ... } (Y'C'BC'R), where x is the pixel bit depth."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:7.2.1/HomogeneousImageEssence",
+              "defaultSeverity": "error",
+              "description": "Image essence characteristics or the JPEG 2000 profile differ between the image descriptors of one composition."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-20:2016:7.4/SegmentDurationMultiple",
+              "defaultSeverity": "error",
+              "description": "Segment duration must be an integer multiple of 5 edit units when the audio samples per Composition Edit Unit are not an integer."
+            }
+          ],
+          "title": "2016"
+        }
+      ],
+      "title": "ST2067-20"
+    },
+    {
+      "groups": [
+        {
+          "rules": [
+            {
               "category": "Video",
               "code": "ST2067-21:2014:6.1/ColorSystem",
               "defaultSeverity": "error",

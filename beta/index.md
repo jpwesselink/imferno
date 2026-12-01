@@ -2,14 +2,14 @@
 
 # imferno
 
-[SMPTE ST-2067](https://www.smpte.org/standards/st2067)
+[SMPTE ST 2067](https://www.smpte.org/standards/st2067)
 for Rust and JavaScript.
 
 Parse and validate IMF packages. CLI, Rust, Node.js, and WebAssembly for the browser.
 
 [### Validates locally
 
-The WebAssembly build validates entirely in the browser. Nothing is uploaded, there is no server and no log of anyone's titles — honoring confidentiality.
+The WebAssembly build validates entirely in the browser. Nothing is uploaded: there is no server and no log of anyone's titles.
 
 ](/imferno/beta/reference/wasm)[### Strict, and yours to tune
 
@@ -17,11 +17,11 @@ Strict to the SMPTE text by default. Requirements differ per company, so every r
 
 ](/imferno/beta/guide/config)[### Typed output
 
-Every result is typed — Rust, TypeScript, JSON Schema and SARIF. Build your own checks on top without needing imferno, and let agents read the results directly.
+Every result is typed — Rust, TypeScript, JSON Schema and SARIF. Build your own checks on top of the output without depending on imferno.
 
 ](/imferno/beta/reference/node)[### Findings you can act on
 
-Each finding names the rule, the spec edition and the clause it was checked against — `ST2067-3:2016:7.2/SegmentDuration` — so people and agents know exactly what to fix.
+Each finding names the rule, the spec edition and the clause it was checked against — `ST2067-3:2016:7.2/SegmentDuration` — so you know exactly what to fix.
 
 ](/imferno/beta/guide/validation)
 
@@ -49,29 +49,7 @@ XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via [Netflix Open Co
 
 ## Standards coverage
 
-SMPTE ST-2067 implementation status.
-
-| Standard | Description | Status |
-| --- | --- | --- |
-| Complete |
-| ST 429-9 | Volume Index / Asset Map | Complete |
-| ST 2067-2:2013, :2016, :2020 | Core Constraints & Packing List | Complete |
-| ST 2067-3:2013, :2016, :2020 | Composition Playlist | Complete |
-| ST 2067-21:2020, :2023, :2025 | Application #2E (UHD/HDR) | Complete |
-| ST 2067-201:2019, :2021, :2026 | IAB Level 0 Plug-in (incl. 2026 Annex E IABChannelSubDescriptor recommendation) | Complete |
-| ST 2067-9:2018 | Sidecar Composition Map | Complete |
-| ST 2067-202:2022 | ISXD Plug-in | Complete |
-| ST 377-1:2011 | MXF File Format (KLV, partition packs, header metadata via RegXML — essence sample decoding is the codec spec's job, see below) | Complete |
-| ST 377-4:2012 | MXF MCA (Multi-Channel Audio) Labeling | Complete |
-| Partial |
-| ST 2067-203:2023 | MGA S-ADM Audio Plug-in (CPL level: Virtual Track Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate; Track Files: MGA descriptors, S-ADM sections and soundfield group labels; S-ADM metadata not yet validated) | Partial |
-| ST 2067-204:2026-05 | Audio with ADM Metadata Plug-in (CPL level: Virtual Track Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate; Track Files: descriptor, channel assignment, edit and sample rate; ADM labels and metadata not yet validated) | Partial |
-| Not implemented |
-| ST 429-8 | D-Cinema Packing List | Not implemented |
-| ST 2067-100:2014 | Output Profile List | Not implemented |
-| ST 377-41 | MXF MGA / S-ADM Virtual Tracks | Not implemented |
-| ST 379-2:2010 | MXF Generic Container | Not implemented |
-| ST 422:2014 | JPEG 2000 in MXF | Not implemented |
+imferno checks the IMF core standards (ST 2067-2, ST 2067-3), Applications #2 and #2E, the IAB and ISXD plug-ins and, in part, the S-ADM and ADM audio plug-ins, the Asset Map and Packing Lists, and the header metadata of MXF track files. Essence is not decoded. [Standards Coverage](/imferno/beta/reference/standards) lists each standard, the editions imferno knows and what is not checked.
 
 If imferno is useful to your workflow, consider [sponsoring the project](https://github.com/sponsors/jpwesselink).
 

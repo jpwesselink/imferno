@@ -5,13 +5,13 @@
 <title>Examples - imferno</title>
 <script src="/imferno/beta/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
-<link href="/imferno/beta/static/css/styles.617b49ad63.css" rel="stylesheet">
-<link rel="preload" href="/imferno/beta/static/js/async/route-fc8415be9943.ec1e588f80.js" as="script">
+<link href="/imferno/beta/static/css/styles.e501039d14.css" rel="stylesheet">
+<link rel="preload" href="/imferno/beta/static/js/async/route-fc8415be9943.06a7e97296.js" as="script">
 <script defer src="/imferno/beta/static/js/styles.6227844a5b.js"></script>
 <script defer src="/imferno/beta/static/js/lib-react.365a600316.js"></script>
 <script defer src="/imferno/beta/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/beta/static/js/f.064669a3ba.js"></script>
-<script defer src="/imferno/beta/static/js/index.94a0f10715.js"></script>
+<script defer src="/imferno/beta/static/js/index.6c0f178702.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.5">
 <link rel="alternate" type="text/markdown" href="/imferno/beta/guide/examples.md">
@@ -59,7 +59,7 @@
 <p><strong><code>validatePath(path, options?)</code></strong> reads an IMF package directory from disk, parses all XML files, and runs validation against every applicable SMPTE spec.</p>
 </li>
 <li>
-<p><strong><code>codes</code></strong> gives you typed constants for all 250+ validation rules - autocomplete in your editor, no typos.</p>
+<p><strong><code>codes</code></strong> gives you typed constants for every validation rule - autocomplete in your editor, no typos.</p>
 </li>
 <li>
 <p><strong><code>result.validation</code></strong> contains <code>is_compliant</code>, <code>errors</code>, <code>warnings</code>, <code>info</code>, and <code>critical</code> arrays. Each issue has a <code>code</code>, <code>message</code>, <code>severity</code>, and <code>location</code>.</p>

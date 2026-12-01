@@ -64,8 +64,8 @@ SMPTE ST-2067 implementation status.
 | ST 377-1:2011 | MXF File Format (KLV, partition packs, header metadata via RegXML — essence sample decoding is the codec spec's job, see below) | Complete |
 | ST 377-4:2012 | MXF MCA (Multi-Channel Audio) Labeling | Complete |
 | Partial |
-| ST 2067-203:2023 | MGA S-ADM Audio Plug-in (CPL level: Virtual Track Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate; Track Files and S-ADM metadata not yet validated) | Partial |
-| ST 2067-204:2026-05 | Audio with ADM Metadata Plug-in (CPL level: Virtual Track Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate; Track Files and ADM metadata not yet validated) | Partial |
+| ST 2067-203:2023 | MGA S-ADM Audio Plug-in (CPL level: Virtual Track Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate; Track Files: MGA descriptors, S-ADM sections and soundfield group labels; S-ADM metadata not yet validated) | Partial |
+| ST 2067-204:2026-05 | Audio with ADM Metadata Plug-in (CPL level: Virtual Track Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate; Track Files: descriptor, channel assignment, edit and sample rate; ADM labels and metadata not yet validated) | Partial |
 | Not implemented |
 | ST 429-8 | D-Cinema Packing List | Not implemented |
 | ST 2067-100:2014 | Output Profile List | Not implemented |

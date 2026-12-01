@@ -6,12 +6,12 @@
 <script src="/imferno/pr-136/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-136/static/css/styles.e501039d14.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-136/static/js/async/route-085c624368b3.8c8618b4da.js" as="script">
+<link rel="preload" href="/imferno/pr-136/static/js/async/route-085c624368b3.80b0fcbf5c.js" as="script">
 <script defer src="/imferno/pr-136/static/js/styles.6227844a5b.js"></script>
 <script defer src="/imferno/pr-136/static/js/lib-react.365a600316.js"></script>
 <script defer src="/imferno/pr-136/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/pr-136/static/js/f.064669a3ba.js"></script>
-<script defer src="/imferno/pr-136/static/js/index.f4715d1409.js"></script>
+<script defer src="/imferno/pr-136/static/js/index.b915e2048c.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.5">
 <link rel="alternate" type="text/markdown" href="/imferno/pr-136/guide/validation.md">
@@ -27,7 +27,7 @@
 <p><strong>Package structure</strong> — the Asset Map, Volume Index and Packing Lists (ST 429-9, ST 429-8, ST 2067-2): every asset present, sizes as declared, UUIDs that resolve and are unique, Basic Map Profile v2 paths.</p>
 <p><strong>Documents</strong> — CPLs, OPLs and Sidecar Composition Maps against their XML schemas; CPLs against ST 2067-3 and the ST 2067-2 Core Constraints.</p>
 <p><strong>MXF track files</strong> — the header metadata of each track file (ST 377-1, ST 377-4, ST 2067-2, ST 2067-5): partitions, operational pattern, essence descriptors and audio labels, and whether they match the CPL. Essence is not decoded.</p>
-<p><strong>Applications and plug-ins</strong> — Application #2 (ST 2067-20), Application #2E (ST 2067-21), IAB (ST 2067-201), ISXD (ST 2067-202), and in part the S-ADM (ST 2067-203) and ADM (ST 2067-204) audio plug-ins.</p>
+<p><strong>Applications and plug-ins</strong> — Application #2 (ST 2067-20), Application #2E (ST 2067-21), Application #5 ACES (ST 2067-50, on the CPL only), IAB (ST 2067-201), ISXD (ST 2067-202), and in part the S-ADM (ST 2067-203) and ADM (ST 2067-204) audio plug-ins.</p>
 <p><strong>Hash validation</strong> — SHA-1/SHA-256 against PKL declarations (on by default for a package on local disk in the CLI, the Rust API and <code>@imferno/node</code>&#x27;s <code>validatePath</code> / <code>validateUri</code>; opt out with <code>--skip-hashes</code> / <code>skip_hashes</code> / <code>skipHashes</code>, or skip every disk read with <code>--skip-disk-checks</code> / <code>skip_disk_checks</code> / <code>skipDiskChecks</code>).</p>
 <p>Presence, size, hash and MXF header checks need the package&#x27;s files on local disk. For S3 input (<code>s3://</code>) only the XML is read, and for in-memory XML (the Rust API with plain file names) there are no files: the checks do not run, and the report says so with an <code>IMFERNO:Package/DiskChecksNotRun</code> info notice, unless the disk checks were turned off on request. The in-memory JS entry points (<code>validate</code> / <code>buildReport</code> in <code>@imferno/node</code> and <code>@imferno/wasm</code>) have no disk by definition: their disk checks are always off and they report no notice.</p>
 <p>What each standard&#x27;s checks cover, and what they do not, is listed in <a href="/imferno/pr-136/reference/standards" class="rp-link">Standards Coverage</a>.</p>

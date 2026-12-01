@@ -59,6 +59,7 @@ What imferno checks, per standard. Most rows are partial: the [full table](/imfe
 | ST 2067-9 | Sidecar Composition Map | 2018 | Partial |
 | ST 2067-20 | Application #2 | 2013, 2016 | Partial |
 | ST 2067-21 | Application #2E | 2014, 2016, 2020, 2023, 2026 | Partial |
+| ST 2067-50 | Application #5 ACES | 2018 | Partial |
 | ST 2067-201 | Immersive Audio Bitstream Level 0 Plug-in | 2019, 2021, 2026 | Partial |
 | ST 2067-202 | Isochronous Stream of XML Documents (ISXD) Plug-in | 2023 | Partial |
 | ST 2067-203 | Audio with Frame-based S-ADM Metadata Plug-in | 2023 | Partial |
@@ -71,6 +72,7 @@ What imferno checks, per standard. Most rows are partial: the [full table](/imfe
 | ST 377-41 | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | — | Not checked |
 | ST 379-2 | MXF Constrained Generic Container | — | Not checked |
 | ST 422 | Mapping JPEG 2000 Codestreams into the MXF Generic Container | — | Not checked |
+| ST 2065-5 | Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container | 2016 | Partial |
 
 If imferno is useful to your workflow, consider [sponsoring the project](https://github.com/sponsors/jpwesselink).
 

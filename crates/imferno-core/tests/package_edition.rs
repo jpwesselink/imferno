@@ -905,3 +905,215 @@ fn empty_asset_list_of_a_2013_package_is_reported_under_2067_2() {
         "{report}"
     );
 }
+
+// ── ApplicationCplMismatch: an Application whose CPL format is not the CPL's ──
+
+use imferno_core::catalogue::st2067_2::ApplicationCplMismatch;
+
+fn multiple_values_cpl() -> String {
+    std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-data/ApplicationIdentification/CPL-multiple-values-supported.xml"),
+    )
+    .unwrap()
+}
+
+/// That CPL (2013 namespaces) with `app_ids` as its ApplicationIdentification,
+/// moved to the 2016 namespaces when `ns2016`.
+fn cpl_listing(app_ids: &str, ns2016: bool) -> String {
+    let xml = multiple_values_cpl().replace(
+        "http://www.smpte-ra.org/schemas/2067-20/2016 http://www.smpte-ra.org/schemas/2067-21/2016",
+        app_ids,
+    );
+    assert!(xml.contains(app_ids));
+    if ns2016 {
+        xml.replace("2067-3/2013", "2067-3/2016")
+            .replace("2067-2/2013", "2067-2/2016")
+    } else {
+        xml
+    }
+}
+
+/// The ApplicationCplMismatch findings of a CPL, as (message, code, severity).
+fn mismatches(xml: &str) -> Vec<(String, String, imferno_core::Severity)> {
+    let cpl = imferno_core::cpl::parse_cpl(xml).unwrap();
+    imferno_core::validation::validate_cpl(&cpl)
+        .into_iter()
+        .filter(|i| i.is(&ApplicationCplMismatch))
+        .map(|i| (i.message, i.code, i.severity))
+        .collect()
+}
+
+const APP2E_2014: &str = "http://www.smpte-ra.org/schemas/2067-21/2014";
+const APP2E_2016: &str = "http://www.smpte-ra.org/schemas/2067-21/2016";
+const APP2_2013: &str = "http://www.smpte-ra.org/schemas/2067-20/2013";
+const APP2_2016: &str = "http://www.smpte-ra.org/schemas/2067-20/2016";
+
+/// The test-data CPL lists App #2 2016 and App #2E 2016 in the 2013
+/// namespace: one Warning per Application, against the CPL's own edition.
+#[test]
+fn application_cpl_mismatch_is_one_warning_per_application() {
+    let found = mismatches(&multiple_values_cpl());
+    let messages: Vec<&str> = found.iter().map(|(m, _, _)| m.as_str()).collect();
+    assert_eq!(
+        messages,
+        [
+            "This CPL claims App #2 2016 but uses the 2013 CPL format; App #2 2016 expects the \
+             2016 format.",
+            "This CPL claims App #2E 2016 but uses the 2013 CPL format; App #2E 2016 expects \
+             the 2016 format.",
+        ]
+    );
+    for (_, code, severity) in &found {
+        assert_eq!(code, "ST2067-2:2013:6.1/ApplicationCplMismatch");
+        assert_eq!(*severity, imferno_core::Severity::Warning);
+    }
+}
+
+/// App #2 (ST 2067-20) alone takes the same path.
+#[test]
+fn application_cpl_mismatch_for_app2() {
+    let found = mismatches(&cpl_listing(APP2_2016, false));
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(found[0].0.starts_with("This CPL claims App #2 2016 "));
+    assert!(mismatches(&cpl_listing(APP2_2013, false)).is_empty());
+}
+
+/// The reverse: a 2016-namespace CPL listing App #2E 2014 or App #2 2013
+/// (both ST 2067-2:2013, which cites ST 2067-3:2013).
+#[test]
+fn application_cpl_mismatch_reverse_direction() {
+    for (uri, short) in [(APP2E_2014, "App #2E 2014"), (APP2_2013, "App #2 2013")] {
+        let found = mismatches(&cpl_listing(uri, true));
+        assert_eq!(found.len(), 1, "{uri}: {found:#?}");
+        assert_eq!(
+            found[0].0,
+            format!(
+                "This CPL claims {short} but uses the 2016 CPL format; {short} expects the 2013 \
+                 format."
+            )
+        );
+        assert_eq!(found[0].2, imferno_core::Severity::Warning);
+    }
+    assert!(mismatches(&cpl_listing(APP2E_2016, true)).is_empty());
+}
+
+/// Mixed claims (App #2E 2014 and 2016): only the one the format does not
+/// match is reported, in either namespace.
+#[test]
+fn application_cpl_mismatch_with_mixed_claims() {
+    let both = format!("{APP2E_2014} {APP2E_2016}");
+    let in_2013 = mismatches(&cpl_listing(&both, false));
+    assert_eq!(in_2013.len(), 1, "{in_2013:#?}");
+    assert!(in_2013[0].0.starts_with("This CPL claims App #2E 2016 "));
+    let in_2016 = mismatches(&cpl_listing(&both, true));
+    assert_eq!(in_2016.len(), 1, "{in_2016:#?}");
+    assert!(in_2016[0].0.starts_with("This CPL claims App #2E 2014 "));
+}
+
+/// The CPL-level findings of ST 2067-2 and ST 2067-3 in `issues` are all of
+/// `edition`.
+fn cpl_findings_are_of(issues: &[&ValidationIssue], edition: &str) {
+    for i in issues.iter().filter(|i| {
+        i.location.cpl_id.is_some()
+            && matches!(
+                i.spec,
+                imferno_core::Spec::St2067_2 | imferno_core::Spec::St2067_3
+            )
+    }) {
+        assert_eq!(i.edition, edition, "{}", i.code);
+    }
+}
+
+/// MERIDIAN (2013 namespace, App #2E 2016): the Warning leads the warnings,
+/// the CPL stays ST 2067-2:2013 / ST 2067-3:2013 with its EditionConflict,
+/// and switching the rule off changes no edition and keeps that notice.
+#[test]
+fn application_cpl_mismatch_does_not_change_the_cpl_edition() {
+    let pkg = package("MERIDIAN_Netflix_Photon_161006");
+    for off in [false, true] {
+        let mut options = ValidationOptions {
+            skip_disk_checks: true,
+            ..Default::default()
+        };
+        if off {
+            options.rules.set_raw(
+                "ST2067-2/ApplicationCplMismatch".into(),
+                imferno_core::diagnostics::RuleSeverity::Off,
+            );
+        }
+        let report = pkg.validate(&options);
+        let issues = all(&report);
+        let found: Vec<_> = issues
+            .iter()
+            .filter(|i| i.is(&ApplicationCplMismatch))
+            .collect();
+        if off {
+            assert!(found.is_empty());
+        } else {
+            assert_eq!(found.len(), 1, "{issues:#?}");
+            assert!(report.warnings[0].is(&ApplicationCplMismatch));
+            assert_eq!(found[0].code, "ST2067-2:2013:6.1/ApplicationCplMismatch");
+        }
+        assert!(report.errors.iter().all(|i| !i.is(&ApplicationCplMismatch)));
+        let conflict = issues
+            .iter()
+            .find(|i| i.is(&imferno::EditionConflict))
+            .unwrap_or_else(|| panic!("off={off}: {issues:#?}"));
+        assert!(
+            conflict.message.starts_with(
+                "This CPL's namespace says ST 2067-2:2013 but its contents say ST 2067-2:2016"
+            ),
+            "{}",
+            conflict.message
+        );
+        cpl_findings_are_of(&issues, "2013");
+    }
+}
+
+fn sol_levante() -> Imferno {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../docs/docs/public/samples/sol-levante");
+    Imferno::parse(read_dir(&dir).unwrap()).expect("package parses")
+}
+
+/// Sol Levante: a 2016/PKL Packing List (ST 2067-2:2016 or 2020) and a
+/// 2013-format CPL listing App #2E 2016 (ST 2067-2:2016). The package uses
+/// ST 2067-2:2016, the one edition the Packing List and the Application
+/// name, and says so (EditionConflict); the CPL stays ST 2067-2:2013.
+#[test]
+fn sol_levante_package_edition_names_the_conflict() {
+    let pkg = sol_levante();
+    let e = pkg.package_edition(&Default::default());
+    assert_eq!(e.edition, St2067_2Edition::V2016, "{e:?}");
+    assert!(e.determined);
+    assert_eq!(e.assumed, None);
+    let conflict = e.conflict.expect("conflict announced");
+    assert!(
+        conflict.starts_with(
+            "The Packing List says ST 2067-2:2016 or 2020 but a CPL uses the 2013 CPL format; \
+             checked against ST 2067-2:2016."
+        ),
+        "{conflict}"
+    );
+    for needle in [
+        "`http://www.smpte-ra.org/schemas/2067-2/2016/PKL` is used by ST 2067-2:2016 and \
+         ST 2067-2:2020",
+        "uses the 2013 CPL format (namespace `http://www.smpte-ra.org/schemas/2067-3/2013`), \
+         which follows ST 2067-2:2013",
+        "lists an Application referencing ST 2067-2:2016 (App #2E 2016, ST 2067-21:2016)",
+    ] {
+        assert!(conflict.contains(needle), "{needle}: {conflict}");
+    }
+    assert!(!conflict.contains("is ST 2067-2:2016"), "{conflict}");
+
+    let report = pkg.validate(&ValidationOptions::default());
+    let issues = all(&report);
+    assert!(report.warnings[0].is(&ApplicationCplMismatch));
+    assert!(report.errors.iter().all(|i| !i.is(&ApplicationCplMismatch)));
+    assert!(!issues.iter().any(|i| i.is(&imferno::EditionAssumed)));
+    assert!(issues
+        .iter()
+        .any(|i| i.is(&imferno::EditionConflict) && i.location.cpl_id.is_none()));
+    cpl_findings_are_of(&issues, "2013");
+}

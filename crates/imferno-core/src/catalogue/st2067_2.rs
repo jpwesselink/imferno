@@ -921,6 +921,21 @@ pub static NotImfCompositionPlaylist: Rule<E> = Rule {
     ],
 };
 
+/// The CPL lists an Application whose dated references lead to another
+/// ST 2067-3 edition than the CPL's namespace. An interpretation (Warning):
+/// no edition requires the CPL to be an instance of that ST 2067-3 edition.
+pub static ApplicationCplMismatch: Rule<E> = Rule {
+    name: "ApplicationCplMismatch",
+    category: Category::Structure,
+    description: "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21) whose dated references lead to a Composition Playlist of another ST 2067-3 edition than the CPL's namespace (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace). Reported as an interpretation; the CPL's editions are still those its own contents name.",
+    example: Some("<CompositionPlaylist xmlns=\"http://www.smpte-ra.org/schemas/2067-3/2013\">… <ApplicationIdentification>http://www.smpte-ra.org/schemas/2067-21/2016</ApplicationIdentification>"),
+    editions: &[
+        checked(E::V2013, "6.1", Shall).severity(Severity::Warning).reason("Each unique item of ApplicationIdentification shall identify an Application to which the Composition conforms; that the Application's CPL format follows from its dated references is an interpretation, not a requirement of the text.").interpret("App #2 2013 and App #2E 2014 apply ST 2067-2:2013, which cites ST 2067-3:2013; App #2 2016 and App #2E 2016 apply ST 2067-2:2016, which cites ST 2067-3:2016 (§3, §6.11). No edition of ST 2067-2 says the Composition Playlist shall be an instance of the ST 2067-3 edition it cites (its schema import's shall covers only the Core Constraints elements), so a CPL in the namespace of another ST 2067-3 edition than its Application expects is reported, not failed. Open: whether such a CPL can conform to that Application.", None),
+        checked(E::V2016, "6.1", Shall).severity(Severity::Warning).reason("Each unique item of ApplicationIdentification shall identify an Application to which the Composition conforms; that the Application's CPL format follows from its dated references is an interpretation, not a requirement of the text.").interpret("App #2 2013 and App #2E 2014 apply ST 2067-2:2013, which cites ST 2067-3:2013; App #2 2016 and App #2E 2016 apply ST 2067-2:2016, which cites ST 2067-3:2016 (§3, §6.11). No edition of ST 2067-2 says the Composition Playlist shall be an instance of the ST 2067-3 edition it cites (its schema import's shall covers only the Core Constraints elements), so a CPL in the namespace of another ST 2067-3 edition than its Application expects is reported, not failed. Open: whether such a CPL can conform to that Application.", None),
+        checked(E::V2020, "6.1", May).severity(Severity::Warning).reason("§6.1 states, with no shall, that each item of ApplicationIdentification identifies an Application to which the Composition conforms; that the Application's CPL format follows from its dated references is an interpretation.").interpret("App #2 2013 and App #2E 2014 apply ST 2067-2:2013, which cites ST 2067-3:2013; App #2 2016 and App #2E 2016 apply ST 2067-2:2016, which cites ST 2067-3:2016 (§3, §6.11). No edition of ST 2067-2 says the Composition Playlist shall be an instance of the ST 2067-3 edition it cites (its schema import's shall covers only the Core Constraints elements), so a CPL in the namespace of another ST 2067-3 edition than its Application expects is reported, not failed. Open: whether such a CPL can conform to that Application.", None),
+    ],
+};
+
 /// The Packing List gives a Track File a media type other than application/mxf.
 pub static TrackFileMediaType: Rule<E> = Rule {
     name: "TrackFileMediaType",
@@ -1080,6 +1095,7 @@ pub static AssetIdNotType5: Rule<E> = Rule {
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NotImfCompositionPlaylist,
+    &ApplicationCplMismatch,
     &ApplicationIdentificationMissing,
     &ApplicationIdentificationDuplicate,
     &PklMalformedXml,

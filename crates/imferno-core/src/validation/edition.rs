@@ -1293,6 +1293,65 @@ fn core_candidates(ns: &CplNamespace) -> Option<&'static [St2067_2Edition]> {
     }
 }
 
+/// An Application a CPL lists in its ApplicationIdentification (App #2 or
+/// App #2E), and the ST 2067-2 edition its dated references apply.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApplicationClaim {
+    /// Its short name, `App #2E 2016`.
+    pub short: String,
+    /// Its spec and edition, `ST 2067-21:2016`.
+    pub spec: String,
+    /// The ST 2067-2 edition it references.
+    pub core: St2067_2Edition,
+}
+
+/// The Applications (App #2, App #2E) the CPL's ApplicationIdentification
+/// lists, in order.
+pub fn application_claims(cpl: &CompositionPlaylist) -> Vec<ApplicationClaim> {
+    let app_ids = cpl
+        .extension_properties
+        .as_ref()
+        .and_then(|e| e.application_identification.as_deref())
+        .unwrap_or_default();
+    app_ids
+        .split_whitespace()
+        .filter_map(|uri| {
+            if let Some(app) = App2Edition::from_application_identification(uri) {
+                let year = &app.name()["ST 2067-20:".len()..];
+                return Some(ApplicationClaim {
+                    short: format!("App #2 {year}"),
+                    spec: app.name().to_string(),
+                    core: core_edition_of_app2(app),
+                });
+            }
+            let app = App2EEdition::from_application_identification(uri)?;
+            let spec = app.name().split(' ').take(2).collect::<Vec<_>>().join(" ");
+            let year = spec["ST 2067-21:".len()..].to_string();
+            Some(ApplicationClaim {
+                short: format!("App #2E {year}"),
+                spec,
+                core: core_edition_of_app2e(app),
+            })
+        })
+        .collect()
+}
+
+/// The Applications the CPL lists whose ST 2067-2 edition its namespace
+/// does not allow: each references an ST 2067-2 edition that cites another
+/// ST 2067-3 edition (ST 2067-2:2013 → 2067-3:2013, 2016 → 2016, 2020 →
+/// 2020) than the CPL's namespace. Reported as `ApplicationCplMismatch`, an
+/// interpretation (a Warning); the CPL's edition is not changed by it.
+/// Empty for a CPL outside IMF.
+pub fn applications_outside_namespace(cpl: &CompositionPlaylist) -> Vec<ApplicationClaim> {
+    let Some(allowed) = core_candidates(&cpl.namespace) else {
+        return Vec::new();
+    };
+    application_claims(cpl)
+        .into_iter()
+        .filter(|c| !allowed.contains(&c.core))
+        .collect()
+}
+
 /// The ST 2067-2 edition an App #2E edition references: ST 2067-21:2014 and
 /// :2016 apply ST 2067-20:2013 / :2016, which reference ST 2067-2:2013 /
 /// :2016; ST 2067-21:2020, :2023 and :2026 reference ST 2067-2:2020.

@@ -1846,6 +1846,9 @@ impl Imferno {
     /// 3. The CPLs whose Core Constraints edition is determined
     ///    ([`crate::validation::cpl_core_edition`], the resolution the CPL
     ///    validators use) name the edition.
+    /// 4. When a CPL's edition is not one the Packing Lists allow, the
+    ///    Applications it lists may name one that is
+    ///    (`package_edition_from_applications`); the conflict is announced.
     ///
     /// When that leaves more than one edition, the newest is used and
     /// `assumed` says so ([`crate::validation::resolve_edition`]).
@@ -1934,7 +1937,107 @@ impl Imferno {
             Some(c) => c,
         };
 
-        resolve_edition("the package", &namespace, &candidates, &evidence)
+        self.package_edition_from_applications(&namespace, &candidates, &evidence)
+            .unwrap_or_else(|| resolve_edition("the package", &namespace, &candidates, &evidence))
+    }
+
+    /// When the Packing Lists allow several ST 2067-2 editions (the
+    /// `2067-2/2016/PKL` namespace: 2016 and 2020) and the format of a CPL
+    /// allows none of them, the Applications that CPL lists may: the one
+    /// edition left by the Packing Lists, the formats of the CPLs that fit,
+    /// and the editions the Applications of the others reference is applied,
+    /// and the contradiction is announced (EditionConflict). `None` when
+    /// that leaves no or several editions ([`resolve_edition`] decides).
+    fn package_edition_from_applications(
+        &self,
+        namespace: &str,
+        candidates: &[St2067_2Edition],
+        evidence: &[crate::validation::Evidence<St2067_2Edition>],
+    ) -> Option<PackageEdition> {
+        use crate::diagnostics::Edition;
+        if candidates.len() < 2
+            || evidence.is_empty()
+            || candidates
+                .iter()
+                .any(|c| evidence.iter().all(|ev| ev.editions.contains(c)))
+        {
+            return None;
+        }
+        let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
+        cpls.sort_by_key(|c| c.id.to_string());
+        let mut left = candidates.to_vec();
+        let mut against = Vec::new();
+        for cpl in cpls {
+            let Some(own) = crate::validation::cpl_core_edition(cpl).filter(|c| c.determined)
+            else {
+                continue;
+            };
+            if candidates.contains(&own.edition) {
+                left.retain(|e| *e == own.edition);
+                continue;
+            }
+            let claims: Vec<_> = crate::validation::application_claims(cpl)
+                .into_iter()
+                .filter(|c| candidates.contains(&c.core))
+                .collect();
+            if claims.is_empty() {
+                return None;
+            }
+            left.retain(|e| claims.iter().any(|c| c.core == *e));
+            let format = match cpl.namespace {
+                crate::cpl::CplNamespace::Smpte2067_3_2013 => "2013",
+                _ => "2016",
+            };
+            let apps: Vec<String> = claims
+                .iter()
+                .map(|c| {
+                    format!(
+                        "an Application referencing ST 2067-2:{} ({}, {})",
+                        c.core.label(),
+                        c.short,
+                        c.spec
+                    )
+                })
+                .collect();
+            against.push((
+                format,
+                format!(
+                    "CPL {} uses the {format} CPL format (namespace `{}`), which follows \
+                     ST 2067-2:{}, and lists {}",
+                    cpl.id,
+                    cpl.namespace,
+                    own.edition.label(),
+                    apps.join(" and ")
+                ),
+            ));
+        }
+        let [edition] = left.as_slice() else {
+            return None;
+        };
+        let pkl: Vec<&str> = candidates.iter().map(|e| e.label()).collect();
+        let mut formats: Vec<&str> = against.iter().map(|(f, _)| *f).collect();
+        formats.dedup();
+        let whats: Vec<String> = against.into_iter().map(|(_, w)| w).collect();
+        Some(PackageEdition {
+            edition: *edition,
+            determined: true,
+            assumed: None,
+            pinned: None,
+            conflict: Some(format!(
+                "The Packing List says ST 2067-2:{} but a CPL uses the {} CPL format; checked \
+                 against ST 2067-2:{ed}. {} is used by ST 2067-2:{}. {}. ST 2067-2:{ed} is \
+                 the one edition both the Packing List and the CPL's Application name, so it \
+                 was used for the package; the CPL itself is checked against the edition of \
+                 its format. If you know the edition, pin it (coreSpec / \
+                 --core-spec).",
+                pkl.join(" or "),
+                formats.join(" and "),
+                namespace.replacen("its", "Its", 1),
+                pkl.join(" and ST 2067-2:"),
+                whats.join(". "),
+                ed = edition.label(),
+            )),
+        })
     }
 
     /// One notice naming the ST 429-9 edition assumed when the report holds
@@ -3209,6 +3312,12 @@ impl Imferno {
         self.emit_unlisted_essence(&mut report);
 
         Self::st429_9_edition_notice(&mut report, &edition);
+        // A CPL whose format is not the one its Application expects is the
+        // likely cause of findings that follow from the format: it leads its
+        // severity.
+        for list in [&mut report.errors, &mut report.warnings] {
+            list.sort_by_key(|i| !i.is(&st2067_2::ApplicationCplMismatch));
+        }
         report
     }
 

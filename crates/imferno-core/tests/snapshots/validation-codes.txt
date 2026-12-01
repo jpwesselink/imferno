@@ -65,6 +65,9 @@ ST429-9/SymbolicLink | 2014 | ST429-9:2014:A.2/SymbolicLink | Warning | should |
 ST2067-2/NotImfCompositionPlaylist | 2013 | ST2067-2:2013:6.1/NotImfCompositionPlaylist | Error | shall | verified
 ST2067-2/NotImfCompositionPlaylist | 2016 | ST2067-2:2016:6.1/NotImfCompositionPlaylist | Error | shall | verified
 ST2067-2/NotImfCompositionPlaylist | 2020 | ST2067-2:2020:6.1/NotImfCompositionPlaylist | Error | shall | verified
+ST2067-2/ApplicationCplMismatch | 2013 | ST2067-2:2013:6.1/ApplicationCplMismatch | Warning | shall | verified
+ST2067-2/ApplicationCplMismatch | 2016 | ST2067-2:2016:6.1/ApplicationCplMismatch | Warning | shall | verified
+ST2067-2/ApplicationCplMismatch | 2020 | ST2067-2:2020:6.1/ApplicationCplMismatch | Warning | may | verified
 ST2067-2/ApplicationIdentificationMissing | 2013 | ST2067-2:2013:6.1/ApplicationIdentificationMissing | Error | shall | verified
 ST2067-2/ApplicationIdentificationMissing | 2016 | ST2067-2:2016:6.1/ApplicationIdentificationMissing | Error | shall | verified
 ST2067-2/ApplicationIdentificationMissing | 2020 | ST2067-2:2020:6.1/ApplicationIdentificationMissing | Error | shall | verified

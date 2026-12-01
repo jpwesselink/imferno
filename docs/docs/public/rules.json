@@ -446,6 +446,12 @@
             },
             {
               "category": "Structure",
+              "code": "ST2067-2:2013:6.1/ApplicationCplMismatch",
+              "defaultSeverity": "warn",
+              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21) whose dated references lead to a Composition Playlist of another ST 2067-3 edition than the CPL's namespace (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace). Reported as an interpretation; the CPL's editions are still those its own contents name."
+            },
+            {
+              "category": "Structure",
               "code": "ST2067-2:2013:6.1/ApplicationIdentificationMissing",
               "defaultSeverity": "error",
               "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has none."
@@ -826,6 +832,12 @@
               "code": "ST2067-2:2016:6.1/NotImfCompositionPlaylist",
               "defaultSeverity": "error",
               "description": "The CPL is not an IMF Composition Playlist: its namespace is not an ST 2067-3 namespace (e.g. a D-Cinema ST 429-7 CPL). No ST 2067-3, Core Constraints or application rules are applied to it."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2016:6.1/ApplicationCplMismatch",
+              "defaultSeverity": "warn",
+              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21) whose dated references lead to a Composition Playlist of another ST 2067-3 edition than the CPL's namespace (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace). Reported as an interpretation; the CPL's editions are still those its own contents name."
             },
             {
               "category": "Structure",
@@ -1251,6 +1263,12 @@
               "code": "ST2067-2:2020:6.1/NotImfCompositionPlaylist",
               "defaultSeverity": "error",
               "description": "The CPL is not an IMF Composition Playlist: its namespace is not an ST 2067-3 namespace (e.g. a D-Cinema ST 429-7 CPL). No ST 2067-3, Core Constraints or application rules are applied to it."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2020:6.1/ApplicationCplMismatch",
+              "defaultSeverity": "warn",
+              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21) whose dated references lead to a Composition Playlist of another ST 2067-3 edition than the CPL's namespace (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace). Reported as an interpretation; the CPL's editions are still those its own contents name."
             },
             {
               "category": "Structure",

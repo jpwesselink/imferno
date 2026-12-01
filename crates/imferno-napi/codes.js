@@ -54,6 +54,7 @@ const codes = {
   },
   ST2067_2: {
     NotImfCompositionPlaylist: "ST2067-2/NotImfCompositionPlaylist",
+    ApplicationCplMismatch: "ST2067-2/ApplicationCplMismatch",
     ApplicationIdentificationMissing: "ST2067-2/ApplicationIdentificationMissing",
     ApplicationIdentificationDuplicate: "ST2067-2/ApplicationIdentificationDuplicate",
     PklMalformedXml: "ST2067-2/PklMalformedXml",

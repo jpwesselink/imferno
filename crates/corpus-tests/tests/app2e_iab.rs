@@ -376,7 +376,7 @@ fn iab_virtual_track_bit_depth_not_homogeneous() {
         assert_eq!(hits.len(), 1, "{code}: {hits:#?}");
         assert_eq!(hits[0].code, code);
         assert!(
-            hits[0].message.contains("QuantizationBits"),
+            hits[0].full_text().contains("QuantizationBits"),
             "{}",
             hits[0].message
         );
@@ -407,7 +407,7 @@ fn iab_virtual_track_sample_rate_not_homogeneous() {
     let hits = homogeneity(&issues);
     assert_eq!(hits.len(), 1, "{hits:#?}");
     assert!(
-        hits[0].message.contains("AudioSampleRate"),
+        hits[0].full_text().contains("AudioSampleRate"),
         "{}",
         hits[0].message
     );

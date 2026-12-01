@@ -721,23 +721,31 @@ impl App2E {
                 self.issue(
                     &st2067_21::ApplicationIdentification,
                     format!(
-                        "ApplicationIdentification is absent; {} requires it to include '{}'",
-                        self.edition.name(),
-                        uri
+                        "The CPL does not declare {} in its ApplicationIdentification.",
+                        self.edition.name()
                     ),
                 )
+                .with_detail(format!(
+                    "ApplicationIdentification is absent; {} requires it to include '{}'",
+                    self.edition.name(),
+                    uri
+                ))
                 .with_location(Location::new().with_cpl(cpl.id)),
             ),
             Some(app_id) if !application_identification_includes(app_id, uri) => issues.extend(
                 self.issue(
                     &st2067_21::AppIdMismatch,
                     format!(
-                        "ApplicationIdentification '{}' does not include the {} value '{}'",
-                        app_id,
-                        self.edition.name(),
-                        uri
+                        "The ApplicationIdentification does not include {}.",
+                        self.edition.name()
                     ),
                 )
+                .with_detail(format!(
+                    "ApplicationIdentification '{}' does not include the {} value '{}'",
+                    app_id,
+                    self.edition.name(),
+                    uri
+                ))
                 .with_location(Location::new().with_cpl(cpl.id)),
             ),
             Some(_) => {}
@@ -798,10 +806,10 @@ impl App2E {
                     // HT-J2K is added by the 2023 edition.
                     issues.extend(
                         self.issue(
-                            &st2067_21::J2KHtNotAllowed,
-                            "JPEG 2000 HT (ISO 15444-15) is not a JPEG 2000 profile of \
-                             ST 2067-21:2020 (Table 6)",
+                            &st2067_21::J2KHtNotAllowed, "HT-J2K (JPEG 2000 High Throughput) is not an image coding this edition allows.",
                         )
+.with_detail("JPEG 2000 HT (ISO 15444-15) is not a JPEG 2000 profile of \
+                             ST 2067-21:2020 (Table 6)")
                         .with_location(loc.clone()),
                     );
                 }
@@ -818,13 +826,13 @@ impl App2E {
                 {
                     issues.extend(
                         self.issue(
-                            &st2067_21::J2K4KResolution,
-                            format!(
+                            &st2067_21::J2K4KResolution, format!("The image size {stored_width}x{stored_height} is outside the JPEG 2000 IMF 4K profile."),
+                        )
+.with_detail(format!(
                                 "JPEG 2000 IMF 4K Profile does not support image resolution \
                                  ({}/{}); width must be 2049–4096, height 1–3112",
                                 stored_width, stored_height
-                            ),
-                        )
+                            ))
                         .with_location(loc.clone()),
                     );
                 }
@@ -838,13 +846,13 @@ impl App2E {
                 {
                     issues.extend(
                         self.issue(
-                            &st2067_21::J2K2KResolution,
-                            format!(
+                            &st2067_21::J2K2KResolution, format!("The image size {stored_width}x{stored_height} is outside the JPEG 2000 IMF 2K profile."),
+                        )
+.with_detail(format!(
                                 "JPEG 2000 IMF 2K Profile does not support image resolution \
                                  ({}/{}); width must be 1–2048, height 1–1556",
                                 stored_width, stored_height
-                            ),
-                        )
+                            ))
                         .with_location(loc.clone()),
                     );
                 }
@@ -853,12 +861,12 @@ impl App2E {
                 if !self.edition.allows_8k() {
                     // 2020 and 2023 Table 6 have no 8K column.
                     issues.extend(
-                    self.issue(&st2067_21::J2KProfileNotAllowed,
-                        format!(
+                    self.issue(&st2067_21::J2KProfileNotAllowed, format!("JPEG 2000 IMF 8K profiles are not allowed by {}.", self.edition.name()),
+                    )
+.with_detail(format!(
                             "JPEG 2000 IMF 8K profiles are not in the JPEG 2000 profile table of {}",
                             self.edition.name()
-                        ),
-                    )
+                        ))
                     .with_location(loc.clone()),
                 );
                 } else if !(stored_width > 4096
@@ -869,13 +877,13 @@ impl App2E {
                     // 2026 §6.5.2 Table 5: 8K column is 4097..8192 x 1..6224.
                     issues.extend(
                         self.issue(
-                            &st2067_21::J2K8KResolution,
-                            format!(
+                            &st2067_21::J2K8KResolution, format!("The image size {stored_width}x{stored_height} is outside the JPEG 2000 IMF 8K profile."),
+                        )
+.with_detail(format!(
                                 "JPEG 2000 IMF 8K Profile does not support image resolution \
                              ({}/{}); width must be 4097–8192, height 1–6224",
                                 stored_width, stored_height
-                            ),
-                        )
+                            ))
                         .with_location(loc.clone()),
                     );
                 }
@@ -889,13 +897,13 @@ impl App2E {
                 {
                     issues.extend(
                         self.issue(
-                            &st2067_21::J2KBcpResolution,
-                            format!(
+                            &st2067_21::J2KBcpResolution, format!("The image size {stored_width}x{stored_height} is outside the JPEG 2000 Broadcast Contribution profile."),
+                        )
+.with_detail(format!(
                                 "JPEG 2000 Broadcast Contribution Profile does not support image \
                                  resolution ({}/{}); width must be 1–3840, height 1–2160",
                                 stored_width, stored_height
-                            ),
-                        )
+                            ))
                         .with_location(loc.clone()),
                     );
                 }
@@ -908,6 +916,9 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::PictureEssenceCoding,
+                        "The image coding label names no JPEG 2000 profile or level.",
+                    )
+                    .with_detail(
                         "Picture Essence Coding is the JPEG 2000 node label \
                          (04010202.03010100), which identifies no JPEG 2000 profile or \
                          operating level",
@@ -920,20 +931,20 @@ impl App2E {
                     // 2023 §6.2.5 / 2026 §7.2.5 name the HT-J2K leaf label.
                     issues.extend(
                         self.issue(
-                            &st2067_21::PictureEssenceCoding,
-                            "Picture Essence Coding is the HT-J2K node label \
-                             (04010202.03010800); ISO/IEC 15444-15 coding shall use \
-                             06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01",
+                            &st2067_21::PictureEssenceCoding, "The image coding label is the HT-J2K group label, not the HT-J2K coding label.",
                         )
+.with_detail("Picture Essence Coding is the HT-J2K node label \
+                             (04010202.03010800); ISO/IEC 15444-15 coding shall use \
+                             06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01")
                         .with_location(loc.clone()),
                     );
                 } else {
                     issues.extend(
                         self.issue(
-                            &st2067_21::J2KHtNotAllowed,
-                            "JPEG 2000 HT (ISO 15444-15) is not a JPEG 2000 profile of \
-                             ST 2067-21:2020 (Table 6)",
+                            &st2067_21::J2KHtNotAllowed, "HT-J2K (JPEG 2000 High Throughput) is not an image coding this edition allows.",
                         )
+.with_detail("JPEG 2000 HT (ISO 15444-15) is not a JPEG 2000 profile of \
+                             ST 2067-21:2020 (Table 6)")
                         .with_location(loc.clone()),
                     );
                 }
@@ -988,11 +999,12 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::J2KRequired,
-                        format!(
-                            "PictureCompression shall be JPEG 2000 for App2E, found: {}",
-                            codec
-                        ),
+                        format!("The image is coded as {codec}; App #2E requires JPEG 2000."),
                     )
+                    .with_detail(format!(
+                        "PictureCompression shall be JPEG 2000 for App2E, found: {}",
+                        codec
+                    ))
                     .with_location(loc.clone()),
                 );
             } else {
@@ -1007,12 +1019,12 @@ impl App2E {
         if let Some(ref fl) = rgba.frame_layout {
             if fl != "FullFrame" && fl != "SeparateFields" {
                 issues.extend(
-                    self.issue(&st2067_21::FrameLayout,
-                        format!(
+                    self.issue(&st2067_21::FrameLayout, format!("The image FrameLayout is {fl}; it must be full frame or separate fields."),
+                    )
+.with_detail(format!(
                             "FrameLayout shall be FullFrame (00h) or SeparateFields (01h), found: {}",
                             fl
-                        ),
-                    )
+                        ))
                     .with_location(loc.clone()),
                 );
             }
@@ -1030,7 +1042,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::StoredF2Offset,
-                    "StoredF2Offset shall not be present",
+                    "The image descriptor has StoredF2Offset, which is not allowed.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1041,12 +1053,12 @@ impl App2E {
             if let Some(stored_w) = rgba.stored_width {
                 if sw != stored_w {
                     issues.extend(
-                        self.issue(&st2067_21::SampledWidth,
-                            format!(
+                        self.issue(&st2067_21::SampledWidth, format!("The image SampledWidth {sw} differs from StoredWidth {stored_w}."),
+                        )
+.with_detail(format!(
                                 "SampledWidth ({}) shall not be present or shall be equal to StoredWidth ({})",
                                 sw, stored_w
-                            ),
-                        )
+                            ))
                         .with_location(loc.clone()),
                     );
                 }
@@ -1058,12 +1070,12 @@ impl App2E {
             if let Some(stored_h) = rgba.stored_height {
                 if sh != stored_h {
                     issues.extend(
-                        self.issue(&st2067_21::SampledHeight,
-                            format!(
+                        self.issue(&st2067_21::SampledHeight, format!("The image SampledHeight {sh} differs from StoredHeight {stored_h}."),
+                        )
+.with_detail(format!(
                                 "SampledHeight ({}) shall not be present or shall be equal to StoredHeight ({})",
                                 sh, stored_h
-                            ),
-                        )
+                            ))
                         .with_location(loc.clone()),
                     );
                 }
@@ -1076,11 +1088,12 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::SampledXOffset,
-                        format!(
-                            "SampledXOffset shall not be present or shall be 0, found: {}",
-                            sxo
-                        ),
+                        format!("The image SampledXOffset is {sxo}; it must be 0 or absent."),
                     )
+                    .with_detail(format!(
+                        "SampledXOffset shall not be present or shall be 0, found: {}",
+                        sxo
+                    ))
                     .with_location(loc.clone()),
                 );
             }
@@ -1092,11 +1105,12 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::SampledYOffset,
-                        format!(
-                            "SampledYOffset shall not be present or shall be 0, found: {}",
-                            syo
-                        ),
+                        format!("The image SampledYOffset is {syo}; it must be 0 or absent."),
                     )
+                    .with_detail(format!(
+                        "SampledYOffset shall not be present or shall be 0, found: {}",
+                        syo
+                    ))
                     .with_location(loc.clone()),
                 );
             }
@@ -1107,7 +1121,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::AlphaTransparency,
-                    "AlphaTransparency shall not be present",
+                    "The image descriptor has AlphaTransparency, which is not allowed.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1118,7 +1132,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::ImageAlignmentOffset,
-                    "ImageAlignmentOffset shall not be present",
+                    "The image descriptor has ImageAlignmentOffset, which is not allowed.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1129,7 +1143,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::ImageStartOffset,
-                    "ImageStartOffset shall not be present",
+                    "The image descriptor has ImageStartOffset, which is not allowed.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1140,7 +1154,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::ImageEndOffset,
-                    "ImageEndOffset shall not be present",
+                    "The image descriptor has ImageEndOffset, which is not allowed.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1151,8 +1165,7 @@ impl App2E {
             if fl == "FullFrame" && rgba.field_dominance.is_some() {
                 issues.extend(
                     self.issue(
-                        &st2067_21::FieldDominance,
-                        "FieldDominance shall not be present for progressive (FullFrame) content",
+                        &st2067_21::FieldDominance, "The image descriptor has FieldDominance, which progressive images must not have.",
                     )
                     .with_location(loc.clone()),
                 );
@@ -1161,7 +1174,7 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::FieldDominance,
-                        "FieldDominance shall be present for interlaced (SeparateFields) content",
+                        "The image descriptor has no FieldDominance, which interlaced images need.",
                     )
                     .with_location(loc.clone()),
                 );
@@ -1180,8 +1193,9 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::ColorPrimariesUnknown,
-                        format!("Unrecognized ColorPrimaries UL: {}", cp),
+                        "The image ColorPrimaries is not a known color primaries label.",
                     )
+                    .with_detail(format!("Unrecognized ColorPrimaries UL: {}", cp))
                     .with_location(loc.clone()),
                 );
             }
@@ -1189,7 +1203,7 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::ColorPrimariesMissing,
-                        "ColorPrimaries shall be present",
+                        "The image descriptor has no ColorPrimaries.",
                     )
                     .with_location(loc.clone()),
                 );
@@ -1202,9 +1216,9 @@ impl App2E {
             Some(tc) if matches!(tc, TransferCharacteristic::Unknown(_)) => {
                 issues.extend(
                     self.issue(
-                        &st2067_21::TransferCharacteristicUnknown,
-                        format!("Unrecognized TransferCharacteristic UL: {}", tc),
+                        &st2067_21::TransferCharacteristicUnknown, "The image TransferCharacteristic is not a known transfer characteristic label.",
                     )
+.with_detail(format!("Unrecognized TransferCharacteristic UL: {}", tc))
                     .with_location(loc.clone()),
                 );
             }
@@ -1212,7 +1226,7 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::TransferCharacteristicMissing,
-                        "TransferCharacteristic shall be present",
+                        "The image descriptor has no TransferCharacteristic.",
                     )
                     .with_location(loc.clone()),
                 );
@@ -1227,7 +1241,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::ComponentMaxRef,
-                    "ComponentMaxRef shall be present",
+                    "The image descriptor has no ComponentMaxRef.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1238,7 +1252,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::ComponentMinRef,
-                    "ComponentMinRef shall be present",
+                    "The image descriptor has no ComponentMinRef.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1249,12 +1263,12 @@ impl App2E {
             Some(sd) if sd != "ScanningDirection_LeftToRightTopToBottom" => {
                 issues.extend(
                     self.issue(
-                        &st2067_21::ScanningDirection,
-                        format!(
+                        &st2067_21::ScanningDirection, format!("The image ScanningDirection is {sd}; it must be left to right, top to bottom."),
+                    )
+.with_detail(format!(
                             "ScanningDirection shall be 00h (LeftToRightTopToBottom), found: {}",
                             sd
-                        ),
-                    )
+                        ))
                     .with_location(loc.clone()),
                 );
             }
@@ -1262,7 +1276,7 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::ScanningDirection,
-                        "ScanningDirection shall be present",
+                        "The image descriptor has no ScanningDirection.",
                     )
                     .with_location(loc.clone()),
                 );
@@ -1273,24 +1287,33 @@ impl App2E {
         // Table 10: AlphaMaxRef — shall not be present
         if rgba.alpha_max_ref.is_some() {
             issues.extend(
-                self.issue(&st2067_21::AlphaMaxRef, "AlphaMaxRef shall not be present")
-                    .with_location(loc.clone()),
+                self.issue(
+                    &st2067_21::AlphaMaxRef,
+                    "The image descriptor has AlphaMaxRef, which is not allowed.",
+                )
+                .with_location(loc.clone()),
             );
         }
 
         // Table 10: AlphaMinRef — shall not be present
         if rgba.alpha_min_ref.is_some() {
             issues.extend(
-                self.issue(&st2067_21::AlphaMinRef, "AlphaMinRef shall not be present")
-                    .with_location(loc.clone()),
+                self.issue(
+                    &st2067_21::AlphaMinRef,
+                    "The image descriptor has AlphaMinRef, which is not allowed.",
+                )
+                .with_location(loc.clone()),
             );
         }
 
         // Table 10: Palette — shall not be present
         if rgba.palette.is_some() {
             issues.extend(
-                self.issue(&st2067_21::Palette, "Palette shall not be present")
-                    .with_location(loc.clone()),
+                self.issue(
+                    &st2067_21::Palette,
+                    "The image descriptor has Palette, which is not allowed.",
+                )
+                .with_location(loc.clone()),
             );
         }
 
@@ -1299,7 +1322,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::PaletteLayout,
-                    "PaletteLayout shall not be present",
+                    "The image descriptor has PaletteLayout, which is not allowed.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1327,13 +1350,13 @@ impl App2E {
                     if min_ref != expected_min || max_ref != expected_max {
                         issues.extend(
                             self.issue(
-                                &st2067_21::ComponentRefValues,
-                                format!(
+                                &st2067_21::ComponentRefValues, format!("The image ComponentMinRef {min_ref} and ComponentMaxRef {max_ref} do not match its bit depth."),
+                            )
+.with_detail(format!(
                                     "ComponentMinRef={}, ComponentMaxRef={} do not match \
                                      {:?} at {} bits (expected min={}, max={})",
                                     min_ref, max_ref, qe, bd, expected_min, expected_max
-                                ),
-                            )
+                                ))
                             .with_location(loc.clone()),
                         );
                     }
@@ -1343,16 +1366,16 @@ impl App2E {
                 // pair cannot be any row of the table.
                 issues.extend(
                     self.issue(
-                        &st2067_21::ComponentRefValues,
-                        format!(
+                        &st2067_21::ComponentRefValues, format!("The image ComponentMinRef {min_ref} and ComponentMaxRef {max_ref} are not a valid pair."),
+                    )
+.with_detail(format!(
                             "ComponentMinRef={}, ComponentMaxRef={} are not a pair of {}; \
                              ComponentMaxRef shall be 235/940/3760/60160 (QE.1) or \
                              255/1023/4095/65535 (QE.2)",
                             min_ref,
                             max_ref,
                             self.component_ref_table()
-                        ),
-                    )
+                        ))
                     .with_location(loc.clone()),
                 );
             }
@@ -1368,13 +1391,13 @@ impl App2E {
             {
                 issues.extend(
                     self.issue(
-                        &st2067_21::ColorSystem,
-                        format!(
+                        &st2067_21::ColorSystem, "The image ColorPrimaries and TransferCharacteristic form no known RGB color system.",
+                    )
+.with_detail(format!(
                             "ColorPrimaries={} + TransferCharacteristic={} does not form a \
                              recognized Color System for RGB",
                             cp, tc
-                        ),
-                    )
+                        ))
                     .with_location(loc.clone()),
                 );
             }
@@ -1417,11 +1440,12 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::J2KRequired,
-                        format!(
-                            "PictureCompression shall be JPEG 2000 for App2E, found: {}",
-                            codec
-                        ),
+                        format!("The image is coded as {codec}; App #2E requires JPEG 2000."),
                     )
+                    .with_detail(format!(
+                        "PictureCompression shall be JPEG 2000 for App2E, found: {}",
+                        codec
+                    ))
                     .with_location(loc.clone()),
                 );
             } else {
@@ -1436,12 +1460,12 @@ impl App2E {
         if let Some(ref fl) = cdci.frame_layout {
             if fl != "FullFrame" && fl != "SeparateFields" {
                 issues.extend(
-                    self.issue(&st2067_21::FrameLayout,
-                        format!(
+                    self.issue(&st2067_21::FrameLayout, format!("The image FrameLayout is {fl}; it must be full frame or separate fields."),
+                    )
+.with_detail(format!(
                             "FrameLayout shall be FullFrame (00h) or SeparateFields (01h), found: {}",
                             fl
-                        ),
-                    )
+                        ))
                     .with_location(loc.clone()),
                 );
             }
@@ -1459,7 +1483,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::StoredF2Offset,
-                    "StoredF2Offset shall not be present",
+                    "The image descriptor has StoredF2Offset, which is not allowed.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1470,12 +1494,12 @@ impl App2E {
             if let Some(stored_w) = cdci.stored_width {
                 if sw != stored_w {
                     issues.extend(
-                        self.issue(&st2067_21::SampledWidth,
-                            format!(
+                        self.issue(&st2067_21::SampledWidth, format!("The image SampledWidth {sw} differs from StoredWidth {stored_w}."),
+                        )
+.with_detail(format!(
                                 "SampledWidth ({}) shall not be present or shall be equal to StoredWidth ({})",
                                 sw, stored_w
-                            ),
-                        )
+                            ))
                         .with_location(loc.clone()),
                     );
                 }
@@ -1487,12 +1511,12 @@ impl App2E {
             if let Some(stored_h) = cdci.stored_height {
                 if sh != stored_h {
                     issues.extend(
-                        self.issue(&st2067_21::SampledHeight,
-                            format!(
+                        self.issue(&st2067_21::SampledHeight, format!("The image SampledHeight {sh} differs from StoredHeight {stored_h}."),
+                        )
+.with_detail(format!(
                                 "SampledHeight ({}) shall not be present or shall be equal to StoredHeight ({})",
                                 sh, stored_h
-                            ),
-                        )
+                            ))
                         .with_location(loc.clone()),
                     );
                 }
@@ -1505,11 +1529,12 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::SampledXOffset,
-                        format!(
-                            "SampledXOffset shall not be present or shall be 0, found: {}",
-                            sxo
-                        ),
+                        format!("The image SampledXOffset is {sxo}; it must be 0 or absent."),
                     )
+                    .with_detail(format!(
+                        "SampledXOffset shall not be present or shall be 0, found: {}",
+                        sxo
+                    ))
                     .with_location(loc.clone()),
                 );
             }
@@ -1521,11 +1546,12 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::SampledYOffset,
-                        format!(
-                            "SampledYOffset shall not be present or shall be 0, found: {}",
-                            syo
-                        ),
+                        format!("The image SampledYOffset is {syo}; it must be 0 or absent."),
                     )
+                    .with_detail(format!(
+                        "SampledYOffset shall not be present or shall be 0, found: {}",
+                        syo
+                    ))
                     .with_location(loc.clone()),
                 );
             }
@@ -1536,7 +1562,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::AlphaTransparency,
-                    "AlphaTransparency shall not be present",
+                    "The image descriptor has AlphaTransparency, which is not allowed.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1547,7 +1573,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::ImageAlignmentOffset,
-                    "ImageAlignmentOffset shall not be present",
+                    "The image descriptor has ImageAlignmentOffset, which is not allowed.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1558,7 +1584,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::ImageStartOffset,
-                    "ImageStartOffset shall not be present",
+                    "The image descriptor has ImageStartOffset, which is not allowed.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1569,7 +1595,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::ImageEndOffset,
-                    "ImageEndOffset shall not be present",
+                    "The image descriptor has ImageEndOffset, which is not allowed.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1580,8 +1606,7 @@ impl App2E {
             if fl == "FullFrame" && cdci.field_dominance.is_some() {
                 issues.extend(
                     self.issue(
-                        &st2067_21::FieldDominance,
-                        "FieldDominance shall not be present for progressive (FullFrame) content",
+                        &st2067_21::FieldDominance, "The image descriptor has FieldDominance, which progressive images must not have.",
                     )
                     .with_location(loc.clone()),
                 );
@@ -1590,7 +1615,7 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::FieldDominance,
-                        "FieldDominance shall be present for interlaced (SeparateFields) content",
+                        "The image descriptor has no FieldDominance, which interlaced images need.",
                     )
                     .with_location(loc.clone()),
                 );
@@ -1603,8 +1628,9 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::ColorPrimariesUnknown,
-                        format!("Unrecognized ColorPrimaries UL: {}", cp),
+                        "The image ColorPrimaries is not a known color primaries label.",
                     )
+                    .with_detail(format!("Unrecognized ColorPrimaries UL: {}", cp))
                     .with_location(loc.clone()),
                 );
             }
@@ -1612,7 +1638,7 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::ColorPrimariesMissing,
-                        "ColorPrimaries shall be present",
+                        "The image descriptor has no ColorPrimaries.",
                     )
                     .with_location(loc.clone()),
                 );
@@ -1625,9 +1651,9 @@ impl App2E {
             Some(tc) if matches!(tc, TransferCharacteristic::Unknown(_)) => {
                 issues.extend(
                     self.issue(
-                        &st2067_21::TransferCharacteristicUnknown,
-                        format!("Unrecognized TransferCharacteristic UL: {}", tc),
+                        &st2067_21::TransferCharacteristicUnknown, "The image TransferCharacteristic is not a known transfer characteristic label.",
                     )
+.with_detail(format!("Unrecognized TransferCharacteristic UL: {}", tc))
                     .with_location(loc.clone()),
                 );
             }
@@ -1635,7 +1661,7 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::TransferCharacteristicMissing,
-                        "TransferCharacteristic shall be present",
+                        "The image descriptor has no TransferCharacteristic.",
                     )
                     .with_location(loc.clone()),
                 );
@@ -1649,8 +1675,9 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::CodingEquationsUnknown,
-                        format!("Unrecognized CodingEquations UL: {}", ce),
+                        "The image CodingEquations is not a known coding equations label.",
                     )
+                    .with_detail(format!("Unrecognized CodingEquations UL: {}", ce))
                     .with_location(loc.clone()),
                 );
             }
@@ -1658,7 +1685,7 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::CodingEquationsMissing,
-                        "CodingEquations shall be present for Y'C'BC'R",
+                        "The image descriptor has no CodingEquations, which YCbCr images need.",
                     )
                     .with_location(loc.clone()),
                 );
@@ -1675,7 +1702,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::ComponentDepth,
-                    "ComponentDepth shall be present",
+                    "The image descriptor has no ComponentDepth.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1687,19 +1714,18 @@ impl App2E {
             Some(hs) if hs != 1 && hs != 2 => {
                 issues.extend(
                     self.issue(
-                        &st2067_21::HorizontalSubsampling,
-                        format!(
+                        &st2067_21::HorizontalSubsampling, format!("The image HorizontalSubsampling is {hs}; it must be 1 (4:4:4) or 2 (4:2:2)."),
+                    )
+.with_detail(format!(
                             "HorizontalSubsampling shall be 1 (4:4:4) or 2 (4:2:2), found: {}",
                             hs
-                        ),
-                    )
+                        ))
                     .with_location(loc.clone()),
                 );
             }
             None => {
                 issues.extend(
-                    self.issue(&st2067_21::HorizontalSubsampling,
-                        "HorizontalSubsampling shall be present and equal to 1 (4:4:4) or 2 (4:2:2)",
+                    self.issue(&st2067_21::HorizontalSubsampling, "The image descriptor has no HorizontalSubsampling; it must be 1 (4:4:4) or 2 (4:2:2).",
                     )
                     .with_location(loc.clone()),
                 );
@@ -1715,8 +1741,9 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::VerticalSubsampling,
-                    format!("VerticalSubsampling shall be 1, found: {}", vs),
+                    format!("The image VerticalSubsampling is {vs}; it must be 1."),
                 )
+                .with_detail(format!("VerticalSubsampling shall be 1, found: {}", vs))
                 .with_location(loc.clone()),
             );
         }
@@ -1727,8 +1754,9 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::ColorSiting,
-                        format!("ColorSiting shall be 0, found: {}", cs),
+                        format!("The image ColorSiting is {cs}; it must be 0."),
                     )
+                    .with_detail(format!("ColorSiting shall be 0, found: {}", cs))
                     .with_location(loc.clone()),
                 );
             }
@@ -1736,7 +1764,7 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::ColorSiting,
-                        "ColorSiting shall be present and equal to 0",
+                        "The image descriptor has no ColorSiting; it must be 0.",
                     )
                     .with_location(loc.clone()),
                 );
@@ -1749,7 +1777,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::ReversedByteOrder,
-                    "ReversedByteOrder shall not be present",
+                    "The image descriptor has ReversedByteOrder, which is not allowed.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1758,8 +1786,11 @@ impl App2E {
         // Table 12: PaddingBits — shall not be present
         if cdci.padding_bits.is_some() {
             issues.extend(
-                self.issue(&st2067_21::PaddingBits, "PaddingBits shall not be present")
-                    .with_location(loc.clone()),
+                self.issue(
+                    &st2067_21::PaddingBits,
+                    "The image descriptor has PaddingBits, which is not allowed.",
+                )
+                .with_location(loc.clone()),
             );
         }
 
@@ -1768,7 +1799,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::AlphaSampleDepth,
-                    "AlphaSampleDepth shall not be present",
+                    "The image descriptor has AlphaSampleDepth, which is not allowed.",
                 )
                 .with_location(loc.clone()),
             );
@@ -1785,7 +1816,7 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::RefLevelMissing,
-                        format!("{item} shall be present"),
+                        format!("The image descriptor has no {item}."),
                     )
                     .with_location(loc.clone()),
                 );
@@ -1810,12 +1841,12 @@ impl App2E {
                             if black != exp_black {
                                 issues.extend(
                                     self.issue(
-                                        &st2067_21::BlackRefLevel,
-                                        format!(
+                                        &st2067_21::BlackRefLevel, format!("The image BlackRefLevel is {black}; {cs} at {depth} bits needs {exp_black}."),
+                                    )
+.with_detail(format!(
                                             "BlackRefLevel={} for {} at {}-bit; expected {}",
                                             black, cs, depth, exp_black
-                                        ),
-                                    )
+                                        ))
                                     .with_location(loc.clone()),
                                 );
                             }
@@ -1824,12 +1855,12 @@ impl App2E {
                             if white != exp_white {
                                 issues.extend(
                                     self.issue(
-                                        &st2067_21::WhiteRefLevel,
-                                        format!(
+                                        &st2067_21::WhiteRefLevel, format!("The image WhiteRefLevel is {white}; {cs} at {depth} bits needs {exp_white}."),
+                                    )
+.with_detail(format!(
                                             "WhiteRefLevel={} for {} at {}-bit; expected {}",
                                             white, cs, depth, exp_white
-                                        ),
-                                    )
+                                        ))
                                     .with_location(loc.clone()),
                                 );
                             }
@@ -1838,12 +1869,12 @@ impl App2E {
                             if range != exp_range {
                                 issues.extend(
                                     self.issue(
-                                        &st2067_21::ColorRange,
-                                        format!(
+                                        &st2067_21::ColorRange, format!("The image ColorRange is {range}; {cs} at {depth} bits needs {exp_range}."),
+                                    )
+.with_detail(format!(
                                             "ColorRange={} for {} at {}-bit; expected {}",
                                             range, cs, depth, exp_range
-                                        ),
-                                    )
+                                        ))
                                     .with_location(loc.clone()),
                                 );
                             }
@@ -1856,13 +1887,13 @@ impl App2E {
             {
                 issues.extend(
                     self.issue(
-                        &st2067_21::ColorSystem,
-                        format!(
+                        &st2067_21::ColorSystem, "The image ColorPrimaries, TransferCharacteristic and CodingEquations form no known color system.",
+                    )
+.with_detail(format!(
                             "ColorPrimaries={} + TransferCharacteristic={} + CodingEquations={} \
                              does not form a recognized Color System",
                             cp, tc, ce
-                        ),
-                    )
+                        ))
                     .with_location(loc.clone()),
                 );
             }
@@ -1906,6 +1937,9 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::MaxCLLMaxFALL,
+                        "This PQ (HDR) image has no MaxCLL and MaxFALL; they are optional.",
+                    )
+                    .with_detail(
                         "MaxCLL and MaxFALL are not present for PQ (ST 2084) content; \
                          they are optional (0..1 cardinality)",
                     )
@@ -1946,9 +1980,9 @@ impl App2E {
                 // Table 14 says it shall be present, but it might not be serialized in CPL
                 // (it's an MXF concept). Emit warning to make this normative gap visible.
                 issues.extend(
-                    self.issue(&st2067_21::Jpeg2000SubDescriptor,
-                        "JPEG2000SubDescriptor is missing; it is required for JPEG 2000 picture essence",
+                    self.issue(&st2067_21::Jpeg2000SubDescriptor, "The image descriptor has no JPEG 2000 sub-descriptor, which JPEG 2000 images need.",
                     )
+.with_detail("JPEG2000SubDescriptor is missing; it is required for JPEG 2000 picture essence")
                     .with_location(loc.clone())
                     .with_suggestion("Include JPEG2000SubDescriptor metadata in CPL/mapping when available"),
                 );
@@ -1961,7 +1995,7 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::CodingStyle,
-                    "CodingStyleDefault (Coding Style) shall be present",
+                    "The image descriptor has no JPEG 2000 coding style (CodingStyleDefault).",
                 )
                 .with_location(loc.clone()),
             );
@@ -1970,8 +2004,11 @@ impl App2E {
         // Table 14: J2CLayout — shall be present; §6.5.2 fixes its value.
         match &j2k_sub.j2c_layout {
             None => issues.extend(
-                self.issue(&st2067_21::J2CLayout, "J2CLayout shall be present")
-                    .with_location(loc.clone()),
+                self.issue(
+                    &st2067_21::J2CLayout,
+                    "The image descriptor has no J2CLayout.",
+                )
+                .with_location(loc.clone()),
             ),
             Some(layout) => self.check_j2c_layout(layout, components, bit_depth, loc, issues),
         }
@@ -1983,8 +2020,7 @@ impl App2E {
         if ht && j2k_sub.j2k_extended_capabilities.is_none() {
             issues.extend(
                 self.issue(
-                    &st2067_21::J2KExtendedCapabilities,
-                    "J2KExtendedCapabilities shall be present when ISO/IEC 15444-15 coding is used",
+                    &st2067_21::J2KExtendedCapabilities, "The image descriptor has no J2KExtendedCapabilities, which HT-J2K coding needs.",
                 )
                 .with_location(loc.clone()),
             );
@@ -2020,11 +2056,11 @@ impl App2E {
             return;
         }
         let message = match self.edition {
-            App2EEdition::V2020 => "DisplayF2Offset shall be present",
+            App2EEdition::V2020 => "The image descriptor has no DisplayF2Offset.",
             App2EEdition::V2023 | App2EEdition::V2026
                 if frame_structure(frame_layout) == Some(FrameStructure::Interlaced) =>
             {
-                "DisplayF2Offset shall be present for interlaced (SeparateFields) content"
+                "The image descriptor has no DisplayF2Offset, which interlaced images need."
             }
             _ => return,
         };
@@ -2078,12 +2114,13 @@ impl App2E {
         issues.extend(
             self.issue(
                 &st2067_21::J2CLayoutValue,
-                format!(
-                    "J2CLayout is {{ {found} }}; for {sampling} sampling it shall be \
-                     {{ {} {x}, {} {x}, {} {x}, CompNull 0, ... }}",
-                    codes[0], codes[1], codes[2]
-                ),
+                format!("The image J2CLayout does not match its {sampling} sampling."),
             )
+            .with_detail(format!(
+                "J2CLayout is {{ {found} }}; for {sampling} sampling it shall be \
+                     {{ {} {x}, {} {x}, {} {x}, CompNull 0, ... }}",
+                codes[0], codes[1], codes[2]
+            ))
             .with_location(loc.clone()),
         );
     }
@@ -2307,8 +2344,9 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::HtCodestreamConstraints,
-                    format!("HT-J2K codestream breaks {table}: {row}"),
+                    format!("The HT-J2K codestream breaks a constraint of {table}."),
                 )
+                .with_detail(format!("HT-J2K codestream breaks {table}: {row}"))
                 .with_location(loc.clone()),
             );
         }
@@ -2353,12 +2391,13 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::HtIrvParameterBMax,
-                    format!(
-                        "Ccap15 signals MAGB_P {magb_p} (parameter B = {}); \
-                         APP2.HT.IRV requires parameter B of at most 31",
-                        parameter_b(magb_p)
-                    ),
+                    "The HT-J2K codestream allows parameter B above 31, the limit for APP2.HT.IRV.",
                 )
+                .with_detail(format!(
+                    "Ccap15 signals MAGB_P {magb_p} (parameter B = {}); \
+                         APP2.HT.IRV requires parameter B of at most 31",
+                    parameter_b(magb_p)
+                ))
                 .with_location(loc.clone()),
             );
             return;
@@ -2393,14 +2432,14 @@ impl App2E {
         if magb_p > magb_p_for_parameter_b(recommended) {
             issues.extend(
                 self.issue(
-                    &st2067_21::HtIrvParameterBRecommended,
-                    format!(
+                    &st2067_21::HtIrvParameterBRecommended, format!("The HT-J2K codestream allows parameter B above {recommended}, the recommended limit."),
+                )
+.with_detail(format!(
                         "Ccap15 signals MAGB_P {magb_p} (parameter B = {}); \
                          for Ssiz {ssiz} and SGcod.C = {mct}, parameter B should be \
                          at most {recommended}",
                         parameter_b(magb_p)
-                    ),
-                )
+                    ))
                 .with_location(loc.clone()),
             );
         }
@@ -2516,13 +2555,13 @@ impl App2E {
         if !differences.is_empty() {
             issues.extend(
                 self.issue(
-                    &st2067_21::HomogeneousImageEssence,
-                    format!(
+                    &st2067_21::HomogeneousImageEssence, "The image track files of this composition do not all have the same image characteristics.",
+                )
+.with_detail(format!(
                         "Heterogeneous image essence: the image descriptors differ in {}; \
                          these shall remain constant within a composition",
                         differences.join("; ")
-                    ),
-                )
+                    ))
                 .with_location(Location::new().with_cpl(cpl.id)),
             );
         }
@@ -2605,8 +2644,9 @@ impl App2E {
             if segment_duration > 0 && !segment_duration.is_multiple_of(5) {
                 issues.extend(
                     self.issue(
-                        &st2067_21::SegmentDurationMultiple,
-                        format!(
+                        &st2067_21::SegmentDurationMultiple, format!("Segment {} is not a multiple of 5 edit units long, as this audio sample rate needs.", seg_idx + 1),
+                    )
+.with_detail(format!(
                             "Segment {} duration ({} edit units) is not a multiple of 5; \
                              audio at {}/{} Hz and Composition Edit Rate {}/{} give {:.3} \
                              samples per edit unit (not an integer), so each Segment shall \
@@ -2618,8 +2658,7 @@ impl App2E {
                             edit_rate.numerator,
                             edit_rate.denominator,
                             samples_per_edit_unit,
-                        ),
-                    )
+                        ))
                     .with_location(Location::new().with_cpl(cpl.id).with_segment(seg_idx)),
                 );
             }
@@ -2649,14 +2688,12 @@ impl App2E {
             if let Some(ref rgba) = ed.rgba_descriptor {
                 let mut push = |rule: &'static Rule<App2EEdition>, field: &'static str| {
                     issues.extend(
-                        self.issue(
-                            rule,
-                            format!(
+                        self.issue(rule, format!("The image descriptor has no {field}."))
+                            .with_detail(format!(
                                 "RGBADescriptor {}: required field {} is missing",
                                 ed.id, field
-                            ),
-                        )
-                        .with_location(ed_loc.clone()),
+                            ))
+                            .with_location(ed_loc.clone()),
                     );
                 };
                 if rgba.stored_width.is_none() {
@@ -2688,14 +2725,12 @@ impl App2E {
             if let Some(ref cdci) = ed.cdci_descriptor {
                 let mut push = |rule: &'static Rule<App2EEdition>, field: &'static str| {
                     issues.extend(
-                        self.issue(
-                            rule,
-                            format!(
+                        self.issue(rule, format!("The image descriptor has no {field}."))
+                            .with_detail(format!(
                                 "CDCIDescriptor {}: required field {} is missing",
                                 ed.id, field
-                            ),
-                        )
-                        .with_location(ed_loc.clone()),
+                            ))
+                            .with_location(ed_loc.clone()),
                     );
                 };
                 if cdci.stored_width.is_none() {
@@ -2886,15 +2921,19 @@ impl App2E {
                     self.issue(
                         rule,
                         format!(
-                            "{kind} descriptor {}: image characteristics fit no column of {} {}; \
-                             closest column \"{}\": {}",
-                            ed.id,
-                            self.edition.name(),
-                            table,
-                            column.label,
-                            detail
+                            "The image characteristics match no profile column of {} {table}.",
+                            self.edition.name()
                         ),
                     )
+                    .with_detail(format!(
+                        "{kind} descriptor {}: image characteristics fit no column of {} {}; \
+                             closest column \"{}\": {}",
+                        ed.id,
+                        self.edition.name(),
+                        table,
+                        column.label,
+                        detail
+                    ))
                     .with_location(loc.clone()),
                 );
             }
@@ -2943,11 +2982,12 @@ impl App2E {
             issues.extend(
                 self.issue(
                     &st2067_21::PictureEssenceCoding,
-                    format!(
-                        "Picture Essence Coding is the {label}, which identifies no JPEG 2000 \
-                         profile or operating level"
-                    ),
+                    "The image coding label names no JPEG 2000 profile or level.",
                 )
+                .with_detail(format!(
+                    "Picture Essence Coding is the {label}, which identifies no JPEG 2000 \
+                         profile or operating level"
+                ))
                 .with_location(loc),
             );
         }
@@ -3016,17 +3056,21 @@ impl App2E {
                     self.issue(
                         &st2067_21::ColorSystem,
                         format!(
-                            "{kind} {}: ColorPrimaries={}, TransferCharacteristic={}{} do not \
-                             carry the values {} requires for {}",
-                            ed.id,
-                            cp.map(|v| v.to_string()).unwrap_or_else(|| "absent".into()),
-                            tc.map(|v| v.to_string()).unwrap_or_else(|| "absent".into()),
-                            ce.map(|v| format!(", CodingEquations={v}"))
-                                .unwrap_or_default(),
-                            self.edition.name(),
-                            used.iter().map(|s| s.name).collect::<Vec<_>>().join(" or ")
+                            "The image color values are not the ones {} requires.",
+                            self.edition.name()
                         ),
                     )
+                    .with_detail(format!(
+                        "{kind} {}: ColorPrimaries={}, TransferCharacteristic={}{} do not \
+                             carry the values {} requires for {}",
+                        ed.id,
+                        cp.map(|v| v.to_string()).unwrap_or_else(|| "absent".into()),
+                        tc.map(|v| v.to_string()).unwrap_or_else(|| "absent".into()),
+                        ce.map(|v| format!(", CodingEquations={v}"))
+                            .unwrap_or_default(),
+                        self.edition.name(),
+                        used.iter().map(|s| s.name).collect::<Vec<_>>().join(" or ")
+                    ))
                     .with_location(loc),
                 );
                 continue;
@@ -3065,13 +3109,13 @@ impl App2E {
                     if let Some(value) = value {
                         if value != expected {
                             issues.extend(
-                                self.issue(rule,
-                                    format!(
+                                self.issue(rule, format!("The image {item} is {value}; {} at {depth} bits needs {expected}.", system.name),
+                                )
+.with_detail(format!(
                                         "{item}={value} for {} at {depth}-bit; {} requires {expected}",
                                         system.name,
                                         self.edition.name()
-                                    ),
-                                )
+                                    ))
                                 .with_location(loc.clone()),
                             );
                         }
@@ -3105,13 +3149,13 @@ impl App2E {
                     if (min_ref, max_ref) != expected {
                         issues.extend(
                             self.issue(
-                                &st2067_21::ComponentRefValues,
-                                format!(
+                                &st2067_21::ComponentRefValues, format!("The image ComponentMinRef {min_ref} and ComponentMaxRef {max_ref} do not match its bit depth."),
+                            )
+.with_detail(format!(
                                     "ComponentMinRef={min_ref}, ComponentMaxRef={max_ref} do not \
                                      match {qe:?} at {depth} bits (expected min={}, max={})",
                                     expected.0, expected.1
-                                ),
-                            )
+                                ))
                             .with_location(loc),
                         );
                     }
@@ -3346,6 +3390,7 @@ fn parameter_b(magb_p: u16) -> u16 {
 trait MaybeIssue {
     fn with_location(self, location: Location) -> Self;
     fn with_suggestion(self, suggestion: impl Into<String>) -> Self;
+    fn with_detail(self, detail: impl Into<String>) -> Self;
 }
 
 impl MaybeIssue for Option<ValidationIssue> {
@@ -3354,6 +3399,9 @@ impl MaybeIssue for Option<ValidationIssue> {
     }
     fn with_suggestion(self, suggestion: impl Into<String>) -> Self {
         self.map(|i| i.with_suggestion(suggestion))
+    }
+    fn with_detail(self, detail: impl Into<String>) -> Self {
+        self.map(|i| i.with_detail(detail))
     }
 }
 

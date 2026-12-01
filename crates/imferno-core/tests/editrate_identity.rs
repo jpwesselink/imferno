@@ -88,12 +88,12 @@ fn composition_edit_rate_differing_from_main_image_is_reported() {
         "ST2067-2:2013:6.4/CompositionEditRateMismatch"
     );
     assert!(
-        hits[0].message.contains("30000/1001"),
+        hits[0].full_text().contains("30000/1001"),
         "{}",
         hits[0].message
     );
     assert!(
-        hits[0].message.contains("60000/1001"),
+        hits[0].full_text().contains("60000/1001"),
         "{}",
         hits[0].message
     );
@@ -116,8 +116,16 @@ fn audio_resource_edit_rate_differing_from_audio_sample_rate_is_reported() {
     let hits = with(&found, &st2067_2::AudioEditRateMismatch);
     assert_eq!(hits.len(), 1, "{found:#?}");
     assert_eq!(hits[0].code, "ST2067-2:2013:6.3.2/AudioEditRateMismatch");
-    assert!(hits[0].message.contains("96000/1"), "{}", hits[0].message);
-    assert!(hits[0].message.contains("48000/1"), "{}", hits[0].message);
+    assert!(
+        hits[0].full_text().contains("96000/1"),
+        "{}",
+        hits[0].message
+    );
+    assert!(
+        hits[0].full_text().contains("48000/1"),
+        "{}",
+        hits[0].message
+    );
 }
 
 #[test]
@@ -138,7 +146,7 @@ fn image_resource_edit_rate_differing_from_sample_rate_is_reported() {
         "ST2067-2:2013:6.3.1/MainImageEditRateMismatch"
     );
     assert!(
-        hits[0].message.contains("60000/1001"),
+        hits[0].full_text().contains("60000/1001"),
         "{}",
         hits[0].message
     );
@@ -263,7 +271,11 @@ fn unparseable_reference_image_edit_rate_does_not_fail_the_cpl() {
     // The malformed value is not lost: one finding names it.
     let hits = with(&found, &st2067_2::ReferenceImageEditRateMissing);
     assert_eq!(hits.len(), 1, "{found:#?}");
-    assert!(hits[0].message.contains("\"0/0\""), "{}", hits[0].message);
+    assert!(
+        hits[0].full_text().contains("\"0/0\""),
+        "{}",
+        hits[0].message
+    );
     assert!(with(&found, &st2067_2::ReferenceImageEditRateMismatch).is_empty());
 }
 
@@ -285,9 +297,9 @@ fn iab_resource_edit_rate_differing_from_descriptor_sample_rate_is_reported() {
     let found = issues(&xml);
     let hits = with(&found, &st2067_201::ResourceEditRateNotSampleRate);
     assert_eq!(hits.len(), 1, "{found:#?}");
-    assert!(hits[0].message.contains("25/1"), "{}", hits[0].message);
+    assert!(hits[0].full_text().contains("25/1"), "{}", hits[0].message);
     assert!(
-        hits[0].message.contains("24000/1001"),
+        hits[0].full_text().contains("24000/1001"),
         "{}",
         hits[0].message
     );
@@ -343,10 +355,10 @@ fn cpl_id_and_key_id_that_are_not_version_4_are_reported() {
     assert_eq!(hits.len(), 2, "{found:#?}");
     assert!(hits
         .iter()
-        .any(|i| i.message.contains("0eb3d1b9-b77b-1d3f")));
+        .any(|i| i.full_text().contains("0eb3d1b9-b77b-1d3f")));
     assert!(hits
         .iter()
-        .any(|i| i.message.contains("6ba7b810-9dad-11d1")));
+        .any(|i| i.full_text().contains("6ba7b810-9dad-11d1")));
 }
 
 // ── Package level: H4 (Track File identity) and M22 (Asset Ids) ─────────────
@@ -419,12 +431,12 @@ fn track_file_whose_ids_differ_from_its_package_uid_is_reported() {
     assert_eq!(pkl.len(), 1, "{:#?}", all(&report));
     assert_eq!(pkl[0].code, "ST2067-2:2013:7.2/AssetIdPackageUidMismatch");
     assert!(
-        pkl[0].message.contains(MERIDIAN_AUDIO_ID),
+        pkl[0].full_text().contains(MERIDIAN_AUDIO_ID),
         "{}",
         pkl[0].message
     );
     assert!(
-        pkl[0].message.contains(AUDIO1_MATERIAL),
+        pkl[0].full_text().contains(AUDIO1_MATERIAL),
         "{}",
         pkl[0].message
     );
@@ -438,7 +450,7 @@ fn track_file_whose_ids_differ_from_its_package_uid_is_reported() {
         "ST2067-2:2013:6.5/TrackFileIdPackageUidMismatch"
     );
     assert!(
-        cpl[0].message.contains(AUDIO1_MATERIAL),
+        cpl[0].full_text().contains(AUDIO1_MATERIAL),
         "{}",
         cpl[0].message
     );
@@ -490,10 +502,10 @@ fn photon_id_mismatch_package_reports_the_track_file_asset_id() {
         .collect();
     assert_eq!(hits.len(), 1, "{:#?}", all(&report));
     assert!(hits[0]
-        .message
+        .full_text()
         .contains("61d91654-2650-4abf-abbc-ad2c7f640bf9"));
     assert!(hits[0]
-        .message
+        .full_text()
         .contains("61d91654-2650-4abf-abbc-ad2c7f640bf8"));
 
     // The good package: nothing.
@@ -539,7 +551,7 @@ fn packing_list_asset_id_that_is_not_version_4_is_reported() {
     assert_eq!(hits.len(), 1, "{:#?}", all(&report));
     assert_eq!(hits[0].code, "ST2067-2:2013:4.2/UuidNotVersion4");
     assert!(
-        hits[0].message.contains("8cf83c32-4949-1f00"),
+        hits[0].full_text().contains("8cf83c32-4949-1f00"),
         "{}",
         hits[0].message
     );
@@ -594,8 +606,9 @@ fn non_table_19_asset_without_a_type_5_id_is_reported() {
         "{hits:#?}"
     );
     assert!(
-        hits.iter()
-            .any(|i| i.message.contains("a0000000-0000-4000-8000-000000000005")),
+        hits.iter().any(|i| i
+            .full_text()
+            .contains("a0000000-0000-4000-8000-000000000005")),
         "{hits:#?}"
     );
     // Table 19 assets (the CPL, the SCM) are not.

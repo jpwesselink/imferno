@@ -180,8 +180,8 @@ fn iab_edition_follows_the_core_edition_unless_pinned() {
     let inferred: Vec<_> = issues.iter().filter(|i| i.is(&EditionAssumed)).collect();
     assert_eq!(inferred.len(), 1, "{issues:#?}");
     assert!(inferred[0]
-        .message
-        .contains("checked against ST 2067-201:2019, which its core edition cites"));
+        .full_text()
+        .contains("Its core edition cites ST 2067-201:2019"));
     assert!(!issues
         .iter()
         .any(|i| i.rule.0 == "ST2067-201/IabChannelSubDescriptorRecommended"));
@@ -203,10 +203,10 @@ fn iab_edition_follows_the_core_edition_unless_pinned() {
         .collect();
     assert_eq!(notices.len(), 1, "{notices:#?}");
     assert!(notices[0]
-        .message
+        .full_text()
         .starts_with("Could not tell which ST 2067-201 edition this CPL follows"));
     assert!(notices[0]
-        .message
+        .full_text()
         .contains("ST 2067-201:2021 and ST 2067-201:2026"));
 
     let registry = ConfigurableValidatorRegistry::new(ValidatorSelection {
@@ -234,12 +234,12 @@ fn iab_uri_validator_resolves_the_edition_per_cpl() {
     // Core ST 2067-2:2016 is determined: ST 2067-201:2019, announced as
     // inferred from it (review 2026-11 M1).
     assert!(v.validate_cpl(&cpl).iter().any(|i| i.is(&EditionAssumed)
-        && i.message
-            .contains("checked against ST 2067-201:2019, which its core edition cites")));
+        && i.full_text()
+            .contains("Its core edition cites ST 2067-201:2019")));
     // Without that evidence the edition is assumed and announced.
     cpl.source_xml = None;
     cpl.extension_properties = None;
     assert!(v.validate_cpl(&cpl).iter().any(|i| i.is(&EditionAssumed)
-        && i.message
+        && i.full_text()
             .starts_with("Could not tell which ST 2067-201 edition this CPL follows")));
 }

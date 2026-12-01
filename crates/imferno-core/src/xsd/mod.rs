@@ -159,14 +159,17 @@ pub fn validate_cpl_text_as(
             if let Some(id) = cpl_id {
                 loc = loc.with_cpl(id);
             }
-            return vec![ValidationIssue::from_rule(&xsd::NotValidated, XsdSchema::Unvendored,
-                format!(
-                    "XSD validation skipped for CPL {}: no vendored schema covers namespace '{}' ({})",
-                    cpl_id.map_or_else(|| "(unread)".to_string(), |id| id.to_string()),
-                    other,
-                    other.spec_id(),
-                ),
+            return vec![ValidationIssue::from_rule(
+                &xsd::NotValidated,
+                XsdSchema::NoSchema,
+                "Not checked: this CPL's XML schema, as imferno has no schema for its namespace.",
             )
+            .with_detail(format!(
+                "CPL {}: namespace {} ({})",
+                cpl_id.map_or_else(|| "(unread)".to_string(), |id| id.to_string()),
+                other,
+                other.spec_id(),
+            ))
             .with_location(loc)];
         }
     };
@@ -237,9 +240,10 @@ pub fn validate_volindex_xml(source_xml: &str) -> Vec<ValidationIssue> {
         }
         other => vec![ValidationIssue::from_rule(
             &xsd::NotValidated,
-            XsdSchema::Unvendored,
-            format!("XSD validation skipped: no Volume Index schema covers namespace '{other}'"),
-        )],
+            XsdSchema::NoSchema,
+            "Not checked: the VOLINDEX.xml schema, as imferno has none for its namespace.",
+        )
+        .with_detail(format!("Namespace {other}"))],
     }
 }
 
@@ -258,9 +262,10 @@ pub fn validate_assetmap_xml(
         }
         other => vec![ValidationIssue::from_rule(
             &xsd::NotValidated,
-            XsdSchema::Unvendored,
-            format!("XSD validation skipped: no Asset Map schema covers namespace '{other}'"),
-        )],
+            XsdSchema::NoSchema,
+            "Not checked: the Asset Map schema, as imferno has none for its namespace.",
+        )
+        .with_detail(format!("Namespace {other}"))],
     }
 }
 
@@ -291,11 +296,10 @@ pub fn validate_pkl_xml(
         }
         other => vec![ValidationIssue::from_rule(
             &xsd::NotValidated,
-            XsdSchema::Unvendored,
-            format!(
-                "XSD validation skipped for Packing List: no schema covers namespace '{other}'"
-            ),
-        )],
+            XsdSchema::NoSchema,
+            "Not checked: the Packing List schema, as imferno has none for its namespace.",
+        )
+        .with_detail(format!("Namespace {other}"))],
     }
 }
 
@@ -434,12 +438,13 @@ fn validate_composed(
         issues.push(
             ValidationIssue::from_rule(
                 &xsd::NotValidated,
-                XsdSchema::Unvendored,
-                format!(
-                    "XSD validation skipped for elements of type {}: no vendored schema covers that namespace",
-                    unchecked_types.join(", ")
-                ),
+                XsdSchema::NoSchema,
+                unchecked_types_message(schema, &unchecked_types),
             )
+            .with_detail(format!(
+                "Types not validated against a schema: {}",
+                unchecked_types.join(", ")
+            ))
             .with_location(loc),
         );
     }
@@ -564,11 +569,14 @@ pub fn validate_cpl_xml(
             issues.extend(crate::validation::validate_cpl(&cpl));
         }
         Err(e) => {
-            issues.push(ValidationIssue::from_rule(
-                &imferno::ParseError,
-                ImfernoEdition::Current,
-                format!("CPL XML failed to parse: {e:?}"),
-            ));
+            issues.push(
+                ValidationIssue::from_rule(
+                    &imferno::ParseError,
+                    ImfernoEdition::Current,
+                    "The CPL XML could not be read.",
+                )
+                .with_detail(format!("{e:?}")),
+            );
         }
     }
 
@@ -726,14 +734,94 @@ pub fn translate(
     if let Some(path) = element_path(&err) {
         loc = loc.with_path(path);
     }
-    // Until `Location` grows line/column fields, we fold the position
-    // into the human-readable message body so the information isn't lost.
-    let message = match (err.line, err.column) {
-        (Some(line), Some(col)) => format!("{} (at line {line}, column {col})", err.message),
-        (Some(line), None) => format!("{} (at line {line})", err.message),
-        _ => err.message,
+    // Until `Location` grows line/column fields, the line goes into the
+    // message and the position into the detail.
+    let (message, detail) = match (err.line, err.column) {
+        (Some(line), Some(col)) => (
+            schema_error_message(kind, Some(line)),
+            format!("{} (at line {line}, column {col})", err.message),
+        ),
+        (Some(line), None) => (
+            schema_error_message(kind, Some(line)),
+            format!("{} (at line {line})", err.message),
+        ),
+        _ => (schema_error_message(kind, None), err.message),
     };
-    ValidationIssue::from_rule(kind, schema, message).with_location(loc)
+    ValidationIssue::from_rule(kind, schema, message)
+        .with_detail(detail)
+        .with_location(loc)
+}
+
+/// The message of a schema error of rule `kind`, at `line` when known:
+/// `Schema error at line 12: a required element is missing.`
+pub(crate) fn schema_error_message(kind: &Rule<XsdSchema>, line: Option<usize>) -> String {
+    let what = match kind.name {
+        "ElementMissing" => "a required element is missing",
+        "UnexpectedElement" => "an element is not allowed where it appears",
+        "PatternInvalid" => "a value does not have the required format",
+        "TypeInvalid" => "a value is not of the required type",
+        _ => "the document breaks a schema rule",
+    };
+    match line {
+        Some(line) => format!("Schema error at line {line}: {what}."),
+        None => format!("Schema error: {what}."),
+    }
+}
+
+/// The kind of document a schema validates (`OPL`, `CPL`), for a message.
+fn document_kind(schema: XsdSchema) -> &'static str {
+    match schema {
+        XsdSchema::Cpl2013 | XsdSchema::Cpl2016 | XsdSchema::Cpl2020 => "CPL",
+        XsdSchema::Pkl2016 | XsdSchema::DciPkl2007 => "Packing List",
+        XsdSchema::Scm2018 => "Sidecar Composition Map",
+        XsdSchema::Opl2014 => "OPL",
+        XsdSchema::AssetMap2014 => "Asset Map",
+        XsdSchema::Custom | XsdSchema::NoSchema => "document",
+    }
+}
+
+/// The SMPTE standard a namespace URI belongs to (`ST 2067-101` for
+/// `http://www.smpte-ra.org/schemas/2067-101/2014/scale-macro`), if it
+/// names one.
+fn namespace_standard(ns: &str) -> Option<String> {
+    let rest = ns
+        .split_once("smpte-ra.org/schemas/")
+        .or_else(|| ns.split_once("smpte-ra.org/ns/"))?
+        .1;
+    let number = rest.split('/').next()?;
+    number
+        .starts_with(|c: char| c.is_ascii_digit())
+        .then(|| format!("ST {number}"))
+}
+
+/// `Not checked: parts of this OPL defined in ST 2067-101 and ST 2067-103,
+/// which imferno has no schema for yet.` for unchecked `{ns}Type` names.
+fn unchecked_types_message(schema: XsdSchema, types: &[String]) -> String {
+    let mut standards: Vec<String> = Vec::new();
+    for t in types {
+        let ns = t
+            .strip_prefix('{')
+            .and_then(|r| r.split_once('}'))
+            .map(|(ns, _)| ns);
+        if let Some(s) = ns.and_then(namespace_standard) {
+            if !standards.contains(&s) {
+                standards.push(s);
+            }
+        }
+    }
+    let doc = document_kind(schema);
+    match standards.as_slice() {
+        [] => format!("Not checked: parts of this {doc} that imferno has no schema for yet."),
+        [one] => format!(
+            "Not checked: parts of this {doc} defined in {one}, which imferno has no schema \
+             for yet."
+        ),
+        [init @ .., last] => format!(
+            "Not checked: parts of this {doc} defined in {} and {last}, which imferno has no \
+             schema for yet.",
+            init.join(", ")
+        ),
+    }
 }
 
 #[cfg(feature = "uppsala-patched")]
@@ -779,8 +867,9 @@ fn parse_failure_issue(
     ValidationIssue::from_rule(
         &xsd::ValidationAborted,
         schema,
-        format!("XSD validation aborted: failed to parse {role}: {err:?}"),
+        "Not checked: the schema, as the XML could not be read.",
     )
+    .with_detail(format!("Failed to parse {role}: {err:?}"))
     .with_location(loc)
 }
 
@@ -796,10 +885,11 @@ fn schema_build_failure_issue(
     ValidationIssue::from_rule(
         &xsd::ValidationAborted,
         schema,
-        format!(
-            "XSD validation aborted: schema parsed but XsdValidator construction failed: {err:?}"
-        ),
+        "Not checked: the schema, as imferno could not load it.",
     )
+    .with_detail(format!(
+        "The schema parsed, but building its validator failed: {err:?}"
+    ))
     .with_location(loc)
 }
 
@@ -1039,7 +1129,7 @@ mod tests {
         ] {
             let issues = validate_pkl_xml("<irrelevant/>", &ns);
             assert_eq!(issues.len(), 1, "{ns}: {issues:#?}");
-            assert_eq!(issues[0].code, "XSD:unvendored/NotValidated");
+            assert_eq!(issues[0].code, "XSD:NoSchema/NotValidated");
         }
     }
 
@@ -1073,7 +1163,8 @@ mod tests {
         assert!(
             issues
                 .iter()
-                .any(|i| i.code.starts_with("XSD:PKL-2016:K/") && i.message.contains("Algorithm")),
+                .any(|i| i.code.starts_with("XSD:PKL-2016:K/")
+                    && i.full_text().contains("Algorithm")),
             "HashAlgorithm without Algorithm: {issues:#?}"
         );
     }
@@ -1157,10 +1248,10 @@ mod tests {
             1,
             "expected exactly the skip notice: {issues:#?}"
         );
-        assert_eq!(issues[0].code, "XSD:unvendored/NotValidated");
+        assert_eq!(issues[0].code, "XSD:NoSchema/NotValidated");
         assert_eq!(issues[0].severity, Severity::Info);
         assert!(
-            issues[0].message.contains("429-7/2006"),
+            issues[0].full_text().contains("429-7/2006"),
             "message should name the skipped namespace: {}",
             issues[0].message
         );
@@ -1192,7 +1283,7 @@ mod tests {
             1,
             "expected exactly the skip notice: {issues:#?}"
         );
-        assert_eq!(issues[0].code, "XSD:unvendored/NotValidated");
+        assert_eq!(issues[0].code, "XSD:NoSchema/NotValidated");
         assert_eq!(issues[0].severity, Severity::Info);
     }
 
@@ -1214,9 +1305,7 @@ mod tests {
         let cpl = crate::cpl::parse_cpl(xml).expect("2013 CPL should parse");
         let issues = validate_parsed_cpl(&cpl);
         assert!(
-            !issues
-                .iter()
-                .any(|i| i.code == "XSD:unvendored/NotValidated"),
+            !issues.iter().any(|i| i.code == "XSD:NoSchema/NotValidated"),
             "known namespace must not emit the skip notice: {issues:#?}"
         );
     }

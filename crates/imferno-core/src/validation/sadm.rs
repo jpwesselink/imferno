@@ -111,6 +111,8 @@ struct Names {
     selector: &'static str,
     link_id: &'static str,
     virtual_track: &'static str,
+    /// Plain name of the audio kind in messages ("S-ADM audio").
+    label: &'static str,
     /// The Operational Modes this document defines (§7.2.3).
     modes: &'static [&'static str],
 }
@@ -166,6 +168,7 @@ static SADM: Plugin<St2067_203Edition> = Plugin {
         selector: "MGASADMSoundfieldGroupSelector",
         link_id: "MGASoundfieldGroupLinkID",
         virtual_track: "MGA S-ADM Virtual Track",
+        label: "S-ADM audio",
         modes: &["http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-A"],
     },
     spec: "ST 2067-203:2023",
@@ -194,6 +197,7 @@ static ADM: Plugin<St2067_204Edition> = Plugin {
         selector: "ADMSoundfieldGroupSelector",
         link_id: "ADMSoundfieldGroupLinkID",
         virtual_track: "ADM Audio Virtual Track",
+        label: "ADM audio",
         modes: &["http://www.smpte-ra.org/ns/2067-204/2022#Operational-Mode-A"],
     },
     spec: "ST 2067-204:2026-05",
@@ -558,15 +562,21 @@ fn validate<E: Edition>(
                             p.resource_not_track_file,
                             ed,
                             format!(
-                                "{} {}: Resource {} has no {}; Resources of an {} shall be of \
-                                 type TrackFileResourceType",
-                                names.sequence,
-                                seq.id,
-                                r.id,
-                                missing.join(" and no "),
-                                names.sequence
+                                "An {} Resource has no {}.",
+                                names.label,
+                                missing.join(" and no ")
                             ),
                         )
+                        .with_suggestion("Give each Resource a TrackFileId and a SourceEncoding.")
+                        .with_detail(format!(
+                            "{} {}: Resource {} has no {}; Resources of an {} shall be of type \
+                             TrackFileResourceType.",
+                            names.sequence,
+                            seq.id,
+                            r.id,
+                            missing.join(" and no "),
+                            names.sequence
+                        ))
                         .with_location(loc().with_segment(seg_idx)),
                     );
                 }
@@ -588,16 +598,25 @@ fn validate<E: Edition>(
                         p.edit_rate_homogeneous,
                         ed,
                         format!(
-                            "{} urn:uuid:{track_id}: Resource {rid} has Edit Rate {}/{}, but \
-                             earlier Resources have {}/{}; the EditRate shall remain constant \
-                             within the Virtual Track",
-                            names.virtual_track,
+                            "The edit rate changes from {}/{} to {}/{} within an {} track.",
+                            first.numerator,
+                            first.denominator,
                             er.numerator,
                             er.denominator,
-                            first.numerator,
-                            first.denominator
+                            names.label
                         ),
                     )
+                    .with_suggestion("Use one edit rate for every Resource of the track.")
+                    .with_detail(format!(
+                        "{} urn:uuid:{track_id}: Resource {rid} has Edit Rate {}/{}, but earlier \
+                         Resources have {}/{}; the EditRate shall remain constant within the \
+                         Virtual Track.",
+                        names.virtual_track,
+                        er.numerator,
+                        er.denominator,
+                        first.numerator,
+                        first.denominator
+                    ))
                     .with_location(loc().with_segment(t.first_segment)),
                 );
             }
@@ -629,16 +648,25 @@ fn validate<E: Edition>(
                                 rule,
                                 ed,
                                 format!(
-                                    "{} urn:uuid:{track_id}: Resource {rid} has Edit Rate {}/{}, \
-                                     which is not an integer multiple of the Main Image Virtual \
-                                     Track Edit Rate {}/{}",
-                                    names.virtual_track,
+                                    "The {} edit rate {}/{} is not a whole multiple of the image \
+                                     edit rate {}/{}.",
+                                    names.label,
                                     er.numerator,
                                     er.denominator,
                                     img.numerator,
                                     img.denominator
                                 ),
                             )
+                            .with_detail(format!(
+                                "{} urn:uuid:{track_id}: Resource {rid} has Edit Rate {}/{}, which \
+                                 is not an integer multiple of the Main Image Virtual Track Edit \
+                                 Rate {}/{}.",
+                                names.virtual_track,
+                                er.numerator,
+                                er.denominator,
+                                img.numerator,
+                                img.denominator
+                            ))
                             .with_location(loc().with_segment(t.first_segment)),
                         );
                     }
@@ -666,8 +694,9 @@ fn validate<E: Edition>(
                 ValidationIssue::from_rule(
                     p.invalid,
                     ed,
-                    format!("{} {}: {problem}", names.parameter_set, i + 1),
+                    format!("{} parameter set {} is malformed.", names.label, i + 1),
                 )
+                .with_detail(format!("{} {}: {problem}.", names.parameter_set, i + 1))
                 .with_location(loc().with_path(path(i))),
             ),
             None => good.push((i, set)),
@@ -684,14 +713,21 @@ fn validate<E: Edition>(
                     p.id_duplicate,
                     ed,
                     format!(
-                        "{} {} has Id {}, as {} {} has; no two shall have the same Id",
-                        names.parameter_set,
-                        i + 1,
-                        set.id[0].trim(),
-                        names.parameter_set,
-                        first + 1
+                        "{} parameter sets {} and {} have the same Id.",
+                        names.label,
+                        first + 1,
+                        i + 1
                     ),
                 )
+                .with_suggestion("Give each parameter set its own Id.")
+                .with_detail(format!(
+                    "{} {} has Id {}, as {} {} has; no two shall have the same Id.",
+                    names.parameter_set,
+                    i + 1,
+                    set.id[0].trim(),
+                    names.parameter_set,
+                    first + 1
+                ))
                 .with_location(loc().with_path(path(*i))),
             );
         } else {
@@ -726,14 +762,20 @@ fn validate<E: Edition>(
                         p.orphaned,
                         ed,
                         format!(
-                            "{} {} has TrackId {}, which is the TrackId of no {} in the \
-                             Composition",
-                            names.parameter_set,
+                            "{} parameter set {} belongs to no {} track of the composition.",
+                            names.label,
                             i + 1,
-                            set.track_id[0].trim(),
-                            names.sequence
+                            names.label
                         ),
                     )
+                    .with_detail(format!(
+                        "{} {} has TrackId {}, which is the TrackId of no {} in the \
+                         Composition.",
+                        names.parameter_set,
+                        i + 1,
+                        set.track_id[0].trim(),
+                        names.sequence
+                    ))
                     .with_location(loc().with_path(path(*i))),
                 );
             }
@@ -750,12 +792,17 @@ fn validate<E: Edition>(
                 ValidationIssue::from_rule(
                     p.missing,
                     ed,
-                    format!(
-                        "{} urn:uuid:{track_id} has no {} in ExtensionProperties; exactly one \
-                         is required per {}",
-                        names.virtual_track, names.parameter_set, names.virtual_track
-                    ),
+                    format!("An {} track has no parameter set.", names.label),
                 )
+                .with_suggestion(format!(
+                    "Add one {} for the track to ExtensionProperties.",
+                    names.parameter_set
+                ))
+                .with_detail(format!(
+                    "{} urn:uuid:{track_id} has no {} in ExtensionProperties; exactly one is \
+                     required per {}.",
+                    names.virtual_track, names.parameter_set, names.virtual_track
+                ))
                 .with_location(loc().with_segment(t.first_segment)),
             ),
             Some([_]) => {}
@@ -764,16 +811,21 @@ fn validate<E: Edition>(
                     p.duplicate,
                     ed,
                     format!(
-                        "{} urn:uuid:{track_id} has {} {} elements ({}); exactly one is required",
-                        names.virtual_track,
-                        many.len(),
-                        names.parameter_set,
-                        many.iter()
-                            .map(|i| format!("#{}", i + 1))
-                            .collect::<Vec<_>>()
-                            .join(", ")
+                        "An {} track has {} parameter sets; exactly one is allowed.",
+                        names.label,
+                        many.len()
                     ),
                 )
+                .with_detail(format!(
+                    "{} urn:uuid:{track_id} has {} {} elements ({}); exactly one is required.",
+                    names.virtual_track,
+                    many.len(),
+                    names.parameter_set,
+                    many.iter()
+                        .map(|i| format!("#{}", i + 1))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ))
                 .with_location(loc().with_path(path(many[1]))),
             ),
         }
@@ -783,9 +835,14 @@ fn validate<E: Edition>(
         // §6.3.4.4 / §7: the Operational Mode.
         let mode = set.operational_mode[0].trim();
         if !names.modes.contains(&mode) {
-            let (rule, why) = if mode.is_empty() || mode.starts_with(names.ns) {
+            let (rule, message, why) = if mode.is_empty() || mode.starts_with(names.ns) {
                 (
                     p.mode_unknown,
+                    format!(
+                        "{} parameter set {} names an Operational Mode that does not exist.",
+                        names.label,
+                        i + 1
+                    ),
                     format!(
                         "names no Operational Mode this document defines (defined: {})",
                         names.modes.join(", ")
@@ -794,23 +851,25 @@ fn validate<E: Edition>(
             } else {
                 (
                     p.mode_not_recognized,
+                    format!(
+                        "{} parameter set {} uses an Operational Mode imferno does not know.",
+                        names.label,
+                        i + 1
+                    ),
                     "names an Operational Mode imferno does not know; conformance to it was not \
                      checked"
                         .to_string(),
                 )
             };
             issues.push(
-                ValidationIssue::from_rule(
-                    rule,
-                    ed,
-                    format!(
-                        "{} {}: {} '{mode}' {why}",
+                ValidationIssue::from_rule(rule, ed, message)
+                    .with_detail(format!(
+                        "{} {}: {} '{mode}' {why}.",
                         names.parameter_set,
                         i + 1,
                         names.operational_mode
-                    ),
-                )
-                .with_location(loc().with_path(path(*i))),
+                    ))
+                    .with_location(loc().with_path(path(*i))),
             );
         }
 
@@ -825,15 +884,21 @@ fn validate<E: Edition>(
                         p.selector_duplicate,
                         ed,
                         format!(
-                            "{} {}: {} {} selects from Resource {}, as an earlier one does; zero \
-                             or one is allowed per Resource",
-                            names.parameter_set,
-                            i + 1,
-                            names.selector,
-                            n + 1,
-                            sel.resource_id.trim()
+                            "{} parameter set {} has two soundfield group selectors for one \
+                             Resource.",
+                            names.label,
+                            i + 1
                         ),
                     )
+                    .with_detail(format!(
+                        "{} {}: {} {} selects from Resource {}, as an earlier one does; zero or \
+                         one is allowed per Resource.",
+                        names.parameter_set,
+                        i + 1,
+                        names.selector,
+                        n + 1,
+                        sel.resource_id.trim()
+                    ))
                     .with_location(loc().with_path(path(*i))),
                 );
             }
@@ -844,17 +909,23 @@ fn validate<E: Edition>(
                             p.selector_orphaned,
                             ed,
                             format!(
-                                "{} {}: {} {} has ResourceId {}, which is the Id of no Resource \
-                                 of {} urn:uuid:{}",
-                                names.parameter_set,
-                                i + 1,
-                                names.selector,
-                                n + 1,
-                                sel.resource_id.trim(),
-                                names.virtual_track,
-                                norm(&set.track_id[0])
+                                "A soundfield group selector of {} parameter set {} names a \
+                                 Resource that is not in its track.",
+                                names.label,
+                                i + 1
                             ),
                         )
+                        .with_detail(format!(
+                            "{} {}: {} {} has ResourceId {}, which is the Id of no Resource of \
+                             {} urn:uuid:{}.",
+                            names.parameter_set,
+                            i + 1,
+                            names.selector,
+                            n + 1,
+                            sel.resource_id.trim(),
+                            names.virtual_track,
+                            norm(&set.track_id[0])
+                        ))
                         .with_location(loc().with_path(path(*i))),
                     );
                 }
@@ -867,15 +938,21 @@ fn validate<E: Edition>(
                             p.link_duplicate,
                             ed,
                             format!(
-                                "{} {}: {} {} lists {} {} more than once",
-                                names.parameter_set,
-                                i + 1,
-                                names.selector,
-                                n + 1,
-                                names.link_id,
-                                l.trim()
+                                "A soundfield group selector of {} parameter set {} lists a link \
+                                 ID twice.",
+                                names.label,
+                                i + 1
                             ),
                         )
+                        .with_detail(format!(
+                            "{} {}: {} {} lists {} {} more than once.",
+                            names.parameter_set,
+                            i + 1,
+                            names.selector,
+                            n + 1,
+                            names.link_id,
+                            l.trim()
+                        ))
                         .with_location(loc().with_path(path(*i))),
                     );
                 }

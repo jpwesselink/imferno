@@ -41,8 +41,15 @@ pub fn basic_map_profile_v2_issues<'a>(
             ValidationIssue::from_rule(
                 rule,
                 St429_9Edition::V2014,
-                format!("Asset Map Path '{path}' {detail}"),
+                format!(
+                    "The Asset Map path '{}' {}.",
+                    crate::diagnostics::short_name(path),
+                    detail.trim_end_matches(" (ST 429-9 A.2)")
+                ),
             )
+            .with_detail(format!(
+                "Path {path}; ST 429-9 Annex A.2 limits Asset Map paths."
+            ))
             .with_context("path", path.to_string())
         };
 

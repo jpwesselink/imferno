@@ -636,93 +636,8 @@ pub fn format_report(report: &ImfReport, color: bool) -> String {
     }
 
     // Validation findings
-    let all_issues: Vec<_> = report
-        .validation
-        .critical
-        .iter()
-        .chain(report.validation.errors.iter())
-        .chain(report.validation.warnings.iter())
-        .chain(report.validation.info.iter())
-        .collect();
-
-    if !all_issues.is_empty() {
-        let _ = writeln!(out, "{}", c_bold("Validation findings:", color));
-
-        for issue in &all_issues {
-            let (label, colorize): (&str, fn(&str, bool) -> String) = match issue.severity {
-                Severity::Critical => ("error", c_red),
-                Severity::Error => ("error", c_red),
-                Severity::Warning => ("warning", c_yellow),
-                Severity::Info => ("info", c_cyan),
-            };
-            let location = if let Some(ref c) = issue.location.cpl_id {
-                let s = c.to_string();
-                let short_id = &s[..s.len().min(8)];
-                let detail = match (&issue.location.cpl_filename, &issue.location.cpl_title) {
-                    (Some(fname), Some(title)) => {
-                        format!(" [CPL:{} {} {}]", short_id, fname, title)
-                    }
-                    (Some(fname), None) => format!(" [CPL:{} {}]", short_id, fname),
-                    (None, Some(title)) => format!(" [CPL:{} {}]", short_id, title),
-                    (None, None) => format!(" [CPL:{}]", short_id),
-                };
-                c_dim(&detail, color)
-            } else if let Some(ref f) = issue.location.file {
-                let fname = f.file_name().and_then(|n| n.to_str()).unwrap_or("?");
-                c_dim(&format!(" [{}]", fname), color)
-            } else {
-                String::new()
-            };
-            let _ = writeln!(
-                out,
-                "  {} {}{} {}",
-                colorize(&format!("{:<7}", label), color),
-                c_bold(&issue.code, color),
-                location,
-                issue.message,
-            );
-            if let Some(ref s) = issue.suggestion {
-                let _ = writeln!(out, "          {} {}", c_dim("→", color), c_dim(s, color));
-            }
-        }
-    }
-
-    // Summary line
-    let total_errors = report.validation.critical.len() + report.validation.errors.len();
-    let total_warnings = report.validation.warnings.len();
-    if total_errors > 0 {
-        let mut reasons = Vec::new();
-        reasons.push(format!("{} error(s)", total_errors));
-        if total_warnings > 0 {
-            reasons.push(format!("{} warning(s)", total_warnings));
-        }
-        let _ = writeln!(
-            out,
-            "{} {}",
-            c_red("failed", color),
-            c_bold(&reasons.join(", "), color)
-        );
-    } else if !report.validation.is_fully_validated {
-        let _ = writeln!(
-            out,
-            "{}",
-            c_yellow(
-                &format!(
-                    "valid, not fully validated (see warnings)  {} warning(s)",
-                    total_warnings
-                ),
-                color
-            )
-        );
-    } else if total_warnings > 0 {
-        let _ = writeln!(
-            out,
-            "{}",
-            c_yellow(&format!("valid  {} warning(s)", total_warnings), color)
-        );
-    } else {
-        let _ = writeln!(out, "{}", c_green("valid", color));
-    }
+    format_issues_text(&mut out, &report.validation, color);
+    format_summary_text(&mut out, &report.validation, color);
 
     out
 }
@@ -960,47 +875,55 @@ fn format_markdown(result: &ValidationResult) -> String {
         let _ = writeln!(out);
     }
 
-    // Validation issues
+    // Validation findings: the message first, then what to do, then the
+    // technical detail and the code.
     let all_issues = collect_all_issues(v);
     if !all_issues.is_empty() {
-        let _ = writeln!(out, "## Validation Findings\n");
-        let _ = writeln!(out, "| Severity | Code | Message |");
-        let _ = writeln!(out, "|----------|------|---------|");
+        let _ = writeln!(out, "## Findings\n");
         for issue in &all_issues {
             let sev = match issue.severity {
-                Severity::Critical => "🔴 Critical",
-                Severity::Error => "🔴 Error",
-                Severity::Warning => "🟡 Warning",
-                Severity::Info => "🔵 Info",
+                Severity::Critical => "🔴 **Critical**",
+                Severity::Error => "🔴 **Error**",
+                Severity::Warning => "🟡 **Warning**",
+                Severity::Info => "🔵 **Info**",
             };
-            let msg = issue.message.replace('|', "\\|");
-            let _ = writeln!(out, "| {} | `{}` | {} |", sev, issue.code, msg);
+            let _ = writeln!(out, "- {} {}", sev, escape_html(&issue.message));
+            if let Some(ref s) = issue.suggestion {
+                let _ = writeln!(out, "  - {}", escape_html(s));
+            }
+            let location = issue_location(issue);
+            let mut tech = format!("`{}`", issue.code);
+            if !location.is_empty() {
+                tech.push_str(&format!(" {}", escape_html(&location)));
+            }
+            if let Some(ref d) = issue.detail {
+                tech.push_str(&format!(" — {}", escape_html(d)));
+            }
+            let _ = writeln!(out, "  - <sub>{}</sub>", tech);
         }
         let _ = writeln!(out);
     }
 
     // Summary
+    let summary = findings_summary(v);
     let total_errors = v.critical.len() + v.errors.len();
     if total_errors > 0 {
-        let _ = writeln!(
-            out,
-            "**Result: FAILED** — {} error(s), {} warning(s)",
-            total_errors,
-            v.warnings.len()
-        );
+        let _ = writeln!(out, "**Result: FAILED** — {summary}");
     } else if !v.is_fully_validated {
-        let _ = writeln!(
-            out,
-            "**Result: VALID, not fully validated** (see warnings) — {} warning(s)",
-            v.warnings.len()
-        );
-    } else if !v.warnings.is_empty() {
-        let _ = writeln!(out, "**Result: VALID** — {} warning(s)", v.warnings.len());
+        let _ = writeln!(out, "**Result: VALID, not fully validated** — {summary}");
     } else {
-        let _ = writeln!(out, "**Result: VALID**");
+        let _ = writeln!(out, "**Result: VALID** — {summary}");
     }
 
     out
+}
+
+/// `text` with `&`, `<` and `>` as HTML entities, so an XML fragment such
+/// as `<PackingList>true</PackingList>` shows as text in Markdown.
+fn escape_html(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 fn format_csv(result: &ValidationResult) -> String {
@@ -1008,7 +931,7 @@ fn format_csv(result: &ValidationResult) -> String {
     let mut out = String::new();
 
     // Header
-    let _ = writeln!(out, "severity,code,message,cpl_id,suggestion");
+    let _ = writeln!(out, "severity,code,message,cpl_id,suggestion,detail");
 
     // One row per issue
     for issue in collect_all_issues(&result.validation) {
@@ -1019,9 +942,10 @@ fn format_csv(result: &ValidationResult) -> String {
             .map(|u| u.to_string())
             .unwrap_or_default();
         let suggestion = issue.suggestion.as_deref().unwrap_or("");
+        let detail = issue.detail.as_deref().unwrap_or("");
         let _ = writeln!(
             out,
-            "{},{},\"{}\",{},\"{}\"",
+            "{},{},\"{}\",{},\"{}\",\"{}\"",
             match issue.severity {
                 Severity::Critical => "critical",
                 Severity::Error => "error",
@@ -1032,6 +956,7 @@ fn format_csv(result: &ValidationResult) -> String {
             issue.message.replace('"', "\"\""),
             cpl_id,
             suggestion.replace('"', "\"\""),
+            detail.replace('"', "\"\""),
         );
     }
 
@@ -1040,6 +965,7 @@ fn format_csv(result: &ValidationResult) -> String {
 
 // ── Shared helpers for new formatter ────────────────────────────────────────
 
+/// Every finding, ordered error → warning → info (critical first).
 fn collect_all_issues(v: &ValidationReport) -> Vec<&crate::diagnostics::ValidationIssue> {
     v.critical
         .iter()
@@ -1049,6 +975,57 @@ fn collect_all_issues(v: &ValidationReport) -> Vec<&crate::diagnostics::Validati
         .collect()
 }
 
+/// Count of findings per severity, in words: `5 findings: 1 error, 1
+/// warning, 3 info` (`no findings` when there are none). Critical findings
+/// are counted as errors.
+pub fn findings_summary(v: &ValidationReport) -> String {
+    let errors = v.critical.len() + v.errors.len();
+    let warnings = v.warnings.len();
+    let info = v.info.len();
+    let total = errors + warnings + info;
+    if total == 0 {
+        return "no findings".to_string();
+    }
+    let plural =
+        |n: usize, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
+    let parts: Vec<String> = [
+        (errors, plural(errors, "error", "errors")),
+        (warnings, plural(warnings, "warning", "warnings")),
+        (info, format!("{info} info")),
+    ]
+    .into_iter()
+    .filter(|(n, _)| *n > 0)
+    .map(|(_, s)| s)
+    .collect();
+    format!(
+        "{}: {}",
+        plural(total, "finding", "findings"),
+        parts.join(", ")
+    )
+}
+
+/// Where a finding is, in brackets (`[CPL:1a2b3c4d file title]`, `[file]`),
+/// or empty.
+fn issue_location(issue: &crate::diagnostics::ValidationIssue) -> String {
+    if let Some(ref c) = issue.location.cpl_id {
+        let s = c.to_string();
+        let short_id = &s[..s.len().min(8)];
+        match (&issue.location.cpl_filename, &issue.location.cpl_title) {
+            (Some(fname), Some(title)) => format!("[CPL:{} {} {}]", short_id, fname, title),
+            (Some(fname), None) => format!("[CPL:{} {}]", short_id, fname),
+            (None, Some(title)) => format!("[CPL:{} {}]", short_id, title),
+            (None, None) => format!("[CPL:{}]", short_id),
+        }
+    } else if let Some(ref f) = issue.location.file {
+        let fname = f.file_name().and_then(|n| n.to_str()).unwrap_or("?");
+        format!("[{}]", fname)
+    } else {
+        String::new()
+    }
+}
+
+/// Findings as text: severity and the message first, then what to do,
+/// then the technical detail and the code, dimmed.
 fn format_issues_text(out: &mut String, v: &ValidationReport, color: bool) {
     use std::fmt::Write;
     let all_issues = collect_all_issues(v);
@@ -1056,7 +1033,7 @@ fn format_issues_text(out: &mut String, v: &ValidationReport, color: bool) {
         return;
     }
 
-    let _ = writeln!(out, "\n{}", c_bold("Validation findings:", color));
+    let _ = writeln!(out, "\n{}", c_bold("Findings:", color));
     for issue in &all_issues {
         let (label, colorize): (&str, fn(&str, bool) -> String) = match issue.severity {
             Severity::Critical => ("error", c_red),
@@ -1064,75 +1041,50 @@ fn format_issues_text(out: &mut String, v: &ValidationReport, color: bool) {
             Severity::Warning => ("warning", c_yellow),
             Severity::Info => ("info", c_cyan),
         };
-        let location = if let Some(ref c) = issue.location.cpl_id {
-            let s = c.to_string();
-            let short_id = &s[..s.len().min(8)];
-            let detail = match (&issue.location.cpl_filename, &issue.location.cpl_title) {
-                (Some(fname), Some(title)) => {
-                    format!(" [CPL:{} {} {}]", short_id, fname, title)
-                }
-                (Some(fname), None) => format!(" [CPL:{} {}]", short_id, fname),
-                (None, Some(title)) => format!(" [CPL:{} {}]", short_id, title),
-                (None, None) => format!(" [CPL:{}]", short_id),
-            };
-            c_dim(&detail, color)
-        } else if let Some(ref f) = issue.location.file {
-            let fname = f.file_name().and_then(|n| n.to_str()).unwrap_or("?");
-            c_dim(&format!(" [{}]", fname), color)
-        } else {
-            String::new()
-        };
         let _ = writeln!(
             out,
-            "  {} {}{} {}",
+            "  {} {}",
             colorize(&format!("{:<7}", label), color),
-            c_bold(&issue.code, color),
-            location,
-            issue.message,
+            c_bold(&issue.message, color),
         );
         if let Some(ref s) = issue.suggestion {
-            let _ = writeln!(out, "          {} {}", c_dim("→", color), c_dim(s, color));
+            let _ = writeln!(out, "          {} {}", c_dim("→", color), s);
         }
+        if let Some(ref d) = issue.detail {
+            let _ = writeln!(out, "          {}", c_dim(d, color));
+        }
+        let location = issue_location(issue);
+        let code_line = if location.is_empty() {
+            issue.code.clone()
+        } else {
+            format!("{} {}", issue.code, location)
+        };
+        let _ = writeln!(out, "          {}", c_dim(&code_line, color));
     }
 }
 
 fn format_summary_text(out: &mut String, v: &ValidationReport, color: bool) {
     use std::fmt::Write;
+    let summary = findings_summary(v);
     let total_errors = v.critical.len() + v.errors.len();
-    let total_warnings = v.warnings.len();
     if total_errors > 0 {
-        let mut reasons = Vec::new();
-        reasons.push(format!("{} error(s)", total_errors));
-        if total_warnings > 0 {
-            reasons.push(format!("{} warning(s)", total_warnings));
-        }
         let _ = writeln!(
             out,
             "\n{} {}",
             c_red("failed", color),
-            c_bold(&reasons.join(", "), color)
+            c_bold(&summary, color)
         );
     } else if !v.is_fully_validated {
         // Clean for what was checked, but part of the package was not.
         let _ = writeln!(
             out,
             "\n{}",
-            c_yellow(
-                &format!(
-                    "valid, not fully validated (see warnings)  {} warning(s)",
-                    total_warnings
-                ),
-                color
-            )
+            c_yellow(&format!("valid, not fully validated  {summary}"), color)
         );
-    } else if total_warnings > 0 {
-        let _ = writeln!(
-            out,
-            "\n{}",
-            c_yellow(&format!("valid  {} warning(s)", total_warnings), color)
-        );
+    } else if !v.warnings.is_empty() {
+        let _ = writeln!(out, "\n{}", c_yellow(&format!("valid  {summary}"), color));
     } else {
-        let _ = writeln!(out, "\n{}", c_green("valid", color));
+        let _ = writeln!(out, "\n{}", c_green(&format!("valid  {summary}"), color));
     }
 }
 

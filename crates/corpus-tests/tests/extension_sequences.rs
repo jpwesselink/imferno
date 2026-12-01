@@ -41,7 +41,8 @@ fn sadm_package_keeps_extension_sequence_references() {
     );
     assert!(
         !all.iter()
-            .any(|i| i.code.ends_with("/UnreferencedAsset") && i.message.contains(SADM_TRACK_FILE)),
+            .any(|i| i.code.ends_with("/UnreferencedAsset")
+                && i.full_text().contains(SADM_TRACK_FILE)),
         "{all:#?}"
     );
 }
@@ -70,7 +71,7 @@ fn sadm_packages_are_not_reported_as_fully_validated() {
             .collect();
         assert_eq!(notices.len(), 1, "{rel}: {:#?}", report.warnings);
         assert!(
-            notices[0].message.contains("MGASADMSignalSequence"),
+            notices[0].full_text().contains("MGASADMSignalSequence"),
             "{rel}"
         );
         assert!(!report.is_fully_validated, "{rel}");
@@ -163,7 +164,8 @@ fn unreadable_sadm_sequence_keeps_its_references_at_package_level() {
     );
     assert!(
         !all.iter()
-            .any(|i| i.code.ends_with("/UnreferencedAsset") && i.message.contains(SADM_TRACK_FILE)),
+            .any(|i| i.code.ends_with("/UnreferencedAsset")
+                && i.full_text().contains(SADM_TRACK_FILE)),
         "{all:#?}"
     );
     assert!(!report.is_fully_validated);

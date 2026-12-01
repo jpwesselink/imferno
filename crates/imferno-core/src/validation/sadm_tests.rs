@@ -119,7 +119,9 @@ fn unknown_operational_mode_is_reported() {
         ["ST2067-203:2023:6.3.4.4/OperationalModeUnknown"],
         "{issues:#?}"
     );
-    assert!(plugin(&issues)[0].message.contains("#Operational-Mode-XYZ"));
+    assert!(plugin(&issues)[0]
+        .full_text()
+        .contains("#Operational-Mode-XYZ"));
 }
 
 #[test]
@@ -142,8 +144,13 @@ fn notice_is_narrowed_to_what_is_not_validated() {
     let issues = validate(COMPLIANT);
     let found = notice(&issues);
     assert_eq!(found.len(), 1, "{issues:#?}");
-    let m = &found[0].message;
+    let m = &found[0].full_text();
     assert_eq!(found[0].severity, Severity::Warning);
+    assert_eq!(
+        found[0].message,
+        "Partly checked: 1 MGASADMSignalSequence (ST 2067-203 MGA S-ADM) Sequence, only at CPL \
+         level."
+    );
     for s in [
         "1 MGASADMSignalSequence",
         "CPL-level constraints of ST 2067-203:2023",
@@ -166,9 +173,7 @@ fn notice_of_other_kinds_is_not_narrowed() {
     let found = notice(&issues);
     assert_eq!(found.len(), 1, "{issues:#?}");
     assert!(
-        found[0]
-            .message
-            .contains("a Sequence kind imferno does not validate"),
+        found[0].message.contains("a kind imferno does not support"),
         "{}",
         found[0].message
     );
@@ -457,10 +462,10 @@ fn adm_compliant_cpl_has_no_plugin_findings_and_a_narrowed_notice() {
     assert_eq!(found.len(), 1, "{issues:#?}");
     assert!(
         found[0]
-            .message
+            .full_text()
             .contains("CPL-level constraints of ST 2067-204:2026-05"),
         "{}",
-        found[0].message
+        found[0].full_text()
     );
 }
 
@@ -622,7 +627,7 @@ fn notice_says_parameter_sets_were_not_checked_when_unreadable() {
     let issues = validate_cpl(&cpl);
     let found = notice(&issues);
     assert_eq!(found.len(), 1, "{issues:#?}");
-    let m = &found[0].message;
+    let m = &found[0].full_text();
     assert!(
         !m.contains("Virtual Track Parameter Sets, Operational Mode"),
         "claims parameter sets were checked: {m}"
@@ -649,7 +654,7 @@ fn notice_says_track_ids_were_not_checked_with_an_unreadable_sequence() {
             span: 0..0,
         });
     let issues = validate_cpl(&cpl);
-    let m = &notice(&issues)[0].message;
+    let m = &notice(&issues)[0].full_text();
     assert!(
         m.contains(
             "could not be read, so its Resources and Edit Rate were not checked, nor whether each \

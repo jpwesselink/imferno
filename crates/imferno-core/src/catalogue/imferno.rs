@@ -233,7 +233,7 @@ pub static EditionAssumed: Rule<E> = Rule {
     name: "EditionAssumed",
     category: Category::Structure,
     description: "The edition of a spec applied to a document (the package, a CPL, an MXF track file, the Asset Map) could not be determined: its namespace is shared by several editions and nothing in it tells them apart, or the evidence names no single one of them (for a track file: the CPLs that reference it disagree). The newest candidate was applied; the message names the namespace seen and the edition used. Also given when the ST 2067-201 edition of a CPL is inferred only from its ST 2067-2 edition (the one ST 2067-201 edition that cites it), since the CPL itself names none; and when an MXF track file, which carries no namespace, is checked against the ST 2067-2 edition its referencing CPLs agree on rather than the package's.",
-    example: Some("Could not tell which ST 2067-2 edition this CPL follows; checked against ST 2067-2:2020 (the newest). Its namespace `http://www.smpte-ra.org/schemas/2067-3/2016` is used by ST 2067-2:2016 and ST 2067-2:2020, and nothing in it tells them apart. If you know the edition, pin it (coreSpec / --core-spec)."),
+    example: Some("Could not tell which ST 2067-2 edition this CPL follows, so it was checked against ST 2067-2:2020. That is the newest; its namespace `http://www.smpte-ra.org/schemas/2067-3/2016` is used by ST 2067-2:2016 and ST 2067-2:2020, and nothing in it tells them apart. If you know the edition, pin it (coreSpec / --core-spec)."),
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
 
@@ -243,7 +243,7 @@ pub static EditionConflict: Rule<E> = Rule {
     name: "EditionConflict",
     category: Category::Structure,
     description: "The namespace of a document allows only one edition of a spec, but other evidence in it (e.g. the ApplicationIdentification) names another edition. The namespace's edition was applied; the message names both editions and the evidence.",
-    example: Some("The namespace of this CPL means ST 2067-2:2013, but its contents point to ST 2067-2:2016; checked against ST 2067-2:2013. Its namespace `http://www.smpte-ra.org/schemas/2067-3/2013` allows only ST 2067-2:2013; its ApplicationIdentification lists ST 2067-21:2016, which references ST 2067-2:2016. If you know the edition, pin it (coreSpec / --core-spec)."),
+    example: Some("This CPL's namespace says ST 2067-2:2013 but its contents say ST 2067-2:2016; checked against ST 2067-2:2013. Its namespace `http://www.smpte-ra.org/schemas/2067-3/2013` allows only ST 2067-2:2013; its ApplicationIdentification lists ST 2067-21:2016, which references ST 2067-2:2016. If you know the edition, pin it (coreSpec / --core-spec)."),
     editions: &[row(E::Current, "Package", Severity::Warning)],
 };
 

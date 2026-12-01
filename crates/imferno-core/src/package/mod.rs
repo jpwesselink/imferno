@@ -70,13 +70,14 @@ impl ValidationResult {
 
     /// The result for a package that could not be read or parsed: an empty
     /// package and one `ParseError` finding, with `options.rules` applied.
+    /// `cause` is the reason it could not be read (the finding's detail).
     ///
     /// The finding's hint ([`Self::LOAD_FAILURE_HINT`]) says what a package
     /// needs; it names no path, as the input may be in memory. A caller that
     /// read a path can give a more precise hint with
     /// [`Self::load_failure_with_hint`].
-    pub fn load_failure(message: impl Into<String>, options: &ValidationOptions) -> Self {
-        Self::load_failure_with_hint(message, Self::LOAD_FAILURE_HINT, options)
+    pub fn load_failure(cause: impl Into<String>, options: &ValidationOptions) -> Self {
+        Self::load_failure_with_hint(cause, Self::LOAD_FAILURE_HINT, options)
     }
 
     /// The hint of a [`Self::load_failure`] finding.
@@ -85,7 +86,7 @@ impl ValidationResult {
 
     /// [`Self::load_failure`] with the caller's hint (suggestion).
     pub fn load_failure_with_hint(
-        message: impl Into<String>,
+        cause: impl Into<String>,
         hint: impl Into<String>,
         options: &ValidationOptions,
     ) -> Self {
@@ -94,9 +95,10 @@ impl ValidationResult {
             ValidationIssue::from_rule(
                 &imferno::ParseError,
                 ImfernoEdition::Current,
-                message.into(),
+                "The package could not be read, so nothing was validated.",
             )
-            .with_suggestion(hint),
+            .with_suggestion(hint)
+            .with_detail(cause),
         );
         Self {
             package: Imferno::empty(),
@@ -134,9 +136,7 @@ pub fn validate(
                 rule_warnings: options.rules.validate(),
             }
         }
-        Err(e) => {
-            ValidationResult::load_failure(format!("Failed to parse IMF package: {e}"), options)
-        }
+        Err(e) => ValidationResult::load_failure(e.to_string(), options),
     }
 }
 
@@ -161,9 +161,7 @@ pub async fn validate_parallel(
                 rule_warnings: options.rules.validate(),
             }
         }
-        Err(e) => {
-            ValidationResult::load_failure(format!("Failed to parse IMF package: {e}"), options)
-        }
+        Err(e) => ValidationResult::load_failure(e.to_string(), options),
     }
 }
 
@@ -353,6 +351,16 @@ impl std::fmt::Display for FileValidationError {
     }
 }
 
+/// The file name of `path` (its last component), for a message.
+fn file_name_of(path: &std::path::Path) -> String {
+    crate::diagnostics::short_name(
+        &path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| path.display().to_string()),
+    )
+}
+
 /// Report an ST 2067-2 package-level rule for a package of ST 2067-2
 /// edition `spec_ed`, or `None` when that edition does not contain the rule
 /// (ST 2067-2:2013 has no delivery requirements: Asset Map ingest
@@ -427,30 +435,41 @@ impl FileValidationError {
             } => pkg_issue(
                 &st2067_2::UnresolvedUuid,
                 spec_ed,
-                format!(
-                    "PKL asset {} ({}) not found in AssetMap",
-                    uuid,
-                    original_file_name.as_deref().unwrap_or("no filename")
-                ),
+                match original_file_name {
+                    Some(name) => {
+                        format!(
+                            "'{}' is in the Packing List but not in the Asset Map.",
+                            crate::diagnostics::short_name(name)
+                        )
+                    }
+                    None => "A Packing List asset is not in the Asset Map.".to_string(),
+                },
             )?
+            .with_detail(match original_file_name {
+                Some(name) => format!("Asset Id {uuid}; OriginalFileName {name}"),
+                None => format!("Asset Id {uuid}"),
+            })
             .with_context("asset_uuid", uuid.clone()),
             FileValidationError::Missing { uuid, path } => pkg_issue(
                 &st2067_2::FileNotFound,
                 spec_ed,
-                format!("Missing file for asset {}: {}", uuid, path.display()),
+                format!("Asset file '{}' is missing.", file_name_of(path)),
             )?
+            .with_detail(format!("Asset Id {uuid}; expected at {}", path.display()))
             .with_location(Location::new().with_file(path.clone()))
             .with_context("asset_uuid", uuid.clone()),
             FileValidationError::PackingListMissing { uuid, path } => pkg_issue(
                 &st2067_2::FileNotFound,
                 spec_ed,
                 format!(
-                    "Missing Packing List {}: the Asset Map locates it at {}, which holds no \
-                     file, so the IMP it heads cannot be checked",
-                    uuid,
-                    path.display()
+                    "Packing List '{}' is missing, so its package cannot be checked.",
+                    file_name_of(path)
                 ),
             )?
+            .with_detail(format!(
+                "Packing List Id {uuid}; the Asset Map locates it at {}",
+                path.display()
+            ))
             .with_location(Location::new().with_file(path.clone()))
             .with_context("asset_uuid", uuid.clone()),
             FileValidationError::SizeMismatch {
@@ -463,13 +482,11 @@ impl FileValidationError {
                 &st429_8::SizeMismatch,
                 spec_ed,
                 format!(
-                    "Size mismatch for asset {} ({}): PKL declares {} bytes, file is {} bytes",
-                    uuid,
-                    path.display(),
-                    expected,
-                    actual
+                    "'{}' is {actual} bytes, but the Packing List says {expected}.",
+                    file_name_of(path)
                 ),
             )?
+            .with_detail(format!("Asset Id {uuid}; file {}", path.display()))
             .with_location(Location::new().with_file(path.clone()))
             .with_context("asset_uuid", uuid.clone())
             .with_context("expected_size", expected.to_string())
@@ -484,13 +501,14 @@ impl FileValidationError {
                 &st429_8::ChecksumMismatch,
                 spec_ed,
                 format!(
-                    "Hash mismatch for asset {} ({}): expected {}, computed {}",
-                    uuid,
-                    path.display(),
-                    expected,
-                    actual
+                    "The hash of '{}' does not match the Packing List.",
+                    file_name_of(path)
                 ),
             )?
+            .with_detail(format!(
+                "Asset Id {uuid}; file {}; Packing List hash {expected}, computed {actual}",
+                path.display()
+            ))
             .with_location(Location::new().with_file(path.clone()))
             .with_context("asset_uuid", uuid.clone())
             .with_suggestion("Re-deliver the asset or re-generate the PKL hash"),
@@ -501,31 +519,28 @@ impl FileValidationError {
             } => ValidationIssue::from_rule(
                 &imferno::IoError,
                 ImfernoEdition::Current,
-                format!(
-                    "IO error reading asset {} ({}): {}",
-                    uuid,
-                    path.display(),
-                    message
-                ),
+                format!("Asset file '{}' could not be read.", file_name_of(path)),
             )
+            .with_detail(format!(
+                "Asset Id {uuid}; file {}: {message}",
+                path.display()
+            ))
             .with_location(Location::new().with_file(path.clone()))
             .with_context("asset_uuid", uuid.clone()),
             FileValidationError::DuplicatePklAssetId { uuid, pkl_id } => pkg_issue(
                 &st2067_2::DuplicateUuid,
                 spec_ed,
-                format!("Duplicate asset UUID {} in PKL {}", uuid, pkl_id),
+                "The Packing List lists the same asset Id twice.",
             )?
+            .with_detail(format!("Asset Id {uuid}; Packing List {pkl_id}"))
             .with_context("asset_uuid", uuid.clone())
             .with_context("pkl_id", pkl_id.clone()),
             FileValidationError::UnknownPklNamespace { pkl_id, namespace } => pkg_issue(
                 &st2067_2::PklUnknownNamespace,
                 spec_ed,
-                format!(
-                    "PKL {} carries unrecognised namespace '{}' — not in the published \
-                     SMPTE PKL namespace set",
-                    pkl_id, namespace
-                ),
+                "The Packing List uses a namespace that no SMPTE Packing List standard defines.",
             )?
+            .with_detail(format!("Packing List {pkl_id}; namespace {namespace}"))
             .with_context("pkl_id", pkl_id.clone())
             .with_context("namespace", namespace.clone()),
             // ST 429-9:2014 rules apply under the 2016/2020 delivery, not
@@ -541,17 +556,17 @@ impl FileValidationError {
             FileValidationError::AssetMapHasNoPackingList => ValidationIssue::from_rule(
                 &st429_9::AssetMapHasNoPackingList,
                 St429_9Edition::V2014,
-                "AssetMap declares no PKL (no asset has <PackingList>true</PackingList>)"
-                    .to_string(),
-            ),
+                "The Asset Map lists no Packing List.",
+            )
+            .with_detail("No asset of the Asset Map has <PackingList>true</PackingList>."),
             FileValidationError::PklIdNotInAssetMap { pkl_id } => ValidationIssue::from_rule(
                 &st429_9::PklIdNotInAssetMap,
                 St429_9Edition::V2014,
-                format!(
-                    "PKL document {} is not declared as a PackingList asset in the AssetMap",
-                    pkl_id
-                ),
+                "A Packing List is not marked as a Packing List in the Asset Map.",
             )
+            .with_detail(format!(
+                "Packing List {pkl_id} lacks <PackingList>true</PackingList> in the Asset Map"
+            ))
             .with_context("pkl_id", pkl_id.clone()),
         })
     }
@@ -1016,10 +1031,14 @@ fn unparseable_cpl_issues(
         &imferno::CplUnparseable,
         ImfernoEdition::Current,
         format!(
-            "Composition Playlist '{basename}' ({asset_id}) could not be read: {err}. \
-             Its ST 2067-3, Core Constraints and application rules were not checked"
+            "Not checked: CPL '{}' could not be read, so its rules were not applied.",
+            crate::diagnostics::short_name(basename)
         ),
     )
+    .with_detail(format!(
+        "Asset Id {asset_id}: {err}. ST 2067-3, Core Constraints and application rules were \
+         not checked."
+    ))
     .with_context("asset_uuid", asset_id.to_string());
     unparseable.location.file = Some(PathBuf::from(basename));
     issues.push(unparseable);
@@ -1075,11 +1094,14 @@ impl Imferno {
             Ok(pkg) => pkg,
             Err(e) => {
                 let mut report = ValidationReport::new(ValidationProfile::SMPTE);
-                report.add(ValidationIssue::from_rule(
-                    &imferno::ParseError,
-                    ImfernoEdition::Current,
-                    format!("Failed to parse IMF package: {e}"),
-                ));
+                report.add(
+                    ValidationIssue::from_rule(
+                        &imferno::ParseError,
+                        ImfernoEdition::Current,
+                        "The package could not be read, so nothing was validated.",
+                    )
+                    .with_detail(e.to_string()),
+                );
                 return report.apply_rules(&options.rules);
             }
         };
@@ -1178,8 +1200,11 @@ impl Imferno {
             report.add(ValidationIssue::from_rule(
                 &imferno::DiskChecksNotRun,
                 ImfernoEdition::Current,
-                "Asset presence, size and hash checks and MXF header checks were not run: \
-                 no local package directory (in-memory XML or remote input such as s3://)",
+                "Not checked: asset files and MXF headers, as there is no local package folder.",
+            )
+            .with_detail(
+                "Asset presence, size and hash checks and MXF header checks need the package on \
+                 a local disk; the input was in-memory XML or remote (such as s3://).",
             ));
         }
         let report = self.enrich_cpl_locations(report);
@@ -1287,20 +1312,26 @@ impl Imferno {
                         "VOLINDEX.xml",
                     ));
                     if let Err(e) = crate::assetmap::check_well_formed(xml) {
-                        volindex_issues.push(ValidationIssue::from_rule(
-                            &st429_9::MalformedXml,
-                            St429_9Edition::V2014,
-                            format!("VOLINDEX.xml is not well-formed XML: {e}"),
-                        ));
+                        volindex_issues.push(
+                            ValidationIssue::from_rule(
+                                &st429_9::MalformedXml,
+                                St429_9Edition::V2014,
+                                "VOLINDEX.xml is not well-formed XML.",
+                            )
+                            .with_detail(e.to_string()),
+                        );
                     }
                     vi
                 }
                 Err(e) => {
-                    volindex_issues.push(ValidationIssue::from_rule(
-                        &st429_9::MalformedXml,
-                        St429_9Edition::V2014,
-                        format!("VOLINDEX.xml is not well-formed XML: {e}"),
-                    ));
+                    volindex_issues.push(
+                        ValidationIssue::from_rule(
+                            &st429_9::MalformedXml,
+                            St429_9Edition::V2014,
+                            "VOLINDEX.xml is not well-formed XML.",
+                        )
+                        .with_detail(e.to_string()),
+                    );
                     VolumeIndex { index: 1 }
                 }
             },
@@ -1308,7 +1339,7 @@ impl Imferno {
                 volindex_issues.push(ValidationIssue::from_rule(
                     &st429_9::VolindexMissing,
                     St429_9Edition::V2014,
-                    "VOLINDEX.xml is absent; single-volume package assumed",
+                    "VOLINDEX.xml is missing; the package is read as a single volume.",
                 ));
                 VolumeIndex { index: 1 }
             }
@@ -1340,9 +1371,13 @@ impl Imferno {
                         &st429_9::AssetMapFileName,
                         St429_9Edition::V2014,
                         format!(
-                            "Asset Map file is named '{name}'; ST 429-9 A.4 requires \
-                             'ASSETMAP.xml' (a case-sensitive reader finds no Asset Map)"
+                            "The Asset Map is named '{}' instead of 'ASSETMAP.xml'.",
+                            crate::diagnostics::short_name(&name)
                         ),
+                    )
+                    .with_detail(
+                        "ST 429-9 Annex A.4 requires the exact name; a case-sensitive reader \
+                         finds no Asset Map.",
                     )
                     .with_context("file", name),
                 );
@@ -1355,11 +1390,14 @@ impl Imferno {
             "ASSETMAP.xml",
         ));
         if let Err(e) = crate::assetmap::check_well_formed(assetmap_xml) {
-            parse_issues.push(ValidationIssue::from_rule(
-                &st429_9::AssetMapMalformedXml,
-                St429_9Edition::V2014,
-                format!("ASSETMAP.xml is not well-formed XML: {e}"),
-            ));
+            parse_issues.push(
+                ValidationIssue::from_rule(
+                    &st429_9::AssetMapMalformedXml,
+                    St429_9Edition::V2014,
+                    "ASSETMAP.xml is not well-formed XML.",
+                )
+                .with_detail(e.to_string()),
+            );
         }
 
         // Asset UUID → path mapping.
@@ -1386,28 +1424,36 @@ impl Imferno {
                         asset_paths.insert(asset.id, resolved.path);
                     }
                     Err(PathEscape::Lexical) => {
-                        parse_issues.push(ValidationIssue::from_rule(
-                            &imferno::PathTraversal,
-                            ImfernoEdition::Current,
-                            format!(
-                                "Asset '{}' chunk path '{}' escapes the package root directory",
-                                asset.id, chunk.path,
-                            ),
-                        ));
+                        parse_issues.push(
+                            ValidationIssue::from_rule(
+                                &imferno::PathTraversal,
+                                ImfernoEdition::Current,
+                                format!(
+                                    "The Asset Map path '{}' points outside the package folder.",
+                                    crate::diagnostics::short_name(&chunk.path)
+                                ),
+                            )
+                            .with_detail(format!("Asset Id {}; path {}", asset.id, chunk.path)),
+                        );
                     }
                     // Reported once, as PathTraversal: not also as the
                     // A.2 SymbolicLink warning.
                     Err(PathEscape::Symlink) => {
-                        parse_issues.push(ValidationIssue::from_rule(
-                            &imferno::PathTraversal,
-                            ImfernoEdition::Current,
-                            format!(
-                                "Asset '{}' chunk path '{}' goes through a symbolic link that \
-                                 leads outside the package root directory (or cannot be \
-                                 resolved); the asset was not read",
-                                asset.id, chunk.path,
+                        parse_issues.push(
+                            ValidationIssue::from_rule(
+                                &imferno::PathTraversal,
+                                ImfernoEdition::Current,
+                                format!(
+                                "The Asset Map path '{}' leads outside the package through a link.",
+                                crate::diagnostics::short_name(&chunk.path)
                             ),
-                        ));
+                            )
+                            .with_detail(format!(
+                            "Asset Id {}; path {}: a symbolic link on the path leads outside the \
+                             package folder (or cannot be resolved); the asset was not read.",
+                            asset.id, chunk.path
+                        )),
+                        );
                     }
                 }
             }
@@ -1473,11 +1519,12 @@ impl Imferno {
                         &st429_9::PackingListFlagNotPkl,
                         St429_9Edition::V2014,
                         format!(
-                            "Asset {} ({}) is flagged <PackingList>true</PackingList> but is not \
-                             a Packing List: {why}",
-                            asset.id, chunk.path
+                            "'{}' is marked as a Packing List in the Asset Map but is not one.",
+                            crate::diagnostics::short_name(&chunk.path)
                         ),
                     )
+                    .with_detail(format!("Asset Id {}: {why}", asset.id))
+                    .with_file(&chunk.path)
                     .with_context("asset_uuid", asset.id.to_string())
                 };
                 let xml = match document(asset, chunk) {
@@ -1526,8 +1573,13 @@ impl Imferno {
                         ValidationIssue::from_rule(
                             &st429_8::MalformedXml,
                             St429_8Edition::V2007,
-                            format!("Packing List '{}' is not well-formed XML: {e}", chunk.path),
+                            format!(
+                                "Packing List '{}' is not well-formed XML.",
+                                crate::diagnostics::short_name(&chunk.path)
+                            ),
                         )
+                        .with_detail(e.to_string())
+                        .with_file(&chunk.path)
                         .with_context("asset_uuid", asset.id.to_string()),
                     );
                 }
@@ -1540,11 +1592,18 @@ impl Imferno {
                         packing_lists.insert(asset.id, pkl);
                     }
                     Err(e) => {
-                        parse_issues.push(ValidationIssue::from_rule(
-                            &imferno::PklParseError,
-                            ImfernoEdition::Current,
-                            format!("PKL '{}' parse error: {}", chunk.path, e),
-                        ));
+                        parse_issues.push(
+                            ValidationIssue::from_rule(
+                                &imferno::PklParseError,
+                                ImfernoEdition::Current,
+                                format!(
+                                    "Not checked: Packing List '{}' could not be read.",
+                                    crate::diagnostics::short_name(&chunk.path)
+                                ),
+                            )
+                            .with_detail(e.to_string())
+                            .with_file(&chunk.path),
+                        );
                     }
                 }
             }
@@ -1624,10 +1683,12 @@ impl Imferno {
                                             St2067_9Edition::V2018,
                                             format!(
                                                 "Sidecar Composition Map '{}' is not \
-                                                 well-formed XML: {e}",
-                                                chunk.path
+                                                 well-formed XML.",
+                                                crate::diagnostics::short_name(&chunk.path)
                                             ),
                                         )
+                                        .with_detail(e.to_string())
+                                        .with_file(&chunk.path)
                                         .with_context("scm_id", scm.id.to_string()),
                                     );
                                 }
@@ -1646,12 +1707,19 @@ impl Imferno {
                                     });
                                 }
                             } else {
-                                parse_issues.push(ValidationIssue::from_rule(&imferno::XmlAssetParseError, ImfernoEdition::Current,
-                                    format!(
-                                        "XML asset '{}' ({}) could not be parsed as CPL, OPL, or SCM: {}",
-                                        basename, asset.id, cpl_err,
-                                    ),
-                                ));
+                                parse_issues.push(
+                                    ValidationIssue::from_rule(
+                                        &imferno::XmlAssetParseError,
+                                        ImfernoEdition::Current,
+                                        format!(
+                                            "Not checked: XML file '{}' is not a CPL, \
+                                             OPL or Sidecar Composition Map imferno can read.",
+                                            crate::diagnostics::short_name(basename)
+                                        ),
+                                    )
+                                    .with_detail(format!("Asset Id {}: {cpl_err}", asset.id))
+                                    .with_file(basename),
+                                );
                             }
                         }
                     }
@@ -1885,12 +1953,12 @@ impl Imferno {
             .chain(&report.info)
             .any(|i| i.spec == crate::diagnostics::Spec::St429_9);
         if any {
-            report.add(ValidationIssue::from_rule(
+            report.add(ValidationIssue::from_notice(
                 &imferno::EditionAssumed,
                 ImfernoEdition::Current,
-                "Could not tell which ST 429-9 edition the Asset Map follows; checked against \
-                 ST 429-9:2014 (the newest). ST 429-9:2007 and ST 429-9:2014 share its namespace \
-                 `http://www.smpte-ra.org/schemas/429-9/2007/AM`.",
+                "Could not tell which ST 429-9 edition the Asset Map follows, so it was checked \
+                 against ST 429-9:2014. That is the newest; ST 429-9:2007 and ST 429-9:2014 share \
+                 its namespace `http://www.smpte-ra.org/schemas/429-9/2007/AM`.",
             ));
         }
     }
@@ -1902,10 +1970,10 @@ impl Imferno {
         report: &mut ValidationReport,
     ) {
         for m in selection.pins_not_applied() {
-            report.add(ValidationIssue::from_rule(
+            report.add(ValidationIssue::from_notice(
                 &imferno::PinNotApplied,
                 ImfernoEdition::Current,
-                m,
+                &m,
             ));
         }
     }
@@ -1914,37 +1982,40 @@ impl Imferno {
     /// for an ST 2067-2:2013 package the delivery rules not checked.
     fn edition_notices(&self, edition: &PackageEdition, report: &mut ValidationReport) {
         if let Some(why) = &edition.pinned {
-            report.add(ValidationIssue::from_rule(
+            report.add(ValidationIssue::from_notice(
                 &imferno::EditionPinned,
                 ImfernoEdition::Current,
-                why.clone(),
+                why,
             ));
         }
         if let Some(why) = &edition.assumed {
-            report.add(ValidationIssue::from_rule(
+            report.add(ValidationIssue::from_notice(
                 &imferno::EditionAssumed,
                 ImfernoEdition::Current,
-                why.clone(),
+                why,
             ));
         }
         if let Some(why) = &edition.conflict {
-            report.add(ValidationIssue::from_rule(
+            report.add(ValidationIssue::from_notice(
                 &imferno::EditionConflict,
                 ImfernoEdition::Current,
-                why.clone(),
+                why,
             ));
         }
         if edition.edition == St2067_2Edition::V2013 {
-            report.add(ValidationIssue::from_rule(
-                &imferno::DeliveryNotChecked,
-                ImfernoEdition::Current,
-                "Package follows ST 2067-2:2013: delivery requirements from 2016+ (Asset Map, \
-                 file names, paths, VOLINDEX) were not checked. File size and hash were checked \
-                 (ST 429-8). ST 2067-2:2013 defines no delivery requirements (§7: an IMP is a \
-                 Packing List and the assets it references); the later editions' Asset Map \
-                 ingest, ASSETMAP.xml name, ST 429-9 Annex A paths and VOLINDEX rules do not \
-                 apply to it.",
-            ));
+            report.add(
+                ValidationIssue::from_rule(
+                    &imferno::DeliveryNotChecked,
+                    ImfernoEdition::Current,
+                    "Not checked: delivery rules, as ST 2067-2:2013 has none.",
+                )
+                .with_detail(
+                    "This package follows ST 2067-2:2013, which defines no delivery requirements \
+                     (§7: an IMP is a Packing List and the assets it references). The Asset Map, \
+                     file name, path and VOLINDEX rules of ST 2067-2:2016 and later were not \
+                     checked; file sizes and hashes were checked under ST 429-8.",
+                ),
+            );
         }
     }
 
@@ -1958,15 +2029,18 @@ impl Imferno {
                 .first()
                 .map(|c| c.path.as_str())
                 .unwrap_or("(unknown)");
-            report.add(ValidationIssue::from_rule(
-                &imferno::UnreferencedAsset,
-                ImfernoEdition::Current,
-                format!(
-                    "Asset '{}' ({}) is present in the AssetMap but not referenced by any CPL \
-                     Virtual Track and has no SCM declaration",
-                    path, asset.id,
-                ),
-            ));
+            report.add(
+                ValidationIssue::from_rule(
+                    &imferno::UnreferencedAsset,
+                    ImfernoEdition::Current,
+                    format!(
+                        "'{}' is in the Asset Map but no CPL or Sidecar Composition Map uses it.",
+                        crate::diagnostics::short_name(path)
+                    ),
+                )
+                .with_detail(format!("Asset Id {}", asset.id))
+                .with_file(path),
+            );
         }
     }
 
@@ -2010,11 +2084,14 @@ impl Imferno {
         let entries = match std::fs::read_dir(&self.root_path) {
             Ok(e) => e,
             Err(e) => {
-                report.add(ValidationIssue::from_rule(
-                    &imferno::ReadDirError,
-                    ImfernoEdition::Current,
-                    format!("Could not scan package directory for unlisted files: {}", e,),
-                ));
+                report.add(
+                    ValidationIssue::from_rule(
+                        &imferno::ReadDirError,
+                        ImfernoEdition::Current,
+                        "Not checked: files missing from the Asset Map, as the package folder could not be listed.",
+                    )
+                    .with_detail(e.to_string()),
+                );
                 return;
             }
         };
@@ -2023,11 +2100,14 @@ impl Imferno {
             let entry = match entry {
                 Ok(e) => e,
                 Err(e) => {
-                    report.add(ValidationIssue::from_rule(
-                        &imferno::DirEntryError,
-                        ImfernoEdition::Current,
-                        format!("Could not read directory entry: {}", e),
-                    ));
+                    report.add(
+                        ValidationIssue::from_rule(
+                            &imferno::DirEntryError,
+                            ImfernoEdition::Current,
+                            "An entry of the package folder could not be read.",
+                        )
+                        .with_detail(e.to_string()),
+                    );
                     continue;
                 }
             };
@@ -2044,14 +2124,18 @@ impl Imferno {
             if known.iter().any(|k| k.eq_ignore_ascii_case(&filename)) {
                 continue;
             }
-            report.add(ValidationIssue::from_rule(
-                &imferno::UnlistedEssence,
-                ImfernoEdition::Current,
-                format!(
-                    "File '{}' is present in the package directory but not listed in the AssetMap",
-                    filename,
-                ),
-            ));
+            let message = format!(
+                "'{}' is in the package folder but not in the Asset Map.",
+                crate::diagnostics::short_name(&filename)
+            );
+            report.add(
+                ValidationIssue::from_rule(
+                    &imferno::UnlistedEssence,
+                    ImfernoEdition::Current,
+                    message,
+                )
+                .with_file(filename),
+            );
         }
     }
 
@@ -2535,7 +2619,7 @@ impl Imferno {
                 &st429_9::VolumeCountNotOne,
                 None,
                 format!(
-                    "Asset Map VolumeCount is {}; it shall be 1",
+                    "The Asset Map VolumeCount is {} instead of 1.",
                     map.volume_count
                 ),
             ));
@@ -2543,48 +2627,69 @@ impl Imferno {
         for asset in &map.asset_list.assets {
             let chunks = &asset.chunk_list.chunks;
             if chunks.len() != 1 {
-                issues.push(issue(
-                    &st429_9::ChunkCountNotOne,
-                    Some(&asset.id),
-                    format!(
-                        "Asset {} has {} Chunk elements; its ChunkList shall contain one",
-                        asset.id,
-                        chunks.len()
-                    ),
-                ));
+                issues.push(
+                    issue(
+                        &st429_9::ChunkCountNotOne,
+                        Some(&asset.id),
+                        format!(
+                            "An Asset Map asset has {} chunks instead of one.",
+                            chunks.len()
+                        ),
+                    )
+                    .with_detail(format!("Asset Id {}", asset.id)),
+                );
             }
             for chunk in chunks {
                 if chunk.volume_index != 1 {
-                    issues.push(issue(
-                        &st429_9::ChunkVolumeIndexNotOne,
-                        Some(&asset.id),
-                        format!(
-                            "Asset {} Chunk '{}' has VolumeIndex {}; it shall be 1 or absent",
-                            asset.id, chunk.path, chunk.volume_index
-                        ),
-                    ));
+                    issues.push(
+                        issue(
+                            &st429_9::ChunkVolumeIndexNotOne,
+                            Some(&asset.id),
+                            format!(
+                                "'{}' has VolumeIndex {} in the Asset Map instead of 1.",
+                                crate::diagnostics::short_name(&chunk.path),
+                                chunk.volume_index
+                            ),
+                        )
+                        .with_detail(format!(
+                            "Asset Id {}; VolumeIndex shall be 1 or absent",
+                            asset.id
+                        ))
+                        .with_file(&chunk.path),
+                    );
                 }
                 if let Some(offset) = chunk.offset.filter(|o| *o != 0) {
-                    issues.push(issue(
-                        &st429_9::ChunkOffsetNotZero,
-                        Some(&asset.id),
-                        format!(
-                            "Asset {} Chunk '{}' has Offset {offset}; it shall be 0 or absent",
-                            asset.id, chunk.path
-                        ),
-                    ));
+                    issues.push(
+                        issue(
+                            &st429_9::ChunkOffsetNotZero,
+                            Some(&asset.id),
+                            format!(
+                                "'{}' has Offset {offset} in the Asset Map instead of 0.",
+                                crate::diagnostics::short_name(&chunk.path)
+                            ),
+                        )
+                        .with_detail(format!(
+                            "Asset Id {}; Offset shall be 0 or absent",
+                            asset.id
+                        ))
+                        .with_file(&chunk.path),
+                    );
                 }
                 if let (Some(length), Some(Some(size))) = (chunk.length, sizes.get(&asset.id)) {
                     if length != *size {
-                        issues.push(issue(
-                            &st429_9::ChunkLengthMismatch,
-                            Some(&asset.id),
-                            format!(
-                                "Asset {} Chunk '{}' has Length {length}; the asset is {size} \
-                                 bytes (Packing List Size)",
-                                asset.id, chunk.path
+                        issues.push(
+                            issue(
+                                &st429_9::ChunkLengthMismatch,
+                                Some(&asset.id),
+                                format!(
+                                "The Asset Map gives '{}' a Length of {length}, but the Packing \
+                                 List Size is {size}.",
+                                crate::diagnostics::short_name(&chunk.path)
                             ),
-                        ));
+                            )
+                            .with_detail(format!("Asset Id {}", asset.id))
+                            .with_file(&chunk.path),
+                        );
                     }
                 }
             }
@@ -2614,17 +2719,17 @@ impl Imferno {
                     &st2067_2::PklUnknownNamespace,
                     spec_ed,
                     format!(
-                        "PKL {} has namespace '{}'; the Packing List namespace of \
-                         ST 2067-2:{} is '{}'",
-                        pkl.id,
-                        pkl.namespace,
+                        "The Packing List namespace is not the one ST 2067-2:{} requires.",
                         spec_ed.label(),
-                        expected
                     ),
                 )
                 .map(|i| {
-                    i.with_context("pkl_id", pkl.id.to_string())
-                        .with_context("namespace", pkl.namespace.to_string())
+                    i.with_detail(format!(
+                        "Packing List {}: namespace {}; expected {}",
+                        pkl.id, pkl.namespace, expected
+                    ))
+                    .with_context("pkl_id", pkl.id.to_string())
+                    .with_context("namespace", pkl.namespace.to_string())
                 })
             })
             .collect()
@@ -2678,11 +2783,11 @@ impl Imferno {
                                 &st2067_3::CplMediaType,
                                 edition,
                                 format!(
-                                    "PKL {} lists CPL {} with Type '{declared}'; the media type \
-                                     of a Composition Playlist is text/xml",
-                                    pkl.id, asset.id
+                                    "The Packing List gives a CPL the type '{declared}' instead \
+                                     of text/xml."
                                 ),
                             )
+                            .with_detail(format!("Packing List {}; CPL {}", pkl.id, asset.id))
                             .with_location(Location::new().with_cpl(cpl.id))
                             .with_context("asset_uuid", asset.id.to_string()),
                         );
@@ -2693,12 +2798,17 @@ impl Imferno {
                             &st2067_2::TrackFileMediaType,
                             spec_ed,
                             format!(
-                                "PKL {} lists Track File {} with Type '{declared}'; the media \
-                                 type of a Track File is application/mxf",
-                                pkl.id, asset.id
+                                "The Packing List gives a Track File the type '{declared}' \
+                                 instead of application/mxf."
                             ),
                         )
-                        .map(|i| i.with_context("asset_uuid", asset.id.to_string())),
+                        .map(|i| {
+                            i.with_detail(format!(
+                                "Packing List {}; Track File {}",
+                                pkl.id, asset.id
+                            ))
+                            .with_context("asset_uuid", asset.id.to_string())
+                        }),
                     );
                 }
             }
@@ -2729,12 +2839,14 @@ impl Imferno {
                 &st2067_2::UuidNotVersion4,
                 spec_ed,
                 format!(
-                    "{what} {id} is a version {} UUID; UUIDs that identify assets shall have \
-                     Version 4",
+                    "An asset Id is a version {} UUID; asset Ids must be version 4.",
                     version(id)
                 ),
             )
-            .map(|i| i.with_context("asset_uuid", id.to_string()))
+            .map(|i| {
+                i.with_detail(format!("{what} {id}"))
+                    .with_context("asset_uuid", id.to_string())
+            })
         };
         for pkl in pkls {
             for asset in &pkl.asset_list.assets {
@@ -2760,21 +2872,26 @@ impl Imferno {
                             &st2067_2::AssetIdNotType5,
                             spec_ed,
                             format!(
-                                "PKL {} lists asset {} ({}) with a version {} UUID; an asset \
-                                 Table 19 does not list (a CPL, Track File, OPL{}) shall have a \
-                                 Type 5 UUID made from its SHA-1 hash",
-                                pkl.id,
-                                asset.id,
+                                "A {} asset has a version {} Id instead of a Type 5 Id made from \
+                                 its SHA-1 hash.",
                                 asset.mime_type,
                                 version(&asset.id),
+                            ),
+                        )
+                        .map(|i| {
+                            i.with_detail(format!(
+                                "Packing List {}; asset {}. Every asset Table 19 does not list (a \
+                                 CPL, Track File, OPL{}) shall have a Type 5 UUID.",
+                                pkl.id,
+                                asset.id,
                                 if spec_ed == St2067_2Edition::V2020 {
                                     " or SCM"
                                 } else {
                                     ""
                                 },
-                            ),
-                        )
-                        .map(|i| i.with_context("asset_uuid", asset.id.to_string())),
+                            ))
+                            .with_context("asset_uuid", asset.id.to_string())
+                        }),
                     );
                 }
             }
@@ -2927,16 +3044,18 @@ impl Imferno {
                 &st2067_2::NotImfCompositionPlaylist,
                 spec_ed,
                 format!(
-                    "Composition Playlist '{}' ({}) is not an IMF Composition Playlist: it has \
-                     {}. It could not be read either ({}); no ST 2067-3, Core Constraints or \
-                     application rules were applied to it",
+                    "'{}' is not an IMF Composition Playlist, so no IMF rules were applied to it.",
                     cpl.basename,
-                    cpl.asset_id,
-                    crate::validation::not_imf_namespace_phrase(&cpl.namespace),
-                    cpl.reason,
                 ),
             ) {
-                issue = issue.with_context("asset_uuid", cpl.asset_id.to_string());
+                issue = issue
+                    .with_detail(format!(
+                        "Asset Id {}: it has {}. It could not be read either ({}).",
+                        cpl.asset_id,
+                        crate::validation::not_imf_namespace_phrase(&cpl.namespace),
+                        cpl.reason,
+                    ))
+                    .with_context("asset_uuid", cpl.asset_id.to_string());
                 issue.location.file = Some(PathBuf::from(&cpl.basename));
                 report.add(issue);
             }
@@ -2946,12 +3065,18 @@ impl Imferno {
         // Asset Map that locates none under ST 429-9:2014 §6.3
         // (AssetMapHasNoPackingList, PackingListFlagNotPkl).
         if !delivery && !self.locates_packing_list() {
-            report.extend(pkg_issue(
-                &st2067_2::NoPackingList,
-                spec_ed,
-                "The Asset Map locates no Packing List (no asset that is one carries \
-                 <PackingList>true</PackingList>), so the package is not an IMP",
-            ));
+            report.extend(
+                pkg_issue(
+                    &st2067_2::NoPackingList,
+                    spec_ed,
+                    "The Asset Map lists no Packing List, so this is not an IMF package.",
+                )
+                .map(|i| {
+                    i.with_detail(
+                        "No asset of the Asset Map carries <PackingList>true</PackingList>.",
+                    )
+                }),
+            );
         }
 
         // ST 429-9:2014 Annex A.2 Path rules, from the AssetMap <Path>
@@ -2974,10 +3099,14 @@ impl Imferno {
                             &st429_9::SymbolicLink,
                             St429_9Edition::V2014,
                             format!(
-                                "Asset {id} Path '{path}' resolves through a symbolic link; \
-                                 ST 429-9 A.2: symbolic links should not be used"
+                                "The Asset Map path '{}' goes through a symbolic link.",
+                                crate::diagnostics::short_name(path)
                             ),
                         )
+                        .with_detail(format!(
+                            "Asset Id {id}; ST 429-9 Annex A.2: symbolic links should not be used"
+                        ))
+                        .with_file(path)
                         .with_context("asset_uuid", id.to_string()),
                     );
                 }
@@ -3194,13 +3323,14 @@ impl Imferno {
                     ValidationIssue::from_rule(
                         &st2067_3::ResourceHashMismatch,
                         ed,
-                        format!(
-                            "Resource {} Hash '{written}' is not the {algorithm} digest of \
-                             track file {track_file} ('{}')",
-                            r.id,
-                            b64.encode(digest),
-                        ),
+                        "A CPL Resource Hash does not match its track file.",
                     )
+                    .with_detail(format!(
+                        "Resource {}: Hash '{written}'; {algorithm} digest of track file \
+                         {track_file} is '{}'",
+                        r.id,
+                        b64.encode(digest),
+                    ))
                     .with_location(Location::new().with_cpl(cpl.id))
                     .with_context("asset_uuid", track_file.to_string()),
                 );
@@ -3264,11 +3394,9 @@ impl Imferno {
                     ValidationIssue::from_rule(
                         &st2067_9::SignerWithoutSignature,
                         St2067_9Edition::V2018,
-                        format!(
-                            "SCM {}: Signer element present but Signature element is absent",
-                            scm.id
-                        ),
+                        "The Sidecar Composition Map has a Signer but no Signature.",
                     )
+                    .with_detail(format!("Sidecar Composition Map {}", scm.id))
                     .with_context("scm_id", scm.id.to_string()),
                 );
             }
@@ -3279,11 +3407,9 @@ impl Imferno {
                     ValidationIssue::from_rule(
                         &st2067_9::SignatureWithoutSigner,
                         St2067_9Edition::V2018,
-                        format!(
-                            "SCM {}: Signature element present but Signer element is absent",
-                            scm.id
-                        ),
+                        "The Sidecar Composition Map has a Signature but no Signer.",
                     )
+                    .with_detail(format!("Sidecar Composition Map {}", scm.id))
                     .with_context("scm_id", scm.id.to_string()),
                 );
             }
@@ -3296,11 +3422,12 @@ impl Imferno {
                         ValidationIssue::from_rule(
                             &st2067_9::DuplicateAssetId,
                             St2067_9Edition::V2018,
-                            format!(
-                                "Duplicate SidecarAsset Id {} in SCM {}",
-                                sidecar_asset.id, scm.id
-                            ),
+                            "The Sidecar Composition Map lists the same sidecar asset twice.",
                         )
+                        .with_detail(format!(
+                            "SidecarAsset Id {}; Sidecar Composition Map {}",
+                            sidecar_asset.id, scm.id
+                        ))
                         .with_context("scm_id", scm.id.to_string())
                         .with_context("asset_id", sidecar_asset.id.to_string()),
                     );
@@ -3314,12 +3441,12 @@ impl Imferno {
                         ValidationIssue::from_rule(
                             &st2067_9::SidecarAssetNotFound,
                             St2067_9Edition::V2018,
-                            format!(
-                                "SCM {} references sidecar asset {}, which the Packing List \
-                                 of its IMP does not list",
-                                scm.id, sidecar_asset.id
-                            ),
+                            "A sidecar asset is not in the package's Packing List.",
                         )
+                        .with_detail(format!(
+                            "SidecarAsset Id {}; Sidecar Composition Map {}",
+                            sidecar_asset.id, scm.id
+                        ))
                         .with_context("scm_id", scm.id.to_string())
                         .with_context("asset_id", sidecar_asset.id.to_string()),
                     );
@@ -3339,12 +3466,12 @@ impl Imferno {
                             ValidationIssue::from_rule(
                                 &st2067_9::SidecarAssetReferencedByVirtualTrack,
                                 St2067_9Edition::V2018,
-                                format!(
-                                    "Sidecar asset {} (SCM {}) is referenced by a Virtual Track \
-                                     of its associated CPL {}",
-                                    sidecar_asset.id, scm.id, cpl_id
-                                ),
+                                "A sidecar asset is used by a Virtual Track of its own CPL.",
                             )
+                            .with_detail(format!(
+                                "SidecarAsset Id {}; Sidecar Composition Map {}; CPL {}",
+                                sidecar_asset.id, scm.id, cpl_id
+                            ))
                             .with_context("scm_id", scm.id.to_string())
                             .with_context("asset_id", sidecar_asset.id.to_string())
                             .with_context("cpl_id", cpl_id.to_string()),
@@ -3357,14 +3484,20 @@ impl Imferno {
                 for cpl_id in &sidecar_asset.cpl_ids {
                     // No duplicate CPLIds within one AssociatedCPLList.
                     if !seen_cpl_ids.insert(*cpl_id) {
-                        report.add(ValidationIssue::from_rule(&st2067_9::DuplicateCplId, St2067_9Edition::V2018,
-                            format!(
-                                "Duplicate CPLId {} in AssociatedCPLList of sidecar asset {} (SCM {})",
+                        report.add(
+                            ValidationIssue::from_rule(
+                                &st2067_9::DuplicateCplId,
+                                St2067_9Edition::V2018,
+                                "A sidecar asset lists the same CPL twice.",
+                            )
+                            .with_detail(format!(
+                                "CPL {}; SidecarAsset Id {}; Sidecar Composition Map {}",
                                 cpl_id, sidecar_asset.id, scm.id
-                            ),
-                        ).with_context("scm_id", scm.id.to_string())
-                         .with_context("asset_id", sidecar_asset.id.to_string())
-                         .with_context("cpl_id", cpl_id.to_string()));
+                            ))
+                            .with_context("scm_id", scm.id.to_string())
+                            .with_context("asset_id", sidecar_asset.id.to_string())
+                            .with_context("cpl_id", cpl_id.to_string()),
+                        );
                     }
 
                     // Flag a CPLId that is not in this package. ST 2067-9
@@ -3372,11 +3505,12 @@ impl Imferno {
                     // the same IMP, so this is a warning.
                     if !self.composition_playlists.contains_key(cpl_id) {
                         report.add(ValidationIssue::from_rule(&st2067_9::CplNotFound, St2067_9Edition::V2018,
-                            format!(
-                                "SCM {} sidecar asset {} references CPL {} which is not known in this package",
-                                scm.id, sidecar_asset.id, cpl_id
-                            ),
-                        ).with_context("scm_id", scm.id.to_string())
+                            "A sidecar asset is associated with a CPL that is not in this package.",
+                        ).with_detail(format!(
+                            "CPL {}; SidecarAsset Id {}; Sidecar Composition Map {}",
+                            cpl_id, sidecar_asset.id, scm.id
+                        ))
+                         .with_context("scm_id", scm.id.to_string())
                          .with_context("asset_id", sidecar_asset.id.to_string())
                          .with_context("cpl_id", cpl_id.to_string()));
                     }
@@ -3456,12 +3590,12 @@ impl Imferno {
                         &st2067_2::ChecksumMismatch,
                         &st429_8::ChecksumMismatch,
                         spec_ed,
-                        format!(
-                            "Asset {asset_id} has different hashes in {}",
-                            listed.join(" vs ")
-                        ),
+                        "Packing Lists give the same asset different hashes.",
                     )
-                    .map(|i| i.with_context("asset_uuid", asset_id.clone())),
+                    .map(|i| {
+                        i.with_detail(format!("Asset Id {asset_id}: {}", listed.join(" vs ")))
+                            .with_context("asset_uuid", asset_id.clone())
+                    }),
                 );
             }
             if records.iter().any(|r| r.size != records[0].size) {
@@ -3474,12 +3608,12 @@ impl Imferno {
                         &st2067_2::SizeMismatch,
                         &st429_8::SizeMismatch,
                         spec_ed,
-                        format!(
-                            "Asset {asset_id} has different sizes in {}",
-                            listed.join(" vs ")
-                        ),
+                        "Packing Lists give the same asset different sizes.",
                     )
-                    .map(|i| i.with_context("asset_uuid", asset_id.clone())),
+                    .map(|i| {
+                        i.with_detail(format!("Asset Id {asset_id}: {}", listed.join(" vs ")))
+                            .with_context("asset_uuid", asset_id.clone())
+                    }),
                 );
             }
         }
@@ -3846,7 +3980,7 @@ impl Imferno {
                             report.add(
                                 ValidationIssue::from_rule(&st377_1::NoEssenceContainers, c1.edition,
                                     format!(
-                                        "MXF track file '{}' has no essence containers in its header partition",
+                                        "MXF file '{}' declares no essence container in its header.",
                                         path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(),
                                     ),
                                 )
@@ -3875,7 +4009,7 @@ impl Imferno {
                                 &st377_1::NotMxf,
                                 c1.edition,
                                 format!(
-                                    "File '{}' has MXF MIME type but is not a valid MXF file",
+                                    "'{}' is listed as MXF but is not an MXF file.",
                                     path.file_name()
                                         .map(|n| n.to_string_lossy())
                                         .unwrap_or_default(),
@@ -3891,13 +4025,13 @@ impl Imferno {
                                 &crate::catalogue::imferno::MxfHeaderUnreadable,
                                 crate::catalogue::imferno::ImfernoEdition::Current,
                                 format!(
-                                    "Could not parse MXF header of '{}': {}",
+                                    "Not checked: the MXF header of '{}' could not be read.",
                                     path.file_name()
                                         .map(|n| n.to_string_lossy())
                                         .unwrap_or_default(),
-                                    e,
                                 ),
                             )
+                            .with_detail(e.to_string())
                             .with_location(Location::new().with_file(path.clone()))
                             .with_context("asset_uuid", asset.id.to_string()),
                         );
@@ -3908,9 +4042,9 @@ impl Imferno {
                 // ST 2067-201 one only for a file that carries IAB).
                 let iab_assumed =
                     (carries_iab && iab_choice.is_none() && iab_pin.is_none()).then(|| {
-                        "Could not tell which ST 2067-201 edition this MXF file follows; checked \
-                         against ST 2067-201:2026 (the newest). No CPL IAB Virtual Track \
-                         references it, and every ST 2067-201 edition uses one namespace. If you \
+                        "Could not tell which ST 2067-201 edition this MXF file follows, so it was \
+                         checked against ST 2067-201:2026. That is the newest; no CPL IAB Virtual \
+                         Track references it, and every ST 2067-201 edition uses one namespace. If you \
                          know the edition, pin it (iabSpec / --iab-spec)."
                             .to_string()
                     });
@@ -3928,7 +4062,7 @@ impl Imferno {
                 ];
                 for (rule, why) in notices.into_iter().filter_map(|(r, w)| w.map(|w| (r, w))) {
                     report.add(
-                        ValidationIssue::from_rule(rule, ImfernoEdition::Current, why)
+                        ValidationIssue::from_notice(rule, ImfernoEdition::Current, &why)
                             .with_location(Location::new().with_file(path.clone()))
                             .with_context("asset_uuid", asset.id.to_string()),
                     );
@@ -4005,10 +4139,12 @@ impl Imferno {
         pins: &crate::validation::Pins,
     ) -> Vec<ValidationIssue> {
         use crate::mxf::identification::{top_level_file_package, TopLevelPackage};
-        let file = path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let file = crate::diagnostics::short_name(
+            &path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+        );
         let at = |issue: ValidationIssue| {
             issue
                 .with_location(Location::new().with_file(path.to_path_buf()))
@@ -4018,19 +4154,17 @@ impl Imferno {
             vec![at(ValidationIssue::from_rule(
                 &imferno::TrackFileIdentityNotValidated,
                 ImfernoEdition::Current,
-                format!(
-                    "Track File '{file}' ({id}): {why}, so its Packing List Asset Id and the CPL \
-                     TrackFileIds that resolve to it were not compared with its Top-level File \
-                     Package UID"
-                ),
-            ))]
+                format!("Not checked: the identity of track file '{file}', as {why}."),
+            )
+            .with_detail(format!(
+                "Asset Id {id}: its Packing List Asset Id and the CPL TrackFileIds that resolve \
+                 to it were not compared with its Top-level File Package UID."
+            )))]
         };
         let umid = match regxml.map(top_level_file_package) {
             None => return not_validated("its header metadata could not be read".into()),
             Some(TopLevelPackage::NotFound) => {
-                return not_validated(
-                    "no File Package referenced by its Material Package was found".into(),
-                )
+                return not_validated("its Material Package references no File Package".into())
             }
             Some(TopLevelPackage::Several(v)) => {
                 return not_validated(format!(
@@ -4048,11 +4182,15 @@ impl Imferno {
                     &st2067_2::PackageUidForm,
                     spec_ed,
                     format!(
-                        "Track File '{file}' ({id}) has Top-level File Package UID {umid}; its \
-                         first 16 bytes shall be 060a2b34.01010105.01010f20.13000000"
+                        "Track file '{file}' has a File Package UID not in the form IMF requires."
                     ),
                 )
-                .map(at),
+                .map(|i| {
+                    at(i.with_detail(format!(
+                        "Asset Id {id}; Top-level File Package UID {umid}; its first 16 bytes \
+                         shall be 060a2b34.01010105.01010f20.13000000"
+                    )))
+                }),
             );
         }
         if material != id {
@@ -4061,11 +4199,15 @@ impl Imferno {
                     &st2067_2::AssetIdPackageUidMismatch,
                     spec_ed,
                     format!(
-                        "PKL {pkl_id} lists Track File '{file}' as {id}, but the material number \
-                         of its Top-level File Package UID {umid} is {material}"
+                        "The Packing List Id of '{file}' does not match the file's own package Id."
                     ),
                 )
-                .map(at),
+                .map(|i| {
+                    at(i.with_detail(format!(
+                        "Packing List {pkl_id} lists it as {id}; the material number of its \
+                         Top-level File Package UID {umid} is {material}"
+                    )))
+                }),
             );
             let mut cpls = self.referencing_cpls(&id);
             cpls.sort_by_key(|c| c.id.to_string());
@@ -4077,12 +4219,13 @@ impl Imferno {
                     at(ValidationIssue::from_rule(
                         &st2067_2::TrackFileIdPackageUidMismatch,
                         ed,
-                        format!(
-                        "CPL {} TrackFileId {id} resolves to Track File '{file}', whose Top-level \
-                         File Package UID {umid} has material number {material}",
+                        format!("A CPL TrackFileId does not match the package Id inside '{file}'."),
+                    )
+                    .with_detail(format!(
+                        "CPL {} TrackFileId {id}; Top-level File Package UID {umid} has material \
+                         number {material}",
                         cpl.id
-                    ),
-                    ))
+                    )))
                     .with_location(
                         Location::new()
                             .with_cpl(cpl.id)
@@ -4167,9 +4310,9 @@ impl Imferno {
             && choice.conflict.is_none())
         .then(|| {
             format!(
-                "This MXF file is checked against ST 2067-2:{ed}, not the package's \
-                 ST 2067-2:{pkg}: every CPL that references it is ST 2067-2:{ed} ({}). MXF \
-                 carries no namespace, so its ST 2067-2 edition is taken from the CPLs that \
+                "This MXF file was checked against ST 2067-2:{ed}, the edition of the CPLs that \
+                 use it. The package is ST 2067-2:{pkg}, but every CPL that references the file \
+                 is ST 2067-2:{ed} ({}). MXF carries no namespace, so its ST 2067-2 edition is taken from the CPLs that \
                  use it. If you know the edition, pin it (coreSpec / --core-spec).",
                 cpl_ids.join(", "),
                 ed = choice.edition.label(),
@@ -4323,11 +4466,14 @@ impl Imferno {
                                 &st2067_3::SegmentDuration,
                                 crate::validation::cpl_edition(cpl, &Default::default()).edition,
                                 format!(
-                                    "Segment {} has mismatched virtual track durations: \
-                                     track {} = {:.6}s but track {} = {:.6}s",
-                                    seg_idx, durations[0].0, first_dur, track_id, dur,
+                                    "The Virtual Tracks of segment {} have different durations.",
+                                    seg_idx + 1
                                 ),
                             )
+                            .with_detail(format!(
+                                "Track {} is {:.6} s, track {} is {:.6} s",
+                                durations[0].0, first_dur, track_id, dur,
+                            ))
                             .with_location(Location::new().with_cpl(cpl_id).with_segment(seg_idx)),
                         );
                         break; // One error per segment is sufficient
@@ -4360,7 +4506,7 @@ impl Imferno {
                     ValidationIssue::from_rule(
                         &st429_9::AssetListEmpty,
                         St429_9Edition::V2014,
-                        "AssetMap contains no assets",
+                        "The Asset Map lists no assets.",
                     )
                     .with_location(Location::new().with_cpl(cpl.id)),
                 );
@@ -4402,19 +4548,20 @@ impl Imferno {
                                     &st2067_2::TrackFileNotInPackage,
                                     spec_ed,
                                     format!(
-                                        "{} TrackFileId {} is not in this package \
-                                         (supplemental package?); it was not validated",
-                                        track_type, track_file_id
+                                        "Not checked: a {} track file is not in this package \
+                                         (supplemental package?).",
+                                        track_type
                                     ),
                                 )
                                 .map(|i| {
-                                    i.with_location(
-                                        Location::new()
-                                            .with_cpl(cpl_id)
-                                            .with_segment(seg_idx)
-                                            .with_resource(res_idx),
-                                    )
-                                    .with_context("track_file_id", track_file_id.to_string())
+                                    i.with_detail(format!("TrackFileId {track_file_id}"))
+                                        .with_location(
+                                            Location::new()
+                                                .with_cpl(cpl_id)
+                                                .with_segment(seg_idx)
+                                                .with_resource(res_idx),
+                                        )
+                                        .with_context("track_file_id", track_file_id.to_string())
                                 }),
                             );
                         }
@@ -5137,7 +5284,8 @@ mod tests {
                 .errors
                 .iter()
                 .any(|i| i.code == "ST2067-2:2013:7.2/CplIdAssetMapMismatch"
-                    && i.message.contains("0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca84")),
+                    && i.full_text()
+                        .contains("0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca84")),
             "{:#?}",
             report.errors
         );
@@ -5863,8 +6011,8 @@ mod tests {
             .filter(|i| i.is(&st2067_2::TrackFileNotInPackage))
             .collect();
         assert_eq!(info.len(), 1, "{:#?}", report.info);
-        assert!(info[0].message.contains("not in this package"));
-        assert!(info[0].message.contains(&outside.to_string()));
+        assert!(info[0].full_text().contains("not in this package"));
+        assert!(info[0].full_text().contains(&outside.to_string()));
     }
 
     /// A track file listed in a PKL of this package but missing from the
@@ -5926,7 +6074,7 @@ mod tests {
         assert!(
             full.warnings
                 .iter()
-                .any(|i| i.code == unresolved && i.message.contains(&track_file.to_string())),
+                .any(|i| i.code == unresolved && i.full_text().contains(&track_file.to_string())),
             "{:#?}",
             full.warnings
         );
@@ -6013,7 +6161,11 @@ mod tests {
             .collect();
         assert_eq!(found.len(), 1, "{:#?}", report.errors);
         for c in ["' '", "'('", "')'", "'+'"] {
-            assert!(found[0].message.contains(c), "{c}: {}", found[0].message);
+            assert!(
+                found[0].full_text().contains(c),
+                "{c}: {}",
+                found[0].message
+            );
         }
     }
 
@@ -6051,7 +6203,7 @@ mod tests {
         assert_eq!(issue.severity, Severity::Warning);
         assert_eq!(issue.category, Category::Reference);
         assert!(issue.is(&st2067_2::UnresolvedUuid));
-        assert!(issue.message.contains("test-uuid"));
+        assert!(issue.full_text().contains("test-uuid"));
     }
 
     /// FileValidationError::HashMismatch reports ChecksumMismatch at its
@@ -6482,8 +6634,8 @@ mod tests {
         assert_eq!(issue.severity, Severity::Error);
         assert_eq!(issue.category, Category::Asset);
         assert!(issue.is(&st2067_2::SizeMismatch));
-        assert!(issue.message.contains("1000"));
-        assert!(issue.message.contains("2000"));
+        assert!(issue.full_text().contains("1000"));
+        assert!(issue.full_text().contains("2000"));
     }
 
     /// FileValidationError::Io converts to ASSET-006.
@@ -6498,7 +6650,7 @@ mod tests {
         assert_eq!(issue.severity, Severity::Error);
         assert_eq!(issue.category, Category::Asset);
         assert_eq!(issue.code, "IMFERNO:General/IoError");
-        assert!(issue.message.contains("permission denied"));
+        assert!(issue.full_text().contains("permission denied"));
     }
 
     /// FileValidationError::DuplicatePklAssetId converts to REF_DUPLICATE_UUID.
@@ -6512,8 +6664,8 @@ mod tests {
         assert_eq!(issue.severity, Severity::Error);
         assert_eq!(issue.category, Category::Reference);
         assert!(issue.is(&st2067_2::DuplicateUuid));
-        assert!(issue.message.contains("dup-uuid"));
-        assert!(issue.message.contains("pkl-001"));
+        assert!(issue.full_text().contains("dup-uuid"));
+        assert!(issue.full_text().contains("pkl-001"));
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -7033,7 +7185,7 @@ mod tests {
             .collect();
         assert_eq!(dangling.len(), 1, "{:#?}", report.errors);
         assert!(dangling[0]
-            .message
+            .full_text()
             .contains("11111111-2222-4333-8444-555555555555"));
     }
 
@@ -7082,7 +7234,7 @@ mod tests {
         });
         let found: Vec<_> = report.errors.iter().filter(|i| i.code == code).collect();
         assert_eq!(found.len(), 1, "{:#?}", report.errors);
-        assert!(found[0].message.contains("'assetmap.xml'"));
+        assert!(found[0].full_text().contains("'assetmap.xml'"));
     }
 
     /// Files in the package directory that the AssetMap does not list are
@@ -7102,7 +7254,7 @@ mod tests {
         let report = package.validate(&skip_disk_options());
         let found: Vec<_> = report.info.iter().filter(|i| i.code == code).collect();
         assert_eq!(found.len(), 1, "{:#?}", report.info);
-        assert!(found[0].message.contains("'CPL_copy.xml'"));
+        assert!(found[0].full_text().contains("'CPL_copy.xml'"));
         assert!(
             !report
                 .errors
@@ -7202,10 +7354,10 @@ mod tests {
         let found: Vec<_> = report.errors.iter().filter(|i| i.code == code).collect();
         assert_eq!(found.len(), 1, "{:#?}", report.errors);
         assert!(found[0]
-            .message
+            .full_text()
             .contains("0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85"));
         assert!(found[0]
-            .message
+            .full_text()
             .contains("99999999-b77b-4d3f-bbe5-7c69b15dca85"));
     }
     // ── ST 2067-3 §6.12.4 CPL Resource Hash ──────────────────────────────────

@@ -862,7 +862,7 @@ XSD/ElementMissing | SCM-2018 | XSD:SCM-2018:6.2/ElementMissing | Error | shall 
 XSD/ElementMissing | OPL-2014 | XSD:OPL-2014:4.2/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | AM-2014 | XSD:AM-2014:11/ElementMissing | Error | shall | unverified
 XSD/ElementMissing | custom | XSD:custom/ElementMissing | Error | shall | unverified
-XSD/ElementMissing | unvendored | absent
+XSD/ElementMissing | NoSchema | absent
 XSD/UnexpectedElement | CPL-2013 | XSD:CPL-2013:5.1/UnexpectedElement | Error | shall | unverified
 XSD/UnexpectedElement | CPL-2016 | XSD:CPL-2016:5.1/UnexpectedElement | Error | shall | unverified
 XSD/UnexpectedElement | CPL-2020 | XSD:CPL-2020:5.1/UnexpectedElement | Error | shall | unverified
@@ -872,7 +872,7 @@ XSD/UnexpectedElement | SCM-2018 | XSD:SCM-2018:6.2/UnexpectedElement | Error | 
 XSD/UnexpectedElement | OPL-2014 | XSD:OPL-2014:4.2/UnexpectedElement | Error | shall | unverified
 XSD/UnexpectedElement | AM-2014 | XSD:AM-2014:11/UnexpectedElement | Error | shall | unverified
 XSD/UnexpectedElement | custom | XSD:custom/UnexpectedElement | Error | shall | unverified
-XSD/UnexpectedElement | unvendored | absent
+XSD/UnexpectedElement | NoSchema | absent
 XSD/PatternInvalid | CPL-2013 | XSD:CPL-2013:5.1/PatternInvalid | Error | shall | unverified
 XSD/PatternInvalid | CPL-2016 | XSD:CPL-2016:5.1/PatternInvalid | Error | shall | unverified
 XSD/PatternInvalid | CPL-2020 | XSD:CPL-2020:5.1/PatternInvalid | Error | shall | unverified
@@ -882,7 +882,7 @@ XSD/PatternInvalid | SCM-2018 | XSD:SCM-2018:6.2/PatternInvalid | Error | shall 
 XSD/PatternInvalid | OPL-2014 | XSD:OPL-2014:4.2/PatternInvalid | Error | shall | unverified
 XSD/PatternInvalid | AM-2014 | XSD:AM-2014:11/PatternInvalid | Error | shall | unverified
 XSD/PatternInvalid | custom | XSD:custom/PatternInvalid | Error | shall | unverified
-XSD/PatternInvalid | unvendored | absent
+XSD/PatternInvalid | NoSchema | absent
 XSD/TypeInvalid | CPL-2013 | XSD:CPL-2013:5.1/TypeInvalid | Error | shall | unverified
 XSD/TypeInvalid | CPL-2016 | XSD:CPL-2016:5.1/TypeInvalid | Error | shall | unverified
 XSD/TypeInvalid | CPL-2020 | XSD:CPL-2020:5.1/TypeInvalid | Error | shall | unverified
@@ -892,7 +892,7 @@ XSD/TypeInvalid | SCM-2018 | XSD:SCM-2018:6.2/TypeInvalid | Error | shall | unve
 XSD/TypeInvalid | OPL-2014 | XSD:OPL-2014:4.2/TypeInvalid | Error | shall | unverified
 XSD/TypeInvalid | AM-2014 | XSD:AM-2014:11/TypeInvalid | Error | shall | unverified
 XSD/TypeInvalid | custom | XSD:custom/TypeInvalid | Error | shall | unverified
-XSD/TypeInvalid | unvendored | absent
+XSD/TypeInvalid | NoSchema | absent
 XSD/SchemaConstraintFailed | CPL-2013 | XSD:CPL-2013:5.1/SchemaConstraintFailed | Error | shall | unverified
 XSD/SchemaConstraintFailed | CPL-2016 | XSD:CPL-2016:5.1/SchemaConstraintFailed | Error | shall | unverified
 XSD/SchemaConstraintFailed | CPL-2020 | XSD:CPL-2020:5.1/SchemaConstraintFailed | Error | shall | unverified
@@ -902,7 +902,7 @@ XSD/SchemaConstraintFailed | SCM-2018 | XSD:SCM-2018:6.2/SchemaConstraintFailed 
 XSD/SchemaConstraintFailed | OPL-2014 | XSD:OPL-2014:4.2/SchemaConstraintFailed | Error | shall | unverified
 XSD/SchemaConstraintFailed | AM-2014 | XSD:AM-2014:11/SchemaConstraintFailed | Error | shall | unverified
 XSD/SchemaConstraintFailed | custom | XSD:custom/SchemaConstraintFailed | Error | shall | unverified
-XSD/SchemaConstraintFailed | unvendored | absent
+XSD/SchemaConstraintFailed | NoSchema | absent
 XSD/ValidationAborted | CPL-2013 | XSD:CPL-2013:5.1/ValidationAborted | Critical | shall | unverified
 XSD/ValidationAborted | CPL-2016 | XSD:CPL-2016:5.1/ValidationAborted | Critical | shall | unverified
 XSD/ValidationAborted | CPL-2020 | XSD:CPL-2020:5.1/ValidationAborted | Critical | shall | unverified
@@ -912,7 +912,7 @@ XSD/ValidationAborted | SCM-2018 | XSD:SCM-2018:6.2/ValidationAborted | Critical
 XSD/ValidationAborted | OPL-2014 | XSD:OPL-2014:4.2/ValidationAborted | Critical | shall | unverified
 XSD/ValidationAborted | AM-2014 | XSD:AM-2014:11/ValidationAborted | Critical | shall | unverified
 XSD/ValidationAborted | custom | XSD:custom/ValidationAborted | Critical | shall | unverified
-XSD/ValidationAborted | unvendored | absent
+XSD/ValidationAborted | NoSchema | absent
 XSD/NotValidated | CPL-2013 | absent
 XSD/NotValidated | CPL-2016 | absent
 XSD/NotValidated | CPL-2020 | absent
@@ -922,7 +922,7 @@ XSD/NotValidated | SCM-2018 | absent
 XSD/NotValidated | OPL-2014 | absent
 XSD/NotValidated | AM-2014 | absent
 XSD/NotValidated | custom | absent
-XSD/NotValidated | unvendored | XSD:unvendored/NotValidated | Info | may | unverified
+XSD/NotValidated | NoSchema | XSD:NoSchema/NotValidated | Info | may | unverified
 IMFERNO/ExtensionSequenceNotValidated | - | IMFERNO:Cpl/ExtensionSequenceNotValidated | Warning | should | unverified
 IMFERNO/SequenceListUnreadable | - | IMFERNO:Cpl/SequenceListUnreadable | Warning | should | unverified
 IMFERNO/TrackFileIdentityNotValidated | - | IMFERNO:Mxf/TrackFileIdentityNotValidated | Warning | should | unverified

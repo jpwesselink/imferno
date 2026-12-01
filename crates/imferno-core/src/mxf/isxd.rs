@@ -91,26 +91,28 @@ pub fn check_isxd_track_file(
                 ValidationIssue::from_rule(
                     &st377_1::FileDescriptorEssenceContainerMissing,
                     st377_1,
-                    format!(
-                        "MXF {} ISXD Track File: the ISXDDataEssenceDescriptor carries no \
+                    "This ISXD track file does not state its essence container.",
+                )
+                .with_detail(format!(
+                    "MXF {} ISXD Track File: the ISXDDataEssenceDescriptor carries no \
                          Essence Container UL (ContainerFormat), a Required File Descriptor \
                          item (ST 377-1 Annex F.2).",
-                        path.display(),
-                    ),
-                ),
+                    path.display(),
+                )),
                 path,
             )),
             Some(ul) if !ul_is(&ul, FRAME_WRAPPED_ISXD_CONTAINER) => issues.push(on_file(
                 ValidationIssue::from_rule(
                     &st2067_202::EssenceContainerInvalid,
                     St2067_202Edition::V2023,
-                    format!(
-                        "MXF {} ISXD Track File: the Essence Container UL in the Essence \
+                    "This ISXD track file is not in the frame-wrapped ISXD container.",
+                )
+                .with_detail(format!(
+                    "MXF {} ISXD Track File: the Essence Container UL in the Essence \
                          Descriptor is `{ul}`, not the Frame Wrapped ISXD Container UL \
                          {FRAME_WRAPPED_ISXD_CONTAINER} (ST 2067-202 §9.1 Table 3).",
-                        path.display(),
-                    ),
-                ),
+                    path.display(),
+                )),
                 path,
             )),
             Some(_) => {}
@@ -129,15 +131,16 @@ pub fn check_isxd_track_file(
             ValidationIssue::from_rule(
                 &st377_1::PrefaceEssenceContainersIncomplete,
                 st377_1,
-                format!(
-                    "MXF {} ISXD Track File: the Preface EssenceContainers batch ({}) does \
+                "The Preface of this ISXD track file does not list its essence container.",
+            )
+            .with_detail(format!(
+                "MXF {} ISXD Track File: the Preface EssenceContainers batch ({}) does \
                      not contain the Essence Container UL {} of the Essence Descriptor \
                      (ST 377-1 Annex A.2).",
-                    path.display(),
-                    quoted(&batch),
-                    quoted(&absent),
-                ),
-            ),
+                path.display(),
+                quoted(&batch),
+                quoted(&absent),
+            )),
             path,
         ));
     }
@@ -166,15 +169,16 @@ pub fn partition_pack_issue(
         ValidationIssue::from_rule(
             &st377_1::PartitionEssenceContainersIncomplete,
             st377_1,
-            format!(
-                "MXF {} ISXD Track File: the header partition pack EssenceContainers batch \
+            "The header partition of this ISXD track file does not list its essence container.",
+        )
+        .with_detail(format!(
+            "MXF {} ISXD Track File: the header partition pack EssenceContainers batch \
                  ({}) does not contain the Essence Container UL {} of the Essence Descriptor \
                  (ST 377-1 §7.1).",
-                path.display(),
-                quoted(essence_containers),
-                quoted(&absent),
-            ),
-        ),
+            path.display(),
+            quoted(essence_containers),
+            quoted(&absent),
+        )),
         path,
     ))
 }

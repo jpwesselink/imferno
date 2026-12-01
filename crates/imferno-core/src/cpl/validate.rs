@@ -220,11 +220,12 @@ fn validate_resource_types(
                     &st2067_3::ResourceTypeMixed,
                     spec_ed,
                     format!(
-                        "Segment {} {} mixes Resource types {listed}",
-                        seq.segment + 1,
+                        "The {} of segment {} mixes Resource types.",
                         seq.name,
+                        seq.segment + 1,
                     ),
                 )
+                .with_detail(format!("Resource types: {listed}"))
                 .with_location(loc.clone()),
             );
         }
@@ -237,13 +238,15 @@ fn validate_resource_types(
                             &st2067_3::MarkerSequenceResourceType,
                             spec_ed,
                             format!(
-                                "Segment {} MarkerSequence Resource {} is a {}, not a \
-                                 MarkerResourceType",
+                                "A MarkerSequence Resource in segment {} is not a marker Resource.",
                                 seq.segment + 1,
-                                res_idx,
-                                t.1,
                             ),
                         )
+                        .with_detail(format!(
+                            "Resource {} is a {}, not a MarkerResourceType",
+                            res_idx + 1,
+                            t.1
+                        ))
                         .with_location(loc.clone().with_resource(res_idx)),
                     );
                 }
@@ -400,7 +403,7 @@ fn validate_content_kind_vocabulary(
         let folded = allowed
             .iter()
             .find(|a| a.eq_ignore_ascii_case(value.trim()))
-            .map(|a| format!("; values are case-sensitive, e.g. {a:?}"))
+            .map(|a| format!(" (values are case-sensitive: use {a:?})"))
             .unwrap_or_default();
         let default_scope = if scope == CONTENT_KIND_DEFAULT_SCOPE {
             " (the default)"
@@ -411,12 +414,14 @@ fn validate_content_kind_vocabulary(
             .with_location(Location::new().with_cpl(cpl.id));
         // The clause of the edition applied, from the rule table.
         issue.message = format!(
-            "ContentKind {value:?} is not a {table} value (ST 2067-3:{} §{}){folded}. \
-             Scope `{scope}`{default_scope}; {table} values: {}.",
+            "ContentKind {value:?} is not a value ST 2067-3:{} allows{folded}.",
             spec_ed.label(),
+        );
+        issue.detail = Some(format!(
+            "{table} (§{}) values for scope {scope}{default_scope}: {}.",
             issue.clause,
             allowed.join(", "),
-        );
+        ));
         issues.push(issue);
     }
 }
@@ -465,10 +470,14 @@ fn validate_source_encoding_refs(
                                 &st2067_3::SourceEncodingNoEssenceDescriptorList,
                                 spec_ed,
                                 format!(
-                                    "{track_type} resource {res_idx}: SourceEncoding '{se_str}' \
-                                     present but EssenceDescriptorList is absent",
+                                    "A {track_type} Resource has a SourceEncoding, but the CPL \
+                                     has no EssenceDescriptorList."
                                 ),
                             )
+                            .with_detail(format!(
+                                "Resource {}; SourceEncoding {se_str}",
+                                res_idx + 1
+                            ))
                             .with_location(res_loc),
                         );
                     } else if !ed_ids.contains(&se_str) {
@@ -477,10 +486,14 @@ fn validate_source_encoding_refs(
                                 &st2067_3::SourceEncodingUnresolved,
                                 spec_ed,
                                 format!(
-                                    "{track_type} resource {res_idx}: SourceEncoding '{se_str}' \
-                                     does not match any EssenceDescriptor Id",
+                                    "A {track_type} Resource refers to an EssenceDescriptor the \
+                                     CPL does not have."
                                 ),
                             )
+                            .with_detail(format!(
+                                "Resource {}; SourceEncoding {se_str}",
+                                res_idx + 1
+                            ))
                             .with_location(res_loc),
                         );
                     }
@@ -496,7 +509,7 @@ fn validate_source_encoding_refs(
                 ValidationIssue::from_rule(
                     &st2067_3::EssenceDescriptorListEmpty,
                     spec_ed,
-                    "EssenceDescriptorList is present but contains no EssenceDescriptors",
+                    "The EssenceDescriptorList is empty.",
                 )
                 .with_location(loc),
             );
@@ -524,7 +537,7 @@ fn validate_content_versions(
             ValidationIssue::from_rule(
                 &st2067_3::ContentVersionListEmpty,
                 spec_ed,
-                "ContentVersionList shall contain at least one ContentVersion",
+                "The ContentVersionList is empty; it needs at least one ContentVersion.",
             )
             .with_location(loc.clone()),
         );
@@ -537,7 +550,10 @@ fn validate_content_versions(
                 ValidationIssue::from_rule(
                     &st2067_3::ContentVersionIdInvalid,
                     spec_ed,
-                    format!("ContentVersion[{i}] has an empty Id (shall be a URI)"),
+                    format!(
+                        "ContentVersion {} has an empty Id; it must be a URI.",
+                        i + 1
+                    ),
                 )
                 .with_location(loc.clone()),
             );
@@ -547,8 +563,9 @@ fn validate_content_versions(
                 ValidationIssue::from_rule(
                     &st2067_3::ContentVersionLabelTextMissing,
                     spec_ed,
-                    format!("ContentVersion[{i}] (Id: '{}') is missing LabelText", cv.id,),
+                    format!("ContentVersion {} has no LabelText.", i + 1),
                 )
+                .with_detail(format!("ContentVersion Id {}", cv.id))
                 .with_location(loc.clone()),
             );
         }
@@ -580,11 +597,12 @@ fn validate_locale_language_tags(
                         ValidationIssue::from_rule(
                             &st2067_3::LocaleLanguageTagInvalid,
                             spec_ed,
-                            format!(
-                                "Locale[{i}]: language tag '{s}' is not a well-formed \
-                                 RFC 5646 Language-Tag",
-                            ),
+                            format!("Locale language '{s}' is not a valid language tag."),
                         )
+                        .with_detail(format!(
+                            "Locale {}: not a well-formed RFC 5646 Language-Tag",
+                            i + 1
+                        ))
                         .with_location(loc.clone()),
                     );
                 }
@@ -715,11 +733,12 @@ fn validate_locale_regions(
                     ValidationIssue::from_rule(
                         &st2067_3::LocaleRegionInvalid,
                         spec_ed,
-                        format!(
-                            "Locale[{i}]: Region '{region}' is not a region subtag \
-                             (two letters or three digits, RFC 5646)",
-                        ),
+                        format!("Locale region '{region}' is not a valid region code."),
                     )
+                    .with_detail(format!(
+                        "Locale {}: a region subtag is two letters or three digits (RFC 5646)",
+                        i + 1
+                    ))
                     .with_location(Location::new().with_cpl(cpl.id)),
                 );
             }
@@ -755,11 +774,9 @@ fn validate_content_maturity_agencies(
                     ValidationIssue::from_rule(
                         &st2067_3::ContentMaturityRatingAgencyDuplicate,
                         spec_ed,
-                        format!(
-                            "Locale[{i}]: more than one ContentMaturityRating has Agency \
-                             '{agency}'",
-                        ),
+                        "A Locale has two ContentMaturityRatings from the same agency.",
                     )
+                    .with_detail(format!("Locale {}: Agency {agency}", i + 1))
                     .with_location(Location::new().with_cpl(cpl.id)),
                 );
             }
@@ -783,7 +800,7 @@ fn validate_signer_signature(
             ValidationIssue::from_rule(
                 &st2067_3::SignerWithoutSignature,
                 spec_ed,
-                "The CPL has a Signer element but no Signature element",
+                "The CPL has a Signer but no Signature.",
             )
             .with_location(loc.clone()),
         );
@@ -793,7 +810,7 @@ fn validate_signer_signature(
             ValidationIssue::from_rule(
                 &st2067_3::SignatureWithoutSigner,
                 spec_ed,
-                "The CPL has a Signature element but no Signer element",
+                "The CPL has a Signature but no Signer.",
             )
             .with_location(loc),
         );
@@ -914,16 +931,17 @@ fn validate_hash_algorithm_presence(
         let (rule, what) = match (&r.hash, &r.hash_algorithm) {
             (Some(_), None) => (
                 &st2067_3::HashAlgorithmMissing,
-                "has a Hash element but no HashAlgorithm element",
+                "A CPL Resource has a Hash but no HashAlgorithm.",
             ),
             (None, Some(_)) => (
                 &st2067_3::HashAlgorithmWithoutHash,
-                "has a HashAlgorithm element but no Hash element",
+                "A CPL Resource has a HashAlgorithm but no Hash.",
             ),
             _ => continue,
         };
         issues.push(
-            ValidationIssue::from_rule(rule, spec_ed, format!("Resource {} {what}", r.id))
+            ValidationIssue::from_rule(rule, spec_ed, what)
+                .with_detail(format!("Resource {}", r.id))
                 .with_location(Location::new().with_cpl(cpl.id)),
         );
     }
@@ -943,7 +961,7 @@ fn validate_content_title(
             ValidationIssue::from_rule(
                 &st2067_3::ContentTitleEmpty,
                 spec_ed,
-                "ContentTitle is empty; it shall contain a human-readable title",
+                "The CPL ContentTitle is empty; it needs a human-readable title.",
             )
             .with_location(Location::new().with_cpl(cpl.id)),
         );
@@ -973,7 +991,7 @@ fn validate_resource_lists_non_empty(
                         &st2067_3::ResourceListEmpty,
                         spec_ed,
                         format!(
-                            "Segment {} {track_type} has an empty ResourceList",
+                            "A {track_type} in segment {} has no Resources.",
                             seg_idx + 1
                         ),
                     )
@@ -1012,10 +1030,11 @@ fn validate_track_id_uniqueness(
                         &st2067_3::TrackIdNotUnique,
                         spec_ed,
                         format!(
-                            "Duplicate TrackId '{id}' in segment {seg} ({track_type})",
+                            "Two Sequences in segment {seg} have the same TrackId.",
                             seg = seg_idx + 1,
                         ),
                     )
+                    .with_detail(format!("TrackId {id} ({track_type})"))
                     .with_location(Location::new().with_cpl(cpl_id).with_segment(seg_idx)),
                 );
             }
@@ -1048,10 +1067,14 @@ fn validate_marker_offsets(
                                 &st2067_3::MarkerOffsetOutOfRange,
                                 spec_ed,
                                 format!(
-                                    "Marker '{}' offset {} exceeds resource IntrinsicDuration {}",
-                                    marker.label, marker.offset, intrinsic_duration,
+                                    "Marker '{}' is placed after the end of its Resource.",
+                                    marker.label,
                                 ),
                             )
+                            .with_detail(format!(
+                                "Offset {} exceeds the Resource IntrinsicDuration {}",
+                                marker.offset, intrinsic_duration
+                            ))
                             .with_location(
                                 Location::new()
                                     .with_cpl(cpl_id)
@@ -1125,12 +1148,9 @@ fn validate_marker_labels(
                             ValidationIssue::from_rule(
                                 &st2067_3::MarkerLabelUnknown,
                                 spec_ed,
-                                format!(
-                                    "Marker label '{label}' is not a recognized {which} \
-                                     (expected one of: {})",
-                                    allowed.join(", "),
-                                ),
+                                format!("Marker label '{label}' is not a {which} label."),
                             )
+                            .with_detail(format!("Allowed: {}", allowed.join(", ")))
                             .with_location(
                                 Location::new()
                                     .with_cpl(cpl_id)
@@ -1170,10 +1190,11 @@ fn validate_content_version_uniqueness(
                     &st2067_3::ContentVersionIdDuplicate,
                     spec_ed,
                     format!(
-                        "ContentVersion[{i}] Id '{id}' is duplicated; \
-                         no two ContentVersion elements shall have identical Id values",
+                        "ContentVersion {} has the same Id as another ContentVersion.",
+                        i + 1
                     ),
                 )
+                .with_detail(format!("ContentVersion Id {id}"))
                 .with_location(loc.clone()),
             );
         }
@@ -1265,11 +1286,14 @@ fn validate_sequence_duration_integer_edit_units(
                         &st2067_3::SegmentDurationIntegerEditUnits,
                         spec_ed,
                         format!(
-                            "Segment {seg} {track_type} sequence duration is not an integer \
-                             number of Composition Edit Units ({sum_num}/{sum_den})",
+                            "The {track_type} of segment {seg} does not end on a whole \
+                             Composition Edit Unit.",
                             seg = seg_idx + 1,
                         ),
                     )
+                    .with_detail(format!(
+                        "Duration {sum_num}/{sum_den} Composition Edit Units"
+                    ))
                     .with_location(Location::new().with_cpl(cpl_id).with_segment(seg_idx)),
                 );
             }
@@ -1566,7 +1590,8 @@ mod tests {
         assert!(
             issues
                 .iter()
-                .any(|i| i.code.contains("MarkerLabelUnknown") && i.message.contains("FFDC, LFDC")),
+                .any(|i| i.code.contains("MarkerLabelUnknown")
+                    && i.full_text().contains("FFDC, LFDC")),
             "expected 2016 MarkerLabelUnknown, got: {issues:?}",
         );
     }

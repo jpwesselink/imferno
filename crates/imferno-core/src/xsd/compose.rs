@@ -413,8 +413,9 @@ pub(super) fn validate_islands(
                     ValidationIssue::from_rule(
                         &xsd::ValidationAborted,
                         schema,
-                        format!("XSD validation aborted: schema for {island_ns}: {e}"),
+                        "Not checked: part of the schema, as imferno could not load it.",
                     )
+                    .with_detail(format!("Schema for {island_ns}: {e}"))
                     .with_location(cpl_location(cpl_id)),
                 );
                 return (issues, unchecked_types);
@@ -439,8 +440,9 @@ pub(super) fn validate_islands(
                     ValidationIssue::from_rule(
                         &xsd::ValidationAborted,
                         schema,
-                        format!("XSD validation aborted: failed to cut out <{local}>: {e:?}"),
+                        format!("Not checked: the schema of element <{local}>, as it could not be read."),
                     )
+                    .with_detail(format!("Failed to cut out <{local}>: {e:?}"))
                     .with_location(cpl_location(cpl_id)),
                 );
                 continue;
@@ -663,8 +665,9 @@ fn position_issue(
     ValidationIssue::from_rule(
         &xsd::UnexpectedElement,
         schema,
-        format!("{message} (at line {line}, column {column})"),
+        super::schema_error_message(&xsd::UnexpectedElement, Some(line)),
     )
+    .with_detail(format!("{message} (at line {line}, column {column})"))
     .with_location(loc)
 }
 

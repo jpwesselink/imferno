@@ -85,6 +85,10 @@
     {
       "label": "#107 ci/wasm-pack-from-crates",
       "path": "/pr-107/"
+    },
+    {
+      "label": "#129 fix/clear-not-checked-messages",
+      "path": "/pr-129/"
     }
   ],
   "latest": "/v3.0.1/"

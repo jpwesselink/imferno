@@ -584,10 +584,10 @@ export default function ImfPlayground() {
                             ⬆
                         </div>
                         <p style={{ fontSize: '14px', color: 'var(--sl-color-text, #dfdfd6)', margin: '0 0 4px', fontWeight: 500 }}>
-                            Drop an IMF package folder, or ASSETMAP.xml with the PKL and CPL files it lists
+                            Drop an IMF package folder here
                         </p>
                         <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: 0 }}>
-                            or click to choose files ·{' '}
+                            or click to choose its files (ASSETMAP.xml, the PKL and the CPLs, with their original names) · or{' '}
                             <button
                                 type="button"
                                 onClick={(e) => {
@@ -609,7 +609,7 @@ export default function ImfPlayground() {
                             </button>
                         </p>
                         <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: '4px 0 0' }}>
-                            Names as in the Asset Map · VOLINDEX/OPL optional · MXF is skipped · max 2 MB per file
+                            Only the XML files are checked, in your browser. MXF files are skipped. Max 2 MB per file.
                         </p>
                     </>
                 )}

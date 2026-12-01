@@ -239,6 +239,22 @@ pub fn page() -> String {
     s
 }
 
+/// The same rows, without the notes, for the table on the docs homepage.
+pub fn json() -> String {
+    let rows: Vec<serde_json::Value> = ROWS
+        .iter()
+        .map(|r| {
+            serde_json::json!({
+                "doc": r.doc,
+                "title": r.title,
+                "editions": editions(r),
+                "status": r.status,
+            })
+        })
+        .collect();
+    serde_json::to_string_pretty(&rows).expect("serialise standards.json") + "\n"
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -85,10 +85,6 @@
     {
       "label": "#107 ci/wasm-pack-from-crates",
       "path": "/pr-107/"
-    },
-    {
-      "label": "#130 fix/package-edition-from-cpls",
-      "path": "/pr-130/"
     }
   ],
   "latest": "/v3.0.1/"

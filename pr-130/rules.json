@@ -447,8 +447,8 @@
             {
               "category": "Structure",
               "code": "ST2067-2:2013:6.1/ApplicationCplMismatch",
-              "defaultSeverity": "error",
-              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21) whose dated references require a Composition Playlist of an ST 2067-3 edition that the CPL's namespace does not allow (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace), so the Composition cannot conform to that Application. The CPL's ST 2067-2 rules are those of the edition the Application references; its ST 2067-3 rules those of its namespace."
+              "defaultSeverity": "warn",
+              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21) whose dated references lead to a Composition Playlist of another ST 2067-3 edition than the CPL's namespace (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace). Reported as an interpretation; the CPL's editions are still those its own contents name."
             },
             {
               "category": "Structure",
@@ -836,8 +836,8 @@
             {
               "category": "Structure",
               "code": "ST2067-2:2016:6.1/ApplicationCplMismatch",
-              "defaultSeverity": "error",
-              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21) whose dated references require a Composition Playlist of an ST 2067-3 edition that the CPL's namespace does not allow (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace), so the Composition cannot conform to that Application. The CPL's ST 2067-2 rules are those of the edition the Application references; its ST 2067-3 rules those of its namespace."
+              "defaultSeverity": "warn",
+              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21) whose dated references lead to a Composition Playlist of another ST 2067-3 edition than the CPL's namespace (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace). Reported as an interpretation; the CPL's editions are still those its own contents name."
             },
             {
               "category": "Structure",
@@ -1267,8 +1267,8 @@
             {
               "category": "Structure",
               "code": "ST2067-2:2020:6.1/ApplicationCplMismatch",
-              "defaultSeverity": "error",
-              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21) whose dated references require a Composition Playlist of an ST 2067-3 edition that the CPL's namespace does not allow (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace), so the Composition cannot conform to that Application. The CPL's ST 2067-2 rules are those of the edition the Application references; its ST 2067-3 rules those of its namespace."
+              "defaultSeverity": "warn",
+              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21) whose dated references lead to a Composition Playlist of another ST 2067-3 edition than the CPL's namespace (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace). Reported as an interpretation; the CPL's editions are still those its own contents name."
             },
             {
               "category": "Structure",

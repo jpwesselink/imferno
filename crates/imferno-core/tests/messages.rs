@@ -1,4 +1,4 @@
-//! Fin.is_some_and(|d| d.contains("Packing List namespace `http://www.smpte-ra.org/schemas/429-8/2007/PKL`")));ings read as one short plain sentence first (`message`), with the
+//! Findings read as one short plain sentence first (`message`), with the
 //! technical part (values, URIs, identifiers) in `detail`.
 
 use std::path::{Path, PathBuf};
@@ -153,7 +153,7 @@ fn edition_conflict_splits_message_detail_and_suggestion() {
     assert!(i
         .detail
         .as_deref()
-        .is_some_and(|d| d.contains("CPL 0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85 is ST 2067-2:2016")));
+        .is_some_and(|d| d.contains("ApplicationIdentification lists ST 2067-21:2016")));
     assert!(i
         .suggestion
         .as_deref()
@@ -218,11 +218,12 @@ fn text_report_leads_with_the_sentence_and_counts_per_severity() {
     // The count of info findings depends on stray files in the checkout.
     let v = &result.validation;
     let total = v.critical.len() + v.errors.len() + v.warnings.len() + v.info.len();
-    // Errors: ContentKind, the DisplayF2Offset that ST 2067-20:2016 Table 7
-    // requires (applied by ST 2067-21:2016 §4.1), and the 2013 CPL format
-    // that App #2E 2016 does not allow (ST 2067-2 §6.1).
+    // Errors: ContentKind, and the DisplayF2Offset that ST 2067-20:2016
+    // Table 7 requires (applied by ST 2067-21:2016 §4.1). Warnings: the
+    // EditionConflict of its CPL, and the 2013 CPL format App #2E 2016 does
+    // not expect (ApplicationCplMismatch, an interpretation).
     let summary = format!(
-        "{total} findings: 3 errors, 1 warning, {} info",
+        "{total} findings: 2 errors, 2 warnings, {} info",
         v.info.len()
     );
     assert!(text.contains(&summary), "{summary}: {text}");

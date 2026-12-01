@@ -512,24 +512,6 @@ fn cpl_namespace_declared(cpl: &CompositionPlaylist) -> String {
     }
 }
 
-/// What gives a CPL its unpinned ST 2067-2 edition, for the EditionPinned
-/// message: its namespace, or the Applications it lists when they name an
-/// edition the namespace does not allow ([`cpl_core_edition`]).
-fn cpl_core_declared(cpl: &CompositionPlaylist) -> String {
-    if claimed_core_outside_namespace(cpl).is_some() {
-        let apps: Vec<String> = application_claims(cpl)
-            .into_iter()
-            .map(|a| a.spec)
-            .collect();
-        return format!(
-            "the Application its ApplicationIdentification lists, {}, not {}",
-            apps.join(", "),
-            cpl_namespace_declared(cpl)
-        );
-    }
-    cpl_namespace_declared(cpl)
-}
-
 /// The ST 2067-2 edition of a CPL under `pins`: a coreSpec pin; else the
 /// edition a cplSpec pin (ST 2067-3:2016 is cited by ST 2067-2:2016 only)
 /// or, for a CPL with IAB Virtual Tracks, an iabSpec pin cites
@@ -565,7 +547,7 @@ pub fn cpl_core_edition_with(
         pins.core.map(|p| (p.edition, p.option)),
         follows,
         "this CPL",
-        &cpl_core_declared(cpl),
+        &cpl_namespace_declared(cpl),
         &cpl_core_evidence(cpl),
         &[],
         &own,
@@ -797,11 +779,7 @@ pub fn cpl_evidence(
             .filter(|c| c.determined)
             .map(|c| (c.edition, "its"))
     });
-    // The ST 2067-2 edition the CPL's Applications claim against its
-    // namespace says nothing about its ST 2067-3 edition: the namespace
-    // decides, and the contradiction is ApplicationCplMismatch.
-    let claimed = claimed_core_outside_namespace(cpl);
-    if let Some((core, whose)) = core.filter(|(c, _)| Some(*c) != claimed) {
+    if let Some((core, whose)) = core {
         let e = st2067_3_of_core(core);
         out.push(Evidence::one(
             e,
@@ -1359,9 +1337,10 @@ pub fn application_claims(cpl: &CompositionPlaylist) -> Vec<ApplicationClaim> {
 }
 
 /// The Applications the CPL lists whose ST 2067-2 edition its namespace
-/// does not allow: each references ST 2067-2 and through it an ST 2067-3
-/// edition (ST 2067-2:2013 → 2067-3:2013, 2016 → 2016, 2020 → 2020) other
-/// than the CPL's, so the Composition cannot conform to it (ST 2067-2 §6.1).
+/// does not allow: each references an ST 2067-2 edition that cites another
+/// ST 2067-3 edition (ST 2067-2:2013 → 2067-3:2013, 2016 → 2016, 2020 →
+/// 2020) than the CPL's namespace. Reported as `ApplicationCplMismatch`, an
+/// interpretation (a Warning); the CPL's edition is not changed by it.
 /// Empty for a CPL outside IMF.
 pub fn applications_outside_namespace(cpl: &CompositionPlaylist) -> Vec<ApplicationClaim> {
     let Some(allowed) = core_candidates(&cpl.namespace) else {
@@ -1371,16 +1350,6 @@ pub fn applications_outside_namespace(cpl: &CompositionPlaylist) -> Vec<Applicat
         .into_iter()
         .filter(|c| !allowed.contains(&c.core))
         .collect()
-}
-
-/// The ST 2067-2 edition every Application the CPL lists references, when
-/// they agree and its namespace does not allow that edition (see
-/// [`cpl_core_edition`]).
-pub fn claimed_core_outside_namespace(cpl: &CompositionPlaylist) -> Option<St2067_2Edition> {
-    let allowed = core_candidates(&cpl.namespace)?;
-    let claims = application_claims(cpl);
-    let first = claims.first()?.core;
-    (claims.iter().all(|c| c.core == first) && !allowed.contains(&first)).then_some(first)
 }
 
 /// The ST 2067-2 edition an App #2E edition references: ST 2067-21:2014 and
@@ -1488,26 +1457,8 @@ pub fn cpl_core_evidence(cpl: &CompositionPlaylist) -> Vec<Evidence<St2067_2Edit
 /// The ST 2067-2 edition a CPL's Core Constraints are checked against when
 /// the caller pins none (see [`resolve`]); `None` when the CPL namespace is
 /// not an ST 2067-3 namespace.
-///
-/// When every Application the CPL lists (App #2, App #2E) references one
-/// ST 2067-2 edition and its namespace does not allow it
-/// ([`claimed_core_outside_namespace`]), that edition is applied: the
-/// ApplicationIdentification is the CPL's own statement of the provisions it
-/// conforms to (ST 2067-2 §6.1), the namespace names only its ST 2067-3
-/// edition. The contradiction is reported as
-/// `ST2067-2/ApplicationCplMismatch` (an Error naming both editions), not as
-/// an EditionConflict.
 pub fn cpl_core_edition(cpl: &CompositionPlaylist) -> Option<EditionChoice<St2067_2Edition>> {
     let candidates = core_candidates(&cpl.namespace)?;
-    if let Some(edition) = claimed_core_outside_namespace(cpl) {
-        return Some(EditionChoice {
-            edition,
-            assumed: None,
-            conflict: None,
-            determined: true,
-            pinned: None,
-        });
-    }
     Some(resolve(
         "this CPL",
         &format!("its namespace `{}`", cpl.namespace),

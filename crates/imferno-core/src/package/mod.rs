@@ -1844,6 +1844,9 @@ impl Imferno {
     /// 3. The CPLs whose Core Constraints edition is determined
     ///    ([`crate::validation::cpl_core_edition`], the resolution the CPL
     ///    validators use) name the edition.
+    /// 4. When a CPL's edition is not one the Packing Lists allow, the
+    ///    Applications it lists may name one that is
+    ///    (`package_edition_from_applications`); the conflict is announced.
     ///
     /// When that leaves more than one edition, the newest is used and
     /// `assumed` says so ([`crate::validation::resolve_edition`]).
@@ -1932,7 +1935,107 @@ impl Imferno {
             Some(c) => c,
         };
 
-        resolve_edition("the package", &namespace, &candidates, &evidence)
+        self.package_edition_from_applications(&namespace, &candidates, &evidence)
+            .unwrap_or_else(|| resolve_edition("the package", &namespace, &candidates, &evidence))
+    }
+
+    /// When the Packing Lists allow several ST 2067-2 editions (the
+    /// `2067-2/2016/PKL` namespace: 2016 and 2020) and the format of a CPL
+    /// allows none of them, the Applications that CPL lists may: the one
+    /// edition left by the Packing Lists, the formats of the CPLs that fit,
+    /// and the editions the Applications of the others reference is applied,
+    /// and the contradiction is announced (EditionConflict). `None` when
+    /// that leaves no or several editions ([`resolve_edition`] decides).
+    fn package_edition_from_applications(
+        &self,
+        namespace: &str,
+        candidates: &[St2067_2Edition],
+        evidence: &[crate::validation::Evidence<St2067_2Edition>],
+    ) -> Option<PackageEdition> {
+        use crate::diagnostics::Edition;
+        if candidates.len() < 2
+            || evidence.is_empty()
+            || candidates
+                .iter()
+                .any(|c| evidence.iter().all(|ev| ev.editions.contains(c)))
+        {
+            return None;
+        }
+        let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
+        cpls.sort_by_key(|c| c.id.to_string());
+        let mut left = candidates.to_vec();
+        let mut against = Vec::new();
+        for cpl in cpls {
+            let Some(own) = crate::validation::cpl_core_edition(cpl).filter(|c| c.determined)
+            else {
+                continue;
+            };
+            if candidates.contains(&own.edition) {
+                left.retain(|e| *e == own.edition);
+                continue;
+            }
+            let claims: Vec<_> = crate::validation::application_claims(cpl)
+                .into_iter()
+                .filter(|c| candidates.contains(&c.core))
+                .collect();
+            if claims.is_empty() {
+                return None;
+            }
+            left.retain(|e| claims.iter().any(|c| c.core == *e));
+            let format = match cpl.namespace {
+                crate::cpl::CplNamespace::Smpte2067_3_2013 => "2013",
+                _ => "2016",
+            };
+            let apps: Vec<String> = claims
+                .iter()
+                .map(|c| {
+                    format!(
+                        "an Application referencing ST 2067-2:{} ({}, {})",
+                        c.core.label(),
+                        c.short,
+                        c.spec
+                    )
+                })
+                .collect();
+            against.push((
+                format,
+                format!(
+                    "CPL {} uses the {format} CPL format (namespace `{}`), which follows \
+                     ST 2067-2:{}, and lists {}",
+                    cpl.id,
+                    cpl.namespace,
+                    own.edition.label(),
+                    apps.join(" and ")
+                ),
+            ));
+        }
+        let [edition] = left.as_slice() else {
+            return None;
+        };
+        let pkl: Vec<&str> = candidates.iter().map(|e| e.label()).collect();
+        let mut formats: Vec<&str> = against.iter().map(|(f, _)| *f).collect();
+        formats.dedup();
+        let whats: Vec<String> = against.into_iter().map(|(_, w)| w).collect();
+        Some(PackageEdition {
+            edition: *edition,
+            determined: true,
+            assumed: None,
+            pinned: None,
+            conflict: Some(format!(
+                "The Packing List says ST 2067-2:{} but a CPL uses the {} CPL format; checked \
+                 against ST 2067-2:{ed}. {} is used by ST 2067-2:{}. {}. ST 2067-2:{ed} is \
+                 the one edition both the Packing List and the CPL's Application name, so it \
+                 was used for the package; the CPL itself is checked against the edition of \
+                 its format. If you know the edition, pin it (coreSpec / \
+                 --core-spec).",
+                pkl.join(" or "),
+                formats.join(" and "),
+                namespace.replacen("its", "Its", 1),
+                pkl.join(" and ST 2067-2:"),
+                whats.join(". "),
+                ed = edition.label(),
+            )),
+        })
     }
 
     /// One notice naming the ST 429-9 edition assumed when the report holds
@@ -3206,11 +3309,12 @@ impl Imferno {
         self.emit_unlisted_essence(&mut report);
 
         Self::st429_9_edition_notice(&mut report, &edition);
-        // A CPL that claims an Application its format does not allow is the
-        // problem behind the findings of the editions it mixes: it leads.
-        report
-            .errors
-            .sort_by_key(|i| !i.is(&st2067_2::ApplicationCplMismatch));
+        // A CPL whose format is not the one its Application expects is the
+        // likely cause of findings that follow from the format: it leads its
+        // severity.
+        for list in [&mut report.errors, &mut report.warnings] {
+            list.sort_by_key(|i| !i.is(&st2067_2::ApplicationCplMismatch));
+        }
         report
     }
 
@@ -5241,12 +5345,6 @@ mod tests {
             "ST2067-20/DisplayF2Offset".to_string(),
             crate::diagnostics::rules::RuleSeverity::Off,
         );
-        // Its CPL is in the ST 2067-3:2013 namespace, which App #2E 2016 does
-        // not allow (ST 2067-2 §6.1).
-        rules.set_raw(
-            "ST2067-2/ApplicationCplMismatch".to_string(),
-            crate::diagnostics::rules::RuleSeverity::Off,
-        );
         ValidationOptions {
             rules,
             ..ValidationOptions::default()
@@ -5450,7 +5548,7 @@ mod tests {
             report
                 .errors
                 .iter()
-                .any(|i| i.code == "ST2067-2:2016:7.3.1/CplIdAssetMapMismatch"
+                .any(|i| i.code == "ST2067-2:2013:7.2/CplIdAssetMapMismatch"
                     && i.full_text()
                         .contains("0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca84")),
             "{:#?}",
@@ -7490,15 +7588,14 @@ mod tests {
     /// Asset Identification: a CPL asset is identified by the Id element of
     /// the CompositionPlaylist, and ST 429-9 maps those asset Ids to files.
     /// An AssetMap entry whose file is a CPL with another Id sends every
-    /// lookup by Id to the wrong composition. MERIDIAN lists App #2E 2016, so
-    /// its CPL is checked against ST 2067-2:2016 and that code (§7.3.1,
-    /// Table 19) fires; the per-edition codes are
+    /// lookup by Id to the wrong composition. MERIDIAN is a 2013 CPL, so the
+    /// ST 2067-2:2013 code (§7.2, Table 18) fires; the per-edition codes are
     /// tested in the validation module.
     /// https://github.com/jpwesselink/imferno/issues/81
     /// https://github.com/Netflix/photon/issues/265
     #[test]
     fn cpl_id_differing_from_assetmap_id_is_reported() {
-        let code = "ST2067-2:2016:7.3.1/CplIdAssetMapMismatch";
+        let code = "ST2067-2:2013:7.2/CplIdAssetMapMismatch";
 
         let clean = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
         let package = Imferno::parse(read_dir(clean.path()).unwrap()).unwrap();

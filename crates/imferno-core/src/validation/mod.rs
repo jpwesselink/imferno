@@ -45,12 +45,11 @@ pub use app2::{App2, App2Edition, App2_2013, App2_2016};
 pub use app2e::{App2E, App2E2014, App2E2016, App2E2020, App2E2023, App2E2026, App2EEdition};
 pub use edition::{
     any_has_iab, application_claims, application_identification_core_edition,
-    applications_outside_namespace, claimed_core_outside_namespace, core_pin_sources,
-    cpl_core_edition, cpl_core_edition_with, cpl_core_evidence, cpl_edition,
-    cpl_edition_checked_with, cpl_evidence, cpl_iab_edition, declared_core_constraints_editions,
-    iab_editions_citing, mxf_editions, package_core_edition_with, pinned_choice, pinned_message,
-    resolve as resolve_edition, ApplicationClaim, CorePin, EditionChoice, Evidence, PinOption,
-    PinSource, Pins,
+    applications_outside_namespace, core_pin_sources, cpl_core_edition, cpl_core_edition_with,
+    cpl_core_evidence, cpl_edition, cpl_edition_checked_with, cpl_evidence, cpl_iab_edition,
+    declared_core_constraints_editions, iab_editions_citing, mxf_editions,
+    package_core_edition_with, pinned_choice, pinned_message, resolve as resolve_edition,
+    ApplicationClaim, CorePin, EditionChoice, Evidence, PinOption, PinSource, Pins,
 };
 pub use iab::{AppIabPlugin2019, AppIabPlugin2021, AppIabPlugin2026, URI_2019, URI_2019_SCHEMAS};
 pub use isxd::{AppIsxdPlugin2023, URI_2022};
@@ -1375,12 +1374,10 @@ fn validate_application_identification_count(
     }
 }
 
-/// Shared core structure checks applied by all spec versions.
-/// `ST2067-2/ApplicationCplMismatch` (§6.1, shall: each ApplicationIdentification
-/// item identifies an Application the Composition conforms to), once per
-/// listed Application whose ST 2067-2 edition, and so its ST 2067-3 edition,
-/// the CPL's namespace does not allow. The detail names the editions the
-/// CPL was checked against (`core`, `cpl_ed`).
+/// `ST2067-2/ApplicationCplMismatch`, a Warning (an interpretation, see the
+/// catalogue): once per listed Application whose ST 2067-2 edition cites
+/// another ST 2067-3 edition than the CPL's namespace. The CPL's editions
+/// (`core`, `cpl_ed`) are those its own contents name; the detail says so.
 fn application_cpl_mismatch(
     cpl: &CompositionPlaylist,
     core: St2067_2Edition,
@@ -1393,31 +1390,30 @@ fn application_cpl_mismatch(
         _ => "2016",
     };
     for app in applications_outside_namespace(cpl) {
-        let needs = match app.core {
-            St2067_2Edition::V2013 => "ST 2067-3:2013",
-            St2067_2Edition::V2016 => "ST 2067-3:2016",
-            St2067_2Edition::V2020 => "ST 2067-3:2020",
-        };
+        let expects = app.core.label();
         issues.push(
             ValidationIssue::from_rule(
                 &st2067_2::ApplicationCplMismatch,
                 core,
                 format!(
-                    "This CPL claims {} but uses the {format} CPL format, which {} does not allow.",
+                    "This CPL claims {} but uses the {format} CPL format; {} expects the \
+                     {expects} format.",
                     app.short, app.short
                 ),
             )
             .with_suggestion(format!(
-                "Write the CPL in the format {} requires, or list only Applications it conforms to.",
+                "Check that the CPL conforms to {}: write it in the {expects} CPL format, or \
+                 list only the Applications it conforms to.",
                 app.short
             ))
             .with_detail(format!(
-                "Its ApplicationIdentification lists {}, which applies ST 2067-2:{} and so \
-                 requires an {needs} Composition Playlist; its namespace `{}` is not that of \
-                 {needs}. ST 2067-2 §6.1: each item shall identify an Application to which the \
-                 Composition conforms. Checked against ST 2067-2:{} and ST 2067-3:{}.",
+                "Its ApplicationIdentification lists {}, which applies ST 2067-2:{expects}, which \
+                 cites ST 2067-3:{expects}; its namespace `{}` is not that of ST 2067-3:{expects}. \
+                 No edition of ST 2067-2 says the CPL shall be an instance of the ST 2067-3 \
+                 edition it cites, so this is an interpretation and reported as a Warning. The \
+                 CPL was checked against ST 2067-2:{} and ST 2067-3:{}, the editions its own \
+                 contents name.",
                 app.spec,
-                app.core.label(),
                 cpl.namespace,
                 core.label(),
                 cpl_ed.label(),
@@ -1427,6 +1423,7 @@ fn application_cpl_mismatch(
     }
 }
 
+/// Shared core structure checks applied by all spec versions.
 fn validate_core_structure(
     cpl: &CompositionPlaylist,
     spec_ed: St2067_2Edition,

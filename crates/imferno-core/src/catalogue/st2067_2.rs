@@ -348,6 +348,21 @@ pub static EssenceDescriptorContainerFormatMissing: Rule<E> = Rule {
     ],
 };
 
+const DESCRIPTOR_DIFFERS_READ: &str = "Checked for MGA S-ADM Track Files (ST 2067-203) in the package, against the EssenceDescriptor their Resource's SourceEncoding references, on: the kind of File Descriptor, AudioSampleRate, ChannelCount, QuantizationBits, the kinds and number of SubDescriptors, and for each MGA Soundfield Group Label SubDescriptor (matched by MCALinkID) its MCATagSymbol, MCATagName, MCATitle, MCATitleVersion, MCAContent, MCAUseClass and ADMAudioProgrammeID. Values are compared as text after trimming whitespace.";
+
+/// A CPL EssenceDescriptor does not carry the File Descriptor of the Track File it describes (§6.8).
+pub static EssenceDescriptorDiffersFromTrackFile: Rule<E> = Rule {
+    name: "EssenceDescriptorDiffersFromTrackFile",
+    category: Category::Audio,
+    description: "The entire File Descriptor structure (including Sub Descriptors) referenced by the top-level File Package of each Track File referenced by the Composition Playlist shall be mapped to a single EssenceDescriptor element (§6.8): the EssenceDescriptor a Resource references differs from the File Descriptor of its Track File.",
+    example: Some("An EssenceDescriptor whose MGASoundfieldGroupLabelSubDescriptor has ADMAudioProgrammeID APR_1001 while the Track File's label has none."),
+    editions: &[
+        checked(E::V2013, "6.8", Shall).interpret(DESCRIPTOR_DIFFERS_READ, None),
+        checked(E::V2016, "6.8", Shall).interpret(DESCRIPTOR_DIFFERS_READ, None),
+        checked(E::V2020, "6.8", Shall).interpret(DESCRIPTOR_DIFFERS_READ, None),
+    ],
+};
+
 /// An AssetMap asset points at a CPL file whose Id differs from the asset Id.
 pub static CplIdAssetMapMismatch: Rule<E> = Rule {
     name: "CplIdAssetMapMismatch",
@@ -1049,6 +1064,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &DigitalSignature,
     &EssenceDescriptorList,
     &EssenceDescriptorContainerFormatMissing,
+    &EssenceDescriptorDiffersFromTrackFile,
     &CplIdAssetMapMismatch,
     &OperationalPatternNotOP1A,
     &SoundDescriptorNotWAVEPCM,

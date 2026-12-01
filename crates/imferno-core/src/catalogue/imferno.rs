@@ -376,12 +376,27 @@ pub static SupplementalTrackFilesNotValidated: Rule<E> = Rule {
     )],
 };
 
+/// Part of an Output Profile List was not checked: macros of a
+/// specification imferno does not know, Handles of a form it does not know,
+/// a CPL that is not in the package, or what only the essence shows. A
+/// coverage notice: it clears `ValidationReport::is_fully_validated`.
+pub static OplNotFullyValidated: Rule<E> = Rule {
+    name: "OplNotFullyValidated",
+    category: Category::Structure,
+    description: "An Output Profile List was checked against ST 2067-100 and the macros of ST 2067-101, ST 2067-102 and ST 2067-103, but part of it was not: macros of other specifications (their inputs, outputs and parameters), Handles of a form those specifications do not define, Pixel Color Schemes of other specifications, Handles into a CPL that is not in the package, the audio channels an MCA Handle selects (they are in the Track Files), and whether the macros fit the essence they are applied to (image or audio, pixel representation), which only the essence shows. The notice names what was skipped; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong.",
+    example: Some("Skipped part of this OPL that imferno cannot check. Not checked: 1 macro(s) of a type imferno does not know: ex:SharpenMacroType ('x-1')."),
+    editions: &[row(E::Current, "Package", Severity::Warning).reason(
+        "Content went unchecked, so a clean report must not read as fully validated; it is not an Error because no requirement is known to be violated.",
+    )],
+};
+
 /// Rules whose findings mean part of the input was not validated: any of
 /// them in a report, also suppressed or demoted by the rules, clears
 /// `ValidationReport::is_fully_validated`. A package or document that
 /// failed to parse was not validated either.
 pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
+    &OplNotFullyValidated,
     &ApplicationNotFullyValidated,
     &SequenceListUnreadable,
     &TrackFileIdentityNotValidated,
@@ -396,6 +411,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
+    &OplNotFullyValidated,
     &SequenceListUnreadable,
     &TrackFileIdentityNotValidated,
     &SupplementalTrackFilesNotValidated,

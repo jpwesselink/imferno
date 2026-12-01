@@ -5,6 +5,7 @@ pub mod catalogue;
 pub mod cpl;
 pub mod diagnostics;
 pub mod mxf;
+pub mod opl;
 pub mod package;
 pub mod scm;
 pub mod storage;

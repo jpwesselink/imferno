@@ -220,10 +220,11 @@ fn text_report_leads_with_the_sentence_and_counts_per_severity() {
     let total = v.critical.len() + v.errors.len() + v.warnings.len() + v.info.len();
     // Errors: ContentKind, and the DisplayF2Offset that ST 2067-20:2016
     // Table 7 requires (applied by ST 2067-21:2016 §4.1). Warnings: the
-    // EditionConflict of its CPL, and the 2013 CPL format App #2E 2016 does
-    // not expect (ApplicationCplMismatch, an interpretation).
+    // EditionConflict of its CPL, the 2013 CPL format App #2E 2016 does
+    // not expect (ApplicationCplMismatch, an interpretation), and the parts
+    // of its OPL imferno cannot check (OplNotFullyValidated).
     let summary = format!(
-        "{total} findings: 2 errors, 2 warnings, {} info",
+        "{total} findings: 2 errors, 3 warnings, {} info",
         v.info.len()
     );
     assert!(text.contains(&summary), "{summary}: {text}");

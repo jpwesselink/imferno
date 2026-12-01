@@ -433,6 +433,33 @@ export const codes = {
     ResourceEditRateNotTrackFile: "ST2067-204/ResourceEditRateNotTrackFile",
     AudioSampleRateNotHomogeneous: "ST2067-204/AudioSampleRateNotHomogeneous",
   },
+  ST2067_100: {
+    DuplicateAlias: "ST2067-100/DuplicateAlias",
+    DuplicateMacroName: "ST2067-100/DuplicateMacroName",
+    SignerWithoutSignature: "ST2067-100/SignerWithoutSignature",
+    SignatureWithoutSigner: "ST2067-100/SignatureWithoutSigner",
+    MacroOrder: "ST2067-100/MacroOrder",
+    HandleNotRelativePath: "ST2067-100/HandleNotRelativePath",
+    HandleUnresolved: "ST2067-100/HandleUnresolved",
+    PresetNotAlone: "ST2067-100/PresetNotAlone",
+  },
+  ST2067_101: {
+    PixelDecoderStructure: "ST2067-101/PixelDecoderStructure",
+    PixelEncoderStructure: "ST2067-101/PixelEncoderStructure",
+    ImageCropStructure: "ST2067-101/ImageCropStructure",
+    ImageScaleStructure: "ST2067-101/ImageScaleStructure",
+    ColorEncodingUnknown: "ST2067-101/ColorEncodingUnknown",
+    FillColorUnknown: "ST2067-101/FillColorUnknown",
+  },
+  ST2067_102: {
+    PixelValueOutOfRange: "ST2067-102/PixelValueOutOfRange",
+    DeprecatedColorScheme: "ST2067-102/DeprecatedColorScheme",
+  },
+  ST2067_103: {
+    AudioRoutingStructure: "ST2067-103/AudioRoutingStructure",
+    DuplicateOutputChannelHandle: "ST2067-103/DuplicateOutputChannelHandle",
+    DuplicateInputEntityHandle: "ST2067-103/DuplicateInputEntityHandle",
+  },
   XSD: {
     ElementMissing: "XSD/ElementMissing",
     UnexpectedElement: "XSD/UnexpectedElement",
@@ -444,6 +471,7 @@ export const codes = {
   },
   IMFERNO: {
     ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated",
+    OplNotFullyValidated: "IMFERNO/OplNotFullyValidated",
     SequenceListUnreadable: "IMFERNO/SequenceListUnreadable",
     TrackFileIdentityNotValidated: "IMFERNO/TrackFileIdentityNotValidated",
     SupplementalTrackFilesNotValidated: "IMFERNO/SupplementalTrackFilesNotValidated",

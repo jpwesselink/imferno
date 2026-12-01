@@ -9,7 +9,7 @@ Validation returns a `ValidationReport` — a structured result with issues sort
 
 **Package structure** — the Asset Map, Volume Index and Packing Lists (ST 429-9, ST 429-8, ST 2067-2): every asset present, sizes as declared, UUIDs that resolve and are unique, Basic Map Profile v2 paths.
 
-**Documents** — CPLs, OPLs and Sidecar Composition Maps against their XML schemas; CPLs against ST 2067-3 and the ST 2067-2 Core Constraints.
+**Documents** — CPLs, OPLs and Sidecar Composition Maps against their XML schemas; CPLs against ST 2067-3 and the ST 2067-2 Core Constraints; OPLs against ST 2067-100 and the image and audio macros of ST 2067-101, ST 2067-102 and ST 2067-103 (macro names, aliases and Handles, macro order, the parameters of each macro, Handles into the CPL's virtual tracks). Macros of other specifications, and whether the macros fit the essence they are applied to, are not checked: such an OPL is reported as not fully validated (`IMFERNO:Package/OplNotFullyValidated`).
 
 **MXF track files** — the header metadata of each track file (ST 377-1, ST 377-4, ST 2067-2, ST 2067-5): partitions, operational pattern, essence descriptors and audio labels, and whether they match the CPL. Essence is not decoded.
 

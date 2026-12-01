@@ -1,6 +1,7 @@
 //! Generates `docs/docs/guide/codes.md` — every rule of every spec, with
 //! its per-edition table (clause, default severity), from the rule
-//! catalogue. No hand-editing.
+//! catalogue — and `docs/docs/reference/standards.md`, the standards table
+//! (see [`crate::standards`]). No hand-editing.
 
 use imferno_core::catalogue;
 use imferno_core::diagnostics::rule::AnyRule;
@@ -18,6 +19,11 @@ pub fn run() {
 
     let path = out_dir.join("codes.md");
     fs::write(&path, codes_page()).unwrap_or_else(|e| panic!("write codes.md: {e}"));
+    println!("  wrote {}", path.display());
+
+    let path = workspace_root.join("docs/docs/reference/standards.md");
+    fs::write(&path, crate::standards::page())
+        .unwrap_or_else(|e| panic!("write standards.md: {e}"));
     println!("  wrote {}", path.display());
 
     let public = workspace_root.join("docs/docs/public");

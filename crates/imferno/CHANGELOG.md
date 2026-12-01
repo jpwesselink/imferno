@@ -46,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- address all code review findings on PR #32
+- review fixes ([#32](https://github.com/jpwesselink/imferno/pull/32))
 - same text color for queued and hashing files
 - use fixed-width status labels [matched] [hashing] [queued] [mismatch]
 - remove redundant size after progress bar

@@ -2374,7 +2374,7 @@ pub struct ContainerConstraintsSubDescriptor {
     pub instance_id: Option<String>,
 }
 
-/// ISXD (Immersive Sound XML Data) essence descriptor — Dolby Atmos sidecar format
+/// ISXD (Isochronous Stream of XML Documents, ST 2067-202) data essence descriptor
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]

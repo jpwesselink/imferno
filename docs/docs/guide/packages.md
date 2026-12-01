@@ -15,7 +15,7 @@ my-title.imp/
 
 ## ASSETMAP
 
-The entry point. Lists every file in the package with its UUID and relative path. imferno reads this first to build the file index.
+The entry point, defined by ST 429-9. Lists every asset in the package with its UUID and relative path. imferno reads this first to build the file index.
 
 ```xml
 <AssetMap xmlns="http://www.smpte-ra.org/schemas/429-9/2007/AM">
@@ -36,7 +36,7 @@ The entry point. Lists every file in the package with its UUID and relative path
 
 ## PKL — Packing List
 
-Lists every file with its size and SHA-1 hash. Used for integrity verification. A package can have multiple PKLs (one per volume in a multi-volume delivery).
+Lists every asset of the package with its hash, size and type. Used for integrity verification. ST 2067-2:2013 uses the ST 429-8 Packing List; the 2016 and 2020 editions define their own (Annex K in 2016, Annex J in 2020). A package can have more than one Packing List.
 
 ## CPL — Composition Playlist
 
@@ -49,9 +49,9 @@ A CPL contains one or more **segments** (acts or reels). Each segment contains *
 - `MainImageSequence` — video
 - `MainAudioSequence` — audio channels
 - `SubtitlesSequence` — subtitles
-- `ForcedNarrativeSequence` — forced narrative (burned-in subtitles)
+- `ForcedNarrativeSequence` — forced narrative timed text
 - `HearingImpairedCaptionsSequence` — captions
-- `IABSequence` — immersive audio (Dolby Atmos)
+- `IABSequence` — Immersive Audio Bitstream (ST 2067-201)
 
 Each sequence contains **resources** — references to ranges within MXF track files, with entry point, source duration, and edit rate.
 
@@ -61,15 +61,13 @@ A title can have multiple CPLs sharing the same essence. A supplemental CPL adds
 
 imferno tracks supplemental relationships via the `isSupplemental` flag on `CplReport`.
 
-## Application profiles
+## Applications
 
-CPLs declare which Application profile they conform to:
+A CPL names the Application it conforms to in its `ApplicationIdentification` element, and imferno selects the Application's rules from it. imferno validates:
 
-| Profile | Description |
-|---|---|
-| App#2 | Standard HD/UHD |
-| App#2E | UHD with HDR (Dolby Vision, HDR10) |
-| App#2Extended | Extended color / dynamic range |
-| App#5 | IMAX |
+| Application | Standard | Editions |
+|---|---|---|
+| Application #2 | ST 2067-20 | 2013, 2016 |
+| Application #2E | ST 2067-21 | 2014, 2016, 2020, 2023, 2026 |
 
-imferno detects the profile from the `ApplicationIdentification` element in the CPL.
+Application #2 uses JPEG 2000 images up to HD (1920 pixels wide). Application #2E extends it to larger images (up to 4096 pixels wide) and more colorimetries, including, from the 2016 edition, high dynamic range (ST 2084). Other Applications, such as Application #3 (ST 2067-30), Application #4 (ST 2067-40) and Application #5 ACES (ST 2067-50), are not validated: their CPLs are checked against the core constraints only, and the report says so. See [Standards Coverage](/reference/standards).

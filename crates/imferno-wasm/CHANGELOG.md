@@ -28,8 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(ci)* rustfmt, wasm temp_dir panic, CLI test fixture override
 - *(napi)* platform packages now ship their .node binary ([#43](https://github.com/jpwesselink/imferno/pull/43))
 - *(napi)* align imferno-napi Cargo.toml version with workspace (2.1.1) ([#41](https://github.com/jpwesselink/imferno/pull/41))
-- remaining review findings — type safety, dedup, and encapsulation
-- address all code review findings across 5 agents
+- type safety, deduplication and encapsulation fixes
 - update WASM tests and wrapper for buildReport API ([#9](https://github.com/jpwesselink/imferno/pull/9))
 - update docs to use imferno_wasm module and fix property name casing
 - adjust ASSETMAP null check in test to handle undefined
@@ -89,8 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - *(napi)* platform packages now ship their .node binary ([#43](https://github.com/jpwesselink/imferno/pull/43))
 - *(napi)* align imferno-napi Cargo.toml version with workspace (2.1.1) ([#41](https://github.com/jpwesselink/imferno/pull/41))
-- remaining review findings — type safety, dedup, and encapsulation
-- address all code review findings across 5 agents
+- type safety, deduplication and encapsulation fixes
 - update WASM tests and wrapper for buildReport API ([#9](https://github.com/jpwesselink/imferno/pull/9))
 - update docs to use imferno_wasm module and fix property name casing
 - adjust ASSETMAP null check in test to handle undefined
@@ -144,8 +142,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - *(napi)* platform packages now ship their .node binary ([#43](https://github.com/jpwesselink/imferno/pull/43))
 - *(napi)* align imferno-napi Cargo.toml version with workspace (2.1.1) ([#41](https://github.com/jpwesselink/imferno/pull/41))
-- remaining review findings — type safety, dedup, and encapsulation
-- address all code review findings across 5 agents
+- type safety, deduplication and encapsulation fixes
 - update WASM tests and wrapper for buildReport API ([#9](https://github.com/jpwesselink/imferno/pull/9))
 - update docs to use imferno_wasm module and fix property name casing
 - adjust ASSETMAP null check in test to handle undefined
@@ -194,8 +191,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- remaining review findings — type safety, dedup, and encapsulation
-- address all code review findings across 5 agents
+- type safety, deduplication and encapsulation fixes
 - update WASM tests and wrapper for buildReport API ([#9](https://github.com/jpwesselink/imferno/pull/9))
 - update docs to use imferno_wasm module and fix property name casing
 - adjust ASSETMAP null check in test to handle undefined

@@ -109,7 +109,7 @@ const result = validatePath('./my-imp', {
 
 ## Spec selection
 
-imferno auto-detects the CPL's core spec version and application profile from the namespace declared in the XML. You can override this:
+imferno auto-detects the CPL's Core Constraints edition and Application from the namespace and ApplicationIdentification declared in the XML. You can override this:
 
 ### CLI
 
@@ -123,14 +123,14 @@ imferno validate ./my-package --cpl-spec v2016
 # Force the IAB plug-in (ST 2067-201) edition
 imferno validate ./my-package --iab-spec v2021
 
-# Force a specific application profile
+# Force an Application #2E edition
 imferno validate ./my-package --app2e-spec v2023
 
-# Disable application profile validation
+# Disable Application #2E validation
 imferno validate ./my-package --app2e-spec none
 ```
 
-An application profile pin (or `none`) replaces the App #2E validators only;
+An `--app2e-spec` pin (or `none`) replaces the App #2E validators only;
 the IAB (ST 2067-201) and ISXD (ST 2067-202) plug-in rules still run for CPLs
 with IAB or ISXD Sequences. The edition pins narrow each other through their
 dated references: `--cpl-spec v2016` also sets ST 2067-2:2016 and

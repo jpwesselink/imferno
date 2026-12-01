@@ -1,0 +1,259 @@
+//! Generates `docs/docs/reference/standards.md`, the one standards table.
+//!
+//! The editions of a spec with a rule catalogue come from that catalogue,
+//! so the table cannot name an edition imferno does not know. Titles are
+//! the titles on the cover of each document; the status and the line on
+//! what is and is not checked are kept here, next to each other.
+
+use imferno_core::catalogue;
+use imferno_core::diagnostics::rule::Spec;
+
+struct Row {
+    /// Document number as SMPTE writes it (`ST 2067-2`).
+    doc: &'static str,
+    /// The spec's rule catalogue; its editions fill the Editions column.
+    spec: Option<Spec>,
+    /// Editions for a document without a catalogue.
+    editions: &'static str,
+    /// Title on the cover of the document.
+    title: &'static str,
+    status: &'static str,
+    /// What is checked and what is not.
+    note: &'static str,
+}
+
+const ROWS: &[Row] = &[
+    Row {
+        doc: "ST 2067-2",
+        spec: Some(Spec::St2067_2),
+        editions: "",
+        title: "Interoperable Master Format — Core Constraints",
+        status: "Partial",
+        note: "Checked: UUIDs and XML character encoding (§4); Track File header metadata: operational pattern, Package UID, audio and timed text descriptors and labels (§5.1, §5.3, §5.4); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex). Not checked: shim, body partitions and index tables of Track Files (§5.1.2–§5.1.4), Image Track Files (§5.2), Ancillary Data and CDP Track Files (§5.5, §5.6), digital signatures (§6.9, §6.10). Clause numbers of the 2020 edition.",
+    },
+    Row {
+        doc: "ST 2067-3",
+        spec: Some(Spec::St2067_3),
+        editions: "",
+        title: "Interoperable Master Format — Composition Playlist",
+        status: "Partial",
+        note: "Checked: the CPL document against its schema and the Clause 6 and 7 constraints: identifiers, Segments, Sequences and Resources, durations and entry points, Markers, ContentVersion, Locale, EssenceDescriptor references, Resource hashes. Not checked: digital signatures (a Signer without a Signature, and the reverse, are reported; the signature is not verified).",
+    },
+    Row {
+        doc: "ST 2067-5",
+        spec: Some(Spec::St2067_5),
+        editions: "",
+        title: "Interoperable Master Format — Essence Component",
+        status: "Partial",
+        note: "Checked: operational pattern qualifier bits, essence container label and KAG size (§5.2). Not checked: the other constraints of Clause 5 and the Generic Shim (Clause 6).",
+    },
+    Row {
+        doc: "ST 2067-9",
+        spec: Some(Spec::St2067_9),
+        editions: "",
+        title: "Interoperable Master Format — Sidecar Composition Map",
+        status: "Partial",
+        note: "Checked: the SCM document against its schema, unique Ids, Signer and Signature together, references to CPLs and Packing List assets, sidecar assets not used by a Virtual Track (Clauses 5–8). Not checked: the digital signature itself.",
+    },
+    Row {
+        doc: "ST 2067-20",
+        spec: Some(Spec::St2067_20),
+        editions: "",
+        title: "Interoperable Master Format — Application #2",
+        status: "Partial",
+        note: "Checked: ApplicationIdentification (§7.1), image characteristics (§5) and the image essence descriptor items of the CPL (§6.1.2), homogeneous image essence (§7.2.1), segment duration (§7.4). Not checked: the Image Track Files themselves (ST 422 wrapping, JPEG 2000 codestream profile, level and component order) and stereoscopic images.",
+    },
+    Row {
+        doc: "ST 2067-21",
+        spec: Some(Spec::St2067_21),
+        editions: "",
+        title: "Interoperable Master Format — Application #2E",
+        status: "Partial",
+        note: "Checked: ApplicationIdentification, image characteristics, the image essence descriptor parameters including the JPEG 2000 sub-descriptor, and for 2014 and 2016 the ST 2067-20 rules those editions incorporate. Not checked: the JPEG 2000 codestream in the Track Files (codestream parameters are checked only as the JPEG 2000 sub-descriptor carries them) and ST 422 wrapping. The 2020 row includes Amendment 1:2020; 2026 is the 2026-07 edition.",
+    },
+    Row {
+        doc: "ST 2067-201",
+        spec: Some(Spec::St2067_201),
+        editions: "",
+        title: "Interoperable Master Format — Immersive Audio Bitstream Level 0 Plug-in",
+        status: "Partial",
+        note: "Checked: ConformsToSpecifications (§5.2), the IAB Essence Descriptor and IAB Soundfield Label SubDescriptor (§5.9, §5.10, Annex C), IAB Virtual Track constraints (§6.2). Not checked: the immersive audio bitstream (§5.3, §5.6, ST 2098-2) and the index table (§5.7). 2026 is the 2026-03 edition.",
+    },
+    Row {
+        doc: "ST 2067-202",
+        spec: Some(Spec::St2067_202),
+        editions: "",
+        title: "Interoperable Master Format — Isochronous Stream of XML Documents (ISXD) Plug-in",
+        status: "Partial",
+        note: "Checked: ISXD Virtual Track (Clause 6), essence container label, ISXD Data Essence Descriptor and data essence coding (Clause 9). Not checked: wrapping and KLV coding (§5.2, Clauses 7 and 8) and the XML documents in the essence (§5.3, §5.4).",
+    },
+    Row {
+        doc: "ST 2067-203",
+        spec: Some(Spec::St2067_203),
+        editions: "",
+        title: "Interoperable Master Format — Audio with Frame-based S-ADM Metadata Plug-in",
+        status: "Partial",
+        note: "Checked: in the CPL, Virtual Track Parameter Sets, Operational Mode, soundfield group selectors and Edit Rate (Clause 6, §7.1, §7.2.3); in the Track File header metadata, the MGA Sound Essence Descriptor, S-ADM metadata sections and soundfield group labels (§4.2, Clause 5). Not checked: the S-ADM metadata (ITU-R BS.2076 / BS.2125), what only the essence shows (§4.3, the index table) and MCAContent / MCAUseClass values against ST 377-41. A CPL with an MGASADMSignalSequence is reported as not fully validated.",
+    },
+    Row {
+        doc: "ST 2067-204",
+        spec: Some(Spec::St2067_204),
+        editions: "",
+        title: "Interoperable Master Format — Audio with ADM Metadata Plug-in",
+        status: "Partial",
+        note: "Checked: the CPL rules of ST 2067-203 for ADMAudioSequence (Clause 6, §7.1, §7.2.3); in the Track File, the ST 2131 Channel Assignment label, no plain MCA labels, Edit Rate and sampling rate (§5.1, §5.4.1, §6.3). Not checked: the ST 2131 SubDescriptors (the SMPTE registers imferno embeds do not define them yet) and the ADM metadata (ITU-R BS.2076). An ADMAudioSequence is reported as not fully validated. There is no 2023 edition.",
+    },
+    Row {
+        doc: "ST 2067-100",
+        spec: None,
+        editions: "2014",
+        title: "Interoperable Master Format — Output Profile List",
+        status: "Schema only",
+        note: "An OPL is checked against the ST 2067-100 schema. Nothing else: macros are not checked or applied.",
+    },
+    Row {
+        doc: "ST 429-9",
+        spec: Some(Spec::St429_9),
+        editions: "",
+        title: "D-Cinema Packaging — Asset Mapping and File Segmentation",
+        status: "Partial",
+        note: "Checked: the Asset Map and Volume Index against the schema (Clause 11), Clauses 5–8, and the Basic Map Profile v2 that IMF delivery uses (Annex A: one volume, one chunk per asset, path rules). A package on more than one volume is reported against that profile; volume sets and file segmentation are not otherwise checked.",
+    },
+    Row {
+        doc: "ST 429-8",
+        spec: Some(Spec::St429_8),
+        editions: "",
+        title: "D-Cinema Packaging — Packing List",
+        status: "Partial",
+        note: "Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: the schema, well-formed XML (Clause 5), asset Hash and Size against the files (§6.3, §6.4). Not checked: the digital signature (§5.9, §5.10).",
+    },
+    Row {
+        doc: "ST 377-1",
+        spec: Some(Spec::St377_1),
+        editions: "",
+        title: "Material Exchange Format (MXF) — File Format Specification",
+        status: "Partial",
+        note: "Checked: KLV structure, partition packs and the header and footer partitions (§6.1, §6.2, §7.1), the operational pattern UL (§8.3.3), header metadata read through the SMPTE registers (Annexes A, B, F). Not checked: index tables, the Random Index Pack (used only to find the footer), body and generic stream partitions, essence.",
+    },
+    Row {
+        doc: "ST 377-4",
+        spec: Some(Spec::St377_4),
+        editions: "",
+        title: "MXF Multichannel Audio Labeling Framework",
+        status: "Partial",
+        note: "Checked: MCALinkID present and unique, SoundfieldGroupLinkID references, MCATagSymbol syntax, every soundfield group referenced by a channel (§5.1.2, §6.3, §6.4.1). Not checked: the other MCA label items of §6.3. ST 2067-2 and the audio plug-ins check the labels they require (see their rows).",
+    },
+    Row {
+        doc: "ST 377-41",
+        spec: None,
+        editions: "—",
+        title: "MXF Multichannel Audio Controlled Vocabulary: Content Property Values",
+        status: "Not checked",
+        note: "MCAContent and MCAUseClass values are not checked against this vocabulary.",
+    },
+    Row {
+        doc: "ST 379-2",
+        spec: None,
+        editions: "—",
+        title: "MXF Constrained Generic Container",
+        status: "Not checked",
+        note: "Only where another row says so: essence container labels and the ContainerConstraintsSubDescriptor of ST 2067-203.",
+    },
+    Row {
+        doc: "ST 422",
+        spec: None,
+        editions: "—",
+        title: "Mapping JPEG 2000 Codestreams into the MXF Generic Container",
+        status: "Not checked",
+        note: "Image Track Files are not read beyond their header metadata.",
+    },
+];
+
+const INTRO: &str = r#"---
+title: Standards Coverage
+description: Which SMPTE standards imferno checks, which editions, and what is not checked.
+---
+
+Each row lists the editions imferno validates against (taken from the rule
+catalogue) and what is and is not checked. **Partial** means some
+requirements of the standard are not checked; no standard is checked
+completely. The rules themselves, per edition and clause, are listed under
+[Validation Codes](/guide/codes).
+
+"#;
+
+const OUTRO: &str = r#"
+A standard not in this table is not checked. A CPL of an Application
+without a validator in imferno (for example Application #3, ST 2067-30;
+Application #4, ST 2067-40; or Application #5 ACES, ST 2067-50) is checked
+against the core constraints only, and the report says that its
+Application was not validated.
+
+## Test corpus
+
+Tests run against a vendored IMF corpus covering: Application #2,
+Application #2E (2020 and 2023 namespaces), Application #5 (ACES), IAB,
+ISXD, JPEG 2000 High Throughput, timed text, OPL, SCM and the MERIDIAN
+sample.
+
+The ST 2067-203 (S-ADM) and ST 2067-204 (ADM) Track File rules are also
+run against the Fraunhofer SMPTE working-group test corpus (10 MXF files,
+CC BY-NC-ND 4.0, not vendored). Fetch it with
+`scripts/fetch-fraunhofer-corpus.sh` and run the checks with
+`cargo run --example fraunhofer_corpus_check -- test-data/Fraunhofer-SMPTE-ST2067-203-204`.
+"#;
+
+fn editions(row: &Row) -> String {
+    let Some(spec) = row.spec else {
+        return row.editions.to_string();
+    };
+    let (_, rules) = catalogue::tables()
+        .into_iter()
+        .find(|(s, _)| *s == spec)
+        .unwrap_or_else(|| panic!("{} has no rule catalogue", row.doc));
+    let first = rules
+        .first()
+        .unwrap_or_else(|| panic!("{} has no rules", row.doc));
+    first.edition_labels().join(", ")
+}
+
+fn cell(s: &str) -> String {
+    s.replace('|', "\\|").replace('\n', " ")
+}
+
+pub fn page() -> String {
+    let mut s = String::from(INTRO);
+    s.push_str("| Standard | Title | Editions | Status | Checked and not checked |\n");
+    s.push_str("|---|---|---|---|---|\n");
+    for row in ROWS {
+        s.push_str(&format!(
+            "| {} | {} | {} | {} | {} |\n",
+            row.doc,
+            cell(row.title),
+            editions(row),
+            row.status,
+            cell(row.note)
+        ));
+    }
+    s.push_str(OUTRO);
+    s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every spec with a rule catalogue has a row.
+    #[test]
+    fn every_catalogued_spec_has_a_row() {
+        for (spec, _) in catalogue::tables() {
+            if matches!(spec, Spec::Xsd | Spec::Imferno) {
+                continue;
+            }
+            assert!(
+                ROWS.iter().any(|r| r.spec == Some(spec)),
+                "{spec} has no row in the standards table"
+            );
+        }
+    }
+}

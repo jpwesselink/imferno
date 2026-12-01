@@ -69,7 +69,7 @@ version = "0.2"
 features = ["js"]
 
 # Patched uppsala: upstream v0.12.0 plus one imferno patch, the
-# `element_path` field on ValidationError (see docs/uppsala-issues.md).
+# `element_path` field on ValidationError (not yet upstream).
 # Pinned to a commit on the `imferno-patches-0.12` branch of the fork so
 # builds are reproducible. Drop once the equivalent change lands upstream.
 [patch.crates-io]

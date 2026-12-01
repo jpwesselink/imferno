@@ -126,12 +126,11 @@ let package = Imferno::parse(files)?;
 S3 (requires `--features aws-s3`):
 
 ```rust
-# #[cfg(feature = "aws-s3")] {
-use imferno_core::storage::s3::S3Storage;
-let uri = imferno_core::storage::StorageUri::parse("s3://my-bucket/path/to/imp/")?;
+use imferno_core::storage::{s3::S3Storage, StorageUri};
+
+let uri = StorageUri::parse("s3://my-bucket/path/to/imp/")?;
 let storage = S3Storage::from_default()?;  // uses default AWS credential chain
 let files = imferno_core::package::read(&uri, &storage)?;
-# }
 ```
 
 The CLI accepts the same URI forms:
@@ -144,21 +143,13 @@ imferno validate s3://my-bucket/path/to/imp/
 
 ## Standards coverage
 
-| Standard | Title | Status |
-|---|---|---|
-| ST 429-9 | Volume Index / Asset Map | Complete |
-| ST 2067-2 | Core Constraints & Packing List | Complete |
-| ST 2067-3 | Composition Playlist | Complete |
-| ST 2067-9 | Sidecar Composition Map | Complete |
-| ST 2067-20 | Application #2 (HD) | Partial — CPL level only |
-| ST 2067-21 | Application #2E (UHD/HDR) | Complete |
-| ST 2067-201 | IAB Level 0 Plug-in | Complete |
-| ST 2067-202 | ISXD Plug-in | Complete |
-| ST 377-1 | MXF File Format | Partial — header partition only |
+imferno checks the IMF core standards (ST 2067-2, ST 2067-3), Applications #2 and #2E, the IAB and ISXD plug-ins and, in part, the S-ADM and ADM audio plug-ins.
+It also checks the Asset Map, the Packing Lists and the header metadata of MXF track files; it does not decode essence.
+No standard is checked completely: the [standards table](https://github.com/jpwesselink/imferno/blob/main/docs/docs/reference/standards.md) lists the editions and what is not checked.
 
 ## Development
 
-MXF test fixtures are stored as GitHub Release assets (not in git). Fetch them before running tests:
+See [CONTRIBUTING.md](CONTRIBUTING.md). MXF test fixtures are stored as GitHub Release assets (not in git). Fetch them before running tests:
 
 ```bash
 ./scripts/fetch-test-data.sh

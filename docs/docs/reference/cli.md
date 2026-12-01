@@ -22,7 +22,7 @@ npx imferno@latest validate ./my-package
 
 ## `imferno validate`
 
-Validate an IMF package against SMPTE ST-2067.
+Validate an IMF package against SMPTE ST 2067.
 
 ```bash
 imferno validate <PATH_OR_URI> [OPTIONS]

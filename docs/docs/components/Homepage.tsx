@@ -59,7 +59,7 @@ export default function Homepage() {
       {/* Hero */}
       <section className="hero-section">
         <h1 className="hero-title">imferno</h1>
-        <p className="hero-subtitle"><a href="https://www.smpte.org/standards/st2067" className="hero-link">SMPTE ST-2067</a><br />for Rust and JavaScript.</p>
+        <p className="hero-subtitle"><a href="https://www.smpte.org/standards/st2067" className="hero-link">SMPTE ST 2067</a><br />for Rust and JavaScript.</p>
         <p className="hero-desc">
           Parse and validate IMF packages.
           CLI, Rust, Node.js, and WebAssembly for the browser.
@@ -71,7 +71,7 @@ export default function Homepage() {
         <div className="card-grid four">
           <a className="feat-card" href={`${base}reference/wasm`}>
             <h3>Validates locally</h3>
-            <p>The WebAssembly build validates entirely in the browser. Nothing is uploaded, there is no server and no log of anyone's titles — honoring confidentiality.</p>
+            <p>The WebAssembly build validates entirely in the browser. Nothing is uploaded: there is no server and no log of anyone's titles.</p>
           </a>
           <a className="feat-card" href={`${base}guide/config`}>
             <h3>Strict, and yours to tune</h3>
@@ -79,11 +79,11 @@ export default function Homepage() {
           </a>
           <a className="feat-card" href={`${base}reference/node`}>
             <h3>Typed output</h3>
-            <p>Every result is typed — Rust, TypeScript, JSON Schema and SARIF. Build your own checks on top without needing imferno, and let agents read the results directly.</p>
+            <p>Every result is typed — Rust, TypeScript, JSON Schema and SARIF. Build your own checks on top of the output without depending on imferno.</p>
           </a>
           <a className="feat-card" href={`${base}guide/validation`}>
             <h3>Findings you can act on</h3>
-            <p>Each finding names the rule, the spec edition and the clause it was checked against — <code className="icode">ST2067-3:2016:7.2/SegmentDuration</code> — so people and agents know exactly what to fix.</p>
+            <p>Each finding names the rule, the spec edition and the clause it was checked against — <code className="icode">ST2067-3:2016:7.2/SegmentDuration</code> — so you know exactly what to fix.</p>
           </a>
         </div>
       </section>
@@ -131,35 +131,13 @@ export default function Homepage() {
       {/* Standards coverage */}
       <section className="section">
         <h2 className="section-title">Standards coverage</h2>
-        <p className="section-subtitle">SMPTE ST-2067 implementation status.</p>
-        <div className="table-wrap">
-          <table className="std-table">
-            <thead>
-              <tr><th>Standard</th><th>Description</th><th>Status</th></tr>
-            </thead>
-            <tbody>
-              <tr><td colSpan={3} className="section-row">Complete</td></tr>
-              <tr><td>ST 429-9</td><td>Volume Index / Asset Map</td><td><span className="badge done">Complete</span></td></tr>
-              <tr><td>ST 2067-2:2013, :2016, :2020</td><td>Core Constraints &amp; Packing List</td><td><span className="badge done">Complete</span></td></tr>
-              <tr><td>ST 2067-3:2013, :2016, :2020</td><td>Composition Playlist</td><td><span className="badge done">Complete</span></td></tr>
-              <tr><td>ST 2067-21:2020, :2023, :2025</td><td>Application #2E (UHD/HDR)</td><td><span className="badge done">Complete</span></td></tr>
-              <tr><td>ST 2067-201:2019, :2021, :2026</td><td>IAB Level 0 Plug-in (incl. 2026 Annex E IABChannelSubDescriptor recommendation)</td><td><span className="badge done">Complete</span></td></tr>
-              <tr><td>ST 2067-9:2018</td><td>Sidecar Composition Map</td><td><span className="badge done">Complete</span></td></tr>
-              <tr><td>ST 2067-202:2022</td><td>ISXD Plug-in</td><td><span className="badge done">Complete</span></td></tr>
-              <tr><td>ST 377-1:2011</td><td>MXF File Format (KLV, partition packs, header metadata via RegXML — essence sample decoding is the codec spec's job, see below)</td><td><span className="badge done">Complete</span></td></tr>
-              <tr><td>ST 377-4:2012</td><td>MXF MCA (Multi-Channel Audio) Labeling</td><td><span className="badge done">Complete</span></td></tr>
-              <tr><td colSpan={3} className="section-row">Partial</td></tr>
-              <tr><td>ST 2067-203:2023</td><td>MGA S-ADM Audio Plug-in (CPL level: Virtual Track Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate; Track Files: MGA descriptors, S-ADM sections and soundfield group labels; S-ADM metadata not yet validated)</td><td><span className="badge partial">Partial</span></td></tr>
-              <tr><td>ST 2067-204:2026-05</td><td>Audio with ADM Metadata Plug-in (CPL level: Virtual Track Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate; Track Files: descriptor, channel assignment, edit and sample rate; ADM labels and metadata not yet validated)</td><td><span className="badge partial">Partial</span></td></tr>
-              <tr><td colSpan={3} className="section-row">Not implemented</td></tr>
-              <tr><td>ST 429-8</td><td>D-Cinema Packing List</td><td><span className="badge none">Not implemented</span></td></tr>
-              <tr><td>ST 2067-100:2014</td><td>Output Profile List</td><td><span className="badge none">Not implemented</span></td></tr>
-              <tr><td>ST 377-41</td><td>MXF MGA / S-ADM Virtual Tracks</td><td><span className="badge none">Not implemented</span></td></tr>
-              <tr><td>ST 379-2:2010</td><td>MXF Generic Container</td><td><span className="badge none">Not implemented</span></td></tr>
-              <tr><td>ST 422:2014</td><td>JPEG 2000 in MXF</td><td><span className="badge none">Not implemented</span></td></tr>
-            </tbody>
-          </table>
-        </div>
+        <p className="section-subtitle">
+          imferno checks the IMF core standards (ST 2067-2, ST 2067-3), Applications #2 and #2E,
+          the IAB and ISXD plug-ins and, in part, the S-ADM and ADM audio plug-ins, the Asset Map
+          and Packing Lists, and the header metadata of MXF track files. Essence is not decoded.{' '}
+          <a href={`${base}reference/standards`}>Standards Coverage</a> lists each standard, the
+          editions imferno knows and what is not checked.
+        </p>
       </section>
 
       {/* Sponsor */}

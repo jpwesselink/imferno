@@ -42,6 +42,7 @@ imferno validate s3://my-bucket/path/to/imp/
 
 | Option | Description |
 |--------|-------------|
+| `--with <PATH>` | A package this one depends on (repeatable), such as the original package of a supplemental package. Track files its CPLs use are looked up there too; see [Supplemental packages](../guide/packages.md#supplemental-packages). A package that cannot be read exits 2 |
 | `--skip-hashes` | Skip SHA-1/SHA-256 hash verification (hashes are verified by default). Presence and size are still checked |
 | `--hash-concurrency <N>` | Number of files to hash in parallel (default: 8) |
 | `--rule <RULE=SEVERITY>` | Inline rule severity override (repeatable). Severity: `off`, `info`, `warn`, `error`, `critical` |
@@ -69,6 +70,9 @@ imferno validate ./my-imp --format csv
 
 # JSON — full ValidationResult (package + validation)
 imferno validate ./my-imp --format json --exit-zero
+
+# A supplemental package together with its original
+imferno validate ./my-imp-vf --with ./my-imp-ov
 
 # Skip hash verification for faster validation
 imferno validate ./my-imp --skip-hashes
@@ -155,7 +159,7 @@ The exit code is the same in every output format (`summary`, `markdown`,
 |------|---------|
 | `0` | No errors or critical issues (warnings and info do not count), or `--exit-zero` was given. A package that was not fully validated (`is_fully_validated: false`, shown as `valid, not fully validated` in the summary) also exits 0 unless `--require-full-validation` is given |
 | `1` | Validation failed: at least one error or critical issue after `--rule` / `--rules-config` overrides. A package that cannot be read or parsed counts too: it is reported as a critical `IMFERNO:Package/ParseError` finding (in `json` / `sarif` as a normal report; in the text formats as `Error: …` with a hint on stderr). If the rules turn `ParseError` off or below error, the text formats print a warning instead and the exit code follows the findings. For `imferno cpl`: the CPL file or package cannot be read or parsed, or the package has no CPLs |
-| `2` | Invalid invocation: invalid arguments, an unknown or malformed `--rule`, an unreadable or invalid `--rules-config` file; for `imferno cpl`, a `--uuid` that names no CPL in the package |
+| `2` | Invalid invocation: invalid arguments, an unknown or malformed `--rule`, an unreadable or invalid `--rules-config` file, a `--with` package that cannot be read or parsed; for `imferno cpl`, a `--uuid` that names no CPL in the package |
 | `3` | The output could not be written (for example stdout is on a full disk), or the report could not be serialised |
 | `4` | Validation incomplete, only with `--require-full-validation`: no errors or critical issues, but the package was not fully validated (`is_fully_validated` is false, for example an ST 2067-203 S-ADM Extension Sequence imferno does not validate; turning the notice `off` does not change this). Also given when the package, or one of its documents, could not be parsed and the rules turned that finding (`ParseError`, `PklParseError`) below error: the report says `is_fully_validated: false`. Errors and critical issues take precedence (`1`); `--exit-zero` forces `0` |
 

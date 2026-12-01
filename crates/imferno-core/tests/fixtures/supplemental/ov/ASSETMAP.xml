@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AssetMap xmlns="http://www.smpte-ra.org/schemas/429-9/2007/AM">
+  <Id>urn:uuid:75864667-c65e-4aae-a5b2-fa5ea5fe31b7</Id>
+  <Creator>imferno test fixture</Creator>
+  <VolumeCount>1</VolumeCount>
+  <IssueDate>2016-10-06T08:35:02-00:00</IssueDate>
+  <Issuer>imferno</Issuer>
+  <AssetList>
+    <Asset>
+      <Id>urn:uuid:0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85</Id>
+      <ChunkList><Chunk><Path>CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml</Path><VolumeIndex>1</VolumeIndex></Chunk></ChunkList>
+    </Asset>
+    <Asset>
+      <Id>urn:uuid:61d91654-2650-4abf-abbc-ad2c7f640bf8</Id>
+      <ChunkList><Chunk><Path>image.mxf</Path><VolumeIndex>1</VolumeIndex></Chunk></ChunkList>
+    </Asset>
+    <Asset>
+      <Id>urn:uuid:9fcb24c4-5c57-4082-a694-7470d5168aa4</Id>
+      <ChunkList><Chunk><Path>audio_eng.mxf</Path><VolumeIndex>1</VolumeIndex></Chunk></ChunkList>
+    </Asset>
+    <Asset>
+      <Id>urn:uuid:f5e93462-aed2-44ad-a4ba-2adb65823e7c</Id>
+      <PackingList>true</PackingList>
+      <ChunkList><Chunk><Path>PKL_f5e93462-aed2-44ad-a4ba-2adb65823e7c.xml</Path><VolumeIndex>1</VolumeIndex></Chunk></ChunkList>
+    </Asset>
+  </AssetList>
+</AssetMap>

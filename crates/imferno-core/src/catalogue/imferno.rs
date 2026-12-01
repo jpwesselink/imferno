@@ -362,6 +362,20 @@ pub static ApplicationNotFullyValidated: Rule<E> = Rule {
     )],
 };
 
+/// A CPL uses Track Files that are neither in this package nor in the
+/// packages it was validated with (a supplemental package whose original
+/// is not available), or whose file in such a package could not be read.
+/// A coverage notice: it clears `ValidationReport::is_fully_validated`.
+pub static SupplementalTrackFilesNotValidated: Rule<E> = Rule {
+    name: "SupplementalTrackFilesNotValidated",
+    category: Category::Reference,
+    description: "A CPL uses Track Files that are not in this package (a Partial IMP, ST 2067-2:2013 §7.6 and 2016 §7.2.3; the 2020 edition, §7.1 informative, says an IMP need not hold complete compositions) and were not found in the packages it was validated with either, or were found there but their file could not be read. What depends on those Track Files was not checked: their Packing List entries against this package's, the CPL TrackFileIds against the files' own package Ids, and the audio checks across the Composition's track files. One notice per CPL, naming the Track Files. Validate the package together with the package that holds them (--with / `with` / ValidationOptions::dependencies). The report is not fully validated (is_fully_validated = false); is_compliant is unaffected because nothing is known to be wrong.",
+    example: Some("Skipped checking 1 track file this CPL uses: it is not in this package. Validate it together with the package that holds it (--with)."),
+    editions: &[row(E::Current, "Package", Severity::Info).reason(
+        "An IMP may leave out Track Files its CPLs use, so nothing is wrong; but what depends on them went unchecked, so a clean report must not read as fully validated.",
+    )],
+};
+
 /// Rules whose findings mean part of the input was not validated: any of
 /// them in a report, also suppressed or demoted by the rules, clears
 /// `ValidationReport::is_fully_validated`. A package or document that
@@ -371,6 +385,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &ApplicationNotFullyValidated,
     &SequenceListUnreadable,
     &TrackFileIdentityNotValidated,
+    &SupplementalTrackFilesNotValidated,
     &MxfFooterNotLocated,
     &ParseError,
     &PklParseError,
@@ -383,6 +398,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
     &SequenceListUnreadable,
     &TrackFileIdentityNotValidated,
+    &SupplementalTrackFilesNotValidated,
     &EditionAssumed,
     &EditionConflict,
     &EditionPinned,

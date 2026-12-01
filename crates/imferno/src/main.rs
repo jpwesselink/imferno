@@ -150,6 +150,14 @@ enum Commands {
         #[arg(value_name = "PATH")]
         path: PathBuf,
 
+        /// A package this one depends on (repeatable): for a supplemental
+        /// package, the original package holding Track Files its CPLs use.
+        /// CPL Track Files are looked up there too, and checked against this
+        /// package's CPLs and Packing Lists. Findings about that package
+        /// itself are not reported: validate it on its own
+        #[arg(long = "with", value_name = "PATH")]
+        with: Vec<PathBuf>,
+
         /// Skip SHA-1/SHA-256 hash verification of assets against the PKL.
         /// Presence and size are still checked
         #[arg(long)]
@@ -292,6 +300,7 @@ async fn run(cli: Cli) -> std::result::Result<ExitCode, Failure> {
     match cli.command {
         Commands::Validate {
             path,
+            with,
             skip_hashes,
             hash_concurrency,
             format,
@@ -307,6 +316,7 @@ async fn run(cli: Cli) -> std::result::Result<ExitCode, Failure> {
         } => {
             cmd_validate(
                 &path,
+                &with,
                 !skip_hashes,
                 hash_concurrency,
                 format,
@@ -438,6 +448,7 @@ fn make_options(
 #[allow(clippy::too_many_arguments)]
 async fn cmd_validate(
     path: &std::path::Path,
+    with: &[PathBuf],
     verify_hashes: bool,
     hash_concurrency: usize,
     format: OutputFormat,
@@ -461,7 +472,7 @@ async fn cmd_validate(
             describe_rule_warning(&w.reason)
         );
     }
-    let options = make_options(
+    let mut options = make_options(
         core_spec,
         cpl_spec,
         iab_spec,
@@ -470,6 +481,20 @@ async fn cmd_validate(
         !verify_hashes,
         rules,
     );
+    // The packages this one depends on: one that cannot be read is an
+    // invalid invocation (exit 2), as its track files would go unchecked.
+    for dep in with {
+        let files = read_input(&dep.to_string_lossy())
+            .await
+            .with_context(|| format!("reading the package given with --with {}", dep.display()))?;
+        let package = Imferno::parse(files).map_err(|e| {
+            anyhow::anyhow!(
+                "parsing the package given with --with {}: {e}",
+                dep.display()
+            )
+        })?;
+        options.dependencies.push(std::sync::Arc::new(package));
+    }
     let color = use_color() && !matches!(format, OutputFormat::Json | OutputFormat::Sarif);
 
     // Read and parse. A package that cannot be read or parsed is a failed

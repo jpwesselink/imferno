@@ -445,6 +445,7 @@ const codes = {
     ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated",
     SequenceListUnreadable: "IMFERNO/SequenceListUnreadable",
     TrackFileIdentityNotValidated: "IMFERNO/TrackFileIdentityNotValidated",
+    SupplementalTrackFilesNotValidated: "IMFERNO/SupplementalTrackFilesNotValidated",
     EditionAssumed: "IMFERNO/EditionAssumed",
     EditionConflict: "IMFERNO/EditionConflict",
     EditionPinned: "IMFERNO/EditionPinned",

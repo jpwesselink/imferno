@@ -474,6 +474,10 @@ fn report_with_validation(
             .filter(|id| {
                 package.get_asset_path_str(id).is_none()
                     && ancestor.is_none_or(|a| a.get_asset_path_str(id).is_none())
+                    && options
+                        .dependencies
+                        .iter()
+                        .all(|d| d.get_asset_path_str(id).is_none())
             })
             .cloned()
             .collect();

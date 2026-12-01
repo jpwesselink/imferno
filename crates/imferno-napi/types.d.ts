@@ -1655,4 +1655,12 @@ export interface ValidateOptions {
   rules?: RulesConfig;
   /** Collapse repeated identical findings into one issue with `additional_instances`. Default: `false`. */
   aggregateRepeats?: boolean;
+  /**
+   * Packages this one depends on, such as the original package of a
+   * supplemental package: each a package directory (Node only) or its XML
+   * files, as `validate` takes them. CPL track files are looked up there
+   * too and checked against this package; findings about those packages
+   * themselves are not reported. Default: none.
+   */
+  with?: Array<string | Record<string, string>>;
 }

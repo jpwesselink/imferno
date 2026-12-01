@@ -445,6 +445,7 @@ export declare const codes: {
     readonly ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated";
     readonly SequenceListUnreadable: "IMFERNO/SequenceListUnreadable";
     readonly TrackFileIdentityNotValidated: "IMFERNO/TrackFileIdentityNotValidated";
+    readonly SupplementalTrackFilesNotValidated: "IMFERNO/SupplementalTrackFilesNotValidated";
     readonly EditionAssumed: "IMFERNO/EditionAssumed";
     readonly EditionConflict: "IMFERNO/EditionConflict";
     readonly EditionPinned: "IMFERNO/EditionPinned";

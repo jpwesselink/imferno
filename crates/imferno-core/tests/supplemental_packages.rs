@@ -1,0 +1,341 @@
+//! A supplemental package (a Partial IMP: ST 2067-2:2013 §7.6, 2016
+//! §7.2.3) validated on its own and together with the package that holds
+//! the Track Files its CPL uses (`ValidationOptions::dependencies`).
+//!
+//! Fixtures (`tests/fixtures/supplemental`): `ov` is a complete package (CPL,
+//! image and English audio); `vf` is a version file whose CPL reuses the
+//! image of `ov` and brings its own Spanish audio. Both follow ST 2067-2:2013
+//! (ST 429-8 Packing Lists).
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use imferno_core::catalogue::{imferno, st2067_2, st429_8};
+use imferno_core::package::{read_dir, Imferno, ValidationOptions};
+use imferno_core::{ValidationIssue, ValidationReport};
+
+const IMAGE: &str = "61d91654-2650-4abf-abbc-ad2c7f640bf8";
+const OV_PKL: &str = "PKL_f5e93462-aed2-44ad-a4ba-2adb65823e7c.xml";
+const VF_PKL: &str = "PKL_9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a.xml";
+const VF_CPL: &str = "CPL_7b0a6c1e-3d2f-4e5a-9b8c-1d2e3f4a5b6c.xml";
+
+fn fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/supplemental")
+        .join(name)
+}
+
+/// The package's XML files by file name (in memory: no disk checks).
+fn files(name: &str) -> HashMap<String, String> {
+    std::fs::read_dir(fixture(name))
+        .unwrap()
+        .map(|e| {
+            let path = e.unwrap().path();
+            (
+                path.file_name().unwrap().to_string_lossy().into_owned(),
+                std::fs::read_to_string(&path).unwrap(),
+            )
+        })
+        .collect()
+}
+
+fn parse(files: HashMap<String, String>) -> Imferno {
+    Imferno::parse(files).expect("parse")
+}
+
+fn validate(
+    package: HashMap<String, String>,
+    with: Vec<HashMap<String, String>>,
+) -> ValidationReport {
+    let options = ValidationOptions {
+        skip_disk_checks: true,
+        dependencies: with.into_iter().map(|f| Arc::new(parse(f))).collect(),
+        ..Default::default()
+    };
+    parse(package).validate(&options)
+}
+
+fn all(report: &ValidationReport) -> Vec<&ValidationIssue> {
+    report
+        .critical
+        .iter()
+        .chain(&report.errors)
+        .chain(&report.warnings)
+        .chain(&report.info)
+        .collect()
+}
+
+fn with_rule<'a, E: imferno_core::diagnostics::Edition>(
+    report: &'a ValidationReport,
+    rule: &imferno_core::diagnostics::Rule<E>,
+) -> Vec<&'a ValidationIssue> {
+    all(report).into_iter().filter(|i| i.is(rule)).collect()
+}
+
+/// The version file's Packing List also lists the original's image, with
+/// `size` and `hash`.
+fn vf_listing_image(size: &str, hash: &str) -> HashMap<String, String> {
+    let mut vf = files("vf");
+    let pkl = vf.get_mut(VF_PKL).unwrap();
+    *pkl = pkl.replace(
+        "  </AssetList>",
+        &format!(
+            "    <Asset>\n      <Id>urn:uuid:{IMAGE}</Id>\n      <Hash>{hash}</Hash>\n      \
+             <Size>{size}</Size>\n      <Type>application/mxf</Type>\n    </Asset>\n  </AssetList>"
+        ),
+    );
+    let am = vf.get_mut("ASSETMAP.xml").unwrap();
+    *am = am.replace(
+        "  </AssetList>",
+        &format!(
+            "    <Asset>\n      <Id>urn:uuid:{IMAGE}</Id>\n      <ChunkList><Chunk><Path>image.mxf</Path>\
+             <VolumeIndex>1</VolumeIndex></Chunk></ChunkList>\n    </Asset>\n  </AssetList>"
+        ),
+    );
+    vf
+}
+
+#[test]
+fn without_its_original_the_track_files_are_reported_as_not_checked() {
+    let report = validate(files("vf"), vec![]);
+    let not_in = with_rule(&report, &st2067_2::TrackFileNotInPackage);
+    assert_eq!(not_in.len(), 1, "{:#?}", all(&report));
+    assert_eq!(not_in[0].code, "ST2067-2:2013:7.6/TrackFileNotInPackage");
+    assert!(not_in[0].full_text().contains(IMAGE));
+
+    let notice = with_rule(&report, &imferno::SupplementalTrackFilesNotValidated);
+    assert_eq!(notice.len(), 1, "{:#?}", all(&report));
+    assert!(report
+        .info
+        .iter()
+        .any(|i| i.is(&imferno::SupplementalTrackFilesNotValidated)));
+    assert!(
+        notice[0].full_text().contains(IMAGE),
+        "{}",
+        notice[0].full_text()
+    );
+    assert!(
+        notice[0]
+            .suggestion
+            .as_deref()
+            .unwrap_or("")
+            .contains("--with"),
+        "{:?}",
+        notice[0].suggestion
+    );
+    assert!(!report.is_fully_validated);
+}
+
+#[test]
+fn with_its_original_every_track_file_resolves() {
+    let alone = validate(files("vf"), vec![]);
+    let report = validate(files("vf"), vec![files("ov")]);
+    assert!(with_rule(&report, &st2067_2::TrackFileNotInPackage).is_empty());
+    assert!(with_rule(&report, &imferno::SupplementalTrackFilesNotValidated).is_empty());
+    assert!(report.is_fully_validated, "{:#?}", all(&report));
+    // The original adds no findings of its own to the version file's report.
+    assert_eq!(
+        report.errors.len(),
+        alone.errors.len(),
+        "{:#?}",
+        report.errors
+    );
+    assert_eq!(report.warnings.len(), alone.warnings.len());
+}
+
+#[test]
+fn a_track_file_in_neither_package_is_still_not_checked() {
+    let unknown = "0f0f0f0f-1111-4222-8333-444444444444";
+    let mut vf = files("vf");
+    let cpl = vf.get_mut(VF_CPL).unwrap();
+    *cpl = cpl.replace(IMAGE, unknown);
+    let report = validate(vf, vec![files("ov")]);
+    let not_in = with_rule(&report, &st2067_2::TrackFileNotInPackage);
+    assert_eq!(not_in.len(), 1, "{:#?}", all(&report));
+    assert!(not_in[0].full_text().contains(unknown));
+    assert!(
+        not_in[0].message.contains("validated with"),
+        "{}",
+        not_in[0].message
+    );
+    let notice = with_rule(&report, &imferno::SupplementalTrackFilesNotValidated);
+    assert_eq!(notice.len(), 1);
+    assert!(notice[0].full_text().contains(unknown));
+    assert!(!report.is_fully_validated);
+    assert!(report
+        .errors
+        .iter()
+        .all(|i| !i.full_text().contains(unknown)));
+}
+
+#[test]
+fn packing_lists_of_both_packages_that_disagree_on_an_asset_are_errors() {
+    // The original lists the image as 79486353 bytes, hash fL7SnTeN….
+    let vf = vf_listing_image("1024", "2jmj7l5rSw0yVb/vlWAYkK/YBwk=");
+
+    // Alone, the version file's own entry is not compared with anything.
+    let alone = validate(vf.clone(), vec![]);
+    assert!(with_rule(&alone, &st429_8::SizeMismatch).is_empty());
+    assert!(with_rule(&alone, &st429_8::ChecksumMismatch).is_empty());
+
+    let report = validate(vf, vec![files("ov")]);
+    // ST 2067-2:2013 packages: ST 429-8:2007 §6.3 / §6.4.
+    let size = with_rule(&report, &st429_8::SizeMismatch);
+    assert_eq!(size.len(), 1, "{:#?}", all(&report));
+    assert_eq!(size[0].code, "ST429-8:2007:6.4/SizeMismatch");
+    assert!(report.errors.iter().any(|i| i.is(&st429_8::SizeMismatch)));
+    assert!(
+        size[0].message.contains("package it depends on"),
+        "{}",
+        size[0].message
+    );
+    let detail = size[0].full_text();
+    assert!(detail.contains(IMAGE) && detail.contains("79486353") && detail.contains("1024"));
+    let hash = with_rule(&report, &st429_8::ChecksumMismatch);
+    assert_eq!(hash.len(), 1, "{:#?}", all(&report));
+    assert!(hash[0].full_text().contains("fL7SnTeN"));
+}
+
+#[test]
+fn an_asset_both_packages_list_alike_is_not_reported() {
+    let vf = vf_listing_image("79486353", "fL7SnTeNskm71I4otXqr/T0D5LQ=");
+    let report = validate(vf, vec![files("ov")]);
+    assert!(with_rule(&report, &st429_8::SizeMismatch).is_empty());
+    assert!(with_rule(&report, &st429_8::ChecksumMismatch).is_empty());
+    assert!(with_rule(&report, &st2067_2::TrackFileNotInPackage).is_empty());
+}
+
+#[test]
+fn disagreements_inside_the_original_are_not_the_version_files() {
+    let mut ov = files("ov");
+    // A second Packing List in the original giving its image another size.
+    let pkl2 = ov[OV_PKL]
+        .replace(
+            "f5e93462-aed2-44ad-a4ba-2adb65823e7c",
+            "e1d2c3b4-a5f6-4e7d-8c9b-0a1b2c3d4e5f",
+        )
+        .replace("<Size>79486353</Size>", "<Size>7</Size>");
+    ov.insert("PKL_2.xml".into(), pkl2);
+    let am = ov.get_mut("ASSETMAP.xml").unwrap();
+    *am = am.replace(
+        "  </AssetList>",
+        "    <Asset>\n      <Id>urn:uuid:e1d2c3b4-a5f6-4e7d-8c9b-0a1b2c3d4e5f</Id>\n      \
+         <PackingList>true</PackingList>\n      <ChunkList><Chunk><Path>PKL_2.xml</Path>\
+         </Chunk></ChunkList>\n    </Asset>\n  </AssetList>",
+    );
+    assert_eq!(parse(ov.clone()).packing_lists.len(), 2);
+    let report = validate(files("vf"), vec![ov]);
+    assert!(
+        with_rule(&report, &st429_8::SizeMismatch).is_empty(),
+        "{:#?}",
+        all(&report)
+    );
+}
+
+/// Copy the XML of fixture `name` into `dir`.
+fn copy_fixture(name: &str, dir: &Path) {
+    for entry in std::fs::read_dir(fixture(name)).unwrap() {
+        let path = entry.unwrap().path();
+        std::fs::copy(&path, dir.join(path.file_name().unwrap())).unwrap();
+    }
+}
+
+/// A track file of the original whose own package Id differs from the
+/// TrackFileId the version file's CPL uses: reported in the version file's
+/// report (ST 2067-2 §6.5); the original's own Packing List mismatch is not.
+#[test]
+fn track_files_of_the_original_are_checked_against_the_version_files_cpl() {
+    let ov = tempfile::TempDir::new().unwrap();
+    let vf = tempfile::TempDir::new().unwrap();
+    copy_fixture("ov", ov.path());
+    copy_fixture("vf", vf.path());
+    // A tracked MXF whose Top-level File Package UID has material number
+    // 2d74e41a-…, not the image Id 61d91654-….
+    std::fs::copy(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/mxf/audio1.mxf"),
+        ov.path().join("image.mxf"),
+    )
+    .unwrap();
+    let options = ValidationOptions {
+        skip_hashes: true,
+        dependencies: vec![Arc::new(parse(read_dir(ov.path()).unwrap()))],
+        ..Default::default()
+    };
+    let report = parse(read_dir(vf.path()).unwrap()).validate(&options);
+    let mismatch = with_rule(&report, &st2067_2::TrackFileIdPackageUidMismatch);
+    assert_eq!(mismatch.len(), 1, "{:#?}", all(&report));
+    assert_eq!(
+        mismatch[0].code,
+        "ST2067-2:2013:6.5/TrackFileIdPackageUidMismatch"
+    );
+    assert!(mismatch[0].full_text().contains("2d74e41a"));
+    assert!(with_rule(&report, &st2067_2::AssetIdPackageUidMismatch).is_empty());
+    assert!(with_rule(&report, &imferno::SupplementalTrackFilesNotValidated).is_empty());
+
+    // The original's file gone: named as not checked.
+    std::fs::remove_file(ov.path().join("image.mxf")).unwrap();
+    let report = parse(read_dir(vf.path()).unwrap()).validate(&options);
+    assert!(with_rule(&report, &st2067_2::TrackFileIdPackageUidMismatch).is_empty());
+    let notice = with_rule(&report, &imferno::SupplementalTrackFilesNotValidated);
+    assert_eq!(notice.len(), 1, "{:#?}", all(&report));
+    assert!(
+        notice[0].message.contains("could not be read"),
+        "{}",
+        notice[0].message
+    );
+    assert!(!report.is_fully_validated);
+}
+
+#[test]
+fn bindings_take_the_dependencies_as_directories_or_file_maps() {
+    use imferno_core::package::{parse_binding_options, OptionScope};
+    let dir = fixture("ov").to_string_lossy().into_owned();
+    let map = serde_json::to_value(files("ov")).unwrap();
+    let options = parse_binding_options(
+        Some(&serde_json::json!({ "with": [dir, map] })),
+        OptionScope::Path,
+    )
+    .unwrap();
+    assert_eq!(options.dependencies.len(), 2);
+    let options = parse_binding_options(
+        Some(&serde_json::json!({ "with": [files("ov")] })),
+        OptionScope::InMemory,
+    )
+    .unwrap();
+    assert_eq!(options.dependencies.len(), 1);
+    for bad in [
+        serde_json::json!({ "with": "ov" }),
+        serde_json::json!({ "with": [1] }),
+        serde_json::json!({ "with": ["/no/such/package"] }),
+        serde_json::json!({ "with": [{ "ASSETMAP.xml": 1 }] }),
+    ] {
+        let err = parse_binding_options(Some(&bad), OptionScope::Path).unwrap_err();
+        assert!(err.contains("`with`"), "{err}");
+    }
+}
+
+/// The new and changed findings read as one short plain sentence.
+#[test]
+fn messages_are_short_plain_sentences() {
+    let mut vf = vf_listing_image("1024", "2jmj7l5rSw0yVb/vlWAYkK/YBwk=");
+    let cpl = vf.get_mut(VF_CPL).unwrap();
+    *cpl = cpl.replace(
+        "3e5f7a9b-1c2d-4e6f-8a0b-2c4d6e8f0a1b",
+        "0f0f0f0f-1111-4222-8333-444444444444",
+    );
+    for report in [
+        validate(vf.clone(), vec![]),
+        validate(vf, vec![files("ov")]),
+    ] {
+        for issue in all(&report) {
+            let problems = imferno_core::diagnostics::message_problems(&issue.message);
+            assert!(
+                problems.is_empty(),
+                "{}: {} {problems:?}",
+                issue.code,
+                issue.message
+            );
+        }
+    }
+}

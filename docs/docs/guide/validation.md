@@ -7,18 +7,19 @@ Validation returns a `ValidationReport` — a structured result with issues sort
 
 ## What gets checked
 
-**Structural validation** — referential integrity and file presence (no MXF content reads):
-- All assets in the PKL exist on disk
-- Declared file sizes match
-- CPL UUIDs resolve to known assets
-- No duplicate UUIDs
-- CPL structure conforms to ST 2067-2 and ST 2067-3 Core Constraints
+**Package structure** — the Asset Map, Volume Index and Packing Lists (ST 429-9, ST 429-8, ST 2067-2): every asset present, sizes as declared, UUIDs that resolve and are unique, Basic Map Profile v2 paths.
 
-**Application profile validation** — ST 2067-20 App2, ST 2067-21 App2E, ST 2067-201 IAB, ST 2067-202 ISXD
+**Documents** — CPLs, OPLs and Sidecar Composition Maps against their XML schemas; CPLs against ST 2067-3 and the ST 2067-2 Core Constraints.
+
+**MXF track files** — the header metadata of each track file (ST 377-1, ST 377-4, ST 2067-2, ST 2067-5): partitions, operational pattern, essence descriptors and audio labels, and whether they match the CPL. Essence is not decoded.
+
+**Applications and plug-ins** — Application #2 (ST 2067-20), Application #2E (ST 2067-21), IAB (ST 2067-201), ISXD (ST 2067-202), and in part the S-ADM (ST 2067-203) and ADM (ST 2067-204) audio plug-ins.
 
 **Hash validation** — SHA-1/SHA-256 against PKL declarations (on by default for a package on local disk in the CLI, the Rust API and `@imferno/node`'s `validatePath` / `validateUri`; opt out with `--skip-hashes` / `skip_hashes` / `skipHashes`, or skip every disk read with `--skip-disk-checks` / `skip_disk_checks` / `skipDiskChecks`).
 
 Presence, size, hash and MXF header checks need the package's files on local disk. For S3 input (`s3://`) only the XML is read, and for in-memory XML (the Rust API with plain file names) there are no files: the checks do not run, and the report says so with an `IMFERNO:Package/DiskChecksNotRun` info notice, unless the disk checks were turned off on request. The in-memory JS entry points (`validate` / `buildReport` in `@imferno/node` and `@imferno/wasm`) have no disk by definition: their disk checks are always off and they report no notice.
+
+What each standard's checks cover, and what they do not, is listed in [Standards Coverage](/reference/standards).
 
 ## Untrusted packages
 

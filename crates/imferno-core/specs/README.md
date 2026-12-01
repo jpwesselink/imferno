@@ -53,8 +53,8 @@ mirrors.
 | ~~ST 429-9:2014 — Volume Index~~ | Resolved: transcribed from §11 of the standard as `st429-9-2014.xsd`. |
 | ST 2067-9:2018 — SCM | `/schemas/2067-9` returns 404. |
 | ST 2067-201:2019/2021 — IAB | `/schemas/2067-201` returns 404. |
-| ~~ST 2067-202 — ISXD~~ | Resolved (AUDIT-3): canonical `st2067-202a-2023.xsd` and `st2067-203a-2023.xsd` are vendored from the pub.smpte.org publication zips (namespace-only imports; the earlier Photon-sourced copies carried bundle-relative `schemaLocation` hints). |
-| ST 2067-21:2020/2023/2025 — newer App #2E editions | Only the 2016 edition is published under `/schemas/2067-21`. |
+| ~~ST 2067-202 — ISXD~~ | Resolved: canonical `st2067-202a-2023.xsd` and `st2067-203a-2023.xsd` are vendored from the pub.smpte.org publication zips (namespace-only imports; the earlier Photon-sourced copies carried bundle-relative `schemaLocation` hints). |
+| ST 2067-21:2020/2023/2026 — newer App #2E editions | Only the 2016 edition is published under `/schemas/2067-21`. |
 
 For runtime XSD validation to work end-to-end on a CPL we also need
 `dcmlTypes` from the imports. Two options to source it:

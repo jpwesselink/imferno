@@ -3,6 +3,7 @@ mod generate_codes_ts;
 mod generate_docs;
 mod generate_schema;
 mod generate_types_ts;
+mod standards;
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -36,7 +37,7 @@ fn usage() {
     eprintln!(
         "  build-wasm         build imferno-wasm with wasm-pack and sync to docs/docs/public/wasm/"
     );
-    eprintln!("  generate-docs      generate reference/codes/*.md from spec crate enums");
+    eprintln!("  generate-docs      generate guide/codes.md and reference/standards.md from the rule catalogue");
     eprintln!("  generate-schema    generate JSON Schema files into crates/imferno-core/npm/schema/schemas/");
     eprintln!("  generate-codes-ts  generate codes.js + codes.d.ts from validation-code enums");
     eprintln!(

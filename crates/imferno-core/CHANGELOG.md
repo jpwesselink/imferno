@@ -62,14 +62,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - UnlistedEssence now detects all unlisted files, not just MXF
 - replace unreachable!() in Imferno::empty() with direct struct construction
-- address all code review findings on PR #32
+- review fixes ([#32](https://github.com/jpwesselink/imferno/pull/32))
 - remove debug dump test that triggered clippy in CI
 - plural serde renames + Tailwind CSS + contentTitle parsing
 - use plural names for Vec fields in WASM serde output
 - clippy — use &Path instead of &PathBuf in serialize_path
 - pass language field through playground mapping + add test
-- remaining review findings — type safety, dedup, and encapsulation
-- address all code review findings across 5 agents
+- type safety, deduplication and encapsulation fixes
 
 ### Other
 
@@ -120,7 +119,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
-- fix audit issues — severity values, export subcommand, test data instructions
+- severity values, export subcommand and test data instructions
 - update documentation and fix consistency issues
 
 ## [1.0.0] - 2026-02-28

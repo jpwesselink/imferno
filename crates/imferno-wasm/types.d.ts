@@ -979,7 +979,7 @@ export interface IABSoundfieldLabelSubDescriptor {
   RFC5646SpokenLanguage?: LanguageTag | null;
 }
 /**
- * ISXD (Immersive Sound XML Data) essence descriptor — Dolby Atmos sidecar format
+ * ISXD (Isochronous Stream of XML Documents, ST 2067-202) data essence descriptor
  */
 export interface ISXDDataEssenceDescriptor {
   /**

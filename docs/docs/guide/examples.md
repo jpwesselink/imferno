@@ -48,7 +48,7 @@ process.exit(result.validation.is_compliant ? 0 : 1);
 
 1. **`validatePath(path, options?)`** reads an IMF package directory from disk, parses all XML files, and runs validation against every applicable SMPTE spec.
 
-2. **`codes`** gives you typed constants for all 250+ validation rules - autocomplete in your editor, no typos.
+2. **`codes`** gives you typed constants for every validation rule - autocomplete in your editor, no typos.
 
 3. **`result.validation`** contains `is_compliant`, `errors`, `warnings`, `info`, and `critical` arrays. Each issue has a `code`, `message`, `severity`, and `location`.
 

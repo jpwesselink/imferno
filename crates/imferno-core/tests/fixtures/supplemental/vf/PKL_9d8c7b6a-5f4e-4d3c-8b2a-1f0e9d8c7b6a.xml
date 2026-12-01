@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PackingList xmlns="http://www.smpte-ra.org/schemas/429-8/2007/PKL">
+  <Id>urn:uuid:9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a</Id>
+  <AnnotationText>Version file</AnnotationText>
+  <IssueDate>2016-10-06T08:35:02-00:00</IssueDate>
+  <Issuer>imferno</Issuer>
+  <Creator>imferno test fixture</Creator>
+  <AssetList>
+    <Asset>
+      <Id>urn:uuid:7b0a6c1e-3d2f-4e5a-9b8c-1d2e3f4a5b6c</Id>
+      <Hash>am9Le3JWDmi8BqlWRkUsKalmAFo=</Hash>
+      <Size>14096</Size>
+      <Type>text/xml</Type>
+      <OriginalFileName>CPL_7b0a6c1e-3d2f-4e5a-9b8c-1d2e3f4a5b6c.xml</OriginalFileName>
+    </Asset>
+    <Asset>
+      <Id>urn:uuid:3e5f7a9b-1c2d-4e6f-8a0b-2c4d6e8f0a1b</Id>
+      <Hash>2jmj7l5rSw0yVb/vlWAYkK/YBwk=</Hash>
+      <Size>595339</Size>
+      <Type>application/mxf</Type>
+      <OriginalFileName>audio_spa.mxf</OriginalFileName>
+    </Asset>
+  </AssetList>
+</PackingList>

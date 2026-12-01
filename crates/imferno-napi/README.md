@@ -151,6 +151,7 @@ console.log(getVersion()); // e.g. "2.0.0"
 | `aggregateRepeats` | `boolean` | Collapse repeated identical findings into one issue with `additional_instances` |
 | `skipDiskChecks` | `boolean` | Skip every disk read: asset existence, size and hash checks and MXF checks (path / URI functions only; in-memory input never touches disk) |
 | `skipHashes` | `boolean` | Skip hashing the assets; existence and size are still checked (path / URI functions only). Hashes are verified by default, like the CLI |
+| `with` | `Array<string \| Record<string, string>>` | Packages this one depends on (the original of a supplemental package): package directories or file maps. Track files its CPLs use are looked up there too |
 | `credentials` | `S3Credentials \| null` | Explicit S3 credentials (URI functions only) |
 
 An option the function does not accept, or a value of the wrong type, throws.

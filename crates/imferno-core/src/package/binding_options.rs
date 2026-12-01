@@ -32,6 +32,7 @@ const COMMON: &[&str] = &[
     "iabSpec",
     "app2eSpec",
     "aggregateRepeats",
+    "with",
 ];
 const DISK: &[&str] = &["skipDiskChecks", "skipHashes"];
 
@@ -141,7 +142,58 @@ pub fn parse_binding_options(
         // not run" (no `DiskChecksNotRun` notice).
         skip_disk_checks: scope == OptionScope::InMemory || boolean("skipDiskChecks")?,
         skip_hashes: boolean("skipHashes")?,
+        dependencies: dependencies(get("with"))?,
     })
+}
+
+/// The `with` option: the packages the validated package depends on, each
+/// a package directory (a string) or its XML files (an object of file name
+/// to XML text, as `validate` takes them). A package that cannot be read is
+/// an error naming it.
+fn dependencies(
+    value: Option<&serde_json::Value>,
+) -> Result<Vec<std::sync::Arc<super::Imferno>>, String> {
+    let items = match value {
+        None => return Ok(Vec::new()),
+        Some(serde_json::Value::Array(items)) => items,
+        Some(v) => {
+            return Err(format!(
+                "option `with` must be an array of package directories or file maps, got {}",
+                type_name(v)
+            ))
+        }
+    };
+    items
+        .iter()
+        .enumerate()
+        .map(|(i, item)| {
+            let n = i + 1;
+            let files = match item {
+                serde_json::Value::String(dir) => super::read_dir(dir).map_err(|e| {
+                    format!("option `with`: package {n} ('{dir}') could not be read: {e}")
+                })?,
+                serde_json::Value::Object(map) => map
+                    .iter()
+                    .map(|(k, v)| match v {
+                        serde_json::Value::String(xml) => Ok((k.clone(), xml.clone())),
+                        other => Err(format!(
+                            "option `with`: file '{k}' of package {n} must be a string, got {}",
+                            type_name(other)
+                        )),
+                    })
+                    .collect::<Result<_, String>>()?,
+                other => {
+                    return Err(format!(
+                        "option `with`: package {n} must be a directory or a file map, got {}",
+                        type_name(other)
+                    ))
+                }
+            };
+            super::Imferno::parse(files)
+                .map(std::sync::Arc::new)
+                .map_err(|e| format!("option `with`: package {n} could not be parsed: {e}"))
+        })
+        .collect()
 }
 
 fn defaults(scope: OptionScope) -> ValidationOptions {

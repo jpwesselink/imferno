@@ -135,6 +135,7 @@ const result = validatePath('./my-imp', {
 | `skipHashes` | `boolean` | `false` | Skip hashing the assets against the PKL; existence and size are still checked (path / URI functions only) |
 | `aggregateRepeats` | `boolean` | `false` | Collapse repeated identical findings into one issue |
 | `rules` | `Record<string, string>` | `{}` | ESLint-style severity overrides |
+| `with` | `Array<string \| Record<string, string>>` | none | Packages this one depends on, such as the original package of a supplemental package: package directories, or file maps as `validate` takes them. See [Supplemental packages](../guide/packages.md#supplemental-packages). A package that cannot be read throws |
 | `credentials` | `S3Credentials \| null` | default chain | Explicit S3 credentials (URI functions only) |
 
 `validatePath` and `validateUri` verify asset hashes by default, like the

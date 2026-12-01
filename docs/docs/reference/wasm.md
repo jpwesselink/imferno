@@ -63,6 +63,7 @@ const result = await validate(files, {
 | `iabSpec` | `"auto" \| "v2019" \| "v2021" \| "v2026"` | `"auto"` | IAB plug-in (ST 2067-201) edition |
 | `app2eSpec` | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | `"auto"` | Application #2E (ST 2067-21) edition |
 | `rules` | `Record<string, string>` | `{}` | ESLint-style severity overrides |
+| `with` | `Array<Record<string, string>>` | none | Packages this one depends on, such as the original package of a supplemental package, as file maps like `files`. See [Supplemental packages](../guide/packages.md#supplemental-packages). A package that cannot be parsed rejects |
 
 ---
 

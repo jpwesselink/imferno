@@ -1196,6 +1196,7 @@ impl Imferno {
             |cpl| validate_cpl_with_registry(cpl, &registry),
             files,
             &selection,
+            &options.dependencies,
         );
         for issue in resource_hash_issues {
             report.add(issue);
@@ -2711,7 +2712,7 @@ impl Imferno {
             }
         };
         // The Size the Packing Lists give each asset; `None` when they
-        // disagree (reported as a multi-PKL SizeMismatch), and then the
+        // disagree (reported as PackingListsDisagreeOnAsset), and then the
         // Length is not compared with either.
         let mut sizes: HashMap<ImfUuid, Option<u64>> = HashMap::new();
         for asset in self
@@ -3116,7 +3117,7 @@ impl Imferno {
             && !skip_disk_checks
             && !self.root_path.as_os_str().is_empty();
         let files = disk.then(|| self.validate_file_manifest());
-        self.package_report(cpl_validator, files, selection)
+        self.package_report(cpl_validator, files, selection, &[])
     }
 
     /// Package-level checks. `files` holds the disk pass results (presence
@@ -3127,6 +3128,7 @@ impl Imferno {
         cpl_validator: F,
         files: Option<Vec<FileValidationError>>,
         selection: &crate::validation::ValidatorSelection,
+        deps: &[std::sync::Arc<Imferno>],
     ) -> ValidationReport
     where
         F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
@@ -3281,7 +3283,7 @@ impl Imferno {
         // CPL TrackFileId → AssetMap cross-references
         let mut signature_notices = Vec::new();
         for cpl in self.composition_playlists.values() {
-            self.validate_cpl_asset_references_accumulating(cpl, &mut report, spec_ed);
+            self.validate_cpl_asset_references_accumulating(cpl, &mut report, spec_ed, deps);
 
             // Optional external CPL-level validation injection. A pin that
             // could not be applied is reported once for the package
@@ -3310,13 +3312,14 @@ impl Imferno {
         // Tool-level observations (not spec violations)
         self.emit_unreferenced_asset_info(&mut report);
 
-        // Multi-PKL consistency (ST 2067-2 §7)
-        self.validate_multi_pkl_consistency(&mut report, spec_ed);
+        // Multi-PKL consistency (ST 429-8 §6.3, §6.4), also against the
+        // Packing Lists of the packages this one depends on.
+        self.validate_multi_pkl_consistency(&mut report, spec_ed, deps);
 
         // MXF header cross-validation (ST 377-1) — part of the disk pass
         #[cfg(not(target_arch = "wasm32"))]
         if manifest_checked {
-            self.validate_mxf_headers(&mut report, spec_ed, edition.determined, selection);
+            self.validate_mxf_headers(&mut report, spec_ed, edition.determined, selection, deps);
         }
 
         // Files the AssetMap does not list. A directory listing reads no
@@ -3644,18 +3647,24 @@ impl Imferno {
         }
     }
 
-    /// Validate consistency across multiple PKLs.
+    /// Validate consistency across multiple PKLs, this package's and those
+    /// of the packages it depends on (`deps`).
     ///
-    /// When the same asset UUID appears in multiple PKLs, the sizes must be
-    /// identical, and so must the hashes computed with the same
-    /// HashAlgorithm. Conflicting metadata indicates a corrupt or
-    /// inconsistent package delivery.
+    /// Two Packing Lists that give one asset Id a different Size, or a
+    /// different Hash of the same algorithm, describe two different assets
+    /// under one Id (`PackingListsDisagreeOnAsset`; see its rows for the
+    /// clause each edition gives). Reported when a Packing List of this
+    /// package disagrees with another one, and when the packages it depends
+    /// on disagree on a Track File this package's CPLs use but it does not
+    /// list itself. Other disagreements only among the dependencies' own
+    /// Packing Lists are theirs to report.
     fn validate_multi_pkl_consistency(
         &self,
         report: &mut ValidationReport,
         spec_ed: St2067_2Edition,
+        deps: &[std::sync::Arc<Imferno>],
     ) {
-        if self.packing_lists.len() < 2 {
+        if self.packing_lists.len() < 2 && deps.is_empty() {
             return; // Nothing to cross-validate
         }
 
@@ -3664,10 +3673,22 @@ impl Imferno {
         // stored in, and there is one per conflict.
         struct Record {
             pkl: String,
+            own: bool,
+            // The dependency it is from (its index in `deps`); 0 for this
+            // package's.
+            package: usize,
             algorithm: crate::assetmap::HashAlgorithm,
             hash: String,
             size: u64,
         }
+        let record = |pkl_id: &ImfUuid, package: usize, asset: &crate::assetmap::PklAsset| Record {
+            pkl: pkl_id.to_string(),
+            own: package == 0,
+            package,
+            algorithm: asset.hash.algorithm(),
+            hash: asset.hash.to_base64(),
+            size: asset.size,
+        };
         let mut asset_records: std::collections::BTreeMap<String, Vec<Record>> =
             std::collections::BTreeMap::new();
         for (pkl_id, pkl) in &self.packing_lists {
@@ -3675,21 +3696,97 @@ impl Imferno {
                 asset_records
                     .entry(asset.id.to_string())
                     .or_default()
-                    .push(Record {
-                        pkl: pkl_id.to_string(),
-                        algorithm: asset.hash.algorithm(),
-                        hash: asset.hash.to_base64(),
-                        size: asset.size,
-                    });
+                    .push(record(pkl_id, 0, asset));
+            }
+        }
+        // Track Files this package's CPLs use that it does not list: they
+        // are looked up in the dependencies' Packing Lists.
+        for cpl in self.composition_playlists.values() {
+            for segment in &cpl.segment_list.segments {
+                for seq in segment.sequence_list.all_sequences() {
+                    for resource in &seq.resource_list().resources {
+                        if let Some(id) = resource.track_file_id {
+                            if !self.lists_asset(&id) {
+                                asset_records.entry(id.to_string()).or_default();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // The dependencies' entries of those assets; a Packing List held
+        // by several packages (the same Id) is counted once, as this
+        // package's when it holds it.
+        let mut seen: std::collections::HashSet<ImfUuid> =
+            self.packing_lists.keys().copied().collect();
+        for (n, dep) in deps.iter().enumerate() {
+            for (pkl_id, pkl) in &dep.packing_lists {
+                if !seen.insert(*pkl_id) {
+                    continue;
+                }
+                for asset in &pkl.asset_list.assets {
+                    if let Some(records) = asset_records.get_mut(&asset.id.to_string()) {
+                        records.push(record(pkl_id, n + 1, asset));
+                    }
+                }
             }
         }
         let short = |s: &str| s.chars().take(8).collect::<String>();
+        // Whether the records disagree on `value`: a record of this package
+        // differs from another one, or, for an asset this package does not
+        // list, records of two different dependencies differ.
+        fn disagree<T: PartialEq>(records: &[&Record], value: impl Fn(&Record) -> T) -> bool {
+            let has_own = records.iter().any(|r| r.own);
+            records.iter().any(|r| {
+                records.iter().any(|o| {
+                    (if has_own {
+                        r.own
+                    } else {
+                        o.package != r.package
+                    }) && value(o) != value(r)
+                })
+            })
+        }
+        // One finding naming the asset and every Packing List that gives
+        // it a value (`value` renders it).
+        let mut add =
+            |asset_id: &str, what: &str, records: &[&Record], value: &dyn Fn(&Record) -> String| {
+                let mut names: Vec<String> = records.iter().map(|r| short(&r.pkl)).collect();
+                let last = names.pop().unwrap_or_default();
+                let given: Vec<String> = records
+                    .iter()
+                    .map(|r| {
+                        let whose = if r.own {
+                            "this package"
+                        } else {
+                            "a package it was validated with"
+                        };
+                        format!("Packing List {} ({whose}) gives {}", r.pkl, value(r))
+                    })
+                    .collect();
+                report.extend(
+                    pkg_issue(
+                        &st2067_2::PackingListsDisagreeOnAsset,
+                        spec_ed,
+                        format!(
+                            "Packing Lists {} and {last} give asset {} different {what}; imferno \
+                         cannot tell which one is wrong.",
+                            names.join(", "),
+                            short(asset_id)
+                        ),
+                    )
+                    .map(|i| {
+                        i.with_detail(format!("Asset Id {asset_id}: {}.", given.join("; ")))
+                            .with_context("asset_uuid", asset_id.to_string())
+                    }),
+                );
+            };
 
         for (asset_id, records) in &mut asset_records {
             if records.len() < 2 {
                 continue;
             }
-            records.sort_by(|a, b| a.pkl.cmp(&b.pkl));
+            records.sort_by(|a, b| (!a.own, &a.pkl).cmp(&(!b.own, &b.pkl)));
             // ST 2067-2:2016 Annex K / 2020 Annex J: each Packing List names
             // the algorithm of its Hash. Digests of different algorithms
             // cannot be compared (each is verified against the file on its
@@ -3703,43 +3800,14 @@ impl Imferno {
                     .iter()
                     .filter(|r| r.algorithm == algorithm)
                     .collect();
-                if same.iter().all(|r| r.hash == same[0].hash) {
+                if !disagree(&same, |r| r.hash.clone()) {
                     continue;
                 }
-                let listed: Vec<String> = same
-                    .iter()
-                    .map(|r| format!("PKL {} ({})", short(&r.pkl), short(&r.hash)))
-                    .collect();
-                report.extend(
-                    pkg_or_pkl_issue(
-                        &st2067_2::ChecksumMismatch,
-                        &st429_8::ChecksumMismatch,
-                        spec_ed,
-                        "Packing Lists give the same asset different hashes.",
-                    )
-                    .map(|i| {
-                        i.with_detail(format!("Asset Id {asset_id}: {}", listed.join(" vs ")))
-                            .with_context("asset_uuid", asset_id.clone())
-                    }),
-                );
+                add(asset_id, "hashes", &same, &|r| r.hash.clone());
             }
-            if records.iter().any(|r| r.size != records[0].size) {
-                let listed: Vec<String> = records
-                    .iter()
-                    .map(|r| format!("PKL {} ({} bytes)", short(&r.pkl), r.size))
-                    .collect();
-                report.extend(
-                    pkg_or_pkl_issue(
-                        &st2067_2::SizeMismatch,
-                        &st429_8::SizeMismatch,
-                        spec_ed,
-                        "Packing Lists give the same asset different sizes.",
-                    )
-                    .map(|i| {
-                        i.with_detail(format!("Asset Id {asset_id}: {}", listed.join(" vs ")))
-                            .with_context("asset_uuid", asset_id.clone())
-                    }),
-                );
+            let all: Vec<&Record> = records.iter().collect();
+            if disagree(&all, |r| r.size) {
+                add(asset_id, "sizes", &all, &|r| format!("{} bytes", r.size));
             }
         }
     }
@@ -3759,6 +3827,7 @@ impl Imferno {
         spec_ed: St2067_2Edition,
         package_determined: bool,
         selection: &crate::validation::ValidatorSelection,
+        deps: &[std::sync::Arc<Imferno>],
     ) {
         let pins = selection.pins();
         let core_pin = pins.core;
@@ -4204,6 +4273,19 @@ impl Imferno {
             }
         }
 
+        // The track files this package's CPLs use from the packages it
+        // depends on: what relates them to these CPLs.
+        #[cfg(not(target_arch = "wasm32"))]
+        self.dependency_track_file_checks(
+            report,
+            deps,
+            &mut audio_files,
+            &sadm_refs,
+            &mut sadm_files,
+            spec_ed,
+            &pins,
+        );
+
         // ST 2067-2 §6.2.1 / §6.3.2 across the audio track files of each
         // Composition, against that CPL's ST 2067-2 edition.
         #[cfg(not(target_arch = "wasm32"))]
@@ -4225,6 +4307,153 @@ impl Imferno {
         if !sadm_files.is_empty() {
             self.validate_sadm_track_files(report, &sadm_files, &pins, spec_ed);
         }
+    }
+
+    /// The MXF track files this package's CPLs use that are not in this
+    /// package but in one of the packages it depends on (`deps`, the first
+    /// whose Packing List lists it): read from that package's folder for the checks that
+    /// relate them to this package's CPLs. Their CPL TrackFileIds are
+    /// compared with the files' Top-level File Package UIDs (ST 2067-2 §6.5;
+    /// `TrackFileIdPackageUidMismatch`), and their audio (`audio_files`) and
+    /// S-ADM headers (`sadm_files`) join the Composition checks. Findings
+    /// about a file itself (its own Packing List Id, its structure) are the
+    /// dependency's and are not reported here. A file that cannot be read
+    /// is named in a `SupplementalTrackFilesNotValidated` notice.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[allow(clippy::too_many_arguments)]
+    fn dependency_track_file_checks(
+        &self,
+        report: &mut ValidationReport,
+        deps: &[std::sync::Arc<Imferno>],
+        audio_files: &mut HashMap<ImfUuid, crate::mxf::audio_mca::AudioEssenceSummary>,
+        sadm_refs: &std::collections::HashSet<ImfUuid>,
+        sadm_files: &mut HashMap<ImfUuid, (PathBuf, crate::mxf::sadm_track_file::TrackFileHeader)>,
+        spec_ed: St2067_2Edition,
+        pins: &crate::validation::Pins,
+    ) {
+        if deps.is_empty() {
+            return;
+        }
+        let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
+        cpls.sort_by_key(|c| c.id.to_string());
+        // Track file → whether its file could be read (each read once).
+        let mut read: HashMap<ImfUuid, bool> = HashMap::new();
+        for cpl in cpls {
+            let mut unreadable: Vec<ImfUuid> = Vec::new();
+            for segment in &cpl.segment_list.segments {
+                for seq in segment.sequence_list.all_sequences() {
+                    for resource in &seq.resource_list().resources {
+                        let Some(id) = resource.track_file_id else {
+                            continue;
+                        };
+                        if self.lists_asset(&id) {
+                            continue;
+                        }
+                        // The first dependency whose Packing List lists
+                        // it; one listed only in an Asset Map, or nowhere,
+                        // is reported by
+                        // validate_cpl_asset_references_accumulating.
+                        let Some((dep, pkl_id, is_mxf)) = deps.iter().find_map(|d| {
+                            d.pkl_entry(&id).map(|(p, a)| (d, p, a.mime_type.is_mxf()))
+                        }) else {
+                            continue;
+                        };
+                        if !is_mxf {
+                            continue;
+                        }
+                        let ok = match read.get(&id) {
+                            Some(ok) => *ok,
+                            None => {
+                                let ok = self.read_dependency_track_file(
+                                    report,
+                                    dep,
+                                    &pkl_id,
+                                    id,
+                                    audio_files,
+                                    sadm_refs,
+                                    sadm_files,
+                                    spec_ed,
+                                    pins,
+                                );
+                                read.insert(id, ok);
+                                ok
+                            }
+                        };
+                        if !ok && !unreadable.contains(&id) {
+                            unreadable.push(id);
+                        }
+                    }
+                }
+            }
+            if !unreadable.is_empty() {
+                report.add(Self::supplemental_notice(
+                    cpl.id,
+                    &unreadable,
+                    "they are in a package it was validated with, but their file could not be read",
+                ));
+            }
+        }
+    }
+
+    /// Read track file `id` of dependency `dep` (listed in its Packing List
+    /// `pkl_id`) for [`Self::dependency_track_file_checks`]; `false` when
+    /// its file could not be opened.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[allow(clippy::too_many_arguments)]
+    fn read_dependency_track_file(
+        &self,
+        report: &mut ValidationReport,
+        dep: &Imferno,
+        pkl_id: &ImfUuid,
+        id: ImfUuid,
+        audio_files: &mut HashMap<ImfUuid, crate::mxf::audio_mca::AudioEssenceSummary>,
+        sadm_refs: &std::collections::HashSet<ImfUuid>,
+        sadm_files: &mut HashMap<ImfUuid, (PathBuf, crate::mxf::sadm_track_file::TrackFileHeader)>,
+        spec_ed: St2067_2Edition,
+        pins: &crate::validation::Pins,
+    ) -> bool {
+        let file = (!dep.root_path.as_os_str().is_empty())
+            .then(|| dep.asset_paths.get(&id))
+            .flatten()
+            .and_then(|path| {
+                open_in_package(&dep.root_path, path)
+                    .ok()
+                    .map(|f| (path, f))
+            });
+        let Some((path, file)) = file else {
+            return false;
+        };
+        let regxml = std::io::Seek::rewind(&mut &file)
+            .map_err(|e| regxml::MxfFragmentError::Io(e.to_string()))
+            .and_then(|()| {
+                crate::mxf::metadata::parse_mxf_to_regxml_with_partition_fallback_from_reader(
+                    &mut std::io::BufReader::new(&file),
+                    regxml::RootMode::Preface,
+                )
+            })
+            .ok();
+        // Only what relates the file to this package's CPLs: its own
+        // Packing List Id and UID form are the dependency's findings.
+        for issue in
+            self.track_file_identity_issues(pkl_id, id, path, regxml.as_deref(), spec_ed, pins)
+        {
+            if issue.is(&st2067_2::TrackFileIdPackageUidMismatch)
+                || issue.is(&imferno::TrackFileIdentityNotValidated)
+            {
+                report.add(issue);
+            }
+        }
+        if let Some(regxml) = regxml {
+            if let Some(audio) = crate::mxf::audio_mca::audio_essence_summary(&regxml) {
+                audio_files.insert(id, audio);
+            }
+            if sadm_refs.contains(&id) {
+                if let Some(h) = crate::mxf::sadm_track_file::read_header(&regxml) {
+                    sadm_files.insert(id, (path.clone(), h));
+                }
+            }
+        }
+        true
     }
 
     /// The track files a Resource of an S-ADM (ST 2067-203) or ADM (ST
@@ -4765,14 +4994,20 @@ impl Imferno {
 
     /// Accumulating version of CPL asset reference validation.
     ///
-    /// Reports each CPL TrackFileId that is not an asset of this package as
-    /// info. ST 2067-2:2020 §7.1: an IMP need not contain complete
-    /// compositions, so this is not an error.
+    /// Each CPL TrackFileId is resolved against this package and then
+    /// against the packages it depends on (`deps`). One that resolves
+    /// nowhere is reported as info: an IMP need not contain complete
+    /// compositions (ST 2067-2:2013 §7.6, 2016 §7.2.3 Partial IMP; 2020
+    /// defines no Partial IMP, its informative §7.1 says the same), so this
+    /// is not an error. What depends on those Track Files is
+    /// then not checked: one `SupplementalTrackFilesNotValidated` notice per
+    /// CPL says so and how to supply them.
     fn validate_cpl_asset_references_accumulating(
         &self,
         cpl: &crate::cpl::CompositionPlaylist,
         report: &mut ValidationReport,
         spec_ed: St2067_2Edition,
+        deps: &[std::sync::Arc<Imferno>],
     ) {
         if self.asset_map.asset_list.assets.is_empty() {
             // ST 429-9 §11: AssetList has one or more Asset elements. The
@@ -4794,61 +5029,140 @@ impl Imferno {
             return;
         }
 
-        let assetmap_ids: std::collections::HashSet<ImfUuid> = self
-            .asset_map
-            .asset_list
-            .assets
-            .iter()
-            .map(|a| a.id)
-            .collect();
-
-        // An Id listed in a PKL of this package is part of the package even
-        // when the AssetMap lacks it; that gap is reported as UnresolvedUuid
-        // (ERROR) by the PKL check, so no INFO is added here.
-        let pkl_ids: std::collections::HashSet<ImfUuid> = self
-            .packing_lists
-            .values()
-            .flat_map(|pkl| pkl.asset_list.assets.iter().map(|a| a.id))
-            .collect();
-
         let cpl_id = cpl.id;
+        let mut unresolved: Vec<ImfUuid> = Vec::new();
+        let mut asset_map_only: Vec<ImfUuid> = Vec::new();
 
         for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
             for (seq, track_type) in segment.sequence_list.all_sequences_typed() {
                 for (res_idx, resource) in seq.resource_list().resources.iter().enumerate() {
-                    if let Some(ref track_file_id) = resource.track_file_id {
-                        if !assetmap_ids.contains(track_file_id) && !pkl_ids.contains(track_file_id)
-                        {
-                            // ST 2067-2:2020 §7.1: an IMP need not contain
-                            // complete compositions, so this is legal (e.g. a
-                            // supplemental package referring to the OV).
-                            // https://github.com/Netflix/photon/issues/337
-                            report.extend(
-                                pkg_issue(
-                                    &st2067_2::TrackFileNotInPackage,
-                                    spec_ed,
-                                    format!(
-                                        "Not checked: a {} track file is not in this package \
-                                         (supplemental package?).",
-                                        track_type
-                                    ),
-                                )
-                                .map(|i| {
-                                    i.with_detail(format!("TrackFileId {track_file_id}"))
-                                        .with_location(
-                                            Location::new()
-                                                .with_cpl(cpl_id)
-                                                .with_segment(seg_idx)
-                                                .with_resource(res_idx),
-                                        )
-                                        .with_context("track_file_id", track_file_id.to_string())
-                                }),
-                            );
+                    let Some(track_file_id) = resource.track_file_id else {
+                        continue;
+                    };
+                    // An Id listed in a PKL of this package is part of the
+                    // package even when the AssetMap lacks it; that gap is
+                    // reported as UnresolvedUuid by the PKL check.
+                    if self.lists_asset(&track_file_id)
+                        || deps.iter().any(|d| d.pkl_entry(&track_file_id).is_some())
+                    {
+                        continue;
+                    }
+                    // In a dependency's Asset Map but in none of the
+                    // dependencies' Packing Lists: not part of those
+                    // packages, so its file is not read.
+                    if deps.iter().any(|d| d.lists_asset(&track_file_id)) {
+                        if !asset_map_only.contains(&track_file_id) {
+                            asset_map_only.push(track_file_id);
                         }
+                        continue;
+                    }
+                    let message = if deps.is_empty() {
+                        format!(
+                            "Not checked: a {track_type} track file is not in this package \
+                             (supplemental package?)."
+                        )
+                    } else {
+                        format!(
+                            "Not checked: a {track_type} track file is neither in this package \
+                             nor in the packages it was validated with."
+                        )
+                    };
+                    report.extend(
+                        pkg_issue(&st2067_2::TrackFileNotInPackage, spec_ed, message).map(|i| {
+                            i.with_detail(format!("TrackFileId {track_file_id}"))
+                                .with_location(
+                                    Location::new()
+                                        .with_cpl(cpl_id)
+                                        .with_segment(seg_idx)
+                                        .with_resource(res_idx),
+                                )
+                                .with_context("track_file_id", track_file_id.to_string())
+                        }),
+                    );
+                    if !unresolved.contains(&track_file_id) {
+                        unresolved.push(track_file_id);
                     }
                 }
             }
         }
+        if !unresolved.is_empty() {
+            report.add(Self::supplemental_notice(
+                cpl_id,
+                &unresolved,
+                if deps.is_empty() {
+                    "they are not in this package"
+                } else {
+                    "they are neither in this package nor in the packages it was validated with"
+                },
+            ));
+        }
+        if !asset_map_only.is_empty() {
+            report.add(Self::supplemental_notice(
+                cpl_id,
+                &asset_map_only,
+                "they are in the Asset Map of a package it was validated with, but in none of \
+                 the Packing Lists of those packages",
+            ));
+        }
+    }
+
+    /// Whether this package holds asset `id`: listed in its Asset Map or in
+    /// one of its Packing Lists.
+    fn lists_asset(&self, id: &ImfUuid) -> bool {
+        self.asset_map.asset_list.assets.iter().any(|a| a.id == *id)
+            || self
+                .packing_lists
+                .values()
+                .any(|pkl| pkl.asset_list.assets.iter().any(|a| a.id == *id))
+    }
+
+    /// The Packing List of this package that lists asset `id` (the first
+    /// by Id when several do), and its entry there.
+    pub(crate) fn pkl_entry(&self, id: &ImfUuid) -> Option<(ImfUuid, &crate::assetmap::PklAsset)> {
+        let mut pkls: Vec<_> = self.packing_lists.iter().collect();
+        pkls.sort_by_key(|(p, _)| p.to_string());
+        pkls.into_iter().find_map(|(p, pkl)| {
+            pkl.asset_list
+                .assets
+                .iter()
+                .find(|a| a.id == *id)
+                .map(|a| (*p, a))
+        })
+    }
+
+    /// The `SupplementalTrackFilesNotValidated` notice for CPL `cpl_id`:
+    /// `ids` could not be checked, because `why`.
+    fn supplemental_notice(cpl_id: ImfUuid, ids: &[ImfUuid], why: &str) -> ValidationIssue {
+        let count = match ids.len() {
+            1 => "1 track file".to_string(),
+            n => format!("{n} track files"),
+        };
+        let them = if ids.len() == 1 { "it" } else { "them" };
+        let why = if ids.len() == 1 {
+            why.replacen("they are", "it is", 1)
+                .replacen("their file", "its file", 1)
+        } else {
+            why.to_string()
+        };
+        ValidationIssue::from_rule(
+            &imferno::SupplementalTrackFilesNotValidated,
+            ImfernoEdition::Current,
+            format!("Skipped checking {count} this CPL uses: {why}."),
+        )
+        .with_detail(format!(
+            "TrackFileIds {}. Not checked: their Packing List entries against this package's, \
+             the CPL TrackFileIds against the files' own package Ids, and the audio checks \
+             across the Composition's track files.",
+            ids.iter()
+                .map(|id| id.to_string())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ))
+        .with_suggestion(format!(
+            "Supply the original package that holds {them} with --with on the CLI, or the \
+             `with` option in Node and WASM (`ValidationOptions::dependencies` in Rust)."
+        ))
+        .with_location(Location::new().with_cpl(cpl_id))
     }
 }
 
@@ -5116,6 +5430,15 @@ pub struct ValidationOptions {
     /// §6.3, ST 2067-2 Annex J/K). Presence and size are still checked.
     /// Default `false`: hashes are verified whenever the disk pass runs.
     pub skip_hashes: bool,
+    /// Packages this package depends on: for a supplemental package (a
+    /// Partial IMP), the package(s) holding the Track Files its CPLs use but
+    /// it does not contain, such as the original version. CPL TrackFileIds
+    /// are resolved against this package and then against these; what is
+    /// checked across them is in the guide (Packages). Findings about a
+    /// dependency itself are not reported: validate it on its own. Default:
+    /// none, and a Track File not in this package is reported as not checked
+    /// (`IMFERNO:Package/SupplementalTrackFilesNotValidated`).
+    pub dependencies: Vec<std::sync::Arc<Imferno>>,
 }
 
 /// Per-file hash verification status.
@@ -6267,7 +6590,6 @@ mod tests {
     /// ST 2067-2:2020 §7.1: an IMP need not contain complete compositions,
     /// so a CPL track file that is not in this package (e.g. a supplemental
     /// package referring to the OV) is reported as info, not an error.
-    /// https://github.com/Netflix/photon/issues/337
     #[test]
     fn cpl_track_file_outside_package_is_info_not_error() {
         let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
@@ -6288,6 +6610,7 @@ mod tests {
             &cpl,
             &mut report,
             St2067_2Edition::V2020,
+            &[],
         );
 
         assert!(report.errors.is_empty(), "{:#?}", report.errors);
@@ -6370,6 +6693,7 @@ mod tests {
             &cpl,
             &mut report,
             St2067_2Edition::V2020,
+            &[],
         );
         assert!(
             !report
@@ -6977,7 +7301,8 @@ mod tests {
             !report
                 .errors
                 .iter()
-                .any(|i| i.code.contains("ChecksumMismatch") || i.is(&st2067_2::SizeMismatch)),
+                .chain(&report.warnings)
+                .any(|i| i.is(&st2067_2::PackingListsDisagreeOnAsset)),
             "Single-PKL package should have no multi-PKL consistency issues: {:#?}",
             report.errors,
         );

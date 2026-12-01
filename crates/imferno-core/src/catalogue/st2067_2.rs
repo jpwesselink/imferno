@@ -104,6 +104,19 @@ pub static ChecksumMismatch: Rule<E> = Rule {
     ],
 };
 
+/// Two Packing Lists give the same asset Id a different Size, or a different Hash of the same algorithm.
+pub static PackingListsDisagreeOnAsset: Rule<E> = Rule {
+    name: "PackingListsDisagreeOnAsset",
+    category: Category::Asset,
+    description: "Two Packing Lists give the same asset Id a different Size, or a different Hash of the same algorithm.",
+    example: Some("PKL A lists asset urn:uuid:aaa… with `<Size>1024</Size>`, PKL B lists the same Id with `<Size>2048</Size>`"),
+    editions: &[
+        checked(E::V2013, "7.2", Shall).interpret("§7.2: the Id element shall uniquely identify the asset, and ST 429-8 §6.3 makes the Hash the SHA-1 message digest of that asset. Two Packing Lists that give one Id a different Size or Hash therefore describe two different assets under one Id.", None),
+        checked(E::V2016, "7.3.1", May).severity(Severity::Warning).reason("Only uniqueness of the Id within one Packing List is a requirement (§7.3.1); that Packing Lists agree on an asset is an inference, not a requirement of the text.").interpret("§7.3.1 requires only that no two Asset elements of one Packing List have the same Id. ST 429-8 §6.1 (the Id uniquely identifies the asset) and §6.4 (the Size of the asset) are declarative; that two Packing Lists giving one Id a different Size or Hash describe different assets is an inference, so a disagreement is reported for review.", None),
+        checked(E::V2020, "7.3.1", May).severity(Severity::Warning).reason("Only uniqueness of the Id within one Packing List is a requirement (§7.3.1); that Packing Lists agree on an asset is an inference, not a requirement of the text.").interpret("§7.3.1 requires only that no two Asset elements of one Packing List have the same Id. ST 429-8 §6.1 (the Id uniquely identifies the asset) and §6.4 (the Size of the asset) are declarative; that two Packing Lists giving one Id a different Size or Hash describe different assets is an inference, so a disagreement is reported for review.", None),
+    ],
+};
+
 /// An asset listed in the Packing List is not in the AssetMap.
 pub static UnresolvedUuid: Rule<E> = Rule {
     name: "UnresolvedUuid",
@@ -1104,6 +1117,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SizeMismatch,
     &FileNotFound,
     &ChecksumMismatch,
+    &PackingListsDisagreeOnAsset,
     &UnresolvedUuid,
     &TrackFileNotInPackage,
     &DuplicateUuid,

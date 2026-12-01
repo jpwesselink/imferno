@@ -224,3 +224,94 @@ fn test_cli_performance() {
         );
     }
 }
+
+const SUPPLEMENTAL: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../imferno-core/tests/fixtures/supplemental"
+);
+
+/// `--with`: a supplemental package validated with its original resolves
+/// the original's track files; alone, it says they were not checked.
+#[test]
+fn test_cli_validate_with_original_package() {
+    let vf = format!("{SUPPLEMENTAL}/vf");
+    let ov = format!("{SUPPLEMENTAL}/ov");
+    let notice = "IMFERNO:Package/SupplementalTrackFilesNotValidated";
+
+    let (_, alone, _) = run_cli_command(&["validate", &vf, "--skip-disk-checks", "-f", "json"]);
+    assert!(alone.contains(notice), "{alone}");
+    assert!(alone.contains("\"is_fully_validated\": false"), "{alone}");
+
+    let (_, with, stderr) = run_cli_command(&[
+        "validate",
+        &vf,
+        "--with",
+        &ov,
+        "--skip-disk-checks",
+        "-f",
+        "json",
+    ]);
+    assert!(!with.contains(notice), "{with}\n{stderr}");
+    assert!(!with.contains("TrackFileNotInPackage"), "{with}");
+    assert!(with.contains("\"is_fully_validated\": true"), "{with}");
+}
+
+/// A `--with` package that cannot be read is an invalid invocation (exit 2).
+#[test]
+fn test_cli_validate_with_unreadable_package() {
+    let vf = format!("{SUPPLEMENTAL}/vf");
+    let output = Command::new(get_cli_binary())
+        .args(["validate", &vf, "--with", "/no/such/package"])
+        .output()
+        .expect("run");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--with"));
+}
+
+/// A supplemental package validated without its original is not fully
+/// validated: `--require-full-validation` exits 4; with the original, 0.
+#[test]
+fn test_cli_supplemental_without_original_requires_full_validation() {
+    let vf = format!("{SUPPLEMENTAL}/vf");
+    let ov = format!("{SUPPLEMENTAL}/ov");
+    let run = |args: &[&str]| {
+        Command::new(get_cli_binary())
+            .args(args)
+            .output()
+            .expect("Failed to execute CLI command")
+    };
+    let alone = run(&[
+        "validate",
+        &vf,
+        "--skip-disk-checks",
+        "--require-full-validation",
+        // The fixture's CPL names no Application: an error that would
+        // take precedence (exit 1).
+        "--rule",
+        "ApplicationIdentificationMissing=warn",
+    ]);
+    assert_eq!(
+        alone.status.code(),
+        Some(4),
+        "{}",
+        String::from_utf8_lossy(&alone.stdout)
+    );
+    let with = run(&[
+        "validate",
+        &vf,
+        "--with",
+        &ov,
+        "--skip-disk-checks",
+        "--require-full-validation",
+        // The fixture's CPL names no Application: an error that would
+        // take precedence (exit 1).
+        "--rule",
+        "ApplicationIdentificationMissing=warn",
+    ]);
+    assert_eq!(
+        with.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&with.stdout)
+    );
+}

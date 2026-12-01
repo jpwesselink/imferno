@@ -481,6 +481,12 @@
               "description": "A referenced asset file is not present at the declared path."
             },
             {
+              "category": "Asset",
+              "code": "ST2067-2:2013:7.2/PackingListsDisagreeOnAsset",
+              "defaultSeverity": "error",
+              "description": "Two Packing Lists give the same asset Id a different Size, or a different Hash of the same algorithm."
+            },
+            {
               "category": "Reference",
               "code": "ST2067-2:2013:7.6/TrackFileNotInPackage",
               "defaultSeverity": "info",
@@ -880,6 +886,12 @@
               "code": "ST2067-2:2016:K/ChecksumMismatch",
               "defaultSeverity": "error",
               "description": "File hash does not match the declared SHA-1/SHA-256 checksum."
+            },
+            {
+              "category": "Asset",
+              "code": "ST2067-2:2016:7.3.1/PackingListsDisagreeOnAsset",
+              "defaultSeverity": "warn",
+              "description": "Two Packing Lists give the same asset Id a different Size, or a different Hash of the same algorithm."
             },
             {
               "category": "Reference",
@@ -1311,6 +1323,12 @@
               "code": "ST2067-2:2020:J/ChecksumMismatch",
               "defaultSeverity": "error",
               "description": "File hash does not match the declared SHA-1/SHA-256 checksum."
+            },
+            {
+              "category": "Asset",
+              "code": "ST2067-2:2020:7.3.1/PackingListsDisagreeOnAsset",
+              "defaultSeverity": "warn",
+              "description": "Two Packing Lists give the same asset Id a different Size, or a different Hash of the same algorithm."
             },
             {
               "category": "Reference",
@@ -6116,6 +6134,12 @@
               "code": "IMFERNO:Mxf/TrackFileIdentityNotValidated",
               "defaultSeverity": "warn",
               "description": "The Top-level File Package UID of an MXF Track File could not be read (its header metadata did not convert, or no single File Package is referenced by the Material Package), so its Packing List Asset Id and the CPL TrackFileIds that resolve to it were not compared with it (ST 2067-2 §6.5, 2013 §7.2 / 2016, 2020 §7.3.1). The report is not fully validated (is_fully_validated = false)."
+            },
+            {
+              "category": "Reference",
+              "code": "IMFERNO:Package/SupplementalTrackFilesNotValidated",
+              "defaultSeverity": "info",
+              "description": "A CPL uses Track Files that are not in this package (a Partial IMP, ST 2067-2:2013 §7.6 and 2016 §7.2.3; the 2020 edition, §7.1 informative, says an IMP need not hold complete compositions) and were not found in the packages it was validated with either, or were found there but their file could not be read. What depends on those Track Files was not checked: their Packing List entries against this package's, the CPL TrackFileIds against the files' own package Ids, and the audio checks across the Composition's track files. One notice per CPL, naming the Track Files. Validate the package together with the package that holds them (--with / `with` / ValidationOptions::dependencies). The report is not fully validated (is_fully_validated = false); is_compliant is unaffected because nothing is known to be wrong."
             },
             {
               "category": "Structure",

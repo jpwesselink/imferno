@@ -3206,6 +3206,11 @@ impl Imferno {
         self.emit_unlisted_essence(&mut report);
 
         Self::st429_9_edition_notice(&mut report, &edition);
+        // A CPL that claims an Application its format does not allow is the
+        // problem behind the findings of the editions it mixes: it leads.
+        report
+            .errors
+            .sort_by_key(|i| !i.is(&st2067_2::ApplicationCplMismatch));
         report
     }
 
@@ -5236,6 +5241,12 @@ mod tests {
             "ST2067-20/DisplayF2Offset".to_string(),
             crate::diagnostics::rules::RuleSeverity::Off,
         );
+        // Its CPL is in the ST 2067-3:2013 namespace, which App #2E 2016 does
+        // not allow (ST 2067-2 §6.1).
+        rules.set_raw(
+            "ST2067-2/ApplicationCplMismatch".to_string(),
+            crate::diagnostics::rules::RuleSeverity::Off,
+        );
         ValidationOptions {
             rules,
             ..ValidationOptions::default()
@@ -5439,7 +5450,7 @@ mod tests {
             report
                 .errors
                 .iter()
-                .any(|i| i.code == "ST2067-2:2013:7.2/CplIdAssetMapMismatch"
+                .any(|i| i.code == "ST2067-2:2016:7.3.1/CplIdAssetMapMismatch"
                     && i.full_text()
                         .contains("0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca84")),
             "{:#?}",
@@ -7479,14 +7490,15 @@ mod tests {
     /// Asset Identification: a CPL asset is identified by the Id element of
     /// the CompositionPlaylist, and ST 429-9 maps those asset Ids to files.
     /// An AssetMap entry whose file is a CPL with another Id sends every
-    /// lookup by Id to the wrong composition. MERIDIAN is a 2013 CPL, so the
-    /// ST 2067-2:2013 code (§7.2, Table 18) fires; the per-edition codes are
+    /// lookup by Id to the wrong composition. MERIDIAN lists App #2E 2016, so
+    /// its CPL is checked against ST 2067-2:2016 and that code (§7.3.1,
+    /// Table 19) fires; the per-edition codes are
     /// tested in the validation module.
     /// https://github.com/jpwesselink/imferno/issues/81
     /// https://github.com/Netflix/photon/issues/265
     #[test]
     fn cpl_id_differing_from_assetmap_id_is_reported() {
-        let code = "ST2067-2:2013:7.2/CplIdAssetMapMismatch";
+        let code = "ST2067-2:2016:7.3.1/CplIdAssetMapMismatch";
 
         let clean = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
         let package = Imferno::parse(read_dir(clean.path()).unwrap()).unwrap();

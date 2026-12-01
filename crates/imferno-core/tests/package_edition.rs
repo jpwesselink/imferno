@@ -66,8 +66,10 @@ fn missing_files_package_is_checked_against_2020_with_a_notice() {
     );
 }
 
-/// An ST 429-8 PKL with ST 2067-2:2013 CPLs is an ST 2067-2:2013 IMP: no
-/// delivery rules, one DeliveryNotChecked notice.
+/// An ST 429-8 PKL is an ST 2067-2:2013 IMP: no delivery rules, one
+/// DeliveryNotChecked notice, no package-level finding of a later edition.
+/// (Its 2013-namespace CPL lists App #2E 2016, so the CPL's own Core
+/// Constraints are those of ST 2067-2:2016.)
 #[test]
 fn st429_8_pkl_is_an_st2067_2_2013_package() {
     let pkg = package("NYCbCrLT_3840x2160x23.98x10min");
@@ -89,6 +91,7 @@ fn st429_8_pkl_is_an_st2067_2_2013_package() {
     for i in &issues {
         assert!(
             !(i.spec == imferno_core::Spec::St2067_2
+                && i.location.cpl_id.is_none()
                 && (i.edition == "2016" || i.edition == "2020")),
             "package-level finding of another edition: {}",
             i.code
@@ -218,41 +221,99 @@ fn core_constraints_namespace_on_a_pkl_names_no_edition() {
     assert_eq!((e.edition, e.assumed), (St2067_2Edition::V2016, None));
 }
 
-/// A 2013-namespace CPL listing App #2E 2016 (which cites ST 2067-2:2016):
-/// the namespace decides, and the contradiction is EditionConflict (Warning),
-/// naming both editions and the evidence; EditionAssumed is not used for it.
+/// A 2013-namespace CPL listing App #2E 2016: the Application's dated
+/// references (ST 2067-21:2016 §4.1 → ST 2067-20:2016 §4 → ST 2067-2:2016
+/// → ST 2067-3:2016) do not allow an ST 2067-3:2013 CPL, so the listed
+/// Application is one the Composition cannot conform to (ST 2067-2 §6.1,
+/// shall). That is an Error, not an EditionConflict; the CPL's Core
+/// Constraints are those of the Application it claims (ST 2067-2:2016),
+/// its ST 2067-3 rules those of its namespace (2013).
 #[test]
-fn namespace_vs_evidence_is_an_edition_conflict_warning() {
+fn namespace_vs_application_is_an_error() {
     let pkg = package("MERIDIAN_Netflix_Photon_161006");
     let report = pkg.validate(&ValidationOptions {
         skip_disk_checks: true,
         ..Default::default()
     });
-    let conflicts: Vec<_> = all(&report)
-        .into_iter()
-        .filter(|i| i.is(&imferno::EditionConflict))
-        .collect();
-    assert_eq!(conflicts.len(), 1, "{conflicts:#?}");
-    let c = conflicts[0];
-    assert_eq!(c.severity, imferno_core::Severity::Warning);
-    assert!(
-        c.full_text().contains("ST 2067-2:2013"),
-        "{}",
-        c.full_text()
-    );
-    assert!(
-        c.full_text().contains("ST 2067-2:2016"),
-        "{}",
-        c.full_text()
-    );
-    assert!(
-        c.full_text().contains("ST 2067-21:2016"),
-        "{}",
-        c.full_text()
-    );
-    assert!(!all(&report)
+    let issues = all(&report);
+    let found: Vec<_> = issues
         .iter()
-        .any(|i| i.is(&imferno::EditionAssumed) && i.full_text().contains("contradicts")));
+        .filter(|i| i.is(&imferno_core::catalogue::st2067_2::ApplicationCplMismatch))
+        .collect();
+    assert_eq!(found.len(), 1, "{issues:#?}");
+    let f = found[0];
+    assert_eq!(f.severity, imferno_core::Severity::Error);
+    assert_eq!(f.code, "ST2067-2:2016:6.1/ApplicationCplMismatch");
+    assert_eq!(
+        f.message,
+        "This CPL claims App #2E 2016 but uses the 2013 CPL format, which App #2E 2016 does not allow."
+    );
+    let text = f.full_text();
+    for needle in ["ST 2067-21:2016", "ST 2067-2:2016", "ST 2067-3:2013"] {
+        assert!(text.contains(needle), "{text}");
+    }
+    assert!(
+        !issues
+            .iter()
+            .any(|i| i.is(&imferno::EditionConflict) && i.location.cpl_id.is_some()),
+        "{issues:#?}"
+    );
+    for i in issues
+        .iter()
+        .filter(|i| i.spec == imferno_core::diagnostics::Spec::St2067_3)
+    {
+        assert_eq!(i.edition, "2013", "{}", i.code);
+    }
+}
+
+fn sol_levante() -> Imferno {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../docs/docs/public/samples/sol-levante");
+    Imferno::parse(read_dir(&dir).unwrap()).expect("package parses")
+}
+
+/// Netflix's Sol Levante: a 2016/PKL Packing List (ST 2067-2:2016 or 2020)
+/// and a 2013-namespace CPL listing App #2E 2016 (ST 2067-2:2016). The
+/// package is ST 2067-2:2016, determined; the CPL's contradiction is the
+/// leading Error; its ST 2067-2 checks are those of 2016 (an audio
+/// ReferenceImageEditRate is a should there, a Warning).
+#[test]
+fn sol_levante_is_an_st2067_2_2016_package_with_a_cpl_format_error() {
+    let pkg = sol_levante();
+    let e = pkg.package_edition(&Default::default());
+    assert_eq!(e.edition, St2067_2Edition::V2016, "{e:?}");
+    assert!(e.determined);
+    assert_eq!((e.assumed, e.conflict), (None, None));
+
+    let report = pkg.validate(&ValidationOptions::default());
+    let issues = all(&report);
+    let lead = &report.errors[0];
+    assert_eq!(
+        lead.code, "ST2067-2:2016:6.1/ApplicationCplMismatch",
+        "{:#?}",
+        report.errors
+    );
+    assert!(
+        !issues
+            .iter()
+            .any(|i| i.is(&imferno::EditionConflict) || i.is(&imferno::EditionAssumed)),
+        "{issues:#?}"
+    );
+    let refrate: Vec<_> = issues
+        .iter()
+        .filter(|i| i.is(&imferno_core::catalogue::st2067_2::ReferenceImageEditRateMissing))
+        .collect();
+    assert!(!refrate.is_empty());
+    for i in refrate {
+        assert_eq!(i.severity, imferno_core::Severity::Warning, "{}", i.code);
+        assert!(i.code.starts_with("ST2067-2:2016:"), "{}", i.code);
+    }
+    for i in issues
+        .iter()
+        .filter(|i| i.spec == imferno_core::diagnostics::Spec::St2067_2)
+    {
+        assert_eq!(i.edition, "2016", "{}", i.code);
+    }
 }
 
 /// Rules-config keys that select nothing come back with the result.
@@ -485,9 +546,34 @@ fn pinned_notices_name_the_conflict_and_the_evidence_they_override() {
         .expect("CPL ST 2067-2 notice")
         .full_text()
         .clone();
+    // Without pins the CPL is ST 2067-2:2016 too: the Application it lists
+    // names it, not its namespace (that is ApplicationCplMismatch).
     assert!(
-        core.contains("but its contents say ST 2067-2:2016"),
+        core.contains(
+            "This CPL gives the same without pins (the Application its \
+             ApplicationIdentification lists, ST 2067-21:2016, not its namespace \
+             `http://www.smpte-ra.org/schemas/2067-3/2013`)"
+        ),
         "{core}"
+    );
+    // The package's own conflict (ST 429-8 Packing List, a 2016 CPL) is
+    // named in its pinned notice.
+    let package = all(&report)
+        .into_iter()
+        .find(|i| {
+            i.is(&imferno::EditionPinned)
+                && i.location.cpl_id.is_none()
+                && i.full_text().starts_with("ST 2067-2:2016 applied")
+        })
+        .expect("package ST 2067-2 notice")
+        .full_text()
+        .clone();
+    assert!(
+        package.contains(
+            "with an EditionConflict: the package's namespace says ST 2067-2:2013 but its \
+             contents say ST 2067-2:2016"
+        ),
+        "{package}"
     );
     assert!(
         core.contains(
@@ -498,14 +584,6 @@ fn pinned_notices_name_the_conflict_and_the_evidence_they_override() {
     );
     // The App #2E 2016 listing supports the pin: its own note, not the
     // reason for what the CPL gives without pins.
-    assert!(
-        core.contains(
-            "Without pins, this CPL gives ST 2067-2:2013 (its namespace \
-             `http://www.smpte-ra.org/schemas/2067-3/2013`), with an EditionConflict: this \
-             CPL's namespace says ST 2067-2:2013"
-        ),
-        "{core}"
-    );
     assert!(
         core.contains(
             "Supporting the pin: its ApplicationIdentification lists ST 2067-21:2016, which \
@@ -790,16 +868,28 @@ fn notices_lead_with_one_short_plain_sentence() {
     let detail = m.detail.as_deref().unwrap_or_default();
     assert!(detail.contains("checked under ST 429-8"), "{detail}");
 
-    let m = message("/EditionConflict");
+    let m = message("/ApplicationCplMismatch");
     assert_eq!(
         m.message,
-        "This CPL's namespace says ST 2067-2:2013 but its contents say ST 2067-2:2016; \
-         checked against ST 2067-2:2013."
+        "This CPL claims App #2E 2016 but uses the 2013 CPL format, which App #2E 2016 does \
+         not allow."
     );
     let detail = m.detail.as_deref().unwrap_or_default();
     assert!(detail.contains("ST 2067-21:2016"), "{detail}");
     assert!(
         detail.contains("`http://www.smpte-ra.org/schemas/2067-3/2013`"),
+        "{detail}"
+    );
+
+    let m = message("/EditionConflict");
+    assert_eq!(
+        m.message,
+        "The package's namespace says ST 2067-2:2013 but its contents say ST 2067-2:2016; \
+         checked against ST 2067-2:2013."
+    );
+    let detail = m.detail.as_deref().unwrap_or_default();
+    assert!(
+        detail.contains("`http://www.smpte-ra.org/schemas/429-8/2007/PKL`"),
         "{detail}"
     );
     assert_eq!(

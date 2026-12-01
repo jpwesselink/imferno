@@ -108,7 +108,8 @@ fn test_cli_validate_success() {
     // value (Table 3 lists lowercase "test"; ST 2067-3 §6.1.8 match is
     // exact). Its App #2E 2016 image descriptor also has no DisplayF2Offset,
     // which ST 2067-20:2016 Table 7 (applied by ST 2067-21:2016 §4.1)
-    // requires. Suppress those two rules via `--rule` so the test verifies
+    // requires, and its CPL is in the ST 2067-3:2013 namespace, which App #2E
+    // 2016 does not allow (ST 2067-2 §6.1). Suppress those rules via `--rule` so the test verifies
     // the end-to-end CLI flow rather than re-litigating the sample's known
     // findings.
     let (success, stdout, stderr) = run_cli_command(&[
@@ -118,6 +119,8 @@ fn test_cli_validate_success() {
         "ContentKindUnknown=off",
         "--rule",
         "ST2067-20/DisplayF2Offset=off",
+        "--rule",
+        "ST2067-2/ApplicationCplMismatch=off",
     ]);
 
     assert!(success, "CLI validate failed: {}", stderr);
@@ -197,7 +200,7 @@ fn test_cli_error_handling_invalid_args() {
 fn test_cli_performance() {
     use std::time::Instant;
 
-    // Same rule suppression as test_cli_validate_success — see comment there.
+    // Same rule suppressions as test_cli_validate_success — see comment there.
     for cmd in &["validate", "cpl"] {
         let start = Instant::now();
         let mut args: Vec<&str> = vec![cmd, TEST_PACKAGE];
@@ -207,6 +210,8 @@ fn test_cli_performance() {
                 "ContentKindUnknown=off",
                 "--rule",
                 "ST2067-20/DisplayF2Offset=off",
+                "--rule",
+                "ST2067-2/ApplicationCplMismatch=off",
             ]);
         }
         let (success, _stdout, _stderr) = run_cli_command(&args);

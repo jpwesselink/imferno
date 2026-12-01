@@ -44,11 +44,13 @@ mod sequence_coverage_tests;
 pub use app2::{App2, App2Edition, App2_2013, App2_2016};
 pub use app2e::{App2E, App2E2014, App2E2016, App2E2020, App2E2023, App2E2026, App2EEdition};
 pub use edition::{
-    any_has_iab, application_identification_core_edition, core_pin_sources, cpl_core_edition,
-    cpl_core_edition_with, cpl_core_evidence, cpl_edition, cpl_edition_checked_with, cpl_evidence,
-    cpl_iab_edition, declared_core_constraints_editions, iab_editions_citing, mxf_editions,
-    package_core_edition_with, pinned_choice, pinned_message, resolve as resolve_edition, CorePin,
-    EditionChoice, Evidence, PinOption, PinSource, Pins,
+    any_has_iab, application_claims, application_identification_core_edition,
+    applications_outside_namespace, claimed_core_outside_namespace, core_pin_sources,
+    cpl_core_edition, cpl_core_edition_with, cpl_core_evidence, cpl_edition,
+    cpl_edition_checked_with, cpl_evidence, cpl_iab_edition, declared_core_constraints_editions,
+    iab_editions_citing, mxf_editions, package_core_edition_with, pinned_choice, pinned_message,
+    resolve as resolve_edition, ApplicationClaim, CorePin, EditionChoice, Evidence, PinOption,
+    PinSource, Pins,
 };
 pub use iab::{AppIabPlugin2019, AppIabPlugin2021, AppIabPlugin2026, URI_2019, URI_2019_SCHEMAS};
 pub use isxd::{AppIsxdPlugin2023, URI_2022};
@@ -1374,6 +1376,57 @@ fn validate_application_identification_count(
 }
 
 /// Shared core structure checks applied by all spec versions.
+/// `ST2067-2/ApplicationCplMismatch` (§6.1, shall: each ApplicationIdentification
+/// item identifies an Application the Composition conforms to), once per
+/// listed Application whose ST 2067-2 edition, and so its ST 2067-3 edition,
+/// the CPL's namespace does not allow. The detail names the editions the
+/// CPL was checked against (`core`, `cpl_ed`).
+fn application_cpl_mismatch(
+    cpl: &CompositionPlaylist,
+    core: St2067_2Edition,
+    cpl_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    use crate::diagnostics::Edition;
+    let format = match cpl.namespace {
+        crate::cpl::CplNamespace::Smpte2067_3_2013 => "2013",
+        _ => "2016",
+    };
+    for app in applications_outside_namespace(cpl) {
+        let needs = match app.core {
+            St2067_2Edition::V2013 => "ST 2067-3:2013",
+            St2067_2Edition::V2016 => "ST 2067-3:2016",
+            St2067_2Edition::V2020 => "ST 2067-3:2020",
+        };
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::ApplicationCplMismatch,
+                core,
+                format!(
+                    "This CPL claims {} but uses the {format} CPL format, which {} does not allow.",
+                    app.short, app.short
+                ),
+            )
+            .with_suggestion(format!(
+                "Write the CPL in the format {} requires, or list only Applications it conforms to.",
+                app.short
+            ))
+            .with_detail(format!(
+                "Its ApplicationIdentification lists {}, which applies ST 2067-2:{} and so \
+                 requires an {needs} Composition Playlist; its namespace `{}` is not that of \
+                 {needs}. ST 2067-2 §6.1: each item shall identify an Application to which the \
+                 Composition conforms. Checked against ST 2067-2:{} and ST 2067-3:{}.",
+                app.spec,
+                app.core.label(),
+                cpl.namespace,
+                core.label(),
+                cpl_ed.label(),
+            ))
+            .with_location(Location::new().with_cpl(cpl.id)),
+        );
+    }
+}
+
 fn validate_core_structure(
     cpl: &CompositionPlaylist,
     spec_ed: St2067_2Edition,
@@ -3202,6 +3255,7 @@ impl ConstraintsValidator for CoreConstraints {
             }
         };
 
+        application_cpl_mismatch(cpl, self.edition, cpl_ed, &mut issues);
         validate_core_structure(cpl, self.edition, cpl_ed, &mut issues);
 
         // §6.8 (every edition): the File Descriptor of each Track File the

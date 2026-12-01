@@ -33,8 +33,14 @@ fn read(rel: &str) -> String {
     std::fs::read_to_string(test_data().join(rel)).unwrap()
 }
 
+/// MERIDIAN's CPL as an ST 2067-2:2013 CPL: its 2013 namespace with App #2E
+/// 2014 (which applies ST 2067-2:2013) instead of App #2E 2016, which needs
+/// an ST 2067-3:2016 CPL and so makes it an ST 2067-2:2016 CPL.
 fn meridian_cpl() -> String {
-    read(&format!("{MERIDIAN}/{MERIDIAN_CPL}"))
+    read(&format!("{MERIDIAN}/{MERIDIAN_CPL}")).replace(
+        "http://www.smpte-ra.org/schemas/2067-21/2016",
+        "http://www.smpte-ra.org/schemas/2067-21/2014",
+    )
 }
 
 /// `xml` with the `n`-th (0-based) occurrence of `from` replaced; it must occur.
@@ -445,9 +451,11 @@ fn track_file_whose_ids_differ_from_its_package_uid_is_reported() {
         .filter(|i| i.is(&st2067_2::TrackFileIdPackageUidMismatch))
         .collect();
     assert_eq!(cpl.len(), 1, "{:#?}", all(&report));
+    // The Packing List is ST 429-8 (a 2013 package); the CPL lists App #2E
+    // 2016, so its Core Constraints are those of ST 2067-2:2016.
     assert_eq!(
         cpl[0].code,
-        "ST2067-2:2013:6.5/TrackFileIdPackageUidMismatch"
+        "ST2067-2:2016:6.5/TrackFileIdPackageUidMismatch"
     );
     assert!(
         cpl[0].full_text().contains(AUDIO1_MATERIAL),

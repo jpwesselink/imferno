@@ -577,6 +577,12 @@
               "description": "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2)."
             },
             {
+              "category": "Audio",
+              "code": "ST2067-2:2013:6.8/EssenceDescriptorDiffersFromTrackFile",
+              "defaultSeverity": "error",
+              "description": "The entire File Descriptor structure (including Sub Descriptors) referenced by the top-level File Package of each Track File referenced by the Composition Playlist shall be mapped to a single EssenceDescriptor element (§6.8): the EssenceDescriptor a Resource references differs from the File Descriptor of its Track File."
+            },
+            {
               "category": "Reference",
               "code": "ST2067-2:2013:7.2/CplIdAssetMapMismatch",
               "defaultSeverity": "error",
@@ -970,6 +976,12 @@
               "code": "ST2067-2:2016:6.8/EssenceDescriptorContainerFormatMissing",
               "defaultSeverity": "error",
               "description": "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:6.8/EssenceDescriptorDiffersFromTrackFile",
+              "defaultSeverity": "error",
+              "description": "The entire File Descriptor structure (including Sub Descriptors) referenced by the top-level File Package of each Track File referenced by the Composition Playlist shall be mapped to a single EssenceDescriptor element (§6.8): the EssenceDescriptor a Resource references differs from the File Descriptor of its Track File."
             },
             {
               "category": "Reference",
@@ -1389,6 +1401,12 @@
               "code": "ST2067-2:2020:6.8/EssenceDescriptorContainerFormatMissing",
               "defaultSeverity": "error",
               "description": "An EssenceDescriptor lacks ContainerFormat: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Essence Container is a Required File Descriptor item (ST 377-1 Annex F.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile",
+              "defaultSeverity": "error",
+              "description": "The entire File Descriptor structure (including Sub Descriptors) referenced by the top-level File Package of each Track File referenced by the Composition Playlist shall be mapped to a single EssenceDescriptor element (§6.8): the EssenceDescriptor a Resource references differs from the File Descriptor of its Track File."
             },
             {
               "category": "Reference",
@@ -4420,6 +4438,144 @@
               "code": "ST2067-203:2023:6.3.2/EditRateNotMultipleOfMainImage",
               "defaultSeverity": "error",
               "description": "The Edit Rate of an MGASADMSignalSequence Resource shall be an integer multiple of the Edit Rate of the Main Image Virtual Track (§6.3.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.1/TrackFileNotMGA",
+              "defaultSeverity": "error",
+              "description": "Each Resource of an MGASADMSignalSequence references an MGA S-ADM Track File (Subclause 6.3.2), a Track File that contains MGA with S-ADM metadata according to ST 2127-10 (§5.1), whose top-level File Package references an MGA Sound Essence Descriptor (ST 2127-1:2022 §8.1): the File Descriptor of the referenced Track File is not an MGA Sound Essence Descriptor."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.5.1/TrackFileAudioSampleRate",
+              "defaultSeverity": "error",
+              "description": "The AudioSampleRate of the MGA Sound Essence Descriptor shall be set either to 48000 or 96000 (§5.5.1 Table 1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.5.1/TrackFileQuantizationBits",
+              "defaultSeverity": "error",
+              "description": "The QuantizationBits of the MGA Sound Essence Descriptor shall be set to 24 (§5.5.1 Table 1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.5.1/TrackFileSoundCompression",
+              "defaultSeverity": "error",
+              "description": "For the SoundCompression of the MGA Sound Essence Descriptor, §5.5.1 Table 1 refers to Subclause 6.2 of ST 2127-1:2022, and ST 2127-10:2022 §6 constrains it to MGAAudioEssenceUncompressedSoundCoding (urn:smpte:ul:060e2b34.0401010d.04020201.02010000): the item is absent or has another value."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.5.1/TrackFileReferenceItemMissing",
+              "defaultSeverity": "warn",
+              "description": "The Reference Audio Alignment Level and Reference Image Edit Rate items (ST 2067-2:2020 Annex E.3 and E.2) should be present in the MGA Sound Essence Descriptor (§5.5.1 Table 1): one of them is absent."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.4/TrackFileNotClipWrapped",
+              "defaultSeverity": "error",
+              "description": "The MGA S-ADM Signal shall be clip-wrapped, as specified in ST 2127-1 (§5.4): the Essence Container label of the MGA Sound Essence Descriptor is not MXF-GC Clip-wrapped MGA (urn:smpte:ul:060e2b34.0401010d.0d010301.02250200, ST 2127-1:2022 Table 4)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.1/ContainerConstraintsSubDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "An MGA S-ADM Track File contains MGA with S-ADM metadata according to ST 2127-10 (§5.1), mapped into the Constrained MXF Generic Container (ST 2127-1:2022 §4.2); encoders that conform to ST 379-2:2010 shall add a ContainerConstraintsSubDescriptor to the SubDescriptors of the top-most File Descriptor (ST 379-2:2010 §7): the MGA Sound Essence Descriptor has none."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:4.2/SADMSectionCount",
+              "defaultSeverity": "error",
+              "description": "The MGA S-ADM Signal shall contain exactly one MGA Audio Metadata section carrying S-ADM metadata (§4.2; Subclause 5.3 likewise): no MGA Audio Metadata SubDescriptor, or more than one, lists the Serial Audio Definition Model Metadata Payload UL (ST 2127-10:2022 Table 1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:4.2/SADMSectionIdentifier",
+              "defaultSeverity": "error",
+              "description": "The MGA Audio Metadata section carrying S-ADM metadata shall use Identifier Value 0x02 (Audio Metadata Payload) as defined in Table 2 of ST 2127-1:2022 (§4.2): its MGAAudioMetadataIdentifier is another value."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:4.2/SADMSectionNotFirst",
+              "defaultSeverity": "error",
+              "description": "The MGA Audio Metadata section carrying S-ADM metadata shall follow the MGA Audio Essence section, so its index value equals 1 (§4.2): its MGAAudioMetadataIndex is another value."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:4.2/AudioMetadataPackUsed",
+              "defaultSeverity": "error",
+              "description": "MGA Audio Metadata sections shall not use Identifier Value 0x01 (Audio Metadata Pack) as defined in Table 2 of ST 2127-1:2022 (§4.2): an MGA Audio Metadata SubDescriptor has MGAAudioMetadataIdentifier 1."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.1/SADMSubDescriptorMismatch",
+              "defaultSeverity": "error",
+              "description": "An MGA S-ADM Track File contains MGA with S-ADM metadata according to ST 2127-10 (§5.1): exactly one S-ADM Audio Metadata SubDescriptor shall be present for each Serial Audio Definition Model Metadata Payload UL in the MGAAudioMetadataPayloadULArray of the MGA Audio Metadata SubDescriptors (ST 2127-10:2022 §8), its SADMMetadataSectionLinkID being the MGA Link ID of the section carrying that UL (Table 3). The numbers differ, or a SADMMetadataSectionLinkID names no such section."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.5.2/SADMProfileLevelULBatchMissing",
+              "defaultSeverity": "warn",
+              "description": "SADMProfileLevelULBatch should be present in the S-ADM Audio Metadata SubDescriptor and identify the Profile and Level to which the S-ADM metadata stream complies (§5.5.2 Table 2): it is absent."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.6.1/ForbiddenMCASubDescriptor",
+              "defaultSeverity": "error",
+              "description": "An MGA S-ADM Track File shall not contain instances of AudioChannelLabelSubDescriptor, SoundfieldGroupLabelSubDescriptor, or GroupOfSoundfieldGroupsLabelSubDescriptor (§5.6.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.6.1/SoundfieldGroupLabelForSupplementalSection",
+              "defaultSeverity": "error",
+              "description": "An MGA S-ADM Track File shall not contain instances of the MGA Soundfield Group Label SubDescriptor for soundfield groups described in MGA Audio Metadata sections with an index value of 2 or higher (§5.6.1): the MGAMetadataSectionLinkID of an MGA Soundfield Group Label SubDescriptor is the MGALinkID of such a section."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.6.2/SoundfieldGroupLabelValue",
+              "defaultSeverity": "error",
+              "description": "In an MGA Soundfield Group Label SubDescriptor, MCALabelDictionaryID shall be the MGA Soundfield UL of ST 2127-1:2022 Table 13, MCATagSymbol 'MGASf' and MCATagName 'MGA Soundfield' (§5.6.2 Table 3); for a channel-based S-ADM configuration the values of ST 377-42 may be used instead, a symbol from ST 377-42 prepended with 'sg'. A label with the MGA Soundfield UL has another symbol or name, or a label with another UL has a symbol that does not start with 'sg'."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.6.2/MCATagNameMissing",
+              "defaultSeverity": "error",
+              "description": "MCATagName shall be present in each MGA Soundfield Group Label SubDescriptor (§5.6.2 Table 3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.6.2/MCAChannelIDPresent",
+              "defaultSeverity": "error",
+              "description": "MCAChannelID shall not be present in an MGA Soundfield Group Label SubDescriptor (§5.6.2 Table 3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.6.2/SoundfieldGroupLabelItemMissing",
+              "defaultSeverity": "warn",
+              "description": "MCAContent, MCAUseClass, MCATitle and MCATitleVersion should be present in each MGA Soundfield Group Label SubDescriptor (§5.6.2 Table 3): one of them is absent."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.2/ResourceEditRateNotTrackFile",
+              "defaultSeverity": "error",
+              "description": "The EditRate of each Resource of an MGASADMSignalSequence shall be set to a value equal to the Edit Rate of the Essence Track in the referenced MXF file (§6.3.2): they differ."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.3/AudioSampleRateNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "Within a given MGA S-ADM Virtual Track, the audio sampling rate of the MGA S-ADM Signal shall remain constant (§6.3.3): Track Files referenced by the Virtual Track have different AudioSampleRate values."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.5.3/SoundfieldGroupLinkIdNotInTrackFile",
+              "defaultSeverity": "error",
+              "description": "The value of each MGASoundfieldGroupLinkID element shall be the MCALinkID of one MGA Soundfield Group Label SubDescriptor present in the MGA S-ADM Track File referenced by the Resource identified by the ResourceId element (§6.3.5.3; Subclause 6.3.4.5 likewise): no such label has that MCALinkID."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:7.2.2/OperationalModeALabelItems",
+              "defaultSeverity": "error",
+              "description": "In an MGA S-ADM Track File of an MGA S-ADM Virtual Track in Operational Mode A, ADMAudioProgrammeID shall be present in each MGA Soundfield Group Label SubDescriptor, and ADMAudioContentID and ADMAudioObjectID shall not be present (§7.2.2 Table 8)."
             }
           ],
           "title": "2023"
@@ -4502,6 +4658,36 @@
               "code": "ST2067-204:2026-05:6.3.3/EditRateNotHomogeneous",
               "defaultSeverity": "error",
               "description": "Within a given ADM Audio Virtual Track, the EditRate shall remain constant (§6.3.3): Resources of the ADMAudioSequence elements sharing one TrackId have different Edit Rates."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:5.1/TrackFileNotWAVEPCM",
+              "defaultSeverity": "error",
+              "description": "Each Resource of an ADMAudioSequence references an ADM Audio Track File (Subclause 6.3.2), which shall comply with Subclause 5.3.4 (\"Audio Track Files → Wave Audio Essence Descriptor\") of ST 2067-2:2020 (§5.1): the File Descriptor of the referenced Track File is not a Wave Audio Essence Descriptor."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:5.1/TrackFileChannelAssignment",
+              "defaultSeverity": "error",
+              "description": "The Channel Assignment item of the Wave Audio Essence Descriptor of an ADM Audio Track File shall be equal to the AudioLabelingFrameworkADMContent label defined in ST 2131 (urn:smpte:ul:060e2b34.0401010d.04020210.05010000) (§5.1): it is absent or another label."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:5.4.1/ForbiddenMCASubDescriptor",
+              "defaultSeverity": "error",
+              "description": "An ADM Audio Track File shall not contain instances of AudioChannelLabelSubDescriptor, SoundfieldGroupLabelSubDescriptor, or GroupOfSoundfieldGroupsLabelSubDescriptor (§5.4.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:6.3.2/ResourceEditRateNotTrackFile",
+              "defaultSeverity": "error",
+              "description": "The EditRate of each Resource of an ADMAudioSequence shall be set to a value equal to the Edit Rate of the Essence Track in the referenced MXF file (§6.3.2): they differ."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:6.3.3/AudioSampleRateNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "Within a given ADM Audio Virtual Track, the audio sampling rate of the ADM Audio Track Files shall remain constant (§6.3.3): Track Files referenced by the Virtual Track have different AudioSampleRate values."
             }
           ],
           "title": "2026-05"

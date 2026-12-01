@@ -3647,6 +3647,15 @@ impl Imferno {
         #[cfg(not(target_arch = "wasm32"))]
         let mut audio_files: HashMap<ImfUuid, crate::mxf::audio_mca::AudioEssenceSummary> =
             HashMap::new();
+        // The File Descriptors of the track files S-ADM / ADM Sequences
+        // reference, for the ST 2067-203 / ST 2067-204 Track File checks.
+        #[cfg(not(target_arch = "wasm32"))]
+        let sadm_refs = self.sadm_track_file_ids();
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut sadm_files: HashMap<
+            ImfUuid,
+            (PathBuf, crate::mxf::sadm_track_file::TrackFileHeader),
+        > = HashMap::new();
         // Collect MXF asset UUIDs from PKLs
         for pkl in self.packing_lists.values() {
             for asset in &pkl.asset_list.assets {
@@ -3896,6 +3905,13 @@ impl Imferno {
                             {
                                 audio_files.insert(asset.id, audio);
                             }
+                            if sadm_refs.contains(&asset.id) {
+                                if let Some(h) =
+                                    crate::mxf::sadm_track_file::read_header(&regxml)
+                                {
+                                    sadm_files.insert(asset.id, (path.clone(), h));
+                                }
+                            }
                             for issue in
                                 crate::mxf::timed_text::check_timed_text(&regxml, path, file_ed)
                             {
@@ -4075,6 +4091,147 @@ impl Imferno {
                     .unwrap_or(spec_ed);
                 for issue in crate::mxf::audio_mca::check_composition_audio(cpl, &audio_files, ed) {
                     report.add(issue);
+                }
+            }
+        }
+
+        // ST 2067-203 / ST 2067-204 Track Files.
+        #[cfg(not(target_arch = "wasm32"))]
+        if !sadm_files.is_empty() {
+            self.validate_sadm_track_files(report, &sadm_files, &pins, spec_ed);
+        }
+    }
+
+    /// The track files a Resource of an S-ADM (ST 2067-203) or ADM (ST
+    /// 2067-204) Sequence references, in any CPL.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn sadm_track_file_ids(&self) -> std::collections::HashSet<ImfUuid> {
+        use crate::validation::sadm::{track_file_uses, URI_2067_203_2022, URI_2067_204_2022};
+        self.composition_playlists
+            .values()
+            .flat_map(|cpl| {
+                track_file_uses(cpl, URI_2067_203_2022)
+                    .into_iter()
+                    .chain(track_file_uses(cpl, URI_2067_204_2022))
+            })
+            .map(|u| u.track_file_id)
+            .collect()
+    }
+
+    /// The ST 2067-203 / ST 2067-204 Track File rules on the files read
+    /// (`files`), each file checked once; then, for a CPL whose S-ADM / ADM
+    /// track files were all read, narrow its ExtensionSequenceNotValidated
+    /// notice to what is still not validated.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn validate_sadm_track_files(
+        &self,
+        report: &mut ValidationReport,
+        files: &HashMap<ImfUuid, (PathBuf, crate::mxf::sadm_track_file::TrackFileHeader)>,
+        pins: &crate::validation::Pins,
+        spec_ed: St2067_2Edition,
+    ) {
+        use crate::mxf::sadm_track_file as tf;
+        use crate::validation::sadm as s;
+        let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
+        cpls.sort_by_key(|c| c.id.to_string());
+        let mut checked_203 = std::collections::HashSet::new();
+        let mut checked_204 = std::collections::HashSet::new();
+        let mut mode_a_done = std::collections::HashSet::new();
+        for cpl in cpls {
+            let ed = crate::validation::cpl_core_edition_with(cpl, pins)
+                .map(|c| c.edition)
+                .unwrap_or(spec_ed);
+            let sadm = s::track_file_uses(cpl, s::URI_2067_203_2022);
+            let adm = s::track_file_uses(cpl, s::URI_2067_204_2022);
+            for u in &sadm {
+                if let Some((path, h)) = files.get(&u.track_file_id) {
+                    if checked_203.insert(u.track_file_id) {
+                        for issue in tf::check_sadm_track_file(h, path) {
+                            report
+                                .add(issue.with_context("asset_uuid", u.track_file_id.to_string()));
+                        }
+                    }
+                }
+            }
+            for u in &adm {
+                if let Some((path, h)) = files.get(&u.track_file_id) {
+                    if checked_204.insert(u.track_file_id) {
+                        for issue in tf::check_adm_track_file(h, path) {
+                            report
+                                .add(issue.with_context("asset_uuid", u.track_file_id.to_string()));
+                        }
+                    }
+                }
+            }
+            let (issues, not_compared) =
+                tf::check_composition_sadm(cpl, &sadm, files, ed, &mut mode_a_done);
+            for issue in issues {
+                report.add(issue);
+            }
+            for issue in tf::check_composition_adm(cpl, &adm, files) {
+                report.add(issue);
+            }
+            let skipped_203 = if not_compared.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "; of the CPL EssenceDescriptors, not compared were: {}",
+                    not_compared.join("; ")
+                )
+            };
+            let ran_203: fn(&tf::TrackFileHeader) -> bool = tf::sadm_checks_ran;
+            let ran_204: fn(&tf::TrackFileHeader) -> bool = tf::adm_checks_ran;
+            let narrow = [
+                (
+                    &sadm,
+                    ran_203,
+                    s::URI_2067_203_2022,
+                    "MGASADMSignalSequence",
+                    "S-ADM metadata",
+                    s::TRACK_FILES_CHECKED_203,
+                    s::NOT_VALIDATED_203_AFTER_TRACK_FILES,
+                    skipped_203.as_str(),
+                ),
+                (
+                    &adm,
+                    ran_204,
+                    s::URI_2067_204_2022,
+                    "ADMAudioSequence",
+                    "ADM labels and metadata",
+                    s::TRACK_FILES_CHECKED_204,
+                    s::NOT_VALIDATED_204_AFTER_TRACK_FILES,
+                    "",
+                ),
+            ];
+            for (uses, ran, ns, name, rest, checked, not_checked, skipped) in narrow {
+                // Narrowed only when every Track File was read and its
+                // Track File checks ran on it.
+                if uses.is_empty()
+                    || !uses
+                        .iter()
+                        .all(|u| files.get(&u.track_file_id).is_some_and(|(_, h)| ran(h)))
+                {
+                    continue;
+                }
+                let path = format!("{{{ns}}}{name}");
+                for issue in report.warnings.iter_mut().filter(|i| {
+                    i.rule == imferno::ExtensionSequenceNotValidated.id()
+                        && i.location.cpl_id == Some(cpl.id)
+                        && i.location.path.as_deref() == Some(path.as_str())
+                }) {
+                    let Some(what) = issue.message.strip_suffix(", only at CPL level.") else {
+                        continue;
+                    };
+                    issue.message = format!("{what}, but not its {rest}.");
+                    if let Some(detail) = issue.detail.as_mut() {
+                        if let Some(cut) = detail.find("; not validated were ") {
+                            detail.truncate(cut);
+                            detail.push_str(&format!(
+                                "; at Track File level, {checked} were checked{skipped}; not \
+                                 validated were {not_checked}. The package is not fully validated."
+                            ));
+                        }
+                    }
                 }
             }
         }

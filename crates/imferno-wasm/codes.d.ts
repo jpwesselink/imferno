@@ -80,6 +80,7 @@ export declare const codes: {
     readonly DigitalSignature: "ST2067-2/DigitalSignature";
     readonly EssenceDescriptorList: "ST2067-2/EssenceDescriptorList";
     readonly EssenceDescriptorContainerFormatMissing: "ST2067-2/EssenceDescriptorContainerFormatMissing";
+    readonly EssenceDescriptorDiffersFromTrackFile: "ST2067-2/EssenceDescriptorDiffersFromTrackFile";
     readonly CplIdAssetMapMismatch: "ST2067-2/CplIdAssetMapMismatch";
     readonly OperationalPatternNotOP1A: "ST2067-2/OperationalPatternNotOP1A";
     readonly SoundDescriptorNotWAVEPCM: "ST2067-2/SoundDescriptorNotWAVEPCM";
@@ -310,6 +311,29 @@ export declare const codes: {
     readonly SoundfieldGroupLinkIdDuplicate: "ST2067-203/SoundfieldGroupLinkIdDuplicate";
     readonly EditRateNotHomogeneous: "ST2067-203/EditRateNotHomogeneous";
     readonly EditRateNotMultipleOfMainImage: "ST2067-203/EditRateNotMultipleOfMainImage";
+    readonly TrackFileNotMGA: "ST2067-203/TrackFileNotMGA";
+    readonly TrackFileAudioSampleRate: "ST2067-203/TrackFileAudioSampleRate";
+    readonly TrackFileQuantizationBits: "ST2067-203/TrackFileQuantizationBits";
+    readonly TrackFileSoundCompression: "ST2067-203/TrackFileSoundCompression";
+    readonly TrackFileReferenceItemMissing: "ST2067-203/TrackFileReferenceItemMissing";
+    readonly TrackFileNotClipWrapped: "ST2067-203/TrackFileNotClipWrapped";
+    readonly ContainerConstraintsSubDescriptorMissing: "ST2067-203/ContainerConstraintsSubDescriptorMissing";
+    readonly SADMSectionCount: "ST2067-203/SADMSectionCount";
+    readonly SADMSectionIdentifier: "ST2067-203/SADMSectionIdentifier";
+    readonly SADMSectionNotFirst: "ST2067-203/SADMSectionNotFirst";
+    readonly AudioMetadataPackUsed: "ST2067-203/AudioMetadataPackUsed";
+    readonly SADMSubDescriptorMismatch: "ST2067-203/SADMSubDescriptorMismatch";
+    readonly SADMProfileLevelULBatchMissing: "ST2067-203/SADMProfileLevelULBatchMissing";
+    readonly ForbiddenMCASubDescriptor: "ST2067-203/ForbiddenMCASubDescriptor";
+    readonly SoundfieldGroupLabelForSupplementalSection: "ST2067-203/SoundfieldGroupLabelForSupplementalSection";
+    readonly SoundfieldGroupLabelValue: "ST2067-203/SoundfieldGroupLabelValue";
+    readonly MCATagNameMissing: "ST2067-203/MCATagNameMissing";
+    readonly MCAChannelIDPresent: "ST2067-203/MCAChannelIDPresent";
+    readonly SoundfieldGroupLabelItemMissing: "ST2067-203/SoundfieldGroupLabelItemMissing";
+    readonly ResourceEditRateNotTrackFile: "ST2067-203/ResourceEditRateNotTrackFile";
+    readonly AudioSampleRateNotHomogeneous: "ST2067-203/AudioSampleRateNotHomogeneous";
+    readonly SoundfieldGroupLinkIdNotInTrackFile: "ST2067-203/SoundfieldGroupLinkIdNotInTrackFile";
+    readonly OperationalModeALabelItems: "ST2067-203/OperationalModeALabelItems";
   };
   readonly ST2067_204: {
     readonly SequenceResourceNotTrackFile: "ST2067-204/SequenceResourceNotTrackFile";
@@ -324,6 +348,11 @@ export declare const codes: {
     readonly SoundfieldGroupSelectorResourceIdOrphaned: "ST2067-204/SoundfieldGroupSelectorResourceIdOrphaned";
     readonly SoundfieldGroupLinkIdDuplicate: "ST2067-204/SoundfieldGroupLinkIdDuplicate";
     readonly EditRateNotHomogeneous: "ST2067-204/EditRateNotHomogeneous";
+    readonly TrackFileNotWAVEPCM: "ST2067-204/TrackFileNotWAVEPCM";
+    readonly TrackFileChannelAssignment: "ST2067-204/TrackFileChannelAssignment";
+    readonly ForbiddenMCASubDescriptor: "ST2067-204/ForbiddenMCASubDescriptor";
+    readonly ResourceEditRateNotTrackFile: "ST2067-204/ResourceEditRateNotTrackFile";
+    readonly AudioSampleRateNotHomogeneous: "ST2067-204/AudioSampleRateNotHomogeneous";
   };
   readonly XSD: {
     readonly ElementMissing: "XSD/ElementMissing";

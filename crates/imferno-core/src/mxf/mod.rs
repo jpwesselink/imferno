@@ -38,6 +38,10 @@ pub mod isxd;
 /// to RegXML for typed essence-rule application. Native-only.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod metadata;
+/// ST 2067-203 / ST 2067-204 Track File rules (MGA S-ADM and ADM audio)
+/// applied against RegXML. Native-only.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod sadm_track_file;
 /// ST 2067-2 §5.4 timed-text essence rules applied against RegXML.
 /// UCSEncoding=UTF-8, NamespaceURI ∈ IMSC1, MIMEType whitelist.
 /// Native-only.

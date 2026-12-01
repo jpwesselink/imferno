@@ -85,10 +85,6 @@
     {
       "label": "#107 ci/wasm-pack-from-crates",
       "path": "/pr-107/"
-    },
-    {
-      "label": "#126 fix/mxf-structure-timed-text",
-      "path": "/pr-126/"
     }
   ],
   "latest": "/v3.0.1/"

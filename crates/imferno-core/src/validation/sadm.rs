@@ -383,6 +383,7 @@ fn coverage<E: Edition>(cpl: &CompositionPlaylist, p: &Plugin<E>) -> Option<Exte
         name: names.sequence,
         checked,
         not_checked: p.not_checked,
+        missing: "its track files and audio metadata",
     })
 }
 
@@ -974,7 +975,8 @@ fn validate<E: Edition>(
                 (
                     p.mode_not_recognized,
                     format!(
-                        "{} parameter set {} uses an Operational Mode imferno does not know.",
+                        "Skipped the Operational Mode rules of {} parameter set {}: imferno does \
+                         not know that mode.",
                         names.label,
                         i + 1
                     ),

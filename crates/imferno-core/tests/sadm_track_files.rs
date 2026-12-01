@@ -131,10 +131,10 @@ fn the_compliant_package_has_no_errors_and_a_narrowed_notice() {
         .iter()
         .find(|i| i.code == "IMFERNO:Cpl/ExtensionSequenceNotValidated")
         .expect("notice");
-    assert!(
-        notice.message.ends_with("but not its S-ADM metadata."),
-        "{}",
-        notice.message
+    assert_eq!(
+        notice.message,
+        "Only partly checked: the S-ADM audio metadata itself (ST 2067-203) isn't checked yet; \
+         the CPL and MXF parts were."
     );
     let detail = notice.detail.as_deref().unwrap_or_default();
     assert!(detail.contains("at Track File level"), "{detail}");

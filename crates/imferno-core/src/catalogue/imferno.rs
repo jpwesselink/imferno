@@ -253,7 +253,7 @@ pub static DeliveryNotChecked: Rule<E> = Rule {
     name: "DeliveryNotChecked",
     category: Category::Structure,
     description: "The package follows ST 2067-2:2013, which defines no delivery requirements (§7: an IMP is a Packing List and the assets it references): the delivery rules of later editions (Asset Map ingest, ASSETMAP.xml name, ST 429-9 Annex A paths, VOLINDEX) were not checked. Packing List Size and Hash are checked under ST 429-8.",
-    example: Some("Package follows ST 2067-2:2013: delivery requirements from 2016+ (Asset Map, file names, paths, VOLINDEX) were not checked. File size and hash were checked (ST 429-8)."),
+    example: Some("Skipped the Asset Map, file name and folder checks: the package follows the 2013 version of ST 2067-2, which has none."),
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
 
@@ -302,7 +302,7 @@ pub static ExtensionSequenceNotValidated: Rule<E> = Rule {
     name: "ExtensionSequenceNotValidated",
     category: Category::Structure,
     description: "The CPL contains Sequences of a kind imferno does not validate (Extension Sequences, e.g. ST 2067-203 MGASADMSignalSequence or ST 2067-2 CommentarySequence). Their EssenceDescriptor and Track File references are counted, but their essence, their Track Files and the constraints of the specification that defines them were not checked. For ST 2067-203 MGASADMSignalSequence and ST 2067-204 ADMAudioSequence, whose CPL-level constraints imferno checks, the notice says so and names what was still not validated (the Track Files and the audio metadata). The report is therefore not fully validated (is_fully_validated = false); is_compliant is unaffected because nothing is known to be wrong.",
-    example: Some("The CPL contains 1 MGASADMSignalSequence (namespace http://www.smpte-ra.org/ns/2067-203/2022, ST 2067-203 MGA S-ADM), which imferno does not validate."),
+    example: Some("Skipped the S-ADM audio (ST 2067-203) in this CPL: imferno cannot check this kind yet."),
     editions: &[row(E::Current, "Cpl", Severity::Warning).reason(
         "Content went unchecked, so a clean report must not read as fully validated; it is not an Error because no requirement is known to be violated.",
     )],
@@ -329,7 +329,7 @@ pub static TrackFileIdentityNotValidated: Rule<E> = Rule {
     name: "TrackFileIdentityNotValidated",
     category: Category::Reference,
     description: "The Top-level File Package UID of an MXF Track File could not be read (its header metadata did not convert, or no single File Package is referenced by the Material Package), so its Packing List Asset Id and the CPL TrackFileIds that resolve to it were not compared with it (ST 2067-2 §6.5, 2013 §7.2 / 2016, 2020 §7.3.1). The report is not fully validated (is_fully_validated = false).",
-    example: Some("MXF whose Material Package references two File Packages: the Track File identity was not checked."),
+    example: Some("Skipped checking track file 'audio.mxf' against its IDs in the Packing List and CPL: its Material Package references 2 File Packages."),
     editions: &[row(E::Current, "Mxf", Severity::Warning).reason(
         "A requirement went unchecked, so a clean report must not read as fully validated; it is not an Error because no requirement is known to be violated.",
     )],

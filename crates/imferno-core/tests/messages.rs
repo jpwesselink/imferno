@@ -105,8 +105,8 @@ fn schema_not_checked_names_the_standards_and_details_the_types() {
         .expect("NotValidated for the OPL macros");
     assert_eq!(
         i.message,
-        "Not checked: parts of this OPL defined in ST 2067-101 and ST 2067-103, which imferno \
-         has no schema for yet."
+        "Skipped the schema check of the parts of this OPL defined in ST 2067-101 and \
+         ST 2067-103: imferno has no schema for them yet."
     );
     let detail = i.detail.as_deref().expect("detail");
     assert!(

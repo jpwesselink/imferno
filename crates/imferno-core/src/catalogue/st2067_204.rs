@@ -2,8 +2,10 @@
 //!
 //! Every row checked against the text of exactly its edition: Clause 6
 //! (Composition) and Clause 7 (Operational Modes) of SMPTE ST 2067-204:2026-05.
-//! The ADM Audio Track File (Clause 5, §7.2.2) and the ADM metadata are
-//! not checked yet (MXF level and metadata level, issue #117).
+//! The ADM Audio Track File (Clause 5, §7.2.2) is checked only as far as the
+//! MXF header metadata imferno reads shows it (its ST 2131 SubDescriptors are
+//! not in the SMPTE registers imferno embeds); the ADM metadata is not
+//! checked yet (issue #117).
 
 #![allow(non_upper_case_globals)]
 
@@ -27,7 +29,7 @@ pub static SequenceResourceNotTrackFile: Rule<E> = Rule {
     description: "Each ADMAudioSequence element shall contain one or more Resource elements of type TrackFileResourceType, each referencing an ADM Audio Track File (§6.3.2): a Resource has no TrackFileId or no SourceEncoding, both required by TrackFileResourceType.",
     example: Some("<imfadm:ADMAudioSequence>…<Resource xsi:type=\"TrackFileResourceType\"><Id>…</Id><IntrinsicDuration>10</IntrinsicDuration><SourceEncoding>…</SourceEncoding></Resource>…  <!-- no TrackFileId -->"),
     editions: &[checked(E::V2026_05, "6.3.2", Shall).interpret(
-        "Checked on the presence of the two elements TrackFileResourceType adds (SourceEncoding and TrackFileId, ST 2067-3); the xsi:type value is not checked. A Sequence with no Resource at all is ST2067-3/ExtensionSequenceNotSequenceType. Whether the Track File is an ADM Audio Track File is an MXF-level check imferno does not make yet.",
+        "Checked on the presence of the two elements TrackFileResourceType adds (SourceEncoding and TrackFileId, ST 2067-3); the xsi:type value is not checked. A Sequence with no Resource at all is ST2067-3/ExtensionSequenceNotSequenceType. Whether the Track File is an ADM Audio Track File is TrackFileNotWAVEPCM and TrackFileChannelAssignment.",
         None,
     )],
 };
@@ -140,9 +142,56 @@ pub static EditRateNotHomogeneous: Rule<E> = Rule {
     description: "Within a given ADM Audio Virtual Track, the EditRate shall remain constant (§6.3.3): Resources of the ADMAudioSequence elements sharing one TrackId have different Edit Rates.",
     example: Some("One ADMAudioSequence Resource with <EditRate>50 1</EditRate> and another, on the same TrackId, with <EditRate>25 1</EditRate>."),
     editions: &[checked(E::V2026_05, "6.3.3", Shall).interpret(
-        "Checked on the Resource EditRate (the Composition EditRate when absent). The audio sampling rate, which §6.3.3 also requires to remain constant, is carried in the Track Files and is not checked yet.",
+        "Checked on the Resource EditRate (the Composition EditRate when absent). The audio sampling rate, which §6.3.3 also requires to remain constant, is AudioSampleRateNotHomogeneous.",
         None,
     )],
+};
+
+// ── ADM Audio Track File (Clause 5): MXF header metadata ──
+
+/// A Track File referenced by an ADMAudioSequence has no Wave Audio Essence Descriptor (§5.1).
+pub static TrackFileNotWAVEPCM: Rule<E> = Rule {
+    name: "TrackFileNotWAVEPCM",
+    category: Category::Audio,
+    description: "Each Resource of an ADMAudioSequence references an ADM Audio Track File (Subclause 6.3.2), which shall comply with Subclause 5.3.4 (\"Audio Track Files → Wave Audio Essence Descriptor\") of ST 2067-2:2020 (§5.1): the File Descriptor of the referenced Track File is not a Wave Audio Essence Descriptor.",
+    example: Some("An ADMAudioSequence Resource whose TrackFileId names an MXF file with an MGASoundEssenceDescriptor."),
+    editions: &[checked(E::V2026_05, "5.1", Shall).interpret("Checked on the File Descriptor of the top-level File Package of each Track File an ADMAudioSequence Resource references, when the file is in the package.", None)],
+};
+
+/// The Channel Assignment of an ADM Audio Track File is not AudioLabelingFrameworkADMContent (§5.1).
+pub static TrackFileChannelAssignment: Rule<E> = Rule {
+    name: "TrackFileChannelAssignment",
+    category: Category::Audio,
+    description: "The Channel Assignment item of the Wave Audio Essence Descriptor of an ADM Audio Track File shall be equal to the AudioLabelingFrameworkADMContent label defined in ST 2131 (urn:smpte:ul:060e2b34.0401010d.04020210.05010000) (§5.1): it is absent or another label.",
+    example: Some("<ChannelAssignment>urn:smpte:ul:060e2b34.0401010d.04020210.04010000</ChannelAssignment> (the ST 377-4 MCA framework)."),
+    editions: &[checked(E::V2026_05, "5.1", Shall).interpret("ST 2067-204:2026-05 dates ST 2131:2026-05, whose AudioLabelingFrameworkADMContent label is compared ignoring the version byte.", None)],
+};
+
+/// An ADM Audio Track File carries AudioChannel, SoundfieldGroup or GroupOfSoundfieldGroups labels (§5.4.1).
+pub static ForbiddenMCASubDescriptor: Rule<E> = Rule {
+    name: "ForbiddenMCASubDescriptor",
+    category: Category::Audio,
+    description: "An ADM Audio Track File shall not contain instances of AudioChannelLabelSubDescriptor, SoundfieldGroupLabelSubDescriptor, or GroupOfSoundfieldGroupsLabelSubDescriptor (§5.4.1).",
+    example: Some("A WAVEPCMDescriptor of an ADM Audio Track File whose SubDescriptors include an AudioChannelLabelSubDescriptor."),
+    editions: &[checked(E::V2026_05, "5.4.1", Shall).interpret("Checked on the SubDescriptors of the File Descriptor.", None)],
+};
+
+/// The EditRate of an ADMAudioSequence Resource differs from the Track File's Essence Track (§6.3.2).
+pub static ResourceEditRateNotTrackFile: Rule<E> = Rule {
+    name: "ResourceEditRateNotTrackFile",
+    category: Category::Audio,
+    description: "The EditRate of each Resource of an ADMAudioSequence shall be set to a value equal to the Edit Rate of the Essence Track in the referenced MXF file (§6.3.2): they differ.",
+    example: Some("<EditRate>25 1</EditRate> on a Resource whose Track File's Essence Track has EditRate 48000/1."),
+    editions: &[checked(E::V2026_05, "6.3.2", Shall).interpret("Checked on the Resource EditRate (the Composition EditRate when absent) against the EditRate of the Timeline Track of the top-level File Package that the File Descriptor's LinkedTrackID names (the only Timeline Track when there is no LinkedTrackID).", None)],
+};
+
+/// The audio sampling rate changes within an ADM Audio Virtual Track (§6.3.3).
+pub static AudioSampleRateNotHomogeneous: Rule<E> = Rule {
+    name: "AudioSampleRateNotHomogeneous",
+    category: Category::Audio,
+    description: "Within a given ADM Audio Virtual Track, the audio sampling rate of the ADM Audio Track Files shall remain constant (§6.3.3): Track Files referenced by the Virtual Track have different AudioSampleRate values.",
+    example: Some("One Resource's Track File with AudioSampleRate 48000/1 and another, on the same TrackId, with 96000/1."),
+    editions: &[checked(E::V2026_05, "6.3.3", Shall).interpret("Checked on the AudioSampleRate of the File Descriptors of the Track Files in the package.", None)],
 };
 
 /// Every rule of this spec.
@@ -159,4 +208,9 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SoundfieldGroupSelectorResourceIdOrphaned,
     &SoundfieldGroupLinkIdDuplicate,
     &EditRateNotHomogeneous,
+    &TrackFileNotWAVEPCM,
+    &TrackFileChannelAssignment,
+    &ForbiddenMCASubDescriptor,
+    &ResourceEditRateNotTrackFile,
+    &AudioSampleRateNotHomogeneous,
 ];

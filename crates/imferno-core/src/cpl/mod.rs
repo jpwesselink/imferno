@@ -4418,14 +4418,11 @@ fn collect_unknown_xml_tokens(xml: &str) -> Result<BTreeSet<String>, String> {
         "ACESAuthoringInformation",
         "ACESMasteringDisplayPrimaries",
         "ColorPrimary",
-        "X",
-        "Y",
         "ACESMasteringDisplayWhitePointChromaticity",
         "ACESMasteringDisplayMaximumLuminance",
         "ACESMasteringDisplayMinimumLuminance",
         "TargetFrameSubDescriptor",
         "TargetFrameAncillaryResourceID",
-        "MediaType",
         "TargetFrameIndex",
         "TargetFrameTransferCharacteristic",
         "TargetFrameColorPrimaries",
@@ -4443,13 +4440,30 @@ fn collect_unknown_xml_tokens(xml: &str) -> Result<BTreeSet<String>, String> {
     let allowed_attributes: BTreeSet<&'static str> =
         ["xmlns", "scope", "language"].into_iter().collect();
 
+    // Generic names known only under their Application #5 parents.
+    let scoped_parents = |name: &str| -> Option<&'static [&'static str]> {
+        match name {
+            "X" | "Y" => Some(&["ColorPrimary", "ACESMasteringDisplayWhitePointChromaticity"]),
+            "MediaType" => Some(&["TargetFrameSubDescriptor"]),
+            _ => None,
+        }
+    };
+
     let mut unknown = BTreeSet::new();
+    let mut parents: Vec<String> = Vec::new();
 
     loop {
-        match reader.read_event() {
-            Ok(Event::Start(e)) | Ok(Event::Empty(e)) => {
+        let event = reader.read_event();
+        match event {
+            Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e)) => {
                 let name = e.name().as_ref().to_string();
-                if !allowed_elements.contains(name.as_str()) {
+                let known = match scoped_parents(&name) {
+                    Some(allowed) => parents
+                        .last()
+                        .is_some_and(|p| allowed.contains(&p.as_str())),
+                    None => allowed_elements.contains(name.as_str()),
+                };
+                if !known {
                     unknown.insert(format!("element:{}", name));
                 }
                 for attr in e.attributes() {
@@ -4459,6 +4473,12 @@ fn collect_unknown_xml_tokens(xml: &str) -> Result<BTreeSet<String>, String> {
                         unknown.insert(format!("attribute:{}@{}", key, name));
                     }
                 }
+                if matches!(event, Ok(Event::Start(_))) {
+                    parents.push(name);
+                }
+            }
+            Ok(Event::End(_)) => {
+                parents.pop();
             }
             Ok(Event::Eof) => break,
             Ok(_) => {}
@@ -4832,6 +4852,20 @@ pub fn format_framerate(edit_rate: &EditRate) -> String {
 mod tests {
     use super::*;
     use crate::assetmap::ImfUuid;
+
+    #[test]
+    fn app5_generic_names_are_known_only_under_their_parents() {
+        let inside = "<ACESMasteringDisplayPrimaries><ColorPrimary><X>1</X><Y>2</Y></ColorPrimary>\
+             </ACESMasteringDisplayPrimaries><TargetFrameSubDescriptor><MediaType>image/png\
+             </MediaType></TargetFrameSubDescriptor>";
+        assert!(collect_unknown_xml_tokens(inside).unwrap().is_empty());
+        let outside = "<Segment><X>1</X><Y/><MediaType>image/png</MediaType></Segment>";
+        let unknown = collect_unknown_xml_tokens(outside).unwrap();
+        assert_eq!(
+            unknown.into_iter().collect::<Vec<_>>(),
+            ["element:MediaType", "element:X", "element:Y"]
+        );
+    }
 
     fn make_seq_list_with_all_types() -> SequenceList {
         let uuid = || ImfUuid::parse("urn:uuid:00000000-0000-0000-0000-000000000001").unwrap();

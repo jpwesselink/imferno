@@ -37,6 +37,9 @@ const VIEWING_ENVIRONMENTS: [&str; 3] = [
     "urn:smpte:ul:060e2b34.0401010d.04100101.01020000",
     "urn:smpte:ul:060e2b34.0401010d.04100101.01030000",
 ];
+/// Added to the detail of a finding about an absent descriptor item.
+const ABSENT_IN_CPL: &str = "The item is absent in the CPL copy of the descriptor: either it is \
+     missing in the Track File or it was left out of the CPL (ST 2067-2:2016 §6.8).";
 /// §8.2.1: no more than 500 Target Frames per Image Track File.
 const MAX_TARGET_FRAMES: usize = 500;
 
@@ -51,7 +54,12 @@ const NOT_CHECKED: &str = "the ACES images in the Image Track Files (ST 2065-4 \
      partitions and Ancillary Resource wrapping of §8.2.1, the SHA-1 \
      derivation of the Ancillary Resource ID of §8.2.5.4, the TIFF and PNG \
      constraints of Annexes B and C), the syntax of the ACES Mastering Display \
-     values (§8.2.4.5 to §8.2.4.8), the shim parameters of §5.3, and whether the \
+     values (§8.2.4.5 to §8.2.4.8), the Target Frame Transfer Characteristic \
+     and Color Primaries values (§8.2.5.7, §8.2.5.8), whether the RGBA \
+     descriptor strongly references as many Target Frame SubDescriptors as the \
+     file has Target Frame Ancillary Resources (§8.2.5.1), the Segment duration \
+     against audio sample rates other than those of WAVE PCM and IAB \
+     descriptors in the CPL (§9.4), the shim parameters of §5.3, and whether the \
      Track File header metadata matches the CPL copy of its descriptor";
 
 /// The Application #5 checks of one edition.
@@ -295,7 +303,9 @@ impl App5 {
             ),
             None => (
                 "The image descriptor does not name its essence container.",
-                format!("ContainerFormat is absent; §8.2.1 requires {FRAME_WRAPPED_ACES}"),
+                format!(
+                    "ContainerFormat is absent; §8.2.1 requires {FRAME_WRAPPED_ACES}. {ABSENT_IN_CPL}"
+                ),
             ),
         };
         issues.push(
@@ -453,8 +463,9 @@ impl App5 {
                     },
                 )
                 .with_detail(format!(
-                    "FrameLayout {}; ST 2065-5:2016 Table 10: shall be 00h (FullFrame)",
-                    other.unwrap_or("absent")
+                    "FrameLayout {}; ST 2065-5:2016 Table 10: shall be 00h (FullFrame){}",
+                    other.unwrap_or("absent"),
+                    absent_note(other.is_none())
                 ))
                 .with_location(loc.clone()),
             ),
@@ -513,10 +524,10 @@ impl App5 {
                     &st2067_50::VideoLineMap,
                     "The image descriptor has no Video Line Map.",
                 )
-                .with_detail(
+                .with_detail(format!(
                     "VideoLineMap is absent; ST 2065-5:2016 Table 10: shall be present and equal \
-                     to {00h, 00h}",
-                )
+                     to {{00h, 00h}}. {ABSENT_IN_CPL}"
+                ))
                 .with_location(loc.clone()),
             ),
         }
@@ -535,8 +546,9 @@ impl App5 {
                 )
                 .with_detail(format!(
                     "ScanningDirection {}; ST 2065-5:2016 Table 16: shall be present and equal to \
-                     00h (LeftToRightTopToBottom)",
-                    other.unwrap_or("absent")
+                     00h (LeftToRightTopToBottom){}",
+                    other.unwrap_or("absent"),
+                    absent_note(other.is_none())
                 ))
                 .with_location(loc.clone()),
             ),
@@ -556,10 +568,10 @@ impl App5 {
                     &st2067_50::PixelLayout,
                     "The image descriptor has no PixelLayout.",
                 )
-                .with_detail(
+                .with_detail(format!(
                     "PixelLayout is absent; ST 2065-5:2016 §10.3.1 requires the B, G, R or \
-                         A, B, G, R layout of 16-bit half floats (size 253)",
-                )
+                     A, B, G, R layout of 16-bit half floats (size 253). {ABSENT_IN_CPL}"
+                ))
                 .with_location(loc.clone()),
             );
             return;
@@ -873,7 +885,12 @@ impl App5 {
             .essence_descriptor_list
             .iter()
             .flat_map(|l| &l.essence_descriptors)
-            .filter_map(|d| d.wave_pcm_descriptor.as_ref()?.audio_sample_rate)
+            .filter_map(|d| {
+                d.wave_pcm_descriptor
+                    .as_ref()
+                    .and_then(|w| w.audio_sample_rate)
+                    .or_else(|| d.iab_essence_descriptor.as_ref()?.audio_sample_rate)
+            })
             .filter(|a| a.numerator > 0 && a.denominator > 0)
             .filter(|a| {
                 !(a.numerator as u128 * er.denominator as u128)
@@ -928,6 +945,29 @@ impl App5 {
     }
 }
 
+/// `ABSENT_IN_CPL` after a detail, when the item is absent.
+fn absent_note(absent: bool) -> String {
+    if absent {
+        format!(". {ABSENT_IN_CPL}")
+    } else {
+        String::new()
+    }
+}
+
+/// `n/d` reduced to lowest terms, so 48/2 and 24/1 compare equal.
+fn reduced(n: u32, d: u32) -> String {
+    let (mut a, mut b) = (n, d);
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    // a is 0 only for 0/0, which is left as it is.
+    format!(
+        "{}/{}",
+        n.checked_div(a).unwrap_or(n),
+        d.checked_div(a).unwrap_or(d)
+    )
+}
+
 /// The §6.2 characteristics of an RGBA descriptor that the CPL shows.
 fn characteristics(r: &RGBADescriptor) -> Vec<(&'static str, String)> {
     let show = |v: Option<String>| v.unwrap_or_else(|| "absent".into());
@@ -937,10 +977,7 @@ fn characteristics(r: &RGBADescriptor) -> Vec<(&'static str, String)> {
         ("FrameLayout", show(r.frame_layout.clone())),
         (
             "SampleRate",
-            show(
-                r.sample_rate
-                    .map(|e| format!("{}/{}", e.numerator, e.denominator)),
-            ),
+            show(r.sample_rate.map(|e| reduced(e.numerator, e.denominator))),
         ),
         (
             "PixelLayout",
@@ -1238,27 +1275,47 @@ mod tests {
         );
     }
 
-    #[test]
-    fn homogeneous_image_essence() {
-        // A second Resource using a copy of the descriptor with another width.
+    /// The clean fixture with a second Resource using a copy of the
+    /// descriptor that `change` edits.
+    fn with_second_descriptor(change: impl Fn(&str) -> String) -> String {
         let d_at = CLEAN.find("<EssenceDescriptor>").unwrap();
         let d_end = CLEAN.find("</EssenceDescriptor>").unwrap() + "</EssenceDescriptor>".len();
-        let second = CLEAN[d_at..d_end]
-            .replace("0000000000e1", "0000000000e2")
-            .replace(">3840</r1:StoredWidth>", ">4096</r1:StoredWidth>");
+        let second = change(&CLEAN[d_at..d_end].replace("0000000000e1", "0000000000e2"));
         let r_at = CLEAN.find("<Resource ").unwrap();
         let r_end = CLEAN.find("</Resource>").unwrap() + "</Resource>".len();
         let second_res = CLEAN[r_at..r_end]
             .replace("000000000033", "000000000035")
             .replace("0000000000e1", "0000000000e2");
-        let xml = format!(
+        format!(
             "{}{second}{}{second_res}{}",
             &CLEAN[..d_end],
             &CLEAN[d_end..r_end],
             &CLEAN[r_end..]
-        );
+        )
+    }
+
+    #[test]
+    fn homogeneous_image_essence() {
+        let xml = with_second_descriptor(|d| {
+            d.replace(">3840</r1:StoredWidth>", ">4096</r1:StoredWidth>")
+        });
         // 20 frames at 30000/1001 with 48 kHz audio: 32032 samples, whole.
         only(&xml, "9.2/HomogeneousImageEssence");
+    }
+
+    #[test]
+    fn sample_rate_written_differently_is_not_a_change() {
+        let xml = with_second_descriptor(|d| {
+            d.replace(">30000/1001</r1:SampleRate>", ">60000/2002</r1:SampleRate>")
+        });
+        assert_eq!(codes(&xml), Vec::<String>::new());
+    }
+
+    #[test]
+    fn reduced_sample_rates() {
+        assert_eq!(reduced(48, 2), reduced(24, 1));
+        assert_eq!(reduced(60000, 2002), "30000/1001");
+        assert_eq!(reduced(0, 0), "0/0");
     }
 
     /// The image Resource plays 7 of its 10 frames.

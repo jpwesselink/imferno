@@ -134,7 +134,10 @@ pub static DescriptorItemNotAllowed: Rule<E> = Rule {
     category: Category::Video,
     description: "An Image Track File shall conform to ST 2065-5 (§5.2), under which these descriptor items shall not be present: Signal Standard, StoredF2Offset, DisplayF2Offset, Active Format Descriptor, Alpha Transparency, Image Alignment Offset, Image Start Offset, Image End Offset, FieldDominance, Coding Equations (ST 2065-5:2016 Table 10) and Component Max Ref, Component Min Ref, Alpha Max Ref, Alpha Min Ref, Palette, PaletteLayout (Table 16).",
     example: Some("<r1:AlphaTransparency>MinValueTransparent</r1:AlphaTransparency>"),
-    editions: &[checked(E::V2018, "5.2", Shall)],
+    editions: &[checked(E::V2018, "5.2", Shall).interpret(
+        "ST 2067-50:2018 references ST 2065-5:2016 (dated), so its Tables 10 and 16 apply; the 2023 edition of ST 2065-5 says Signal Standard, Active Format Descriptor and Coding Equations shall be ignored instead, but that edition is not the one Application #5 references.",
+        None,
+    )],
 };
 
 /// Frame Layout is not full frame.
@@ -144,7 +147,7 @@ pub static FrameLayout: Rule<E> = Rule {
     description: "An Image Track File shall conform to ST 2065-5 (§5.2), whose Frame Layout item shall be 00h, full frame (ST 2065-5:2016 Table 10).",
     example: Some("<r1:FrameLayout>SeparateFields</r1:FrameLayout>"),
     editions: &[checked(E::V2018, "5.2", Shall).interpret(
-        "An absent Frame Layout is reported as well: the item is required in the Generic Picture Essence Descriptor (ST 377-1) and ST 2067-2:2016 §6.8 maps the whole descriptor into the CPL.",
+        "An absent Frame Layout is reported as well: ST 2065-5:2016 Table 10 requires the value 00h, so the item has to be there (ST 377-1 marks it Best Effort only), and ST 2067-2:2016 §6.8 maps the whole descriptor into the CPL.",
         None,
     )],
 };
@@ -186,7 +189,7 @@ pub static PixelLayout: Rule<E> = Rule {
     description: "An Image Track File shall conform to ST 2065-5 (§5.2), whose PixelLayout item shall be {'B',253,'G',253,'R',253,0,…} for ACES images with channels B, G, R, or {'A',253,'B',253,'G',253,'R',253,0,…} with channels A, B, G, R (ST 2065-5:2016 §10.3.1).",
     example: Some("<r1:PixelLayout><r2:RGBAComponent><r2:Code>CompRed</r2:Code><r2:ComponentSize>16</r2:ComponentSize></r2:RGBAComponent>…</r1:PixelLayout>"),
     editions: &[checked(E::V2018, "5.2", Shall).interpret(
-        "Checked against the two layouts; whether the layout matches the channels of the ACES images is not checked, the images are not read. Trailing CompNull entries of size 0 stand for the zero bytes. An absent PixelLayout is reported as well: the item is required in the RGBA Picture Essence Descriptor (ST 377-1) and ST 2067-2:2016 §6.8 maps the whole descriptor into the CPL.",
+        "Checked against the two layouts; whether the layout matches the channels of the ACES images is not checked, the images are not read. Trailing CompNull entries of size 0 stand for the zero bytes. An absent PixelLayout is reported as well: ST 2065-5:2016 §10.3.1 requires one of the two values, so the item has to be there (ST 377-1 marks it Best Effort only), and ST 2067-2:2016 §6.8 maps the whole descriptor into the CPL.",
         None,
     )],
 };
@@ -234,7 +237,7 @@ pub static SegmentDuration: Rule<E> = Rule {
     description: "If the average number of audio samples per Composition Edit Unit is not an integer, each Segment shall last a whole number of audio samples (§9.4).",
     example: Some("<EditRate>30000 1001</EditRate>  <!-- 48 kHz audio, a 7-frame Segment holds 11211.2 samples -->"),
     editions: &[checked(E::V2018, "9.4", Shall).interpret(
-        "The audio sample rates are the AudioSampleRate items of the audio descriptors in the CPL. A Segment lasts as long as its first MainImageSequence: the sum over its Resources of (SourceDuration, or IntrinsicDuration minus EntryPoint) times RepeatCount.",
+        "The audio sample rates are the AudioSampleRate items of the WAVE PCM and IAB descriptors in the CPL; audio in other descriptors (MGA among them) is not considered. A Segment lasts as long as its first MainImageSequence: the sum over its Resources of (SourceDuration, or IntrinsicDuration minus EntryPoint) times RepeatCount.",
         None,
     )],
 };

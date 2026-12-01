@@ -6,7 +6,14 @@
 //! ([`crate::xsd::validate_opl_xml`]); the macro schemas of the other three
 //! are not vendored, so the structure of their macros is checked here. The
 //! edition of a macro follows from its namespace (see the catalogue of each
-//! spec). What cannot be checked (macros of other specifications, Handles
+//! spec). ST 2067-102:2017 and 2022 share a namespace: a FillColor type takes
+//! the edition whose base ColorEncodingType is that of the enclosing crop
+//! (2017 under ST 2067-101:2014, 2022 under ST 2067-101:2018); a
+//! ColorEncoding URI is checked against 2022 and that choice is reported.
+//! ST 2067-103 editions differ only in the MCA dictionary keyword, read
+//! from macro and Alias Handles. The output element of a Pixel Encoder is
+//! read as `OutputImageSequence` (Table 3 of ST 2067-101:2014), not
+//! `OutputReferenceImageSequence` (the heading of its §8.1.2). What cannot be checked (macros of other specifications, Handles
 //! of unknown forms, whether the macros fit the essence) is named in one
 //! `IMFERNO:Package/OplNotFullyValidated` notice per OPL.
 
@@ -123,8 +130,36 @@ impl Ctx<'_> {
     }
 
     /// What `handle` names in the context of the OPL (ST 2067-100 §8.2, §8.3;
-    /// ST 2067-103 Clause 5).
-    fn resolve(&mut self, handle: &str, depth: u8) -> Resolved {
+    /// ST 2067-103 Clause 5), following aliases.
+    fn resolve(&mut self, handle: &str) -> Resolved {
+        let mut handle = handle.to_string();
+        let mut visited: HashSet<String> = HashSet::new();
+        while let Some(value) = handle.strip_prefix("alias/") {
+            let exact = self.aliases.iter().find(|(_, v)| v == value);
+            let Some((target, _)) = exact.cloned() else {
+                // §8.2.1: other specifications may define more Handles, such
+                // as a query or a sub-path on an alias.
+                let extended = self.aliases.iter().any(|(_, v)| {
+                    value
+                        .strip_prefix(v.as_str())
+                        .is_some_and(|rest| rest.starts_with(['?', '/']))
+                });
+                return if extended {
+                    Resolved::Unknown
+                } else {
+                    Resolved::Missing(format!("no Alias has the value '{value}'"))
+                };
+            };
+            if !visited.insert(value.to_string()) {
+                return Resolved::Missing("the aliases refer to each other in a loop".into());
+            }
+            handle = target;
+        }
+        self.resolve_direct(&handle)
+    }
+
+    /// What a Handle other than an alias names.
+    fn resolve_direct(&mut self, handle: &str) -> Resolved {
         if handle == "cpl" {
             return Resolved::Found(None);
         }
@@ -162,8 +197,10 @@ impl Ctx<'_> {
             let Some(i) = self.macro_index(parts[0]) else {
                 return Resolved::Missing(format!("no macro is named '{}'", parts[0]));
             };
+            // Only an output (§8.2.5) is something a macro uses from another
+            // (§7); the macro instance itself (§8.2.4) is not.
             return match parts.as_slice() {
-                [_] => Resolved::Found(Some(i)),
+                [_] => Resolved::Found(None),
                 [_, "outputs", local] => match &self.macros[i].outputs {
                     None => Resolved::Found(Some(i)),
                     Some(outs) if outs.iter().any(|o| o == local) => Resolved::Found(Some(i)),
@@ -178,15 +215,6 @@ impl Ctx<'_> {
                 },
                 _ => Resolved::Unknown,
             };
-        }
-        if let Some(value) = handle.strip_prefix("alias/") {
-            let Some((target, _)) = self.aliases.iter().find(|(_, v)| v == value).cloned() else {
-                return Resolved::Missing(format!("no Alias has the value '{value}'"));
-            };
-            if depth > 16 {
-                return Resolved::Missing("the aliases refer to each other in a loop".into());
-            }
-            return self.resolve(&target, depth + 1);
         }
         Resolved::Unknown
     }
@@ -234,7 +262,7 @@ impl Ctx<'_> {
             );
             return None;
         }
-        match self.resolve(handle, 0) {
+        match self.resolve(handle) {
             Resolved::Found(from) => from,
             Resolved::Missing(why) => {
                 self.add(
@@ -502,12 +530,32 @@ fn padding(el: &Element, ns: &str, problems: &mut Vec<String>) {
     }
 }
 
-/// The ST 2067-102 edition of a namespace; 2017 and 2022 share theirs and
-/// the newer one is applied (see [`edition_102`]).
+/// The ST 2067-102 edition of a ColorEncoding URI namespace. The URI is an
+/// `xs:anyURI`, so nothing ties it to an edition of ST 2067-101; 2017 and
+/// 2022 share their namespace and the newer one is applied (reported as
+/// EditionAssumed).
 fn ed102(ns: &str) -> Option<St2067_102Edition> {
     match ns {
         schemes::NS_2014 => Some(St2067_102Edition::V2014),
         schemes::NS_2017 => Some(St2067_102Edition::V2022),
+        _ => None,
+    }
+}
+
+/// The ST 2067-102 edition of a FillColor type in namespace `ns` inside a
+/// crop of ST 2067-101 edition `ed101`. The types of a 2067-102 edition
+/// derive from the ColorEncodingType of one 2067-101 edition (each
+/// edition's §4 schema): 2014 and 2017 from 2067-101:2014, 2022 from
+/// 2067-101:2018. `Err` when the namespace is a 2067-102 one but no
+/// edition of it fits `ed101`.
+fn fill_ed102(ns: &str, ed101: St2067_101Edition) -> Option<Result<St2067_102Edition, ()>> {
+    use St2067_101Edition as A;
+    use St2067_102Edition as B;
+    match (ns, ed101) {
+        (schemes::NS_2014, A::V2014) => Some(Ok(B::V2014)),
+        (schemes::NS_2017, A::V2014) => Some(Ok(B::V2017)),
+        (schemes::NS_2017, A::V2018) => Some(Ok(B::V2022)),
+        (schemes::NS_2014, A::V2018) => Some(Err(())),
         _ => None,
     }
 }
@@ -546,9 +594,23 @@ fn fill_color(ctx: &mut Ctx, m: &Macro, ed: St2067_101Edition, fill: &Element) {
         return unknown(ctx, "FillColor has no xsi:type".into());
     };
     let raw = fill.xsi_type_raw.clone().unwrap_or_default();
-    let Some(e102) = ed102(ns) else {
-        ctx.skip(format!("the fill color type {raw} of macro '{}'", m.name));
-        return;
+    let e102 = match fill_ed102(ns, ed) {
+        None => {
+            ctx.skip(format!("the fill color type {raw} of macro '{}'", m.name));
+            return;
+        }
+        Some(Err(())) => {
+            return unknown(
+                ctx,
+                format!(
+                    "FillColor type {raw} is a type of ST 2067-102:2014, derived from the \
+                     ColorEncodingType of ST 2067-101:2014, not of ST 2067-101:{} that this \
+                     macro follows",
+                    e101_label(ed)
+                ),
+            );
+        }
+        Some(Ok(e)) => e,
     };
     let Some(scheme) = schemes::type_scheme(local) else {
         return unknown(
@@ -597,6 +659,11 @@ fn fill_color(ctx: &mut Ctx, m: &Macro, ed: St2067_101Edition, fill: &Element) {
 }
 
 fn e102_label(e: St2067_102Edition) -> &'static str {
+    use crate::diagnostics::rule::Edition;
+    e.label()
+}
+
+fn e101_label(e: St2067_101Edition) -> &'static str {
     use crate::diagnostics::rule::Edition;
     e.label()
 }
@@ -767,8 +834,20 @@ pub fn validate_opl(
     xml: &str,
     cpl_virtual_tracks: Option<&HashSet<ImfUuid>>,
 ) -> Vec<ValidationIssue> {
-    let Some(root) = xml::parse(xml) else {
-        return Vec::new();
+    let root = match xml::parse(xml) {
+        Ok(root) => root,
+        Err(xml::ParseError::Malformed) => return Vec::new(),
+        Err(xml::ParseError::TooDeep) => {
+            return vec![ValidationIssue::from_rule(
+                &imferno::OplNotFullyValidated,
+                ImfernoEdition::Current,
+                "Skipped part of this OPL that imferno cannot check.",
+            )
+            .with_detail(format!(
+                "Not checked: the whole OPL, whose elements nest deeper than {} levels.",
+                xml::MAX_DEPTH
+            ))];
+        }
     };
     if root.ns != OPL_NS || root.name != "OutputProfileList" {
         return Vec::new();
@@ -781,10 +860,18 @@ pub fn validate_opl(
     // Evidence for the editions of the shared namespaces.
     let mut all = Vec::new();
     walk(&root, &mut all);
+    // MCA Handles: in audio routing macros and in Alias handle attributes.
     let arm_inputs: Vec<&str> = all
         .iter()
-        .filter(|e| e.ns == ARM_NS && e.name == "Handle")
-        .map(|e| e.text.trim())
+        .filter_map(|e| {
+            if e.ns == ARM_NS && e.name == "Handle" {
+                Some(e.text.trim())
+            } else if e.ns == OPL_NS && e.name == "Alias" {
+                e.attr("handle").map(str::trim)
+            } else {
+                None
+            }
+        })
         .collect();
     let has14 = arm_inputs
         .iter()
@@ -797,22 +884,20 @@ pub fn validate_opl(
     } else {
         St2067_103Edition::V2021
     };
-    let uses_2017 = all.iter().any(|e| {
-        e.xsi_type
-            .as_ref()
-            .is_some_and(|(ns, _)| ns == schemes::NS_2017)
-            || (e.name == "ColorEncoding" && e.text.trim().starts_with(schemes::NS_2017))
-    });
-    let only_2022 = all.iter().any(|e| {
-        e.xsi_type.as_ref().is_some_and(|(ns, l)| {
-            ns == schemes::NS_2017 && schemes::type_scheme(l).is_some_and(schemes::only_2022)
-        }) || (e.name == "ColorEncoding"
-            && e.text
+    // A ColorEncoding URI in the namespace 2017 and 2022 share; FillColor
+    // types take their edition from the crop macro instead.
+    let encodings_2017: Vec<&str> = all
+        .iter()
+        .filter(|e| e.name == "ColorEncoding")
+        .filter_map(|e| {
+            e.text
                 .trim()
                 .strip_prefix(schemes::NS_2017)
                 .and_then(|r| r.strip_prefix('#'))
-                .is_some_and(schemes::only_2022))
-    });
+        })
+        .collect();
+    let uses_2017 = !encodings_2017.is_empty();
+    let only_2022 = encodings_2017.iter().any(|s| schemes::only_2022(s));
 
     let mut ctx = Ctx {
         tracks: cpl_virtual_tracks,
@@ -900,7 +985,7 @@ pub fn validate_opl(
         names.push(name.clone());
         let kind = kind_of(el);
         let outputs = match &kind {
-            // Annex B: a Preset Macro exposes no outputs.
+            // Annex B: "A Preset Macro instance does not expose outputs."
             Kind::Preset => Some(Vec::new()),
             // ST 2067-101 §7.3, §8.3, §9.4, §10.3.
             Kind::Image(..) => Some(vec!["images".to_string()]),
@@ -1031,20 +1116,17 @@ pub fn validate_opl(
     }
 
     // Editions of shared namespaces.
-    let arm = ctx.macros.iter().any(|m| m.kind == Kind::AudioRouting);
-    if arm && has14 == has21 {
-        let why = if has14 {
-            "its MCA Handles use the dictionary keyword of both editions"
-        } else {
-            "nothing in it tells them apart"
-        };
+    // Only the MCA dictionary keyword differs between the editions of
+    // ST 2067-103; without it no check depends on the edition.
+    if has14 && has21 {
         ctx.add(ValidationIssue::from_notice(
             &imferno::EditionAssumed,
             ImfernoEdition::Current,
             &format!(
                 "Could not tell which ST 2067-103 edition this OPL follows, so it was checked \
                  against ST 2067-103:2021. That is the newest; ST 2067-103:2014 and \
-                 ST 2067-103:2021 share its namespace `{ARM_NS}`, and {why}."
+                 ST 2067-103:2021 share its namespace `{ARM_NS}`, and its MCA Handles use the \
+                 dictionary keyword of both editions."
             ),
         ));
     }
@@ -1053,10 +1135,10 @@ pub fn validate_opl(
             &imferno::EditionAssumed,
             ImfernoEdition::Current,
             &format!(
-                "Could not tell which ST 2067-102 edition this OPL follows, so it was checked \
-                 against ST 2067-102:2022. That is the newest; ST 2067-102:2017 and \
-                 ST 2067-102:2022 share its namespace `{}`, and it uses no scheme only the 2022 \
-                 edition defines.",
+                "Could not tell which ST 2067-102 edition the ColorEncoding URIs of this OPL \
+                 follow, so they were checked against ST 2067-102:2022. That is the newest; \
+                 ST 2067-102:2017 and ST 2067-102:2022 share the namespace `{}`, and these \
+                 URIs name no scheme only the 2022 edition defines.",
                 schemes::NS_2017
             ),
         ));

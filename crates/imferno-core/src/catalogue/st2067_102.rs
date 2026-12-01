@@ -3,7 +3,12 @@
 //!
 //! The 2014 edition uses `http://www.smpte-ra.org/schemas/2067-102/2014`;
 //! the 2017 and 2022 editions share `http://www.smpte-ra.org/schemas/2067-102/2017`
-//! (2022 adds schemes and deprecates the two xvYCC schemes of 2017).
+//! (2022 adds schemes and deprecates the two xvYCC schemes of 2017). The
+//! types of 2014 and 2017 derive from the ColorEncodingType of
+//! ST 2067-101:2014, those of 2022 from that of ST 2067-101:2018, so the
+//! edition of a FillColor type follows from the crop macro it is in. A
+//! ColorEncoding URI in the shared namespace is checked against 2022 and
+//! the choice is reported.
 //! Every row checked against the text of its edition.
 
 #![allow(non_upper_case_globals)]
@@ -23,7 +28,7 @@ crate::diagnostics::rule::editions! {
 
 type E = St2067_102Edition;
 
-const RANGE: &str = "Checked on FillColor values whose xsi:type is a scheme of this edition: three integers, each within the range of the scheme's triplet type (0–255, 0–1023, 0–4095 or 0–65535).";
+const RANGE: &str = "Checked on FillColor values whose xsi:type is a scheme of this edition: three integers, each within the range of the scheme's triplet type (0–255, 0–1023, 0–4095 or 0–65535). The 2017 and 2022 editions share a namespace; a type in it is taken as 2017 in a crop macro of ST 2067-101:2014 and as 2022 in one of ST 2067-101:2018, whose ColorEncodingType the types of each edition derive from.";
 
 /// A pixel value is not a triplet within its scheme's range (§4.2).
 pub static PixelValueOutOfRange: Rule<E> = Rule {

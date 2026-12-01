@@ -133,7 +133,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Common Image Pixel Color Schemes",
         status: "Partial",
-        note: "Checked: the schemes each edition defines, the range of a FillColor value of a scheme (§4.2) and, in 2022, the deprecated xvYCC schemes. The 2017 and 2022 editions share a namespace; 2022 is applied unless the OPL uses no scheme only 2022 defines, and the choice is reported. The mappings to and from the Reference Image are not checked.",
+        note: "Checked: the schemes each edition defines, the range of a FillColor value of a scheme (§4.2) and, in 2022, the deprecated xvYCC schemes. The 2017 and 2022 editions share a namespace: a FillColor type in it is checked against 2017 in a crop of ST 2067-101:2014 and against 2022 in a crop of ST 2067-101:2018 (whose ColorEncodingType each derives from), and a 2014 type in a 2018 crop is reported; a ColorEncoding URI in it is checked against 2022 and that choice is reported, unless it names a scheme only 2022 defines. The mappings to and from the Reference Image are not checked.",
     },
     Row {
         doc: "ST 2067-103",
@@ -141,7 +141,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Output Profile List — Common Audio Definition and Macros",
         status: "Partial",
-        note: "Checked: the elements of the Audio Routing and Mixing macro and its Gain values (§6.2), unique output channel and input entity Handles (§6.2.1, §6.3.3), MCA Handles into the CPL's virtual tracks (Clause 5), and its outputs. Both editions share a namespace; the MCA dictionary Handle keyword tells them apart, else 2021 is applied and the choice is reported. Not checked: that the audio channel an MCA Handle selects exists (it is in the Track File) and that the mixed channels match.",
+        note: "Checked: the elements of the Audio Routing and Mixing macro and its Gain values (§6.2), unique output channel and input entity Handles (§6.2.1, §6.3.3), MCA Handles into the CPL's virtual tracks (Clause 5), and its outputs. Both editions share a namespace and differ only in the MCA dictionary Handle keyword, which tells them apart (in macros and Alias handles); when both keywords appear, 2021 is applied and the choice is reported. Not checked: that the audio channel an MCA Handle selects exists (it is in the Track File) and that the mixed channels match.",
     },
     Row {
         doc: "ST 429-9",

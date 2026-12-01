@@ -44,10 +44,12 @@ pub static PixelEncoderStructure: Rule<E> = Rule {
     description: "A Pixel Encoder Macro shall be a Macro of type PixelEncoderType as specified in Table 3: an InputReferenceImageSequence with a Handle, and an OutputImageSequence with a ColorEncoding (§8.1).",
     example: Some("A PixelEncoderType macro whose OutputImageSequence has no ColorEncoding."),
     editions: &[
-        checked(E::V2014, "8.1", Shall).interpret(STRUCTURE, None),
+        checked(E::V2014, "8.1", Shall).interpret(ENCODER_2014, None),
         checked(E::V2018, "8.1", Shall).interpret(STRUCTURE, None),
     ],
 };
+
+const ENCODER_2014: &str = "No schema of ST 2067-101 is vendored, so the elements of the Table are checked here: each required element present once, the enumerated and integer values within their types. The order of the elements is not checked. The heading of §8.1.2 names the output element OutputReferenceImageSequence, but Table 3 (the schema) names it OutputImageSequence; the schema element name is followed.";
 
 /// An Image Crop Macro does not follow Table 4 (§9.1).
 pub static ImageCropStructure: Rule<E> = Rule {
@@ -96,7 +98,7 @@ const COLOR_ENCODING: &str = "Only URIs in an ST 2067-102 namespace are checked;
 pub static FillColorUnknown: Rule<E> = Rule {
     name: "FillColorUnknown",
     category: Category::Reference,
-    description: "The FillColor of an Image Crop Macro shall correspond to a Pixel Color Scheme (§9.2.4.3): its xsi:type names a concrete type derived from the abstract ColorEncodingType. A FillColor without xsi:type, or with a type an ST 2067-102 namespace does not define, does not.",
+    description: "The FillColor of an Image Crop Macro shall correspond to a Pixel Color Scheme (§9.2.4.3): its xsi:type names a concrete type derived from the abstract ColorEncodingType. A FillColor without xsi:type, with a type the ST 2067-102 edition that fits this edition does not define, or with a type derived from the ColorEncodingType of the other edition of this spec, does not.",
     example: Some("<FillColor>0 0 0</FillColor>"),
     editions: &[
         checked(E::V2014, "9.2.4.3", Shall).interpret(FILL_COLOR, None),
@@ -104,7 +106,7 @@ pub static FillColorUnknown: Rule<E> = Rule {
     ],
 };
 
-const FILL_COLOR: &str = "Types in an ST 2067-102 namespace are checked against that edition's schemes; a type of another namespace is reported as not validated.";
+const FILL_COLOR: &str = "A Pixel Color Scheme's type derives from the ColorEncodingType of this edition (Clause 6, Table 1). The types of ST 2067-102:2014 and 2017 derive from that of ST 2067-101:2014, those of ST 2067-102:2022 from that of ST 2067-101:2018 (each edition's §4 schema); so in a 2014 crop a type in the namespace 2017 and 2022 share is checked against ST 2067-102:2017, in a 2018 crop against ST 2067-102:2022, and a type of ST 2067-102:2014 in a 2018 crop does not correspond to a scheme of this edition. A type of another namespace is reported as not validated.";
 
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[

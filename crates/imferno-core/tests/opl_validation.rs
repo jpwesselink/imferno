@@ -32,6 +32,7 @@ fn opl(aliases: &str, macros: &str) -> String {
   xmlns:pdec14="http://www.smpte-ra.org/schemas/2067-101/2014/pixel-decoder"
   xmlns:penc14="http://www.smpte-ra.org/schemas/2067-101/2014/pixel-encoder"
   xmlns:crop14="http://www.smpte-ra.org/schemas/2067-101/2014/crop-macro"
+  xmlns:crop18="http://www.smpte-ra.org/ns/2067-101/2018/crop-macro"
   xmlns:ism18="http://www.smpte-ra.org/ns/2067-101/2018/scale-macro"
   xmlns:lanc18="http://www.smpte-ra.org/ns/2067-101/2018/lanczos"
   xmlns:cs14="http://www.smpte-ra.org/schemas/2067-102/2014"
@@ -47,17 +48,27 @@ fn opl(aliases: &str, macros: &str) -> String {
 }
 
 fn crop(name: &str, input: &str, fill: &str) -> String {
+    crop_in("crop14", name, input, fill)
+}
+
+/// A crop macro of the ST 2067-101 edition bound to prefix `p`.
+fn crop_in(p: &str, name: &str, input: &str, fill: &str) -> String {
     format!(
-        r#"<Macro xsi:type="crop14:ImageCropMacroType"><Name>{name}</Name>
-  <crop14:InputImageSequence><crop14:Handle>{input}</crop14:Handle>
-    <crop14:ReferenceRectangle>Stored</crop14:ReferenceRectangle>
-    <crop14:Inset><crop14:Top>138</crop14:Top><crop14:Bottom>138</crop14:Bottom></crop14:Inset>
-  </crop14:InputImageSequence>
-  <crop14:OutputImageSequence>
-    <crop14:Padding/>
+        r#"<Macro xsi:type="{p}:ImageCropMacroType"><Name>{name}</Name>
+  <{p}:InputImageSequence><{p}:Handle>{input}</{p}:Handle>
+    <{p}:ReferenceRectangle>Stored</{p}:ReferenceRectangle>
+    <{p}:Inset><{p}:Top>138</{p}:Top><{p}:Bottom>138</{p}:Bottom></{p}:Inset>
+  </{p}:InputImageSequence>
+  <{p}:OutputImageSequence>
+    <{p}:Padding/>
     {fill}
-  </crop14:OutputImageSequence></Macro>"#
+  </{p}:OutputImageSequence></Macro>"#
     )
+}
+
+/// A FillColor of type `ty` (prefix included) in a crop of prefix `p`.
+fn fill(p: &str, ty: &str, value: &str) -> String {
+    format!(r#"<{p}:FillColor xsi:type="{ty}-ColorEncodingType">{value}</{p}:FillColor>"#)
 }
 
 const BLACK: &str = r#"<crop14:FillColor xsi:type="cs14:REC709-RGB-10-ColorEncodingType">64 64 64</crop14:FillColor>"#;
@@ -287,6 +298,74 @@ fn an_alias_to_nothing_is_an_error() {
 }
 
 #[test]
+fn an_extended_alias_handle_is_not_validated() {
+    let xml = opl(
+        r#"<Alias handle="macros/crop-1/outputs/images">Cropped</Alias>"#,
+        &[
+            crop("crop-1", &vt(VT_IMAGE), BLACK),
+            scale14("scale-1", "alias/Cropped?frame=1", "1920"),
+            scale14("scale-2", "alias/Cropped/top", "1920"),
+        ]
+        .concat(),
+    );
+    let issues = run(&xml);
+    assert!(errors(&issues).is_empty(), "{:?}", codes(&issues));
+    assert!(has(&issues, "IMFERNO:Package/OplNotFullyValidated"));
+    // A prefix that is no alias still names nothing.
+    let xml = opl("", &scale14("scale-1", "alias/Cropped?frame=1", "1920"));
+    assert!(has(&run(&xml), "ST2067-100:2014:8.2/HandleUnresolved"));
+}
+
+#[test]
+fn an_alias_loop_is_an_error() {
+    let xml = opl(
+        r#"<Alias handle="alias/B">A</Alias><Alias handle="alias/A">B</Alias>"#,
+        &scale14("scale-1", "alias/A", "1920"),
+    );
+    let issues = run(&xml);
+    let loops = issues
+        .iter()
+        .filter(|i| {
+            i.code == "ST2067-100:2014:8.2/HandleUnresolved"
+                && i.detail.as_deref().is_some_and(|d| d.contains("loop"))
+        })
+        .count();
+    assert_eq!(loops, 3, "{:?}", codes(&issues));
+}
+
+#[test]
+fn a_macro_instance_handle_is_not_an_output() {
+    let xml = opl(
+        "",
+        &[
+            scale14("scale-1", "macros/crop-1", "1920"),
+            crop("crop-1", &vt(VT_IMAGE), BLACK),
+        ]
+        .concat(),
+    );
+    let issues = run(&xml);
+    assert!(
+        !has(&issues, "ST2067-100:2014:7/MacroOrder"),
+        "{:?}",
+        codes(&issues)
+    );
+}
+
+#[test]
+fn deeply_nested_xml_is_not_validated_and_does_not_crash() {
+    let n = 200_000;
+    let xml = format!(
+        r#"<OutputProfileList xmlns="{OPL_NS}"><Id>x</Id>{}{}</OutputProfileList>"#,
+        "<x>".repeat(n),
+        "</x>".repeat(n)
+    );
+    let issues = run(&xml);
+    assert!(has(&issues, "IMFERNO:Package/OplNotFullyValidated"));
+    assert!(errors(&issues).is_empty(), "{:?}", codes(&issues));
+}
+
+/// Annex B: "A Preset Macro instance does not expose outputs."
+#[test]
 fn a_preset_macro_exposes_no_outputs() {
     let xml = opl(
         r#"<Alias handle="macros/p/outputs/images">MainImage</Alias>"#,
@@ -465,21 +544,69 @@ fn fill_color_values_must_be_in_range() {
 }
 
 #[test]
-fn schemes_added_in_2022_settle_the_2017_namespace_edition() {
-    let fill = r#"<crop14:FillColor xsi:type="cs17:REC709-RGB-16-ColorEncodingType">0 0 70000</crop14:FillColor>"#;
-    let issues = run(&opl("", &crop("crop-1", &vt(VT_IMAGE), fill)));
+fn xvycc_fill_in_a_2014_crop_is_2017_and_not_deprecated() {
+    let f = fill("crop14", "cs17:xvYCC-YCbCr-8", "16 128 128");
+    let issues = run(&opl("", &crop("crop-1", &vt(VT_IMAGE), &f)));
+    assert!(errors(&issues).is_empty(), "{:?}", codes(&issues));
+    assert!(
+        !issues
+            .iter()
+            .any(|i| i.code.ends_with("/DeprecatedColorScheme")
+                || i.code.ends_with("/EditionAssumed"))
+    );
+    let over = fill("crop14", "cs17:xvYCC-YCbCr-8", "16 128 256");
+    assert!(has(
+        &run(&opl("", &crop("crop-1", &vt(VT_IMAGE), &over))),
+        "ST2067-102:2017:4.2/PixelValueOutOfRange"
+    ));
+}
+
+#[test]
+fn a_2022_only_scheme_in_a_2014_crop_is_rejected() {
+    let f = fill("crop14", "cs17:REC709-RGB-16", "0 0 0");
+    let issues = run(&opl("", &crop("crop-1", &vt(VT_IMAGE), &f)));
+    assert!(
+        has(&issues, "ST2067-101:2014:9.2.4.3/FillColorUnknown"),
+        "{:?}",
+        codes(&issues)
+    );
+}
+
+#[test]
+fn a_fill_in_a_2018_crop_is_checked_against_2022() {
+    let f = fill("crop18", "cs17:REC709-RGB-16", "0 0 70000");
+    let issues = run(&opl("", &crop_in("crop18", "crop-1", &vt(VT_IMAGE), &f)));
     assert!(
         has(&issues, "ST2067-102:2022:4.2/PixelValueOutOfRange"),
         "{:?}",
         codes(&issues)
     );
-    assert!(!issues.iter().any(|i| i.code.ends_with("/EditionAssumed")));
+    let f = fill("crop18", "cs17:xvYCC-YCbCr-8", "16 128 128");
+    let issues = run(&opl("", &crop_in("crop18", "crop-1", &vt(VT_IMAGE), &f)));
+    assert!(has(&issues, "ST2067-102:2022:10/DeprecatedColorScheme"));
+    assert!(!has(&issues, "IMFERNO:Package/EditionAssumed"));
 }
 
 #[test]
-fn the_2017_namespace_alone_assumes_2022_and_says_so() {
-    let fill = r#"<crop14:FillColor xsi:type="cs17:xvYCC-YCbCr-8-ColorEncodingType">16 128 128</crop14:FillColor>"#;
-    let issues = run(&opl("", &crop("crop-1", &vt(VT_IMAGE), fill)));
+fn a_2014_scheme_type_in_a_2018_crop_is_flagged() {
+    let f = fill("crop18", "cs14:REC709-RGB-10", "64 64 64");
+    let issues = run(&opl("", &crop_in("crop18", "crop-1", &vt(VT_IMAGE), &f)));
+    assert!(
+        has(&issues, "ST2067-101:2018:9.2.4.3/FillColorUnknown"),
+        "{:?}",
+        codes(&issues)
+    );
+}
+
+#[test]
+fn a_color_encoding_in_the_2017_namespace_assumes_2022_and_says_so() {
+    let xml = opl(
+        "",
+        r#"<Macro xsi:type="penc14:PixelEncoderType"><Name>enc</Name>
+  <penc14:InputReferenceImageSequence><penc14:Handle>cpl/virtual-tracks/883f7e10-8923-4540-8e1d-b01b3ca177dd</penc14:Handle></penc14:InputReferenceImageSequence>
+  <penc14:OutputImageSequence><penc14:ColorEncoding>http://www.smpte-ra.org/schemas/2067-102/2017#xvYCC-YCbCr-8</penc14:ColorEncoding></penc14:OutputImageSequence></Macro>"#,
+    );
+    let issues = run(&xml);
     assert!(
         has(&issues, "ST2067-102:2022:10/DeprecatedColorScheme"),
         "{:?}",
@@ -573,6 +700,38 @@ fn the_2014_dictionary_keyword_selects_the_2014_edition() {
 }
 
 #[test]
+fn mca_keywords_in_alias_handles_count_for_the_edition() {
+    let xml = opl(
+        &format!(
+            r#"<Alias handle="{}">Left</Alias>"#,
+            mca("MCADictionaryLabelID", L)
+        ),
+        &arm(
+            "arm-1",
+            &channel("left", &[(&mca("MCALabelDictionaryID", L), None)]),
+        ),
+    );
+    assert!(has(&run(&xml), "IMFERNO:Package/EditionAssumed"));
+}
+
+#[test]
+fn no_dictionary_keyword_needs_no_edition_notice() {
+    let xml = opl(
+        "",
+        &arm(
+            "arm-1",
+            &channel("left", &[(&mca("MCATagSymbol", "chL"), None)]),
+        ),
+    );
+    let issues = run(&xml);
+    assert!(
+        !has(&issues, "IMFERNO:Package/EditionAssumed"),
+        "{:?}",
+        codes(&issues)
+    );
+}
+
+#[test]
 fn mca_handles_into_a_missing_track_are_errors() {
     let missing = "cpl/virtual-tracks/00000000-0000-4000-8000-000000000000?MCATagSymbol=chL";
     let xml = opl("", &arm("arm-1", &channel("left", &[(missing, None)])));
@@ -627,7 +786,7 @@ fn opl_codes(issues: &[ValidationIssue]) -> Vec<&str> {
 /// is reported as not fully validated; its ColorEncoding is not a URI of an
 /// ST 2067-102 scheme, likewise.
 #[test]
-fn meridian_opl_has_no_errors_and_is_not_fully_validated() {
+fn sample_package_opl_has_no_errors_and_is_not_fully_validated() {
     let issues = package_issues("MERIDIAN_Netflix_Photon_161006");
     let opl: Vec<&ValidationIssue> = issues
         .iter()

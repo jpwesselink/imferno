@@ -103,15 +103,43 @@ fn open(e: &BytesStart, scopes: &mut Vec<Vec<(String, String)>>) -> Option<Eleme
     Some(el)
 }
 
-/// Parse `xml` into its root element; `None` when it is not well-formed
-/// (the schema pass reports that).
-pub(crate) fn parse(xml: &str) -> Option<Element> {
+/// How deep elements may nest. The tree and the walks over it are
+/// recursive; deeper documents are not read, so they cannot overflow the
+/// stack.
+pub(crate) const MAX_DEPTH: usize = 256;
+
+/// Why a document was not read.
+#[derive(Debug, PartialEq)]
+pub(crate) enum ParseError {
+    /// Not well-formed (the schema pass reports that).
+    Malformed,
+    /// Elements nest deeper than [`MAX_DEPTH`].
+    TooDeep,
+}
+
+/// Parse `xml` into its root element.
+pub(crate) fn parse(xml: &str) -> Result<Element, ParseError> {
+    let mut too_deep = false;
+    parse_inner(xml, &mut too_deep).ok_or(if too_deep {
+        ParseError::TooDeep
+    } else {
+        ParseError::Malformed
+    })
+}
+
+fn parse_inner(xml: &str, too_deep: &mut bool) -> Option<Element> {
     let mut reader = Reader::from_str(xml);
     let mut scopes: Vec<Vec<(String, String)>> = Vec::new();
     let mut stack: Vec<Element> = Vec::new();
     loop {
         match reader.read_event().ok()? {
-            Event::Start(e) => stack.push(open(&e, &mut scopes)?),
+            Event::Start(e) => {
+                if stack.len() >= MAX_DEPTH {
+                    *too_deep = true;
+                    return None;
+                }
+                stack.push(open(&e, &mut scopes)?);
+            }
             Event::Empty(e) => {
                 let el = open(&e, &mut scopes)?;
                 scopes.pop();
@@ -182,6 +210,17 @@ mod tests {
 
     #[test]
     fn malformed_xml_is_none() {
-        assert!(parse("<a><b></a>").is_none());
+        assert_eq!(parse("<a><b></a>").unwrap_err(), ParseError::Malformed);
+    }
+
+    #[test]
+    fn deep_nesting_is_refused() {
+        let deep = |n: usize| format!("{}{}", "<a>".repeat(n), "</a>".repeat(n));
+        assert!(parse(&deep(MAX_DEPTH)).is_ok());
+        assert_eq!(
+            parse(&deep(MAX_DEPTH + 1)).unwrap_err(),
+            ParseError::TooDeep
+        );
+        assert_eq!(parse(&deep(100_000)).unwrap_err(), ParseError::TooDeep);
     }
 }

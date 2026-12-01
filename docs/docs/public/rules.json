@@ -5496,7 +5496,7 @@
               "category": "Reference",
               "code": "ST2067-100:2014:7/MacroOrder",
               "defaultSeverity": "error",
-              "description": "A Macro that references the output of a second Macro shall not appear in the MacroList before the second Macro (§7). A macro that uses its own output, or a loop of macros, breaks this too."
+              "description": "A Macro that references the output of a second Macro shall not appear in the MacroList before the second Macro (§7). A macro that uses its own output, or a loop of macros, is reported too."
             },
             {
               "category": "Structure",
@@ -5560,7 +5560,7 @@
               "category": "Reference",
               "code": "ST2067-101:2014:9.2.4.3/FillColorUnknown",
               "defaultSeverity": "error",
-              "description": "The FillColor of an Image Crop Macro shall correspond to a Pixel Color Scheme (§9.2.4.3): its xsi:type names a concrete type derived from the abstract ColorEncodingType. A FillColor without xsi:type, or with a type an ST 2067-102 namespace does not define, does not."
+              "description": "The FillColor of an Image Crop Macro shall correspond to a Pixel Color Scheme (§9.2.4.3): its xsi:type names a concrete type derived from the abstract ColorEncodingType. A FillColor without xsi:type, with a type the ST 2067-102 edition that fits this edition does not define, or with a type derived from the ColorEncodingType of the other edition of this spec, does not."
             }
           ],
           "title": "2014"
@@ -5601,7 +5601,7 @@
               "category": "Reference",
               "code": "ST2067-101:2018:9.2.4.3/FillColorUnknown",
               "defaultSeverity": "error",
-              "description": "The FillColor of an Image Crop Macro shall correspond to a Pixel Color Scheme (§9.2.4.3): its xsi:type names a concrete type derived from the abstract ColorEncodingType. A FillColor without xsi:type, or with a type an ST 2067-102 namespace does not define, does not."
+              "description": "The FillColor of an Image Crop Macro shall correspond to a Pixel Color Scheme (§9.2.4.3): its xsi:type names a concrete type derived from the abstract ColorEncodingType. A FillColor without xsi:type, with a type the ST 2067-102 edition that fits this edition does not define, or with a type derived from the ColorEncodingType of the other edition of this spec, does not."
             }
           ],
           "title": "2018"

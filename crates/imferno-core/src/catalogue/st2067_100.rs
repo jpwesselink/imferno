@@ -61,12 +61,12 @@ pub static SignatureWithoutSigner: Rule<E> = Rule {
 pub static MacroOrder: Rule<E> = Rule {
     name: "MacroOrder",
     category: Category::Reference,
-    description: "A Macro that references the output of a second Macro shall not appear in the MacroList before the second Macro (§7). A macro that uses its own output, or a loop of macros, breaks this too.",
+    description: "A Macro that references the output of a second Macro shall not appear in the MacroList before the second Macro (§7). A macro that uses its own output, or a loop of macros, is reported too.",
     example: Some("Macro scale-1 is listed first and takes macros/crop-1/outputs/images as input; crop-1 is listed second."),
     editions: &[checked(E::V2014, "7", Shall).interpret(ORDER, None)],
 };
 
-const ORDER: &str = "Checked on the input Handles of the macros whose definition imferno knows (ST 2067-101, ST 2067-103), followed through aliases. Inputs of macros of other specifications are not known and not checked.";
+const ORDER: &str = "Checked on the input Handles of the macros whose definition imferno knows (ST 2067-101, ST 2067-103) that name the output of a macro (§8.2.5), followed through aliases; a Handle of a macro instance itself (§8.2.4) is not an output and not checked. A macro that uses its own output is reported too: §7 does not say so literally, but each macro shall be executed in full and in the order it appears, so its output does not exist while it runs. Inputs of macros of other specifications are not known and not checked.";
 
 /// A Handle is not a relative-path reference URI (§8.1).
 pub static HandleNotRelativePath: Rule<E> = Rule {

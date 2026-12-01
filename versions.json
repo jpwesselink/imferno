@@ -85,6 +85,10 @@
     {
       "label": "#107 ci/wasm-pack-from-crates",
       "path": "/pr-107/"
+    },
+    {
+      "label": "#137 feat/supplemental-packages",
+      "path": "/pr-137/"
     }
   ],
   "latest": "/v3.0.1/"

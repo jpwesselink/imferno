@@ -87,12 +87,12 @@
       "path": "/pr-107/"
     },
     {
-      "label": "#128 feat/application-2",
-      "path": "/pr-128/"
-    },
-    {
       "label": "#126 fix/mxf-structure-timed-text",
       "path": "/pr-126/"
+    },
+    {
+      "label": "#128 feat/application-2",
+      "path": "/pr-128/"
     }
   ],
   "latest": "/v3.0.1/"

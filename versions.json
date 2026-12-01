@@ -85,6 +85,10 @@
     {
       "label": "#107 ci/wasm-pack-from-crates",
       "path": "/pr-107/"
+    },
+    {
+      "label": "#139 docs/homepage-table-layout",
+      "path": "/pr-139/"
     }
   ],
   "latest": "/v3.0.1/"

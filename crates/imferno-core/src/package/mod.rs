@@ -3840,30 +3840,17 @@ impl Imferno {
                 };
                 #[allow(unused_mut)]
                 let mut carries_iab = false;
+                // The Essence Container values of the Top-Level File
+                // Packages' File Descriptors, for the partition pack batches
+                // (ST 377-1 §7.1); `None` when the header metadata is
+                // unreadable.
                 #[allow(unused_mut, unused_variables)]
-                let mut isxd_containers: Option<Vec<String>> = None;
+                let mut descriptor_containers: Option<Vec<String>> = None;
                 let iab_ed = iab_choice
                     .as_ref()
                     .map(|c| c.edition)
                     .or(iab_pin)
                     .unwrap_or(crate::catalogue::st2067_201::St2067_201Edition::V2026);
-
-                // MXF essence checks via the `regxmllib-rs` family
-                // (smpte-mxf). Emits ST 2067-2 §5.1.1 / ST 377-1 §6.1.1, §6.2.4
-                // and §6.2.5 diagnostics that the hand-rolled parser
-                // below doesn't cover. Native-only — the wasm build
-                // doesn't link smpte-mxf, and browser callers don't
-                // see MXF binaries anyway (they upload XML only).
-                #[cfg(not(target_arch = "wasm32"))]
-                for issue in crate::mxf::essence::validate_mxf_essence_from_reader(
-                    reader(),
-                    path,
-                    file_ed,
-                    c1.edition,
-                ) {
-                    let issue = issue.with_context("asset_uuid", asset.id.to_string());
-                    report.add(issue);
-                }
 
                 // ST 2067-2 §5.3 audio MCA + §5.4 timed-text checks.
                 // Run the regxml pipeline on the MXF to get typed
@@ -3915,14 +3902,21 @@ impl Imferno {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
-                            // ST 377-1 Annex B.8: Duration on Timeline
-                            // Track components (ST377-1 issue 18).
+                            // ST 377-1 Annex B.8 / B.9 (Duration on the
+                            // tracks' components; ST377-1 issue 18) and
+                            // ST 2067-2 §5.1.7 / §5.1.8 (Origin, Filler).
+                            let structure = crate::mxf::structural::analyse(&regxml);
                             for issue in crate::mxf::structural::check_structural_components(
-                                &regxml, path, c1.edition,
-                            ) {
+                                &structure, path, c1.edition,
+                            )
+                            .into_iter()
+                            .chain(crate::mxf::structural::check_top_level_file_package(
+                                &structure, path, file_ed,
+                            )) {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
+                            descriptor_containers = Some(structure.top_level_containers());
                             carries_iab = regxml.contains("IABEssenceDescriptor");
                             // ST 2067-201 §5.10.2 / Annex C.2 IAB labeling
                             // rules (AUDIT-18) — no-op unless the file
@@ -3937,10 +3931,6 @@ impl Imferno {
                             // File: its value in the descriptor (ST 2067-202
                             // §9.1), its presence (ST 377-1 Annex F.2) and
                             // the Preface batch (ST 377-1 Annex A.2).
-                            if crate::mxf::isxd::is_isxd(&regxml) {
-                                isxd_containers =
-                                    Some(crate::mxf::isxd::descriptor_containers(&regxml));
-                            }
                             for issue in crate::mxf::isxd::check_isxd_track_file(
                                 &regxml, path, c1.edition,
                             ) {
@@ -3967,6 +3957,23 @@ impl Imferno {
                     }
                 }
 
+                // MXF partition-level checks via `smpte-mxf`: ST 2067-2
+                // §5.1.1, ST 2067-5 and ST 377-1 §6 and §7.1 (the batches
+                // against `descriptor_containers`). Native-only — the wasm
+                // build doesn't link smpte-mxf, and browser callers don't
+                // see MXF binaries anyway (they upload XML only).
+                #[cfg(not(target_arch = "wasm32"))]
+                for issue in crate::mxf::essence::validate_mxf_essence_from_reader(
+                    reader(),
+                    path,
+                    file_ed,
+                    c1.edition,
+                    descriptor_containers.as_deref(),
+                ) {
+                    let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                    report.add(issue);
+                }
+
                 match reader()
                     .map_err(crate::mxf::MxfParseError::Io)
                     .and_then(|mut r| crate::mxf::parse_mxf_header_info_from_reader(&mut r))
@@ -3987,20 +3994,6 @@ impl Imferno {
                                 .with_location(Location::new().with_file(path.clone()))
                                 .with_context("asset_uuid", asset.id.to_string()),
                             );
-                        }
-                        // ST 377-1 §7.1: the header partition pack batch
-                        // of an ISXD Track File contains its descriptor's
-                        // Essence Container UL.
-                        #[cfg(not(target_arch = "wasm32"))]
-                        if let Some(descriptor) = &isxd_containers {
-                            if let Some(issue) = crate::mxf::isxd::partition_pack_issue(
-                                &info.essence_containers,
-                                descriptor,
-                                path,
-                                c1.edition,
-                            ) {
-                                report.add(issue.with_context("asset_uuid", asset.id.to_string()));
-                            }
                         }
                     }
                     Err(crate::mxf::MxfParseError::NotMxf) => {

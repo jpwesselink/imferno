@@ -41,7 +41,13 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST377-1/StructuralComponentDurationMissing` | A Structural Component on a Timeline Track has no Duration; it is a Best Effort property there and shall be encoded (-1 when unknown). | Container | B.8✓ error | B.8✓ error |
 | `ST377-1/FileDescriptorEssenceContainerMissing` | File Descriptor: the Essence Container item (ContainerFormat) is a Required property and shall be present (Annex F.2, Req). | Container | F.2✓ error | F.2✓ error |
 | `ST377-1/PrefaceEssenceContainersIncomplete` | The Preface EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages (Annex A.2). | Container | A.2✓ error | A.2✓ error |
-| `ST377-1/PartitionEssenceContainersIncomplete` | The header Partition Pack EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors that describe internal essence (§7.1). | Container | 7.1✓ warning | 7.1✓ warning |
+| `ST377-1/PartitionEssenceContainersIncomplete` | The EssenceContainers batch of a Closed Partition Pack shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages that describe internal essence (§7.1). | Container | 7.1✓ error | 7.1✓ error |
+| `ST377-1/OpenPartitionEssenceContainersIncomplete` | The EssenceContainers batch of an Open Partition Pack should be complete and correct; it lacks a value that appears in the Essence Container property of a File Descriptor of a Top-Level File Package (§7.1). | Container | 7.1✓ warning | 7.1✓ warning |
+| `ST377-1/FooterPartitionMissing` | The MXF file has no Footer Partition; it shall be present unless a Specialized Operational Pattern requires it to be absent or makes it optional (§6.2.7). | Container | 6.2.7✓ error | 6.2.7✓ error |
+| `ST377-1/RunInPresent` | A Run-In precedes the Header Partition; a Run-In shall not be present in Generalized Operational Patterns (§6.2.1). | Container | 6.2.1✓ error | 6.2.1✓ error |
+| `ST377-1/OperationalPatternMarkerBit` | Bit 0 of byte 15 (the qualifier byte) of a Generalized Operational Pattern UL is the marker bit and shall be 1 (§8.3.3 Table 11). | Container | 8.3.3✓ error | 8.3.3✓ error |
+| `ST377-1/SequenceDurationMismatch` | The Duration of a Sequence strongly referenced from a Timeline Track shall equal the sum of the Durations of all its Structural Components (Annex B.9). | Container | B.9✓ error | B.9✓ error |
+| `ST377-1/StaticTrackComponentDuration` | If a Structural Component is strongly referenced from a Static Track, its Duration property shall be omitted (Annex B.8). | Container | B.8✓ error | B.8✓ error |
 
 ## SMPTE ST 377-4 — MXF Multichannel Audio Labeling
 
@@ -142,8 +148,11 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-2/AudioVirtualTrackLabelsDiffer` | All Audio Track Files referenced by one Virtual Track shall have identical sets of GroupOfSoundfieldGroups, SoundfieldGroup and AudioChannel label sub-descriptors (§6.3.2). | Audio | 6.3.2✓ error | 6.3.2✓ error | 6.3.2✓ error |
 | `ST2067-2/TimedTextUCSEncodingNotUTF8` | TimedTextDescriptor UCSEncoding must be UTF-8. | Subtitle | 5.4.2✓ error | 4.3✓ error | 4.3✓ error |
 | `ST2067-2/TimedTextNamespaceNotIMSC` | TimedTextDescriptor NamespaceURI must be one of the IMSC1 profile namespaces. | Subtitle | —✓ | 5.4.2✓ error | 5.4.2✓ error |
-| `ST2067-2/TimedTextResourceMIMETypeUnsupported` | TimeTextResourceSubDescriptor MIMEType must be image/png, font/otf (2020) or application/x-font-opentype. | Subtitle | 5.4.5✓ error | 5.4.5✓ error | 5.4.5✓ error |
+| `ST2067-2/TimedTextResourceMIMETypeUnsupported` | DCTimedTextResourceSubDescriptor MIMEType must be image/png (image resources) or application/x-font-opentype (font resources); ST 2067-2:2020 also allows font/otf. | Subtitle | 5.4.5✓ error | 5.4.5✓ error | 5.4.5✓ error |
 | `ST2067-2/TimedTextMappingKindNot0x13` | Timed-text Essence Container UL Mapping Kind byte (byte 14) must be 13h, Timed Text (ST 429-5 Annex A Table A.1). | Container | 5.4.2✓ error | 5.4.2✓ error | 5.4.2✓ error |
+| `ST2067-2/TimedTextDataEssenceCodingPresent` | The DataEssenceCoding items shall not be present in a Timed Text Track File. | Subtitle | —✓ | —✓ | 5.4.1✓ error |
+| `ST2067-2/TopLevelFilePackageOriginNotZero` | The Origin Property of all Track items in the Top-Level File Package shall be zero. | Container | —✓ | 5.1.7✓ error | 5.1.7✓ error |
+| `ST2067-2/TopLevelFilePackageFiller` | The Structural Components item of the Top-Level File Package shall not reference any Filler component, i.e. the Essence Element of the Essence Container is not empty. | Container | —✓ | 5.1.8✓ error | 5.1.8✓ error |
 | `ST2067-2/MainImageVirtualTrackCount` | A Composition shall contain exactly one Main Image Virtual Track. | Structure | 6.3.1✓ error | 6.3.1✓ error | 6.3.1✓ error |
 | `ST2067-2/AudioVirtualTrackMissing` | A Composition shall contain one or more Audio Virtual Tracks (ST 2067-2:2013 and 2016; 2020 allows zero). | Structure | 6.3.2✓ error | 6.3.2✓ error | —✓ |
 | `ST2067-2/TrackFileMediaType` | The Packing List Type of a Track File is not application/mxf (§5.1.6). | Asset | 5.1.6✓ error | 5.1.6✓ error | 5.1.6✓ error |
@@ -207,7 +216,9 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 
 | Rule | Description | Category | 2013 | 2020 |
 |------|-------------|----------|------|------|
-| `ST2067-5/OperationalPatternQualifier` | Operational Pattern UL byte 15 qualifier bits 1-3 shall be 0 (internal essence, stream file, uni-track); with the ST 377-1 marker bit 0 set, the low nibble is 0x1. | Container | 5.2.1✓ error | 5.2.1✓ error |
+| `ST2067-5/OperationalPatternQualifier` | Operational Pattern UL byte 15 qualifier bits 1-3 shall be 0 (internal essence, stream file, uni-track). | Container | 5.2.1✓ error | 5.2.1✓ error |
+| `ST2067-5/KagSizeNotOne` | IMF Essence Components shall have a KAG size of 1, unless this requirement conflicts with the underlying essence container specification (§5.2.5). | Container | 5.2.5✓ error | 5.2.5✓ error |
+| `ST2067-5/EssenceContainerLabelNotSingle` | IMF Essence Components shall each specify one essence container label that corresponds to the essence container used in the file (§5.2.2). | Container | 5.2.2✓ error | 5.2.2✓ error |
 
 ## SMPTE ST 2067-9 — Sidecar Composition Map
 
@@ -409,6 +420,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `IMFERNO/PartitionPackParseFailed` | MXF header partition pack failed to parse. | Container | Mxf critical |
 | `IMFERNO/RegXmlConversionFailed` | MXF header metadata could not be converted to RegXML. | Container | Mxf warning |
 | `IMFERNO/MxfHeaderUnreadable` | MXF file could not be parsed; it may be truncated or corrupt. | Asset | Mxf warning |
+| `IMFERNO/MxfFooterNotLocated` | The footer partition of the MXF file could not be located: the FooterPartition item and the Random Index Pack do not point at a footer partition pack, and the KLV items could not be walked from the header partition to the end of the file (malformed KLV or a read error). Whether the footer partition is present (ST 377-1 §6.2.7), whether an Open header is closed by it (§6.2.4) and its essence container batch (§7.1) and KAG size (ST 2067-5 §5.2.5) were therefore not checked, and the report is not fully validated (is_fully_validated = false). | Container | Mxf warning |
 | `IMFERNO/EssenceContainersDetected` | Informational trace of how many essence containers the MXF declares. | Container | Mxf info |
 | `IMFERNO/IoError` | An I/O error prevented the asset from being read. | Asset | General error |
 | `IMFERNO/UnreferencedAsset` | Asset is present in the AssetMap but not referenced by any CPL Virtual Track and has no SCM declaration. Likely a sidecar essence without an SCM. | Structure | Package info |

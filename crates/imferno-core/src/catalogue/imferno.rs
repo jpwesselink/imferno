@@ -335,6 +335,20 @@ pub static TrackFileIdentityNotValidated: Rule<E> = Rule {
     )],
 };
 
+/// The footer partition of an MXF file could not be located: neither the
+/// FooterPartition item nor a Random Index Pack points at it, and the KLV
+/// items could not be walked to the end of the file. A coverage notice: it
+/// clears `ValidationReport::is_fully_validated`.
+pub static MxfFooterNotLocated: Rule<E> = Rule {
+    name: "MxfFooterNotLocated",
+    category: Category::Container,
+    description: "The footer partition of the MXF file could not be located: the FooterPartition item and the Random Index Pack do not point at a footer partition pack, and the KLV items could not be walked from the header partition to the end of the file (malformed KLV or a read error). Whether the footer partition is present (ST 377-1 §6.2.7), whether an Open header is closed by it (§6.2.4) and its essence container batch (§7.1) and KAG size (ST 2067-5 §5.2.5) were therefore not checked, and the report is not fully validated (is_fully_validated = false).",
+    example: Some("A KLV item after the header metadata declares a length that runs past the end of the file, and the file has no Random Index Pack."),
+    editions: &[row(E::Current, "Mxf", Severity::Warning).reason(
+        "Says which checks did not run; it is not an Error because no requirement is known to be violated.",
+    )],
+};
+
 /// Rules whose findings mean part of the input was not validated: any of
 /// them in a report, also suppressed or demoted by the rules, clears
 /// `ValidationReport::is_fully_validated`. A package or document that
@@ -343,6 +357,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
     &SequenceListUnreadable,
     &TrackFileIdentityNotValidated,
+    &MxfFooterNotLocated,
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
@@ -364,6 +379,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &PartitionPackParseFailed,
     &RegXmlConversionFailed,
     &MxfHeaderUnreadable,
+    &MxfFooterNotLocated,
     &EssenceContainersDetected,
     &IoError,
     &UnreferencedAsset,

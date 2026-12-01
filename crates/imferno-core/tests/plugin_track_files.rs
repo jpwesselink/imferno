@@ -234,6 +234,8 @@ fn isxd_track_file_with_batches_missing_the_descriptor_ul() {
     assert_eq!(
         container_codes(&issues),
         [
+            // The header and the footer partition pack.
+            "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
             "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
             "ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete",
         ],
@@ -254,6 +256,7 @@ fn isxd_track_file_with_another_descriptor_ul() {
         container_codes(&issues),
         [
             "ST2067-202:2023:9.1/EssenceContainerInvalid",
+            "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
             "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
             "ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete",
         ],

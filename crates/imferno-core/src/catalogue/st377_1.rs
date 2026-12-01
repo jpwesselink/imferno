@@ -4,7 +4,7 @@
 
 #![allow(non_upper_case_globals)]
 
-use crate::diagnostics::rule::Strength::Shall;
+use crate::diagnostics::rule::Strength::{Shall, Should};
 use crate::diagnostics::rule::{checked, AnyRule, Rule, Spec};
 use crate::diagnostics::{Category, Severity};
 
@@ -114,17 +114,103 @@ pub static PrefaceEssenceContainersIncomplete: Rule<E> = Rule {
     ],
 };
 
-/// The Partition Pack EssenceContainers batch shall contain the Essence Container value of every File Descriptor that describes internal essence (§7.1).
+/// A Closed Partition Pack's EssenceContainers batch lacks the Essence Container of a File Descriptor (§7.1).
 pub static PartitionEssenceContainersIncomplete: Rule<E> = Rule {
     name: "PartitionEssenceContainersIncomplete",
     category: Category::Container,
-    description: "The header Partition Pack EssenceContainers batch shall contain all values that appear in the Essence Container property of the File Descriptors that describe internal essence (§7.1).",
-    example: Some("An ISXD Track File whose header partition pack batch lists a container UL other than its descriptor's Frame Wrapped ISXD Container UL."),
+    description: "The EssenceContainers batch of a Closed Partition Pack shall contain all values that appear in the Essence Container property of the File Descriptors of the Top-Level File Packages that describe internal essence (§7.1).",
+    example: Some("A Closed header partition whose batch lists the generic JPEG 2000 container while the RGBADescriptor's ContainerFormat is a different JPEG 2000 frame-wrapped UL."),
     editions: &[
-        checked(E::V2011, "7.1", Shall).severity(Severity::Warning).reason("§7.1 relaxes completeness to should while the Partition is Open, and the check does not test the partition status.").interpret("Checked on the header partition pack of ISXD Track Files against the ContainerFormat of their ISXDDataEssenceDescriptors; ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. An empty batch is NoEssenceContainers.", None),
-        checked(E::V2019, "7.1", Shall).severity(Severity::Warning).reason("§7.1 relaxes completeness to should while the Partition is Open, and the check does not test the partition status.").interpret("Checked on the header partition pack of ISXD Track Files against the ContainerFormat of their ISXDDataEssenceDescriptors; ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. An empty batch is NoEssenceContainers.", None),
+        checked(E::V2011, "7.1", Shall).interpret(PARTITION_BATCH, None),
+        checked(E::V2019, "7.1", Shall).interpret(PARTITION_BATCH, None),
     ],
 };
+
+const PARTITION_BATCH: &str = "Checked on the header partition pack and, when found, the footer partition pack, against the ContainerFormat of the File Descriptors without Locators in the Top-Level File Packages (the Source Packages the Material Package's Source Clips reference). ULs are compared ignoring the version byte (byte 8), as §6.3 notes ST 336 allows. An empty batch is NoEssenceContainers.";
+
+/// An Open Partition Pack's EssenceContainers batch lacks the Essence Container of a File Descriptor (§7.1, should).
+pub static OpenPartitionEssenceContainersIncomplete: Rule<E> = Rule {
+    name: "OpenPartitionEssenceContainersIncomplete",
+    category: Category::Container,
+    description: "The EssenceContainers batch of an Open Partition Pack should be complete and correct; it lacks a value that appears in the Essence Container property of a File Descriptor of a Top-Level File Package (§7.1).",
+    example: Some("An Open header partition whose batch is missing the descriptor's frame-wrapped container UL."),
+    editions: &[
+        checked(E::V2011, "7.1", Should).interpret(OPEN_PARTITION_BATCH, None),
+        checked(E::V2019, "7.1", Should).interpret(OPEN_PARTITION_BATCH, None),
+    ],
+};
+
+const OPEN_PARTITION_BATCH: &str = "§7.1: \"If this Partition is Open, the values should be complete and correct.\" Same comparison as PartitionEssenceContainersIncomplete.";
+
+/// The file has no Footer Partition although its Operational Pattern is a Generalized one (§6.2.7).
+pub static FooterPartitionMissing: Rule<E> = Rule {
+    name: "FooterPartitionMissing",
+    category: Category::Container,
+    description: "The MXF file has no Footer Partition; it shall be present unless a Specialized Operational Pattern requires it to be absent or makes it optional (§6.2.7).",
+    example: Some("An OP1a track file whose header partition is followed by essence but whose footer partition and Random Index Pack were cut off in transfer."),
+    editions: &[
+        checked(E::V2011, "6.2.7", Shall).interpret(FOOTER, None),
+        checked(E::V2019, "6.2.7", Shall).interpret(FOOTER, None),
+    ],
+};
+
+const FOOTER: &str = "Checked when the Operational Pattern UL is a Generalized one (§8.3.3: bytes 13 and 14 in 01h-03h). The footer is looked up from the FooterPartition item and the Random Index Pack, else by walking the KLV items from the header partition to the end of the file; when that walk cannot finish, MxfFooterNotLocated is reported instead. ST 2067-5 §5.3 makes the same demand of every IMF track file that is not being written.";
+
+/// A Run-In precedes the Header Partition of a file with a Generalized Operational Pattern (§6.2.1).
+pub static RunInPresent: Rule<E> = Rule {
+    name: "RunInPresent",
+    category: Category::Container,
+    description: "A Run-In precedes the Header Partition; a Run-In shall not be present in Generalized Operational Patterns (§6.2.1).",
+    example: Some("An OP1a track file whose header partition pack starts at byte 512, after 512 bytes of run-in."),
+    editions: &[
+        checked(E::V2011, "6.2.1", Shall).interpret(RUN_IN, None),
+        checked(E::V2019, "6.2.1", Shall).interpret(RUN_IN, None),
+    ],
+};
+
+const RUN_IN: &str = "Checked when the Operational Pattern UL is a Generalized one (§8.3.3). ST 2067-5 §5.3 also requires the header partition of every IMF track file to start at the first byte, with no run-in.";
+
+/// Bit 0 (marker bit) of byte 15 of a Generalized Operational Pattern UL is not 1 (§8.3.3 Table 11).
+pub static OperationalPatternMarkerBit: Rule<E> = Rule {
+    name: "OperationalPatternMarkerBit",
+    category: Category::Container,
+    description: "Bit 0 of byte 15 (the qualifier byte) of a Generalized Operational Pattern UL is the marker bit and shall be 1 (§8.3.3 Table 11).",
+    example: Some("Operational Pattern UL 060e2b34.04010102.0d010201.01010000: qualifier 00h clears the marker bit."),
+    editions: &[
+        checked(E::V2011, "8.3.3", Shall).interpret(MARKER, None),
+        checked(E::V2019, "8.3.3", Shall).interpret(MARKER, None),
+    ],
+};
+
+const MARKER: &str = "§8.3.3: the values of byte 15 \"shall be defined according to the entries in\" Table 11, which sets bit 0 to 1. Checked on the header partition pack when the Operational Pattern is a Generalized one.";
+
+/// A Sequence on a Timeline Track has a Duration other than the sum of its Structural Components' Durations (Annex B.9).
+pub static SequenceDurationMismatch: Rule<E> = Rule {
+    name: "SequenceDurationMismatch",
+    category: Category::Container,
+    description: "The Duration of a Sequence strongly referenced from a Timeline Track shall equal the sum of the Durations of all its Structural Components (Annex B.9).",
+    example: Some("A Sequence with Duration 1000 on the essence Timeline Track holding a single Source Clip with Duration 999."),
+    editions: &[
+        checked(E::V2011, "B.9", Shall).interpret(SEQUENCE_SUM, None),
+        checked(E::V2019, "B.9", Shall).interpret(SEQUENCE_SUM, None),
+    ],
+};
+
+const SEQUENCE_SUM: &str = "Not checked when the Sequence or one of its Structural Components has no Duration, the distinguished value -1 (unknown, Annex B.8) or a value that does not parse.";
+
+/// A Structural Component on a Static Track carries a Duration (Annex B.8).
+pub static StaticTrackComponentDuration: Rule<E> = Rule {
+    name: "StaticTrackComponentDuration",
+    category: Category::Container,
+    description: "If a Structural Component is strongly referenced from a Static Track, its Duration property shall be omitted (Annex B.8).",
+    example: Some("A Static Track whose Sequence carries Duration 0."),
+    editions: &[
+        checked(E::V2011, "B.8", Shall).interpret(STATIC, None),
+        checked(E::V2019, "B.8", Shall).interpret(STATIC, None),
+    ],
+};
+
+const STATIC: &str = "Applied to the Sequence of the Static Track and to the Structural Components of that Sequence, as StructuralComponentDurationMissing is for Timeline Tracks.";
 
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
@@ -137,4 +223,10 @@ pub static ALL: &[&dyn AnyRule] = &[
     &FileDescriptorEssenceContainerMissing,
     &PrefaceEssenceContainersIncomplete,
     &PartitionEssenceContainersIncomplete,
+    &OpenPartitionEssenceContainersIncomplete,
+    &FooterPartitionMissing,
+    &RunInPresent,
+    &OperationalPatternMarkerBit,
+    &SequenceDurationMismatch,
+    &StaticTrackComponentDuration,
 ];

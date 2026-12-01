@@ -157,15 +157,19 @@ pub fn parse_mxf_header_info(path: &Path) -> Result<MxfHeaderInfo> {
 ///
 /// Reads only the Header Partition Pack KLV triplet. Does not seek.
 pub fn parse_mxf_header_info_from_reader<R: Read>(reader: &mut R) -> Result<MxfHeaderInfo> {
-    // ── Step 1: Read KLV key (16 bytes) ──────────────────────────────────────
+    // ── Step 1: Read KLV key (16 bytes), after any Run-In ────────────────────
     let mut key = [0u8; 16];
-    reader.read_exact(&mut key).map_err(|e| {
+    let not_mxf_on_eof = |e: std::io::Error| {
         if e.kind() == std::io::ErrorKind::UnexpectedEof {
             MxfParseError::NotMxf
         } else {
             MxfParseError::Io(e)
         }
-    })?;
+    };
+    skip_run_in(reader, &mut key[..RUN_IN_KEY_PREFIX.len()]).map_err(not_mxf_on_eof)?;
+    reader
+        .read_exact(&mut key[RUN_IN_KEY_PREFIX.len()..])
+        .map_err(not_mxf_on_eof)?;
 
     // Verify it is an MXF Header Partition Pack key.
     // SMPTE ST 377-1 §7.1 — all partition pack keys share the same 12-byte prefix:
@@ -257,6 +261,35 @@ pub fn parse_mxf_header_info_from_reader<R: Read>(reader: &mut R) -> Result<MxfH
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+/// The first 11 bytes of a Partition Pack key, which a decoder looks for
+/// past a Run-In (ST 377-1 §6.5).
+const RUN_IN_KEY_PREFIX: [u8; 11] = [
+    0x06, 0x0E, 0x2B, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0D, 0x01, 0x02,
+];
+
+/// ST 377-1 §6.5: "The Run-In sequence shall be less than 65536 bytes long
+/// and shall not contain the first 11 bytes of the Partition Pack label."
+const MAX_RUN_IN: usize = 65535;
+
+/// Read up to and including the first 11 bytes of the Partition Pack key
+/// into `prefix` (11 bytes), skipping a Run-In of at most [`MAX_RUN_IN`]
+/// bytes. When the prefix is not found within that bound, `prefix` holds
+/// the 11 bytes at the end of the bound and the caller's key check rejects
+/// them. Reads at most `MAX_RUN_IN + 11` bytes.
+fn skip_run_in<R: Read>(reader: &mut R, prefix: &mut [u8]) -> std::io::Result<()> {
+    debug_assert_eq!(prefix.len(), RUN_IN_KEY_PREFIX.len());
+    reader.read_exact(prefix)?;
+    let mut skipped = 0;
+    while prefix != RUN_IN_KEY_PREFIX && skipped < MAX_RUN_IN {
+        let mut next = [0u8; 1];
+        reader.read_exact(&mut next)?;
+        prefix.copy_within(1.., 0);
+        prefix[prefix.len() - 1] = next[0];
+        skipped += 1;
+    }
+    Ok(())
+}
 
 /// Read a BER-encoded length from `reader`.
 /// `key_offset` is used for error messages (byte offset of the key start).
@@ -509,5 +542,62 @@ mod tests {
         for ec in &info.essence_containers {
             println!("EC: {ec}");
         }
+    }
+
+    const OP1A: [u8; 16] = [
+        0x06, 0x0E, 0x2B, 0x34, 0x04, 0x01, 0x01, 0x02, 0x0D, 0x01, 0x02, 0x01, 0x01, 0x01, 0x09,
+        0x00,
+    ];
+
+    /// ST 377-1 §6.5: the header partition pack is found past a Run-In, so a
+    /// file with one is not "not MXF" (its Run-In is a §6.2.1 matter).
+    #[test]
+    fn header_partition_pack_after_run_in_is_parsed() {
+        for run_in in [1usize, 512, MAX_RUN_IN] {
+            let mut stream = vec![0u8; run_in];
+            stream.extend(make_minimal_mxf_stream(OP1A));
+            let info = parse_mxf_header_info_from_reader(&mut Cursor::new(stream))
+                .unwrap_or_else(|e| panic!("run-in {run_in}: {e}"));
+            assert_eq!(info.version, (1, 3));
+        }
+    }
+
+    /// A Run-In of 65536 bytes or more is past the bound: not MXF.
+    #[test]
+    fn run_in_past_the_bound_is_not_mxf() {
+        let mut stream = vec![0u8; MAX_RUN_IN + 1];
+        stream.extend(make_minimal_mxf_stream(OP1A));
+        assert!(matches!(
+            parse_mxf_header_info_from_reader(&mut Cursor::new(stream)),
+            Err(MxfParseError::NotMxf)
+        ));
+    }
+
+    /// Arbitrary bytes, with and without a partition key prefix somewhere,
+    /// never panic, and the scan stops at the Run-In bound.
+    #[test]
+    fn run_in_scan_is_total_and_bounded() {
+        let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        for round in 0..64 {
+            let len = (next() % 4096) as usize;
+            let mut bytes: Vec<u8> = (0..len).map(|_| next() as u8).collect();
+            if round % 2 == 0 && len > 40 {
+                let at = (next() as usize) % (len - 20);
+                bytes[at..at + 11].copy_from_slice(&RUN_IN_KEY_PREFIX);
+            }
+            let _ = parse_mxf_header_info_from_reader(&mut Cursor::new(bytes));
+        }
+        // An endless stream: the scan gives up after the bound.
+        let mut endless = std::io::repeat(0u8);
+        assert!(matches!(
+            parse_mxf_header_info_from_reader(&mut endless),
+            Err(MxfParseError::NotMxf)
+        ));
     }
 }

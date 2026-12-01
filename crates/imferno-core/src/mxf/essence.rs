@@ -2,10 +2,12 @@
 //! SMPTE-reference `regxmllib` port, verified semantically identical
 //! to its Java counterpart across 75 real-world IMF MXFs).
 //!
-//! This module covers the partition-pack layer that enforces
-//! ST 377-1 §8.3.3 (OP1a operational pattern) and ST 2067-5:2013
-//! §5.1.5 (partition pack exclusivity) — the foundational essence
-//! constraints SMPTE compliance requires.
+//! This module covers the partition-pack layer: the operational pattern
+//! (ST 2067-2 §5.1.1, ST 2067-5 §5.2.1, ST 377-1 §8.3.3 marker bit), the
+//! partition order and status (ST 377-1 §6.2.4, §6.2.5), the Run-In
+//! (§6.2.1), the footer partition (§6.2.7), the EssenceContainers batches
+//! against the File Descriptors (§7.1), and the KAG size and essence
+//! container label of an IMF Essence Component (ST 2067-5 §5.2.5, §5.2.2).
 //!
 //! Full header-metadata-set parsing (Preface, MaterialPackage,
 //! AudioChannelLabelSubDescriptor, etc.) lives in `mxf::metadata`
@@ -43,11 +45,239 @@ const OP1A_UL_BYTES: [u8; 16] = [
 /// identity is bytes 13-14 (item and package complexity 01 01).
 const OP_UL_MATCH_MASK: u128 = 0xffff_ffff_ff00_ff00_ffff_ffff_ffff_0000;
 
-/// Low nibble of OP UL byte 15 for an IMF Essence Component: ST 2067-5
-/// §5.2.1 sets bit 1 (internal essence), bit 2 (stream file) and bit 3
-/// (uni-track) to 0; ST 377-1 Table 11 sets marker bit 0 to 1. Bits 4-7 are
-/// reserved and not checked.
-const OP_QUALIFIER_IMF: u8 = 0x01;
+/// The OP UL byte 15 bits ST 2067-5 §5.2.1 sets to 0 for an IMF Essence
+/// Component: bit 1 (internal essence), bit 2 (stream file) and bit 3
+/// (uni-track). Bit 0 is the ST 377-1 Table 11 marker bit, checked under
+/// ST 377-1; bits 4-7 are reserved and not checked.
+const OP_QUALIFIER_IMF_BITS: u8 = 0x0e;
+
+/// Whether an OP UL is a Generalized Operational Pattern (ST 377-1 §8.3.3
+/// Table 10): the OP label prefix (byte 8, the version, ignored) and bytes
+/// 13 and 14 (item and package complexity) in 01h-03h.
+fn is_generalized_op(ul: &[u8; 16]) -> bool {
+    const PREFIX: [u8; 12] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x00, 0x0d, 0x01, 0x02, 0x01,
+    ];
+    ul[..12]
+        .iter()
+        .zip(PREFIX)
+        .enumerate()
+        .all(|(i, (a, b))| i == 7 || *a == b)
+        && (1..=3).contains(&ul[12])
+        && (1..=3).contains(&ul[13])
+}
+
+/// The Generic Container multiple-wrappings label
+/// (060e2b34.0401010x.0d010301.027f01xx) some writers list next to the
+/// specific essence container label; it names no container of its own.
+fn is_multiple_wrappings_label(ul: &[u8; 16]) -> bool {
+    const PREFIX: [u8; 15] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x00, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x7f, 0x01,
+    ];
+    ul[..15]
+        .iter()
+        .zip(PREFIX)
+        .enumerate()
+        .all(|(i, (a, b))| i == 7 || *a == b)
+}
+
+/// Two ULs are the same label, the version byte (byte 8) ignored (ST 377-1
+/// §6.3 notes ST 336 allows it).
+fn same_label(a: &[u8; 16], b: &[u8; 16]) -> bool {
+    a.iter()
+        .zip(b)
+        .enumerate()
+        .all(|(i, (x, y))| i == 7 || x == y)
+}
+
+/// ST 377-1 §6.2.1 (Run-In) and §6.2.7 (Footer Partition), and the
+/// coverage notice when the footer could not be located.
+fn check_file_structure(
+    path: &Path,
+    header_offset: u64,
+    pack: &PartitionPack,
+    footer: &FooterSearch,
+    st377_1: St377_1Edition,
+) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+    let on_file =
+        |i: ValidationIssue| i.with_location(Location::new().with_file(path.to_path_buf()));
+    let generalized = is_generalized_op(pack.operational_pattern.as_bytes());
+    if generalized && header_offset > 0 {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st377_1::RunInPresent,
+                st377_1,
+                format!(
+                    "This MXF file starts with {header_offset} bytes before its header partition."
+                ),
+            )
+            .with_suggestion("Remove the bytes in front of the header partition.")
+            .with_detail(format!(
+                "MXF file at {} has a {header_offset}-byte Run-In before the Header Partition; \
+                 ST 377-1 §6.2.1: a Run-In shall not be present in Generalized Operational \
+                 Patterns (OP UL {})",
+                path.display(),
+                format_ul(pack.operational_pattern.as_bytes()),
+            )),
+        ));
+    }
+    match footer {
+        FooterSearch::Absent if generalized => issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st377_1::FooterPartitionMissing,
+                st377_1,
+                "This MXF file has no footer partition.",
+            )
+            .with_suggestion("The file may be truncated; re-export or re-transfer it.")
+            .with_detail(format!(
+                "MXF file at {}: no Footer Partition was found (FooterPartition item, Random \
+                 Index Pack and a walk of the KLV items to the end of the file); ST 377-1 §6.2.7 \
+                 requires it for Generalized Operational Patterns",
+                path.display(),
+            )),
+        )),
+        FooterSearch::Unknown => issues.push(on_file(
+            ValidationIssue::from_rule(
+                &imferno::MxfFooterNotLocated,
+                ImfernoEdition::Current,
+                "Not checked: the footer partition of this MXF file, as it could not be located.",
+            )
+            .with_detail(format!(
+                "MXF file at {}: the FooterPartition item and the Random Index Pack do not \
+                 point at a footer partition pack, and the KLV items could not be walked to the \
+                 end of the file. Footer presence (ST 377-1 §6.2.7), its essence container \
+                 batch (§7.1) and KAG size (ST 2067-5 §5.2.5) were not checked",
+                path.display(),
+            )),
+        )),
+        _ => {}
+    }
+    issues
+}
+
+/// ST 2067-5 §5.2.5 (KAG size 1, header and footer partition packs) and
+/// §5.2.2 (one essence container label, header partition pack).
+fn check_essence_component(
+    path: &Path,
+    header: &PartitionPack,
+    footer: Option<&PartitionPack>,
+    st2067_5_ed: St2067_5Edition,
+) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+    let on_file =
+        |i: ValidationIssue| i.with_location(Location::new().with_file(path.to_path_buf()));
+    for (which, pack) in std::iter::once(("header", header)).chain(footer.map(|f| ("footer", f))) {
+        if pack.kag_size != 1 {
+            issues.push(on_file(
+                ValidationIssue::from_rule(
+                    &st2067_5::KagSizeNotOne,
+                    st2067_5_ed,
+                    format!(
+                        "The {which} partition of this MXF file uses a KAG size of {}; IMF requires 1.",
+                        pack.kag_size
+                    ),
+                )
+                .with_detail(format!(
+                    "MXF file at {}: {which} partition pack KAGSize = {}; ST 2067-5 §5.2.5 \
+                     requires a KAG size of 1",
+                    path.display(),
+                    pack.kag_size,
+                )),
+            ));
+        }
+    }
+    let labels: Vec<&Ul> = header
+        .essence_containers
+        .iter()
+        .filter(|ul| !is_multiple_wrappings_label(ul.as_bytes()))
+        .collect();
+    if labels.len() > 1 {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st2067_5::EssenceContainerLabelNotSingle,
+                st2067_5_ed,
+                format!(
+                    "This MXF file lists {} essence container labels; IMF requires one.",
+                    labels.len()
+                ),
+            )
+            .with_detail(format!(
+                "MXF file at {}: the header partition pack EssenceContainers batch lists {}; \
+                 ST 2067-5 §5.2.2: IMF Essence Components shall each specify one essence \
+                 container label",
+                path.display(),
+                labels
+                    .iter()
+                    .map(|ul| format_ul(ul.as_bytes()))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            )),
+        ));
+    }
+    issues
+}
+
+/// ST 377-1 §7.1: the EssenceContainers batch of a partition pack contains
+/// every Essence Container value of the Top-Level File Packages' File
+/// Descriptors (`descriptor`). Shall for a Closed partition, should for an
+/// Open one. An empty batch is NoEssenceContainers; descriptor values that
+/// are not ULs are not compared.
+fn partition_batch_issue(
+    path: &Path,
+    pack: &PartitionPack,
+    descriptor: &[String],
+    st377_1: St377_1Edition,
+) -> Option<ValidationIssue> {
+    if pack.essence_containers.is_empty() {
+        return None;
+    }
+    let absent: Vec<&str> = descriptor
+        .iter()
+        .filter(|d| {
+            crate::mxf::audio_mca::parse_ul_bytes(d).is_some_and(|d| {
+                !pack
+                    .essence_containers
+                    .iter()
+                    .any(|b| same_label(b.as_bytes(), &d))
+            })
+        })
+        .map(String::as_str)
+        .collect();
+    if absent.is_empty() {
+        return None;
+    }
+    let which = match pack.kind {
+        PartitionKind::Header => "header",
+        PartitionKind::Footer => "footer",
+        _ => "body",
+    };
+    let rule = if is_open(pack.status) {
+        &st377_1::OpenPartitionEssenceContainersIncomplete
+    } else {
+        &st377_1::PartitionEssenceContainersIncomplete
+    };
+    Some(
+        ValidationIssue::from_rule(
+            rule,
+            st377_1,
+            format!("The {which} partition of this MXF file does not list its essence container."),
+        )
+        .with_detail(format!(
+            "MXF file at {}: the {which} partition pack ({:?}) EssenceContainers batch ({}) does \
+             not contain the Essence Container {} of the File Descriptor (ST 377-1 §7.1)",
+            path.display(),
+            pack.status,
+            pack.essence_containers
+                .iter()
+                .map(|ul| format_ul(ul.as_bytes()))
+                .collect::<Vec<_>>()
+                .join(", "),
+            absent.join(", "),
+        ))
+        .with_location(Location::new().with_file(path.to_path_buf())),
+    )
+}
 
 /// Validate an MXF file against the partition-pack-level rules of
 /// ST 2067-2 §5.1.1 and ST 377-1 §6. Returns a catalogue of
@@ -62,18 +292,25 @@ pub fn validate_mxf_essence(
     st377_1: St377_1Edition,
 ) -> Vec<ValidationIssue> {
     let reader = crate::storage::fs::open_regular_file(path).map(std::io::BufReader::new);
-    validate_mxf_essence_from_reader(reader, path, spec_ed, st377_1)
+    validate_mxf_essence_from_reader(reader, path, spec_ed, st377_1, None)
 }
 
 /// [`validate_mxf_essence`] on a reader already opened on the file (or the
 /// error opening it); `path` names the file in the findings. The package
 /// validator opens each track file once, inside the package, and passes
 /// that handle here.
+///
+/// `descriptor_containers` are the Essence Container values of the File
+/// Descriptors of the Top-Level File Packages (from the header metadata,
+/// [`crate::mxf::structural::Structure::top_level_containers`]); the
+/// partition pack batches are compared with them (ST 377-1 §7.1). `None`
+/// when the header metadata could not be read: the comparison is skipped.
 pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
     reader: std::io::Result<R>,
     path: &Path,
     spec_ed: St2067_2Edition,
     st377_1: St377_1Edition,
+    descriptor_containers: Option<&[String]>,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
     let mut reader = match reader {
@@ -85,13 +322,13 @@ pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
     };
     match parse_header_pack(&mut reader) {
         Ok((header_offset, pack)) => {
+            let footer = locate_footer(&mut reader, header_offset, &pack);
             // ST 377-1 §6.2.4: an Open header partition is fine when a
-            // Closed footer partition carries header metadata. Only look
-            // for the footer when the header is Open. If the footer cannot
-            // be located reliably, the file's status is undetermined and
-            // the header is not flagged.
+            // Closed footer partition carries header metadata. If the
+            // footer cannot be located reliably, the file's status is
+            // undetermined and the header is not flagged.
             let file_is_open = is_open(pack.status)
-                && match locate_footer(&mut reader, header_offset, &pack) {
+                && match &footer {
                     FooterSearch::Found(footer) => {
                         is_open(footer.status) || footer.header_byte_count == 0
                     }
@@ -105,6 +342,28 @@ pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
                 spec_ed,
                 st377_1,
             ));
+            let found = match &footer {
+                FooterSearch::Found(f) => Some(f),
+                _ => None,
+            };
+            issues.extend(check_file_structure(
+                path,
+                header_offset,
+                &pack,
+                &footer,
+                st377_1,
+            ));
+            issues.extend(check_essence_component(
+                path,
+                &pack,
+                found,
+                St2067_5Edition::for_core(spec_ed),
+            ));
+            if let Some(descriptor) = descriptor_containers {
+                for partition in std::iter::once(&pack).chain(found) {
+                    issues.extend(partition_batch_issue(path, partition, descriptor, st377_1));
+                }
+            }
         }
         Err(e) => {
             issues.push(parse_failure_issue(path, &e));
@@ -299,7 +558,12 @@ fn walk_to_footer<R: Read + Seek>(reader: &mut R, header_offset: u64) -> FooterS
                     return FooterSearch::Found(pack);
                 }
                 Ok(_) => {}
-                Err(_) => return FooterSearch::Unknown,
+                // A footer key whose pack does not parse: undetermined.
+                Err(_) if key[13] == 0x04 => return FooterSearch::Unknown,
+                // Another partition the parser does not model (a Generic
+                // Stream Partition, 03h 11h, carries timed-text resources):
+                // step over it like any other KLV item.
+                Err(_) => {}
             }
         }
         let Some(next) = pos
@@ -383,9 +647,9 @@ fn check_partition_pack(
             .with_location(Location::new().with_file(path.to_path_buf())),
         );
     } else {
-        // ST 2067-5 §5.2.1: qualifier bits of an IMF Essence Component.
+        // ST 2067-5 §5.2.1: qualifier bits 1-3 of an IMF Essence Component.
         let qualifier = pack.operational_pattern.as_bytes()[14];
-        if qualifier & 0x0f != OP_QUALIFIER_IMF {
+        if qualifier & OP_QUALIFIER_IMF_BITS != 0 {
             issues.push(
                 ValidationIssue::from_rule(
                     &st2067_5::OperationalPatternQualifier,
@@ -394,13 +658,35 @@ fn check_partition_pack(
 .with_detail(format!(
                         "MXF file at {} uses Operational Pattern qualifier {:#04x}; ST 2067-5 \
                          §5.2.1 requires internal essence, stream file and uni-track \
-                         (bits 1-3 = 0, low nibble 0x1)",
+                         (bits 1-3 = 0)",
                         path.display(),
                         qualifier,
                     ))
                 .with_location(Location::new().with_file(path.to_path_buf())),
             );
         }
+    }
+
+    // ST 377-1 §8.3.3 Table 11: bit 0 of byte 15 of a Generalized OP UL is
+    // the marker bit, 1.
+    let qualifier = pack.operational_pattern.as_bytes()[14];
+    if is_generalized_op(pack.operational_pattern.as_bytes()) && qualifier & 0x01 == 0 {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st377_1::OperationalPatternMarkerBit,
+                st377_1,
+                "The Operational Pattern label of this MXF file has its marker bit cleared.",
+            )
+            .with_suggestion("Set bit 0 of byte 15 of the Operational Pattern label to 1.")
+            .with_detail(format!(
+                "MXF file at {} uses Operational Pattern UL {} with qualifier {:#04x}; \
+                 ST 377-1 §8.3.3 Table 11 sets bit 0 (marker bit) to 1",
+                path.display(),
+                format_ul(pack.operational_pattern.as_bytes()),
+                qualifier,
+            ))
+            .with_location(Location::new().with_file(path.to_path_buf())),
+        );
     }
 
     // ST 377-1 §6.2.5: the Header Partition may be Open or Closed.
@@ -586,11 +872,21 @@ mod tests {
         // Synthetic Closed-Complete header partition with OP1a UL +
         // non-zero header metadata count → should fire only the
         // informational "essence containers detected" diagnostic.
+        // A footer partition follows (ST 377-1 §6.2.7).
         let mut buf = Vec::new();
         let mut key = Vec::new();
         write_partition_key(&mut key, 0x02, 0x04); // header, closed+complete
-        let value = synthetic_header_partition(&OP1A_UL_BYTES, 1024);
+        let header_len = synthetic_header_partition(&OP1A_UL_BYTES, 1024).len();
+        let footer_at = (16 + 5 + header_len) as u64;
+        let value = synthetic_partition(&OP1A_UL_BYTES, 1024, footer_at);
         write_klv(&mut buf, &key, &value);
+        let mut footer_key = Vec::new();
+        write_partition_key(&mut footer_key, 0x04, 0x04); // footer, closed+complete
+        write_klv(
+            &mut buf,
+            &footer_key,
+            &synthetic_partition(&OP1A_UL_BYTES, 0, footer_at),
+        );
         let tmp = dump_to_temp(&buf);
         let issues = validate_mxf_essence(tmp.path(), St2067_2Edition::V2016);
         let non_info: Vec<_> = issues
@@ -1011,5 +1307,226 @@ mod tests {
             "missing file should produce OpenFailed, got: {:#?}",
             issues
         );
+    }
+
+    const WAV_CLIP: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x06, 0x02,
+        0x00,
+    ];
+    const J2K_FRAME: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x07, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x0c, 0x01,
+        0x00,
+    ];
+    const MULTIPLE_WRAPPINGS: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x03, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x7f, 0x01,
+        0x00,
+    ];
+
+    /// Partition pack value: `kag`, FooterPartition `footer`, OP1a, `ecs`.
+    fn pack_value(kag: u32, footer: u64, ecs: &[[u8; 16]]) -> Vec<u8> {
+        let mut v = Vec::new();
+        v.extend_from_slice(&1u16.to_be_bytes());
+        v.extend_from_slice(&3u16.to_be_bytes());
+        v.extend_from_slice(&kag.to_be_bytes());
+        v.extend_from_slice(&0u64.to_be_bytes()); // this
+        v.extend_from_slice(&0u64.to_be_bytes()); // previous
+        v.extend_from_slice(&footer.to_be_bytes());
+        v.extend_from_slice(&1024u64.to_be_bytes()); // header byte count
+        v.extend_from_slice(&0u64.to_be_bytes());
+        v.extend_from_slice(&0u32.to_be_bytes());
+        v.extend_from_slice(&0u64.to_be_bytes());
+        v.extend_from_slice(&0u32.to_be_bytes());
+        v.extend_from_slice(&OP1A_QUALIFIED);
+        v.extend_from_slice(&(ecs.len() as u32).to_be_bytes());
+        v.extend_from_slice(&16u32.to_be_bytes());
+        for ec in ecs {
+            v.extend_from_slice(ec);
+        }
+        v
+    }
+
+    /// OP1a with the IMF qualifier (marker bit set, bits 1-3 clear).
+    const OP1A_QUALIFIED: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x01, 0x01,
+        0x00,
+    ];
+
+    /// A header partition (status byte `status`) and a Closed Complete
+    /// footer partition, both with `ecs` and `kag`, optionally after a
+    /// Generic Stream Partition.
+    fn track_file(status: u8, kag: u32, ecs: &[[u8; 16]], generic_stream: bool) -> Vec<u8> {
+        let header_len = 16 + 5 + pack_value(kag, 0, ecs).len();
+        let gs_len = if generic_stream { 16 + 5 + 104 } else { 0 };
+        let footer_at = (header_len + gs_len) as u64;
+        let mut buf = Vec::new();
+        let mut key = Vec::new();
+        write_partition_key(&mut key, 0x02, status);
+        write_klv(&mut buf, &key, &pack_value(kag, footer_at, ecs));
+        if generic_stream {
+            let mut gs = Vec::new();
+            write_partition_key(&mut gs, 0x03, 0x11);
+            write_klv(&mut buf, &gs, &[0u8; 104]);
+        }
+        let mut footer = Vec::new();
+        write_partition_key(&mut footer, 0x04, 0x04);
+        write_klv(&mut buf, &footer, &pack_value(kag, footer_at, ecs));
+        buf
+    }
+
+    fn run(bytes: Vec<u8>, descriptor: &[[u8; 16]]) -> Vec<ValidationIssue> {
+        let descriptor: Vec<String> = descriptor
+            .iter()
+            .map(|ul| format!("urn:smpte:ul:{}", format_ul(ul)))
+            .collect();
+        validate_mxf_essence_from_reader(
+            Ok(std::io::Cursor::new(bytes)),
+            Path::new("t.mxf"),
+            St2067_2Edition::V2020,
+            St377_1Edition::V2011,
+            Some(&descriptor),
+        )
+        .into_iter()
+        .filter(|i| i.severity != Severity::Info)
+        .collect()
+    }
+
+    fn codes(issues: &[ValidationIssue]) -> Vec<&str> {
+        issues.iter().map(|i| i.code.as_str()).collect()
+    }
+
+    #[test]
+    fn conformant_track_file_passes() {
+        assert!(run(track_file(0x04, 1, &[WAV_CLIP], false), &[WAV_CLIP]).is_empty());
+    }
+
+    /// ST 377-1 §7.1: Closed partitions shall list the descriptor's
+    /// container (header and footer); an Open header should.
+    #[test]
+    fn partition_batch_against_the_descriptor() {
+        let issues = run(track_file(0x04, 1, &[WAV_CLIP], false), &[J2K_FRAME]);
+        assert_eq!(
+            codes(&issues),
+            [
+                "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+                "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete"
+            ]
+        );
+        assert!(issues.iter().all(|i| i.severity == Severity::Error));
+        // Open Complete header (03h), Closed footer.
+        let issues = run(track_file(0x03, 1, &[WAV_CLIP], false), &[J2K_FRAME]);
+        assert_eq!(
+            codes(&issues),
+            [
+                "ST377-1:2011:7.1/OpenPartitionEssenceContainersIncomplete",
+                "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete"
+            ]
+        );
+        assert_eq!(issues[0].severity, Severity::Warning);
+    }
+
+    /// The version byte (byte 8) is not compared.
+    #[test]
+    fn partition_batch_ignores_the_version_byte() {
+        let mut v = WAV_CLIP;
+        v[7] = 0x0d;
+        assert!(run(track_file(0x04, 1, &[WAV_CLIP], false), &[v]).is_empty());
+    }
+
+    /// ST 2067-5 §5.2.5: KAG size 1, in the header and the footer.
+    #[test]
+    fn kag_size_not_one() {
+        let issues = run(track_file(0x04, 512, &[WAV_CLIP], false), &[WAV_CLIP]);
+        assert_eq!(
+            codes(&issues),
+            [
+                "ST2067-5:2020:5.2.5/KagSizeNotOne",
+                "ST2067-5:2020:5.2.5/KagSizeNotOne"
+            ]
+        );
+    }
+
+    /// ST 2067-5 §5.2.2: one essence container label; the multiple-wrappings
+    /// label is not counted.
+    #[test]
+    fn one_essence_container_label() {
+        let issues = run(
+            track_file(0x04, 1, &[WAV_CLIP, J2K_FRAME], false),
+            &[WAV_CLIP],
+        );
+        assert_eq!(
+            codes(&issues),
+            ["ST2067-5:2020:5.2.2/EssenceContainerLabelNotSingle"]
+        );
+        let ok = track_file(0x04, 1, &[MULTIPLE_WRAPPINGS, WAV_CLIP], false);
+        assert!(run(ok, &[WAV_CLIP]).is_empty());
+    }
+
+    /// A Generic Stream Partition (03h 11h) does not stop the walk to the
+    /// footer: with the FooterPartition item pointing nowhere, the footer is
+    /// still found.
+    #[test]
+    fn footer_found_past_a_generic_stream_partition() {
+        let mut bytes = track_file(0x04, 1, &[WAV_CLIP], true);
+        // FooterPartition item (value offset 24) points past the file.
+        bytes[21 + 24..21 + 32].copy_from_slice(&u64::MAX.to_be_bytes());
+        assert!(run(bytes, &[WAV_CLIP]).is_empty());
+    }
+
+    /// ST 377-1 §6.2.7 and the coverage notice when the footer cannot be
+    /// located.
+    #[test]
+    fn footer_missing_or_not_located() {
+        let bytes = track_file(0x04, 1, &[WAV_CLIP], false);
+        let header_len = 16 + 5 + pack_value(1, 0, &[WAV_CLIP]).len();
+        let issues = run(bytes[..header_len].to_vec(), &[WAV_CLIP]);
+        assert_eq!(
+            codes(&issues),
+            ["ST377-1:2011:6.2.7/FooterPartitionMissing"]
+        );
+        let issues = run(bytes[..header_len + 10].to_vec(), &[WAV_CLIP]);
+        assert_eq!(codes(&issues), ["IMFERNO:Mxf/MxfFooterNotLocated"]);
+    }
+
+    /// ST 377-1 §6.2.1: no Run-In with a Generalized OP.
+    #[test]
+    fn run_in_is_reported() {
+        let mut bytes = vec![0u8; 100];
+        let mut file = track_file(0x04, 1, &[WAV_CLIP], false);
+        // The offsets in the file are relative to the header partition.
+        bytes.append(&mut file);
+        let issues = run(bytes, &[WAV_CLIP]);
+        assert_eq!(codes(&issues), ["ST377-1:2011:6.2.1/RunInPresent"]);
+    }
+
+    /// Bit 0 of the qualifier is an ST 377-1 matter, bits 1-3 ST 2067-5.
+    #[test]
+    fn qualifier_and_marker_bit() {
+        let qualifier_at = 21 + 64 + 14;
+        let mut bytes = track_file(0x04, 1, &[WAV_CLIP], false);
+        bytes[qualifier_at] = 0x00;
+        assert_eq!(
+            codes(&run(bytes, &[WAV_CLIP])),
+            ["ST377-1:2011:8.3.3/OperationalPatternMarkerBit"]
+        );
+        let mut bytes = track_file(0x04, 1, &[WAV_CLIP], false);
+        bytes[qualifier_at] = 0x09;
+        assert_eq!(
+            codes(&run(bytes, &[WAV_CLIP])),
+            ["ST2067-5:2020:5.2.1/OperationalPatternQualifier"]
+        );
+    }
+
+    /// Truncations and byte flips of a track file never panic.
+    #[test]
+    fn partition_checks_are_total() {
+        let file = track_file(0x03, 1, &[WAV_CLIP, MULTIPLE_WRAPPINGS], true);
+        for end in 0..file.len() {
+            let _ = run(file[..end].to_vec(), &[J2K_FRAME]);
+        }
+        for at in 0..file.len() {
+            let mut flipped = file.clone();
+            flipped[at] ^= 0xff;
+            let _ = run(flipped, &[J2K_FRAME]);
+        }
     }
 }

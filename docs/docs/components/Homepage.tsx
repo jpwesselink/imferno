@@ -139,15 +139,15 @@ export default function Homepage() {
         <div className="table-wrap">
           <table className="std-table">
             <thead>
-              <tr><th>Standard</th><th>Title</th><th>Editions</th><th>Status</th></tr>
+              <tr><th>Standard</th><th className="col-title">Title</th><th>Editions</th><th>Status</th></tr>
             </thead>
             <tbody>
               {standards.map((s) => (
                 <tr key={s.doc}>
-                  <td>{s.doc}</td>
-                  <td>{s.title.replace(/^Interoperable Master Format — /, '')}</td>
+                  <td className="nowrap">{s.doc}</td>
+                  <td className="col-title">{s.title.replace(/^Interoperable Master Format — /, '')}</td>
                   <td>{s.editions || '—'}</td>
-                  <td>
+                  <td className="nowrap">
                     <span className={`badge ${s.status === 'Complete' ? 'done' : s.status === 'Not checked' ? 'none' : 'partial'}`}>
                       {s.status}
                     </span>

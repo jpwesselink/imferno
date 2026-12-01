@@ -89,10 +89,6 @@
     {
       "label": "#130 fix/package-edition-from-cpls",
       "path": "/pr-130/"
-    },
-    {
-      "label": "#131 test/robust-timing-checks",
-      "path": "/pr-131/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -1,0 +1,362 @@
+//! Rule table: SMPTE ST 2067-50 (Application #5 ACES).
+//!
+//! One edition is published, ST 2067-50:2018. It normatively references
+//! ST 2065-5:2016 (§5.2: "An Image Track File shall conform to SMPTE ST
+//! 2065-5"), ST 2067-2:2016 (§5.1) and ST 2067-21:2016 (§8.2.4.5–8.2.4.8).
+//! Rules that rest on an ST 2065-5:2016 requirement carry the ST 2067-50
+//! clause that makes it apply (§5.2, or §8.2.1 for frame wrapping) and say
+//! which ST 2065-5:2016 table or clause they check.
+//!
+//! The descriptor rules are checked on the CPL copy of the Image Track
+//! File's descriptor: ST 2067-2:2016 §6.8 requires the entire File
+//! Descriptor, Sub Descriptors included, to be mapped into the CPL
+//! EssenceDescriptor. What only the essence shows (the ACES images, the
+//! Target Frame files) is not checked; the validator says so with
+//! `IMFERNO:Cpl/ApplicationNotFullyValidated`.
+//!
+//! Every row checked against the text of ST 2067-50:2018 and ST
+//! 2065-5:2016.
+
+#![allow(non_upper_case_globals)]
+
+use crate::diagnostics::rule::Strength::Shall;
+use crate::diagnostics::rule::{checked, AnyRule, Rule, Spec};
+use crate::diagnostics::Category;
+
+crate::diagnostics::rule::editions! {
+    /// Editions of SMPTE ST 2067-50 (Application #5 ACES) imferno knows.
+    pub enum St2067_50Edition for Spec::St2067_50 {
+        V2018 => "2018",
+    }
+}
+
+impl St2067_50Edition {
+    /// Human-readable edition name.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::V2018 => "ST 2067-50:2018",
+        }
+    }
+
+    /// The value §9.1 Table 15 requires ApplicationIdentification to include.
+    pub fn application_identification_uri(&self) -> &'static str {
+        match self {
+            Self::V2018 => "http://www.smpte-ra.org/ns/2067-50/2017",
+        }
+    }
+
+    /// The edition whose ApplicationIdentification value is `uri`.
+    pub fn from_application_identification(uri: &str) -> Option<Self> {
+        Self::ALL
+            .iter()
+            .copied()
+            .find(|e| e.application_identification_uri() == uri)
+    }
+}
+
+type E = St2067_50Edition;
+
+/// The ApplicationIdentification does not include the Application #5 value.
+pub static ApplicationIdentification: Rule<E> = Rule {
+    name: "ApplicationIdentification",
+    category: Category::Metadata,
+    description: "The ApplicationIdentification element shall include the value of Table 15 (§9.1).",
+    example: Some("<ApplicationIdentification>http://www.smpte-ra.org/schemas/2067-20/2016</ApplicationIdentification>  <!-- validated as Application #5 -->"),
+    editions: &[checked(E::V2018, "9.1", Shall).interpret(
+        "Reported only when Application #5 is validated for a CPL that does not list its value (the element absent, or the value not among its items): a CPL that lists it is the one that selects this validator.",
+        None,
+    )],
+};
+
+/// A Main Image Resource uses an essence descriptor other than RGBA.
+pub static ImageDescriptorNotRgba: Rule<E> = Rule {
+    name: "ImageDescriptorNotRgba",
+    category: Category::Video,
+    description: "The Top-Level File Package of an Image Track File shall reference an RGBA Picture Essence Descriptor (§8.2.1).",
+    example: Some("<EssenceDescriptor><Id>…</Id><r0:CDCIDescriptor>…</r0:CDCIDescriptor></EssenceDescriptor>  <!-- used by a MainImageSequence Resource -->"),
+    editions: &[checked(E::V2018, "8.2.1", Shall).interpret(
+        "Checked on the EssenceDescriptor each MainImageSequence Resource (or stereoscopic eye) names in SourceEncoding. For such a descriptor only the essence container, the picture essence coding, the transfer characteristic and the color primaries are checked further; the other item rules describe how an ACES RGBA descriptor is filled in.",
+        None,
+    )],
+};
+
+/// The essence container is not frame-wrapped ACES.
+pub static EssenceContainer: Rule<E> = Rule {
+    name: "EssenceContainer",
+    category: Category::Container,
+    description: "The image essence shall be frame-wrapped as specified in ST 2065-5 (§8.2.1): the descriptor's ContainerFormat shall be the MXF-GC Frame-wrapped ACES Pictures label 060e2b34.0401010d.0d010301.02190100 (ST 2065-5:2016 §8.1, Table 5).",
+    example: Some("<r1:ContainerFormat>urn:smpte:ul:060e2b34.0401010d.0d010301.02190200</r1:ContainerFormat>  <!-- clip-wrapped -->"),
+    editions: &[checked(E::V2018, "8.2.1", Shall).interpret(
+        "Byte 8 (registry version) of the label is not compared. An absent ContainerFormat is reported as well: the Essence Container item is required in every File Descriptor (ST 377-1) and ST 2067-2:2016 §6.8 maps the whole descriptor into the CPL.",
+        None,
+    )],
+};
+
+/// Picture Essence Coding is not an ACES picture coding label.
+pub static PictureEssenceCoding: Rule<E> = Rule {
+    name: "PictureEssenceCoding",
+    category: Category::Encoding,
+    description: "An Image Track File shall conform to ST 2065-5 (§5.2), whose Picture Essence Coding item shall be present and shall be the ACES uncompressed monoscopic label without alpha (060e2b34.0401010d.04010202.03040100) or with alpha (….03040200) (ST 2065-5:2016 §8.2, Table 10).",
+    example: Some("<r1:PictureCompression>urn:smpte:ul:060e2b34.0401010d.04010202.03010114</r1:PictureCompression>  <!-- JPEG 2000 -->"),
+    editions: &[checked(E::V2018, "5.2", Shall).interpret(
+        "Byte 8 (registry version) of the label is not compared. Whether the label's alpha matches the channels of the ACES images is not checked: the images are not read.",
+        None,
+    )],
+};
+
+/// Transfer Characteristic is absent or not linear.
+pub static TransferCharacteristic: Rule<E> = Rule {
+    name: "TransferCharacteristic",
+    category: Category::Video,
+    description: "An Image Track File shall conform to ST 2065-5 (§5.2), whose Transfer Characteristic item shall be present and shall be the linear label 060e2b34.04010106.04010101.01060000 (ST 2065-5:2016 §10.2.5, Table 10).",
+    example: Some("<r1:TransferCharacteristic>urn:smpte:ul:060e2b34.04010101.04010101.01020000</r1:TransferCharacteristic>  <!-- BT.709 -->"),
+    editions: &[checked(E::V2018, "5.2", Shall).interpret(
+        "Byte 8 (registry version) of the label is not compared.",
+        None,
+    )],
+};
+
+/// Color Primaries are absent or not the ACES primaries.
+pub static ColorPrimaries: Rule<E> = Rule {
+    name: "ColorPrimaries",
+    category: Category::Video,
+    description: "An Image Track File shall conform to ST 2065-5 (§5.2), whose Color Primaries item shall be present and shall be the ACES label 060e2b34.0401010d.04010101.03070000 (ST 2065-5:2016 §10.2.6, Table 10); the RGB values are ACES tristimulus values (COLOR.APP5.AP0 of clause 6.3.6).",
+    example: Some("<r1:ColorPrimaries>urn:smpte:ul:060e2b34.04010106.04010101.03030000</r1:ColorPrimaries>  <!-- BT.709 -->"),
+    editions: &[checked(E::V2018, "5.2", Shall).interpret(
+        "Byte 8 (registry version) of the label is not compared.",
+        None,
+    )],
+};
+
+/// A descriptor item ST 2065-5 does not allow is present.
+pub static DescriptorItemNotAllowed: Rule<E> = Rule {
+    name: "DescriptorItemNotAllowed",
+    category: Category::Video,
+    description: "An Image Track File shall conform to ST 2065-5 (§5.2), under which these descriptor items shall not be present: Signal Standard, StoredF2Offset, DisplayF2Offset, Active Format Descriptor, Alpha Transparency, Image Alignment Offset, Image Start Offset, Image End Offset, FieldDominance, Coding Equations (ST 2065-5:2016 Table 10) and Component Max Ref, Component Min Ref, Alpha Max Ref, Alpha Min Ref, Palette, PaletteLayout (Table 16).",
+    example: Some("<r1:AlphaTransparency>MinValueTransparent</r1:AlphaTransparency>"),
+    editions: &[checked(E::V2018, "5.2", Shall)],
+};
+
+/// Frame Layout is not full frame.
+pub static FrameLayout: Rule<E> = Rule {
+    name: "FrameLayout",
+    category: Category::Video,
+    description: "An Image Track File shall conform to ST 2065-5 (§5.2), whose Frame Layout item shall be 00h, full frame (ST 2065-5:2016 Table 10).",
+    example: Some("<r1:FrameLayout>SeparateFields</r1:FrameLayout>"),
+    editions: &[checked(E::V2018, "5.2", Shall).interpret(
+        "An absent Frame Layout is reported as well: the item is required in the Generic Picture Essence Descriptor (ST 377-1) and ST 2067-2:2016 §6.8 maps the whole descriptor into the CPL.",
+        None,
+    )],
+};
+
+/// The sampled area is not the stored area.
+pub static SampledArea: Rule<E> = Rule {
+    name: "SampledArea",
+    category: Category::Video,
+    description: "An Image Track File shall conform to ST 2065-5 (§5.2), under which Sampled Width and Sampled Height shall be absent or equal to Stored Width and Stored Height, and SampledXOffset and SampledYOffset absent or 0 (ST 2065-5:2016 Table 10).",
+    example: Some("<r1:StoredWidth>3840</r1:StoredWidth><r1:SampledWidth>3820</r1:SampledWidth>"),
+    editions: &[checked(E::V2018, "5.2", Shall)],
+};
+
+/// Video Line Map is absent or not {0, 0}.
+pub static VideoLineMap: Rule<E> = Rule {
+    name: "VideoLineMap",
+    category: Category::Video,
+    description: "An Image Track File shall conform to ST 2065-5 (§5.2), whose Video Line Map item shall be present and equal to {00h, 00h} (ST 2065-5:2016 Table 10).",
+    example: Some("<r1:VideoLineMap><r2:Int32>1</r2:Int32><r2:Int32>0</r2:Int32></r1:VideoLineMap>"),
+    editions: &[checked(E::V2018, "5.2", Shall).interpret(
+        "ST 2067-50:2018 references ST 2065-5:2016, so its Table 10 applies; the 2023 edition of ST 2065-5 says the item shall be ignored instead, but that edition is not the one Application #5 references.",
+        None,
+    )],
+};
+
+/// Scanning Direction is absent or not 00h.
+pub static ScanningDirection: Rule<E> = Rule {
+    name: "ScanningDirection",
+    category: Category::Video,
+    description: "An Image Track File shall conform to ST 2065-5 (§5.2), whose ScanningDirection item shall be present and equal to 00h, left to right and top to bottom (ST 2065-5:2016 Table 16).",
+    example: Some("<r0:RGBADescriptor>…</r0:RGBADescriptor>  <!-- no ScanningDirection -->"),
+    editions: &[checked(E::V2018, "5.2", Shall)],
+};
+
+/// Pixel Layout is not the B, G, R or A, B, G, R half-float layout.
+pub static PixelLayout: Rule<E> = Rule {
+    name: "PixelLayout",
+    category: Category::Video,
+    description: "An Image Track File shall conform to ST 2065-5 (§5.2), whose PixelLayout item shall be {'B',253,'G',253,'R',253,0,…} for ACES images with channels B, G, R, or {'A',253,'B',253,'G',253,'R',253,0,…} with channels A, B, G, R (ST 2065-5:2016 §10.3.1).",
+    example: Some("<r1:PixelLayout><r2:RGBAComponent><r2:Code>CompRed</r2:Code><r2:ComponentSize>16</r2:ComponentSize></r2:RGBAComponent>…</r1:PixelLayout>"),
+    editions: &[checked(E::V2018, "5.2", Shall).interpret(
+        "Checked against the two layouts; whether the layout matches the channels of the ACES images is not checked, the images are not read. Trailing CompNull entries of size 0 stand for the zero bytes. An absent PixelLayout is reported as well: the item is required in the RGBA Picture Essence Descriptor (ST 377-1) and ST 2067-2:2016 §6.8 maps the whole descriptor into the CPL.",
+        None,
+    )],
+};
+
+/// No ContainerConstraintsSubDescriptor on the image descriptor.
+pub static ContainerConstraintsSubDescriptorMissing: Rule<E> = Rule {
+    name: "ContainerConstraintsSubDescriptorMissing",
+    category: Category::Container,
+    description: "An Image Track File shall conform to ST 2065-5 (§5.2), whose essence container shall conform to ST 379-2 (ST 2065-5:2016 §5); an ST 379-2 encoder shall add a ContainerConstraintsSubDescriptor to the SubDescriptors of the top-most File Descriptor (ST 379-2:2010 §7).",
+    example: Some("<r1:SubDescriptors><r0:ACESPictureSubDescriptor>…</r0:ACESPictureSubDescriptor></r1:SubDescriptors>"),
+    editions: &[checked(E::V2018, "5.2", Shall).interpret(
+        "Checked on the CPL copy of the descriptor: ST 2067-2:2016 §6.8 maps the File Descriptor including its Sub Descriptors into the CPL, so a sub-descriptor missing there is missing in the Track File or was left out of the CPL; either breaks a shall.",
+        None,
+    )],
+};
+
+/// The frame rate is not n/d with n and d greater than zero.
+pub static FrameRate: Rule<E> = Rule {
+    name: "FrameRate",
+    category: Category::Timing,
+    description: "The frame rate shall be a rational number n/d, with n and d both UInt32 values greater than zero (§6.3.3).",
+    example: Some("<r1:SampleRate>0/1</r1:SampleRate>"),
+    editions: &[checked(E::V2018, "6.3.3", Shall).interpret(
+        "Checked on the SampleRate of the image descriptor (ST 2065-5:2016 §10.2.1 sets it to the edit rate) and the Edit Rate of the MainImageSequence Resources.",
+        None,
+    )],
+};
+
+/// The image essence characteristics change within the composition.
+pub static HomogeneousImageEssence: Rule<E> = Rule {
+    name: "HomogeneousImageEssence",
+    category: Category::Video,
+    description: "Within a composition, all image essence characteristics of clause 6.2 shall remain constant (§9.2): frame width and height, pixel encoding, frame structure, stereoscopy, frame rate, sampling, colour components and colorimetry.",
+    example: Some("Two Main Image Resources whose descriptors have StoredWidth 3840 and 4096."),
+    editions: &[checked(E::V2018, "9.2", Shall).interpret(
+        "Compared across the image descriptors the Main Image Resources use: Stored Width and Height, Frame Layout, SampleRate, PixelLayout (colour components and sampling), Picture Essence Coding, Transfer Characteristic and Color Primaries; and stereoscopic against monoscopic Resources. Items the Track Files carry but the CPL does not (the ACES image headers) are not compared.",
+        None,
+    )],
+};
+
+/// A Segment does not hold a whole number of audio samples.
+pub static SegmentDuration: Rule<E> = Rule {
+    name: "SegmentDuration",
+    category: Category::Timing,
+    description: "If the average number of audio samples per Composition Edit Unit is not an integer, each Segment shall last a whole number of audio samples (§9.4).",
+    example: Some("<EditRate>30000 1001</EditRate>  <!-- 48 kHz audio, a 7-frame Segment holds 11211.2 samples -->"),
+    editions: &[checked(E::V2018, "9.4", Shall).interpret(
+        "The audio sample rates are the AudioSampleRate items of the audio descriptors in the CPL. A Segment lasts as long as its first MainImageSequence: the sum over its Resources of (SourceDuration, or IntrinsicDuration minus EntryPoint) times RepeatCount.",
+        None,
+    )],
+};
+
+/// Some, but not all, ACES Mastering Display items are present.
+pub static MasteringDisplayItems: Rule<E> = Rule {
+    name: "MasteringDisplayItems",
+    category: Category::Video,
+    description: "Either all or none of ACES Mastering Display Primaries, White Point Chromaticity, Maximum Luminance and Minimum Luminance shall be present in an ACES Picture SubDescriptor (§8.2.4.1).",
+    example: Some("<r0:ACESPictureSubDescriptor><r1:ACESMasteringDisplayMaximumLuminance>1000000</r1:ACESMasteringDisplayMaximumLuminance></r0:ACESPictureSubDescriptor>"),
+    editions: &[checked(E::V2018, "8.2.4.1", Shall).interpret(
+        "Presence only: the syntax and semantics of the values (ST 2067-21:2016 Mastering Display items, §8.2.4.5–8.2.4.8) are not checked.",
+        None,
+    )],
+};
+
+/// More than 500 Target Frames in one Image Track File.
+pub static TargetFrameCount: Rule<E> = Rule {
+    name: "TargetFrameCount",
+    category: Category::Container,
+    description: "There shall be no more than 500 Target Frames per Image Track File (§8.2.1).",
+    example: Some("An RGBA descriptor with 501 TargetFrameSubDescriptors."),
+    editions: &[checked(E::V2018, "8.2.1", Shall).interpret(
+        "Counted as the TargetFrameSubDescriptors of the descriptor: there is one per Target Frame Ancillary Resource (§8.2.5.1). The Generic Stream Partitions themselves are not read.",
+        None,
+    )],
+};
+
+/// A Target Frame SubDescriptor lacks a required item.
+pub static TargetFrameItemsMissing: Rule<E> = Rule {
+    name: "TargetFrameItemsMissing",
+    category: Category::Container,
+    description: "A Target Frame SubDescriptor shall contain the items of Table 7 (§8.2.5.3): Target Frame Ancillary Resource ID, Media Type, Target Frame Index, Target Frame Transfer Characteristic, Target Frame Color Primaries, Target Frame Component Max Ref, Target Frame Component Min Ref and Target Frame Essence Stream ID.",
+    example: Some("<r0:TargetFrameSubDescriptor><r1:MediaType>image/tiff</r1:MediaType></r0:TargetFrameSubDescriptor>"),
+    editions: &[checked(E::V2018, "8.2.5.3", Shall).interpret(
+        "The items Table 7 marks required are checked; ACES Picture SubDescriptor Instance ID and Target Frame Viewing Environment are optional.",
+        None,
+    )],
+};
+
+/// The Ancillary Resource ID is not a version 5 UUID.
+pub static TargetFrameAncillaryResourceId: Rule<E> = Rule {
+    name: "TargetFrameAncillaryResourceId",
+    category: Category::Container,
+    description: "The Target Frame Ancillary Resource ID shall be a version 5 UUID (§8.2.5.4).",
+    example: Some("<r1:TargetFrameAncillaryResourceID>urn:uuid:95bd2921-d072-4155-a5d3-4e36a2b8da6a</r1:TargetFrameAncillaryResourceID>  <!-- version 4 -->"),
+    editions: &[checked(E::V2018, "8.2.5.4", Shall).interpret(
+        "Only the UUID version is checked; that it is the SHA-1 name-based UUID of the Target Frame file is not, as the Ancillary Resource is not read.",
+        None,
+    )],
+};
+
+/// The Media Type is not image/tiff or image/png.
+pub static TargetFrameMediaType: Rule<E> = Rule {
+    name: "TargetFrameMediaType",
+    category: Category::Container,
+    description:
+        "The Media Type of a Target Frame shall be image/tiff or image/png (§8.2.5.5, Table 8).",
+    example: Some("<r1:MediaType>image/jpeg</r1:MediaType>"),
+    editions: &[checked(E::V2018, "8.2.5.5", Shall)],
+};
+
+/// The Target Frame Index points past the image essence.
+pub static TargetFrameIndex: Rule<E> = Rule {
+    name: "TargetFrameIndex",
+    category: Category::Container,
+    description: "The Target Frame Index shall be the index, counted from zero, of a frame of the image essence (§8.2.5.6).",
+    example: Some("<r1:TargetFrameIndex>4</r1:TargetFrameIndex>  <!-- the essence has 4 frames: 0 to 3 -->"),
+    editions: &[checked(E::V2018, "8.2.5.6", Shall).interpret(
+        "The essence length is the IntrinsicDuration of the Resources that use the descriptor. An index that is no number is reported as well.",
+        None,
+    )],
+};
+
+/// The ACES Picture SubDescriptor Instance ID names no ACES Picture SubDescriptor.
+pub static TargetFrameAcesReference: Rule<E> = Rule {
+    name: "TargetFrameAcesReference",
+    category: Category::Reference,
+    description: "If present, the ACES Picture SubDescriptor Instance ID of a Target Frame SubDescriptor shall be the Instance ID of an ACES Picture SubDescriptor (§8.2.5.9).",
+    example: Some("<r1:ACESPictureSubDescriptorInstanceID>urn:uuid:00000000-0000-0000-0000-000000000000</r1:ACESPictureSubDescriptorInstanceID>"),
+    editions: &[checked(E::V2018, "8.2.5.9", Shall).interpret(
+        "Looked up among the ACES Picture SubDescriptors of the same descriptor.",
+        None,
+    )],
+};
+
+/// The Viewing Environment is not one of the Table 12-14 labels.
+pub static TargetFrameViewingEnvironment: Rule<E> = Rule {
+    name: "TargetFrameViewingEnvironment",
+    category: Category::Container,
+    description: "If present, the Target Frame Viewing Environment shall be the label of Table 12 (theatrical), Table 13 (HDTV) or Table 14 (HDR) (§8.2.5.10).",
+    example: Some("<r1:TargetFrameViewingEnvironment>urn:smpte:ul:060e2b34.0401010d.04100101.01000000</r1:TargetFrameViewingEnvironment>  <!-- the node label -->"),
+    editions: &[checked(E::V2018, "8.2.5.10", Shall).interpret(
+        "Byte 8 (registry version) of the label is not compared.",
+        None,
+    )],
+};
+
+/// Every rule of this spec.
+pub static ALL: &[&dyn AnyRule] = &[
+    &ApplicationIdentification,
+    &ImageDescriptorNotRgba,
+    &EssenceContainer,
+    &PictureEssenceCoding,
+    &TransferCharacteristic,
+    &ColorPrimaries,
+    &DescriptorItemNotAllowed,
+    &FrameLayout,
+    &SampledArea,
+    &VideoLineMap,
+    &ScanningDirection,
+    &PixelLayout,
+    &ContainerConstraintsSubDescriptorMissing,
+    &FrameRate,
+    &HomogeneousImageEssence,
+    &SegmentDuration,
+    &MasteringDisplayItems,
+    &TargetFrameCount,
+    &TargetFrameItemsMissing,
+    &TargetFrameAncillaryResourceId,
+    &TargetFrameMediaType,
+    &TargetFrameIndex,
+    &TargetFrameAcesReference,
+    &TargetFrameViewingEnvironment,
+];

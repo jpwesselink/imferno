@@ -349,12 +349,26 @@ pub static MxfFooterNotLocated: Rule<E> = Rule {
     )],
 };
 
+/// An Application validator ran, but part of the Application's requirements
+/// can only be checked in the Track Files' essence, which imferno does not
+/// read. A coverage notice: it clears `ValidationReport::is_fully_validated`.
+pub static ApplicationNotFullyValidated: Rule<E> = Rule {
+    name: "ApplicationNotFullyValidated",
+    category: Category::Structure,
+    description: "The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition), but some of its requirements concern the essence inside the Track Files, which imferno does not read. For Application #5 (ST 2067-50) these are the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frame files (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong.",
+    example: Some("Checked the ACES application rules on the CPL only: the ACES images and Target Frames in the track files were not read."),
+    editions: &[row(E::Current, "Cpl", Severity::Warning).reason(
+        "Requirements went unchecked, so a clean report must not read as fully validated; it is not an Error because no requirement is known to be violated.",
+    )],
+};
+
 /// Rules whose findings mean part of the input was not validated: any of
 /// them in a report, also suppressed or demoted by the rules, clears
 /// `ValidationReport::is_fully_validated`. A package or document that
 /// failed to parse was not validated either.
 pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
+    &ApplicationNotFullyValidated,
     &SequenceListUnreadable,
     &TrackFileIdentityNotValidated,
     &MxfFooterNotLocated,
@@ -393,5 +407,6 @@ pub static ALL: &[&dyn AnyRule] = &[
     &DirEntryError,
     &PathTraversal,
     &ApplicationProfileNotValidated,
+    &ApplicationNotFullyValidated,
     &RuleNotInEdition,
 ];

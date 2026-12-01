@@ -72,6 +72,14 @@ const ROWS: &[Row] = &[
         note: "Checked: ApplicationIdentification, image characteristics, the image essence descriptor parameters including the JPEG 2000 sub-descriptor, and for 2014 and 2016 the ST 2067-20 rules those editions incorporate. Not checked: the JPEG 2000 codestream in the Track Files (codestream parameters are checked only as the JPEG 2000 sub-descriptor carries them) and ST 422 wrapping. The 2020 row includes Amendment 1:2020; 2026 is the 2026-07 edition.",
     },
     Row {
+        doc: "ST 2067-50",
+        spec: Some(Spec::St2067_50),
+        editions: "",
+        title: "Interoperable Master Format — Application #5 ACES",
+        status: "Partial",
+        note: "Checked, on the CPL: ApplicationIdentification (§9.1); the image descriptor used by the Main Image Resources is RGBA (§8.2.1) and frame-wrapped ACES (§8.2.1); its items as ST 2065-5:2016 sets them (§5.2): picture coding, linear transfer, ACES primaries, items that shall not be present, Frame Layout, sampled area, Video Line Map, ScanningDirection, PixelLayout, ContainerConstraintsSubDescriptor; frame rate (§6.3.3); ACES Picture SubDescriptor mastering display items all or none (§8.2.4.1); Target Frame SubDescriptors: count, required items, version 5 Ancillary Resource ID, media type, index within the essence, ACES Picture SubDescriptor reference, viewing environment (§8.2.1, §8.2.5); homogeneous image essence (§9.2); Segment duration (§9.4). Not checked: the ACES images in the Track Files (ST 2065-4 layout, the ST 2065-5 homogeneity, element key and partition rules), the descriptor values derived from the ACES image headers (stored and display size, offsets, aspect ratio), the Target Frame files and partitions (Annexes B and C, the Ancillary Resource ID derivation), the syntax of the mastering display values, the shim parameters (§5.3), and the Track File header metadata against the CPL. An Application #5 CPL is therefore reported as not fully validated (ApplicationNotFullyValidated).",
+    },
+    Row {
         doc: "ST 2067-201",
         spec: Some(Spec::St2067_201),
         editions: "",
@@ -157,7 +165,7 @@ const ROWS: &[Row] = &[
         editions: "—",
         title: "MXF Constrained Generic Container",
         status: "Not checked",
-        note: "Only where another row says so: essence container labels and the ContainerConstraintsSubDescriptor of ST 2067-203.",
+        note: "Only where another row says so: essence container labels and the ContainerConstraintsSubDescriptor of ST 2067-203 and ST 2067-50.",
     },
     Row {
         doc: "ST 422",
@@ -166,6 +174,14 @@ const ROWS: &[Row] = &[
         title: "Mapping JPEG 2000 Codestreams into the MXF Generic Container",
         status: "Not checked",
         note: "Image Track Files are not read beyond their header metadata.",
+    },
+    Row {
+        doc: "ST 2065-5",
+        spec: None,
+        editions: "2016",
+        title: "Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container",
+        status: "Partial",
+        note: "Only as ST 2067-50:2018 applies it (see that row): the essence container and picture coding labels and the descriptor items of Tables 10 and 16, as the CPL copy of the descriptor carries them. The ACES images and their wrapping in the Track Files are not read.",
     },
 ];
 
@@ -184,10 +200,9 @@ completely. The rules themselves, per edition and clause, are listed under
 
 const OUTRO: &str = r#"
 A standard not in this table is not checked. A CPL of an Application
-without a validator in imferno (for example Application #3, ST 2067-30;
-Application #4, ST 2067-40; or Application #5 ACES, ST 2067-50) is checked
-against the core constraints only, and the report says that its
-Application was not validated.
+without a validator in imferno (for example Application #3, ST 2067-30,
+or Application #4, ST 2067-40) is checked against the core constraints
+only, and the report says that its Application was not validated.
 
 ## Test corpus
 

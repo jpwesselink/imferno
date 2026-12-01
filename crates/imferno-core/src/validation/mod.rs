@@ -27,6 +27,7 @@
 //! - **ST 2067-21:2014/2016/2020 (+Am1)/2023/2026** Application Profile #2E
 //!   (`App2E2014`, `App2E2016`, `App2E2020`, `App2E2023`, `App2E2026`), each
 //!   against its own edition's text
+//! - **ST 2067-50:2018** Application #5 ACES (`App5_2018`), on the CPL only
 //! - **ST 2067-201:2019/2021** IAB Level 0 Plug-in (`AppIabPlugin2019`, `AppIabPlugin2021`)
 //! - **ST 2067-202:2023** ISXD Plug-in (`AppIsxdPlugin2023`)
 //! - **ST 2067-203:2023** MGA S-ADM Audio Plug-in, CPL level (`AppSadmPlugin2023`)
@@ -34,6 +35,7 @@
 
 mod app2;
 mod app2e;
+mod app5;
 pub(crate) mod edition;
 pub mod iab;
 pub mod isxd;
@@ -43,6 +45,7 @@ mod sequence_coverage_tests;
 
 pub use app2::{App2, App2Edition, App2_2013, App2_2016};
 pub use app2e::{App2E, App2E2014, App2E2016, App2E2020, App2E2023, App2E2026, App2EEdition};
+pub use app5::{App5, App5_2018};
 pub use edition::{
     any_has_iab, application_claims, application_identification_core_edition,
     applications_outside_namespace, core_pin_sources, cpl_core_edition, cpl_core_edition_with,
@@ -61,6 +64,7 @@ use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
 use crate::catalogue::st2067_201::St2067_201Edition;
 use crate::catalogue::st2067_3::{self, St2067_3Edition};
+use crate::catalogue::st2067_50::St2067_50Edition;
 use crate::cpl::CompositionPlaylist;
 use crate::cpl::{CodingEquations, ColorPrimaries, EditRate, TransferCharacteristic};
 use crate::diagnostics::{Location, ValidationIssue};
@@ -267,6 +271,7 @@ fn push_application_validators(
             Some(v) => {
                 if App2EEdition::from_application_identification(uri).is_some()
                     || App2Edition::from_application_identification(uri).is_some()
+                    || St2067_50Edition::from_application_identification(uri).is_some()
                 {
                     any_app_profile = true;
                 } else {
@@ -652,6 +657,12 @@ impl ValidatorRegistry for BuiltinValidatorRegistry {
             Some(App2Edition::V2013) => return Some(Box::new(App2_2013)),
             Some(App2Edition::V2016) => return Some(Box::new(App2_2016)),
             None => {}
+        }
+        // ST 2067-50:2018 §9.1 Table 15.
+        if let Some(St2067_50Edition::V2018) =
+            St2067_50Edition::from_application_identification(namespace_uri)
+        {
+            return Some(Box::new(App5_2018));
         }
         match namespace_uri {
             "http://www.smpte-ra.org/schemas/2067-2/2013" => Some(Box::new(CoreConstraints2013)),
@@ -3709,6 +3720,7 @@ mod tests {
                 id: ed_id,
                 rgba_descriptor: None,
                 cdci_descriptor: Some(CDCIDescriptor {
+                    container_format: None,
                     instance_id: None,
                     stored_width: Some(1920),
                     stored_height: Some(1080),
@@ -3804,6 +3816,11 @@ mod tests {
             essence_descriptors: vec![EssenceDescriptor {
                 id: ed_id,
                 rgba_descriptor: Some(RGBADescriptor {
+                    signal_standard: None,
+                    active_format_descriptor: None,
+                    video_line_map: None,
+                    container_format: None,
+                    pixel_layout: None,
                     instance_id: None,
                     display_width: Some(1920),
                     display_height: Some(1080),
@@ -5083,6 +5100,7 @@ mod tests {
                     id: ed_id_1,
                     rgba_descriptor: None,
                     cdci_descriptor: Some(CDCIDescriptor {
+                        container_format: None,
                         instance_id: None,
                         stored_width: Some(1920),
                         stored_height: Some(1080),
@@ -5131,6 +5149,7 @@ mod tests {
                     id: ed_id_2,
                     rgba_descriptor: None,
                     cdci_descriptor: Some(CDCIDescriptor {
+                        container_format: None,
                         instance_id: None,
                         stored_width: Some(3840),
                         stored_height: Some(2160),
@@ -5246,6 +5265,11 @@ mod tests {
             essence_descriptors: vec![EssenceDescriptor {
                 id: ed_id,
                 rgba_descriptor: Some(RGBADescriptor {
+                    signal_standard: None,
+                    active_format_descriptor: None,
+                    video_line_map: None,
+                    container_format: None,
+                    pixel_layout: None,
                     instance_id: None,
                     display_width: Some(1920),
                     display_height: Some(1080),
@@ -5280,6 +5304,9 @@ mod tests {
                     palette_layout: None,
                     linked_track_id: None,
                     sub_descriptors: Some(VideoSubDescriptors {
+                        container_constraints_sub_descriptor: None,
+                        aces_picture_sub_descriptors: Vec::new(),
+                        target_frame_sub_descriptors: Vec::new(),
                         phdr_metadata_track_sub_descriptor: None,
                         jpeg2000_sub_descriptor: Some(JPEG2000SubDescriptor {
                             instance_id: None,
@@ -5362,6 +5389,11 @@ mod tests {
             essence_descriptors: vec![EssenceDescriptor {
                 id: ed_id,
                 rgba_descriptor: Some(RGBADescriptor {
+                    signal_standard: None,
+                    active_format_descriptor: None,
+                    video_line_map: None,
+                    container_format: None,
+                    pixel_layout: None,
                     instance_id: None,
                     display_width: Some(1920),
                     display_height: Some(1080),
@@ -5396,6 +5428,9 @@ mod tests {
                     palette_layout: None,
                     linked_track_id: None,
                     sub_descriptors: Some(VideoSubDescriptors {
+                        container_constraints_sub_descriptor: None,
+                        aces_picture_sub_descriptors: Vec::new(),
+                        target_frame_sub_descriptors: Vec::new(),
                         phdr_metadata_track_sub_descriptor: None,
                         jpeg2000_sub_descriptor: Some(JPEG2000SubDescriptor {
                             instance_id: None,
@@ -5463,6 +5498,11 @@ mod tests {
             essence_descriptors: vec![EssenceDescriptor {
                 id: ed_id,
                 rgba_descriptor: Some(RGBADescriptor {
+                    signal_standard: None,
+                    active_format_descriptor: None,
+                    video_line_map: None,
+                    container_format: None,
+                    pixel_layout: None,
                     instance_id: None,
                     display_width: Some(1920),
                     display_height: Some(1080),
@@ -5497,6 +5537,9 @@ mod tests {
                     palette_layout: None,
                     linked_track_id: None,
                     sub_descriptors: Some(VideoSubDescriptors {
+                        container_constraints_sub_descriptor: None,
+                        aces_picture_sub_descriptors: Vec::new(),
+                        target_frame_sub_descriptors: Vec::new(),
                         phdr_metadata_track_sub_descriptor: None,
                         jpeg2000_sub_descriptor: Some(JPEG2000SubDescriptor {
                             instance_id: None,
@@ -5560,6 +5603,11 @@ mod tests {
             essence_descriptors: vec![EssenceDescriptor {
                 id: ed_id,
                 rgba_descriptor: Some(RGBADescriptor {
+                    signal_standard: None,
+                    active_format_descriptor: None,
+                    video_line_map: None,
+                    container_format: None,
+                    pixel_layout: None,
                     instance_id: None,
                     display_width: Some(1920),
                     display_height: Some(1080),
@@ -5594,6 +5642,9 @@ mod tests {
                     palette_layout: None,
                     linked_track_id: None,
                     sub_descriptors: Some(VideoSubDescriptors {
+                        container_constraints_sub_descriptor: None,
+                        aces_picture_sub_descriptors: Vec::new(),
+                        target_frame_sub_descriptors: Vec::new(),
                         phdr_metadata_track_sub_descriptor: None,
                         jpeg2000_sub_descriptor: Some(JPEG2000SubDescriptor {
                             instance_id: None,
@@ -7873,6 +7924,7 @@ mod tests {
                 id: ed_id,
                 rgba_descriptor: None,
                 cdci_descriptor: Some(CDCIDescriptor {
+                    container_format: None,
                     instance_id: None,
                     stored_width: Some(width),
                     stored_height: Some(height),
@@ -8262,6 +8314,7 @@ mod tests {
                 id: ed_id,
                 rgba_descriptor: None,
                 cdci_descriptor: Some(CDCIDescriptor {
+                    container_format: None,
                     instance_id: None,
                     stored_width: Some(1920),
                     stored_height: Some(1080),

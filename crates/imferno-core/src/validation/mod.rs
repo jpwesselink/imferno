@@ -103,6 +103,9 @@ pub struct ExtensionCoverage {
     pub checked: String,
     /// What was not validated.
     pub not_checked: &'static str,
+    /// What was not validated, in a few plain words for the message
+    /// (`its track files and audio metadata`).
+    pub missing: &'static str,
 }
 
 /// The location path of the `ExtensionSequenceNotValidated` notice of a
@@ -143,10 +146,13 @@ fn run_validators(
             i.rule == imferno::ExtensionSequenceNotValidated.id()
                 && i.location.path.as_deref() == Some(path.as_str())
         }) {
-            let what = extension_notice_what(&issue.message);
-            issue.message = format!("Partly checked: {what}, only at CPL level.");
+            let kind = extension_kind_label(Some(c.namespace), c.name, 1);
+            issue.message = format!(
+                "Only partly checked: the {kind} in this CPL; {} are not checked yet.",
+                c.missing
+            );
             issue.detail = Some(format!(
-                "{} (namespace {}): {}; not validated were {}. The package is not fully \
+                "{} (namespace {}): {}; not checked yet: {}. The package is not fully \
                  validated.",
                 c.name, c.namespace, c.checked, c.not_checked
             ));
@@ -155,13 +161,30 @@ fn run_validators(
     all_issues
 }
 
-/// What a generic `ExtensionSequenceNotValidated` message counts, e.g.
-/// `1 MGASADMSignalSequence (ST 2067-203 MGA S-ADM) Sequence`.
-fn extension_notice_what(message: &str) -> &str {
-    message
-        .strip_prefix("Not checked: ")
-        .and_then(|m| m.strip_suffix(", a kind imferno does not support."))
-        .unwrap_or("Sequences")
+/// What an `ExtensionSequenceNotValidated` message calls `count` Extension
+/// Sequences of one kind: `S-ADM audio (ST 2067-203)` for the kinds with a
+/// plain name, else the element name (`CommentarySequence Sequence`).
+fn extension_kind_label(namespace: Option<&str>, name: &str, count: usize) -> String {
+    let plain = [
+        (
+            "http://www.smpte-ra.org/ns/2067-203/",
+            "S-ADM audio (ST 2067-203)",
+        ),
+        (
+            "http://www.smpte-ra.org/ns/2067-204/",
+            "ADM audio (ST 2067-204)",
+        ),
+    ];
+    if let Some((_, label)) =
+        namespace.and_then(|ns| plain.iter().find(|(prefix, _)| ns.starts_with(prefix)))
+    {
+        return (*label).to_string();
+    }
+    let sequences = if count == 1 { "Sequence" } else { "Sequences" };
+    match namespace.and_then(extension_namespace_spec) {
+        Some(spec) => format!("{name} {sequences} ({spec})"),
+        None => format!("{name} {sequences}"),
+    }
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -457,21 +480,22 @@ impl ConstraintsValidator for ApplicationProfileNotValidated {
     fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
         let (message, detail) = if self.unrecognised.is_empty() && self.not_app_profile.is_empty() {
             (
-                "Not checked: application profile rules, as the CPL names no application.",
+                "Skipped the application rules: the CPL does not name the application it follows.",
                 None,
             )
         } else if !self.any_validated && self.unrecognised.is_empty() {
             (
-                "Not checked: application profile rules, as the CPL names only plug-ins or \
-                 core constraints.",
+                "Skipped the application rules: the CPL's ApplicationIdentification names no \
+                 application, only add-on or core specifications.",
                 Some(format!(
-                    "ApplicationIdentification lists only {}, which were validated",
+                    "ApplicationIdentification lists only {}, which were checked",
                     self.not_app_profile.join(" ")
                 )),
             )
         } else if self.any_validated {
             (
-                "Not checked: an application profile of this CPL that imferno does not support.",
+                "Skipped the rules of an application this CPL names: imferno does not support it \
+                 yet.",
                 Some(format!(
                     "ApplicationIdentification lists, without a validator: {}",
                     self.unrecognised.join(" ")
@@ -479,15 +503,15 @@ impl ConstraintsValidator for ApplicationProfileNotValidated {
             )
         } else {
             (
-                "Not checked: application profile rules, as imferno does not support the \
-                 application this CPL names.",
+                "Skipped the application rules: imferno does not support the application this \
+                 CPL names yet.",
                 Some(format!(
                     "No validator for: {}{}",
                     self.unrecognised.join(" "),
                     if self.not_app_profile.is_empty() {
                         String::new()
                     } else {
-                        format!("; plug-in/core only: {}", self.not_app_profile.join(" "))
+                        format!("; add-on or core only: {}", self.not_app_profile.join(" "))
                     }
                 )),
             )
@@ -962,12 +986,12 @@ impl ValidatorSelection {
         ) {
             (None, _) => Vec::new(),
             (Some(None), None) => vec![format!(
-                "The core_namespace_uri option is not a Core Constraints namespace, so it pins \
-                 nothing. URI `{uri}`; the ST 2067-2 edition was resolved from the documents."
+                "The core_namespace_uri option was ignored: it is not a Core Constraints \
+                 namespace. URI `{uri}`; the ST 2067-2 edition was taken from the documents."
             )],
             (Some(None), Some(spec)) => vec![format!(
-                "The core_namespace_uri option is not a Core Constraints namespace, so it was \
-                 ignored. URI `{uri}`; ST 2067-2:{} from coreSpec / --core-spec was applied.",
+                "The core_namespace_uri option was ignored: it is not a Core Constraints \
+                 namespace. URI `{uri}`; ST 2067-2:{} from coreSpec / --core-spec was applied.",
                 spec.edition().label()
             )],
             (Some(Some(t)), Some(spec)) if t != spec => vec![format!(
@@ -989,7 +1013,8 @@ impl ValidatorSelection {
                 .map(|u| {
                     format!(
                         "A Core Constraints namespace in application_identification_uris was \
-                         ignored. `{u}` gives no validator, no pin and no evidence. Pin the \
+                         ignored: it names no application. `{u}` selects no checks and no \
+                         edition there. Pin the \
                          ST 2067-2 edition with coreSpec / --core-spec or core_namespace_uri \
                          instead."
                     )
@@ -1515,7 +1540,7 @@ fn report_unreadable_extension_sequences(
             ValidationIssue::from_rule(
                 &imferno::SequenceListUnreadable,
                 ImfernoEdition::Current,
-                "Not checked: some Sequences of this CPL, as its XML is not well-formed.",
+                "Skipped some Sequences of this CPL: its XML is not well-formed.",
             )
             .with_detail(format!(
                 "{err}. Extension Sequences after that point and their references are unknown, \
@@ -1615,28 +1640,22 @@ fn report_extension_sequences_not_validated(
         }
     }
     for ((namespace, name), count, first_segment) in kinds {
-        let spec = namespace.and_then(extension_namespace_spec);
         let ns = match namespace {
             Some(ns) => format!("namespace {ns}"),
             None => "no namespace".to_string(),
         };
-        let kind = match &spec {
-            Some(spec) => format!("{name} ({spec})"),
-            None => name.to_string(),
-        };
+        let kind = extension_kind_label(namespace, name, count);
         let sequences = if count == 1 { "Sequence" } else { "Sequences" };
         issues.push(
             ValidationIssue::from_rule(
                 &imferno::ExtensionSequenceNotValidated,
                 ImfernoEdition::Current,
-                format!(
-                    "Not checked: {count} {kind} {sequences}, a kind imferno does not support."
-                ),
+                format!("Skipped the {kind} in this CPL: imferno cannot check this kind yet."),
             )
             .with_detail(format!(
-                "{name} ({ns}): its references to EssenceDescriptors and Track Files are \
-                 counted, but its essence, its Track Files and the constraints of the \
-                 specification that defines it were not validated."
+                "{count} {name} {sequences} ({ns}): their references to EssenceDescriptors and \
+                 Track Files are counted, but their essence, their Track Files and the rules of \
+                 the specification that defines them were not checked."
             ))
             .with_location(
                 Location::new()
@@ -3076,7 +3095,7 @@ fn validate_digital_signature_notice(
             ValidationIssue::from_rule(
                 &st2067_2::DigitalSignature,
                 spec_ed,
-                "Not checked: the CPL's digital signature.",
+                "Skipped the CPL's digital signature: imferno does not verify signatures.",
             )
             .with_detail(
                 "The CPL carries a Signature (ST 2067-2 §6.9); imferno does not verify signatures.",
@@ -4133,7 +4152,9 @@ mod tests {
             let issues = not_validated_issues(&cpl);
             assert_eq!(issues.len(), 1, "{issues:#?}");
             assert_eq!(issues[0].severity, Severity::Warning);
-            assert!(issues[0].full_text().contains("names no application"));
+            assert!(issues[0]
+                .full_text()
+                .contains("does not name the application"));
         }
     }
 
@@ -4146,7 +4167,7 @@ mod tests {
             .contains("http://example.com/unknown-app"));
         assert!(issues[0]
             .full_text()
-            .contains("Not checked: application profile rules"));
+            .contains("Skipped the application rules"));
 
         // Partly recognised: the App #2E part runs, the rest is named.
         let issues = not_validated_issues(&with_app_id(Some(

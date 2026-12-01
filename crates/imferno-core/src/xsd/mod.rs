@@ -162,7 +162,7 @@ pub fn validate_cpl_text_as(
             return vec![ValidationIssue::from_rule(
                 &xsd::NotValidated,
                 XsdSchema::NoSchema,
-                "Not checked: this CPL's XML schema, as imferno has no schema for its namespace.",
+                "Skipped the schema check of this CPL: imferno has no schema for its XML namespace.",
             )
             .with_detail(format!(
                 "CPL {}: namespace {} ({})",
@@ -241,7 +241,7 @@ pub fn validate_volindex_xml(source_xml: &str) -> Vec<ValidationIssue> {
         other => vec![ValidationIssue::from_rule(
             &xsd::NotValidated,
             XsdSchema::NoSchema,
-            "Not checked: the VOLINDEX.xml schema, as imferno has none for its namespace.",
+            "Skipped the schema check of VOLINDEX.xml: imferno has no schema for its XML namespace.",
         )
         .with_detail(format!("Namespace {other}"))],
     }
@@ -263,7 +263,7 @@ pub fn validate_assetmap_xml(
         other => vec![ValidationIssue::from_rule(
             &xsd::NotValidated,
             XsdSchema::NoSchema,
-            "Not checked: the Asset Map schema, as imferno has none for its namespace.",
+            "Skipped the schema check of the Asset Map: imferno has no schema for its XML namespace.",
         )
         .with_detail(format!("Namespace {other}"))],
     }
@@ -297,7 +297,7 @@ pub fn validate_pkl_xml(
         other => vec![ValidationIssue::from_rule(
             &xsd::NotValidated,
             XsdSchema::NoSchema,
-            "Not checked: the Packing List schema, as imferno has none for its namespace.",
+            "Skipped the schema check of the Packing List: imferno has no schema for its XML namespace.",
         )
         .with_detail(format!("Namespace {other}"))],
     }
@@ -442,7 +442,7 @@ fn validate_composed(
                 unchecked_types_message(schema, &unchecked_types),
             )
             .with_detail(format!(
-                "Types not validated against a schema: {}",
+                "Types with no schema, not checked: {}",
                 unchecked_types.join(", ")
             ))
             .with_location(loc),
@@ -794,8 +794,9 @@ fn namespace_standard(ns: &str) -> Option<String> {
         .then(|| format!("ST {number}"))
 }
 
-/// `Not checked: parts of this OPL defined in ST 2067-101 and ST 2067-103,
-/// which imferno has no schema for yet.` for unchecked `{ns}Type` names.
+/// `Skipped the schema check of the parts of this OPL defined in ST 2067-101
+/// and ST 2067-103: imferno has no schema for them yet.` for unchecked
+/// `{ns}Type` names.
 fn unchecked_types_message(schema: XsdSchema, types: &[String]) -> String {
     let mut standards: Vec<String> = Vec::new();
     for t in types {
@@ -811,14 +812,16 @@ fn unchecked_types_message(schema: XsdSchema, types: &[String]) -> String {
     }
     let doc = document_kind(schema);
     match standards.as_slice() {
-        [] => format!("Not checked: parts of this {doc} that imferno has no schema for yet."),
+        [] => format!(
+            "Skipped the schema check of parts of this {doc}: imferno has no schema for them yet."
+        ),
         [one] => format!(
-            "Not checked: parts of this {doc} defined in {one}, which imferno has no schema \
-             for yet."
+            "Skipped the schema check of the parts of this {doc} defined in {one}: imferno has \
+             no schema for them yet."
         ),
         [init @ .., last] => format!(
-            "Not checked: parts of this {doc} defined in {} and {last}, which imferno has no \
-             schema for yet.",
+            "Skipped the schema check of the parts of this {doc} defined in {} and {last}: \
+             imferno has no schema for them yet.",
             init.join(", ")
         ),
     }
@@ -867,7 +870,7 @@ fn parse_failure_issue(
     ValidationIssue::from_rule(
         &xsd::ValidationAborted,
         schema,
-        "Not checked: the schema, as the XML could not be read.",
+        "Skipped the schema check: the XML could not be read.",
     )
     .with_detail(format!("Failed to parse {role}: {err:?}"))
     .with_location(loc)
@@ -885,7 +888,7 @@ fn schema_build_failure_issue(
     ValidationIssue::from_rule(
         &xsd::ValidationAborted,
         schema,
-        "Not checked: the schema, as imferno could not load it.",
+        "Skipped the schema check: imferno could not load the schema.",
     )
     .with_detail(format!(
         "The schema parsed, but building its validator failed: {err:?}"

@@ -148,13 +148,13 @@ fn notice_is_narrowed_to_what_is_not_validated() {
     assert_eq!(found[0].severity, Severity::Warning);
     assert_eq!(
         found[0].message,
-        "Partly checked: 1 MGASADMSignalSequence (ST 2067-203 MGA S-ADM) Sequence, only at CPL \
-         level."
+        "Only partly checked: the S-ADM audio (ST 2067-203) in this CPL; its track files and \
+         audio metadata are not checked yet."
     );
     for s in [
-        "1 MGASADMSignalSequence",
+        "MGASADMSignalSequence (namespace",
         "CPL-level constraints of ST 2067-203:2023",
-        "not validated",
+        "not checked yet",
         "MGA S-ADM Track Files",
         "S-ADM metadata",
         "not fully validated",
@@ -173,7 +173,9 @@ fn notice_of_other_kinds_is_not_narrowed() {
     let found = notice(&issues);
     assert_eq!(found.len(), 1, "{issues:#?}");
     assert!(
-        found[0].message.contains("a kind imferno does not support"),
+        found[0]
+            .message
+            .contains("imferno cannot check this kind yet"),
         "{}",
         found[0].message
     );

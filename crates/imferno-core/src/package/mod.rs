@@ -1031,13 +1031,13 @@ fn unparseable_cpl_issues(
         &imferno::CplUnparseable,
         ImfernoEdition::Current,
         format!(
-            "Not checked: CPL '{}' could not be read, so its rules were not applied.",
+            "Skipped the CPL checks of '{}': imferno could not read this CPL.",
             crate::diagnostics::short_name(basename)
         ),
     )
     .with_detail(format!(
         "Asset Id {asset_id}: {err}. ST 2067-3, Core Constraints and application rules were \
-         not checked."
+         not checked; any schema errors in it are reported separately."
     ))
     .with_context("asset_uuid", asset_id.to_string());
     unparseable.location.file = Some(PathBuf::from(basename));
@@ -1200,12 +1200,14 @@ impl Imferno {
             report.add(ValidationIssue::from_rule(
                 &imferno::DiskChecksNotRun,
                 ImfernoEdition::Current,
-                "Not checked: asset files and MXF headers, as there is no local package folder.",
+                "Skipped the file checks (presence, size, hash, MXF headers): the package is not \
+                 in a local folder.",
             )
             .with_detail(
                 "Asset presence, size and hash checks and MXF header checks need the package on \
                  a local disk; the input was in-memory XML or remote (such as s3://).",
-            ));
+            )
+            .with_suggestion("Validate a local copy of the package folder to run these checks."));
         }
         let report = self.enrich_cpl_locations(report);
         let report = report.apply_rules(&options.rules);
@@ -1597,7 +1599,7 @@ impl Imferno {
                                 &imferno::PklParseError,
                                 ImfernoEdition::Current,
                                 format!(
-                                    "Not checked: Packing List '{}' could not be read.",
+                                    "Skipped Packing List '{}': it could not be read.",
                                     crate::diagnostics::short_name(&chunk.path)
                                 ),
                             )
@@ -1712,8 +1714,8 @@ impl Imferno {
                                         &imferno::XmlAssetParseError,
                                         ImfernoEdition::Current,
                                         format!(
-                                            "Not checked: XML file '{}' is not a CPL, \
-                                             OPL or Sidecar Composition Map imferno can read.",
+                                            "Skipped XML file '{}': it is not a CPL, OPL \
+                                             or Sidecar Composition Map imferno can read.",
                                             crate::diagnostics::short_name(basename)
                                         ),
                                     )
@@ -2007,13 +2009,14 @@ impl Imferno {
                 ValidationIssue::from_rule(
                     &imferno::DeliveryNotChecked,
                     ImfernoEdition::Current,
-                    "Not checked: delivery rules, as ST 2067-2:2013 has none.",
+                    "Skipped the Asset Map, file name and folder checks: the package follows the \
+                     2013 version of ST 2067-2, which has none.",
                 )
                 .with_detail(
-                    "This package follows ST 2067-2:2013, which defines no delivery requirements \
-                     (§7: an IMP is a Packing List and the assets it references). The Asset Map, \
-                     file name, path and VOLINDEX rules of ST 2067-2:2016 and later were not \
-                     checked; file sizes and hashes were checked under ST 429-8.",
+                    "ST 2067-2:2013 defines no delivery rules (§7: an IMP is a Packing List and \
+                     the assets it references). The 2016 and 2020 editions do: the Asset Map file \
+                     is named ASSETMAP.xml, file paths follow ST 429-9 Annex A, and the package \
+                     has a VOLINDEX. File sizes and hashes were still checked (ST 429-8).",
                 ),
             );
         }
@@ -2088,7 +2091,7 @@ impl Imferno {
                     ValidationIssue::from_rule(
                         &imferno::ReadDirError,
                         ImfernoEdition::Current,
-                        "Not checked: files missing from the Asset Map, as the package folder could not be listed.",
+                        "Skipped the search for files missing from the Asset Map: the package folder could not be listed.",
                     )
                     .with_detail(e.to_string()),
                 );
@@ -4034,7 +4037,7 @@ impl Imferno {
                                 &crate::catalogue::imferno::MxfHeaderUnreadable,
                                 crate::catalogue::imferno::ImfernoEdition::Current,
                                 format!(
-                                    "Not checked: the MXF header of '{}' could not be read.",
+                                    "Skipped the MXF header checks of '{}': its header could not be read.",
                                     path.file_name()
                                         .map(|n| n.to_string_lossy())
                                         .unwrap_or_default(),
@@ -4187,7 +4190,8 @@ impl Imferno {
                     ran_203,
                     s::URI_2067_203_2022,
                     "MGASADMSignalSequence",
-                    "S-ADM metadata",
+                    "Only partly checked: the S-ADM audio metadata itself (ST 2067-203) isn't \
+                     checked yet; the CPL and MXF parts were.",
                     s::TRACK_FILES_CHECKED_203,
                     s::NOT_VALIDATED_203_AFTER_TRACK_FILES,
                     skipped_203.as_str(),
@@ -4197,13 +4201,14 @@ impl Imferno {
                     ran_204,
                     s::URI_2067_204_2022,
                     "ADMAudioSequence",
-                    "ADM labels and metadata",
+                    "Only partly checked: the label sets and audio metadata of the ADM audio \
+                     (ST 2067-204) aren't checked yet; the CPL and MXF parts were.",
                     s::TRACK_FILES_CHECKED_204,
                     s::NOT_VALIDATED_204_AFTER_TRACK_FILES,
                     "",
                 ),
             ];
-            for (uses, ran, ns, name, rest, checked, not_checked, skipped) in narrow {
+            for (uses, ran, ns, name, message, checked, not_checked, skipped) in narrow {
                 // Narrowed only when every Track File was read and its
                 // Track File checks ran on it.
                 if uses.is_empty()
@@ -4219,16 +4224,16 @@ impl Imferno {
                         && i.location.cpl_id == Some(cpl.id)
                         && i.location.path.as_deref() == Some(path.as_str())
                 }) {
-                    let Some(what) = issue.message.strip_suffix(", only at CPL level.") else {
+                    if !issue.message.starts_with("Only partly checked:") {
                         continue;
-                    };
-                    issue.message = format!("{what}, but not its {rest}.");
+                    }
+                    issue.message = message.to_string();
                     if let Some(detail) = issue.detail.as_mut() {
-                        if let Some(cut) = detail.find("; not validated were ") {
+                        if let Some(cut) = detail.find("; not checked yet: ") {
                             detail.truncate(cut);
                             detail.push_str(&format!(
                                 "; at Track File level, {checked} were checked{skipped}; not \
-                                 validated were {not_checked}. The package is not fully validated."
+                                 checked yet: {not_checked}. The package is not fully validated."
                             ));
                         }
                     }
@@ -4304,11 +4309,14 @@ impl Imferno {
             vec![at(ValidationIssue::from_rule(
                 &imferno::TrackFileIdentityNotValidated,
                 ImfernoEdition::Current,
-                format!("Not checked: the identity of track file '{file}', as {why}."),
+                format!(
+                    "Skipped checking track file '{file}' against its IDs in the Packing List \
+                     and CPL: {why}."
+                ),
             )
             .with_detail(format!(
-                "Asset Id {id}: its Packing List Asset Id and the CPL TrackFileIds that resolve \
-                 to it were not compared with its Top-level File Package UID."
+                "Asset Id {id}: its Packing List Asset Id and the CPL TrackFileIds that point to \
+                 it were not compared with its Top-level File Package UID."
             )))]
         };
         let umid = match regxml.map(top_level_file_package) {

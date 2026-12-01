@@ -85,10 +85,6 @@
     {
       "label": "#107 ci/wasm-pack-from-crates",
       "path": "/pr-107/"
-    },
-    {
-      "label": "#140 ci/beta-version-from-commits",
-      "path": "/pr-140/"
     }
   ],
   "latest": "/v3.0.1/"

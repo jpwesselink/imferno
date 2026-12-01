@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use imferno_core::catalogue;
 use imferno_core::diagnostics::{IssueSource, Spec};
 use imferno_core::validation::{
-    app2e_validator, App2EEdition, AppIabPlugin2019, AppIabPlugin2021, AppIabPlugin2026,
+    app2e_validator, App2EEdition, App5_2018, AppIabPlugin2019, AppIabPlugin2021, AppIabPlugin2026,
     AppIsxdPlugin2023, ConstraintsValidator, CoreConstraints2013, CoreConstraints2016,
     CoreConstraints2020,
 };
@@ -203,6 +203,7 @@ fn every_edition_validator_reports_only_rules_of_its_edition() {
         Box::new(AppIabPlugin2021),
         Box::new(AppIabPlugin2026),
         Box::new(AppIsxdPlugin2023),
+        Box::new(App5_2018),
     ];
     for e in App2EEdition::ALL {
         validators.push(app2e_validator(*e));

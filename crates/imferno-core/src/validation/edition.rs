@@ -16,6 +16,7 @@ use crate::cpl::{CompositionPlaylist, CplNamespace};
 use crate::diagnostics::rule::Edition;
 
 use super::{App2EEdition, App2Edition, CoreSpecTarget};
+use crate::catalogue::st2067_50::St2067_50Edition;
 
 /// The edition applied to a document, and whether it was assumed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1293,8 +1294,8 @@ fn core_candidates(ns: &CplNamespace) -> Option<&'static [St2067_2Edition]> {
     }
 }
 
-/// An Application a CPL lists in its ApplicationIdentification (App #2 or
-/// App #2E), and the ST 2067-2 edition its dated references apply.
+/// An Application a CPL lists in its ApplicationIdentification (App #2,
+/// App #2E or App #5), and the ST 2067-2 edition its dated references apply.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ApplicationClaim {
     /// Its short name, `App #2E 2016`.
@@ -1305,8 +1306,8 @@ pub struct ApplicationClaim {
     pub core: St2067_2Edition,
 }
 
-/// The Applications (App #2, App #2E) the CPL's ApplicationIdentification
-/// lists, in order.
+/// The Applications (App #2, App #2E, App #5) the CPL's
+/// ApplicationIdentification lists, in order.
 pub fn application_claims(cpl: &CompositionPlaylist) -> Vec<ApplicationClaim> {
     let app_ids = cpl
         .extension_properties
@@ -1316,6 +1317,13 @@ pub fn application_claims(cpl: &CompositionPlaylist) -> Vec<ApplicationClaim> {
     app_ids
         .split_whitespace()
         .filter_map(|uri| {
+            if let Some(app) = St2067_50Edition::from_application_identification(uri) {
+                return Some(ApplicationClaim {
+                    short: format!("App #5 {}", app.label()),
+                    spec: app.name().to_string(),
+                    core: core_edition_of_app5(app),
+                });
+            }
             if let Some(app) = App2Edition::from_application_identification(uri) {
                 let year = &app.name()["ST 2067-20:".len()..];
                 return Some(ApplicationClaim {
@@ -1372,6 +1380,14 @@ fn core_edition_of_app2(app: App2Edition) -> St2067_2Edition {
     }
 }
 
+/// The ST 2067-2 edition Application #5 references: ST 2067-50:2018 §3
+/// lists ST 2067-2:2016.
+fn core_edition_of_app5(app: St2067_50Edition) -> St2067_2Edition {
+    match app {
+        St2067_50Edition::V2018 => St2067_2Edition::V2016,
+    }
+}
+
 /// What in a CPL names an ST 2067-2 edition:
 /// - the namespace of its `ApplicationIdentification` element (ST 2067-2
 ///   §6.1 defines it in its edition's Core Constraints namespace), else every
@@ -1417,6 +1433,21 @@ pub fn cpl_core_evidence(cpl: &CompositionPlaylist) -> Vec<Evidence<St2067_2Edit
             e,
             format!(
                 "its ApplicationIdentification lists the ST 2067-2:{} Core Constraints namespace",
+                e.label()
+            ),
+        ));
+    }
+    for app in app_ids
+        .split_whitespace()
+        .filter_map(St2067_50Edition::from_application_identification)
+    {
+        let e = core_edition_of_app5(app);
+        out.push(Evidence::one(
+            e,
+            format!(
+                "its ApplicationIdentification lists ST 2067-50:{}, which references \
+                 ST 2067-2:{}",
+                app.label(),
                 e.label()
             ),
         ));

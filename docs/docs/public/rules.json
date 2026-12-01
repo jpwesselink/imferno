@@ -448,7 +448,7 @@
               "category": "Structure",
               "code": "ST2067-2:2013:6.1/ApplicationCplMismatch",
               "defaultSeverity": "warn",
-              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21) whose dated references lead to a Composition Playlist of another ST 2067-3 edition than the CPL's namespace (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace). Reported as an interpretation; the CPL's editions are still those its own contents name."
+              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21, ST 2067-50) whose dated references lead to a Composition Playlist of another ST 2067-3 edition than the CPL's namespace (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace). Reported as an interpretation; the CPL's editions are still those its own contents name."
             },
             {
               "category": "Structure",
@@ -837,7 +837,7 @@
               "category": "Structure",
               "code": "ST2067-2:2016:6.1/ApplicationCplMismatch",
               "defaultSeverity": "warn",
-              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21) whose dated references lead to a Composition Playlist of another ST 2067-3 edition than the CPL's namespace (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace). Reported as an interpretation; the CPL's editions are still those its own contents name."
+              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21, ST 2067-50) whose dated references lead to a Composition Playlist of another ST 2067-3 edition than the CPL's namespace (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace). Reported as an interpretation; the CPL's editions are still those its own contents name."
             },
             {
               "category": "Structure",
@@ -1268,7 +1268,7 @@
               "category": "Structure",
               "code": "ST2067-2:2020:6.1/ApplicationCplMismatch",
               "defaultSeverity": "warn",
-              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21) whose dated references lead to a Composition Playlist of another ST 2067-3 edition than the CPL's namespace (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace). Reported as an interpretation; the CPL's editions are still those its own contents name."
+              "description": "The CPL's ApplicationIdentification lists an Application (ST 2067-20, ST 2067-21, ST 2067-50) whose dated references lead to a Composition Playlist of another ST 2067-3 edition than the CPL's namespace (e.g. App #2E 2016 → ST 2067-20:2016 → ST 2067-2:2016 → ST 2067-3:2016, in a CPL in the ST 2067-3:2013 namespace). Reported as an interpretation; the CPL's editions are still those its own contents name."
             },
             {
               "category": "Structure",
@@ -4395,6 +4395,160 @@
         {
           "rules": [
             {
+              "category": "Metadata",
+              "code": "ST2067-50:2018:9.1/ApplicationIdentification",
+              "defaultSeverity": "error",
+              "description": "The ApplicationIdentification element shall include the value of Table 15 (§9.1)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-50:2018:8.2.1/ImageDescriptorNotRgba",
+              "defaultSeverity": "error",
+              "description": "The Top-Level File Package of an Image Track File shall reference an RGBA Picture Essence Descriptor (§8.2.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-50:2018:8.2.1/EssenceContainer",
+              "defaultSeverity": "error",
+              "description": "The image essence shall be frame-wrapped as specified in ST 2065-5 (§8.2.1): the descriptor's ContainerFormat shall be the MXF-GC Frame-wrapped ACES Pictures label 060e2b34.0401010d.0d010301.02190100 (ST 2065-5:2016 §8.1, Table 5)."
+            },
+            {
+              "category": "Encoding",
+              "code": "ST2067-50:2018:5.2/PictureEssenceCoding",
+              "defaultSeverity": "error",
+              "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose Picture Essence Coding item shall be present and shall be the ACES uncompressed monoscopic label without alpha (060e2b34.0401010d.04010202.03040100) or with alpha (….03040200) (ST 2065-5:2016 §8.2, Table 10)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-50:2018:5.2/TransferCharacteristic",
+              "defaultSeverity": "error",
+              "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose Transfer Characteristic item shall be present and shall be the linear label 060e2b34.04010106.04010101.01060000 (ST 2065-5:2016 §10.2.5, Table 10)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-50:2018:5.2/ColorPrimaries",
+              "defaultSeverity": "error",
+              "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose Color Primaries item shall be present and shall be the ACES label 060e2b34.0401010d.04010101.03070000 (ST 2065-5:2016 §10.2.6, Table 10); the RGB values are ACES tristimulus values (COLOR.APP5.AP0 of clause 6.3.6)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-50:2018:5.2/DescriptorItemNotAllowed",
+              "defaultSeverity": "error",
+              "description": "An Image Track File shall conform to ST 2065-5 (§5.2), under which these descriptor items shall not be present: Signal Standard, StoredF2Offset, DisplayF2Offset, Active Format Descriptor, Alpha Transparency, Image Alignment Offset, Image Start Offset, Image End Offset, FieldDominance, Coding Equations (ST 2065-5:2016 Table 10) and Component Max Ref, Component Min Ref, Alpha Max Ref, Alpha Min Ref, Palette, PaletteLayout (Table 16)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-50:2018:5.2/FrameLayout",
+              "defaultSeverity": "error",
+              "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose Frame Layout item shall be 00h, full frame (ST 2065-5:2016 Table 10)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-50:2018:5.2/SampledArea",
+              "defaultSeverity": "error",
+              "description": "An Image Track File shall conform to ST 2065-5 (§5.2), under which Sampled Width and Sampled Height shall be absent or equal to Stored Width and Stored Height, and SampledXOffset and SampledYOffset absent or 0 (ST 2065-5:2016 Table 10)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-50:2018:5.2/VideoLineMap",
+              "defaultSeverity": "error",
+              "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose Video Line Map item shall be present and equal to {00h, 00h} (ST 2065-5:2016 Table 10)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-50:2018:5.2/ScanningDirection",
+              "defaultSeverity": "error",
+              "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose ScanningDirection item shall be present and equal to 00h, left to right and top to bottom (ST 2065-5:2016 Table 16)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-50:2018:5.2/PixelLayout",
+              "defaultSeverity": "error",
+              "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose PixelLayout item shall be {'B',253,'G',253,'R',253,0,…} for ACES images with channels B, G, R, or {'A',253,'B',253,'G',253,'R',253,0,…} with channels A, B, G, R (ST 2065-5:2016 §10.3.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-50:2018:5.2/ContainerConstraintsSubDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "An Image Track File shall conform to ST 2065-5 (§5.2), whose essence container shall conform to ST 379-2 (ST 2065-5:2016 §5); an ST 379-2 encoder shall add a ContainerConstraintsSubDescriptor to the SubDescriptors of the top-most File Descriptor (ST 379-2:2010 §7)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-50:2018:6.3.3/FrameRate",
+              "defaultSeverity": "error",
+              "description": "The frame rate shall be a rational number n/d, with n and d both UInt32 values greater than zero (§6.3.3)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-50:2018:9.2/HomogeneousImageEssence",
+              "defaultSeverity": "error",
+              "description": "Within a composition, all image essence characteristics of clause 6.2 shall remain constant (§9.2): frame width and height, pixel encoding, frame structure, stereoscopy, frame rate, sampling, colour components and colorimetry."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-50:2018:9.4/SegmentDuration",
+              "defaultSeverity": "error",
+              "description": "If the average number of audio samples per Composition Edit Unit is not an integer, each Segment shall last a whole number of audio samples (§9.4)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-50:2018:8.2.4.1/MasteringDisplayItems",
+              "defaultSeverity": "error",
+              "description": "Either all or none of ACES Mastering Display Primaries, White Point Chromaticity, Maximum Luminance and Minimum Luminance shall be present in an ACES Picture SubDescriptor (§8.2.4.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-50:2018:8.2.1/TargetFrameCount",
+              "defaultSeverity": "error",
+              "description": "There shall be no more than 500 Target Frames per Image Track File (§8.2.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-50:2018:8.2.5.3/TargetFrameItemsMissing",
+              "defaultSeverity": "error",
+              "description": "A Target Frame SubDescriptor shall contain the items of Table 7 (§8.2.5.3): Target Frame Ancillary Resource ID, Media Type, Target Frame Index, Target Frame Transfer Characteristic, Target Frame Color Primaries, Target Frame Component Max Ref, Target Frame Component Min Ref and Target Frame Essence Stream ID."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-50:2018:8.2.5.4/TargetFrameAncillaryResourceId",
+              "defaultSeverity": "error",
+              "description": "The Target Frame Ancillary Resource ID shall be a version 5 UUID (§8.2.5.4)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-50:2018:8.2.5.5/TargetFrameMediaType",
+              "defaultSeverity": "error",
+              "description": "The Media Type of a Target Frame shall be image/tiff or image/png (§8.2.5.5, Table 8)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-50:2018:8.2.5.6/TargetFrameIndex",
+              "defaultSeverity": "error",
+              "description": "The Target Frame Index shall be the index, counted from zero, of a frame of the image essence (§8.2.5.6)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-50:2018:8.2.5.9/TargetFrameAcesReference",
+              "defaultSeverity": "error",
+              "description": "If present, the ACES Picture SubDescriptor Instance ID of a Target Frame SubDescriptor shall be the Instance ID of an ACES Picture SubDescriptor (§8.2.5.9)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-50:2018:8.2.5.10/TargetFrameViewingEnvironment",
+              "defaultSeverity": "error",
+              "description": "If present, the Target Frame Viewing Environment shall be the label of Table 12 (theatrical), Table 13 (HDTV) or Table 14 (HDR) (§8.2.5.10)."
+            }
+          ],
+          "title": "2018"
+        }
+      ],
+      "title": "ST2067-50"
+    },
+    {
+      "groups": [
+        {
+          "rules": [
+            {
               "category": "Audio",
               "code": "ST2067-201:2019:5.9/CodecForbidden",
               "defaultSeverity": "error",
@@ -5860,6 +6014,12 @@
               "code": "IMFERNO:Package/ApplicationProfileNotValidated",
               "defaultSeverity": "warn",
               "description": "Application-profile validation was not performed for the CPL: ApplicationIdentification is absent or lists URIs imferno has no validator for."
+            },
+            {
+              "category": "Structure",
+              "code": "IMFERNO:Cpl/ApplicationNotFullyValidated",
+              "defaultSeverity": "warn",
+              "description": "The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition), but some of its requirements concern the essence inside the Track Files, which imferno does not read. For Application #5 (ST 2067-50) these are the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frame files (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
             },
             {
               "category": "Structure",

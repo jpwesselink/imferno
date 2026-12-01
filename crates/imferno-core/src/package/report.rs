@@ -184,8 +184,13 @@ fn parse_application_profile(url: &str) -> String {
     if url.contains("2067-20") {
         return "App2".to_string();
     }
-    // SMPTE ST 2067-50 Application #5
-    if url.contains("2067-50") || url.contains("2067-5/") {
+    // SMPTE ST 2067-50 Application #5: only its §9.1 Table 15 value, as
+    // one item of the list (an ST 2067-5 Essence Component namespace is
+    // no Application).
+    if url.split_whitespace().any(|uri| {
+        crate::catalogue::st2067_50::St2067_50Edition::from_application_identification(uri)
+            .is_some()
+    }) {
         return "App5".to_string();
     }
     // Fallback: return the URL tail after the last '/'
@@ -1181,6 +1186,7 @@ fn video_info_from_descriptor(ed: &EssenceDescriptor) -> Option<VideoInfo> {
         Some(VideoCodec::H265) => "H.265".into(),
         Some(VideoCodec::ProRes) => "ProRes".into(),
         Some(VideoCodec::Av1) => "AV1".into(),
+        Some(VideoCodec::Aces) => "ACES".into(),
         Some(VideoCodec::Unknown(s)) => format!("Unknown ({})", s),
         None => "?".into(),
     };
@@ -1288,4 +1294,33 @@ fn language_from_descriptor_lookup(
     let edl = cpl.essence_descriptor_list.as_ref()?;
     let ed = edl.essence_descriptors.iter().find(|e| &e.id == se)?;
     language_from_descriptor(ed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_application_profile;
+
+    /// Only the ST 2067-50 value of Table 15 names Application #5; an
+    /// ST 2067-5 (Essence Component) namespace does not.
+    #[test]
+    fn application_5_only_from_its_own_value() {
+        assert_eq!(
+            parse_application_profile("http://www.smpte-ra.org/ns/2067-50/2017"),
+            "App5"
+        );
+        for uri in [
+            "http://www.smpte-ra.org/schemas/2067-5/2013",
+            "http://www.smpte-ra.org/ns/2067-5/2020",
+            "http://www.smpte-ra.org/ns/2067-50/2016",
+        ] {
+            assert_ne!(parse_application_profile(uri), "App5", "{uri}");
+        }
+        // ApplicationIdentification is a list: the value may be one item.
+        assert_eq!(
+            parse_application_profile(
+                "http://www.smpte-ra.org/schemas/2067-2/2016 http://www.smpte-ra.org/ns/2067-50/2017"
+            ),
+            "App5"
+        );
+    }
 }

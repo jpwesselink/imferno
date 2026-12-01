@@ -307,6 +307,32 @@ export declare const codes: {
     readonly PictureEssenceCoding: "ST2067-21/PictureEssenceCoding";
     readonly HtCodestreamConstraints: "ST2067-21/HtCodestreamConstraints";
   };
+  readonly ST2067_50: {
+    readonly ApplicationIdentification: "ST2067-50/ApplicationIdentification";
+    readonly ImageDescriptorNotRgba: "ST2067-50/ImageDescriptorNotRgba";
+    readonly EssenceContainer: "ST2067-50/EssenceContainer";
+    readonly PictureEssenceCoding: "ST2067-50/PictureEssenceCoding";
+    readonly TransferCharacteristic: "ST2067-50/TransferCharacteristic";
+    readonly ColorPrimaries: "ST2067-50/ColorPrimaries";
+    readonly DescriptorItemNotAllowed: "ST2067-50/DescriptorItemNotAllowed";
+    readonly FrameLayout: "ST2067-50/FrameLayout";
+    readonly SampledArea: "ST2067-50/SampledArea";
+    readonly VideoLineMap: "ST2067-50/VideoLineMap";
+    readonly ScanningDirection: "ST2067-50/ScanningDirection";
+    readonly PixelLayout: "ST2067-50/PixelLayout";
+    readonly ContainerConstraintsSubDescriptorMissing: "ST2067-50/ContainerConstraintsSubDescriptorMissing";
+    readonly FrameRate: "ST2067-50/FrameRate";
+    readonly HomogeneousImageEssence: "ST2067-50/HomogeneousImageEssence";
+    readonly SegmentDuration: "ST2067-50/SegmentDuration";
+    readonly MasteringDisplayItems: "ST2067-50/MasteringDisplayItems";
+    readonly TargetFrameCount: "ST2067-50/TargetFrameCount";
+    readonly TargetFrameItemsMissing: "ST2067-50/TargetFrameItemsMissing";
+    readonly TargetFrameAncillaryResourceId: "ST2067-50/TargetFrameAncillaryResourceId";
+    readonly TargetFrameMediaType: "ST2067-50/TargetFrameMediaType";
+    readonly TargetFrameIndex: "ST2067-50/TargetFrameIndex";
+    readonly TargetFrameAcesReference: "ST2067-50/TargetFrameAcesReference";
+    readonly TargetFrameViewingEnvironment: "ST2067-50/TargetFrameViewingEnvironment";
+  };
   readonly ST2067_201: {
     readonly CodecForbidden: "ST2067-201/CodecForbidden";
     readonly ElectrospatialFormulationInvalid: "ST2067-201/ElectrospatialFormulationInvalid";
@@ -443,6 +469,7 @@ export declare const codes: {
     readonly DirEntryError: "IMFERNO/DirEntryError";
     readonly PathTraversal: "IMFERNO/PathTraversal";
     readonly ApplicationProfileNotValidated: "IMFERNO/ApplicationProfileNotValidated";
+    readonly ApplicationNotFullyValidated: "IMFERNO/ApplicationNotFullyValidated";
     readonly RuleNotInEdition: "IMFERNO/RuleNotInEdition";
   }
 };

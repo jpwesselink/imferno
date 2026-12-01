@@ -1214,10 +1214,6 @@ fn validate_content_version_uniqueness(
 ///   `res_er.numerator × cpl_er.denominator`
 ///
 /// The sum across all resources must reduce to an integer (denominator = 1 after GCD reduction).
-// `clippy::manual_checked_ops` would suggest `checked_div`, but that returns Option
-// and changes the structure of the GCD-normalize step here; the explicit `if g > 0`
-// guard is clearer for non-Option arithmetic.
-#[allow(clippy::manual_checked_ops)]
 fn validate_sequence_duration_integer_edit_units(
     cpl: &CompositionPlaylist,
     spec_ed: St2067_3Edition,
@@ -1240,8 +1236,11 @@ fn validate_sequence_duration_integer_edit_units(
         }
 
         for (seq, track_type) in all_seqs {
-            let mut sum_num: u64 = 0;
-            let mut sum_den: u64 = 1;
+            // The sum of the Resource durations in Composition Edit Units, as a
+            // reduced fraction. `None` when it cannot be computed: an Edit Rate
+            // with a zero numerator, or numbers too large to add exactly. The
+            // rule is then not decided for this Sequence rather than guessed.
+            let mut sum: Option<(u128, u128)> = Some((0, 1));
             let mut has_cross_rate = false;
 
             for resource in &seq.resource_list().resources {
@@ -1261,25 +1260,28 @@ fn validate_sequence_duration_integer_edit_units(
                     })
                     .saturating_mul(resource.repeat_count.unwrap_or(1));
 
-                let contrib_num = src_dur
-                    .saturating_mul(cpl_er.numerator as u64)
-                    .saturating_mul(res_er.denominator as u64);
-                let contrib_den =
-                    (res_er.numerator as u64).saturating_mul(cpl_er.denominator as u64);
-
-                let l = lcm_u64(sum_den, contrib_den);
-                sum_num = sum_num
-                    .saturating_mul(l / sum_den)
-                    .saturating_add(contrib_num.saturating_mul(l / contrib_den));
-                sum_den = l;
-
-                let g = gcd_u64(sum_num, sum_den);
-                if g > 0 {
-                    sum_num /= g;
-                    sum_den /= g;
-                }
+                sum = sum.and_then(|(sum_num, sum_den)| {
+                    let contrib_num = (src_dur as u128)
+                        .checked_mul(cpl_er.numerator as u128)?
+                        .checked_mul(res_er.denominator as u128)?;
+                    let contrib_den =
+                        (res_er.numerator as u128).checked_mul(cpl_er.denominator as u128)?;
+                    if contrib_den == 0 {
+                        return None;
+                    }
+                    let l = lcm_u128(sum_den, contrib_den)?;
+                    let num = sum_num
+                        .checked_mul(l / sum_den)?
+                        .checked_add(contrib_num.checked_mul(l / contrib_den)?)?;
+                    // `l` is non-zero (both denominators are), so `g` is too.
+                    let g = gcd_u128(num, l);
+                    Some((num / g, l / g))
+                });
             }
 
+            let Some((sum_num, sum_den)) = sum else {
+                continue;
+            };
             if has_cross_rate && sum_den != 1 {
                 issues.push(
                     ValidationIssue::from_rule(
@@ -1301,23 +1303,17 @@ fn validate_sequence_duration_integer_edit_units(
     }
 }
 
-fn gcd_u64(mut a: u64, mut b: u64) -> u64 {
+#[allow(clippy::manual_checked_ops)]
+fn gcd_u128(mut a: u128, mut b: u128) -> u128 {
     while b != 0 {
-        let t = b;
-        b = a % b;
-        a = t;
+        (a, b) = (b, a % b);
     }
     a
 }
 
-#[allow(clippy::manual_checked_ops)]
-fn lcm_u64(a: u64, b: u64) -> u64 {
-    let g = gcd_u64(a, b);
-    if g == 0 {
-        0
-    } else {
-        a / g * b
-    }
+/// Least common multiple of two non-zero values; `None` on overflow.
+fn lcm_u128(a: u128, b: u128) -> Option<u128> {
+    (a / gcd_u128(a, b)).checked_mul(b)
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
@@ -1489,6 +1485,31 @@ mod tests {
                 .any(|i| i.code.contains("SegmentDurationIntegerEditUnits")),
             "expected SegmentDurationIntegerEditUnits, got: {issues:?}",
         );
+    }
+
+    #[test]
+    fn sequence_duration_with_zero_or_huge_edit_rates_does_not_panic() {
+        // A zero numerator (the parser accepts it; a zero denominator is
+        // rejected there), or values whose products overflow, must not crash
+        // the cross-rate duration sum.
+        for (er, cpl_er) in [
+            (EditRate::new(0, 1), EditRate::new(24, 1)),
+            (EditRate::new(48000, 1), EditRate::new(0, 1)),
+            (
+                EditRate::new(u32::MAX, u32::MAX - 1),
+                EditRate::new(u32::MAX - 2, u32::MAX - 3),
+            ),
+        ] {
+            let mut cpl = minimal_cpl();
+            cpl.edit_rate = Some(cpl_er);
+            cpl.segment_list = SegmentList {
+                segments: vec![image_segment_with_resources(vec![
+                    make_resource(u64::MAX, Some(u64::MAX), Some(er)),
+                    make_resource(7, Some(7), Some(EditRate::new(u32::MAX - 4, 3))),
+                ])],
+            };
+            let _ = validate_cpl(&cpl);
+        }
     }
 
     #[test]

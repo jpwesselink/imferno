@@ -77,6 +77,9 @@ pub enum Spec {
     /// SMPTE ST 2067-21 — IMF Application #2E.
     #[serde(rename = "ST2067-21")]
     St2067_21,
+    /// SMPTE ST 2067-50 — IMF Application #5 ACES.
+    #[serde(rename = "ST2067-50")]
+    St2067_50,
     /// SMPTE ST 2067-201 — IMF IAB Level 0 Plug-in.
     #[serde(rename = "ST2067-201")]
     St2067_201,
@@ -112,6 +115,7 @@ impl Spec {
         Spec::St2067_9,
         Spec::St2067_20,
         Spec::St2067_21,
+        Spec::St2067_50,
         Spec::St2067_201,
         Spec::St2067_202,
         Spec::St2067_203,
@@ -133,6 +137,7 @@ impl Spec {
             Spec::St2067_9 => "ST2067-9",
             Spec::St2067_20 => "ST2067-20",
             Spec::St2067_21 => "ST2067-21",
+            Spec::St2067_50 => "ST2067-50",
             Spec::St2067_201 => "ST2067-201",
             Spec::St2067_202 => "ST2067-202",
             Spec::St2067_203 => "ST2067-203",
@@ -155,6 +160,7 @@ impl Spec {
             Spec::St2067_9 => "SMPTE ST 2067-9 — Sidecar Composition Map",
             Spec::St2067_20 => "SMPTE ST 2067-20 — Application #2",
             Spec::St2067_21 => "SMPTE ST 2067-21 — Application #2E",
+            Spec::St2067_50 => "SMPTE ST 2067-50 — Application #5 ACES",
             Spec::St2067_201 => "SMPTE ST 2067-201 — IAB Level 0 Plug-in",
             Spec::St2067_202 => "SMPTE ST 2067-202 — ISXD Plug-in",
             Spec::St2067_203 => "SMPTE ST 2067-203 — MGA S-ADM Audio Plug-in",

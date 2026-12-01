@@ -93,6 +93,7 @@ validate `imferno`'s output without depending on any of them.
 | ST 2067-2:2013, :2016, :2020 | Core Constraints & Packing List | Complete |
 | ST 2067-3:2013, :2016, :2020 | Composition Playlist | Complete |
 | ST 2067-9:2018 | Sidecar Composition Map | Complete |
+| ST 2067-20:2013, :2016 | Application #2 (HD) | Partial — CPL level only |
 | ST 2067-21:2020, :2023, :2025 | Application Profile #2E (UHD/HDR) | Complete |
 | ST 2067-201:2019, :2021, :2026 | IAB (Immersive Audio Bitstream) | Complete |
 | ST 2067-202:2022 | ISXD (Immersive Sound XML Data) Plug-in | Complete |

@@ -15,14 +15,20 @@
 //! the validated edition does not contain is not reported (see
 //! [`App2E::issue`]), so a validator never reports another edition's rule.
 //!
+//! The 2014 and 2016 editions also apply ST 2067-20:2013 / :2016 (their
+//! §4.1). The checks ST 2067-20 shares with App #2E run a second time
+//! reporting the ST 2067-20 rules ([`crate::catalogue::st2067_20`]); the
+//! Application #2 validator ([`super::App2`]) runs the same checks.
+//!
 //! Table numbers in comments below refer to the 2020/2023 editions (which
 //! share their numbering) unless stated otherwise; the 2026 edition numbers
 //! the same tables one lower from Table 3 on (e.g. Table 8 → Table 7).
 
+use super::app2::App2Edition;
 use super::{
     cdci_ref_values, component_ref_values, ColorSystem, ConstraintsValidator, QuantizationSystem,
 };
-use crate::catalogue::st2067_21;
+use crate::catalogue::{st2067_20, st2067_21};
 use crate::cpl::CompositionPlaylist;
 use crate::cpl::{CodingEquations, ColorPrimaries, EditRate, TransferCharacteristic};
 use crate::diagnostics::{Location, Rule, ValidationIssue};
@@ -86,6 +92,18 @@ impl App2EEdition {
             .iter()
             .copied()
             .find(|e| e.application_identification_uri() == uri)
+    }
+
+    /// The ST 2067-20 edition whose normative provisions apply in addition
+    /// (2014 and 2016 §4.1 "unless specified otherwise"): the dated
+    /// normative reference of 2014 §3 (ST 2067-20:2013) and 2016 §3
+    /// (ST 2067-20:2016). Later editions do not incorporate ST 2067-20.
+    pub fn st2067_20(&self) -> Option<App2Edition> {
+        match self {
+            Self::V2014 => Some(App2Edition::V2013),
+            Self::V2016 => Some(App2Edition::V2016),
+            Self::V2020 | Self::V2023 | Self::V2026 => None,
+        }
     }
 
     /// HT-J2K (ISO/IEC 15444-15) is listed in the JPEG 2000 table from the
@@ -321,6 +339,60 @@ const TABLE_3_2020_AM1: &[ImageColumn] =
 
 /// ST 2067-21:2023 §5.2 Table 3 (p7): the 2020 table with Am1 consolidated.
 const TABLE_3_2023: &[ImageColumn] = table_3_columns!(&[ColorSystem::Color5, ColorSystem::Color8]);
+
+/// ST 2067-20:2013 and :2016 §5.1.2 Table 2 (identical in both editions):
+/// 1..1920 x 1..1080, 8 or 10 bit, COLOR.1/2/3 except the QE.2 R'G'B'
+/// column (COLOR.3 only).
+const TABLE_2_ST2067_20: &[ImageColumn] = &[
+    ImageColumn {
+        label: "1..1920 x 1..1080 progressive 4:4:4 QE.1 COLOR.1/2/3",
+        max_width: 1920,
+        max_height: 1080,
+        colorimetry: COLOR_1_2_3,
+        bit_depths: DEPTH_8_10,
+        structure: FrameStructure::Progressive,
+        frame_rates: RATES_PROGRESSIVE,
+        sampling: Sampling::S444,
+        components: YCBCR_OR_RGB,
+        quantization: QE1,
+    },
+    ImageColumn {
+        label: "1..1920 x 1..1080 progressive 4:4:4 R'G'B' QE.2 COLOR.3",
+        max_width: 1920,
+        max_height: 1080,
+        colorimetry: &[ColorSystem::Color3],
+        bit_depths: DEPTH_8_10,
+        structure: FrameStructure::Progressive,
+        frame_rates: RATES_PROGRESSIVE,
+        sampling: Sampling::S444,
+        components: RGB,
+        quantization: &[QuantizationSystem::Qe2],
+    },
+    ImageColumn {
+        label: "1..1920 x 1..1080 progressive 4:2:2 Y'C'BC'R COLOR.1/2/3",
+        max_width: 1920,
+        max_height: 1080,
+        colorimetry: COLOR_1_2_3,
+        bit_depths: DEPTH_8_10,
+        structure: FrameStructure::Progressive,
+        frame_rates: RATES_PROGRESSIVE,
+        sampling: Sampling::S422,
+        components: YCBCR,
+        quantization: QE1,
+    },
+    ImageColumn {
+        label: "1..1920 x 1..1080 interlaced 4:2:2 Y'C'BC'R COLOR.1/2/3",
+        max_width: 1920,
+        max_height: 1080,
+        colorimetry: COLOR_1_2_3,
+        bit_depths: DEPTH_8_10,
+        structure: FrameStructure::Interlaced,
+        frame_rates: RATES_INTERLACED,
+        sampling: Sampling::S422,
+        components: YCBCR,
+        quantization: QE1,
+    },
+];
 
 /// ST 2067-21:2026 §6.2.1 Table 2, read from the HTML edition's column
 /// spans (10 columns): the 1..1920 group gains a progressive 4:2:2
@@ -606,7 +678,7 @@ macro_rules! app2e_validator {
             }
 
             fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
-                App2E { edition: $edition }.validate(cpl)
+                App2E::new($edition).validate(cpl)
             }
         }
     };
@@ -653,12 +725,64 @@ pub(crate) fn application_identification_includes(app_id: &str, uri: &str) -> bo
 /// The App #2E checks of one edition.
 pub struct App2E {
     edition: App2EEdition,
+    /// Set when the checks report ST 2067-20 rules instead (see
+    /// [`App2E::issue`]).
+    st2067_20: Option<St2067_20Scope>,
+}
+
+/// The ST 2067-20 edition the shared checks report, and whether they run
+/// for an Application #2 CPL (`standalone`) or for the App #2E edition that
+/// incorporates it.
+#[derive(Debug, Clone, Copy)]
+struct St2067_20Scope {
+    edition: App2Edition,
+    standalone: bool,
+}
+
+/// ST 2067-21:2014/2016 §4.1 applies ST 2067-20 "unless specified
+/// otherwise". Where the App #2E edition restates an ST 2067-20 rule with
+/// its own values, its own rule governs and reports:
+/// - 2016 §6.1.4: Picture Essence Coding (ST 2067-20 §6.1.2.1.8);
+/// - 2016 §6.2: Component Max/Min Ref from its Table 6 "and Table 10 in
+///   SMPTE ST 2067-20" (ST 2067-20 §6.1.2.2.2).
+fn specified_otherwise(rule: &Rule<App2EEdition>, edition: App2EEdition) -> bool {
+    edition == App2EEdition::V2016
+        && [
+            st2067_21::PictureEssenceCoding.name,
+            st2067_21::ComponentRefValues.name,
+        ]
+        .contains(&rule.name)
 }
 
 impl App2E {
     /// A validator for `edition`.
     pub fn new(edition: App2EEdition) -> Self {
-        Self { edition }
+        Self {
+            edition,
+            st2067_20: None,
+        }
+    }
+
+    /// The checks App #2E shares with ST 2067-20, reporting ST 2067-20
+    /// `edition` rules: for an Application #2 CPL (`standalone`), else for
+    /// the App #2E edition that incorporates `edition`.
+    ///
+    /// `self.edition` is then the App #2E edition built on `edition`
+    /// (2014 on 2013, 2016 on 2016). Under ST 2067-20 it only selects code
+    /// paths whose findings are ST 2067-21 rules ST 2067-20 does not share
+    /// (HT-J2K, 8K, MaxCLL), which are not reported (see [`App2E::issue`]).
+    pub(super) fn applying_st2067_20(edition: App2Edition, standalone: bool) -> Self {
+        let host = match edition {
+            App2Edition::V2013 => App2EEdition::V2014,
+            App2Edition::V2016 => App2EEdition::V2016,
+        };
+        Self {
+            edition: host,
+            st2067_20: Some(St2067_20Scope {
+                edition,
+                standalone,
+            }),
+        }
     }
 
     /// The edition this validator checks against.
@@ -669,13 +793,50 @@ impl App2E {
     /// A finding for `rule` in this edition, or `None` when this edition's
     /// text does not contain the rule (the check is then not part of the
     /// edition and nothing is reported).
+    ///
+    /// When ST 2067-20 is applied, the finding is the ST 2067-20 rule of the
+    /// same name in that edition ([`st2067_20::shared`]); a check whose rule
+    /// ST 2067-20 does not have reports nothing, nor does one the App #2E
+    /// edition specifies otherwise ([`specified_otherwise`]).
     fn issue(
         &self,
         rule: &'static Rule<App2EEdition>,
         message: impl Into<String>,
     ) -> Option<ValidationIssue> {
-        rule.in_edition(self.edition)
-            .then(|| ValidationIssue::from_rule(rule, self.edition, message))
+        let Some(scope) = self.st2067_20 else {
+            return rule
+                .in_edition(self.edition)
+                .then(|| ValidationIssue::from_rule(rule, self.edition, message));
+        };
+        if !scope.standalone && specified_otherwise(rule, self.edition) {
+            return None;
+        }
+        let shared = st2067_20::shared(rule.name)?;
+        shared
+            .in_edition(scope.edition)
+            .then(|| ValidationIssue::from_rule(shared, scope.edition, message))
+    }
+
+    /// The checks ST 2067-20 shares with App #2E: image descriptors
+    /// (Tables 7, 9-13), homogeneous image essence (§7.2.1), segment
+    /// duration (§7.4), Picture Essence Coding presence and, for an
+    /// Application #2 CPL, the image characteristics of Table 2 (§5.1.2;
+    /// ST 2067-21 extends that table).
+    pub(super) fn validate_st2067_20(
+        &self,
+        cpl: &CompositionPlaylist,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        self.validate_image_descriptors(cpl, issues);
+        self.validate_image_characteristics(cpl, issues);
+        self.validate_homogeneous_image_essence(cpl, issues);
+        self.validate_segment_duration(cpl, issues);
+        self.validate_descriptor_completeness(cpl, issues);
+    }
+
+    /// Whether the check code applies ST 2067-20 rather than ST 2067-21.
+    fn applies_st2067_20(&self) -> bool {
+        self.st2067_20.is_some()
     }
 
     /// Run every check of the edition.
@@ -690,6 +851,13 @@ impl App2E {
                     self.check_picture_essence_coding_2016(cpl, &mut issues);
                     // 2016 §7.2: MaxCLL / MaxFALL for COLOR.6 / COLOR.7.
                     self.check_hdr_metadata_all(cpl, &mut issues);
+                    // 2016 §6.2: Component Max/Min Ref per Table 6 and
+                    // ST 2067-20 Table 10.
+                    self.check_component_ref_values_all(cpl, &mut issues);
+                }
+                // §4.1: ST 2067-20 applies in addition.
+                if let Some(app2) = self.edition.st2067_20() {
+                    App2E::applying_st2067_20(app2, false).validate_st2067_20(cpl, &mut issues);
                 }
             }
             App2EEdition::V2020 | App2EEdition::V2023 | App2EEdition::V2026 => {
@@ -749,6 +917,30 @@ impl App2E {
                 .with_location(Location::new().with_cpl(cpl.id)),
             ),
             Some(_) => {}
+        }
+    }
+
+    /// Component Max/Min Ref of every RGBA descriptor.
+    fn check_component_ref_values_all(
+        &self,
+        cpl: &CompositionPlaylist,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        let Some(edl) = &cpl.essence_descriptor_list else {
+            return;
+        };
+        for ed in &edl.essence_descriptors {
+            if let Some(ref rgba) = ed.rgba_descriptor {
+                let loc = Location::new()
+                    .with_cpl(cpl.id)
+                    .with_path(format!("EssenceDescriptor[{}]/RGBADescriptor", ed.id));
+                self.check_component_ref_values(
+                    rgba.component_min_ref,
+                    rgba.component_max_ref,
+                    &loc,
+                    issues,
+                );
+            }
         }
     }
 
@@ -999,7 +1191,7 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::J2KRequired,
-                        format!("The image is coded as {codec}; App #2E requires JPEG 2000."),
+                        format!("The image is coded as {codec}; it must be JPEG 2000."),
                     )
                     .with_detail(format!(
                         "PictureCompression shall be JPEG 2000 for App2E, found: {}",
@@ -1328,58 +1520,13 @@ impl App2E {
             );
         }
 
-        // Table 11: Validate ComponentMaxRef/MinRef values against quantization system.
-        // Determine QE from the component ref values themselves:
-        // QE.2 has MinRef=0 at all bit depths; QE.1 has MinRef>0.
-        if let (Some(min_ref), Some(max_ref)) = (rgba.component_min_ref, rgba.component_max_ref) {
-            let qe = if min_ref == 0 {
-                QuantizationSystem::Qe2
-            } else {
-                QuantizationSystem::Qe1
-            };
-            // Determine bit depth from max_ref
-            let bit_depth = match max_ref {
-                235 | 255 => Some(8u32),
-                940 | 1023 => Some(10),
-                3760 | 4095 => Some(12),
-                60160 | 65535 => Some(16),
-                _ => None,
-            };
-            if let Some(bd) = bit_depth {
-                if let Some((expected_min, expected_max)) = component_ref_values(qe, bd) {
-                    if min_ref != expected_min || max_ref != expected_max {
-                        issues.extend(
-                            self.issue(
-                                &st2067_21::ComponentRefValues, format!("The image ComponentMinRef {min_ref} and ComponentMaxRef {max_ref} do not match its bit depth."),
-                            )
-.with_detail(format!(
-                                    "ComponentMinRef={}, ComponentMaxRef={} do not match \
-                                     {:?} at {} bits (expected min={}, max={})",
-                                    min_ref, max_ref, qe, bd, expected_min, expected_max
-                                ))
-                            .with_location(loc.clone()),
-                        );
-                    }
-                }
-            } else {
-                // ComponentMaxRef is none of the tabulated values, so the
-                // pair cannot be any row of the table.
-                issues.extend(
-                    self.issue(
-                        &st2067_21::ComponentRefValues, format!("The image ComponentMinRef {min_ref} and ComponentMaxRef {max_ref} are not a valid pair."),
-                    )
-.with_detail(format!(
-                            "ComponentMinRef={}, ComponentMaxRef={} are not a pair of {}; \
-                             ComponentMaxRef shall be 235/940/3760/60160 (QE.1) or \
-                             255/1023/4095/65535 (QE.2)",
-                            min_ref,
-                            max_ref,
-                            self.component_ref_table()
-                        ))
-                    .with_location(loc.clone()),
-                );
-            }
-        }
+        // Table 11: ComponentMaxRef/MinRef values.
+        self.check_component_ref_values(
+            rgba.component_min_ref,
+            rgba.component_max_ref,
+            &loc,
+            issues,
+        );
 
         // ── Table 3: Colorimetry system ──────────────────────────────────────
 
@@ -1440,7 +1587,7 @@ impl App2E {
                 issues.extend(
                     self.issue(
                         &st2067_21::J2KRequired,
-                        format!("The image is coded as {codec}; App #2E requires JPEG 2000."),
+                        format!("The image is coded as {codec}; it must be JPEG 2000."),
                     )
                     .with_detail(format!(
                         "PictureCompression shall be JPEG 2000 for App2E, found: {}",
@@ -1834,8 +1981,19 @@ impl App2E {
             // Table 3: Validate colorimetry system triplet
             let color_sys = ColorSystem::from_components(cp, tc, Some(ce));
             if let Some(ref cs) = color_sys {
-                // Table 13: Validate Black/White Ref Level and Color Range
-                if let Some(depth) = cdci.component_depth {
+                // Table 13: Validate Black/White Ref Level and Color Range.
+                // ST 2067-20 §6.1.2.3.3 Table 12 gives 8 and 10 bit values
+                // for its own systems (COLOR.1/2/3); App #2E systems carry
+                // the values of ST 2067-21.
+                let depth = cdci.component_depth.filter(|d| {
+                    !self.applies_st2067_20()
+                        || (matches!(d, 8 | 10)
+                            && matches!(
+                                cs,
+                                ColorSystem::Color1 | ColorSystem::Color2 | ColorSystem::Color3
+                            ))
+                });
+                if let Some(depth) = depth {
                     if let Some((exp_black, exp_white, exp_range)) = cdci_ref_values(cs, depth) {
                         if let Some(black) = cdci.black_ref_level {
                             if black != exp_black {
@@ -2032,10 +2190,83 @@ impl App2E {
         self.check_ht_irv_parameter_b(j2k_sub, loc, issues);
     }
 
+    /// Component Max Ref / Min Ref against the edition's table (2016 §6.2
+    /// Table 6 with ST 2067-20 Table 10; 2020/2023 §6.3.2 Table 11, 2026
+    /// §7.3.2 Table 10; ST 2067-20 §6.1.2.2.2 Table 10). The quantization
+    /// system follows from the values: QE.2 has MinRef 0 at every bit
+    /// depth, QE.1 more.
+    fn check_component_ref_values(
+        &self,
+        min_ref: Option<u32>,
+        max_ref: Option<u32>,
+        loc: &Location,
+        issues: &mut Vec<ValidationIssue>,
+    ) {
+        if let (Some(min_ref), Some(max_ref)) = (min_ref, max_ref) {
+            let qe = if min_ref == 0 {
+                QuantizationSystem::Qe2
+            } else {
+                QuantizationSystem::Qe1
+            };
+            // Determine bit depth from max_ref
+            let bit_depth = match max_ref {
+                235 | 255 => Some(8u32),
+                940 | 1023 => Some(10),
+                3760 | 4095 => Some(12),
+                60160 | 65535 => Some(16),
+                _ => None,
+            }
+            // ST 2067-20 Table 10 has 8 and 10 bit only.
+            .filter(|bd| !self.applies_st2067_20() || matches!(bd, 8 | 10));
+            if let Some(bd) = bit_depth {
+                if let Some((expected_min, expected_max)) = component_ref_values(qe, bd) {
+                    if min_ref != expected_min || max_ref != expected_max {
+                        issues.extend(
+                            self.issue(
+                                &st2067_21::ComponentRefValues, format!("The image ComponentMinRef {min_ref} and ComponentMaxRef {max_ref} do not match its bit depth."),
+                            )
+.with_detail(format!(
+                                    "ComponentMinRef={}, ComponentMaxRef={} do not match \
+                                     {:?} at {} bits (expected min={}, max={})",
+                                    min_ref, max_ref, qe, bd, expected_min, expected_max
+                                ))
+                            .with_location(loc.clone()),
+                        );
+                    }
+                }
+            } else {
+                // ComponentMaxRef is none of the tabulated values, so the
+                // pair cannot be any row of the table.
+                issues.extend(
+                    self.issue(
+                        &st2067_21::ComponentRefValues, format!("The image ComponentMinRef {min_ref} and ComponentMaxRef {max_ref} are not a valid pair."),
+                    )
+.with_detail(format!(
+                            "ComponentMinRef={}, ComponentMaxRef={} are not a pair of {}; \
+                             ComponentMaxRef shall be {}",
+                            min_ref,
+                            max_ref,
+                            self.component_ref_table(),
+                            if self.applies_st2067_20() {
+                                "235/940 (QE.1) or 255/1023 (QE.2)"
+                            } else {
+                                "235/940/3760/60160 (QE.1) or 255/1023/4095/65535 (QE.2)"
+                            }
+                        ))
+                    .with_location(loc.clone()),
+                );
+            }
+        }
+    }
+
     /// The Table 11 reference (2020/2023 §6.3.2 Table 11, 2026 §7.3.2
     /// Table 10).
     fn component_ref_table(&self) -> &'static str {
+        if self.applies_st2067_20() {
+            return "ST 2067-20 §6.1.2.2.2 Table 10";
+        }
         match self.edition {
+            App2EEdition::V2016 => "§6.2 Table 6 and ST 2067-20 Table 10",
             App2EEdition::V2026 => "§7.3.2 Table 10",
             _ => "§6.3.2 Table 11",
         }
@@ -2056,6 +2287,8 @@ impl App2E {
             return;
         }
         let message = match self.edition {
+            // ST 2067-20 Table 7: "Shall be present".
+            _ if self.applies_st2067_20() => "The image descriptor has no DisplayF2Offset.",
             App2EEdition::V2020 => "The image descriptor has no DisplayF2Offset.",
             App2EEdition::V2023 | App2EEdition::V2026
                 if frame_structure(frame_layout) == Some(FrameStructure::Interlaced) =>
@@ -2790,8 +3023,19 @@ impl App2E {
         cpl: &CompositionPlaylist,
         issues: &mut Vec<ValidationIssue>,
     ) {
-        let Some((table, columns)) = self.edition.image_characteristics() else {
-            return;
+        let (name, table, columns) = match self.st2067_20 {
+            // ST 2067-20 §5.1.2 Table 2, for Application #2 CPLs only:
+            // ST 2067-21 extends it with its own image characteristics.
+            Some(scope) if scope.standalone => {
+                (scope.edition.name(), "§5.1.2 Table 2", TABLE_2_ST2067_20)
+            }
+            Some(_) => return,
+            None => {
+                let Some((table, columns)) = self.edition.image_characteristics() else {
+                    return;
+                };
+                (self.edition.name(), table, columns)
+            }
         };
         let Some(edl) = &cpl.essence_descriptor_list else {
             return;
@@ -2917,24 +3161,25 @@ impl App2E {
                         ),
                     ),
                 };
+                let message =
+                    format!("The image characteristics match no profile column of {name} {table}.");
+                let issue = match self.st2067_20 {
+                    // One ST 2067-20 rule for the whole table.
+                    Some(scope) => Some(ValidationIssue::from_rule(
+                        &st2067_20::ImageCharacteristics,
+                        scope.edition,
+                        message,
+                    )),
+                    None => self.issue(rule, message),
+                };
                 issues.extend(
-                    self.issue(
-                        rule,
-                        format!(
-                            "The image characteristics match no profile column of {} {table}.",
-                            self.edition.name()
-                        ),
-                    )
-                    .with_detail(format!(
-                        "{kind} descriptor {}: image characteristics fit no column of {} {}; \
+                    issue
+                        .with_detail(format!(
+                            "{kind} descriptor {}: image characteristics fit no column of {} {}; \
                              closest column \"{}\": {}",
-                        ed.id,
-                        self.edition.name(),
-                        table,
-                        column.label,
-                        detail
-                    ))
-                    .with_location(loc.clone()),
+                            ed.id, name, table, column.label, detail
+                        ))
+                        .with_location(loc.clone()),
                 );
             }
         }
@@ -3119,45 +3364,6 @@ impl App2E {
                                 .with_location(loc.clone()),
                             );
                         }
-                    }
-                }
-            } else if let Some(ref rgba) = ed.rgba_descriptor {
-                // 2016 §6.2 Table 6 gives Component Min/Max Ref for 12 and
-                // 16 bit only (8/10 bit are in ST 2067-20 Table 10).
-                if self.edition != App2EEdition::V2016 {
-                    continue;
-                }
-                if let (Some(min_ref), Some(max_ref)) =
-                    (rgba.component_min_ref, rgba.component_max_ref)
-                {
-                    let depth = match max_ref {
-                        3760 | 4095 => 12,
-                        60160 | 65535 => 16,
-                        _ => continue,
-                    };
-                    let qe = if min_ref == 0 {
-                        QuantizationSystem::Qe2
-                    } else {
-                        QuantizationSystem::Qe1
-                    };
-                    let expected = match (qe, depth) {
-                        (QuantizationSystem::Qe1, 12) => (256, 3760),
-                        (QuantizationSystem::Qe1, _) => (4096, 60160),
-                        (QuantizationSystem::Qe2, 12) => (0, 4095),
-                        (QuantizationSystem::Qe2, _) => (0, 65535),
-                    };
-                    if (min_ref, max_ref) != expected {
-                        issues.extend(
-                            self.issue(
-                                &st2067_21::ComponentRefValues, format!("The image ComponentMinRef {min_ref} and ComponentMaxRef {max_ref} do not match its bit depth."),
-                            )
-.with_detail(format!(
-                                    "ComponentMinRef={min_ref}, ComponentMaxRef={max_ref} do not \
-                                     match {qe:?} at {depth} bits (expected min={}, max={})",
-                                    expected.0, expected.1
-                                ))
-                            .with_location(loc),
-                        );
                     }
                 }
             }

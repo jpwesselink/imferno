@@ -14,15 +14,17 @@
 //! name). The parameter sets are read from the CPL source XML by
 //! namespace, since the model strips namespaces.
 //!
-//! Not checked here: the Track Files (Clause 5, §7.2.2 — MXF descriptors
-//! and labels) and the audio metadata (ITU-R BS.2076 / BS.2125). See
-//! issue #117 (layers 2 and 3).
+//! The Track Files (Clause 5, §7.2.2: MXF descriptors and labels) are
+//! checked by `mxf::sadm_track_file` in the package pass, which reads the
+//! Resources through `track_file_uses`; the audio metadata (ITU-R BS.2076 /
+//! BS.2125) is not checked (issue #117, layer 3).
 //!
 //! ST 2067-203 and -204 do not reference ST 2067-21: the App #2E rules come
 //! from the validator the CPL's ApplicationIdentification selects.
 
 use std::collections::{HashMap, HashSet};
 
+use crate::assetmap::ImfUuid;
 use crate::catalogue::st2067_203::{self, St2067_203Edition};
 use crate::catalogue::st2067_204::{self, St2067_204Edition};
 use crate::cpl::{CompositionPlaylist, EditRate};
@@ -100,6 +102,93 @@ pub(crate) fn cpl_uses(cpl: &CompositionPlaylist, ns: &str) -> bool {
             .is_some_and(|x| x.contains(p.parameter_set) && x.contains(p.ns))
 }
 
+/// One Resource of an S-ADM / ADM Sequence that references a Track File,
+/// for the Track File checks of the MXF pass.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+#[derive(Debug, Clone)]
+pub(crate) struct TrackFileUse {
+    /// Normalised TrackId of the Virtual Track.
+    pub track_id: String,
+    pub resource_id: ImfUuid,
+    pub track_file_id: ImfUuid,
+    pub source_encoding: Option<ImfUuid>,
+    /// Resource EditRate, else the Composition's.
+    pub edit_rate: Option<EditRate>,
+    pub segment: usize,
+    /// Id of the Sequence and position of the Resource in it.
+    pub sequence_id: String,
+    pub resource_index: usize,
+    /// The Operational Mode URIs the Virtual Track's parameter sets name
+    /// (empty when none was read).
+    pub modes: Vec<String>,
+    /// The link IDs of the soundfield group selectors for this Resource.
+    pub selected_link_ids: Vec<String>,
+}
+
+/// The Resources of the plug-in Sequences of `ns` in `cpl` that reference a
+/// Track File, in document order.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) fn track_file_uses(cpl: &CompositionPlaylist, ns: &str) -> Vec<TrackFileUse> {
+    let names = match ns {
+        URI_2067_203_2022 => &SADM.names,
+        URI_2067_204_2022 => &ADM.names,
+        _ => return Vec::new(),
+    };
+    let sets = cpl
+        .source_xml
+        .as_deref()
+        .and_then(|x| parameter_sets(x, names))
+        .unwrap_or_default();
+    let mut out = Vec::new();
+    for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
+        for seq in segment
+            .sequence_list
+            .extension_sequences
+            .iter()
+            .filter(|s| names.is_sequence(s.namespace.as_deref(), &s.name))
+        {
+            let track_id = norm(&seq.track_id.to_string());
+            let of_track: Vec<&ParameterSet> = sets
+                .iter()
+                .filter(|s| s.track_id.iter().any(|t| norm(t) == track_id))
+                .collect();
+            let modes: Vec<String> = of_track
+                .iter()
+                .flat_map(|s| s.operational_mode.iter().map(|m| m.trim().to_string()))
+                .collect();
+            for (resource_index, r) in seq.resource_list.resources.iter().enumerate() {
+                let Some(track_file_id) = r.track_file_id else {
+                    continue;
+                };
+                let rid = norm(&r.id.to_string());
+                let selected_link_ids = of_track
+                    .iter()
+                    .flat_map(|s| s.selectors.iter())
+                    .filter(|sel| norm(&sel.resource_id) == rid)
+                    .flat_map(|sel| sel.link_ids.iter().map(|l| l.trim().to_string()))
+                    .collect();
+                out.push(TrackFileUse {
+                    track_id: track_id.clone(),
+                    resource_id: r.id,
+                    track_file_id,
+                    source_encoding: r.source_encoding,
+                    edit_rate: r.edit_rate.or(cpl.edit_rate),
+                    segment: seg_idx,
+                    sequence_id: seq.id.to_string(),
+                    resource_index,
+                    modes: modes.clone(),
+                    selected_link_ids,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Operational Mode A of ST 2067-203:2023 (§7.2.3).
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) const SADM_MODE_A: &str = "http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-A";
+
 // ── Per-spec tables ──────────────────────────────────────────────────────────
 
 /// Element names of one plug-in.
@@ -158,6 +247,39 @@ const NOT_VALIDATED_204: &str = "the ADM Audio Track Files (ST 2067-204 Clause 5
      and each ADMSoundfieldGroupLinkID against the Track File's MCALinkIDs) and the ADM \
      metadata they carry (ITU-R BS.2076, including the audioProgramme rules of Operational \
      Mode A)";
+
+/// What the Track File checks of the MXF pass cover, for the narrowed notice.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) const TRACK_FILES_CHECKED_203: &str = "the MXF header metadata of its MGA S-ADM Track \
+     Files (ST 2067-203:2023 §4.2 as the MGA Audio Metadata SubDescriptors show it, Clause 5: \
+     MGA Sound Essence Descriptor, ContainerConstraintsSubDescriptor, clip wrapping, S-ADM Audio \
+     Metadata SubDescriptor, MGA Soundfield Group Label SubDescriptor items; the Resource \
+     EditRate, constant audio sampling rate and MGASoundfieldGroupLinkID references of Clause 6; \
+     the label items of §7.2.2 Table 8) and, of ST 2067-2 §6.8, only these items of the CPL \
+     EssenceDescriptors against the File Descriptor of the top-level File Package: the kind of \
+     descriptor, AudioSampleRate, ChannelCount, QuantizationBits, the kinds of SubDescriptors, \
+     the File Descriptors of a Multiple Descriptor, and of each MGA Soundfield Group Label \
+     SubDescriptor matched by MCALinkID its MCATagSymbol, MCATagName, MCATitle, \
+     MCATitleVersion, MCAContent, MCAUseClass and ADMAudioProgrammeID";
+/// What stays unchecked once the Track Files were read.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) const NOT_VALIDATED_203_AFTER_TRACK_FILES: &str = "the S-ADM metadata (ITU-R BS.2076 \
+     / BS.2125: S-ADM frame types of §4.2, one MGA Soundfield Group Label SubDescriptor per \
+     soundfield group or audioProgramme (§5.6.1, §7.2.2), RFC5646SpokenLanguage, the \
+     ADMAudioProgrammeID and MCATitle values of Operational Mode A) and what only the essence \
+     shows (constant sections of §4.3, the index table of §5.2, ChannelCount and AudioSampleRate \
+     against the MGA Audio Essence)";
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) const TRACK_FILES_CHECKED_204: &str = "the MXF header metadata of its ADM Audio Track \
+     Files as far as imferno reads it (ST 2067-204:2026-05 §5.1 Wave Audio Essence Descriptor and \
+     Channel Assignment, §5.4.1 forbidden labels; the Resource EditRate and constant audio \
+     sampling rate of Clause 6)";
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) const NOT_VALIDATED_204_AFTER_TRACK_FILES: &str = "the ST 2131 SubDescriptors of the \
+     ADM Audio Track Files (ADMAudioMetadataSubDescriptor, ADMSoundfieldGroupLabelSubDescriptors \
+     and the Operational Mode A rules on them, and each ADMSoundfieldGroupLinkID against their \
+     MCALinkIDs: the SMPTE registers imferno embeds do not define these sets) and the ADM \
+     metadata they carry (ITU-R BS.2076)";
 
 static SADM: Plugin<St2067_203Edition> = Plugin {
     names: Names {

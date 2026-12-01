@@ -149,8 +149,8 @@ export default function Homepage() {
               <tr><td>ST 377-1:2011</td><td>MXF File Format (KLV, partition packs, header metadata via RegXML — essence sample decoding is the codec spec's job, see below)</td><td><span className="badge done">Complete</span></td></tr>
               <tr><td>ST 377-4:2012</td><td>MXF MCA (Multi-Channel Audio) Labeling</td><td><span className="badge done">Complete</span></td></tr>
               <tr><td colSpan={3} className="section-row">Partial</td></tr>
-              <tr><td>ST 2067-203:2023</td><td>MGA S-ADM Audio Plug-in (CPL level: Virtual Track Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate; Track Files and S-ADM metadata not yet validated)</td><td><span className="badge partial">Partial</span></td></tr>
-              <tr><td>ST 2067-204:2026-05</td><td>Audio with ADM Metadata Plug-in (CPL level: Virtual Track Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate; Track Files and ADM metadata not yet validated)</td><td><span className="badge partial">Partial</span></td></tr>
+              <tr><td>ST 2067-203:2023</td><td>MGA S-ADM Audio Plug-in (CPL level: Virtual Track Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate; Track Files: MGA descriptors, S-ADM sections and soundfield group labels; S-ADM metadata not yet validated)</td><td><span className="badge partial">Partial</span></td></tr>
+              <tr><td>ST 2067-204:2026-05</td><td>Audio with ADM Metadata Plug-in (CPL level: Virtual Track Parameter Sets, Operational Mode, soundfield group selectors, Edit Rate; Track Files: descriptor, channel assignment, edit and sample rate; ADM labels and metadata not yet validated)</td><td><span className="badge partial">Partial</span></td></tr>
               <tr><td colSpan={3} className="section-row">Not implemented</td></tr>
               <tr><td>ST 429-8</td><td>D-Cinema Packing List</td><td><span className="badge none">Not implemented</span></td></tr>
               <tr><td>ST 2067-100:2014</td><td>Output Profile List</td><td><span className="badge none">Not implemented</span></td></tr>

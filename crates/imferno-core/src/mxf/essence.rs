@@ -428,6 +428,18 @@ fn read_partition_pack_at<R: Read + Seek>(
         .read_triplet()
         .map_err(MxfError::from)?
         .ok_or(MxfError::Truncated("expected partition pack triplet"))?;
+    // `PartitionPack::from_triplet` reserves room for the declared number of
+    // essence container ULs before reading them: reject a count the value
+    // cannot hold, so a corrupt count does not allocate gigabytes.
+    if let Some(count) = triplet.value.get(80..84) {
+        let count = u64::from(u32::from_be_bytes([count[0], count[1], count[2], count[3]]));
+        let room = (triplet.value.len() as u64).saturating_sub(88) / 16;
+        if count > room {
+            return Err(MxfError::Truncated(
+                "essence container batch is longer than the partition pack",
+            ));
+        }
+    }
     PartitionPack::from_triplet(&triplet)
 }
 
@@ -1514,6 +1526,22 @@ mod tests {
             codes(&run(bytes, &[WAV_CLIP])),
             ["ST2067-5:2020:5.2.1/OperationalPatternQualifier"]
         );
+    }
+
+    /// A batch count the partition pack cannot hold is a parse failure, not
+    /// an allocation of count × 16 bytes.
+    #[test]
+    fn huge_batch_count_is_rejected_unallocated() {
+        let mut bytes = track_file(0x04, 1, &[WAV_CLIP], false);
+        bytes[21 + 80..21 + 84].copy_from_slice(&0xff00_0001u32.to_be_bytes());
+        let issues = validate_mxf_essence_from_reader(
+            Ok(std::io::Cursor::new(bytes)),
+            Path::new("t.mxf"),
+            St2067_2Edition::V2020,
+            St377_1Edition::V2011,
+            None,
+        );
+        assert_eq!(codes(&issues), ["IMFERNO:Mxf/PartitionPackParseFailed"]);
     }
 
     /// Truncations and byte flips of a track file never panic.

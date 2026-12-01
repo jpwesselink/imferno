@@ -49,7 +49,30 @@ XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via [Netflix Open Co
 
 ## Standards coverage
 
-imferno checks the IMF core standards (ST 2067-2, ST 2067-3), Applications #2 and #2E, the IAB and ISXD plug-ins and, in part, the S-ADM and ADM audio plug-ins, the Asset Map and Packing Lists, and the header metadata of MXF track files. Essence is not decoded. [Standards Coverage](/imferno/beta/reference/standards) lists each standard, the editions imferno knows and what is not checked.
+What imferno checks, per standard. Most rows are partial: the [full table](/imferno/beta/reference/standards) says what is and is not checked.
+
+| Standard | Title | Editions | Status |
+| --- | --- | --- | --- |
+| ST 2067-2 | Core Constraints | 2013, 2016, 2020 | Partial |
+| ST 2067-3 | Composition Playlist | 2013, 2016, 2020 | Partial |
+| ST 2067-5 | Essence Component | 2013, 2020 | Partial |
+| ST 2067-9 | Sidecar Composition Map | 2018 | Partial |
+| ST 2067-20 | Application #2 | 2013, 2016 | Partial |
+| ST 2067-21 | Application #2E | 2014, 2016, 2020, 2023, 2026 | Partial |
+| ST 2067-50 | Application #5 ACES | 2018 | Partial |
+| ST 2067-201 | Immersive Audio Bitstream Level 0 Plug-in | 2019, 2021, 2026 | Partial |
+| ST 2067-202 | Isochronous Stream of XML Documents (ISXD) Plug-in | 2023 | Partial |
+| ST 2067-203 | Audio with Frame-based S-ADM Metadata Plug-in | 2023 | Partial |
+| ST 2067-204 | Audio with ADM Metadata Plug-in | 2026-05 | Partial |
+| ST 2067-100 | Output Profile List | 2014 | Schema only |
+| ST 429-9 | D-Cinema Packaging — Asset Mapping and File Segmentation | 2014 | Partial |
+| ST 429-8 | D-Cinema Packaging — Packing List | 2007 | Partial |
+| ST 377-1 | Material Exchange Format (MXF) — File Format Specification | 2011, 2019 | Partial |
+| ST 377-4 | MXF Multichannel Audio Labeling Framework | 2012, 2021 | Partial |
+| ST 377-41 | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | — | Not checked |
+| ST 379-2 | MXF Constrained Generic Container | — | Not checked |
+| ST 422 | Mapping JPEG 2000 Codestreams into the MXF Generic Container | — | Not checked |
+| ST 2065-5 | Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container | 2016 | Partial |
 
 If imferno is useful to your workflow, consider [sponsoring the project](https://github.com/sponsors/jpwesselink).
 

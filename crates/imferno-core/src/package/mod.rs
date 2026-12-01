@@ -2702,7 +2702,7 @@ impl Imferno {
             }
         };
         // The Size the Packing Lists give each asset; `None` when they
-        // disagree (reported as a multi-PKL SizeMismatch), and then the
+        // disagree (reported as PackingListsDisagreeOnAsset), and then the
         // Length is not compared with either.
         let mut sizes: HashMap<ImfUuid, Option<u64>> = HashMap::new();
         for asset in self
@@ -3637,14 +3637,14 @@ impl Imferno {
     /// Validate consistency across multiple PKLs, this package's and those
     /// of the packages it depends on (`deps`).
     ///
-    /// An asset Id identifies one asset (ST 429-8 §6.1), and each Packing
-    /// List gives its size (§6.4) and the message digest of the asset
-    /// (§6.3; ST 2067-2:2016 Annex K / 2020 Annex J with the HashAlgorithm
-    /// it names). Two Packing Lists that give the same asset different
-    /// sizes, or different digests for the same algorithm, cannot both be
-    /// right. Reported when a Packing List of this package disagrees with
-    /// another one; disagreements only among the dependencies' own Packing
-    /// Lists are theirs to report.
+    /// Two Packing Lists that give one asset Id a different Size, or a
+    /// different Hash of the same algorithm, describe two different assets
+    /// under one Id (`PackingListsDisagreeOnAsset`; see its rows for the
+    /// clause each edition gives). Reported when a Packing List of this
+    /// package disagrees with another one, and when the packages it depends
+    /// on disagree on a Track File this package's CPLs use but it does not
+    /// list itself. Other disagreements only among the dependencies' own
+    /// Packing Lists are theirs to report.
     fn validate_multi_pkl_consistency(
         &self,
         report: &mut ValidationReport,
@@ -3661,13 +3661,17 @@ impl Imferno {
         struct Record {
             pkl: String,
             own: bool,
+            // The dependency it is from (its index in `deps`); 0 for this
+            // package's.
+            package: usize,
             algorithm: crate::assetmap::HashAlgorithm,
             hash: String,
             size: u64,
         }
-        let record = |pkl_id: &ImfUuid, own: bool, asset: &crate::assetmap::PklAsset| Record {
+        let record = |pkl_id: &ImfUuid, package: usize, asset: &crate::assetmap::PklAsset| Record {
             pkl: pkl_id.to_string(),
-            own,
+            own: package == 0,
+            package,
             algorithm: asset.hash.algorithm(),
             hash: asset.hash.to_base64(),
             size: asset.size,
@@ -3679,39 +3683,91 @@ impl Imferno {
                 asset_records
                     .entry(asset.id.to_string())
                     .or_default()
-                    .push(record(pkl_id, true, asset));
+                    .push(record(pkl_id, 0, asset));
             }
         }
-        // The dependencies' entries of the assets this package lists; a
-        // Packing List both hold (the same Id) is this package's.
-        for dep in deps {
+        // Track Files this package's CPLs use that it does not list: they
+        // are looked up in the dependencies' Packing Lists.
+        for cpl in self.composition_playlists.values() {
+            for segment in &cpl.segment_list.segments {
+                for seq in segment.sequence_list.all_sequences() {
+                    for resource in &seq.resource_list().resources {
+                        if let Some(id) = resource.track_file_id {
+                            if !self.lists_asset(&id) {
+                                asset_records.entry(id.to_string()).or_default();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // The dependencies' entries of those assets; a Packing List held
+        // by several packages (the same Id) is counted once, as this
+        // package's when it holds it.
+        let mut seen: std::collections::HashSet<ImfUuid> =
+            self.packing_lists.keys().copied().collect();
+        for (n, dep) in deps.iter().enumerate() {
             for (pkl_id, pkl) in &dep.packing_lists {
-                if self.packing_lists.contains_key(pkl_id) {
+                if !seen.insert(*pkl_id) {
                     continue;
                 }
                 for asset in &pkl.asset_list.assets {
                     if let Some(records) = asset_records.get_mut(&asset.id.to_string()) {
-                        records.push(record(pkl_id, false, asset));
+                        records.push(record(pkl_id, n + 1, asset));
                     }
                 }
             }
         }
         let short = |s: &str| s.chars().take(8).collect::<String>();
-        let name = |r: &Record| {
-            if r.own {
-                format!("PKL {}", short(&r.pkl))
-            } else {
-                format!("PKL {} of another package", short(&r.pkl))
-            }
-        };
-        // Whether a record of this package differs from another record.
-        fn own_disagrees<T: PartialEq>(records: &[&Record], value: impl Fn(&Record) -> T) -> bool {
-            records
-                .iter()
-                .filter(|r| r.own)
-                .any(|r| records.iter().any(|o| value(o) != value(r)))
+        // Whether the records disagree on `value`: a record of this package
+        // differs from another one, or, for an asset this package does not
+        // list, records of two different dependencies differ.
+        fn disagree<T: PartialEq>(records: &[&Record], value: impl Fn(&Record) -> T) -> bool {
+            let has_own = records.iter().any(|r| r.own);
+            records.iter().any(|r| {
+                records.iter().any(|o| {
+                    (if has_own {
+                        r.own
+                    } else {
+                        o.package != r.package
+                    }) && value(o) != value(r)
+                })
+            })
         }
-        let across = |listed: &[&Record]| listed.iter().any(|r| !r.own);
+        // One finding naming the asset and every Packing List that gives
+        // it a value (`value` renders it).
+        let mut add =
+            |asset_id: &str, what: &str, records: &[&Record], value: &dyn Fn(&Record) -> String| {
+                let mut names: Vec<String> = records.iter().map(|r| short(&r.pkl)).collect();
+                let last = names.pop().unwrap_or_default();
+                let given: Vec<String> = records
+                    .iter()
+                    .map(|r| {
+                        let whose = if r.own {
+                            "this package"
+                        } else {
+                            "a package it was validated with"
+                        };
+                        format!("Packing List {} ({whose}) gives {}", r.pkl, value(r))
+                    })
+                    .collect();
+                report.extend(
+                    pkg_issue(
+                        &st2067_2::PackingListsDisagreeOnAsset,
+                        spec_ed,
+                        format!(
+                            "Packing Lists {} and {last} give asset {} different {what}; imferno \
+                         cannot tell which one is wrong.",
+                            names.join(", "),
+                            short(asset_id)
+                        ),
+                    )
+                    .map(|i| {
+                        i.with_detail(format!("Asset Id {asset_id}: {}.", given.join("; ")))
+                            .with_context("asset_uuid", asset_id.to_string())
+                    }),
+                );
+            };
 
         for (asset_id, records) in &mut asset_records {
             if records.len() < 2 {
@@ -3731,56 +3787,14 @@ impl Imferno {
                     .iter()
                     .filter(|r| r.algorithm == algorithm)
                     .collect();
-                if !own_disagrees(&same, |r| r.hash.clone()) {
+                if !disagree(&same, |r| r.hash.clone()) {
                     continue;
                 }
-                let listed: Vec<String> = same
-                    .iter()
-                    .map(|r| format!("{} ({})", name(r), short(&r.hash)))
-                    .collect();
-                let message = if across(&same) {
-                    "This package and a package it depends on give the same asset different \
-                     hashes."
-                } else {
-                    "Packing Lists give the same asset different hashes."
-                };
-                report.extend(
-                    pkg_or_pkl_issue(
-                        &st2067_2::ChecksumMismatch,
-                        &st429_8::ChecksumMismatch,
-                        spec_ed,
-                        message,
-                    )
-                    .map(|i| {
-                        i.with_detail(format!("Asset Id {asset_id}: {}", listed.join(" vs ")))
-                            .with_context("asset_uuid", asset_id.clone())
-                    }),
-                );
+                add(asset_id, "hashes", &same, &|r| r.hash.clone());
             }
             let all: Vec<&Record> = records.iter().collect();
-            if own_disagrees(&all, |r| r.size) {
-                let listed: Vec<String> = all
-                    .iter()
-                    .map(|r| format!("{} ({} bytes)", name(r), r.size))
-                    .collect();
-                let message = if across(&all) {
-                    "This package and a package it depends on give the same asset different \
-                     sizes."
-                } else {
-                    "Packing Lists give the same asset different sizes."
-                };
-                report.extend(
-                    pkg_or_pkl_issue(
-                        &st2067_2::SizeMismatch,
-                        &st429_8::SizeMismatch,
-                        spec_ed,
-                        message,
-                    )
-                    .map(|i| {
-                        i.with_detail(format!("Asset Id {asset_id}: {}", listed.join(" vs ")))
-                            .with_context("asset_uuid", asset_id.clone())
-                    }),
-                );
+            if disagree(&all, |r| r.size) {
+                add(asset_id, "sizes", &all, &|r| format!("{} bytes", r.size));
             }
         }
     }
@@ -4284,7 +4298,7 @@ impl Imferno {
 
     /// The MXF track files this package's CPLs use that are not in this
     /// package but in one of the packages it depends on (`deps`, the first
-    /// that lists it): read from that package's folder for the checks that
+    /// whose Packing List lists it): read from that package's folder for the checks that
     /// relate them to this package's CPLs. Their CPL TrackFileIds are
     /// compared with the files' Top-level File Package UIDs (ST 2067-2 §6.5;
     /// `TrackFileIdPackageUidMismatch`), and their audio (`audio_files`) and
@@ -4322,19 +4336,14 @@ impl Imferno {
                         if self.lists_asset(&id) {
                             continue;
                         }
-                        let Some(dep) = deps.iter().find(|d| d.lists_asset(&id)) else {
-                            continue; // reported by validate_cpl_asset_references_accumulating
-                        };
-                        let Some((pkl_id, is_mxf)) =
-                            dep.packing_lists.iter().find_map(|(p, pkl)| {
-                                pkl.asset_list
-                                    .assets
-                                    .iter()
-                                    .find(|a| a.id == id)
-                                    .map(|a| (*p, a.mime_type.is_mxf()))
-                            })
-                        else {
-                            continue; // only in its Asset Map: not part of that package
+                        // The first dependency whose Packing List lists
+                        // it; one listed only in an Asset Map, or nowhere,
+                        // is reported by
+                        // validate_cpl_asset_references_accumulating.
+                        let Some((dep, pkl_id, is_mxf)) = deps.iter().find_map(|d| {
+                            d.pkl_entry(&id).map(|(p, a)| (d, p, a.mime_type.is_mxf()))
+                        }) else {
+                            continue;
                         };
                         if !is_mxf {
                             continue;
@@ -4976,7 +4985,8 @@ impl Imferno {
     /// against the packages it depends on (`deps`). One that resolves
     /// nowhere is reported as info: an IMP need not contain complete
     /// compositions (ST 2067-2:2013 §7.6, 2016 §7.2.3 Partial IMP; 2020
-    /// §7.1), so this is not an error. What depends on those Track Files is
+    /// defines no Partial IMP, its informative §7.1 says the same), so this
+    /// is not an error. What depends on those Track Files is
     /// then not checked: one `SupplementalTrackFilesNotValidated` notice per
     /// CPL says so and how to supply them.
     fn validate_cpl_asset_references_accumulating(
@@ -5008,6 +5018,7 @@ impl Imferno {
 
         let cpl_id = cpl.id;
         let mut unresolved: Vec<ImfUuid> = Vec::new();
+        let mut asset_map_only: Vec<ImfUuid> = Vec::new();
 
         for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
             for (seq, track_type) in segment.sequence_list.all_sequences_typed() {
@@ -5019,8 +5030,17 @@ impl Imferno {
                     // package even when the AssetMap lacks it; that gap is
                     // reported as UnresolvedUuid by the PKL check.
                     if self.lists_asset(&track_file_id)
-                        || deps.iter().any(|d| d.lists_asset(&track_file_id))
+                        || deps.iter().any(|d| d.pkl_entry(&track_file_id).is_some())
                     {
+                        continue;
+                    }
+                    // In a dependency's Asset Map but in none of the
+                    // dependencies' Packing Lists: not part of those
+                    // packages, so its file is not read.
+                    if deps.iter().any(|d| d.lists_asset(&track_file_id)) {
+                        if !asset_map_only.contains(&track_file_id) {
+                            asset_map_only.push(track_file_id);
+                        }
                         continue;
                     }
                     let message = if deps.is_empty() {
@@ -5063,6 +5083,14 @@ impl Imferno {
                 },
             ));
         }
+        if !asset_map_only.is_empty() {
+            report.add(Self::supplemental_notice(
+                cpl_id,
+                &asset_map_only,
+                "they are in the Asset Map of a package it was validated with, but in none of \
+                 the Packing Lists of those packages",
+            ));
+        }
     }
 
     /// Whether this package holds asset `id`: listed in its Asset Map or in
@@ -5073,6 +5101,20 @@ impl Imferno {
                 .packing_lists
                 .values()
                 .any(|pkl| pkl.asset_list.assets.iter().any(|a| a.id == *id))
+    }
+
+    /// The Packing List of this package that lists asset `id` (the first
+    /// by Id when several do), and its entry there.
+    pub(crate) fn pkl_entry(&self, id: &ImfUuid) -> Option<(ImfUuid, &crate::assetmap::PklAsset)> {
+        let mut pkls: Vec<_> = self.packing_lists.iter().collect();
+        pkls.sort_by_key(|(p, _)| p.to_string());
+        pkls.into_iter().find_map(|(p, pkl)| {
+            pkl.asset_list
+                .assets
+                .iter()
+                .find(|a| a.id == *id)
+                .map(|a| (*p, a))
+        })
     }
 
     /// The `SupplementalTrackFilesNotValidated` notice for CPL `cpl_id`:
@@ -5104,8 +5146,8 @@ impl Imferno {
                 .join(", ")
         ))
         .with_suggestion(format!(
-            "Validate this package together with the package that holds {them} \
-             (imferno validate <package> --with <original package>)."
+            "Supply the original package that holds {them} with --with on the CLI, or the \
+             `with` option in Node and WASM (`ValidationOptions::dependencies` in Rust)."
         ))
         .with_location(Location::new().with_cpl(cpl_id))
     }
@@ -7246,7 +7288,8 @@ mod tests {
             !report
                 .errors
                 .iter()
-                .any(|i| i.code.contains("ChecksumMismatch") || i.is(&st2067_2::SizeMismatch)),
+                .chain(&report.warnings)
+                .any(|i| i.is(&st2067_2::PackingListsDisagreeOnAsset)),
             "Single-PKL package should have no multi-PKL consistency issues: {:#?}",
             report.errors,
         );

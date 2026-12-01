@@ -106,6 +106,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-2/SizeMismatch` | Declared file size does not match the on-disk size. | Asset | —✓ | K✓ error | J✓ error |
 | `ST2067-2/FileNotFound` | A referenced asset file is not present at the declared path. | Asset | 7.1✓ error | 7.2.1✓ error | 7.2✓ error |
 | `ST2067-2/ChecksumMismatch` | File hash does not match the declared SHA-1/SHA-256 checksum. | Asset | —✓ | K✓ error | J✓ error |
+| `ST2067-2/PackingListsDisagreeOnAsset` | Two Packing Lists give the same asset Id a different Size, or a different Hash of the same algorithm. | Asset | 7.2✓ error | 7.3.1✓ warning | 7.3.1✓ warning |
 | `ST2067-2/UnresolvedUuid` | An asset listed in the Packing List is not in the AssetMap. | Reference | —✓ | 8.3✓ warning | 8.3✓ warning |
 | `ST2067-2/TrackFileNotInPackage` | A CPL track file is not in this package; an IMP need not contain complete compositions (e.g. a supplemental package referring to the original version). | Reference | 7.6✓ info | 7.2.3✓ info | 7.2✓ info |
 | `ST2067-2/DuplicateUuid` | Two or more assets within the package share the same UUID. | Reference | 7.2✓ error | 7.3.1✓ error | 7.3.1✓ error |

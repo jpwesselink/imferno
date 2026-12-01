@@ -63,6 +63,7 @@ const codes = {
     SizeMismatch: "ST2067-2/SizeMismatch",
     FileNotFound: "ST2067-2/FileNotFound",
     ChecksumMismatch: "ST2067-2/ChecksumMismatch",
+    PackingListsDisagreeOnAsset: "ST2067-2/PackingListsDisagreeOnAsset",
     UnresolvedUuid: "ST2067-2/UnresolvedUuid",
     TrackFileNotInPackage: "ST2067-2/TrackFileNotInPackage",
     DuplicateUuid: "ST2067-2/DuplicateUuid",

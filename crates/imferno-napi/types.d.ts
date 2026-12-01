@@ -1657,10 +1657,11 @@ export interface ValidateOptions {
   aggregateRepeats?: boolean;
   /**
    * Packages this one depends on, such as the original package of a
-   * supplemental package: each a package directory (Node only) or its XML
-   * files, as `validate` takes them. CPL track files are looked up there
-   * too and checked against this package; findings about those packages
-   * themselves are not reported. Default: none.
+   * supplemental package: each a package directory or its XML files, as `validate` takes them.
+   * CPL track files are looked up in this package first, then in each of
+   * these in order: the first package whose Packing List lists the track
+   * file is used. Findings about those packages themselves are not
+   * reported. Default: none.
    */
   with?: Array<string | Record<string, string>>;
 }

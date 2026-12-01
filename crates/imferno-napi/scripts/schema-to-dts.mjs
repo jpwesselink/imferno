@@ -3,11 +3,11 @@
 // `cargo xtask generate-types-ts` (once for @imferno/node, once for
 // @imferno/wasm) — do not run by hand.
 //
-// usage: node schema-to-dts.mjs <combined-schema.json> <out.d.ts>
+// usage: node schema-to-dts.mjs <combined-schema.json> <out.d.ts> [napi|wasm]
 import { readFileSync, writeFileSync } from "node:fs";
 import { compile } from "json-schema-to-typescript";
 
-const [schemaPath, out] = process.argv.slice(2);
+const [schemaPath, out, target = "napi"] = process.argv.slice(2);
 if (!schemaPath || !out) {
   console.error("usage: schema-to-dts.mjs <schema.json> <out.d.ts>");
   process.exit(1);
@@ -156,12 +156,13 @@ export interface ValidateOptions {
   aggregateRepeats?: boolean;
   /**
    * Packages this one depends on, such as the original package of a
-   * supplemental package: each a package directory (Node only) or its XML
-   * files, as \`validate\` takes them. CPL track files are looked up there
-   * too and checked against this package; findings about those packages
-   * themselves are not reported. Default: none.
+   * supplemental package: ${target === "wasm" ? "each its XML files, as \`validate\` takes them" : "each a package directory or its XML files, as \`validate\` takes them"}.
+   * CPL track files are looked up in this package first, then in each of
+   * these in order: the first package whose Packing List lists the track
+   * file is used. Findings about those packages themselves are not
+   * reported. Default: none.
    */
-  with?: Array<string | Record<string, string>>;
+  with?: ${target === "wasm" ? "Array<Record<string, string>>" : "Array<string | Record<string, string>>"};
 }
 `;
 

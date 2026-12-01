@@ -133,7 +133,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "D-Cinema Packaging — Packing List",
         status: "Partial",
-        note: "Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: the schema, well-formed XML (Clause 5), asset Hash and Size against the files and against other Packing Lists of the same asset (§6.3, §6.4). Not checked: the digital signature (§5.9, §5.10).",
+        note: "Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: the schema, well-formed XML (Clause 5), asset Hash and Size against the files (§6.3, §6.4). Packing Lists that give one asset Id different Hash or Size values are reported under ST 2067-2 (PackingListsDisagreeOnAsset). Not checked: the digital signature (§5.9, §5.10).",
     },
     Row {
         doc: "ST 377-1",

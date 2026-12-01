@@ -63,6 +63,7 @@ export declare const codes: {
     readonly SizeMismatch: "ST2067-2/SizeMismatch";
     readonly FileNotFound: "ST2067-2/FileNotFound";
     readonly ChecksumMismatch: "ST2067-2/ChecksumMismatch";
+    readonly PackingListsDisagreeOnAsset: "ST2067-2/PackingListsDisagreeOnAsset";
     readonly UnresolvedUuid: "ST2067-2/UnresolvedUuid";
     readonly TrackFileNotInPackage: "ST2067-2/TrackFileNotInPackage";
     readonly DuplicateUuid: "ST2067-2/DuplicateUuid";

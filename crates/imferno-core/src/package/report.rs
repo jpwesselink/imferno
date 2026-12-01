@@ -474,10 +474,11 @@ fn report_with_validation(
             .filter(|id| {
                 package.get_asset_path_str(id).is_none()
                     && ancestor.is_none_or(|a| a.get_asset_path_str(id).is_none())
-                    && options
-                        .dependencies
-                        .iter()
-                        .all(|d| d.get_asset_path_str(id).is_none())
+                    // A dependency resolves it only through its Packing
+                    // List, as the validation does.
+                    && ImfUuid::parse(id).map_or(true, |u| {
+                        options.dependencies.iter().all(|d| d.pkl_entry(&u).is_none())
+                    })
             })
             .cloned()
             .collect();

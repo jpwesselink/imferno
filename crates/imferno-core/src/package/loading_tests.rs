@@ -193,15 +193,17 @@ fn multi_pkl_different_hash_algorithms_are_not_a_mismatch() {
     );
     let report = validate_dir(&dir);
     assert!(
-        !codes(&report)
-            .iter()
-            .any(|c| c.ends_with("/ChecksumMismatch")),
+        !codes(&report).iter().any(|c| {
+            c.ends_with("/ChecksumMismatch") || c.ends_with("/PackingListsDisagreeOnAsset")
+        }),
         "{:#?}",
         all(&report)
     );
 }
 
-/// The same algorithm with different digests is still a mismatch.
+/// The same algorithm with different digests is still a disagreement: a
+/// warning under ST 2067-2:2016/2020, where only uniqueness of the Id within one
+/// Packing List is a requirement (§7.3.1).
 #[test]
 fn multi_pkl_same_algorithm_different_digest_is_a_mismatch() {
     let dir = package_dir();
@@ -247,10 +249,11 @@ fn multi_pkl_same_algorithm_different_digest_is_a_mismatch() {
     );
     let report = validate_dir(&dir);
     assert!(
-        report
-            .errors
-            .iter()
-            .any(|i| i.code.ends_with("/ChecksumMismatch") && i.full_text().contains("different")),
+        report.warnings.iter().any(|i| {
+            i.code.ends_with(":7.3.1/PackingListsDisagreeOnAsset")
+                && i.message.contains("different hashes")
+                && i.message.contains("cannot tell which one is wrong")
+        }),
         "{:#?}",
         all(&report)
     );
@@ -1313,9 +1316,9 @@ fn multi_pkl_conflict_count_is_order_independent() {
             });
             counts.insert(
                 report
-                    .errors
+                    .warnings
                     .iter()
-                    .filter(|i| i.code.ends_with("/ChecksumMismatch"))
+                    .filter(|i| i.code.ends_with("/PackingListsDisagreeOnAsset"))
                     .count(),
             );
         }
@@ -1323,8 +1326,8 @@ fn multi_pkl_conflict_count_is_order_independent() {
     assert_eq!(counts, std::collections::BTreeSet::from([1]));
 }
 
-/// N4. When the Packing Lists disagree on an asset's Size (reported as a
-/// multi-PKL SizeMismatch), the Chunk Length is not compared with whichever
+/// N4. When the Packing Lists disagree on an asset's Size (reported as
+/// PackingListsDisagreeOnAsset), the Chunk Length is not compared with whichever
 /// Size happened to be read last.
 #[test]
 fn chunk_length_not_checked_when_pkls_disagree_on_size() {
@@ -1371,10 +1374,10 @@ fn chunk_length_not_checked_when_pkls_disagree_on_size() {
         ..ValidationOptions::default()
     });
     assert!(
-        report
-            .errors
-            .iter()
-            .any(|i| i.code.ends_with("/SizeMismatch") && i.full_text().contains("different")),
+        all(&report).iter().any(|i| {
+            i.code.ends_with("/PackingListsDisagreeOnAsset")
+                && i.message.contains("different sizes")
+        }),
         "{:#?}",
         all(&report)
     );

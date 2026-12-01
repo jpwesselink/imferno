@@ -202,7 +202,7 @@ pub static ChunkLengthMismatch: Rule<E> = Rule {
     category: Category::Structure,
     description: "A Chunk Length element is present and not the length in bytes of the asset (§7.4).",
     example: Some("<Length>99</Length> on an asset the Packing List gives <Size>1048576</Size>"),
-    editions: &[checked(E::V2014, "7.4", Shall).interpret("The length of the asset is the Size its Packing List declares (checked against the file by SizeMismatch); an asset no Packing List lists, or whose Packing Lists disagree on its Size (reported as a multi-PKL SizeMismatch), is not checked.", None)],
+    editions: &[checked(E::V2014, "7.4", Shall).interpret("The length of the asset is the Size its Packing List declares (checked against the file by SizeMismatch); an asset no Packing List lists, or whose Packing Lists disagree on its Size (reported as ST2067-2 PackingListsDisagreeOnAsset), is not checked.", None)],
 };
 
 /// An Asset Map Path resolves through a symbolic link.

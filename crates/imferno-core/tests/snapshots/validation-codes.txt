@@ -92,6 +92,9 @@ ST2067-2/FileNotFound | 2020 | ST2067-2:2020:7.2/FileNotFound | Error | shall | 
 ST2067-2/ChecksumMismatch | 2013 | absent
 ST2067-2/ChecksumMismatch | 2016 | ST2067-2:2016:K/ChecksumMismatch | Error | shall | verified
 ST2067-2/ChecksumMismatch | 2020 | ST2067-2:2020:J/ChecksumMismatch | Error | shall | verified
+ST2067-2/PackingListsDisagreeOnAsset | 2013 | ST2067-2:2013:7.2/PackingListsDisagreeOnAsset | Error | shall | verified
+ST2067-2/PackingListsDisagreeOnAsset | 2016 | ST2067-2:2016:7.3.1/PackingListsDisagreeOnAsset | Warning | may | verified
+ST2067-2/PackingListsDisagreeOnAsset | 2020 | ST2067-2:2020:7.3.1/PackingListsDisagreeOnAsset | Warning | may | verified
 ST2067-2/UnresolvedUuid | 2013 | absent
 ST2067-2/UnresolvedUuid | 2016 | ST2067-2:2016:8.3/UnresolvedUuid | Warning | should | verified
 ST2067-2/UnresolvedUuid | 2020 | ST2067-2:2020:8.3/UnresolvedUuid | Warning | should | verified

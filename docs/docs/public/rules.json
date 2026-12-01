@@ -481,6 +481,12 @@
               "description": "A referenced asset file is not present at the declared path."
             },
             {
+              "category": "Asset",
+              "code": "ST2067-2:2013:7.2/PackingListsDisagreeOnAsset",
+              "defaultSeverity": "error",
+              "description": "Two Packing Lists give the same asset Id a different Size, or a different Hash of the same algorithm."
+            },
+            {
               "category": "Reference",
               "code": "ST2067-2:2013:7.6/TrackFileNotInPackage",
               "defaultSeverity": "info",
@@ -880,6 +886,12 @@
               "code": "ST2067-2:2016:K/ChecksumMismatch",
               "defaultSeverity": "error",
               "description": "File hash does not match the declared SHA-1/SHA-256 checksum."
+            },
+            {
+              "category": "Asset",
+              "code": "ST2067-2:2016:7.3.1/PackingListsDisagreeOnAsset",
+              "defaultSeverity": "warn",
+              "description": "Two Packing Lists give the same asset Id a different Size, or a different Hash of the same algorithm."
             },
             {
               "category": "Reference",
@@ -1311,6 +1323,12 @@
               "code": "ST2067-2:2020:J/ChecksumMismatch",
               "defaultSeverity": "error",
               "description": "File hash does not match the declared SHA-1/SHA-256 checksum."
+            },
+            {
+              "category": "Asset",
+              "code": "ST2067-2:2020:7.3.1/PackingListsDisagreeOnAsset",
+              "defaultSeverity": "warn",
+              "description": "Two Packing Lists give the same asset Id a different Size, or a different Hash of the same algorithm."
             },
             {
               "category": "Reference",

@@ -71,6 +71,7 @@ pub fn run() {
             .arg(&script)
             .arg(&schema_path)
             .arg(&out)
+            .arg(name)
             .status()
             .expect("failed to run node (is Node.js installed?)");
         if !status.success() {

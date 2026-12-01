@@ -57,7 +57,7 @@ Each sequence contains **resources** — references to ranges within MXF track f
 
 ## Supplemental packages
 
-A title can have multiple CPLs sharing the same essence. A supplemental package (a *version file*) adds a new version, say a Dutch dub, without repeating the video: its CPL points to the video track file of the original package (the *original version*) by its UUID. ST 2067-2 allows this: an IMP need not contain complete compositions (a Partial IMP in the 2013 and 2016 editions, §7.6 and §7.2.3; §7.1 in 2020).
+A title can have multiple CPLs sharing the same essence. A supplemental package (a *version file*) adds a new version, say a Dutch dub, without repeating the video: its CPL points to the video track file of the original package (the *original version*) by its UUID. ST 2067-2 allows this: an IMP need not contain complete compositions. The 2013 edition defines it as a Partial IMP (§7.6) and says that a Packing List may reference assets which are referenced by other Packing Lists (§7.1). The 2016 edition defines a Partial IMP in §7.2.3; the 2020 edition has no Partial IMP definition. Both say in their informative overview (§7.1, Overview (Informative)) that an IMP can contain any combination of assets and that an asset can be present in several IMPs.
 
 Validated on its own, such a package is not wrong, but imferno cannot check what depends on the track files it does not contain. Each one is reported as `ST2067-2/TrackFileNotInPackage` (info), and each CPL that uses them gets one `IMFERNO:Package/SupplementalTrackFilesNotValidated` notice naming them: the report is then not fully validated (`is_fully_validated: false`, exit 4 with `--require-full-validation`).
 
@@ -67,16 +67,16 @@ Validate it together with the original package to check them:
 imferno validate ./dutch-vf --with ./original-ov
 ```
 
-`--with` is repeatable. In the APIs: `ValidationOptions::dependencies` (Rust), the `with` option (Node: package directories or file maps; WASM: file maps, as `validate` takes them). Each CPL TrackFileId is then looked up in this package and in the packages given. With them, imferno checks:
+`--with` is repeatable. In the APIs: `ValidationOptions::dependencies` (Rust), the `with` option (Node: package directories or file maps; WASM: file maps, as `validate` takes them). Each CPL TrackFileId is then looked up in this package first, then in each `--with` package in the order given: the first package whose Packing List lists the track file is used. A track file only in a given package's Asset Map, and not in its Packing List, is not part of that package: it is named in the not-validated notice. With them, imferno checks:
 
 | What | Rule | Clause |
 |------|------|--------|
 | A track file that is in none of the packages | `TrackFileNotInPackage` (info) and the not-validated notice | ST 2067-2:2013 §7.6, 2016 §7.2.3, 2020 §7.2 |
-| An asset this package's Packing List lists with another size, or another hash for the same algorithm, than a Packing List of a package it depends on | `SizeMismatch`, `ChecksumMismatch` (error) | ST 429-8 §6.1, §6.3, §6.4 (2013); the IMF Packing List annex (2016 Annex K, 2020 Annex J) |
+| Two Packing Lists that give the same asset Id another size, or another hash for the same algorithm: this package's and one of a package it depends on, or two of the packages it depends on for a track file this package uses | `PackingListsDisagreeOnAsset`: error for 2013 (§7.2, the Id shall uniquely identify the asset, with ST 429-8 §6.3, the Hash is the digest of the asset); warning for 2016 and 2020, where only uniqueness within one Packing List is required (§7.3.1) and agreement across Packing Lists is an inference | ST 2067-2:2013 §7.2, 2016/2020 §7.3.1 |
 | The CPL TrackFileId against the Top-level File Package UID of the original's track file | `TrackFileIdPackageUidMismatch` (error) | ST 2067-2 §6.5 |
 | Audio across the Composition's track files, the original's included | the ST 2067-2 §6.2.1 / §6.3.2 audio rules | ST 2067-2 |
 
-The original's track files are read from its folder (MXF header metadata only, not hashed); a track file that cannot be read there is named in the not-validated notice. Findings about the original package itself (its own Packing List, its files' structure and hashes) are not reported: validate it on its own. A track file present in several packages is allowed (ST 2067-2:2016/2020 §7.1: an asset can be in several IMPs); only what they say about it must agree.
+The original's track files are read from its folder (MXF header metadata only, not hashed); a track file that cannot be read there is named in the not-validated notice. Findings about the original package itself (its own Packing List, its files' structure and hashes) are not reported: validate it on its own. A track file present in several packages is allowed (ST 2067-2:2013 §7.1; the informative §7.1 of 2016/2020: an asset can be in several IMPs). When their Packing Lists disagree on it, imferno cannot tell which one is wrong, and says so.
 
 The legacy `CplReport` also has an `isSupplemental` flag and the track files not found in any of the packages (`unresolvedAncestorAssetIds`).
 

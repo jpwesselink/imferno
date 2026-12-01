@@ -42,7 +42,7 @@ imferno validate s3://my-bucket/path/to/imp/
 
 | Option | Description |
 |--------|-------------|
-| `--with <PATH>` | A package this one depends on (repeatable), such as the original package of a supplemental package. Track files its CPLs use are looked up there too; see [Supplemental packages](../guide/packages.md#supplemental-packages). A package that cannot be read exits 2 |
+| `--with <PATH>` | A package this one depends on (repeatable), such as the original package of a supplemental package. Track files its CPLs use are looked up in this package first, then in each `--with` package in the order given: the first package whose Packing List lists the track file is used; see [Supplemental packages](../guide/packages.md#supplemental-packages). A package that cannot be read exits 2 |
 | `--skip-hashes` | Skip SHA-1/SHA-256 hash verification (hashes are verified by default). Presence and size are still checked |
 | `--hash-concurrency <N>` | Number of files to hash in parallel (default: 8) |
 | `--rule <RULE=SEVERITY>` | Inline rule severity override (repeatable). Severity: `off`, `info`, `warn`, `error`, `critical` |

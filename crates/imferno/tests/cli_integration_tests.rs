@@ -267,3 +267,51 @@ fn test_cli_validate_with_unreadable_package() {
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr).contains("--with"));
 }
+
+/// A supplemental package validated without its original is not fully
+/// validated: `--require-full-validation` exits 4; with the original, 0.
+#[test]
+fn test_cli_supplemental_without_original_requires_full_validation() {
+    let vf = format!("{SUPPLEMENTAL}/vf");
+    let ov = format!("{SUPPLEMENTAL}/ov");
+    let run = |args: &[&str]| {
+        Command::new(get_cli_binary())
+            .args(args)
+            .output()
+            .expect("Failed to execute CLI command")
+    };
+    let alone = run(&[
+        "validate",
+        &vf,
+        "--skip-disk-checks",
+        "--require-full-validation",
+        // The fixture's CPL names no Application: an error that would
+        // take precedence (exit 1).
+        "--rule",
+        "ApplicationIdentificationMissing=warn",
+    ]);
+    assert_eq!(
+        alone.status.code(),
+        Some(4),
+        "{}",
+        String::from_utf8_lossy(&alone.stdout)
+    );
+    let with = run(&[
+        "validate",
+        &vf,
+        "--with",
+        &ov,
+        "--skip-disk-checks",
+        "--require-full-validation",
+        // The fixture's CPL names no Application: an error that would
+        // take precedence (exit 1).
+        "--rule",
+        "ApplicationIdentificationMissing=warn",
+    ]);
+    assert_eq!(
+        with.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&with.stdout)
+    );
+}

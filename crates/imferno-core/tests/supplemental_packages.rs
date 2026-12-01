@@ -176,34 +176,64 @@ fn packing_lists_of_both_packages_that_disagree_on_an_asset_are_errors() {
 
     // Alone, the version file's own entry is not compared with anything.
     let alone = validate(vf.clone(), vec![]);
-    assert!(with_rule(&alone, &st429_8::SizeMismatch).is_empty());
-    assert!(with_rule(&alone, &st429_8::ChecksumMismatch).is_empty());
+    assert!(with_rule(&alone, &st2067_2::PackingListsDisagreeOnAsset).is_empty());
 
     let report = validate(vf, vec![files("ov")]);
-    // ST 2067-2:2013 packages: ST 429-8:2007 §6.3 / §6.4.
-    let size = with_rule(&report, &st429_8::SizeMismatch);
-    assert_eq!(size.len(), 1, "{:#?}", all(&report));
-    assert_eq!(size[0].code, "ST429-8:2007:6.4/SizeMismatch");
-    assert!(report.errors.iter().any(|i| i.is(&st429_8::SizeMismatch)));
+    // Not the on-disk Size/Hash rules: no file was read.
+    assert!(with_rule(&report, &st429_8::SizeMismatch).is_empty());
+    assert!(with_rule(&report, &st429_8::ChecksumMismatch).is_empty());
+    // ST 2067-2:2013 §7.2: the Id uniquely identifies the asset.
+    let found = with_rule(&report, &st2067_2::PackingListsDisagreeOnAsset);
+    assert_eq!(found.len(), 2, "{:#?}", all(&report));
+    assert!(found
+        .iter()
+        .all(|i| i.code == "ST2067-2:2013:7.2/PackingListsDisagreeOnAsset"));
+    assert!(found
+        .iter()
+        .all(|i| i.severity == imferno_core::diagnostics::Severity::Error));
+    let size = found
+        .iter()
+        .find(|i| i.message.contains("different sizes"))
+        .expect("size finding");
     assert!(
-        size[0].message.contains("package it depends on"),
+        size.message.contains("f5e93462")
+            && size.message.contains("9d8c7b6a")
+            && size.message.contains("61d91654")
+            && size.message.contains("cannot tell which one is wrong"),
         "{}",
-        size[0].message
+        size.message
     );
-    let detail = size[0].full_text();
+    let detail = size.full_text();
     assert!(detail.contains(IMAGE) && detail.contains("79486353") && detail.contains("1024"));
-    let hash = with_rule(&report, &st429_8::ChecksumMismatch);
-    assert_eq!(hash.len(), 1, "{:#?}", all(&report));
-    assert!(hash[0].full_text().contains("fL7SnTeN"));
+    let hash = found
+        .iter()
+        .find(|i| i.message.contains("different hashes"))
+        .expect("hash finding");
+    assert!(hash.full_text().contains("fL7SnTeN"));
 }
 
 #[test]
 fn an_asset_both_packages_list_alike_is_not_reported() {
     let vf = vf_listing_image("79486353", "fL7SnTeNskm71I4otXqr/T0D5LQ=");
     let report = validate(vf, vec![files("ov")]);
-    assert!(with_rule(&report, &st429_8::SizeMismatch).is_empty());
-    assert!(with_rule(&report, &st429_8::ChecksumMismatch).is_empty());
+    assert!(with_rule(&report, &st2067_2::PackingListsDisagreeOnAsset).is_empty());
     assert!(with_rule(&report, &st2067_2::TrackFileNotInPackage).is_empty());
+}
+
+/// The original with its Packing List renamed to `pkl_id` and the image's
+/// Size set to `size`: another package holding the same image.
+fn ov_copy(pkl_id: &str, size: &str) -> HashMap<String, String> {
+    let ov_pkl = "f5e93462-aed2-44ad-a4ba-2adb65823e7c";
+    files("ov")
+        .into_iter()
+        .map(|(name, text)| {
+            (
+                name.replace(ov_pkl, pkl_id),
+                text.replace(ov_pkl, pkl_id)
+                    .replace("<Size>79486353</Size>", &format!("<Size>{size}</Size>")),
+            )
+        })
+        .collect()
 }
 
 #[test]
@@ -227,10 +257,112 @@ fn disagreements_inside_the_original_are_not_the_version_files() {
     assert_eq!(parse(ov.clone()).packing_lists.len(), 2);
     let report = validate(files("vf"), vec![ov]);
     assert!(
-        with_rule(&report, &st429_8::SizeMismatch).is_empty(),
+        with_rule(&report, &st2067_2::PackingListsDisagreeOnAsset).is_empty(),
         "{:#?}",
         all(&report)
     );
+}
+
+/// Two packages given with --with that list the Track File the version
+/// file uses with different sizes: the version file cannot tell which one
+/// holds the right file.
+#[test]
+fn two_dependencies_that_disagree_on_a_track_file_are_reported() {
+    let other = ov_copy("e1d2c3b4-a5f6-4e7d-8c9b-0a1b2c3d4e5f", "7");
+    let report = validate(files("vf"), vec![files("ov"), other]);
+    let found = with_rule(&report, &st2067_2::PackingListsDisagreeOnAsset);
+    assert_eq!(found.len(), 1, "{:#?}", all(&report));
+    assert!(found[0].message.contains("different sizes"));
+    assert!(found[0].message.contains("f5e93462") && found[0].message.contains("e1d2c3b4"));
+    // Under ST 2067-2:2016 a disagreement across Packing Lists is a
+    // warning: only uniqueness within one Packing List is a requirement.
+    let rule = &st2067_2::PackingListsDisagreeOnAsset;
+    assert_eq!(
+        rule.entry(st2067_2::St2067_2Edition::V2016)
+            .unwrap()
+            .default_severity,
+        imferno_core::diagnostics::Severity::Warning
+    );
+    assert_eq!(
+        rule.entry(st2067_2::St2067_2Edition::V2013)
+            .unwrap()
+            .default_severity,
+        imferno_core::diagnostics::Severity::Error
+    );
+    // The same Packing List given twice is one Packing List.
+    let report = validate(files("vf"), vec![files("ov"), files("ov")]);
+    assert!(with_rule(&report, &st2067_2::PackingListsDisagreeOnAsset).is_empty());
+}
+
+/// The original with the image dropped from its Packing List: its Asset Map
+/// still locates it, but the package does not hold it.
+fn ov_image_only_in_asset_map() -> HashMap<String, String> {
+    let mut ov = files("ov");
+    let pkl = ov.get_mut(OV_PKL).unwrap();
+    let start = pkl
+        .find(&format!("    <Asset>\n      <Id>urn:uuid:{IMAGE}"))
+        .unwrap();
+    let end = start + pkl[start..].find("</Asset>\n").unwrap() + "</Asset>\n".len();
+    pkl.replace_range(start..end, "");
+    assert!(!pkl.contains(IMAGE));
+    ov
+}
+
+/// A Track File only in the Asset Map of the package given with --with is
+/// not taken from it: it is named as not checked.
+#[test]
+#[allow(deprecated)]
+fn a_track_file_only_in_a_dependencys_asset_map_is_not_checked() {
+    let report = validate(files("vf"), vec![ov_image_only_in_asset_map()]);
+    assert!(with_rule(&report, &st2067_2::TrackFileNotInPackage).is_empty());
+    let notice = with_rule(&report, &imferno::SupplementalTrackFilesNotValidated);
+    assert_eq!(notice.len(), 1, "{:#?}", all(&report));
+    assert!(notice[0].full_text().contains(IMAGE));
+    assert!(
+        notice[0].message.contains("Asset Map"),
+        "{}",
+        notice[0].message
+    );
+    assert!(!report.is_fully_validated);
+
+    // The legacy report counts it as unresolved too.
+    let options = ValidationOptions {
+        skip_disk_checks: true,
+        dependencies: vec![Arc::new(parse(ov_image_only_in_asset_map()))],
+        ..Default::default()
+    };
+    let legacy = imferno_core::package::build_report(&parse(files("vf")), &options, None).unwrap();
+    assert!(legacy
+        .cpls
+        .iter()
+        .any(|c| c.unresolved_ancestor_asset_ids.iter().any(|i| i == IMAGE)));
+}
+
+/// This package first, then each --with in order: the first package whose
+/// Packing List lists the Track File is used.
+#[test]
+#[allow(deprecated)]
+fn the_first_dependency_whose_packing_list_lists_it_is_used() {
+    let report = validate(files("vf"), vec![ov_image_only_in_asset_map(), files("ov")]);
+    assert!(
+        with_rule(&report, &imferno::SupplementalTrackFilesNotValidated).is_empty(),
+        "{:#?}",
+        all(&report)
+    );
+    assert!(report.is_fully_validated, "{:#?}", all(&report));
+    let options = ValidationOptions {
+        skip_disk_checks: true,
+        dependencies: vec![
+            Arc::new(parse(ov_image_only_in_asset_map())),
+            Arc::new(parse(files("ov"))),
+        ],
+        ..Default::default()
+    };
+    let legacy = imferno_core::package::build_report(&parse(files("vf")), &options, None).unwrap();
+    assert!(legacy
+        .cpls
+        .iter()
+        .all(|c| c.unresolved_ancestor_asset_ids.is_empty()));
 }
 
 /// Copy the XML of fixture `name` into `dir`.

@@ -89,6 +89,10 @@
     {
       "label": "#133 feat/app5-aces",
       "path": "/pr-133/"
+    },
+    {
+      "label": "#134 fix/cross-rate-zero-edit-rate",
+      "path": "/pr-134/"
     }
   ],
   "latest": "/v3.0.1/"

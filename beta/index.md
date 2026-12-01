@@ -64,7 +64,10 @@ What imferno checks, per standard. Most rows are partial: the [full table](/imfe
 | ST 2067-202 | Isochronous Stream of XML Documents (ISXD) Plug-in | 2023 | Partial |
 | ST 2067-203 | Audio with Frame-based S-ADM Metadata Plug-in | 2023 | Partial |
 | ST 2067-204 | Audio with ADM Metadata Plug-in | 2026-05 | Partial |
-| ST 2067-100 | Output Profile List | 2014 | Schema only |
+| ST 2067-100 | Output Profile List | 2014 | Partial |
+| ST 2067-101 | Output Profile List — Common Image Definitions and Macros | 2014, 2018 | Partial |
+| ST 2067-102 | Common Image Pixel Color Schemes | 2014, 2017, 2022 | Partial |
+| ST 2067-103 | Output Profile List — Common Audio Definition and Macros | 2014, 2021 | Partial |
 | ST 429-9 | D-Cinema Packaging — Asset Mapping and File Segmentation | 2014 | Partial |
 | ST 429-8 | D-Cinema Packaging — Packing List | 2007 | Partial |
 | ST 377-1 | Material Exchange Format (MXF) — File Format Specification | 2011, 2019 | Partial |

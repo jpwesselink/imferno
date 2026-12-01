@@ -208,7 +208,7 @@ pub fn regxml_error_issue(path: &Path, err: &MxfFragmentError) -> ValidationIssu
     ValidationIssue::from_rule(
         &imferno::RegXmlConversionFailed,
         ImfernoEdition::Current,
-        "Not checked: the descriptors of this MXF file, as its header metadata could not be read.",
+        "Skipped the descriptor checks of this MXF file: its header metadata could not be read.",
     )
     .with_detail(format!(
         "Could not convert MXF header metadata of {} to RegXML: {}",

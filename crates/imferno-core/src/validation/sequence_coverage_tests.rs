@@ -579,7 +579,7 @@ fn sadm_signal_sequence_is_reported_as_not_validated() {
         "MGASADMSignalSequence",
         "http://www.smpte-ra.org/ns/2067-203/2022",
         "ST 2067-203",
-        "not validated",
+        "not checked",
     ] {
         assert!(
             found[0].full_text().contains(s),

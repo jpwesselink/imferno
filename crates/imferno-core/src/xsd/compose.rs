@@ -413,7 +413,7 @@ pub(super) fn validate_islands(
                     ValidationIssue::from_rule(
                         &xsd::ValidationAborted,
                         schema,
-                        "Not checked: part of the schema, as imferno could not load it.",
+                        "Skipped part of the schema check: imferno could not load the schema for it.",
                     )
                     .with_detail(format!("Schema for {island_ns}: {e}"))
                     .with_location(cpl_location(cpl_id)),
@@ -440,7 +440,9 @@ pub(super) fn validate_islands(
                     ValidationIssue::from_rule(
                         &xsd::ValidationAborted,
                         schema,
-                        format!("Not checked: the schema of element <{local}>, as it could not be read."),
+                        format!(
+                            "Skipped the schema check of element <{local}>: it could not be read."
+                        ),
                     )
                     .with_detail(format!("Failed to cut out <{local}>: {e:?}"))
                     .with_location(cpl_location(cpl_id)),

@@ -785,10 +785,14 @@ fn notices_lead_with_one_short_plain_sentence() {
     let m = message("/DeliveryNotChecked");
     assert_eq!(
         m.message,
-        "Not checked: delivery rules, as ST 2067-2:2013 has none."
+        "Skipped the Asset Map, file name and folder checks: the package follows the 2013 \
+         version of ST 2067-2, which has none."
     );
     let detail = m.detail.as_deref().unwrap_or_default();
-    assert!(detail.contains("checked under ST 429-8"), "{detail}");
+    assert!(detail.contains("ASSETMAP.xml"), "{detail}");
+    assert!(detail.contains("ST 429-9 Annex A"), "{detail}");
+    assert!(detail.contains("VOLINDEX"), "{detail}");
+    assert!(detail.contains("still checked (ST 429-8)"), "{detail}");
 
     let m = message("/EditionConflict");
     assert_eq!(

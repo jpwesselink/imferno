@@ -141,7 +141,7 @@ fn check_file_structure(
             ValidationIssue::from_rule(
                 &imferno::MxfFooterNotLocated,
                 ImfernoEdition::Current,
-                "Not checked: the footer partition of this MXF file, as it could not be located.",
+                "Skipped the footer checks of this MXF file: its footer partition could not be found.",
             )
             .with_detail(format!(
                 "MXF file at {}: the FooterPartition item and the Random Index Pack do not \
@@ -780,7 +780,7 @@ fn open_failure_issue(path: &Path, err: &std::io::Error) -> ValidationIssue {
     ValidationIssue::from_rule(
         &imferno::OpenFailed,
         ImfernoEdition::Current,
-        "Not checked: this MXF file, as it could not be opened.",
+        "Skipped this MXF file: it could not be opened.",
     )
     .with_detail(format!(
         "Could not open MXF file {}: {}",
@@ -794,7 +794,7 @@ fn parse_failure_issue(path: &Path, err: &MxfError) -> ValidationIssue {
     ValidationIssue::from_rule(
         &imferno::PartitionPackParseFailed,
         ImfernoEdition::Current,
-        "Not checked: this MXF file, as its header partition could not be read.",
+        "Skipped this MXF file: its header partition could not be read.",
     )
     .with_detail(format!(
         "Failed to parse the header partition pack of {}: {}",

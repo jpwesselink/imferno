@@ -376,11 +376,22 @@ pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
 /// run-in) and its partition pack.
 fn parse_header_pack<R: Read + Seek>(reader: &mut R) -> Result<(u64, PartitionPack), MxfError> {
     let header_offset = seek_header_partition(reader)?;
-    let pack = read_partition_pack_at(reader, header_offset, None)?.ok_or(MxfError::Truncated(
-        "first triplet was not a partition pack",
+    let pack = read_partition_pack_at(
+        reader,
+        header_offset,
+        Some(MAX_HEADER_PARTITION_PACK_VALUE_LEN),
+    )?
+    .ok_or(MxfError::Truncated(
+        "first triplet was not a partition pack of a plausible size",
     ))?;
     Ok((header_offset, pack))
 }
+
+/// Upper bound for the header partition pack value. The header is found by
+/// parsing, not from an offset in the file, so it gets more room than
+/// `MAX_PARTITION_PACK_VALUE_LEN` (a batch of 65 000 essence container ULs),
+/// but a corrupt BER length must still not allocate gigabytes.
+const MAX_HEADER_PARTITION_PACK_VALUE_LEN: u64 = 1024 * 1024;
 
 /// Upper bound for a partition pack value: 88 fixed bytes plus a batch
 /// of 16-byte essence container ULs (ST 377-1 §7.1). Generous on purpose.
@@ -388,10 +399,10 @@ const MAX_PARTITION_PACK_VALUE_LEN: u64 = 64 * 1024;
 
 /// Read the partition pack at `offset`. The 16-byte key is checked first,
 /// so a non-partition KLV is rejected without reading its value.
-/// `max_value_len` bounds the value for offsets taken from untrusted data
-/// (FooterPartition, RIP entries); `None` for positions found by parsing
-/// the file itself (the header partition, the KLV walk). In every case a
-/// value that would run past the end of the file is rejected unread.
+/// `max_value_len` bounds the value (oversized: `Ok(None)`, unread); every
+/// production caller passes one, since the declared length comes from the
+/// file. In every case a value that would run past the end of the file is
+/// rejected unread.
 fn read_partition_pack_at<R: Read + Seek>(
     reader: &mut R,
     offset: u64,
@@ -565,7 +576,14 @@ fn walk_to_footer<R: Read + Seek>(reader: &mut R, header_offset: u64) -> FooterS
             return FooterSearch::Unknown;
         };
         if is_partition_pack_key(&Ul::from_bytes(key)) {
-            match read_partition_pack_at(reader, pos, None) {
+            // The length comes from the file: read no pack value larger than
+            // a partition pack can plausibly be, so a corrupt BER length
+            // does not allocate gigabytes. An oversized footer key leaves
+            // the footer undetermined; any other is stepped over.
+            if len > MAX_PARTITION_PACK_VALUE_LEN && key[13] == 0x04 {
+                return FooterSearch::Unknown;
+            }
+            match read_partition_pack_at(reader, pos, Some(MAX_PARTITION_PACK_VALUE_LEN)) {
                 Ok(Some(pack)) if matches!(pack.kind, PartitionKind::Footer) => {
                     return FooterSearch::Found(pack);
                 }
@@ -1306,6 +1324,106 @@ mod tests {
         assert!(issues
             .iter()
             .any(|i| i.code.contains("EssenceContainersDetected")));
+    }
+
+    /// A virtual file: `head` at offset 0, `tail` at `tail_at`, zeros
+    /// elsewhere, `len` bytes long. Records the largest read requested.
+    struct SparseReader {
+        head: Vec<u8>,
+        tail: Vec<u8>,
+        tail_at: u64,
+        len: u64,
+        pos: u64,
+        largest_read: usize,
+    }
+
+    impl Read for SparseReader {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            self.largest_read = self.largest_read.max(buf.len());
+            if buf.len() > 16 << 20 {
+                return Err(std::io::Error::other("read too large"));
+            }
+            let n = (buf.len() as u64).min(self.len.saturating_sub(self.pos)) as usize;
+            for (i, b) in buf[..n].iter_mut().enumerate() {
+                let at = self.pos + i as u64;
+                *b = if (at as usize) < self.head.len() {
+                    self.head[at as usize]
+                } else if at >= self.tail_at && at - self.tail_at < self.tail.len() as u64 {
+                    self.tail[(at - self.tail_at) as usize]
+                } else {
+                    0
+                };
+            }
+            self.pos += n as u64;
+            Ok(n)
+        }
+    }
+
+    impl Seek for SparseReader {
+        fn seek(&mut self, pos: std::io::SeekFrom) -> std::io::Result<u64> {
+            self.pos = match pos {
+                std::io::SeekFrom::Start(p) => p,
+                std::io::SeekFrom::End(d) => self.len.checked_add_signed(d).unwrap(),
+                std::io::SeekFrom::Current(d) => self.pos.checked_add_signed(d).unwrap(),
+            };
+            Ok(self.pos)
+        }
+    }
+
+    /// A body partition key whose BER length (200 MiB, within the file and under the KLV reader's 256 MiB cap) is
+    /// corrupt must be stepped over in the footer walk without reading or
+    /// allocating its value; the footer behind it is still found.
+    #[test]
+    fn walk_steps_over_huge_body_partition_unread() {
+        let ecs = [WAV_CLIP];
+        let mut head = Vec::new();
+        let mut key = Vec::new();
+        write_partition_key(&mut key, 0x02, 0x04);
+        write_klv(&mut head, &key, &pack_value(1, 0, &ecs));
+        write_partition_key(&mut head, 0x03, 0x04); // body, closed+complete
+        head.push(0x88);
+        let body_len: u64 = 200 << 20;
+        head.extend_from_slice(&body_len.to_be_bytes());
+        let tail_at = head.len() as u64 + body_len;
+        let mut tail = Vec::new();
+        let mut footer = Vec::new();
+        write_partition_key(&mut footer, 0x04, 0x04);
+        write_klv(&mut tail, &footer, &pack_value(1, tail_at, &ecs));
+        let mut reader = SparseReader {
+            len: tail_at + tail.len() as u64,
+            head,
+            tail,
+            tail_at,
+            pos: 0,
+            largest_read: 0,
+        };
+        let result = walk_to_footer(&mut reader, 0);
+        assert!(matches!(result, FooterSearch::Found(_)));
+        assert!(
+            reader.largest_read <= 64 * 1024,
+            "walk requested a {} byte read",
+            reader.largest_read
+        );
+    }
+
+    /// The header partition pack with a corrupt BER length (within the
+    /// file) is a parse failure, not a gigabyte allocation.
+    #[test]
+    fn huge_header_partition_pack_is_rejected_unread() {
+        let mut head = Vec::new();
+        write_partition_key(&mut head, 0x02, 0x04);
+        head.push(0x88);
+        head.extend_from_slice(&(200u64 << 20).to_be_bytes());
+        let mut reader = SparseReader {
+            len: head.len() as u64 + (200 << 20),
+            head,
+            tail: Vec::new(),
+            tail_at: 0,
+            pos: 0,
+            largest_read: 0,
+        };
+        assert!(parse_header_pack(&mut reader).is_err());
+        assert!(reader.largest_read <= 1 << 20);
     }
 
     #[test]

@@ -93,6 +93,12 @@
               "code": "ST377-1:2011:B.8/StaticTrackComponentDuration",
               "defaultSeverity": "error",
               "description": "If a Structural Component is strongly referenced from a Static Track, its Duration property shall be omitted (Annex B.8)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:B.27/StaticTrackDmComponentDuration",
+              "defaultSeverity": "error",
+              "description": "DM Source Clips and DM Segments in a Static Track shall not have a Duration property (Annex B.27)."
             }
           ],
           "title": "2011"
@@ -188,6 +194,12 @@
               "code": "ST377-1:2019:B.8/StaticTrackComponentDuration",
               "defaultSeverity": "error",
               "description": "If a Structural Component is strongly referenced from a Static Track, its Duration property shall be omitted (Annex B.8)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:B.27/StaticTrackDmComponentDuration",
+              "defaultSeverity": "error",
+              "description": "DM Source Clips and DM Segments in a Static Track shall not have a Duration property (Annex B.27)."
             }
           ],
           "title": "2019"

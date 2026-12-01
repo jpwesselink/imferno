@@ -28,6 +28,8 @@ ST377-1/SequenceDurationMismatch | 2011 | ST377-1:2011:B.9/SequenceDurationMisma
 ST377-1/SequenceDurationMismatch | 2019 | ST377-1:2019:B.9/SequenceDurationMismatch | Error | shall | verified
 ST377-1/StaticTrackComponentDuration | 2011 | ST377-1:2011:B.8/StaticTrackComponentDuration | Error | shall | verified
 ST377-1/StaticTrackComponentDuration | 2019 | ST377-1:2019:B.8/StaticTrackComponentDuration | Error | shall | verified
+ST377-1/StaticTrackDmComponentDuration | 2011 | ST377-1:2011:B.27/StaticTrackDmComponentDuration | Error | shall | verified
+ST377-1/StaticTrackDmComponentDuration | 2019 | ST377-1:2019:B.27/StaticTrackDmComponentDuration | Error | shall | verified
 ST377-4/MCALinkIDMissing | 2012 | ST377-4:2012:6.3/MCALinkIDMissing | Error | shall | verified
 ST377-4/MCALinkIDMissing | 2021 | ST377-4:2021:6.3/MCALinkIDMissing | Error | shall | verified
 ST377-4/SoundfieldGroupLinkIDMismatch | 2012 | ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch | Error | shall | verified

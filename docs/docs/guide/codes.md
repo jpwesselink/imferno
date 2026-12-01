@@ -48,6 +48,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST377-1/OperationalPatternMarkerBit` | Bit 0 of byte 15 (the qualifier byte) of a Generalized Operational Pattern UL is the marker bit and shall be 1 (§8.3.3 Table 11). | Container | 8.3.3✓ error | 8.3.3✓ error |
 | `ST377-1/SequenceDurationMismatch` | The Duration of a Sequence strongly referenced from a Timeline Track shall equal the sum of the Durations of all its Structural Components (Annex B.9). | Container | B.9✓ error | B.9✓ error |
 | `ST377-1/StaticTrackComponentDuration` | If a Structural Component is strongly referenced from a Static Track, its Duration property shall be omitted (Annex B.8). | Container | B.8✓ error | B.8✓ error |
+| `ST377-1/StaticTrackDmComponentDuration` | DM Source Clips and DM Segments in a Static Track shall not have a Duration property (Annex B.27). | Container | B.27✓ error | B.27✓ error |
 
 ## SMPTE ST 377-4 — MXF Multichannel Audio Labeling
 

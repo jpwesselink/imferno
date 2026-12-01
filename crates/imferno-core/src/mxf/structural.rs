@@ -10,7 +10,13 @@
 //!   ST 377-1 working group confirmed this reading and that the
 //!   requirement is normative already:
 //!   <https://github.com/SMPTE/ST377-1-full-revision/issues/18>.
-//! - **Annex B.8** — on a Static Track the Duration "shall be omitted".
+//! - **Annex B.8** — if the Structural Component (the Sequence) is
+//!   strongly referenced from a Static Track, the Duration "shall be
+//!   omitted".
+//! - **Annex B.27** — "DM Source Clips and DM Segments in a Static Track
+//!   shall not have a Duration Property" (AAF names `DescriptiveClip`,
+//!   `DescriptiveMarker`). Other components inside the Sequence of a Static
+//!   Track are not constrained.
 //! - **Annex B.9** — the Duration of a Sequence on a Timeline Track "shall
 //!   equal the sum of the values of Duration of all Structural Components".
 //!
@@ -19,6 +25,8 @@
 //!
 //! - **§5.1.7** — the Origin of all its Tracks shall be zero.
 //! - **§5.1.8** — its Structural Components shall not reference a Filler.
+//!   Counted over the Structural Components item of its Sequences
+//!   (`ComponentObjects`), not a Filler placed directly as a track segment.
 //!
 //! The same walk collects the Essence Container values of the Top-Level File
 //! Packages' File Descriptors, which ST 377-1 §7.1 compares with the
@@ -59,6 +67,8 @@ struct Open {
     /// A Structural Component: the parent is a `TrackSegment` or
     /// `ComponentObjects`.
     is_component: bool,
+    /// The parent is a `TrackSegment`: strongly referenced from the track.
+    is_track_segment: bool,
     /// Text of this element (only for [`TEXT_ELEMENTS`]).
     text: String,
     /// The `ComponentLength` child.
@@ -91,8 +101,12 @@ struct SourcePackage {
 pub struct Structure {
     /// Timeline-track components without Duration (element names).
     missing_duration: Vec<String>,
-    /// Static-track components with a Duration (element names).
+    /// Components strongly referenced from a Static Track with a Duration
+    /// (element names).
     static_duration: Vec<String>,
+    /// DM Segments and DM Source Clips inside a Static Track's Sequence with
+    /// a Duration (element names).
+    static_dm_duration: Vec<String>,
     /// Timeline-track Sequences whose Duration is not the sum: (Duration, sum).
     sequence_mismatch: Vec<(i128, i128)>,
     source_packages: Vec<SourcePackage>,
@@ -121,13 +135,14 @@ pub fn analyse(regxml: &str) -> Structure {
             "EventTrack" => (false, false),
             _ => parent.map_or((false, false), |p| (p.in_timeline_track, p.in_static_track)),
         };
-        let is_component =
-            parent.is_some_and(|p| p.name == "TrackSegment" || p.name == "ComponentObjects");
+        let is_track_segment = parent.is_some_and(|p| p.name == "TrackSegment");
+        let is_component = is_track_segment || parent.is_some_and(|p| p.name == "ComponentObjects");
         stack.push(Open {
             name,
             in_timeline_track,
             in_static_track,
             is_component,
+            is_track_segment,
             ..Open::default()
         });
     };
@@ -182,9 +197,13 @@ pub fn analyse(regxml: &str) -> Structure {
                 out.missing_duration.push(el.name.clone());
             }
             if el.in_static_track && el.duration.is_some() {
-                out.static_duration.push(el.name.clone());
+                if el.is_track_segment {
+                    out.static_duration.push(el.name.clone());
+                } else if matches!(el.name.as_str(), "DescriptiveMarker" | "DescriptiveClip") {
+                    out.static_dm_duration.push(el.name.clone());
+                }
             }
-            if el.name == "Filler" {
+            if el.name == "Filler" && !el.is_track_segment {
                 if let Some(p) = package.as_mut() {
                     p.fillers += 1;
                 }
@@ -263,7 +282,7 @@ fn on_file(issue: ValidationIssue, path: &Path) -> ValidationIssue {
     issue.with_location(Location::new().with_file(path.to_path_buf()))
 }
 
-/// ST 377-1 Annex B.8 and B.9 on the Structural Components.
+/// ST 377-1 Annex B.8, B.9 and B.27 on the Structural Components.
 /// `st377_1` is the ST 377-1 edition of the track file.
 pub fn check_structural_components(
     structure: &Structure,
@@ -294,11 +313,35 @@ pub fn check_structural_components(
                 st377_1,
                 format!("A {component} on a static track of this MXF file has a Duration."),
             )
-            .with_suggestion("Leave out the Duration of components on Static Tracks.")
+            .with_suggestion("Leave out the Duration of the component on the Static Track.")
             .with_detail(format!(
-                "{component} on a Static Track in MXF file at {} carries a Duration; \
-                 ST 377-1 Annex B.8: if the Structural Component is strongly referenced \
-                 from a Static Track, the Duration Property shall be omitted",
+                "{component} strongly referenced from a Static Track in MXF file at {} \
+                 carries a Duration; ST 377-1 Annex B.8: if the Structural Component is \
+                 strongly referenced from a Static Track, the Duration Property shall be omitted",
+                path.display(),
+            )),
+            path,
+        ));
+    }
+    for component in &structure.static_dm_duration {
+        let kind = if component == "DescriptiveClip" {
+            "DM Source Clip"
+        } else {
+            "DM Segment"
+        };
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st377_1::StaticTrackDmComponentDuration,
+                st377_1,
+                format!("A {kind} on a static track of this MXF file has a Duration."),
+            )
+            .with_suggestion(
+                "Leave out the Duration of DM Segments and DM Source Clips on Static Tracks.",
+            )
+            .with_detail(format!(
+                "{kind} ({component}) in a Static Track in MXF file at {} carries a Duration; \
+                 ST 377-1 Annex B.27: DM Source Clips and DM Segments in a Static Track \
+                 shall not have a Duration Property",
                 path.display(),
             )),
             path,
@@ -474,15 +517,44 @@ mod tests {
         assert!(check(&track("TimelineTrack", unknown, clip)).is_empty());
     }
 
-    /// Annex B.8: components on a Static Track carry no Duration.
+    /// Annex B.8: the component strongly referenced from a Static Track
+    /// (here the Sequence) carries no Duration.
     #[test]
     fn static_track_duration_is_an_error() {
-        let issues = check(&track("StaticTrack", LEN40, "<r:DMSegment/>"));
+        let issues = check(&track("StaticTrack", LEN40, "<r:DescriptiveMarker/>"));
         assert_eq!(
             codes(&issues),
             ["ST377-1:2011:B.8/StaticTrackComponentDuration"]
         );
-        assert!(check(&track("StaticTrack", "", "<r:DMSegment/>")).is_empty());
+        assert!(issues[0].full_text().contains("Sequence"));
+        assert!(check(&track("StaticTrack", "", "<r:DescriptiveMarker/>")).is_empty());
+    }
+
+    /// Annex B.27: DM Segments (DescriptiveMarker) and DM Source Clips
+    /// (DescriptiveClip) in a Static Track have no Duration. Other
+    /// components inside the Sequence are not constrained.
+    #[test]
+    fn static_track_dm_duration_is_an_error() {
+        for dm in ["DescriptiveMarker", "DescriptiveClip"] {
+            let clip = format!("<r:{dm}>{LEN40}</r:{dm}>");
+            let issues = check(&track("StaticTrack", "", &clip));
+            assert_eq!(
+                codes(&issues),
+                ["ST377-1:2011:B.27/StaticTrackDmComponentDuration"],
+                "{dm}"
+            );
+            assert!(issues[0].full_text().contains(dm));
+            let issues = check(&track("StaticTrack", LEN40, &clip));
+            assert_eq!(
+                codes(&issues),
+                [
+                    "ST377-1:2011:B.8/StaticTrackComponentDuration",
+                    "ST377-1:2011:B.27/StaticTrackDmComponentDuration"
+                ]
+            );
+        }
+        let clip = format!("<r:SourceClip>{LEN40}</r:SourceClip>");
+        assert!(check(&track("StaticTrack", "", &clip)).is_empty());
     }
 
     #[test]
@@ -558,6 +630,17 @@ mod tests {
         assert!(top_codes(&bad, St2067_2Edition::V2013).is_empty());
     }
 
+    /// §5.1.8 is about the Structural Components item (of a Sequence): a
+    /// Filler placed directly as a track's segment is not counted.
+    #[test]
+    fn top_level_filler_outside_a_sequence_is_not_counted() {
+        let direct = "<r:TimelineTrack><r:TrackID>3</r:TrackID><r:TrackSegment>\
+                      <r:Filler><r:ComponentLength>10</r:ComponentLength></r:Filler>\
+                      </r:TrackSegment><r:Origin>0</r:Origin></r:TimelineTrack>";
+        let xml = packages(&format!("{}{direct}", file_track("0", CLIP)), DESC);
+        assert!(top_codes(&xml, St2067_2Edition::V2020).is_empty());
+    }
+
     /// The containers of the Top-Level File Package's descriptors without
     /// Locators; the lower-level package's are not included.
     #[test]
@@ -614,5 +697,31 @@ mod tests {
         assert!(check_structural_components(&structure, &path, St377_1Edition::V2011).is_empty());
         assert!(check_top_level_file_package(&structure, &path, St2067_2Edition::V2016).is_empty());
         assert_eq!(structure.top_level_containers().len(), 1);
+    }
+
+    /// The Atmos track file's two Static Tracks each carry a Sequence with a
+    /// Duration (B.8) holding a DM Segment with a Duration (B.27).
+    #[test]
+    fn corpus_atmos_static_tracks() {
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-data/IAB/CompleteIMP/meridian_2398_Atmos_20190603_first10s.mxf");
+        if !path.exists() {
+            return;
+        }
+        let xml = crate::mxf::metadata::parse_mxf_to_regxml_with_partition_fallback(
+            &path,
+            regxml::RootMode::Preface,
+        )
+        .expect("RegXML");
+        let issues = check_structural_components(&analyse(&xml), &path, St377_1Edition::V2011);
+        assert_eq!(
+            codes(&issues),
+            [
+                "ST377-1:2011:B.8/StaticTrackComponentDuration",
+                "ST377-1:2011:B.8/StaticTrackComponentDuration",
+                "ST377-1:2011:B.27/StaticTrackDmComponentDuration",
+                "ST377-1:2011:B.27/StaticTrackDmComponentDuration",
+            ]
+        );
     }
 }

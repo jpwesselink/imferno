@@ -202,6 +202,7 @@ fn conformant_track_files_pass() {
             "KagSizeNotOne",
             "SequenceDurationMismatch",
             "StaticTrackComponentDuration",
+            "StaticTrackDmComponentDuration",
             "MxfFooterNotLocated",
             "NotMxf",
         ] {

@@ -17,6 +17,7 @@ const codes = {
     OperationalPatternMarkerBit: "ST377-1/OperationalPatternMarkerBit",
     SequenceDurationMismatch: "ST377-1/SequenceDurationMismatch",
     StaticTrackComponentDuration: "ST377-1/StaticTrackComponentDuration",
+    StaticTrackDmComponentDuration: "ST377-1/StaticTrackDmComponentDuration",
   },
   ST377_4: {
     MCALinkIDMissing: "ST377-4/MCALinkIDMissing",

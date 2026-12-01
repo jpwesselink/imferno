@@ -17,6 +17,7 @@ export declare const codes: {
     readonly OperationalPatternMarkerBit: "ST377-1/OperationalPatternMarkerBit";
     readonly SequenceDurationMismatch: "ST377-1/SequenceDurationMismatch";
     readonly StaticTrackComponentDuration: "ST377-1/StaticTrackComponentDuration";
+    readonly StaticTrackDmComponentDuration: "ST377-1/StaticTrackDmComponentDuration";
   };
   readonly ST377_4: {
     readonly MCALinkIDMissing: "ST377-4/MCALinkIDMissing";

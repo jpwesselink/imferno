@@ -198,7 +198,7 @@ pub static SequenceDurationMismatch: Rule<E> = Rule {
 
 const SEQUENCE_SUM: &str = "Not checked when the Sequence or one of its Structural Components has no Duration, the distinguished value -1 (unknown, Annex B.8) or a value that does not parse.";
 
-/// A Structural Component on a Static Track carries a Duration (Annex B.8).
+/// The Structural Component strongly referenced from a Static Track carries a Duration (Annex B.8).
 pub static StaticTrackComponentDuration: Rule<E> = Rule {
     name: "StaticTrackComponentDuration",
     category: Category::Container,
@@ -210,7 +210,21 @@ pub static StaticTrackComponentDuration: Rule<E> = Rule {
     ],
 };
 
-const STATIC: &str = "Applied to the Sequence of the Static Track and to the Structural Components of that Sequence, as StructuralComponentDurationMissing is for Timeline Tracks.";
+const STATIC: &str = "Applied to the Structural Component strongly referenced from the Static Track (its Sequence). The components inside that Sequence are not constrained by B.8; DM Segments and DM Source Clips there are covered by StaticTrackDmComponentDuration (Annex B.27).";
+
+/// A DM Segment or DM Source Clip in a Static Track carries a Duration (Annex B.27).
+pub static StaticTrackDmComponentDuration: Rule<E> = Rule {
+    name: "StaticTrackDmComponentDuration",
+    category: Category::Container,
+    description: "DM Source Clips and DM Segments in a Static Track shall not have a Duration property (Annex B.27).",
+    example: Some("A DM Segment with Duration 240 in the Sequence of a Static Track carrying Dolby audio metadata."),
+    editions: &[
+        checked(E::V2011, "B.27", Shall).interpret(STATIC_DM, None),
+        checked(E::V2019, "B.27", Shall).interpret(STATIC_DM, None),
+    ],
+};
+
+const STATIC_DM: &str = "Applied to DM Segments (DescriptiveMarker) and DM Source Clips (DescriptiveClip) inside the Sequence of a Static Track. One strongly referenced from the Static Track itself is reported as StaticTrackComponentDuration (Annex B.8).";
 
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
@@ -229,4 +243,5 @@ pub static ALL: &[&dyn AnyRule] = &[
     &OperationalPatternMarkerBit,
     &SequenceDurationMismatch,
     &StaticTrackComponentDuration,
+    &StaticTrackDmComponentDuration,
 ];

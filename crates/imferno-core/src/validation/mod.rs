@@ -23,6 +23,7 @@
 //! - **ST 2067-2:2020** Core Constraints (`CoreConstraints2020`)
 //! - **ST 2067-2:2016** Core Constraints (`CoreConstraints2016`)
 //! - **ST 2067-2:2013** Core Constraints (`CoreConstraints2013`)
+//! - **ST 2067-20:2013/2016** Application #2 (`App2_2013`, `App2_2016`)
 //! - **ST 2067-21:2014/2016/2020 (+Am1)/2023/2026** Application Profile #2E
 //!   (`App2E2014`, `App2E2016`, `App2E2020`, `App2E2023`, `App2E2026`), each
 //!   against its own edition's text
@@ -31,6 +32,7 @@
 //! - **ST 2067-203:2023** MGA S-ADM Audio Plug-in, CPL level (`AppSadmPlugin2023`)
 //! - **ST 2067-204:2026-05** Audio with ADM Metadata Plug-in, CPL level (`AppAdmPlugin2026`)
 
+mod app2;
 mod app2e;
 pub(crate) mod edition;
 pub mod iab;
@@ -39,6 +41,7 @@ pub mod sadm;
 #[cfg(test)]
 mod sequence_coverage_tests;
 
+pub use app2::{App2, App2Edition, App2_2013, App2_2016};
 pub use app2e::{App2E, App2E2014, App2E2016, App2E2020, App2E2023, App2E2026, App2EEdition};
 pub use edition::{
     any_has_iab, application_identification_core_edition, core_pin_sources, cpl_core_edition,
@@ -117,7 +120,21 @@ fn run_validators(
     let mut all_issues = Vec::new();
     let mut covered: Vec<ExtensionCoverage> = Vec::new();
     for v in validators {
-        all_issues.extend(v.validate_cpl(cpl));
+        // A finding another validator already reported is not repeated: a
+        // CPL listing both ST 2067-20:2016 and ST 2067-21:2016 gets the
+        // ST 2067-20 findings from both validators.
+        let before = all_issues.len();
+        for issue in v.validate_cpl(cpl) {
+            let same = |i: &&ValidationIssue| {
+                i.code == issue.code
+                    && i.message == issue.message
+                    && i.detail == issue.detail
+                    && i.location == issue.location
+            };
+            if !all_issues[..before].iter().any(|i| same(&i)) {
+                all_issues.push(issue);
+            }
+        }
         covered.extend(v.extension_coverage(cpl));
     }
     for c in covered {
@@ -224,7 +241,9 @@ fn push_application_validators(
         }
         match resolve(uri) {
             Some(v) => {
-                if App2EEdition::from_application_identification(uri).is_some() {
+                if App2EEdition::from_application_identification(uri).is_some()
+                    || App2Edition::from_application_identification(uri).is_some()
+                {
                     any_app_profile = true;
                 } else {
                     not_app_profile.push(uri.to_string());
@@ -602,6 +621,12 @@ impl ValidatorRegistry for BuiltinValidatorRegistry {
         // `.../ns/2067-21/2023`.
         if let Some(edition) = App2EEdition::from_application_identification(namespace_uri) {
             return Some(app2e_validator(edition));
+        }
+        // ST 2067-20 §7.1 Table 14: each edition's value selects it.
+        match App2Edition::from_application_identification(namespace_uri) {
+            Some(App2Edition::V2013) => return Some(Box::new(App2_2013)),
+            Some(App2Edition::V2016) => return Some(Box::new(App2_2016)),
+            None => {}
         }
         match namespace_uri {
             "http://www.smpte-ra.org/schemas/2067-2/2013" => Some(Box::new(CoreConstraints2013)),
@@ -10733,6 +10758,16 @@ mod tests {
         issues.into_iter().map(|i| i.code).collect()
     }
 
+    /// Codes of the ST 2067-21 findings (App #2E 2014/2016 also report the
+    /// ST 2067-20 rules they incorporate).
+    fn app2e_codes_of(issues: Vec<ValidationIssue>) -> Vec<String> {
+        issues
+            .into_iter()
+            .map(|i| i.code)
+            .filter(|c| c.starts_with("ST2067-21:"))
+            .collect()
+    }
+
     /// Codes of the image-characteristics findings (all columns differ).
     fn column_findings(v: &dyn ConstraintsValidator, cpl: &CompositionPlaylist) -> Vec<String> {
         v.validate_cpl(cpl)
@@ -10921,19 +10956,26 @@ mod tests {
                 }),
             }],
         });
-        for (v, label) in [
-            (&App2E2014 as &dyn ConstraintsValidator, "ST2067-21:2014:"),
-            (&App2E2016, "ST2067-21:2016:"),
-            (&App2E2020, "ST2067-21:2020:"),
-            (&App2E2023, "ST2067-21:2023:"),
-            (&App2E2026, "ST2067-21:2026:"),
+        // 2014 and 2016 also apply the ST 2067-20 edition they reference
+        // (§4.1): ST 2067-20:2013 and :2016.
+        for (v, label, st2067_20) in [
+            (
+                &App2E2014 as &dyn ConstraintsValidator,
+                "ST2067-21:2014:",
+                Some("ST2067-20:2013:"),
+            ),
+            (&App2E2016, "ST2067-21:2016:", Some("ST2067-20:2016:")),
+            (&App2E2020, "ST2067-21:2020:", None),
+            (&App2E2023, "ST2067-21:2023:", None),
+            (&App2E2026, "ST2067-21:2026:", None),
         ] {
             for cpl in [&broken, &broken_rgba, &minimal_cpl()] {
                 let issues = v.validate_cpl(cpl);
                 assert!(!issues.is_empty());
                 for i in &issues {
                     assert!(
-                        i.code.starts_with(label),
+                        i.code.starts_with(label)
+                            || st2067_20.is_some_and(|p| i.code.starts_with(p)),
                         "{} emitted {}",
                         v.spec_id(),
                         i.code
@@ -10969,14 +11011,16 @@ mod tests {
             cdci_frame(3840, 2160, false, (24, 1), bt709_ce.clone(), 10, 2),
             uri,
         );
-        assert_eq!(codes_of(App2E2014.validate_cpl(&ok)), Vec::<String>::new());
+        assert_eq!(
+            app2e_codes_of(App2E2014.validate_cpl(&ok)),
+            Vec::<String>::new()
+        );
 
         // The BT.2020 NCL coding equations of later editions are not the
         // 2014 COLOR.5 value.
         let ncl = with_app_id_uri(cdci_frame(3840, 2160, false, (24, 1), C5, 10, 2), uri);
-        let issues = App2E2014.validate_cpl(&ncl);
         assert_eq!(
-            issues.iter().map(|i| i.code.as_str()).collect::<Vec<_>>(),
+            app2e_codes_of(App2E2014.validate_cpl(&ncl)),
             vec!["ST2067-21:2014:6.1/ColorSystem"]
         );
 
@@ -10986,24 +11030,29 @@ mod tests {
         );
         cdci_mut(&mut wrong_range).color_range = Some(1013);
         assert_eq!(
-            App2E2014
-                .validate_cpl(&wrong_range)
-                .iter()
-                .map(|i| i.code.as_str())
-                .collect::<Vec<_>>(),
+            app2e_codes_of(App2E2014.validate_cpl(&wrong_range)),
             vec!["ST2067-21:2014:6.1.4/ColorRange"]
         );
     }
 
-    /// The 2014 edition only constrains COLOR.4/5 descriptors; COLOR.3 and
-    /// descriptor items governed by ST 2067-20 are not checked under it.
+    /// The 2014 edition only constrains COLOR.4/5 descriptors itself; the
+    /// descriptor items governed by ST 2067-20 are reported under
+    /// ST 2067-20:2013 (2014 §4.1), never under a later App #2E edition.
+    /// ST 2067-20 Table 2 is not applied: ST 2067-21 extends it.
     #[test]
     fn app2e_2014_does_not_apply_later_edition_rules() {
         let uri = "http://www.smpte-ra.org/schemas/2067-21/2014";
         let mut cpl = with_app_id_uri(cdci_frame(4096, 3112, true, (48, 1), C3, 12, 1), uri);
         cdci_mut(&mut cpl).stored_f2_offset = Some(3);
         cdci_mut(&mut cpl).picture_compression = Some(VideoCodec::Mpeg2);
-        assert_eq!(codes_of(App2E2014.validate_cpl(&cpl)), Vec::<String>::new());
+        cdci_mut(&mut cpl).display_f2_offset = Some(0);
+        assert_eq!(
+            codes_of(App2E2014.validate_cpl(&cpl)),
+            vec![
+                "ST2067-20:2013:6.1.2/J2KRequired",
+                "ST2067-20:2013:6.1.2.1.1/StoredF2Offset"
+            ]
+        );
     }
 
     /// ST 2067-21:2016 §6.1.1–6.1.3 (p8–9): COLOR.5 and COLOR.7 use the
@@ -11028,7 +11077,7 @@ mod tests {
             c7
         };
         assert_eq!(
-            codes_of(App2E2016.validate_cpl(&color7_12_bit())),
+            app2e_codes_of(App2E2016.validate_cpl(&color7_12_bit())),
             Vec::<String>::new()
         );
 

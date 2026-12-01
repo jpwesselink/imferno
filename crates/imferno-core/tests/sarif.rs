@@ -59,10 +59,13 @@ fn levels(log: &serde_json::Value) -> Vec<String> {
 #[test]
 fn valid_package_sarif_validates_against_the_schema() {
     // The Photon MERIDIAN package is valid apart from its ContentKind
-    // "Test" (Table 3 has lowercase "test"), switched off here (and
-    // reported as suppressed).
+    // "Test" (Table 3 has lowercase "test") and the DisplayF2Offset its
+    // App #2E 2016 image descriptor lacks (ST 2067-20:2016 Table 7, applied
+    // by ST 2067-21:2016 §4.1), switched off here (and reported as
+    // suppressed).
     let mut rules = RulesConfig::default();
     rules.set_raw("ContentKindUnknown".into(), RuleSeverity::Off);
+    rules.set_raw("ST2067-20/DisplayF2Offset".into(), RuleSeverity::Off);
     let log = sarif_for(
         "MERIDIAN_Netflix_Photon_161006",
         &ValidationOptions {

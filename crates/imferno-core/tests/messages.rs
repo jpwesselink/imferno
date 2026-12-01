@@ -218,8 +218,10 @@ fn text_report_leads_with_the_sentence_and_counts_per_severity() {
     // The count of info findings depends on stray files in the checkout.
     let v = &result.validation;
     let total = v.critical.len() + v.errors.len() + v.warnings.len() + v.info.len();
+    // Errors: ContentKind, and the DisplayF2Offset that ST 2067-20:2016
+    // Table 7 requires (applied by ST 2067-21:2016 §4.1).
     let summary = format!(
-        "{total} findings: 1 error, 1 warning, {} info",
+        "{total} findings: 2 errors, 1 warning, {} info",
         v.info.len()
     );
     assert!(text.contains(&summary), "{summary}: {text}");

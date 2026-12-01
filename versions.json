@@ -89,10 +89,6 @@
     {
       "label": "#130 fix/package-edition-from-cpls",
       "path": "/pr-130/"
-    },
-    {
-      "label": "#132 docs/accurate-public-text",
-      "path": "/pr-132/"
     }
   ],
   "latest": "/v3.0.1/"

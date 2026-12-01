@@ -243,11 +243,15 @@ pub struct ValidationIssue {
     pub category:   Category,                 // Structure | Asset | Reference | Timing | ...
     pub location:   Location,
     pub code:       String,                   // e.g. "ST2067-2:2020:7.2/FileNotFound" (edition applied)
-    pub message:    String,
-    pub suggestion: Option<String>,
+    pub message:    String,                   // what is wrong: one short plain sentence
+    pub suggestion: Option<String>,           // what to do about it
+    pub detail:     Option<String>,           // technical detail: values, ids, URIs, paths
     pub context:    HashMap<String, String>,  // optional key/value annotations
 }
 ```
+
+Show `message` first, then `suggestion`, then `detail` and `code`.
+`full_text()` joins message, suggestion and detail, for searching.
 
 For the full list of codes see the [Validation Codes](/imferno/pr-77/guide/codes.md) reference.
 

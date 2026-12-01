@@ -247,11 +247,15 @@ pub struct ValidationIssue {
     pub category:   Category,                 // Structure | Asset | Reference | Timing | ...
     pub location:   Location,
     pub code:       String,                   // e.g. "ST2067-2:2020:7.2/FileNotFound" (edition applied)
-    pub message:    String,
-    pub suggestion: Option<String>,
+    pub message:    String,                   // what is wrong: one short plain sentence
+    pub suggestion: Option<String>,           // what to do about it
+    pub detail:     Option<String>,           // technical detail: values, ids, URIs, paths
     pub context:    HashMap<String, String>,  // optional key/value annotations
 }
 ```
+
+Show `message` first, then `suggestion`, then `detail` and `code`.
+`full_text()` joins message, suggestion and detail, for searching.
 
 For the full list of codes see the [Validation Codes](/imferno/pr-77/guide/codes.md) reference.
 
@@ -675,15 +679,15 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 
 ## XML Schema validation
 
-| Rule                         | Description                                                                                              | Category | CPL-2013     | CPL-2016     | CPL-2020     | PKL-2016   | DCI-PKL-2007 | SCM-2018     | OPL-2014     | AM-2014     | custom     | unvendored |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------- | -------- | ------------ | ------------ | ------------ | ---------- | ------------ | ------------ | ------------ | ----------- | ---------- | ---------- |
-| `XSD/ElementMissing`         | A required element is absent (XSD minOccurs violated).                                                   | Schema   | 5.1 error    | 5.1 error    | 5.1 error    | K error    | 7 error      | 6.2 error    | 4.2 error    | 11 error    | · error    | —          |
-| `XSD/UnexpectedElement`      | An element appears outside its declared content model.                                                   | Schema   | 5.1 error    | 5.1 error    | 5.1 error    | K error    | 7 error      | 6.2 error    | 4.2 error    | 11 error    | · error    | —          |
-| `XSD/PatternInvalid`         | A value violates an xs:pattern facet on its type.                                                        | Schema   | 5.1 error    | 5.1 error    | 5.1 error    | K error    | 7 error      | 6.2 error    | 4.2 error    | 11 error    | · error    | —          |
-| `XSD/TypeInvalid`            | A value violates its declared XSD type (built-in or restriction).                                        | Schema   | 5.1 error    | 5.1 error    | 5.1 error    | K error    | 7 error      | 6.2 error    | 4.2 error    | 11 error    | · error    | —          |
-| `XSD/SchemaConstraintFailed` | An XSD constraint failed; see message for details.                                                       | Schema   | 5.1 error    | 5.1 error    | 5.1 error    | K error    | 7 error      | 6.2 error    | 4.2 error    | 11 error    | · error    | —          |
-| `XSD/ValidationAborted`      | XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled. | Schema   | 5.1 critical | 5.1 critical | 5.1 critical | K critical | 7 critical   | 6.2 critical | 4.2 critical | 11 critical | · critical | —          |
-| `XSD/NotValidated`           | XSD validation was skipped: no vendored schema covers this document's namespace.                         | Schema   | —            | —            | —            | —          | —            | —            | —            | —           | —          | · info     |
+| Rule                         | Description                                                                                              | Category | CPL-2013     | CPL-2016     | CPL-2020     | PKL-2016   | DCI-PKL-2007 | SCM-2018     | OPL-2014     | AM-2014     | custom     | NoSchema |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- | -------- | ------------ | ------------ | ------------ | ---------- | ------------ | ------------ | ------------ | ----------- | ---------- | -------- |
+| `XSD/ElementMissing`         | A required element is absent (XSD minOccurs violated).                                                   | Schema   | 5.1 error    | 5.1 error    | 5.1 error    | K error    | 7 error      | 6.2 error    | 4.2 error    | 11 error    | · error    | —        |
+| `XSD/UnexpectedElement`      | An element appears outside its declared content model.                                                   | Schema   | 5.1 error    | 5.1 error    | 5.1 error    | K error    | 7 error      | 6.2 error    | 4.2 error    | 11 error    | · error    | —        |
+| `XSD/PatternInvalid`         | A value violates an xs:pattern facet on its type.                                                        | Schema   | 5.1 error    | 5.1 error    | 5.1 error    | K error    | 7 error      | 6.2 error    | 4.2 error    | 11 error    | · error    | —        |
+| `XSD/TypeInvalid`            | A value violates its declared XSD type (built-in or restriction).                                        | Schema   | 5.1 error    | 5.1 error    | 5.1 error    | K error    | 7 error      | 6.2 error    | 4.2 error    | 11 error    | · error    | —        |
+| `XSD/SchemaConstraintFailed` | An XSD constraint failed; see message for details.                                                       | Schema   | 5.1 error    | 5.1 error    | 5.1 error    | K error    | 7 error      | 6.2 error    | 4.2 error    | 11 error    | · error    | —        |
+| `XSD/ValidationAborted`      | XSD validation aborted: the schema or the document failed to parse, or the schema could not be compiled. | Schema   | 5.1 critical | 5.1 critical | 5.1 critical | K critical | 7 critical   | 6.2 critical | 4.2 critical | 11 critical | · critical | —        |
+| `XSD/NotValidated`           | XSD validation was skipped: no vendored schema covers this document's namespace.                         | Schema   | —            | —            | —            | —          | —            | —            | —            | —           | —          | · info   |
 
 ## imferno engine
 

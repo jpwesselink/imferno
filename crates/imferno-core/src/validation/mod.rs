@@ -28,11 +28,14 @@
 //!   against its own edition's text
 //! - **ST 2067-201:2019/2021** IAB Level 0 Plug-in (`AppIabPlugin2019`, `AppIabPlugin2021`)
 //! - **ST 2067-202:2023** ISXD Plug-in (`AppIsxdPlugin2023`)
+//! - **ST 2067-203:2023** MGA S-ADM Audio Plug-in, CPL level (`AppSadmPlugin2023`)
+//! - **ST 2067-204:2026-05** Audio with ADM Metadata Plug-in, CPL level (`AppAdmPlugin2026`)
 
 mod app2e;
 pub(crate) mod edition;
 pub mod iab;
 pub mod isxd;
+pub mod sadm;
 #[cfg(test)]
 mod sequence_coverage_tests;
 
@@ -46,6 +49,7 @@ pub use edition::{
 };
 pub use iab::{AppIabPlugin2019, AppIabPlugin2021, AppIabPlugin2026, URI_2019, URI_2019_SCHEMAS};
 pub use isxd::{AppIsxdPlugin2023, URI_2022};
+pub use sadm::{AppAdmPlugin2026, AppSadmPlugin2023, URI_2067_203_2022, URI_2067_204_2022};
 
 use std::collections::{HashMap, HashSet};
 
@@ -73,6 +77,74 @@ pub trait ConstraintsValidator {
     /// Validate a CPL against this constraint set.
     /// Returns a list of validation issues (may be empty for compliant content).
     fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue>;
+
+    /// The Extension Sequence kind whose CPL-level constraints this
+    /// validator checks for `cpl`, if any. The runner then narrows that
+    /// kind's `IMFERNO:Cpl/ExtensionSequenceNotValidated` notice to what is
+    /// still not validated (it stays a notice: the package is still not
+    /// fully validated).
+    fn extension_coverage(&self, _cpl: &CompositionPlaylist) -> Option<ExtensionCoverage> {
+        None
+    }
+}
+
+/// What a plug-in validator checks of an Extension Sequence kind, and what
+/// it leaves unchecked (see [`ConstraintsValidator::extension_coverage`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExtensionCoverage {
+    /// Namespace URI of the Sequence element.
+    pub namespace: &'static str,
+    /// Local name of the Sequence element.
+    pub name: &'static str,
+    /// What was checked (only what actually ran for this CPL).
+    pub checked: String,
+    /// What was not validated.
+    pub not_checked: &'static str,
+}
+
+/// The location path of the `ExtensionSequenceNotValidated` notice of a
+/// Sequence kind: `{namespace}name`.
+fn extension_kind_path(namespace: Option<&str>, name: &str) -> String {
+    format!("{{{}}}{}", namespace.unwrap_or(""), name)
+}
+
+/// Run `validators` on `cpl`, then narrow the `ExtensionSequenceNotValidated`
+/// notice of each Extension Sequence kind a validator covered at CPL level.
+fn run_validators(
+    validators: &[Box<dyn ConstraintsValidator>],
+    cpl: &CompositionPlaylist,
+) -> Vec<ValidationIssue> {
+    let mut all_issues = Vec::new();
+    let mut covered: Vec<ExtensionCoverage> = Vec::new();
+    for v in validators {
+        all_issues.extend(v.validate_cpl(cpl));
+        covered.extend(v.extension_coverage(cpl));
+    }
+    for c in covered {
+        let path = extension_kind_path(Some(c.namespace), c.name);
+        for issue in all_issues.iter_mut().filter(|i| {
+            i.rule == imferno::ExtensionSequenceNotValidated.id()
+                && i.location.path.as_deref() == Some(path.as_str())
+        }) {
+            let what = extension_notice_what(&issue.message);
+            issue.message = format!("Partly checked: {what}, only at CPL level.");
+            issue.detail = Some(format!(
+                "{} (namespace {}): {}; not validated were {}. The package is not fully \
+                 validated.",
+                c.name, c.namespace, c.checked, c.not_checked
+            ));
+        }
+    }
+    all_issues
+}
+
+/// What a generic `ExtensionSequenceNotValidated` message counts, e.g.
+/// `1 MGASADMSignalSequence (ST 2067-203 MGA S-ADM) Sequence`.
+fn extension_notice_what(message: &str) -> &str {
+    message
+        .strip_prefix("Not checked: ")
+        .and_then(|m| m.strip_suffix(", a kind imferno does not support."))
+        .unwrap_or("Sequences")
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -328,6 +400,10 @@ impl ConstraintsValidator for EditionNotices {
         self.inner.spec_id()
     }
 
+    fn extension_coverage(&self, cpl: &CompositionPlaylist) -> Option<ExtensionCoverage> {
+        self.inner.extension_coverage(cpl)
+    }
+
     fn validate_cpl(&self, cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
         let mut issues: Vec<ValidationIssue> = self
             .notices
@@ -458,6 +534,15 @@ fn push_sequence_presence_plugins(
     if has_isxd && !already("2067-202", validators) {
         validators.push(Box::new(AppIsxdPlugin2023));
     }
+    // ST 2067-203 / -204: an Extension Sequence of the plug-in's kind, or a
+    // Virtual Track Parameter Set of its namespace (one without a Sequence
+    // is itself a finding, §6.3.4.3).
+    if sadm::cpl_uses(cpl, sadm::URI_2067_203_2022) && !already("2067-203", validators) {
+        validators.push(Box::new(AppSadmPlugin2023));
+    }
+    if sadm::cpl_uses(cpl, sadm::URI_2067_204_2022) && !already("2067-204", validators) {
+        validators.push(Box::new(AppAdmPlugin2026));
+    }
 }
 
 /// The IAB plug-in validator of `edition`.
@@ -529,6 +614,9 @@ impl ValidatorRegistry for BuiltinValidatorRegistry {
             iab::URI_2019 | iab::URI_2019_SCHEMAS => Some(Box::new(IabPerCpl)),
             // ST 2067-202 ISXD plug-in.
             isxd::URI_2022 => Some(Box::new(AppIsxdPlugin2023)),
+            // ST 2067-203:2023 and ST 2067-204:2026-05 (namespace year /2022/).
+            sadm::URI_2067_203_2022 => Some(Box::new(AppSadmPlugin2023)),
+            sadm::URI_2067_204_2022 => Some(Box::new(AppAdmPlugin2026)),
             _ => None,
         }
     }
@@ -1009,12 +1097,7 @@ pub fn validate_cpl(cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
 
 /// Run all applicable built-in validators on a CPL and collect issues.
 pub fn validate_cpl_with_builtin_registry(cpl: &CompositionPlaylist) -> Vec<ValidationIssue> {
-    let validators = get_validators_for_cpl(cpl);
-    let mut all_issues = Vec::new();
-    for v in &validators {
-        all_issues.extend(v.validate_cpl(cpl));
-    }
-    all_issues
+    run_validators(&get_validators_for_cpl(cpl), cpl)
 }
 
 /// Run all applicable validators from a provided registry on a CPL.
@@ -1025,12 +1108,7 @@ pub fn validate_cpl_with_registry(
     cpl: &CompositionPlaylist,
     registry: &dyn ValidatorRegistry,
 ) -> Vec<ValidationIssue> {
-    let validators = registry.resolve_for_cpl(cpl);
-    let mut all_issues = Vec::new();
-    for v in &validators {
-        all_issues.extend(v.validate_cpl(cpl));
-    }
-    all_issues
+    run_validators(&registry.resolve_for_cpl(cpl), cpl)
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1535,7 +1613,12 @@ fn report_extension_sequences_not_validated(
                  counted, but its essence, its Track Files and the constraints of the \
                  specification that defines it were not validated."
             ))
-            .with_location(Location::new().with_cpl(cpl.id).with_segment(first_segment)),
+            .with_location(
+                Location::new()
+                    .with_cpl(cpl.id)
+                    .with_segment(first_segment)
+                    .with_path(extension_kind_path(namespace, name)),
+            ),
         );
     }
 }

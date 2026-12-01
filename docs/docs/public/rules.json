@@ -4206,6 +4206,176 @@
         {
           "rules": [
             {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.2/SequenceResourceNotTrackFile",
+              "defaultSeverity": "error",
+              "description": "Each MGASADMSignalSequence element shall contain one or more Resource elements of type TrackFileResourceType, each referencing an MGA S-ADM Track File (§6.3.2): a Resource has no TrackFileId or no SourceEncoding, both required by TrackFileResourceType."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetMissing",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the Composition Playlist shall include exactly one MGASADMVirtualTrackParameterSet for each MGA S-ADM Virtual Track (§6.3.4.1): an MGA S-ADM Virtual Track (the MGASADMSignalSequence elements sharing one TrackId) has none."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetDuplicate",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the Composition Playlist shall include exactly one MGASADMVirtualTrackParameterSet for each MGA S-ADM Virtual Track (§6.3.4.1): an MGA S-ADM Virtual Track has more than one."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.4.2/VirtualTrackParameterSetIdDuplicate",
+              "defaultSeverity": "error",
+              "description": "No two MGASADMVirtualTrackParameterSet instances shall have the same Id values (§6.3.4.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.4.3/VirtualTrackParameterSetOrphaned",
+              "defaultSeverity": "error",
+              "description": "The TrackId of an MGASADMVirtualTrackParameterSet shall be the TrackId of the MGA S-ADM Virtual Track it describes (§6.3.4.3): no MGASADMSignalSequence in the Composition has that TrackId."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetInvalid",
+              "defaultSeverity": "error",
+              "description": "An MGASADMVirtualTrackParameterSet element shall be as defined in Table 6 (§6.3.4.1), and each MGASADMSoundfieldGroupSelector as defined in Table 7 (Subclause 6.3.5.1): Id, TrackId and MGASADMOperationalMode exactly once and in that order, Id, TrackId and ResourceId of type dcml:UUIDType, at least one MGASoundfieldGroupLinkID (dcml:UUIDType) per MGASADMSoundfieldGroupSelector."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.4.4/OperationalModeUnknown",
+              "defaultSeverity": "error",
+              "description": "The MGASADMOperationalMode shall be the URI of the Operational Mode to which the MGA S-ADM Virtual Track conforms (§6.3.4.4), and each Operational Mode is identified by a predefined URI (Subclause 7.1). The value is in this document's namespace (http://www.smpte-ra.org/ns/2067-203/2022) but names no Operational Mode this document defines: the only one is Operational Mode A, http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-A (Subclause 7.2.3). An empty value names no Operational Mode either."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:7.1/OperationalModeNotRecognized",
+              "defaultSeverity": "warn",
+              "description": "An MGA S-ADM Virtual Track shall conform to an Operational Mode defined in this document or elsewhere (§7.1). Its MGASADMOperationalMode names an Operational Mode outside this document, which imferno does not know: conformance to that Operational Mode was not checked."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.4.5/SoundfieldGroupSelectorDuplicate",
+              "defaultSeverity": "error",
+              "description": "There shall be zero or one MGASADMSoundfieldGroupSelector elements for each Resource in the MGA S-ADM Virtual Track (§6.3.4.5): an MGASADMVirtualTrackParameterSet has more than one for one Resource."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned",
+              "defaultSeverity": "error",
+              "description": "The ResourceId of an MGASADMSoundfieldGroupSelector shall be the Id of the Resource from which soundfield groups are selected (§6.3.5.2), a Resource in the MGA S-ADM Virtual Track (Subclause 6.3.4.5): no Resource of the MGASADMSignalSequence elements with the parameter set's TrackId has that Id."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.4.5/SoundfieldGroupLinkIdDuplicate",
+              "defaultSeverity": "error",
+              "description": "Within each MGASADMSoundfieldGroupSelector element, no MGA Soundfield Group Label SubDescriptor instance shall be referenced more than once (§6.3.4.5): two MGASoundfieldGroupLinkID elements of one MGASADMSoundfieldGroupSelector carry the same value."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.3/EditRateNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "Within a given MGA S-ADM Virtual Track, the EditRate shall remain constant (§6.3.3): Resources of the MGASADMSignalSequence elements sharing one TrackId have different Edit Rates."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:6.3.2/EditRateNotMultipleOfMainImage",
+              "defaultSeverity": "error",
+              "description": "The Edit Rate of an MGASADMSignalSequence Resource shall be an integer multiple of the Edit Rate of the Main Image Virtual Track (§6.3.2)."
+            }
+          ],
+          "title": "2023"
+        }
+      ],
+      "title": "ST2067-203"
+    },
+    {
+      "groups": [
+        {
+          "rules": [
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:6.3.2/SequenceResourceNotTrackFile",
+              "defaultSeverity": "error",
+              "description": "Each ADMAudioSequence element shall contain one or more Resource elements of type TrackFileResourceType, each referencing an ADM Audio Track File (§6.3.2): a Resource has no TrackFileId or no SourceEncoding, both required by TrackFileResourceType."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetMissing",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the Composition Playlist shall include exactly one ADMAudioVirtualTrackParameterSet for each ADM Audio Virtual Track (§6.3.4.1): an ADM Audio Virtual Track (the ADMAudioSequence elements sharing one TrackId) has none."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetDuplicate",
+              "defaultSeverity": "error",
+              "description": "The ExtensionProperties element of the Composition Playlist shall include exactly one ADMAudioVirtualTrackParameterSet for each ADM Audio Virtual Track (§6.3.4.1): an ADM Audio Virtual Track has more than one."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:6.3.4.2/VirtualTrackParameterSetIdDuplicate",
+              "defaultSeverity": "error",
+              "description": "No two ADMAudioVirtualTrackParameterSet instances shall have the same Id values (§6.3.4.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:6.3.4.3/VirtualTrackParameterSetOrphaned",
+              "defaultSeverity": "error",
+              "description": "The TrackId of an ADMAudioVirtualTrackParameterSet shall be the TrackId of the ADM Audio Virtual Track it describes (§6.3.4.3): no ADMAudioSequence in the Composition has that TrackId."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:6.3.4.1/VirtualTrackParameterSetInvalid",
+              "defaultSeverity": "error",
+              "description": "An ADMAudioVirtualTrackParameterSet element shall be as defined in Table 5 (§6.3.4.1), and each ADMSoundfieldGroupSelector as defined in Table 6 (Subclause 6.3.5.1): Id, TrackId and ADMOperationalMode exactly once and in that order, Id, TrackId and ResourceId of type dcml:UUIDType, at least one ADMSoundfieldGroupLinkID (dcml:UUIDType) per ADMSoundfieldGroupSelector."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:6.3.4.4/OperationalModeUnknown",
+              "defaultSeverity": "error",
+              "description": "The ADMOperationalMode shall be the URI of the Operational Mode to which the ADM Audio Virtual Track conforms (§6.3.4.4), and each Operational Mode is identified by a predefined URI (Subclause 7.1). The value is in this document's namespace (http://www.smpte-ra.org/ns/2067-204/2022) but names no Operational Mode this document defines: the only one is Operational Mode A, http://www.smpte-ra.org/ns/2067-204/2022#Operational-Mode-A (Subclause 7.2.3). An empty value names no Operational Mode either."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:7.1/OperationalModeNotRecognized",
+              "defaultSeverity": "warn",
+              "description": "An ADM Audio Virtual Track shall conform to an Operational Mode defined in this document or elsewhere (§7.1). Its ADMOperationalMode names an Operational Mode outside this document, which imferno does not know: conformance to that Operational Mode was not checked."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:6.3.4.5/SoundfieldGroupSelectorDuplicate",
+              "defaultSeverity": "error",
+              "description": "There shall be zero or one ADMSoundfieldGroupSelector elements for each Resource in the ADM Audio Virtual Track (§6.3.4.5): an ADMAudioVirtualTrackParameterSet has more than one for one Resource."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned",
+              "defaultSeverity": "error",
+              "description": "The ResourceId of an ADMSoundfieldGroupSelector shall be the Id of the Resource from which soundfield groups are selected (§6.3.5.2), a Resource in the ADM Audio Virtual Track (Subclause 6.3.4.5): no Resource of the ADMAudioSequence elements with the parameter set's TrackId has that Id."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:6.3.4.5/SoundfieldGroupLinkIdDuplicate",
+              "defaultSeverity": "error",
+              "description": "Within each ADMSoundfieldGroupSelector element, no ADMSoundfieldGroupLabelSubDescriptor instance shall be referenced more than once (§6.3.4.5): two ADMSoundfieldGroupLinkID elements of one ADMSoundfieldGroupSelector carry the same value."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-204:2026-05:6.3.3/EditRateNotHomogeneous",
+              "defaultSeverity": "error",
+              "description": "Within a given ADM Audio Virtual Track, the EditRate shall remain constant (§6.3.3): Resources of the ADMAudioSequence elements sharing one TrackId have different Edit Rates."
+            }
+          ],
+          "title": "2026-05"
+        }
+      ],
+      "title": "ST2067-204"
+    },
+    {
+      "groups": [
+        {
+          "rules": [
+            {
               "category": "Schema",
               "code": "XSD:CPL-2013:5.1/ElementMissing",
               "defaultSeverity": "error",
@@ -4594,7 +4764,7 @@
               "category": "Structure",
               "code": "IMFERNO:Cpl/ExtensionSequenceNotValidated",
               "defaultSeverity": "warn",
-              "description": "The CPL contains Sequences of a kind imferno does not validate (Extension Sequences, e.g. ST 2067-203 MGASADMSignalSequence or ST 2067-2 CommentarySequence). Their EssenceDescriptor and Track File references are counted, but their essence, their Track Files and the constraints of the specification that defines them were not checked. The report is therefore not fully validated (is_fully_validated = false); is_compliant is unaffected because nothing is known to be wrong."
+              "description": "The CPL contains Sequences of a kind imferno does not validate (Extension Sequences, e.g. ST 2067-203 MGASADMSignalSequence or ST 2067-2 CommentarySequence). Their EssenceDescriptor and Track File references are counted, but their essence, their Track Files and the constraints of the specification that defines them were not checked. For ST 2067-203 MGASADMSignalSequence and ST 2067-204 ADMAudioSequence, whose CPL-level constraints imferno checks, the notice says so and names what was still not validated (the Track Files and the audio metadata). The report is therefore not fully validated (is_fully_validated = false); is_compliant is unaffected because nothing is known to be wrong."
             },
             {
               "category": "Structure",

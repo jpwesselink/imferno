@@ -80,6 +80,12 @@ pub enum Spec {
     /// SMPTE ST 2067-202 — IMF ISXD Plug-in.
     #[serde(rename = "ST2067-202")]
     St2067_202,
+    /// SMPTE ST 2067-203 — IMF MGA S-ADM Audio Plug-in.
+    #[serde(rename = "ST2067-203")]
+    St2067_203,
+    /// SMPTE ST 2067-204 — IMF Audio with ADM Metadata Plug-in.
+    #[serde(rename = "ST2067-204")]
+    St2067_204,
     /// The XML Schema layer: findings of the runtime XSD validator against
     /// the vendored schema of a document's namespace.
     #[serde(rename = "XSD")]
@@ -104,6 +110,8 @@ impl Spec {
         Spec::St2067_21,
         Spec::St2067_201,
         Spec::St2067_202,
+        Spec::St2067_203,
+        Spec::St2067_204,
         Spec::Xsd,
         Spec::Imferno,
     ];
@@ -122,6 +130,8 @@ impl Spec {
             Spec::St2067_21 => "ST2067-21",
             Spec::St2067_201 => "ST2067-201",
             Spec::St2067_202 => "ST2067-202",
+            Spec::St2067_203 => "ST2067-203",
+            Spec::St2067_204 => "ST2067-204",
             Spec::Xsd => "XSD",
             Spec::Imferno => "IMFERNO",
         }
@@ -141,6 +151,8 @@ impl Spec {
             Spec::St2067_21 => "SMPTE ST 2067-21 — Application #2E",
             Spec::St2067_201 => "SMPTE ST 2067-201 — IAB Level 0 Plug-in",
             Spec::St2067_202 => "SMPTE ST 2067-202 — ISXD Plug-in",
+            Spec::St2067_203 => "SMPTE ST 2067-203 — MGA S-ADM Audio Plug-in",
+            Spec::St2067_204 => "SMPTE ST 2067-204 — Audio with ADM Metadata Plug-in",
             Spec::Xsd => "XML Schema validation",
             Spec::Imferno => "imferno engine",
         }

@@ -3160,7 +3160,7 @@ fn kept_for_model(ns: Option<&str>, cpl_ns: Option<&str>) -> bool {
 
 /// dcml:UUIDType (ST 433): xs:anyURI (whitespace collapsed) restricted to
 /// `urn:uuid:` and the hyphenated hex form.
-fn is_uuid_type(s: &str) -> bool {
+pub(crate) fn is_uuid_type(s: &str) -> bool {
     use std::sync::LazyLock;
     static RE: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(

@@ -284,6 +284,35 @@ export declare const codes: {
     readonly DataEssenceCodingInvalid: "ST2067-202/DataEssenceCodingInvalid";
     readonly EssenceContainerInvalid: "ST2067-202/EssenceContainerInvalid";
   };
+  readonly ST2067_203: {
+    readonly SequenceResourceNotTrackFile: "ST2067-203/SequenceResourceNotTrackFile";
+    readonly VirtualTrackParameterSetMissing: "ST2067-203/VirtualTrackParameterSetMissing";
+    readonly VirtualTrackParameterSetDuplicate: "ST2067-203/VirtualTrackParameterSetDuplicate";
+    readonly VirtualTrackParameterSetIdDuplicate: "ST2067-203/VirtualTrackParameterSetIdDuplicate";
+    readonly VirtualTrackParameterSetOrphaned: "ST2067-203/VirtualTrackParameterSetOrphaned";
+    readonly VirtualTrackParameterSetInvalid: "ST2067-203/VirtualTrackParameterSetInvalid";
+    readonly OperationalModeUnknown: "ST2067-203/OperationalModeUnknown";
+    readonly OperationalModeNotRecognized: "ST2067-203/OperationalModeNotRecognized";
+    readonly SoundfieldGroupSelectorDuplicate: "ST2067-203/SoundfieldGroupSelectorDuplicate";
+    readonly SoundfieldGroupSelectorResourceIdOrphaned: "ST2067-203/SoundfieldGroupSelectorResourceIdOrphaned";
+    readonly SoundfieldGroupLinkIdDuplicate: "ST2067-203/SoundfieldGroupLinkIdDuplicate";
+    readonly EditRateNotHomogeneous: "ST2067-203/EditRateNotHomogeneous";
+    readonly EditRateNotMultipleOfMainImage: "ST2067-203/EditRateNotMultipleOfMainImage";
+  };
+  readonly ST2067_204: {
+    readonly SequenceResourceNotTrackFile: "ST2067-204/SequenceResourceNotTrackFile";
+    readonly VirtualTrackParameterSetMissing: "ST2067-204/VirtualTrackParameterSetMissing";
+    readonly VirtualTrackParameterSetDuplicate: "ST2067-204/VirtualTrackParameterSetDuplicate";
+    readonly VirtualTrackParameterSetIdDuplicate: "ST2067-204/VirtualTrackParameterSetIdDuplicate";
+    readonly VirtualTrackParameterSetOrphaned: "ST2067-204/VirtualTrackParameterSetOrphaned";
+    readonly VirtualTrackParameterSetInvalid: "ST2067-204/VirtualTrackParameterSetInvalid";
+    readonly OperationalModeUnknown: "ST2067-204/OperationalModeUnknown";
+    readonly OperationalModeNotRecognized: "ST2067-204/OperationalModeNotRecognized";
+    readonly SoundfieldGroupSelectorDuplicate: "ST2067-204/SoundfieldGroupSelectorDuplicate";
+    readonly SoundfieldGroupSelectorResourceIdOrphaned: "ST2067-204/SoundfieldGroupSelectorResourceIdOrphaned";
+    readonly SoundfieldGroupLinkIdDuplicate: "ST2067-204/SoundfieldGroupLinkIdDuplicate";
+    readonly EditRateNotHomogeneous: "ST2067-204/EditRateNotHomogeneous";
+  };
   readonly XSD: {
     readonly ElementMissing: "XSD/ElementMissing";
     readonly UnexpectedElement: "XSD/UnexpectedElement";

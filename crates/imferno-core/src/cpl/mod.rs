@@ -1560,7 +1560,7 @@ pub struct EssenceDescriptor {
 
 /// RGBA video descriptor (JPEG 2000 RGB content)
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct RGBADescriptor {
@@ -1694,6 +1694,28 @@ pub struct RGBADescriptor {
     /// Table 10: PaletteLayout — shall not be present
     #[serde(rename = "PaletteLayout", default)]
     pub palette_layout: Option<String>,
+
+    /// Generic Picture Essence Descriptor: Signal Standard (ST 2065-5:2016
+    /// Table 10: shall not be present)
+    #[serde(rename = "SignalStandard", default)]
+    pub signal_standard: Option<String>,
+
+    /// Generic Picture Essence Descriptor: Active Format Descriptor
+    /// (ST 2065-5:2016 Table 10: shall not be present)
+    #[serde(rename = "ActiveFormatDescriptor", default)]
+    pub active_format_descriptor: Option<String>,
+
+    /// Generic Picture Essence Descriptor: Video Line Map
+    #[serde(rename = "VideoLineMap", default)]
+    pub video_line_map: Option<VideoLineMap>,
+
+    /// File Descriptor: Essence Container label
+    #[serde(rename = "ContainerFormat", default)]
+    pub container_format: Option<String>,
+
+    /// RGBA Descriptor: Pixel Layout
+    #[serde(rename = "PixelLayout", default)]
+    pub pixel_layout: Option<J2CLayout>,
 
     #[serde(rename = "LinkedTrackID", default)]
     pub linked_track_id: Option<u32>,
@@ -1862,6 +1884,10 @@ pub struct CDCIDescriptor {
     #[serde(rename = "AlphaSampleDepth", default)]
     pub alpha_sample_depth: Option<u32>,
 
+    /// File Descriptor: Essence Container label
+    #[serde(rename = "ContainerFormat", default)]
+    pub container_format: Option<String>,
+
     #[serde(rename = "LinkedTrackID", default)]
     pub linked_track_id: Option<u32>,
 
@@ -1871,7 +1897,7 @@ pub struct CDCIDescriptor {
 
 /// SubDescriptors for video (RGBA/CDCI) descriptors
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct VideoSubDescriptors {
@@ -1882,6 +1908,102 @@ pub struct VideoSubDescriptors {
     /// JPEG 2000 Picture Sub Descriptor — Table 14 constraints
     #[serde(rename = "JPEG2000SubDescriptor", default)]
     pub jpeg2000_sub_descriptor: Option<JPEG2000SubDescriptor>,
+
+    /// ST 379-2 §7 Container Constraints Sub Descriptor
+    #[serde(rename = "ContainerConstraintsSubDescriptor", default)]
+    pub container_constraints_sub_descriptor: Option<ContainerConstraintsSubDescriptor>,
+
+    /// ST 2067-50 §8.2.4 ACES Picture SubDescriptors
+    #[serde(rename = "ACESPictureSubDescriptor", default)]
+    pub aces_picture_sub_descriptors: Vec<AcesPictureSubDescriptor>,
+
+    /// ST 2067-50 §8.2.5 Target Frame SubDescriptors
+    #[serde(rename = "TargetFrameSubDescriptor", default)]
+    pub target_frame_sub_descriptors: Vec<TargetFrameSubDescriptor>,
+}
+
+/// Video Line Map of a Generic Picture Essence Descriptor (ST 377-1).
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+#[cfg_attr(feature = "typescript", derive(TS))]
+#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
+pub struct VideoLineMap {
+    #[serde(rename = "Int32", default)]
+    pub values: Vec<i32>,
+}
+
+/// A chromaticity coordinate pair, kept as text (presence is what is checked).
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+#[cfg_attr(feature = "typescript", derive(TS))]
+#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
+pub struct Chromaticity {
+    #[serde(rename = "X", default)]
+    pub x: Option<String>,
+    #[serde(rename = "Y", default)]
+    pub y: Option<String>,
+}
+
+/// Three color primaries (ThreeColorPrimaries).
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+#[cfg_attr(feature = "typescript", derive(TS))]
+#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
+pub struct ThreeColorPrimaries {
+    #[serde(rename = "ColorPrimary", default)]
+    pub primaries: Vec<Chromaticity>,
+}
+
+/// ACES Picture SubDescriptor (ST 2067-50:2018 §8.2.4, Table 5).
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+#[cfg_attr(feature = "typescript", derive(TS))]
+#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
+pub struct AcesPictureSubDescriptor {
+    #[serde(rename = "InstanceID", alias = "InstanceUID", default)]
+    pub instance_id: Option<String>,
+    #[serde(rename = "ACESAuthoringInformation", default)]
+    pub authoring_information: Option<String>,
+    #[serde(rename = "ACESMasteringDisplayPrimaries", default)]
+    pub mastering_display_primaries: Option<ThreeColorPrimaries>,
+    #[serde(rename = "ACESMasteringDisplayWhitePointChromaticity", default)]
+    pub mastering_display_white_point_chromaticity: Option<Chromaticity>,
+    #[serde(rename = "ACESMasteringDisplayMaximumLuminance", default)]
+    pub mastering_display_maximum_luminance: Option<String>,
+    #[serde(rename = "ACESMasteringDisplayMinimumLuminance", default)]
+    pub mastering_display_minimum_luminance: Option<String>,
+}
+
+/// Target Frame SubDescriptor (ST 2067-50:2018 §8.2.5, Table 7). Values
+/// are kept as text so that a malformed value is reported, not a parse
+/// failure.
+#[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Default)]
+#[cfg_attr(feature = "typescript", derive(TS))]
+#[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
+pub struct TargetFrameSubDescriptor {
+    #[serde(rename = "InstanceID", alias = "InstanceUID", default)]
+    pub instance_id: Option<String>,
+    #[serde(rename = "TargetFrameAncillaryResourceID", default)]
+    pub ancillary_resource_id: Option<String>,
+    #[serde(rename = "MediaType", default)]
+    pub media_type: Option<String>,
+    #[serde(rename = "TargetFrameIndex", default)]
+    pub index: Option<String>,
+    #[serde(rename = "TargetFrameTransferCharacteristic", default)]
+    pub transfer_characteristic: Option<String>,
+    #[serde(rename = "TargetFrameColorPrimaries", default)]
+    pub color_primaries: Option<String>,
+    #[serde(rename = "TargetFrameComponentMaxRef", default)]
+    pub component_max_ref: Option<String>,
+    #[serde(rename = "TargetFrameComponentMinRef", default)]
+    pub component_min_ref: Option<String>,
+    #[serde(rename = "TargetFrameEssenceStreamID", default)]
+    pub essence_stream_id: Option<String>,
+    #[serde(rename = "ACESPictureSubDescriptorInstanceID", default)]
+    pub aces_picture_sub_descriptor_instance_id: Option<String>,
+    #[serde(rename = "TargetFrameViewingEnvironment", default)]
+    pub viewing_environment: Option<String>,
 }
 
 /// JPEG 2000 Picture Sub Descriptor (ST 422 / ST 2067-21 Table 14)
@@ -4287,6 +4409,28 @@ fn collect_unknown_xml_tokens(xml: &str) -> Result<BTreeSet<String>, String> {
         "SoundfieldGroupLinkID",
         "DataEssenceCoding",
         "ContainerConstraintsSubDescriptor",
+        "SignalStandard",
+        "ActiveFormatDescriptor",
+        "VideoLineMap",
+        "Int32",
+        "PixelLayout",
+        "ACESPictureSubDescriptor",
+        "ACESAuthoringInformation",
+        "ACESMasteringDisplayPrimaries",
+        "ColorPrimary",
+        "ACESMasteringDisplayWhitePointChromaticity",
+        "ACESMasteringDisplayMaximumLuminance",
+        "ACESMasteringDisplayMinimumLuminance",
+        "TargetFrameSubDescriptor",
+        "TargetFrameAncillaryResourceID",
+        "TargetFrameIndex",
+        "TargetFrameTransferCharacteristic",
+        "TargetFrameColorPrimaries",
+        "TargetFrameComponentMaxRef",
+        "TargetFrameComponentMinRef",
+        "TargetFrameEssenceStreamID",
+        "ACESPictureSubDescriptorInstanceID",
+        "TargetFrameViewingEnvironment",
         "Signer",
         "Signature",
     ]
@@ -4296,13 +4440,30 @@ fn collect_unknown_xml_tokens(xml: &str) -> Result<BTreeSet<String>, String> {
     let allowed_attributes: BTreeSet<&'static str> =
         ["xmlns", "scope", "language"].into_iter().collect();
 
+    // Generic names known only under their Application #5 parents.
+    let scoped_parents = |name: &str| -> Option<&'static [&'static str]> {
+        match name {
+            "X" | "Y" => Some(&["ColorPrimary", "ACESMasteringDisplayWhitePointChromaticity"]),
+            "MediaType" => Some(&["TargetFrameSubDescriptor"]),
+            _ => None,
+        }
+    };
+
     let mut unknown = BTreeSet::new();
+    let mut parents: Vec<String> = Vec::new();
 
     loop {
-        match reader.read_event() {
-            Ok(Event::Start(e)) | Ok(Event::Empty(e)) => {
+        let event = reader.read_event();
+        match event {
+            Ok(Event::Start(ref e)) | Ok(Event::Empty(ref e)) => {
                 let name = e.name().as_ref().to_string();
-                if !allowed_elements.contains(name.as_str()) {
+                let known = match scoped_parents(&name) {
+                    Some(allowed) => parents
+                        .last()
+                        .is_some_and(|p| allowed.contains(&p.as_str())),
+                    None => allowed_elements.contains(name.as_str()),
+                };
+                if !known {
                     unknown.insert(format!("element:{}", name));
                 }
                 for attr in e.attributes() {
@@ -4312,6 +4473,12 @@ fn collect_unknown_xml_tokens(xml: &str) -> Result<BTreeSet<String>, String> {
                         unknown.insert(format!("attribute:{}@{}", key, name));
                     }
                 }
+                if matches!(event, Ok(Event::Start(_))) {
+                    parents.push(name);
+                }
+            }
+            Ok(Event::End(_)) => {
+                parents.pop();
             }
             Ok(Event::Eof) => break,
             Ok(_) => {}
@@ -4685,6 +4852,20 @@ pub fn format_framerate(edit_rate: &EditRate) -> String {
 mod tests {
     use super::*;
     use crate::assetmap::ImfUuid;
+
+    #[test]
+    fn app5_generic_names_are_known_only_under_their_parents() {
+        let inside = "<ACESMasteringDisplayPrimaries><ColorPrimary><X>1</X><Y>2</Y></ColorPrimary>\
+             </ACESMasteringDisplayPrimaries><TargetFrameSubDescriptor><MediaType>image/png\
+             </MediaType></TargetFrameSubDescriptor>";
+        assert!(collect_unknown_xml_tokens(inside).unwrap().is_empty());
+        let outside = "<Segment><X>1</X><Y/><MediaType>image/png</MediaType></Segment>";
+        let unknown = collect_unknown_xml_tokens(outside).unwrap();
+        assert_eq!(
+            unknown.into_iter().collect::<Vec<_>>(),
+            ["element:MediaType", "element:X", "element:Y"]
+        );
+    }
 
     fn make_seq_list_with_all_types() -> SequenceList {
         let uuid = || ImfUuid::parse("urn:uuid:00000000-0000-0000-0000-000000000001").unwrap();

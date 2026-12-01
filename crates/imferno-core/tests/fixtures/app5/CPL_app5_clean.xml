@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A handcrafted Application #5 (ST 2067-50:2018) CPL that meets every
+     rule imferno checks: one frame-wrapped ACES image descriptor filled in
+     as ST 2065-5:2016 Tables 10 and 16 require, one ACES Picture
+     SubDescriptor with all Mastering Display items, one Target Frame, and
+     48 kHz audio at 30000/1001 in a Segment of 10 frames (a whole number of
+     audio samples, §9.4). The validator tests change one item per case. -->
+<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2016" xmlns:cc="http://www.smpte-ra.org/schemas/2067-2/2016">
+  <Id>urn:uuid:5a6b0c1d-0000-4000-8000-000000000001</Id>
+  <IssueDate>2026-01-01T00:00:00Z</IssueDate>
+  <ContentTitle>Application 5 fixture</ContentTitle>
+  <ContentVersionList>
+    <ContentVersion>
+      <Id>urn:uuid:5a6b0c1d-0000-4000-8000-000000000002</Id>
+      <LabelText>v1</LabelText>
+    </ContentVersion>
+  </ContentVersionList>
+  <EssenceDescriptorList>
+    <EssenceDescriptor>
+      <Id>urn:uuid:5a6b0c1d-0000-4000-8000-0000000000e1</Id>
+      <r0:RGBADescriptor xmlns:r0="http://www.smpte-ra.org/reg/395/2014/13/1/aaf" xmlns:r1="http://www.smpte-ra.org/reg/335/2012" xmlns:r2="http://www.smpte-ra.org/reg/2003/2012">
+        <r1:InstanceID>urn:uuid:5a6b0c1d-0000-4000-8000-000000000010</r1:InstanceID>
+        <r1:SubDescriptors>
+          <r0:ContainerConstraintsSubDescriptor>
+            <r1:InstanceID>urn:uuid:5a6b0c1d-0000-4000-8000-000000000011</r1:InstanceID>
+          </r0:ContainerConstraintsSubDescriptor>
+          <r0:ACESPictureSubDescriptor>
+            <r1:InstanceID>urn:uuid:5a6b0c1d-0000-4000-8000-000000000012</r1:InstanceID>
+            <r1:ACESAuthoringInformation>ODT.Academy.Rec709_100nits_dim.a1.0.3</r1:ACESAuthoringInformation>
+            <r1:ACESMasteringDisplayPrimaries>
+              <r2:ColorPrimary><r2:X>32000</r2:X><r2:Y>16500</r2:Y></r2:ColorPrimary>
+              <r2:ColorPrimary><r2:X>15000</r2:X><r2:Y>30000</r2:Y></r2:ColorPrimary>
+              <r2:ColorPrimary><r2:X>7500</r2:X><r2:Y>3000</r2:Y></r2:ColorPrimary>
+            </r1:ACESMasteringDisplayPrimaries>
+            <r1:ACESMasteringDisplayWhitePointChromaticity><r2:X>15635</r2:X><r2:Y>16450</r2:Y></r1:ACESMasteringDisplayWhitePointChromaticity>
+            <r1:ACESMasteringDisplayMaximumLuminance>1000000</r1:ACESMasteringDisplayMaximumLuminance>
+            <r1:ACESMasteringDisplayMinimumLuminance>500</r1:ACESMasteringDisplayMinimumLuminance>
+          </r0:ACESPictureSubDescriptor>
+          <r0:TargetFrameSubDescriptor>
+            <r1:InstanceID>urn:uuid:5a6b0c1d-0000-4000-8000-000000000013</r1:InstanceID>
+            <r1:TargetFrameAncillaryResourceID>urn:uuid:d5033bde-00b4-5c17-87a8-3b97dc9d2047</r1:TargetFrameAncillaryResourceID>
+            <r1:MediaType>image/tiff</r1:MediaType>
+            <r1:TargetFrameIndex>9</r1:TargetFrameIndex>
+            <r1:TargetFrameTransferCharacteristic>urn:smpte:ul:060e2b34.04010101.04010101.01020000</r1:TargetFrameTransferCharacteristic>
+            <r1:TargetFrameColorPrimaries>urn:smpte:ul:060e2b34.04010106.04010101.03030000</r1:TargetFrameColorPrimaries>
+            <r1:TargetFrameComponentMaxRef>65535</r1:TargetFrameComponentMaxRef>
+            <r1:TargetFrameComponentMinRef>0</r1:TargetFrameComponentMinRef>
+            <r1:TargetFrameEssenceStreamID>10</r1:TargetFrameEssenceStreamID>
+            <r1:ACESPictureSubDescriptorInstanceID>urn:uuid:5a6b0c1d-0000-4000-8000-000000000012</r1:ACESPictureSubDescriptorInstanceID>
+            <r1:TargetFrameViewingEnvironment>urn:smpte:ul:060e2b34.0401010d.04100101.01020000</r1:TargetFrameViewingEnvironment>
+          </r0:TargetFrameSubDescriptor>
+        </r1:SubDescriptors>
+        <r1:LinkedTrackID>2</r1:LinkedTrackID>
+        <r1:SampleRate>30000/1001</r1:SampleRate>
+        <r1:EssenceLength>10</r1:EssenceLength>
+        <r1:ContainerFormat>urn:smpte:ul:060e2b34.0401010d.0d010301.02190100</r1:ContainerFormat>
+        <r1:FrameLayout>FullFrame</r1:FrameLayout>
+        <r1:StoredWidth>3840</r1:StoredWidth>
+        <r1:StoredHeight>2160</r1:StoredHeight>
+        <r1:DisplayHeight>2160</r1:DisplayHeight>
+        <r1:DisplayWidth>3840</r1:DisplayWidth>
+        <r1:DisplayXOffset>0</r1:DisplayXOffset>
+        <r1:DisplayYOffset>0</r1:DisplayYOffset>
+        <r1:ImageAspectRatio>16/9</r1:ImageAspectRatio>
+        <r1:TransferCharacteristic>urn:smpte:ul:060e2b34.04010106.04010101.01060000</r1:TransferCharacteristic>
+        <r1:PictureCompression>urn:smpte:ul:060e2b34.0401010d.04010202.03040200</r1:PictureCompression>
+        <r1:ColorPrimaries>urn:smpte:ul:060e2b34.0401010d.04010101.03070000</r1:ColorPrimaries>
+        <r1:VideoLineMap>
+          <r2:Int32>0</r2:Int32>
+          <r2:Int32>0</r2:Int32>
+        </r1:VideoLineMap>
+        <r1:ScanningDirection>ScanningDirection_LeftToRightTopToBottom</r1:ScanningDirection>
+        <r1:PixelLayout>
+          <r2:RGBAComponent><r2:Code>CompAlpha</r2:Code><r2:ComponentSize>253</r2:ComponentSize></r2:RGBAComponent>
+          <r2:RGBAComponent><r2:Code>CompBlue</r2:Code><r2:ComponentSize>253</r2:ComponentSize></r2:RGBAComponent>
+          <r2:RGBAComponent><r2:Code>CompGreen</r2:Code><r2:ComponentSize>253</r2:ComponentSize></r2:RGBAComponent>
+          <r2:RGBAComponent><r2:Code>CompRed</r2:Code><r2:ComponentSize>253</r2:ComponentSize></r2:RGBAComponent>
+          <r2:RGBAComponent><r2:Code>CompNull</r2:Code><r2:ComponentSize>0</r2:ComponentSize></r2:RGBAComponent>
+          <r2:RGBAComponent><r2:Code>CompNull</r2:Code><r2:ComponentSize>0</r2:ComponentSize></r2:RGBAComponent>
+          <r2:RGBAComponent><r2:Code>CompNull</r2:Code><r2:ComponentSize>0</r2:ComponentSize></r2:RGBAComponent>
+          <r2:RGBAComponent><r2:Code>CompNull</r2:Code><r2:ComponentSize>0</r2:ComponentSize></r2:RGBAComponent>
+        </r1:PixelLayout>
+      </r0:RGBADescriptor>
+    </EssenceDescriptor>
+    <EssenceDescriptor>
+      <Id>urn:uuid:5a6b0c1d-0000-4000-8000-0000000000a1</Id>
+      <r0:WAVEPCMDescriptor xmlns:r0="http://www.smpte-ra.org/reg/395/2014/13/1/aaf" xmlns:r1="http://www.smpte-ra.org/reg/335/2012">
+        <r1:InstanceID>urn:uuid:5a6b0c1d-0000-4000-8000-000000000020</r1:InstanceID>
+        <r1:SampleRate>48000/1</r1:SampleRate>
+        <r1:AudioSampleRate>48000/1</r1:AudioSampleRate>
+        <r1:ChannelCount>2</r1:ChannelCount>
+        <r1:QuantizationBits>24</r1:QuantizationBits>
+        <r1:ReferenceImageEditRate>30000/1001</r1:ReferenceImageEditRate>
+      </r0:WAVEPCMDescriptor>
+    </EssenceDescriptor>
+  </EssenceDescriptorList>
+  <EditRate>30000 1001</EditRate>
+  <ExtensionProperties>
+    <cc:ApplicationIdentification>http://www.smpte-ra.org/ns/2067-50/2017</cc:ApplicationIdentification>
+  </ExtensionProperties>
+  <SegmentList>
+    <Segment>
+      <Id>urn:uuid:5a6b0c1d-0000-4000-8000-000000000030</Id>
+      <SequenceList>
+        <cc:MainImageSequence>
+          <Id>urn:uuid:5a6b0c1d-0000-4000-8000-000000000031</Id>
+          <TrackId>urn:uuid:5a6b0c1d-0000-4000-8000-000000000032</TrackId>
+          <ResourceList>
+            <Resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="TrackFileResourceType">
+              <Id>urn:uuid:5a6b0c1d-0000-4000-8000-000000000033</Id>
+              <IntrinsicDuration>10</IntrinsicDuration>
+              <SourceEncoding>urn:uuid:5a6b0c1d-0000-4000-8000-0000000000e1</SourceEncoding>
+              <TrackFileId>urn:uuid:5a6b0c1d-0000-4000-8000-000000000034</TrackFileId>
+            </Resource>
+          </ResourceList>
+        </cc:MainImageSequence>
+        <cc:MainAudioSequence>
+          <Id>urn:uuid:5a6b0c1d-0000-4000-8000-000000000041</Id>
+          <TrackId>urn:uuid:5a6b0c1d-0000-4000-8000-000000000042</TrackId>
+          <ResourceList>
+            <Resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="TrackFileResourceType">
+              <Id>urn:uuid:5a6b0c1d-0000-4000-8000-000000000043</Id>
+              <EditRate>48000 1</EditRate>
+              <IntrinsicDuration>16016</IntrinsicDuration>
+              <SourceEncoding>urn:uuid:5a6b0c1d-0000-4000-8000-0000000000a1</SourceEncoding>
+              <TrackFileId>urn:uuid:5a6b0c1d-0000-4000-8000-000000000044</TrackFileId>
+            </Resource>
+          </ResourceList>
+        </cc:MainAudioSequence>
+      </SequenceList>
+    </Segment>
+  </SegmentList>
+</CompositionPlaylist>

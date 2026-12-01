@@ -863,6 +863,30 @@ ST2067-21/HtCodestreamConstraints | 2016 | absent
 ST2067-21/HtCodestreamConstraints | 2020 | absent
 ST2067-21/HtCodestreamConstraints | 2023 | ST2067-21:2023:I/HtCodestreamConstraints | Error | shall | verified
 ST2067-21/HtCodestreamConstraints | 2026 | ST2067-21:2026:H/HtCodestreamConstraints | Error | shall | verified
+ST2067-50/ApplicationIdentification | 2018 | ST2067-50:2018:9.1/ApplicationIdentification | Error | shall | verified
+ST2067-50/ImageDescriptorNotRgba | 2018 | ST2067-50:2018:8.2.1/ImageDescriptorNotRgba | Error | shall | verified
+ST2067-50/EssenceContainer | 2018 | ST2067-50:2018:8.2.1/EssenceContainer | Error | shall | verified
+ST2067-50/PictureEssenceCoding | 2018 | ST2067-50:2018:5.2/PictureEssenceCoding | Error | shall | verified
+ST2067-50/TransferCharacteristic | 2018 | ST2067-50:2018:5.2/TransferCharacteristic | Error | shall | verified
+ST2067-50/ColorPrimaries | 2018 | ST2067-50:2018:5.2/ColorPrimaries | Error | shall | verified
+ST2067-50/DescriptorItemNotAllowed | 2018 | ST2067-50:2018:5.2/DescriptorItemNotAllowed | Error | shall | verified
+ST2067-50/FrameLayout | 2018 | ST2067-50:2018:5.2/FrameLayout | Error | shall | verified
+ST2067-50/SampledArea | 2018 | ST2067-50:2018:5.2/SampledArea | Error | shall | verified
+ST2067-50/VideoLineMap | 2018 | ST2067-50:2018:5.2/VideoLineMap | Error | shall | verified
+ST2067-50/ScanningDirection | 2018 | ST2067-50:2018:5.2/ScanningDirection | Error | shall | verified
+ST2067-50/PixelLayout | 2018 | ST2067-50:2018:5.2/PixelLayout | Error | shall | verified
+ST2067-50/ContainerConstraintsSubDescriptorMissing | 2018 | ST2067-50:2018:5.2/ContainerConstraintsSubDescriptorMissing | Error | shall | verified
+ST2067-50/FrameRate | 2018 | ST2067-50:2018:6.3.3/FrameRate | Error | shall | verified
+ST2067-50/HomogeneousImageEssence | 2018 | ST2067-50:2018:9.2/HomogeneousImageEssence | Error | shall | verified
+ST2067-50/SegmentDuration | 2018 | ST2067-50:2018:9.4/SegmentDuration | Error | shall | verified
+ST2067-50/MasteringDisplayItems | 2018 | ST2067-50:2018:8.2.4.1/MasteringDisplayItems | Error | shall | verified
+ST2067-50/TargetFrameCount | 2018 | ST2067-50:2018:8.2.1/TargetFrameCount | Error | shall | verified
+ST2067-50/TargetFrameItemsMissing | 2018 | ST2067-50:2018:8.2.5.3/TargetFrameItemsMissing | Error | shall | verified
+ST2067-50/TargetFrameAncillaryResourceId | 2018 | ST2067-50:2018:8.2.5.4/TargetFrameAncillaryResourceId | Error | shall | verified
+ST2067-50/TargetFrameMediaType | 2018 | ST2067-50:2018:8.2.5.5/TargetFrameMediaType | Error | shall | verified
+ST2067-50/TargetFrameIndex | 2018 | ST2067-50:2018:8.2.5.6/TargetFrameIndex | Error | shall | verified
+ST2067-50/TargetFrameAcesReference | 2018 | ST2067-50:2018:8.2.5.9/TargetFrameAcesReference | Error | shall | verified
+ST2067-50/TargetFrameViewingEnvironment | 2018 | ST2067-50:2018:8.2.5.10/TargetFrameViewingEnvironment | Error | shall | verified
 ST2067-201/CodecForbidden | 2019 | ST2067-201:2019:5.9/CodecForbidden | Error | shall | verified
 ST2067-201/CodecForbidden | 2021 | ST2067-201:2021:5.9/CodecForbidden | Error | shall | verified
 ST2067-201/CodecForbidden | 2026 | ST2067-201:2026:5.9/CodecForbidden | Error | shall | verified
@@ -1109,4 +1133,5 @@ IMFERNO/ReadDirError | - | IMFERNO:Package/ReadDirError | Info | may | unverifie
 IMFERNO/DirEntryError | - | IMFERNO:Package/DirEntryError | Info | may | unverified
 IMFERNO/PathTraversal | - | IMFERNO:Package/PathTraversal | Error | shall | unverified
 IMFERNO/ApplicationProfileNotValidated | - | IMFERNO:Package/ApplicationProfileNotValidated | Warning | should | unverified
+IMFERNO/ApplicationNotFullyValidated | - | IMFERNO:Cpl/ApplicationNotFullyValidated | Warning | should | unverified
 IMFERNO/RuleNotInEdition | - | IMFERNO:Engine/RuleNotInEdition | Warning | should | unverified

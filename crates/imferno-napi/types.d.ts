@@ -68,6 +68,7 @@ export type Spec =
   | "ST2067-9"
   | "ST2067-20"
   | "ST2067-21"
+  | "ST2067-50"
   | "ST2067-201"
   | "ST2067-202"
   | "ST2067-203"
@@ -118,6 +119,7 @@ export type ColorPrimaries =
   | "Bt2020"
   | "DciP3"
   | "P3D65"
+  | "Aces"
   | {
       Unknown: string;
     };
@@ -142,6 +144,7 @@ export type VideoCodec =
   | "H265"
   | "ProRes"
   | "Av1"
+  | "Aces"
   | {
       Unknown: string;
     };
@@ -678,6 +681,10 @@ export interface CDCIDescriptor {
   ColorSiting?: number | null;
   ComponentDepth?: number | null;
   /**
+   * File Descriptor: Essence Container label
+   */
+  ContainerFormat?: string | null;
+  /**
    * Generic Picture Essence Descriptor: DisplayF2Offset
    */
   DisplayF2Offset?: number | null;
@@ -758,6 +765,14 @@ export interface CDCIDescriptor {
  */
 export interface VideoSubDescriptors {
   /**
+   * ST 2067-50 §8.2.4 ACES Picture SubDescriptors
+   */
+  ACESPictureSubDescriptor?: AcesPictureSubDescriptor[];
+  /**
+   * ST 379-2 §7 Container Constraints Sub Descriptor
+   */
+  ContainerConstraintsSubDescriptor?: ContainerConstraintsSubDescriptor | null;
+  /**
    * JPEG 2000 Picture Sub Descriptor — Table 14 constraints
    */
   JPEG2000SubDescriptor?: JPEG2000SubDescriptor | null;
@@ -765,6 +780,40 @@ export interface VideoSubDescriptors {
    * Presence indicates Dolby Vision HDR
    */
   PHDRMetadataTrackSubDescriptor?: PHDRMetadataTrackSubDescriptor | null;
+  /**
+   * ST 2067-50 §8.2.5 Target Frame SubDescriptors
+   */
+  TargetFrameSubDescriptor?: TargetFrameSubDescriptor[];
+}
+/**
+ * ACES Picture SubDescriptor (ST 2067-50:2018 §8.2.4, Table 5).
+ */
+export interface AcesPictureSubDescriptor {
+  ACESAuthoringInformation?: string | null;
+  ACESMasteringDisplayMaximumLuminance?: string | null;
+  ACESMasteringDisplayMinimumLuminance?: string | null;
+  ACESMasteringDisplayPrimaries?: ThreeColorPrimaries | null;
+  ACESMasteringDisplayWhitePointChromaticity?: Chromaticity | null;
+  InstanceID?: string | null;
+}
+/**
+ * Three color primaries (ThreeColorPrimaries).
+ */
+export interface ThreeColorPrimaries {
+  ColorPrimary?: Chromaticity[];
+}
+/**
+ * A chromaticity coordinate pair, kept as text (presence is what is checked).
+ */
+export interface Chromaticity {
+  X?: string | null;
+  Y?: string | null;
+}
+/**
+ * ContainerConstraintsSubDescriptor — presence required by ST 2067-202 §5
+ */
+export interface ContainerConstraintsSubDescriptor {
+  InstanceID?: string | null;
 }
 /**
  * JPEG 2000 Picture Sub Descriptor (ST 422 / ST 2067-21 Table 14)
@@ -900,6 +949,22 @@ export interface PHDRMetadataTrackSubDescriptor {
   PHDRMetadataTrackSubDescriptor_SourceTrackID?: number | null;
 }
 /**
+ * Target Frame SubDescriptor (ST 2067-50:2018 §8.2.5, Table 7). Values are kept as text so that a malformed value is reported, not a parse failure.
+ */
+export interface TargetFrameSubDescriptor {
+  ACESPictureSubDescriptorInstanceID?: string | null;
+  InstanceID?: string | null;
+  MediaType?: string | null;
+  TargetFrameAncillaryResourceID?: string | null;
+  TargetFrameColorPrimaries?: string | null;
+  TargetFrameComponentMaxRef?: string | null;
+  TargetFrameComponentMinRef?: string | null;
+  TargetFrameEssenceStreamID?: string | null;
+  TargetFrameIndex?: string | null;
+  TargetFrameTransferCharacteristic?: string | null;
+  TargetFrameViewingEnvironment?: string | null;
+}
+/**
  * DC Timed Text descriptor (subtitles/captions)
  */
 export interface DCTimedTextDescriptor {
@@ -1003,15 +1068,13 @@ export interface IsxdSubDescriptors {
   ContainerConstraintsSubDescriptor?: ContainerConstraintsSubDescriptor | null;
 }
 /**
- * ContainerConstraintsSubDescriptor — presence required by ST 2067-202 §5
- */
-export interface ContainerConstraintsSubDescriptor {
-  InstanceID?: string | null;
-}
-/**
  * RGBA video descriptor (JPEG 2000 RGB content)
  */
 export interface RGBADescriptor {
+  /**
+   * Generic Picture Essence Descriptor: Active Format Descriptor (ST 2065-5:2016 Table 10: shall not be present)
+   */
+  ActiveFormatDescriptor?: string | null;
   /**
    * Table 10: AlphaMaxRef — shall not be present
    */
@@ -1034,6 +1097,10 @@ export interface RGBADescriptor {
    * RGBA Descriptor: Component Min Ref (Table 10/11)
    */
   ComponentMinRef?: number | null;
+  /**
+   * File Descriptor: Essence Container label
+   */
+  ContainerFormat?: string | null;
   /**
    * Generic Picture Essence Descriptor: DisplayF2Offset
    */
@@ -1072,6 +1139,10 @@ export interface RGBADescriptor {
    */
   PaletteLayout?: string | null;
   PictureCompression?: VideoCodec | null;
+  /**
+   * RGBA Descriptor: Pixel Layout
+   */
+  PixelLayout?: J2CLayout | null;
   SampleRate?: EditRate | null;
   /**
    * Table 8: SampledHeight — shall not be present or shall be equal to StoredHeight
@@ -1094,6 +1165,10 @@ export interface RGBADescriptor {
    */
   ScanningDirection?: string | null;
   /**
+   * Generic Picture Essence Descriptor: Signal Standard (ST 2065-5:2016 Table 10: shall not be present)
+   */
+  SignalStandard?: string | null;
+  /**
    * Table 8: StoredF2Offset — shall not be present
    */
   StoredF2Offset?: number | null;
@@ -1101,6 +1176,16 @@ export interface RGBADescriptor {
   StoredWidth?: number | null;
   SubDescriptors?: VideoSubDescriptors | null;
   TransferCharacteristic?: TransferCharacteristic | null;
+  /**
+   * Generic Picture Essence Descriptor: Video Line Map
+   */
+  VideoLineMap?: VideoLineMap | null;
+}
+/**
+ * Video Line Map of a Generic Picture Essence Descriptor (ST 377-1).
+ */
+export interface VideoLineMap {
+  Int32?: number[];
 }
 /**
  * WAVE PCM audio descriptor

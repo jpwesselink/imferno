@@ -270,6 +270,10 @@ pub enum ColorPrimaries {
     /// P3 D65 (display P3, D65 white point) — COLOR.6 per ST 2067-21:2023 Table 3
     /// Canonical UL: `060e2b34.04010100.04010101.03060000` (byte 8 masked)
     P3D65,
+    /// ACES primaries and white point (ColorPrimaries_ACES, ST 2065-5:2016
+    /// Table 15)
+    /// Canonical UL: `060e2b34.04010100.04010101.03070000` (byte 8 masked)
+    Aces,
     /// Unrecognised UL; the original string is preserved.
     Unknown(String),
 }
@@ -294,6 +298,9 @@ const CP_DCI_P3: [u8; 16] = ul_bytes(
 const CP_P3D65: [u8; 16] = ul_bytes(
     0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x00, 0x04, 0x01, 0x01, 0x01, 0x03, 0x06, 0x00, 0x00,
 );
+const CP_ACES: [u8; 16] = ul_bytes(
+    0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x00, 0x04, 0x01, 0x01, 0x01, 0x03, 0x07, 0x00, 0x00,
+);
 
 impl ColorPrimaries {
     /// Map a SMPTE Color Primaries UL to a `ColorPrimaries` variant.
@@ -309,6 +316,7 @@ impl ColorPrimaries {
                 b if b == CP_BT2020 => Self::Bt2020,
                 b if b == CP_DCI_P3 => Self::DciP3,
                 b if b == CP_P3D65 => Self::P3D65,
+                b if b == CP_ACES => Self::Aces,
                 _ => Self::Unknown(ul.to_string()),
             },
             None => Self::Unknown(ul.to_string()),
@@ -329,6 +337,7 @@ impl std::fmt::Display for ColorPrimaries {
             Self::Bt2020 => write!(f, "BT.2020"),
             Self::DciP3 => write!(f, "DCI P3"),
             Self::P3D65 => write!(f, "P3 D65"),
+            Self::Aces => write!(f, "ACES"),
             Self::Unknown(s) => write!(f, "Unknown({})", s),
         }
     }
@@ -344,8 +353,9 @@ impl std::fmt::Display for ColorPrimaries {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 pub enum TransferCharacteristic {
-    /// Linear (scene-referred, e.g. ACES)
-    /// Canonical UL: `060e2b34.04010100.04010101.01010000`
+    /// Linear (scene-referred, e.g. ACES): TransferCharacteristic_linear,
+    /// ST 2065-5:2016 Table 14
+    /// Canonical UL: `060e2b34.04010100.04010101.01060000`
     Linear,
     /// ITU-R BT.709 — COLOR.1/2/3 per ST 2067-21:2023 Table 3
     /// Canonical UL: `060e2b34.04010100.04010101.01020000`
@@ -371,7 +381,7 @@ pub enum TransferCharacteristic {
 
 /// Canonical UL bytes (byte 8 zeroed) for TransferCharacteristic matching.
 const TC_LINEAR: [u8; 16] = ul_bytes(
-    0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x00, 0x04, 0x01, 0x01, 0x01, 0x01, 0x01, 0x00, 0x00,
+    0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x00, 0x04, 0x01, 0x01, 0x01, 0x01, 0x06, 0x00, 0x00,
 );
 const TC_BT709: [u8; 16] = ul_bytes(
     0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x00, 0x04, 0x01, 0x01, 0x01, 0x01, 0x02, 0x00, 0x00,
@@ -483,6 +493,9 @@ pub enum VideoCodec {
     ProRes,
     /// AV1 (AOMedia Video 1)
     Av1,
+    /// ACES uncompressed monoscopic picture coding, without or with alpha
+    /// (ST 2065-5:2016 Tables 8 and 9)
+    Aces,
     /// Unrecognised UL; the original string is preserved.
     Unknown(String),
 }
@@ -495,6 +508,9 @@ pub enum VideoCodec {
 /// HT / App2). ULs not matching a recognised App2E profile stay as
 /// `Jpeg2000` (generic), which the App2E validator then rejects.
 const CODEC_TABLE: &[([u8; 4], VideoCodec)] = &[
+    // ── ACES (ST 2065-5:2016 §8.2) ────────────────────────────────────────────
+    ([0x03, 0x04, 0x01, 0x00], VideoCodec::Aces),
+    ([0x03, 0x04, 0x02, 0x00], VideoCodec::Aces),
     // ── JPEG 2000 generic / unspecified profile ───────────────────────────────
     // byte [14]=0x01, byte [15]=0x00 — J2K node (no specific profile sub-level)
     ([0x03, 0x01, 0x01, 0x00], VideoCodec::Jpeg2000),
@@ -713,6 +729,7 @@ impl std::fmt::Display for VideoCodec {
             Self::H265 => write!(f, "H.265/HEVC"),
             Self::ProRes => write!(f, "ProRes"),
             Self::Av1 => write!(f, "AV1"),
+            Self::Aces => write!(f, "ACES"),
             Self::Unknown(s) => write!(f, "Unknown({})", s),
         }
     }

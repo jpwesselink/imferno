@@ -610,6 +610,11 @@ pub struct Imferno {
     #[allow(dead_code)]
     pub(crate) cpl_xml_content: HashMap<ImfUuid, String>,
 
+    /// Raw OPL XML and its file name, mapped by UUID (for the checks of
+    /// [`crate::opl`]).
+    #[serde(skip)]
+    pub(crate) opl_xml_content: HashMap<ImfUuid, (String, String)>,
+
     /// Parsed Output Profile Lists mapped by UUID
     pub output_profile_lists: HashMap<ImfUuid, crate::assetmap::OutputProfileList>,
 
@@ -1067,6 +1072,7 @@ impl Imferno {
             packing_lists: HashMap::new(),
             composition_playlists: HashMap::new(),
             cpl_xml_content: HashMap::new(),
+            opl_xml_content: HashMap::new(),
             output_profile_lists: HashMap::new(),
             sidecar_composition_maps: HashMap::new(),
             asset_paths: HashMap::new(),
@@ -1630,6 +1636,7 @@ impl Imferno {
         // Parse CPLs, OPLs, and SCMs
         let mut composition_playlists = HashMap::new();
         let mut cpl_xml_content = HashMap::new();
+        let mut opl_xml_content = HashMap::new();
         let mut output_profile_lists = HashMap::new();
         let mut sidecar_composition_maps = HashMap::new();
         let mut unread_non_imf_cpls = Vec::new();
@@ -1674,6 +1681,8 @@ impl Imferno {
                             if let Ok(opl) = crate::assetmap::parse_opl(xml) {
                                 parse_issues
                                     .extend(in_file(crate::xsd::validate_opl_xml(xml), basename));
+                                opl_xml_content
+                                    .insert(asset.id, (basename.to_string(), xml.to_string()));
                                 output_profile_lists.insert(asset.id, opl);
                             } else if let Ok(scm) = crate::scm::parse_scm(xml) {
                                 parse_issues
@@ -1738,6 +1747,7 @@ impl Imferno {
             packing_lists,
             composition_playlists,
             cpl_xml_content,
+            opl_xml_content,
             output_profile_lists,
             sidecar_composition_maps,
             asset_paths,
@@ -3293,6 +3303,9 @@ impl Imferno {
 
         // SCM reference checks (ST 2067-9:2018 §6)
         self.validate_scm_references(&mut report);
+
+        // OPL checks beyond the schema (ST 2067-100, -101, -102, -103)
+        crate::opl::validate_package_opls(self, &mut report);
 
         // Tool-level observations (not spec violations)
         self.emit_unreferenced_asset_info(&mut report);

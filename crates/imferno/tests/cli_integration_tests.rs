@@ -213,8 +213,11 @@ fn test_cli_performance() {
         let duration = start.elapsed();
 
         assert!(success, "Command {} failed", cmd);
+        // Only a hang guard: a wall-clock limit tight enough to catch a
+        // slowdown flakes on a busy machine. Growth on hostile input is
+        // checked by the linear-time tests in imferno-core.
         assert!(
-            duration.as_secs() < 10,
+            duration.as_secs() < 60,
             "Command {} took too long: {:?}",
             cmd,
             duration

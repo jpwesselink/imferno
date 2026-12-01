@@ -5352,8 +5352,13 @@ mod application_identification_tests {
 
     // ExtensionProperties is untrusted `xs:any`: hostile shapes must be read
     // (or refused) in linear time, without recursion and without panics.
+    // Each check runs at N and 10 × N and compares (see `test_timing`).
 
-    const N: usize = 100_000;
+    use crate::test_timing::assert_linear;
+
+    const N: usize = 5_000;
+    const AI: &str = r#"<ApplicationIdentification xmlns="http://www.smpte-ra.org/ns/2067-2/2020">urn:a</ApplicationIdentification>"#;
+    const OTHER: &str = "<v:Other xmlns:v=\"urn:v\"><v:X>1</v:X></v:Other>";
 
     fn deep(name: &str, depth: usize) -> String {
         let mut s = String::with_capacity(depth * (2 * name.len() + 5));
@@ -5366,74 +5371,81 @@ mod application_identification_tests {
         s
     }
 
-    fn timed<T>(what: &str, f: impl FnOnce() -> T) -> T {
-        let start = std::time::Instant::now();
-        let out = f();
-        let took = start.elapsed();
-        assert!(took.as_secs() < 5, "{what} took {took:?}");
-        out
-    }
-
     #[test]
     fn many_unknown_children_are_skipped_quickly() {
-        let ai = r#"<ApplicationIdentification xmlns="http://www.smpte-ra.org/ns/2067-2/2020">urn:a</ApplicationIdentification>"#;
-        let xml = format!(
-            "<ExtensionProperties>{}{ai}</ExtensionProperties>",
-            "<v:Other xmlns:v=\"urn:v\"><v:X>1</v:X></v:Other>".repeat(N)
+        assert_linear(
+            "unknown children",
+            N,
+            |n| {
+                format!(
+                    "<ExtensionProperties>{}{AI}</ExtensionProperties>",
+                    OTHER.repeat(n)
+                )
+            },
+            |xml| {
+                let ext: ExtensionProperties =
+                    quick_xml::de::from_str(xml).expect("unknown children are skipped");
+                assert_eq!(ext.application_identification.as_deref(), Some("urn:a"));
+            },
         );
-        let ext: ExtensionProperties = timed("100k unknown children", || {
-            quick_xml::de::from_str(&xml).expect("unknown children are skipped")
-        });
-        assert_eq!(ext.application_identification.as_deref(), Some("urn:a"));
-        let children = format!(
-            "{}{ai}",
-            "<v:Other xmlns:v=\"urn:v\"><v:X>1</v:X></v:Other>".repeat(N)
-        );
-        assert_eq!(
-            timed("count", || count_application_identification(&with_ext(
-                &children
-            ))),
-            1
+        assert_linear(
+            "count",
+            N,
+            |n| with_ext(&format!("{}{AI}", OTHER.repeat(n))),
+            |xml| assert_eq!(count_application_identification(xml), 1),
         );
     }
 
     #[test]
     fn many_application_identifications_are_read_in_linear_time() {
-        let ai = r#"<ApplicationIdentification xmlns="http://www.smpte-ra.org/ns/2067-2/2020">urn:a</ApplicationIdentification>"#;
-        let children = ai.repeat(N);
-        let ext: ExtensionProperties = timed("100k ApplicationIdentification", || {
-            quick_xml::de::from_str(&format!(
-                "<ExtensionProperties>{children}</ExtensionProperties>"
-            ))
-            .unwrap()
-        });
-        assert_eq!(
-            ext.application_identification.map(|s| s.split(' ').count()),
-            Some(N)
+        assert_linear(
+            "ApplicationIdentification",
+            N,
+            |n| {
+                let xml = format!(
+                    "<ExtensionProperties>{}</ExtensionProperties>",
+                    AI.repeat(n)
+                );
+                (n, xml)
+            },
+            |(n, xml)| {
+                let ext: ExtensionProperties = quick_xml::de::from_str(xml).unwrap();
+                assert_eq!(
+                    ext.application_identification.map(|s| s.split(' ').count()),
+                    Some(*n)
+                );
+            },
         );
-        assert_eq!(
-            timed("count", || count_application_identification(&with_ext(
-                &children
-            ))),
-            N
+        assert_linear(
+            "count",
+            N,
+            |n| (n, with_ext(&AI.repeat(n))),
+            |(n, xml)| assert_eq!(count_application_identification(xml), *n),
         );
     }
 
     #[test]
     fn deeply_nested_unknown_child_is_skipped_without_recursion() {
-        let xml = format!(
-            r#"<ExtensionProperties><MaxCLL>9</MaxCLL>{}<MaxFALL>7</MaxFALL></ExtensionProperties>"#,
-            deep("Other", N)
+        assert_linear(
+            "deep unknown child",
+            N,
+            |n| {
+                format!(
+                    r#"<ExtensionProperties><MaxCLL>9</MaxCLL>{}<MaxFALL>7</MaxFALL></ExtensionProperties>"#,
+                    deep("Other", n)
+                )
+            },
+            |xml| {
+                let ext: ExtensionProperties =
+                    quick_xml::de::from_str(xml).expect("deep unknown child is skipped");
+                assert_eq!((ext.max_cll, ext.max_fall), (Some(9), Some(7)));
+            },
         );
-        let ext: ExtensionProperties = timed("depth 100k", || {
-            quick_xml::de::from_str(&xml).expect("deep unknown child is skipped")
-        });
-        assert_eq!((ext.max_cll, ext.max_fall), (Some(9), Some(7)));
-        assert_eq!(
-            timed("count", || count_application_identification(&with_ext(
-                &deep("Other", N)
-            ))),
-            0
+        assert_linear(
+            "count",
+            N,
+            |n| with_ext(&deep("Other", n)),
+            |xml| assert_eq!(count_application_identification(xml), 0),
         );
     }
 
@@ -5441,27 +5453,35 @@ mod application_identification_tests {
     #[test]
     fn deeply_nested_known_child_is_an_error_not_a_crash() {
         for name in ["ApplicationIdentification", "MaxCLL", "MaxFALL"] {
-            let xml = format!(
-                "<ExtensionProperties><{name}>{}</{name}></ExtensionProperties>",
-                deep("X", N)
+            assert_linear(
+                name,
+                N,
+                |n| {
+                    format!(
+                        "<ExtensionProperties><{name}>{}</{name}></ExtensionProperties>",
+                        deep("X", n)
+                    )
+                },
+                |xml| {
+                    let res = quick_xml::de::from_str::<ExtensionProperties>(xml);
+                    assert!(res.is_err(), "{name}: {res:?}");
+                },
             );
-            let res = timed(name, || {
-                quick_xml::de::from_str::<ExtensionProperties>(&xml)
-            });
-            assert!(res.is_err(), "{name}: {res:?}");
         }
     }
 
     /// The same shapes inside a whole CPL: parse_cpl does not hang or crash.
     #[test]
     fn hostile_extension_properties_in_a_cpl_do_not_hang() {
-        for children in [
-            "<v:Other xmlns:v=\"urn:v\"><v:X>1</v:X></v:Other>".repeat(N),
-            deep("Other", N),
-        ] {
-            let xml = with_ext(&children);
-            let _ = timed("parse_cpl", || parse_cpl(&xml));
-            let _ = timed("count", || count_application_identification(&xml));
+        type Shape = fn(usize) -> String;
+        let shapes: [(&str, Shape); 2] = [
+            ("many children", |n| OTHER.repeat(n)),
+            ("deep child", |n| deep("Other", n)),
+        ];
+        for (what, children) in shapes {
+            let make = |n| with_ext(&children(n));
+            assert_linear(what, N, make, |xml| parse_cpl(xml));
+            assert_linear(what, N, make, |xml| count_application_identification(xml));
         }
     }
 }

@@ -175,8 +175,13 @@ describe("runtime outputs conform to their declared types", () => {
     expect(packages.length).toBeGreaterThan(20);
   });
 
+  // Each of these validates (and hashes) a whole package several times:
+  // over a second in a debug build, so the default 5 s timeout flakes on a
+  // slow runner.
+  const heavy = { timeout: 30_000 };
+
   describe.each(packages.map((p) => [p.slice(testData.length + 1), p]))("%s", (_name, dir) => {
-    it("validatePath / validateUri / validate → ValidationResult", () => {
+    it("validatePath / validateUri / validate → ValidationResult", heavy, () => {
       check("ValidationResult", api.validatePath(dir), "validatePath");
       check("ValidationResult", api.validatePath(dir, { aggregateRepeats: true, skipDiskChecks: true }), "validatePath(opts)");
       check("ValidationResult", api.validateUri(pathToFileURL(dir).href), "validateUri");
@@ -186,7 +191,7 @@ describe("runtime outputs conform to their declared types", () => {
       expect(api.formatReport(inMemory)).toMatch(/CPL|ASSETMAP|error|ok/);
     });
 
-    it("parsePackage* → Imferno, buildReport* → ImfReport (when they don't throw)", () => {
+    it("parsePackage* → Imferno, buildReport* → ImfReport (when they don't throw)", heavy, () => {
       let parsed;
       try {
         parsed = api.parsePackageFromPath(dir);

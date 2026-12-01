@@ -17,6 +17,9 @@ use corpus_tests::{corpus_dir, errors, validate_package};
 use imferno_core::{Severity, ValidationIssue, ValidationReport};
 use std::collections::HashMap;
 
+#[path = "../../imferno-core/src/test_timing.rs"]
+mod test_timing;
+
 const HT: &str = "HT/IMP";
 const HT_CPL: &str = "CPL_67be5fc8-87f1-4172-8d52-819ca14c7a20.xml";
 const IAB: &str = "IAB/CompleteIMP";
@@ -177,29 +180,40 @@ fn cpl_unparseable_switched_off_is_still_not_fully_validated() {
     assert!(!report.is_fully_validated, "{:#?}", codes(&report));
 }
 
-/// ExtensionProperties is `xs:any` (untrusted): 100k unknown children or a
-/// 100k-deep unknown child go through the whole pipeline (schema pass,
-/// model, Core Constraints) quickly and without a crash.
+/// ExtensionProperties is `xs:any` (untrusted): many unknown children or a
+/// deeply nested unknown child go through the whole pipeline (schema pass,
+/// model, Core Constraints) in linear time and without a crash.
 #[test]
 fn hostile_extension_properties_complete_quickly() {
-    const N: usize = 100_000;
-    let deep = format!("{}{}", "<v:O>".repeat(N), "</v:O>".repeat(N));
-    let many = "<v:O><v:X>1</v:X></v:O>".repeat(N);
-    for (what, children) in [("deep", deep), ("many", many)] {
-        let start = std::time::Instant::now();
-        let report = edited(
-            HT,
-            HT_CPL,
-            "<ExtensionProperties>",
-            &format!(r#"<ExtensionProperties><v:Wrap xmlns:v="urn:example:v">{children}</v:Wrap>"#),
-        );
-        let took = start.elapsed();
-        assert!(took.as_secs() < 20, "{what}: {took:?}");
-        assert!(
-            with_code(&report, "CplUnparseable").is_empty(),
-            "{what}: {:#?}",
-            codes(&report)
-        );
+    type Shape = fn(usize) -> String;
+    let shapes: [(&str, Shape); 2] = [
+        ("deep", |n| {
+            format!("{}{}", "<v:O>".repeat(n), "</v:O>".repeat(n))
+        }),
+        ("many", |n| "<v:O><v:X>1</v:X></v:O>".repeat(n)),
+    ];
+    for (what, children) in shapes {
+        let make = |n| {
+            let mut files = package(HT);
+            let xml = files.get_mut(HT_CPL).expect("CPL in package");
+            *xml = xml.replacen(
+                "<ExtensionProperties>",
+                &format!(
+                    r#"<ExtensionProperties><v:Wrap xmlns:v="urn:example:v">{}</v:Wrap>"#,
+                    children(n)
+                ),
+                1,
+            );
+            files
+        };
+        test_timing::assert_linear(what, 2_000, make, |files| {
+            let report = validate_package(files.clone());
+            assert!(
+                with_code(&report, "CplUnparseable").is_empty(),
+                "{what}: {:#?}",
+                codes(&report)
+            );
+        });
     }
 }
 

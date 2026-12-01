@@ -179,12 +179,15 @@ describe("async variants (do not block the event loop)", () => {
     return p;
   });
 
+  // Each case validates (and hashes) a real package six times, sync and
+  // async: seconds in a debug build, so the default 5 s timeout flakes on a
+  // slow runner.
   it.each([
     ["validatePath", (d) => d],
     ["validateUri", (d) => pathToFileURL(d).href],
     ["buildReportFromPath", (d) => d],
     ["buildReportFromUri", (d) => pathToFileURL(d).href],
-  ])("%sAsync gives the result of %s", async (name, target) => {
+  ])("%sAsync gives the result of %s", { timeout: 30_000 }, async (name, target) => {
     for (const d of [dir, meridian]) {
       for (const opts of [undefined, { skipHashes: true }, { rules: { ChecksumMismatch: "warn" } }]) {
         const sync = api[name](target(d), opts);

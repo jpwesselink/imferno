@@ -72,14 +72,14 @@ html:not(.rp-dark) .homepage {
 
 /* ── Card grids ── */
 .homepage .card-grid { display: grid; gap: 0.5rem; }
-.homepage .card-grid.four { grid-template-columns: repeat(4, 1fr); }
-.homepage .card-grid.two { grid-template-columns: repeat(2, 1fr); }
+.homepage .card-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.homepage .card-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 960px) {
-  .homepage .card-grid.four { grid-template-columns: repeat(2, 1fr); }
+  .homepage .card-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
   .homepage .card-grid.four,
-  .homepage .card-grid.two { grid-template-columns: 1fr; }
+  .homepage .card-grid.two { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ── Feature cards ── */
@@ -138,6 +138,7 @@ html:not(.rp-dark) .homepage {
 .homepage .gs-label { font-size: 15px; font-weight: 700; color: var(--hp-text); }
 .homepage .gs-desc { font-size: 13px; line-height: 1.6; color: var(--hp-text-muted); margin: 0; flex: 1; }
 .homepage .codeblock {
+  overflow-x: auto;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -176,7 +177,7 @@ html:not(.rp-dark) .homepage {
 /* ── Standards table ── */
 .homepage .table-wrap {
   border-radius: 12px;
-  overflow: hidden;
+  overflow-x: auto;
   border: 1px solid var(--hp-border);
 }
 .homepage .std-table {
@@ -197,6 +198,13 @@ html:not(.rp-dark) .homepage {
   color: var(--hp-text);
 }
 .homepage .std-table tr:last-child td { border-bottom: none; }
+.homepage .std-table .nowrap { white-space: nowrap; }
+@media (max-width: 640px) {
+  .homepage .std-table { font-size: 13px; }
+  .homepage .std-table th,
+  .homepage .std-table td { padding: 10px 12px; }
+  .homepage .std-table .col-title { display: none; }
+}
 .homepage .section-row {
   background: #1a1a1e;
   color: var(--hp-text-muted);

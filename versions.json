@@ -85,6 +85,10 @@
     {
       "label": "#107 ci/wasm-pack-from-crates",
       "path": "/pr-107/"
+    },
+    {
+      "label": "#133 feat/app5-aces",
+      "path": "/pr-133/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -4576,12 +4576,12 @@
           "rules": [
             {
               "category": "Schema",
-              "code": "XSD:unvendored/NotValidated",
+              "code": "XSD:NoSchema/NotValidated",
               "defaultSeverity": "info",
               "description": "XSD validation was skipped: no vendored schema covers this document's namespace."
             }
           ],
-          "title": "unvendored"
+          "title": "NoSchema"
         }
       ],
       "title": "XSD"

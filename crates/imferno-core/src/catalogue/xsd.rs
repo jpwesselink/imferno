@@ -19,7 +19,9 @@ crate::diagnostics::rule::editions! {
         Opl2014 => "OPL-2014",
         AssetMap2014 => "AM-2014",
         Custom => "custom",
-        Unvendored => "unvendored",
+        /// No schema imferno ships covers the namespace (formerly labelled
+        /// `unvendored`; rules-config keys with that label still work).
+        NoSchema => "NoSchema",
     }
 }
 
@@ -49,7 +51,7 @@ pub static ElementMissing: Rule<E> = Rule {
         row(E::Opl2014, "4.2", Severity::Error),
         row(E::AssetMap2014, "11", Severity::Error),
         row(E::Custom, "", Severity::Error),
-        absent(E::Unvendored),
+        absent(E::NoSchema),
     ],
 };
 
@@ -69,7 +71,7 @@ pub static UnexpectedElement: Rule<E> = Rule {
         row(E::Opl2014, "4.2", Severity::Error),
         row(E::AssetMap2014, "11", Severity::Error),
         row(E::Custom, "", Severity::Error),
-        absent(E::Unvendored),
+        absent(E::NoSchema),
     ],
 };
 
@@ -89,7 +91,7 @@ pub static PatternInvalid: Rule<E> = Rule {
         row(E::Opl2014, "4.2", Severity::Error),
         row(E::AssetMap2014, "11", Severity::Error),
         row(E::Custom, "", Severity::Error),
-        absent(E::Unvendored),
+        absent(E::NoSchema),
     ],
 };
 
@@ -109,7 +111,7 @@ pub static TypeInvalid: Rule<E> = Rule {
         row(E::Opl2014, "4.2", Severity::Error),
         row(E::AssetMap2014, "11", Severity::Error),
         row(E::Custom, "", Severity::Error),
-        absent(E::Unvendored),
+        absent(E::NoSchema),
     ],
 };
 
@@ -129,7 +131,7 @@ pub static SchemaConstraintFailed: Rule<E> = Rule {
         row(E::Opl2014, "4.2", Severity::Error),
         row(E::AssetMap2014, "11", Severity::Error),
         row(E::Custom, "", Severity::Error),
-        absent(E::Unvendored),
+        absent(E::NoSchema),
     ],
 };
 
@@ -153,7 +155,7 @@ pub static ValidationAborted: Rule<E> = Rule {
         row(E::Opl2014, "4.2", Severity::Critical).reason(CRITICAL),
         row(E::AssetMap2014, "11", Severity::Critical).reason(CRITICAL),
         row(E::Custom, "", Severity::Critical).reason(CRITICAL),
-        absent(E::Unvendored),
+        absent(E::NoSchema),
     ],
 };
 
@@ -175,7 +177,7 @@ pub static NotValidated: Rule<E> = Rule {
         absent(E::Opl2014),
         absent(E::AssetMap2014),
         absent(E::Custom),
-        row(E::Unvendored, "", Severity::Info),
+        row(E::NoSchema, "", Severity::Info),
     ],
 };
 

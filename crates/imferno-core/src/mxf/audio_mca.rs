@@ -98,12 +98,12 @@ pub fn check_audio_mca(
     let has_wave_pcm = regxml.contains("WAVEPCMDescriptor");
     if has_audio_sample_rate && !has_wave_pcm {
         issues.push(
-            ValidationIssue::from_rule(&st2067_2::SoundDescriptorNotWAVEPCM, spec_ed,
-                format!(
+            ValidationIssue::from_rule(&st2067_2::SoundDescriptorNotWAVEPCM, spec_ed, "This audio track file is not WAVE PCM, which IMF requires.",
+            )
+.with_detail(format!(
                     "MXF {} carries audio essence but its descriptor is not a WAVEPCMDescriptor — ST 2067-2 §5.3.4.1 requires WAVE PCM",
                     path.display()
-                ),
-            )
+                ))
             .with_location(Location::new().with_file(path.to_path_buf())),
         );
     }
@@ -118,13 +118,13 @@ pub fn check_audio_mca(
     if let Some(rate) = extract_field(regxml, "AudioSampleRate") {
         if !is_acceptable_audio_rate(&rate) {
             issues.push(
-                ValidationIssue::from_rule(&st2067_2::AudioSampleRateUnsupported, spec_ed,
-                    format!(
+                ValidationIssue::from_rule(&st2067_2::AudioSampleRateUnsupported, spec_ed, format!("This audio track file has a sample rate of {rate}; IMF allows 48 kHz or 96 kHz."),
+                )
+.with_detail(format!(
                         "MXF {} declares AudioSampleRate = {} — ST 2067-2 §5.3.2.2 requires 48000 Hz or 96000 Hz",
                         path.display(),
                         rate
-                    ),
-                )
+                    ))
                 .with_location(Location::new().with_file(path.to_path_buf())),
             );
         }
@@ -134,13 +134,13 @@ pub fn check_audio_mca(
     if let Some(qb) = extract_field(regxml, "QuantizationBits") {
         if qb.trim() != "24" {
             issues.push(
-                ValidationIssue::from_rule(&st2067_2::QuantizationBitsNot24, spec_ed,
-                    format!(
+                ValidationIssue::from_rule(&st2067_2::QuantizationBitsNot24, spec_ed, format!("This audio track file is {qb}-bit; IMF requires 24-bit audio."),
+                )
+.with_detail(format!(
                         "MXF {} declares QuantizationBits = {} — ST 2067-2 §5.3.2.3 requires 24-bit audio",
                         path.display(),
                         qb
-                    ),
-                )
+                    ))
                 .with_location(Location::new().with_file(path.to_path_buf())),
             );
         }
@@ -185,15 +185,15 @@ pub fn check_audio_mca(
         if let Some(cc) = channel_count {
             if (channel_labels as u32) != cc {
                 issues.push(
-                    ValidationIssue::from_rule(&st2067_2::ChannelLabelCountMismatch, spec_ed,
-                        format!(
+                    ValidationIssue::from_rule(&st2067_2::ChannelLabelCountMismatch, spec_ed, format!("This audio track file has {cc} channels but {channel_labels} channel labels."),
+                    )
+.with_detail(format!(
                             "MXF {} declares ChannelCount = {} but carries {} AudioChannelLabelSubDescriptor(s) — \
                              ST 2067-2 §5.3.6.2 requires one label per channel",
                             path.display(),
                             cc,
                             channel_labels,
-                        ),
-                    )
+                        ))
                     .with_location(Location::new().with_file(path.to_path_buf())),
                 );
             }
@@ -202,13 +202,13 @@ pub fn check_audio_mca(
         // §5.3.6.3 — Mode B: exactly one SoundfieldGroupLabelSubDescriptor.
         if soundfield_count != 1 {
             issues.push(
-                ValidationIssue::from_rule(&st2067_2::SoundFieldGroupLabelCount, spec_ed,
-                    format!(
+                ValidationIssue::from_rule(&st2067_2::SoundFieldGroupLabelCount, spec_ed, format!("This audio track file has {soundfield_count} soundfield group labels instead of one."),
+                )
+.with_detail(format!(
                         "MXF {} carries {} SoundfieldGroupLabelSubDescriptor(s) — ST 2067-2 §5.3.6.3 requires exactly one",
                         path.display(),
                         soundfield_count,
-                    ),
-                )
+                    ))
                 .with_location(Location::new().with_file(path.to_path_buf())),
             );
         }
@@ -239,15 +239,16 @@ pub fn check_audio_mca(
             ValidationIssue::from_rule(
                 &st2067_2::SoundfieldGroupLinkIDMissing,
                 spec_ed,
-                format!(
-                    "MXF {} carries {} SoundfieldGroupLinkID(s) across {} \
+                "Some channel labels of this audio track file do not name their soundfield group.",
+            )
+            .with_detail(format!(
+                "MXF {} carries {} SoundfieldGroupLinkID(s) across {} \
                      AudioChannelLabelSubDescriptor(s) — every channel label shall carry a \
                      SoundfieldGroupLinkID per ST 2067-2 §5.3.6.5 Table 7.",
-                    path.display(),
-                    sf_link_count,
-                    channel_labels,
-                ),
-            )
+                path.display(),
+                sf_link_count,
+                channel_labels,
+            ))
             .with_location(Location::new().with_file(path.to_path_buf())),
         );
     }
@@ -289,14 +290,14 @@ pub fn check_audio_mca(
                 issues.push(
                     ValidationIssue::from_rule(
                         &st377_4::SoundfieldGroupLinkIDMismatch,
-                        st377_4,
-                        format!(
+                        st377_4, "A channel label of this audio track file points to the wrong soundfield group.",
+                    )
+.with_detail(format!(
                             "MXF {} carries {} with SoundfieldGroupLinkID '{link}', but {groups} \
                              (ST 377-4 §6.4.1).",
                             path.display(),
                             channel.describe(),
-                        ),
-                    )
+                        ))
                     .with_location(Location::new().with_file(path.to_path_buf())),
                 );
             }
@@ -306,15 +307,15 @@ pub fn check_audio_mca(
                 issues.push(
                     ValidationIssue::from_rule(
                         &st377_4::SoundfieldGroupUnreferenced,
-                        st377_4,
-                        format!(
+                        st377_4, "A soundfield group label of this audio track file is not used by any channel.",
+                    )
+.with_detail(format!(
                             "MXF {} carries a SoundfieldGroupLabelSubDescriptor with MCALinkID \
                              '{group}' that no AudioChannelLabelSubDescriptor references — ST \
                              377-4 requires each SoundfieldGroupLabelSubDescriptor to be \
                              referenced by one or more AudioChannelLabelSubDescriptors.",
                             path.display(),
-                        ),
-                    )
+                        ))
                     .with_location(Location::new().with_file(path.to_path_buf())),
                 );
             }
@@ -347,8 +348,9 @@ pub fn check_audio_mca(
                     issues.push(
                         ValidationIssue::from_rule(
                             &st2067_2::MCAChannelIDMissing,
-                            spec_ed,
-                            format!(
+                            spec_ed, format!("No channel label of this audio track file has MCAChannelID {expected}."),
+                        )
+.with_detail(format!(
                                 "MXF {} declares ChannelCount = {} but no \
                                  AudioChannelLabelSubDescriptor carries MCAChannelID = {} — \
                                  channels 2..N shall be identified per ST 2067-2 §5.3.6.5 \
@@ -356,8 +358,7 @@ pub fn check_audio_mca(
                                 path.display(),
                                 cc,
                                 expected,
-                            ),
-                        )
+                            ))
                         .with_location(Location::new().with_file(path.to_path_buf())),
                     );
                 }
@@ -379,12 +380,13 @@ pub fn check_audio_mca(
                 ValidationIssue::from_rule(
                     &st2067_2::ChannelAssignmentMissing,
                     spec_ed,
-                    format!(
-                        "MXF {} sound descriptor has no ChannelAssignment — ST 2067-2 \
-                         §5.3.4.2 requires the item to be present.",
-                        path.display(),
-                    ),
+                    "This audio track file has no ChannelAssignment.",
                 )
+                .with_detail(format!(
+                    "MXF {} sound descriptor has no ChannelAssignment — ST 2067-2 \
+                         §5.3.4.2 requires the item to be present.",
+                    path.display(),
+                ))
                 .with_location(Location::new().with_file(path.to_path_buf())),
             );
         }
@@ -398,14 +400,14 @@ pub fn check_audio_mca(
                 issues.push(
                     ValidationIssue::from_rule(
                         &st2067_2::ChannelAssignmentNotMCA,
-                        spec_ed,
-                        format!(
+                        spec_ed, "The ChannelAssignment of this audio track file is not the IMF channel assignment label.",
+                    )
+.with_detail(format!(
                             "MXF {} declares ChannelAssignment = {ca} — ST 2067-2 §5.3.4.2 \
                              requires the Table 5 channel-assignment label \
                              (060e2b34.0401010d.04020210.04010000, byte 13 = 04h).",
                             path.display(),
-                        ),
-                    )
+                        ))
                     .with_location(Location::new().with_file(path.to_path_buf())),
                 );
             }
@@ -426,15 +428,16 @@ pub fn check_audio_mca(
                     ValidationIssue::from_rule(
                         &st2067_2::AudioNotClipWrapped,
                         spec_ed,
-                        format!(
-                            "MXF {} audio ContainerFormat UL byte 15 = 0x{:02x} \
+                        "This audio track file is not clip-wrapped, as IMF requires.",
+                    )
+                    .with_detail(format!(
+                        "MXF {} audio ContainerFormat UL byte 15 = 0x{:02x} \
                              — ST 2067-2 §5.3.3 / ST 382 §10 require Clip-Wrapped (0x02). \
                              ContainerFormat = {}",
-                            path.display(),
-                            bytes[14],
-                            cf.trim(),
-                        ),
-                    )
+                        path.display(),
+                        bytes[14],
+                        cf.trim(),
+                    ))
                     .with_location(Location::new().with_file(path.to_path_buf())),
                 );
             }
@@ -450,12 +453,13 @@ pub fn check_audio_mca(
             ValidationIssue::from_rule(
                 &st2067_2::RFC5646SpokenLanguageMissing,
                 spec_ed,
-                format!(
-                    "MXF {} sound descriptor is missing RFC5646SpokenLanguage — ST 2067-2 \
-                     §5.3 recommends declaring the spoken-language BCP-47 tag.",
-                    path.display(),
-                ),
+                "This audio track file does not state its spoken language.",
             )
+            .with_detail(format!(
+                "MXF {} sound descriptor is missing RFC5646SpokenLanguage — ST 2067-2 \
+                     §5.3 recommends declaring the spoken-language BCP-47 tag.",
+                path.display(),
+            ))
             .with_location(Location::new().with_file(path.to_path_buf())),
         );
     }
@@ -596,18 +600,19 @@ pub(crate) fn check_composition_audio(
             ValidationIssue::from_rule(
                 &st2067_2::AudioEssenceNotHomogeneous,
                 spec_ed,
-                format!(
-                    "The Audio Track Files of CPL {} have different AudioSampleRates ({}) — \
+                "The audio track files of this CPL have different sample rates.",
+            )
+            .with_detail(format!(
+                "The Audio Track Files of CPL {} have different AudioSampleRates ({}) — \
                      ST 2067-2 §6.2.1 requires the Sampling Rate to remain constant within a \
                      Composition.",
-                    cpl.id,
-                    rates
-                        .iter()
-                        .map(|(n, d)| format!("{n}/{d}"))
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                ),
-            )
+                cpl.id,
+                rates
+                    .iter()
+                    .map(|(n, d)| format!("{n}/{d}"))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            ))
             .with_location(loc()),
         );
     }
@@ -625,17 +630,18 @@ pub(crate) fn check_composition_audio(
             ValidationIssue::from_rule(
                 &st2067_2::AudioEssenceNotHomogeneous,
                 spec_ed,
-                format!(
-                    "The Audio Track Files of CPL {} have different QuantizationBits ({}) — \
+                "The audio track files of this CPL have different bit depths.",
+            )
+            .with_detail(format!(
+                "The Audio Track Files of CPL {} have different QuantizationBits ({}) — \
                      ST 2067-2 §6.2.1 requires the Quantization to remain constant within a \
                      Composition.",
-                    cpl.id,
-                    bits.iter()
-                        .map(u32::to_string)
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                ),
-            )
+                cpl.id,
+                bits.iter()
+                    .map(u32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            ))
             .with_location(loc()),
         );
     }
@@ -654,15 +660,16 @@ pub(crate) fn check_composition_audio(
                 ValidationIssue::from_rule(
                     &st2067_2::AudioVirtualTrackLabelsDiffer,
                     spec_ed,
-                    format!(
-                        "Audio Virtual Track {track} references track files {first} and {other} \
+                    "The track files of one audio Virtual Track have different channel labels.",
+                )
+                .with_detail(format!(
+                    "Audio Virtual Track {track} references track files {first} and {other} \
                          whose MCA label sub-descriptors differ ({} vs {}) — ST 2067-2 §6.3.2 \
                          requires identical sets of GroupOfSoundfieldGroups, SoundfieldGroup and \
                          AudioChannel label sub-descriptors.",
-                        describe_label_set(&files[first].labels),
-                        describe_label_set(&files[other].labels),
-                    ),
-                )
+                    describe_label_set(&files[first].labels),
+                    describe_label_set(&files[other].labels),
+                ))
                 .with_location(loc()),
             );
         }
@@ -745,13 +752,14 @@ fn check_st377_4_label_items(
                 ValidationIssue::from_rule(
                     &st377_4::MCALinkIDMissing,
                     st377_4,
-                    format!(
-                        "MXF {} carries {} without an MCALinkID — ST 377-4 §6.3 Table 3 \
-                         requires every MCA label sub-descriptor to carry one.",
-                        path.display(),
-                        label.describe(),
-                    ),
+                    "An audio channel label of this track file has no MCALinkID.",
                 )
+                .with_detail(format!(
+                    "MXF {} carries {} without an MCALinkID — ST 377-4 §6.3 Table 3 \
+                         requires every MCA label sub-descriptor to carry one.",
+                    path.display(),
+                    label.describe(),
+                ))
                 .with_location(loc()),
             ),
             Some(link) if seen.contains(&link) => {
@@ -760,14 +768,15 @@ fn check_st377_4_label_items(
                         ValidationIssue::from_rule(
                             &st377_4::MCALinkIDNotUnique,
                             st377_4,
-                            format!(
-                                "MXF {} carries more than one MCA label sub-descriptor with \
+                            "Two audio channel labels of this track file have the same MCALinkID.",
+                        )
+                        .with_detail(format!(
+                            "MXF {} carries more than one MCA label sub-descriptor with \
                                  MCALinkID '{link}' (the second is {}) — ST 377-4 §6.3.2: \
                                  the MCA Link ID shall uniquely identify the label instance.",
-                                path.display(),
-                                label.describe(),
-                            ),
-                        )
+                            path.display(),
+                            label.describe(),
+                        ))
                         .with_location(loc()),
                     );
                     reported.push(link);
@@ -780,15 +789,15 @@ fn check_st377_4_label_items(
                 issues.push(
                     ValidationIssue::from_rule(
                         &st377_4::MCATagSymbolSyntax,
-                        st377_4,
-                        format!(
+                        st377_4, format!("The MCATagSymbol '{sym}' of this audio track file is not a valid tag symbol."),
+                    )
+.with_detail(format!(
                             "MXF {} carries {} whose MCATagSymbol '{sym}' is not 2 to 8 \
                              alphanumeric characters starting with an alpha character \
                              (ST 377-4 §6.3.3).",
                             path.display(),
                             label.kind.element(),
-                        ),
-                    )
+                        ))
                     .with_location(loc()),
                 );
             }
@@ -845,13 +854,14 @@ fn check_table7_items(
                 ValidationIssue::from_rule(
                     &st2067_2::MCATagNameMissing,
                     spec_ed,
-                    format!(
-                        "MXF {} carries {} without MCATagName — ST 2067-2 §5.3.6.5 Table 7 \
-                         requires the item on every MCA label sub-descriptor.",
-                        path.display(),
-                        label.describe(),
-                    ),
+                    "An audio label of this track file has no MCATagName.",
                 )
+                .with_detail(format!(
+                    "MXF {} carries {} without MCATagName — ST 2067-2 §5.3.6.5 Table 7 \
+                         requires the item on every MCA label sub-descriptor.",
+                    path.display(),
+                    label.describe(),
+                ))
                 .with_location(loc()),
             );
         }
@@ -866,14 +876,15 @@ fn check_table7_items(
                     ValidationIssue::from_rule(
                         *rule,
                         spec_ed,
-                        format!(
-                            "MXF {} {} is missing {required} — ST 2067-2 §5.3.6.5 Table 7 \
-                             requires the item on the {} label.",
-                            path.display(),
-                            label.describe(),
-                            label.kind.element(),
-                        ),
+                        format!("An audio label of this track file has no {required}."),
                     )
+                    .with_detail(format!(
+                        "MXF {} {} is missing {required} — ST 2067-2 §5.3.6.5 Table 7 \
+                             requires the item on the {} label.",
+                        path.display(),
+                        label.describe(),
+                        label.kind.element(),
+                    ))
                     .with_location(loc()),
                 );
             }
@@ -1349,7 +1360,7 @@ mod tests {
         assert!(
             missing_ids
                 .iter()
-                .any(|i| i.message.contains("MCAChannelID = 2")),
+                .any(|i| i.full_text().contains("MCAChannelID = 2")),
             "expected diagnostic to name channel id 2, got: {:#?}",
             missing_ids
         );
@@ -2094,7 +2105,7 @@ mod tests {
             .filter(|i| i.code.contains("SoundfieldGroupLinkIDMismatch"))
             .collect();
         assert_eq!(hits.len(), 1, "{issues:#?}");
-        assert!(hits[0].message.contains(GG), "{hits:#?}");
+        assert!(hits[0].full_text().contains(GG), "{hits:#?}");
     }
 
     /// M16: a GroupOfSoundfieldGroups label's MCALinkID must not hide a
@@ -2159,7 +2170,7 @@ mod tests {
             .filter(|i| i.code.contains("SoundfieldGroupUnreferenced"))
             .collect();
         assert_eq!(hits.len(), 1, "{:#?}", codes(&issues));
-        assert!(hits[0].message.contains(orphan));
+        assert!(hits[0].full_text().contains(orphan));
         assert!(
             hits[0].code.starts_with("ST377-4:2012:5.1.2/"),
             "{}",

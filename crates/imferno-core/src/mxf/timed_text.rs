@@ -55,15 +55,16 @@ pub fn check_timed_text(
                     ValidationIssue::from_rule(
                         &st2067_2::TimedTextMappingKindNot0x13,
                         spec_ed,
-                        format!(
-                            "MXF {} timed-text ContainerFormat UL byte 14 = 0x{:02x} \
+                        "This timed text track file is not wrapped as IMSC (mapping kind 0x13).",
+                    )
+                    .with_detail(format!(
+                        "MXF {} timed-text ContainerFormat UL byte 14 = 0x{:02x} \
                              — ST 429-5 §7 requires Mapping Kind = 0x13 for IMSC. \
                              ContainerFormat = {}",
-                            path.display(),
-                            bytes[13],
-                            cf.trim(),
-                        ),
-                    )
+                        path.display(),
+                        bytes[13],
+                        cf.trim(),
+                    ))
                     .with_location(Location::new().with_file(path.to_path_buf())),
                 );
             }
@@ -75,13 +76,13 @@ pub fn check_timed_text(
         let enc = enc.trim();
         if !enc.eq_ignore_ascii_case("UTF-8") && !enc.eq_ignore_ascii_case("UTF8") {
             issues.push(
-                ValidationIssue::from_rule(&st2067_2::TimedTextUCSEncodingNotUTF8, spec_ed,
-                    format!(
+                ValidationIssue::from_rule(&st2067_2::TimedTextUCSEncodingNotUTF8, spec_ed, format!("This timed text track file uses {enc} encoding; IMF requires UTF-8."),
+                )
+.with_detail(format!(
                         "MXF {} TimedTextDescriptor UCSEncoding = '{}' — ST 2067-2 §5.4 requires UTF-8.",
                         path.display(),
                         enc,
-                    ),
-                )
+                    ))
                 .with_location(Location::new().with_file(path.to_path_buf())),
             );
         }
@@ -115,13 +116,14 @@ pub fn check_timed_text(
                 ValidationIssue::from_rule(
                     &st2067_2::TimedTextNamespaceNotIMSC,
                     spec_ed,
-                    format!(
-                        "MXF {} TimedTextDescriptor NamespaceURI = '{}' — ST 2067-2 §5.4 \
-                         requires one of the IMSC1 profile namespaces (text or image, 1.0 or 1.1).",
-                        path.display(),
-                        ns,
-                    ),
+                    "This timed text track file does not use an IMSC1 namespace.",
                 )
+                .with_detail(format!(
+                    "MXF {} TimedTextDescriptor NamespaceURI = '{}' — ST 2067-2 §5.4 \
+                         requires one of the IMSC1 profile namespaces (text or image, 1.0 or 1.1).",
+                    path.display(),
+                    ns,
+                ))
                 .with_location(Location::new().with_file(path.to_path_buf())),
             );
         }
@@ -146,14 +148,15 @@ pub fn check_timed_text(
                 ValidationIssue::from_rule(
                     &st2067_2::TimedTextResourceMIMETypeUnsupported,
                     spec_ed,
-                    format!(
-                        "MXF {} TimeTextResourceSubDescriptor MIMEType = '{}' — ST 2067-2 \
+                    format!("A timed text resource has type '{mime}', which IMF does not allow."),
+                )
+                .with_detail(format!(
+                    "MXF {} TimeTextResourceSubDescriptor MIMEType = '{}' — ST 2067-2 \
                          §5.4.5/6 requires image/png, font/otf (2020) or \
                          application/x-font-opentype.",
-                        path.display(),
-                        mime,
-                    ),
-                )
+                    path.display(),
+                    mime,
+                ))
                 .with_location(Location::new().with_file(path.to_path_buf())),
             );
         }

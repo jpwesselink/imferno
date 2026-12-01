@@ -217,7 +217,7 @@ fn isxd_track_file_with_another_essence_container_ul() {
     assert!(issues
         .iter()
         .any(|i| i.code.ends_with("/EssenceContainerInvalid")
-            && i.message.contains("Essence Descriptor")));
+            && i.full_text().contains("Essence Descriptor")));
 }
 
 /// ST 377-1 Annex A.2 (Preface) and §7.1 (Partition Pack): each

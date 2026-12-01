@@ -189,7 +189,7 @@ fn package_and_cpl_core_editions_agree() {
         notices
             .iter()
             .filter(|n| n
-                .message
+                .full_text()
                 .starts_with("Could not tell which ST 2067-2 edition"))
             .count(),
         2
@@ -235,12 +235,24 @@ fn namespace_vs_evidence_is_an_edition_conflict_warning() {
     assert_eq!(conflicts.len(), 1, "{conflicts:#?}");
     let c = conflicts[0];
     assert_eq!(c.severity, imferno_core::Severity::Warning);
-    assert!(c.message.contains("ST 2067-2:2013"), "{}", c.message);
-    assert!(c.message.contains("ST 2067-2:2016"), "{}", c.message);
-    assert!(c.message.contains("ST 2067-21:2016"), "{}", c.message);
+    assert!(
+        c.full_text().contains("ST 2067-2:2013"),
+        "{}",
+        c.full_text()
+    );
+    assert!(
+        c.full_text().contains("ST 2067-2:2016"),
+        "{}",
+        c.full_text()
+    );
+    assert!(
+        c.full_text().contains("ST 2067-21:2016"),
+        "{}",
+        c.full_text()
+    );
     assert!(!all(&report)
         .iter()
-        .any(|i| i.is(&imferno::EditionAssumed) && i.message.contains("contradicts")));
+        .any(|i| i.is(&imferno::EditionAssumed) && i.full_text().contains("contradicts")));
 }
 
 /// Rules-config keys that select nothing come back with the result.
@@ -352,17 +364,17 @@ fn every_pinned_edition_is_announced() {
         .iter()
         .find(|n| n.location.cpl_id.is_none())
         .expect("package notice");
-    let m = &package_notice.message;
+    let m = &package_notice.full_text();
     assert!(m.starts_with("ST 2067-2:2016 applied"), "{m}");
     assert!(
         m.contains("pinned by the caller (coreSpec / --core-spec)"),
         "{m}"
     );
     assert!(m.contains("ST 2067-2:2013"), "what the package gives: {m}");
-    let cpl: Vec<&str> = notices
+    let cpl: Vec<String> = notices
         .iter()
         .filter(|n| n.location.cpl_id.is_some())
-        .map(|n| n.message.as_str())
+        .map(|n| n.full_text())
         .collect();
     let core = cpl
         .iter()
@@ -393,7 +405,7 @@ fn every_pinned_edition_is_announced() {
     });
     assert!(
         notices.iter().any(|n| n
-            .message
+            .full_text()
             .starts_with("ST 2067-3:2013 applied: pinned by the caller (cplSpec / --cpl-spec)")),
         "{notices:#?}"
     );
@@ -435,14 +447,14 @@ fn every_pinned_edition_is_announced() {
     assert_eq!(notices.len(), 3, "{notices:#?}");
     assert!(notices
         .iter()
-        .all(|n| n.message.starts_with("ST 2067-2:2020, ST 377-1:")
-            && n.message
+        .all(|n| n.full_text().starts_with("ST 2067-2:2020, ST 377-1:")
+            && n.full_text()
                 .contains("Without pins, this MXF file gives ST 2067-2:2016")));
     let m = &notices
         .iter()
-        .find(|n| n.message.contains("ST 2067-201:2021 applied"))
+        .find(|n| n.full_text().contains("ST 2067-201:2021 applied"))
         .unwrap_or_else(|| panic!("{notices:#?}"))
-        .message;
+        .full_text();
     assert!(
         m.starts_with(
             "ST 2067-2:2020, ST 377-1:2019, ST 377-4:2012 and ST 2067-201:2021 applied: follow \
@@ -468,13 +480,13 @@ fn pinned_notices_name_the_conflict_and_the_evidence_they_override() {
         .find(|i| {
             i.is(&imferno::EditionPinned)
                 && i.location.cpl_id.is_some()
-                && i.message.starts_with("ST 2067-2:2016 applied")
+                && i.full_text().starts_with("ST 2067-2:2016 applied")
         })
         .expect("CPL ST 2067-2 notice")
-        .message
+        .full_text()
         .clone();
     assert!(
-        core.contains("but its contents point to ST 2067-2:2016"),
+        core.contains("but its contents say ST 2067-2:2016"),
         "{core}"
     );
     assert!(
@@ -489,8 +501,8 @@ fn pinned_notices_name_the_conflict_and_the_evidence_they_override() {
     assert!(
         core.contains(
             "Without pins, this CPL gives ST 2067-2:2013 (its namespace \
-             `http://www.smpte-ra.org/schemas/2067-3/2013`), with an EditionConflict: the \
-             namespace of this CPL means ST 2067-2:2013"
+             `http://www.smpte-ra.org/schemas/2067-3/2013`), with an EditionConflict: this \
+             CPL's namespace says ST 2067-2:2013"
         ),
         "{core}"
     );
@@ -545,16 +557,16 @@ fn core_namespace_uri_is_a_full_pin() {
     );
     assert!(
         pinned.iter().any(|i| i.location.cpl_id.is_some()
-            && i.message.starts_with(
+            && i.full_text().starts_with(
                 "ST 2067-3:2016 applied: follows from the ST 2067-2:2016 pin (core_namespace_uri)"
             )),
         "{pinned:#?}"
     );
     for i in &pinned {
         assert!(
-            !i.message.contains("coreSpec"),
+            !i.full_text().contains("coreSpec"),
             "credited to the URI: {}",
-            i.message
+            i.full_text()
         );
     }
     let st3: Vec<_> = issues
@@ -578,8 +590,8 @@ fn core_namespace_uri_is_a_full_pin() {
     );
     assert!(
         iab.iter().any(|i| i.is(&imferno::EditionAssumed)
-            && i.message
-                .contains("The pinned ST 2067-2:2020 (core_namespace_uri)")),
+            && i.full_text()
+                .contains("the pinned ST 2067-2:2020 (core_namespace_uri)")),
         "{iab:#?}"
     );
 }
@@ -603,7 +615,11 @@ fn a_core_namespace_uri_that_is_not_applied_is_reported() {
         .filter(|i| i.is(&imferno::PinNotApplied))
         .collect();
     assert!(!n.is_empty(), "{issues:#?}");
-    assert!(n[0].message.contains("`urn:example`"), "{}", n[0].message);
+    assert!(
+        n[0].full_text().contains("`urn:example`"),
+        "{}",
+        n[0].full_text()
+    );
     assert_eq!(n[0].severity, imferno_core::Severity::Warning);
     assert!(!issues.iter().any(|i| i.is(&imferno::EditionPinned)));
 
@@ -622,9 +638,9 @@ fn a_core_namespace_uri_that_is_not_applied_is_reported() {
         .collect();
     assert!(!n.is_empty(), "{issues:#?}");
     assert!(
-        n[0].message.contains("ST 2067-2:2020") && n[0].message.contains("ST 2067-2:2016"),
+        n[0].full_text().contains("ST 2067-2:2020") && n[0].full_text().contains("ST 2067-2:2016"),
         "{}",
-        n[0].message
+        n[0].full_text()
     );
     for i in issues
         .iter()
@@ -683,7 +699,7 @@ fn core_pin_on_an_iab_package() {
     let n = notices(CoreSpecTarget::St2067_2_2016);
     assert!(
         n.iter().any(|i| i.is(&imferno::EditionPinned)
-            && i.message
+            && i.full_text()
                 .starts_with("ST 2067-201:2019 applied: follows from the ST 2067-2:2016 pin")),
         "{n:#?}"
     );
@@ -692,16 +708,16 @@ fn core_pin_on_an_iab_package() {
     let n = notices(CoreSpecTarget::St2067_2_2020);
     assert!(
         n.iter().any(|i| i.is(&imferno::EditionAssumed)
-            && i.message
-                .contains("The pinned ST 2067-2:2020 (coreSpec / --core-spec) is cited only by")
-            && i.message
+            && i.full_text()
+                .contains("the pinned ST 2067-2:2020 (coreSpec / --core-spec) is cited only by")
+            && i.full_text()
                 .contains("Against the pin, this CPL points to ST 2067-201:2019")),
         "{n:#?}"
     );
     assert!(
         n.iter().any(|i| i.is(&imferno::EditionPinned)
             && i.location.cpl_id.is_none()
-            && i.message
+            && i.full_text()
                 .starts_with("ST 2067-2:2020 applied: pinned by the caller")),
         "{n:#?}"
     );
@@ -711,7 +727,7 @@ fn core_pin_on_an_iab_package() {
         .collect();
     assert_eq!(mxf.len(), 1, "the IAB file only: {n:#?}");
     // The IAB edition is assumed (the CPL says so), not set by the pin.
-    let m = &mxf[0].message;
+    let m = &mxf[0].full_text();
     assert!(
         m.starts_with(
             "ST 377-1:2011 and ST 377-4:2012 applied: follow from the ST 2067-2:2020 pin \
@@ -747,52 +763,48 @@ fn notices_lead_with_one_short_plain_sentence() {
         ..Default::default()
     });
     let issues = all(&report);
-    let message = |rule: &str| -> String {
+    let message = |rule: &str| -> &ValidationIssue {
         issues
             .iter()
             .find(|i| i.rule.0.ends_with(rule))
             .unwrap_or_else(|| panic!("{rule}: {issues:#?}"))
-            .message
-            .clone()
     };
 
     let m = message("/ContentKindUnknown");
-    assert!(
-        m.starts_with(
-            r#"ContentKind "Test" is not a Table 3 value (ST 2067-3:2013 §6.1.8); values are case-sensitive, e.g. "test"."#
-        ),
-        "{m}"
+    assert_eq!(
+        m.message,
+        r#"ContentKind "Test" is not a value ST 2067-3:2013 allows (values are case-sensitive: use "test")."#
     );
+    let detail = m.detail.as_deref().unwrap_or_default();
     assert!(
-        m.contains("`http://www.smpte-ra.org/schemas/2067-3/2013#content-kind`"),
-        "{m}"
+        detail.contains("http://www.smpte-ra.org/schemas/2067-3/2013#content-kind"),
+        "{detail}"
     );
+    assert!(detail.contains("Table 3 (§6.1.8)"), "{detail}");
 
     let m = message("/DeliveryNotChecked");
-    assert!(
-        m.starts_with(
-            "Package follows ST 2067-2:2013: delivery requirements from 2016+ (Asset Map, \
-             file names, paths, VOLINDEX) were not checked."
-        ),
-        "{m}"
+    assert_eq!(
+        m.message,
+        "Not checked: delivery rules, as ST 2067-2:2013 has none."
     );
-    assert!(
-        m.contains("File size and hash were checked (ST 429-8)"),
-        "{m}"
-    );
+    let detail = m.detail.as_deref().unwrap_or_default();
+    assert!(detail.contains("checked under ST 429-8"), "{detail}");
 
     let m = message("/EditionConflict");
-    assert!(
-        m.starts_with(
-            "The namespace of this CPL means ST 2067-2:2013, but its contents point to \
-             ST 2067-2:2016; checked against ST 2067-2:2013."
-        ),
-        "{m}"
+    assert_eq!(
+        m.message,
+        "This CPL's namespace says ST 2067-2:2013 but its contents say ST 2067-2:2016; \
+         checked against ST 2067-2:2013."
     );
-    assert!(m.contains("ST 2067-21:2016"), "{m}");
+    let detail = m.detail.as_deref().unwrap_or_default();
+    assert!(detail.contains("ST 2067-21:2016"), "{detail}");
     assert!(
-        m.contains("`http://www.smpte-ra.org/schemas/2067-3/2013`"),
-        "{m}"
+        detail.contains("`http://www.smpte-ra.org/schemas/2067-3/2013`"),
+        "{detail}"
+    );
+    assert_eq!(
+        m.suggestion.as_deref(),
+        Some("If you know the edition, pin it (coreSpec / --core-spec).")
     );
 
     // Every notice, in every pin combination and on an ambiguous package.
@@ -834,9 +846,9 @@ fn notices_lead_with_one_short_plain_sentence() {
                 assert!(!first.contains(&id.to_string()), "{first}");
             }
             assert!(
-                !i.message.contains(" http://"),
+                !i.full_text().contains(" http://"),
                 "URIs are code: {}",
-                i.message
+                i.full_text()
             );
         }
         let assumed: Vec<_> = all(r)
@@ -845,9 +857,9 @@ fn notices_lead_with_one_short_plain_sentence() {
             .collect();
         for a in assumed {
             assert!(
-                a.message.starts_with("Could not tell which "),
+                a.full_text().starts_with("Could not tell which "),
                 "{}",
-                a.message
+                a.full_text()
             );
         }
     }

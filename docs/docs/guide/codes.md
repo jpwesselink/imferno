@@ -347,7 +347,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 
 ## XML Schema validation
 
-| Rule | Description | Category | CPL-2013 | CPL-2016 | CPL-2020 | PKL-2016 | DCI-PKL-2007 | SCM-2018 | OPL-2014 | AM-2014 | custom | unvendored |
+| Rule | Description | Category | CPL-2013 | CPL-2016 | CPL-2020 | PKL-2016 | DCI-PKL-2007 | SCM-2018 | OPL-2014 | AM-2014 | custom | NoSchema |
 |------|-------------|----------|------|------|------|------|------|------|------|------|------|------|
 | `XSD/ElementMissing` | A required element is absent (XSD minOccurs violated). | Schema | 5.1 error | 5.1 error | 5.1 error | K error | 7 error | 6.2 error | 4.2 error | 11 error | · error | — |
 | `XSD/UnexpectedElement` | An element appears outside its declared content model. | Schema | 5.1 error | 5.1 error | 5.1 error | K error | 7 error | 6.2 error | 4.2 error | 11 error | · error | — |

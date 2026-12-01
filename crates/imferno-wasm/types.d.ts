@@ -405,12 +405,16 @@ export interface ValidationIssue {
     [k: string]: string | undefined;
   };
   /**
+   * Technical detail behind the message: the values, identifiers, URIs, file paths and clause text a person needs to locate or verify the finding. Shown after the message and the suggestion.
+   */
+  detail?: string | null;
+  /**
    * Edition of the spec that was applied (`"2016"`; empty for single-edition pseudo-specs).
    */
   edition: string;
   location: Location;
   /**
-   * Human-readable message
+   * What is wrong, in one short plain sentence for a person to read.
    */
   message: string;
   /**
@@ -422,7 +426,7 @@ export interface ValidationIssue {
   spec: Spec;
   strength: Strength;
   /**
-   * Suggestion for how to fix
+   * What to do about it.
    */
   suggestion?: string | null;
 }

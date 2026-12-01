@@ -117,7 +117,7 @@ fn assert_cpl_not_checked(report: &ValidationReport) {
     assert_eq!(found[0].severity, Severity::Warning, "{:#?}", found[0]);
     assert!(
         found[0]
-            .message
+            .full_text()
             .contains("ST 2067-3, Core Constraints and application rules"),
         "{}",
         found[0].message
@@ -449,7 +449,7 @@ fn iab_default_symbol_is_flagged() {
     assert_eq!(invalid.len(), 1, "{:#?}", codes(&report));
     assert!(
         invalid[0]
-            .message
+            .full_text()
             .contains("ElectroSpatialFormulation_Default"),
         "{}",
         invalid[0].message

@@ -136,16 +136,16 @@ fn validate_iab_channel_sub_descriptor_recommendation(
             issues.push(
                 ValidationIssue::from_rule(
                     &st2067_201::IabChannelSubDescriptorRecommended,
-                    St2067_201Edition::V2026,
-                    format!(
+                    St2067_201Edition::V2026, "The IAB descriptor has no channel labels; ST 2067-201:2026 recommends one per bed channel.",
+                )
+.with_detail(format!(
                         "IABEssenceDescriptor {}: no <IABChannelSubDescriptor> entries. \
                          ST 2067-201:2026 §5.10.2 recommends one per channel of each \
                          BedDefinition (Annex E); the Immersive Audio Bitstream is not \
                          decoded, so whether it has any is unknown. With no BedDefinition \
                          (object-only) none are needed.",
                         ed.id,
-                    ),
-                )
+                    ))
                 .with_location(ed_loc),
             );
         }
@@ -238,12 +238,13 @@ fn validate_iab_descriptors(
                 ValidationIssue::from_rule(
                     &st2067_201::CodecForbidden,
                     spec_ed,
-                    format!(
-                        "IABEssenceDescriptor {}: Codec item shall not be present \
-                         (ST 2067-201 §5.9)",
-                        ed.id,
-                    ),
+                    "The IAB descriptor has a Codec item, which is not allowed.",
                 )
+                .with_detail(format!(
+                    "IABEssenceDescriptor {}: Codec item shall not be present \
+                         (ST 2067-201 §5.9)",
+                    ed.id,
+                ))
                 .with_location(ed_loc.clone()),
             );
         }
@@ -259,12 +260,16 @@ fn validate_iab_descriptors(
                         &st2067_201::ElectrospatialFormulationInvalid,
                         spec_ed,
                         format!(
-                            "IABEssenceDescriptor {}: ElectrospatialFormulation {} shall be 15 \
-                             — multi-channel mode default (ST 2067-201 §5.9)",
-                            ed.id,
-                            esf.trim(),
+                            "The IAB ElectrospatialFormulation is {}, not 15.",
+                            esf.trim()
                         ),
                     )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: ElectrospatialFormulation {} shall be 15 \
+                             — multi-channel mode default (ST 2067-201 §5.9)",
+                        ed.id,
+                        esf.trim(),
+                    ))
                     .with_location(ed_loc.clone()),
                 );
             }
@@ -277,12 +282,13 @@ fn validate_iab_descriptors(
                     ValidationIssue::from_rule(
                         &st2067_201::QuantizationBitsMissing,
                         spec_ed,
-                        format!(
-                            "IABEssenceDescriptor {}: QuantizationBits is missing; \
-                             ST 2067-201 §5.9 requires 24",
-                            ed.id,
-                        ),
+                        "The IAB descriptor has no QuantizationBits; it must be 24.",
                     )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: QuantizationBits is missing; \
+                             ST 2067-201 §5.9 requires 24",
+                        ed.id,
+                    ))
                     .with_location(ed_loc.clone()),
                 );
             }
@@ -291,12 +297,13 @@ fn validate_iab_descriptors(
                     ValidationIssue::from_rule(
                         &st2067_201::QuantizationBitsInvalid,
                         spec_ed,
-                        format!(
-                            "IABEssenceDescriptor {}: QuantizationBits {} shall be 24 \
-                             (ST 2067-201 §5.9)",
-                            ed.id, qb,
-                        ),
+                        format!("The IAB QuantizationBits is {qb}, not 24."),
                     )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: QuantizationBits {} shall be 24 \
+                             (ST 2067-201 §5.9)",
+                        ed.id, qb,
+                    ))
                     .with_location(ed_loc.clone()),
                 );
             }
@@ -310,12 +317,13 @@ fn validate_iab_descriptors(
                     ValidationIssue::from_rule(
                         &st2067_201::ContainerFormatMissing,
                         spec_ed,
-                        format!(
-                            "IABEssenceDescriptor {}: ContainerFormat is missing; \
-                             should be {IAB_CONTAINER_FORMAT}",
-                            ed.id,
-                        ),
+                        "The IAB descriptor has no ContainerFormat.",
                     )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: ContainerFormat is missing; \
+                             should be {IAB_CONTAINER_FORMAT}",
+                        ed.id,
+                    ))
                     .with_location(ed_loc.clone()),
                 );
             }
@@ -324,13 +332,14 @@ fn validate_iab_descriptors(
                     ValidationIssue::from_rule(
                         &st2067_201::EssenceContainerInvalid,
                         spec_ed,
-                        format!(
-                            "IABEssenceDescriptor {}: ContainerFormat `{cf}` is not the \
+                        "The IAB ContainerFormat is not the IAB essence container label.",
+                    )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: ContainerFormat `{cf}` is not the \
                              required IAB container UL {IAB_CONTAINER_FORMAT} \
                              (ST 2067-201 §5.9 Table 4.5)",
-                            ed.id,
-                        ),
-                    )
+                        ed.id,
+                    ))
                     .with_location(ed_loc.clone()),
                 );
             }
@@ -350,12 +359,13 @@ fn validate_iab_descriptors(
                     ValidationIssue::from_rule(
                         &st2067_201::AudioSamplingRateMissing,
                         spec_ed,
-                        format!(
-                            "IABEssenceDescriptor {}: AudioSampleRate is missing; \
-                             ST 2067-201 §5.9 requires it to be present",
-                            ed.id,
-                        ),
+                        "The IAB descriptor has no AudioSampleRate.",
                     )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: AudioSampleRate is missing; \
+                             ST 2067-201 §5.9 requires it to be present",
+                        ed.id,
+                    ))
                     .with_location(ed_loc.clone()),
                 );
             }
@@ -368,12 +378,16 @@ fn validate_iab_descriptors(
                         &st2067_201::AudioSamplingRateInvalid,
                         spec_ed,
                         format!(
-                            "IABEssenceDescriptor {}: AudioSampleRate {}/{} is not an \
-                             ST 2098-2 sampling rate (48000/1 or 96000/1) \
-                             (ST 2067-201 §5.9)",
-                            ed.id, rate.numerator, rate.denominator,
+                            "The IAB AudioSampleRate {}/{} is not 48 kHz or 96 kHz.",
+                            rate.numerator, rate.denominator
                         ),
                     )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: AudioSampleRate {}/{} is not an \
+                             ST 2098-2 sampling rate (48000/1 or 96000/1) \
+                             (ST 2067-201 §5.9)",
+                        ed.id, rate.numerator, rate.denominator,
+                    ))
                     .with_location(ed_loc.clone()),
                 );
             }
@@ -387,12 +401,13 @@ fn validate_iab_descriptors(
                     ValidationIssue::from_rule(
                         &st2067_201::SoundCompressionMissing,
                         spec_ed,
-                        format!(
-                            "IABEssenceDescriptor {}: SoundCompression is missing; \
-                             should be {IAB_SOUND_COMPRESSION}",
-                            ed.id,
-                        ),
+                        "The IAB descriptor has no SoundCompression.",
                     )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: SoundCompression is missing; \
+                             should be {IAB_SOUND_COMPRESSION}",
+                        ed.id,
+                    ))
                     .with_location(ed_loc.clone()),
                 );
             }
@@ -401,12 +416,13 @@ fn validate_iab_descriptors(
                     ValidationIssue::from_rule(
                         &st2067_201::SoundCompressionInvalid,
                         spec_ed,
-                        format!(
-                            "IABEssenceDescriptor {}: SoundCompression `{sc}` is not the \
-                             required IAB UL {IAB_SOUND_COMPRESSION} (ST 2067-201 §5.9)",
-                            ed.id,
-                        ),
+                        "The IAB SoundCompression is not the IAB compression label.",
                     )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: SoundCompression `{sc}` is not the \
+                             required IAB UL {IAB_SOUND_COMPRESSION} (ST 2067-201 §5.9)",
+                        ed.id,
+                    ))
                     .with_location(ed_loc.clone()),
                 );
             }
@@ -421,12 +437,13 @@ fn validate_iab_descriptors(
                         ValidationIssue::from_rule(
                             &st2067_201::ChannelCountNotZero,
                             spec_ed,
-                            format!(
-                                "IABEssenceDescriptor {}: ChannelCount {cc} shall be the \
-                                 distinguished value 0 (ST 2067-201 §5.9, ST 377-1 Annex F.5)",
-                                ed.id,
-                            ),
+                            format!("The IAB ChannelCount is {cc}, not 0."),
                         )
+                        .with_detail(format!(
+                            "IABEssenceDescriptor {}: ChannelCount {cc} shall be the \
+                                 distinguished value 0 (ST 2067-201 §5.9, ST 377-1 Annex F.5)",
+                            ed.id,
+                        ))
                         .with_location(ed_loc.clone()),
                     );
                 }
@@ -444,13 +461,13 @@ fn validate_iab_descriptors(
             issues.push(
                 ValidationIssue::from_rule(
                     &st2067_201::SubDescriptorMissing,
-                    spec_ed,
-                    format!(
+                    spec_ed, "The IAB descriptor has no IAB soundfield label (IABSoundfieldLabelSubDescriptor).",
+                )
+.with_detail(format!(
                         "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor shall be \
                          present (ST 2067-201 §5.10.2)",
                         ed.id,
-                    ),
-                )
+                    ))
                 .with_location(ed_loc.clone()),
             );
             continue; // remaining sub-descriptor checks not applicable
@@ -469,12 +486,13 @@ fn validate_iab_descriptors(
                     ValidationIssue::from_rule(
                         &st2067_201::MCATagSymbolMissing,
                         spec_ed,
-                        format!(
-                            "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
-                             MCATagSymbol shall be \"IAB\" (ST 2067-201 §5.10.4)",
-                            ed.id,
-                        ),
+                        "The IAB soundfield label has no MCATagSymbol; it must be \"IAB\".",
                     )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
+                             MCATagSymbol shall be \"IAB\" (ST 2067-201 §5.10.4)",
+                        ed.id,
+                    ))
                     .with_location(sub_loc.clone()),
                 );
             }
@@ -483,13 +501,14 @@ fn validate_iab_descriptors(
                     ValidationIssue::from_rule(
                         &st2067_201::MCATagSymbolInvalid,
                         spec_ed,
-                        format!(
-                            "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
+                        format!("The IAB soundfield MCATagSymbol is {sym:?}, not \"IAB\"."),
+                    )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
                              MCATagSymbol shall be \"IAB\", got \"{sym:?}\" \
                              (ST 2067-201 §5.10.4)",
-                            ed.id,
-                        ),
-                    )
+                        ed.id,
+                    ))
                     .with_location(sub_loc.clone()),
                 );
             }
@@ -500,13 +519,13 @@ fn validate_iab_descriptors(
         match sf.mca_tag_name.as_deref() {
             None => {
                 issues.push(
-                    ValidationIssue::from_rule(&st2067_201::MCATagNameMissing, spec_ed,
-                        format!(
+                    ValidationIssue::from_rule(&st2067_201::MCATagNameMissing, spec_ed, "The IAB soundfield label has no MCATagName; it must be \"IAB\".",
+                    )
+.with_detail(format!(
                             "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
                              MCATagName shall be present (ST 2067-201 §5.10.3) with value \"IAB\" (§5.10.4)",
                             ed.id,
-                        ),
-                    )
+                        ))
                     .with_location(sub_loc.clone()),
                 );
             }
@@ -515,13 +534,14 @@ fn validate_iab_descriptors(
                     ValidationIssue::from_rule(
                         &st2067_201::MCATagNameInvalid,
                         spec_ed,
-                        format!(
-                            "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
+                        format!("The IAB soundfield MCATagName is \"{name}\", not \"IAB\"."),
+                    )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
                              MCATagName shall be \"IAB\", got \"{name}\" \
                              (ST 2067-201 §5.10.4)",
-                            ed.id,
-                        ),
-                    )
+                        ed.id,
+                    ))
                     .with_location(sub_loc.clone()),
                 );
             }
@@ -535,13 +555,14 @@ fn validate_iab_descriptors(
                     ValidationIssue::from_rule(
                         &st2067_201::MCALabelDictionaryIDMissing,
                         spec_ed,
-                        format!(
-                            "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
+                        "The IAB soundfield label has no MCALabelDictionaryID.",
+                    )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
                              MCALabelDictionaryID is missing; shall be {IAB_MCA_LABEL_DICT_ID} \
                              (ST 2067-201 §5.10.4)",
-                            ed.id,
-                        ),
-                    )
+                        ed.id,
+                    ))
                     .with_location(sub_loc.clone()),
                 );
             }
@@ -550,13 +571,14 @@ fn validate_iab_descriptors(
                     ValidationIssue::from_rule(
                         &st2067_201::MCALabelDictionaryIDInvalid,
                         spec_ed,
-                        format!(
-                            "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
+                        "The IAB soundfield MCALabelDictionaryID is not the IAB label.",
+                    )
+                    .with_detail(format!(
+                        "IABEssenceDescriptor {}: IABSoundfieldLabelSubDescriptor \
                              MCALabelDictionaryID `{id}` shall be {IAB_MCA_LABEL_DICT_ID} \
                              (ST 2067-201 §5.10.4)",
-                            ed.id,
-                        ),
-                    )
+                        ed.id,
+                    ))
                     .with_location(sub_loc.clone()),
                 );
             }
@@ -630,12 +652,13 @@ fn validate_iab_sequences(
                     ValidationIssue::from_rule(
                         &st2067_201::IABSequenceNoResources,
                         spec_ed,
-                        format!(
-                            "IABSequence {}: shall contain at least one Resource \
-                             (ST 2067-201 §6.2)",
-                            iab_seq.id,
-                        ),
+                        "An IABSequence has no Resources.",
                     )
+                    .with_detail(format!(
+                        "IABSequence {}: shall contain at least one Resource \
+                             (ST 2067-201 §6.2)",
+                        iab_seq.id,
+                    ))
                     .with_location(seq_loc.clone()),
                 );
             }
@@ -653,8 +676,9 @@ fn validate_iab_sequences(
                         issues.push(
                             ValidationIssue::from_rule(
                                 &st2067_201::EditRateNotIntegerMultiple,
-                                spec_ed,
-                                format!(
+                                spec_ed, format!("An IAB Resource edit rate {}/{} is not a multiple of the image edit rate {}/{}.", iab_er.numerator, iab_er.denominator, main_er.numerator, main_er.denominator),
+                            )
+.with_detail(format!(
                                     "IABSequence {}: Resource {} EditRate {}/{} is not an \
                                      integer multiple of the Main Image Virtual Track Edit \
                                      Rate {}/{} (ST 2067-201 §6.2)",
@@ -664,8 +688,7 @@ fn validate_iab_sequences(
                                     iab_er.denominator,
                                     main_er.numerator,
                                     main_er.denominator,
-                                ),
-                            )
+                                ))
                             .with_location(seq_loc.clone()),
                         );
                     }
@@ -682,14 +705,14 @@ fn validate_iab_sequences(
                             issues.push(
                                 ValidationIssue::from_rule(
                                     &st2067_201::ResourceEditRateNotSampleRate,
-                                    spec_ed,
-                                    format!(
+                                    spec_ed, format!("An IAB Resource has EditRate {er}, but its descriptor has SampleRate {sr}."),
+                                )
+.with_detail(format!(
                                         "IABSequence {}: Resource {} EditRate {er} differs from \
                                          the SampleRate {sr} of the IABEssenceDescriptor \
                                          {se_str} it references (ST 2067-201 §6.2, §5.4)",
                                         iab_seq.id, resource.id,
-                                    ),
-                                )
+                                    ))
                                 .with_location(seq_loc.clone()),
                             );
                         }
@@ -698,14 +721,14 @@ fn validate_iab_sequences(
                         issues.push(
                             ValidationIssue::from_rule(
                                 &st2067_201::IABSequenceSourceEncodingInvalid,
-                                spec_ed,
-                                format!(
+                                spec_ed, "An IABSequence Resource does not point to an IAB EssenceDescriptor.",
+                            )
+.with_detail(format!(
                                     "IABSequence {}: Resource {} SourceEncoding {se_str} \
                                      does not reference an IABEssenceDescriptor \
                                      (ST 2067-201 §6.2)",
                                     iab_seq.id, resource.id,
-                                ),
-                            )
+                                ))
                             .with_location(seq_loc.clone()),
                         );
                     }
@@ -815,8 +838,9 @@ fn validate_iab_homogeneous_essence(
         issues.push(
             ValidationIssue::from_rule(
                 &st2067_201::EssenceNotHomogeneous,
-                spec_ed,
-                format!(
+                spec_ed, "The IAB track files of one Virtual Track differ in bit depth, frame rate or sample rate.",
+            )
+.with_detail(format!(
                     "IAB Virtual Track {track}: the CPL EssenceDescriptors of the IAB Track \
                      Files it references differ in {}. BitDepth, FrameRate and SampleRate \
                      shall remain constant for all IAB Track Files of an IAB Virtual Track \
@@ -824,8 +848,7 @@ fn validate_iab_homogeneous_essence(
                      either the bitstreams differ or a CPL descriptor does not match its \
                      Track File.",
                     differing.join("; "),
-                ),
-            )
+                ))
             .with_location(
                 Location::new()
                     .with_cpl(cpl.id)
@@ -906,7 +929,7 @@ mod plugin_2026_tests {
             .unwrap_or_else(|| panic!("expected the §5.10.2 notice, got: {issues:#?}"));
         assert_eq!(hit.severity, Severity::Info);
         assert!(
-            hit.message.contains("no BedDefinition"),
+            hit.full_text().contains("no BedDefinition"),
             "the notice names the object-only case: {}",
             hit.message
         );

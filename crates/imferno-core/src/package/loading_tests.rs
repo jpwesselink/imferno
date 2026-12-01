@@ -250,7 +250,7 @@ fn multi_pkl_same_algorithm_different_digest_is_a_mismatch() {
         report
             .errors
             .iter()
-            .any(|i| i.code.ends_with("/ChecksumMismatch") && i.message.contains("different")),
+            .any(|i| i.code.ends_with("/ChecksumMismatch") && i.full_text().contains("different")),
         "{:#?}",
         all(&report)
     );
@@ -609,7 +609,7 @@ fn missing_pkl_file_is_reported() {
         .collect();
     assert_eq!(found.len(), 1, "{:#?}", all(&report));
     assert!(
-        found[0].message.contains("Packing List"),
+        found[0].full_text().contains("Packing List"),
         "{}",
         found[0].message
     );
@@ -648,7 +648,7 @@ fn packing_list_flag_on_non_pkl_asset_is_reported() {
         .filter(|i| i.is(&st429_9::PackingListFlagNotPkl))
         .collect();
     assert_eq!(found.len(), 1, "{:#?}", all(&report));
-    assert!(found[0].message.contains(A_BIN));
+    assert!(found[0].full_text().contains(A_BIN));
 }
 
 /// H15 (review A3-7). ST 429-9:2014 §11 / ST 429-8:2007 §5 ("A Packing
@@ -840,7 +840,7 @@ fn cpl_listed_with_wrong_media_type_is_reported() {
         .collect();
     assert_eq!(found.len(), 1, "{:#?}", all(&report));
     assert!(found[0]
-        .message
+        .full_text()
         .contains("cdbc350c-3042-4bb2-849a-43a657455adb"));
 }
 
@@ -868,7 +868,7 @@ fn track_file_listed_with_wrong_media_type_is_reported() {
         .collect();
     assert_eq!(found.len(), 1, "{:#?}", all(&report));
     assert!(found[0]
-        .message
+        .full_text()
         .contains("61d91654-2650-4abf-abbc-ad2c7f640bf8"));
     // The fixture as delivered has the right media types.
     let dir = copy_package("MERIDIAN_Netflix_Photon_161006");
@@ -937,7 +937,7 @@ fn symlink_out_of_package_is_not_read() {
         .filter(|i| i.is(&imferno::PathTraversal))
         .collect();
     assert_eq!(traversal.len(), 1, "{:#?}", all(&report));
-    assert!(traversal[0].message.contains("symbolic link"));
+    assert!(traversal[0].full_text().contains("symbolic link"));
     // Not read: no size or hash finding for the outside file.
     assert!(!has(&report, "/SizeMismatch"), "{:#?}", all(&report));
     assert!(!has(&report, "/ChecksumMismatch"), "{:#?}", all(&report));
@@ -1083,7 +1083,7 @@ fn fifo_asset_package(name: &str, mime: &str) -> tempfile::TempDir {
 fn not_regular(report: &ValidationReport) -> bool {
     all(report)
         .iter()
-        .any(|i| i.is(&imferno::IoError) && i.message.contains("not a regular file"))
+        .any(|i| i.is(&imferno::IoError) && i.full_text().contains("not a regular file"))
 }
 
 /// B1. A FIFO at the Packing List's mapped path (`mkfifo PKL.xml`) passes
@@ -1374,7 +1374,7 @@ fn chunk_length_not_checked_when_pkls_disagree_on_size() {
         report
             .errors
             .iter()
-            .any(|i| i.code.ends_with("/SizeMismatch") && i.message.contains("different")),
+            .any(|i| i.code.ends_with("/SizeMismatch") && i.full_text().contains("different")),
         "{:#?}",
         all(&report)
     );
@@ -1636,7 +1636,7 @@ fn mxf_swapped_out_of_package_after_load_is_not_parsed() {
     assert!(
         all(&report)
             .iter()
-            .any(|i| i.is(&imferno::IoError) && i.message.contains("outside the package")),
+            .any(|i| i.is(&imferno::IoError) && i.full_text().contains("outside the package")),
         "{:#?}",
         all(&report)
     );

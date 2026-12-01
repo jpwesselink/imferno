@@ -94,14 +94,14 @@ fn run(pkg: &Imferno, options: ValidationOptions) -> Vec<ValidationIssue> {
     }))
 }
 
-fn notices<'a>(
-    issues: &'a [ValidationIssue],
+fn notices(
+    issues: &[ValidationIssue],
     rule: &imferno_core::diagnostics::Rule<imferno::ImfernoEdition>,
-) -> Vec<&'a str> {
+) -> Vec<String> {
     issues
         .iter()
         .filter(|i| i.is(rule))
-        .map(|i| i.message.as_str())
+        .map(|i| i.full_text())
         .collect()
 }
 
@@ -368,7 +368,7 @@ fn every_pin_sets_the_editions_it_cites() {
         notices(&issues, &imferno::EditionAssumed)
             .iter()
             .any(|m| m.contains(
-                "The pinned ST 2067-3:2020 (cplSpec / --cpl-spec) is cited only by \
+                "the pinned ST 2067-3:2020 (cplSpec / --cpl-spec) is cited only by \
              ST 2067-201:2021 and ST 2067-201:2026"
             )),
         "{issues:#?}"
@@ -527,8 +527,8 @@ fn track_file_editions_follow_the_referencing_cpls() {
         .collect();
     assert_eq!(core.len(), 3, "every track file: {file_notices:#?}");
     for n in &core {
-        assert!(n.message.contains("is ST 2067-2:2016"), "{}", n.message);
-        assert!(n.message.contains("is ST 2067-2:2020"), "{}", n.message);
+        assert!(n.full_text().contains("is ST 2067-2:2016"), "{}", n.message);
+        assert!(n.full_text().contains("is ST 2067-2:2020"), "{}", n.message);
     }
     let iab: Vec<_> = file_notices
         .iter()
@@ -539,12 +539,12 @@ fn track_file_editions_follow_the_referencing_cpls() {
         .collect();
     assert_eq!(iab.len(), 1, "the IAB file: {file_notices:#?}");
     assert!(
-        iab[0].message.contains("ST 2067-201:2019"),
+        iab[0].full_text().contains("ST 2067-201:2019"),
         "{}",
         iab[0].message
     );
     assert!(
-        iab[0].message.contains("ST 2067-201:2026"),
+        iab[0].full_text().contains("ST 2067-201:2026"),
         "{}",
         iab[0].message
     );
@@ -573,7 +573,7 @@ fn track_files_follow_a_cpl_pin() {
         })
         .collect();
     assert_eq!(video.len(), 1, "{issues:#?}");
-    let m = &video[0].message;
+    let m = &video[0].full_text();
     assert!(
         m.starts_with("ST 2067-2:2020, ST 377-1:2011 and ST 377-4:2012 applied: follow from the ST 2067-3:2020 pin (cplSpec / --cpl-spec)"),
         "{m}"
@@ -618,14 +618,14 @@ fn edited(file: &str, edit: impl Fn(String) -> String) -> HashMap<String, String
 }
 
 /// The package-level notices: those without a file or CPL location.
-fn package_notices<'a>(
-    issues: &'a [ValidationIssue],
+fn package_notices(
+    issues: &[ValidationIssue],
     rule: &imferno_core::diagnostics::Rule<imferno::ImfernoEdition>,
-) -> Vec<&'a str> {
+) -> Vec<String> {
     issues
         .iter()
         .filter(|i| i.is(rule) && i.location.file.is_none() && i.location.cpl_id.is_none())
-        .map(|i| i.message.as_str())
+        .map(|i| i.full_text())
         .collect()
 }
 
@@ -715,7 +715,7 @@ fn iab_notice_under_a_core_2013_pin_is_truthful() {
     assert!(!iab.contains("ST 2067-2:2016"), "{iab}");
     assert!(
         iab.contains(
-            "No ST 2067-201 edition cites the pinned ST 2067-2:2013 (coreSpec / --core-spec)"
+            "no ST 2067-201 edition cites the pinned ST 2067-2:2013 (coreSpec / --core-spec)"
         ),
         "{iab}"
     );
@@ -745,11 +745,13 @@ fn track_file_edition_other_than_the_package_is_announced() {
         })
         .collect();
     assert_eq!(video.len(), 1, "{issues:#?}");
-    let m = &video[0].message;
+    let m = &video[0].full_text();
     assert!(
         m.starts_with(
-            "This MXF file is checked against ST 2067-2:2016, not the package's ST 2067-2:2013"
+            "This MXF file was checked against ST 2067-2:2016, the edition of the CPLs that use \
+             it."
         ),
         "{m}"
     );
+    assert!(m.contains("The package is ST 2067-2:2013"), "{m}");
 }

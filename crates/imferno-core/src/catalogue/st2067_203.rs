@@ -370,6 +370,24 @@ pub static OperationalModeALabelItems: Rule<E> = Rule {
     editions: &[checked(E::V2023, "7.2.2", Shall).interpret("Checked for the Track Files of Virtual Tracks whose MGASADMVirtualTrackParameterSet names Operational Mode A. That each ADMAudioProgrammeID names an audioProgramme of the S-ADM metadata, one label per audioProgramme, and the MCATitle rule of Table 8 need the S-ADM metadata and are not checked.", None)],
 };
 
+/// The Electro-Spatial Formulation of the MGA Sound Essence Descriptor is not 15 (§5.5.1 Table 1).
+pub static TrackFileElectrospatialFormulation: Rule<E> = Rule {
+    name: "TrackFileElectrospatialFormulation",
+    category: Category::Audio,
+    description: "If present, the Electro-Spatial Formulation item of the MGA Sound Essence Descriptor shall be 15, multi-channel mode default (§5.5.1 Table 1).",
+    example: Some("<ElectrospatialFormulation>ElectroSpatialFormulation_TwoChannelMode</ElectrospatialFormulation>"),
+    editions: &[checked(E::V2023, "5.5.1", Shall).interpret("The value is read as the number or as its ElectroSpatialFormulation register symbol.", None)],
+};
+
+/// The index table of an MGA S-ADM Track File is missing or has an Edit Unit that is not a random access point (§5.2).
+pub static IndexTableRandomAccess: Rule<E> = Rule {
+    name: "IndexTableRandomAccess",
+    category: Category::Audio,
+    description: "The Index Table shall be present and the Random Access flag of the Index Entry Array shall be 1 for all Edit Units (§5.2): the Track File has no index table segment, a segment without an Index Entry Array, or an Index Entry whose Random Access flag is 0.",
+    example: Some("An Index Entry with Flags 00h."),
+    editions: &[checked(E::V2023, "5.2", Shall).interpret("Checked on the index table segments of the partitions of the Track File (found from the Random Index Pack or the PreviousPartition links). A segment without an Index Entry Array has no flags to set to 1 and is reported. Not checked when the partitions or the index tables cannot be read.", None)],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &SequenceResourceNotTrackFile,
@@ -390,6 +408,8 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TrackFileQuantizationBits,
     &TrackFileSoundCompression,
     &TrackFileReferenceItemMissing,
+    &TrackFileElectrospatialFormulation,
+    &IndexTableRandomAccess,
     &TrackFileNotClipWrapped,
     &ContainerConstraintsSubDescriptorMissing,
     &SADMSectionCount,

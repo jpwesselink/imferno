@@ -29,6 +29,10 @@ pub mod essence;
 pub mod ancillary;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod iab_labeling;
+/// ST 2067-201 IAB Track File rules on the header metadata, index and
+/// essence keys (§5.4, §5.5, §5.7, §5.9, §5.10.3). Native-only.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod iab_track_file;
 /// ST 2067-2 §5.1.5 / §6.5 / §7.3.1 Track File identification: the
 /// Top-level File Package UID, read from RegXML. Native-only.
 #[cfg(not(target_arch = "wasm32"))]
@@ -41,6 +45,10 @@ pub mod image;
 /// RegXML and the header partition pack. Native-only like `iab_labeling`.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod isxd;
+/// ST 2067-202 rules on the essence of an ISXD Track File (§5.3, §7.4,
+/// §8.1, §8.3). Native-only.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod isxd_essence;
 /// MXF header-metadata extraction via `regxml` — converts the full
 /// Preface tree (MaterialPackage, descriptors, MCA sub-descriptors)
 /// to RegXML for typed essence-rule application. Native-only.

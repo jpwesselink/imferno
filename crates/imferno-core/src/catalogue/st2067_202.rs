@@ -114,6 +114,64 @@ pub static EssenceContainerInvalid: Rule<E> = Rule {
     ],
 };
 
+/// An essence element of an ISXD Track File does not have the Frame Wrapped ISXD Data key (§8.1).
+pub static DataElementKeyInvalid: Rule<E> = Rule {
+    name: "DataElementKeyInvalid",
+    category: Category::Data,
+    description: "Each data frame of an ISXD Track File shall be KLV-wrapped with the Frame Wrapped ISXD Data key, urn:smpte:ul:060e2b34.01020105.0e090502.01kk01nn (§8.1 Table 2), and only Data Elements are carried: an element in the essence has another key.",
+    example: Some("A Generic Container sound element (…0d010301.16010101) in the essence of an ISXD Track File."),
+    editions: &[
+        checked(E::V2023, "8.1", Shall).interpret(KEYS, None),
+    ],
+};
+
+/// A Data Item of an ISXD Track File holds more than one Data Element (§7.4).
+pub static DataItemNotSingleElement: Rule<E> = Rule {
+    name: "DataItemNotSingleElement",
+    category: Category::Data,
+    description: "Each Data Item of an ISXD Track File shall contain only a single Data Element (§7.4): the element count (byte 14, kk) of an ISXD data key is not 1.",
+    example: Some("Key urn:smpte:ul:060e2b34.01020105.0e090502.01020102 (two elements in the item)."),
+    editions: &[
+        checked(E::V2023, "7.4", Shall).interpret("Checked on the element count byte (kk) of each ISXD data key: a Data Item of one element has count 1.", None),
+    ],
+};
+
+/// A frame of an ISXD Track File is not a well-formed XML document (§5.3).
+pub static DocumentNotXml: Rule<E> = Rule {
+    name: "DocumentNotXml",
+    category: Category::Data,
+    description: "Each frame-wrapped data item of an ISXD Track File shall contain a Constrained XML Document (§5.3): the value of a data element is not a well-formed XML document.",
+    example: Some("A data element whose value is empty or ends inside an element."),
+    editions: &[
+        checked(E::V2023, "5.3", Shall).interpret(DOCUMENTS, None),
+    ],
+};
+
+/// The XML documents of an ISXD Track File do not all have the same root element name and namespace (§5.3).
+pub static DocumentRootNotIdentical: Rule<E> = Rule {
+    name: "DocumentRootNotIdentical",
+    category: Category::Data,
+    description: "All XML documents of the ISXD stream of a Track File shall have identical root element name and namespace name (§5.3).",
+    example: Some("Frame 0 has root {urn:a}Metadata, frame 1 has root {urn:a}Header."),
+    editions: &[
+        checked(E::V2023, "5.3", Shall).interpret(DOCUMENTS, None),
+    ],
+};
+
+/// The namespace of the XML documents of an ISXD Track File is not its NamespaceURI (§5.3, §8.3).
+pub static DocumentNamespaceMismatch: Rule<E> = Rule {
+    name: "DocumentNamespaceMismatch",
+    category: Category::Data,
+    description: "The XML documents of an ISXD Track File shall be encoded with a default namespace name equal to the NamespaceURI of the ISXDDataEssenceDescriptor (§8.3): the root element of a document is not in the default namespace, or that namespace differs from NamespaceURI.",
+    example: Some("<m:Metadata xmlns:m=\"urn:a\"/> (prefixed root), or a default namespace urn:b with NamespaceURI urn:a."),
+    editions: &[
+        checked(E::V2023, "8.3", Shall).interpret(DOCUMENTS, None),
+    ],
+};
+
+const KEYS: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File, fill items aside; the version byte and the kk and nn bytes are not compared. Not checked when the partitions cannot be read.";
+const DOCUMENTS: &str = "Checked on the value of every ISXD data element of the essence partitions of the Track File, read as XML (well-formedness, the root element and the namespace declarations in scope on it). Validity against the schema of the application's data model, and the constraints of ST 429-17, are not checked. Not checked when the partitions cannot be read or a value exceeds 64 MiB.";
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NamespaceUriMissing,
@@ -125,4 +183,9 @@ pub static ALL: &[&dyn AnyRule] = &[
     &DataEssenceCodingMissing,
     &DataEssenceCodingInvalid,
     &EssenceContainerInvalid,
+    &DataElementKeyInvalid,
+    &DataItemNotSingleElement,
+    &DocumentNotXml,
+    &DocumentRootNotIdentical,
+    &DocumentNamespaceMismatch,
 ];

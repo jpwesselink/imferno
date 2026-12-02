@@ -1232,6 +1232,36 @@ ST2067-201/ConformsToSpecificationsInvalid | 2026 | ST2067-201:2026:5.2/Conforms
 ST2067-201/EssenceNotHomogeneous | 2019 | ST2067-201:2019:6.2.1/EssenceNotHomogeneous | Error | shall | verified
 ST2067-201/EssenceNotHomogeneous | 2021 | ST2067-201:2021:6.2.1/EssenceNotHomogeneous | Error | shall | verified
 ST2067-201/EssenceNotHomogeneous | 2026 | ST2067-201:2026:6.2.2/EssenceNotHomogeneous | Error | shall | verified
+ST2067-201/EssenceTrackNotSound | 2019 | ST2067-201:2019:5.4/EssenceTrackNotSound | Error | shall | verified
+ST2067-201/EssenceTrackNotSound | 2021 | ST2067-201:2021:5.4/EssenceTrackNotSound | Error | shall | verified
+ST2067-201/EssenceTrackNotSound | 2026 | ST2067-201:2026:5.4/EssenceTrackNotSound | Error | shall | verified
+ST2067-201/EssenceTrackEditRateNotSampleRate | 2019 | ST2067-201:2019:5.4/EssenceTrackEditRateNotSampleRate | Error | shall | verified
+ST2067-201/EssenceTrackEditRateNotSampleRate | 2021 | ST2067-201:2021:5.4/EssenceTrackEditRateNotSampleRate | Error | shall | verified
+ST2067-201/EssenceTrackEditRateNotSampleRate | 2026 | ST2067-201:2026:5.4/EssenceTrackEditRateNotSampleRate | Error | shall | verified
+ST2067-201/EssenceElementInvalid | 2019 | ST2067-201:2019:5.5/EssenceElementInvalid | Error | shall | verified
+ST2067-201/EssenceElementInvalid | 2021 | ST2067-201:2021:5.5/EssenceElementInvalid | Error | shall | verified
+ST2067-201/EssenceElementInvalid | 2026 | ST2067-201:2026:5.5/EssenceElementInvalid | Error | shall | verified
+ST2067-201/IndexEditRateMismatch | 2019 | ST2067-201:2019:5.7/IndexEditRateMismatch | Error | shall | verified
+ST2067-201/IndexEditRateMismatch | 2021 | ST2067-201:2021:5.7/IndexEditRateMismatch | Error | shall | verified
+ST2067-201/IndexEditRateMismatch | 2026 | ST2067-201:2026:5.7.1/IndexEditRateMismatch | Error | shall | verified
+ST2067-201/IndexStreamOffsetWithoutKL | 2019 | absent
+ST2067-201/IndexStreamOffsetWithoutKL | 2021 | absent
+ST2067-201/IndexStreamOffsetWithoutKL | 2026 | ST2067-201:2026:5.7.2/IndexStreamOffsetWithoutKL | Error | shall | verified
+ST2067-201/DescriptorNotSingle | 2019 | ST2067-201:2019:5.9/DescriptorNotSingle | Error | shall | verified
+ST2067-201/DescriptorNotSingle | 2021 | ST2067-201:2021:5.9/DescriptorNotSingle | Error | shall | verified
+ST2067-201/DescriptorNotSingle | 2026 | ST2067-201:2026:5.9/DescriptorNotSingle | Error | shall | verified
+ST2067-201/ReferenceItemMissing | 2019 | ST2067-201:2019:5.9/ReferenceItemMissing | Warning | should | verified
+ST2067-201/ReferenceItemMissing | 2021 | ST2067-201:2021:5.9/ReferenceItemMissing | Warning | should | verified
+ST2067-201/ReferenceItemMissing | 2026 | ST2067-201:2026:5.9/ReferenceItemMissing | Warning | should | verified
+ST2067-201/SoundfieldLabelItemMissing | 2019 | ST2067-201:2019:5.10.3/SoundfieldLabelItemMissing | Warning | should | verified
+ST2067-201/SoundfieldLabelItemMissing | 2021 | ST2067-201:2021:5.10.3/SoundfieldLabelItemMissing | Warning | should | verified
+ST2067-201/SoundfieldLabelItemMissing | 2026 | ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing | Warning | should | verified
+ST2067-201/MCAContentInvalid | 2019 | absent
+ST2067-201/MCAContentInvalid | 2021 | absent
+ST2067-201/MCAContentInvalid | 2026 | ST2067-201:2026:5.10.3/MCAContentInvalid | Error | shall | verified
+ST2067-201/MCAUseClassInvalid | 2019 | absent
+ST2067-201/MCAUseClassInvalid | 2021 | absent
+ST2067-201/MCAUseClassInvalid | 2026 | ST2067-201:2026:5.10.3/MCAUseClassInvalid | Error | shall | verified
 ST2067-202/NamespaceUriMissing | 2023 | ST2067-202:2023:9.2/NamespaceUriMissing | Error | shall | verified
 ST2067-202/ISXDSequenceNoResources | 2023 | ST2067-202:2023:6/ISXDSequenceNoResources | Error | shall | verified
 ST2067-202/ISXDSequenceSourceEncodingInvalid | 2023 | ST2067-202:2023:6/ISXDSequenceSourceEncodingInvalid | Error | shall | verified
@@ -1241,6 +1271,11 @@ ST2067-202/ISXDVirtualTrackMissing | 2023 | ST2067-202:2023:6/ISXDVirtualTrackMi
 ST2067-202/DataEssenceCodingMissing | 2023 | ST2067-202:2023:9.3/DataEssenceCodingMissing | Error | shall | verified
 ST2067-202/DataEssenceCodingInvalid | 2023 | ST2067-202:2023:9.3/DataEssenceCodingInvalid | Error | shall | verified
 ST2067-202/EssenceContainerInvalid | 2023 | ST2067-202:2023:9.1/EssenceContainerInvalid | Error | shall | verified
+ST2067-202/DataElementKeyInvalid | 2023 | ST2067-202:2023:8.1/DataElementKeyInvalid | Error | shall | verified
+ST2067-202/DataItemNotSingleElement | 2023 | ST2067-202:2023:7.4/DataItemNotSingleElement | Error | shall | verified
+ST2067-202/DocumentNotXml | 2023 | ST2067-202:2023:5.3/DocumentNotXml | Error | shall | verified
+ST2067-202/DocumentRootNotIdentical | 2023 | ST2067-202:2023:5.3/DocumentRootNotIdentical | Error | shall | verified
+ST2067-202/DocumentNamespaceMismatch | 2023 | ST2067-202:2023:8.3/DocumentNamespaceMismatch | Error | shall | verified
 ST2067-203/SequenceResourceNotTrackFile | 2023 | ST2067-203:2023:6.3.2/SequenceResourceNotTrackFile | Error | shall | verified
 ST2067-203/VirtualTrackParameterSetMissing | 2023 | ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetMissing | Error | shall | verified
 ST2067-203/VirtualTrackParameterSetDuplicate | 2023 | ST2067-203:2023:6.3.4.1/VirtualTrackParameterSetDuplicate | Error | shall | verified
@@ -1259,6 +1294,8 @@ ST2067-203/TrackFileAudioSampleRate | 2023 | ST2067-203:2023:5.5.1/TrackFileAudi
 ST2067-203/TrackFileQuantizationBits | 2023 | ST2067-203:2023:5.5.1/TrackFileQuantizationBits | Error | shall | verified
 ST2067-203/TrackFileSoundCompression | 2023 | ST2067-203:2023:5.5.1/TrackFileSoundCompression | Error | shall | verified
 ST2067-203/TrackFileReferenceItemMissing | 2023 | ST2067-203:2023:5.5.1/TrackFileReferenceItemMissing | Warning | should | verified
+ST2067-203/TrackFileElectrospatialFormulation | 2023 | ST2067-203:2023:5.5.1/TrackFileElectrospatialFormulation | Error | shall | verified
+ST2067-203/IndexTableRandomAccess | 2023 | ST2067-203:2023:5.2/IndexTableRandomAccess | Error | shall | verified
 ST2067-203/TrackFileNotClipWrapped | 2023 | ST2067-203:2023:5.4/TrackFileNotClipWrapped | Error | shall | verified
 ST2067-203/ContainerConstraintsSubDescriptorMissing | 2023 | ST2067-203:2023:5.1/ContainerConstraintsSubDescriptorMissing | Error | shall | verified
 ST2067-203/SADMSectionCount | 2023 | ST2067-203:2023:4.2/SADMSectionCount | Error | shall | verified

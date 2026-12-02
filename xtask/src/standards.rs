@@ -86,7 +86,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Immersive Audio Bitstream Level 0 Plug-in",
         status: "Partial",
-        note: "Checked: ConformsToSpecifications (§5.2), the IAB Essence Descriptor and IAB Soundfield Label SubDescriptor (§5.9, §5.10, Annex C), IAB Virtual Track constraints (§6.2). Not checked: the immersive audio bitstream (§5.3, §5.6, ST 2098-2) and the index table (§5.7). 2026 is the 2026-03 edition.",
+        note: "Checked: ConformsToSpecifications (§5.2); in the Track File, the Sound Essence Track and its Edit Rate (§5.4), a single IAB element (§5.5), the Index Edit Rate (§5.7) and, in 2026, the Stream Offset of the first edit unit (§5.7.2); the IAB Essence Descriptor and IAB Soundfield Label SubDescriptor with their recommended items and, in 2026, the MCA Content and MCA Use Class values (§5.9, §5.10, Annex C); IAB Virtual Track constraints (§6.2). Not checked: the immersive audio bitstream (§5.3, §5.6, ST 2098-2), so not whether the descriptor values match it. 2026 is the 2026-03 edition.",
     },
     Row {
         doc: "ST 2067-202",
@@ -94,7 +94,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Isochronous Stream of XML Documents (ISXD) Plug-in",
         status: "Partial",
-        note: "Checked: ISXD Virtual Track (Clause 6), essence container label, ISXD Data Essence Descriptor and data essence coding (Clause 9). Not checked: wrapping and KLV coding (§5.2, Clauses 7 and 8) and the XML documents in the essence (§5.3, §5.4).",
+        note: "Checked: ISXD Virtual Track (Clause 6), essence container label, ISXD Data Essence Descriptor and data essence coding (Clause 9); in the essence, the key of each data element and the XML documents: well-formed, one root element name and namespace, in the default namespace that NamespaceURI names (§5.3, §7.4, Clause 8). Not checked: the documents against the schema of the application and ST 429-17, and the Static XML Documents (§5.4).",
     },
     Row {
         doc: "ST 2067-203",
@@ -102,7 +102,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Audio with Frame-based S-ADM Metadata Plug-in",
         status: "Partial",
-        note: "Checked: in the CPL, Virtual Track Parameter Sets, Operational Mode, soundfield group selectors and Edit Rate (Clause 6, §7.1, §7.2.3); in the Track File header metadata, the MGA Sound Essence Descriptor, S-ADM metadata sections and soundfield group labels (§4.2, Clause 5). Not checked: the S-ADM metadata (ITU-R BS.2076 / BS.2125), what only the essence shows (§4.3, the index table) and MCAContent / MCAUseClass values against ST 377-41. A CPL with an MGASADMSignalSequence is reported as not fully validated.",
+        note: "Checked: in the CPL, Virtual Track Parameter Sets, Operational Mode, soundfield group selectors and Edit Rate (Clause 6, §7.1, §7.2.3); in the Track File header metadata, the MGA Sound Essence Descriptor, S-ADM metadata sections and soundfield group labels (§4.2, Clause 5); the index table and its Random Access flags (§5.2). Not checked: the S-ADM metadata (ITU-R BS.2076 / BS.2125), what only the essence shows (§4.3, the index table) and MCAContent / MCAUseClass values against ST 377-41. A CPL with an MGASADMSignalSequence is reported as not fully validated.",
     },
     Row {
         doc: "ST 2067-204",
@@ -400,12 +400,12 @@ fn doc_of(spec: Spec) -> &'static str {
 const CONVENTION: &str = r#"
 ## Requirement coverage
 
-For ST 2067-2, ST 2067-3, ST 2067-20, ST 2067-21, ST 429-8 and ST 429-9
-every requirement of every edition is listed, so the Status column gives a
-number per edition: the "shall" requirements checked (by a rule, or by the
-XML schema imferno validates against) of all the checkable ones, and how
-many cannot be checked by software at all (not machine-checkable). The
-homepage shows the same numbers per edition.
+For {SPECS} every requirement of every
+edition is listed, so the Status column gives a number per edition: the
+"shall" requirements checked (by a rule, or by the XML schema imferno
+validates against) of all the checkable ones, and how many cannot be checked
+by software at all (not machine-checkable). The homepage shows the same
+numbers per edition.
 
 Each requirement has one of these statuses:
 
@@ -463,7 +463,15 @@ How requirements are counted:
 "#;
 
 fn coverage_section() -> String {
-    let mut s = String::from(CONVENTION);
+    let specs: Vec<&str> = requirements::SPECS_COVERED
+        .iter()
+        .map(|&spec| doc_of(spec))
+        .collect();
+    let specs = match specs.as_slice() {
+        [init @ .., last] if !init.is_empty() => format!("{} and {last}", init.join(", ")),
+        _ => specs.join(""),
+    };
+    let mut s = CONVENTION.replace("{SPECS}", &specs);
     s.push_str("| Standard | Edition | Shall | Checked | By schema | Not checked | Not machine-checkable | Not applicable | Checked of checkable | Should: checked of checkable |\n");
     s.push_str("|---|---|---|---|---|---|---|---|---|---|\n");
     for &spec in requirements::SPECS_COVERED {

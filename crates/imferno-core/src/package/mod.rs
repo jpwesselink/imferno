@@ -4709,9 +4709,12 @@ impl Imferno {
                                 audio_files.insert(asset.id, audio);
                             }
                             if sadm_refs.contains(&asset.id) {
-                                if let Some(h) =
+                                if let Some(mut h) =
                                     crate::mxf::sadm_track_file::read_header(&regxml)
                                 {
+                                    h.index = reader().ok().and_then(|mut r| {
+                                        crate::mxf::partitions::index_summary(&mut r)
+                                    });
                                     sadm_files.insert(asset.id, (path.clone(), h));
                                 }
                             }
@@ -4792,6 +4795,35 @@ impl Imferno {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
+                            // ST 2067-201 §5.4, §5.5, §5.7, §5.9, §5.10.3:
+                            // the header metadata, index and essence keys
+                            // of an IAB Track File.
+                            if carries_iab {
+                                let rate = crate::mxf::sadm_track_file::read_header(&regxml)
+                                    .and_then(|h| h.edit_rate);
+                                let index = reader().ok().and_then(|mut r| {
+                                    crate::mxf::partitions::index_summary(&mut r)
+                                });
+                                let klvs = reader().ok().and_then(|mut r| {
+                                    crate::mxf::partitions::essence_klvs(&mut r)
+                                });
+                                let found = crate::mxf::iab_track_file::check_iab_track_file(
+                                    &regxml, path, iab_ed,
+                                )
+                                .into_iter()
+                                .chain(crate::mxf::iab_track_file::check_iab_essence(
+                                    rate.as_deref(),
+                                    index.as_ref(),
+                                    klvs.as_deref(),
+                                    path,
+                                    iab_ed,
+                                ));
+                                for issue in found {
+                                    let issue =
+                                        issue.with_context("asset_uuid", asset.id.to_string());
+                                    report.add(issue);
+                                }
+                            }
                             // The Essence Container UL of an ISXD Track
                             // File: its value in the descriptor (ST 2067-202
                             // §9.1), its presence (ST 377-1 Annex F.2) and
@@ -4801,6 +4833,19 @@ impl Imferno {
                             ) {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
+                            }
+                            // ST 2067-202 §5.3, §7.4, §8.1, §8.3: the data
+                            // elements and XML documents of the essence.
+                            if crate::mxf::isxd::is_isxd(&regxml) {
+                                if let Ok(mut r) = reader() {
+                                    for issue in crate::mxf::isxd_essence::check_isxd_essence(
+                                        &mut r, &regxml, path,
+                                    ) {
+                                        let issue =
+                                            issue.with_context("asset_uuid", asset.id.to_string());
+                                        report.add(issue);
+                                    }
+                                }
                             }
                         }
                         Err(e) => {
@@ -5132,7 +5177,10 @@ impl Imferno {
                 audio_files.insert(id, audio);
             }
             if sadm_refs.contains(&id) {
-                if let Some(h) = crate::mxf::sadm_track_file::read_header(&regxml) {
+                if let Some(mut h) = crate::mxf::sadm_track_file::read_header(&regxml) {
+                    h.index = std::io::Seek::rewind(&mut &file).ok().and_then(|()| {
+                        crate::mxf::partitions::index_summary(&mut std::io::BufReader::new(&file))
+                    });
                     sadm_files.insert(id, (path.clone(), h));
                 }
             }

@@ -120,11 +120,14 @@ fn the_compliant_package_has_no_errors_and_a_narrowed_notice() {
     let Some(r) = report("audio_track_file__compliant") else {
         return;
     };
-    assert!(
-        r.errors.is_empty() && r.critical.is_empty(),
-        "{:#?}",
-        r.errors
-    );
+    // Its Track File leaves the Generation UID out of its header metadata
+    // sets, which ST 2067-5 §5.3.1 asks of every set.
+    let errors: Vec<_> = r
+        .errors
+        .iter()
+        .filter(|i| !i.code.ends_with("/GenerationIdMissing"))
+        .collect();
+    assert!(errors.is_empty() && r.critical.is_empty(), "{errors:#?}");
     assert!(!r.is_fully_validated);
     let notice = r
         .warnings
@@ -153,6 +156,11 @@ fn vocabulary_values_are_not_errors() {
         let Some(r) = report(&format!("audio_track_file__non_compliant_{defect}")) else {
             continue;
         };
-        assert!(r.errors.is_empty(), "{defect}: {:#?}", r.errors);
+        let errors: Vec<_> = r
+            .errors
+            .iter()
+            .filter(|i| !i.code.ends_with("/GenerationIdMissing"))
+            .collect();
+        assert!(errors.is_empty(), "{defect}: {errors:#?}");
     }
 }

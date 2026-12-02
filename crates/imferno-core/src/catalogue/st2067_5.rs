@@ -153,7 +153,7 @@ rule!(
     ClipWrappedPartitions, Container, Shall, "5.1.5",
     "Clip wrapped files shall have a header partition, one body partition with an index table, one body partition with clip wrapped essence and a footer partition (§5.1.5, Figure 1).",
     "A clip-wrapped audio track file whose essence is spread over two body partitions.",
-    "Checked: a footer partition, the essence in exactly one body partition, the index table in a body partition of its own (an index table only in the footer partition is reported), and no more than one other body partition. Whether the index body partition comes before or after the essence follows the index_strategy_clip shim parameter, which the application sets (ST 2067-2 has the index follow the essence: IndexPartitionNotFollowing). A clip-wrapped file is one whose essence container label names a clip-wrapped mapping, told per mapping as the SMPTE Labels register names it (for most mappings byte 15 02h; the IMF IAB label 021d0101 is clip-wrapped although its byte 15 is 01h), or a timed text file (mapping 0213), which ST 429-5 has clip-wrapped. A file without index table is IndexTablesIncomplete."
+    "Checked: a footer partition, the essence in exactly one body partition, the index table in a body partition of its own (an index table only in the footer partition is reported), and no more than one other body partition. A copy of the index table in the footer partition is allowed, and a timed text file has one: ST 429-5 (2009 §7.2, 2017 §11.6, 2023) requires the Index Table Segment in the Footer Partition, so an IMF timed text file carries its index table in a body partition and in the footer. Whether the index body partition comes before or after the essence follows the index_strategy_clip shim parameter, which the application sets (ST 2067-2 has the index follow the essence: IndexPartitionNotFollowing). A clip-wrapped file is one whose essence container label names a clip-wrapped mapping, told per mapping as the SMPTE Labels register names it (for most mappings byte 15 02h; the IMF IAB label 021d0101 is clip-wrapped although its byte 15 is 01h), or a timed text file (mapping 0213), which ST 429-5 has clip-wrapped. A file without index table is IndexTablesIncomplete."
 );
 
 rule!(
@@ -325,6 +325,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &AudioEssenceNotClipWrapped,
     &DataNotClipOrFrameWrapped,
     &AudioIndexNotVariable,
+    &GenerationIdMissing,
 ];
 
 rule!(
@@ -396,7 +397,15 @@ rule!(
     GenerationIdNotResolved, Metadata, Shall, "5.3.1",
     "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1).",
     "A Source Clip whose GenerationUID is a UUID that no Identification set of the header metadata has as its ThisGenerationUID.",
-    "Checked on the header metadata imferno reads: every Generation UID (LinkedGenerationID in RegXML) has to equal the This Generation UID (GenerationID) of an Identification set, and the header metadata has to have an Identification set. A set without a Generation UID is taken, as ST 377-1 §7.5.2 (to which §5.3.1 refers for the details) says, to belong to the first Identification set; whether such a set was modified since the file was created cannot be seen from the file."
+    "Checked on the header metadata imferno reads: every Generation UID (LinkedGenerationID in RegXML) has to equal the This Generation UID (GenerationID) of an Identification set, and the header metadata has to have an Identification set. A set without a Generation UID is GenerationIdMissing."
+);
+
+rule!(
+    /// A set of the header metadata has no Generation ID.
+    GenerationIdMissing, Metadata, Shall, "5.3.1",
+    "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1).",
+    "A Source Clip set of the header metadata without a GenerationUID item.",
+    "Checked on the local sets of the header metadata imferno reads (the copy in the footer partition when there is one, otherwise the one in the header partition): every set has to carry a Generation UID item. Identification sets are left out: ST 377-1 says the Generation UID shall not be encoded in them. ST 377-1 §7.5.2 would let a set that has not changed since the file was created leave it out; §5.3.1 asks it of all data sets. Whether the Identification set it names describes the set's last change is not recorded in the file."
 );
 
 rule!(
@@ -412,7 +421,7 @@ rule!(
     DescriptiveSchemeNotListed, Metadata, Shall, "5.4.1",
     "When present, private, application-defined metadata schemes, and extensions to SMPTE ST 380 DMS-1-based schemes, shall be identified in the preface (§5.4.1).",
     "A DM Segment whose DM Framework is a set of a private scheme, in a file whose Preface DescriptiveSchemes batch is empty.",
-    "Checked on the DM Framework of every DM Segment of the header metadata. A framework is taken as one of a private or application-defined scheme when its set is not in the SMPTE registers imferno reads the header metadata with, or is registered for a scheme other than DMS-1 (ST 380), the cryptographic framework (ST 429-6), the text-based framework (RP 2057) and the EIDR framework. The Preface DescriptiveSchemes batch then has to hold a label other than those of these public schemes (060e2b34.0401010x.0d010401.01, .02, .04 and .05). Which label names which private scheme cannot be told. An extension to DMS-1 is not recognised: the items and sets it adds are not in the registers and are left out of the header metadata imferno reads."
+    "Checked on the DM Framework of every DM Segment of the header metadata. A framework is taken as one of a private or application-defined scheme when its set is not in the SMPTE registers imferno reads the header metadata with, or is registered for a scheme other than DMS-1 (ST 380), the cryptographic framework (ST 429-6), the text-based framework (RP 2057) and the EIDR framework. The Preface DescriptiveSchemes batch then has to hold a label other than those of these public schemes (060e2b34.0401010x.0d010401.01, .02, .04 and .05). Which label names which private scheme cannot be told. A DMS-1 framework is taken as extended when one of its sets (a set of the DMS-1 classes, 060e2b34.027f0101.0d010401.01) carries an item that the SMPTE Groups register does not list for its class, or strong-references a set of a class the registers do not know; ST 380 has one edition (2004), so anything else in a DMS-1 framework is an extension. Such a file also needs a label other than those of the public schemes. Sets of an extension that are only referenced from other extension sets are not followed."
 );
 
 rule!(
@@ -420,7 +429,7 @@ rule!(
     AudioEssenceNotClipWrapped, Audio, Shall, "5.1.1",
     "An IMF Essence Component shall be clip wrapped for audio essence, per the designated GC (§5.1.1 item 4).",
     "An IAB track file whose essence partition holds one GC Sound element per frame.",
-    "Told from the essence: a clip-wrapped file holds all of its essence in one essence element. Reported when the essence elements are Generic Container sound elements (key byte 13 06h or 16h, also inside an encrypted triplet) and there is more than one of them. PCM audio whose essence container label names a frame-wrapped mapping is PcmAudioNotClipWrapped instead."
+    "Read from the essence: a clip-wrapped file holds all of its essence in one essence element. Reported when the essence elements are Generic Container sound elements (key byte 13 06h or 16h, including inside an encrypted triplet) and there is more than one of them. PCM audio whose essence container label names a frame-wrapped mapping is PcmAudioNotClipWrapped instead."
 );
 
 rule!(
@@ -428,7 +437,7 @@ rule!(
     DataNotClipOrFrameWrapped, Container, Shall, "5.1.1",
     "An IMF Essence Component shall be clip wrapped or frame wrapped for data essence, per the designated GC (§5.1.1 item 5).",
     "A data track file with 2 400 GC Data elements whose index tables index 1 200 edit units.",
-    "Told from the essence: clip-wrapped data is one essence element; frame-wrapped data is one essence element per edit unit. Reported when the essence elements are Generic Container data elements (key byte 13 07h or 17h, also inside an encrypted triplet), there is more than one of them, and their number differs from the edit units the index tables index (the index entries of a variable bit rate index; for a constant bit rate index, every element has to be EditUnitByteCount bytes long, key and length included). Not checked without an index table."
+    "Read from the essence: clip-wrapped data is one essence element; frame-wrapped data is one essence element per edit unit. Reported when the essence elements are Generic Container data elements (key byte 13 07h or 17h, including inside an encrypted triplet), there is more than one of them, and their number differs from the edit units the index tables index (the index entries of a variable bit rate index; for a constant bit rate index, every element has to be EditUnitByteCount bytes long, key and length included). Not checked without an index table."
 );
 
 rule!(

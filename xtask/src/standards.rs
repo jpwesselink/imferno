@@ -739,60 +739,145 @@ fn status_text(r: &Req, spec: Spec, edition: &'static str) -> (&'static str, Str
                     .join(", ")
             )
         };
-        let derived = if r.open.is_empty() {
-            format!("Worked out from {label}{except}: all checked")
-        } else {
-            format!(
-                "Worked out from {label}{except}; not checked there: {}",
-                r.open
-                    .iter()
-                    .map(|c| format!("§{c}"))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )
-        };
-        detail = if detail.starts_with("Derived from") && !codes.is_empty() {
-            format!("{derived}; also {}", codes.join(", "))
-        } else if detail.is_empty() || detail.starts_with("Derived from") {
-            derived
-        } else {
-            format!("{detail}. {derived}")
-        };
+        let brought = requirements::incorporated(r);
+        let derived = format!(
+            "Brings in {label}{except}, whose requirements are counted on its own page: {}",
+            brought_summary(&brought)
+        );
+        detail = derived_with_own(r, &codes, detail, derived);
     }
     if !r.of.is_empty() {
-        let of =
-            r.of.iter()
-                .map(|c| format!("§{c}"))
-                .collect::<Vec<_>>()
-                .join(", ");
-        let derived = if r.open.is_empty() {
-            format!("Worked out from {of}: all checked")
-        } else {
-            format!(
-                "Worked out from {of}; not checked: {}",
-                r.open
-                    .iter()
-                    .map(|c| format!("§{c}"))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )
-        };
-        detail = match r.status {
-            // The derived reason only repeats what this line says.
-            Coverage::NotChecked(reason) | Coverage::NotMachineCheckable(reason)
-                if reason.starts_with("derived from") =>
-            {
-                if codes.is_empty() {
-                    derived
-                } else {
-                    format!("{derived}; also {}", codes.join(", "))
-                }
-            }
-            _ if detail.is_empty() => derived,
-            _ => format!("{detail}. {derived}"),
-        };
+        let all = reqs(spec, edition);
+        let parts = requirements::named(&all, r);
+        let derived = parts_text(r, &parts, spec, edition);
+        detail = derived_with_own(r, &codes, detail, derived);
     }
     (r.status.label(), detail)
+}
+
+/// The detail of a derived requirement: what it adds of its own (its own
+/// reason or rules), then `derived`.
+fn derived_with_own(r: &Req, codes: &[String], detail: String, derived: String) -> String {
+    match r.status {
+        // The derived reason only repeats what `derived` says.
+        Coverage::NotChecked(reason) | Coverage::NotMachineCheckable(reason)
+            if reason.starts_with("derived from") || reason.starts_with("worked out") =>
+        {
+            if codes.is_empty() {
+                derived
+            } else {
+                format!("{derived} Its own part: {}", codes.join(", "))
+            }
+        }
+        _ if detail.is_empty() => derived,
+        _ => format!("{detail}. {derived}"),
+    }
+}
+
+/// Rule names as the requirement pages show them in a derived row.
+fn rule_names(rules: &[&str]) -> String {
+    rules
+        .iter()
+        .map(|n| format!("`{n}`"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// What a requirement that names other clauses (`of`) is made of: the
+/// rules of its parts that are checked, then each part that is not
+/// checked or only in part, with its reason.
+fn parts_text(r: &Req, parts: &[&Req], _spec: Spec, _edition: &str) -> String {
+    let of =
+        r.of.iter()
+            .map(|c| format!("§{c}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+    let mut checked: Vec<&str> = Vec::new();
+    let mut open: Vec<String> = Vec::new();
+    for q in parts {
+        match q.status {
+            Coverage::Checked => {
+                for n in q.rules {
+                    if !checked.contains(n) {
+                        checked.push(n);
+                    }
+                }
+            }
+            Coverage::Xsd => {
+                if !checked.contains(&"the XML schema") {
+                    checked.push("the XML schema");
+                }
+            }
+            Coverage::NotChecked(reason) | Coverage::NotMachineCheckable(reason) => {
+                let how = match (q.status, q.rules.is_empty()) {
+                    (Coverage::NotMachineCheckable(_), true) => "not machine-checkable".to_string(),
+                    (Coverage::NotMachineCheckable(_), false) => format!(
+                        "in part by {}, the rest not machine-checkable",
+                        rule_names(q.rules)
+                    ),
+                    (_, true) => "not checked".to_string(),
+                    (_, false) => format!("in part by {}", rule_names(q.rules)),
+                };
+                let reason = match q.inc {
+                    // Its own row says what it brings in.
+                    Some(inc) => format!("brings in {}, see that row", inc.label()),
+                    None => reason.to_string(),
+                };
+                open.push(format!("§{} #{} {how}: {reason}", q.clause, q.n));
+            }
+            Coverage::NotApplicable(_) => {}
+        }
+    }
+    let names = checked
+        .iter()
+        .map(|n| {
+            if *n == "the XML schema" {
+                n.to_string()
+            } else {
+                format!("`{n}`")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    match (checked.is_empty(), open.is_empty()) {
+        (_, true) => format!("Checked through {of} ({names})."),
+        (true, false) => format!("Through {of}, which is open: {}.", open.join("; ")),
+        (false, false) => format!(
+            "Checked through {of} ({names}), except {}.",
+            open.join("; ")
+        ),
+    }
+}
+
+/// How much of an incorporated edition's requirements is covered, with
+/// the clauses that are open.
+fn brought_summary(brought: &[Req]) -> String {
+    let c = Counts::of(brought, |_| true);
+    let clauses = |pick: &dyn Fn(&Req) -> bool| {
+        let mut out: Vec<String> = Vec::new();
+        for q in brought.iter().filter(|q| pick(q)) {
+            let c = format!("§{}", q.clause);
+            if !out.contains(&c) {
+                out.push(c);
+            }
+        }
+        out.join(", ")
+    };
+    let mut s = format!("{} of {} covered", c.covered(), c.applicable());
+    let part = clauses(&|q| matches!(q.status, Coverage::NotChecked(_)) && !q.rules.is_empty());
+    let none = clauses(&|q| matches!(q.status, Coverage::NotChecked(_)) && q.rules.is_empty());
+    let nmc = clauses(&|q| matches!(q.status, Coverage::NotMachineCheckable(_)));
+    for (what, list) in [
+        ("checked in part", part),
+        ("not checked", none),
+        ("not machine-checkable", nmc),
+    ] {
+        if !list.is_empty() {
+            s.push_str(&format!("; {what}: {list}"));
+        }
+    }
+    s.push('.');
+    s
 }
 
 /// The line under an edition's table for the not-applicable sentences.
@@ -890,12 +975,12 @@ fn tests_per_rule(scan: &Scan, rows: &[&traceability::Row]) -> String {
 fn requirement_page(spec: Spec, scan: &Scan, all_rows: &[traceability::Row]) -> String {
     let doc = doc_of(spec);
     let mut s = format!(
-        "---\ntitle: {doc} requirements\ndescription: Every requirement of each edition of {doc} and whether imferno checks it.\n---\n\n\
+        "---\ntitle: {doc} requirements\ndescription: Every requirement of each edition of {doc} and whether imferno checks it.\npageType: doc-wide\noutline: false\n---\n\n\
          # {doc} requirements\n\n\
          Every requirement of each edition of {doc}, counted as described under\n\
          [Requirement coverage](/reference/standards#requirement-coverage), and how\n\
          imferno covers it. The descriptions are imferno's own short summaries;\n\
-         the standard is the authority. The Tests column counts the tests that\n\
+         the standard is the authority. The Tests line under the rules counts the tests that\n\
          assert the requirement's rules fire, naming that edition or no edition;\n\
          [Tests per rule](#tests-per-rule) lists them (see\n\
          [How to verify](/reference/standards#how-to-verify)).\n"
@@ -906,9 +991,9 @@ fn requirement_page(spec: Spec, scan: &Scan, all_rows: &[traceability::Row]) -> 
         let w = Counts::should(&r);
         s.push_str(&format!(
             "\n## {ed}\n\n\
-             Shall: {} of {} checkable requirements covered ({} by rules, {} by the schema), \
+             Shall and shall not: {} of {} checkable requirements covered ({} by rules, {} by the schema), \
              {} not covered, {} not machine-checkable.\n\
-             Should: {} of {} checkable covered, {} not covered, {} not machine-checkable.\n",
+             Should and should not: {} of {} checkable covered, {} not covered, {} not machine-checkable.\n",
             c.covered(),
             c.checkable(),
             c.checked,
@@ -950,8 +1035,11 @@ fn requirement_page(spec: Spec, scan: &Scan, all_rows: &[traceability::Row]) -> 
             ));
         }
         s.push('\n');
-        s.push_str("| Clause | # | Strength | Requirement | Status | Rules or reason | Tests |\n");
-        s.push_str("|---|---|---|---|---|---|---|\n");
+        // Clause, number and strength share the first column, and the
+        // test count goes under the rules, so that the requirement and
+        // its rules or reason get the width.
+        s.push_str("| Clause | Requirement | Status | Rules or reason |\n");
+        s.push_str("|---|---|---|---|\n");
         // Definitions and requirements on software, processes or other
         // specifications stay in the lists (the comparison with the spec
         // texts needs them) but are not shown, only counted in one line.
@@ -961,15 +1049,23 @@ fn requirement_page(spec: Spec, scan: &Scan, all_rows: &[traceability::Row]) -> 
         {
             let q = &row.req;
             let (status, detail) = status_text(q, spec, ed);
+            let tests = tests_cell(scan, row);
+            let tests = if tests.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "<br/><span className=\"req-tests-count\">Tests: [{tests}](#tests-per-rule)</span>"
+                )
+            };
             s.push_str(&format!(
-                "| {} | {} | {} | {} | {} | {} | {} |\n",
+                "| <span className=\"req-clause\">{}&nbsp;#{}</span><br/><span className=\"req-strength\">{}</span> | {} | {} | {}{} |\n",
                 q.clause,
                 q.n,
                 q.strength.label(),
                 cell(q.summary),
                 status,
                 cell(&detail),
-                tests_cell(scan, row)
+                tests
             ));
         }
         let na = c.not_applicable + w.not_applicable;
@@ -1104,6 +1200,83 @@ mod tests {
                 ROWS.iter().any(|r| r.spec == Some(spec)),
                 "{spec} has no row in the standards table"
             );
+        }
+    }
+
+    /// The numbers above each edition's table are the counts of its rows:
+    /// shall and shall-not rows for the first line, should and should-not
+    /// rows for the second, and the not-applicable sentences in the "Not
+    /// listed" line.
+    #[test]
+    fn summary_numbers_match_the_rows_shown() {
+        let nums = |line: &str| -> Vec<usize> {
+            line.split(|c: char| !c.is_ascii_digit())
+                .filter_map(|w| w.parse().ok())
+                .collect()
+        };
+        let scan = crate::test_scan::Scan::default();
+        for (stem, page) in requirement_pages(&scan) {
+            for section in page.split("\n## ").skip(1) {
+                let ed = section.lines().next().unwrap_or_default();
+                if !section.contains("| Clause |") {
+                    continue;
+                }
+                let line = |prefix: &str| {
+                    section
+                        .lines()
+                        .find(|l| l.starts_with(prefix))
+                        .map(nums)
+                        .unwrap_or_else(|| panic!("{stem} {ed}: no {prefix} line"))
+                };
+                // covered, checkable, by rules, by schema, not covered, nmc
+                let shall = line("Shall and shall not:");
+                // covered, checkable, not covered, nmc
+                let should = line("Should and should not:");
+                let mut rows: [[usize; 4]; 2] = [[0; 4]; 2];
+                for l in section.lines().filter(|l| l.starts_with("| <span")) {
+                    let cells: Vec<&str> = l.split(" | ").collect();
+                    let g = usize::from(cells[0].contains("req-strength\">should"));
+                    let k = match cells[2] {
+                        "Checked" => 0,
+                        "Schema" => 1,
+                        "Not checked" => 2,
+                        "Not machine-checkable" => 3,
+                        other => panic!("{stem} {ed}: status {other}"),
+                    };
+                    rows[g][k] += 1;
+                }
+                let [r, w] = rows;
+                assert_eq!(
+                    shall,
+                    [r[0] + r[1], r[0] + r[1] + r[2], r[0], r[1], r[2], r[3]],
+                    "{stem} {ed}: shall line against its rows"
+                );
+                assert_eq!(
+                    should,
+                    [w[0] + w[1], w[0] + w[1] + w[2], w[2], w[3]],
+                    "{stem} {ed}: should line against its rows"
+                );
+                let reqs = requirements::requirements(
+                    requirements::SPECS_COVERED
+                        .iter()
+                        .copied()
+                        .find(|s| requirements_slug(*s) == stem)
+                        .expect("spec of the page"),
+                    ed,
+                )
+                .expect("edition");
+                let na = reqs
+                    .iter()
+                    .filter(|q| matches!(q.status, Coverage::NotApplicable(_)))
+                    .count();
+                let listed = section
+                    .lines()
+                    .find(|l| l.contains("Not listed:"))
+                    .map(nums)
+                    .and_then(|n| n.first().copied())
+                    .unwrap_or(0);
+                assert_eq!(listed, na, "{stem} {ed}: not-listed line");
+            }
         }
     }
 

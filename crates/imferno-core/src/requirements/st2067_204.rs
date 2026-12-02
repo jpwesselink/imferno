@@ -70,7 +70,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["7.1"], Shall, "An Operational Mode defines a set of constraints", SPECS),
     na(&["7.1"], Shall, "Those constraints apply to a Virtual Track and its Track Files", DEF),
     na(&["7.1"], Shall, "Each Operational Mode is identified by a predefined URI", SPECS),
-    part(&["7.1"], Shall, "An ADM Audio Virtual Track conforms to an Operational Mode", "the Operational Mode A constraints of §7.2.2 are not checked (they need the ADM metadata and the ST 2131 SubDescriptors); a mode defined elsewhere is not known to imferno and is reported as not checked", &["OperationalModeUnknown", "OperationalModeNotRecognized"]),
+    part(&["7.1"], Shall, "An ADM Audio Virtual Track conforms to an Operational Mode", "the Operational Mode A constraints of §7.2.2 are not checked (they need the ADM metadata and the ST 2131 SubDescriptors); imferno does not know modes defined elsewhere and reports them as not checked", &["OperationalModeUnknown", "OperationalModeNotRecognized"]),
     nc(&["7.2.2"], Shall, "Mode A: the ADM metadata defines at least one audioProgramme", ADM),
     nc(&["7.2.2"], Shall, "Mode A: the Track File holds all audio samples its ADM entities need", ADM),
     nc(&["7.2.2"], Shall, "Mode A: exactly one label per audioProgramme of the ADM metadata", ADM),

@@ -7,8 +7,8 @@
         "edition": "2013",
         "incorporated": [
           {
-            "checkable": 56,
-            "checked": 43,
+            "checkable": 62,
+            "checked": 41,
             "clause": "5.1.1",
             "doc": "ST 2067-5:2013"
           }
@@ -24,8 +24,8 @@
         "edition": "2016",
         "incorporated": [
           {
-            "checkable": 56,
-            "checked": 43,
+            "checkable": 62,
+            "checked": 41,
             "clause": "5.1.1",
             "doc": "ST 2067-5:2013"
           }
@@ -41,8 +41,8 @@
         "edition": "2020",
         "incorporated": [
           {
-            "checkable": 60,
-            "checked": 47,
+            "checkable": 65,
+            "checked": 45,
             "clause": "5.1.1",
             "doc": "ST 2067-5:2020"
           }
@@ -98,22 +98,22 @@
   {
     "coverage": [
       {
-        "checkable": 56,
-        "checked": 43,
+        "checkable": 62,
+        "checked": 41,
         "edition": "2013",
         "link": "reference/requirements/st2067-5#2013",
-        "notApplicable": 21,
-        "notChecked": 13,
-        "notMachineCheckable": 5
+        "notApplicable": 18,
+        "notChecked": 21,
+        "notMachineCheckable": 2
       },
       {
-        "checkable": 60,
-        "checked": 47,
+        "checkable": 65,
+        "checked": 45,
         "edition": "2020",
         "link": "reference/requirements/st2067-5#2020",
-        "notApplicable": 25,
-        "notChecked": 13,
-        "notMachineCheckable": 5
+        "notApplicable": 23,
+        "notChecked": 20,
+        "notMachineCheckable": 2
       }
     ],
     "doc": "ST 2067-5",

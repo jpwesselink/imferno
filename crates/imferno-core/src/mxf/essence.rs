@@ -2027,6 +2027,29 @@ mod tests {
         );
     }
 
+    /// ST 2067-5:2013 §5.1.8 (through ST 2067-2:2016): PCM audio is
+    /// clip-wrapped.
+    #[test]
+    fn frame_wrapped_pcm_is_reported_under_2013() {
+        let mut frame = WAV_CLIP;
+        frame[14] = 0x01;
+        let descriptor = vec![format!("urn:smpte:ul:{}", format_ul(&frame))];
+        let issues: Vec<ValidationIssue> = validate_mxf_essence_from_reader(
+            Ok(std::io::Cursor::new(track_file(0x04, 1, &[frame], false))),
+            Path::new("t.mxf"),
+            St2067_2Edition::V2016,
+            St377_1Edition::V2011,
+            Some(&descriptor),
+        )
+        .into_iter()
+        .filter(|i| i.severity != Severity::Info)
+        .collect();
+        assert_eq!(
+            codes(&issues),
+            ["ST2067-5:2013:5.1.8/PcmAudioNotClipWrapped"]
+        );
+    }
+
     /// ST 2067-5 §5.1.8: PCM audio is clip-wrapped.
     #[test]
     fn frame_wrapped_pcm_is_reported() {

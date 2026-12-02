@@ -4797,8 +4797,12 @@ impl Imferno {
                             let indexed = reader().ok().and_then(|mut r| {
                                 crate::mxf::partitions::indexed_edit_units(&mut r)
                             });
+                            let raw = reader().ok().and_then(|mut r| {
+                                crate::mxf::essence_component::raw_sets(&mut r)
+                            });
                             for issue in crate::mxf::essence_component::check_header_metadata(
                                 &regxml,
+                                raw.as_ref(),
                                 path,
                                 st2067_5_ed,
                             )
@@ -6528,6 +6532,12 @@ mod tests {
         // ST 2067-20:2016 Table 7 (applied by ST 2067-21:2016 §4.1) requires.
         rules.set_raw(
             "ST2067-20/DisplayF2Offset".to_string(),
+            crate::diagnostics::rules::RuleSeverity::Off,
+        );
+        // Its Track Files leave the Generation UID out of their header
+        // metadata sets, which ST 2067-5 §5.3.1 asks of every set.
+        rules.set_raw(
+            "ST2067-5/GenerationIdMissing".to_string(),
             crate::diagnostics::rules::RuleSeverity::Off,
         );
         ValidationOptions {

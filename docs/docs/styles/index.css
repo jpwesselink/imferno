@@ -73,9 +73,43 @@ html:not(.rp-dark) .version-banner {
 
 /* Requirement pages: long test names (crates/…/file.rs:test_name) wrap
    instead of widening the page on a phone */
+/* (Rspress styles inline code more specifically, hence !important.) */
 td code,
+details code,
 .req-tests code {
-  overflow-wrap: anywhere;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  white-space: normal !important;
+}
+
+/* Requirement tables: clause, number and strength in one narrow first
+   column; the requirement and the rules or reason take the width. */
+.req-clause {
+  white-space: nowrap;
+}
+
+.req-strength,
+.req-tests-count {
+  color: var(--rp-c-text-2);
+  font-size: 13px;
+}
+
+.rp-doc td:has(> .req-clause) {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.rp-doc table:has(.req-clause) td,
+.rp-doc table:has(.req-clause) th {
+  min-width: 0;
+}
+
+.rp-doc table:has(.req-clause) td:nth-child(2) {
+  min-width: 12rem;
+}
+
+.rp-doc table:has(.req-clause) td:nth-child(4) {
+  min-width: 16rem;
 }
 
 .req-tests details,

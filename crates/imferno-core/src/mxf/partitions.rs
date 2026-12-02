@@ -734,6 +734,12 @@ struct Element {
     total: u64,
     /// Bytes of the value.
     len: u64,
+    /// For an encrypted triplet: the length of the plaintext element's
+    /// value, its Source Length (ST 429-6), when it can be read. `total`
+    /// and `len` are then those of the triplet, not of the essence.
+    source_len: Option<u64>,
+    /// An encrypted triplet.
+    encrypted: bool,
 }
 
 /// The type an essence element key names (see [`Element::ty`]).
@@ -756,10 +762,12 @@ fn is_encrypted_triplet_key(key: &[u8; 16]) -> bool {
     key[..5] == [0x06, 0x0e, 0x2b, 0x34, 0x02] && key[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x7e]
 }
 
-/// The Source Key of the encrypted triplet whose value starts at `at` and
-/// is `len` bytes long: its third item, after the Context ID and the
-/// Plaintext Offset (ST 429-6). Each item is BER-length prefixed.
-fn triplet_source_key<R: Read + Seek>(r: &mut R, at: u64, len: u64) -> Option<[u8; 16]> {
+/// The Source Key and the Source Length of the encrypted triplet whose
+/// value starts at `at` and is `len` bytes long: its third and fourth
+/// items, after the Context ID and the Plaintext Offset (ST 429-6). Each
+/// item is BER-length prefixed. The Source Length is `None` when it cannot
+/// be read.
+fn triplet_source<R: Read + Seek>(r: &mut R, at: u64, len: u64) -> Option<([u8; 16], Option<u64>)> {
     r.seek(SeekFrom::Start(at)).ok()?;
     let mut used = 0u64;
     for _ in 0..2 {
@@ -776,7 +784,17 @@ fn triplet_source_key<R: Read + Seek>(r: &mut R, at: u64, len: u64) -> Option<[u
     }
     let mut key = [0u8; 16];
     r.read_exact(&mut key).ok()?;
-    Some(key)
+    used = used.checked_add(size)?.checked_add(16)?;
+    let source_len = (|| {
+        let (n, size) = read_ber(r)?;
+        if n != 8 || used.checked_add(size)?.checked_add(8)? > len {
+            return None;
+        }
+        let mut v = [0u8; 8];
+        r.read_exact(&mut v).ok()?;
+        Some(u64::from_be_bytes(v))
+    })();
+    Some((key, source_len))
 }
 
 /// The essence elements in the essence partitions, in file order, fill
@@ -818,15 +836,19 @@ fn essence_elements<R: Read + Seek>(r: &mut R, packs: &[Pack]) -> Option<Vec<Ele
                 return None;
             }
             if !is_fill_key(&key) && !is_system_item_key(&key) {
-                let ty = if is_encrypted_triplet_key(&key) {
-                    triplet_source_key(r, value_at, len).and_then(|k| element_type(&k))
+                let encrypted = is_encrypted_triplet_key(&key);
+                let (ty, source_len) = if encrypted {
+                    triplet_source(r, value_at, len)
+                        .map_or((None, None), |(k, n)| (element_type(&k), n))
                 } else {
-                    element_type(&key)
+                    (element_type(&key), None)
                 };
                 out.push(Element {
                     ty,
                     total: next - pos,
                     len,
+                    source_len,
+                    encrypted,
                 });
             }
             pos = next;
@@ -894,8 +916,10 @@ pub fn indexed_edit_units<R: Read + Seek>(r: &mut R) -> Option<(i64, (i64, i64))
         if cbr.iter().any(|n| u64::from(*n) != eubc) {
             return None;
         }
+        // The size of an encrypted triplet is not that of the element it
+        // carries, so encrypted essence is not compared.
         let elements = essence_elements(r, &l.packs)?;
-        if elements.is_empty() || elements.iter().any(|e| e.total != eubc) {
+        if elements.is_empty() || elements.iter().any(|e| e.encrypted || e.total != eubc) {
             return None;
         }
         return Some((i64::try_from(elements.len()).ok()?, rate));
@@ -1051,7 +1075,9 @@ pub fn check_essence_component<R: Read + Seek>(
                         .iter()
                         .any(|p| p.at == s.partition && p.kind == 0x04)
                 }) {
-                    "the index table is in the footer partition, not in a body partition"
+                    "the index table is only in the footer partition; it also has to be in a \
+                     body partition of its own (a copy in the footer, which ST 429-5 requires for \
+                     timed text, is fine)"
                         .to_string()
                 } else {
                     "no body partition holds the index table on its own".to_string()
@@ -1188,7 +1214,7 @@ pub fn check_essence_component<R: Read + Seek>(
                 misplaced.push((s, indexed));
             }
         }
-        let apart: Vec<String> = misplaced
+        let mut apart: Vec<String> = misplaced
             .into_iter()
             .filter(|(s, _)| !placed.contains(&(s.index_sid, s.start, s.duration)))
             .map(|(s, indexed)| {
@@ -1201,6 +1227,27 @@ pub fn check_essence_component<R: Read + Seek>(
                 )
             })
             .collect();
+        // A constant bit rate index table segment indexes the whole
+        // essence, so the check above is met by one copy; Table 4 still
+        // has an index partition lead or follow at each partition point.
+        if frame_wrapped(&labels) && cbr && !vbr && essence.len() > 1 {
+            for e in &essence {
+                let Some(k) = others.iter().position(|p| p.at == e.at) else {
+                    continue;
+                };
+                let indexes = |i: Option<usize>| {
+                    i.and_then(|i| others.get(i))
+                        .is_some_and(|p| p.index_byte_count > 0)
+                };
+                if !indexes(k.checked_sub(1)) && !indexes(Some(k + 1)) {
+                    apart.push(format!(
+                        "the essence partition at byte {} has no index partition just before or \
+                         just after it",
+                        e.at.saturating_sub(l.header_at)
+                    ));
+                }
+            }
+        }
         if !apart.is_empty() {
             let n = apart.len();
             add(
@@ -1277,13 +1324,18 @@ pub fn check_essence_component<R: Read + Seek>(
             (true, _) => indexed
                 .filter(|n| u64::try_from(*n).ok() != Some(elements.len() as u64))
                 .map(|n| format!("the index tables index {n} edit units")),
-            (false, Some(size)) => elements.iter().find(|e| e.total != size).map(|e| {
-                format!(
-                    "an element is {} bytes long, key and length included, not the \
+            // An encrypted triplet is not the size of the element it
+            // carries: left out.
+            (false, Some(size)) => elements
+                .iter()
+                .find(|e| !e.encrypted && e.total != size)
+                .map(|e| {
+                    format!(
+                        "an element is {} bytes long, key and length included, not the \
                          EditUnitByteCount {size}",
-                    e.total
-                )
-            }),
+                        e.total
+                    )
+                }),
             (false, None) => None,
         };
         if let Some(wrong) = wrong {
@@ -1303,7 +1355,14 @@ pub fn check_essence_component<R: Read + Seek>(
     // An index table that claims a constant bit rate has to fit the essence.
     if only(0x06) && !pcm_audio(&labels) && !vbr {
         if let Some(size) = cbr_size {
+            // For an encrypted element, the length of the plaintext value
+            // (its Source Length); not compared when that cannot be read.
             let wrong = if let [clip] = elements[..] {
+                let clip_len = if clip.encrypted {
+                    clip.source_len
+                } else {
+                    Some(clip.len)
+                };
                 // The edit units the segments give: the end of the last
                 // one (a segment repeated in the footer is counted once).
                 let total = l
@@ -1314,28 +1373,29 @@ pub fn check_essence_component<R: Read + Seek>(
                     .max()
                     .and_then(|n| u64::try_from(n).ok())
                     .filter(|n| *n > 0);
-                match total.and_then(|n| n.checked_mul(size)) {
-                    Some(expected) if expected != clip.len => Some(format!(
-                        "the essence element is {} bytes long, not {expected} ({} edit units of \
-                         {size} bytes)",
-                        clip.len,
+                match (clip_len, total.and_then(|n| n.checked_mul(size))) {
+                    (Some(len), Some(expected)) if expected != len => Some(format!(
+                        "the essence element is {len} bytes long, not {expected} ({} edit units \
+                         of {size} bytes)",
                         expected / size
                     )),
-                    None if !clip.len.is_multiple_of(size) => Some(format!(
-                        "the essence element is {} bytes long, not a multiple of the \
-                         EditUnitByteCount {size}",
-                        clip.len
+                    (Some(len), None) if !len.is_multiple_of(size) => Some(format!(
+                        "the essence element is {len} bytes long, not a multiple of the \
+                         EditUnitByteCount {size}"
                     )),
                     _ => None,
                 }
             } else {
-                elements.iter().find(|e| e.total != size).map(|e| {
-                    format!(
+                elements
+                    .iter()
+                    .find(|e| !e.encrypted && e.total != size)
+                    .map(|e| {
+                        format!(
                         "an essence element is {} bytes long, key and length included, not the \
                          EditUnitByteCount {size}",
                         e.total
                     )
-                })
+                    })
             };
             if let Some(wrong) = wrong {
                 add(
@@ -2375,30 +2435,161 @@ mod tests {
         );
     }
 
+    /// An encrypted triplet (ST 429-6) carrying an element of type `ty`
+    /// whose value is `source_len` bytes, with `cipher` bytes of encrypted
+    /// source.
+    fn encrypted(ty: u8, source_len: u64, cipher: usize) -> Vec<u8> {
+        let mut v = Vec::new();
+        for item in [
+            &[7u8; 16][..],
+            &[0u8; 8][..],
+            &element_key(ty)[..],
+            &source_len.to_be_bytes()[..],
+            &vec![0u8; cipher][..],
+        ] {
+            v.push(0x83);
+            v.extend_from_slice(&(item.len() as u32).to_be_bytes()[1..]);
+            v.extend_from_slice(item);
+        }
+        let mut out = Vec::new();
+        let key = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x04, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x7e,
+            0x01, 0x00,
+        ];
+        klv(&mut out, &key, &v);
+        out
+    }
+
+    /// §5.1.8 and §5.1.1 item 5: the sizes compared with EditUnitByteCount
+    /// are those of the plaintext, not of the encrypted triplets.
+    #[test]
+    fn st2067_5_encrypted_essence_sizes_are_those_of_the_plaintext() {
+        for (ed, audio, data) in [
+            (
+                V2013,
+                "ST2067-5:2013:5.1.8/AudioIndexNotVariable",
+                "ST2067-5:2013:5.1.1/DataNotClipOrFrameWrapped",
+            ),
+            (
+                V2020,
+                "ST2067-5:2020:5.1.8/AudioIndexNotVariable",
+                "ST2067-5:2020:5.1.1/DataNotClipOrFrameWrapped",
+            ),
+        ] {
+            // Clip-wrapped audio: 10 plaintext bytes in a larger triplet fit
+            // 2 edit units of 5 bytes; 15 do not.
+            let clip = |source_len: u64| {
+                ec_codes_of(
+                    clip_file(IAB, encrypted(0x16, source_len, 48), cbr_segment(5, 2)),
+                    ed,
+                )
+            };
+            assert!(!clip(10).iter().any(|c| c == audio), "{:?}", clip(10));
+            assert!(clip(15).iter().any(|c| c == audio), "{:?}", clip(15));
+            // Frame-wrapped data in triplets: their size is not the
+            // EditUnitByteCount of the plaintext elements, and is not
+            // compared.
+            let frames = [0; 3].map(|_| encrypted(0x17, 1, 16)).concat();
+            let codes = ec_codes_of(clip_file(J2K_FRAME, frames, cbr_segment(21, 0)), ed);
+            assert!(!codes.iter().any(|c| c == data), "{codes:?}");
+        }
+    }
+
+    /// §5.1.6 Table 4 (index_strategy_frame): with a constant bit rate index
+    /// table, an index partition still leads or follows each essence
+    /// partition. Both editions.
+    #[test]
+    fn st2067_5_frame_wrapped_cbr_has_an_index_partition_at_each_partition_point() {
+        let layout = |index_after: &[bool]| {
+            let mut parts = vec![part(0x02, 0, 0, vec![], vec![])];
+            for (i, with) in index_after.iter().enumerate() {
+                parts.push(part(0x03, 1, i as u64 * 42, vec![], elements(0x15, 2, 1)));
+                if *with {
+                    parts.push(part(0x03, 0, 0, cbr_segment(21, 0), vec![]));
+                }
+            }
+            parts.push(part(0x04, 0, 0, vec![], vec![]));
+            file_with(&parts, J2K_FRAME)
+        };
+        for (ed, code) in [
+            (V2013, "ST2067-5:2013:5.1.6/IndexPartitionNotAdjacent"),
+            (V2020, "ST2067-5:2020:5.1.6/IndexPartitionNotAdjacent"),
+        ] {
+            let codes = ec_codes_of(layout(&[true, false, false]), ed);
+            assert!(codes.iter().any(|c| c == code), "{codes:?}");
+            let codes = ec_codes_of(layout(&[true, true, true]), ed);
+            assert!(!codes.iter().any(|c| c == code), "{codes:?}");
+        }
+    }
+
+    /// §5.1.5 with ST 429-5: an IMF timed text file has its index table in
+    /// a body partition (ST 2067-5) and in the footer (ST 429-5).
+    #[test]
+    fn st2067_5_timed_text_index_in_body_and_footer_passes() {
+        for ed in [V2013, V2020] {
+            let bytes = file_with(
+                &[
+                    part(0x02, 0, 0, vec![], vec![]),
+                    part(0x03, 1, 0, vec![], elements(0x17, 1, 9)),
+                    part(0x03, 0, 0, segment(0, &[0]), vec![]),
+                    part(0x04, 0, 0, segment(0, &[0]), vec![]),
+                ],
+                TIMED_TEXT,
+            );
+            let codes = ec_codes_of(bytes, ed);
+            assert!(codes.is_empty(), "{codes:?}");
+        }
+    }
+
+    /// §5.3: the durations are compared with frame-wrapped constant bit
+    /// rate essence too.
+    #[test]
+    fn st2067_5_frame_wrapped_cbr_duration_is_compared() {
+        let bytes = clip_file(J2K_FRAME, elements(0x15, 5, 1), cbr_segment(21, 0));
+        let indexed = indexed_edit_units(&mut Cursor::new(bytes));
+        assert_eq!(indexed, Some((5, (24, 1))));
+        let regxml = |duration: u32| {
+            format!(
+                "<r0:Preface><r1:PrimaryPackage>urn:fp</r1:PrimaryPackage><r1:ContentStorageObject><r0:ContentStorage><r1:Packages>\
+                 <r0:MaterialPackage><r1:PackageID>urn:mp</r1:PackageID><r1:PackageTracks><r0:TimelineTrack>\
+                 <r1:EditRate>24/1</r1:EditRate><r1:TrackSegment><r0:Sequence>\
+                 <r1:ComponentDataDefinition>urn:smpte:ul:060e2b34.04010101.01030202.01000000</r1:ComponentDataDefinition>\
+                 <r1:ComponentLength>5</r1:ComponentLength><r1:ComponentObjects><r0:SourceClip>\
+                 <r1:ComponentLength>5</r1:ComponentLength><r1:SourcePackageID>urn:fp</r1:SourcePackageID>\
+                 </r0:SourceClip></r1:ComponentObjects></r0:Sequence></r1:TrackSegment></r0:TimelineTrack>\
+                 </r1:PackageTracks></r0:MaterialPackage>\
+                 <r0:SourcePackage><r1:PackageID>urn:fp</r1:PackageID><r1:PackageTracks><r0:TimelineTrack>\
+                 <r1:EditRate>24/1</r1:EditRate><r1:TrackSegment><r0:Sequence>\
+                 <r1:ComponentDataDefinition>urn:smpte:ul:060e2b34.04010101.01030202.01000000</r1:ComponentDataDefinition>\
+                 <r1:ComponentLength>{duration}</r1:ComponentLength></r0:Sequence></r1:TrackSegment></r0:TimelineTrack>\
+                 </r1:PackageTracks></r0:SourcePackage></r1:Packages></r0:ContentStorage></r1:ContentStorageObject></r0:Preface>"
+            )
+        };
+        for (ed, code) in [
+            (V2013, "ST2067-5:2013:5.3/DurationNotAccurate"),
+            (V2020, "ST2067-5:2020:5.3/DurationNotAccurate"),
+        ] {
+            let codes = |d: u32| {
+                crate::mxf::essence_component::check_durations(
+                    &regxml(d),
+                    indexed,
+                    Path::new("a.mxf"),
+                    ed,
+                )
+                .into_iter()
+                .map(|i| i.code)
+                .collect::<Vec<_>>()
+            };
+            assert!(codes(5).is_empty(), "{:?}", codes(5));
+            assert_eq!(codes(6), [code]);
+        }
+    }
+
     /// §5.1.3: the type of an encrypted element is that of the plaintext
     /// element its Source Key names.
     #[test]
     fn st2067_5_encrypted_elements_are_typed_by_their_source_key() {
-        let triplet = |ty: u8| {
-            let mut v = Vec::new();
-            for item in [
-                &[7u8; 16][..],
-                &[0u8; 8][..],
-                &element_key(ty)[..],
-                &[0u8; 8][..],
-            ] {
-                v.push(0x83);
-                v.extend_from_slice(&(item.len() as u32).to_be_bytes()[1..]);
-                v.extend_from_slice(item);
-            }
-            let mut out = Vec::new();
-            let key = [
-                0x06, 0x0e, 0x2b, 0x34, 0x02, 0x04, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x7e,
-                0x01, 0x00,
-            ];
-            klv(&mut out, &key, &v);
-            out
-        };
+        let triplet = |ty: u8| encrypted(ty, 0, 0);
         let offsets: Vec<u64> = vec![0, 80];
         for (ed, code) in [
             (V2013, "ST2067-5:2013:5.1.3/EssenceElementTypesMixed"),

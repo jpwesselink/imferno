@@ -91,7 +91,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.3.5.2"], Shall, "ResourceId is the Id of the Resource selected from", &["SoundfieldGroupSelectorResourceIdOrphaned"]),
     c(&["6.3.5.3"], Shall, "Each MGASoundfieldGroupLinkID is the MCALinkID of a label in that Resource's Track File", &["SoundfieldGroupLinkIdNotInTrackFile"]),
     // 7 Operational Modes
-    part(&["7.1"], Shall, "An MGA S-ADM Virtual Track conforms to an Operational Mode", "conformance to Operational Mode A is checked as far as §7.2.2 is; a mode defined elsewhere is not known to imferno and is reported as not checked", &["OperationalModeUnknown", "OperationalModeNotRecognized"]),
+    part(&["7.1"], Shall, "An MGA S-ADM Virtual Track conforms to an Operational Mode", "Operational Mode A is checked as far as §7.2.2 is; imferno does not know modes defined elsewhere and reports them as not checked", &["OperationalModeUnknown", "OperationalModeNotRecognized"]),
     na(&["7.1"], Shall, "Each Operational Mode is identified by a predefined URI", SPECS),
     nc(&["7.2.2"], Shall, "Mode A: the S-ADM metadata defines at least one audioProgramme", SADM),
     nc(&["7.2.2"], Shall, "Mode A: the Track File holds all audio samples its ADM entities need", SADM),

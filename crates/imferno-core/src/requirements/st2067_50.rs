@@ -12,7 +12,7 @@ const SHIM: &str = "sets the shim parameters of ST 2067-5 for this application; 
 const SET_KEY: &str = "the sets of the header metadata are read through the SMPTE registers by their keys; a set with another key is not recognised as this SubDescriptor, so a wrong key is not reported";
 const MASTERING: &str =
     "says which display was used for mastering; no software can verify that from the files";
-const MASTERING_SYNTAX: &str = "the syntax of the item (its ST 2067-21 type and value ranges) is not checked; which display was used for mastering cannot be told from the files";
+const MASTERING_SYNTAX: &str = "the syntax of the item (its ST 2067-21 type and value ranges) is not checked; which display was used for mastering cannot be determined from the files";
 const PIXEL_SCHEMES: &str =
     "defines a Pixel Color Scheme for Output Profile Lists; nothing in the package files to check";
 const ROUNDING: &str = "a requirement on converting pixel values, not on the files";
@@ -60,11 +60,11 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["8.2.5.4"], Shall, "The Ancillary Resource ID is a version 5 UUID made from the SHA-1 hash of the resource in the namespace given", "the UUID version is checked; the value is not recomputed, as the text does not say how the hash is written as the UUID name", &["TargetFrameAncillaryResourceId"]),
     c(&["8.2.5.5"], Shall, "Media Type is a type/subtype media type", &["TargetFrameMediaType"]),
     c(&["8.2.5.5"], Shall, "Media Type is one of Table 8", &["TargetFrameMediaType"]),
-    nm_part(&["8.2.5.6"], Shall, "Target Frame Index is the edit unit of the frame the Target Frame belongs to", "the index is checked to fall within the essence; which frame a Target Frame shows cannot be told from the files", &["TargetFrameIndex"]),
-    nm_part(&["8.2.5.6"], Shall, "The index counts from zero at the Zero Point of the material package output timeline", "the index is checked to fall within the essence; which frame a Target Frame shows cannot be told from the files", &["TargetFrameIndex"]),
-    nm_part(&["8.2.5.7"], Shall, "Target Frame Transfer Characteristic is the label of the transfer function applied to the Target Frame", "the item is checked to be present; which function was applied cannot be told from the files", &["TargetFrameItemsMissing"]),
+    nm_part(&["8.2.5.6"], Shall, "Target Frame Index is the edit unit of the frame the Target Frame belongs to", "the index is checked to fall within the essence; which frame a Target Frame shows cannot be determined from the files", &["TargetFrameIndex"]),
+    nm_part(&["8.2.5.6"], Shall, "The index counts from zero at the Zero Point of the material package output timeline", "the index is checked to fall within the essence; which frame a Target Frame shows cannot be determined from the files", &["TargetFrameIndex"]),
+    nm_part(&["8.2.5.7"], Shall, "Target Frame Transfer Characteristic is the label of the transfer function applied to the Target Frame", "the item is checked to be present; which function was applied cannot be determined from the files", &["TargetFrameItemsMissing"]),
     na(&["8.2.5.7"], Shall, "The Gamma 2.6 label of Table 9 means the function E' = E^(1/2.6)", DEF),
-    nm_part(&["8.2.5.8"], Shall, "Target Frame Color Primaries is the label of the primaries and white point of the Target Frame", "the item is checked to be present; which primaries were used cannot be told from the files", &["TargetFrameItemsMissing"]),
+    nm_part(&["8.2.5.8"], Shall, "Target Frame Color Primaries is the label of the primaries and white point of the Target Frame", "the item is checked to be present; which primaries were used cannot be determined from the files", &["TargetFrameItemsMissing"]),
     c(&["8.2.5.9"], Shall, "ACES Picture SubDescriptor Instance ID, when present, is that of an ACES Picture SubDescriptor", &["TargetFrameAcesReference"]),
     c(&["8.2.5.10"], Shall, "Viewing Environment, when present, is a label of Table 12, 13 or 14", &["TargetFrameViewingEnvironment"]),
     // 9 Composition

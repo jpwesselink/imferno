@@ -121,7 +121,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["6.1.2.4.1", "6.1.2.4.1"], Shall, "The Top-Level File Package references a JPEG 2000 Picture Sub Descriptor", CPL_COPY, &["Jpeg2000SubDescriptor"]),
     c(&["6.1.2.4.1", "6.1.2.4.1"], Shall, "Table 13: Coding Style is present", &["CodingStyle"]),
     c(&["6.1.2.4.1", "6.1.2.4.1"], Shall, "Table 13: J2CLayout is present", &["J2CLayout"]),
-    nc(&["6.1.2.4.2", ""], Shall, "The 'PixelLayout' item is { 'R', x, 'G', x, 'B', x, 0, ... } or { 'Y', x, 'U', x, 'V', x, 0, ... }", "this edition names the PixelLayout item under the J2CLayout heading, so which item it constrains is unclear; not checked"),
+    nc(&["6.1.2.4.2", ""], Shall, "The 'PixelLayout' item is { 'R', x, 'G', x, 'B', x, 0, ... } or { 'Y', x, 'U', x, 'V', x, 0, ... }", "this edition puts the PixelLayout item under the J2CLayout heading, so it is unclear which item is meant; not checked"),
     c(&["", "6.1.2.4.2"], Shall, "J2CLayout is { 'R', x, 'G', x, 'B', x, 0, ... } or { 'Y', x, 'U', x, 'V', x, 0, ... }, x the pixel bit depth", &["J2CLayoutValue"]),
     // 7 Composition
     c(&["7.1", "7.1"], Shall, "ApplicationIdentification includes the value of Table 14", &["ApplicationIdentification", "AppIdMismatch"]),

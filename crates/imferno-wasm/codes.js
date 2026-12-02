@@ -304,6 +304,7 @@ export const codes = {
     AudioEssenceNotClipWrapped: "ST2067-5/AudioEssenceNotClipWrapped",
     DataNotClipOrFrameWrapped: "ST2067-5/DataNotClipOrFrameWrapped",
     AudioIndexNotVariable: "ST2067-5/AudioIndexNotVariable",
+    GenerationIdMissing: "ST2067-5/GenerationIdMissing",
   },
   ST2067_9: {
     SignatureDigestMismatch: "ST2067-9/SignatureDigestMismatch",

@@ -66,6 +66,9 @@ fn valid_package_sarif_validates_against_the_schema() {
     let mut rules = RulesConfig::default();
     rules.set_raw("ContentKindUnknown".into(), RuleSeverity::Off);
     rules.set_raw("ST2067-20/DisplayF2Offset".into(), RuleSeverity::Off);
+    // Its Track Files also leave the Generation UID out of their header
+    // metadata sets (ST 2067-5 §5.3.1).
+    rules.set_raw("ST2067-5/GenerationIdMissing".into(), RuleSeverity::Off);
     let log = sarif_for(
         "MERIDIAN_Netflix_Photon_161006",
         &ValidationOptions {

@@ -3724,6 +3724,60 @@
               "code": "ST2067-5:2013:5.3/WaveDescriptorMissing",
               "defaultSeverity": "error",
               "description": "A Wave Audio Essence Descriptor shall be present for all uncompressed PCM audio component files (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2013:5.1.3/EssenceElementTypesMixed",
+              "defaultSeverity": "error",
+              "description": "Only one type of essence element shall be present (i.e. data, audio, picture or compound) in the essence container (§5.1.3)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2013:5.1.6/IndexPartitionNotAdjacent",
+              "defaultSeverity": "error",
+              "description": "At each partition point, the index partition shall either lead (precede) the essence partition that it indexes or follow it (§5.1.6, index_strategy_frame and index_strategy_clip)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2013:5.3/DurationNotAccurate",
+              "defaultSeverity": "error",
+              "description": "Known duration values shall be accurately signaled; SourceClip durations use the same rule as Sequences (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2013:5.3/DurationUnknown",
+              "defaultSeverity": "error",
+              "description": "Unknown duration may be flagged as -1 in the header during writing; duration values shall be updated in footer (and optionally header) partitions when a file writing operation finishes (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-5:2013:5.3/MpegDescriptorItemMissing",
+              "defaultSeverity": "error",
+              "description": "When present for MPEG video component files, the MPEG Descriptor shall include picture essence coding, display width and height, aspect ratio, constant B frames, MaxGOP, B picture count, bit rate, ProfileAndLevel and vertical subsampling (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2013:5.3/VbiDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "A VBI Data Descriptor shall be present for all VBI components (§5.3, header metadata constraints; ST 436)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2013:5.3/AncDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "An ANC Data Descriptor shall be present for all ANC components (§5.3, header metadata constraints; ST 436)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2013:5.3.1/GenerationIdNotResolved",
+              "defaultSeverity": "error",
+              "description": "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2013:5.3/StaticTrackMetadata",
+              "defaultSeverity": "warn",
+              "description": "Metadata may be present on a static track, but this is discouraged: static metadata should be placed on an event track with the duration of the file (§5.3, header metadata constraints)."
             }
           ],
           "title": "2013"
@@ -3885,6 +3939,60 @@
               "code": "ST2067-5:2020:5.3/WaveDescriptorMissing",
               "defaultSeverity": "error",
               "description": "A Wave Audio Essence Descriptor shall be present for all uncompressed PCM audio component files (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2020:5.1.3/EssenceElementTypesMixed",
+              "defaultSeverity": "error",
+              "description": "Only one type of essence element shall be present (i.e. data, audio, picture or compound) in the essence container (§5.1.3)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2020:5.1.6/IndexPartitionNotAdjacent",
+              "defaultSeverity": "error",
+              "description": "At each partition point, the index partition shall either lead (precede) the essence partition that it indexes or follow it (§5.1.6, index_strategy_frame and index_strategy_clip)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2020:5.3/DurationNotAccurate",
+              "defaultSeverity": "error",
+              "description": "Known duration values shall be accurately signaled; SourceClip durations use the same rule as Sequences (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2020:5.3/DurationUnknown",
+              "defaultSeverity": "error",
+              "description": "Unknown duration may be flagged as -1 in the header during writing; duration values shall be updated in footer (and optionally header) partitions when a file writing operation finishes (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-5:2020:5.3/MpegDescriptorItemMissing",
+              "defaultSeverity": "error",
+              "description": "When present for MPEG video component files, the MPEG Descriptor shall include picture essence coding, display width and height, aspect ratio, constant B frames, MaxGOP, B picture count, bit rate, ProfileAndLevel and vertical subsampling (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2020:5.3/VbiDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "A VBI Data Descriptor shall be present for all VBI components (§5.3, header metadata constraints; ST 436)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2020:5.3/AncDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "An ANC Data Descriptor shall be present for all ANC components (§5.3, header metadata constraints; ST 436)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2020:5.3.1/GenerationIdNotResolved",
+              "defaultSeverity": "error",
+              "description": "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2020:5.3/StaticTrackMetadata",
+              "defaultSeverity": "warn",
+              "description": "Metadata may be present on a static track, but this is discouraged: static metadata should be placed on an event track with the duration of the file (§5.3, header metadata constraints)."
             }
           ],
           "title": "2020"

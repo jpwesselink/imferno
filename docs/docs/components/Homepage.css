@@ -244,6 +244,12 @@ html:not(.rp-dark) .homepage {
 }
 .homepage .cov-num { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .homepage .cov-muted { color: var(--hp-text-muted); font-size: 12px; }
+.homepage .cov-inc {
+  margin: 0 0 4px calc(2.6em + 10px);
+  color: var(--hp-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .homepage .cov-legend {
   display: flex;
   flex-wrap: wrap;
@@ -269,6 +275,7 @@ html:not(.rp-dark) .homepage {
   .homepage .std-table td { padding: 10px 12px; }
   .homepage .std-table .col-title { display: none; }
   .homepage .cov-line { gap: 6px; }
+  .homepage .cov-inc { margin-left: calc(2.6em + 6px); }
   .homepage .cov-bar { flex-basis: 40px; }
 }
 .homepage .section-row {

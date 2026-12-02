@@ -1,0 +1,185 @@
+//! Requirements of SMPTE ST 2067-21 (Application #2E), editions 2014,
+//! 2016, 2020 (with Amendment 1:2020, which changes requirements but adds
+//! none), 2023 and 2026 (clause per edition, in that order).
+//!
+//! The 2014 and 2016 editions make ST 2067-20 (2013 and 2016) apply
+//! "unless specified otherwise" (§4.1); that is one requirement here,
+//! derived from the ST 2067-20 list without the clauses these editions
+//! replace. From 2020 on the edition carries the image constraints itself
+//! and makes ST 2067-2 apply.
+
+use super::st2067_20::{
+    DESCRIPTOR_KIND, GC, INTEGER, J2K, J2K_COPY, SCAN, SHIM, STEREO_TIME, WRAP,
+};
+use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
+use super::{c, inc, na, nc, nm, part, sum, x, Entry, Uncounted};
+use super::{DEF, MEANING, READERS};
+use crate::diagnostics::rule::Spec;
+
+const MASTERING: &str =
+    "says what display the values describe; the mastering display is not recorded in the files";
+const MAX_CLL: &str = "needs the decoded image essence, which imferno does not decode";
+const UNKNOWN: &str = "whether the value is known is not recorded in the files";
+const ONE_EACH: &str = "a repeated MaxCLL or MaxFALL stops the CPL from being read; it is not reported under this clause";
+const CPL_COPY_21: &str = "checked on the CPL copy of the image descriptor, which often leaves the JPEG 2000 sub-descriptor out; the Track File header is not checked";
+const PEC: &str = "a JPEG 2000 label that names no profile or level is reported; whether the label matches the codestream needs the JPEG 2000 codestream in the Track File, which imferno does not read yet";
+const PROFILES: &str = "the Picture Essence Coding label and the frame size of the descriptor are checked against the table; the profile, level and sublevel of the codestream need the JPEG 2000 codestream in the Track File, which imferno does not read yet";
+const DEPTH: &str = "presence is checked; the pixel bit depth used needs the JPEG 2000 codestream in the Track File, which imferno does not read yet";
+const ST422: &str = "the Picture Essence Coding is checked to be JPEG 2000; the essence container and the wrapping of the codestreams are not checked against ST 422";
+const SCHEMA_DOC: &str = "concerns the schema document itself";
+
+pub(crate) static ENTRIES: &[Entry] = &[
+    // Overall
+    inc(&["4.1", "", "", "", ""], Shall, "The normative provisions of ST 2067-20:2013 apply, unless specified otherwise", Spec::St2067_20, &["2013", "", "", "", ""], &["7.1"]),
+    inc(&["", "4.1", "", "", ""], Shall, "The normative provisions of ST 2067-20:2016 apply, unless specified otherwise", Spec::St2067_20, &["", "2016", "", "", ""], &["6.1.2.1.8", "6.1.2.2.2", "7.1"]),
+    inc(&["", "", "4.1", "4.1", "5.1"], Shall, "All provisions of ST 2067-2 apply", Spec::St2067_2, &["", "", "2020", "2020", "2020"], &[]),
+    nc(&["", "", "4.2", "4.2", "5.2"], Shall, "Track Files conform to ST 379-1 (Generic Container)", GC),
+    na(&["4.2", "4.2", "", "", ""], Shall, "Track Files use the shim parameter values of Table 1", SHIM),
+    x(&["", "4.3", "4.4", "4.4", "5.4"], Shall, "XML elements of this standard conform to its schema"),
+    na(&["", "4.3", "4.4", "4.4", "5.4"], Shall, "The prose takes precedence over the schema", DEF),
+    na(&["", "4.3", "4.4", "4.4", "5.4"], Shall, "The schema root element is as the standard gives it", SCHEMA_DOC),
+    // Image essence: 2014 and 2016 list what implementations support.
+    na(&["5.1", "5.1", "", "", ""], Shall, "Implementations support the image characteristics of the table", READERS),
+    na(&["5.2", "5.2", "", "", ""], Shall, "Implementations support the colorimetry systems of the table", READERS),
+    na(&["", "5.3", "", "", ""], Shall, "Implementations support the JPEG 2000 profiles and frame sizes of Table 5", READERS),
+    // Image essence from 2020 on.
+    nc(&["", "", "5.1", "5.1", "6.1"], Shall, "Image essence consists of image frames, each a rectangular pixel array", J2K),
+    c(&["", "", "5.2", "5.2", "6.2.1"], Shall, "Each image frame fits a combination of characteristics of the image characteristics table", &["Resolution", "FrameRate", "FrameLayoutInterlaced", "StereoscopicInterlaced", "ColorSystem", "ComponentDepth", "HorizontalSubsampling", "ComponentRefValues"]),
+    na(&["", "", "5.2.2.1", "5.2.2.1", "6.2.3.1"], Shall, "Implementations support progressive and interlaced frames", READERS),
+    nm(&["", "", "5.2.2.2", "5.2.2.2", "6.2.3.2"], Shall, "A progressive frame is one complete frame, scanned left to right and top to bottom", SCAN),
+    nm(&["", "", "5.2.2.3", "5.2.2.3", "6.2.3.3"], Shall, "An interlaced frame is a pair of fields, first then second", SCAN),
+    nm(&["", "", "5.2.2.3", "5.2.2.3", "6.2.3.3"], Shall, "The lines of each field have twice the vertical sampling pitch of the frame", SCAN),
+    nm(&["", "", "5.2.2.3", "5.2.2.3", "6.2.3.3"], Shall, "Second-field lines are displaced by one pitch and delayed by half a frame time", SCAN),
+    na(&["", "", "5.2.2.4", "5.2.2.4", "6.2.3.4"], Shall, "Frame width and height are integers", INTEGER),
+    nc(&["", "", "5.2.2.4", "5.2.2.4", "6.2.3.4"], Shall, "Interlaced frames have an even number of lines", J2K),
+    na(&["", "", "5.2.2.5", "5.2.2.5", "6.2.3.5"], Shall, "With interlaced frames the field rate is twice the frame rate", DEF),
+    na(&["", "", "5.2.2.6", "5.2.2.6", "6.2.3.6"], Shall, "Implementations support R'G'B' and Y'C'BC'R components", READERS),
+    na(&["", "", "5.2.2.7", "5.2.2.7", "6.2.3.7"], Shall, "Implementations support integer component values of the pixel bit depth", READERS),
+    nc(&["", "", "5.2.2.8", "5.2.2.8", "6.2.3.8"], Shall, "In 4:4:4 sampling each component is sampled at every pixel", J2K),
+    nc(&["", "", "5.2.2.8", "5.2.2.8", "6.2.3.8"], Shall, "In 4:2:2 sampling C'B and C'R are halved horizontally, co-sited with even Y' samples", J2K),
+    nm(&["", "", "5.2.2.9", "5.2.2.9", "6.2.3.9"], Shall, "The two images of a stereoscopic pair are coincident in time", STEREO_TIME),
+    na(&["", "", "5.3", "5.3", "6.3"], Shall, "Implementations support the colorimetry systems of the table", READERS),
+    na(&["", "", "5.4", "5.4", "6.4"], Shall, "Implementations support the quantization systems of the table", READERS),
+    nc(&["", "", "5.5.1", "5.5.1", "6.5.1"], Shall, "Each frame (progressive) or field (interlaced) is one codestream", J2K),
+    part(&["", "", "5.5.2", "", ""], Shall, "The JPEG 2000 profile and the frame size are a combination of Table 6", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed", "J2KHtNotAllowed"]),
+    part(&["", "", "", "5.5.2", ""], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 6", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2KProfileNotAllowed"]),
+    part(&["", "", "", "", "6.5.2"], Shall, "The JPEG 2000 profile or HT-J2K constraints and the frame size are a combination of Table 5", PROFILES, &["J2KBcpResolution", "J2K2KResolution", "J2K4KResolution", "J2K8KResolution"]),
+    nc(&["", "", "5.5.3", "5.5.3", "6.5.3"], Shall, "Codestream components are ordered as the component ordering table gives", J2K),
+    // Image Track Files from 2020 on.
+    sum(&["", "", "6.1", "6.1", ""], Shall, "Image Track Files contain image essence that conforms to Clause 5", &["5"]),
+    sum(&["", "", "", "", "7.1.1"], Shall, "Image Track Files contain image essence that conforms to Clause 6", &["6"]),
+    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Image Track Files conform to ST 422", ST422, &["J2KRequired"]),
+    nc(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Progressive essence is wrapped in ST 422 mode P1 (frame wrapping)", WRAP),
+    nc(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "Interlaced essence is wrapped in ST 422 mode I1 (one field per KLV element)", WRAP),
+    part(&["", "", "6.1.1", "6.1.1", "7.1.2"], Shall, "The Top-Level File Package references a CDCI descriptor (Y'C'BC'R) or an RGBA descriptor (R'G'B')", DESCRIPTOR_KIND, &["RequiredStoredWidth", "RequiredStoredHeight", "RequiredSampleRate", "RequiredFrameLayout"]),
+    // Generic Picture Essence Descriptor table (Table 8; 2026 Table 7)
+    na(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table items marked 'shall be ignored' are ignored by readers", READERS),
+    c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], ShallNot, "Descriptor table: StoredF2Offset is not present", &["StoredF2Offset"]),
+    c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table: SampledWidth is absent or equals StoredWidth", &["SampledWidth"]),
+    c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table: SampledHeight is absent or equals StoredHeight", &["SampledHeight"]),
+    c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table: SampledXOffset is absent or 0", &["SampledXOffset"]),
+    c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table: SampledYOffset is absent or 0", &["SampledYOffset"]),
+    c(&["", "", "6.2.1", "", ""], Shall, "Descriptor table: DisplayF2Offset is present", &["DisplayF2Offset"]),
+    c(&["", "", "", "6.2.1", "7.2.1.1"], Shall, "Descriptor table: DisplayF2Offset is present for interlaced images", &["DisplayF2Offset"]),
+    c(&["", "", "", "6.2.1", "7.2.1.1"], ShouldNot, "Descriptor table: DisplayF2Offset is not present for progressive images", &["DisplayF2OffsetProgressive"]),
+    c(&["", "", "6.2.1", "6.2.1", ""], ShallNot, "Descriptor table: AlphaTransparency is not present", &["AlphaTransparency"]),
+    c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table: TransferCharacteristic is present", &["TransferCharacteristicMissing", "RequiredTransferCharacteristic"]),
+    c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], ShallNot, "Descriptor table: ImageAlignmentOffset is not present", &["ImageAlignmentOffset"]),
+    c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], ShallNot, "Descriptor table: ImageStartOffset is not present", &["ImageStartOffset"]),
+    c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], ShallNot, "Descriptor table: ImageEndOffset is not present", &["ImageEndOffset"]),
+    c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table: FieldDominance is present for interlaced and absent for progressive images", &["FieldDominance"]),
+    c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table: Picture Essence Coding is present", &["RequiredPictureCompression"]),
+    c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table: CodingEquations is present for Y'C'BC'R images", &["CodingEquationsMissing"]),
+    c(&["", "", "6.2.1", "6.2.1", "7.2.1.1"], Shall, "Descriptor table: ColorPrimaries is present", &["ColorPrimariesMissing", "RequiredColorPrimaries"]),
+    part(&["", "", "6.2.1.1", "6.2.1.1", "7.2.1.2"], Shall, "StoredWidth and StoredHeight follow the frame structure table (the field height for interlaced images)", J2K_COPY, &["StoredSize"]),
+    nm(&["", "", "6.2.1.2", "6.2.1.2", "7.2.1.3"], Shall, "Aspect Ratio is the width to height ratio the Display Rectangle is meant to be shown at", MEANING),
+    c(&["", "", "6.2.1.3", "6.2.1.3", "7.2.1.4"], Shall, "Frame Layout is 00h for progressive and 01h for interlaced images", &["FrameLayout"]),
+    // Colorimetry items
+    c(&["6.1.1", "6.1.1", "", "", ""], Shall, "Transfer Characteristic is the label of the COLOR system used", &["ColorSystem"]),
+    c(&["6.1.2", "6.1.2", "", "", ""], Shall, "Coding Equations are the label of the COLOR system used", &["ColorSystem"]),
+    c(&["6.1.3", "6.1.3", "", "", ""], Shall, "Color Primaries are the label of the COLOR system used", &["ColorSystem"]),
+    c(&["", "", "6.2.2", "6.2.2", "7.2.2"], Shall, "Transfer Characteristic is the label of the COLOR system used", &["TransferCharacteristicUnknown", "ColorSystem"]),
+    c(&["", "", "6.2.3", "6.2.3", "7.2.3"], Shall, "Coding Equations are the label of the COLOR system used", &["CodingEquationsUnknown", "ColorSystem"]),
+    c(&["", "", "6.2.4", "6.2.4", "7.2.4"], Shall, "Color Primaries are the label of the COLOR system used", &["ColorPrimariesUnknown", "ColorSystem"]),
+    part(&["", "6.1.4", "6.2.5", "6.2.5", "7.2.5"], Shall, "Picture Essence Coding reflects the JPEG 2000 profile and operating level used (or, from 2023, is the HT-J2K label)", PEC, &["PictureEssenceCoding"]),
+    na(&["", "", "6.2.6", "6.2.6", "7.2.6"], Shall, "An empty Alternative Center Cuts item is ignored", READERS),
+    // Mastering Display Color Volume metadata
+    c(&["", "6.1.5", "6.2.7", "6.2.7", "7.2.7"], Shall, "With the listed COLOR systems, all or none of the mastering display items are present", &["MasteringDisplayAllOrNone"]),
+    nm(&["", "6.1.5", "6.2.7", "6.2.7", "7.2.7"], Should, "The mastering display items characterise the mastering display", MASTERING),
+    c(&["", "6.1.5", "6.2.7", "6.2.7", "7.2.7"], ShallNot, "Without the listed COLOR systems, no mastering display item is present", &["MasteringDisplayNotAllowed"]),
+    // RGBA descriptor
+    c(&["", "", "6.3.1", "6.3.1", "7.3.1"], Shall, "RGBA table: ComponentMaxRef is present", &["ComponentMaxRef"]),
+    c(&["", "", "6.3.1", "6.3.1", "7.3.1"], Shall, "RGBA table: ComponentMinRef is present", &["ComponentMinRef"]),
+    c(&["", "", "6.3.1", "6.3.1", "7.3.1"], ShallNot, "RGBA table: AlphaMaxRef is not present", &["AlphaMaxRef"]),
+    c(&["", "", "6.3.1", "6.3.1", "7.3.1"], ShallNot, "RGBA table: AlphaMinRef is not present", &["AlphaMinRef"]),
+    c(&["", "", "6.3.1", "6.3.1", "7.3.1"], Shall, "RGBA table: ScanningDirection is present and 00h", &["ScanningDirection"]),
+    na(&["", "", "6.3.1", "6.3.1", "7.3.1"], Shall, "RGBA table: PixelLayout is ignored", READERS),
+    c(&["", "", "6.3.1", "6.3.1", "7.3.1"], ShallNot, "RGBA table: Palette is not present", &["Palette"]),
+    c(&["", "", "6.3.1", "6.3.1", "7.3.1"], ShallNot, "RGBA table: PaletteLayout is not present", &["PaletteLayout"]),
+    c(&["", "6.2", "6.3.2", "6.3.2", "7.3.2"], Shall, "ComponentMaxRef and ComponentMinRef follow the table for the pixel bit depth and quantization", &["ComponentRefValues"]),
+    // CDCI descriptor
+    part(&["", "", "6.4.1", "6.4.1", "7.4.1"], Shall, "CDCI table: ComponentDepth is present and equals the pixel bit depth", DEPTH, &["ComponentDepth", "RequiredComponentDepth"]),
+    c(&["", "", "6.4.1", "6.4.1", "7.4.1"], Shall, "CDCI table: VerticalSubsampling is 01h", &["VerticalSubsampling"]),
+    c(&["", "", "6.4.1", "6.4.1", "7.4.1"], Shall, "CDCI table: ColorSiting is present and 00h", &["ColorSiting"]),
+    c(&["", "", "6.4.1", "6.4.1", "7.4.1"], ShallNot, "CDCI table: ReversedByteOrder is not present", &["ReversedByteOrder"]),
+    c(&["", "", "6.4.1", "6.4.1", "7.4.1"], ShallNot, "CDCI table: PaddingBits is not present", &["PaddingBits"]),
+    c(&["", "", "6.4.1", "6.4.1", "7.4.1"], ShallNot, "CDCI table: AlphaSampleDepth is not present", &["AlphaSampleDepth"]),
+    c(&["", "", "6.4.1", "6.4.1", "7.4.1"], Shall, "CDCI table: BlackRefLevel is present", &["RefLevelMissing"]),
+    c(&["", "", "6.4.1", "6.4.1", "7.4.1"], Shall, "CDCI table: WhiteRefLevel is present", &["RefLevelMissing"]),
+    c(&["", "", "6.4.1", "6.4.1", "7.4.1"], Shall, "CDCI table: ColorRange is present", &["RefLevelMissing"]),
+    c(&["", "", "6.4.2", "6.4.2", "7.4.2"], Shall, "HorizontalSubsampling is 01h for 4:4:4 and 02h for 4:2:2", &["HorizontalSubsampling"]),
+    c(&["6.1.4", "6.3", "6.4.3", "6.4.3", "7.4.3"], Shall, "BlackRefLevel, WhiteRefLevel and ColorRange follow the table for the COLOR system and pixel bit depth", &["BlackRefLevel", "WhiteRefLevel", "ColorRange"]),
+    // JPEG 2000 Picture Sub Descriptor
+    part(&["", "", "6.5.1", "6.5.1", "7.5.1"], Shall, "The Top-Level File Package references a JPEG 2000 Picture Sub Descriptor", CPL_COPY_21, &["Jpeg2000SubDescriptor"]),
+    c(&["", "", "6.5.1", "6.5.1", "7.5.1"], Shall, "Sub-descriptor table: Coding Style is present", &["CodingStyle"]),
+    c(&["", "", "6.5.1", "6.5.1", "7.5.1"], Shall, "Sub-descriptor table: J2CLayout is present", &["J2CLayout"]),
+    c(&["", "", "", "6.5.1", "7.5.1"], Shall, "Sub-descriptor table: J2KExtendedCapabilities is present with HT-J2K coding", &["J2KExtendedCapabilities"]),
+    c(&["", "", "6.5.2", "6.5.2", "7.5.2"], Shall, "J2CLayout is { 'R', x, 'G', x, 'B', x, 0, ... } or { 'Y', x, 'U', x, 'V', x, 0, ... }, x the pixel bit depth", &["J2CLayoutValue"]),
+    // Composition
+    c(&["7", "7.1", "7.1", "7.1", "8.1"], Shall, "ApplicationIdentification includes the value of the edition", &["ApplicationIdentification", "AppIdMismatch"]),
+    c(&["", "", "7.2", "7.2", "8.2"], Shall, "Image characteristics and the JPEG 2000 encoding constraints stay the same within a composition", &["HomogeneousImageEssence"]),
+    sum(&["", "", "7.3.1", "7.3.1", ""], Shall, "Image Track Files referenced by the Main Image Virtual Track conform to Clause 6", &["6"]),
+    sum(&["", "", "", "", "8.3.1"], Shall, "Image Track Files referenced by the Main Image Virtual Track conform to Clause 7", &["7"]),
+    c(&["", "", "7.4", "7.4", "8.3.2"], Shall, "With a non-integer number of audio samples per edit unit, Segment durations are multiples of 5 edit units", &["SegmentDurationMultiple"]),
+    part(&["", "7.2", "7.5", "7.5", "8.3.3"], Shall, "With COLOR.6 or COLOR.7, ExtensionProperties holds at most one MaxCLL and one MaxFALL", ONE_EACH, &["MaxCLLMaxFALL"]),
+    nc(&["", "7.2", "", "", ""], Shall, "MaxCLL and MaxFALL are calculated as CEA 861.3 Annex A specifies", MAX_CLL),
+    nc(&["", "7.2", "7.5", "7.5", "8.3.3"], Shall, "MaxCLL and MaxFALL are calculated over the Active Area of the Main Image, First to Last Frame of Composition", MAX_CLL),
+    nm(&["", "7.2", "7.5", "7.5", "8.3.3"], Shall, "An unknown MaxCLL or MaxFALL is absent or 0", UNKNOWN),
+    na(&["", "7.2", "7.5", "7.5", "8.3.3"], Shall, "MaxCLL and MaxFALL are in units of 1 cd/m²", DEF),
+    // Mastering display items (2016 Annex C, later Annex B)
+    nm(&["", "C.2", "B.2", "B.2", "B.2"], Shall, "Mastering Display Primaries are the ST 2086 display primaries", MASTERING),
+    c(&["", "C.2", "B.2", "B.2", "B.2"], Shall, "A ColorPrimary is two UInt16 values, x then y", &["ColorPrimaryValue"]),
+    c(&["", "C.2", "B.2", "B.2", "B.2"], Shall, "ThreeColorPrimaries is exactly three ColorPrimary values", &["ThreeColorPrimariesCount"]),
+    c(&["", "C.2", "B.2", "B.2", "B.2"], Should, "The three primaries are ordered: largest x, largest y, then the other", &["MasteringDisplayPrimariesOrder"]),
+    nm(&["", "C.3", "B.3", "B.3", "B.3"], Shall, "Mastering Display White Point Chromaticity is the ST 2086 white point", MASTERING),
+    nm(&["", "C.4", "B.4", "B.4", "B.4"], Shall, "Mastering Display Maximum Luminance is the ST 2086 maximum luminance", MASTERING),
+    na(&["", "C.4", "B.4", "B.4", "B.4"], Shall, "Mastering Display Maximum Luminance is in units of 0.0001 cd/m²", DEF),
+    nm(&["", "C.5", "B.5", "B.5", "B.5"], Shall, "Mastering Display Minimum Luminance is the ST 2086 minimum luminance", MASTERING),
+    na(&["", "C.5", "B.5", "B.5", "B.5"], Shall, "Mastering Display Minimum Luminance is in units of 0.0001 cd/m²", DEF),
+    na(&["", "D.1", "", "", ""], Shall, "P3D65 component signals are RGB tristimulus values with the primaries of Table D.1", DEF),
+    // HT-J2K codestream constraints (2023 Annex I, 2026 Annex H)
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: the codestream is an HT-J2K codestream (ISO/IEC 15444-15)", "the Rsiz of the sub-descriptor is checked; the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet", &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: capabilities are those of Parts 1 and 15 only, with the Ccap15 bits of the table", J2K_COPY, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: one tile covers the whole image", J2K_COPY, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: image and tile origins are 0", J2K_COPY, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: sub-sampling is none, or horizontal by 2 for the colour difference components", J2K_COPY, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: at most four components", J2K_COPY, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: bit depth 7 to 15 bits, the same for all components", J2K_COPY, &["HtCodestreamConstraints"]),
+    nc(&["", "", "", "I", "H"], ShallNot, "HT-J2K table: no PPM marker", J2K),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: exactly one quality layer", J2K_COPY, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: decomposition levels within the limit for the image size, the same for all components", J2K_COPY, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: code-block size within the limits, the same for all components", J2K_COPY, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: code-block style 0100 0000", J2K_COPY, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: 5-3 reversible (APP2.HT.REV) or 9-7 irreversible (APP2.HT.IRV) transform", J2K_COPY, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: precinct size 7 for the NLLL band, else 8", J2K_COPY, &["HtCodestreamConstraints"]),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: a progression order the table allows", J2K_COPY, &["HtCodestreamConstraints"]),
+    nc(&["", "", "", "I", "H"], Shall, "HT-J2K table: tile-parts as the progression order requires", J2K),
+    nc(&["", "", "", "I", "H"], Shall, "HT-J2K table: a TLM marker is present", J2K),
+    nc(&["", "", "", "I", "H"], ShallNot, "HT-J2K table: no POC marker", J2K),
+    part(&["", "", "", "I", "H"], Shall, "HT-J2K table: the codestream belongs to the constrained codestream sets of the table", J2K_COPY, &["HtCodestreamConstraints"]),
+    nc(&["", "", "", "I", ""], Shall, "HT-J2K table: MAGB_P set for parameter B as calculated per Table I.2 (REV) or I.3 (IRV)", "parameter B is not compared with the value the tables give; needs the JPEG 2000 codestream in the Track File, which imferno does not read yet"),
+    part(&["", "", "", "", "H"], Shall, "HT-J2K table: MAGB_P set for parameter B as Table H.2 gives (REV), at most 31 (IRV)", "the IRV limit is checked on the sub-descriptor's Ccap15; the REV value of Table H.2 is not compared, and the codestream itself needs the JPEG 2000 codestream in the Track File, which imferno does not read yet", &["HtIrvParameterBMax"]),
+    part(&["", "", "", "", "H"], Should, "HT-J2K table: IRV parameter B at most the Table H.3 value", J2K_COPY, &["HtIrvParameterBRecommended"]),
+];
+
+pub(crate) static UNCOUNTED: &[Uncounted] = &[];

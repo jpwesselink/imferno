@@ -330,6 +330,7 @@ export declare const codes: {
     readonly J2CLayoutValue: "ST2067-20/J2CLayoutValue";
     readonly HomogeneousImageEssence: "ST2067-20/HomogeneousImageEssence";
     readonly SegmentDurationMultiple: "ST2067-20/SegmentDurationMultiple";
+    readonly StoredSize: "ST2067-20/StoredSize";
   };
   readonly ST2067_21: {
     readonly ColorSystem: "ST2067-21/ColorSystem";
@@ -356,6 +357,7 @@ export declare const codes: {
     readonly FieldDominance: "ST2067-21/FieldDominance";
     readonly FrameLayout: "ST2067-21/FrameLayout";
     readonly FrameLayoutInterlaced: "ST2067-21/FrameLayoutInterlaced";
+    readonly StereoscopicInterlaced: "ST2067-21/StereoscopicInterlaced";
     readonly ImageAlignmentOffset: "ST2067-21/ImageAlignmentOffset";
     readonly ImageEndOffset: "ST2067-21/ImageEndOffset";
     readonly ImageStartOffset: "ST2067-21/ImageStartOffset";
@@ -402,6 +404,13 @@ export declare const codes: {
     readonly J2CLayoutValue: "ST2067-21/J2CLayoutValue";
     readonly PictureEssenceCoding: "ST2067-21/PictureEssenceCoding";
     readonly HtCodestreamConstraints: "ST2067-21/HtCodestreamConstraints";
+    readonly StoredSize: "ST2067-21/StoredSize";
+    readonly DisplayF2OffsetProgressive: "ST2067-21/DisplayF2OffsetProgressive";
+    readonly MasteringDisplayAllOrNone: "ST2067-21/MasteringDisplayAllOrNone";
+    readonly MasteringDisplayNotAllowed: "ST2067-21/MasteringDisplayNotAllowed";
+    readonly ColorPrimaryValue: "ST2067-21/ColorPrimaryValue";
+    readonly ThreeColorPrimariesCount: "ST2067-21/ThreeColorPrimariesCount";
+    readonly MasteringDisplayPrimariesOrder: "ST2067-21/MasteringDisplayPrimariesOrder";
   };
   readonly ST2067_50: {
     readonly ApplicationIdentification: "ST2067-50/ApplicationIdentification";

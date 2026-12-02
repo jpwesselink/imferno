@@ -313,9 +313,9 @@ fn covered(row: &Row) -> Option<Spec> {
     row.spec.filter(|s| requirements::SPECS_COVERED.contains(s))
 }
 
-/// `68 of 112 checkable checked · 18 not machine-checkable`.
+/// `68 of 112 checkable covered · 18 not machine-checkable`.
 fn coverage_line(c: &Counts) -> String {
-    let mut s = format!("{} of {} checkable checked", c.covered(), c.checkable());
+    let mut s = format!("{} of {} checkable covered", c.covered(), c.checkable());
     if c.not_machine_checkable > 0 {
         s.push_str(&format!(
             " · {} not machine-checkable",
@@ -409,9 +409,9 @@ homepage shows the same numbers per edition.
 
 Each requirement has one of these statuses:
 
-- **Checked**: a rule reports it when it is not met, or the XML schema
-  imferno validates against enforces it.
-- **Not checked**: software could check it from the delivered files (if
+- **Covered** (checked): a rule reports it when it is not met, or the XML
+  schema imferno validates against enforces it.
+- **Not covered** (not checked yet): software could check it from the delivered files (if
   need be by decoding the essence or verifying a signature), but imferno
   does not yet, or only in part. A requirement checked only in part counts
   here.
@@ -434,7 +434,7 @@ provisions of SMPTE ST 2067-2 shall apply") is checked only when every
 requirement of that standard's edition is, leaving out the clauses the
 edition replaces; it counts once, and the requirements it brings in are
 counted under their own standard. The Status column shows their score next
-to the edition's own, as in "2014: 5 of 6 checkable checked (+ ST
+to the edition's own, as in "2014: 5 of 6 checkable covered (+ ST
 2067-20:2013 via §4.1: 42 of 61)": for ST 2067-21:2014 and :2016 nearly all
 requirements come from ST 2067-20 that way. The two numbers are not added:
 the edition's own count holds the requirement that makes ST 2067-20 apply
@@ -623,9 +623,9 @@ fn requirement_page(spec: Spec) -> String {
         let w = Counts::should(&r);
         s.push_str(&format!(
             "\n## {ed}\n\n\
-             Shall: {} of {} checkable requirements checked ({} by rules, {} by the schema), \
-             {} not checked, {} not machine-checkable, {} not applicable.\n\
-             Should: {} of {} checkable checked, {} not checked, {} not machine-checkable, \
+             Shall: {} of {} checkable requirements covered ({} by rules, {} by the schema), \
+             {} not covered, {} not machine-checkable, {} not applicable.\n\
+             Should: {} of {} checkable covered, {} not covered, {} not machine-checkable, \
              {} not applicable.\n\n",
             c.covered(),
             c.checkable(),

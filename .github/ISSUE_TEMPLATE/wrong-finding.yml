@@ -1,0 +1,48 @@
+name: Wrong or missing finding
+description: imferno reports something the standard does not require, or misses something it does.
+labels: ["validation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for checking imferno against the standard. Please name the exact edition and clause; imferno checks each edition on its own.
+  - type: input
+    id: code
+    attributes:
+      label: Finding code
+      description: The code imferno reported, or the one you expected (e.g. ST2067-2:2020:5.1.4/IndexPartitionNotFollowing).
+    validations:
+      required: true
+  - type: input
+    id: clause
+    attributes:
+      label: Standard, edition and clause
+      description: e.g. ST 2067-21:2020 §6.2.7
+    validations:
+      required: true
+  - type: textarea
+    id: reading
+    attributes:
+      label: What the standard requires
+      description: Your reading of the clause. A short quote is fine; please don't paste whole clauses.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What imferno does
+      description: The command or API call, and the relevant part of the report.
+    validations:
+      required: true
+  - type: textarea
+    id: package
+    attributes:
+      label: How to reproduce
+      description: A minimal CPL/PKL/Asset Map excerpt, or a link to a public package. Don't attach confidential material.
+  - type: input
+    id: version
+    attributes:
+      label: imferno version
+      description: Output of `imferno --version`, or the npm/crate version.
+    validations:
+      required: true

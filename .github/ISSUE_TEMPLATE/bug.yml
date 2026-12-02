@@ -1,0 +1,30 @@
+name: Bug
+description: A crash, a hang, wrong output format, or a problem with the CLI, Node, WASM or Rust API.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Commands or code, and the smallest input that shows it. Don't attach confidential material.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: imferno version and platform
+      description: e.g. 4.0.0-beta, CLI on macOS arm64 / @imferno/node on Linux / browser WASM
+    validations:
+      required: true

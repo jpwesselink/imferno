@@ -67,4 +67,4 @@ npm run validate
 
 :::
 
-See the [Configuration](/imferno/beta/guide/config/index.md) page for all available options and the [Validation Codes](/imferno/beta/guide/codes/index.md) reference for the full rule catalogue.
+See the [Configuration](/imferno/beta/guide/config.md) page for all available options and the [Rule codes](/imferno/beta/reference/codes.md) reference for the full rule catalogue.

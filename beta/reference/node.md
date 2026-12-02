@@ -239,7 +239,7 @@ codes.ST2067_21.FrameRate      // "ST2067-21/FrameRate"
 codes.ST2067_201.MCATagSymbolInvalid  // ...
 ```
 
-See [Configuration](/imferno/beta/guide/config/index.md) for how to use `codes` with rules.
+See [Configuration](/imferno/beta/guide/config.md) for how to use `codes` with rules.
 
 ***
 

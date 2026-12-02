@@ -199,6 +199,8 @@ html:not(.rp-dark) .homepage {
 }
 .homepage .std-table tr:last-child td { border-bottom: none; }
 .homepage .std-table .nowrap { white-space: nowrap; }
+.homepage .std-table .std-doc { color: var(--hp-accent); text-decoration: none; }
+.homepage .std-table .std-doc:hover { text-decoration: underline; }
 .homepage .std-legend {
   max-width: 640px;
   margin: -8px auto 20px;

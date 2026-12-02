@@ -27,6 +27,8 @@ type StandardRow = {
   title: string;
   editions: string;
   status: string;
+  /** Requirement page, or the standard's section on the standards page; relative to the site base. */
+  link: string;
   /** Per edition, for the specs with a requirement list. */
   coverage?: EditionCoverage[];
 };
@@ -221,7 +223,7 @@ export default function Homepage() {
             <tbody>
               {(standards as StandardRow[]).map((s) => (
                 <tr key={s.doc}>
-                  <td className="nowrap">{s.doc}</td>
+                  <td className="nowrap"><a className="std-doc" href={`${base}${s.link}`}>{s.doc}</a></td>
                   <td className="col-title">{s.title.replace(/^Interoperable Master Format — /, '')}</td>
                   {s.coverage ? (
                     <td colSpan={2}>

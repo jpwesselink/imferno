@@ -13,6 +13,7 @@ pub use types::{
     McaTagSymbol, Resolution, TransferCharacteristic, VideoCodec,
 };
 
+pub(crate) mod signature;
 pub mod validate;
 pub use validate::validate_cpl as validate_cpl_constraints;
 

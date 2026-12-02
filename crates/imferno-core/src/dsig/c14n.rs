@@ -129,6 +129,10 @@ impl Scope {
     }
 }
 
+/// A namespace declaration: prefix (`""` for the default namespace) and
+/// value.
+type NsDecl = (String, String);
+
 /// One attribute of an element, read.
 struct Attr {
     qname: String,
@@ -147,7 +151,7 @@ fn split_qname(q: &str) -> (Option<&str>, &str) {
 /// The attributes of `e`: namespace declarations (prefix, value) and the
 /// others, with their values normalized as XML 1.0 §3.3.3 does for CDATA
 /// attributes.
-fn read_attrs(e: &BytesStart<'_>) -> Result<(Vec<(String, String)>, Vec<Attr>), C14nError> {
+fn read_attrs(e: &BytesStart<'_>) -> Result<(Vec<NsDecl>, Vec<Attr>), C14nError> {
     let mut decls = Vec::new();
     let mut attrs = Vec::new();
     for a in e.attributes() {
@@ -393,23 +397,19 @@ fn canonicalize(xml: &str, select: Select, with_comments: bool) -> Result<Vec<u8
             Event::Comment(e) => {
                 if with_comments {
                     let body: &str = &e;
-                    misc(
-                        select,
-                        depth,
-                        in_output,
-                        root_done,
-                        &mut out,
-                        |o| {
-                            o.extend_from_slice(b"<!--");
-                            o.extend_from_slice(body.as_bytes());
-                            o.extend_from_slice(b"-->");
-                        },
-                    );
+                    misc(select, depth, in_output, root_done, &mut out, |o| {
+                        o.extend_from_slice(b"<!--");
+                        o.extend_from_slice(body.as_bytes());
+                        o.extend_from_slice(b"-->");
+                    });
                 }
             }
             Event::PI(e) => {
                 let target = e.target().to_string();
-                let data = e.content().trim_start_matches([' ', '\t', '\n']).to_string();
+                let data = e
+                    .content()
+                    .trim_start_matches([' ', '\t', '\n'])
+                    .to_string();
                 misc(select, depth, in_output, root_done, &mut out, |o| {
                     o.extend_from_slice(b"<?");
                     o.extend_from_slice(target.as_bytes());
@@ -435,7 +435,9 @@ fn canonicalize(xml: &str, select: Select, with_comments: bool) -> Result<Vec<u8
         }
     }
     if !open.is_empty() || !root_done {
-        return Err(C14nError::Malformed("the root element is not closed".into()));
+        return Err(C14nError::Malformed(
+            "the root element is not closed".into(),
+        ));
     }
     match select {
         Select::SignedInfo if !signed_info_found => Err(C14nError::NotFound("SignedInfo")),
@@ -588,10 +590,9 @@ mod tests {
             doc(input),
             "<?xml-stylesheet href=\"doc.xsl\"\n   type=\"text/xsl\"   ?>\n<doc>Hello, world!</doc>\n<?pi-without-data?>"
         );
-        let with = String::from_utf8(
-            canonicalize(input, Select::DocumentWithoutSignature, true).unwrap(),
-        )
-        .unwrap();
+        let with =
+            String::from_utf8(canonicalize(input, Select::DocumentWithoutSignature, true).unwrap())
+                .unwrap();
         assert_eq!(
             with,
             "<?xml-stylesheet href=\"doc.xsl\"\n   type=\"text/xsl\"   ?>\n<doc>Hello, world!<!-- Comment 1 --></doc>\n<?pi-without-data?>\n<!-- Comment 2 -->\n<!-- Comment 3 -->"
@@ -710,7 +711,10 @@ mod tests {
             document_without_signature("<r>"),
             Err(C14nError::Malformed(_))
         ));
-        assert_eq!(signed_info("<r/>", false), Err(C14nError::NotFound("SignedInfo")));
+        assert_eq!(
+            signed_info("<r/>", false),
+            Err(C14nError::NotFound("SignedInfo"))
+        );
         let deep = format!("<r>{}", "<a>".repeat(100_000));
         let start = std::time::Instant::now();
         assert_eq!(document_without_signature(&deep), Err(C14nError::TooDeep));
@@ -721,7 +725,9 @@ mod tests {
     fn many_namespace_declarations_stay_linear() {
         // 2,000 prefixes on the root and 20,000 children: each child
         // writes nothing of them.
-        let decls: String = (0..2000).map(|i| format!(" xmlns:p{i}=\"urn:{i}\"")).collect();
+        let decls: String = (0..2000)
+            .map(|i| format!(" xmlns:p{i}=\"urn:{i}\""))
+            .collect();
         let xml = format!("<r{decls}>{}</r>", "<c/>".repeat(20_000));
         let start = std::time::Instant::now();
         let out = doc(&xml);

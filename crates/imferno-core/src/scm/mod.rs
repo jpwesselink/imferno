@@ -7,6 +7,8 @@
 //! Normative namespace: `http://www.smpte-ra.org/ns/2067-9/2018`
 
 use crate::assetmap::ImfUuid;
+
+pub(crate) mod signature;
 use thiserror::Error;
 
 // ── Raw deserialization types ────────────────────────────────────────────────

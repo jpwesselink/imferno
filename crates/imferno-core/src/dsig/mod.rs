@@ -247,6 +247,164 @@ pub(crate) fn read(xml: &str) -> DsigForm {
     }
 }
 
+/// A constraint on the form of a Signature that ST 429-8 §5.10 (Packing
+/// List) and ST 2067-2 §6.9 (CPL) both place, in the same words but for
+/// the digest algorithm.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FormKind {
+    KeyInfoMissing,
+    NotEnveloped,
+    DigestMethod,
+    Transform,
+    CanonicalizationMethod,
+    SignatureMethod,
+    X509Data,
+}
+
+/// A violated [`FormKind`], with the message and detail to report.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FormFinding {
+    pub kind: FormKind,
+    pub message: String,
+    pub detail: String,
+}
+
+/// The form findings for the Signature of `f`: `of` names the document in
+/// messages ("Packing List 'PKL.xml'", "the CPL"), `digest` is the
+/// DigestMethod URI required and `digest_name` its name ("SHA-1").
+pub(crate) fn form_findings(
+    f: &DsigForm,
+    of: &str,
+    digest: &str,
+    digest_name: &str,
+) -> Vec<FormFinding> {
+    use verify::{C14N, ENVELOPED, RSA_SHA256};
+    let mut out = Vec::new();
+    let mut add = |kind, message: String, detail: String| {
+        out.push(FormFinding {
+            kind,
+            message,
+            detail,
+        })
+    };
+    if !f.signature {
+        return out;
+    }
+    if !f.key_info {
+        add(
+            FormKind::KeyInfoMissing,
+            format!("The Signature of {of} has no KeyInfo."),
+            String::new(),
+        );
+    }
+    let bad_uris: Vec<String> = f
+        .references
+        .iter()
+        .filter(|r| r.uri.as_deref() != Some(""))
+        .map(|r| match &r.uri {
+            Some(u) => format!("URI '{u}'"),
+            None => "no URI attribute".into(),
+        })
+        .collect();
+    if f.object || !bad_uris.is_empty() {
+        let mut why = bad_uris
+            .iter()
+            .map(|u| format!("a Reference with {u}"))
+            .collect::<Vec<_>>();
+        if f.object {
+            why.insert(0, "an Object element".into());
+        }
+        add(
+            FormKind::NotEnveloped,
+            format!("The Signature of {of} is not an enveloped signature."),
+            format!(
+                "It has {}; an Object element is not allowed and the Reference URI shall be \"\"",
+                why.join(", ")
+            ),
+        );
+    }
+    for r in &f.references {
+        if !matches!(r.digest_methods.as_slice(), [Some(a)] if a == digest) {
+            add(
+                FormKind::DigestMethod,
+                format!("The Signature of {of} does not use the {digest_name} digest."),
+                format!(
+                    "Reference DigestMethod: {}; expected one, {digest}",
+                    list(&r.digest_methods)
+                ),
+            );
+        }
+        if !matches!(r.transforms.as_slice(), [Some(a)] if a == ENVELOPED) {
+            add(
+                FormKind::Transform,
+                format!(
+                    "The Signature of {of} does not have the single enveloped-signature transform."
+                ),
+                format!(
+                    "Reference Transform: {}; expected one, {ENVELOPED}",
+                    list(&r.transforms)
+                ),
+            );
+        }
+    }
+    if f.canonicalization
+        .iter()
+        .any(|a| a.as_deref() != Some(C14N))
+    {
+        add(
+            FormKind::CanonicalizationMethod,
+            format!("The Signature of {of} uses another canonicalization."),
+            format!(
+                "CanonicalizationMethod: {}; expected {C14N}",
+                list(&f.canonicalization)
+            ),
+        );
+    }
+    if f.signature_method
+        .iter()
+        .any(|a| a.as_deref() != Some(RSA_SHA256))
+    {
+        add(
+            FormKind::SignatureMethod,
+            format!("The Signature of {of} does not use RSA-SHA256."),
+            format!(
+                "SignatureMethod: {}; expected {RSA_SHA256}",
+                list(&f.signature_method)
+            ),
+        );
+    }
+    // A missing KeyInfo is one cause, reported above.
+    if f.key_info
+        && f.uses_x509()
+        && (f.key_info_x509.is_empty()
+            || f.key_info_x509
+                .iter()
+                .any(|x| x.issuer_serials != 1 || x.certificates != 1))
+    {
+        add(
+            FormKind::X509Data,
+            format!("The KeyInfo of {of} does not carry its certificates as required."),
+            format!(
+                "KeyInfo holds {} X509Data element(s); each shall hold one X509IssuerSerial \
+                 and one X509Certificate",
+                f.key_info_x509.len()
+            ),
+        );
+    }
+    out
+}
+
+fn list(values: &[Option<String>]) -> String {
+    if values.is_empty() {
+        return "none".into();
+    }
+    values
+        .iter()
+        .map(|a| a.clone().unwrap_or_else(|| "none".into()))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 /// A text element [`read`] keeps.
 #[derive(Debug, Clone, Copy)]
 enum Field {

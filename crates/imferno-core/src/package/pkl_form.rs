@@ -4,19 +4,15 @@
 //! (§7.1), and the IMF Packing List of 2016 (Annex K) and 2020 (Annex J) is
 //! an ST 429-8 Packing List with another namespace, Asset schema and Hash
 //! algorithm, which leave Signer, Signature and the text of §6.5 as they
-//! are. The signature itself is not verified.
+//! are. The signature is verified (see [`crate::dsig::verify`]).
 
 use crate::assetmap::{PackingList, PklNamespace};
 use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::st429_8::{self, St429_8Edition};
 use crate::diagnostics::rule::Rule;
 use crate::diagnostics::ValidationIssue;
-use crate::dsig::DsigForm;
-
-const SHA1: &str = "http://www.w3.org/2000/09/xmldsig#sha1";
-const ENVELOPED: &str = "http://www.w3.org/2000/09/xmldsig#enveloped-signature";
-const C14N: &str = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315";
-const RSA_SHA256: &str = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256";
+use crate::dsig::verify::{self, Finding, SHA1};
+use crate::dsig::{DsigForm, FormKind};
 
 /// Where an IMF Packing List in namespace `ns` takes the ST 429-8 form
 /// from, or `None` for a namespace that is not an IMF Packing List.
@@ -64,8 +60,10 @@ pub(crate) fn issues(xml: &str, pkl: &PackingList, path: &str) -> Vec<Validation
         }
         out.push(issue);
     };
+    let mut not_verified = Vec::new();
     if !form.too_deep {
         signature_issues(&form, &name, &mut add);
+        verification_issues(xml, &form, &name, &mut add, &mut not_verified);
     }
     for asset in &pkl.asset_list.assets {
         let ty = asset.mime_type.to_string();
@@ -77,6 +75,18 @@ pub(crate) fn issues(xml: &str, pkl: &PackingList, path: &str) -> Vec<Validation
             );
         }
     }
+    if !not_verified.is_empty() {
+        out.push(
+            ValidationIssue::from_rule(
+                &imferno::SignatureNotValidated,
+                ImfernoEdition::Current,
+                format!("Skipped verifying part of the signature of Packing List '{name}'."),
+            )
+            .with_detail(not_verified.join("; "))
+            .with_file(path)
+            .with_context("pkl_id", pkl.id.to_string()),
+        );
+    }
     out
 }
 
@@ -85,7 +95,6 @@ fn signature_issues(
     name: &str,
     add: &mut impl FnMut(&'static Rule<St429_8Edition>, String, String),
 ) {
-    let algo = |a: &Option<String>| a.clone().unwrap_or_else(|| "none".into());
     if f.signer && !f.signature {
         add(
             &st429_8::SignerWithoutSignature,
@@ -115,121 +124,81 @@ fn signature_issues(
             ),
         );
     }
-    if !f.signature {
-        return;
-    }
-    if !f.key_info {
-        add(
-            &st429_8::SignatureKeyInfoMissing,
-            format!("The Signature of Packing List '{name}' has no KeyInfo."),
-            String::new(),
-        );
-    }
-    let bad_uris: Vec<String> = f
-        .references
-        .iter()
-        .filter(|r| r.uri.as_deref() != Some(""))
-        .map(|r| match &r.uri {
-            Some(u) => format!("URI '{u}'"),
-            None => "no URI attribute".into(),
-        })
-        .collect();
-    if f.object || !bad_uris.is_empty() {
-        let mut why = bad_uris
-            .iter()
-            .map(|u| format!("a Reference with {u}"))
-            .collect::<Vec<_>>();
-        if f.object {
-            why.insert(0, "an Object element".into());
-        }
-        add(
-            &st429_8::SignatureNotEnveloped,
-            format!("The Signature of Packing List '{name}' is not an enveloped signature."),
-            format!(
-                "It has {}; an Object element is not allowed and the Reference URI shall be \"\"",
-                why.join(", ")
-            ),
-        );
-    }
-    for r in &f.references {
-        if !matches!(r.digest_methods.as_slice(), [Some(a)] if a == SHA1) {
-            add(
-                &st429_8::SignatureDigestMethod,
-                format!("The Signature of Packing List '{name}' does not use the SHA-1 digest."),
-                format!(
-                    "Reference DigestMethod: {}; expected one, {SHA1}",
-                    list(&r.digest_methods, algo)
-                ),
-            );
-        }
-        if !matches!(r.transforms.as_slice(), [Some(a)] if a == ENVELOPED) {
-            add(
-                &st429_8::SignatureTransform,
-                format!(
-                    "The Signature of Packing List '{name}' does not have the single \
-                     enveloped-signature transform."
-                ),
-                format!(
-                    "Reference Transform: {}; expected one, {ENVELOPED}",
-                    list(&r.transforms, algo)
-                ),
-            );
-        }
-    }
-    if f.canonicalization
-        .iter()
-        .any(|a| a.as_deref() != Some(C14N))
-    {
-        add(
-            &st429_8::SignatureCanonicalizationMethod,
-            format!("The Signature of Packing List '{name}' uses another canonicalization."),
-            format!(
-                "CanonicalizationMethod: {}; expected {C14N}",
-                list(&f.canonicalization, algo)
-            ),
-        );
-    }
-    if f.signature_method
-        .iter()
-        .any(|a| a.as_deref() != Some(RSA_SHA256))
-    {
-        add(
-            &st429_8::SignatureMethod,
-            format!("The Signature of Packing List '{name}' does not use RSA-SHA256."),
-            format!(
-                "SignatureMethod: {}; expected {RSA_SHA256}",
-                list(&f.signature_method, algo)
-            ),
-        );
-    }
-    // A missing KeyInfo is one cause, reported above.
-    if f.key_info
-        && f.uses_x509()
-        && (f.key_info_x509.is_empty()
-            || f.key_info_x509
-                .iter()
-                .any(|x| x.issuer_serials != 1 || x.certificates != 1))
-    {
-        add(
-            &st429_8::SignatureX509Data,
-            format!(
-                "The KeyInfo of Packing List '{name}' does not carry its certificates as \
-                 required."
-            ),
-            format!(
-                "KeyInfo holds {} X509Data element(s); each shall hold one X509IssuerSerial \
-                 and one X509Certificate",
-                f.key_info_x509.len()
-            ),
-        );
+    let of = format!("Packing List '{name}'");
+    for finding in crate::dsig::form_findings(f, &of, SHA1, "SHA-1") {
+        let rule: &'static Rule<St429_8Edition> = match finding.kind {
+            FormKind::KeyInfoMissing => &st429_8::SignatureKeyInfoMissing,
+            FormKind::NotEnveloped => &st429_8::SignatureNotEnveloped,
+            FormKind::DigestMethod => &st429_8::SignatureDigestMethod,
+            FormKind::Transform => &st429_8::SignatureTransform,
+            FormKind::CanonicalizationMethod => &st429_8::SignatureCanonicalizationMethod,
+            FormKind::SignatureMethod => &st429_8::SignatureMethod,
+            FormKind::X509Data => &st429_8::SignatureX509Data,
+        };
+        add(rule, finding.message, finding.detail);
     }
 }
 
-fn list(values: &[Option<String>], f: impl Fn(&Option<String>) -> String) -> String {
-    if values.is_empty() {
-        return "none".into();
+/// The findings of verifying the signature of the Packing List `xml`
+/// (§5.9, §5.10); what could not be verified goes to `not_verified`.
+fn verification_issues(
+    xml: &str,
+    f: &DsigForm,
+    name: &str,
+    add: &mut impl FnMut(&'static Rule<St429_8Edition>, String, String),
+    not_verified: &mut Vec<String>,
+) {
+    for finding in verify::verify(xml, f) {
+        let (rule, message, detail): (&'static Rule<St429_8Edition>, String, String) = match finding
+        {
+            Finding::DigestMismatch(d) => (
+                &st429_8::SignatureDigestMismatch,
+                format!("Packing List '{name}' was changed after it was signed."),
+                d,
+            ),
+            Finding::SignatureValueInvalid(d) => (
+                &st429_8::SignatureValueInvalid,
+                format!("The signature of Packing List '{name}' does not verify."),
+                d,
+            ),
+            Finding::SignerNotSigningCertificate(d) => (
+                &st429_8::SignerNotSigningCertificate,
+                format!(
+                    "The Signer of Packing List '{name}' does not name the certificate that \
+                         signed it."
+                ),
+                d,
+            ),
+            Finding::ChainIncomplete(d) => (
+                &st429_8::SignatureChainIncomplete,
+                format!(
+                    "The KeyInfo of Packing List '{name}' does not hold the signer's whole \
+                         certificate chain."
+                ),
+                d,
+            ),
+            Finding::IssuerSerialMismatch(d) => (
+                &st429_8::SignatureIssuerSerialMismatch,
+                format!(
+                    "An X509IssuerSerial of Packing List '{name}' does not name the \
+                         certificate next to it."
+                ),
+                d,
+            ),
+            // ST 429-8 does not require RFC 2253 names; a name that
+            // cannot be read is not compared, which is reported as not
+            // verified.
+            Finding::IssuerNameNotRfc2253(d) => {
+                not_verified.push(format!("an issuer name could not be read ({d})"));
+                continue;
+            }
+            Finding::NotVerified(d) => {
+                not_verified.push(d);
+                continue;
+            }
+        };
+        add(rule, message, detail);
     }
-    values.iter().map(f).collect::<Vec<_>>().join(", ")
 }
 
 /// Whether `s` is a MIME type string: `type "/" subtype *(";" parameter)`
@@ -290,6 +259,7 @@ pub(crate) fn is_mime_type(s: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dsig::verify::{C14N, ENVELOPED, RSA_SHA256};
     use crate::package::Imferno;
     use std::collections::HashMap;
 
@@ -340,10 +310,23 @@ mod tests {
         package
             .parse_issues
             .iter()
+            // The signatures of these tests are not real: their form is
+            // what is tested, not whether they verify.
+            .filter(|i| !i.message.starts_with("Skipped verifying"))
             .map(|i| i.code.clone())
             .filter(|c| c.starts_with("ST429-8") || c.ends_with("/SignatureNotValidated"))
+            .filter(|c| !VERIFICATION.iter().any(|v| c.ends_with(v)))
             .collect()
     }
+
+    /// The rules of verifying a signature.
+    const VERIFICATION: &[&str] = &[
+        "/SignatureDigestMismatch",
+        "/SignatureValueInvalid",
+        "/SignatureChainIncomplete",
+        "/SignatureIssuerSerialMismatch",
+        "/SignerNotSigningCertificate",
+    ];
 
     const SIGNER: &str = "<Signer><ds:X509Data><ds:X509IssuerSerial><ds:X509IssuerName>CN=a</ds:X509IssuerName><ds:X509SerialNumber>1</ds:X509SerialNumber></ds:X509IssuerSerial></ds:X509Data></Signer>";
 
@@ -384,6 +367,29 @@ mod tests {
 
     fn has(codes: &[String], code: &str) -> bool {
         codes.iter().any(|c| c == code)
+    }
+
+    /// The Packing List signed by make-signed.sh verifies; changed, it
+    /// does not.
+    #[test]
+    fn packing_list_signatures_are_verified() {
+        let xml = include_str!("../../tests/fixtures/dsig/signed-pkl.xml");
+        let codes = |xml: &str| {
+            let pkl = crate::assetmap::parse_pkl(xml).expect("PKL parses");
+            issues(xml, &pkl, "PKL.xml")
+                .into_iter()
+                .map(|i| i.code)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(codes(xml), Vec::<String>::new());
+        assert_eq!(
+            codes(&xml.replace("<Size>1</Size>", "<Size>2</Size>")),
+            ["ST429-8:2007:5.10/SignatureDigestMismatch"]
+        );
+        assert_eq!(
+            codes(&xml.replace("<ds:SignatureValue>", "<ds:SignatureValue>AAAA")),
+            ["ST429-8:2007:5.10/SignatureValueInvalid"]
+        );
     }
 
     #[test]

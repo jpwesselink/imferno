@@ -3,7 +3,7 @@
 
 use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
 use super::{c, na, nc, part, x, Entry, Uncounted};
-use super::{DEF, ESSENCE, FREE_TEXT, MEANING, PROCESS, READERS, SPECS, VERIFY};
+use super::{DEF, ESSENCE, FREE_TEXT, MEANING, PROCESS, READERS, SPECS};
 
 const TIMECODE: &str =
     "the timecode a player or encoder derives from the CPL; nothing in the files to check";
@@ -61,12 +61,12 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["6.1.14", "6.1.14", "6.1.14"], Shall, "Each Locale gives the intended audience", "who the audience is meant to be is not in the files; the Language, Region and rating values are checked under 6.5"),
     na(&["6.1.15", "6.1.15", "6.1.15"], Shall, "Implementations ignore ExtensionProperties children of unknown namespaces", READERS),
     x(&["6.1.16", "6.1.16", "6.1.16"], Shall, "SegmentList is an ordered list of Segment elements"),
-    nc(&["6.1.17", "6.1.17", "6.1.17"], Shall, "Signer identifies the entity that signed the CPL", VERIFY),
+    c(&["6.1.17", "6.1.17", "6.1.17"], Shall, "Signer identifies the entity that signed the CPL", &["SignerNotSigningCertificate"]),
     c(&["6.1.17", "6.1.17", "6.1.17"], Shall, "A Signer requires a Signature", &["SignerWithoutSignature"]),
     c(&["6.1.17", "6.1.17", "6.1.17"], Shall, "With X.509, Signer holds one X509Data with one X509IssuerSerial", &["SignerX509Data"]),
-    nc(&["6.1.18", "6.1.18", "6.1.18"], Shall, "Signature holds a signature authenticating the CPL", VERIFY),
+    c(&["6.1.18", "6.1.18", "6.1.18"], Shall, "Signature holds a signature authenticating the CPL", &["SignatureDigestMismatch", "SignatureValueInvalid"]),
     c(&["6.1.18", "6.1.18", "6.1.18"], Shall, "A Signature requires a Signer", &["SignatureWithoutSigner"]),
-    nc(&["6.1.18", "6.1.18", "6.1.18"], Shall, "The signature is enveloped and covers the whole CPL", VERIFY),
+    c(&["6.1.18", "6.1.18", "6.1.18"], Shall, "The signature is enveloped and covers the whole CPL", &["SignatureDigestMismatch", "ST2067-2/SignatureNotEnveloped", "ST2067-2/SignatureTransform"]),
     // 6.2, 6.3 Composition timecode
     na(&["6.2.1.1", "6.2.1.1", "6.2.1.1"], Shall, "TimecodeDropFrame says whether the timecode is drop-frame", DEF),
     part(&["6.2.1.2", "6.2.1.2", "6.2.1.2"], Shall, "TimecodeRate is the nearest integer frame rate of the timecode", "the frame rate of the timecode is taken to be the Composition Edit Rate, inferred from Clause 8 (reported as a Warning); not checked above 60 or when the Edit Rate lies halfway between two integers", &["TimecodeRateMismatch"]),

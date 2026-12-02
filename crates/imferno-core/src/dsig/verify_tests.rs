@@ -59,7 +59,8 @@ fn changed_content_fails_the_digest() {
 
 #[test]
 fn changed_signed_info_fails_the_signature_value() {
-    let changed = OPENSSL_CPL.replacen("\n    <ds:SignatureMethod", "\n     <ds:SignatureMethod", 1);
+    let changed =
+        OPENSSL_CPL.replacen("\n    <ds:SignatureMethod", "\n     <ds:SignatureMethod", 1);
     assert_eq!(kinds(&check(&changed)), ["value"]);
     // A changed DigestValue fails both.
     let xml = signed(SHA256, RSA_SHA256, &signer(), &key_info());
@@ -99,7 +100,10 @@ fn another_certificate_does_not_verify() {
     // X509IssuerSerial no longer names it either.
     let swapped = OPENSSL_CPL.replacen(&pem_body(SIGNER_CERT), &pem_body(OTHER_CERT), 1);
     let k = kinds(&check(&swapped));
-    assert!(k.contains(&"value") && k.contains(&"issuer-serial"), "{k:?}");
+    assert!(
+        k.contains(&"value") && k.contains(&"issuer-serial"),
+        "{k:?}"
+    );
 }
 
 #[test]
@@ -172,10 +176,7 @@ fn unsupported_or_unreadable_parts_are_not_verified() {
             "http://www.w3.org/2001/04/xmldsig-more#rsa-sha512",
         ),
         (SHA256, "http://www.w3.org/2001/04/xmlenc#sha512"),
-        (
-            "REC-xml-c14n-20010315\"",
-            "REC-xml-c14n-20010315-unknown\"",
-        ),
+        ("REC-xml-c14n-20010315\"", "REC-xml-c14n-20010315-unknown\""),
         (
             "#enveloped-signature\"",
             "#enveloped-signature\"/><ds:Transform Algorithm=\"urn:x\"",

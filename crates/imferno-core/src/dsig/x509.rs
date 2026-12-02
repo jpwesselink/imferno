@@ -2,13 +2,13 @@
 //! of `KeyInfo`, comparing distinguished names (as DER and as RFC 2253
 //! text) and serial numbers, and RSA PKCS#1 v1.5 signatures.
 
-use x509_cert::der::{self, Decode, Encode, Tag, Tagged};
 use rsa::pkcs1::DecodeRsaPublicKey;
 use rsa::{Pkcs1v15Sign, PublicKey};
 use sha1::Sha1;
 use sha2::{Digest, Sha256, Sha384, Sha512};
-use x509_cert::Certificate;
+use x509_cert::der::{self, Decode, Encode, Tag, Tagged};
 use x509_cert::name::Name;
+use x509_cert::Certificate;
 
 /// A digest algorithm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -119,7 +119,8 @@ const RSA_ENCRYPTION: &str = "1.2.840.113549.1.1.1";
 /// Whether `sig` is the RSA PKCS#1 v1.5 signature with `hash` of
 /// `message` under `key`.
 pub(crate) fn verify_pkcs1(key: &PublicKey, hash: Hash, message: &[u8], sig: &[u8]) -> bool {
-    key.verify(hash.scheme(), &hash.digest(message), sig).is_ok()
+    key.verify(hash.scheme(), &hash.digest(message), sig)
+        .is_ok()
 }
 
 /// The second TLV of the DER `SEQUENCE` `der` (its first element), whole.
@@ -342,15 +343,12 @@ pub(crate) fn parse_rfc2253(s: &str) -> Result<Vec<Vec<DnAttr>>, String> {
             Some(t) => t.to_string(),
             None => ty_text,
         };
-        let ty = if !ty_text.is_empty() && ty_text.chars().all(|c| c.is_ascii_digit() || c == '.')
-        {
+        let ty = if !ty_text.is_empty() && ty_text.chars().all(|c| c.is_ascii_digit() || c == '.') {
             if ty_text.split('.').any(str::is_empty) {
                 return Err(format!("'{ty_text}' is not an OID"));
             }
             ty_text.clone()
-        } else if ty_text.starts_with(|c: char| c.is_ascii_alphabetic())
-            && !ty_text.contains('.')
-        {
+        } else if ty_text.starts_with(|c: char| c.is_ascii_alphabetic()) && !ty_text.contains('.') {
             keyword_oid(&ty_text)
                 .map(str::to_string)
                 .unwrap_or_else(|| ty_text.to_ascii_uppercase())
@@ -371,7 +369,7 @@ pub(crate) fn parse_rfc2253(s: &str) -> Result<Vec<Vec<DnAttr>>, String> {
                 i += 1;
             }
             let hex: String = chars[start..i].iter().collect();
-            if hex.is_empty() || hex.len() % 2 != 0 {
+            if hex.is_empty() || !hex.len().is_multiple_of(2) {
                 return Err("a '#' value is not an even number of hex digits".into());
             }
             DnValue::Der(
@@ -515,7 +513,9 @@ mod tests {
         assert_eq!(signed_decimal(&[0xff]), "-1");
         assert_eq!(signed_decimal(&[0x80]), "-128");
         assert_eq!(
-            signed_decimal(&[0x01, 0x8e, 0xe9, 0x0f, 0xf6, 0xc3, 0x73, 0xe0, 0xee, 0x4e, 0x3f, 0x0a, 0xd2]),
+            signed_decimal(&[
+                0x01, 0x8e, 0xe9, 0x0f, 0xf6, 0xc3, 0x73, 0xe0, 0xee, 0x4e, 0x3f, 0x0a, 0xd2
+            ]),
             "123456789012345678901234567890"
         );
         assert_eq!(canonical_serial(" +007 ").as_deref(), Some("7"));
@@ -542,9 +542,17 @@ mod tests {
             DnValue::Der(vec![4, 2, 0x48, 0x69])
         );
         assert_eq!(parse_rfc2253("").unwrap(), Vec::<Vec<DnAttr>>::new());
-        assert_eq!(parse_rfc2253("CN=\"a,b\"").unwrap()[0][0].value, DnValue::Text("a,b".into()));
-        assert_eq!(parse_rfc2253("CN=a\\ ").unwrap()[0][0].value, DnValue::Text("a ".into()));
-        for bad in ["CN", "CN=a<b", "=a", "CN=a,", "CN=#abc", "CN=a\\", "1..2=a", "C N=a"] {
+        assert_eq!(
+            parse_rfc2253("CN=\"a,b\"").unwrap()[0][0].value,
+            DnValue::Text("a,b".into())
+        );
+        assert_eq!(
+            parse_rfc2253("CN=a\\ ").unwrap()[0][0].value,
+            DnValue::Text("a ".into())
+        );
+        for bad in [
+            "CN", "CN=a<b", "=a", "CN=a,", "CN=#abc", "CN=a\\", "1..2=a", "C N=a",
+        ] {
             assert!(parse_rfc2253(bad).is_err(), "{bad}");
         }
     }

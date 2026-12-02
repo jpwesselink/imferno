@@ -27,6 +27,11 @@ export declare const codes: {
     readonly SoundfieldGroupUnreferenced: "ST377-4/SoundfieldGroupUnreferenced";
   };
   readonly ST429_8: {
+    readonly SignatureDigestMismatch: "ST429-8/SignatureDigestMismatch";
+    readonly SignatureValueInvalid: "ST429-8/SignatureValueInvalid";
+    readonly SignatureChainIncomplete: "ST429-8/SignatureChainIncomplete";
+    readonly SignatureIssuerSerialMismatch: "ST429-8/SignatureIssuerSerialMismatch";
+    readonly SignerNotSigningCertificate: "ST429-8/SignerNotSigningCertificate";
     readonly SizeMismatch: "ST429-8/SizeMismatch";
     readonly ChecksumMismatch: "ST429-8/ChecksumMismatch";
     readonly MalformedXml: "ST429-8/MalformedXml";
@@ -68,6 +73,16 @@ export declare const codes: {
     readonly AssetMapNotUtf8: "ST429-9/AssetMapNotUtf8";
   };
   readonly ST2067_2: {
+    readonly SignatureKeyInfoMissing: "ST2067-2/SignatureKeyInfoMissing";
+    readonly SignatureNotEnveloped: "ST2067-2/SignatureNotEnveloped";
+    readonly SignatureDigestMethod: "ST2067-2/SignatureDigestMethod";
+    readonly SignatureTransform: "ST2067-2/SignatureTransform";
+    readonly SignatureCanonicalizationMethod: "ST2067-2/SignatureCanonicalizationMethod";
+    readonly SignatureMethod: "ST2067-2/SignatureMethod";
+    readonly SignatureX509Data: "ST2067-2/SignatureX509Data";
+    readonly SignatureChainIncomplete: "ST2067-2/SignatureChainIncomplete";
+    readonly SignatureIssuerSerialMismatch: "ST2067-2/SignatureIssuerSerialMismatch";
+    readonly SignatureIssuerName: "ST2067-2/SignatureIssuerName";
     readonly NotImfCompositionPlaylist: "ST2067-2/NotImfCompositionPlaylist";
     readonly ApplicationCplMismatch: "ST2067-2/ApplicationCplMismatch";
     readonly ApplicationIdentificationMissing: "ST2067-2/ApplicationIdentificationMissing";
@@ -94,7 +109,6 @@ export declare const codes: {
     readonly SoundfieldGroup: "ST2067-2/SoundfieldGroup";
     readonly MCATagSymbol: "ST2067-2/MCATagSymbol";
     readonly SoundfieldChannelCount: "ST2067-2/SoundfieldChannelCount";
-    readonly DigitalSignature: "ST2067-2/DigitalSignature";
     readonly EssenceDescriptorList: "ST2067-2/EssenceDescriptorList";
     readonly EssenceDescriptorContainerFormatMissing: "ST2067-2/EssenceDescriptorContainerFormatMissing";
     readonly EssenceDescriptorDiffersFromTrackFile: "ST2067-2/EssenceDescriptorDiffersFromTrackFile";
@@ -173,6 +187,9 @@ export declare const codes: {
     readonly AssetIdDocumentIdMismatch: "ST2067-2/AssetIdDocumentIdMismatch";
   };
   readonly ST2067_3: {
+    readonly SignatureDigestMismatch: "ST2067-3/SignatureDigestMismatch";
+    readonly SignatureValueInvalid: "ST2067-3/SignatureValueInvalid";
+    readonly SignerNotSigningCertificate: "ST2067-3/SignerNotSigningCertificate";
     readonly ContentTitleEmpty: "ST2067-3/ContentTitleEmpty";
     readonly ResourceListEmpty: "ST2067-3/ResourceListEmpty";
     readonly ContentKindUnknown: "ST2067-3/ContentKindUnknown";
@@ -225,6 +242,9 @@ export declare const codes: {
     readonly EssenceContainerLabelNotSingle: "ST2067-5/EssenceContainerLabelNotSingle";
   };
   readonly ST2067_9: {
+    readonly SignatureDigestMismatch: "ST2067-9/SignatureDigestMismatch";
+    readonly SignatureValueInvalid: "ST2067-9/SignatureValueInvalid";
+    readonly SignerNotSigningCertificate: "ST2067-9/SignerNotSigningCertificate";
     readonly MalformedXml: "ST2067-9/MalformedXml";
     readonly SidecarAssetReferencedByVirtualTrack: "ST2067-9/SidecarAssetReferencedByVirtualTrack";
     readonly DuplicateAssetId: "ST2067-9/DuplicateAssetId";

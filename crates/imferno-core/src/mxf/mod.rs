@@ -23,6 +23,10 @@ pub mod essence;
 // Native-only like the rest of the RegXML-driven essence rules: it
 // imports `audio_mca` helpers and walks MXF-derived RegXML, neither of
 // which exist on wasm32 (browsers don't see MXF binaries).
+/// ST 2067-2 Ancillary Data Track File rules (§5.5, §6.3.4, §6.3.5)
+/// applied against RegXML. Native-only.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod ancillary;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod iab_labeling;
 /// ST 2067-2 §5.1.5 / §6.5 / §7.3.1 Track File identification: the
@@ -340,7 +344,7 @@ fn read_ber_length<R: Read>(reader: &mut R, key_offset: u64) -> Result<u64> {
 }
 
 /// Format 16 raw UL bytes as `urn:smpte:ul:xxxxxxxx.xxxxxxxx.xxxxxxxx.xxxxxxxx`.
-fn format_ul(bytes: &[u8]) -> String {
+pub(crate) fn format_ul(bytes: &[u8]) -> String {
     if bytes.len() < 16 {
         return format!("(invalid-ul:{}-bytes)", bytes.len());
     }

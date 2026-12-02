@@ -260,6 +260,51 @@ fn a_timed_text_resource_not_of_track_file_type_is_reported() {
     }
 }
 
+// ── Ancillary data and CDP Resource type (§6.3.4, §6.3.5) ─────────────────
+
+#[test]
+fn an_ancillary_resource_not_of_track_file_type_is_reported() {
+    let good = insert_sequence(&cpl(), &subtitles("aaaaaaaa", "AncillaryDataSequence"));
+    let bad = insert_sequence(
+        &cpl(),
+        &subtitles("aaaaaaaa", "AncillaryDataSequence")
+            .replace("TrackFileResourceType", "MarkerResourceType"),
+    );
+    for ed in ALL {
+        let rule = &st2067_2::AncillaryResourceNotAncillaryTrackFile;
+        assert!(with(&issues(&good, ed), rule).is_empty());
+        let found = issues(&bad, ed);
+        let hits = with(&found, rule);
+        assert_eq!(hits.len(), 1, "{found:#?}");
+        assert_eq!(hits[0].severity, Severity::Error);
+        assert!(hits[0]
+            .code
+            .ends_with(":6.3.4/AncillaryResourceNotAncillaryTrackFile"));
+    }
+}
+
+#[test]
+fn a_cdp_resource_not_of_track_file_type_is_reported() {
+    let base = insert_sequence(
+        &cpl(),
+        &subtitles("aaaaaaaa", "HearingImpairedCaptionsSequence"),
+    );
+    let bad = insert_sequence(
+        &base,
+        &cdp("cccccccc", "aaaaaaaa").replace("TrackFileResourceType", "MarkerResourceType"),
+    );
+    let rule = &st2067_2::CDPResourceNotAncillaryTrackFile;
+    for ed in [CoreSpecTarget::St2067_2_2016, CoreSpecTarget::St2067_2_2020] {
+        let found = issues(&bad, ed);
+        let hits = with(&found, rule);
+        assert_eq!(hits.len(), 1, "{found:#?}");
+        assert!(hits[0]
+            .code
+            .ends_with(":6.3.5/CDPResourceNotAncillaryTrackFile"));
+    }
+    assert!(with(&issues(&bad, CoreSpecTarget::St2067_2_2013), rule).is_empty());
+}
+
 // ── CDP Virtual Tracks (§6.3.5, 2016 and 2020) ─────────────────────────────
 
 #[test]

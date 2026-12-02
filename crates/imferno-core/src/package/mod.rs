@@ -866,6 +866,33 @@ fn through_symlink(root: &Path, rel: &Path) -> bool {
     })
 }
 
+/// ST 2067-2 §4.3: why the bytes of an XML document are not UTF-8: UTF-16
+/// (by its byte order mark, or a first character `<` in UTF-16), bytes that
+/// are not UTF-8 text or, with `declaration`, an XML declaration that
+/// names another encoding. `None` when it is UTF-8.
+fn xml_encoding_problem(bytes: &[u8], declaration: bool, truncated: bool) -> Option<String> {
+    match bytes {
+        [0xff, 0xfe, ..] | [0xfe, 0xff, ..] | [b'<', 0, ..] | [0, b'<', ..] => {
+            return Some("it is encoded in UTF-16".into())
+        }
+        _ => {}
+    }
+    let text = match std::str::from_utf8(bytes) {
+        Ok(text) => text,
+        // Cut at the read limit inside a character: the bytes up to the cut
+        // are UTF-8; the rest was not read.
+        Err(e) if truncated && e.error_len().is_none() => {
+            std::str::from_utf8(&bytes[..e.valid_up_to()]).unwrap_or_default()
+        }
+        Err(_) => return Some("it holds bytes that are not UTF-8 text".into()),
+    };
+    if !declaration {
+        return None;
+    }
+    crate::assetmap::declares_other_than_utf8(text)
+        .map(|enc| format!("its XML declaration names the encoding '{enc}'"))
+}
+
 /// The file at `path` (absolute, or relative to the package `root`), read
 /// from disk as text that is not UTF-8 (see [`decode_lossy`]); `None`
 /// without a root or when it cannot be read.
@@ -3199,6 +3226,102 @@ impl Imferno {
             .collect()
     }
 
+    /// ST 2067-2 §4.3: the IMF documents of the package other than CPLs
+    /// (checked with the CPL) are UTF-8: the Packing Lists, the Output
+    /// Profile Lists and the Sidecar Composition Maps, and an XML asset of a
+    /// Packing List whose root element names one of those (or a CPL) though
+    /// it was not read as one. Other XML assets a Packing List lists are not
+    /// reported: §4.3 is read as covering the documents ST 2067-2 and the
+    /// specifications it uses define. Their bytes are read from disk (a
+    /// package in memory has none to read), at most
+    /// [`crate::storage::fs::MAX_XML_LEN`] of them: a larger document is
+    /// checked up to there. An XML declaration naming another encoding is
+    /// reported here for all but a Packing List that was read, whose
+    /// declaration [`Self::pkl_document_issues`] checks.
+    fn xml_document_encoding_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
+        if cfg!(target_arch = "wasm32") || self.root_path.as_os_str().is_empty() {
+            return Vec::new();
+        }
+        let mut ids: Vec<ImfUuid> = self
+            .asset_map
+            .asset_list
+            .assets
+            .iter()
+            .filter(|a| a.packing_list == Some(true))
+            .map(|a| a.id)
+            .chain(self.packing_lists.values().flat_map(|pkl| {
+                pkl.asset_list
+                    .assets
+                    .iter()
+                    .filter(|a| a.mime_type.is_xml())
+                    .map(|a| a.id)
+            }))
+            .filter(|id| !self.composition_playlists.contains_key(id))
+            .collect();
+        ids.sort_by_key(|id| id.to_string());
+        ids.dedup();
+        let mut issues = Vec::new();
+        for id in ids {
+            let Some(path) = self.asset_paths.get(&id) else {
+                continue;
+            };
+            let Ok(file) = open_in_package(&self.root_path, &self.root_path.join(path)) else {
+                continue;
+            };
+            let mut bytes = Vec::new();
+            if std::io::Read::read_to_end(
+                &mut std::io::Read::take(file, crate::storage::fs::MAX_XML_LEN + 1),
+                &mut bytes,
+            )
+            .is_err()
+            {
+                continue;
+            }
+            let truncated = bytes.len() as u64 > crate::storage::fs::MAX_XML_LEN;
+            bytes.truncate(crate::storage::fs::MAX_XML_LEN as usize);
+            let read_pkl = self.packing_lists.contains_key(&id);
+            let kind = if read_pkl
+                || self
+                    .asset_map
+                    .asset_list
+                    .assets
+                    .iter()
+                    .any(|a| a.id == id && a.packing_list == Some(true))
+            {
+                "Packing List"
+            } else if self.output_profile_lists.contains_key(&id) {
+                "Output Profile List"
+            } else if self.sidecar_composition_maps.contains_key(&id) {
+                "Sidecar Composition Map"
+            } else {
+                // Not read as an IMF document: its root element says
+                // whether it is one.
+                match crate::assetmap::root_element_name(&decode_lossy(&bytes).text).as_deref() {
+                    Some("PackingList") => "Packing List",
+                    Some("OutputProfileList") => "Output Profile List",
+                    Some("SidecarCompositionMap") => "Sidecar Composition Map",
+                    Some("CompositionPlaylist") => "Composition Playlist",
+                    _ => continue,
+                }
+            };
+            let Some(detail) = xml_encoding_problem(&bytes, !read_pkl, truncated) else {
+                continue;
+            };
+            let name = crate::diagnostics::short_name(&path.to_string_lossy()).to_string();
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_2::XmlDocumentNotUtf8,
+                    spec_ed,
+                    format!("The {kind} '{name}' is not encoded in UTF-8."),
+                )
+                .with_detail(format!("Asset Id {id}: {detail}"))
+                .with_file(path.clone())
+                .with_context("asset_uuid", id.to_string()),
+            );
+        }
+        issues
+    }
+
     /// ST 2067-2 §4.3: a Packing List declared in another encoding than
     /// UTF-8; 2016 and 2020 §7.3.3: the GroupId element should not be
     /// present in a Packing List.
@@ -3411,6 +3534,47 @@ impl Imferno {
             }
         }
         issues
+    }
+
+    /// ST 2067-2 §4.2: the Ids of the Asset Map and the Packing Lists, and
+    /// the asset Ids they list, are RFC 4122 UUIDs (variant 10xx, version 1
+    /// to 5). The CPL's own Ids are checked by the CPL validator.
+    fn uuid_form_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
+        let mut ids: Vec<(String, ImfUuid)> = vec![("Asset Map Id".into(), self.asset_map.id)];
+        ids.extend(
+            self.asset_map
+                .asset_list
+                .assets
+                .iter()
+                .map(|a| (format!("Asset Map {} asset", self.asset_map.id), a.id)),
+        );
+        let mut pkls: Vec<_> = self.packing_lists.values().collect();
+        pkls.sort_by_key(|pkl| pkl.id.to_string());
+        for pkl in pkls {
+            ids.push(("Packing List Id".into(), pkl.id));
+            ids.extend(
+                pkl.asset_list
+                    .assets
+                    .iter()
+                    .map(|a| (format!("PKL {} asset", pkl.id), a.id)),
+            );
+        }
+        let mut seen = std::collections::HashSet::new();
+        ids.into_iter()
+            .filter(|(_, id)| seen.insert(*id))
+            .filter_map(|(what, id)| {
+                let problem = crate::validation::rfc4122_form_problem(&id.0)?;
+                Some(
+                    ValidationIssue::from_rule(
+                        &st2067_2::UuidNotRfc4122,
+                        spec_ed,
+                        format!("An Id is not an RFC 4122 UUID: {problem}."),
+                    )
+                    .with_detail(format!("{what} {id}"))
+                    .with_context("asset_uuid", id.to_string()),
+                )
+            })
+            .collect()
     }
 
     /// PKL assets whose Id is not an AssetMap asset (XML only, no disk).
@@ -3652,6 +3816,9 @@ impl Imferno {
         for issue in self.pkl_document_issues(spec_ed) {
             report.add(issue);
         }
+        for issue in self.xml_document_encoding_issues(spec_ed) {
+            report.add(issue);
+        }
         for issue in self.document_asset_id_issues(spec_ed) {
             report.add(issue);
         }
@@ -3659,6 +3826,9 @@ impl Imferno {
             report.add(issue);
         }
         for issue in self.asset_id_version_issues(spec_ed) {
+            report.add(issue);
+        }
+        for issue in self.uuid_form_issues(spec_ed) {
             report.add(issue);
         }
 
@@ -4248,6 +4418,22 @@ impl Imferno {
         // reference, for the ST 2067-203 / ST 2067-204 Track File checks.
         #[cfg(not(target_arch = "wasm32"))]
         let sadm_refs = self.sadm_track_file_ids();
+        // The Track Files AncillaryDataSequence and CDPSequence Resources
+        // reference, for the ST 2067-2 §6.3.4 / §6.3.5 Track File checks.
+        #[cfg(not(target_arch = "wasm32"))]
+        let ancillary_refs: Vec<(String, bool)> = {
+            let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
+            cpls.sort_by_key(|c| c.id.to_string());
+            let mut refs = Vec::new();
+            for cpl in cpls {
+                for r in crate::validation::core_cpl::ancillary_track_files(cpl, spec_ed) {
+                    if !refs.contains(&r) {
+                        refs.push(r);
+                    }
+                }
+            }
+            refs
+        };
         #[cfg(not(target_arch = "wasm32"))]
         let mut sadm_files: HashMap<
             ImfUuid,
@@ -4519,6 +4705,25 @@ impl Imferno {
                             // Rectangle (Annex H / G) and §5.2.4.
                             for issue in crate::mxf::image::check_image(&regxml, path, file_ed) {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                                report.add(issue);
+                            }
+                            // ST 2067-2 §5.5 Ancillary Data Track Files and the
+                            // Track Files of AncillaryDataSequence (§6.3.4) and
+                            // CDPSequence (§6.3.5) Resources.
+                            let asset_id = asset.id.to_string();
+                            let referenced = ancillary_refs
+                                .iter()
+                                .filter(|(id, _)| *id == asset_id)
+                                .filter_map(|(_, cdp)| {
+                                    crate::mxf::ancillary::referenced_track_file_issue(
+                                        &regxml, path, file_ed, *cdp,
+                                    )
+                                });
+                            for issue in crate::mxf::ancillary::check_ancillary(&regxml, path, file_ed)
+                                .into_iter()
+                                .chain(referenced)
+                            {
+                                let issue = issue.with_context("asset_uuid", asset_id.clone());
                                 report.add(issue);
                             }
                             // ST 2067-2 §4.3, §5.4.3, §5.4.5, §5.4.6: the

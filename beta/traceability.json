@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 934,
-    "checkedRequirementsEditionExplicit": 326,
-    "checkedRequirementsWithTests": 787,
-    "rules": 618,
+    "checkedRequirements": 938,
+    "checkedRequirementsEditionExplicit": 330,
+    "checkedRequirementsWithTests": 791,
+    "rules": 623,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 558,
+    "rulesWithTests": 563,
     "rulesWithoutTests": 60,
-    "testFunctions": 1546
+    "testFunctions": 1562
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -131,8 +131,6 @@
         "5.1.1",
         "5.1.2",
         "5.1.3",
-        "5.1.5",
-        "5.1.7",
         "5.1.8",
         "5.2.3",
         "5.3",
@@ -1008,7 +1006,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 2,
-      "reason": "found from two image resources with the same AncillaryResourceID (made from the URI); the URIs in the timed text document are not compared",
+      "reason": "found when two image resources share an AncillaryResourceID (made from the URI); the URIs in the timed text document are not compared",
       "rules": [
         "ST2067-2:2013:5.4.5/TimedTextImageUriDuplicate"
       ],
@@ -2199,7 +2197,7 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
       "n": 2,
-      "reason": "what the critical action of the picture is, is an editorial judgement no software can make from the files",
+      "reason": "the critical action of the picture is an editorial judgement, which no software can make from the files",
       "rules": [],
       "spec": "ST 2067-2",
       "status": "Not machine-checkable",
@@ -2478,8 +2476,6 @@
         "5.1.1",
         "5.1.2",
         "5.1.3",
-        "5.1.5",
-        "5.1.7",
         "5.1.8",
         "5.2.3",
         "5.3",
@@ -3481,7 +3477,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 2,
-      "reason": "found from two image resources with the same AncillaryResourceID (made from the URI); the URIs in the timed text document are not compared",
+      "reason": "found when two image resources share an AncillaryResourceID (made from the URI); the URIs in the timed text document are not compared",
       "rules": [
         "ST2067-2:2016:5.4.5/TimedTextImageUriDuplicate"
       ],
@@ -4895,7 +4891,7 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
       "n": 2,
-      "reason": "what the critical action of the picture is, is an editorial judgement no software can make from the files",
+      "reason": "the critical action of the picture is an editorial judgement, which no software can make from the files",
       "rules": [],
       "spec": "ST 2067-2",
       "status": "Not machine-checkable",
@@ -5466,8 +5462,6 @@
         "5.1.1",
         "5.1.2",
         "5.1.3",
-        "5.1.5",
-        "5.1.7",
         "5.1.8",
         "5.2.3",
         "5.3",
@@ -7878,7 +7872,7 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
       "n": 2,
-      "reason": "what the critical action of the picture is, is an editorial judgement no software can make from the files",
+      "reason": "the critical action of the picture is an editorial judgement, which no software can make from the files",
       "rules": [],
       "spec": "ST 2067-2",
       "status": "Not machine-checkable",
@@ -9012,7 +9006,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the frame rate of the timecode is taken to be the Composition Edit Rate, inferred from Clause 8 (reported as a Warning); not checked above 60 or when the Edit Rate lies halfway between two integers",
+      "reason": "imferno assumes the timecode runs at the Composition Edit Rate, as Clause 8 implies (reported as a Warning); not checked above 60 or when the Edit Rate is halfway between two integers",
       "rules": [
         "ST2067-3:2013:6.2.1.2/TimecodeRateMismatch"
       ],
@@ -11023,7 +11017,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the frame rate of the timecode is taken to be the Composition Edit Rate, inferred from Clause 8 (reported as a Warning); not checked above 60 or when the Edit Rate lies halfway between two integers",
+      "reason": "imferno assumes the timecode runs at the Composition Edit Rate, as Clause 8 implies (reported as a Warning); not checked above 60 or when the Edit Rate is halfway between two integers",
       "rules": [
         "ST2067-3:2016:6.2.1.2/TimecodeRateMismatch"
       ],
@@ -13065,7 +13059,7 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the frame rate of the timecode is taken to be the Composition Edit Rate, inferred from Clause 8 (reported as a Warning); not checked above 60 or when the Edit Rate lies halfway between two integers",
+      "reason": "imferno assumes the timecode runs at the Composition Edit Rate, as Clause 8 implies (reported as a Warning); not checked above 60 or when the Edit Rate is halfway between two integers",
       "rules": [
         "ST2067-3:2020:6.2.1.2/TimecodeRateMismatch"
       ],
@@ -14547,7 +14541,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 2,
-      "reason": "checked for the Generic Container labels and the labels IMF plug-ins prescribe for their Generic Container mappings; a label imferno does not know is reported as not checked (EssenceContainerNotRecognised)",
+      "reason": "checked for the Generic Container labels and the labels IMF plug-ins prescribe for their Generic Container mappings. Whether a mapping under any other label is a Generic Container one depends on the specification behind the label, which is not in the file, so such a label is reported as not checked (EssenceContainerNotRecognised)",
       "rules": [
         "ST2067-5:2013:5.1.2/EssenceContainerNotGenericContainer"
       ],
@@ -14597,31 +14591,42 @@
       "clause": "5.1.1",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 5,
-      "reason": "checked for PCM audio (the Broadcast Wave and AES3 mappings); for other sound essence containers the wrapping is not checked",
+      "reason": "read from the essence element keys, including those inside encrypted triplets. Keys outside the Generic Container form (060e2b34.01xxxxxx.0d010301), such as the ISXD element keys, do not give the element type; the plug-ins that define them set the type and the wrapping themselves (ISXD, ST 2067-202: frame-wrapped data)",
       "rules": [
-        "ST2067-5:2013:5.1.8/PcmAudioNotClipWrapped"
+        "ST2067-5:2013:5.1.8/PcmAudioNotClipWrapped",
+        "ST2067-5:2013:5.1.1/AudioEssenceNotClipWrapped"
       ],
       "spec": "ST 2067-5",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Item 4: audio essence is clip-wrapped",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:frame_wrapped_pcm_is_reported_under_2013",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_audio_in_more_than_one_element_is_not_clip_wrapped"
+      ]
     },
     {
       "clause": "5.1.1",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "the data mappings do not give the wrapping in the same place of their essence container label (the timed text mapping uses byte 15 otherwise, the ST 436 mappings leave it 00h), and imferno does not tell it from the layout of the essence elements",
-      "rules": [],
+      "reason": "read from the essence element keys, including those inside encrypted triplets. Keys outside the Generic Container form (060e2b34.01xxxxxx.0d010301), such as the ISXD element keys, do not give the element type; the plug-ins that define them set the type and the wrapping themselves (ISXD, ST 2067-202: frame-wrapped data)",
+      "rules": [
+        "ST2067-5:2013:5.1.1/DataNotClipOrFrameWrapped"
+      ],
       "spec": "ST 2067-5",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Item 5: data essence is clip-wrapped or frame-wrapped",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_data_is_clip_or_frame_wrapped",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_encrypted_essence_sizes_are_those_of_the_plaintext"
+      ]
     },
     {
       "clause": "5.1.1",
@@ -14677,17 +14682,24 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 10,
-      "reason": "completeness is checked; distribution is checked for frame-wrapped variable bit rate essence (5.1.6) only",
+      "reason": "distribution is checked for every wrapping: an index partition next to each essence partition (Table 4, index_strategy_frame), more than one for variable bit rate essence, and a body partition of its own for clip-wrapped essence. Completeness is checked for index tables with entries; for a constant bit rate index table, the edit units it covers are not yet compared with the essence",
       "rules": [
         "ST2067-5:2013:5.1.1/IndexTablesIncomplete",
-        "ST2067-5:2013:5.1.6/IndexTablesNotDistributed"
+        "ST2067-5:2013:5.1.6/IndexTablesNotDistributed",
+        "ST2067-5:2013:5.1.6/IndexPartitionNotAdjacent",
+        "ST2067-5:2013:5.1.5/ClipWrappedPartitions"
       ],
       "spec": "ST 2067-5",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Item 9: the index tables are distributed and complete",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_2013_incomplete_index_tables_are_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_index_sits_in_a_body_partition",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_has_an_index_partition_at_each_partition_point",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_index_partitions_lead_or_follow"
+      ]
     },
     {
       "clause": "5.1.1",
@@ -14809,7 +14821,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "checked for the Generic Container labels and the labels IMF plug-ins prescribe for their Generic Container mappings; a label imferno does not know is reported as not checked (EssenceContainerNotRecognised)",
+      "reason": "checked for the Generic Container labels and the labels IMF plug-ins prescribe for their Generic Container mappings. Whether a mapping under any other label is a Generic Container one depends on the specification behind the label, which is not in the file, so such a label is reported as not checked (EssenceContainerNotRecognised)",
       "rules": [
         "ST2067-5:2013:5.1.2/EssenceContainerNotGenericContainer"
       ],
@@ -14855,7 +14867,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked on the keys of the Generic Container essence elements; the essence key inside an encrypted triplet and essence element keys of other forms are not read",
+      "reason": "read from the essence element keys, including those inside encrypted triplets. Keys outside the Generic Container form (060e2b34.01xxxxxx.0d010301), such as the ISXD element keys, do not give the element type; the plug-ins that define them set the type and the wrapping themselves (ISXD, ST 2067-202: frame-wrapped data)",
       "rules": [
         "ST2067-5:2013:5.1.3/EssenceElementTypesMixed"
       ],
@@ -14865,6 +14877,7 @@
       "summary": "The essence container holds one type of essence element",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_encrypted_elements_are_typed_by_their_source_key",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_mixed_element_types_are_reported"
       ]
     },
@@ -14971,18 +14984,19 @@
       "clause": "5.1.5",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 4,
-      "reason": "the footer and the single essence partition are checked; a body partition with the index table is not required, as the index_strategy_clip shim parameter may put the index table in the footer",
       "rules": [
         "ST2067-5:2013:5.1.5/ClipWrappedPartitions"
       ],
       "spec": "ST 2067-5",
-      "status": "Not checked",
+      "status": "Checked",
       "strength": "shall",
       "summary": "A clip-wrapped file has a header partition, a body partition with the index table, one with the essence, and a footer partition",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_index_sits_in_a_body_partition"
+      ]
     },
     {
       "clause": "5.1.5",
@@ -15031,6 +15045,7 @@
       "summary": "At each partition point the index partition leads or follows the essence partition it indexes",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_has_an_index_partition_at_each_partition_point",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_index_partitions_lead_or_follow"
       ]
     },
@@ -15092,40 +15107,45 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 4,
-      "reason": "frame wrapping and complete index tables are checked; for clip-wrapped picture essence completeness is not checked separately",
       "rules": [
         "ST2067-5:2013:5.1.7/PictureNotFrameWrapped",
         "ST2067-5:2013:5.1.1/IndexTablesIncomplete"
       ],
       "spec": "ST 2067-5",
-      "status": "Not checked",
+      "status": "Checked",
       "strength": "shall",
       "summary": "Picture files are frame-wrapped with complete index tables",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_2013_incomplete_index_tables_are_reported"
+      ]
     },
     {
       "clause": "5.1.8",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
-        "ST2067-5:2013:5.1.8/PcmAudioNotClipWrapped"
+        "ST2067-5:2013:5.1.8/PcmAudioNotClipWrapped",
+        "ST2067-5:2013:5.1.1/AudioEssenceNotClipWrapped"
       ],
       "spec": "ST 2067-5",
       "status": "Checked",
       "strength": "shall",
       "summary": "PCM audio files are clip-wrapped",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:frame_wrapped_pcm_is_reported_under_2013",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_audio_in_more_than_one_element_is_not_clip_wrapped"
+      ]
     },
     {
       "clause": "5.1.8",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "n": 2,
-      "reason": "nothing in the header metadata marks a data track as carrying encoded audio; it would need a list of the data mappings that carry audio, which imferno does not have",
+      "reason": "no essence container label, data definition or descriptor marks a data track as carrying encoded audio; finding out needs the data essence to be decoded, which imferno does not do",
       "rules": [],
       "spec": "ST 2067-5",
       "status": "Not checked",
@@ -15139,7 +15159,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 3,
-      "reason": "checked for PCM audio; other constant bit rate audio codings are not recognised",
+      "reason": "checked for PCM audio, which is constant bit rate; for other codings, finding out whether the bit rate is constant needs the essence to be decoded (the sound mappings do not say), which imferno does not do",
       "rules": [
         "ST2067-5:2013:5.1.8/AudioIndexNotCalculated"
       ],
@@ -15154,14 +15174,21 @@
       "clause": "5.1.8",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "whether audio is coded at a variable bit rate is not named by the generic sound mappings; it could be told from the sizes of the essence elements of frame-wrapped audio only, which is not done",
-      "rules": [],
+      "reason": "a constant bit rate index table is checked against the essence; for clip-wrapped audio whose index table gives no duration (Index Duration 0), only that the element is a whole number of edit units is checked, not that their number matches the track Duration",
+      "rules": [
+        "ST2067-5:2013:5.1.8/AudioIndexNotVariable"
+      ],
       "spec": "ST 2067-5",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Variable bit rate audio has a variable bit rate index table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_encrypted_essence_sizes_are_those_of_the_plaintext",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_variable_bit_rate_audio_needs_a_vbr_index"
+      ]
     },
     {
       "clause": "5.1.9",
@@ -15270,7 +15297,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "n": 3,
-      "reason": "applies under ST 2067-2, which sets sys_item_tc true; the timecode of a system item is not read nor compared with the timecode tracks of the file package",
+      "reason": "applies under ST 2067-2, which sets sys_item_tc true; the timecode is in the system item of each content package, in the essence container, and reading it needs the system item to be decoded (ST 385, ST 405), which imferno does not do; a system item is reported (SystemItemPresent)",
       "rules": [],
       "spec": "ST 2067-5",
       "status": "Not checked",
@@ -15357,7 +15384,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "n": 3,
-      "reason": "imferno checks a part of ST 377-1 (see its rules); there is no requirement list for ST 377-1 yet",
+      "reason": "imferno checks part of ST 377-1 (its ST 377-1 rules), but there is no requirement list for ST 377-1 yet, so how much is covered cannot be counted",
       "rules": [],
       "spec": "ST 2067-5",
       "status": "Not checked",
@@ -15406,7 +15433,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "n": 6,
-      "reason": "conflicts with item 13 of 5.1.1 of the same edition, which is checked (PrimaryPackageNotFilePackage); corrected to the top-level file package by Amendment 1:2016",
+      "reason": "contradicts item 13 of 5.1.1 of the same edition, which is checked (PrimaryPackageNotFilePackage); no file can meet both, and Amendment 1:2016 corrects the table to the top-level file package",
       "rules": [],
       "spec": "ST 2067-5",
       "status": "Not checked",
@@ -15510,7 +15537,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 13,
-      "reason": "checked for clip-wrapped PCM audio; other clip-wrapped sound essence is left out",
+      "reason": "checked for clip-wrapped PCM audio; for other clip-wrapped sound essence the edit rate is not compared with the audio sampling rate",
       "rules": [
         "ST2067-5:2013:5.3/TrackEditRate"
       ],
@@ -15571,7 +15598,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 17,
-      "reason": "compared with the edit units the index tables index for frame-wrapped essence with index entries and for clip-wrapped PCM audio, on the tracks at the index edit rate; for other essence (clip-wrapped timed text and data, constant bit rate frame wrapping) the number of edit units is not known without reading the essence, and tracks at another edit rate are not compared",
+      "reason": "compared with the edit units the index tables give (frame-wrapped essence, clip-wrapped PCM audio) for tracks at the index edit rate. For other clip-wrapped essence (timed text, data, coded audio) the number of edit units is only known by decoding it, which imferno does not do; for a track at another edit rate this standard gives no conversion, so there is no exact value to compare with",
       "rules": [
         "ST2067-5:2013:5.3/DurationNotAccurate",
         "ST2067-5:2013:5.3/DurationUnknown"
@@ -15583,7 +15610,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:durations_match_the_index_tables",
-        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_duration_is_compared"
       ]
     },
     {
@@ -15610,7 +15638,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 19,
-      "reason": "compared with the edit units the index tables index for frame-wrapped essence with index entries and for clip-wrapped PCM audio, on the tracks at the index edit rate; for other essence (clip-wrapped timed text and data, constant bit rate frame wrapping) the number of edit units is not known without reading the essence, and tracks at another edit rate are not compared",
+      "reason": "compared with the edit units the index tables give (frame-wrapped essence, clip-wrapped PCM audio) for tracks at the index edit rate. For other clip-wrapped essence (timed text, data, coded audio) the number of edit units is only known by decoding it, which imferno does not do; for a track at another edit rate this standard gives no conversion, so there is no exact value to compare with",
       "rules": [
         "ST2067-5:2013:5.3/DurationNotAccurate",
         "ST2067-5:2013:5.3/DurationUnknown",
@@ -15624,6 +15652,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:durations_match_the_index_tables",
         "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_duration_is_compared",
         "crates/imferno-core/src/mxf/structural.rs:sequence_duration_not_the_sum_is_an_error"
       ]
     },
@@ -15776,7 +15805,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "n": 29,
-      "reason": "the header metadata is checked against a part of ST 377-1 only",
+      "reason": "for the delivered file this means valid ST 377-1 header metadata, which imferno checks only in part (its ST 377-1 rules); the file's state while it was being written (Figure 2) cannot be seen in it",
       "rules": [],
       "spec": "ST 2067-5",
       "status": "Not checked",
@@ -15835,8 +15864,9 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "a Generation UID that is present is checked to name an Identification set of the file; whether a set without one rightly leaves it out cannot be seen (ST 377-1 §7.5.2)",
+      "reason": "checked that every set except the Identification sets (which ST 377-1 says must not carry one) has a Generation UID, and that it names an Identification set of the file. A missing Generation UID is only a Warning: §5.1.1 item 15 defers to the MXF rules, which let an unchanged set leave it out, so the text contradicts §5.3.1 here. Whether the named Identification set describes the set's last change is not recorded in the file",
       "rules": [
+        "ST2067-5:2013:5.3.1/GenerationIdMissing",
         "ST2067-5:2013:5.3.1/GenerationIdNotResolved"
       ],
       "spec": "ST 2067-5",
@@ -15845,6 +15875,7 @@
       "summary": "Every set has a Generation ID that names an Identification set of the same file",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:sets_without_a_generation_id_are_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
       ]
     },
@@ -15865,14 +15896,21 @@
       "clause": "5.4.1",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "a DM framework does not name its scheme, and the sets of private schemes are not in the SMPTE registers imferno reads the header metadata with, so a framework of a private or extended DMS-1 scheme cannot be told from one of a public scheme the requirement leaves out (such as the text-based frameworks of RP 2057)",
-      "rules": [],
+      "reason": "checked for DM frameworks of private and application-defined schemes, and for DMS-1 frameworks with an item or set ST 380 does not define (ST 380 has one edition, so anything else is an extension). Items the SMPTE registers list for a DMS-1 class are taken as ST 380's, and sets that only other extension sets reference are not followed. Which Preface label belongs to which scheme cannot be determined",
+      "rules": [
+        "ST2067-5:2013:5.4.1/DescriptiveSchemeNotListed"
+      ],
       "spec": "ST 2067-5",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Private and DMS-1 based descriptive metadata schemes are listed in the Preface",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:dms1_extensions_need_a_preface_label",
+        "crates/imferno-core/src/mxf/essence_component.rs:private_descriptive_schemes_are_listed_in_the_preface"
+      ]
     },
     {
       "clause": "6.1",
@@ -15976,7 +16014,7 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked for the Generic Container labels and the labels IMF plug-ins prescribe for their Generic Container mappings; a label imferno does not know is reported as not checked (EssenceContainerNotRecognised)",
+      "reason": "checked for the Generic Container labels and the labels IMF plug-ins prescribe for their Generic Container mappings. Whether a mapping under any other label is a Generic Container one depends on the specification behind the label, which is not in the file, so such a label is reported as not checked (EssenceContainerNotRecognised)",
       "rules": [
         "ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer"
       ],
@@ -16032,9 +16070,10 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 5,
-      "reason": "checked for PCM audio (the Broadcast Wave and AES3 mappings); for other sound essence containers the wrapping is not checked",
+      "reason": "read from the essence element keys, including those inside encrypted triplets. Keys outside the Generic Container form (060e2b34.01xxxxxx.0d010301), such as the ISXD element keys, do not give the element type; the plug-ins that define them set the type and the wrapping themselves (ISXD, ST 2067-202: frame-wrapped data)",
       "rules": [
-        "ST2067-5:2020:5.1.8/PcmAudioNotClipWrapped"
+        "ST2067-5:2020:5.1.8/PcmAudioNotClipWrapped",
+        "ST2067-5:2020:5.1.1/AudioEssenceNotClipWrapped"
       ],
       "spec": "ST 2067-5",
       "status": "Not checked",
@@ -16042,21 +16081,29 @@
       "summary": "Item 4: audio essence is clip-wrapped",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence.rs:frame_wrapped_pcm_is_reported"
+        "crates/imferno-core/src/mxf/essence.rs:frame_wrapped_pcm_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_audio_in_more_than_one_element_is_not_clip_wrapped"
       ]
     },
     {
       "clause": "5.1.1",
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "the data mappings do not give the wrapping in the same place of their essence container label (the timed text mapping uses byte 15 otherwise, the ST 436 mappings leave it 00h), and imferno does not tell it from the layout of the essence elements",
-      "rules": [],
+      "reason": "read from the essence element keys, including those inside encrypted triplets. Keys outside the Generic Container form (060e2b34.01xxxxxx.0d010301), such as the ISXD element keys, do not give the element type; the plug-ins that define them set the type and the wrapping themselves (ISXD, ST 2067-202: frame-wrapped data)",
+      "rules": [
+        "ST2067-5:2020:5.1.1/DataNotClipOrFrameWrapped"
+      ],
       "spec": "ST 2067-5",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Item 5: data essence is clip-wrapped or frame-wrapped",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_data_is_clip_or_frame_wrapped",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_encrypted_essence_sizes_are_those_of_the_plaintext"
+      ]
     },
     {
       "clause": "5.1.1",
@@ -16118,10 +16165,12 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 10,
-      "reason": "completeness is checked; distribution is checked for frame-wrapped variable bit rate essence (5.1.6) only",
+      "reason": "distribution is checked for every wrapping: an index partition next to each essence partition (Table 4, index_strategy_frame), more than one for variable bit rate essence, and a body partition of its own for clip-wrapped essence. Completeness is checked for index tables with entries; for a constant bit rate index table, the edit units it covers are not yet compared with the essence",
       "rules": [
         "ST2067-5:2020:5.1.1/IndexTablesIncomplete",
-        "ST2067-5:2020:5.1.6/IndexTablesNotDistributed"
+        "ST2067-5:2020:5.1.6/IndexTablesNotDistributed",
+        "ST2067-5:2020:5.1.6/IndexPartitionNotAdjacent",
+        "ST2067-5:2020:5.1.5/ClipWrappedPartitions"
       ],
       "spec": "ST 2067-5",
       "status": "Not checked",
@@ -16129,7 +16178,11 @@
       "summary": "Item 9: the index tables are distributed and complete",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_index_sits_in_a_body_partition",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_pcm_layout",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_has_an_index_partition_at_each_partition_point",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_gaps_and_missing_index_tables_are_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_index_partitions_lead_or_follow",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_index_tables_in_one_partition_are_not_distributed"
       ]
     },
@@ -16258,7 +16311,7 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked for the Generic Container labels and the labels IMF plug-ins prescribe for their Generic Container mappings; a label imferno does not know is reported as not checked (EssenceContainerNotRecognised)",
+      "reason": "checked for the Generic Container labels and the labels IMF plug-ins prescribe for their Generic Container mappings. Whether a mapping under any other label is a Generic Container one depends on the specification behind the label, which is not in the file, so such a label is reported as not checked (EssenceContainerNotRecognised)",
       "rules": [
         "ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer"
       ],
@@ -16290,9 +16343,10 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 3,
-      "reason": "checked per Application; a 379-1 Generic Container Application cannot be told from the file. The Applications set it (ST 2067-20 and ST 2067-21: 379-1-gc; ST 2067-50 Table 1: 379-2-gc); an ST 379-2 encoder adds a ContainerConstraintsSubDescriptor (ST 379-2 §7), which is checked for ST 2067-50",
+      "reason": "checked for each Application the CPL names: for ST 2067-50 (Table 1: 379-2-gc) through the ContainerConstraintsSubDescriptor an ST 379-2 encoder adds (ST 379-2 §7); for ST 2067-20 and ST 2067-21 (379-1-gc) through the Generic Container label, since ST 379-2 is a subset of ST 379-1 and every Generic Container file is an ST 379-1 one. For an Application imferno does not know, its gc_type is unknown, so which of the two applies cannot be decided",
       "rules": [
-        "ST2067-50/ContainerConstraintsSubDescriptorMissing"
+        "ST2067-50/ContainerConstraintsSubDescriptorMissing",
+        "ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer"
       ],
       "spec": "ST 2067-5",
       "status": "Not checked",
@@ -16300,6 +16354,7 @@
       "summary": "Track Files take the gc_type shim parameter of Table 2",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:essence_container_is_a_generic_container_mapping",
         "crates/imferno-core/src/validation/app5.rs:container_constraints_sub_descriptor",
         "crates/imferno-core/tests/app5_packages.rs:app5_no_container_constraints_sub_descriptor_package"
       ]
@@ -16328,7 +16383,7 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked on the keys of the Generic Container essence elements; the essence key inside an encrypted triplet and essence element keys of other forms are not read",
+      "reason": "read from the essence element keys, including those inside encrypted triplets. Keys outside the Generic Container form (060e2b34.01xxxxxx.0d010301), such as the ISXD element keys, do not give the element type; the plug-ins that define them set the type and the wrapping themselves (ISXD, ST 2067-202: frame-wrapped data)",
       "rules": [
         "ST2067-5:2020:5.1.3/EssenceElementTypesMixed"
       ],
@@ -16338,6 +16393,7 @@
       "summary": "The essence container holds one type of essence element",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_encrypted_elements_are_typed_by_their_source_key",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_mixed_element_types_are_reported"
       ]
     },
@@ -16477,16 +16533,16 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 5,
-      "reason": "the footer and the single essence partition are checked; a body partition with the index table is not required, as the index_strategy_clip shim parameter may put the index table in the footer",
       "rules": [
         "ST2067-5:2020:5.1.5/ClipWrappedPartitions"
       ],
       "spec": "ST 2067-5",
-      "status": "Not checked",
+      "status": "Checked",
       "strength": "shall",
       "summary": "A clip-wrapped file has a header partition, a body partition with the index table, one with the essence, and a footer partition",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_index_sits_in_a_body_partition",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_pcm_layout"
       ]
     },
@@ -16545,6 +16601,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/partitions.rs:index_not_in_the_next_partition_is_reported",
         "crates/imferno-core/src/mxf/partitions.rs:real_track_files",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_has_an_index_partition_at_each_partition_point",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_index_partitions_lead_or_follow"
       ]
     },
@@ -16563,6 +16620,7 @@
       "summary": "At each partition point the index partition leads or follows the essence partition it indexes",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_has_an_index_partition_at_each_partition_point",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_index_partitions_lead_or_follow"
       ]
     },
@@ -16637,13 +16695,12 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 5,
-      "reason": "frame wrapping and complete index tables are checked; for clip-wrapped picture essence completeness is not checked separately",
       "rules": [
         "ST2067-5:2020:5.1.7/PictureNotFrameWrapped",
         "ST2067-5:2020:5.1.1/IndexTablesIncomplete"
       ],
       "spec": "ST 2067-5",
-      "status": "Not checked",
+      "status": "Checked",
       "strength": "shall",
       "summary": "Picture files are frame-wrapped with complete index tables",
       "testedInEdition": true,
@@ -16659,7 +16716,8 @@
       "editionExplicit": true,
       "n": 1,
       "rules": [
-        "ST2067-5:2020:5.1.8/PcmAudioNotClipWrapped"
+        "ST2067-5:2020:5.1.8/PcmAudioNotClipWrapped",
+        "ST2067-5:2020:5.1.1/AudioEssenceNotClipWrapped"
       ],
       "spec": "ST 2067-5",
       "status": "Checked",
@@ -16667,7 +16725,8 @@
       "summary": "PCM audio files are clip-wrapped",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence.rs:frame_wrapped_pcm_is_reported"
+        "crates/imferno-core/src/mxf/essence.rs:frame_wrapped_pcm_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_audio_in_more_than_one_element_is_not_clip_wrapped"
       ]
     },
     {
@@ -16675,7 +16734,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "n": 2,
-      "reason": "nothing in the header metadata marks a data track as carrying encoded audio; it would need a list of the data mappings that carry audio, which imferno does not have",
+      "reason": "no essence container label, data definition or descriptor marks a data track as carrying encoded audio; finding out needs the data essence to be decoded, which imferno does not do",
       "rules": [],
       "spec": "ST 2067-5",
       "status": "Not checked",
@@ -16702,7 +16761,7 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 4,
-      "reason": "checked for PCM audio; other constant bit rate audio codings are not recognised",
+      "reason": "checked for PCM audio, which is constant bit rate; for other codings, finding out whether the bit rate is constant needs the essence to be decoded (the sound mappings do not say), which imferno does not do",
       "rules": [
         "ST2067-5:2020:5.1.8/AudioIndexNotCalculated"
       ],
@@ -16719,14 +16778,21 @@
       "clause": "5.1.8",
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 5,
-      "reason": "whether audio is coded at a variable bit rate is not named by the generic sound mappings; it could be told from the sizes of the essence elements of frame-wrapped audio only, which is not done",
-      "rules": [],
+      "reason": "a constant bit rate index table is checked against the essence; for clip-wrapped audio whose index table gives no duration (Index Duration 0), only that the element is a whole number of edit units is checked, not that their number matches the track Duration",
+      "rules": [
+        "ST2067-5:2020:5.1.8/AudioIndexNotVariable"
+      ],
       "spec": "ST 2067-5",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Variable bit rate audio has a variable bit rate index table",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_encrypted_essence_sizes_are_those_of_the_plaintext",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_variable_bit_rate_audio_needs_a_vbr_index"
+      ]
     },
     {
       "clause": "5.1.9",
@@ -16865,7 +16931,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "n": 4,
-      "reason": "applies under ST 2067-2, which sets sys_item_tc true; the timecode of a system item is not read nor compared with the timecode tracks of the file package",
+      "reason": "applies under ST 2067-2, which sets sys_item_tc true; the timecode is in the system item of each content package, in the essence container, and reading it needs the system item to be decoded (ST 385, ST 405), which imferno does not do; a system item is reported (SystemItemPresent)",
       "rules": [],
       "spec": "ST 2067-5",
       "status": "Not checked",
@@ -16955,7 +17021,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "n": 3,
-      "reason": "imferno checks a part of ST 377-1 (see its rules); there is no requirement list for ST 377-1 yet",
+      "reason": "imferno checks part of ST 377-1 (its ST 377-1 rules), but there is no requirement list for ST 377-1 yet, so how much is covered cannot be counted",
       "rules": [],
       "spec": "ST 2067-5",
       "status": "Not checked",
@@ -17187,7 +17253,7 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 17,
-      "reason": "compared with the edit units the index tables index for frame-wrapped essence with index entries and for clip-wrapped PCM audio, on the tracks at the index edit rate; for other essence (clip-wrapped timed text and data, constant bit rate frame wrapping) the number of edit units is not known without reading the essence, and tracks at another edit rate are not compared",
+      "reason": "compared with the edit units the index tables give (frame-wrapped essence, clip-wrapped PCM audio) for tracks at the index edit rate. For other clip-wrapped essence (timed text, data, coded audio) the number of edit units is only known by decoding it, which imferno does not do; for a track at another edit rate this standard gives no conversion, so there is no exact value to compare with",
       "rules": [
         "ST2067-5:2020:5.3/DurationNotAccurate",
         "ST2067-5:2020:5.3/DurationUnknown"
@@ -17199,7 +17265,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:durations_match_the_index_tables",
-        "crates/imferno-core/src/mxf/essence_component.rs:unknown_durations_are_reported"
+        "crates/imferno-core/src/mxf/essence_component.rs:unknown_durations_are_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_duration_is_compared"
       ]
     },
     {
@@ -17226,7 +17293,7 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 19,
-      "reason": "compared with the edit units the index tables index for frame-wrapped essence with index entries and for clip-wrapped PCM audio, on the tracks at the index edit rate; for other essence (clip-wrapped timed text and data, constant bit rate frame wrapping) the number of edit units is not known without reading the essence, and tracks at another edit rate are not compared",
+      "reason": "compared with the edit units the index tables give (frame-wrapped essence, clip-wrapped PCM audio) for tracks at the index edit rate. For other clip-wrapped essence (timed text, data, coded audio) the number of edit units is only known by decoding it, which imferno does not do; for a track at another edit rate this standard gives no conversion, so there is no exact value to compare with",
       "rules": [
         "ST2067-5:2020:5.3/DurationNotAccurate",
         "ST2067-5:2020:5.3/DurationUnknown",
@@ -17240,6 +17307,7 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:durations_match_the_index_tables",
         "crates/imferno-core/src/mxf/essence_component.rs:unknown_durations_are_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_duration_is_compared",
         "crates/imferno-core/src/mxf/structural.rs:sequence_duration_not_the_sum_is_an_error"
       ]
     },
@@ -17400,7 +17468,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "n": 29,
-      "reason": "the header metadata is checked against a part of ST 377-1 only",
+      "reason": "for the delivered file this means valid ST 377-1 header metadata, which imferno checks only in part (its ST 377-1 rules); the file's state while it was being written (Figure 2) cannot be seen in it",
       "rules": [],
       "spec": "ST 2067-5",
       "status": "Not checked",
@@ -17464,8 +17532,9 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 1,
-      "reason": "a Generation UID that is present is checked to name an Identification set of the file; whether a set without one rightly leaves it out cannot be seen (ST 377-1 §7.5.2)",
+      "reason": "checked that every set except the Identification sets (which ST 377-1 says must not carry one) has a Generation UID, and that it names an Identification set of the file. A missing Generation UID is only a Warning: §5.1.1 item 15 defers to the MXF rules, which let an unchanged set leave it out, so the text contradicts §5.3.1 here. Whether the named Identification set describes the set's last change is not recorded in the file",
       "rules": [
+        "ST2067-5:2020:5.3.1/GenerationIdMissing",
         "ST2067-5:2020:5.3.1/GenerationIdNotResolved"
       ],
       "spec": "ST 2067-5",
@@ -17474,7 +17543,8 @@
       "summary": "Every set has a Generation ID that names an Identification set of the same file",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:generation_ids_reference_an_identification_set"
+        "crates/imferno-core/src/mxf/essence_component.rs:generation_ids_reference_an_identification_set",
+        "crates/imferno-core/src/mxf/essence_component.rs:sets_without_a_generation_id_are_reported"
       ]
     },
     {
@@ -17494,14 +17564,21 @@
       "clause": "5.4.1",
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "a DM framework does not name its scheme, and the sets of private schemes are not in the SMPTE registers imferno reads the header metadata with, so a framework of a private or extended DMS-1 scheme cannot be told from one of a public scheme the requirement leaves out (such as the text-based frameworks of RP 2057)",
-      "rules": [],
+      "reason": "checked for DM frameworks of private and application-defined schemes, and for DMS-1 frameworks with an item or set ST 380 does not define (ST 380 has one edition, so anything else is an extension). Items the SMPTE registers list for a DMS-1 class are taken as ST 380's, and sets that only other extension sets reference are not followed. Which Preface label belongs to which scheme cannot be determined",
+      "rules": [
+        "ST2067-5:2020:5.4.1/DescriptiveSchemeNotListed"
+      ],
       "spec": "ST 2067-5",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Private and DMS-1 based descriptive metadata schemes are listed in the Preface",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:dms1_extensions_need_a_preface_label",
+        "crates/imferno-core/src/mxf/essence_component.rs:private_descriptive_schemes_are_listed_in_the_preface"
+      ]
     },
     {
       "clause": "6.1",
@@ -19187,7 +19264,7 @@
       "document": "https://pub.smpte.org/doc/st2067-20/20130829-pub/",
       "edition": "2013",
       "n": 1,
-      "reason": "this edition names the PixelLayout item under the J2CLayout heading, so which item it constrains is unclear; not checked",
+      "reason": "this edition puts the PixelLayout item under the J2CLayout heading, so it is unclear which item is meant; not checked",
       "rules": [],
       "spec": "ST 2067-20",
       "status": "Not checked",
@@ -33003,7 +33080,7 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 1,
-      "reason": "conformance to Operational Mode A is checked as far as §7.2.2 is; a mode defined elsewhere is not known to imferno and is reported as not checked",
+      "reason": "Operational Mode A is checked as far as §7.2.2 is; imferno does not know modes defined elsewhere and reports them as not checked",
       "rules": [
         "ST2067-203:2023:6.3.4.4/OperationalModeUnknown",
         "ST2067-203:2023:7.1/OperationalModeNotRecognized"
@@ -33964,7 +34041,7 @@
       "edition": "2026-05",
       "editionExplicit": true,
       "n": 4,
-      "reason": "the Operational Mode A constraints of §7.2.2 are not checked (they need the ADM metadata and the ST 2131 SubDescriptors); a mode defined elsewhere is not known to imferno and is reported as not checked",
+      "reason": "the Operational Mode A constraints of §7.2.2 are not checked (they need the ADM metadata and the ST 2131 SubDescriptors); imferno does not know modes defined elsewhere and reports them as not checked",
       "rules": [
         "ST2067-204:2026-05:6.3.4.4/OperationalModeUnknown",
         "ST2067-204:2026-05:7.1/OperationalModeNotRecognized"
@@ -34523,7 +34600,7 @@
       "document": "https://pub.smpte.org/doc/st2067-50/20180212-pub/",
       "edition": "2018",
       "n": 1,
-      "reason": "the syntax of the item (its ST 2067-21 type and value ranges) is not checked; which display was used for mastering cannot be told from the files",
+      "reason": "the syntax of the item (its ST 2067-21 type and value ranges) is not checked; which display was used for mastering cannot be determined from the files",
       "rules": [],
       "spec": "ST 2067-50",
       "status": "Not checked",
@@ -34536,7 +34613,7 @@
       "document": "https://pub.smpte.org/doc/st2067-50/20180212-pub/",
       "edition": "2018",
       "n": 1,
-      "reason": "the syntax of the item (its ST 2067-21 type and value ranges) is not checked; which display was used for mastering cannot be told from the files",
+      "reason": "the syntax of the item (its ST 2067-21 type and value ranges) is not checked; which display was used for mastering cannot be determined from the files",
       "rules": [],
       "spec": "ST 2067-50",
       "status": "Not checked",
@@ -34549,7 +34626,7 @@
       "document": "https://pub.smpte.org/doc/st2067-50/20180212-pub/",
       "edition": "2018",
       "n": 1,
-      "reason": "the syntax of the item (its ST 2067-21 type and value ranges) is not checked; which display was used for mastering cannot be told from the files",
+      "reason": "the syntax of the item (its ST 2067-21 type and value ranges) is not checked; which display was used for mastering cannot be determined from the files",
       "rules": [],
       "spec": "ST 2067-50",
       "status": "Not checked",
@@ -34562,7 +34639,7 @@
       "document": "https://pub.smpte.org/doc/st2067-50/20180212-pub/",
       "edition": "2018",
       "n": 1,
-      "reason": "the syntax of the item (its ST 2067-21 type and value ranges) is not checked; which display was used for mastering cannot be told from the files",
+      "reason": "the syntax of the item (its ST 2067-21 type and value ranges) is not checked; which display was used for mastering cannot be determined from the files",
       "rules": [],
       "spec": "ST 2067-50",
       "status": "Not checked",
@@ -34741,7 +34818,7 @@
       "edition": "2018",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the index is checked to fall within the essence; which frame a Target Frame shows cannot be told from the files",
+      "reason": "the index is checked to fall within the essence; which frame a Target Frame shows cannot be determined from the files",
       "rules": [
         "ST2067-50:2018:8.2.5.6/TargetFrameIndex"
       ],
@@ -34763,7 +34840,7 @@
       "edition": "2018",
       "editionExplicit": true,
       "n": 2,
-      "reason": "the index is checked to fall within the essence; which frame a Target Frame shows cannot be told from the files",
+      "reason": "the index is checked to fall within the essence; which frame a Target Frame shows cannot be determined from the files",
       "rules": [
         "ST2067-50:2018:8.2.5.6/TargetFrameIndex"
       ],
@@ -34785,7 +34862,7 @@
       "edition": "2018",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the item is checked to be present; which function was applied cannot be told from the files",
+      "reason": "the item is checked to be present; which function was applied cannot be determined from the files",
       "rules": [
         "ST2067-50:2018:8.2.5.3/TargetFrameItemsMissing"
       ],
@@ -34817,7 +34894,7 @@
       "edition": "2018",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the item is checked to be present; which primaries were used cannot be told from the files",
+      "reason": "the item is checked to be present; which primaries were used cannot be determined from the files",
       "rules": [
         "ST2067-50:2018:8.2.5.3/TargetFrameItemsMissing"
       ],
@@ -35431,7 +35508,7 @@
       "edition": "2016",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked on frame-wrapped files, where each image is one essence element; in a clip-wrapped file the images are not told apart",
+      "reason": "checked on frame-wrapped files, where each image is one essence element; in a clip-wrapped file imferno does not split the element into images",
       "rules": [
         "ST2065-5:2016:6/ImageSizeNotConstant"
       ],
@@ -35545,7 +35622,7 @@
       "document": "https://pub.smpte.org/doc/st2065-5/20161011-pub/",
       "edition": "2016",
       "n": 1,
-      "reason": "the images of a clip-wrapped file are not located; in a frame-wrapped file each image is one essence element, which is not checked to end before the next partition",
+      "reason": "imferno does not locate the images of a clip-wrapped file; in a frame-wrapped file each image is one essence element, but whether it ends before the next partition is not checked",
       "rules": [],
       "spec": "ST 2065-5",
       "status": "Not checked",
@@ -38417,6 +38494,7 @@
       "id": "ST2067-5/ClipWrappedPartitions",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_index_sits_in_a_body_partition",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_pcm_layout"
       ]
     },
@@ -38431,6 +38509,7 @@
       "id": "ST2067-5/IndexTablesIncomplete",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_2013_incomplete_index_tables_are_reported",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_gaps_and_missing_index_tables_are_reported"
       ]
     },
@@ -38530,7 +38609,8 @@
       "id": "ST2067-5/PcmAudioNotClipWrapped",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/essence.rs:frame_wrapped_pcm_is_reported"
+        "crates/imferno-core/src/mxf/essence.rs:frame_wrapped_pcm_is_reported",
+        "crates/imferno-core/src/mxf/essence.rs:frame_wrapped_pcm_is_reported_under_2013"
       ]
     },
     {
@@ -38544,6 +38624,7 @@
       "id": "ST2067-5/EssenceElementTypesMixed",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_encrypted_elements_are_typed_by_their_source_key",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_mixed_element_types_are_reported"
       ]
     },
@@ -38551,6 +38632,7 @@
       "id": "ST2067-5/IndexPartitionNotAdjacent",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_has_an_index_partition_at_each_partition_point",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_index_partitions_lead_or_follow"
       ]
     },
@@ -38558,7 +38640,8 @@
       "id": "ST2067-5/DurationNotAccurate",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:durations_match_the_index_tables"
+        "crates/imferno-core/src/mxf/essence_component.rs:durations_match_the_index_tables",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_duration_is_compared"
       ]
     },
     {
@@ -38607,6 +38690,44 @@
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:static_tracks_are_reported_outside_isxd",
         "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
+      ]
+    },
+    {
+      "id": "ST2067-5/DescriptiveSchemeNotListed",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:dms1_extensions_need_a_preface_label",
+        "crates/imferno-core/src/mxf/essence_component.rs:private_descriptive_schemes_are_listed_in_the_preface"
+      ]
+    },
+    {
+      "id": "ST2067-5/AudioEssenceNotClipWrapped",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_audio_in_more_than_one_element_is_not_clip_wrapped"
+      ]
+    },
+    {
+      "id": "ST2067-5/DataNotClipOrFrameWrapped",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_data_is_clip_or_frame_wrapped",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_encrypted_essence_sizes_are_those_of_the_plaintext"
+      ]
+    },
+    {
+      "id": "ST2067-5/AudioIndexNotVariable",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_encrypted_essence_sizes_are_those_of_the_plaintext",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_variable_bit_rate_audio_needs_a_vbr_index"
+      ]
+    },
+    {
+      "id": "ST2067-5/GenerationIdMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:sets_without_a_generation_id_are_reported"
       ]
     },
     {

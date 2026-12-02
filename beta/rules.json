@@ -3778,6 +3778,36 @@
               "code": "ST2067-5:2013:5.3/StaticTrackMetadata",
               "defaultSeverity": "warn",
               "description": "Metadata may be present on a static track, but this is discouraged: static metadata should be placed on an event track with the duration of the file (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2013:5.4.1/DescriptiveSchemeNotListed",
+              "defaultSeverity": "error",
+              "description": "When present, private, application-defined metadata schemes, and extensions to SMPTE ST 380 DMS-1-based schemes, shall be identified in the preface (§5.4.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-5:2013:5.1.1/AudioEssenceNotClipWrapped",
+              "defaultSeverity": "error",
+              "description": "An IMF Essence Component shall be clip wrapped for audio essence, per the designated GC (§5.1.1 item 4)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2013:5.1.1/DataNotClipOrFrameWrapped",
+              "defaultSeverity": "error",
+              "description": "An IMF Essence Component shall be clip wrapped or frame wrapped for data essence, per the designated GC (§5.1.1 item 5)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-5:2013:5.1.8/AudioIndexNotVariable",
+              "defaultSeverity": "error",
+              "description": "Variable bitrate audio files shall have a variable bitrate (VBR) index table (§5.1.8)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2013:5.3.1/GenerationIdMissing",
+              "defaultSeverity": "warn",
+              "description": "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1)."
             }
           ],
           "title": "2013"
@@ -3993,6 +4023,36 @@
               "code": "ST2067-5:2020:5.3/StaticTrackMetadata",
               "defaultSeverity": "warn",
               "description": "Metadata may be present on a static track, but this is discouraged: static metadata should be placed on an event track with the duration of the file (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2020:5.4.1/DescriptiveSchemeNotListed",
+              "defaultSeverity": "error",
+              "description": "When present, private, application-defined metadata schemes, and extensions to SMPTE ST 380 DMS-1-based schemes, shall be identified in the preface (§5.4.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-5:2020:5.1.1/AudioEssenceNotClipWrapped",
+              "defaultSeverity": "error",
+              "description": "An IMF Essence Component shall be clip wrapped for audio essence, per the designated GC (§5.1.1 item 4)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2020:5.1.1/DataNotClipOrFrameWrapped",
+              "defaultSeverity": "error",
+              "description": "An IMF Essence Component shall be clip wrapped or frame wrapped for data essence, per the designated GC (§5.1.1 item 5)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-5:2020:5.1.8/AudioIndexNotVariable",
+              "defaultSeverity": "error",
+              "description": "Variable bitrate audio files shall have a variable bitrate (VBR) index table (§5.1.8)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2020:5.3.1/GenerationIdMissing",
+              "defaultSeverity": "warn",
+              "description": "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1)."
             }
           ],
           "title": "2020"

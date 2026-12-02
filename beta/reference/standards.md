@@ -19,7 +19,7 @@ traceability matrix behind the numbers can be downloaded as
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | [2013](/imferno/beta/reference/requirements/st2067-2.md#2013)<br />[2016](/imferno/beta/reference/requirements/st2067-2.md#2016)<br />[2020](/imferno/beta/reference/requirements/st2067-2.md#2020)                                                                                                                                            | 65/95<br />86/123<br />86/121                   |
 | [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | [2013](/imferno/beta/reference/requirements/st2067-3.md#2013)<br />[2016](/imferno/beta/reference/requirements/st2067-3.md#2016)<br />[2020](/imferno/beta/reference/requirements/st2067-3.md#2020)                                                                                                                                            | 36/47<br />38/48<br />40/49                     |
-| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5.md)     | [2013](/imferno/beta/reference/requirements/st2067-5.md#2013)<br />[2020](/imferno/beta/reference/requirements/st2067-5.md#2020)                                                                                                                                                                                                               | 39/62<br />43/65                                |
+| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5.md)     | [2013](/imferno/beta/reference/requirements/st2067-5.md#2013)<br />[2020](/imferno/beta/reference/requirements/st2067-5.md#2020)                                                                                                                                                                                                               | 41/62<br />45/65                                |
 | [ST 2067-9](/imferno/beta/reference/requirements/st2067-9.md)     | [2018](/imferno/beta/reference/requirements/st2067-9.md#2018)                                                                                                                                                                                                                                                                                  | 13/14                                           |
 | [ST 2067-20](/imferno/beta/reference/requirements/st2067-20.md)   | [2013](/imferno/beta/reference/requirements/st2067-20.md#2013)<br />[2016](/imferno/beta/reference/requirements/st2067-20.md#2016)                                                                                                                                                                                                             | 43/62<br />44/62                                |
 | [ST 2067-21](/imferno/beta/reference/requirements/st2067-21.md)   | [2014](/imferno/beta/reference/requirements/st2067-21.md#2014)<br />[2016](/imferno/beta/reference/requirements/st2067-21.md#2016)<br />[2020](/imferno/beta/reference/requirements/st2067-21.md#2020)<br />[2023](/imferno/beta/reference/requirements/st2067-21.md#2023)<br />[2026](/imferno/beta/reference/requirements/st2067-21.md#2026) | 5/6<br />11/16<br />49/70<br />50/91<br />49/90 |
@@ -46,9 +46,9 @@ traceability matrix behind the numbers can be downloaded as
 
 ### ST 2067-2: Core Constraints \{#st2067-2}
 
-- [2013](/imferno/beta/reference/requirements/st2067-2.md#2013): 65 of 95 checkable covered · 10 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 39 of 62)
-- [2016](/imferno/beta/reference/requirements/st2067-2.md#2016): 86 of 123 checkable covered · 10 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 39 of 62)
-- [2020](/imferno/beta/reference/requirements/st2067-2.md#2020): 86 of 121 checkable covered · 10 not machine-checkable (+ ST 2067-5:2020 via §5.1.1: 43 of 65)
+- [2013](/imferno/beta/reference/requirements/st2067-2.md#2013): 65 of 95 checkable covered · 10 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 41 of 62)
+- [2016](/imferno/beta/reference/requirements/st2067-2.md#2016): 86 of 123 checkable covered · 10 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 41 of 62)
+- [2020](/imferno/beta/reference/requirements/st2067-2.md#2020): 86 of 121 checkable covered · 10 not machine-checkable (+ ST 2067-5:2020 via §5.1.1: 45 of 65)
 
 Checked: UUIDs and XML character encoding (§4); Track Files: operational pattern, Package UID, body partition spacing and index placement, image frame integrity, audio, timed text and ancillary data descriptors and labels, the timed text document (§5.1–§5.5); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). The CPL signature is verified (§6.9): its form, the certificate chain in KeyInfo and each X509IssuerSerial; the signer's certificates are checked against the ST 430-2 profile (§6.10, §7.3). A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted. Not checked: the remaining shim parameters (§5.1.2), the ANC packets of Ancillary Data and CDP Track Files (§5.5, §5.6). Not machine-checkable: the parts of ST 430-2 that need more than the certificates in KeyInfo (§6.10, §7.3: trusted roots, revocation, uniqueness). Clause numbers of the 2020 edition. [All requirements](/imferno/beta/reference/requirements/st2067-2.md).
 
@@ -62,8 +62,8 @@ Checked: the CPL document against its schema and the Clause 6 and 7 constraints:
 
 ### ST 2067-5: Essence Component \{#st2067-5}
 
-- [2013](/imferno/beta/reference/requirements/st2067-5.md#2013): 39 of 62 checkable covered · 2 not machine-checkable
-- [2020](/imferno/beta/reference/requirements/st2067-5.md#2020): 43 of 65 checkable covered · 2 not machine-checkable
+- [2013](/imferno/beta/reference/requirements/st2067-5.md#2013): 41 of 62 checkable covered · 2 not machine-checkable
+- [2020](/imferno/beta/reference/requirements/st2067-5.md#2020): 45 of 65 checkable covered · 2 not machine-checkable
 
 Checked, on each Track File: the Generic Container and one essence container label, one essence track, OP1a and its qualifier bits, KAG size 1, no interleaved containers (§5.1–§5.2); the partitions: one kind of data each, regular spacing, the clip-wrapped layout, the Random Index Pack (§5.1.5); complete index tables, distributed for frame-wrapped variable bit rate essence, calculated for PCM audio (§5.1.6–§5.1.8); picture frame-wrapped and PCM audio clip-wrapped; no system item (§5.2.3); the header metadata of §5.3: no run-in, a footer partition, closed and complete status, the primary package, BodySID and IndexSID, the edit rate of the essence track, the Wave descriptor for PCM, the MPEG descriptor items, the VBI and ANC descriptors, no Multiple Descriptor, no Network or Text Locator, no static tracks, track durations against the index tables and no unknown durations; one type of essence element (§5.1.3); index partitions next to the essence they index (§5.1.6); Generation IDs (§5.3.1). Not checked: data essence wrapping, the durations of essence whose edit units are not known without reading it, variable bit rate audio, the descriptive metadata schemes of the Preface (§5.4.1). Not machine-checkable: the 8 KB fill left at creation, which Generic Container specification a file follows, VBI data inside the picture essence. [All requirements](/imferno/beta/reference/requirements/st2067-5.md).
 
@@ -249,8 +249,8 @@ How requirements are counted:
 | [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | 2013    | 68    | 31      | 5         | 11          | 21                    | 36 of 47             | 0 of 1                       |
 | [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | 2016    | 69    | 33      | 5         | 10          | 21                    | 38 of 48             | 0 of 1                       |
 | [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | 2020    | 71    | 35      | 5         | 9           | 22                    | 40 of 49             | 0 of 1                       |
-| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5.md)     | 2013    | 64    | 39      | 0         | 23          | 2                     | 39 of 62             | 5 of 5                       |
-| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5.md)     | 2020    | 67    | 43      | 0         | 22          | 2                     | 43 of 65             | 5 of 5                       |
+| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5.md)     | 2013    | 64    | 41      | 0         | 21          | 2                     | 41 of 62             | 5 of 5                       |
+| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5.md)     | 2020    | 67    | 45      | 0         | 20          | 2                     | 45 of 65             | 5 of 5                       |
 | [ST 2067-9](/imferno/beta/reference/requirements/st2067-9.md)     | 2018    | 19    | 11      | 2         | 1           | 5                     | 13 of 14             | 0 of 0                       |
 | [ST 2067-20](/imferno/beta/reference/requirements/st2067-20.md)   | 2013    | 68    | 43      | 0         | 19          | 6                     | 43 of 62             | 0 of 0                       |
 | [ST 2067-20](/imferno/beta/reference/requirements/st2067-20.md)   | 2016    | 68    | 44      | 0         | 18          | 6                     | 44 of 62             | 0 of 0                       |
@@ -282,7 +282,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1546 found). The
+- **Tests** are the test functions of the workspace (1562 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -297,14 +297,14 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 618 in all. 558
+- **Rules** are the checks in the rule catalogue: 623 in all. 563
   have at least one positive test. The other 60 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
-- **Requirements**: of the 934 requirements checked by rules,
-  787 have a positive test for each of their rules. A test
+- **Requirements**: of the 938 requirements checked by rules,
+  791 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
-  rule. In 326 of them each rule's test names the edition:
+  rule. In 330 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one
   edition only.
 

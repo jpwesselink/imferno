@@ -3802,6 +3802,12 @@
               "code": "ST2067-5:2013:5.1.8/AudioIndexNotVariable",
               "defaultSeverity": "error",
               "description": "Variable bitrate audio files shall have a variable bitrate (VBR) index table (§5.1.8)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2013:5.3.1/GenerationIdMissing",
+              "defaultSeverity": "error",
+              "description": "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1)."
             }
           ],
           "title": "2013"
@@ -4041,6 +4047,12 @@
               "code": "ST2067-5:2020:5.1.8/AudioIndexNotVariable",
               "defaultSeverity": "error",
               "description": "Variable bitrate audio files shall have a variable bitrate (VBR) index table (§5.1.8)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2020:5.3.1/GenerationIdMissing",
+              "defaultSeverity": "error",
+              "description": "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1)."
             }
           ],
           "title": "2020"

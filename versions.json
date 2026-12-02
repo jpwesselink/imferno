@@ -93,6 +93,10 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
+    },
+    {
+      "label": "#152 feat/traceability-matrix",
+      "path": "/pr-152/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -2,31 +2,31 @@
   {
     "coverage": [
       {
-        "checkable": 97,
-        "checked": 57,
+        "checkable": 95,
+        "checked": 65,
         "edition": "2013",
         "link": "reference/requirements/st2067-2#2013",
         "notApplicable": 24,
-        "notChecked": 40,
-        "notMachineCheckable": 8
-      },
-      {
-        "checkable": 125,
-        "checked": 78,
-        "edition": "2016",
-        "link": "reference/requirements/st2067-2#2016",
-        "notApplicable": 28,
-        "notChecked": 47,
-        "notMachineCheckable": 8
+        "notChecked": 30,
+        "notMachineCheckable": 10
       },
       {
         "checkable": 123,
-        "checked": 78,
+        "checked": 86,
+        "edition": "2016",
+        "link": "reference/requirements/st2067-2#2016",
+        "notApplicable": 28,
+        "notChecked": 37,
+        "notMachineCheckable": 10
+      },
+      {
+        "checkable": 121,
+        "checked": 86,
         "edition": "2020",
         "link": "reference/requirements/st2067-2#2020",
         "notApplicable": 30,
-        "notChecked": 45,
-        "notMachineCheckable": 8
+        "notChecked": 35,
+        "notMachineCheckable": 10
       }
     ],
     "doc": "ST 2067-2",
@@ -38,29 +38,29 @@
     "coverage": [
       {
         "checkable": 47,
-        "checked": 33,
+        "checked": 36,
         "edition": "2013",
         "link": "reference/requirements/st2067-3#2013",
         "notApplicable": 60,
-        "notChecked": 14,
+        "notChecked": 11,
         "notMachineCheckable": 21
       },
       {
         "checkable": 48,
-        "checked": 35,
+        "checked": 38,
         "edition": "2016",
         "link": "reference/requirements/st2067-3#2016",
         "notApplicable": 58,
-        "notChecked": 13,
+        "notChecked": 10,
         "notMachineCheckable": 21
       },
       {
         "checkable": 49,
-        "checked": 37,
+        "checked": 40,
         "edition": "2020",
         "link": "reference/requirements/st2067-3#2020",
         "notApplicable": 60,
-        "notChecked": 12,
+        "notChecked": 9,
         "notMachineCheckable": 22
       }
     ],
@@ -89,8 +89,8 @@
         "edition": "2013",
         "incorporated": [
           {
-            "checkable": 97,
-            "checked": 57,
+            "checkable": 95,
+            "checked": 65,
             "clause": "4.1",
             "doc": "ST 2067-2:2013"
           }
@@ -106,8 +106,8 @@
         "edition": "2016",
         "incorporated": [
           {
-            "checkable": 125,
-            "checked": 78,
+            "checkable": 123,
+            "checked": 86,
             "clause": "4.1",
             "doc": "ST 2067-2:2016"
           }
@@ -165,8 +165,8 @@
         "edition": "2020",
         "incorporated": [
           {
-            "checkable": 123,
-            "checked": 78,
+            "checkable": 121,
+            "checked": 86,
             "clause": "4.1",
             "doc": "ST 2067-2:2020"
           }
@@ -182,8 +182,8 @@
         "edition": "2023",
         "incorporated": [
           {
-            "checkable": 123,
-            "checked": 78,
+            "checkable": 121,
+            "checked": 86,
             "clause": "4.1",
             "doc": "ST 2067-2:2020"
           }
@@ -199,8 +199,8 @@
         "edition": "2026",
         "incorporated": [
           {
-            "checkable": 123,
-            "checked": 78,
+            "checkable": 121,
+            "checked": 86,
             "clause": "5.1",
             "doc": "ST 2067-2:2020"
           }
@@ -291,11 +291,11 @@
     "coverage": [
       {
         "checkable": 26,
-        "checked": 21,
+        "checked": 25,
         "edition": "2007",
         "link": "reference/requirements/st429-8#2007",
         "notApplicable": 12,
-        "notChecked": 5,
+        "notChecked": 1,
         "notMachineCheckable": 4
       }
     ],
@@ -303,6 +303,12 @@
     "editions": "2007",
     "status": "Partial",
     "title": "D-Cinema Packaging — Packing List"
+  },
+  {
+    "doc": "ST 430-2",
+    "editions": "2006, 2017",
+    "status": "Partial",
+    "title": "D-Cinema Operations — Digital Certificate"
   },
   {
     "doc": "ST 377-1",

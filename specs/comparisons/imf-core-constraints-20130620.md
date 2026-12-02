@@ -130,9 +130,9 @@ constraints. Mapped against Section B rows:
 | §6.6 Segment duration ≥ one image frame | gap | covered structurally by `CoreConstraintsCode::SegmentDuration` for integer-EU multiples |
 | §6.7 ≥1 ContentVersion | partial | `CoreConstraintsCode::ContentVersionListEmpty` checks list non-empty if present, but not the cross-CPL min |
 | §6.8 EssenceDescriptor RegXML mapping | n/a | descriptive only |
-| §6.9 Signature crypto constraints | gap | signature crypto not verified (engine reports `St2067_2_2020::DigitalSignature` as documented gap) |
-| §6.9 X.509 sub-structure | gap | not verified |
-| §6.10 ST 430-2 cert profile | gap | not verified |
+| §6.9 Signature crypto constraints | covered | the signature is verified (digest, RSA signature value, Signer, certificate chain): `ST2067-3/SignatureDigestMismatch`, `ST2067-3/SignatureValueInvalid`, `ST2067-2/SignatureChainIncomplete` and the form rules of §6.9 |
+| §6.9 X.509 sub-structure | covered | `ST2067-2/SignatureX509Data`, `ST2067-2/SignatureIssuerSerialMismatch`, `ST2067-2/SignatureIssuerName` |
+| §6.10 ST 430-2 cert profile | partial | the `ST430-2/Certificate*` rules check what the certificates in KeyInfo show; trusted roots and revocation are not in the files |
 | §7.x IMP rules | partial | covered by `St2067_2_2020::*` AssetMap/PKL parse and hash codes |
 
 **Coverage summary**: ST 2067-2 prose is dominated by MXF essence

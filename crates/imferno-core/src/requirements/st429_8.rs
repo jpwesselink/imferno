@@ -1,8 +1,8 @@
 //! Requirements of SMPTE ST 429-8:2007 (Packing List).
 
 use super::ReqStrength::{Shall, ShallNot, Should};
-use super::{c, na, nc, nm, part, x, Entry, Uncounted};
-use super::{DEF, FREE_TEXT, READERS, SPECS, VERIFY};
+use super::{c, na, nm, part, x, Entry, Uncounted};
+use super::{DEF, FREE_TEXT, READERS, SPECS};
 
 /// Why the GroupId recommendations do not apply to an IMF package.
 const GROUP_ID: &str = "every Packing List in the ST 429-8 namespace in IMF is that of an ST 2067-2:2013 package, where GroupId shall be ignored (ST 2067-2:2013 §7.4) and a Partial IMP may leave out assets its compositions need (§7.6)";
@@ -32,19 +32,19 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["5.8"], ShallNot, "The order of Asset elements carries no meaning", DEF),
     x(&["5.9"], Shall, "Signer is a ds:KeyInfoType"),
     c(&["5.9"], Shall, "A Signer requires a Signature", &["SignerWithoutSignature"]),
-    c(&["5.9"], Shall, "With X.509, Signer holds one X509Data with one X509IssuerSerial", &["SignerX509Data"]),
-    nc(&["5.10"], Shall, "Signature holds a signature authenticating the Packing List", VERIFY),
+    c(&["5.9"], Shall, "With X.509, Signer holds one X509Data with one X509IssuerSerial, naming the signing certificate", &["SignerX509Data", "SignerNotSigningCertificate"]),
+    c(&["5.10"], Shall, "Signature holds a signature authenticating the Packing List", &["SignatureDigestMismatch", "SignatureValueInvalid"]),
     c(&["5.10"], Shall, "A Signature requires a Signer", &["SignatureWithoutSigner"]),
     x(&["5.10"], Shall, "Signature is a ds:Signature element"),
-    nc(&["5.10"], Shall, "The signature is enveloped and covers the whole Packing List", VERIFY),
-    part(&["5.10"], Shall, "Packing List signature: KeyInfo is present and holds the whole chain", "KeyInfo's presence is checked; whether it holds the whole chain needs the certificates to be read (signature verification not implemented yet)", &["SignatureKeyInfoMissing"]),
+    c(&["5.10"], Shall, "The signature is enveloped and covers the whole Packing List", &["SignatureNotEnveloped", "SignatureTransform", "SignatureDigestMismatch"]),
+    c(&["5.10"], Shall, "Packing List signature: KeyInfo is present and holds the whole chain", &["SignatureKeyInfoMissing", "SignatureChainIncomplete"]),
     c(&["5.10"], Shall, "Packing List signature: no Object element; the Reference URI is empty", &["SignatureNotEnveloped"]),
     c(&["5.10"], Shall, "Packing List signature: one DigestMethod, SHA-1", &["SignatureDigestMethod"]),
     c(&["5.10"], Shall, "Packing List signature: one Transform, enveloped-signature", &["SignatureTransform"]),
     c(&["5.10"], Shall, "Packing List signature: canonicalization is XML C14N 2001-03-15", &["SignatureCanonicalizationMethod"]),
     c(&["5.10"], Shall, "Packing List signature: signature method is RSA-SHA256", &["SignatureMethod"]),
-    part(&["5.10"], Shall, "With X.509, KeyInfo carries the whole chain as X509Data elements", "X509Data elements in KeyInfo are required; whether they make up the whole chain needs the certificates to be read (signature verification not implemented yet)", &["SignatureX509Data"]),
-    c(&["5.10"], Shall, "Each X509Data holds one certificate, with X509IssuerSerial and X509Certificate", &["SignatureX509Data"]),
+    c(&["5.10"], Shall, "With X.509, KeyInfo carries the whole chain as X509Data elements", &["SignatureX509Data", "SignatureChainIncomplete"]),
+    c(&["5.10"], Shall, "Each X509Data holds one certificate, with X509IssuerSerial and X509Certificate", &["SignatureX509Data", "SignatureIssuerSerialMismatch"]),
     na(&["6"], Shall, "Each asset is described by an Asset element", DEF),
     part(&["6.1"], Shall, "The asset Id is a urn:uuid taken from the asset where possible", "the syntax is checked by the schema; taking the Id from the asset is checked under ST 2067-2 for CPLs and Track Files only", &["ST2067-2/AssetIdPackageUidMismatch", "ST2067-2/CplIdAssetMapMismatch"]),
     nm(&["6.2"], Shall, "Asset AnnotationText is a human-readable description", FREE_TEXT),

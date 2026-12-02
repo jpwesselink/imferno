@@ -97,8 +97,44 @@ pub static DuplicateCplId: Rule<E> = Rule {
     editions: &[checked(E::V2018, "7.3.1.1", Shall)],
 };
 
+/// The digest of the Sidecar Composition Map, without its Signature, differs from the DigestValue of the Signature: the SCM was changed after it was signed, so the signature does not apply to the entire SCM (§7.2.5).
+pub static SignatureDigestMismatch: Rule<E> = Rule {
+    name: "SignatureDigestMismatch",
+    category: Category::Security,
+    description: "The digest of the Sidecar Composition Map, without its Signature, differs from the DigestValue of the Signature: the SCM was changed after it was signed, so the signature does not apply to the entire SCM (§7.2.5).",
+    example: Some("<Annotation> edited after signing: DigestValue 545I… but the document digests to 8Kd2…"),
+    editions: &[
+        checked(E::V2018, "7.2.5", Shall).interpret("The signature is verified as W3C XML Signature core validation specifies: Canonical XML 1.0 of the document without its Signature (the enveloped-signature transform) digested with the DigestMethod, and the SignatureValue checked with the RSA key of the signer's certificate in KeyInfo. Digests SHA-1 and SHA-256 and signature methods RSA-SHA256 and RSA-SHA1 are verified; a signature with another algorithm, or one whose certificates cannot be read, is not verified (imferno/SignatureNotValidated).", None),
+    ],
+};
+
+/// The SignatureValue of the Sidecar Composition Map does not verify with the key of the signer's certificate (§7.2.5).
+pub static SignatureValueInvalid: Rule<E> = Rule {
+    name: "SignatureValueInvalid",
+    category: Category::Security,
+    description: "The SignatureValue of the Sidecar Composition Map does not verify with the key of the signer's certificate (§7.2.5).",
+    example: Some("SignatureValue made with another key than the one of the certificate in KeyInfo"),
+    editions: &[
+        checked(E::V2018, "7.2.5", Shall).interpret("The signature is verified as W3C XML Signature core validation specifies: Canonical XML 1.0 of the document without its Signature (the enveloped-signature transform) digested with the DigestMethod, and the SignatureValue checked with the RSA key of the signer's certificate in KeyInfo. Digests SHA-1 and SHA-256 and signature methods RSA-SHA256 and RSA-SHA1 are verified; a signature with another algorithm, or one whose certificates cannot be read, is not verified (imferno/SignatureNotValidated). How §7.2.5 is read here: its only \"shall\" on the signature is that it be enveloped and apply to the entire Sidecar Composition Map, and the Signature element is to contain a signature authenticating the SCM. A SignatureValue that does not verify with the signer's key authenticates nothing, so it does not apply to the SCM at all; that is reported under this \"shall\".", None),
+    ],
+};
+
+/// The Signer of the Sidecar Composition Map does not identify the certificate used to sign it: its X509IssuerSerial names no certificate of KeyInfo, or one whose key does not verify the signature (§7.2.4).
+pub static SignerNotSigningCertificate: Rule<E> = Rule {
+    name: "SignerNotSigningCertificate",
+    category: Category::Security,
+    description: "The Signer of the Sidecar Composition Map does not identify the certificate used to sign it: its X509IssuerSerial names no certificate of KeyInfo, or one whose key does not verify the signature (§7.2.4).",
+    example: Some("<Signer> names the root certificate; the signer's certificate made the signature"),
+    editions: &[
+        checked(E::V2018, "7.2.4", Shall).interpret("The Signer's X509IssuerSerial shall name a certificate of KeyInfo, and that certificate's key shall verify the SignatureValue.", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
+    &SignatureDigestMismatch,
+    &SignatureValueInvalid,
+    &SignerNotSigningCertificate,
     &MalformedXml,
     &SidecarAssetReferencedByVirtualTrack,
     &DuplicateAssetId,

@@ -398,8 +398,6 @@ pub(crate) const MEANING: &str = "says what a value means or describes; software
 /// Essence.
 pub(crate) const ESSENCE: &str =
     "needs the essence in the Track File to be read or decoded, which imferno does not do";
-/// Signatures.
-pub(crate) const SIGNATURE: &str = "digital signatures and certificates are not verified";
 /// Free text.
 pub(crate) const FREE_TEXT: &str =
     "says what free text means or describes; no software can verify that from the files";
@@ -409,8 +407,6 @@ pub(crate) const DERIVED_OPEN: &str =
 /// Derived: what is open of the named requirements cannot be checked by
 /// software.
 pub(crate) const DERIVED_NMC: &str = "derived from the clauses or the standard it names: those of their requirements that are not checked cannot be checked by software";
-/// Signature verification.
-pub(crate) const VERIFY: &str = "signature verification not implemented yet";
 
 /// A rule of a spec that checks something its edition states without a
 /// "shall" (a definition, a schema), so no requirement of that edition

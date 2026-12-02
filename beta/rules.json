@@ -6121,7 +6121,7 @@
               "category": "Audio",
               "code": "ST2067-201:2019:5.5/EssenceElementInvalid",
               "defaultSeverity": "error",
-              "description": "The Immersive Audio Bitstream shall be contained in a single Sound Element whose Essence Element Key is IMF_IABEssenceClipWrappedElement, urn:smpte:ul:060E2B34.01020101.0D010301.16cc0Dnn (§5.5): the essence holds another element, or more than one."
+              "description": "The Immersive Audio Bitstream shall be contained in a single Sound Element whose Essence Element Key is IMF_IABEssenceClipWrappedElement, urn:smpte:ul:060E2B34.01020101.0D010301.16cc0Dnn (§5.5): the essence holds another element, no IAB element, or more than one (2026: more than one in a partition)."
             },
             {
               "category": "Audio",
@@ -6330,7 +6330,7 @@
               "category": "Audio",
               "code": "ST2067-201:2021:5.5/EssenceElementInvalid",
               "defaultSeverity": "error",
-              "description": "The Immersive Audio Bitstream shall be contained in a single Sound Element whose Essence Element Key is IMF_IABEssenceClipWrappedElement, urn:smpte:ul:060E2B34.01020101.0D010301.16cc0Dnn (§5.5): the essence holds another element, or more than one."
+              "description": "The Immersive Audio Bitstream shall be contained in a single Sound Element whose Essence Element Key is IMF_IABEssenceClipWrappedElement, urn:smpte:ul:060E2B34.01020101.0D010301.16cc0Dnn (§5.5): the essence holds another element, no IAB element, or more than one (2026: more than one in a partition)."
             },
             {
               "category": "Audio",
@@ -6545,7 +6545,7 @@
               "category": "Audio",
               "code": "ST2067-201:2026:5.5/EssenceElementInvalid",
               "defaultSeverity": "error",
-              "description": "The Immersive Audio Bitstream shall be contained in a single Sound Element whose Essence Element Key is IMF_IABEssenceClipWrappedElement, urn:smpte:ul:060E2B34.01020101.0D010301.16cc0Dnn (§5.5): the essence holds another element, or more than one."
+              "description": "The Immersive Audio Bitstream shall be contained in a single Sound Element whose Essence Element Key is IMF_IABEssenceClipWrappedElement, urn:smpte:ul:060E2B34.01020101.0D010301.16cc0Dnn (§5.5): the essence holds another element, no IAB element, or more than one (2026: more than one in a partition)."
             },
             {
               "category": "Audio",
@@ -6663,7 +6663,7 @@
               "category": "Data",
               "code": "ST2067-202:2023:7.4/DataItemNotSingleElement",
               "defaultSeverity": "error",
-              "description": "Each Data Item of an ISXD Track File shall contain only a single Data Element (§7.4): the element count (byte 14, kk) of an ISXD data key is not 1."
+              "description": "Each Data Item of an ISXD Track File shall contain only a single Data Element (§7.4): the element count (byte 14, kk) of an ISXD data key is above 1."
             },
             {
               "category": "Data",
@@ -6681,7 +6681,7 @@
               "category": "Data",
               "code": "ST2067-202:2023:8.3/DocumentNamespaceMismatch",
               "defaultSeverity": "error",
-              "description": "The XML documents of an ISXD Track File shall be encoded with a default namespace name equal to the NamespaceURI of the ISXDDataEssenceDescriptor (§8.3): the root element of a document is not in the default namespace, or that namespace differs from NamespaceURI."
+              "description": "The XML documents of an ISXD Track File shall be encoded with a default namespace name equal to the NamespaceURI of the ISXDDataEssenceDescriptor (§8.3): the namespace of the root element of a document, or the default namespace in scope on it, is missing or differs from NamespaceURI."
             }
           ],
           "title": "2023"

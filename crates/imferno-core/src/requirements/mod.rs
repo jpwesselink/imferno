@@ -44,6 +44,7 @@
 //! list; the requirements it brings in are counted under their own
 //! standard, not again here.
 
+pub mod st2065_5;
 pub mod st2067_2;
 pub mod st2067_20;
 pub mod st2067_201;
@@ -52,6 +53,9 @@ pub mod st2067_203;
 pub mod st2067_204;
 pub mod st2067_21;
 pub mod st2067_3;
+pub mod st2067_5;
+pub mod st2067_50;
+pub mod st2067_9;
 pub mod st429_8;
 pub mod st429_9;
 
@@ -209,6 +213,12 @@ impl Entry {
     /// Resource references a Track File of that kind).
     pub(crate) const fn of(self, of: &'static [&'static str]) -> Entry {
         Entry { of, ..self }
+    }
+
+    /// The requirement is also checked in part by `rules` of its own (for
+    /// one that makes another standard apply: what it adds to it).
+    pub(crate) const fn checked_by(self, rules: &'static [&'static str]) -> Entry {
+        Entry { rules, ..self }
     }
 }
 
@@ -433,6 +443,8 @@ pub fn uncounted(spec: Spec) -> &'static [Uncounted] {
 pub const SPECS_COVERED: &[Spec] = &[
     Spec::St2067_2,
     Spec::St2067_3,
+    Spec::St2067_5,
+    Spec::St2067_9,
     Spec::St2067_20,
     Spec::St2067_21,
     Spec::St429_8,
@@ -441,12 +453,18 @@ pub const SPECS_COVERED: &[Spec] = &[
     Spec::St2067_202,
     Spec::St2067_203,
     Spec::St2067_204,
+    Spec::St2067_50,
+    Spec::St2065_5,
 ];
 
 fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
     Some(match spec {
         Spec::St2067_2 => (st2067_2::ENTRIES, st2067_2::UNCOUNTED),
         Spec::St2067_3 => (st2067_3::ENTRIES, st2067_3::UNCOUNTED),
+        Spec::St2067_5 => (st2067_5::ENTRIES, st2067_5::UNCOUNTED),
+        Spec::St2067_9 => (st2067_9::ENTRIES, st2067_9::UNCOUNTED),
+        Spec::St2067_50 => (st2067_50::ENTRIES, st2067_50::UNCOUNTED),
+        Spec::St2065_5 => (st2065_5::ENTRIES, st2065_5::UNCOUNTED),
         Spec::St2067_20 => (st2067_20::ENTRIES, st2067_20::UNCOUNTED),
         Spec::St2067_21 => (st2067_21::ENTRIES, st2067_21::UNCOUNTED),
         Spec::St429_8 => (st429_8::ENTRIES, st429_8::UNCOUNTED),

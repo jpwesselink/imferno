@@ -432,7 +432,14 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
     flush(&mut buf, &buf_clause, &mut paras);
     let mut out = BTreeMap::new();
     for (clause, text) in paras {
-        let lower = collapse(&text).to_lowercase();
+        let mut lower = collapse(&text).to_lowercase();
+        // Text extraction glues a number to the word after it ("Section
+        // 6.2shall").
+        for w in ["shall", "should"] {
+            for d in '0'..='9' {
+                lower = lower.replace(&format!("{d}{w}"), &format!("{d} {w}"));
+            }
+        }
         let n = lower
             .split(". ")
             .filter(|s| {

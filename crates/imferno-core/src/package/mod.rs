@@ -4797,8 +4797,12 @@ impl Imferno {
                             let indexed = reader().ok().and_then(|mut r| {
                                 crate::mxf::partitions::indexed_edit_units(&mut r)
                             });
+                            let raw = reader().ok().and_then(|mut r| {
+                                crate::mxf::essence_component::raw_sets(&mut r)
+                            });
                             for issue in crate::mxf::essence_component::check_header_metadata(
                                 &regxml,
+                                raw.as_ref(),
                                 path,
                                 st2067_5_ed,
                             )

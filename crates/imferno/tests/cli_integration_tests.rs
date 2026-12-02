@@ -108,7 +108,7 @@ fn test_cli_validate_success() {
     // value (Table 3 lists lowercase "test"; ST 2067-3 §6.1.8 match is
     // exact). Its App #2E 2016 image descriptor also has no DisplayF2Offset,
     // which ST 2067-20:2016 Table 7 (applied by ST 2067-21:2016 §4.1)
-    // requires. Suppress those two rules via `--rule` so the test verifies
+    // requires. Suppress those rules via `--rule` so the test verifies
     // the end-to-end CLI flow rather than re-litigating the sample's known
     // findings.
     let (success, stdout, stderr) = run_cli_command(&[

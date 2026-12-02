@@ -300,6 +300,11 @@ export declare const codes: {
     readonly AncDescriptorMissing: "ST2067-5/AncDescriptorMissing";
     readonly GenerationIdNotResolved: "ST2067-5/GenerationIdNotResolved";
     readonly StaticTrackMetadata: "ST2067-5/StaticTrackMetadata";
+    readonly DescriptiveSchemeNotListed: "ST2067-5/DescriptiveSchemeNotListed";
+    readonly AudioEssenceNotClipWrapped: "ST2067-5/AudioEssenceNotClipWrapped";
+    readonly DataNotClipOrFrameWrapped: "ST2067-5/DataNotClipOrFrameWrapped";
+    readonly AudioIndexNotVariable: "ST2067-5/AudioIndexNotVariable";
+    readonly GenerationIdMissing: "ST2067-5/GenerationIdMissing";
   };
   readonly ST2067_9: {
     readonly SignatureDigestMismatch: "ST2067-9/SignatureDigestMismatch";

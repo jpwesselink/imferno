@@ -20,7 +20,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["5"], Shall, "The essence container conforms to ST 379-2", "the ContainerConstraintsSubDescriptor ST 379-2 requires is checked; the other ST 379-2 constraints are not", &["ST2067-50/ContainerConstraintsSubDescriptorMissing"]),
     // 6 Homogeneous Essence
     nc(&["6"], Shall, "The ACES header attributes of Table 1 are the same in every image", ESSENCE),
-    part(&["6"], Shall, "Every ACES image has the same size in bytes", "checked on frame-wrapped files, where each image is one essence element; in a clip-wrapped file the images are not told apart", &["ImageSizeNotConstant"]),
+    part(&["6"], Shall, "Every ACES image has the same size in bytes", "checked on frame-wrapped files, where each image is one essence element; in a clip-wrapped file imferno does not split the element into images", &["ImageSizeNotConstant"]),
     // 7 Key and Value Coding
     c(&["7.1"], Shall, "The picture element key is the frame-wrapped (Table 2) or clip-wrapped (Table 3) ACES key", &["PictureElementKey"]),
     nc(&["7.2.1"], Shall, "A frame-wrapped element value is one ACES image", ESSENCE),
@@ -30,7 +30,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["8.1"], Shall, "The essence container label is that of Table 5 or Table 6", "checked on the CPL copy of the File Descriptor, where Application #5 allows the frame-wrapped label only; the labels of the partition packs and the Preface are not compared with it", &["ST2067-50/EssenceContainer"]),
     c(&["8.2"], Shall, "The picture essence coding label is that of Table 8 or Table 9", &["ST2067-50/PictureEssenceCoding"]),
     // 9 Application Issues
-    nc(&["9.2"], Shall, "Each ACES image lies within one partition", "the images of a clip-wrapped file are not located; in a frame-wrapped file each image is one essence element, which is not checked to end before the next partition"),
+    nc(&["9.2"], Shall, "Each ACES image lies within one partition", "imferno does not locate the images of a clip-wrapped file; in a frame-wrapped file each image is one essence element, but whether it ends before the next partition is not checked"),
     // 10 Essence Descriptors
     c(&["10.1"], Shall, "The top-level file package references an RGBA Picture Essence Descriptor", &["ST2067-50/ImageDescriptorNotRgba"]),
     c(&["10.2"], ShallNot, "Table 10: no Signal Standard", NOT_ALLOWED),

@@ -355,6 +355,11 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-5/AncDescriptorMissing` | An ANC Data Descriptor shall be present for all ANC components (§5.3, header metadata constraints; ST 436). | Container | 5.3✓ error | 5.3✓ error |
 | `ST2067-5/GenerationIdNotResolved` | All data sets shall include a generation ID that references an identification set within the same file (§5.3.1). | Metadata | 5.3.1✓ error | 5.3.1✓ error |
 | `ST2067-5/StaticTrackMetadata` | Metadata may be present on a static track, but this is discouraged: static metadata should be placed on an event track with the duration of the file (§5.3, header metadata constraints). | Metadata | 5.3✓ warning | 5.3✓ warning |
+| `ST2067-5/DescriptiveSchemeNotListed` | When present, private, application-defined metadata schemes, and extensions to SMPTE ST 380 DMS-1-based schemes, shall be identified in the preface (§5.4.1). | Metadata | 5.4.1✓ error | 5.4.1✓ error |
+| `ST2067-5/AudioEssenceNotClipWrapped` | An IMF Essence Component shall be clip wrapped for audio essence, per the designated GC (§5.1.1 item 4). | Audio | 5.1.1✓ error | 5.1.1✓ error |
+| `ST2067-5/DataNotClipOrFrameWrapped` | An IMF Essence Component shall be clip wrapped or frame wrapped for data essence, per the designated GC (§5.1.1 item 5). | Container | 5.1.1✓ error | 5.1.1✓ error |
+| `ST2067-5/AudioIndexNotVariable` | Variable bitrate audio files shall have a variable bitrate (VBR) index table (§5.1.8). | Audio | 5.1.8✓ error | 5.1.8✓ error |
+| `ST2067-5/GenerationIdMissing` | All data sets shall include a generation ID that references an identification set within the same file (§5.3.1). | Metadata | 5.3.1✓ warning | 5.3.1✓ warning |
 
 ## SMPTE ST 2067-9 — Sidecar Composition Map
 

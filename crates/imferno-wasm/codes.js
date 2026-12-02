@@ -300,6 +300,11 @@ export const codes = {
     AncDescriptorMissing: "ST2067-5/AncDescriptorMissing",
     GenerationIdNotResolved: "ST2067-5/GenerationIdNotResolved",
     StaticTrackMetadata: "ST2067-5/StaticTrackMetadata",
+    DescriptiveSchemeNotListed: "ST2067-5/DescriptiveSchemeNotListed",
+    AudioEssenceNotClipWrapped: "ST2067-5/AudioEssenceNotClipWrapped",
+    DataNotClipOrFrameWrapped: "ST2067-5/DataNotClipOrFrameWrapped",
+    AudioIndexNotVariable: "ST2067-5/AudioIndexNotVariable",
+    GenerationIdMissing: "ST2067-5/GenerationIdMissing",
   },
   ST2067_9: {
     SignatureDigestMismatch: "ST2067-9/SignatureDigestMismatch",

@@ -13,9 +13,14 @@
 //! `IndexStreamID`, a track's data definition the `ComponentDataDefinition`
 //! of its Sequence.
 
+use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
 use quick_xml::events::Event;
+use regxml_dict::{ClassDefinition, Definition, DefinitionResolver, MetaDictionary};
+use smpte_klv::{KlvStream, LocalSet};
+use smpte_mxf::{is_fill_item, PartitionPack, PrimerPack};
+use smpte_types::Auid;
 
 use crate::catalogue::st2067_5::{self, St2067_5Edition};
 use crate::diagnostics::rule::Rule;
@@ -120,6 +125,12 @@ pub struct HeaderFacts {
     static_tracks: usize,
     /// An ISXD Data Essence Descriptor is present.
     isxd: bool,
+    /// The DM Framework of each DM Segment: the element name of its set, or
+    /// `None` when the set is not in the SMPTE registers imferno reads the
+    /// header metadata with (RegXML leaves the element empty).
+    dm_frameworks: Vec<Option<String>>,
+    /// The Preface DescriptiveSchemes labels.
+    dm_schemes: Vec<String>,
 }
 
 impl HeaderFacts {
@@ -186,7 +197,15 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
             "Identification" if parent == "IdentificationList" => out.identifications += 1,
             "MPEGVideoDescriptor" => out.mpeg.push(Vec::new()),
             "ISXDDataEssenceDescriptor" => out.isxd = true,
+            "DescriptiveFrameworkObject" if parent == "DescriptiveMarker" => {
+                out.dm_frameworks.push(None);
+            }
             _ => {}
+        }
+        if parent == "DescriptiveFrameworkObject" {
+            if let Some(f) = out.dm_frameworks.last_mut() {
+                f.get_or_insert_with(|| name.to_string());
+            }
         }
         if parent == "MPEGVideoDescriptor" {
             if let Some(items) = out.mpeg.last_mut() {
@@ -274,6 +293,18 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                     "AUID" if parent == "EssenceContainers" && up(&stack, 1) == "Preface" => {
                         out.labels.push(value);
                     }
+                    "AUID" if parent == "DescriptiveSchemes" && up(&stack, 1) == "Preface" => {
+                        out.dm_schemes.push(value);
+                    }
+                    // A reference to a set the file does not hold is written
+                    // as the UUID: not a framework of an unknown scheme.
+                    "DescriptiveFrameworkObject"
+                        if parent == "DescriptiveMarker" && !value.is_empty() =>
+                    {
+                        if out.dm_frameworks.last().is_some_and(Option::is_none) {
+                            out.dm_frameworks.pop();
+                        }
+                    }
                     "EditRate" if parent.ends_with("Track") => {
                         if let Some(t) = track.as_mut() {
                             t.edit_rate = Some(value);
@@ -349,6 +380,33 @@ fn rational(s: &str) -> Option<(u64, u64)> {
 /// multiple wrappings labels and for labels that do not give it.
 fn wrapping(container: &str) -> Option<Wrapping> {
     crate::mxf::partitions::wrapping(&crate::mxf::audio_mca::parse_ul_bytes(container)?)
+}
+
+/// DM Framework sets of the public SMPTE schemes §5.4.1 leaves out: DMS-1
+/// (ST 380), the cryptographic framework (ST 429-6), the text-based
+/// framework (RP 2057) and the EIDR framework. Any other framework is of a
+/// private or application-defined scheme.
+const PUBLIC_FRAMEWORKS: &[&str] = &[
+    "DescriptiveFramework",
+    "ProductionFramework",
+    "ClipFramework",
+    "SceneFramework",
+    "DMS1Framework",
+    "ProductionClipFramework",
+    "CryptographicFramework",
+    "TextBasedFramework",
+    "EIDRFramework",
+];
+
+/// A DM scheme label of one of [`PUBLIC_FRAMEWORKS`]: DMS-1
+/// (060e2b34.0401010x.0d010401.01), cryptographic (.02), text-based (.04)
+/// and EIDR (.05).
+fn is_public_scheme(label: &str) -> bool {
+    crate::mxf::audio_mca::parse_ul_bytes(label).is_some_and(|ul| {
+        ul[..4] == [0x06, 0x0e, 0x2b, 0x34]
+            && ul[8..12] == [0x0d, 0x01, 0x04, 0x01]
+            && matches!(ul[12], 0x01 | 0x02 | 0x04 | 0x05)
+    })
 }
 
 /// The Broadcast Wave (0206) or AES3 (0207) Generic Container mapping:
@@ -430,13 +488,283 @@ pub fn check_durations(
 /// Track File at `path`.
 pub fn check_header_metadata(
     regxml: &str,
+    raw: Option<&RawSets>,
     path: &Path,
     ed: St2067_5Edition,
 ) -> Vec<ValidationIssue> {
-    check(&analyse(regxml), path, ed)
+    check(&analyse(regxml), raw, path, ed)
 }
 
-fn check(facts: &HeaderFacts, path: &Path, ed: St2067_5Edition) -> Vec<ValidationIssue> {
+/// What the local sets of the header metadata show that the RegXML leaves
+/// out: items and sets the registers do not know are not in it, and a
+/// missing item is easier to see on the sets themselves.
+#[derive(Debug, Default, Clone)]
+pub struct RawSets {
+    /// The sets without a Generation UID, by class (Identification sets
+    /// left out).
+    pub without_generation: Vec<String>,
+    /// Items and sets in DMS-1 frameworks that ST 380 does not define.
+    pub dms1_extensions: Vec<String>,
+}
+
+/// Most local sets read from one header metadata.
+const MAX_SETS: usize = 200_000;
+/// Longest local set read.
+const MAX_SET_LEN: u64 = 16 * 1024 * 1024;
+
+/// The class UL of a local set key (byte 5 7Fh, as the registers write it).
+fn class_key(key: &[u8; 16]) -> Auid {
+    let mut k = *key;
+    k[5] = 0x7f;
+    Auid::from_bytes(k)
+}
+
+/// A UL with its version byte (7) zeroed, for comparing item keys.
+fn unversioned(key: &[u8; 16]) -> [u8; 16] {
+    let mut k = *key;
+    k[7] = 0;
+    k
+}
+
+fn ul_text(b: &[u8; 16]) -> String {
+    let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    format!("{}.{}.{}.{}", &h[..8], &h[8..16], &h[16..24], &h[24..])
+}
+
+fn auid_bytes(a: &Auid) -> Option<[u8; 16]> {
+    a.as_ul().map(|u| *u.as_bytes())
+}
+
+/// The class definition of a set key, if the registers know it.
+fn class_of<'a>(dict: &'a MetaDictionary, key: &[u8; 16]) -> Option<&'a ClassDefinition> {
+    match dict
+        .get_definition(&Auid::from_bytes(*key))
+        .or_else(|| dict.get_definition(&class_key(key)))
+    {
+        Some(Definition::Class(c)) => Some(c),
+        _ => None,
+    }
+}
+
+/// The items of a class and of the classes it derives from, unversioned.
+fn members_of(dict: &MetaDictionary, class: &ClassDefinition) -> Vec<[u8; 16]> {
+    let mut out = Vec::new();
+    let mut class = Some(class);
+    // The class hierarchy is a few levels deep; the bound guards a cycle.
+    for _ in 0..32 {
+        let Some(c) = class else { break };
+        out.extend(
+            dict.get_members_of(c)
+                .iter()
+                .filter_map(auid_bytes)
+                .map(|k| unversioned(&k)),
+        );
+        class = match c.parent_class.as_ref().and_then(|p| dict.get_definition(p)) {
+            Some(Definition::Class(parent)) => Some(parent),
+            _ => None,
+        };
+    }
+    out
+}
+
+/// A set of the DMS-1 classes (ST 380): 060e2b34.027f0101.0d010401.01.
+fn is_dms1(key: &[u8; 16]) -> bool {
+    key[..4] == [0x06, 0x0e, 0x2b, 0x34] && key[8..13] == [0x0d, 0x01, 0x04, 0x01, 0x01]
+}
+
+/// The Generation UID item: 060e2b34.0101010x.05200701.08000000.
+const GENERATION_UID: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x05, 0x20, 0x07, 0x01, 0x08, 0x00, 0x00, 0x00,
+];
+/// The Instance UID item: 060e2b34.0101010x.01011502.00000000.
+const INSTANCE_UID: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x01, 0x01, 0x15, 0x02, 0x00, 0x00, 0x00, 0x00,
+];
+
+/// The Identification set: 060e2b34.02530101.0d010101.01013000.
+fn is_identification(key: &[u8; 16]) -> bool {
+    key[..4] == [0x06, 0x0e, 0x2b, 0x34]
+        && key[8..16] == [0x0d, 0x01, 0x01, 0x01, 0x01, 0x01, 0x30, 0x00]
+}
+
+/// Whether the essence container batch of a partition pack value holds the
+/// labels it claims. A partition pack parser reserves room for the claimed
+/// count, so a pack that claims more is refused before it is parsed.
+fn batch_fits(v: &[u8]) -> bool {
+    v.get(80..84)
+        .map(|b| u64::from(u32::from_be_bytes([b[0], b[1], b[2], b[3]])))
+        .and_then(|n| n.checked_mul(16))
+        .is_some_and(|n| n <= (v.len() as u64).saturating_sub(88))
+}
+
+/// The local sets of the header metadata of the partition `r` is at.
+/// `None` when it has none or cannot be read.
+fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
+    let mut klv = KlvStream::new(&mut *r).with_max_value_len(MAX_SET_LEN);
+    let t = klv.read_triplet().ok()??;
+    if !batch_fits(&t.value) {
+        return None;
+    }
+    let pp = PartitionPack::from_triplet(&t).ok()??;
+    if pp.header_byte_count == 0 {
+        return None;
+    }
+    let start = klv.position();
+    let mut primer = None;
+    for _ in 0..32 {
+        let t = klv.read_triplet().ok()??;
+        if is_fill_item(&t) {
+            continue;
+        }
+        // The primer reserves room for the item count it claims: a count
+        // its value cannot hold is refused before it is parsed.
+        if auid_bytes(&t.key)
+            .is_some_and(|k| k[8..16] == [0x0d, 0x01, 0x02, 0x01, 0x01, 0x05, 0x01, 0x00])
+        {
+            let v = &t.value;
+            let count = v
+                .get(..4)
+                .map(|b| u64::from(u32::from_be_bytes([b[0], b[1], b[2], b[3]])))?;
+            if count.checked_mul(18)? > (v.len() as u64).saturating_sub(8) {
+                return None;
+            }
+        }
+        primer = PrimerPack::from_triplet(&t).ok()?;
+        if primer.is_some() {
+            break;
+        }
+    }
+    let primer = primer?;
+    let mut sets = Vec::new();
+    while klv.position() - start < pp.header_byte_count && sets.len() < MAX_SETS {
+        let Ok(Some(t)) = klv.read_triplet() else {
+            break;
+        };
+        let Some(key) = auid_bytes(&t.key) else {
+            continue;
+        };
+        // Local sets with 2-byte tags and lengths (byte 5 53h).
+        if is_fill_item(&t) || key[4] != 0x02 || key[5] != 0x53 {
+            continue;
+        }
+        if let Ok(set) = LocalSet::from_triplet(&t, &primer.local_tag_register) {
+            sets.push(set);
+        }
+    }
+    Some(sets)
+}
+
+/// Read the local sets of the header metadata of the Track File `r` (the
+/// footer partition's copy when it has one, as the RegXML does, otherwise
+/// the header partition's) for [`RawSets`]. `None` when they cannot be
+/// read.
+pub fn raw_sets<R: Read + Seek>(r: &mut R) -> Option<RawSets> {
+    let dict = crate::mxf::metadata::dictionaries()?;
+    // Finding the footer parses the header partition pack: check it first.
+    let header_at = smpte_mxf::seek_header_partition(r).ok()?;
+    let header = KlvStream::new(&mut *r)
+        .with_max_value_len(MAX_SET_LEN)
+        .read_triplet()
+        .ok()??;
+    if !batch_fits(&header.value) {
+        return None;
+    }
+    r.seek(SeekFrom::Start(header_at)).ok()?;
+    let footer = smpte_mxf::seek_footer_partition(r)
+        .ok()
+        .and_then(|_| local_sets(r));
+    let sets = match footer {
+        Some(s) => s,
+        None => {
+            r.seek(SeekFrom::Start(0)).ok()?;
+            smpte_mxf::seek_header_partition(r).ok()?;
+            local_sets(r)?
+        }
+    };
+    Some(raw_sets_of(dict, &sets))
+}
+
+fn raw_sets_of(dict: &MetaDictionary, sets: &[LocalSet]) -> RawSets {
+    let mut out = RawSets::default();
+    let name = |key: &[u8; 16]| {
+        class_of(dict, key).map_or_else(|| format!("set {}", ul_text(key)), |c| c.symbol.clone())
+    };
+    let instance = |set: &LocalSet| {
+        set.items
+            .iter()
+            .find(|i| auid_bytes(&i.key).is_some_and(|k| unversioned(&k) == INSTANCE_UID))
+            .and_then(|i| <[u8; 16]>::try_from(&i.value[..]).ok())
+    };
+    // Strong references of the DMS-1 sets: a 16-byte value, or a batch or
+    // array of 16-byte values (count and size first).
+    let mut dms1_refs: Vec<([u8; 16], String)> = Vec::new();
+    for set in sets {
+        let Some(key) = auid_bytes(&set.key) else {
+            continue;
+        };
+        let has_generation = set
+            .items
+            .iter()
+            .any(|i| auid_bytes(&i.key).is_some_and(|k| unversioned(&k) == GENERATION_UID));
+        if !has_generation && !is_identification(&key) {
+            out.without_generation.push(name(&key));
+        }
+        if !is_dms1(&key) {
+            continue;
+        }
+        let Some(class) = class_of(dict, &key) else {
+            out.dms1_extensions
+                .push(format!("set {} of no ST 380 class", ul_text(&key)));
+            continue;
+        };
+        let members = members_of(dict, class);
+        for item in &set.items {
+            let Some(k) = auid_bytes(&item.key) else {
+                continue;
+            };
+            if !members.contains(&unversioned(&k)) {
+                out.dms1_extensions
+                    .push(format!("item {} in {}", ul_text(&k), class.symbol));
+            }
+            let v = &item.value;
+            let refs: Vec<[u8; 16]> = if v.len() == 16 {
+                vec![<[u8; 16]>::try_from(&v[..]).unwrap_or_default()]
+            } else if v.len() >= 8
+                && v[4..8] == [0, 0, 0, 16]
+                && u32::from_be_bytes([v[0], v[1], v[2], v[3]]) as usize * 16 == v.len() - 8
+            {
+                v[8..].as_chunks::<16>().0.to_vec()
+            } else {
+                Vec::new()
+            };
+            dms1_refs.extend(refs.into_iter().map(|r| (r, class.symbol.clone())));
+        }
+    }
+    for set in sets {
+        let Some(key) = auid_bytes(&set.key) else {
+            continue;
+        };
+        if class_of(dict, &key).is_some() {
+            continue;
+        }
+        if let Some((_, from)) =
+            instance(set).and_then(|id| dms1_refs.iter().find(|(r, _)| *r == id))
+        {
+            out.dms1_extensions
+                .push(format!("set {} referenced from {from}", ul_text(&key)));
+        }
+    }
+    out.dms1_extensions.sort();
+    out.dms1_extensions.dedup();
+    out
+}
+
+fn check(
+    facts: &HeaderFacts,
+    raw: Option<&RawSets>,
+    path: &Path,
+    ed: St2067_5Edition,
+) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
     let mut add = |rule: &'static Rule<St2067_5Edition>, message: String, detail: String| {
         issues.push(
@@ -681,6 +1009,36 @@ fn check(facts: &HeaderFacts, path: &Path, ed: St2067_5Edition) -> Vec<Validatio
         );
     }
 
+    // §5.3.1: every data set has a Generation ID.
+    if let Some(raw) = raw.filter(|r| !r.without_generation.is_empty()) {
+        let mut classes: Vec<(String, usize)> = Vec::new();
+        for c in &raw.without_generation {
+            match classes.iter_mut().find(|(n, _)| n == c) {
+                Some((_, k)) => *k += 1,
+                None => classes.push((c.clone(), 1)),
+            }
+        }
+        let n = raw.without_generation.len();
+        add(
+            &st2067_5::GenerationIdMissing,
+            "Sets of this MXF file's header metadata have no Generation ID.".into(),
+            format!(
+                "{n} set(s) without a Generation UID: {}{}",
+                classes
+                    .iter()
+                    .take(8)
+                    .map(|(c, k)| if *k > 1 {
+                        format!("{c} ({k})")
+                    } else {
+                        c.clone()
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                if classes.len() > 8 { ", …" } else { "" }
+            ),
+        );
+    }
+
     // §5.3 Static Track.
     if facts.static_tracks > 0 && !facts.isxd {
         add(
@@ -690,6 +1048,53 @@ fn check(facts: &HeaderFacts, path: &Path, ed: St2067_5Edition) -> Vec<Validatio
                 "{} Static Track(s) in the header metadata; static metadata should be on an \
                  Event Track lasting the whole file",
                 facts.static_tracks
+            ),
+        );
+    }
+
+    // §5.4.1 Private and application-defined descriptive metadata schemes.
+    let mut private: Vec<&str> = facts
+        .dm_frameworks
+        .iter()
+        .filter_map(|f| match f.as_deref() {
+            None => Some("a set not in the SMPTE registers"),
+            Some(name) if !PUBLIC_FRAMEWORKS.contains(&name) => Some(name),
+            Some(_) => None,
+        })
+        .collect();
+    private.sort_unstable();
+    private.dedup();
+    let extensions: Vec<&str> = raw
+        .map(|r| r.dms1_extensions.iter().map(String::as_str).collect())
+        .unwrap_or_default();
+    if !extensions.is_empty() {
+        private.push("DMS-1 with an extension");
+    }
+    let listed = facts.dm_schemes.iter().any(|s| !is_public_scheme(s));
+    if !private.is_empty() && !listed {
+        add(
+            &st2067_5::DescriptiveSchemeNotListed,
+            "This MXF file carries descriptive metadata of a private or application-defined scheme, or a DMS-1 extension, that its Preface does not list.".into(),
+            format!(
+                "DM Segment framework(s): {}{}; Preface DescriptiveSchemes: {}",
+                private.join(", "),
+                if extensions.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        " (not defined by ST 380: {}{})",
+                        extensions[..extensions.len().min(5)].join("; "),
+                        if extensions.len() > 5 { "; …" } else { "" }
+                    )
+                },
+                if facts.dm_schemes.is_empty() {
+                    "empty or absent".to_string()
+                } else {
+                    format!(
+                        "{} (labels of the public SMPTE schemes only)",
+                        facts.dm_schemes.join(", ")
+                    )
+                }
             ),
         );
     }
@@ -793,7 +1198,7 @@ mod tests {
         }
 
         fn codes_of(&self, ed: St2067_5Edition) -> Vec<String> {
-            check_header_metadata(&self.xml(), Path::new("a.mxf"), ed)
+            check_header_metadata(&self.xml(), None, Path::new("a.mxf"), ed)
                 .into_iter()
                 .map(|i| i.code)
                 .collect()
@@ -861,6 +1266,143 @@ mod tests {
         assert_eq!(
             static_track.codes_of(v2013),
             ["ST2067-5:2013:5.3/StaticTrackMetadata"]
+        );
+    }
+
+    /// A local set with `key` and the items given as (UL, value).
+    fn set(key: [u8; 16], items: &[([u8; 16], Vec<u8>)]) -> LocalSet {
+        LocalSet {
+            key: Auid::from_bytes(key),
+            items: items
+                .iter()
+                .map(|(k, v)| smpte_klv::MemoryTriplet::new(Auid::from_bytes(*k), v.clone()))
+                .collect(),
+        }
+    }
+
+    fn ul(hex: &str) -> [u8; 16] {
+        let h: String = hex.chars().filter(|c| *c != '.').collect();
+        let mut out = [0u8; 16];
+        for (i, b) in out.iter_mut().enumerate() {
+            *b = u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap();
+        }
+        out
+    }
+
+    fn raw_codes(raw: &RawSets, ed: St2067_5Edition) -> Vec<String> {
+        check_header_metadata(&Doc::default().xml(), Some(raw), Path::new("a.mxf"), ed)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    }
+
+    /// A partition pack whose batch claims more labels than its value
+    /// holds is refused before it is parsed (it would reserve room for them).
+    #[test]
+    fn a_partition_pack_claiming_too_many_labels_is_refused() {
+        let mut pack = vec![0u8; 88];
+        pack[32..40].copy_from_slice(&100u64.to_be_bytes());
+        pack[80..88].copy_from_slice(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 16]);
+        let mut f = ul("060e2b34.02050101.0d010201.01020400").to_vec();
+        f.push(0x83);
+        f.extend_from_slice(&(pack.len() as u32).to_be_bytes()[1..]);
+        f.extend_from_slice(&pack);
+        assert!(local_sets(&mut std::io::Cursor::new(f.clone())).is_none());
+        assert!(raw_sets(&mut std::io::Cursor::new(f)).is_none());
+    }
+
+    /// A primer pack that claims more items than its value holds is
+    /// refused before it is parsed (it would reserve room for them).
+    #[test]
+    fn a_primer_claiming_too_many_items_is_refused() {
+        let mut f = Vec::new();
+        let mut klv = |key: [u8; 16], v: &[u8]| {
+            f.extend_from_slice(&key);
+            f.push(0x83);
+            f.extend_from_slice(&(v.len() as u32).to_be_bytes()[1..]);
+            f.extend_from_slice(v);
+        };
+        let mut pack = vec![0u8; 88];
+        pack[32..40].copy_from_slice(&100u64.to_be_bytes());
+        klv(ul("060e2b34.02050101.0d010201.01020400"), &pack);
+        let mut primer = vec![0xff, 0xff, 0xff, 0xff, 0, 0, 0, 18];
+        primer.extend_from_slice(&[0; 18]);
+        klv(ul("060e2b34.02050101.0d010201.01050100"), &primer);
+        let mut r = std::io::Cursor::new(f);
+        assert!(local_sets(&mut r).is_none());
+    }
+
+    /// §5.3.1: every data set has a Generation ID; the Identification set
+    /// does not carry one (ST 377-1). Both editions.
+    #[test]
+    fn sets_without_a_generation_id_are_reported() {
+        let dict = crate::mxf::metadata::dictionaries().unwrap();
+        let generation = (ul("060e2b34.01010102.05200701.08000000"), vec![1; 16]);
+        let sets = [
+            set(ul("060e2b34.02530101.0d010101.01013000"), &[]),
+            set(
+                ul("060e2b34.02530101.0d010101.01011100"),
+                std::slice::from_ref(&generation),
+            ),
+            set(ul("060e2b34.02530101.0d010101.01011100"), &[]),
+        ];
+        let raw = raw_sets_of(dict, &sets);
+        assert_eq!(raw.without_generation, ["SourceClip"]);
+        assert_eq!(
+            raw_codes(&raw, St2067_5Edition::V2013),
+            ["ST2067-5:2013:5.3.1/GenerationIdMissing"]
+        );
+        assert_eq!(
+            raw_codes(&raw, St2067_5Edition::V2020),
+            ["ST2067-5:2020:5.3.1/GenerationIdMissing"]
+        );
+        let all = raw_sets_of(dict, &sets[..2]);
+        assert!(raw_codes(&all, ED).is_empty());
+    }
+
+    /// §5.4.1: a DMS-1 framework with an item or a set ST 380 does not
+    /// define is an extension, to be listed in the Preface. Both editions.
+    #[test]
+    fn dms1_extensions_need_a_preface_label() {
+        let dict = crate::mxf::metadata::dictionaries().unwrap();
+        let generation = (ul("060e2b34.01010102.05200701.08000000"), vec![1; 16]);
+        let framework = ul("060e2b34.02530101.0d010401.01010100");
+        let known = (ul("060e2b34.01010104.05010101.01000000"), vec![0; 4]);
+        let plain = [set(framework, &[generation.clone(), known.clone()])];
+        assert!(raw_sets_of(dict, &plain).dms1_extensions.is_empty());
+        // An item the register does not list for the Production Framework.
+        let item = (ul("060e2b34.01010101.0e7f0101.01000000"), vec![0; 4]);
+        let extended = [set(framework, &[generation.clone(), item])];
+        let raw = raw_sets_of(dict, &extended);
+        assert_eq!(raw.dms1_extensions.len(), 1, "{:?}", raw.dms1_extensions);
+        for (ed, code) in [
+            (
+                St2067_5Edition::V2013,
+                "ST2067-5:2013:5.4.1/DescriptiveSchemeNotListed",
+            ),
+            (
+                St2067_5Edition::V2020,
+                "ST2067-5:2020:5.4.1/DescriptiveSchemeNotListed",
+            ),
+        ] {
+            assert_eq!(raw_codes(&raw, ed), [code]);
+        }
+        // A set of a class the registers do not know, referenced from it.
+        let instance = ul("060e2b34.01010101.01011502.00000000");
+        let private = ul("060e2b34.02530101.0e7f0101.01000000");
+        let id = [9u8; 16];
+        let reference = (ul("060e2b34.01010104.05010101.01000000"), id.to_vec());
+        let sets = [
+            set(framework, &[generation.clone(), reference]),
+            set(private, &[generation, (instance, id.to_vec())]),
+        ];
+        let raw = raw_sets_of(dict, &sets);
+        assert!(
+            raw.dms1_extensions
+                .iter()
+                .any(|e| e.contains("referenced from")),
+            "{:?}",
+            raw.dms1_extensions
         );
     }
 
@@ -1154,6 +1696,70 @@ mod tests {
             ..Doc::default()
         };
         assert_eq!(d.codes(), Vec::<String>::new());
+    }
+
+    /// §5.4.1: a DM Segment on an event track of the file package with the
+    /// given framework, and the Preface DescriptiveSchemes `schemes`.
+    fn dm_doc(framework: &str, schemes: &[&str]) -> Doc {
+        let auids: String = schemes
+            .iter()
+            .map(|s| format!("<r2:AUID>{s}</r2:AUID>"))
+            .collect();
+        let dm = "urn:smpte:ul:060e2b34.04010101.01030201.10000000";
+        Doc {
+            preface: format!(
+                "{IDENTIFICATION}<r1:DescriptiveSchemes>{auids}</r1:DescriptiveSchemes>"
+            ),
+            fp_tracks: track(PICTURE, "24/1")
+                + &format!(
+                    "<r0:EventTrack><r1:TrackID>3</r1:TrackID><r1:TrackSegment><r0:Sequence>\
+                     <r1:ComponentDataDefinition>{dm}</r1:ComponentDataDefinition>\
+                     <r1:ComponentObjects><r0:DescriptiveMarker>\
+                     <r1:ComponentDataDefinition>{dm}</r1:ComponentDataDefinition>\
+                     <r1:DescriptiveFrameworkObject>{framework}</r1:DescriptiveFrameworkObject>\
+                     </r0:DescriptiveMarker></r1:ComponentObjects></r0:Sequence></r1:TrackSegment>\
+                     <r1:EventTrackEditRate>24/1</r1:EventTrackEditRate></r0:EventTrack>"
+                ),
+            ..Doc::default()
+        }
+    }
+
+    /// §5.4.1: a private scheme (a framework set the registers do not
+    /// know, which RegXML leaves empty) or an application-defined one has
+    /// to be listed in the Preface; DMS-1 and the other public SMPTE
+    /// schemes are left out. Both editions.
+    #[test]
+    fn private_descriptive_schemes_are_listed_in_the_preface() {
+        const DMS1: &str = "urn:smpte:ul:060e2b34.04010101.0d010401.01010100";
+        const PRIVATE: &str = "urn:smpte:ul:060e2b34.0401010c.0e0b0101.01000000";
+        for (ed, code) in [
+            (
+                St2067_5Edition::V2013,
+                "ST2067-5:2013:5.4.1/DescriptiveSchemeNotListed",
+            ),
+            (
+                St2067_5Edition::V2020,
+                "ST2067-5:2020:5.4.1/DescriptiveSchemeNotListed",
+            ),
+        ] {
+            assert_eq!(dm_doc("", &[]).codes_of(ed), [code]);
+            assert_eq!(
+                dm_doc("<r0:DM_AS_11_Core_Framework/>", &[DMS1]).codes_of(ed),
+                [code]
+            );
+            assert!(dm_doc("", &[PRIVATE]).codes_of(ed).is_empty());
+            assert!(dm_doc("", &[DMS1, PRIVATE]).codes_of(ed).is_empty());
+            assert!(dm_doc("<r0:ProductionFramework/>", &[])
+                .codes_of(ed)
+                .is_empty());
+            assert!(dm_doc("<r0:CryptographicFramework/>", &[])
+                .codes_of(ed)
+                .is_empty());
+            // A reference to a set the file does not hold is no framework.
+            assert!(dm_doc("urn:uuid:6c4ee1b4-4dc7-4b62-9c1d-6b2d3a6a0c11", &[])
+                .codes_of(ed)
+                .is_empty());
+        }
     }
 
     #[test]

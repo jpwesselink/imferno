@@ -3,9 +3,11 @@
 //! huge allocations come from. The partition layout checks (RIP, partition
 //! packs, index table segments) and the essence readers of the plug-in
 //! checks read the same kind of fields, as do the ST 2067-5 partition
-//! checks (the index tables against the durations among them) and the ACES
+//! checks (the index tables against the durations, the essence element
+//! walk with the Source Key of encrypted triplets among them) and the ACES
 //! Target Frame walkers (TIFF directories, PNG chunks).
-//! The header metadata checks of ST 2067-5 get the bytes as RegXML.
+//! The header metadata checks of ST 2067-5 (descriptive metadata frameworks
+//! and schemes among them) get the bytes as RegXML.
 #![no_main]
 
 use std::io::Cursor;
@@ -14,7 +16,7 @@ use std::path::Path;
 use imferno_core::catalogue::st2067_2::St2067_2Edition;
 use imferno_core::catalogue::st2067_5::St2067_5Edition;
 use imferno_core::mxf::aces::check_aces_track_file;
-use imferno_core::mxf::essence_component::{check_durations, check_header_metadata};
+use imferno_core::mxf::essence_component::{check_durations, check_header_metadata, raw_sets};
 use imferno_core::mxf::isxd_essence::check_isxd_essence;
 use imferno_core::mxf::partitions::{
     check_essence_component, check_partitions, essence_klvs, first_essence_element,
@@ -53,6 +55,17 @@ fuzz_target!(|data: &[u8]| {
     let _ = check_aces_track_file(ACES, &mut reader, Path::new("fuzz.mxf"));
     let indexed = indexed_edit_units(&mut reader);
     let regxml = String::from_utf8_lossy(data);
-    let _ = check_header_metadata(&regxml, Path::new("fuzz.mxf"), St2067_5Edition::V2020);
-    let _ = check_durations(&regxml, indexed, Path::new("fuzz.mxf"), St2067_5Edition::V2020);
+    let raw = raw_sets(&mut reader);
+    let _ = check_header_metadata(
+        &regxml,
+        raw.as_ref(),
+        Path::new("fuzz.mxf"),
+        St2067_5Edition::V2020,
+    );
+    let _ = check_durations(
+        &regxml,
+        indexed,
+        Path::new("fuzz.mxf"),
+        St2067_5Edition::V2020,
+    );
 });

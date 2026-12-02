@@ -69,7 +69,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.1.18", "6.1.18", "6.1.18"], Shall, "The signature is enveloped and covers the whole CPL", &["SignatureDigestMismatch", "ST2067-2/SignatureNotEnveloped", "ST2067-2/SignatureTransform"]),
     // 6.2, 6.3 Composition timecode
     na(&["6.2.1.1", "6.2.1.1", "6.2.1.1"], Shall, "TimecodeDropFrame says whether the timecode is drop-frame", DEF),
-    part(&["6.2.1.2", "6.2.1.2", "6.2.1.2"], Shall, "TimecodeRate is the nearest integer frame rate of the timecode", "the frame rate of the timecode is taken to be the Composition Edit Rate, inferred from Clause 8 (reported as a Warning); not checked above 60 or when the Edit Rate lies halfway between two integers", &["TimecodeRateMismatch"]),
+    part(&["6.2.1.2", "6.2.1.2", "6.2.1.2"], Shall, "TimecodeRate is the nearest integer frame rate of the timecode", "imferno assumes the timecode runs at the Composition Edit Rate, as Clause 8 implies (reported as a Warning); not checked above 60 or when the Edit Rate is halfway between two integers", &["TimecodeRateMismatch"]),
     na(&["6.2.1.3", "6.2.1.3", "6.2.1.3"], Shall, "TimecodeStartAddress is the timecode at the start of the Composition", DEF),
     part(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the first field is hours", "the range 0 to 23 is taken from the ST 12-1 timecode of Clause 8", &["TimecodeStartAddressOutOfRange"]),
     x(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the second field is minutes"),

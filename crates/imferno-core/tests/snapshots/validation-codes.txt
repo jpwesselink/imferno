@@ -682,6 +682,16 @@ ST2067-5/GenerationIdNotResolved | 2013 | ST2067-5:2013:5.3.1/GenerationIdNotRes
 ST2067-5/GenerationIdNotResolved | 2020 | ST2067-5:2020:5.3.1/GenerationIdNotResolved | Error | shall | verified
 ST2067-5/StaticTrackMetadata | 2013 | ST2067-5:2013:5.3/StaticTrackMetadata | Warning | should | verified
 ST2067-5/StaticTrackMetadata | 2020 | ST2067-5:2020:5.3/StaticTrackMetadata | Warning | should | verified
+ST2067-5/DescriptiveSchemeNotListed | 2013 | ST2067-5:2013:5.4.1/DescriptiveSchemeNotListed | Error | shall | verified
+ST2067-5/DescriptiveSchemeNotListed | 2020 | ST2067-5:2020:5.4.1/DescriptiveSchemeNotListed | Error | shall | verified
+ST2067-5/AudioEssenceNotClipWrapped | 2013 | ST2067-5:2013:5.1.1/AudioEssenceNotClipWrapped | Error | shall | verified
+ST2067-5/AudioEssenceNotClipWrapped | 2020 | ST2067-5:2020:5.1.1/AudioEssenceNotClipWrapped | Error | shall | verified
+ST2067-5/DataNotClipOrFrameWrapped | 2013 | ST2067-5:2013:5.1.1/DataNotClipOrFrameWrapped | Error | shall | verified
+ST2067-5/DataNotClipOrFrameWrapped | 2020 | ST2067-5:2020:5.1.1/DataNotClipOrFrameWrapped | Error | shall | verified
+ST2067-5/AudioIndexNotVariable | 2013 | ST2067-5:2013:5.1.8/AudioIndexNotVariable | Error | shall | verified
+ST2067-5/AudioIndexNotVariable | 2020 | ST2067-5:2020:5.1.8/AudioIndexNotVariable | Error | shall | verified
+ST2067-5/GenerationIdMissing | 2013 | ST2067-5:2013:5.3.1/GenerationIdMissing | Warning | shall | verified
+ST2067-5/GenerationIdMissing | 2020 | ST2067-5:2020:5.3.1/GenerationIdMissing | Warning | shall | verified
 ST2067-9/SignatureDigestMismatch | 2018 | ST2067-9:2018:7.2.5/SignatureDigestMismatch | Error | shall | verified
 ST2067-9/SignatureValueInvalid | 2018 | ST2067-9:2018:7.2.5/SignatureValueInvalid | Error | shall | verified
 ST2067-9/SignerNotSigningCertificate | 2018 | ST2067-9:2018:7.2.4/SignerNotSigningCertificate | Error | shall | verified

@@ -94,7 +94,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["5.4.4", "5.4.4", "5.4.4"], Shall, "The RFC 5646 Language Tag List names the languages of the essence", "empty tags are reported; whether the tags name the languages of the timed text is not checked", &["TimedTextEmptyLanguageTag"]),
     na(&["5.4.4", "5.4.4", "5.4.4"], Shall, "An absent Language Tag List means no language", DEF),
     c(&["5.4.5", "5.4.5", "5.4.5"], Shall, "Each referenced image is carried as an Ancillary Resource of the same Track File", &["TimedTextImageResourceMissing"]),
-    part(&["5.4.5", "5.4.5", ""], ShallNot, "No two images of one Track File have the same URI", "found from two image resources with the same AncillaryResourceID (made from the URI); the URIs in the timed text document are not compared", &["TimedTextImageUriDuplicate"]),
+    part(&["5.4.5", "5.4.5", ""], ShallNot, "No two images of one Track File have the same URI", "found when two image resources share an AncillaryResourceID (made from the URI); the URIs in the timed text document are not compared", &["TimedTextImageUriDuplicate"]),
     nc(&["5.4.5", "5.4.5", ""], Shall, "Images are PNG as ST 2052-1 specifies", "needs the image data in the Generic Stream Partitions to be read; only the declared MIME type is checked (next rows)"),
     nc(&["", "", "5.4.5"], Shall, "Images are in the sRGB color space", ESSENCE),
     c(&["5.4.5", "5.4.5", "5.4.5"], Shall, "The MIME type of an image resource is image/png", &["TimedTextResourceMIMETypeUnsupported", "TimedTextImageResourceMissing"]),
@@ -193,7 +193,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["F.3", "F.1.3", "E.3"], Shall, "An absent Reference Audio Alignment Level means unknown", DEF),
     // Alternative Center Cuts (2013, 2016 Annex G; 2020 Annex F)
     na(&["G", "G", "F"], Shall, "The annex table specifies the Alternative Center Cuts item", DEF),
-    nm(&["G", "G", "F"], Shall, "An Alternative Center Cut is a UL of an aspect ratio covering the critical action", "what the critical action of the picture is, is an editorial judgement no software can make from the files"),
+    nm(&["G", "G", "F"], Shall, "An Alternative Center Cut is a UL of an aspect ratio covering the critical action", "the critical action of the picture is an editorial judgement, which no software can make from the files"),
     na(&["G", "G", "F"], ShallNot, "A center cut value does not mean a cut is needed", DEF),
     na(&["G", "G", "F"], Shall, "Several center cut values mean several cuts are possible", DEF),
     // Active Area Rectangle (2013, 2016 Annex H; 2020 Annex G)

@@ -1,9 +1,18 @@
-//! The form of the XML Signature elements of a package document: the
-//! `Signer` and `Signature` children of its root element, as written.
+//! XML Signatures of package documents: the `Signer` and `Signature`
+//! children of the root element of a Packing List, CPL or SCM.
 //!
-//! Only the structure is read (which elements are present, how many, which
-//! algorithm URIs they name). Nothing is verified: no digest, signature or
-//! certificate is computed or checked.
+//! [`read`] reads their form as written (which elements are present, how
+//! many, which algorithm URIs they name, the values they carry);
+//! [`form_findings`] checks that form against the constraints ST 429-8
+//! §5.10 and ST 2067-2 §6.9 place on it; [`verify::verify`] verifies the
+//! signature: the digest of the document, the signature value and the
+//! certificates of `KeyInfo`.
+
+pub(crate) mod c14n;
+#[cfg(test)]
+pub(crate) mod test_signing;
+pub(crate) mod verify;
+pub(crate) mod x509;
 
 /// One `Reference` of `Signature/SignedInfo`.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -14,14 +23,22 @@ pub(crate) struct ReferenceForm {
     pub digest_methods: Vec<Option<String>>,
     /// The `Algorithm` of each `Transforms/Transform`.
     pub transforms: Vec<Option<String>>,
+    /// The text of the `DigestValue`.
+    pub digest_value: Option<String>,
 }
 
 /// One `X509Data` element, with the number of its `X509IssuerSerial` and
-/// `X509Certificate` children.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+/// `X509Certificate` children and the text of the first of each.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(crate) struct X509DataForm {
     pub issuer_serials: usize,
     pub certificates: usize,
+    /// `X509IssuerSerial/X509IssuerName`.
+    pub issuer_name: Option<String>,
+    /// `X509IssuerSerial/X509SerialNumber`.
+    pub serial_number: Option<String>,
+    /// `X509Certificate` (base64).
+    pub certificate: Option<String>,
 }
 
 /// The Signer and Signature of a document.
@@ -45,6 +62,10 @@ pub(crate) struct DsigForm {
     pub signature_method: Vec<Option<String>>,
     /// The `SignedInfo/Reference` elements.
     pub references: Vec<ReferenceForm>,
+    /// The text of `SignatureValue`.
+    pub signature_value: Option<String>,
+    /// The number of `Signature` children of the root.
+    pub signatures: usize,
     /// Elements nest deeper than [`MAX_DEPTH`]: reading stopped there, so
     /// the form is incomplete and was not validated.
     pub too_deep: bool,
@@ -86,13 +107,39 @@ pub(crate) fn read(xml: &str) -> DsigForm {
     // The open elements down to [`MATCHED_DEPTH`]; `depth` counts them all.
     let mut path: Vec<String> = Vec::new();
     let mut depth = 0usize;
+    // The text element being read, at which depth, and its text so far.
+    let mut capture: Option<(Field, usize, String)> = None;
     loop {
         let (e, opens) = match reader.read_event() {
             Ok(Event::Start(e)) => (e, true),
             Ok(Event::Empty(e)) => (e, false),
             Ok(Event::End(_)) => {
+                if capture.as_ref().is_some_and(|(_, d, _)| *d == depth) {
+                    if let Some((field, _, text)) = capture.take() {
+                        store(&mut form, field, text);
+                    }
+                }
                 depth = depth.saturating_sub(1);
                 path.truncate(depth.min(MATCHED_DEPTH));
+                continue;
+            }
+            Ok(Event::Text(t)) => {
+                if let Some((_, _, buf)) = capture.as_mut() {
+                    buf.push_str(&c14n::text_value(&t).unwrap_or_default());
+                }
+                continue;
+            }
+            Ok(Event::CData(t)) => {
+                if let Some((_, _, buf)) = capture.as_mut() {
+                    buf.push_str(&t);
+                }
+                continue;
+            }
+            Ok(Event::GeneralRef(r)) => {
+                if let Some((_, _, buf)) = capture.as_mut() {
+                    let raw = format!("&{};", &*r);
+                    buf.push_str(&c14n::text_value(&raw).unwrap_or_default());
+                }
                 continue;
             }
             Ok(Event::Eof) | Err(_) => return form,
@@ -121,7 +168,10 @@ pub(crate) fn read(xml: &str) -> DsigForm {
         if !path.is_empty() {
             match below.as_slice() {
                 ["Signer"] => form.signer = true,
-                ["Signature"] => form.signature = true,
+                ["Signature"] => {
+                    form.signature = true;
+                    form.signatures += 1;
+                }
                 ["Signer", "X509Data"] => form.signer_x509.push(X509DataForm::default()),
                 ["Signer", "X509Data", "X509IssuerSerial"] => {
                     if let Some(x) = form.signer_x509.last_mut() {
@@ -166,8 +216,64 @@ pub(crate) fn read(xml: &str) -> DsigForm {
                 _ => {}
             }
         }
+        let field = match below.as_slice() {
+            ["Signature", "SignedInfo", "Reference", "DigestValue"] => Some(Field::DigestValue),
+            ["Signature", "SignatureValue"] => Some(Field::SignatureValue),
+            ["Signature", "KeyInfo", "X509Data", "X509IssuerSerial", "X509IssuerName"] => {
+                Some(Field::KeyInfoIssuerName)
+            }
+            ["Signature", "KeyInfo", "X509Data", "X509IssuerSerial", "X509SerialNumber"] => {
+                Some(Field::KeyInfoSerial)
+            }
+            ["Signature", "KeyInfo", "X509Data", "X509Certificate"] => Some(Field::Certificate),
+            ["Signer", "X509Data", "X509IssuerSerial", "X509IssuerName"] => {
+                Some(Field::SignerIssuerName)
+            }
+            ["Signer", "X509Data", "X509IssuerSerial", "X509SerialNumber"] => {
+                Some(Field::SignerSerial)
+            }
+            _ => None,
+        };
+        if let (Some(field), false) = (field, path.is_empty()) {
+            if opens {
+                capture = Some((field, depth, String::new()));
+            } else {
+                store(&mut form, field, String::new());
+            }
+        }
         if opens {
             path.push(local);
+        }
+    }
+}
+
+/// A text element [`read`] keeps.
+#[derive(Debug, Clone, Copy)]
+enum Field {
+    DigestValue,
+    SignatureValue,
+    KeyInfoIssuerName,
+    KeyInfoSerial,
+    Certificate,
+    SignerIssuerName,
+    SignerSerial,
+}
+
+/// Keep the text of `field`: the first one of each element, trimmed.
+fn store(form: &mut DsigForm, field: Field, text: String) {
+    let text = Some(text.trim().to_string());
+    let slot = match field {
+        Field::DigestValue => form.references.last_mut().map(|r| &mut r.digest_value),
+        Field::SignatureValue => Some(&mut form.signature_value),
+        Field::KeyInfoIssuerName => form.key_info_x509.last_mut().map(|x| &mut x.issuer_name),
+        Field::KeyInfoSerial => form.key_info_x509.last_mut().map(|x| &mut x.serial_number),
+        Field::Certificate => form.key_info_x509.last_mut().map(|x| &mut x.certificate),
+        Field::SignerIssuerName => form.signer_x509.last_mut().map(|x| &mut x.issuer_name),
+        Field::SignerSerial => form.signer_x509.last_mut().map(|x| &mut x.serial_number),
+    };
+    if let Some(slot) = slot {
+        if slot.is_none() {
+            *slot = text;
         }
     }
 }

@@ -1,8 +1,10 @@
 //! Generates `docs/docs/guide/codes.md` — every rule of every spec, with
 //! its per-edition table (clause, default severity), from the rule
 //! catalogue — and `docs/docs/reference/standards.md`, the standards table
-//! (see [`crate::standards`]), plus the same rows as
-//! `docs/docs/components/standards.json` for the homepage. No hand-editing.
+//! (see [`crate::standards`]), one requirements page per spec with a
+//! requirement list under `docs/docs/reference/requirements/`, plus the
+//! same rows as `docs/docs/components/standards.json` for the homepage. No
+//! hand-editing.
 
 use imferno_core::catalogue;
 use imferno_core::diagnostics::rule::AnyRule;
@@ -26,6 +28,14 @@ pub fn run() {
     fs::write(&path, crate::standards::page())
         .unwrap_or_else(|e| panic!("write standards.md: {e}"));
     println!("  wrote {}", path.display());
+
+    let req_dir = workspace_root.join("docs/docs/reference/requirements");
+    fs::create_dir_all(&req_dir).expect("create requirements directory");
+    for (stem, page) in crate::standards::requirement_pages() {
+        let path = req_dir.join(format!("{stem}.md"));
+        fs::write(&path, page).unwrap_or_else(|e| panic!("write {stem}.md: {e}"));
+        println!("  wrote {}", path.display());
+    }
 
     let path = workspace_root.join("docs/docs/components/standards.json");
     fs::write(&path, crate::standards::json())

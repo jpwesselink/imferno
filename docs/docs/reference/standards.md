@@ -6,13 +6,15 @@ description: Which SMPTE standards imferno checks, which editions, and what is n
 Each row lists the editions imferno validates against (taken from the rule
 catalogue) and what is and is not checked. **Partial** means some
 requirements of the standard are not checked; no standard is checked
-completely. The rules themselves, per edition and clause, are listed under
-[Validation Codes](/guide/codes).
+completely. For the standards with a full list of requirements the Status
+column gives, per edition, how many requirements are checked (see
+[Requirement coverage](#requirement-coverage)). The rules themselves, per
+edition and clause, are listed under [Validation Codes](/guide/codes).
 
 | Standard | Title | Editions | Status | Checked and not checked |
 |---|---|---|---|---|
-| ST 2067-2 | Interoperable Master Format — Core Constraints | 2013, 2016, 2020 | Partial | Checked: UUIDs and XML character encoding (§4); Track File header metadata: operational pattern, Package UID, audio and timed text descriptors and labels (§5.1, §5.3, §5.4); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). Not checked: shim, body partitions and index tables of Track Files (§5.1.2–§5.1.4), Image Track Files (§5.2), Ancillary Data and CDP Track Files (§5.5, §5.6), digital signatures (§6.9, §6.10). Clause numbers of the 2020 edition. |
-| ST 2067-3 | Interoperable Master Format — Composition Playlist | 2013, 2016, 2020 | Partial | Checked: the CPL document against its schema and the Clause 6 and 7 constraints: identifiers, Segments, Sequences and Resources, durations and entry points, Markers, ContentVersion, Locale, EssenceDescriptor references, Resource hashes. Not checked: digital signatures (a Signer without a Signature, and the reverse, are reported; the signature is not verified). |
+| ST 2067-2 | Interoperable Master Format — Core Constraints | 2013, 2016, 2020 | 2013: 38 of 102<br />2016: 44 of 132<br />2020: 43 of 130 | Checked: UUIDs and XML character encoding (§4); Track File header metadata: operational pattern, Package UID, audio and timed text descriptors and labels (§5.1, §5.3, §5.4); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). Not checked: shim, body partitions and index tables of Track Files (§5.1.2–§5.1.4), Image Track Files (§5.2), Ancillary Data and CDP Track Files (§5.5, §5.6), digital signatures (§6.9, §6.10). Clause numbers of the 2020 edition. [All requirements](/reference/requirements/st2067-2). |
+| ST 2067-3 | Interoperable Master Format — Composition Playlist | 2013, 2016, 2020 | 2013: 33 of 68<br />2016: 35 of 69<br />2020: 37 of 71 | Checked: the CPL document against its schema and the Clause 6 and 7 constraints: identifiers, Segments, Sequences and Resources, durations and entry points, Markers, ContentVersion, Locale, EssenceDescriptor references, Resource hashes. Not checked: digital signatures (a Signer without a Signature, and the reverse, are reported; the signature is not verified). [All requirements](/reference/requirements/st2067-3). |
 | ST 2067-5 | Interoperable Master Format — Essence Component | 2013, 2020 | Partial | Checked: operational pattern qualifier bits, essence container label and KAG size (§5.2). Not checked: the other constraints of Clause 5 and the Generic Shim (Clause 6). |
 | ST 2067-9 | Interoperable Master Format — Sidecar Composition Map | 2018 | Partial | Checked: the SCM document against its schema, unique Ids, Signer and Signature together, references to CPLs and Packing List assets, sidecar assets not used by a Virtual Track (Clauses 5–8). Not checked: the digital signature itself. |
 | ST 2067-20 | Interoperable Master Format — Application #2 | 2013, 2016 | Partial | Checked: ApplicationIdentification (§7.1), image characteristics (§5) and the image essence descriptor items of the CPL (§6.1.2), homogeneous image essence (§7.2.1), segment duration (§7.4). Not checked: the Image Track Files themselves (ST 422 wrapping, JPEG 2000 codestream profile, level and component order) and stereoscopic images. |
@@ -26,14 +28,49 @@ completely. The rules themselves, per edition and clause, are listed under
 | ST 2067-101 | Interoperable Master Format — Output Profile List — Common Image Definitions and Macros | 2014, 2018 | Partial | Checked: the elements of the Pixel Decoder, Pixel Encoder, Image Crop and Image Scale macros (Tables 2-6, the Lanczos type of Annex A), their input Handles and their images output; a ColorEncoding or FillColor in an ST 2067-102 namespace names a scheme of that edition. The edition follows from the macro's namespace. Not checked: other scaling algorithms and color schemes, and whether the macros fit the essence they are applied to. |
 | ST 2067-102 | Interoperable Master Format — Common Image Pixel Color Schemes | 2014, 2017, 2022 | Partial | Checked: the schemes each edition defines, the range of a FillColor value of a scheme (§4.2) and, in 2022, the deprecated xvYCC schemes. The 2017 and 2022 editions share a namespace: a FillColor type in it is checked against 2017 in a crop of ST 2067-101:2014 and against 2022 in a crop of ST 2067-101:2018 (whose ColorEncodingType each derives from), and a 2014 type in a 2018 crop is reported; a ColorEncoding URI in it is checked against 2022 and that choice is reported, unless it names a scheme only 2022 defines. The mappings to and from the Reference Image are not checked. |
 | ST 2067-103 | Interoperable Master Format — Output Profile List — Common Audio Definition and Macros | 2014, 2021 | Partial | Checked: the elements of the Audio Routing and Mixing macro and its Gain values (§6.2), unique output channel and input entity Handles (§6.2.1, §6.3.3), MCA Handles into the CPL's virtual tracks (Clause 5), and its outputs. Both editions share a namespace and differ only in the MCA dictionary Handle keyword, which tells them apart (in macros and Alias handles); when both keywords appear, 2021 is applied and the choice is reported. Not checked: that the audio channel an MCA Handle selects exists (it is in the Track File) and that the mixed channels match. |
-| ST 429-9 | D-Cinema Packaging — Asset Mapping and File Segmentation | 2014 | Partial | Checked: the Asset Map and Volume Index against the schema (Clause 11), Clauses 5–8, and the Basic Map Profile v2 that IMF delivery uses (Annex A: one volume, one chunk per asset, path rules). A package on more than one volume is reported against that profile; volume sets and file segmentation are not otherwise checked. |
-| ST 429-8 | D-Cinema Packaging — Packing List | 2007 | Partial | Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: the schema, well-formed XML (Clause 5), asset Hash and Size against the files (§6.3, §6.4). Packing Lists that give one asset Id different Hash or Size values are reported under ST 2067-2 (PackingListsDisagreeOnAsset). Not checked: the digital signature (§5.9, §5.10). |
+| ST 429-9 | D-Cinema Packaging — Asset Mapping and File Segmentation | 2014 | 2014: 15 of 21 | Checked: the Asset Map and Volume Index against the schema (Clause 11), Clauses 5–8, and the Basic Map Profile v2 that IMF delivery uses (Annex A: one volume, one chunk per asset, path rules). A package on more than one volume is reported against that profile; volume sets and file segmentation are not otherwise checked. [All requirements](/reference/requirements/st429-9). |
+| ST 429-8 | D-Cinema Packaging — Packing List | 2007 | 2007: 11 of 30 | Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: the schema, well-formed XML (Clause 5), asset Hash and Size against the files (§6.3, §6.4). Packing Lists that give one asset Id different Hash or Size values are reported under ST 2067-2 (PackingListsDisagreeOnAsset). Not checked: the digital signature (§5.9, §5.10). [All requirements](/reference/requirements/st429-8). |
 | ST 377-1 | Material Exchange Format (MXF) — File Format Specification | 2011, 2019 | Partial | Checked: KLV structure, partition packs and the header and footer partitions (§6.1, §6.2, §7.1), the operational pattern UL (§8.3.3), header metadata read through the SMPTE registers (Annexes A, B, F). Not checked: index tables, the Random Index Pack (used only to find the footer), body and generic stream partitions, essence. |
 | ST 377-4 | MXF Multichannel Audio Labeling Framework | 2012, 2021 | Partial | Checked: MCALinkID present and unique, SoundfieldGroupLinkID references, MCATagSymbol syntax, every soundfield group referenced by a channel (§5.1.2, §6.3, §6.4.1). Not checked: the other MCA label items of §6.3. ST 2067-2 and the audio plug-ins check the labels they require (see their rows). |
 | ST 377-41 | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | — | Not checked | MCAContent and MCAUseClass values are not checked against this vocabulary. |
 | ST 379-2 | MXF Constrained Generic Container | — | Not checked | Only where another row says so: essence container labels and the ContainerConstraintsSubDescriptor of ST 2067-203 and ST 2067-50. |
 | ST 422 | Mapping JPEG 2000 Codestreams into the MXF Generic Container | — | Not checked | Image Track Files are not read beyond their header metadata. |
 | ST 2065-5 | Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container | 2016 | Partial | Only as ST 2067-50:2018 applies it (see that row): the essence container and picture coding labels and the descriptor items of Tables 10 and 16, as the CPL copy of the descriptor carries them. The ACES images and their wrapping in the Track Files are not read. |
+
+## Requirement coverage
+
+For ST 2067-2, ST 2067-3, ST 429-8 and ST 429-9 every requirement of every
+edition is listed, so the Status column gives a number: the requirements
+checked (by a rule, or by the XML schema imferno validates against) of all
+the requirements that apply to the files. How requirements are counted:
+
+- One requirement is one normative sentence with "shall" or "shall not" in
+  a normative clause (Clause 4 onwards) or a normative annex. Notes,
+  footnotes, examples and informative annexes do not count.
+- A list whose items each carry their own "shall" counts one per item; a
+  sentence that only introduces the list does not count.
+- A table whose rows each state a constraint ("Shall be present") counts one
+  per row, and its "shall be ignored" entries once; a sentence that only
+  says the table applies does not count. A table of values that one
+  sentence refers to counts once, with that sentence.
+- "Shall conform to" another standard counts once.
+- "Should" and "should not" are counted separately.
+- A requirement that is checked only in part counts as not checked.
+- Not applicable, and left out of the count: requirements on software that
+  reads the files, on processes such as playback or ingest, or on other
+  specifications, and sentences that define a term, a default or a
+  calculation.
+
+| Standard | Edition | Shall | Checked | By schema | Not checked | Not applicable | Covered | Should: covered of applicable |
+|---|---|---|---|---|---|---|---|---|
+| [ST 2067-2](/reference/requirements/st2067-2) | 2013 | 129 | 37 | 1 | 64 | 27 | 38 of 102 | 0 of 4 |
+| [ST 2067-2](/reference/requirements/st2067-2) | 2016 | 161 | 42 | 2 | 88 | 29 | 44 of 132 | 2 of 8 |
+| [ST 2067-2](/reference/requirements/st2067-2) | 2020 | 161 | 41 | 2 | 87 | 31 | 43 of 130 | 2 of 8 |
+| [ST 2067-3](/reference/requirements/st2067-3) | 2013 | 128 | 26 | 7 | 35 | 60 | 33 of 68 | 0 of 1 |
+| [ST 2067-3](/reference/requirements/st2067-3) | 2016 | 127 | 28 | 7 | 34 | 58 | 35 of 69 | 0 of 1 |
+| [ST 2067-3](/reference/requirements/st2067-3) | 2020 | 131 | 30 | 7 | 34 | 60 | 37 of 71 | 0 of 1 |
+| [ST 429-8](/reference/requirements/st429-8) | 2007 | 42 | 4 | 7 | 19 | 12 | 11 of 30 | 0 of 2 |
+| [ST 429-9](/reference/requirements/st429-9) | 2014 | 33 | 15 | 0 | 6 | 12 | 15 of 21 | 1 of 1 |
 
 A standard not in this table is not checked. A CPL of an Application
 without a validator in imferno (for example Application #3, ST 2067-30,

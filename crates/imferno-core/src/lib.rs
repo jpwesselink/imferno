@@ -7,6 +7,7 @@ pub mod diagnostics;
 pub mod mxf;
 pub mod opl;
 pub mod package;
+pub mod requirements;
 pub mod scm;
 pub mod storage;
 pub mod validation;

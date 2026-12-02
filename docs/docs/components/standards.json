@@ -1,11 +1,15 @@
 [
   {
+    "coverage": "43 / 130",
+    "coverageTitle": "43 of 130 requirements of the 2020 edition checked",
     "doc": "ST 2067-2",
     "editions": "2013, 2016, 2020",
     "status": "Partial",
     "title": "Interoperable Master Format — Core Constraints"
   },
   {
+    "coverage": "37 / 71",
+    "coverageTitle": "37 of 71 requirements of the 2020 edition checked",
     "doc": "ST 2067-3",
     "editions": "2013, 2016, 2020",
     "status": "Partial",
@@ -90,12 +94,16 @@
     "title": "Interoperable Master Format — Output Profile List — Common Audio Definition and Macros"
   },
   {
+    "coverage": "15 / 21",
+    "coverageTitle": "15 of 21 requirements of the 2014 edition checked",
     "doc": "ST 429-9",
     "editions": "2014",
     "status": "Partial",
     "title": "D-Cinema Packaging — Asset Mapping and File Segmentation"
   },
   {
+    "coverage": "11 / 30",
+    "coverageTitle": "11 of 30 requirements of the 2007 edition checked",
     "doc": "ST 429-8",
     "editions": "2007",
     "status": "Partial",

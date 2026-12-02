@@ -7,6 +7,7 @@
 
 use imferno_core::catalogue;
 use imferno_core::diagnostics::rule::Spec;
+use imferno_core::requirements::{self, Counts, Coverage, Req};
 
 struct Row {
     /// Document number as SMPTE writes it (`ST 2067-2`).
@@ -217,8 +218,10 @@ description: Which SMPTE standards imferno checks, which editions, and what is n
 Each row lists the editions imferno validates against (taken from the rule
 catalogue) and what is and is not checked. **Partial** means some
 requirements of the standard are not checked; no standard is checked
-completely. The rules themselves, per edition and clause, are listed under
-[Validation Codes](/guide/codes).
+completely. For the standards with a full list of requirements the Status
+column gives, per edition, how many requirements are checked (see
+[Requirement coverage](#requirement-coverage)). The rules themselves, per
+edition and clause, are listed under [Validation Codes](/guide/codes).
 
 "#;
 
@@ -265,16 +268,230 @@ pub fn page() -> String {
     s.push_str("| Standard | Title | Editions | Status | Checked and not checked |\n");
     s.push_str("|---|---|---|---|---|\n");
     for row in ROWS {
+        let (status, note) = match covered(row) {
+            Some(spec) => (
+                requirements::editions(spec)
+                    .into_iter()
+                    .map(|ed| {
+                        let c = shall_counts(spec, ed);
+                        format!("{ed}: {} of {}", c.covered(), c.applicable())
+                    })
+                    .collect::<Vec<_>>()
+                    .join("<br />"),
+                format!(
+                    "{} [All requirements]({}).",
+                    row.note,
+                    requirements_link(spec)
+                ),
+            ),
+            None => (row.status.to_string(), row.note.to_string()),
+        };
         s.push_str(&format!(
             "| {} | {} | {} | {} | {} |\n",
             row.doc,
             cell(row.title),
             editions(row),
-            row.status,
-            cell(row.note)
+            status,
+            cell(&note)
         ));
     }
+    s.push_str(&coverage_section());
     s.push_str(OUTRO);
+    s
+}
+
+/// The row's spec, when it has a requirement list.
+fn covered(row: &Row) -> Option<Spec> {
+    row.spec.filter(|s| requirements::SPECS_COVERED.contains(s))
+}
+
+/// Shall and shall-not requirements of one edition.
+fn shall_counts(spec: Spec, edition: &str) -> Counts {
+    Counts::shall(&reqs(spec, edition))
+}
+
+fn reqs(spec: Spec, edition: &str) -> Vec<Req> {
+    requirements::requirements(spec, edition).expect("edition with requirements")
+}
+
+/// File name of a spec's requirements page (`st2067-2`).
+fn requirements_slug(spec: Spec) -> String {
+    spec.id().to_lowercase()
+}
+
+fn requirements_link(spec: Spec) -> String {
+    format!("/reference/requirements/{}", requirements_slug(spec))
+}
+
+fn doc_of(spec: Spec) -> &'static str {
+    ROWS.iter()
+        .find(|r| r.spec == Some(spec))
+        .map(|r| r.doc)
+        .expect("spec has a row")
+}
+
+const CONVENTION: &str = r#"
+## Requirement coverage
+
+For ST 2067-2, ST 2067-3, ST 429-8 and ST 429-9 every requirement of every
+edition is listed, so the Status column gives a number: the requirements
+checked (by a rule, or by the XML schema imferno validates against) of all
+the requirements that apply to the files. How requirements are counted:
+
+- One requirement is one normative sentence with "shall" or "shall not" in
+  a normative clause (Clause 4 onwards) or a normative annex. Notes,
+  footnotes, examples and informative annexes do not count.
+- A list whose items each carry their own "shall" counts one per item; a
+  sentence that only introduces the list does not count.
+- A table whose rows each state a constraint ("Shall be present") counts one
+  per row, and its "shall be ignored" entries once; a sentence that only
+  says the table applies does not count. A table of values that one
+  sentence refers to counts once, with that sentence.
+- "Shall conform to" another standard counts once.
+- "Should" and "should not" are counted separately.
+- A requirement that is checked only in part counts as not checked.
+- Not applicable, and left out of the count: requirements on software that
+  reads the files, on processes such as playback or ingest, or on other
+  specifications, and sentences that define a term, a default or a
+  calculation.
+
+"#;
+
+fn coverage_section() -> String {
+    let mut s = String::from(CONVENTION);
+    s.push_str("| Standard | Edition | Shall | Checked | By schema | Not checked | Not applicable | Covered | Should: covered of applicable |\n");
+    s.push_str("|---|---|---|---|---|---|---|---|---|\n");
+    for &spec in requirements::SPECS_COVERED {
+        for ed in requirements::editions(spec) {
+            let r = reqs(spec, ed);
+            let c = Counts::shall(&r);
+            let w = Counts::should(&r);
+            s.push_str(&format!(
+                "| [{}]({}) | {ed} | {} | {} | {} | {} | {} | {} of {} | {} of {} |\n",
+                doc_of(spec),
+                requirements_link(spec),
+                c.total(),
+                c.checked,
+                c.xsd,
+                c.not_checked,
+                c.not_applicable,
+                c.covered(),
+                c.applicable(),
+                w.covered(),
+                w.applicable(),
+            ));
+        }
+    }
+    s
+}
+
+/// Status label and the rules or reason, for one requirement.
+fn status_text(r: &Req, spec: Spec, edition: &str) -> (&'static str, String) {
+    let codes: Vec<String> = r
+        .rules
+        .iter()
+        .map(|name| {
+            let rule = requirements::resolve_rule(spec, name).expect("requirement rule exists");
+            let own = rule.spec() == spec;
+            let code = rule
+                .edition_rows()
+                .into_iter()
+                .find(|e| own && e.edition == edition)
+                .and_then(|e| e.code)
+                .unwrap_or_else(|| rule.id().0);
+            format!("`{code}`")
+        })
+        .collect();
+    let detail = match r.status {
+        Coverage::Checked => codes.join(", "),
+        Coverage::Xsd if codes.is_empty() => "The XML schema".to_string(),
+        Coverage::Xsd => format!("The XML schema; also {}", codes.join(", ")),
+        Coverage::NotChecked(reason) if !codes.is_empty() => {
+            format!("{}; in part: {}", capitalise(reason), codes.join(", "))
+        }
+        Coverage::NotChecked(reason) | Coverage::NotApplicable(reason) => capitalise(reason),
+    };
+    (r.status.label(), detail)
+}
+
+fn capitalise(s: &str) -> String {
+    let mut c = s.chars();
+    match c.next() {
+        Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
+        None => String::new(),
+    }
+}
+
+/// One page per spec with a requirement list: every requirement of every
+/// edition, newest edition first. Returns `(file stem, page)`.
+pub fn requirement_pages() -> Vec<(String, String)> {
+    requirements::SPECS_COVERED
+        .iter()
+        .map(|&spec| (requirements_slug(spec), requirement_page(spec)))
+        .collect()
+}
+
+fn requirement_page(spec: Spec) -> String {
+    let doc = doc_of(spec);
+    let mut s = format!(
+        "---\ntitle: {doc} requirements\ndescription: Every requirement of each edition of {doc} and whether imferno checks it.\n---\n\n\
+         # {doc} requirements\n\n\
+         Every requirement of each edition of {doc}, counted as described under\n\
+         [Requirement coverage](/reference/standards#requirement-coverage), and how\n\
+         imferno covers it. The descriptions are imferno's own short summaries;\n\
+         the standard is the authority.\n"
+    );
+    for ed in requirements::editions(spec).into_iter().rev() {
+        let r = reqs(spec, ed);
+        let c = Counts::shall(&r);
+        let w = Counts::should(&r);
+        s.push_str(&format!(
+            "\n## {ed}\n\n\
+             Shall: {} of {} checked ({} by rules, {} by the schema), {} not checked, {} not applicable.\n\
+             Should: {} of {} checked, {} not checked, {} not applicable.\n\n",
+            c.covered(),
+            c.applicable(),
+            c.checked,
+            c.xsd,
+            c.not_checked,
+            c.not_applicable,
+            w.covered(),
+            w.applicable(),
+            w.not_checked,
+            w.not_applicable,
+        ));
+        s.push_str("| Clause | # | Strength | Requirement | Status | Rules or reason |\n");
+        s.push_str("|---|---|---|---|---|---|\n");
+        for q in &r {
+            let (status, detail) = status_text(q, spec, ed);
+            s.push_str(&format!(
+                "| {} | {} | {} | {} | {} | {} |\n",
+                q.clause,
+                q.n,
+                q.strength.label(),
+                cell(q.summary),
+                status,
+                cell(&detail)
+            ));
+        }
+    }
+    let uncounted = requirements::uncounted(spec);
+    if !uncounted.is_empty() {
+        s.push_str(
+            "\n## Rules without a requirement\n\n\
+             These rules check something the standard states without a \"shall\" in some \
+             edition, so no requirement of that edition names them.\n\n\
+             | Rule | Why |\n|---|---|\n",
+        );
+        for u in uncounted {
+            s.push_str(&format!(
+                "| `{}/{}` | {} |\n",
+                spec.id(),
+                u.rule,
+                cell(&capitalise(u.why))
+            ));
+        }
+    }
     s
 }
 
@@ -283,12 +500,24 @@ pub fn json() -> String {
     let rows: Vec<serde_json::Value> = ROWS
         .iter()
         .map(|r| {
-            serde_json::json!({
+            let mut v = serde_json::json!({
                 "doc": r.doc,
                 "title": r.title,
                 "editions": editions(r),
                 "status": r.status,
-            })
+            });
+            if let Some(spec) = covered(r) {
+                let newest = *requirements::editions(spec).last().expect("an edition");
+                let c = shall_counts(spec, newest);
+                v["coverage"] = format!("{} / {}", c.covered(), c.applicable()).into();
+                v["coverageTitle"] = format!(
+                    "{} of {} requirements of the {newest} edition checked",
+                    c.covered(),
+                    c.applicable()
+                )
+                .into();
+            }
+            v
         })
         .collect();
     serde_json::to_string_pretty(&rows).expect("serialise standards.json") + "\n"
@@ -297,6 +526,32 @@ pub fn json() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The specs with a requirement list get a number on the homepage and
+    /// a requirements page; the others keep their status.
+    #[test]
+    fn covered_specs_get_a_number_and_a_page() {
+        let rows: Vec<serde_json::Value> = serde_json::from_str(&json()).unwrap();
+        for row in &rows {
+            let spec = ROWS.iter().find(|r| r.doc == row["doc"]).unwrap();
+            assert_eq!(
+                row.get("coverage").is_some(),
+                covered(spec).is_some(),
+                "{}",
+                spec.doc
+            );
+        }
+        let pages = requirement_pages();
+        assert_eq!(pages.len(), requirements::SPECS_COVERED.len());
+        for (stem, page) in &pages {
+            assert!(page.contains("| Clause |"), "{stem}");
+            assert!(page_links_to(stem), "{stem}");
+        }
+    }
+
+    fn page_links_to(stem: &str) -> bool {
+        page().contains(&format!("/reference/requirements/{stem})"))
+    }
 
     /// Every spec with a rule catalogue has a row.
     #[test]

@@ -560,18 +560,44 @@ pub fn named<'a>(reqs: &'a [Req], r: &Req) -> Vec<&'a Req> {
 /// The requirements a requirement with [`Req::inc`] brings in: those of
 /// the incorporated edition, except the clauses it specifies otherwise,
 /// the requirements that are themselves derived, and the not-applicable
-/// ones. Empty for other requirements.
+/// ones. Transitive: a requirement of that edition that makes a further
+/// standard apply (ST 2067-50 §5.1 brings in ST 2067-2:2016, whose §5.1.1
+/// brings in ST 2067-5:2013) is replaced by what it brings in, each
+/// edition brought in once and under the clause of the requirement that
+/// brings it in. Empty for other requirements.
 pub fn incorporated(r: &Req) -> Vec<Req> {
+    let mut seen: Vec<(Spec, &'static str)> = Vec::new();
+    incorporated_from(r, &mut seen)
+}
+
+fn incorporated_from(r: &Req, seen: &mut Vec<(Spec, &'static str)>) -> Vec<Req> {
     let Some(inc) = r.inc else {
         return Vec::new();
     };
-    requirements(inc.spec, inc.edition)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|q| q.of.is_empty() && q.inc.is_none())
-        .filter(|q| !inc.except.iter().any(|c| within(q.clause, c)))
-        .filter(|q| !matches!(q.status, Coverage::NotApplicable(_)))
-        .collect()
+    if seen.contains(&(inc.spec, inc.edition)) {
+        return Vec::new();
+    }
+    seen.push((inc.spec, inc.edition));
+    let mut out = Vec::new();
+    for q in requirements(inc.spec, inc.edition).unwrap_or_default() {
+        if !q.of.is_empty()
+            || inc.except.iter().any(|c| within(q.clause, c))
+            || matches!(q.status, Coverage::NotApplicable(_))
+        {
+            continue;
+        }
+        if q.inc.is_some() {
+            // Named by the clause of the edition brought in directly, so
+            // that the clauses listed as open are all of that edition.
+            out.extend(incorporated_from(&q, seen).into_iter().map(|mut b| {
+                b.clause = q.clause;
+                b
+            }));
+        } else {
+            out.push(q);
+        }
+    }
+    out
 }
 
 /// Derive the status of the requirements that name other clauses or make

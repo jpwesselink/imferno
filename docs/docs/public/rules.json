@@ -8076,6 +8076,12 @@
             },
             {
               "category": "Container",
+              "code": "IMFERNO:Mxf/EssenceContainerNotRecognised",
+              "defaultSeverity": "warn",
+              "description": "An essence container label in the header partition pack of an MXF file is neither an MXF Generic Container label (060e2b34.0401010x.0d010301.02..., ST 379-2 Table 4) nor an essence container label that an IMF plug-in specification prescribes for its Generic Container mapping (ST 2067-202 ISXD), nor another container kind under the SMPTE essence container node. Whether the essence of the file is wrapped in the MXF Generic Container (ST 2067-5 §5.1.2) was therefore not checked, and the report is not fully validated (is_fully_validated = false)."
+            },
+            {
+              "category": "Container",
               "code": "IMFERNO:Mxf/EssenceContainersDetected",
               "defaultSeverity": "info",
               "description": "Informational trace of how many essence containers the MXF declares."
@@ -8156,7 +8162,7 @@
               "category": "Structure",
               "code": "IMFERNO:Cpl/ApplicationNotFullyValidated",
               "defaultSeverity": "warn",
-              "description": "The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition), but some of its requirements concern the essence inside the Track Files, which imferno does not read. For Application #5 (ST 2067-50) these are the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frame files (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers. For Application #2E (ST 2067-21) it is the mastering display items when the CPL XML cannot be read to its end. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
+              "description": "The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition) and, when they are in the package, on the Track Files, but some of its requirements were not checked. For Application #5 (ST 2067-50), when the Image Track Files were not read: the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frames (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers; when they were read, the picture element keys, the image sizes and the Target Frame partitions, count, format and TIFF and PNG constraints are checked, and the notice names what is still not: the ACES image content and the values derived from it, the ST 429-5 wrapping and SHA-1 derived IDs of the Target Frames, and the values the CPL alone does not show. For Application #2E (ST 2067-21) it is the mastering display items when the CPL XML cannot be read to its end. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
             },
             {
               "category": "Structure",

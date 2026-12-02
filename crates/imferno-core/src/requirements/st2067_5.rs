@@ -18,6 +18,11 @@ const DM: &str = "the descriptive metadata and the tracks that carry it are not 
 const DURATIONS: &str =
     "the durations of the header metadata are not compared with the essence or the index tables";
 
+/// The Generic Container labels.
+const GC: &str = "checked for the Generic Container labels and the labels IMF plug-ins prescribe for their Generic Container mappings; a label imferno does not know is reported as not checked (EssenceContainerNotRecognised)";
+/// The shim parameters on VBI and ANC data in picture essence.
+const ANC: &str = "depends on a shim parameter that each Application defines (ST 2067-2 Table 3); VBI and ANC data in the picture essence are not read";
+
 pub(crate) static ENTRIES: &[Entry] = &[
     // 4.2 General IMF Essence Component and Shims
     na(&["4.2", "4.2"], Shall, "The general provisions apply to every IMF Essence Component and set the most a device has to handle", DEF),
@@ -26,7 +31,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["4.2", "4.2"], Shall, "Shims only limit the general provisions", SPECS),
     // 5.1.1 General
     c(&["5.1.1", "5.1.1"], Shall, "An IMF Essence Component holds one essence track of one essence type", &["EssenceTrackNotSingle"]),
-    c(&["5.1.1", "5.1.1"], Shall, "Item 1: the essence is wrapped in the MXF Generic Container (ST 379-1 or ST 379-2)", &["EssenceContainerNotGenericContainer"]),
+    part(&["5.1.1", "5.1.1"], Shall, "Item 1: the essence is wrapped in the MXF Generic Container (ST 379-1 or ST 379-2)", GC, &["EssenceContainerNotGenericContainer"]),
     sum(&["5.1.1", "5.1.1"], Shall, "Item 2: the file is a mono-essence MXF file", &["5.1.3"]),
     c(&["5.1.1", "5.1.1"], Shall, "Item 3: picture essence is frame-wrapped", &["PictureNotFrameWrapped"]),
     part(&["5.1.1", "5.1.1"], Shall, "Item 4: audio essence is clip-wrapped", "checked for PCM audio (the Broadcast Wave and AES3 mappings); for other sound essence containers the wrapping is not checked", &["PcmAudioNotClipWrapped"]),
@@ -43,7 +48,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nm(&["5.1.1", "5.1.1"], Shall, "Item 14: at creation, at least 8 KB of fill follows the header partition", "concerns the file as it was first written; extending the header metadata in place may have used the fill since"),
     sum(&["5.1.1", "5.1.1"], Shall, "Item 15: all sets follow the MXF Generation ID rules", &["5.3.1"]),
     // 5.1.2 Generic Container
-    c(&["5.1.2", "5.1.2"], Shall, "The essence is wrapped in the MXF Generic Container", &["EssenceContainerNotGenericContainer"]),
+    part(&["5.1.2", "5.1.2"], Shall, "The essence is wrapped in the MXF Generic Container", GC, &["EssenceContainerNotGenericContainer"]),
     na(&["5.1.2", "5.1.2"], Shall, "The Generic Container specification an application selects alone defines its use; the other is ignored", READERS),
     na(&["", "5.1.2"], Shall, "Track Files take the gc_type shim parameter of Table 2", SHIM),
     // 5.1.3 Mono Essence
@@ -58,7 +63,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["", "5.1.5"], Shall, "Track Files take the partition_spacing shim parameter of Table 3", SHIM),
     c(&["5.1.5", "5.1.5"], Shall, "Body partitions of a frame-wrapped file are regularly spaced in time", &["BodyPartitionsIrregular"]),
     c(&["5.1.5", "5.1.5"], Shall, "Regular: the spacing varies by less than 1 s and less than 10% of the spacing", &["BodyPartitionsIrregular"]),
-    c(&["5.1.5", "5.1.5"], Shall, "A clip-wrapped file has a header partition, a body partition with the index table, one with the essence, and a footer partition", &["ClipWrappedPartitions"]),
+    part(&["5.1.5", "5.1.5"], Shall, "A clip-wrapped file has a header partition, a body partition with the index table, one with the essence, and a footer partition", "the footer and the single essence partition are checked; a body partition with the index table is not required, as the index_strategy_clip shim parameter may put the index table in the footer", &["ClipWrappedPartitions"]),
     c(&["5.1.5", "5.1.5"], Shall, "A closed and complete file has a Random Index Pack", &["RandomIndexPackMissing"]),
     // 5.1.6 Index Tables
     c(&["5.1.6", "5.1.6"], Shall, "Frame-wrapped variable bit rate essence has distributed index tables", &["IndexTablesNotDistributed"]),
@@ -68,8 +73,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // 5.1.7 Picture
     na(&["5.1.7", "5.1.7"], Should, "Shims define the variability allowed for picture essence", SPECS),
     na(&["", "5.1.7"], Shall, "Picture Track Files take the shim parameters of Table 5", SHIM),
-    na(&["5.1.7", "5.1.7"], Shall, "picture_custom_ANC true: VBI data is also carried in the picture essence", SHIM),
-    na(&["5.1.7", "5.1.7"], Shall, "picture_render_ANC true: VBI data is coded as active video", SHIM),
+    nc(&["5.1.7", "5.1.7"], Shall, "picture_custom_ANC true: VBI data is also carried in the picture essence", ANC),
+    nc(&["5.1.7", "5.1.7"], Shall, "picture_render_ANC true: VBI data is coded as active video", ANC),
     part(&["5.1.7", "5.1.7"], Shall, "Picture files are frame-wrapped with complete index tables", "frame wrapping and complete index tables are checked; for clip-wrapped picture essence completeness is not checked separately", &["PictureNotFrameWrapped", "IndexTablesIncomplete"]),
     // 5.1.8 Audio
     c(&["5.1.8", "5.1.8"], Shall, "PCM audio files are clip-wrapped", &["PcmAudioNotClipWrapped"]),
@@ -87,7 +92,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["5.2.3", "5.2.3"], ShouldNot, "No Generic Container system item", &["SystemItemPresent"]),
     nc(&["5.2.3", "5.2.3"], Should, "System item metadata IMF uses is copied to the header metadata or to ST 436 data tracks", "the content of a system item is not read"),
     na(&["", "5.2.3"], Shall, "sys_item_tc, when given, is as Table 8 defines it", SHIM),
-    na(&["5.2.3", "5.2.3"], Shall, "sys_item_tc true: system item timecode is copied to the file package", SHIM),
+    nc(&["5.2.3", "5.2.3"], Shall, "sys_item_tc true: system item timecode is copied to the file package", "applies under ST 2067-2, which sets sys_item_tc true; the timecode of a system item is not read nor compared with the timecode tracks of the file package"),
     c(&["5.2.5", "5.2.5"], Shall, "The KAG size is 1 unless the essence container specification conflicts", &["KagSizeNotOne"]),
     c(&["5.2.5", "5.2.5"], Shall, "In a conflict, the KAG size of the essence container specification is used", &["KagSizeNotOne"]),
     // 5.3 Header Metadata Parameters and Constraints
@@ -96,7 +101,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["5.3", "5.3"], Shall, "The file complies with ST 377-1", "imferno checks a part of ST 377-1 (see its rules); there is no requirement list for ST 377-1 yet"),
     c(&["5.3", "5.3"], Shall, "A footer with a copy of the header metadata is closed and complete", &["FooterNotClosedComplete"]),
     c(&["5.3", "5.3"], Shall, "There is a footer partition", &["FooterPartitionMissing", "ST377-1/FooterPartitionMissing"]),
-    na(&["5.3", ""], Shall, "Table: the primary package is the material package", "contradicts item 13 of 5.1.1 of the same edition, which Amendment 1:2016 corrects to the top-level file package; checked as 5.1.1 says"),
+    nc(&["5.3", ""], Shall, "Table: the primary package is the material package", "conflicts with item 13 of 5.1.1 of the same edition, which is checked (PrimaryPackageNotFilePackage); corrected to the top-level file package by Amendment 1:2016"),
     c(&["", "5.3"], Shall, "Table 9: the primary package is the top-level file package", &["PrimaryPackageNotFilePackage"]),
     na(&["5.3", "5.3"], Shall, "Table: each device that alters the file adds one Identification set", PROCESS),
     na(&["5.3", "5.3"], Shall, "Table: applications that edit a file keep the lower level source packages", PROCESS),

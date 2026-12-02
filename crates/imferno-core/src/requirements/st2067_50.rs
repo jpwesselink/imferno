@@ -12,6 +12,7 @@ const SHIM: &str = "sets the shim parameters of ST 2067-5 for this application; 
 const SET_KEY: &str = "the sets of the header metadata are read through the SMPTE registers by their keys; a set with another key is not recognised as this SubDescriptor, so a wrong key is not reported";
 const MASTERING: &str =
     "says which display was used for mastering; no software can verify that from the files";
+const MASTERING_SYNTAX: &str = "the syntax of the item (its ST 2067-21 type and value ranges) is not checked; which display was used for mastering cannot be told from the files";
 const PIXEL_SCHEMES: &str =
     "defines a Pixel Color Scheme for Output Profile Lists; nothing in the package files to check";
 const ROUNDING: &str = "a requirement on converting pixel values, not on the files";
@@ -46,10 +47,10 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["8.2.4.1"], Shall, "All or none of the four ACES mastering display items are present", &["MasteringDisplayItems"]),
     nc(&["8.2.4.2"], Shall, "The set key of the ACES Picture SubDescriptor is that of Table 4", SET_KEY),
     nm(&["8.2.4.4"], Shall, "ACES Authoring Information describes the system the essence was authored with", FREE_TEXT),
-    nm(&["8.2.4.5"], Shall, "ACES Mastering Display Primaries follows the ST 2067-21 Mastering Display Primaries item", MASTERING),
-    nm(&["8.2.4.6"], Shall, "ACES Mastering Display White Point Chromaticity follows the ST 2067-21 item", MASTERING),
-    nm(&["8.2.4.7"], Shall, "ACES Mastering Display Maximum Luminance follows the ST 2067-21 item", MASTERING),
-    nm(&["8.2.4.8"], Shall, "ACES Mastering Display Minimum Luminance follows the ST 2067-21 item", MASTERING),
+    nc(&["8.2.4.5"], Shall, "ACES Mastering Display Primaries follows the ST 2067-21 Mastering Display Primaries item", MASTERING_SYNTAX),
+    nc(&["8.2.4.6"], Shall, "ACES Mastering Display White Point Chromaticity follows the ST 2067-21 item", MASTERING_SYNTAX),
+    nc(&["8.2.4.7"], Shall, "ACES Mastering Display Maximum Luminance follows the ST 2067-21 item", MASTERING_SYNTAX),
+    nc(&["8.2.4.8"], Shall, "ACES Mastering Display Minimum Luminance follows the ST 2067-21 item", MASTERING_SYNTAX),
     na(&["8.2.5.1"], Shall, "The Target Frame SubDescriptor is a subclass of SubDescriptor", DEF),
     c(&["8.2.5.1"], Shall, "With Target Frame resources, the descriptor references as many Target Frame SubDescriptors", &["TargetFrameSubDescriptorCount"]),
     c(&["8.2.5.1"], Shall, "One Target Frame SubDescriptor per Target Frame resource", &["TargetFrameSubDescriptorCount", "TargetFrameStreamMissing"]),

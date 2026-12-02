@@ -1499,6 +1499,7 @@ IMFERNO/PartitionPackParseFailed | - | IMFERNO:Mxf/PartitionPackParseFailed | Cr
 IMFERNO/RegXmlConversionFailed | - | IMFERNO:Mxf/RegXmlConversionFailed | Warning | should | unverified
 IMFERNO/MxfHeaderUnreadable | - | IMFERNO:Mxf/MxfHeaderUnreadable | Warning | should | unverified
 IMFERNO/MxfFooterNotLocated | - | IMFERNO:Mxf/MxfFooterNotLocated | Warning | should | unverified
+IMFERNO/EssenceContainerNotRecognised | - | IMFERNO:Mxf/EssenceContainerNotRecognised | Warning | should | unverified
 IMFERNO/EssenceContainersDetected | - | IMFERNO:Mxf/EssenceContainersDetected | Info | may | unverified
 IMFERNO/IoError | - | IMFERNO:General/IoError | Error | shall | unverified
 IMFERNO/UnreferencedAsset | - | IMFERNO:Package/UnreferencedAsset | Info | may | unverified

@@ -89,6 +89,39 @@ fn is_generic_container_label(ul: &[u8; 16]) -> bool {
         && ul[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02]
 }
 
+/// An essence container label under the SMPTE essence container node
+/// (060e2b34.0401010x.0d010301, ST 379-2 Table 4 bytes 9-12): byte 13 then
+/// names the container kind, 02h being the MXF Generic Container.
+fn is_essence_container_node_label(ul: &[u8; 16]) -> bool {
+    ul[..7] == [0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01] && ul[8..12] == [0x0d, 0x01, 0x03, 0x01]
+}
+
+/// Essence container labels that IMF plug-in specifications prescribe for
+/// their Generic Container mappings outside the 0d010301.02 node, byte 8
+/// (the version) ignored. ST 2067-202:2023 §9.1 Table 3 (ISXD,
+/// frame-wrapped), which §7 maps into the MXF Generic Container. The IAB
+/// label of ST 2067-201 (0d010301.021d0101) is under the Generic Container
+/// node, and ST 2067-203 and ST 2067-204 use the labels of ST 2127-1 and
+/// ST 382, which are under it too.
+const PLUG_IN_GC_LABELS: &[[u8; 16]] = &[[
+    0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x05, 0x0e, 0x09, 0x06, 0x07, 0x01, 0x01, 0x01, 0x03,
+]];
+
+/// Whether an essence container label names a Generic Container mapping:
+/// `Some(true)` for the ST 379-2 Generic Container labels and the labels
+/// of [`PLUG_IN_GC_LABELS`], `Some(false)` for another container kind under
+/// the essence container node (ST 379-2 Table 4 byte 13 other than 02h),
+/// `None` for a label imferno does not know.
+fn generic_container_mapping(ul: &[u8; 16]) -> Option<bool> {
+    if is_generic_container_label(ul) || PLUG_IN_GC_LABELS.iter().any(|l| same_label(l, ul)) {
+        Some(true)
+    } else if is_essence_container_node_label(ul) {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 /// Two ULs are the same label, the version byte (byte 8) ignored (ST 377-1
 /// §6.3 notes ST 336 allows it).
 fn same_label(a: &[u8; 16], b: &[u8; 16]) -> bool {
@@ -264,12 +297,18 @@ fn check_essence_component(
         .iter()
         .filter(|ul| !is_multiple_wrappings_label(ul.as_bytes()))
         .collect();
-    // §5.1.2: the essence is wrapped in the Generic Container.
-    let not_gc: Vec<String> = labels
+    // §5.1.2: the essence is wrapped in the Generic Container. A label
+    // imferno does not know is a coverage notice, not an Error.
+    let (not_gc, unknown): (Vec<&Ul>, Vec<&Ul>) = labels
         .iter()
-        .filter(|ul| !is_generic_container_label(ul.as_bytes()))
-        .map(|ul| format_ul(ul.as_bytes()))
-        .collect();
+        .filter(|ul| generic_container_mapping(ul.as_bytes()) != Some(true))
+        .partition(|ul| generic_container_mapping(ul.as_bytes()) == Some(false));
+    let join = |uls: &[&Ul]| {
+        uls.iter()
+            .map(|ul| format_ul(ul.as_bytes()))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
     if !not_gc.is_empty() {
         issues.push(on_file(
             ValidationIssue::from_rule(
@@ -279,9 +318,27 @@ fn check_essence_component(
             )
             .with_detail(format!(
                 "MXF file at {}: header partition pack EssenceContainers {}; ST 2067-5 §5.1.2 \
-                 requires the MXF Generic Container (labels 060e2b34.0401010x.0d010301.02...)",
+                 requires the MXF Generic Container (ST 379-2 Table 4: byte 13 of the label \
+                 is 02h)",
                 path.display(),
-                not_gc.join(", "),
+                join(&not_gc),
+            )),
+        ));
+    }
+    if !unknown.is_empty() {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &imferno::EssenceContainerNotRecognised,
+                imferno::ImfernoEdition::Current,
+                "This MXF file lists an essence container label imferno does not know; its Generic Container wrapping was not checked.",
+            )
+            .with_detail(format!(
+                "MXF file at {}: header partition pack EssenceContainers {}; not a Generic \
+                 Container label (060e2b34.0401010x.0d010301.02...) nor an essence container \
+                 label an IMF plug-in specification prescribes; ST 2067-5 §5.1.2 not checked \
+                 for it",
+                path.display(),
+                join(&unknown),
             )),
         ));
     }
@@ -1830,10 +1887,45 @@ mod tests {
     #[test]
     fn essence_container_is_a_generic_container_mapping() {
         let mut other = WAV_CLIP;
-        other[11] = 0x02; // 0d010302: not the Generic Container node
+        other[12] = 0x03; // 0d010301.03: another container kind
         assert_eq!(
             codes(&run(track_file(0x04, 1, &[other], false), &[other])),
             ["ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer"]
+        );
+    }
+
+    /// A label imferno does not know is a coverage notice, not an Error.
+    #[test]
+    fn unknown_essence_container_label_is_not_validated() {
+        let mut other = WAV_CLIP;
+        other[11] = 0x02; // 0d010302: outside the essence container node
+        assert_eq!(
+            codes(&run(track_file(0x04, 1, &[other], false), &[other])),
+            ["IMFERNO:Mxf/EssenceContainerNotRecognised"]
+        );
+    }
+
+    /// ST 2067-202:2023 §9.1: the ISXD essence container label is a
+    /// Generic Container mapping (§7).
+    #[test]
+    fn isxd_essence_container_label_is_a_generic_container_mapping() {
+        let isxd = PLUG_IN_GC_LABELS[0];
+        assert_eq!(generic_container_mapping(&isxd), Some(true));
+        let mut v13 = isxd;
+        v13[7] = 0x0d;
+        assert_eq!(generic_container_mapping(&v13), Some(true));
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-data/ISXD/CompleteIMP/ISXD_TEST_1_01_dovi_isxd.mxf");
+        if !path.exists() {
+            return; // the MXF test data is not checked in
+        }
+        let issues = validate_mxf_essence(&path, St2067_2Edition::V2020);
+        assert!(
+            !issues
+                .iter()
+                .any(|i| i.code.contains("EssenceContainerNot")),
+            "{:?}",
+            codes(&issues)
         );
     }
 

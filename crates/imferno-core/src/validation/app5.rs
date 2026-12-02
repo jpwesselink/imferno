@@ -17,6 +17,7 @@ use std::collections::BTreeMap;
 
 use super::app2e::application_identification_includes;
 use super::ConstraintsValidator;
+use crate::assetmap::ImfUuid;
 use crate::assetmap::SmpteUl;
 use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::st2067_50::{self, St2067_50Edition};
@@ -43,7 +44,7 @@ const ABSENT_IN_CPL: &str = "The item is absent in the CPL copy of the descripto
 /// §8.2.1: no more than 500 Target Frames per Image Track File.
 const MAX_TARGET_FRAMES: usize = 500;
 
-/// What the notice says was not validated.
+/// What the notice says was not validated when only the CPL was read.
 const NOT_CHECKED: &str = "the ACES images in the Image Track Files (ST 2065-4 \
      image layout, half-float pixels, the identical image header attributes and \
      image size of ST 2065-5:2016 Clause 6, the picture element keys and \
@@ -61,6 +62,78 @@ const NOT_CHECKED: &str = "the ACES images in the Image Track Files (ST 2065-4 \
      against audio sample rates other than those of WAVE PCM and IAB \
      descriptors in the CPL (§9.4), the shim parameters of §5.3, and whether the \
      Track File header metadata matches the CPL copy of its descriptor";
+
+/// What stays not validated once the Image Track Files were read too
+/// (picture element keys, image sizes, Target Frame partitions, count,
+/// format and the TIFF and PNG constraints are then checked).
+const NOT_CHECKED_TRACK_FILES_READ: &str = "the ACES image content (ST 2065-4 \
+     image layout, half-float pixels, the identical image header attributes of \
+     ST 2065-5:2016 Clause 6, the descriptor values derived from the ACES \
+     header: Stored and Display size and offsets, Aspect Ratio, and whether \
+     PixelLayout and the alpha of the picture coding label match the image \
+     channels), the ST 429-5 wrapping of the Target Frames (§8.2.1) and the \
+     SHA-1 derivation of their Ancillary Resource IDs (§8.2.5.4), the syntax of \
+     the ACES Mastering Display values (§8.2.4.5 to §8.2.4.8), the Target Frame \
+     Transfer Characteristic and Color Primaries values (§8.2.5.7, §8.2.5.8), \
+     the Segment duration against audio sample rates other than those of WAVE \
+     PCM and IAB descriptors in the CPL (§9.4), the shim parameters of §5.3, and \
+     whether the Track File header metadata matches the CPL copy of its \
+     descriptor";
+
+/// The start of the detail of the Application #5 coverage notice.
+const NOTICE_MARK: &str = "validated on the CPL; not validated: ";
+
+/// Narrow the Application #5 coverage notice of a CPL once its Image Track
+/// Files were read: `all` when every Image Track File of its Main Image
+/// Resources was read, otherwise only some were. Other notices are left
+/// alone.
+pub(crate) fn narrow_notice_track_files_read(issue: &mut ValidationIssue, all: bool) {
+    let Some(detail) = issue.detail.as_deref() else {
+        return;
+    };
+    let Some(at) = detail.find(NOTICE_MARK) else {
+        return;
+    };
+    if !issue.is(&imferno::ApplicationNotFullyValidated) || !detail.contains(NOT_CHECKED) {
+        return;
+    }
+    let edition = detail[..at].trim_end().to_string();
+    if all {
+        issue.message = "Checked the ACES application rules on the CPL and the image track \
+                         files; the ACES image content was not decoded."
+            .into();
+        issue.detail = Some(format!(
+            "{edition} validated on the CPL and the Image Track Files; not validated: \
+             {NOT_CHECKED_TRACK_FILES_READ}"
+        ));
+    } else {
+        issue.message = "Checked the ACES application rules on the CPL and some image track \
+                         files; the others were not read."
+            .into();
+        issue.detail = Some(format!(
+            "{edition} validated on the CPL and the Image Track Files that were read; not \
+             validated: {NOT_CHECKED_TRACK_FILES_READ}; and, for the Image Track Files that \
+             were not read, {NOT_CHECKED}"
+        ));
+    }
+}
+
+/// The Track File Ids of the Main Image Resources of `cpl`.
+pub(crate) fn main_image_track_files(cpl: &CompositionPlaylist) -> Vec<ImfUuid> {
+    let mut ids = Vec::new();
+    for segment in &cpl.segment_list.segments {
+        for seq in &segment.sequence_list.main_image_sequences {
+            for r in &seq.resource_list.resources {
+                if let Some(id) = r.track_file_id {
+                    if !ids.contains(&id) {
+                        ids.push(id);
+                    }
+                }
+            }
+        }
+    }
+    ids
+}
 
 /// The Application #5 checks of one edition.
 pub struct App5 {

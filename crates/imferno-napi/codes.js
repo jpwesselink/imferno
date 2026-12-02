@@ -638,6 +638,7 @@ const codes = {
     RegXmlConversionFailed: "IMFERNO/RegXmlConversionFailed",
     MxfHeaderUnreadable: "IMFERNO/MxfHeaderUnreadable",
     MxfFooterNotLocated: "IMFERNO/MxfFooterNotLocated",
+    EssenceContainerNotRecognised: "IMFERNO/EssenceContainerNotRecognised",
     EssenceContainersDetected: "IMFERNO/EssenceContainersDetected",
     IoError: "IMFERNO/IoError",
     UnreferencedAsset: "IMFERNO/UnreferencedAsset",

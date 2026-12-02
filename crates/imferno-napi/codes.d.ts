@@ -638,6 +638,7 @@ export declare const codes: {
     readonly RegXmlConversionFailed: "IMFERNO/RegXmlConversionFailed";
     readonly MxfHeaderUnreadable: "IMFERNO/MxfHeaderUnreadable";
     readonly MxfFooterNotLocated: "IMFERNO/MxfFooterNotLocated";
+    readonly EssenceContainerNotRecognised: "IMFERNO/EssenceContainerNotRecognised";
     readonly EssenceContainersDetected: "IMFERNO/EssenceContainersDetected";
     readonly IoError: "IMFERNO/IoError";
     readonly UnreferencedAsset: "IMFERNO/UnreferencedAsset";

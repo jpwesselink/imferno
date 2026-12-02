@@ -349,13 +349,28 @@ pub static MxfFooterNotLocated: Rule<E> = Rule {
     )],
 };
 
+/// An essence container label of an MXF file is not one imferno knows, so
+/// whether the essence is wrapped in the MXF Generic Container (ST 2067-5
+/// §5.1.2) was not checked. A coverage notice: it clears
+/// `ValidationReport::is_fully_validated`.
+pub static EssenceContainerNotRecognised: Rule<E> = Rule {
+    name: "EssenceContainerNotRecognised",
+    category: Category::Container,
+    description: "An essence container label in the header partition pack of an MXF file is neither an MXF Generic Container label (060e2b34.0401010x.0d010301.02..., ST 379-2 Table 4) nor an essence container label that an IMF plug-in specification prescribes for its Generic Container mapping (ST 2067-202 ISXD), nor another container kind under the SMPTE essence container node. Whether the essence of the file is wrapped in the MXF Generic Container (ST 2067-5 §5.1.2) was therefore not checked, and the report is not fully validated (is_fully_validated = false).",
+    example: Some("A track file whose header partition pack lists the essence container label 060e2b34.04010101.0d010302.06010200."),
+    editions: &[row(E::Current, "Mxf", Severity::Warning).reason(
+        "A label imferno does not know may name a Generic Container mapping registered after it was written; it is not an Error because no requirement is known to be violated.",
+    )],
+};
+
 /// An Application validator ran, but part of the Application's requirements
-/// can only be checked in the Track Files' essence, which imferno does not
-/// read. A coverage notice: it clears `ValidationReport::is_fully_validated`.
+/// were not checked: what the Track Files' essence shows, or the Track
+/// Files themselves when they were not read. A coverage notice: it clears
+/// `ValidationReport::is_fully_validated`.
 pub static ApplicationNotFullyValidated: Rule<E> = Rule {
     name: "ApplicationNotFullyValidated",
     category: Category::Structure,
-    description: "The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition), but some of its requirements concern the essence inside the Track Files, which imferno does not read. For Application #5 (ST 2067-50) these are the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frame files (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers. For Application #2E (ST 2067-21) it is the mastering display items when the CPL XML cannot be read to its end. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong.",
+    description: "The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition) and, when they are in the package, on the Track Files, but some of its requirements were not checked. For Application #5 (ST 2067-50), when the Image Track Files were not read: the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frames (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers; when they were read, the picture element keys, the image sizes and the Target Frame partitions, count, format and TIFF and PNG constraints are checked, and the notice names what is still not: the ACES image content and the values derived from it, the ST 429-5 wrapping and SHA-1 derived IDs of the Target Frames, and the values the CPL alone does not show. For Application #2E (ST 2067-21) it is the mastering display items when the CPL XML cannot be read to its end. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong.",
     example: Some("Checked the ACES application rules on the CPL only: the ACES images and Target Frames in the track files were not read."),
     editions: &[row(E::Current, "Cpl", Severity::Warning).reason(
         "Requirements went unchecked, so a clean report must not read as fully validated; it is not an Error because no requirement is known to be violated.",
@@ -416,6 +431,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &TrackFileIdentityNotValidated,
     &SupplementalTrackFilesNotValidated,
     &MxfFooterNotLocated,
+    &EssenceContainerNotRecognised,
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
@@ -440,6 +456,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &RegXmlConversionFailed,
     &MxfHeaderUnreadable,
     &MxfFooterNotLocated,
+    &EssenceContainerNotRecognised,
     &EssenceContainersDetected,
     &IoError,
     &UnreferencedAsset,

@@ -7,8 +7,8 @@
         "edition": "2013",
         "incorporated": [
           {
-            "checkable": 60,
-            "checked": 37,
+            "checkable": 64,
+            "checked": 34,
             "clause": "5.1.1",
             "doc": "ST 2067-5:2013"
           }
@@ -24,8 +24,8 @@
         "edition": "2016",
         "incorporated": [
           {
-            "checkable": 60,
-            "checked": 37,
+            "checkable": 64,
+            "checked": 34,
             "clause": "5.1.1",
             "doc": "ST 2067-5:2013"
           }
@@ -41,8 +41,8 @@
         "edition": "2020",
         "incorporated": [
           {
-            "checkable": 61,
-            "checked": 39,
+            "checkable": 64,
+            "checked": 36,
             "clause": "5.1.1",
             "doc": "ST 2067-5:2020"
           }
@@ -96,21 +96,21 @@
   {
     "coverage": [
       {
-        "checkable": 60,
-        "checked": 37,
+        "checkable": 64,
+        "checked": 34,
         "edition": "2013",
         "link": "reference/requirements/st2067-5#2013",
-        "notApplicable": 20,
-        "notChecked": 23,
+        "notApplicable": 16,
+        "notChecked": 30,
         "notMachineCheckable": 2
       },
       {
-        "checkable": 61,
-        "checked": 39,
+        "checkable": 64,
+        "checked": 36,
         "edition": "2020",
         "link": "reference/requirements/st2067-5#2020",
-        "notApplicable": 27,
-        "notChecked": 22,
+        "notApplicable": 24,
+        "notChecked": 28,
         "notMachineCheckable": 2
       }
     ],
@@ -274,7 +274,7 @@
   {
     "coverage": [
       {
-        "checkable": 43,
+        "checkable": 47,
         "checked": 30,
         "edition": "2018",
         "incorporated": [
@@ -293,8 +293,8 @@
         ],
         "link": "reference/requirements/st2067-50#2018",
         "notApplicable": 20,
-        "notChecked": 13,
-        "notMachineCheckable": 11
+        "notChecked": 17,
+        "notMachineCheckable": 7
       }
     ],
     "doc": "ST 2067-50",

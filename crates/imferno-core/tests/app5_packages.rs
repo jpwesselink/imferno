@@ -100,6 +100,16 @@ fn app5_test_package() {
         ],
     );
     assert!(has(&r, NOT_FULLY));
+    // The Image Track File is in the package and was read: the notice
+    // names only what is still not checked.
+    let notice = all(&r).into_iter().find(|i| i.code == NOT_FULLY).unwrap();
+    assert!(
+        notice.message.contains("image track files"),
+        "{}",
+        notice.message
+    );
+    let detail = notice.detail.as_deref().unwrap_or("");
+    assert!(!detail.contains("TIFF and PNG"), "{detail}");
     assert!(!has(&r, NO_APP), "the Application #5 rules ran");
     assert!(!r.validation.is_fully_validated);
 }

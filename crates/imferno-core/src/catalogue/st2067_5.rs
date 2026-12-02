@@ -128,8 +128,8 @@ rule!(
     /// The essence container label is not a Generic Container mapping.
     EssenceContainerNotGenericContainer, Container, Shall, "5.1.2",
     "IMF Essence Component files shall use the MXF Generic Container to wrap essence (§5.1.2).",
-    "A track file whose header partition pack lists the essence container label 060e2b34.04010101.0d010201.01010100.",
-    "Checked on the EssenceContainers batch of the header partition pack: each label other than the multiple-wrappings label is a Generic Container mapping (060e2b34.0401010x.0d010301.02...). Whether the essence follows ST 379-1 or ST 379-2 needs the essence to be read and is not checked."
+    "A track file whose header partition pack lists the essence container label 060e2b34.04010101.0d010301.03010100 (container kind 03h).",
+    "Checked on the EssenceContainers batch of the header partition pack, the multiple-wrappings label left out. Taken as Generic Container mappings: the labels of ST 379-2 Table 4 (060e2b34.0401010x.0d010301.02...) and the essence container labels IMF plug-in specifications prescribe for their Generic Container mappings (ST 2067-202 §9.1, ISXD: 060e2b34.0401010x.0e090607.01010103). Reported: a label under the SMPTE essence container node (060e2b34.0401010x.0d010301) with a container kind (byte 13) other than 02h. Any other label is not known to imferno and is reported as EssenceContainerNotRecognised (a Warning) instead. Whether the essence follows ST 379-1 or ST 379-2 needs the essence to be read and is not checked."
 );
 
 rule!(
@@ -161,7 +161,7 @@ rule!(
     BodyPartitionsIrregular, Container, Shall, "5.1.5",
     "Body partitions in a frame wrapped file shall occur at regular temporal spacing; the variation shall be less than the smaller of 1 second or 10% of partition_spacing (§5.1.5).",
     "A frame-wrapped track file whose body partitions last 60 s, 58 s and 61 s.",
-    "The duration of each body partition but the last is taken from the index tables (edit units between the first edit units of consecutive essence partitions, at the index edit rate). Without the shim value, the period is taken as the longest of these durations; the variation (longest minus shortest) has to be less than the smaller of 1 s and 10% of it. The value ST 2067-2 sets (60 s) is checked under ST 2067-2 §5.1.3 (BodyPartitionSpacing)."
+    "The duration of each body partition but the last is taken from the index tables (edit units between the first edit units of consecutive essence partitions, at the index edit rate). Without the shim value, the period is taken as the longest of these durations; the variation (longest minus shortest) has to be less than the smaller of 1 s and 10% of it. The value ST 2067-2 sets (60 s) is checked under ST 2067-2 §5.1.3 (BodyPartitionSpacing); when that finding is reported for a file, this one is not, as the same body partitions are the cause."
 );
 
 rule!(

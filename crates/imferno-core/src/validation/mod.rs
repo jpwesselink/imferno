@@ -35,7 +35,7 @@
 
 mod app2;
 mod app2e;
-mod app5;
+pub(crate) mod app5;
 pub(crate) mod core_cpl;
 pub(crate) mod edition;
 pub mod iab;

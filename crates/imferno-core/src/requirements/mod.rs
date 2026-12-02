@@ -46,11 +46,11 @@
 
 pub mod st2067_2;
 pub mod st2067_20;
-pub mod st2067_21;
 pub mod st2067_201;
 pub mod st2067_202;
 pub mod st2067_203;
 pub mod st2067_204;
+pub mod st2067_21;
 pub mod st2067_3;
 pub mod st429_8;
 pub mod st429_9;

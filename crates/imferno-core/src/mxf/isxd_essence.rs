@@ -4,7 +4,7 @@
 //! - **§8.1** (with §7.1 and §7.4) — each element in the essence has the
 //!   Frame Wrapped ISXD Data key.
 //! - **§7.4** — each Data Item holds a single Data Element (the element
-//!   count byte of the key is 1).
+//!   count byte of the key is not above 1).
 //! - **§5.3**, **§8.3** — each value is a well-formed XML document; all
 //!   documents have the same root element name and namespace; the root is
 //!   in the default namespace and that namespace is the NamespaceURI of
@@ -108,7 +108,9 @@ impl Stream {
             self.other_keys.push(hex_ul(key));
             return;
         }
-        if key[13] != 0x01 {
+        // Byte 14 is the element count. A count of 0 is left alone: it
+        // does not say the item holds more than one element.
+        if key[13] > 0x01 {
             self.not_single += 1;
         }
         let Some(root) = value.and_then(read_root) else {
@@ -174,8 +176,8 @@ impl Stream {
                     self.not_single
                 ),
                 format!(
-                    "MXF {file}: {} ISXD data key(s) with an element count (byte 14) other than \
-                     1; ST 2067-202 §7.4: each Data Item contains only a single Data Element.",
+                    "MXF {file}: {} ISXD data key(s) with an element count (byte 14) above 1; \
+                     ST 2067-202 §7.4: each Data Item contains only a single Data Element.",
                     self.not_single
                 ),
             );
@@ -212,7 +214,7 @@ impl Stream {
             push(
                 &st2067_202::DocumentNamespaceMismatch,
                 format!(
-                    "{} XML documents of this ISXD track file are not in the default namespace {ns}.",
+                    "{} XML documents of this ISXD track file are not in the default namespace its descriptor names.",
                     self.namespace_off.len()
                 ),
                 format!(
@@ -337,5 +339,9 @@ mod tests {
                 "ST2067-202:2023:7.4/DataItemNotSingleElement"
             ]
         );
+        // An element count of 0 does not say there is more than one element.
+        let mut zero = KEY;
+        zero[13] = 0x00;
+        assert!(names(&[(&zero, DOC)], Some("urn:a")).is_empty());
     }
 }

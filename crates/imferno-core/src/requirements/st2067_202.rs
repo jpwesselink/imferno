@@ -35,9 +35,9 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["7.2"], ShallNot, "Clip wrapping is not used", LAYOUT, &["EssenceContainerInvalid"]),
     part(&["7.3"], ShallNot, "Custom wrapping is not used", LAYOUT, &["EssenceContainerInvalid"]),
     c(&["7.4"], Shall, "Only Data Elements are carried", &["DataElementKeyInvalid"]),
-    c(&["7.4"], Shall, "Each Data Item holds a single Data Element", &["DataItemNotSingleElement"]),
+    part(&["7.4"], Shall, "Each Data Item holds a single Data Element", "an element count above 1 in the key is reported; a count of 0, which some files carry, is not, and the elements of an item are not counted", &["DataItemNotSingleElement"]),
     // 8 KLV coding
-    c(&["8.1"], Shall, "The data element key is Frame Wrapped ISXD Data", &["DataElementKeyInvalid"]),
+    part(&["8.1"], Shall, "The data element key is Frame Wrapped ISXD Data", "the fixed bytes of the key are checked; whether the element count and element number bytes match the item is not", &["DataElementKeyInvalid"]),
     nc(&["8.2"], Shall, "The length field complies with ST 377-1", "the lengths of the essence packets are read, but a malformed length is not reported"),
     part(&["8.3"], Shall, "The value is a Constrained XML Document", CONSTRAINED, &["DocumentNotXml"]),
     c(&["8.3"], Shall, "The document has a default namespace equal to NamespaceURI", &["DocumentNamespaceMismatch"]),

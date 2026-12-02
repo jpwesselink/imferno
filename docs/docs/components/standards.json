@@ -261,11 +261,11 @@
     "coverage": [
       {
         "checkable": 30,
-        "checked": 16,
+        "checked": 14,
         "edition": "2023",
         "link": "reference/requirements/st2067-202#2023",
         "notApplicable": 6,
-        "notChecked": 14,
+        "notChecked": 16,
         "notMachineCheckable": 0
       }
     ],

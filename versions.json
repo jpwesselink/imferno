@@ -101,6 +101,10 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
+    },
+    {
+      "label": "#149 docs/coverage-bars-uniform",
+      "path": "/pr-149/"
     }
   ],
   "latest": "/v3.0.1/"

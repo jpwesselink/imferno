@@ -158,7 +158,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "D-Cinema Packaging — Packing List",
         status: "Partial",
-        note: "Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: the schema, well-formed XML (Clause 5), asset Hash and Size against the files (§6.3, §6.4). Packing Lists that give one asset Id different Hash or Size values are reported under ST 2067-2 (PackingListsDisagreeOnAsset). Also checked: Signer and Signature together and the form of the Signature (§5.9, §5.10: KeyInfo, enveloped reference, SHA-1 digest, transform, canonicalization, RSA-SHA256, X509Data), asset Type as a MIME type (§6.5), and a Packing List without GroupId holding the Track Files of its CPLs (§5.7). Not checked: the digital signature itself and the certificate chain.",
+        note: "Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: the schema, well-formed XML (Clause 5), asset Hash and Size against the files (§6.3, §6.4). Packing Lists that give one asset Id different Hash or Size values are reported under ST 2067-2 (PackingListsDisagreeOnAsset). Also checked: Signer and Signature together and the form of the Signature (§5.9, §5.10: KeyInfo, enveloped reference, SHA-1 digest, transform, canonicalization, RSA-SHA256, X509Data), and asset Type as a MIME type (§6.5); these also for the IMF Packing List of ST 2067-2:2016 (Annex K) and 2020 (Annex J), an ST 429-8 Packing List with another namespace. GroupId (§5.7) does not apply: ST 2067-2:2013 §7.4 says it shall be ignored. Not checked: the digital signature itself and the certificate chain.",
     },
     Row {
         doc: "ST 377-1",

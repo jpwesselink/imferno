@@ -41,7 +41,6 @@ export declare const codes: {
     readonly SignatureMethod: "ST429-8/SignatureMethod";
     readonly SignatureX509Data: "ST429-8/SignatureX509Data";
     readonly TypeNotMime: "ST429-8/TypeNotMime";
-    readonly IncompleteWithoutGroupId: "ST429-8/IncompleteWithoutGroupId";
   };
   readonly ST429_9: {
     readonly AssetListEmpty: "ST429-9/AssetListEmpty";
@@ -522,6 +521,7 @@ export declare const codes: {
     readonly PathTraversal: "IMFERNO/PathTraversal";
     readonly ApplicationProfileNotValidated: "IMFERNO/ApplicationProfileNotValidated";
     readonly ApplicationNotFullyValidated: "IMFERNO/ApplicationNotFullyValidated";
+    readonly SignatureNotValidated: "IMFERNO/SignatureNotValidated";
     readonly RuleNotInEdition: "IMFERNO/RuleNotInEdition";
   }
 };

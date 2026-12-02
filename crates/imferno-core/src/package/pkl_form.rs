@@ -1,13 +1,14 @@
 //! ST 429-8:2007 checks on the form of a Packing List document: Signer and
-//! Signature (§5.9, §5.10), asset Type (§6.5) and, with the CPLs of the
-//! package, the completeness of a Packing List without GroupId (§5.7).
-//! The signature itself is not verified.
+//! Signature (§5.9, §5.10) and asset Type (§6.5). They apply to the
+//! Packing List of every IMF edition: ST 2067-2:2013 uses ST 429-8 as it is
+//! (§7.1), and the IMF Packing List of 2016 (Annex K) and 2020 (Annex J) is
+//! an ST 429-8 Packing List with another namespace, Asset schema and Hash
+//! algorithm, which leave Signer, Signature and the text of §6.5 as they
+//! are. The signature itself is not verified.
 
-use std::collections::HashMap;
-
-use crate::assetmap::{ImfUuid, PackingList};
+use crate::assetmap::{PackingList, PklNamespace};
+use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::st429_8::{self, St429_8Edition};
-use crate::cpl::CompositionPlaylist;
 use crate::diagnostics::rule::Rule;
 use crate::diagnostics::ValidationIssue;
 use crate::dsig::DsigForm;
@@ -17,21 +18,55 @@ const ENVELOPED: &str = "http://www.w3.org/2000/09/xmldsig#enveloped-signature";
 const C14N: &str = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315";
 const RSA_SHA256: &str = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256";
 
+/// Where an IMF Packing List in namespace `ns` takes the ST 429-8 form
+/// from, or `None` for a namespace that is not an IMF Packing List.
+fn imf_pkl_clause(ns: &PklNamespace) -> Option<&'static str> {
+    match ns {
+        PklNamespace::Dci429_8 => Some("ST 2067-2:2013 §7.1"),
+        PklNamespace::Smpte2067_2_2016Pkl => Some("ST 2067-2:2016 Annex K, ST 2067-2:2020 Annex J"),
+        _ => None,
+    }
+}
+
 /// The §5.9/§5.10 and §6.5 findings for the Packing List `pkl` with
-/// source `xml` (an ST 429-8 Packing List), at `path`.
+/// source `xml`, at `path`: none for a namespace that is not an IMF
+/// Packing List. Each finding names, in the `pkl_form_of` context, the
+/// ST 2067-2 clause that makes the Packing List an ST 429-8 one.
 pub(crate) fn issues(xml: &str, pkl: &PackingList, path: &str) -> Vec<ValidationIssue> {
+    let Some(form_of) = imf_pkl_clause(&pkl.namespace) else {
+        return Vec::new();
+    };
     let name = crate::diagnostics::short_name(path);
     let mut out = Vec::new();
+    let form = crate::dsig::read(xml);
+    if form.too_deep {
+        out.push(
+            ValidationIssue::from_rule(
+                &imferno::SignatureNotValidated,
+                ImfernoEdition::Current,
+                format!("Skipped checking the Signer and Signature of Packing List '{name}'."),
+            )
+            .with_detail(format!(
+                "Its elements nest deeper than {} levels",
+                crate::dsig::MAX_DEPTH
+            ))
+            .with_file(path)
+            .with_context("pkl_id", pkl.id.to_string()),
+        );
+    }
     let mut add = |rule: &'static Rule<St429_8Edition>, message: String, detail: String| {
         let mut issue = ValidationIssue::from_rule(rule, St429_8Edition::V2007, message)
             .with_file(path)
-            .with_context("pkl_id", pkl.id.to_string());
+            .with_context("pkl_id", pkl.id.to_string())
+            .with_context("pkl_form_of", form_of);
         if !detail.is_empty() {
             issue = issue.with_detail(detail);
         }
         out.push(issue);
     };
-    signature_issues(&crate::dsig::read(xml), &name, &mut add);
+    if !form.too_deep {
+        signature_issues(&form, &name, &mut add);
+    }
     for asset in &pkl.asset_list.assets {
         let ty = asset.mime_type.to_string();
         if !is_mime_type(&ty) {
@@ -252,73 +287,40 @@ pub(crate) fn is_mime_type(s: &str) -> bool {
         })
 }
 
-/// §5.7: a Packing List without GroupId should hold a complete set of
-/// assets. Reported for each CPL it holds that uses a Track File it does
-/// not hold.
-pub(crate) fn incomplete_without_group_id(
-    pkl: &PackingList,
-    cpls: &HashMap<ImfUuid, CompositionPlaylist>,
-) -> Vec<ValidationIssue> {
-    if pkl.group_id.is_some() {
-        return Vec::new();
-    }
-    let held: std::collections::HashSet<ImfUuid> =
-        pkl.asset_list.assets.iter().map(|a| a.id).collect();
-    let mut out = Vec::new();
-    let mut ids: Vec<&ImfUuid> = cpls.keys().filter(|id| held.contains(id)).collect();
-    ids.sort_by_key(|id| id.to_string());
-    for id in ids {
-        let cpl = &cpls[id];
-        let mut missing: Vec<String> = cpl
-            .segment_list
-            .segments
-            .iter()
-            .flat_map(|s| s.sequence_list.referenced_track_file_ids())
-            .filter(|t| !held.contains(t))
-            .map(|t| t.to_string())
-            .collect();
-        missing.sort();
-        missing.dedup();
-        if missing.is_empty() {
-            continue;
-        }
-        out.push(
-            ValidationIssue::from_rule(
-                &st429_8::IncompleteWithoutGroupId,
-                St429_8Edition::V2007,
-                "A Packing List without GroupId does not hold every Track File its CPL uses.",
-            )
-            .with_detail(format!(
-                "Packing List {}, CPL {}: Track File(s) {} are not in the Packing List",
-                pkl.id,
-                cpl.id,
-                missing.join(", ")
-            ))
-            .with_context("pkl_id", pkl.id.to_string()),
-        );
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::package::Imferno;
+    use std::collections::HashMap;
 
     const PKL_ID: &str = "urn:uuid:00000000-0000-0000-0000-0000000000a1";
+
+    const NS_429_8: &str = "http://www.smpte-ra.org/schemas/429-8/2007/PKL";
+    const NS_2016: &str = "http://www.smpte-ra.org/schemas/2067-2/2016/PKL";
 
     /// A one-asset ST 429-8 Packing List with `extra` after the AssetList
     /// and the asset Type `ty`, loaded in a package; the 429-8 findings.
     fn pkl_findings(ty: &str, extra: &str) -> Vec<String> {
+        pkl_findings_in(NS_429_8, ty, extra)
+    }
+
+    /// As [`pkl_findings`], in the Packing List namespace `ns`; also the
+    /// SignatureNotValidated notices.
+    fn pkl_findings_in(ns: &str, ty: &str, extra: &str) -> Vec<String> {
+        let hash_algorithm = if ns == NS_2016 {
+            r#"<HashAlgorithm Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>"#
+        } else {
+            ""
+        };
         let pkl = format!(
             r#"<?xml version="1.0" encoding="UTF-8"?>
-            <PackingList xmlns="http://www.smpte-ra.org/schemas/429-8/2007/PKL" xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+            <PackingList xmlns="{ns}" xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
               <Id>{PKL_ID}</Id>
               <IssueDate>2024-01-01T00:00:00+00:00</IssueDate>
               <Issuer>t</Issuer><Creator>t</Creator>
               <AssetList><Asset>
                 <Id>urn:uuid:00000000-0000-0000-0000-0000000000b1</Id>
-                <Hash>2jmj7l5rSw0yVb/vlWAYkK/YBwk=</Hash><Size>1</Size><Type>{ty}</Type>
+                <Hash>2jmj7l5rSw0yVb/vlWAYkK/YBwk=</Hash><Size>1</Size><Type>{ty}</Type>{hash_algorithm}
               </Asset></AssetList>{extra}
             </PackingList>"#
         );
@@ -339,7 +341,7 @@ mod tests {
             .parse_issues
             .iter()
             .map(|i| i.code.clone())
-            .filter(|c| c.starts_with("ST429-8"))
+            .filter(|c| c.starts_with("ST429-8") || c.ends_with("/SignatureNotValidated"))
             .collect()
     }
 
@@ -509,54 +511,38 @@ mod tests {
         }
     }
 
-    const CPL_ID: &str = "urn:uuid:00000000-0000-0000-0000-0000000000d1";
-    const TRACK_FILE: &str = "urn:uuid:00000000-0000-0000-0000-000000000022";
-
-    fn cpl() -> CompositionPlaylist {
-        let xml = format!(
-            r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2013" xmlns:cc="http://www.smpte-ra.org/schemas/2067-2/2013" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-            <Id>{CPL_ID}</Id><IssueDate>2024-01-01T00:00:00Z</IssueDate><ContentTitle>T</ContentTitle><EditRate>24 1</EditRate>
-            <SegmentList><Segment><Id>urn:uuid:00000000-0000-0000-0000-000000000002</Id>
-              <SequenceList><cc:MainImageSequence><Id>urn:uuid:00000000-0000-0000-0000-000000000010</Id>
-                <TrackId>urn:uuid:00000000-0000-0000-0000-000000000011</TrackId>
-                <ResourceList><Resource xsi:type="TrackFileResourceType"><Id>urn:uuid:00000000-0000-0000-0000-000000000020</Id>
-                  <IntrinsicDuration>24</IntrinsicDuration><SourceEncoding>urn:uuid:00000000-0000-0000-0000-000000000021</SourceEncoding>
-                  <TrackFileId>{TRACK_FILE}</TrackFileId></Resource></ResourceList>
-              </cc:MainImageSequence></SequenceList></Segment></SegmentList></CompositionPlaylist>"#
-        );
-        crate::cpl::parse_cpl(&xml).unwrap()
-    }
-
-    fn pkl(group: &str, assets: &[&str]) -> PackingList {
-        let assets: String = assets
-            .iter()
-            .map(|id| format!("<Asset><Id>{id}</Id><Hash>2jmj7l5rSw0yVb/vlWAYkK/YBwk=</Hash><Size>1</Size><Type>text/xml</Type></Asset>"))
-            .collect();
-        crate::assetmap::parse_pkl(&format!(
-            r#"<PackingList xmlns="http://www.smpte-ra.org/schemas/429-8/2007/PKL"><Id>{PKL_ID}</Id>
-            <IssueDate>2024-01-01T00:00:00+00:00</IssueDate>{group}<AssetList>{assets}</AssetList></PackingList>"#
-        ))
-        .unwrap()
-    }
-
+    /// The IMF Packing List of 2016/2020 is an ST 429-8 Packing List
+    /// (2016 Annex K, 2020 Annex J): the same checks apply.
     #[test]
-    fn packing_list_without_group_id_holds_its_track_files() {
-        let cpl = cpl();
-        let cpls = HashMap::from([(cpl.id, cpl)]);
-        let codes = |p: &PackingList| -> Vec<String> {
-            incomplete_without_group_id(p, &cpls)
-                .into_iter()
-                .map(|i| i.code)
-                .collect()
-        };
-        assert_eq!(
-            codes(&pkl("", &[CPL_ID])),
-            ["ST429-8:2007:5.7/IncompleteWithoutGroupId"]
+    fn checks_apply_to_the_2016_packing_list() {
+        assert!(pkl_findings_in(NS_2016, "text/xml", "").is_empty());
+        let found = pkl_findings_in(NS_2016, "MXF video", SIGNER);
+        assert!(
+            has(&found, "ST429-8:2007:5.9/SignerWithoutSignature"),
+            "{found:?}"
         );
-        assert!(codes(&pkl("", &[CPL_ID, TRACK_FILE])).is_empty());
-        let group = "<GroupId>urn:uuid:00000000-0000-0000-0000-0000000000e1</GroupId>";
-        assert!(codes(&pkl(group, &[CPL_ID])).is_empty());
-        // A CPL the Packing List does not hold is not its concern.
-        assert!(codes(&pkl("", &[TRACK_FILE])).is_empty());
+        assert!(has(&found, "ST429-8:2007:6.5/TypeNotMime"), "{found:?}");
+        // Another namespace is not an IMF Packing List.
+        assert!(pkl_findings_in("urn:other", "MXF video", SIGNER).is_empty());
+    }
+
+    /// Elements nested too deep: reading stops quickly and the Signer and
+    /// Signature are reported as not validated.
+    #[test]
+    fn deep_nesting_in_the_signer_is_not_validated() {
+        let deep = format!("<Signer>{}", "<x:a xmlns:x=\"urn:x\">".repeat(200_000));
+        let start = std::time::Instant::now();
+        let xml = format!(r#"<PackingList xmlns="{NS_429_8}"><Id>{PKL_ID}</Id><AssetList/>{deep}"#);
+        let pkl = crate::assetmap::parse_pkl(&format!(
+            r#"<PackingList xmlns="{NS_429_8}"><Id>{PKL_ID}</Id><IssueDate>2024-01-01T00:00:00+00:00</IssueDate><AssetList><Asset><Id>urn:uuid:00000000-0000-0000-0000-0000000000b1</Id><Hash>2jmj7l5rSw0yVb/vlWAYkK/YBwk=</Hash><Size>1</Size><Type>text/xml</Type></Asset></AssetList></PackingList>"#
+        ))
+        .unwrap();
+        let codes: Vec<String> = issues(&xml, &pkl, "PKL.xml")
+            .into_iter()
+            .map(|i| i.code)
+            .collect();
+        assert!(start.elapsed() < std::time::Duration::from_secs(5));
+        assert_eq!(codes.len(), 1, "{codes:?}");
+        assert!(codes[0].ends_with("/SignatureNotValidated"), "{codes:?}");
     }
 }

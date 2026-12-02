@@ -866,9 +866,10 @@ fn through_symlink(root: &Path, rel: &Path) -> bool {
     })
 }
 
-/// The file at `path` (absolute, or relative to the package `root`), read from disk with bytes that
-/// are not UTF-8 replaced; `None` without a root or when it cannot be read.
-fn read_lossy(root: &Path, path: &Path) -> Option<String> {
+/// The file at `path` (absolute, or relative to the package `root`), read
+/// from disk as text that is not UTF-8 (see [`decode_lossy`]); `None`
+/// without a root or when it cannot be read.
+fn read_lossy(root: &Path, path: &Path) -> Option<LossyText> {
     if cfg!(target_arch = "wasm32") || root.as_os_str().is_empty() {
         return None;
     }
@@ -879,68 +880,171 @@ fn read_lossy(root: &Path, path: &Path) -> Option<String> {
         &mut bytes,
     )
     .ok()?;
-    Some(String::from_utf8_lossy(&bytes).into_owned())
+    Some(decode_lossy(&bytes))
 }
 
-/// The files named `ASSETMAP.xml` in the folders below the package `root`
-/// (ST 429-9 Clause 5, Annex A.1), as paths relative to the root, down to
-/// 10 levels. Symbolic links are not followed.
-fn nested_asset_maps(root: &Path) -> Vec<String> {
-    fn walk(dir: &Path, rel: &str, depth: usize, out: &mut Vec<String>) {
-        let Ok(entries) = std::fs::read_dir(dir) else {
-            return;
-        };
-        let mut entries: Vec<_> = entries.flatten().collect();
-        entries.sort_by_key(|e| e.file_name());
-        for e in entries {
-            let Ok(kind) = e.file_type() else { continue };
-            let name = e.file_name().to_string_lossy().into_owned();
-            let path = if rel.is_empty() {
-                name.clone()
+/// A document that is not UTF-8 text, decoded.
+struct LossyText {
+    text: String,
+    /// It is UTF-16, by its byte order mark or, without one, by the first
+    /// character `<` (XML 1.0 Appendix F).
+    utf16: bool,
+}
+
+/// `bytes` as text: UTF-16 when [`LossyText::utf16`] says so, otherwise
+/// UTF-8 with the bytes that are not UTF-8 replaced.
+fn decode_lossy(bytes: &[u8]) -> LossyText {
+    let utf16 = |rest: &[u8], le: bool| -> String {
+        let units = rest.as_chunks::<2>().0.iter().map(|&p| {
+            if le {
+                u16::from_le_bytes(p)
             } else {
-                format!("{rel}/{name}")
-            };
-            if kind.is_dir() && depth < 10 {
-                walk(&e.path(), &path, depth + 1, out);
-            } else if kind.is_file() && depth > 0 && name == "ASSETMAP.xml" {
-                out.push(path);
+                u16::from_be_bytes(p)
             }
+        });
+        char::decode_utf16(units)
+            .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
+            .collect()
+    };
+    let decoded = match bytes {
+        [0xff, 0xfe, rest @ ..] => Some(utf16(rest, true)),
+        [0xfe, 0xff, rest @ ..] => Some(utf16(rest, false)),
+        [b'<', 0, _, 0, ..] => Some(utf16(bytes, true)),
+        [0, b'<', 0, _, ..] => Some(utf16(bytes, false)),
+        _ => None,
+    };
+    match decoded {
+        Some(text) => LossyText { text, utf16: true },
+        None => LossyText {
+            text: String::from_utf8_lossy(bytes).into_owned(),
+            utf16: false,
+        },
+    }
+}
+
+/// The names in the folders of a package, each folder read from disk once
+/// and at most [`DirListings::MAX_ENTRIES`] names of it.
+#[derive(Default)]
+struct DirListings(HashMap<PathBuf, Option<Vec<String>>>);
+
+impl DirListings {
+    /// The most names read from one folder.
+    const MAX_ENTRIES: usize = 100_000;
+
+    /// The names in the folder `dir`; `None` when it cannot be read.
+    fn names(&mut self, dir: &Path) -> Option<&[String]> {
+        self.0
+            .entry(dir.to_path_buf())
+            .or_insert_with(|| {
+                std::fs::read_dir(dir).ok().map(|entries| {
+                    entries
+                        .flatten()
+                        .take(Self::MAX_ENTRIES)
+                        .map(|e| e.file_name().to_string_lossy().into_owned())
+                        .collect()
+                })
+            })
+            .as_deref()
+    }
+}
+
+/// Folder names that are not part of a delivery: hidden folders (a leading
+/// '.', such as `.Trashes`) and the system folders of removable volumes.
+fn is_hidden_or_system(name: &str) -> bool {
+    name.starts_with('.')
+        || name.eq_ignore_ascii_case("$RECYCLE.BIN")
+        || name.eq_ignore_ascii_case("System Volume Information")
+}
+
+/// The files named `ASSETMAP.xml` in the folders that hold the assets the
+/// Asset Map references, below its own folder (ST 429-9 Clause 5, Annex
+/// A.1), as paths relative to the package `root`. `mapped` are the Paths of
+/// the assets that resolved inside the package. A folder on the way to such
+/// an asset counts; other folders (another package beside this one, a
+/// backup), hidden and system folders and folders reached through a
+/// symbolic link are not looked at.
+fn nested_asset_maps<'a>(
+    root: &Path,
+    mapped: impl IntoIterator<Item = &'a str>,
+    listings: &mut DirListings,
+) -> Vec<String> {
+    if cfg!(target_arch = "wasm32") || root.as_os_str().is_empty() {
+        return Vec::new();
+    }
+    let mut dirs = std::collections::BTreeSet::new();
+    for path in mapped {
+        let mut parts = Vec::new();
+        for component in Path::new(path).components() {
+            match component {
+                std::path::Component::CurDir => {}
+                std::path::Component::Normal(p) => parts.push(p.to_string_lossy().into_owned()),
+                _ => {
+                    parts.clear();
+                    break;
+                }
+            }
+        }
+        parts.pop(); // the file itself
+        for n in 1..=parts.len() {
+            if is_hidden_or_system(&parts[n - 1]) {
+                break;
+            }
+            dirs.insert(parts[..n].join("/"));
         }
     }
     let mut out = Vec::new();
-    if !cfg!(target_arch = "wasm32") && !root.as_os_str().is_empty() {
-        walk(root, "", 0, &mut out);
+    for dir in dirs {
+        if through_symlink(root, Path::new(&dir)) {
+            continue;
+        }
+        let abs = root.join(&dir);
+        let holds = listings
+            .names(&abs)
+            .is_some_and(|names| names.iter().any(|n| n == "ASSETMAP.xml"));
+        if holds && std::fs::symlink_metadata(abs.join("ASSETMAP.xml")).is_ok_and(|m| m.is_file()) {
+            out.push(format!("{dir}/ASSETMAP.xml"));
+        }
     }
     out
 }
 
 /// The first segment of the Asset Map Path `path` whose name on disk under
 /// `root` differs only in case (ST 429-9 A.2), with that name. `None` when
-/// every segment matches exactly, or a segment matches nothing (a missing
-/// file, reported elsewhere).
-fn path_case_mismatch(root: &Path, path: &str) -> Option<(String, String)> {
+/// every segment matches exactly, a segment matches nothing (a missing
+/// file, reported elsewhere), or a folder on the way is a symbolic link
+/// (not followed, so names outside the package are never read).
+fn path_case_mismatch(
+    root: &Path,
+    path: &str,
+    listings: &mut DirListings,
+) -> Option<(String, String)> {
     if cfg!(target_arch = "wasm32") || root.as_os_str().is_empty() {
         return None;
     }
     let mut dir = root.to_path_buf();
-    for component in Path::new(path).components() {
+    let mut components = Path::new(path).components().peekable();
+    while let Some(component) = components.next() {
         match component {
             std::path::Component::CurDir => {}
             std::path::Component::ParentDir => {
+                if dir == root {
+                    return None;
+                }
                 dir.pop();
             }
             std::path::Component::Normal(part) => {
                 let part = part.to_string_lossy();
-                let names: Vec<String> = std::fs::read_dir(&dir)
-                    .ok()?
-                    .flatten()
-                    .map(|e| e.file_name().to_string_lossy().into_owned())
-                    .collect();
+                let names = listings.names(&dir)?;
                 if !names.iter().any(|n| *n == part) {
-                    let other = names.into_iter().find(|n| n.eq_ignore_ascii_case(&part))?;
-                    return Some((part.into_owned(), other));
+                    let other = names.iter().find(|n| n.eq_ignore_ascii_case(&part))?;
+                    return Some((part.into_owned(), other.clone()));
                 }
                 dir.push(part.as_ref());
+                if components.peek().is_some()
+                    && std::fs::symlink_metadata(&dir).map_or(true, |m| m.file_type().is_symlink())
+                {
+                    return None;
+                }
             }
             _ => return None,
         }
@@ -1458,15 +1562,14 @@ impl Imferno {
         // read from disk with the invalid bytes replaced (ST 429-9 A.3,
         // reported below).
         let not_utf8_assetmap: Option<String>;
+        let mut assetmap_read_lossy = false;
         let assetmap_xml = match files.iter().find(|(k, _)| basename_of(k) == "ASSETMAP.xml") {
             Some((_, v)) => v.as_str(),
             None if !files
                 .keys()
                 .any(|k| basename_of(k).eq_ignore_ascii_case("ASSETMAP.xml")) =>
             {
-                not_utf8_assetmap = read_lossy(&root_path, Path::new("ASSETMAP.xml"));
-                let xml = not_utf8_assetmap
-                    .as_deref()
+                let lossy = read_lossy(&root_path, Path::new("ASSETMAP.xml"))
                     .ok_or_else(|| ImfError::MissingFile("ASSETMAP.xml".to_string()))?;
                 parse_issues.push(
                     ValidationIssue::from_rule(
@@ -1474,13 +1577,17 @@ impl Imferno {
                         St429_9Edition::V2014,
                         "The Asset Map is not encoded in UTF-8.",
                     )
-                    .with_detail(
+                    .with_detail(if lossy.utf16 {
+                        "ASSETMAP.xml is encoded in UTF-16; it was decoded to read the Asset Map"
+                    } else {
                         "ASSETMAP.xml holds bytes that are not UTF-8 text; they were replaced \
-                         to read the rest of the Asset Map",
-                    )
+                         to read the rest of the Asset Map"
+                    })
                     .with_file("ASSETMAP.xml"),
                 );
-                xml
+                not_utf8_assetmap = Some(lossy.text);
+                assetmap_read_lossy = true;
+                not_utf8_assetmap.as_deref().unwrap_or_default()
             }
             None => {
                 let (key, xml) = files
@@ -1522,8 +1629,10 @@ impl Imferno {
                 .with_file("ASSETMAP.xml"),
             );
         }
-        // ST 429-9 A.3: UTF-8.
-        if let Some(encoding) = crate::assetmap::declares_other_than_utf8(assetmap_xml) {
+        // ST 429-9 A.3: UTF-8 (one report when it was not read as UTF-8).
+        if let Some(encoding) =
+            crate::assetmap::declares_other_than_utf8(assetmap_xml).filter(|_| !assetmap_read_lossy)
+        {
             parse_issues.push(
                 ValidationIssue::from_rule(
                     &st429_9::AssetMapNotUtf8,
@@ -1534,20 +1643,6 @@ impl Imferno {
                     "Its XML declaration names the encoding '{encoding}'"
                 ))
                 .with_file("ASSETMAP.xml"),
-            );
-        }
-        // ST 429-9 Clause 5: one Asset Map in the Mapped File Set.
-        for extra in nested_asset_maps(&root_path) {
-            parse_issues.push(
-                ValidationIssue::from_rule(
-                    &st429_9::MultipleAssetMaps,
-                    St429_9Edition::V2014,
-                    "The package folder holds a second Asset Map in a subfolder.",
-                )
-                .with_detail(format!(
-                    "{extra}: a Mapped File Set holds exactly one Asset Map"
-                ))
-                .with_file(extra),
             );
         }
         parse_issues.extend(in_file(
@@ -1570,6 +1665,8 @@ impl Imferno {
         // with path traversal protection. Otherwise keep relative paths (WASM).
         let mut asset_paths: HashMap<ImfUuid, PathBuf> = HashMap::new();
         let mut symlinked_assets = Vec::new();
+        let mut listings = DirListings::default();
+        let mut mapped: Vec<&str> = Vec::new();
         for asset in &asset_map.asset_list.assets {
             for chunk in &asset.chunk_list.chunks {
                 let path = if root_path.as_os_str().is_empty() {
@@ -1585,10 +1682,12 @@ impl Imferno {
                     Ok(resolved) => {
                         if resolved.symlink {
                             symlinked_assets.push((asset.id, chunk.path.clone()));
+                        } else {
+                            mapped.push(&chunk.path);
                         }
                         // ST 429-9 A.2: the Path has the case of the file.
                         if let Some((written, on_disk)) =
-                            path_case_mismatch(&root_path, &chunk.path)
+                            path_case_mismatch(&root_path, &chunk.path, &mut listings)
                         {
                             parse_issues.push(
                                 ValidationIssue::from_rule(
@@ -1643,6 +1742,21 @@ impl Imferno {
                     }
                 }
             }
+        }
+
+        // ST 429-9 Clause 5: one Asset Map in the Mapped File Set.
+        for extra in nested_asset_maps(&root_path, mapped, &mut listings) {
+            parse_issues.push(
+                ValidationIssue::from_rule(
+                    &st429_9::MultipleAssetMaps,
+                    St429_9Edition::V2014,
+                    "A folder of the package's assets holds a second Asset Map.",
+                )
+                .with_detail(format!(
+                    "{extra}: a Mapped File Set holds exactly one Asset Map"
+                ))
+                .with_file(extra),
+            );
         }
 
         // The document of an Asset Map asset, at its mapped path. ST 429-9
@@ -1775,11 +1889,11 @@ impl Imferno {
                             crate::xsd::validate_pkl_xml(&xml, &pkl.namespace),
                             pkl_basename,
                         ));
-                        // ST 429-8 form of the Packing List: an ST 2067-2:2013
-                        // IMP's Packing List (later editions define their own).
-                        if pkl.namespace == crate::assetmap::PklNamespace::Dci429_8 {
-                            parse_issues.extend(pkl_form::issues(&xml, &pkl, &chunk.path));
-                        }
+                        // ST 429-8 form of the Packing List: ST 2067-2:2013
+                        // uses ST 429-8 (§7.1); the 2016 (Annex K) and 2020
+                        // (Annex J) IMF Packing List is ST 429-8 with another
+                        // namespace, Asset schema and Hash algorithm.
+                        parse_issues.extend(pkl_form::issues(&xml, &pkl, &chunk.path));
                         packing_lists.insert(asset.id, pkl);
                     }
                     Err(e) => {
@@ -1848,25 +1962,26 @@ impl Imferno {
                 // the disk pass (FileNotFound / IoError). A CPL whose bytes
                 // are not UTF-8 is read with them replaced (ST 2067-3 §5.2,
                 // reported by the CPL validator).
-                let (doc, not_utf8) = match document(asset, chunk) {
-                    Document::Text(xml) => (Some(xml), false),
+                let (doc, not_utf8, utf16) = match document(asset, chunk) {
+                    Document::Text(xml) => (Some(xml), false, false),
                     Document::NotText(_) => match asset_paths
                         .get(&asset.id)
                         .and_then(|p| read_lossy(&root_path, p))
                         .filter(|t| {
-                            crate::assetmap::root_element_name(t).as_deref()
+                            crate::assetmap::root_element_name(&t.text).as_deref()
                                 == Some("CompositionPlaylist")
                         }) {
-                        Some(text) => (Some(std::borrow::Cow::Owned(text)), true),
-                        None => (None, false),
+                        Some(t) => (Some(std::borrow::Cow::Owned(t.text)), true, t.utf16),
+                        None => (None, false, false),
                     },
-                    _ => (None, false),
+                    _ => (None, false, false),
                 };
                 if let Some(xml) = doc {
                     let xml = xml.as_ref();
                     match crate::cpl::parse_cpl(xml) {
                         Ok(mut cpl) => {
                             cpl.not_utf8 = not_utf8;
+                            cpl.utf16 = utf16;
                             // The Id the Packing List uses for this CPL
                             // (ST 2067-2 §7.2/§7.3.1 Asset Identification),
                             // checked against the CPL Id; only known when a
@@ -1935,20 +2050,6 @@ impl Imferno {
                         }
                     }
                 }
-            }
-        }
-
-        // ST 429-8 §5.7: a Packing List without GroupId should hold every
-        // asset its CPLs use.
-        let mut pkl_ids: Vec<&ImfUuid> = packing_lists.keys().collect();
-        pkl_ids.sort_by_key(|id| id.to_string());
-        for id in pkl_ids {
-            let pkl = &packing_lists[id];
-            if pkl.namespace == crate::assetmap::PklNamespace::Dci429_8 {
-                parse_issues.extend(pkl_form::incomplete_without_group_id(
-                    pkl,
-                    &composition_playlists,
-                ));
             }
         }
 

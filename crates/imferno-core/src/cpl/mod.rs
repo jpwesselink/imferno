@@ -2762,6 +2762,11 @@ pub struct CompositionPlaylist {
     #[serde(skip)]
     pub not_utf8: bool,
 
+    /// The CPL is encoded in UTF-16 and was decoded to be read (ST 2067-3
+    /// §5.2, reported by the validator).
+    #[serde(skip)]
+    pub utf16: bool,
+
     #[cfg_attr(not(feature = "wasm"), serde(rename = "SegmentList"))]
     #[cfg_attr(feature = "wasm", serde(rename = "segmentList", alias = "SegmentList"))]
     #[cfg_attr(feature = "typescript", ts(rename = "segmentList"))]

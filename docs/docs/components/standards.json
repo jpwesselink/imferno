@@ -8,8 +8,8 @@
     "title": "Interoperable Master Format — Core Constraints"
   },
   {
-    "coverage": "40 / 71",
-    "coverageTitle": "40 of 71 requirements of the 2020 edition checked",
+    "coverage": "37 / 71",
+    "coverageTitle": "37 of 71 requirements of the 2020 edition checked",
     "doc": "ST 2067-3",
     "editions": "2013, 2016, 2020",
     "status": "Partial",
@@ -94,8 +94,8 @@
     "title": "Interoperable Master Format — Output Profile List — Common Audio Definition and Macros"
   },
   {
-    "coverage": "19 / 21",
-    "coverageTitle": "19 of 21 requirements of the 2014 edition checked",
+    "coverage": "18 / 21",
+    "coverageTitle": "18 of 21 requirements of the 2014 edition checked",
     "doc": "ST 429-9",
     "editions": "2014",
     "status": "Partial",

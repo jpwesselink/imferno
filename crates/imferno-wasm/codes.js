@@ -41,7 +41,6 @@ export const codes = {
     SignatureMethod: "ST429-8/SignatureMethod",
     SignatureX509Data: "ST429-8/SignatureX509Data",
     TypeNotMime: "ST429-8/TypeNotMime",
-    IncompleteWithoutGroupId: "ST429-8/IncompleteWithoutGroupId",
   },
   ST429_9: {
     AssetListEmpty: "ST429-9/AssetListEmpty",
@@ -522,6 +521,7 @@ export const codes = {
     PathTraversal: "IMFERNO/PathTraversal",
     ApplicationProfileNotValidated: "IMFERNO/ApplicationProfileNotValidated",
     ApplicationNotFullyValidated: "IMFERNO/ApplicationNotFullyValidated",
+    SignatureNotValidated: "IMFERNO/SignatureNotValidated",
     RuleNotInEdition: "IMFERNO/RuleNotInEdition",
   }
 };

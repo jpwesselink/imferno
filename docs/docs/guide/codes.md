@@ -78,7 +78,6 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST429-8/SignatureMethod` | The SignatureMethod of the Packing List Signature is not http://www.w3.org/2001/04/xmldsig-more#rsa-sha256 (§5.10). | Structure | 5.10✓ error |
 | `ST429-8/SignatureX509Data` | X.509 certificates are used, but the KeyInfo of the Packing List Signature holds no X509Data element, or an X509Data element without exactly one X509IssuerSerial and one X509Certificate (§5.10). | Structure | 5.10✓ error |
 | `ST429-8/TypeNotMime` | The Type of a Packing List asset is not a MIME type string (type/subtype with optional parameters, RFC 2045) (§6.5). | Metadata | 6.5✓ error |
-| `ST429-8/IncompleteWithoutGroupId` | A Packing List without a GroupId element holds a Composition Playlist that uses a Track File the Packing List does not hold (§5.7). | Reference | 5.7✓ warning |
 
 ## SMPTE ST 429-9 — Asset Mapping and File Segmentation
 
@@ -104,7 +103,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST429-9/ChunkLengthMismatch` | A Chunk Length element is present and not the length in bytes of the asset (§7.4). | Structure | 7.4✓ error |
 | `ST429-9/SymbolicLink` | An Asset Map Path resolves through a symbolic link, which should not be used (Basic Map Profile v2). | Structure | A.2✓ warning |
 | `ST429-9/AssetMapNamespace` | The root element of the Asset Map is not in the namespace http://www.smpte-ra.org/schemas/429-9/2007/AM (§4.2). | Structure | 4.2✓ error |
-| `ST429-9/MultipleAssetMaps` | A folder below the folder of the Asset Map holds another file named ASSETMAP.xml, so the Mapped File Set (the tree rooted at the Asset Map's folder, Annex A.1) holds more than one Asset Map (Clause 5). | Structure | 5✓ error |
+| `ST429-9/MultipleAssetMaps` | A folder below the folder of the Asset Map that holds assets the Asset Map references (or lies on the way to them) holds another file named ASSETMAP.xml, so the Mapped File Set (Annex A.1) holds more than one Asset Map (Clause 5). | Structure | 5✓ error |
 | `ST429-9/PathCase` | An Asset Map Path names a file or folder with a different case than it has on disk (Annex A.2). | Structure | A.2✓ error |
 | `ST429-9/AssetMapNotUtf8` | The Asset Map is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (Annex A.3). | Structure | A.3✓ error |
 
@@ -228,14 +227,14 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-3/LocaleRegionInvalid` | Locale Region is not a region subtag (RFC 5646: 2ALPHA or 3DIGIT). | Metadata | 6.5.3✓ error | 6.5.3✓ error | 6.5.3✓ error |
 | `ST2067-3/SignerWithoutSignature` | The CPL has a Signer element but no Signature element. | Reference | 6.1.17✓ error | 6.1.17✓ error | 6.1.17✓ error |
 | `ST2067-3/SignatureWithoutSigner` | The CPL has a Signature element but no Signer element. | Reference | 6.1.18✓ error | 6.1.18✓ error | 6.1.18✓ error |
-| `ST2067-3/HashAlgorithmMissing` | A Resource has a Hash element but no HashAlgorithm element. | Structure | —✓ | 6.12.4✓ error | 6.12.5✓ error |
+| `ST2067-3/HashAlgorithmMissing` | A Resource has a Hash element but no HashAlgorithm element. | Structure | —✓ | 6.12.4✓ warning | 6.12.5✓ error |
 | `ST2067-3/HashAlgorithmWithoutHash` | A Resource has a HashAlgorithm element but no Hash element. | Structure | —✓ | — | 6.12.5✓ error |
 | `ST2067-3/ResourceHashMismatch` | The Hash of a Resource does not match the digest of its track file. | Asset | — | 6.12.4✓ error | 6.12.4✓ error |
 | `ST2067-3/ResourceHashLength` | The Hash of a Resource decodes to a digest that is neither 160 bits (20 bytes) nor 256 bits (32 bytes) long, so it is neither a SHA-256 digest nor a 160-bit result (§6.12.4). | Asset | 6.12.4✓ error | —✓ | —✓ |
 | `ST2067-3/CplNotUtf8` | The CPL is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (§5.2). | Structure | 5.2✓ error | 5.2✓ error | 5.2✓ error |
 | `ST2067-3/SignerX509Data` | X.509 certificates are used, but the Signer of the CPL does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§6.1.17). | Structure | 6.1.17✓ error | 6.1.17✓ error | 6.1.17✓ error |
-| `ST2067-3/TimecodeRateMismatch` | TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate of the canonical synthetic timecode (§6.2.1.2, Clause 8). | Timing | 6.2.1.2✓ error | 6.2.1.2✓ error | 6.2.1.2✓ error |
-| `ST2067-3/TimecodeStartAddressOutOfRange` | The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode (§6.3, Clause 8). | Timing | 6.3✓ error | 6.3✓ error | 6.3✓ error |
+| `ST2067-3/TimecodeRateMismatch` | TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate the canonical synthetic timecode of Clause 8 counts (§6.2.1.2, Clause 8). | Timing | 6.2.1.2✓ warning | 6.2.1.2✓ warning | 6.2.1.2✓ warning |
+| `ST2067-3/TimecodeStartAddressOutOfRange` | The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode: the starting value of the canonical synthetic timecode, an ST 12-1 timecode, is out of range (Clause 8). | Timing | 8✓ error | 8✓ error | 8✓ error |
 | `ST2067-3/KeyIdMissing` | The header of a Track File lists the encrypted essence container (MXF-GC Frame-wrapped Encrypted Data), but a Resource that uses it has no KeyId (§6.12.3). | Reference | 6.12.3✓ error | 6.12.3✓ error | 6.12.3✓ error |
 
 ## SMPTE ST 2067-5 — Essence Component
@@ -613,5 +612,6 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `IMFERNO/PathTraversal` | An asset chunk path attempts to escape the package root directory (path traversal): lexically, or through a symbolic link whose target is outside the root. Such an asset is not read. | Structure | Package error |
 | `IMFERNO/ApplicationProfileNotValidated` | Application-profile validation was not performed for the CPL: ApplicationIdentification is absent or lists URIs imferno has no validator for. | Structure | Package warning |
 | `IMFERNO/ApplicationNotFullyValidated` | The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition), but some of its requirements concern the essence inside the Track Files, which imferno does not read. For Application #5 (ST 2067-50) these are the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frame files (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong. | Structure | Cpl warning |
+| `IMFERNO/SignatureNotValidated` | The form of the Signer and Signature elements of a Packing List or Composition Playlist was not checked, because elements of the document nest deeper than 256 levels and imferno stops reading there. The ST 429-8 §5.9/§5.10 checks of a Packing List, or the ST 2067-3 §6.1.17 Signer check of a CPL, did not run; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong. | Structure | Package warning |
 | `IMFERNO/RuleNotInEdition` | Internal: a check reported a rule against an edition whose table row says the edition does not contain it. The finding was dropped; please report this as an imferno bug. | Structure | Engine warning |
 

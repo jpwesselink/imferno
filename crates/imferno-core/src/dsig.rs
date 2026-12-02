@@ -45,6 +45,9 @@ pub(crate) struct DsigForm {
     pub signature_method: Vec<Option<String>>,
     /// The `SignedInfo/Reference` elements.
     pub references: Vec<ReferenceForm>,
+    /// Elements nest deeper than [`MAX_DEPTH`]: reading stopped there, so
+    /// the form is incomplete and was not validated.
+    pub too_deep: bool,
 }
 
 impl DsigForm {
@@ -62,7 +65,8 @@ impl DsigForm {
 
 /// Read the form of the Signer and Signature children of the root element
 /// of `xml`, by local name (any prefix). Reading stops at the first XML
-/// error; what was read up to there is returned.
+/// error, or where elements nest deeper than [`MAX_DEPTH`]
+/// ([`DsigForm::too_deep`]); what was read up to there is returned.
 pub(crate) fn read(xml: &str) -> DsigForm {
     use quick_xml::events::{BytesStart, Event};
 
@@ -79,18 +83,33 @@ pub(crate) fn read(xml: &str) -> DsigForm {
 
     let mut form = DsigForm::default();
     let mut reader = quick_xml::Reader::from_str(xml);
+    // The open elements down to [`MATCHED_DEPTH`]; `depth` counts them all.
     let mut path: Vec<String> = Vec::new();
+    let mut depth = 0usize;
     loop {
         let (e, opens) = match reader.read_event() {
             Ok(Event::Start(e)) => (e, true),
             Ok(Event::Empty(e)) => (e, false),
             Ok(Event::End(_)) => {
-                path.pop();
+                depth = depth.saturating_sub(1);
+                path.truncate(depth.min(MATCHED_DEPTH));
                 continue;
             }
             Ok(Event::Eof) | Err(_) => return form,
             Ok(_) => continue,
         };
+        if opens {
+            if depth >= MAX_DEPTH {
+                form.too_deep = true;
+                return form;
+            }
+            depth += 1;
+        }
+        // Only elements at most MATCHED_DEPTH levels deep are read.
+        let level = if opens { depth } else { depth + 1 };
+        if level > MATCHED_DEPTH {
+            continue;
+        }
         let local = e.local_name().as_ref().to_string();
         // The path below the root, with this element last.
         let below: Vec<&str> = path
@@ -153,6 +172,14 @@ pub(crate) fn read(xml: &str) -> DsigForm {
     }
 }
 
+/// The deepest element the reader matches: the root plus the five levels
+/// of `Signature/SignedInfo/Reference/Transforms/Transform`.
+const MATCHED_DEPTH: usize = 6;
+
+/// The deepest nesting read; a deeper document is not read further
+/// ([`DsigForm::too_deep`]).
+pub(crate) const MAX_DEPTH: usize = 256;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -207,5 +234,27 @@ mod tests {
         let f = read(xml);
         assert!(!f.signer && !f.signature);
         assert_eq!(read("<Root/>"), DsigForm::default());
+    }
+
+    #[test]
+    fn deep_nesting_stops_reading_quickly() {
+        let n = 200_000;
+        let xml = format!(
+            "<Root xmlns:x=\"urn:x\"><Signer>{}</Signer><Signature/></Root>",
+            "<x:a>".repeat(n)
+        );
+        let start = std::time::Instant::now();
+        let f = read(&xml);
+        assert!(f.too_deep && f.signer && !f.signature);
+        assert!(start.elapsed() < std::time::Duration::from_secs(2));
+
+        // Nesting up to the limit is read to the end.
+        let ok = format!(
+            "<Root><Signer>{}{}</Signer><Signature/></Root>",
+            "<a>".repeat(MAX_DEPTH - 2),
+            "</a>".repeat(MAX_DEPTH - 2)
+        );
+        let f = read(&ok);
+        assert!(!f.too_deep && f.signer && f.signature);
     }
 }

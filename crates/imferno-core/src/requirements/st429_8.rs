@@ -4,6 +4,9 @@ use super::ReqStrength::{Shall, ShallNot, Should};
 use super::{c, na, nc, part, x, Entry, Uncounted};
 use super::{DEF, FREE_TEXT, READERS, SPECS, VERIFY};
 
+/// Why the GroupId recommendations do not apply to an IMF package.
+const GROUP_ID: &str = "every Packing List in the ST 429-8 namespace in IMF is that of an ST 2067-2:2013 package, where GroupId shall be ignored (ST 2067-2:2013 §7.4) and a Partial IMP may leave out assets its compositions need (§7.6)";
+
 pub(crate) static ENTRIES: &[Entry] = &[
     na(&["4"], Shall, "A distribution package is one Packing List with the assets that complete it", "IMF follows ST 2067-2 here, which allows packages that do not hold complete Compositions"),
     na(&["4.1"], Shall, "The standard has a unique XML namespace", SPECS),
@@ -24,8 +27,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["5.6"], Shall, "Without a language attribute, the language is en", DEF),
     x(&["5.7"], Shall, "GroupId is a urn:uuid"),
     na(&["5.7"], Shall, "A shared GroupId tells a receiver packages may be associated", DEF),
-    part(&["5.7"], Should, "A Packing List without GroupId holds a complete set of assets", "only the Track Files its CPLs reference are followed; references of other assets are not", &["IncompleteWithoutGroupId"]),
-    nc(&["5.7"], Should, "Packing Lists with the same GroupId hold related assets", "intent cannot be seen in the files"),
+    na(&["5.7"], Should, "A Packing List without GroupId holds a complete set of assets", GROUP_ID),
+    na(&["5.7"], Should, "Packing Lists with the same GroupId hold related assets", GROUP_ID),
     na(&["5.8"], ShallNot, "The order of Asset elements carries no meaning", DEF),
     x(&["5.9"], Shall, "Signer is a ds:KeyInfoType"),
     c(&["5.9"], Shall, "A Signer requires a Signature", &["SignerWithoutSignature"]),

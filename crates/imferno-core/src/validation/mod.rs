@@ -3705,6 +3705,7 @@ mod tests {
             source_xml: None,
             extension_sequence_scan_error: None,
             not_utf8: false,
+            utf16: false,
         }
     }
 

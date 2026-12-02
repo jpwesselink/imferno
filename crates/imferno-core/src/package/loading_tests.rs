@@ -1662,20 +1662,45 @@ fn asset_map_in_another_namespace_is_reported() {
 }
 
 #[test]
-fn a_second_asset_map_below_the_package_is_reported() {
-    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
-    write(&dir, "extra/deeper/ASSETMAP.xml", assetmap_xml(&[]));
-    let report = validate_dir(&dir);
-    assert!(
-        has(&report, "ST429-9:2014:5/MultipleAssetMaps"),
-        "{:?}",
-        codes(&report)
-    );
+fn a_second_asset_map_among_the_assets_is_reported() {
+    // In the folder of a referenced asset, and in a folder on the way to one.
+    for (pkl, extra) in [
+        ("extra/PKL.xml", "extra/ASSETMAP.xml"),
+        ("extra/deeper/PKL.xml", "extra/ASSETMAP.xml"),
+        ("extra/deeper/PKL.xml", "extra/deeper/ASSETMAP.xml"),
+    ] {
+        let dir = one_pkl_package(PKL_NS_2016, pkl);
+        write(&dir, extra, assetmap_xml(&[]));
+        let report = validate_dir(&dir);
+        let found: Vec<_> = all(&report)
+            .into_iter()
+            .filter(|i| i.code == "ST429-9:2014:5/MultipleAssetMaps")
+            .collect();
+        assert_eq!(found.len(), 1, "{pkl} {extra}: {:?}", codes(&report));
+    }
     // Similarly named files are not Asset Maps (A.4).
-    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let dir = one_pkl_package(PKL_NS_2016, "extra/PKL.xml");
     write(&dir, "extra/ASSETMAP", "x");
     write(&dir, "extra/ASSETMAP.xml.bak", "x");
     assert!(!has(&validate_dir(&dir), "/MultipleAssetMaps"));
+}
+
+#[test]
+fn asset_maps_outside_the_referenced_folders_are_not_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    // A supplemental package in a subfolder, with its own assets.
+    write(&dir, "supplemental/a.bin", A_BYTES);
+    write(
+        &dir,
+        "supplemental/ASSETMAP.xml",
+        assetmap_xml(&[am(A_BIN, "a.bin")]),
+    );
+    // A backup and the trash folder of a volume.
+    write(&dir, "old/ASSETMAP.xml", assetmap_xml(&[]));
+    write(&dir, ".Trashes/501/ASSETMAP.xml", assetmap_xml(&[]));
+    write(&dir, "$RECYCLE.BIN/ASSETMAP.xml", assetmap_xml(&[]));
+    let report = validate_dir(&dir);
+    assert!(!has(&report, "/MultipleAssetMaps"), "{:?}", codes(&report));
 }
 
 #[test]
@@ -1752,6 +1777,50 @@ fn asset_map_not_in_utf8_is_reported() {
 
     let clean = validate_dir(&one_pkl_package(PKL_NS_2016, "PKL.xml"));
     assert!(!has(&clean, "/AssetMapNotUtf8"));
+}
+
+/// `text` as UTF-16LE with a byte order mark, its declaration naming UTF-16.
+fn utf16le(text: &str) -> Vec<u8> {
+    let text = text.replacen(r#"encoding="UTF-8""#, r#"encoding="UTF-16""#, 1);
+    let mut bytes = vec![0xff, 0xfe];
+    bytes.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+    bytes
+}
+
+/// ST 429-9 A.3 and ST 2067-3 §5.2: an Asset Map or CPL in UTF-16 is
+/// decoded, read and reported.
+#[test]
+fn documents_in_utf16_are_read_and_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let path = dir.path().join("ASSETMAP.xml");
+    let xml = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, utf16le(&xml)).unwrap();
+    let report = validate_dir(&dir);
+    let found: Vec<_> = all(&report)
+        .into_iter()
+        .filter(|i| i.code.ends_with("A.3/AssetMapNotUtf8"))
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", codes(&report));
+    assert!(found[0].detail.as_deref().unwrap_or("").contains("UTF-16"));
+
+    let dir = copy_package("MERIDIAN_Netflix_Photon_161006");
+    let path = dir
+        .path()
+        .join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
+    let xml = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, utf16le(&xml)).unwrap();
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    assert_eq!(package.composition_playlists.len(), 1);
+    let report = package.validate(&ValidationOptions {
+        skip_disk_checks: true,
+        ..Default::default()
+    });
+    let found: Vec<_> = all(&report)
+        .into_iter()
+        .filter(|i| i.code.ends_with("5.2/CplNotUtf8"))
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", codes(&report));
+    assert!(found[0].detail.as_deref().unwrap_or("").contains("UTF-16"));
 }
 
 /// ST 2067-3 §5.2: a CPL whose bytes are not UTF-8 is still read (with the

@@ -1008,7 +1008,9 @@ fn validate_encoding_declaration(
     spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
-    let detail = if cpl.not_utf8 {
+    let detail = if cpl.utf16 {
+        "It is encoded in UTF-16; it was decoded to read it".to_string()
+    } else if cpl.not_utf8 {
         "It holds bytes that are not UTF-8 text; they were replaced to read the rest".to_string()
     } else {
         let Some(encoding) = cpl
@@ -1046,6 +1048,21 @@ fn validate_signer_x509(
     let Some(form) = cpl.source_xml.as_deref().map(crate::dsig::read) else {
         return;
     };
+    if form.too_deep {
+        issues.push(
+            ValidationIssue::from_rule(
+                &crate::catalogue::imferno::SignatureNotValidated,
+                crate::catalogue::imferno::ImfernoEdition::Current,
+                "Skipped checking the Signer of the CPL.",
+            )
+            .with_detail(format!(
+                "Its elements nest deeper than {} levels",
+                crate::dsig::MAX_DEPTH
+            ))
+            .with_location(Location::new().with_cpl(cpl.id)),
+        );
+        return;
+    }
     if !form.signer || !form.uses_x509() || form.signer_has_one_issuer_serial() {
         return;
     }
@@ -1626,6 +1643,7 @@ mod tests {
             source_xml: None,
             extension_sequence_scan_error: None,
             not_utf8: false,
+            utf16: false,
             segment_list: SegmentList { segments: vec![] },
         }
     }
@@ -2668,6 +2686,32 @@ mod tests {
         let key_name = "<Signer><ds:KeyName>k</ds:KeyName></Signer>";
         let cpl = xml_cpl("2016", "", "", &format!("{key_name}{SIGNATURE}"));
         assert!(codes_for(&cpl, St2067_3Edition::V2020, "SignerX509Data").is_empty());
+    }
+
+    /// A Signer whose content nests deeper than the reader goes is not
+    /// checked, quickly, and the CPL is reported as not fully validated.
+    #[test]
+    fn deeply_nested_signer_is_not_validated() {
+        let mut cpl = xml_cpl("2016", "", "", &format!("{SIGNER}{SIGNATURE}"));
+        let xml = cpl.source_xml.take().unwrap();
+        let at = xml.find("<Signer>").unwrap() + "<Signer>".len();
+        cpl.source_xml = Some(format!(
+            "{}<x:a xmlns:x=\"urn:x\">{}{}",
+            &xml[..at],
+            "<x:a>".repeat(200_000),
+            &xml[at..]
+        ));
+        let start = std::time::Instant::now();
+        let codes: Vec<String> = validate_cpl_for(&cpl, St2067_3Edition::V2020)
+            .into_iter()
+            .map(|i| i.code)
+            .collect();
+        assert!(start.elapsed() < std::time::Duration::from_secs(5));
+        assert!(
+            codes.iter().any(|c| c.ends_with("/SignatureNotValidated")),
+            "{codes:?}"
+        );
+        assert!(!codes.iter().any(|c| c.ends_with("/SignerX509Data")));
     }
 
     // ── §6.2.1.2 / §6.3 Composition timecode ────────────────────────────────

@@ -2,7 +2,7 @@
 //! Segmentation).
 
 use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
-use super::{c, na, nc, Entry, Uncounted};
+use super::{c, na, nc, part, Entry, Uncounted};
 use super::{DEF, READERS, SPECS};
 
 const MEDIUM: &str =
@@ -33,10 +33,11 @@ pub(crate) static ENTRIES: &[Entry] = &[
         "An Asset Map maps every asset of a package it maps; a package does not span Asset Maps",
         &["ST2067-2/UnresolvedUuid", "PklIdNotInAssetMap"],
     ),
-    c(
+    part(
         &["5"],
         Shall,
         "A Mapped File Set holds exactly one Asset Map",
+        "only the folders that hold the assets the Asset Map references are searched; other folders below it (another package, a backup, hidden and system folders) are not",
         &["MultipleAssetMaps"],
     ),
     na(

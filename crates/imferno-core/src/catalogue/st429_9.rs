@@ -227,9 +227,9 @@ pub static AssetMapNamespace: Rule<E> = Rule {
 pub static MultipleAssetMaps: Rule<E> = Rule {
     name: "MultipleAssetMaps",
     category: Category::Structure,
-    description: "A folder below the folder of the Asset Map holds another file named ASSETMAP.xml, so the Mapped File Set (the tree rooted at the Asset Map's folder, Annex A.1) holds more than one Asset Map (Clause 5).",
-    example: Some("ASSETMAP.xml and extras/ASSETMAP.xml in one package folder"),
-    editions: &[checked(E::V2014, "5", Shall).interpret("The Mapped File Set is the one Annex A.1 defines for the Basic Map Profile v2: the tree rooted at the directory of the Asset Map. Only files named exactly ASSETMAP.xml are Asset Maps (A.4: similarly named files are ignored). Checked on a package read from a local folder, down to 10 levels (the most an Asset Map Path can reach); symbolic links are not followed.", None)],
+    description: "A folder below the folder of the Asset Map that holds assets the Asset Map references (or lies on the way to them) holds another file named ASSETMAP.xml, so the Mapped File Set (Annex A.1) holds more than one Asset Map (Clause 5).",
+    example: Some("ASSETMAP.xml referencing video/v.mxf, and video/ASSETMAP.xml"),
+    editions: &[checked(E::V2014, "5", Shall).interpret("Annex A.1 roots the Mapped File Set of the Basic Map Profile v2 at the directory of the Asset Map, but a delivery folder often holds more than one package (a supplemental package in a subfolder) or copies and system files that are not part of the delivery. Only the folders that hold the assets this Asset Map references, and the folders on the way to them, are taken to belong to its Mapped File Set; another Asset Map elsewhere below the folder is not reported. Hidden folders (a leading '.'), $RECYCLE.BIN and System Volume Information are never looked at. Only files named exactly ASSETMAP.xml are Asset Maps (A.4: similarly named files are ignored). Checked on a package read from a local folder; symbolic links are not followed.", None)],
 };
 
 /// An Asset Map Path does not have the case of the file on disk.
@@ -238,7 +238,7 @@ pub static PathCase: Rule<E> = Rule {
     category: Category::Structure,
     description: "An Asset Map Path names a file or folder with a different case than it has on disk (Annex A.2).",
     example: Some("<Path>video.mxf</Path> for the file VIDEO.mxf"),
-    editions: &[checked(E::V2014, "A.2", Shall).interpret("Each segment of the Path is compared with the names in its folder: a segment that matches a name only when case is ignored is reported, also on a file system that ignores case. A Path whose file is missing is reported as missing, not here.", None)],
+    editions: &[checked(E::V2014, "A.2", Shall).interpret("Each segment of the Path is compared with the names in its folder: a segment that matches a name only when case is ignored is reported, also on a file system that ignores case. A Path whose file is missing is reported as missing, not here. A Path that passes through a folder that is a symbolic link is compared only up to that folder.", None)],
 };
 
 /// The Asset Map is not encoded in UTF-8.
@@ -247,7 +247,7 @@ pub static AssetMapNotUtf8: Rule<E> = Rule {
     category: Category::Structure,
     description: "The Asset Map is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (Annex A.3).",
     example: Some("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"),
-    editions: &[checked(E::V2014, "A.3", Shall).interpret("A declared encoding is compared with UTF-8, ignoring case. An Asset Map whose bytes are not UTF-8 is read with the invalid bytes replaced, so the rest of the package can still be checked.", None)],
+    editions: &[checked(E::V2014, "A.3", Shall).interpret("A declared encoding is compared with UTF-8, ignoring case. An Asset Map in UTF-16 (by its byte order mark, or a first character '<' in UTF-16) is decoded; one whose bytes are otherwise not UTF-8 is read with the invalid bytes replaced, so the rest of the package can still be checked.", None)],
 };
 
 /// Every rule of this spec.

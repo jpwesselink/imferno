@@ -6,7 +6,7 @@
 
 use crate::diagnostics::rule::Strength::Shall;
 use crate::diagnostics::rule::{absent, checked, AnyRule, Rule, Spec};
-use crate::diagnostics::Category;
+use crate::diagnostics::{Category, Severity};
 
 crate::diagnostics::rule::editions! {
     /// Editions of SMPTE ST 2067-3 (Composition Playlist) imferno knows.
@@ -507,7 +507,10 @@ pub static HashAlgorithmMissing: Rule<E> = Rule {
     example: Some("<Resource>…<Hash>yCsx…=</Hash></Resource>  <!-- no <HashAlgorithm> -->"),
     editions: &[
         absent(E::V2013).verified(),
-        checked(E::V2016, "6.12.4", Shall).interpret("Checked under §6.12.4, not §6.12.5: §6.12.4 computes the Hash with \"the algorithm specified by the HashAlgorithm element\", so a Hash without HashAlgorithm breaks §6.12.4 whatever §6.12.5 means. §6.12.5 reads \"shall be present if the Hash algorithm is present\", which does not name the Hash element.", None),
+        checked(E::V2016, "6.12.4", Shall)
+            .severity(Severity::Warning)
+            .reason("No sentence of 2016 requires HashAlgorithm when a Hash is present: it is inferred from §6.12.4, so it is reported as a Warning, not an Error.")
+            .interpret("Checked under §6.12.4, not §6.12.5: §6.12.4 computes the Hash with \"the algorithm specified by the HashAlgorithm element\", so a Hash without HashAlgorithm leaves the algorithm of §6.12.4 unnamed. §6.12.5 reads \"shall be present if the Hash algorithm is present\", which does not name the Hash element, so no presence requirement is stated.", None),
         checked(E::V2020, "6.12.5", Shall),
     ],
 };
@@ -566,7 +569,7 @@ pub static CplNotUtf8: Rule<E> = Rule {
     ],
 };
 
-const UTF8_READ: &str = "The encoding the CPL declares (XML 1.0 §4.3.3) is compared with UTF-8, ignoring case. A CPL whose bytes are not UTF-8 text is read with those bytes replaced and reported; a document that cannot be recognised as a CPL that way (UTF-16, for one) is not read.";
+const UTF8_READ: &str = "The encoding the CPL declares (XML 1.0 §4.3.3) is compared with UTF-8, ignoring case. A CPL in UTF-16 (recognised by its byte order mark, or by a first character '<' in UTF-16) is decoded, read and reported; a CPL whose bytes are otherwise not UTF-8 text is read with those bytes replaced and reported. Checked on a package read from a local folder.";
 
 /// With X.509 certificates, the Signer does not hold one X509Data with one
 /// X509IssuerSerial.
@@ -588,31 +591,33 @@ const X509_USED: &str = "X.509 certificates are taken to be used when the Signer
 pub static TimecodeRateMismatch: Rule<E> = Rule {
     name: "TimecodeRateMismatch",
     category: Category::Timing,
-    description: "TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate of the canonical synthetic timecode (§6.2.1.2, Clause 8).",
+    description: "TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate the canonical synthetic timecode of Clause 8 counts (§6.2.1.2, Clause 8).",
     example: Some("<EditRate>24 1</EditRate> … <TimecodeRate>25</TimecodeRate>"),
     editions: &[
-        checked(E::V2013, "6.2.1.2", Shall).interpret(TC_RATE, None),
-        checked(E::V2016, "6.2.1.2", Shall).interpret(TC_RATE, None),
-        checked(E::V2020, "6.2.1.2", Shall).interpret(TC_RATE, None),
+        checked(E::V2013, "6.2.1.2", Shall).severity(Severity::Warning).reason(TC_RATE_WHY).interpret(TC_RATE, None),
+        checked(E::V2016, "6.2.1.2", Shall).severity(Severity::Warning).reason(TC_RATE_WHY).interpret(TC_RATE, None),
+        checked(E::V2020, "6.2.1.2", Shall).severity(Severity::Warning).reason(TC_RATE_WHY).interpret(TC_RATE, None),
     ],
 };
 
-const TC_RATE: &str = "Clause 8 makes the timecode advance once per Composition Edit Unit up to a TimecodeRate of 30, and once per pair of Edit Units above 30 up to 60 (ST 12-1 frame pairs); either way it counts the frames of the Composition Edit Rate, so TimecodeRate is the nearest integer to that rate (24000/1001 gives 24, 30000/1001 gives 30, 50 gives 50). Not checked when TimecodeRate is above 60 (Clause 8 defines no timecode there) or when the Edit Rate lies exactly halfway between two integers.";
+const TC_RATE_WHY: &str = "§6.2.1.2 does not state that TimecodeRate equals the rounded Composition Edit Rate; that is inferred from Clause 8, so it is reported as a Warning, not an Error.";
+
+const TC_RATE: &str = "§6.2.1.2 only says TimecodeRate is the nearest integer frame rate of the timecode. The link to the Edit Rate is inferred from Clause 8, which makes the timecode advance once per Composition Edit Unit up to a TimecodeRate of 30, and once per pair of Edit Units above 30 up to 60 (ST 12-1 frame pairs); either way it counts the frames of the Composition Edit Rate, so TimecodeRate is the nearest integer to that rate (24000/1001 gives 24, 30000/1001 gives 30, 50 gives 50). Not checked when TimecodeRate is above 60 (Clause 8 defines no timecode there) or when the Edit Rate lies exactly halfway between two integers.";
 
 /// TimecodeStartAddress has an hours or frames field out of range.
 pub static TimecodeStartAddressOutOfRange: Rule<E> = Rule {
     name: "TimecodeStartAddressOutOfRange",
     category: Category::Timing,
-    description: "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode (§6.3, Clause 8).",
+    description: "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode: the starting value of the canonical synthetic timecode, an ST 12-1 timecode, is out of range (Clause 8).",
     example: Some("<TimecodeRate>24</TimecodeRate><TimecodeStartAddress>01:00:00:24</TimecodeStartAddress>"),
     editions: &[
-        checked(E::V2013, "6.3", Shall).interpret(TC_ADDRESS, None),
-        checked(E::V2016, "6.3", Shall).interpret(TC_ADDRESS, None),
-        checked(E::V2020, "6.3", Shall).interpret(TC_ADDRESS, None),
+        checked(E::V2013, "8", Shall).interpret(TC_ADDRESS, None),
+        checked(E::V2016, "8", Shall).interpret(TC_ADDRESS, None),
+        checked(E::V2020, "8", Shall).interpret(TC_ADDRESS, None),
     ],
 };
 
-const TC_ADDRESS: &str = "The fields are those of the ST 12-1 timecode of Clause 8: hours 0 to 23; frames 0 to TimecodeRate - 1 up to a rate of 30, and 0 to half the rate (rounded up) - 1 above 30 up to 60, where the timecode counts frame pairs. The schema pattern already limits minutes and seconds to 59. Not checked above a TimecodeRate of 60 (Clause 8 defines no timecode there); drop-frame addresses that ST 12-1 skips are not checked.";
+const TC_ADDRESS: &str = "Clause 8 says the starting timecode value shall be TimecodeStartAddress and the timecode is one specified in ST 12-1, so the fields take the ranges of an ST 12-1 timecode (§6.3 only names the fields): hours 0 to 23; frames 0 to TimecodeRate - 1 up to a rate of 30, and 0 to half the rate (rounded up) - 1 above 30 up to 60, where the timecode counts frame pairs. The schema pattern already limits minutes and seconds to 59. Not checked above a TimecodeRate of 60 (Clause 8 defines no timecode there); drop-frame addresses that ST 12-1 skips are not checked.";
 
 /// An encrypted Track File's Resource has no KeyId.
 pub static KeyIdMissing: Rule<E> = Rule {

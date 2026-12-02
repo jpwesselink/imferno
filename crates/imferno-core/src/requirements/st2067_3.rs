@@ -69,12 +69,12 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["6.1.18", "6.1.18", "6.1.18"], Shall, "The signature is enveloped and covers the whole CPL", VERIFY),
     // 6.2, 6.3 Composition timecode
     na(&["6.2.1.1", "6.2.1.1", "6.2.1.1"], Shall, "TimecodeDropFrame says whether the timecode is drop-frame", DEF),
-    c(&["6.2.1.2", "6.2.1.2", "6.2.1.2"], Shall, "TimecodeRate is the nearest integer frame rate of the timecode", &["TimecodeRateMismatch"]),
+    part(&["6.2.1.2", "6.2.1.2", "6.2.1.2"], Shall, "TimecodeRate is the nearest integer frame rate of the timecode", "the frame rate of the timecode is taken to be the Composition Edit Rate, inferred from Clause 8 (reported as a Warning); not checked above 60 or when the Edit Rate lies halfway between two integers", &["TimecodeRateMismatch"]),
     na(&["6.2.1.3", "6.2.1.3", "6.2.1.3"], Shall, "TimecodeStartAddress is the timecode at the start of the Composition", DEF),
-    c(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the first field is hours", &["TimecodeStartAddressOutOfRange"]),
+    part(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the first field is hours", "the range 0 to 23 is taken from the ST 12-1 timecode of Clause 8", &["TimecodeStartAddressOutOfRange"]),
     x(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the second field is minutes"),
     x(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the third field is seconds"),
-    c(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the fourth field is frames", &["TimecodeStartAddressOutOfRange"]),
+    part(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the fourth field is frames", "the range is taken from the ST 12-1 timecode of Clause 8; not checked above a TimecodeRate of 60, and the drop-frame addresses ST 12-1 skips are not checked", &["TimecodeStartAddressOutOfRange"]),
     // 6.5, 6.6 Locale
     nc(&["6.5.1", "6.5.1", "6.5.1"], Shall, "Locale Annotation is a human-readable description", FREE_TEXT),
     c(&["6.5.2", "6.5.2", "6.5.2"], Shall, "Each Language is an RFC 5646 language tag of the audience", &["LocaleLanguageTagInvalid"]),

@@ -1843,3 +1843,102 @@ fn cpl_whose_bytes_are_not_utf8_is_read_and_reported() {
     });
     assert!(has(&report, "5.2/CplNotUtf8"), "{:?}", codes(&report));
 }
+
+/// ST 2067-2:2016 and 2020 §7.3.3: "The GroupId element should not be
+/// present." 2013 §7.4 only says it is ignored.
+#[test]
+fn pkl_group_id_is_a_warning_from_2016() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(
+        &dir,
+        "PKL.xml",
+        "<Creator>test</Creator>",
+        "<Creator>test</Creator><GroupId>urn:uuid:6f1a1c3e-2b4d-4e5f-8a9b-0c1d2e3f4a5b</GroupId>",
+    );
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    for (core, expected) in [
+        (crate::validation::CoreSpecTarget::St2067_2_2013, 0),
+        (crate::validation::CoreSpecTarget::St2067_2_2016, 1),
+        (crate::validation::CoreSpecTarget::St2067_2_2020, 1),
+    ] {
+        let report = package.validate(&ValidationOptions {
+            core_spec: Some(core),
+            ..ValidationOptions::default()
+        });
+        let hits: Vec<_> = report
+            .warnings
+            .iter()
+            .filter(|i| i.is(&st2067_2::PackingListGroupIdPresent))
+            .collect();
+        assert_eq!(hits.len(), expected, "{:#?}", all(&report));
+    }
+    let clean = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let report = validate_dir(&clean);
+    assert!(!all(&report)
+        .iter()
+        .any(|i| i.is(&st2067_2::PackingListGroupIdPresent)));
+}
+
+/// ST 2067-2 §4.3: "XML documents shall use UTF-8 encoding."
+#[test]
+fn pkl_declared_in_another_encoding_is_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    assert!(!all(&validate_dir(&dir))
+        .iter()
+        .any(|i| i.is(&st2067_2::XmlDocumentNotUtf8)));
+    edit(
+        &dir,
+        "PKL.xml",
+        "encoding=\"UTF-8\"",
+        "encoding=\"ISO-8859-1\"",
+    );
+    let report = validate_dir(&dir);
+    let hits: Vec<_> = report
+        .errors
+        .iter()
+        .filter(|i| i.is(&st2067_2::XmlDocumentNotUtf8))
+        .collect();
+    assert_eq!(hits.len(), 1, "{:#?}", all(&report));
+}
+
+/// ST 2067-2:2016 and 2020 §7.3.1 Table 19: the Packing List Id of an
+/// Output Profile List is the Id element of the OutputProfileList.
+#[test]
+fn opl_asset_id_must_be_the_opl_id() {
+    const OPL_ID: &str = "8cf83c32-4949-4f00-b081-01e12b18932f";
+    const OTHER: &str = "33333333-3333-4333-8333-333333333333";
+    let opl = std::fs::read(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-data/OPL/OPL_8cf83c32-4949-4f00-b081-01e12b18932f_simple.xml"),
+    )
+    .unwrap();
+    for (asset_id, expected) in [(OPL_ID, 0), (OTHER, 1)] {
+        let dir = package_dir();
+        write(&dir, "opl.xml", &opl);
+        write(
+            &dir,
+            "PKL.xml",
+            pkl_xml(
+                PKL_NS_2016,
+                PKL1,
+                &[PklEntry {
+                    id: asset_id,
+                    bytes: &opl,
+                    mime: "text/xml",
+                    sha256: false,
+                }],
+            ),
+        );
+        write(
+            &dir,
+            "ASSETMAP.xml",
+            assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am(asset_id, "opl.xml")]),
+        );
+        let report = validate_dir(&dir);
+        let hits: Vec<_> = all(&report)
+            .into_iter()
+            .filter(|i| i.is(&st2067_2::AssetIdDocumentIdMismatch))
+            .collect();
+        assert_eq!(hits.len(), expected, "{:#?}", all(&report));
+    }
+}

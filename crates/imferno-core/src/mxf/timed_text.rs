@@ -181,6 +181,23 @@ pub fn check_timed_text(
                     acceptable.join(", "),
                 )),
             ));
+        } else if mime == "application/x-font-opentype"
+            && st2067_2::FontMediaTypeLegacy.in_edition(spec_ed)
+        {
+            issues.push(on_file(
+                ValidationIssue::from_rule(
+                    &st2067_2::FontMediaTypeLegacy,
+                    spec_ed,
+                    "A font in this timed text track file uses the older media type; font/otf is preferred.",
+                )
+                .with_suggestion(
+                    "Use font/otf unless readers of earlier editions of ST 2067-2 must read the file.",
+                )
+                .with_detail(format!(
+                    "MXF {} DCTimedTextResourceSubDescriptor MIMEType = '{mime}'",
+                    path.display()
+                )),
+            ));
         }
     }
 
@@ -335,13 +352,33 @@ mod tests {
                 resource("application/x-font-opentype")
             ),
         );
-        for ed in [
-            St2067_2Edition::V2013,
-            St2067_2Edition::V2016,
-            St2067_2Edition::V2020,
-        ] {
+        for ed in [St2067_2Edition::V2013, St2067_2Edition::V2016] {
             assert!(codes(&xml, ed).is_empty(), "{ed:?}");
         }
+        assert_eq!(
+            codes(&xml, St2067_2Edition::V2020),
+            ["ST2067-2:2020:5.4.6/FontMediaTypeLegacy"]
+        );
+    }
+
+    /// 2020 §5.4.6: application/x-font-opentype should not be used unless
+    /// compatibility with earlier editions is wanted, which the file does
+    /// not say: an Info, once per resource.
+    #[test]
+    fn legacy_font_media_type_is_noted_under_2020() {
+        let legacy = real(
+            "UTF-8",
+            IMSC1_TEXT,
+            &resource("application/x-font-opentype"),
+        );
+        let found = check_timed_text(&legacy, Path::new("/tt.mxf"), St2067_2Edition::V2020);
+        assert_eq!(found.len(), 1, "{found:#?}");
+        assert_eq!(found[0].severity, crate::Severity::Info);
+        assert!(codes(
+            &real("UTF-8", IMSC1_TEXT, &resource("font/otf")),
+            St2067_2Edition::V2020
+        )
+        .is_empty());
     }
 
     /// font/otf is a 2020 addition (§5.4.6); 2013 and 2016 allow only

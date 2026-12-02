@@ -232,8 +232,6 @@ pub(crate) const ESSENCE: &str =
     "needs the essence in the Track File to be read or decoded, which imferno does not do";
 /// Signatures.
 pub(crate) const SIGNATURE: &str = "digital signatures and certificates are not verified";
-/// Not implemented.
-pub(crate) const TODO: &str = "not implemented yet";
 /// Free text.
 pub(crate) const FREE_TEXT: &str = "meaning of free text can't be verified";
 /// Signature verification.

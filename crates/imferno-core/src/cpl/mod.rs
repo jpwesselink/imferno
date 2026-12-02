@@ -2233,6 +2233,11 @@ pub struct WAVEPCMDescriptor {
     )]
     pub reference_image_edit_rate: Option<EditRate>,
 
+    /// ST 2067-2 Annex F (2013, 2016) / Annex E (2020): the reference
+    /// alignment level of the audio in dBFS (§5.3.5 Table 6), as written.
+    #[serde(rename = "ReferenceAudioAlignmentLevel", default)]
+    pub reference_audio_alignment_level: Option<String>,
+
     #[serde(rename = "SubDescriptors", default)]
     pub sub_descriptors: Option<AudioSubDescriptors>,
 }

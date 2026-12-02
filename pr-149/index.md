@@ -1,0 +1,89 @@
+> For AI agents: the complete documentation index is available at /imferno/pr-149/llms.txt, the full documentation bundle is available at /imferno/pr-149/llms-full.txt.
+
+# imferno
+
+[SMPTE ST 2067](https://www.smpte.org/standards/st2067)
+for Rust and JavaScript.
+
+Parse and validate IMF packages. CLI, Rust, Node.js, and WebAssembly for the browser.
+
+[### Validates locally
+
+The WebAssembly build validates entirely in the browser. Nothing is uploaded: there is no server and no log of anyone's titles.
+
+](/imferno/pr-149/reference/wasm)[### Strict, and yours to tune
+
+Strict to the SMPTE text by default. Requirements differ per company, so every rule can be set per spec edition to `off`, `info`, `warn`, `error` or `critical`.
+
+](/imferno/pr-149/guide/config)[### Typed output
+
+Every result is typed — Rust, TypeScript, JSON Schema and SARIF. Build your own checks on top of the output without depending on imferno.
+
+](/imferno/pr-149/reference/node)[### Findings you can act on
+
+Each finding names the rule, the spec edition and the clause it was checked against — `ST2067-3:2016:7.2/SegmentDuration` — so you know exactly what to fix.
+
+](/imferno/pr-149/guide/validation)
+
+[$npxNo global install needed. Run the latest version directly.
+
+`npx imferno@latest validate ./my-package`](/imferno/pr-149/reference/cli)[🦀RustInstall the native Rust binary. Offline, no runtime.
+
+`cargo install imferno``imferno validate ./my-package`](/imferno/pr-149/reference/rust)[📦Node.jsNative bindings for server-side pipelines and automation.
+
+`npm install @imferno/node`](/imferno/pr-149/reference/node)[🌐WASMESM module powered by WebAssembly. Use it in any browser or bundler.
+
+`npm install @imferno/wasm`](/imferno/pr-149/reference/wasm)
+
+## Try it in your browser
+
+Validate an IMF package's XML right here — the validator runs entirely in WebAssembly. Nothing leaves your browser.
+
+Loading WebAssembly module…
+
+Or try a public package
+
+Sol LevanteNetflix · 2020UHD24 fpsDolby Vision2× JA audioLoad →MeridianNetflix · 2016UHD59.94 fps5.1 audioTimed textLoad →
+
+XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via [Netflix Open Content](https://opencontent.netflix.com/).
+
+## Standards coverage
+
+What imferno checks, per standard. The [full table](/imferno/pr-149/reference/standards) says what is and is not checked.
+
+Per edition: requirements checked of those software can check from the files. A line starting with + is a standard that edition makes apply, with its own score; the edition counts it as one requirement.
+
+-  Checked
+-  Not checked yet: software could check it
+-  Not machine-checkable (n/m*)
+
+* n/m = not machine-checkable: requirements no software can check from the delivered files, such as what free text means or who the audience is. They are shown but not counted in the checkable total.
+
+| Standard | Title | Editions | Coverage |
+| --- | --- | --- | --- |
+| ST 2067-2 | Core Constraints | [201357 / 97 +8 n/m*](/imferno/pr-149/reference/requirements/st2067-2#2013)[201678 / 125 +8 n/m*](/imferno/pr-149/reference/requirements/st2067-2#2016)[202078 / 123 +8 n/m*](/imferno/pr-149/reference/requirements/st2067-2#2020) |
+| ST 2067-3 | Composition Playlist | [201333 / 47 +21 n/m*](/imferno/pr-149/reference/requirements/st2067-3#2013)[201635 / 48 +21 n/m*](/imferno/pr-149/reference/requirements/st2067-3#2016)[202037 / 49 +22 n/m*](/imferno/pr-149/reference/requirements/st2067-3#2020) |
+| ST 2067-5 | Essence Component | 2013, 2020 | Partial |
+| ST 2067-9 | Sidecar Composition Map | 2018 | Partial |
+| ST 2067-20 | Application #2 | [201343 / 62 +6 n/m*](/imferno/pr-149/reference/requirements/st2067-20#2013)+ ST 2067-2:2013 57 / 97[201644 / 62 +6 n/m*](/imferno/pr-149/reference/requirements/st2067-20#2016)+ ST 2067-2:2016 78 / 125 |
+| ST 2067-21 | Application #2E | [20145 / 6](/imferno/pr-149/reference/requirements/st2067-21#2014)+ ST 2067-20:2013 42 / 61[201611 / 16 +5 n/m*](/imferno/pr-149/reference/requirements/st2067-21#2016)+ ST 2067-20:2016 42 / 59[202049 / 70 +11 n/m*](/imferno/pr-149/reference/requirements/st2067-21#2020)+ ST 2067-2:2020 78 / 123[202350 / 91 +11 n/m*](/imferno/pr-149/reference/requirements/st2067-21#2023)+ ST 2067-2:2020 78 / 123[202649 / 90 +11 n/m*](/imferno/pr-149/reference/requirements/st2067-21#2026)+ ST 2067-2:2020 78 / 123 |
+| ST 2067-50 | Application #5 ACES | 2018 | Partial |
+| ST 2067-201 | Immersive Audio Bitstream Level 0 Plug-in | 2019, 2021, 2026 | Partial |
+| ST 2067-202 | Isochronous Stream of XML Documents (ISXD) Plug-in | 2023 | Partial |
+| ST 2067-203 | Audio with Frame-based S-ADM Metadata Plug-in | 2023 | Partial |
+| ST 2067-204 | Audio with ADM Metadata Plug-in | 2026-05 | Partial |
+| ST 2067-100 | Output Profile List | 2014 | Partial |
+| ST 2067-101 | Output Profile List — Common Image Definitions and Macros | 2014, 2018 | Partial |
+| ST 2067-102 | Common Image Pixel Color Schemes | 2014, 2017, 2022 | Partial |
+| ST 2067-103 | Output Profile List — Common Audio Definition and Macros | 2014, 2021 | Partial |
+| ST 429-9 | D-Cinema Packaging — Asset Mapping and File Segmentation | [201418 / 21](/imferno/pr-149/reference/requirements/st429-9#2014) |
+| ST 429-8 | D-Cinema Packaging — Packing List | [200721 / 26 +4 n/m*](/imferno/pr-149/reference/requirements/st429-8#2007) |
+| ST 377-1 | Material Exchange Format (MXF) — File Format Specification | 2011, 2019 | Partial |
+| ST 377-4 | MXF Multichannel Audio Labeling Framework | 2012, 2021 | Partial |
+| ST 377-41 | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | — | Not checked |
+| ST 379-2 | MXF Constrained Generic Container | — | Not checked |
+| ST 422 | Mapping JPEG 2000 Codestreams into the MXF Generic Container | — | Not checked |
+| ST 2065-5 | Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container | 2016 | Partial |
+
+If imferno is useful to your workflow, consider [sponsoring the project](https://github.com/sponsors/jpwesselink).
+

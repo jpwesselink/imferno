@@ -3537,8 +3537,17 @@ impl Imferno {
             }
         }
 
-        // Parse-time diagnostics (PKL/CPL/OPL/SCM failures)
+        // Parse-time diagnostics (PKL/CPL/OPL/SCM failures); the ST 430-2
+        // findings of a Packing List or SCM were made for each ST 2067-2
+        // edition, and those of the package's edition are kept.
         for issue in &self.parse_issues {
+            let other_edition = issue
+                .context
+                .get(crate::dsig::profile::FOR_EDITION)
+                .is_some_and(|e| e != crate::diagnostics::Edition::label(spec_ed));
+            if other_edition {
+                continue;
+            }
             if delivery || !is_delivery_rule(issue) {
                 report.add(issue.clone());
             }

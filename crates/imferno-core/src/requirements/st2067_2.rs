@@ -3,7 +3,7 @@
 
 use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
 use super::{c, na, nc, part, x, Entry, Uncounted};
-use super::{DEF, ESSENCE, MEANING, PROCESS, READERS, SIGNATURE, SPECS};
+use super::{DEF, ESSENCE, MEANING, PROCESS, READERS, SPECS};
 
 const UMBRELLA: &str =
     "a summary of the clauses it names; their requirements are listed one by one";
@@ -11,6 +11,7 @@ const TRIPLET: &str = "set in each encrypted triplet of the essence, which is no
 const TTML_TIMING: &str = "needs the TTML timing model of the document (begin, end and dur across the element tree), which imferno does not evaluate";
 const HTTP: &str = "applies to a delivery over HTTP; imferno reads packages from a file system and applies the ST 429-9 Basic Map Profile instead";
 const ANC: &str = "Ancillary Data and CDP Track Files are not checked";
+const CERT_PROFILE: &str = "what the certificates in KeyInfo show is checked: their fields, extensions, names and keys, and each against its issuer's certificate (ST 430-2 §5, §6.2); not that serial numbers and names are unique, which needs other certificates, nor the validation context of ST 430-2 §6.1 (trusted roots, revoked certificates and keys, the time of validation), which is not in the files";
 const ANY_NUMBER: &str = "allows any number, including none; nothing to check";
 
 pub(crate) static ENTRIES: &[Entry] = &[
@@ -154,7 +155,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.9", "6.9", "6.9"], Shall, "With X.509, KeyInfo carries the whole chain as X509Data elements", &["SignatureX509Data", "SignatureChainIncomplete"]),
     c(&["6.9", "6.9", "6.9"], Shall, "Each X509Data holds one certificate, with X509IssuerSerial and X509Certificate", &["SignatureX509Data", "SignatureIssuerSerialMismatch"]),
     part(&["6.9", "6.9", "6.9"], Shall, "X509IssuerName values follow RFC 2253", "names are read as RFC 2253 §4 lets readers read them (spaces around separators, '=' unescaped in a value), so a name that strict RFC 2253 output would write differently is not reported", &["SignatureIssuerName"]),
-    nc(&["6.10", "6.10", "6.10"], Shall, "The signing certificate of a CPL conforms to ST 430-2", SIGNATURE),
+    part(&["6.10", "6.10", "6.10"], Shall, "The signing certificate of a CPL (2020: and of a Sidecar Composition Map) conforms to ST 430-2", CERT_PROFILE, &["ST430-2/CertificateNotVersion3", "ST430-2/CertificateSignatureAlgorithm", "ST430-2/CertificatePublicKey", "ST430-2/CertificateSerialNumber", "ST430-2/CertificateValidityEncoding", "ST430-2/CertificateRequiredExtensionMissing", "ST430-2/CertificateUnknownCriticalExtension", "ST430-2/CertificateBasicConstraints", "ST430-2/CertificateKeyUsage", "ST430-2/CertificateNameAttributes", "ST430-2/CertificateOrganizationNameMismatch", "ST430-2/CertificateCommonNameRoles", "ST430-2/CertificateDnQualifier", "ST430-2/CertificateAuthorityKeyIdentifier", "ST430-2/CertificateValidityNotNested"]),
     // 7 Packaging
     c(&["7.1", "", ""], Shall, "An IMP is one Packing List and all the assets it references", &["NoPackingList", "FileNotFound", "PklMalformedXml", "PklUnknownNamespace"]),
     c(&["7.2", "", ""], Shall, "Each Packing List Asset Id identifies its asset and is unique in the Packing List", &["DuplicateUuid"]),
@@ -162,7 +163,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["7.2", "", ""], Shall, "The Asset Id of a CPL or Track File is taken from the asset (Table 18)", &["CplIdAssetMapMismatch", "AssetIdPackageUidMismatch"]),
     c(&["", "7.3.1", "7.3.1"], Shall, "The Asset Id of a CPL, Track File, OPL (and SCM in 2020) is taken from the asset (Table 19)", &["CplIdAssetMapMismatch", "AssetIdPackageUidMismatch", "AssetIdDocumentIdMismatch"]),
     c(&["", "7.3.1", "7.3.1"], Shall, "Other assets have a Type 5 UUID made from the SHA-1 of the asset", &["AssetIdNotType5"]),
-    nc(&["7.3", "7.3.2", "7.3.2"], Shall, "Certificates of a Packing List signer conform to ST 430-2", SIGNATURE),
+    part(&["7.3", "7.3.2", "7.3.2"], Shall, "Certificates of a Packing List signer conform to ST 430-2", CERT_PROFILE, &["ST430-2/CertificateNotVersion3", "ST430-2/CertificateSignatureAlgorithm", "ST430-2/CertificatePublicKey", "ST430-2/CertificateSerialNumber", "ST430-2/CertificateValidityEncoding", "ST430-2/CertificateRequiredExtensionMissing", "ST430-2/CertificateUnknownCriticalExtension", "ST430-2/CertificateBasicConstraints", "ST430-2/CertificateKeyUsage", "ST430-2/CertificateNameAttributes", "ST430-2/CertificateOrganizationNameMismatch", "ST430-2/CertificateCommonNameRoles", "ST430-2/CertificateDnQualifier", "ST430-2/CertificateAuthorityKeyIdentifier", "ST430-2/CertificateValidityNotNested"]),
     na(&["7.4", "", ""], Shall, "GroupId is ignored", READERS),
     c(&["", "7.3.3", "7.3.3"], ShouldNot, "The Packing List has no GroupId", &["PackingListGroupIdPresent"]),
     na(&["", "7.3.3", "7.3.3"], Shall, "GroupId is ignored", READERS),

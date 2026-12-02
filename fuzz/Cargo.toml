@@ -41,3 +41,9 @@ doc = false
 debug = 1
 debug-assertions = true
 overflow-checks = true
+
+[[bin]]
+name = "signature"
+path = "fuzz_targets/signature.rs"
+test = false
+doc = false

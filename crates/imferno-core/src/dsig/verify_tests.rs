@@ -110,7 +110,10 @@ fn another_certificate_does_not_verify() {
 fn signer_names_the_signing_certificate() {
     // The Signer names the root certificate, which KeyInfo carries but
     // which did not sign.
-    let s = format!("<Signer>{}</Signer>", x509_data(ROOT_DN, ROOT_SERIAL, None));
+    let s = format!(
+        "<Signer>{}</Signer>",
+        x509_data(&root_dn(), ROOT_SERIAL, None)
+    );
     let xml = signed(SHA256, RSA_SHA256, &s, &key_info());
     let f = check(&xml);
     assert_eq!(kinds(&f), ["signer"], "{f:?}");
@@ -130,7 +133,7 @@ fn the_chain_is_checked() {
     // Without the root certificate.
     let only_signer = format!(
         "<ds:KeyInfo>{}</ds:KeyInfo>",
-        x509_data(ROOT_DN, SIGNER_SERIAL, Some(SIGNER_CERT))
+        x509_data(&root_dn(), SIGNER_SERIAL, Some(SIGNER_CERT))
     );
     let xml = signed(SHA256, RSA_SHA256, &signer(), &only_signer);
     assert_eq!(kinds(&check(&xml)), ["chain"]);
@@ -149,18 +152,20 @@ fn the_chain_is_checked() {
 fn issuer_serial_and_issuer_name() {
     let ki = format!(
         "<ds:KeyInfo>{}{}</ds:KeyInfo>",
-        x509_data(ROOT_DN, "99", Some(SIGNER_CERT)),
+        x509_data(&root_dn(), "99", Some(SIGNER_CERT)),
         x509_data("CN=someone else", ROOT_SERIAL, Some(ROOT_CERT))
     );
     let xml = signed(SHA256, RSA_SHA256, &signer(), &ki);
     assert_eq!(kinds(&check(&xml)), ["issuer-serial", "issuer-serial"]);
     // Spaces and case still name the certificate; a name that is not
     // RFC 2253 is reported.
-    let loose =
-        "dnqualifier = dGVzdCByb290IGNhIGRucQ=, cn=.ROOT.test-only, OU=test.imferno, O=imferno test";
+    let loose = root_dn()
+        .replace(",", " , ")
+        .replace("CN=.root", "cn=.ROOT")
+        .replace("dnQualifier=", "dnqualifier = ");
     let ki = format!(
         "<ds:KeyInfo>{}{}</ds:KeyInfo>",
-        x509_data(loose, SIGNER_SERIAL, Some(SIGNER_CERT)),
+        x509_data(&loose, SIGNER_SERIAL, Some(SIGNER_CERT)),
         x509_data("CN=&lt;root&gt;", ROOT_SERIAL, Some(ROOT_CERT))
     );
     let xml = signed(SHA256, RSA_SHA256, &signer(), &ki);
@@ -206,4 +211,74 @@ fn unsupported_or_unreadable_parts_are_not_verified() {
     assert_eq!(kinds(&check(&changed)), ["not-verified"]);
     // Unsigned documents: nothing.
     assert_eq!(check("<Doc/>"), []);
+}
+
+#[test]
+fn a_signature_outside_the_dsig_namespace_is_not_verified() {
+    // A Signature element in no namespace is not an XML Signature: it is
+    // not verified (and not taken out of the digest), never reported as a
+    // changed document.
+    let xml = signed(SHA256, RSA_SHA256, &signer(), &key_info());
+    let foreign = xml
+        .replace("<ds:", "<")
+        .replace("</ds:", "</")
+        .replace(&format!(" xmlns:ds=\"{}\"", c14n::DSIG_NS), "");
+    let f = check(&foreign);
+    assert_eq!(kinds(&f), ["not-verified"], "{f:?}");
+    assert!(matches!(&f[0], Finding::NotVerified(m)
+        if m.contains("Signature is not in the XML Signature namespace")));
+}
+
+#[test]
+fn a_signature_in_the_default_namespace_verifies() {
+    let unsigned = format!(
+        "<?xml version=\"1.0\"?>\n<Doc xmlns=\"urn:test\">\n  <Id>x</Id>\n  {}\n</Doc>\n",
+        signature(SHA256, RSA_SHA256, &key_info())
+            .replace(
+                "<ds:Signature>",
+                &format!("<Signature xmlns=\"{}\">", c14n::DSIG_NS)
+            )
+            .replace("<ds:", "<")
+            .replace("</ds:", "</")
+    );
+    let xml = sign(&unsigned);
+    assert_eq!(check(&xml), []);
+    assert_eq!(kinds(&check(&xml.replace(">x<", ">y<"))), ["digest"]);
+}
+
+#[test]
+fn the_digest_is_checked_with_an_unsupported_signature_method() {
+    let xml = signed(SHA256, RSA_SHA256, &signer(), &key_info());
+    let other = xml.replacen(
+        RSA_SHA256,
+        "http://www.w3.org/2001/04/xmldsig-more#rsa-sha512",
+        1,
+    );
+    assert_eq!(kinds(&check(&other)), ["not-verified"]);
+    let changed = other.replacen("x &amp; y", "x &amp; z", 1);
+    assert_eq!(kinds(&check(&changed)), ["not-verified", "digest"]);
+}
+
+#[test]
+fn the_issuer_is_the_certificate_of_that_name_that_signed() {
+    // A certificate with the root's name but another key comes first: the
+    // issuer is the one whose key verifies the signer's certificate.
+    let ki = format!(
+        "<ds:KeyInfo>{}{}{}</ds:KeyInfo>",
+        x509_data(&root_dn(), SIGNER_SERIAL, Some(SIGNER_CERT)),
+        x509_data(&root_dn(), "4098", Some(SAME_NAME_ROOT_CERT)),
+        x509_data(&root_dn(), ROOT_SERIAL, Some(ROOT_CERT))
+    );
+    let xml = signed(SHA256, RSA_SHA256, &signer(), &ki);
+    let o = verify_all(&xml, &super::super::read(&xml));
+    assert_eq!(o.findings, []);
+    assert_eq!(o.chain, [0, 2]);
+    // Only the certificate of the same name: not signed by it.
+    let ki = format!(
+        "<ds:KeyInfo>{}{}</ds:KeyInfo>",
+        x509_data(&root_dn(), SIGNER_SERIAL, Some(SIGNER_CERT)),
+        x509_data(&root_dn(), "4098", Some(SAME_NAME_ROOT_CERT)),
+    );
+    let xml = signed(SHA256, RSA_SHA256, &signer(), &ki);
+    assert_eq!(kinds(&check(&xml)), ["chain"]);
 }

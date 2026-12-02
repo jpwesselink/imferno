@@ -1,12 +1,14 @@
 //! The Signature of a CPL: its form (ST 2067-2 §6.9) and its verification
 //! (ST 2067-3 §6.1.17, §6.1.18; the certificate chain and X509Data of
-//! ST 2067-2 §6.9). See [`crate::dsig`].
+//! ST 2067-2 §6.9) and the ST 430-2 profile of the signing certificate
+//! (ST 2067-2 §6.10). See [`crate::dsig`].
 
 use super::CompositionPlaylist;
 use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
 use crate::catalogue::st2067_3::{self, St2067_3Edition};
 use crate::diagnostics::{Location, ValidationIssue};
+use crate::dsig::profile::Scope;
 use crate::dsig::verify::{self, Finding, SHA256};
 use crate::dsig::FormKind;
 
@@ -62,7 +64,14 @@ pub(crate) fn issues(
         out.push(issue);
     }
     let mut not_verified = Vec::new();
-    for finding in verify::verify(xml, &form) {
+    let outcome = verify::verify_all(xml, &form);
+    // The ST 430-2 profile of the signing certificate (§6.10).
+    match crate::dsig::profile::issues(&outcome, Scope::SigningCertificate, spec_ed, "CPL") {
+        Ok(issues) => out.extend(issues.into_iter().map(|i| i.with_location(loc()))),
+        Err(why) if form.signature => not_verified.push(why),
+        Err(_) => {}
+    }
+    for finding in outcome.findings {
         let issue = match finding {
             Finding::DigestMismatch(d) => ValidationIssue::from_rule(
                 &st2067_3::SignatureDigestMismatch,
@@ -203,7 +212,7 @@ mod tests {
         // Without the root certificate: the chain.
         let ki = format!(
             "<ds:KeyInfo>{}</ds:KeyInfo>",
-            x509_data(ROOT_DN, SIGNER_SERIAL, Some(SIGNER_CERT))
+            x509_data(&root_dn(), SIGNER_SERIAL, Some(SIGNER_CERT))
         );
         let s = format!("{}{}", signer(), signature(SHA256, RSA_SHA256, &ki));
         assert_eq!(

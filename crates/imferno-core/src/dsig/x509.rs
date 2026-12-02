@@ -80,6 +80,45 @@ impl Cert {
         self.subject().to_string()
     }
 
+    /// The Public Key Thumbprint of ST 430-2 §5.4: the SHA-1 of the
+    /// contents of the subjectPublicKey BIT STRING, in base64.
+    pub(crate) fn key_thumbprint(&self) -> String {
+        use base64::Engine;
+        let spki = self.cert.tbs_certificate().subject_public_key_info();
+        base64::engine::general_purpose::STANDARD
+            .encode(Sha1::digest(spki.subject_public_key.raw_bytes()))
+    }
+
+    /// Whether the keyIdentifier of this certificate's
+    /// AuthorityKeyIdentifier names `issuer`: equals its
+    /// SubjectKeyIdentifier or, without one, the SHA-1 of its public key
+    /// (RFC 5280 §4.2.1.2 method 1). `None` without an
+    /// AuthorityKeyIdentifier keyIdentifier.
+    pub(crate) fn authority_key_names(&self, issuer: &Cert) -> Option<bool> {
+        use x509_cert::ext::pkix::{AuthorityKeyIdentifier, SubjectKeyIdentifier};
+        let (_, aki) = self
+            .cert
+            .tbs_certificate()
+            .get_extension::<AuthorityKeyIdentifier>()
+            .ok()??;
+        let id = aki.key_identifier?;
+        let ski = issuer
+            .cert
+            .tbs_certificate()
+            .get_extension::<SubjectKeyIdentifier>()
+            .ok()
+            .flatten()
+            .map(|(_, s)| s.0.as_bytes().to_vec());
+        let spki = issuer.cert.tbs_certificate().subject_public_key_info();
+        let computed = Sha1::digest(spki.subject_public_key.raw_bytes()).to_vec();
+        Some(ski.as_deref() == Some(id.as_bytes()) || computed == id.as_bytes())
+    }
+
+    /// The DER of the serial number, as written.
+    pub(crate) fn serial_bytes(&self) -> &[u8] {
+        self.cert.tbs_certificate().serial_number().as_bytes()
+    }
+
     /// The RSA public key of the subject.
     pub(crate) fn rsa_key(&self) -> Result<PublicKey, String> {
         let spki = self.cert.tbs_certificate().subject_public_key_info();
@@ -114,7 +153,7 @@ impl Cert {
     }
 }
 
-const RSA_ENCRYPTION: &str = "1.2.840.113549.1.1.1";
+pub(crate) const RSA_ENCRYPTION: &str = "1.2.840.113549.1.1.1";
 
 /// Whether `sig` is the RSA PKCS#1 v1.5 signature with `hash` of
 /// `message` under `key`.
@@ -238,8 +277,37 @@ fn same_text(a: &str, b: &str) -> bool {
     norm(a).eq_ignore_ascii_case(&norm(b))
 }
 
-/// Whether two names are the same: equal DER, or the same attributes with
-/// the same values compared as [`same_text`].
+/// Whether two attribute values are the same: as [`same_text`] for
+/// directory strings, as DER otherwise.
+fn same_value(a: &der::Any, b: &der::Any) -> bool {
+    match (value_text(a), value_text(b)) {
+        (Some(s), Some(t)) => same_text(&s, &t),
+        _ => a == b,
+    }
+}
+
+/// Whether each element of `a` pairs with its own element of `b`
+/// (`a.len() == b.len()`): the same multiset under `eq`. Greedy pairing
+/// finds such a bijection whenever one exists, as `eq` is an equivalence
+/// (equal after normalization).
+fn same_multiset<A, B>(a: &[A], b: &[B], eq: impl Fn(&A, &B) -> bool) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut used = vec![false; b.len()];
+    a.iter()
+        .all(|x| match (0..b.len()).find(|&j| !used[j] && eq(x, &b[j])) {
+            Some(j) => {
+                used[j] = true;
+                true
+            }
+            None => false,
+        })
+}
+
+/// Whether two names are the same: equal DER, or the same relative
+/// distinguished names in the same order, each the same multiset of
+/// attributes with values compared as [`same_text`].
 pub(crate) fn names_equal(a: &Name, b: &Name) -> bool {
     if a.to_der().ok() == b.to_der().ok() {
         return true;
@@ -248,16 +316,11 @@ pub(crate) fn names_equal(a: &Name, b: &Name) -> bool {
     let rdns_b: Vec<_> = b.iter_rdn().collect();
     rdns_a.len() == rdns_b.len()
         && rdns_a.iter().zip(&rdns_b).all(|(x, y)| {
-            x.len() == y.len()
-                && x.iter().all(|av| {
-                    y.iter().any(|bv| {
-                        av.oid == bv.oid
-                            && match (value_text(&av.value), value_text(&bv.value)) {
-                                (Some(s), Some(t)) => same_text(&s, &t),
-                                _ => av.value == bv.value,
-                            }
-                    })
-                })
+            let x: Vec<_> = x.iter().collect();
+            let y: Vec<_> = y.iter().collect();
+            same_multiset(&x, &y, |av, bv| {
+                av.oid == bv.oid && same_value(&av.value, &bv.value)
+            })
         })
 }
 
@@ -487,18 +550,14 @@ pub(crate) fn dn_matches(dn: &[Vec<DnAttr>], name: &Name) -> Option<bool> {
         return Some(false);
     }
     Some(rdns.iter().zip(dn).all(|(rdn, attrs)| {
-        rdn.len() == attrs.len()
-            && attrs.iter().all(|a| {
-                rdn.iter().any(|atv| {
-                    atv.oid.to_string() == a.ty
-                        && match &a.value {
-                            DnValue::Der(der) => atv.value.to_der().ok().as_ref() == Some(der),
-                            DnValue::Text(t) => {
-                                value_text(&atv.value).is_some_and(|v| same_text(&v, t))
-                            }
-                        }
-                })
-            })
+        let rdn: Vec<_> = rdn.iter().collect();
+        same_multiset(attrs, &rdn, |a, atv| {
+            atv.oid.to_string() == a.ty
+                && match &a.value {
+                    DnValue::Der(der) => atv.value.to_der().ok().as_ref() == Some(der),
+                    DnValue::Text(t) => value_text(&atv.value).is_some_and(|v| same_text(&v, t)),
+                }
+        })
     }))
 }
 

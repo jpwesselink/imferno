@@ -230,8 +230,6 @@ pub(crate) const MEANING: &str = "says what a value means or describes; software
 /// Essence.
 pub(crate) const ESSENCE: &str =
     "needs the essence in the Track File to be read or decoded, which imferno does not do";
-/// Certificates.
-pub(crate) const SIGNATURE: &str = "conformance to ST 430-2 (the certificate profile: fields, extensions, key size, validity) is not checked: imferno does not have the text of ST 430-2; whether the root is trusted and whether a certificate was revoked can't be checked from the files";
 /// Free text.
 pub(crate) const FREE_TEXT: &str = "meaning of free text can't be verified";
 

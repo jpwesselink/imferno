@@ -113,8 +113,17 @@ impl Scope {
         self.xml_attrs.pop();
     }
 
-    /// The namespace of `prefix` (`None` for an element or attribute
-    /// without one).
+    /// The namespace of an element name with `prefix`: without one, the
+    /// default namespace (`""` when there is none).
+    fn element_ns(&self, prefix: Option<&str>) -> Result<String, C14nError> {
+        match prefix {
+            None => Ok(self.get("").unwrap_or("").to_string()),
+            p => self.resolve(p),
+        }
+    }
+
+    /// The namespace of an attribute name with `prefix` (`None` for an
+    /// attribute without one, which is in no namespace).
     fn resolve(&self, prefix: Option<&str>) -> Result<String, C14nError> {
         match prefix {
             None => Ok(String::new()),
@@ -126,6 +135,27 @@ impl Scope {
                 ))),
             },
         }
+    }
+}
+
+/// The namespaces of the elements of a document, for [`super::read`].
+#[derive(Default)]
+pub(super) struct ElementNs(Scope);
+
+impl ElementNs {
+    /// Open the element `e`: take in its namespace declarations and give
+    /// its namespace (`""` for none). `Err` for a malformed attribute or
+    /// an undeclared prefix.
+    pub(super) fn open(&mut self, e: &BytesStart<'_>) -> Result<String, C14nError> {
+        let (decls, _) = read_attrs(e)?;
+        self.0.push(&decls, Vec::new());
+        let qname = e.name().as_ref().to_string();
+        self.0.element_ns(split_qname(&qname).0)
+    }
+
+    /// Close the element opened last.
+    pub(super) fn close(&mut self) {
+        self.0.pop();
     }
 }
 
@@ -315,7 +345,7 @@ fn canonicalize(xml: &str, select: Select, with_comments: bool) -> Result<Vec<u8
                     .collect();
                 scope.push(&decls, xml_attrs);
                 let (prefix, local) = split_qname(&qname);
-                let ns = scope.resolve(prefix)?;
+                let ns = scope.element_ns(prefix)?;
                 let is_dsig = |name: &str| ns == DSIG_NS && local == name;
                 let output = match select {
                     Select::DocumentWithoutSignature => {

@@ -72,6 +72,23 @@ export declare const codes: {
     readonly PathCase: "ST429-9/PathCase";
     readonly AssetMapNotUtf8: "ST429-9/AssetMapNotUtf8";
   };
+  readonly ST430_2: {
+    readonly CertificateNotVersion3: "ST430-2/CertificateNotVersion3";
+    readonly CertificateSignatureAlgorithm: "ST430-2/CertificateSignatureAlgorithm";
+    readonly CertificatePublicKey: "ST430-2/CertificatePublicKey";
+    readonly CertificateSerialNumber: "ST430-2/CertificateSerialNumber";
+    readonly CertificateValidityEncoding: "ST430-2/CertificateValidityEncoding";
+    readonly CertificateRequiredExtensionMissing: "ST430-2/CertificateRequiredExtensionMissing";
+    readonly CertificateUnknownCriticalExtension: "ST430-2/CertificateUnknownCriticalExtension";
+    readonly CertificateBasicConstraints: "ST430-2/CertificateBasicConstraints";
+    readonly CertificateKeyUsage: "ST430-2/CertificateKeyUsage";
+    readonly CertificateNameAttributes: "ST430-2/CertificateNameAttributes";
+    readonly CertificateOrganizationNameMismatch: "ST430-2/CertificateOrganizationNameMismatch";
+    readonly CertificateCommonNameRoles: "ST430-2/CertificateCommonNameRoles";
+    readonly CertificateDnQualifier: "ST430-2/CertificateDnQualifier";
+    readonly CertificateAuthorityKeyIdentifier: "ST430-2/CertificateAuthorityKeyIdentifier";
+    readonly CertificateValidityNotNested: "ST430-2/CertificateValidityNotNested";
+  };
   readonly ST2067_2: {
     readonly SignatureKeyInfoMissing: "ST2067-2/SignatureKeyInfoMissing";
     readonly SignatureNotEnveloped: "ST2067-2/SignatureNotEnveloped";

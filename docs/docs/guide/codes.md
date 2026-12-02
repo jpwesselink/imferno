@@ -112,6 +112,26 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST429-9/PathCase` | An Asset Map Path names a file or folder with a different case than it has on disk (Annex A.2). | Structure | A.2✓ error |
 | `ST429-9/AssetMapNotUtf8` | The Asset Map is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (Annex A.3). | Structure | A.3✓ error |
 
+## SMPTE ST 430-2 — Digital Certificate
+
+| Rule | Description | Category | 2006 | 2017 |
+|------|-------------|----------|------|------|
+| `ST430-2/CertificateNotVersion3` | A certificate of the signer is not an X.509 version 3 certificate (§5.2). | Security | 5.2✓ error | 5.2✓ error |
+| `ST430-2/CertificateSignatureAlgorithm` | A certificate of the signer is not signed with sha256WithRSAEncryption, or the signature algorithm inside and outside its signed part differ (§5.2). | Security | 5.2✓ error | 5.2✓ error |
+| `ST430-2/CertificatePublicKey` | The public key of a certificate of the signer is not an RSA key with a 2048-bit modulus and public exponent 65537 (§5.2). | Security | 5.2✓ error | 5.2✓ error |
+| `ST430-2/CertificateSerialNumber` | The serial number of a certificate of the signer is not an unsigned integer of 64 bits or less (§5.2). | Security | 5.2✓ error | 5.2✓ error |
+| `ST430-2/CertificateValidityEncoding` | A validity date of a certificate of the signer is not encoded as UTCTime (through 2049) or GeneralizedTime (2050 and later) (§5.2). | Security | 5.2✓ error | 5.2✓ error |
+| `ST430-2/CertificateRequiredExtensionMissing` | A certificate of the signer lacks the AuthorityKeyIdentifier, KeyUsage or BasicConstraints extension, which all certificates, root certificates included, shall have (§5.2). | Security | 5.2✓ error | 5.2✓ error |
+| `ST430-2/CertificateUnknownCriticalExtension` | A certificate of the signer has an extension marked critical that ST 430-2 does not define, so a conforming device rejects it (§6.2). | Security | 6.2✓ error | 6.2✓ error |
+| `ST430-2/CertificateBasicConstraints` | The BasicConstraints of a certificate of the signer do not fit its place in the chain: CA shall be true only for a certificate that signs certificates, with a PathLenConstraint present and large enough for the chain below it; otherwise CA shall be false and PathLenConstraint absent or zero (§5.2). | Security | 5.2✓ error | 5.2✓ error |
+| `ST430-2/CertificateKeyUsage` | The KeyUsage of a certificate of the signer does not fit its role: a certificate that signs certificates has keyCertSign and no other flag but cRLSign; the signer's certificate has neither keyCertSign nor cRLSign, and digitalSignature and keyEncipherment (2006: both; 2017: either or both) (§5.2). | Security | 5.2✓ error | 5.2✓ error |
+| `ST430-2/CertificateNameAttributes` | The subject or issuer name of a certificate of the signer does not hold exactly one dnQualifier, OrganizationName, OrganizationUnitName and CommonName, each a PrintableString, or holds a CountryName (§5.3). | Security | 5.3✓ error | 5.3✓ error |
+| `ST430-2/CertificateOrganizationNameMismatch` | The OrganizationName in the issuer name of a certificate of the signer is not the one in its subject name: all certificates that chain back to one root have the same OrganizationName (§5.3.2). | Security | 5.3.2✓ error | 5.3.2✓ error |
+| `ST430-2/CertificateCommonNameRoles` | The CommonName of a certificate of the signer is not a list of roles (words of letters separated by single spaces) and a period followed by a label, or the signer's certificate names no role (§5.3.4). | Security | 5.3.4✓ error | 5.3.4✓ error |
+| `ST430-2/CertificateDnQualifier` | The dnQualifier of the subject name of a certificate of the signer is not the base64 SHA-1 thumbprint of its public key, or the dnQualifier of its issuer name is not the thumbprint of the key in the issuer's certificate (§5.3.1). | Security | 5.3.1✓ error | 5.3.1✓ error |
+| `ST430-2/CertificateAuthorityKeyIdentifier` | The AuthorityKeyIdentifier of a certificate of the signer does not identify the certificate of its issuer in KeyInfo, so a device that looks up the issuer by it does not find it (§6.2). | Security | 6.2✓ error | 6.2✓ error |
+| `ST430-2/CertificateValidityNotNested` | The validity period of a certificate of the signer is not within the validity period of its issuer's certificate (§6.2). | Security | 6.2✓ error | 6.2✓ error |
+
 ## SMPTE ST 2067-2 — Core Constraints
 
 | Rule | Description | Category | 2013 | 2016 | 2020 |

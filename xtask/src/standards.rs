@@ -30,7 +30,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Core Constraints",
         status: "Partial",
-        note: "Checked: UUIDs and XML character encoding (§4); Track Files: operational pattern, Package UID, body partition spacing and index placement, image frame integrity, audio and timed text descriptors and labels, the timed text document (§5.1–§5.4); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). Not checked: the remaining shim parameters (§5.1.2), Ancillary Data and CDP Track Files (§5.5, §5.6), conformance of the signer's certificates to ST 430-2 (§6.10, §7.3). The CPL signature is verified (§6.9): its form, the certificate chain in KeyInfo and each X509IssuerSerial. Clause numbers of the 2020 edition.",
+        note: "Checked: UUIDs and XML character encoding (§4); Track Files: operational pattern, Package UID, body partition spacing and index placement, image frame integrity, audio and timed text descriptors and labels, the timed text document (§5.1–§5.4); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). Not checked: the remaining shim parameters (§5.1.2), Ancillary Data and CDP Track Files (§5.5, §5.6), the parts of ST 430-2 that need more than the certificates in KeyInfo (§6.10, §7.3: trusted roots, revocation, uniqueness). The CPL signature is verified (§6.9): its form, the certificate chain in KeyInfo and each X509IssuerSerial; the signer's certificates are checked against the ST 430-2 profile (§6.10, §7.3). A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted. Clause numbers of the 2020 edition.",
     },
     Row {
         doc: "ST 2067-3",
@@ -159,6 +159,14 @@ const ROWS: &[Row] = &[
         title: "D-Cinema Packaging — Packing List",
         status: "Partial",
         note: "Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: the schema, well-formed XML (Clause 5), asset Hash and Size against the files (§6.3, §6.4). Packing Lists that give one asset Id different Hash or Size values are reported under ST 2067-2 (PackingListsDisagreeOnAsset). Also checked: Signer and Signature together and the form of the Signature (§5.9, §5.10: KeyInfo, enveloped reference, SHA-1 digest, transform, canonicalization, RSA-SHA256, X509Data), and asset Type as a MIME type (§6.5); these also for the IMF Packing List of ST 2067-2:2016 (Annex K) and 2020 (Annex J), an ST 429-8 Packing List with another namespace. GroupId (§5.7) does not apply: ST 2067-2:2013 §7.4 says it shall be ignored. Also checked: the digital signature itself (digest, RSA signature value, the Signer naming the signing certificate, each X509IssuerSerial and the certificate chain in KeyInfo). Not checked: whether the chain's root is trusted and whether a certificate was revoked, which the files cannot show.",
+    },
+    Row {
+        doc: "ST 430-2",
+        spec: Some(Spec::St430_2),
+        editions: "",
+        title: "D-Cinema Operations — Digital Certificate",
+        status: "Partial",
+        note: "The certificate profile ST 2067-2 requires of the certificates that sign a CPL, a Sidecar Composition Map (2020) and a Packing List (§6.10, §7.3): 2006 for ST 2067-2:2013 and 2016, 2017 for 2020. Checked, from the certificates in KeyInfo: X.509 version 3, sha256WithRSAEncryption, 2048-bit RSA keys with exponent 65537, serial numbers of at most 64 bits, the encoding of validity dates (§5.2), the required extensions, BasicConstraints and KeyUsage for each certificate's role (§5.2), the names: dnQualifier as the key's thumbprint, OrganizationName, OrganizationUnitName and CommonName with roles, no CountryName (§5.3), unknown critical extensions, the AuthorityKeyIdentifier naming the issuer and each validity period within the issuer's (§6.2). Not checked: whether the root is trusted, whether a certificate or key was revoked, validity at a given time and uniqueness of serial numbers and names, which the files do not show. A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted.",
     },
     Row {
         doc: "ST 377-1",

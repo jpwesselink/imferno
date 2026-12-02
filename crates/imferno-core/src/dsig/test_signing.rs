@@ -12,10 +12,24 @@ pub const ROOT_CERT: &str = include_str!("../../tests/fixtures/dsig/test-only-ro
 pub const OTHER_CERT: &str = include_str!("../../tests/fixtures/dsig/test-only-other.cert.pem");
 const SIGNER_KEY: &str = include_str!("../../tests/fixtures/dsig/test-only-signer.key.pem");
 
-/// The issuer of the signer and root certificates, in RFC 2253 form.
-pub const ROOT_DN: &str =
-    "dnQualifier=dGVzdCByb290IGNhIGRucQ=,CN=.root.test-only,OU=test.imferno,O=imferno test";
-pub const SIGNER_SERIAL: &str = "123456789012345678901234567890";
+pub const SAME_NAME_ROOT_CERT: &str =
+    include_str!("../../tests/fixtures/dsig/test-only-same-name-root.cert.pem");
+pub const BAD_KEY_CERT: &str = include_str!("../../tests/fixtures/dsig/test-only-bad-key.cert.pem");
+pub const BAD_NAMES_CERT: &str =
+    include_str!("../../tests/fixtures/dsig/test-only-bad-names.cert.pem");
+pub const BAD_CA_CERT: &str = include_str!("../../tests/fixtures/dsig/test-only-bad-ca.cert.pem");
+
+/// The certificate of a PEM file.
+pub fn cert(pem: &str) -> super::x509::Cert {
+    super::x509::Cert::from_base64(&pem_body(pem)).expect("certificate")
+}
+
+/// The issuer of the signer and root certificates, in RFC 2253 form (the
+/// dnQualifier is the root key's thumbprint, so it changes with the keys).
+pub fn root_dn() -> String {
+    cert(ROOT_CERT).subject().to_string()
+}
+pub const SIGNER_SERIAL: &str = "1234567890123456789";
 pub const ROOT_SERIAL: &str = "4097";
 pub const OTHER_DN: &str = "CN=other.test-only,O=imferno test";
 pub const OTHER_SERIAL: &str = "7";
@@ -43,7 +57,7 @@ pub fn x509_data(issuer: &str, serial: &str, cert_pem: Option<&str>) -> String {
 pub fn signer() -> String {
     format!(
         "<Signer>{}</Signer>",
-        x509_data(ROOT_DN, SIGNER_SERIAL, None)
+        x509_data(&root_dn(), SIGNER_SERIAL, None)
     )
 }
 
@@ -51,8 +65,8 @@ pub fn signer() -> String {
 pub fn key_info() -> String {
     format!(
         "<ds:KeyInfo>{}{}</ds:KeyInfo>",
-        x509_data(ROOT_DN, SIGNER_SERIAL, Some(SIGNER_CERT)),
-        x509_data(ROOT_DN, ROOT_SERIAL, Some(ROOT_CERT))
+        x509_data(&root_dn(), SIGNER_SERIAL, Some(SIGNER_CERT)),
+        x509_data(&root_dn(), ROOT_SERIAL, Some(ROOT_CERT))
     )
 }
 

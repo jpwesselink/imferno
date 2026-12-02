@@ -4,15 +4,21 @@
 //! [`read`] reads their form as written (which elements are present, how
 //! many, which algorithm URIs they name, the values they carry);
 //! [`form_findings`] checks that form against the constraints ST 429-8
-//! §5.10 and ST 2067-2 §6.9 place on it; [`verify::verify`] verifies the
-//! signature: the digest of the document, the signature value and the
-//! certificates of `KeyInfo`.
+//! §5.10 and ST 2067-2 §6.9 place on it; [`verify::verify_all`] verifies
+//! the signature: the digest of the document, the signature value and the
+//! certificates of `KeyInfo`; [`profile`] checks those certificates against
+//! the ST 430-2 certificate profile. A verified signature shows that the
+//! document is unchanged and its certificates consistent, not that the
+//! signer is trusted.
 
 pub(crate) mod c14n;
+pub(crate) mod profile;
 #[cfg(test)]
 pub(crate) mod test_signing;
 pub(crate) mod verify;
 pub(crate) mod x509;
+
+use c14n::DSIG_NS;
 
 /// One `Reference` of `Signature/SignedInfo`.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -66,6 +72,9 @@ pub(crate) struct DsigForm {
     pub signature_value: Option<String>,
     /// The number of `Signature` children of the root.
     pub signatures: usize,
+    /// A `Signature` child of the root outside the XML Signature
+    /// namespace: not a signature, so neither read nor verified.
+    pub foreign_signature: bool,
     /// Elements nest deeper than [`MAX_DEPTH`]: reading stopped there, so
     /// the form is incomplete and was not validated.
     pub too_deep: bool,
@@ -85,16 +94,21 @@ impl DsigForm {
 }
 
 /// Read the form of the Signer and Signature children of the root element
-/// of `xml`, by local name (any prefix). Reading stops at the first XML
-/// error, or where elements nest deeper than [`MAX_DEPTH`]
-/// ([`DsigForm::too_deep`]); what was read up to there is returned.
+/// of `xml`. `Signature` and the elements below it count only in the XML
+/// Signature namespace ([`DSIG_NS`]), as canonicalization and verification
+/// see them; a `Signature` child of the root in another namespace sets
+/// [`DsigForm::foreign_signature`] only. `Signer` (in the namespace of the
+/// document) and the elements below it are read by local name. Attributes
+/// are read without a prefix only. Reading stops at the first XML error, or
+/// where elements nest deeper than [`MAX_DEPTH`] ([`DsigForm::too_deep`]);
+/// what was read up to there is returned.
 pub(crate) fn read(xml: &str) -> DsigForm {
     use quick_xml::events::{BytesStart, Event};
 
     fn attr(e: &BytesStart<'_>, name: &str) -> Option<String> {
         e.attributes()
             .flatten()
-            .find(|a| a.key.local_name().as_ref() == name)
+            .find(|a| a.key.as_ref() == name)
             .and_then(|a| {
                 a.normalized_value(quick_xml::XmlVersion::Implicit1_0)
                     .ok()
@@ -104,8 +118,12 @@ pub(crate) fn read(xml: &str) -> DsigForm {
 
     let mut form = DsigForm::default();
     let mut reader = quick_xml::Reader::from_str(xml);
-    // The open elements down to [`MATCHED_DEPTH`]; `depth` counts them all.
-    let mut path: Vec<String> = Vec::new();
+    // The namespace bindings of the open elements of `path`: deeper
+    // elements cannot change the namespace of an element that is read.
+    let mut ns = c14n::ElementNs::default();
+    // The open elements down to [`MATCHED_DEPTH`], each its local name and
+    // whether it is in the XML Signature namespace; `depth` counts them all.
+    let mut path: Vec<(String, bool)> = Vec::new();
     let mut depth = 0usize;
     // The text element being read, at which depth, and its text so far.
     let mut capture: Option<(Field, usize, String)> = None;
@@ -120,7 +138,10 @@ pub(crate) fn read(xml: &str) -> DsigForm {
                     }
                 }
                 depth = depth.saturating_sub(1);
-                path.truncate(depth.min(MATCHED_DEPTH));
+                while path.len() > depth.min(MATCHED_DEPTH) {
+                    path.pop();
+                    ns.close();
+                }
                 continue;
             }
             Ok(Event::Text(t)) => {
@@ -157,17 +178,31 @@ pub(crate) fn read(xml: &str) -> DsigForm {
         if level > MATCHED_DEPTH {
             continue;
         }
+        let in_dsig = match ns.open(&e) {
+            Ok(uri) => uri == DSIG_NS,
+            Err(_) => return form,
+        };
+        if !opens {
+            ns.close();
+        }
         let local = e.local_name().as_ref().to_string();
-        // The path below the root, with this element last.
+        // The path below the root, with this element last. Outside the
+        // Signer, an element not in the XML Signature namespace is named
+        // "~", which matches nothing.
+        let in_signer = path
+            .get(1)
+            .map_or(local == "Signer", |(n, _)| n == "Signer");
         let below: Vec<&str> = path
             .iter()
             .skip(1)
-            .map(String::as_str)
-            .chain([local.as_str()])
+            .map(|(n, d)| (n.as_str(), *d))
+            .chain([(local.as_str(), in_dsig)])
+            .map(|(n, d)| if d || in_signer { n } else { "~" })
             .collect();
         if !path.is_empty() {
             match below.as_slice() {
                 ["Signer"] => form.signer = true,
+                ["~"] if path.len() == 1 && local == "Signature" => form.foreign_signature = true,
                 ["Signature"] => {
                     form.signature = true;
                     form.signatures += 1;
@@ -242,8 +277,37 @@ pub(crate) fn read(xml: &str) -> DsigForm {
             }
         }
         if opens {
-            path.push(local);
+            path.push((local, in_dsig));
         }
+    }
+}
+
+/// Run the signature code on untrusted input, discarding the results: the
+/// form, verification and ST 430-2 profile of `data` as a signed XML
+/// document, `data` as an RFC 2253 name, and `data` as a DER certificate
+/// (checked against itself). For the fuzz targets: none of it may panic.
+#[doc(hidden)]
+pub fn fuzz(data: &[u8]) {
+    use base64::Engine;
+    if let Ok(cert) =
+        x509::Cert::from_base64(&base64::engine::general_purpose::STANDARD.encode(data))
+    {
+        let _ = profile::cert_findings(&cert, Some(&cert), 0, profile::Edition::V2006);
+        let _ = profile::cert_findings(&cert, Some(&cert), 1, profile::Edition::V2017);
+        let _ = cert.signed_by(&cert);
+        let _ = x509::names_equal(cert.subject(), cert.issuer());
+    }
+    let Ok(text) = std::str::from_utf8(data) else {
+        return;
+    };
+    if let Ok(dn) = x509::parse_rfc2253(text) {
+        let _ = x509::dn_matches(&dn, &x509_cert::name::Name::default());
+    }
+    let form = read(text);
+    let _ = form_findings(&form, "the document", verify::SHA256, "SHA-256");
+    let outcome = verify::verify_all(text, &form);
+    for scope in [profile::Scope::SigningCertificate, profile::Scope::Chain] {
+        let _ = profile::check(&outcome, scope, profile::Edition::V2017);
     }
 }
 
@@ -501,6 +565,47 @@ mod tests {
     }
 
     #[test]
+    fn only_signatures_in_the_dsig_namespace_count() {
+        // No namespace, another namespace, the document's namespace.
+        for sig in [
+            "<Signature><SignedInfo/></Signature>",
+            "<x:Signature xmlns:x=\"urn:x\"><x:SignedInfo/></x:Signature>",
+        ] {
+            let f = read(&format!("<Root><Signer/>{sig}</Root>"));
+            assert!(f.signer && !f.signature && f.foreign_signature, "{sig}");
+            assert_eq!(f.signatures, 0);
+        }
+        let f =
+            read("<Root xmlns=\"urn:pkl\"><Signer/><Signature><SignedInfo/></Signature></Root>");
+        assert!(!f.signature && f.foreign_signature);
+        // The XML Signature namespace as the default namespace.
+        let f = read(&format!(
+            "<Root xmlns=\"urn:pkl\"><Signer/><Signature xmlns=\"{DSIG_NS}\"><KeyInfo/>\
+             <SignedInfo><SignatureMethod Algorithm=\"a\"/></SignedInfo></Signature></Root>"
+        ));
+        assert!(f.signature && !f.foreign_signature && f.key_info);
+        assert_eq!(f.signature_method, [Some("a".to_string())]);
+        // Below a ds:Signature, only ds elements count.
+        let f = read(&format!(
+            "<Root xmlns:ds=\"{DSIG_NS}\"><ds:Signature><KeyInfo/><ds:SignedInfo>\
+             <SignatureMethod Algorithm=\"a\"/></ds:SignedInfo></ds:Signature></Root>"
+        ));
+        assert!(f.signature && !f.key_info && f.signature_method.is_empty());
+    }
+
+    #[test]
+    fn attributes_are_read_without_a_prefix_only() {
+        let f = read(&format!(
+            "<Root xmlns:ds=\"{DSIG_NS}\"><ds:Signature><ds:SignedInfo><ds:Reference ds:URI=\"x\">\
+             <ds:DigestMethod x:Algorithm=\"a\" xmlns:x=\"urn:x\"/></ds:Reference>\
+             </ds:SignedInfo></ds:Signature></Root>"
+        ));
+        assert_eq!(f.references.len(), 1);
+        assert_eq!(f.references[0].uri, None);
+        assert_eq!(f.references[0].digest_methods, [None]);
+    }
+
+    #[test]
     fn deep_nesting_stops_reading_quickly() {
         let n = 200_000;
         let xml = format!(
@@ -514,7 +619,7 @@ mod tests {
 
         // Nesting up to the limit is read to the end.
         let ok = format!(
-            "<Root><Signer>{}{}</Signer><Signature/></Root>",
+            "<Root><Signer>{}{}</Signer><Signature xmlns=\"{DSIG_NS}\"/></Root>",
             "<a>".repeat(MAX_DEPTH - 2),
             "</a>".repeat(MAX_DEPTH - 2)
         );

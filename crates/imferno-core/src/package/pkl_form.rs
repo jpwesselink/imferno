@@ -11,6 +11,7 @@ use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::st429_8::{self, St429_8Edition};
 use crate::diagnostics::rule::Rule;
 use crate::diagnostics::ValidationIssue;
+use crate::dsig::profile::Scope;
 use crate::dsig::verify::{self, Finding, SHA1};
 use crate::dsig::{DsigForm, FormKind};
 
@@ -61,9 +62,10 @@ pub(crate) fn issues(xml: &str, pkl: &PackingList, path: &str) -> Vec<Validation
         out.push(issue);
     };
     let mut not_verified = Vec::new();
+    let mut profile = Vec::new();
     if !form.too_deep {
         signature_issues(&form, &name, &mut add);
-        verification_issues(xml, &form, &name, &mut add, &mut not_verified);
+        verification_issues(xml, &form, &name, &mut add, &mut not_verified, &mut profile);
     }
     for asset in &pkl.asset_list.assets {
         let ty = asset.mime_type.to_string();
@@ -75,6 +77,11 @@ pub(crate) fn issues(xml: &str, pkl: &PackingList, path: &str) -> Vec<Validation
             );
         }
     }
+    out.extend(
+        profile
+            .into_iter()
+            .map(|i| i.with_file(path).with_context("pkl_id", pkl.id.to_string())),
+    );
     if !not_verified.is_empty() {
         out.push(
             ValidationIssue::from_rule(
@@ -147,8 +154,29 @@ fn verification_issues(
     name: &str,
     add: &mut impl FnMut(&'static Rule<St429_8Edition>, String, String),
     not_verified: &mut Vec<String>,
+    profile: &mut Vec<ValidationIssue>,
 ) {
-    for finding in verify::verify(xml, f) {
+    let outcome = verify::verify_all(xml, f);
+    // ST 2067-2 §7.3 (2013), §7.3.2 (2016, 2020): the certificates of the
+    // signer's chain conform to ST 430-2. The package's edition is not
+    // known yet: the findings are made for each, and the package report
+    // keeps those of its own.
+    use crate::catalogue::st2067_2::St2067_2Edition;
+    for imf in [
+        St2067_2Edition::V2013,
+        St2067_2Edition::V2016,
+        St2067_2Edition::V2020,
+    ] {
+        match crate::dsig::profile::issues(&outcome, Scope::Chain, imf, "Packing List") {
+            Ok(issues) => profile.extend(issues),
+            Err(why) => {
+                if f.signature && imf == St2067_2Edition::V2013 {
+                    not_verified.push(why);
+                }
+            }
+        }
+    }
+    for finding in outcome.findings {
         let (rule, message, detail): (&'static Rule<St429_8Edition>, String, String) = match finding
         {
             Finding::DigestMismatch(d) => (
@@ -389,6 +417,91 @@ mod tests {
         assert_eq!(
             codes(&xml.replace("<ds:SignatureValue>", "<ds:SignatureValue>AAAA")),
             ["ST429-8:2007:5.10/SignatureValueInvalid"]
+        );
+    }
+
+    /// A Signature outside the XML Signature namespace is no signature:
+    /// the Signer has none, and nothing is reported as changed.
+    #[test]
+    fn a_signature_outside_the_dsig_namespace_is_not_verified() {
+        let xml = include_str!("../../tests/fixtures/dsig/signed-pkl.xml")
+            .replace("<ds:Signature>", "<Signature xmlns=\"urn:other\">")
+            .replace("</ds:Signature>", "</Signature>");
+        let pkl = crate::assetmap::parse_pkl(&xml).expect("PKL parses");
+        let found = issues(&xml, &pkl, "PKL.xml");
+        let codes: Vec<&str> = found.iter().map(|i| i.code.as_str()).collect();
+        assert_eq!(
+            codes,
+            [
+                "ST429-8:2007:5.9/SignerWithoutSignature",
+                "IMFERNO:Package/SignatureNotValidated"
+            ]
+        );
+        assert!(found[1]
+            .detail
+            .as_deref()
+            .is_some_and(|d| d.contains("Signature is not in the XML Signature namespace")));
+    }
+
+    /// The certificates of the signer's chain are checked against ST 430-2
+    /// once per ST 2067-2 edition, each with its clause and the ST 430-2
+    /// edition it references.
+    #[test]
+    fn the_signer_chain_is_checked_against_st_430_2() {
+        use crate::dsig::test_signing::*;
+        let serial = cert(BAD_KEY_CERT).serial();
+        let unsigned = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<PackingList xmlns="{NS_2016}" xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+  <Id>{PKL_ID}</Id><IssueDate>2024-01-01T00:00:00+00:00</IssueDate><Issuer>t</Issuer><Creator>t</Creator>
+  <AssetList><Asset><Id>urn:uuid:00000000-0000-0000-0000-0000000000b1</Id><Hash>2jmj7l5rSw0yVb/vlWAYkK/YBwk=</Hash><Size>1</Size><Type>text/xml</Type><HashAlgorithm Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/></Asset></AssetList>
+  <Signer>{}</Signer>{}
+</PackingList>"#,
+            x509_data(&root_dn(), &serial, None),
+            signature(
+                SHA1,
+                RSA_SHA256,
+                &format!(
+                    "<ds:KeyInfo>{}{}</ds:KeyInfo>",
+                    x509_data(&root_dn(), &serial, Some(BAD_KEY_CERT)),
+                    x509_data(&root_dn(), ROOT_SERIAL, Some(ROOT_CERT))
+                )
+            )
+        );
+        let xml = sign(&unsigned);
+        let pkl = crate::assetmap::parse_pkl(&xml).expect("PKL parses");
+        let key: Vec<(String, String, String)> = issues(&xml, &pkl, "PKL.xml")
+            .into_iter()
+            .filter(|i| i.code.ends_with("/CertificatePublicKey"))
+            .map(|i| {
+                (
+                    i.code,
+                    i.context["certificate_profile_of"].clone(),
+                    i.context[crate::dsig::profile::FOR_EDITION].clone(),
+                )
+            })
+            .collect();
+        let row =
+            |code: &str, of: &str, ed: &str| (code.to_string(), of.to_string(), ed.to_string());
+        assert_eq!(
+            key,
+            [
+                row(
+                    "ST430-2:2006:5.2/CertificatePublicKey",
+                    "ST 2067-2:2013 §7.3",
+                    "2013"
+                ),
+                row(
+                    "ST430-2:2006:5.2/CertificatePublicKey",
+                    "ST 2067-2:2016 §7.3.2",
+                    "2016"
+                ),
+                row(
+                    "ST430-2:2017:5.2/CertificatePublicKey",
+                    "ST 2067-2:2020 §7.3.2",
+                    "2020"
+                ),
+            ]
         );
     }
 

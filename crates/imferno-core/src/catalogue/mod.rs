@@ -26,6 +26,7 @@ pub mod st377_1;
 pub mod st377_4;
 pub mod st429_8;
 pub mod st429_9;
+pub mod st430_2;
 pub mod xsd;
 
 use crate::diagnostics::rule::{AnyRule, Edition, RuleInfo, Spec};
@@ -60,12 +61,13 @@ impl Edition for crate::validation::App2EEdition {
 }
 
 /// The rule tables of every spec, in catalogue order.
-pub fn tables() -> [(Spec, &'static [&'static dyn AnyRule]); 21] {
+pub fn tables() -> [(Spec, &'static [&'static dyn AnyRule]); 22] {
     [
         (Spec::St377_1, st377_1::ALL),
         (Spec::St377_4, st377_4::ALL),
         (Spec::St429_8, st429_8::ALL),
         (Spec::St429_9, st429_9::ALL),
+        (Spec::St430_2, st430_2::ALL),
         (Spec::St2067_2, st2067_2::ALL),
         (Spec::St2067_3, st2067_3::ALL),
         (Spec::St2067_5, st2067_5::ALL),

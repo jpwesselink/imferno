@@ -12,9 +12,12 @@
 //! `X509IssuerSerial` names the certificate of its `X509Data`, the
 //! `Signer` names the certificate that signed, and the certificates make
 //! up the chain from that certificate to a self-signed root, each signed
-//! by the next. Whether that root is trusted, whether a certificate was
-//! revoked or valid at signing time, and the ST 430-2 certificate profile
-//! are not checked.
+//! by the next. The ST 430-2 certificate profile of those certificates is
+//! checked in [`super::profile`]. Whether that root is trusted, and whether
+//! a certificate was revoked or valid at signing time, cannot be seen in
+//! the files and are not checked: a verified signature shows that the
+//! document is unchanged and that its certificates are consistent with
+//! each other, not that the signer is trusted.
 //!
 //! Supported: canonicalization C14N 1.0 (with or without comments),
 //! digests SHA-1 and SHA-256, signature methods RSA-SHA256 and RSA-SHA1
@@ -69,20 +72,60 @@ fn b64(text: &str) -> Option<Vec<u8>> {
         .ok()
 }
 
-/// Verify the signature of the document `xml`, whose form is `form`.
-/// Nothing for a document without a `Signature` or one whose form could
-/// not be read to the end (reported elsewhere).
+/// What verification found, with the certificates of `KeyInfo` and the
+/// signer's chain among them, for the profile checks of
+/// [`super::profile`].
+pub(crate) struct Outcome {
+    pub findings: Vec<Finding>,
+    /// The certificates of `KeyInfo` that could be read, each with the
+    /// number of its `X509Data` (from 1).
+    pub certs: Vec<(usize, Cert)>,
+    /// The signer's certificate and its issuers up to the root (or as far
+    /// as `KeyInfo` holds them), as indices into `certs`; empty when the
+    /// signer's certificate is not known.
+    pub chain: Vec<usize>,
+    /// Why `chain` is empty, when it is.
+    pub no_chain: Option<String>,
+}
+
+/// The findings of [`verify_all`].
+#[cfg(test)]
 pub(crate) fn verify(xml: &str, form: &DsigForm) -> Vec<Finding> {
+    verify_all(xml, form).findings
+}
+
+/// Verify the signature of the document `xml`, whose form is `form`,
+/// keeping the certificates and the signer's chain. No findings for a
+/// document without a `Signature` (but one outside the XML Signature
+/// namespace) or one whose form could not be read to the end (reported
+/// elsewhere).
+pub(crate) fn verify_all(xml: &str, form: &DsigForm) -> Outcome {
     let mut out = Vec::new();
-    if !form.signature || form.too_deep {
-        return out;
+    let mut certs: Vec<(usize, Cert)> = Vec::new();
+    let done = |findings, certs, why: &str| Outcome {
+        findings,
+        certs,
+        chain: Vec::new(),
+        no_chain: Some(why.to_string()),
+    };
+    if form.too_deep {
+        return done(out, certs, "the document was not read to the end");
+    }
+    if !form.signature {
+        if form.foreign_signature {
+            out.push(Finding::NotVerified(format!(
+                "Signature is not in the XML Signature namespace ({})",
+                c14n::DSIG_NS
+            )));
+        }
+        return done(out, certs, "there is no XML Signature");
     }
     if form.signatures > 1 {
         out.push(Finding::NotVerified(format!(
             "the root element has {} Signature elements",
             form.signatures
         )));
-        return out;
+        return done(out, certs, "there is more than one Signature");
     }
 
     // The certificates of KeyInfo, and whether each X509IssuerSerial
@@ -92,9 +135,8 @@ pub(crate) fn verify(xml: &str, form: &DsigForm) -> Vec<Finding> {
             "KeyInfo holds {} X509Data elements; imferno reads at most {MAX_CERTIFICATES}",
             form.key_info_x509.len()
         )));
-        return out;
+        return done(out, certs, "KeyInfo holds too many certificates");
     }
-    let mut certs: Vec<(usize, Cert)> = Vec::new();
     for (i, x) in form.key_info_x509.iter().enumerate() {
         let n = i + 1;
         let Some(text) = &x.certificate else { continue };
@@ -147,20 +189,20 @@ pub(crate) fn verify(xml: &str, form: &DsigForm) -> Vec<Finding> {
         }
     }
 
-    // Algorithms.
-    let mut supported = true;
-    let mut unsupported = |what: String| {
-        out.push(Finding::NotVerified(what));
-        supported = false;
-    };
+    // Algorithms. The digest of the document needs a supported Reference;
+    // the SignatureValue also a supported canonicalization and
+    // SignatureMethod.
+    let mut can_sign = true;
+    let mut can_digest = true;
     let with_comments = match form.canonicalization.as_slice() {
         [Some(a)] if a == C14N => false,
         [Some(a)] if a == C14N_COMMENTS => true,
         other => {
-            unsupported(format!(
+            out.push(Finding::NotVerified(format!(
                 "the CanonicalizationMethod {} is not one imferno supports",
                 algos(other)
-            ));
+            )));
+            can_sign = false;
             false
         }
     };
@@ -168,27 +210,30 @@ pub(crate) fn verify(xml: &str, form: &DsigForm) -> Vec<Finding> {
         [Some(a)] if a == RSA_SHA256 => Some(Hash::Sha256),
         [Some(a)] if a == RSA_SHA1 => Some(Hash::Sha1),
         other => {
-            unsupported(format!(
+            out.push(Finding::NotVerified(format!(
                 "the SignatureMethod {} is not one imferno supports",
                 algos(other)
-            ));
+            )));
             None
         }
     };
     let reference = match form.references.as_slice() {
         [r] => Some(r),
         refs => {
-            unsupported(format!(
+            out.push(Finding::NotVerified(format!(
                 "SignedInfo has {} Reference elements; imferno verifies one",
                 refs.len()
-            ));
+            )));
             None
         }
     };
     let mut digest_hash = None;
     if let Some(r) = reference {
         if r.uri.as_deref() != Some("") {
-            unsupported("the Reference does not have URI=\"\"".into());
+            out.push(Finding::NotVerified(
+                "the Reference does not have URI=\"\"".into(),
+            ));
+            can_digest = false;
         }
         let transforms_ok = match r.transforms.as_slice() {
             [Some(t)] => t == ENVELOPED,
@@ -196,71 +241,109 @@ pub(crate) fn verify(xml: &str, form: &DsigForm) -> Vec<Finding> {
             _ => false,
         };
         if !transforms_ok {
-            unsupported(format!(
+            out.push(Finding::NotVerified(format!(
                 "the Reference transforms {} are not the enveloped-signature transform",
                 algos(&r.transforms)
-            ));
+            )));
+            can_digest = false;
         }
         digest_hash = match r.digest_methods.as_slice() {
             [Some(a)] if a == SHA1 => Some(Hash::Sha1),
             [Some(a)] if a == SHA256 => Some(Hash::Sha256),
             other => {
-                unsupported(format!(
+                out.push(Finding::NotVerified(format!(
                     "the DigestMethod {} is not one imferno supports",
                     algos(other)
-                ));
+                )));
                 None
             }
         };
     }
-    if !supported {
-        return out;
-    }
-    let (Some(reference), Some(digest_hash), Some(sig_hash)) = (reference, digest_hash, sig_hash)
-    else {
-        return out;
-    };
+    // Core validation verifies the SignatureValue only after the
+    // Reference.
+    can_sign &= can_digest && digest_hash.is_some();
+    let reference = reference.filter(|_| can_digest);
 
-    // 1. Reference validation.
-    match c14n::document_without_signature(xml) {
-        Ok(canonical) => {
-            let actual = digest_hash.digest(&canonical);
-            let expected = reference.digest_value.as_deref().and_then(b64);
-            if expected.as_deref() != Some(actual.as_slice()) {
-                let b = base64::engine::general_purpose::STANDARD.encode(&actual);
-                out.push(Finding::DigestMismatch(format!(
-                    "DigestValue {}; the document digests to {b}",
-                    reference.digest_value.as_deref().unwrap_or("(none)")
-                )));
+    // 1. Reference validation, whenever the Reference is supported, also
+    // when the SignatureMethod is not: a changed document is reported.
+    if let (Some(reference), Some(digest_hash)) = (reference, digest_hash) {
+        match c14n::document_without_signature(xml) {
+            Ok(canonical) => {
+                let actual = digest_hash.digest(&canonical);
+                let expected = reference.digest_value.as_deref().and_then(b64);
+                if expected.as_deref() != Some(actual.as_slice()) {
+                    let b = base64::engine::general_purpose::STANDARD.encode(&actual);
+                    out.push(Finding::DigestMismatch(format!(
+                        "DigestValue {}; the document digests to {b}",
+                        reference.digest_value.as_deref().unwrap_or("(none)")
+                    )));
+                }
             }
-        }
-        Err(e) => {
-            // The SignedInfo is read from the same text: it would fail
-            // the same way.
-            out.push(not_canonical("document", &e));
-            return out;
+            Err(e) => {
+                // The SignedInfo is read from the same text: it would fail
+                // the same way.
+                out.push(not_canonical("document", &e));
+                can_sign = false;
+            }
         }
     }
 
     // 2. Signature validation.
+    let signing = match sig_hash.filter(|_| can_sign) {
+        Some(sig_hash) => {
+            signature_validation(xml, form, with_comments, sig_hash, &certs, named, &mut out)
+        }
+        None => None,
+    };
+
+    // 3. The chain of the signing certificate (or of the one the Signer
+    // names, when none verified or the signature could not be checked).
+    let mut chain = Vec::new();
+    let no_chain = match signing.or(named) {
+        Some(start) => {
+            chain = chain_findings(&certs, start, &mut out);
+            None
+        }
+        None if certs.is_empty() => Some("KeyInfo carries no certificate that could be read".into()),
+        None => Some("the signer's certificate is not known: the Signer names none of KeyInfo and no certificate verified the signature".into()),
+    };
+    Outcome {
+        findings: out,
+        certs,
+        chain,
+        no_chain,
+    }
+}
+
+/// Check the `SignatureValue`; the index in `certs` of the certificate
+/// whose key verifies it.
+fn signature_validation(
+    xml: &str,
+    form: &DsigForm,
+    with_comments: bool,
+    sig_hash: Hash,
+    certs: &[(usize, Cert)],
+    named: Option<usize>,
+    out: &mut Vec<Finding>,
+) -> Option<usize> {
     let signed_info = match c14n::signed_info(xml, with_comments) {
         Ok(s) => s,
         Err(e) => {
             out.push(not_canonical("SignedInfo", &e));
-            return out;
+            return None;
         }
     };
     let Some(sig) = form.signature_value.as_deref().and_then(b64) else {
         out.push(Finding::SignatureValueInvalid(
             "the SignatureValue is not base64 text".into(),
         ));
-        return out;
+        return None;
     };
     if certs.is_empty() {
         out.push(Finding::NotVerified(
             "KeyInfo carries no X.509 certificate to verify the signature with".into(),
         ));
-        return out;
+        return None;
     }
     let verifies = |c: &Cert| -> Result<bool, String> {
         let key = c.rsa_key()?;
@@ -296,7 +379,6 @@ pub(crate) fn verify(xml: &str, form: &DsigForm) -> Vec<Finding> {
                 "no certificate of KeyInfo has a key imferno verifies with ({})",
                 key_errors.join("; ")
             )));
-            return out;
         }
         (None, _) => {
             let with = match named {
@@ -309,13 +391,7 @@ pub(crate) fn verify(xml: &str, form: &DsigForm) -> Vec<Finding> {
         }
         _ => {}
     }
-
-    // 3. The chain of the signing certificate (or of the one the Signer
-    // names, when none verified).
-    if let Some(start) = signing.or(named) {
-        chain_findings(&certs, start, &mut out);
-    }
-    out
+    signing
 }
 
 /// What is wrong with an `X509IssuerSerial` (`name`, `serial`) for
@@ -352,12 +428,15 @@ fn issuer_serial_problem(
 }
 
 /// Walk from certificate `start` up to a self-signed root, through the
-/// certificates of `certs`, checking each signature.
-fn chain_findings(certs: &[(usize, Cert)], start: usize, out: &mut Vec<Finding>) {
+/// certificates of `certs`, checking each signature; the certificates
+/// walked, as indices into `certs`. The issuer of a certificate is a
+/// certificate whose subject is its issuer name and whose key verifies its
+/// signature; of several with that subject (a renewed issuer keeps its
+/// name), those whose key its AuthorityKeyIdentifier names are tried first.
+fn chain_findings(certs: &[(usize, Cert)], start: usize, out: &mut Vec<Finding>) -> Vec<usize> {
     let mut cur = start;
-    let mut seen = vec![false; certs.len()];
+    let mut chain = vec![start];
     loop {
-        seen[cur] = true;
         let c = &certs[cur].1;
         if x509::names_equal(c.issuer(), c.subject()) {
             match c.signed_by(c) {
@@ -371,44 +450,56 @@ fn chain_findings(certs: &[(usize, Cert)], start: usize, out: &mut Vec<Finding>)
                     c.subject_text()
                 ))),
             }
-            return;
+            return chain;
         }
-        let Some(issuer) = certs
-            .iter()
-            .position(|(_, i)| x509::names_equal(i.subject(), c.issuer()))
-        else {
+        let mut candidates: Vec<usize> = (0..certs.len())
+            .filter(|&i| i != cur && x509::names_equal(certs[i].1.subject(), c.issuer()))
+            .collect();
+        if candidates.is_empty() {
             out.push(Finding::ChainIncomplete(format!(
                 "KeyInfo has no certificate of '{}', the issuer of '{}'",
                 c.issuer(),
                 c.subject_text()
             )));
-            return;
-        };
-        match c.signed_by(&certs[issuer].1) {
-            Ok(true) => {}
-            Ok(false) => {
-                out.push(Finding::ChainIncomplete(format!(
+            return chain;
+        }
+        candidates.sort_by_key(|&i| c.authority_key_names(&certs[i].1) != Some(true));
+        let mut issuer = None;
+        let mut error = None;
+        for &i in &candidates {
+            match c.signed_by(&certs[i].1) {
+                Ok(true) => {
+                    issuer = Some(i);
+                    break;
+                }
+                Ok(false) => {}
+                Err(e) => {
+                    error.get_or_insert(e);
+                }
+            }
+        }
+        let Some(issuer) = issuer else {
+            match error {
+                Some(e) => out.push(Finding::NotVerified(format!(
+                    "the signature of certificate '{}' was not checked: {e}",
+                    c.subject_text()
+                ))),
+                None => out.push(Finding::ChainIncomplete(format!(
                     "certificate '{}' is not signed by the key of '{}', the certificate of its \
                      issuer in KeyInfo",
                     c.subject_text(),
-                    certs[issuer].1.subject_text()
-                )));
-                return;
+                    certs[candidates[0]].1.subject_text()
+                ))),
             }
-            Err(e) => {
-                out.push(Finding::NotVerified(format!(
-                    "the signature of certificate '{}' was not checked: {e}",
-                    c.subject_text()
-                )));
-                return;
-            }
-        }
-        if seen[issuer] {
+            return chain;
+        };
+        if chain.contains(&issuer) {
             out.push(Finding::ChainIncomplete(
                 "the certificates of KeyInfo issue each other in a loop".into(),
             ));
-            return;
+            return chain;
         }
+        chain.push(issuer);
         cur = issuer;
     }
 }

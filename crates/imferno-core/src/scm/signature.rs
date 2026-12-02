@@ -1,13 +1,16 @@
 //! Verification of the Signature of a Sidecar Composition Map (ST 2067-9
 //! §7.2.4, §7.2.5). ST 2067-9 constrains neither the algorithms nor the
 //! certificate chain, so only whether the signature verifies and whether
-//! the Signer names the signing certificate are reported; see
+//! the Signer names the signing certificate are reported, and (ST 2067-2:2020
+//! §6.10) the ST 430-2 profile of the signing certificate; see
 //! [`crate::dsig::verify`].
 
 use super::SidecarCompositionMap;
 use crate::catalogue::imferno::{self, ImfernoEdition};
+use crate::catalogue::st2067_2::St2067_2Edition;
 use crate::catalogue::st2067_9::{self, St2067_9Edition};
 use crate::diagnostics::ValidationIssue;
+use crate::dsig::profile::Scope;
 use crate::dsig::verify::{self, Finding};
 
 /// The signature findings of the SCM `scm` with source `xml`, at `path`.
@@ -25,7 +28,25 @@ pub(crate) fn issues(xml: &str, scm: &SidecarCompositionMap, path: &str) -> Vec<
             crate::dsig::MAX_DEPTH
         ));
     }
-    for finding in verify::verify(xml, &form) {
+    let outcome = verify::verify_all(xml, &form);
+    // ST 2067-2:2020 §6.10: the certificate that signed an SCM conforms
+    // to ST 430-2. The 2013 and 2016 editions do not say so; the finding
+    // is kept only for a package of the 2020 edition.
+    match crate::dsig::profile::issues(
+        &outcome,
+        Scope::SigningCertificate,
+        St2067_2Edition::V2020,
+        "Sidecar Composition Map",
+    ) {
+        Ok(issues) => out.extend(
+            issues
+                .into_iter()
+                .map(|i| i.with_file(path).with_context("scm_id", scm.id.to_string())),
+        ),
+        Err(why) if form.signature => not_verified.push(why),
+        Err(_) => {}
+    }
+    for finding in outcome.findings {
         let (rule, message, detail) = match finding {
             Finding::DigestMismatch(d) => (
                 &st2067_9::SignatureDigestMismatch,
@@ -105,6 +126,48 @@ mod tests {
     }
 
     #[test]
+    fn a_non_conforming_signing_certificate_is_reported() {
+        // The Signer names the bad-key certificate, which KeyInfo holds
+        // with the root. The test key is not its key, so the signature does
+        // not verify, and the certificate the Signer names is the one
+        // checked.
+        let s = format!(
+            "<Signer>{}</Signer>",
+            x509_data(&root_dn(), ROOT_SERIAL, None)
+        );
+        let ki = format!(
+            "<ds:KeyInfo>{}{}</ds:KeyInfo>",
+            x509_data(&root_dn(), "1", Some(BAD_KEY_CERT)),
+            x509_data(&root_dn(), ROOT_SERIAL, Some(ROOT_CERT))
+        );
+        let sig = signature(SHA256, RSA_SHA256, &ki);
+        let xml = scm(&format!(
+            "{}{sig}",
+            s.replace(ROOT_SERIAL, &cert(BAD_KEY_CERT).serial())
+        ));
+        let c = codes(&xml);
+        for want in [
+            "ST430-2:2017:5.2/CertificateSignatureAlgorithm",
+            "ST430-2:2017:5.2/CertificatePublicKey",
+            "ST430-2:2017:5.2/CertificateSerialNumber",
+            "ST430-2:2017:6.2/CertificateValidityNotNested",
+        ] {
+            assert!(c.iter().any(|c| c == want), "{want} not in {c:?}");
+        }
+        let issue = super::issues(&xml, &crate::scm::parse_scm(&xml).unwrap(), "SCM.xml")
+            .into_iter()
+            .find(|i| i.code.ends_with("/CertificatePublicKey"))
+            .unwrap();
+        assert_eq!(
+            issue
+                .context
+                .get("certificate_profile_of")
+                .map(String::as_str),
+            Some("ST 2067-2:2020 §6.10")
+        );
+    }
+
+    #[test]
     fn scm_signatures_are_verified() {
         let xml = scm(&signer_and_signature());
         assert_eq!(codes(&xml), Vec::<String>::new());
@@ -113,19 +176,29 @@ mod tests {
             codes(&changed),
             ["ST2067-9:2018:7.2.5/SignatureDigestMismatch"]
         );
-        let s = format!("<Signer>{}</Signer>", x509_data(ROOT_DN, ROOT_SERIAL, None));
+        let s = format!(
+            "<Signer>{}</Signer>",
+            x509_data(&root_dn(), ROOT_SERIAL, None)
+        );
         let xml = scm(&format!("{s}{}", signature(SHA1, RSA_SHA1, &key_info())));
         assert_eq!(
             codes(&xml),
             ["ST2067-9:2018:7.2.4/SignerNotSigningCertificate"]
         );
+        // The signature method is not supported: the certificate the
+        // Signer names (the root) is taken as the signer's, and as a
+        // signing certificate it breaks ST 430-2 (ST 2067-2:2020 §6.10).
         let unsupported = xml.replace(RSA_SHA1, "urn:other");
         let c = codes(&unsupported);
         assert!(
             c.iter().all(|c| c.ends_with("/SignatureNotValidated")
-                || c.ends_with("/SignerNotSigningCertificate")),
+                || c.ends_with("/SignerNotSigningCertificate")
+                || c.starts_with("ST430-2:2017:")),
             "{c:?}"
         );
+        assert!(c
+            .iter()
+            .any(|c| c == "ST430-2:2017:5.2/CertificateKeyUsage"));
         assert!(c.iter().any(|c| c.ends_with("/SignatureNotValidated")));
     }
 }

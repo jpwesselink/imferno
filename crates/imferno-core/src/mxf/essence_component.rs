@@ -120,6 +120,12 @@ pub struct HeaderFacts {
     static_tracks: usize,
     /// An ISXD Data Essence Descriptor is present.
     isxd: bool,
+    /// The DM Framework of each DM Segment: the element name of its set, or
+    /// `None` when the set is not in the SMPTE registers imferno reads the
+    /// header metadata with (RegXML leaves the element empty).
+    dm_frameworks: Vec<Option<String>>,
+    /// The Preface DescriptiveSchemes labels.
+    dm_schemes: Vec<String>,
 }
 
 impl HeaderFacts {
@@ -186,7 +192,15 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
             "Identification" if parent == "IdentificationList" => out.identifications += 1,
             "MPEGVideoDescriptor" => out.mpeg.push(Vec::new()),
             "ISXDDataEssenceDescriptor" => out.isxd = true,
+            "DescriptiveFrameworkObject" if parent == "DescriptiveMarker" => {
+                out.dm_frameworks.push(None);
+            }
             _ => {}
+        }
+        if parent == "DescriptiveFrameworkObject" {
+            if let Some(f) = out.dm_frameworks.last_mut() {
+                f.get_or_insert_with(|| name.to_string());
+            }
         }
         if parent == "MPEGVideoDescriptor" {
             if let Some(items) = out.mpeg.last_mut() {
@@ -274,6 +288,18 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                     "AUID" if parent == "EssenceContainers" && up(&stack, 1) == "Preface" => {
                         out.labels.push(value);
                     }
+                    "AUID" if parent == "DescriptiveSchemes" && up(&stack, 1) == "Preface" => {
+                        out.dm_schemes.push(value);
+                    }
+                    // A reference to a set the file does not hold is written
+                    // as the UUID: not a framework of an unknown scheme.
+                    "DescriptiveFrameworkObject"
+                        if parent == "DescriptiveMarker" && !value.is_empty() =>
+                    {
+                        if out.dm_frameworks.last().is_some_and(Option::is_none) {
+                            out.dm_frameworks.pop();
+                        }
+                    }
                     "EditRate" if parent.ends_with("Track") => {
                         if let Some(t) = track.as_mut() {
                             t.edit_rate = Some(value);
@@ -349,6 +375,33 @@ fn rational(s: &str) -> Option<(u64, u64)> {
 /// multiple wrappings labels and for labels that do not give it.
 fn wrapping(container: &str) -> Option<Wrapping> {
     crate::mxf::partitions::wrapping(&crate::mxf::audio_mca::parse_ul_bytes(container)?)
+}
+
+/// DM Framework sets of the public SMPTE schemes §5.4.1 leaves out: DMS-1
+/// (ST 380), the cryptographic framework (ST 429-6), the text-based
+/// framework (RP 2057) and the EIDR framework. Any other framework is of a
+/// private or application-defined scheme.
+const PUBLIC_FRAMEWORKS: &[&str] = &[
+    "DescriptiveFramework",
+    "ProductionFramework",
+    "ClipFramework",
+    "SceneFramework",
+    "DMS1Framework",
+    "ProductionClipFramework",
+    "CryptographicFramework",
+    "TextBasedFramework",
+    "EIDRFramework",
+];
+
+/// A DM scheme label of one of [`PUBLIC_FRAMEWORKS`]: DMS-1
+/// (060e2b34.0401010x.0d010401.01), cryptographic (.02), text-based (.04)
+/// and EIDR (.05).
+fn is_public_scheme(label: &str) -> bool {
+    crate::mxf::audio_mca::parse_ul_bytes(label).is_some_and(|ul| {
+        ul[..4] == [0x06, 0x0e, 0x2b, 0x34]
+            && ul[8..12] == [0x0d, 0x01, 0x04, 0x01]
+            && matches!(ul[12], 0x01 | 0x02 | 0x04 | 0x05)
+    })
 }
 
 /// The Broadcast Wave (0206) or AES3 (0207) Generic Container mapping:
@@ -690,6 +743,38 @@ fn check(facts: &HeaderFacts, path: &Path, ed: St2067_5Edition) -> Vec<Validatio
                 "{} Static Track(s) in the header metadata; static metadata should be on an \
                  Event Track lasting the whole file",
                 facts.static_tracks
+            ),
+        );
+    }
+
+    // §5.4.1 Private and application-defined descriptive metadata schemes.
+    let mut private: Vec<&str> = facts
+        .dm_frameworks
+        .iter()
+        .filter_map(|f| match f.as_deref() {
+            None => Some("a set not in the SMPTE registers"),
+            Some(name) if !PUBLIC_FRAMEWORKS.contains(&name) => Some(name),
+            Some(_) => None,
+        })
+        .collect();
+    private.sort_unstable();
+    private.dedup();
+    let listed = facts.dm_schemes.iter().any(|s| !is_public_scheme(s));
+    if !private.is_empty() && !listed {
+        add(
+            &st2067_5::DescriptiveSchemeNotListed,
+            "This MXF file carries descriptive metadata of a private or application-defined scheme that its Preface does not list.".into(),
+            format!(
+                "DM Segment framework(s): {}; Preface DescriptiveSchemes: {}",
+                private.join(", "),
+                if facts.dm_schemes.is_empty() {
+                    "empty or absent".to_string()
+                } else {
+                    format!(
+                        "{} (labels of the public SMPTE schemes only)",
+                        facts.dm_schemes.join(", ")
+                    )
+                }
             ),
         );
     }
@@ -1154,6 +1239,70 @@ mod tests {
             ..Doc::default()
         };
         assert_eq!(d.codes(), Vec::<String>::new());
+    }
+
+    /// §5.4.1: a DM Segment on an event track of the file package with the
+    /// given framework, and the Preface DescriptiveSchemes `schemes`.
+    fn dm_doc(framework: &str, schemes: &[&str]) -> Doc {
+        let auids: String = schemes
+            .iter()
+            .map(|s| format!("<r2:AUID>{s}</r2:AUID>"))
+            .collect();
+        let dm = "urn:smpte:ul:060e2b34.04010101.01030201.10000000";
+        Doc {
+            preface: format!(
+                "{IDENTIFICATION}<r1:DescriptiveSchemes>{auids}</r1:DescriptiveSchemes>"
+            ),
+            fp_tracks: track(PICTURE, "24/1")
+                + &format!(
+                    "<r0:EventTrack><r1:TrackID>3</r1:TrackID><r1:TrackSegment><r0:Sequence>\
+                     <r1:ComponentDataDefinition>{dm}</r1:ComponentDataDefinition>\
+                     <r1:ComponentObjects><r0:DescriptiveMarker>\
+                     <r1:ComponentDataDefinition>{dm}</r1:ComponentDataDefinition>\
+                     <r1:DescriptiveFrameworkObject>{framework}</r1:DescriptiveFrameworkObject>\
+                     </r0:DescriptiveMarker></r1:ComponentObjects></r0:Sequence></r1:TrackSegment>\
+                     <r1:EventTrackEditRate>24/1</r1:EventTrackEditRate></r0:EventTrack>"
+                ),
+            ..Doc::default()
+        }
+    }
+
+    /// §5.4.1: a private scheme (a framework set the registers do not
+    /// know, which RegXML leaves empty) or an application-defined one has
+    /// to be listed in the Preface; DMS-1 and the other public SMPTE
+    /// schemes are left out. Both editions.
+    #[test]
+    fn private_descriptive_schemes_are_listed_in_the_preface() {
+        const DMS1: &str = "urn:smpte:ul:060e2b34.04010101.0d010401.01010100";
+        const PRIVATE: &str = "urn:smpte:ul:060e2b34.0401010c.0e0b0101.01000000";
+        for (ed, code) in [
+            (
+                St2067_5Edition::V2013,
+                "ST2067-5:2013:5.4.1/DescriptiveSchemeNotListed",
+            ),
+            (
+                St2067_5Edition::V2020,
+                "ST2067-5:2020:5.4.1/DescriptiveSchemeNotListed",
+            ),
+        ] {
+            assert_eq!(dm_doc("", &[]).codes_of(ed), [code]);
+            assert_eq!(
+                dm_doc("<r0:DM_AS_11_Core_Framework/>", &[DMS1]).codes_of(ed),
+                [code]
+            );
+            assert!(dm_doc("", &[PRIVATE]).codes_of(ed).is_empty());
+            assert!(dm_doc("", &[DMS1, PRIVATE]).codes_of(ed).is_empty());
+            assert!(dm_doc("<r0:ProductionFramework/>", &[])
+                .codes_of(ed)
+                .is_empty());
+            assert!(dm_doc("<r0:CryptographicFramework/>", &[])
+                .codes_of(ed)
+                .is_empty());
+            // A reference to a set the file does not hold is no framework.
+            assert!(dm_doc("urn:uuid:6c4ee1b4-4dc7-4b62-9c1d-6b2d3a6a0c11", &[])
+                .codes_of(ed)
+                .is_empty());
+        }
     }
 
     #[test]

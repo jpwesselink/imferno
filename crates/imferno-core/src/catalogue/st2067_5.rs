@@ -153,7 +153,7 @@ rule!(
     ClipWrappedPartitions, Container, Shall, "5.1.5",
     "Clip wrapped files shall have a header partition, one body partition with an index table, one body partition with clip wrapped essence and a footer partition (§5.1.5, Figure 1).",
     "A clip-wrapped audio track file whose essence is spread over two body partitions.",
-    "Checked: a footer partition, the essence in exactly one body partition, and no more than one other body partition (the one with the index table). Where the index table sits (a body partition before the essence, after it, or the footer) follows the index_strategy_clip shim parameter, which the application sets (ST 2067-2 has the index follow the essence), so its place is not checked here. A clip-wrapped file is one whose essence container label names a clip-wrapped mapping, told per mapping as the SMPTE Labels register names it (for most mappings byte 15 02h; the IMF IAB label 021d0101 is clip-wrapped although its byte 15 is 01h)."
+    "Checked: a footer partition, the essence in exactly one body partition, the index table in a body partition of its own (an index table only in the footer partition is reported), and no more than one other body partition. Whether the index body partition comes before or after the essence follows the index_strategy_clip shim parameter, which the application sets (ST 2067-2 has the index follow the essence: IndexPartitionNotFollowing). A clip-wrapped file is one whose essence container label names a clip-wrapped mapping, told per mapping as the SMPTE Labels register names it (for most mappings byte 15 02h; the IMF IAB label 021d0101 is clip-wrapped although its byte 15 is 01h), or a timed text file (mapping 0213), which ST 429-5 has clip-wrapped. A file without index table is IndexTablesIncomplete."
 );
 
 rule!(
@@ -241,7 +241,7 @@ rule!(
     PcmAudioNotClipWrapped, Audio, Shall, "5.1.8",
     "PCM audio files shall be clip-wrapped (§5.1.8).",
     "A WAVE audio track file whose essence container label is the frame-wrapped Broadcast Wave mapping 060e2b34.04010101.0d010301.02060100.",
-    "Checked on the essence container labels of the header partition pack: a Broadcast Wave or AES3 mapping label (0206) has to name a clip-wrapped mapping (byte 15 02h for Broadcast Wave, 04h for AES3). Other sound essence containers are not checked; some IMF plug-ins define frame-wrapped ones."
+    "Checked on the essence container labels of the header partition pack: a Broadcast Wave or AES3 mapping label (0206) has to name a clip-wrapped mapping (byte 15 02h for Broadcast Wave, 04h for AES3). Sound essence in more than one essence element, whatever its label, is AudioEssenceNotClipWrapped."
 );
 
 rule!(
@@ -321,6 +321,10 @@ pub static ALL: &[&dyn AnyRule] = &[
     &AncDescriptorMissing,
     &GenerationIdNotResolved,
     &StaticTrackMetadata,
+    &DescriptiveSchemeNotListed,
+    &AudioEssenceNotClipWrapped,
+    &DataNotClipOrFrameWrapped,
+    &AudioIndexNotVariable,
 ];
 
 rule!(
@@ -336,7 +340,7 @@ rule!(
     EssenceElementTypesMixed, Container, Shall, "5.1.3",
     "Only one type of essence element shall be present (i.e. data, audio, picture or compound) in the essence container (§5.1.3).",
     "A track file whose essence partition holds GC Picture elements (060e2b34.01020101.0d010301.15...) and GC Sound elements (060e2b34.01020101.0d010301.16...).",
-    "The keys of all essence elements in the essence partitions are read (not their values). The type is byte 13 of a Generic Container element key (060e2b34.01xxxxxx.0d010301.tt): 05h and 15h picture, 06h and 16h sound, 07h and 17h data, 18h compound. System items, fill and keys of other forms (encrypted triplets, plug-in element keys) are not counted; the essence key inside an encrypted triplet is not read."
+    "The keys of all essence elements in the essence partitions are read (not their values). The type is byte 13 of a Generic Container element key (060e2b34.01xxxxxx.0d010301.tt): 05h and 15h picture, 06h and 16h sound, 07h and 17h data, 18h compound. For an encrypted triplet (ST 429-6) the Source Key it carries, the key of the plaintext element, is read. System items, fill and keys of other forms (plug-in element keys) are not counted."
 );
 
 rule!(
@@ -352,7 +356,7 @@ rule!(
     DurationNotAccurate, Container, Shall, "5.3",
     "Known duration values shall be accurately signaled; SourceClip durations use the same rule as Sequences (§5.3, header metadata constraints).",
     "A frame-wrapped JPEG 2000 track file whose file package picture Sequence has Duration 1440 while its index tables index 1438 edit units.",
-    "The Durations of the Sequences on the Timeline Tracks of the top-level file package (essence and timecode tracks) are compared with the edit units the index tables give, for the tracks whose edit rate is the index edit rate: for frame-wrapped essence with index entries, the edit units indexed (Index Start Position plus the number of index entries, the highest over the segments); for clip-wrapped uncompressed PCM audio (the Broadcast Wave and AES3 mappings) with a constant EditUnitByteCount, the length of the essence element divided by it. Frame wrapping is told from the essence container label per mapping, as the SMPTE Labels register names it (for JPEG 2000 the FU, I1, I2 and P1 labels). Other essence is not compared: a clip-wrapped timed text or data element is indexed as one edit unit, and the timed text mapping (0213) does not give the wrapping in byte 15. The material package is not compared, as it may play a part of the file package. The Durations of the SourceClips of a Sequence are tied to it by ST 377-1 Annex B.9 (SequenceDurationMismatch). A Duration of -1 is DurationUnknown."
+    "The Durations of the Sequences on the Timeline Tracks of the top-level file package (essence and timecode tracks) are compared with the edit units the index tables give, for the tracks whose edit rate is the index edit rate: for frame-wrapped essence with index entries, the edit units indexed (Index Start Position plus the number of index entries, the highest over the segments); for frame-wrapped essence with a constant EditUnitByteCount, the number of essence elements when each is EditUnitByteCount bytes long; for clip-wrapped uncompressed PCM audio (the Broadcast Wave and AES3 mappings) with a constant EditUnitByteCount, the length of the essence element divided by it. Frame wrapping is told from the essence container label per mapping, as the SMPTE Labels register names it (for JPEG 2000 the FU, I1, I2 and P1 labels). Other essence is not compared: a clip-wrapped timed text or data element is indexed as one edit unit, and the timed text mapping (0213) does not give the wrapping in byte 15. The material package is not compared, as it may play a part of the file package. The Durations of the SourceClips of a Sequence are tied to it by ST 377-1 Annex B.9 (SequenceDurationMismatch). A Duration of -1 is DurationUnknown."
 );
 
 rule!(
@@ -401,4 +405,36 @@ rule!(
     "Metadata may be present on a static track, but this is discouraged: static metadata should be placed on an event track with the duration of the file (§5.3, header metadata constraints).",
     "A top-level file package with a Static Track whose Sequence holds a DM Segment.",
     "Reported for each package with a Static Track. Not reported in ISXD Track Files: ST 2067-202 places the Text-Based frameworks of their static XML documents on a Static Track."
+);
+
+rule!(
+    /// A private or application-defined descriptive metadata scheme is not listed in the Preface.
+    DescriptiveSchemeNotListed, Metadata, Shall, "5.4.1",
+    "When present, private, application-defined metadata schemes, and extensions to SMPTE ST 380 DMS-1-based schemes, shall be identified in the preface (§5.4.1).",
+    "A DM Segment whose DM Framework is a set of a private scheme, in a file whose Preface DescriptiveSchemes batch is empty.",
+    "Checked on the DM Framework of every DM Segment of the header metadata. A framework is taken as one of a private or application-defined scheme when its set is not in the SMPTE registers imferno reads the header metadata with, or is registered for a scheme other than DMS-1 (ST 380), the cryptographic framework (ST 429-6), the text-based framework (RP 2057) and the EIDR framework. The Preface DescriptiveSchemes batch then has to hold a label other than those of these public schemes (060e2b34.0401010x.0d010401.01, .02, .04 and .05). Which label names which private scheme cannot be told. An extension to DMS-1 is not recognised: the items and sets it adds are not in the registers and are left out of the header metadata imferno reads."
+);
+
+rule!(
+    /// Audio essence is not clip-wrapped.
+    AudioEssenceNotClipWrapped, Audio, Shall, "5.1.1",
+    "An IMF Essence Component shall be clip wrapped for audio essence, per the designated GC (§5.1.1 item 4).",
+    "An IAB track file whose essence partition holds one GC Sound element per frame.",
+    "Told from the essence: a clip-wrapped file holds all of its essence in one essence element. Reported when the essence elements are Generic Container sound elements (key byte 13 06h or 16h, also inside an encrypted triplet) and there is more than one of them. PCM audio whose essence container label names a frame-wrapped mapping is PcmAudioNotClipWrapped instead."
+);
+
+rule!(
+    /// Data essence is neither clip-wrapped nor frame-wrapped.
+    DataNotClipOrFrameWrapped, Container, Shall, "5.1.1",
+    "An IMF Essence Component shall be clip wrapped or frame wrapped for data essence, per the designated GC (§5.1.1 item 5).",
+    "A data track file with 2 400 GC Data elements whose index tables index 1 200 edit units.",
+    "Told from the essence: clip-wrapped data is one essence element; frame-wrapped data is one essence element per edit unit. Reported when the essence elements are Generic Container data elements (key byte 13 07h or 17h, also inside an encrypted triplet), there is more than one of them, and their number differs from the edit units the index tables index (the index entries of a variable bit rate index; for a constant bit rate index, every element has to be EditUnitByteCount bytes long, key and length included). Not checked without an index table."
+);
+
+rule!(
+    /// Variable bit rate audio has a constant bit rate index table.
+    AudioIndexNotVariable, Audio, Shall, "5.1.8",
+    "Variable bitrate audio files shall have a variable bitrate (VBR) index table (§5.1.8).",
+    "A clip-wrapped IAB track file whose index table gives an EditUnitByteCount of 2000 for 240 edit units while its essence element is 431 655 bytes long.",
+    "Audio is taken as variable bit rate when an index table that claims a constant bit rate (an EditUnitByteCount above 0, no index entries) does not fit the essence: for clip-wrapped audio (one essence element), the element is not EditUnitByteCount times the edit units the index table segments give (when they give their duration) or not a multiple of it; for frame-wrapped audio, an element is not EditUnitByteCount bytes long, key and length included. Uncompressed PCM audio is constant bit rate and is left out (AudioIndexNotCalculated). Audio whose index table carries index entries has a variable bit rate index table."
 );

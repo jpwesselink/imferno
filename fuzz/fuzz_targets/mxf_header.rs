@@ -3,9 +3,11 @@
 //! huge allocations come from. The partition layout checks (RIP, partition
 //! packs, index table segments) and the essence readers of the plug-in
 //! checks read the same kind of fields, as do the ST 2067-5 partition
-//! checks (the index tables against the durations among them) and the ACES
+//! checks (the index tables against the durations, the essence element
+//! walk with the Source Key of encrypted triplets among them) and the ACES
 //! Target Frame walkers (TIFF directories, PNG chunks).
-//! The header metadata checks of ST 2067-5 get the bytes as RegXML.
+//! The header metadata checks of ST 2067-5 (descriptive metadata frameworks
+//! and schemes among them) get the bytes as RegXML.
 #![no_main]
 
 use std::io::Cursor;

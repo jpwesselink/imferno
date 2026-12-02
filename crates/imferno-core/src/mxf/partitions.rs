@@ -582,6 +582,14 @@ fn clip_wrapped(ecs: &[[u8; 16]]) -> bool {
     ecs.iter().any(|u| wrapping(u) == Some(Wrapping::Clip))
 }
 
+/// Whether the essence container ULs name the timed text mapping (0213),
+/// which ST 429-5 has clip-wrapped.
+fn timed_text(ecs: &[[u8; 16]]) -> bool {
+    ecs.iter().any(|u| {
+        u[..4] == [0x06, 0x0e, 0x2b, 0x34] && u[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x13]
+    })
+}
+
 /// Whether the essence container ULs name uncompressed PCM audio: the
 /// Broadcast Wave (0206) or AES3 (0207) Generic Container mappings.
 fn pcm_audio(ecs: &[[u8; 16]]) -> bool {
@@ -712,14 +720,73 @@ pub fn generic_streams<R: Read + Seek>(r: &mut R) -> Option<Vec<GenericStream>> 
     Some(out)
 }
 
-/// The types of the Generic Container essence elements in the essence
-/// partitions (ST 379-1 key byte 13, the 1xh and 0xh forms taken as one):
-/// 05h picture, 06h sound, 07h data, 08h compound, in that order. Only the
-/// keys are read. `None` when an item runs past its partition or there are
-/// more than [`MAX_ESSENCE_KLVS`] items.
-fn essence_item_types<R: Read + Seek>(r: &mut R, packs: &[Pack]) -> Option<Vec<u8>> {
+/// One essence element of the essence partitions, as [`essence_elements`]
+/// reads it.
+#[derive(Debug, Clone, Copy)]
+struct Element {
+    /// The type of a Generic Container element (ST 379-1 key byte 13, the
+    /// 1xh and 0xh forms taken as one): 05h picture, 06h sound, 07h data,
+    /// 08h compound. For an encrypted triplet (ST 429-6), the type of the
+    /// plaintext element its Source Key names. `None` for keys of other
+    /// forms.
+    ty: Option<u8>,
+    /// Bytes of key, length and value.
+    total: u64,
+    /// Bytes of the value.
+    len: u64,
+}
+
+/// The type an essence element key names (see [`Element::ty`]).
+fn element_type(key: &[u8; 16]) -> Option<u8> {
+    if key[..5] != [0x06, 0x0e, 0x2b, 0x34, 0x01] || key[8..12] != [0x0d, 0x01, 0x03, 0x01] {
+        return None;
+    }
+    match key[12] {
+        0x05 | 0x15 => Some(0x05),
+        0x06 | 0x16 => Some(0x06),
+        0x07 | 0x17 => Some(0x07),
+        0x18 => Some(0x08),
+        _ => None,
+    }
+}
+
+/// Whether `key` is that of an encrypted triplet (ST 429-6,
+/// 060e2b34.02040101.0d010301.027e0100, any version).
+fn is_encrypted_triplet_key(key: &[u8; 16]) -> bool {
+    key[..5] == [0x06, 0x0e, 0x2b, 0x34, 0x02] && key[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x7e]
+}
+
+/// The Source Key of the encrypted triplet whose value starts at `at` and
+/// is `len` bytes long: its third item, after the Context ID and the
+/// Plaintext Offset (ST 429-6). Each item is BER-length prefixed.
+fn triplet_source_key<R: Read + Seek>(r: &mut R, at: u64, len: u64) -> Option<[u8; 16]> {
+    r.seek(SeekFrom::Start(at)).ok()?;
+    let mut used = 0u64;
+    for _ in 0..2 {
+        let (n, size) = read_ber(r)?;
+        if n > 64 {
+            return None;
+        }
+        r.seek(SeekFrom::Current(i64::try_from(n).ok()?)).ok()?;
+        used = used.checked_add(size)?.checked_add(n)?;
+    }
+    let (n, size) = read_ber(r)?;
+    if n != 16 || used.checked_add(size)?.checked_add(16)? > len {
+        return None;
+    }
+    let mut key = [0u8; 16];
+    r.read_exact(&mut key).ok()?;
+    Some(key)
+}
+
+/// The essence elements in the essence partitions, in file order, fill
+/// items, system items and the Random Index Pack left out. Only keys,
+/// lengths and the Source Key of encrypted triplets are read. `None` when
+/// an item runs past its partition or there are more than
+/// [`MAX_ESSENCE_KLVS`] items.
+fn essence_elements<R: Read + Seek>(r: &mut R, packs: &[Pack]) -> Option<Vec<Element>> {
     let file_len = r.seek(SeekFrom::End(0)).ok()?;
-    let mut types: Vec<u8> = Vec::new();
+    let mut out: Vec<Element> = Vec::new();
     let mut items = 0usize;
     for (i, p) in packs.iter().enumerate() {
         if !p.has_essence() {
@@ -745,36 +812,46 @@ fn essence_item_types<R: Read + Seek>(r: &mut R, packs: &[Pack]) -> Option<Vec<u
             {
                 break;
             }
-            if key[..5] == [0x06, 0x0e, 0x2b, 0x34, 0x01] && key[8..12] == [0x0d, 0x01, 0x03, 0x01]
-            {
-                let t = match key[12] {
-                    0x05 | 0x15 => Some(0x05),
-                    0x06 | 0x16 => Some(0x06),
-                    0x07 | 0x17 => Some(0x07),
-                    0x18 => Some(0x08),
-                    _ => None,
-                };
-                if let Some(t) = t.filter(|t| !types.contains(t)) {
-                    types.push(t);
-                }
-            }
-            let next = pos.checked_add(16 + len_size)?.checked_add(len)?;
+            let value_at = pos.checked_add(16 + len_size)?;
+            let next = value_at.checked_add(len)?;
             if next > end {
                 return None;
+            }
+            if !is_fill_key(&key) && !is_system_item_key(&key) {
+                let ty = if is_encrypted_triplet_key(&key) {
+                    triplet_source_key(r, value_at, len).and_then(|k| element_type(&k))
+                } else {
+                    element_type(&key)
+                };
+                out.push(Element {
+                    ty,
+                    total: next - pos,
+                    len,
+                });
             }
             pos = next;
         }
     }
+    Some(out)
+}
+
+/// The types of the essence elements (see [`Element::ty`]), sorted, each
+/// once.
+fn element_types(elements: &[Element]) -> Vec<u8> {
+    let mut types: Vec<u8> = elements.iter().filter_map(|e| e.ty).collect();
     types.sort_unstable();
-    Some(types)
+    types.dedup();
+    types
 }
 
 /// The edit units the index tables of the Track File `r` reads index, and
 /// the index edit rate, where the essence gives them without being decoded:
 /// frame-wrapped essence with index entries (Index Start Position plus the
-/// entries, the highest over the segments) and clip-wrapped uncompressed
-/// PCM audio with a constant EditUnitByteCount (the length of its essence
-/// element divided by it). `None` for other essence, when the segments
+/// entries, the highest over the segments), frame-wrapped essence with a
+/// constant EditUnitByteCount (the number of its elements, when each is
+/// EditUnitByteCount bytes long) and clip-wrapped uncompressed PCM audio
+/// with a constant EditUnitByteCount (the length of its essence element
+/// divided by it). `None` for other essence, when the segments
 /// disagree on the edit rate, or when the partitions or index tables cannot
 /// be read.
 pub fn indexed_edit_units<R: Read + Seek>(r: &mut R) -> Option<(i64, (i64, i64))> {
@@ -809,6 +886,19 @@ pub fn indexed_edit_units<R: Read + Seek>(r: &mut R) -> Option<(i64, (i64, i64))
             .map(|s| s.start.saturating_add(s.offsets.len() as i64))
             .max()?;
         return Some((n, rate));
+    }
+    // Frame-wrapped constant bit rate essence: one element of
+    // EditUnitByteCount bytes per edit unit.
+    if frame_wrapped(labels) && !timed_text && !vbr && !cbr.is_empty() {
+        let eubc = u64::from(cbr[0]);
+        if cbr.iter().any(|n| u64::from(*n) != eubc) {
+            return None;
+        }
+        let elements = essence_elements(r, &l.packs)?;
+        if elements.is_empty() || elements.iter().any(|e| e.total != eubc) {
+            return None;
+        }
+        return Some((i64::try_from(elements.len()).ok()?, rate));
     }
     if clip_wrapped(labels) && pcm_audio(labels) && !vbr && !cbr.is_empty() {
         let eubc = u64::from(cbr[0]);
@@ -944,10 +1034,30 @@ pub fn check_essence_component<R: Read + Seek>(
         );
     }
 
-    // §5.1.5 clip-wrapped structure.
-    if clip_wrapped(&labels) {
+    // §5.1.5 clip-wrapped structure. Timed text is clip-wrapped (ST 429-5),
+    // although its label does not say so.
+    if clip_wrapped(&labels) || timed_text(&labels) {
         let bodies = l.packs.iter().filter(body).count();
         let mut wrong = Vec::new();
+        let index_body = l
+            .packs
+            .iter()
+            .zip(&holds_essence)
+            .any(|(p, e)| body(&p) && p.index_byte_count > 0 && !e);
+        if !index_body && !l.segments.is_empty() {
+            wrong.push(
+                if l.segments.iter().all(|s| {
+                    l.packs
+                        .iter()
+                        .any(|p| p.at == s.partition && p.kind == 0x04)
+                }) {
+                    "the index table is in the footer partition, not in a body partition"
+                        .to_string()
+                } else {
+                    "no body partition holds the index table on its own".to_string()
+                },
+            );
+        }
         if l.packs.last().is_none_or(|p| p.kind != 0x04) {
             wrong.push("no footer partition".to_string());
         }
@@ -1110,26 +1220,130 @@ pub fn check_essence_component<R: Read + Seek>(
     }
 
     // §5.1.3: one type of essence element.
-    if let Some(types) = essence_item_types(r, &l.packs) {
-        if types.len() > 1 {
-            add(
-                &st2067_5::EssenceElementTypesMixed,
-                "This track file holds essence elements of more than one type.",
+    let elements = essence_elements(r, &l.packs).unwrap_or_default();
+    let types = element_types(&elements);
+    if types.len() > 1 {
+        add(
+            &st2067_5::EssenceElementTypesMixed,
+            "This track file holds essence elements of more than one type.",
+            format!(
+                "the essence partitions hold {} elements; §5.1.3 allows one type of essence \
+                 element",
+                types
+                    .iter()
+                    .map(|t| match t {
+                        0x05 => "picture",
+                        0x06 => "sound",
+                        0x07 => "data",
+                        _ => "compound",
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        );
+    }
+    let only = |t: u8| types == [t];
+    let cbr_size = l
+        .segments
+        .iter()
+        .map(|s| s.edit_unit_byte_count)
+        .find(|n| *n > 0)
+        .map(u64::from);
+
+    // §5.1.1 item 4, §5.1.8: audio essence is clip-wrapped. PCM audio with
+    // a frame-wrapped label is PcmAudioNotClipWrapped (mxf::essence).
+    let pcm_frame_label = pcm_audio(&labels) && frame_wrapped(&labels);
+    if only(0x06) && elements.len() > 1 && !pcm_frame_label {
+        add(
+            &st2067_5::AudioEssenceNotClipWrapped,
+            "The audio of this track file is not clip-wrapped.",
+            format!(
+                "the essence is in {} sound elements; a clip-wrapped file holds it in one",
+                elements.len()
+            ),
+        );
+    }
+
+    // §5.1.1 item 5: data essence is clip-wrapped (one element) or
+    // frame-wrapped (one element per edit unit).
+    if only(0x07) && elements.len() > 1 {
+        let indexed = l
+            .segments
+            .iter()
+            .filter(|s| !s.offsets.is_empty())
+            .map(|s| s.start.saturating_add(s.offsets.len() as i64))
+            .max();
+        let wrong = match (vbr && !cbr, cbr_size) {
+            (true, _) => indexed
+                .filter(|n| u64::try_from(*n).ok() != Some(elements.len() as u64))
+                .map(|n| format!("the index tables index {n} edit units")),
+            (false, Some(size)) => elements.iter().find(|e| e.total != size).map(|e| {
                 format!(
-                    "the essence partitions hold {} elements; §5.1.3 allows one type of essence \
-                     element",
-                    types
-                        .iter()
-                        .map(|t| match t {
-                            0x05 => "picture",
-                            0x06 => "sound",
-                            0x07 => "data",
-                            _ => "compound",
-                        })
-                        .collect::<Vec<_>>()
-                        .join(", ")
+                    "an element is {} bytes long, key and length included, not the \
+                         EditUnitByteCount {size}",
+                    e.total
+                )
+            }),
+            (false, None) => None,
+        };
+        if let Some(wrong) = wrong {
+            add(
+                &st2067_5::DataNotClipOrFrameWrapped,
+                "The data essence of this track file is neither clip-wrapped nor frame-wrapped.",
+                format!(
+                    "the essence is in {} data elements and {wrong}; clip wrapping puts it in one \
+                     element, frame wrapping in one element per edit unit",
+                    elements.len()
                 ),
             );
+        }
+    }
+
+    // §5.1.8: variable bit rate audio has a variable bit rate index table.
+    // An index table that claims a constant bit rate has to fit the essence.
+    if only(0x06) && !pcm_audio(&labels) && !vbr {
+        if let Some(size) = cbr_size {
+            let wrong = if let [clip] = elements[..] {
+                // The edit units the segments give: the end of the last
+                // one (a segment repeated in the footer is counted once).
+                let total = l
+                    .segments
+                    .iter()
+                    .filter(|s| s.edit_unit_byte_count > 0 && s.duration > 0)
+                    .map(|s| s.start.saturating_add(s.duration))
+                    .max()
+                    .and_then(|n| u64::try_from(n).ok())
+                    .filter(|n| *n > 0);
+                match total.and_then(|n| n.checked_mul(size)) {
+                    Some(expected) if expected != clip.len => Some(format!(
+                        "the essence element is {} bytes long, not {expected} ({} edit units of \
+                         {size} bytes)",
+                        clip.len,
+                        expected / size
+                    )),
+                    None if !clip.len.is_multiple_of(size) => Some(format!(
+                        "the essence element is {} bytes long, not a multiple of the \
+                         EditUnitByteCount {size}",
+                        clip.len
+                    )),
+                    _ => None,
+                }
+            } else {
+                elements.iter().find(|e| e.total != size).map(|e| {
+                    format!(
+                        "an essence element is {} bytes long, key and length included, not the \
+                         EditUnitByteCount {size}",
+                        e.total
+                    )
+                })
+            };
+            if let Some(wrong) = wrong {
+                add(
+                    &st2067_5::AudioIndexNotVariable,
+                    "This audio track file has a constant bit rate index table, but its audio is not constant bit rate.",
+                    format!("the index table gives an EditUnitByteCount of {size}; {wrong}"),
+                );
+            }
         }
     }
 
@@ -1977,6 +2191,228 @@ mod tests {
         );
     }
 
+    /// A Generic Container element key of type `ty` (15h picture, 16h
+    /// sound, 17h data).
+    fn element_key(ty: u8) -> [u8; 16] {
+        let mut k = ESSENCE_KEY;
+        k[12] = ty;
+        k
+    }
+
+    /// `n` elements of type `ty` with `len`-byte values.
+    fn elements(ty: u8, n: usize, len: usize) -> Vec<u8> {
+        let mut out = Vec::new();
+        for _ in 0..n {
+            klv(&mut out, &element_key(ty), &vec![0; len]);
+        }
+        out
+    }
+
+    /// A constant bit rate index table segment at 24 fps.
+    fn cbr_segment(eubc: u32, duration: i64) -> Vec<u8> {
+        let mut v = Vec::new();
+        let mut item = |tag: u16, data: &[u8]| {
+            v.extend_from_slice(&tag.to_be_bytes());
+            v.extend_from_slice(&(data.len() as u16).to_be_bytes());
+            v.extend_from_slice(data);
+        };
+        item(0x3f0b, &[0, 0, 0, 24, 0, 0, 0, 1]);
+        item(0x3f0c, &0i64.to_be_bytes());
+        item(0x3f0d, &duration.to_be_bytes());
+        item(0x3f05, &eubc.to_be_bytes());
+        item(0x3f06, &1u32.to_be_bytes());
+        let mut out = Vec::new();
+        klv(&mut out, &INDEX_KEY, &v);
+        out
+    }
+
+    /// Header, one essence body partition, one index body partition after
+    /// it, footer.
+    fn clip_file(label: [u8; 16], essence: Vec<u8>, index: Vec<u8>) -> Vec<u8> {
+        file_with(
+            &[
+                part(0x02, 0, 0, vec![], vec![]),
+                part(0x03, 1, 0, vec![], essence),
+                part(0x03, 0, 0, index, vec![]),
+                part(0x04, 0, 0, vec![], vec![]),
+            ],
+            label,
+        )
+    }
+
+    const IAB: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x1d, 0x01,
+        0x01,
+    ];
+    const MGA_FRAME: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x25, 0x01,
+        0x00,
+    ];
+    const TIMED_TEXT: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0a, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x13, 0x01,
+        0x01,
+    ];
+    const V2013: St2067_5Edition = St2067_5Edition::V2013;
+    const V2020: St2067_5Edition = St2067_5Edition::V2020;
+
+    /// §5.1.1 item 4: audio essence is clip-wrapped, told from the essence
+    /// (one element), whatever the label. Both editions.
+    #[test]
+    fn st2067_5_audio_in_more_than_one_element_is_not_clip_wrapped() {
+        for (ed, code) in [
+            (V2013, "ST2067-5:2013:5.1.1/AudioEssenceNotClipWrapped"),
+            (V2020, "ST2067-5:2020:5.1.1/AudioEssenceNotClipWrapped"),
+        ] {
+            let one = clip_file(IAB, elements(0x16, 1, 30), segment(0, &[0]));
+            assert!(ec_codes_of(one, ed).is_empty());
+            let offsets: Vec<u64> = (0..3).map(|i| i * 50).collect();
+            let three = clip_file(IAB, elements(0x16, 3, 30), segment(0, &offsets));
+            assert_eq!(ec_codes_of(three, ed), [code]);
+        }
+    }
+
+    /// §5.1.1 item 5: data essence is one element (clip) or one element per
+    /// edit unit (frame). Both editions.
+    #[test]
+    fn st2067_5_data_is_clip_or_frame_wrapped() {
+        let frames_of = |n: usize, indexed: usize| {
+            let offsets: Vec<u64> = (0..indexed as u64).map(|i| i * FRAME).collect();
+            file(&[
+                part(0x02, 0, 0, vec![], vec![]),
+                part(0x03, 1, 0, vec![], elements(0x17, n, 1)),
+                part(0x03, 0, 0, segment(0, &offsets), vec![]),
+                part(0x04, 0, 0, vec![], vec![]),
+            ])
+        };
+        for (ed, code) in [
+            (V2013, "ST2067-5:2013:5.1.1/DataNotClipOrFrameWrapped"),
+            (V2020, "ST2067-5:2020:5.1.1/DataNotClipOrFrameWrapped"),
+        ] {
+            assert!(ec_codes_of(frames_of(4, 4), ed).is_empty());
+            assert_eq!(ec_codes_of(frames_of(4, 2), ed), [code]);
+            // A constant bit rate index: every element is one edit unit.
+            let cbr = |eubc: u32| {
+                ec_codes_of(
+                    clip_file(J2K_FRAME, elements(0x17, 3, 1), cbr_segment(eubc, 0)),
+                    ed,
+                )
+            };
+            assert!(cbr(21).is_empty());
+            assert_eq!(cbr(42), [code]);
+            // One element: clip-wrapped.
+            let one = clip_file(J2K_FRAME, elements(0x17, 1, 9), segment(0, &[0]));
+            assert!(ec_codes_of(one, ed).is_empty());
+        }
+    }
+
+    /// §5.1.8: audio whose constant bit rate index table does not fit the
+    /// essence is variable bit rate and needs a VBR index table. Both
+    /// editions.
+    #[test]
+    fn st2067_5_variable_bit_rate_audio_needs_a_vbr_index() {
+        for (ed, code) in [
+            (V2013, "ST2067-5:2013:5.1.8/AudioIndexNotVariable"),
+            (V2020, "ST2067-5:2020:5.1.8/AudioIndexNotVariable"),
+        ] {
+            let clip = |eubc: u32, duration: i64| {
+                ec_codes_of(
+                    clip_file(IAB, elements(0x16, 1, 10), cbr_segment(eubc, duration)),
+                    ed,
+                )
+            };
+            assert!(clip(5, 2).is_empty());
+            assert!(clip(5, 0).is_empty());
+            assert_eq!(clip(5, 3), [code]);
+            assert_eq!(clip(3, 0), [code]);
+            // Frame-wrapped: each element is one edit unit of EditUnitByteCount.
+            let mut essence = elements(0x16, 2, 1);
+            essence.extend(elements(0x16, 1, 2));
+            let codes = ec_codes_of(clip_file(MGA_FRAME, essence, cbr_segment(21, 3)), ed);
+            assert!(codes.iter().any(|c| c == code), "{codes:?}");
+            // A VBR index table is what variable bit rate audio needs.
+            let vbr = clip_file(IAB, elements(0x16, 1, 10), segment(0, &[0]));
+            assert!(ec_codes_of(vbr, ed).is_empty());
+        }
+        // PCM audio is constant bit rate (AudioIndexNotCalculated).
+        let pcm = clip_file(WAV_CLIP, elements(0x16, 1, 10), cbr_segment(3, 0));
+        assert!(ec_codes_of(pcm, V2020).is_empty());
+    }
+
+    /// §5.1.5: the index table of a clip-wrapped file is in a body partition
+    /// of its own, not in the footer; timed text is clip-wrapped (ST 429-5).
+    /// Both editions.
+    #[test]
+    fn st2067_5_clip_wrapped_index_sits_in_a_body_partition() {
+        let footer_index = |label| {
+            file_with(
+                &[
+                    part(0x02, 0, 0, vec![], vec![]),
+                    part(0x03, 1, 0, vec![], elements(0x17, 1, 9)),
+                    part(0x04, 0, 0, segment(0, &[0]), vec![]),
+                ],
+                label,
+            )
+        };
+        for (ed, code) in [
+            (V2013, "ST2067-5:2013:5.1.5/ClipWrappedPartitions"),
+            (V2020, "ST2067-5:2020:5.1.5/ClipWrappedPartitions"),
+        ] {
+            assert_eq!(ec_codes_of(footer_index(TIMED_TEXT), ed), [code]);
+            let in_body = clip_file(TIMED_TEXT, elements(0x17, 1, 9), segment(0, &[0]));
+            assert!(ec_codes_of(in_body, ed).is_empty());
+        }
+    }
+
+    /// §5.1.1 item 9 and §5.1.7: index tables that leave edit units out are
+    /// reported under the 2013 edition too.
+    #[test]
+    fn st2067_5_2013_incomplete_index_tables_are_reported() {
+        let mut parts = frame_layout(&[1440, 1440, 240]);
+        parts.remove(4);
+        assert_eq!(
+            ec_codes_of(file(&parts), V2013),
+            ["ST2067-5:2013:5.1.1/IndexTablesIncomplete"]
+        );
+    }
+
+    /// §5.1.3: the type of an encrypted element is that of the plaintext
+    /// element its Source Key names.
+    #[test]
+    fn st2067_5_encrypted_elements_are_typed_by_their_source_key() {
+        let triplet = |ty: u8| {
+            let mut v = Vec::new();
+            for item in [
+                &[7u8; 16][..],
+                &[0u8; 8][..],
+                &element_key(ty)[..],
+                &[0u8; 8][..],
+            ] {
+                v.push(0x83);
+                v.extend_from_slice(&(item.len() as u32).to_be_bytes()[1..]);
+                v.extend_from_slice(item);
+            }
+            let mut out = Vec::new();
+            let key = [
+                0x06, 0x0e, 0x2b, 0x34, 0x02, 0x04, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x7e,
+                0x01, 0x00,
+            ];
+            klv(&mut out, &key, &v);
+            out
+        };
+        let offsets: Vec<u64> = vec![0, 80];
+        for (ed, code) in [
+            (V2013, "ST2067-5:2013:5.1.3/EssenceElementTypesMixed"),
+            (V2020, "ST2067-5:2020:5.1.3/EssenceElementTypesMixed"),
+        ] {
+            let mixed = [triplet(0x15), triplet(0x16)].concat();
+            let codes = ec_codes_of(clip_file(J2K_FRAME, mixed, segment(0, &offsets)), ed);
+            assert!(codes.iter().any(|c| c == code), "{codes:?}");
+            let same = [triplet(0x15), triplet(0x15)].concat();
+            let codes = ec_codes_of(clip_file(J2K_FRAME, same, segment(0, &offsets)), ed);
+            assert!(codes.is_empty(), "{codes:?}");
+        }
+    }
+
     #[test]
     fn st2067_5_a_system_item_is_reported() {
         let system = [
@@ -2103,6 +2539,15 @@ mod tests {
         );
         // Not a whole number of edit units: not compared.
         assert_eq!(indexed_edit_units(&mut Cursor::new(clip(47))), None);
+        // Frame-wrapped constant bit rate essence: one element of
+        // EditUnitByteCount bytes per edit unit.
+        let frame_cbr =
+            |eubc: u32| clip_file(J2K_FRAME, elements(0x15, 5, 1), cbr_segment(eubc, 0));
+        assert_eq!(
+            indexed_edit_units(&mut Cursor::new(frame_cbr(21))),
+            Some((5, (24, 1)))
+        );
+        assert_eq!(indexed_edit_units(&mut Cursor::new(frame_cbr(30))), None);
     }
 
     #[test]

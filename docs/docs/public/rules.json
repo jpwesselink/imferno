@@ -3806,7 +3806,7 @@
             {
               "category": "Metadata",
               "code": "ST2067-5:2013:5.3.1/GenerationIdMissing",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1)."
             }
           ],
@@ -4051,7 +4051,7 @@
             {
               "category": "Metadata",
               "code": "ST2067-5:2020:5.3.1/GenerationIdMissing",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1)."
             }
           ],

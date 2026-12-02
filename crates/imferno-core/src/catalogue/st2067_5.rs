@@ -11,7 +11,7 @@
 use crate::catalogue::st2067_2::St2067_2Edition;
 use crate::diagnostics::rule::Strength::{Shall, Should};
 use crate::diagnostics::rule::{checked, AnyRule, Rule, Spec};
-use crate::diagnostics::Category;
+use crate::diagnostics::{Category, Severity};
 
 crate::diagnostics::rule::editions! {
     /// Editions of SMPTE ST 2067-5 (Essence Component) imferno knows.
@@ -400,13 +400,21 @@ rule!(
     "Checked on the header metadata imferno reads: every Generation UID (LinkedGenerationID in RegXML) has to equal the This Generation UID (GenerationID) of an Identification set, and the header metadata has to have an Identification set. A set without a Generation UID is GenerationIdMissing."
 );
 
-rule!(
-    /// A set of the header metadata has no Generation ID.
-    GenerationIdMissing, Metadata, Shall, "5.3.1",
-    "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1).",
-    "A Source Clip set of the header metadata without a GenerationUID item.",
-    "Checked on the local sets of the header metadata imferno reads (the copy in the footer partition when there is one, otherwise the one in the header partition): every set has to carry a Generation UID item. Identification sets are left out: ST 377-1 says the Generation UID shall not be encoded in them. ST 377-1 §7.5.2 would let a set that has not changed since the file was created leave it out; §5.3.1 asks it of all data sets. Whether the Identification set it names describes the set's last change is not recorded in the file."
-);
+/// A set of the header metadata has no Generation ID.
+pub static GenerationIdMissing: Rule<E> = Rule {
+    name: "GenerationIdMissing",
+    category: Category::Metadata,
+    description: "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1).",
+    example: Some("A Source Clip set of the header metadata without a GenerationUID item."),
+    editions: &[
+        checked(E::V2013, "5.3.1", Shall).severity(Severity::Warning).reason(GENERATION_ID_REASON).interpret(GENERATION_ID, None),
+        checked(E::V2020, "5.3.1", Shall).severity(Severity::Warning).reason(GENERATION_ID_REASON).interpret(GENERATION_ID, None),
+    ],
+};
+
+const GENERATION_ID_REASON: &str = "The text contradicts itself: §5.1.1 item 15 defers to the MXF rules, which let an unchanged set leave the Generation UID out, while §5.3.1 asks it of all data sets.";
+
+const GENERATION_ID: &str = "Checked on the local sets of the header metadata imferno reads (the copy in the footer partition when there is one, otherwise the one in the header partition): every set has to carry a Generation UID item. Identification sets are left out: ST 377-1 says the Generation UID shall not be encoded in them. The two sentences of ST 2067-5 disagree. §5.1.1 item 15 says \"All data sets shall follow MXF generation ID rules\", and ST 377-1 §7.5.2 lets a set that is unchanged since the file was created leave the Generation UID out (it is then taken to belong to the first Identification set). §5.3.1 says \"All data sets shall include a generation ID\". A file following the MXF rules can fail §5.3.1, so a missing Generation UID is a Warning rather than an Error. Whether the Identification set a Generation UID names describes the set's last change is not recorded in the file.";
 
 rule!(
     /// Metadata is placed on a static track.

@@ -6534,12 +6534,6 @@ mod tests {
             "ST2067-20/DisplayF2Offset".to_string(),
             crate::diagnostics::rules::RuleSeverity::Off,
         );
-        // Its Track Files leave the Generation UID out of their header
-        // metadata sets, which ST 2067-5 §5.3.1 asks of every set.
-        rules.set_raw(
-            "ST2067-5/GenerationIdMissing".to_string(),
-            crate::diagnostics::rules::RuleSeverity::Off,
-        );
         ValidationOptions {
             rules,
             ..ValidationOptions::default()

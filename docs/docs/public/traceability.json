@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 563,
     "rulesWithoutTests": 60,
-    "testFunctions": 1560
+    "testFunctions": 1562
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -15864,7 +15864,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked that every set except the Identification sets (which ST 377-1 says must not carry one) has a Generation UID, and that it names an Identification set of the file; whether that Identification set describes the set's last change is not recorded in the file",
+      "reason": "checked that every set except the Identification sets (which ST 377-1 says must not carry one) has a Generation UID, and that it names an Identification set of the file. A missing Generation UID is only a Warning: §5.1.1 item 15 defers to the MXF rules, which let an unchanged set leave it out, so the text contradicts §5.3.1 here. Whether the named Identification set describes the set's last change is not recorded in the file",
       "rules": [
         "ST2067-5:2013:5.3.1/GenerationIdMissing",
         "ST2067-5:2013:5.3.1/GenerationIdNotResolved"
@@ -17532,7 +17532,7 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 1,
-      "reason": "checked that every set except the Identification sets (which ST 377-1 says must not carry one) has a Generation UID, and that it names an Identification set of the file; whether that Identification set describes the set's last change is not recorded in the file",
+      "reason": "checked that every set except the Identification sets (which ST 377-1 says must not carry one) has a Generation UID, and that it names an Identification set of the file. A missing Generation UID is only a Warning: §5.1.1 item 15 defers to the MXF rules, which let an unchanged set leave it out, so the text contradicts §5.3.1 here. Whether the named Identification set describes the set's last change is not recorded in the file",
       "rules": [
         "ST2067-5:2020:5.3.1/GenerationIdMissing",
         "ST2067-5:2020:5.3.1/GenerationIdNotResolved"
@@ -38725,10 +38725,7 @@
     },
     {
       "id": "ST2067-5/GenerationIdMissing",
-      "negativeTests": [
-        "crates/imferno-core/tests/sadm_track_files.rs:the_compliant_package_has_no_errors_and_a_narrowed_notice",
-        "crates/imferno-core/tests/sadm_track_files.rs:vocabulary_values_are_not_errors"
-      ],
+      "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:sets_without_a_generation_id_are_reported"
       ]

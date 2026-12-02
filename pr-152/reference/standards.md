@@ -161,7 +161,7 @@ What is measured, and what is not:
 - **Requirements**: of the 920 requirements checked by rules,
   773 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
-  rule. In 309 of them each rule's test names the edition:
+  rule. In 312 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one
   edition only.
 

@@ -4784,6 +4784,29 @@ impl Imferno {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
+                            // ST 2067-5 header metadata constraints
+                            // (§5.1.1 item 13, §5.1.3, §5.1.7, §5.3).
+                            for issue in crate::mxf::essence_component::check_header_metadata(
+                                &regxml,
+                                path,
+                                crate::catalogue::st2067_5::St2067_5Edition::for_core(file_ed),
+                            ) {
+                                let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                                report.add(issue);
+                            }
+                            // ACES Image Track Files: ST 2065-5 §7.1 and
+                            // the ST 2067-50 Target Frames.
+                            if crate::mxf::aces::is_aces(&regxml) {
+                                if let Ok(mut r) = reader() {
+                                    for issue in crate::mxf::aces::check_aces_track_file(
+                                        &regxml, &mut r, path,
+                                    ) {
+                                        let issue =
+                                            issue.with_context("asset_uuid", asset.id.to_string());
+                                        report.add(issue);
+                                    }
+                                }
+                            }
                             descriptor_containers = Some(structure.top_level_containers());
                             carries_iab = regxml.contains("IABEssenceDescriptor");
                             // ST 2067-201 §5.10.2 / Annex C.2 IAB labeling
@@ -4894,6 +4917,20 @@ impl Imferno {
                 #[cfg(not(target_arch = "wasm32"))]
                 if let Ok(mut r) = reader() {
                     for issue in crate::mxf::partitions::check_partitions(&mut r, path, file_ed) {
+                        let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                        report.add(issue);
+                    }
+                }
+
+                // ST 2067-5 partition and index table rules (§5.1.1, §5.1.5,
+                // §5.1.6, §5.1.8, §5.2.3).
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Ok(mut r) = reader() {
+                    for issue in crate::mxf::partitions::check_essence_component(
+                        &mut r,
+                        path,
+                        crate::catalogue::st2067_5::St2067_5Edition::for_core(file_ed),
+                    ) {
                         let issue = issue.with_context("asset_uuid", asset.id.to_string());
                         report.add(issue);
                     }

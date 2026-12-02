@@ -92,6 +92,10 @@ export declare const codes: {
     readonly CertificateValidityNotNested: "ST430-2/CertificateValidityNotNested";
     readonly CertificateNotUnique: "ST430-2/CertificateNotUnique";
   };
+  readonly ST2065_5: {
+    readonly PictureElementKey: "ST2065-5/PictureElementKey";
+    readonly ImageSizeNotConstant: "ST2065-5/ImageSizeNotConstant";
+  };
   readonly ST2067_2: {
     readonly SignatureKeyInfoMissing: "ST2067-2/SignatureKeyInfoMissing";
     readonly SignatureNotEnveloped: "ST2067-2/SignatureNotEnveloped";
@@ -266,6 +270,27 @@ export declare const codes: {
     readonly EssenceContainerLabelNotSingle: "ST2067-5/EssenceContainerLabelNotSingle";
     readonly RandomIndexPackMissing: "ST2067-5/RandomIndexPackMissing";
     readonly NotClosedComplete: "ST2067-5/NotClosedComplete";
+    readonly EssenceContainerNotGenericContainer: "ST2067-5/EssenceContainerNotGenericContainer";
+    readonly EssenceTrackNotSingle: "ST2067-5/EssenceTrackNotSingle";
+    readonly PartitionMixedContent: "ST2067-5/PartitionMixedContent";
+    readonly ClipWrappedPartitions: "ST2067-5/ClipWrappedPartitions";
+    readonly BodyPartitionsIrregular: "ST2067-5/BodyPartitionsIrregular";
+    readonly IndexTablesIncomplete: "ST2067-5/IndexTablesIncomplete";
+    readonly IndexTablesNotDistributed: "ST2067-5/IndexTablesNotDistributed";
+    readonly AudioIndexNotCalculated: "ST2067-5/AudioIndexNotCalculated";
+    readonly PictureNotFrameWrapped: "ST2067-5/PictureNotFrameWrapped";
+    readonly SystemItemPresent: "ST2067-5/SystemItemPresent";
+    readonly FooterNotClosedComplete: "ST2067-5/FooterNotClosedComplete";
+    readonly PrimaryPackageNotFilePackage: "ST2067-5/PrimaryPackageNotFilePackage";
+    readonly EssenceContainerDataStreamIds: "ST2067-5/EssenceContainerDataStreamIds";
+    readonly TrackEditRate: "ST2067-5/TrackEditRate";
+    readonly MultipleDescriptorNotAllowed: "ST2067-5/MultipleDescriptorNotAllowed";
+    readonly LocatorPresent: "ST2067-5/LocatorPresent";
+    readonly HeaderPartitionNotAtStart: "ST2067-5/HeaderPartitionNotAtStart";
+    readonly FooterPartitionMissing: "ST2067-5/FooterPartitionMissing";
+    readonly InterleavedEssenceContainers: "ST2067-5/InterleavedEssenceContainers";
+    readonly PcmAudioNotClipWrapped: "ST2067-5/PcmAudioNotClipWrapped";
+    readonly WaveDescriptorMissing: "ST2067-5/WaveDescriptorMissing";
   };
   readonly ST2067_9: {
     readonly SignatureDigestMismatch: "ST2067-9/SignatureDigestMismatch";
@@ -437,6 +462,12 @@ export declare const codes: {
     readonly TargetFrameIndex: "ST2067-50/TargetFrameIndex";
     readonly TargetFrameAcesReference: "ST2067-50/TargetFrameAcesReference";
     readonly TargetFrameViewingEnvironment: "ST2067-50/TargetFrameViewingEnvironment";
+    readonly TargetFrameStreamMissing: "ST2067-50/TargetFrameStreamMissing";
+    readonly TargetFrameSubDescriptorCount: "ST2067-50/TargetFrameSubDescriptorCount";
+    readonly TargetFrameFileFormat: "ST2067-50/TargetFrameFileFormat";
+    readonly TargetFramePng: "ST2067-50/TargetFramePng";
+    readonly TargetFrameTiffHeader: "ST2067-50/TargetFrameTiffHeader";
+    readonly TargetFrameTiffFields: "ST2067-50/TargetFrameTiffFields";
   };
   readonly ST2067_201: {
     readonly CodecForbidden: "ST2067-201/CodecForbidden";

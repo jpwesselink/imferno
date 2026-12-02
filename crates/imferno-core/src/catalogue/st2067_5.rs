@@ -9,7 +9,7 @@
 #![allow(non_upper_case_globals)]
 
 use crate::catalogue::st2067_2::St2067_2Edition;
-use crate::diagnostics::rule::Strength::Shall;
+use crate::diagnostics::rule::Strength::{Shall, Should};
 use crate::diagnostics::rule::{checked, AnyRule, Rule, Spec};
 use crate::diagnostics::Category;
 
@@ -105,6 +105,185 @@ pub static NotClosedComplete: Rule<E> = Rule {
 
 const CLOSED: &str = "A Track File in a package is taken as finished. The status of the header partition pack and, when found, the footer partition pack are read; neither being Closed Complete is reported. Not checked when the footer partition could not be located. Whether the header metadata of an Open header partition is repeated in the footer is ST 377-1 §6.2.4 (HeaderPartitionOpen).";
 
+/// A rule cited at the same clause in both editions (they number their
+/// clauses the same way), with how imferno reads it.
+macro_rules! rule {
+    ($(#[$m:meta])* $name:ident, $cat:ident, $strength:ident, $clause:literal,
+     $desc:literal, $example:literal, $interp:literal) => {
+        $(#[$m])*
+        pub static $name: Rule<E> = Rule {
+            name: stringify!($name),
+            category: Category::$cat,
+            description: $desc,
+            example: Some($example),
+            editions: &[
+                checked(E::V2013, $clause, $strength).interpret($interp, None),
+                checked(E::V2020, $clause, $strength).interpret($interp, None),
+            ],
+        };
+    };
+}
+
+rule!(
+    /// The essence container label is not a Generic Container mapping.
+    EssenceContainerNotGenericContainer, Container, Shall, "5.1.2",
+    "IMF Essence Component files shall use the MXF Generic Container to wrap essence (§5.1.2).",
+    "A track file whose header partition pack lists the essence container label 060e2b34.04010101.0d010201.01010100.",
+    "Checked on the EssenceContainers batch of the header partition pack: each label other than the multiple-wrappings label is a Generic Container mapping (060e2b34.0401010x.0d010301.02...). Whether the essence follows ST 379-1 or ST 379-2 needs the essence to be read and is not checked."
+);
+
+rule!(
+    /// The file package or the material package has more than one essence track.
+    EssenceTrackNotSingle, Container, Shall, "5.1.3",
+    "Only one essence track shall exist in the file package (§5.1.3); the header metadata constraints add that the material package shall contain only a single essence track.",
+    "A top-level file package with a picture track and a sound track.",
+    "An essence track is a Timeline Track whose Sequence has a picture, sound or data data definition (060e2b34.0401010x.01030202.xx); timecode and descriptive metadata tracks are not counted. Checked on the material package and on the top-level file package (the source package the material package references)."
+);
+
+rule!(
+    /// A partition holds more than one kind of data.
+    PartitionMixedContent, Container, Shall, "5.1.5",
+    "A partition in an IMF Essence Component shall only have one of header metadata, essence, index table or ST 410 generic stream (§5.1.5).",
+    "A body partition whose partition pack has an IndexByteCount and a BodySID, followed by both an index table segment and essence.",
+    "Read from the partition packs (HeaderByteCount, IndexByteCount, BodySID) and the first item after the index tables: a partition holds essence when a key other than fill follows its header metadata and index tables. A Generic Stream partition counts as one kind. Not checked when the partitions cannot be found without walking the essence."
+);
+
+rule!(
+    /// A clip-wrapped file does not have the partition structure of Figure 1.
+    ClipWrappedPartitions, Container, Shall, "5.1.5",
+    "Clip wrapped files shall have a header partition, one body partition with an index table, one body partition with clip wrapped essence and a footer partition (§5.1.5, Figure 1).",
+    "A clip-wrapped audio track file whose essence is spread over two body partitions.",
+    "Checked: a footer partition, the essence in exactly one body partition, and no more than one other body partition (the one with the index table). Where the index table sits (a body partition before the essence, after it, or the footer) follows the index_strategy_clip shim parameter, which the application sets (ST 2067-2 has the index follow the essence), so its place is not checked here. A clip-wrapped file is one whose essence container label has the clip-wrapping byte (byte 15) 02h."
+);
+
+rule!(
+    /// The body partitions of a frame-wrapped file are not regularly spaced.
+    BodyPartitionsIrregular, Container, Shall, "5.1.5",
+    "Body partitions in a frame wrapped file shall occur at regular temporal spacing; the variation shall be less than the smaller of 1 second or 10% of partition_spacing (§5.1.5).",
+    "A frame-wrapped track file whose body partitions last 60 s, 58 s and 61 s.",
+    "The duration of each body partition but the last is taken from the index tables (edit units between the first edit units of consecutive essence partitions, at the index edit rate). Without the shim value, the period is taken as the longest of these durations; the variation (longest minus shortest) has to be less than the smaller of 1 s and 10% of it. The value ST 2067-2 sets (60 s) is checked under ST 2067-2 §5.1.3 (BodyPartitionSpacing)."
+);
+
+rule!(
+    /// The index tables do not index every edit unit.
+    IndexTablesIncomplete, Container, Shall, "5.1.1",
+    "An IMF Essence Component shall have distributed and complete index tables (§5.1.1 item 9).",
+    "A frame-wrapped track file whose index table segments index edit units 0-1439 and 2880-4319 but not 1440-2879.",
+    "The index table segments of all partitions are read. Reported: essence without any index table segment, and edit units between 0 and the last indexed edit unit that no segment indexes. A segment with an EditUnitByteCount (a constant bit rate index) indexes the whole essence. Whether the last indexed edit unit is the last edit unit of the essence is not checked. Distribution is IndexTablesNotDistributed."
+);
+
+rule!(
+    /// The index tables of a frame-wrapped variable bit rate file are all in one partition.
+    IndexTablesNotDistributed, Container, Shall, "5.1.6",
+    "Frame wrapped, variable bit-rate essence shall have distributed index tables (§5.1.6).",
+    "A frame-wrapped track file with ten essence partitions and one index table, in the footer partition.",
+    "A file is taken as frame-wrapped variable bit rate when its essence container label has the frame-wrapping byte (byte 15) 01h and its index table segments carry index entries (no EditUnitByteCount). With more than one essence partition, the index table segments have to be in more than one partition."
+);
+
+rule!(
+    /// The index table of a PCM audio file is not a calculated (constant bit rate) index table.
+    AudioIndexNotCalculated, Audio, Shall, "5.1.8",
+    "Constant bitrate audio files shall have a calculated index table (§5.1.8).",
+    "A clip-wrapped WAVE audio track file whose index table segment lists an index entry per edit unit and has an EditUnitByteCount of 0.",
+    "Uncompressed PCM audio (the Broadcast Wave and AES3 Generic Container mappings, 060e2b34.0401010x.0d010301.0206 and .0207) is constant bit rate. Its index table segments have to give an EditUnitByteCount above 0 and carry no index entries."
+);
+
+rule!(
+    /// Picture essence is not frame wrapped.
+    PictureNotFrameWrapped, Video, Shall, "5.1.7",
+    "Picture files shall be frame wrapped with complete index tables (§5.1.7).",
+    "A JPEG 2000 track file with the clip-wrapped essence container label 060e2b34.04010107.0d010301.020c0200.",
+    "A picture file is one whose essence track has the picture data definition. The Essence Container of its File Descriptor has to have the frame-wrapping byte (byte 15) 01h when that byte gives the wrapping (01h frame, 02h clip); other values and the labels whose byte 15 does not give the wrapping (encrypted, multiple wrappings) are not checked."
+);
+
+rule!(
+    /// The essence container has a system item.
+    SystemItemPresent, Container, Should, "5.2.3",
+    "The Generic Container system item may be present but should not be used by IMF Essence Components (§5.2.3).",
+    "A track file whose essence partition starts with a Generic Container system item (060e2b34.02530101.0d010301.04010100).",
+    "Checked on the first item of each essence partition: a content package starts with its system item when it has one (ST 379-1)."
+);
+
+rule!(
+    /// The footer partition carries header metadata but is not closed and complete.
+    FooterNotClosedComplete, Container, Shall, "5.3",
+    "The footer of an essence component file may contain a copy of the header metadata and, when present, it shall be marked closed and complete (§5.3).",
+    "A track file whose footer partition pack has a HeaderByteCount and the status Open Complete.",
+    "Checked on the footer partition pack when it has a HeaderByteCount above 0; not checked when the footer partition could not be located."
+);
+
+rule!(
+    /// The header partition does not start at the first byte of the file.
+    HeaderPartitionNotAtStart, Container, Shall, "5.3",
+    "The header partition of an essence component file shall start at the first byte of the file, with no run-in (§5.3).",
+    "A track file with 100 bytes before its header partition pack.",
+    "Reported only when the operational pattern is not a Generalized one: for a Generalized operational pattern (OP1a among them) ST 377-1 §6.2.1 forbids a run-in as well, and RunInPresent of ST 377-1 reports it."
+);
+
+rule!(
+    /// The track file has no footer partition.
+    FooterPartitionMissing, Container, Shall, "5.3",
+    "All files shall have a footer partition unless the file is being written or the essence container specification forbids a footer (§5.3).",
+    "A track file that ends after its last body partition, with no footer partition and no Random Index Pack.",
+    "A Track File in a package is taken as finished, and none of the essence container specifications IMF uses forbids a footer. The footer is looked for through the FooterPartition item, the Random Index Pack and a walk of the KLV items to the end of the file; when it cannot be located reliably nothing is reported here. Reported only when the operational pattern is not a Generalized one: for a Generalized operational pattern (OP1a among them) FooterPartitionMissing of ST 377-1 (§6.2.7) reports it."
+);
+
+rule!(
+    /// The essence partitions belong to more than one essence container.
+    InterleavedEssenceContainers, Container, Shall, "5.1.4",
+    "IMF Essence Components shall not contain interleaved Generic Containers (§5.1.4).",
+    "A track file whose body partitions carry essence with BodySID 1 and BodySID 2.",
+    "Checked on the partition packs: the partitions that carry essence (not Generic Stream partitions) all have to have the same BodySID. Not checked when the partitions cannot be found through the Random Index Pack or the footer."
+);
+
+rule!(
+    /// PCM audio is not clip-wrapped.
+    PcmAudioNotClipWrapped, Audio, Shall, "5.1.8",
+    "PCM audio files shall be clip-wrapped (§5.1.8).",
+    "A WAVE audio track file whose essence container label is the frame-wrapped Broadcast Wave mapping 060e2b34.04010101.0d010301.02060100.",
+    "Checked on the essence container labels of the header partition pack: a Broadcast Wave (0206) or AES3 (0207) mapping label has to say clip-wrapped (byte 15 02h). Other sound essence containers are not checked; some IMF plug-ins define frame-wrapped ones."
+);
+
+rule!(
+    /// The primary package is not the top-level file package.
+    PrimaryPackageNotFilePackage, Metadata, Shall, "5.1.1",
+    "An IMF Essence Component shall have its primary package identifier set to the identity of the top-level file package (§5.1.1 item 13).",
+    "A Preface whose PrimaryPackage is the PackageID of the material package.",
+    "Checked on the Preface PrimaryPackage of the header metadata imferno reads: it has to be present and equal the PackageID of the top-level file package (the source package the material package references). The 2020 header metadata table (§5.3 Table 9) says the same; the 2013 table names the material package, an error Amendment 1:2016 to the 2013 edition corrects."
+);
+
+rule!(
+    /// The Essence Container Data set does not give BodySID and IndexSID, or gives the same value.
+    EssenceContainerDataStreamIds, Container, Shall, "5.3",
+    "Essence Container Data: BodySID and IndexSID shall be present and shall be different (§5.3, header metadata constraints).",
+    "An EssenceContainerData set with IndexSID 1 and BodySID 1.",
+    "Checked on each Essence Container Data set (EssenceStreamID and IndexStreamID in RegXML): both present, not 0 and not equal."
+);
+
+rule!(
+    /// The edit rate of the essence track is not the rate of the essence.
+    TrackEditRate, Container, Shall, "5.3",
+    "The Edit Rate of a track for frame wrapped material shall equal the rate of content packages in the essence; clip wrapped audio shall have the edit rate set to the audio sampling rate (§5.3, header metadata constraints).",
+    "A clip-wrapped WAVE track file whose file package sound track has EditRate 24/1 and AudioSampleRate 48000/1.",
+    "The rate of content packages is taken from the File Descriptor's Sample Rate. Checked on the essence tracks of the top-level file package: frame-wrapped essence (byte 15 of the Essence Container label 01h) against Sample Rate, and clip-wrapped uncompressed PCM audio (the Broadcast Wave and AES3 mappings, 0206 and 0207, byte 15 02h) against the descriptor's Audio Sampling Rate. Other clip-wrapped sound essence is left out: the plug-ins that define it set its edit rate themselves (ST 2067-203 sets it to an integer multiple of the edit rate of the Main Image Virtual Track), which the 2020 edition allows (\"except as otherwise defined by a specific application\") and the 2013 text does not foresee."
+);
+
+rule!(
+    /// A Multiple Descriptor is used in a file without both VBI and ANC data.
+    MultipleDescriptorNotAllowed, Container, Shall, "5.3",
+    "A Multiple Descriptor shall be present only for component files that have VBI and ANC data present, otherwise it shall not be used (§5.3, header metadata constraints).",
+    "A JPEG 2000 track file whose top-level file package descriptor is a MultipleDescriptor holding one CDCI descriptor.",
+    "Reported when the header metadata has a MultipleDescriptor and not both a VBI Data Descriptor and an ANC Data Descriptor."
+);
+
+rule!(
+    /// A Network Locator or Text Locator is present.
+    LocatorPresent, Container, Should, "5.3",
+    "Network Locator and Text Locator should not be present in essence component files (§5.3, header metadata constraints).",
+    "A File Descriptor with a Locators item holding a NetworkLocator.",
+    "Reported when the header metadata has a NetworkLocator or a TextLocator set."
+);
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &OperationalPatternQualifier,
@@ -112,4 +291,33 @@ pub static ALL: &[&dyn AnyRule] = &[
     &EssenceContainerLabelNotSingle,
     &RandomIndexPackMissing,
     &NotClosedComplete,
+    &EssenceContainerNotGenericContainer,
+    &EssenceTrackNotSingle,
+    &PartitionMixedContent,
+    &ClipWrappedPartitions,
+    &BodyPartitionsIrregular,
+    &IndexTablesIncomplete,
+    &IndexTablesNotDistributed,
+    &AudioIndexNotCalculated,
+    &PictureNotFrameWrapped,
+    &SystemItemPresent,
+    &FooterNotClosedComplete,
+    &PrimaryPackageNotFilePackage,
+    &EssenceContainerDataStreamIds,
+    &TrackEditRate,
+    &MultipleDescriptorNotAllowed,
+    &LocatorPresent,
+    &HeaderPartitionNotAtStart,
+    &FooterPartitionMissing,
+    &InterleavedEssenceContainers,
+    &PcmAudioNotClipWrapped,
+    &WaveDescriptorMissing,
 ];
+
+rule!(
+    /// Uncompressed PCM audio without a Wave Audio Essence Descriptor.
+    WaveDescriptorMissing, Audio, Shall, "5.3",
+    "A Wave Audio Essence Descriptor shall be present for all uncompressed PCM audio component files (§5.3, header metadata constraints).",
+    "A track file with the Broadcast Wave clip-wrapped essence container label whose file package descriptor is a Generic Sound Essence Descriptor.",
+    "Checked on the header metadata: when the file package descriptor names a Broadcast Wave (0206) or AES3 (0207) mapping as its essence container, the descriptor has to be a Wave Audio Essence Descriptor or the AES3 Audio Essence Descriptor (its subclass)."
+);

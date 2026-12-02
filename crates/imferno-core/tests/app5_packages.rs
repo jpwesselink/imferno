@@ -94,6 +94,9 @@ fn app5_test_package() {
             ("5.2/ScanningDirection", 2),
             ("5.2/VideoLineMap", 2),
             ("8.2.5.6/TargetFrameIndex", 1),
+            // The TIFF Target Frames are little-endian (II); Annex C.1
+            // requires MM.
+            ("C.1/TargetFrameTiffHeader", 2),
         ],
     );
     assert!(has(&r, NOT_FULLY));
@@ -111,6 +114,9 @@ fn app5_discontinuity_and_video_line_map_package() {
             ("5.2/ScanningDirection", 2),
             ("5.2/VideoLineMap", 2),
             ("8.2.5.6/TargetFrameIndex", 1),
+            // The TIFF Target Frames are little-endian (II); Annex C.1
+            // requires MM.
+            ("C.1/TargetFrameTiffHeader", 2),
         ],
     );
     let missing = all(&r)
@@ -133,6 +139,9 @@ fn app5_no_container_constraints_sub_descriptor_package() {
             ("5.2/ScanningDirection", 2),
             ("5.2/VideoLineMap", 2),
             ("8.2.5.6/TargetFrameIndex", 1),
+            // The TIFF Target Frames are little-endian (II); Annex C.1
+            // requires MM.
+            ("C.1/TargetFrameTiffHeader", 2),
         ],
     );
     assert!(has(&r, NOT_FULLY));

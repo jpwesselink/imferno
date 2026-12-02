@@ -93,6 +93,10 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
+    },
+    {
+      "label": "#156 docs/ia-mobile",
+      "path": "/pr-156/"
     }
   ],
   "latest": "/v3.0.1/"

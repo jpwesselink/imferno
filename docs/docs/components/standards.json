@@ -109,9 +109,9 @@
         "checked": 45,
         "edition": "2020",
         "link": "reference/requirements/st2067-5#2020",
-        "notApplicable": 20,
+        "notApplicable": 21,
         "notChecked": 19,
-        "notMachineCheckable": 6
+        "notMachineCheckable": 5
       }
     ],
     "doc": "ST 2067-5",

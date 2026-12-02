@@ -132,7 +132,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["5.4.1", "5.4.1"], Shall, "Private and DMS-1 based descriptive metadata schemes are listed in the Preface", "a DM framework does not name its scheme, and the sets of private schemes are not in the SMPTE registers imferno reads the header metadata with, so a framework of a private or extended DMS-1 scheme cannot be told from one of a public scheme the requirement leaves out (such as the text-based frameworks of RP 2057)"),
     // 6 Generic Shim
     na(&["6.1", "6.1"], Shall, "A shim identifier identifies the shim", SPECS),
-    nm(&["", "6.1"], Shall, "shim_id is as Table 10 defines it", "nothing in a Track File names the shim it follows"),
+    na(&["", "6.1"], Shall, "shim_id is as Table 10 defines it", "a requirement on the shim documents the Applications publish; nothing in a Track File names the shim it follows"),
     na(&["6.7", "6.7"], Shall, "Table 16 lists the header metadata shim parameters", SPECS),
 ];
 

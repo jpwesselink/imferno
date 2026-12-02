@@ -228,13 +228,18 @@ title: Standards Coverage
 description: Which SMPTE standards imferno checks, which editions, and what is not checked.
 ---
 
-Each row lists the editions imferno validates against (taken from the rule
-catalogue) and what is and is not checked. **Partial** means some
-requirements of the standard are not checked; no standard is checked
-completely. For the standards with a full list of requirements the Status
-column gives, per edition, how many requirements are checked (see
-[Requirement coverage](#requirement-coverage)). The rules themselves, per
-edition and clause, are listed under [Validation Codes](/guide/codes).
+The standards imferno checks and the editions it validates against (taken
+from the rule catalogue). **Partial** means some requirements of the
+standard are not checked; no standard is checked completely. For the
+standards with a full list of requirements, Coverage gives per edition the
+requirements checked of those that can be checked (see
+[Requirement coverage](#requirement-coverage)); the standard and each
+edition link to that list. What is and is not checked is described
+[per standard](#per-standard) below the table. The rules themselves, per
+edition and clause, are listed under [Rule codes](/reference/codes). The
+traceability matrix behind the numbers can be downloaded as
+<a href="../traceability.json">JSON</a> or
+<a href="../traceability.csv">CSV</a> (see [How to verify](#how-to-verify)).
 
 "#;
 
@@ -278,40 +283,172 @@ fn cell(s: &str) -> String {
 
 pub fn page(scan: &Scan) -> String {
     let mut s = String::from(INTRO);
-    s.push_str("| Standard | Title | Editions | Status | Checked and not checked |\n");
-    s.push_str("|---|---|---|---|---|\n");
+    s.push_str("| Standard | Editions | Coverage |\n");
+    s.push_str("|---|---|---|\n");
     for row in ROWS {
-        let (status, note) = match covered(row) {
-            Some(spec) => (
-                requirements::editions(spec)
-                    .into_iter()
-                    .map(|ed| {
-                        let c = shall_counts(spec, ed);
-                        format!("{ed}: {}{}", coverage_line(&c), incorporated_line(spec, ed))
-                    })
-                    .collect::<Vec<_>>()
-                    .join("<br />"),
-                format!(
-                    "{} [All requirements]({}).",
-                    row.note,
-                    requirements_link(spec)
-                ),
+        let (doc, editions, coverage) = match covered(row) {
+            Some(spec) => {
+                let link = requirements_link(spec);
+                let eds = requirements::editions(spec);
+                (
+                    format!("[{}]({link})", row.doc),
+                    eds.iter()
+                        .map(|ed| format!("[{ed}]({link}#{ed})"))
+                        .collect::<Vec<_>>()
+                        .join("<br />"),
+                    eds.iter()
+                        .map(|ed| {
+                            let c = shall_counts(spec, ed);
+                            format!("{}/{}", c.covered(), c.checkable())
+                        })
+                        .collect::<Vec<_>>()
+                        .join("<br />"),
+                )
+            }
+            None => (
+                format!("[{}](#{})", row.doc, section_id(row)),
+                editions(row),
+                row.status.to_string(),
             ),
-            None => (row.status.to_string(), row.note.to_string()),
         };
-        s.push_str(&format!(
-            "| {} | {} | {} | {} | {} |\n",
-            row.doc,
-            cell(row.title),
-            editions(row),
-            status,
-            cell(&note)
-        ));
+        s.push_str(&format!("| {doc} | {editions} | {coverage} |\n"));
     }
+    s.push_str(&per_standard_section());
     s.push_str(&coverage_section());
     s.push_str(&verify_section(scan));
     s.push_str(OUTRO);
     s
+}
+
+/// Anchor of a standard's section on the standards page (`st2067-2`).
+fn section_id(row: &Row) -> String {
+    row.doc.replace(' ', "").to_lowercase()
+}
+
+/// The title without the series prefix (`Core Constraints`).
+fn short_title(row: &Row) -> &'static str {
+    [
+        "Interoperable Master Format — ",
+        "D-Cinema Packaging — ",
+        "D-Cinema Operations — ",
+    ]
+    .iter()
+    .find_map(|p| row.title.strip_prefix(p))
+    .unwrap_or(row.title)
+}
+
+/// One section per standard: the coverage of each edition, what is and is
+/// not checked, and the link to the requirement list. Kept out of the
+/// table so that no table cell holds a paragraph.
+fn per_standard_section() -> String {
+    let mut s = String::from("\n## Per standard\n");
+    for row in ROWS {
+        s.push_str(&format!(
+            "\n### {}: {} {{#{}}}\n\n",
+            row.doc,
+            short_title(row),
+            section_id(row)
+        ));
+        match covered(row) {
+            Some(spec) => {
+                let link = requirements_link(spec);
+                for ed in requirements::editions(spec) {
+                    let c = shall_counts(spec, ed);
+                    s.push_str(&format!(
+                        "- [{ed}]({link}#{ed}): {}{}\n",
+                        coverage_line(&c),
+                        incorporated_line(spec, ed)
+                    ));
+                }
+                s.push_str(&format!("\n{} [All requirements]({link}).\n", row.note));
+            }
+            None => {
+                let editions = editions(row);
+                if editions != "—" {
+                    s.push_str(&format!("Editions: {editions}. "));
+                }
+                s.push_str(&format!("**{}.** {}\n", row.status, row.note));
+            }
+        }
+    }
+    s
+}
+
+/// The requirement pages for the sidebar, grouped and in reading order:
+/// the core standards, the Applications, the plug-ins, then the others.
+/// `docs/rspress.config.ts` reads it, so a new requirement page shows up
+/// in the sidebar when the docs are regenerated.
+pub fn sidebar_json() -> String {
+    const GROUPS: &[(&str, &[Spec])] = &[
+        (
+            "Core",
+            &[
+                Spec::St2067_2,
+                Spec::St2067_3,
+                Spec::St2067_5,
+                Spec::St429_8,
+                Spec::St429_9,
+            ],
+        ),
+        (
+            "Applications",
+            &[Spec::St2067_20, Spec::St2067_21, Spec::St2067_50],
+        ),
+        (
+            "Plug-ins",
+            &[
+                Spec::St2067_201,
+                Spec::St2067_202,
+                Spec::St2067_203,
+                Spec::St2067_204,
+            ],
+        ),
+    ];
+    let grouped: Vec<Spec> = GROUPS
+        .iter()
+        .flat_map(|(_, specs)| specs.iter().copied())
+        .collect();
+    let others: Vec<Spec> = requirements::SPECS_COVERED
+        .iter()
+        .copied()
+        .filter(|s| !grouped.contains(s))
+        .collect();
+    let mut items = Vec::new();
+    for (header, specs) in GROUPS.iter().copied().chain([("Other", others.as_slice())]) {
+        let specs: Vec<Spec> = specs
+            .iter()
+            .copied()
+            .filter(|s| requirements::SPECS_COVERED.contains(s))
+            .collect();
+        if specs.is_empty() {
+            continue;
+        }
+        items.push(serde_json::json!({ "sectionHeaderText": header }));
+        for spec in specs {
+            let row = ROWS
+                .iter()
+                .find(|r| r.spec == Some(spec))
+                .expect("spec has a row");
+            items.push(serde_json::json!({
+                "text": format!("{} {}", row.doc, sidebar_label(spec, row)),
+                "link": requirements_link(spec),
+            }));
+        }
+    }
+    serde_json::to_string_pretty(&items).expect("serialise requirements-sidebar.json") + "\n"
+}
+
+/// Short name for the sidebar, where the full title does not fit.
+fn sidebar_label(spec: Spec, row: &Row) -> &'static str {
+    match spec {
+        Spec::St2067_201 => "IAB",
+        Spec::St2067_202 => "ISXD",
+        Spec::St2067_203 => "S-ADM",
+        Spec::St2067_204 => "ADM",
+        Spec::St2065_5 => "ACES in MXF",
+        Spec::St429_9 => "Asset Map",
+        _ => short_title(row),
+    }
 }
 
 /// How to check the numbers: the traceability matrix and how to rebuild
@@ -878,6 +1015,10 @@ pub fn json() -> String {
                 "title": r.title,
                 "editions": editions(r),
                 "status": r.status,
+                "link": match covered(r) {
+                    Some(spec) => format!("reference/requirements/{}", requirements_slug(spec)),
+                    None => format!("reference/standards#{}", section_id(r)),
+                },
             });
             if let Some(spec) = covered(r) {
                 // Relative to the site base: the homepage prefixes it.
@@ -964,5 +1105,18 @@ mod tests {
                 "{spec} has no row in the standards table"
             );
         }
+    }
+
+    /// The sidebar lists every requirement page once.
+    #[test]
+    fn sidebar_lists_every_requirement_page_once() {
+        let items: Vec<serde_json::Value> = serde_json::from_str(&sidebar_json()).unwrap();
+        let links: Vec<&str> = items.iter().filter_map(|i| i["link"].as_str()).collect();
+        assert_eq!(links.len(), requirements::SPECS_COVERED.len());
+        for &spec in requirements::SPECS_COVERED {
+            let link = requirements_link(spec);
+            assert_eq!(links.iter().filter(|l| **l == link).count(), 1, "{link}");
+        }
+        assert_eq!(links[0], "/reference/requirements/st2067-2");
     }
 }

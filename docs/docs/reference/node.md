@@ -240,7 +240,7 @@ codes.ST2067_21.FrameRate      // "ST2067-21/FrameRate"
 codes.ST2067_201.MCATagSymbolInvalid  // ...
 ```
 
-See [Configuration](/guide/config/) for how to use `codes` with rules.
+See [Configuration](/guide/config) for how to use `codes` with rules.
 
 ---
 

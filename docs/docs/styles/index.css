@@ -82,3 +82,20 @@ td code,
 .req-tests p {
   margin: 4px 0;
 }
+
+/* Small screens: the bar under the navigation shows "Menu" and "On this
+   page". Its reading-progress ring reads as a loading spinner, so it is
+   left out there. */
+.rp-sidebar-menu__right .rp-progress-circle {
+  display: none;
+}
+
+/* Small screens: narrower table cells, so short tables fit without
+   scrolling; wide tables still scroll inside their own box. */
+@media (max-width: 640px) {
+  .rp-doc .rp-table-scroll-container th,
+  .rp-doc .rp-table-scroll-container td {
+    min-width: 0;
+    padding: 0.6rem 0.75rem;
+  }
+}

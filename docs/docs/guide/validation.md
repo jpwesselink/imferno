@@ -72,7 +72,7 @@ The exit code is the same in every format: `0` = no errors, `1` = errors or
 critical issues (or a package that cannot be loaded), `2` = invalid
 arguments, `3` = the output could not be written, `4` = no errors but not
 fully validated (only with `--require-full-validation`). See
-[Exit codes](/reference/cli/#exit-codes).
+[Exit codes](/reference/cli#exit-codes).
 
 ```sh
 ```
@@ -85,7 +85,7 @@ imferno validate file:///abs/path/to/your.imp
 imferno validate s3://my-bucket/path/to/your.imp/
 ```
 
-See the [CLI Reference](/reference/cli/) for all options.
+See the [CLI Reference](/reference/cli) for all options.
 
 ### Rust
 
@@ -127,7 +127,7 @@ let report = Imferno::parse_and_validate(files, &ValidationOptions::default());
 Requires the `aws-s3` Cargo feature. Only XML manifest files are fetched
 over the network; MXF essence files are not downloaded.
 
-See the [Rust API Reference](/reference/rust/) for the full API surface.
+See the [Rust API Reference](/reference/rust) for the full API surface.
 
 ### WASM
 
@@ -144,7 +144,7 @@ console.log(result.validation.is_compliant);
 console.log(result.validation.errors);
 ```
 
-See the [WASM API Reference](/reference/wasm/) for the full API surface.
+See the [WASM API Reference](/reference/wasm) for the full API surface.
 
 ### Node.js
 
@@ -169,10 +169,10 @@ const result = validate({
 });
 ```
 
-See the [Node.js API Reference](/reference/node/) for the full API surface.
+See the [Node.js API Reference](/reference/node) for the full API surface.
 
 ## Validation codes
 
 Each issue carries its rule id (`rule`, e.g. `ST2067-2/FileNotFound`), the spec, edition and clause that were applied, a display code (e.g. `ST2067-2:2020:7.2/FileNotFound`), a human-readable message, severity, category, and optional location.
 
-See the [Validation Codes](/guide/codes/) reference for the full catalogue.
+See the [Rule codes](/reference/codes) reference for the full catalogue.

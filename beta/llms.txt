@@ -17,6 +17,7 @@
 - [Validation](/imferno/beta/guide/validation.md): How imferno validates IMF packages and what the results mean.
 - [CLI Reference](/imferno/beta/reference/cli.md): imferno CLI — validate IMF packages against SMPTE ST 2067.
 - [Node.js API](/imferno/beta/reference/node.md): @imferno/node — native Node.js bindings with filesystem access.
+- [ST 2065-5 requirements](/imferno/beta/reference/requirements/st2065-5.md): Every requirement of each edition of ST 2065-5 and whether imferno checks it.
 - [ST 2067-2 requirements](/imferno/beta/reference/requirements/st2067-2.md): Every requirement of each edition of ST 2067-2 and whether imferno checks it.
 - [ST 2067-20 requirements](/imferno/beta/reference/requirements/st2067-20.md): Every requirement of each edition of ST 2067-20 and whether imferno checks it.
 - [ST 2067-201 requirements](/imferno/beta/reference/requirements/st2067-201.md): Every requirement of each edition of ST 2067-201 and whether imferno checks it.
@@ -25,6 +26,9 @@
 - [ST 2067-204 requirements](/imferno/beta/reference/requirements/st2067-204.md): Every requirement of each edition of ST 2067-204 and whether imferno checks it.
 - [ST 2067-21 requirements](/imferno/beta/reference/requirements/st2067-21.md): Every requirement of each edition of ST 2067-21 and whether imferno checks it.
 - [ST 2067-3 requirements](/imferno/beta/reference/requirements/st2067-3.md): Every requirement of each edition of ST 2067-3 and whether imferno checks it.
+- [ST 2067-5 requirements](/imferno/beta/reference/requirements/st2067-5.md): Every requirement of each edition of ST 2067-5 and whether imferno checks it.
+- [ST 2067-50 requirements](/imferno/beta/reference/requirements/st2067-50.md): Every requirement of each edition of ST 2067-50 and whether imferno checks it.
+- [ST 2067-9 requirements](/imferno/beta/reference/requirements/st2067-9.md): Every requirement of each edition of ST 2067-9 and whether imferno checks it.
 - [ST 429-8 requirements](/imferno/beta/reference/requirements/st429-8.md): Every requirement of each edition of ST 429-8 and whether imferno checks it.
 - [ST 429-9 requirements](/imferno/beta/reference/requirements/st429-9.md): Every requirement of each edition of ST 429-9 and whether imferno checks it.
 - [Standards Coverage](/imferno/beta/reference/standards.md): Which SMPTE standards imferno checks, which editions, and what is not checked.

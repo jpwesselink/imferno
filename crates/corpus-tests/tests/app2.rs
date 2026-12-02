@@ -229,10 +229,11 @@ fn app2e_2014_applies_st2067_20_2013_descriptor_items() {
         codes(&issues, "ST2067-20"),
         ["ST2067-20:2013:6.1.2.3.3/BlackRefLevel"]
     );
-    // ST 2067-20 Table 2 is extended by ST 2067-21:2014 Table 2: 4K is no
-    // ST 2067-20 finding under App #2E.
+    // This CPL is 4096 x 2160. ST 2067-21:2014 Table 2 allows widths of
+    // 1..3840 only, and ST 2067-20 Table 2 does not allow it either, so the
+    // image characteristics are reported.
     let issues = validate(&format!("Application2Extended/{BLACKL}_4k.xml"));
-    assert!(!has(&issues, "ST2067-20:2013:5.1.2/ImageCharacteristics"));
+    assert!(has(&issues, "ST2067-20:2013:5.1.2/ImageCharacteristics"));
     // The App #2E 2014 colorimetry systems keep their own rules.
     let issues = validate(&format!(
         "Application2Extended/{BLACKL}_CodingEquationError.xml"

@@ -93,6 +93,10 @@
     {
       "label": "#144 feat/coverage-round-2",
       "path": "/pr-144/"
+    },
+    {
+      "label": "#145 feat/xmldsig-verify",
+      "path": "/pr-145/"
     }
   ],
   "latest": "/v3.0.1/"

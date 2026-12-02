@@ -6534,7 +6534,7 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_netflix_photon_package() {
+    fn test_parse_sample_package() {
         let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
 
         match Imferno::parse(read_dir(test_path).unwrap()) {
@@ -7205,7 +7205,7 @@ mod tests {
 
     /// SMPTE ST 2067-2 §7: CPL TrackFileId references must resolve in AssetMap.
     #[test]
-    fn test_cpl_asset_reference_validation_on_meridian() {
+    fn test_cpl_asset_reference_validation_on_sample_package() {
         let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
         let package = Imferno::parse(read_dir(test_path).unwrap()).expect("parse");
 
@@ -7408,7 +7408,7 @@ mod tests {
 
     /// validate_package_structure produces a clean report for MERIDIAN.
     #[test]
-    fn test_validate_package_structure_meridian() {
+    fn test_validate_package_structure_of_sample_package() {
         let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
         let package = Imferno::parse(read_dir(test_path).unwrap()).expect("parse");
 

@@ -1611,6 +1611,23 @@ fn mxf_swapped_after_the_containment_check_is_not_read() {
     );
 }
 
+/// An MXF whose header partition pack lists no essence container is
+/// reported (ST 377-1 §7.1).
+#[cfg(unix)]
+#[test]
+fn mxf_without_essence_containers_is_reported() {
+    let dir = mxf_package(&partition_pack_without_essence_containers());
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    let report = package.validate(&ValidationOptions::default());
+    assert!(
+        all(&report)
+            .iter()
+            .any(|i| i.is(&st377_1::NoEssenceContainers)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
 /// The same swap made after loading and before validation: the MXF is not
 /// opened at all, and the escape is reported.
 #[cfg(unix)]

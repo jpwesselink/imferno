@@ -864,6 +864,9 @@ mod tests {
         }
     }
 
+    /// Covers: `ST430-2/CertificateSignatureAlgorithm`,
+    /// `ST430-2/CertificatePublicKey`, `ST430-2/CertificateSerialNumber`,
+    /// `ST430-2/CertificateValidityNotNested`
     #[test]
     fn key_serial_algorithm_and_validity() {
         assert_eq!(
@@ -877,6 +880,10 @@ mod tests {
         );
     }
 
+    /// Covers: `ST430-2/CertificateRequiredExtensionMissing`,
+    /// `ST430-2/CertificateUnknownCriticalExtension`, `ST430-2/CertificateKeyUsage`,
+    /// `ST430-2/CertificateNameAttributes`, `ST430-2/CertificateOrganizationNameMismatch`,
+    /// `ST430-2/CertificateCommonNameRoles`, `ST430-2/CertificateDnQualifier`
     #[test]
     fn names_extensions_and_key_usage() {
         let k = kinds(BAD_NAMES_CERT, Some(ROOT_CERT), 0, Edition::V2017);
@@ -894,6 +901,9 @@ mod tests {
         assert!(!k.contains(&Kind::SignatureAlgorithm), "{k:?}");
     }
 
+    /// Covers: `ST430-2/CertificateBasicConstraints`, `ST430-2/CertificateKeyUsage`,
+    /// `ST430-2/CertificateSigningCertificateIsCa`, `ST430-2/CertificateDnQualifier`,
+    /// `ST430-2/CertificateAuthorityKeyIdentifier`
     #[test]
     fn certificate_signing_certificates() {
         // A CA without PathLenConstraint and with digitalSignature, by

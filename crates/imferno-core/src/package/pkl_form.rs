@@ -509,6 +509,63 @@ mod tests {
         );
     }
 
+    /// A signed Packing List whose Signer or KeyInfo does not name the
+    /// signing certificate and its chain is reported under the rule of
+    /// each fault; with the usual Signer and KeyInfo nothing is.
+    #[test]
+    fn signer_and_key_info_faults_are_reported_under_their_rule() {
+        use crate::dsig::test_signing::*;
+        let signed = |signer: &str, key_info: &str| {
+            let xml = sign(&format!(
+                r#"<?xml version="1.0" encoding="UTF-8"?>
+<PackingList xmlns="{NS_429_8}" xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+  <Id>{PKL_ID}</Id><IssueDate>2024-01-01T00:00:00+00:00</IssueDate><Issuer>t</Issuer><Creator>t</Creator>
+  <AssetList><Asset><Id>urn:uuid:00000000-0000-0000-0000-0000000000b1</Id><Hash>2jmj7l5rSw0yVb/vlWAYkK/YBwk=</Hash><Size>1</Size><Type>text/xml</Type></Asset></AssetList>
+  {signer}{}
+</PackingList>"#,
+                signature(SHA256, RSA_SHA256, key_info)
+            ));
+            let pkl = crate::assetmap::parse_pkl(&xml).expect("PKL parses");
+            issues(&xml, &pkl, "PKL.xml")
+                .into_iter()
+                .map(|i| i.rule.0)
+                .collect::<Vec<_>>()
+        };
+        let clean = signed(&signer(), &key_info());
+        let cases = [
+            (
+                "ST429-8/SignatureChainIncomplete",
+                signer(),
+                format!(
+                    "<ds:KeyInfo>{}</ds:KeyInfo>",
+                    x509_data(&root_dn(), SIGNER_SERIAL, Some(SIGNER_CERT))
+                ),
+            ),
+            (
+                "ST429-8/SignatureIssuerSerialMismatch",
+                signer(),
+                format!(
+                    "<ds:KeyInfo>{}{}</ds:KeyInfo>",
+                    x509_data(&root_dn(), "999", Some(SIGNER_CERT)),
+                    x509_data(&root_dn(), ROOT_SERIAL, Some(ROOT_CERT))
+                ),
+            ),
+            (
+                "ST429-8/SignerNotSigningCertificate",
+                format!(
+                    "<Signer>{}</Signer>",
+                    x509_data(&root_dn(), ROOT_SERIAL, None)
+                ),
+                key_info(),
+            ),
+        ];
+        for (rule, signer, key_info) in cases {
+            assert!(!clean.iter().any(|r| r == rule), "{rule}: {clean:?}");
+            let found = signed(&signer, &key_info);
+            assert!(found.iter().any(|r| r == rule), "{rule}: {found:?}");
+        }
+    }
+
     #[test]
     fn a_well_formed_signed_packing_list_has_no_findings() {
         let codes = pkl_findings("text/xml", &format!("{SIGNER}{}", good_signature()));

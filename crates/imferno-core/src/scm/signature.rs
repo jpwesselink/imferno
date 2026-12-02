@@ -223,4 +223,16 @@ mod tests {
             .any(|c| c == "ST430-2:2017:B/CertificateSigningCertificateIsCa"));
         assert!(c.iter().any(|c| c.ends_with("/SignatureNotValidated")));
     }
+
+    /// SignedInfo changed after signing: the document digest still
+    /// verifies, the signature value does not.
+    #[test]
+    fn a_changed_signed_info_does_not_verify() {
+        let xml = scm(&signer_and_signature()).replacen(
+            "<ds:SignedInfo>\n  <ds:Canon",
+            "<ds:SignedInfo>\n   <ds:Canon",
+            1,
+        );
+        assert_eq!(codes(&xml), ["ST2067-9:2018:7.2.5/SignatureValueInvalid"]);
+    }
 }

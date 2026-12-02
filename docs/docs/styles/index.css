@@ -70,3 +70,15 @@ html:not(.rp-dark) .version-banner {
   color: var(--rp-c-text-2);
   font-size: 14px;
 }
+
+/* Requirement pages: long test names (crates/…/file.rs:test_name) wrap
+   instead of widening the page on a phone */
+td code,
+.req-tests code {
+  overflow-wrap: anywhere;
+}
+
+.req-tests details,
+.req-tests p {
+  margin: 4px 0;
+}

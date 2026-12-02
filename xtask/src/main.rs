@@ -4,6 +4,8 @@ mod generate_docs;
 mod generate_schema;
 mod generate_types_ts;
 mod standards;
+mod test_scan;
+mod traceability;
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -13,6 +15,20 @@ fn main() {
         Some("generate-schema") => generate_schema::run(),
         Some("generate-codes-ts") => generate_codes_ts::run(),
         Some("generate-types-ts") => generate_types_ts::run(),
+        Some("untested") => {
+            let scan = test_scan::scan();
+            let known = traceability::known_untested();
+            for id in traceability::untested(&scan) {
+                if known.contains(id.as_str()) {
+                    println!("{id}");
+                } else {
+                    println!("{id} (not in xtask/known-untested.txt)");
+                }
+            }
+            for u in &scan.unknown {
+                println!("unknown rule in a test: {u}");
+            }
+        }
         Some("build-docs") => {
             build_wasm::run();
             generate_docs::run();
@@ -43,5 +59,6 @@ fn usage() {
     eprintln!(
         "  generate-types-ts  generate types.d.ts (NAPI + WASM) from the Rust types' JSON Schema"
     );
+    eprintln!("  untested           list the rules no test asserts on, and unknown rules in tests");
     eprintln!("  build-docs         run build-wasm, generate-docs, and generate-codes-ts");
 }

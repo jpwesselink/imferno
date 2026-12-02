@@ -469,6 +469,36 @@ fn track_file_whose_ids_differ_from_its_package_uid_is_reported() {
     assert_eq!(count(&report, &st2067_2::TrackFileIdPackageUidMismatch), 0);
 }
 
+/// A File Package UID that does not start with the IMF UMID label
+/// (ST 2067-2 §5.1.5) is reported.
+#[test]
+fn track_file_whose_package_uid_is_not_in_imf_form_is_reported() {
+    let dir = copy_xml(MERIDIAN);
+    edit_all(dir.path(), MERIDIAN_AUDIO_ID, AUDIO1_MATERIAL);
+    // Every UMID of the file with one byte of its label changed, so the
+    // references between the packages still hold.
+    let imf: [u8; 12] = [
+        0x06, 0x0a, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x05, 0x01, 0x01, 0x0f, 0x20,
+    ];
+    let mut bytes = std::fs::read(audio_fixture()).unwrap();
+    let mut changed = 0;
+    for i in 0..bytes.len().saturating_sub(imf.len()) {
+        if bytes[i..i + imf.len()] == imf {
+            bytes[i + 11] = 0x10;
+            changed += 1;
+        }
+    }
+    assert!(changed > 0);
+    std::fs::write(dir.path().join(MERIDIAN_AUDIO_MXF), bytes).unwrap();
+    let report = validate(dir.path());
+    assert_eq!(
+        count(&report, &st2067_2::PackageUidForm),
+        1,
+        "{:#?}",
+        all(&report)
+    );
+}
+
 #[test]
 fn track_file_whose_package_uid_cannot_be_read_is_not_fully_validated() {
     let dir = copy_xml(MERIDIAN);
@@ -489,7 +519,7 @@ fn track_file_whose_package_uid_cannot_be_read_is_not_fully_validated() {
 /// under …0bf9, while its Top-level File Package UID ends in …0bf8 (review
 /// H4, B1-4/B3-5). Needs the fetched MXF fixtures.
 #[test]
-fn photon_id_mismatch_package_reports_the_track_file_asset_id() {
+fn id_mismatch_package_reports_the_track_file_asset_id() {
     let pkg = test_data().join("MERIDIAN_Netflix_Photon_161006_ID_MISMATCH");
     if !pkg.join("MERIDIAN_Netflix_Photon_161006_00.mxf").exists() {
         eprintln!("skipping: MXF fixtures not fetched (scripts/fetch-test-data.sh)");

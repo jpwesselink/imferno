@@ -35,8 +35,8 @@ function CoverageLine({ c }: { c: EditionCoverage }) {
   const total = c.checked + c.notChecked + c.notMachineCheckable;
   const pct = (n: number) => `${total ? (100 * n) / total : 0}%`;
   const label =
-    `${c.edition} edition: ${c.checked} of ${c.checkable} checkable requirements checked, ` +
-    `${c.notChecked} not checked yet, ${c.notMachineCheckable} not machine-checkable`;
+    `${c.edition} edition: ${c.checked} of ${c.checkable} checkable requirements covered, ` +
+    `${c.notChecked} not covered, ${c.notMachineCheckable} not machine-checkable`;
   return (
     <>
     <a className="cov-line" href={`${base}${c.link}`} title={label}>
@@ -199,13 +199,13 @@ export default function Homepage() {
           <a href={`${base}reference/standards`}>full table</a> says what is and is not checked.
         </p>
         <p className="std-legend">
-          Per edition: requirements checked of those software can check from the files. A line
+          Per edition: requirements covered of those that can be checked from the files. A line
           starting with + is a standard that edition makes apply, with its own score; the edition
           counts it as one requirement.
         </p>
         <ul className="cov-legend">
-          <li><span className="cov-swatch cov-checked" /> Checked</li>
-          <li><span className="cov-swatch cov-open" /> Not checked yet: software could check it</li>
+          <li><span className="cov-swatch cov-checked" /> Covered</li>
+          <li><span className="cov-swatch cov-open" /> Not covered</li>
           <li><span className="cov-swatch cov-nmc" /> Not machine-checkable (n/m*)</li>
         </ul>
         <p className="std-legend cov-footnote">

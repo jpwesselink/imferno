@@ -8,7 +8,6 @@
 
 ## Others
 
-- [Validation Codes](/imferno/pr-154/guide/codes.md): Every validation rule imferno checks, per spec and per edition.
 - [Configuration](/imferno/pr-154/guide/config.md): Configure validation rules, severity overrides, and spec selection.
 - [Examples](/imferno/pr-154/guide/examples.md): Working examples showing how to use imferno in your projects.
 - [Introduction](/imferno/pr-154/guide/index.md): What imferno is, what IMF is, and why this exists.
@@ -16,6 +15,7 @@
 - [Getting Started](/imferno/pr-154/guide/quick-start.md): Parse and validate your first IMF package.
 - [Validation](/imferno/pr-154/guide/validation.md): How imferno validates IMF packages and what the results mean.
 - [CLI Reference](/imferno/pr-154/reference/cli.md): imferno CLI — validate IMF packages against SMPTE ST 2067.
+- [Rule Codes](/imferno/pr-154/reference/codes.md): Every validation rule imferno checks, per spec and per edition.
 - [Node.js API](/imferno/pr-154/reference/node.md): @imferno/node — native Node.js bindings with filesystem access.
 - [ST 2065-5 requirements](/imferno/pr-154/reference/requirements/st2065-5.md): Every requirement of each edition of ST 2065-5 and whether imferno checks it.
 - [ST 2067-2 requirements](/imferno/pr-154/reference/requirements/st2067-2.md): Every requirement of each edition of ST 2067-2 and whether imferno checks it.

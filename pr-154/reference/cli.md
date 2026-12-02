@@ -184,4 +184,4 @@ Create a `rules.json` to override severity levels:
 }
 ```
 
-See [Configuration](/imferno/pr-154/guide/config/index.md) for details on available severities and typed code constants.
+See [Configuration](/imferno/pr-154/guide/config.md) for details on available severities and typed code constants.

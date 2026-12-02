@@ -190,7 +190,7 @@ const result = validatePath('./my-imp', {
 - `app2eSpec`: `"auto"` | `"none"` | `"v2014"` | `"v2016"` | `"v2020"` | `"v2023"` | `"v2026"`
 
 `listRules()` (Node and WASM) returns the catalogue with each rule's edition table.
-See the [Validation Codes](/imferno/pr-154/guide/codes/index.md) reference for the full catalogue.
+See the [Rule codes](/imferno/pr-154/reference/codes.md) reference for the full catalogue.
 
 ## SARIF output
 

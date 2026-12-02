@@ -29,7 +29,7 @@ imferno validate /path/to/your.imp --rule SegmentDuration=off
 imferno validate /path/to/your.imp --rules-config rules.json
 ```
 
-See the [CLI Reference](/imferno/pr-154/reference/cli/index.md) for all commands and options.
+See the [CLI Reference](/imferno/pr-154/reference/cli.md) for all commands and options.
 
 ### Rust
 
@@ -74,7 +74,7 @@ let files = read(&uri, &storage)?;
 let package = Imferno::parse(files)?;
 ```
 
-See the [Rust API Reference](/imferno/pr-154/reference/rust/index.md) for the full API surface.
+See the [Rust API Reference](/imferno/pr-154/reference/rust.md) for the full API surface.
 
 ### WASM
 
@@ -108,7 +108,7 @@ if (!result.validation.is_compliant) {
 }
 ```
 
-See the [WASM API Reference](/imferno/pr-154/reference/wasm/index.md) for the full API surface.
+See the [WASM API Reference](/imferno/pr-154/reference/wasm.md) for the full API surface.
 
 ### Node.js
 
@@ -157,4 +157,4 @@ const result = validate({
 console.log(formatReport(result));
 ```
 
-See the [Node.js API Reference](/imferno/pr-154/reference/node/index.md) for the full API surface.
+See the [Node.js API Reference](/imferno/pr-154/reference/node.md) for the full API surface.

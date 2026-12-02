@@ -265,7 +265,7 @@ pub struct ValidationIssue {
 Show `message` first, then `suggestion`, then `detail` and `code`.
 `full_text()` joins message, suggestion and detail, for searching.
 
-For the full list of codes see the [Validation Codes](/imferno/pr-154/guide/codes.md) reference.
+For the full list of codes see the [Rule codes](/imferno/pr-154/reference/codes.md) reference.
 
 ***
 

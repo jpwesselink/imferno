@@ -87,12 +87,12 @@
       "path": "/pr-107/"
     },
     {
-      "label": "#141 feat/requirement-coverage",
-      "path": "/pr-141/"
-    },
-    {
       "label": "#143 feat/st2067-2-coverage",
       "path": "/pr-143/"
+    },
+    {
+      "label": "#141 feat/requirement-coverage",
+      "path": "/pr-141/"
     }
   ],
   "latest": "/v3.0.1/"

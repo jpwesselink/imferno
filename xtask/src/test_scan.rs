@@ -32,17 +32,21 @@
 //!
 //! - negative (the test asserts the rule does not fire): a `!` before the
 //!   call or expression holding it (`assert!(!has(..))`), `.is_empty()`
-//!   without a `!`, `== 0`, `assert_eq!(.., 0)`, `!=`, `.all(`,
-//!   `assert_ne!`, `.is_none()`, or a call whose name says absence
-//!   (`assert_not_imf`);
+//!   without a `!`, `== 0`, `assert_eq!` with an empty value in either
+//!   argument (`0`, `None`, `Vec::new()`, `Vec::<T>::new()`, `vec![]`,
+//!   `[]`, `&[]`), `!=`, `.all(`, `assert_ne!` (but `assert_ne!` with an
+//!   empty value is positive), `.is_none()`, or a call whose name says
+//!   absence (`assert_not_imf`);
 //! - neutral (says nothing): `from_rule(` (building an issue), `set_raw(`,
 //!   `::Off` or `=off` (switching the rule off), a `use` line, and every
 //!   reference of a `#[should_panic]` test;
 //! - positive otherwise.
 //!
 //! A list a `for` loop goes through takes what the loop body asserts on
-//! the loop variable; a list bound with `let` takes what the next use of
-//! the name says. A rule counts as tested only with a positive reference.
+//! the loop variable; a value bound with `let` takes what the assertions
+//! on the name in the same block say (the strongest when they differ).
+//! A reference in the message of an assertion says nothing. A rule counts
+//! as tested only with a positive reference.
 //!
 //! A reference in a helper function or a constant counts for a test of
 //! the same file that calls the helper (`name(`) or names the constant,
@@ -596,6 +600,9 @@ fn callee(code: &[u8], o: usize) -> (usize, String) {
         if want_sep {
             if c == b'.' || c == b':' {
                 k -= 1;
+                if c == b':' && k > 0 && code[k - 1] == b':' {
+                    k -= 1;
+                }
                 want_sep = false;
             } else if c == b'?' {
                 k -= 1;
@@ -638,8 +645,9 @@ fn callee(code: &[u8], o: usize) -> (usize, String) {
     (k, name.unwrap_or_default())
 }
 
-/// The arguments of the call whose list opens at `o`, trimmed.
-fn arguments(code: &[u8], o: usize) -> Vec<String> {
+/// The arguments of the call whose list opens at `o`, trimmed, as written
+/// in `raw` (the source with its literals; `code` has them blanked).
+fn arguments(code: &[u8], raw: &str, o: usize) -> Vec<String> {
     let close = {
         let mut depth = 0i32;
         let mut end = code.len();
@@ -666,18 +674,29 @@ fn arguments(code: &[u8], o: usize) -> Vec<String> {
             b'(' | b'[' | b'{' => depth += 1,
             b')' | b']' | b'}' => depth -= 1,
             b',' if depth == 0 => {
-                out.push(String::from_utf8_lossy(&code[from..k]).trim().to_string());
+                out.push(raw[from..k].trim().to_string());
                 from = k + 1;
             }
             _ => {}
         }
     }
-    out.push(
-        String::from_utf8_lossy(&code[from..close])
-            .trim()
-            .to_string(),
-    );
+    out.push(raw[from..close].trim().to_string());
     out
+}
+
+/// Which argument of the call whose list opens at `o` holds `p`.
+fn argument_index(code: &[u8], o: usize, p: usize) -> usize {
+    let mut depth = 0i32;
+    let mut n = 0;
+    for &c in &code[o + 1..p.min(code.len())] {
+        match c {
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => depth -= 1,
+            b',' if depth == 0 => n += 1,
+            _ => {}
+        }
+    }
+    n
 }
 
 /// Calls whose arguments are rules a test asserts on or filters by: a
@@ -717,6 +736,16 @@ fn negating_name(name: &str) -> bool {
 
 static SWITCHED_OFF: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)=\s*(?:off|none|ignore)\b").unwrap());
+
+/// An empty value an assertion compares with: `0`, `None`,
+/// `Vec::new()`, `Vec::<T>::new()`, `vec![]`, `[]`, `&[]`, an empty set,
+/// map or string.
+static EMPTY: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"^&?\s*(?:0|None|vec!\s*\[\s*\]|\[\s*\]|(?:Vec|VecDeque|BTreeSet|HashSet|BTreeMap|HashMap|String)\s*(?:::\s*<.*>)?\s*::\s*(?:new|default)\s*\(\s*\))$",
+    )
+    .unwrap()
+});
 
 /// An assertion: `assert!`, `assert_eq!`, a helper `assert_valid(`.
 static ASSERTION: LazyLock<Regex> =
@@ -787,20 +816,61 @@ fn classify(code: &[u8], raw: &str, p: usize, depth: u8) -> Context {
                 .max_by_key(|c| c.polarity)
                 .unwrap_or_else(Context::neutral);
         }
-        if lists_only {
-            if let Some(pattern) = head
-                .strip_prefix("let ")
-                .and_then(|r| r.split(['=', ':']).next())
-            {
-                let names = names(pattern);
-                let rest = String::from_utf8_lossy(&code[end..]).into_owned();
-                return match ident
-                    .find_iter(&rest)
-                    .find(|m| names.iter().any(|n| n == m.as_str()))
-                {
-                    Some(m) => classify(code, raw, end + m.start(), depth + 1),
-                    None => Context::neutral(),
+        // A value bound with `let`: what the assertions on the name say
+        // (the strongest). Without one, a list takes what its next use
+        // says, and a computed value what its own statement says.
+        if let Some(pattern) = head
+            .strip_prefix("let ")
+            .and_then(|r| r.split(['=', ':']).next())
+        {
+            let names = names(pattern);
+            // Up to the end of the block the binding is in.
+            let mut d = 0i32;
+            let block_end = code[end..]
+                .iter()
+                .position(|&c| {
+                    match c {
+                        b'{' => d += 1,
+                        b'}' => d -= 1,
+                        _ => {}
+                    }
+                    d < 0
+                })
+                .map_or(code.len(), |k| end + k);
+            let rest = String::from_utf8_lossy(&code[end..block_end]).into_owned();
+            let uses: Vec<Context> = ident
+                .find_iter(&rest)
+                .filter(|m| names.iter().any(|n| n == m.as_str()))
+                .take(4)
+                .map(|m| classify(code, raw, end + m.start(), depth + 1))
+                .collect();
+            // The strongest of the assertions on it (a closure called in
+            // `assert!(!f(a))` and `assert!(f(b))` asserts both).
+            let asserted = uses
+                .iter()
+                .filter(|c| c.asserted)
+                .max_by_key(|c| c.polarity);
+            if let Some(c) = asserted {
+                // The call is the one around `p` itself, unless `p` is an
+                // item of a list bound here.
+                let call = if lists_only {
+                    c.call.clone()
+                } else {
+                    enclosing
+                        .iter()
+                        .filter(|&&o| code[o] == b'(')
+                        .map(|&o| callee(code, o).1)
+                        .find(|n| !n.is_empty())
+                        .unwrap_or_default()
                 };
+                return Context {
+                    polarity: c.polarity,
+                    call,
+                    asserted: true,
+                };
+            }
+            if lists_only {
+                return uses.into_iter().next().unwrap_or_else(Context::neutral);
             }
         }
     }
@@ -814,6 +884,7 @@ fn classify(code: &[u8], raw: &str, p: usize, depth: u8) -> Context {
     let mut negated = prev_char(code, p) == Some(b'!');
     let mut call = String::new();
     let mut asserted = false;
+    let mut compared_to_empty = false;
     for &o in &enclosing {
         if code[o] == b'{' {
             continue;
@@ -823,11 +894,32 @@ fn classify(code: &[u8], raw: &str, p: usize, depth: u8) -> Context {
             if call.is_empty() {
                 call = name.clone();
             }
+            // In the message of an assertion, not its condition: says
+            // nothing.
+            if code.get(o.saturating_sub(1)) == Some(&b'!') && name.contains("assert") {
+                let limit = if name.contains("assert_eq") || name.contains("assert_ne") {
+                    2
+                } else {
+                    1
+                };
+                if argument_index(code, o, p) >= limit {
+                    return Context::neutral();
+                }
+            }
             asserted |= assertion_call(&name);
-            // `assert_eq!(count, 0)`.
-            if name.starts_with("assert_eq") && arguments(code, o).iter().take(2).any(|a| a == "0")
-            {
-                negated = true;
+            // `assert_eq!(count, 0)`, `assert_eq!(codes, Vec::new())`: the
+            // rule does not fire. `assert_ne!` with an empty value: it does.
+            if name.starts_with("assert_eq") || name.starts_with("assert_ne") {
+                let empty = arguments(code, raw, o)
+                    .iter()
+                    .take(2)
+                    .any(|a| EMPTY.is_match(a));
+                if empty && name.starts_with("assert_eq") {
+                    negated = true;
+                }
+                if empty && name.starts_with("assert_ne") {
+                    compared_to_empty = true;
+                }
             }
             if prev_char(code, s) == Some(b'!') {
                 negated = !negated;
@@ -842,9 +934,10 @@ fn classify(code: &[u8], raw: &str, p: usize, depth: u8) -> Context {
     }
     static ZERO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"==\s*0\b").unwrap());
     if negated
-        || [".all(", "!=", "assert_ne!", ".is_none()"]
-            .iter()
-            .any(|m| text.contains(m))
+        || (!compared_to_empty
+            && [".all(", "!=", "assert_ne!", ".is_none()"]
+                .iter()
+                .any(|m| text.contains(m)))
         || ZERO.is_match(&text)
     {
         return Context {
@@ -1481,6 +1574,55 @@ fn covers_without_an_assertion() {
         );
         assert!(tests_of(&scan, "ST2067-2/ActiveAreaOutsideDisplay").is_empty());
         assert!(tests_of(&scan, "ST2067-2/ChannelAssignmentMissing").is_empty());
+    }
+
+    #[test]
+    fn clean_fixture_assertions_are_negative() {
+        let src = r##"
+fn reported(rule: &Rule) -> Vec<String> { run().filter(|i| i.is(rule)).collect() }
+
+#[test]
+fn fixture_is_clean() {
+    for rule in [&st2067_2::PackageUidForm, &st2067_2::TrackFileMediaType] {
+        assert_eq!(reported(rule), Vec::<String>::new(), "{}", rule.name);
+    }
+    assert_eq!(codes(&run(), "ST2067-2/BodyPartitionSpacing"), vec![]);
+    assert_eq!(Vec::new(), codes(&run(), "ST2067-2/IndexPartitionNotFollowing"));
+    assert_eq!(codes(&run(), "ST2067-2/UuidNotVersion4"), []);
+    assert_eq!(codes(&run(), "ST2067-2/ChannelCountZero").len(), 0);
+    assert_eq!(find(&run(), "ST2067-2/MCATagSymbol"), None);
+    let found = codes(&run(), "ST2067-2/TopLevelFilePackageFiller");
+    assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+fn fixture_fires() {
+    assert_ne!(codes(&run(), "ST2067-3/SegmentDuration"), Vec::<String>::new());
+    assert_eq!(codes(&run(), "ST2067-2/ActiveAreaOutsideDisplay"), ["ST2067-2/ActiveAreaOutsideDisplay"]);
+    let found = codes(&run(), "ST2067-2/ChannelAssignmentMissing");
+    assert!(found.is_empty() == false || found.len() == 1, "{found:?}");
+}
+"##;
+        let scan = scan_src(src, true);
+        for rule in [
+            "ST2067-2/PackageUidForm",
+            "ST2067-2/TrackFileMediaType",
+            "ST2067-2/BodyPartitionSpacing",
+            "ST2067-2/IndexPartitionNotFollowing",
+            "ST2067-2/UuidNotVersion4",
+            "ST2067-2/ChannelCountZero",
+            "ST2067-2/MCATagSymbol",
+            "ST2067-2/TopLevelFilePackageFiller",
+        ] {
+            assert!(tests_of(&scan, rule).is_empty(), "{rule}");
+            assert_eq!(negative_of(&scan, rule), ["fixture_is_clean"], "{rule}");
+        }
+        for rule in [
+            "ST2067-3/SegmentDuration",
+            "ST2067-2/ActiveAreaOutsideDisplay",
+        ] {
+            assert_eq!(tests_of(&scan, rule), ["fixture_fires"], "{rule}");
+        }
     }
 
     #[test]

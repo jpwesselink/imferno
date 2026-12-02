@@ -158,8 +158,68 @@ pub static TypeNotMime: Rule<E> = Rule {
     editions: &[checked(E::V2007, "6.5", Shall).interpret("Checks the RFC 2045 syntax: a type and a subtype token separated by '/', followed by ';'-separated attribute=value parameters (a value is a token or a quoted string). Whether the type is registered is not checked. Applied to the Packing List of every IMF edition: the schema of ST 2067-2:2016 Annex K and 2020 Annex J declares Type as xs:string, but the annexes modify only the namespace, the Asset schema and HashAlgorithm, so the text of §6.5 (\"shall contain any valid MIME type string\") still applies.", None)],
 };
 
+/// The digest of the Packing List, without its Signature, differs from the DigestValue of the Signature: the Packing List was changed after it was signed (§5.10).
+pub static SignatureDigestMismatch: Rule<E> = Rule {
+    name: "SignatureDigestMismatch",
+    category: Category::Security,
+    description: "The digest of the Packing List, without its Signature, differs from the DigestValue of the Signature: the Packing List was changed after it was signed (§5.10).",
+    example: Some("<Annotation> edited after signing: DigestValue 545I… but the document digests to 8Kd2…"),
+    editions: &[
+        checked(E::V2007, "5.10", Shall).interpret("The signature is verified as W3C XML Signature core validation specifies: Canonical XML 1.0 of the document without its Signature (the enveloped-signature transform) digested with the DigestMethod, and the SignatureValue checked with the RSA key of the signer's certificate in KeyInfo. Digests SHA-1 and SHA-256 and signature methods RSA-SHA256 and RSA-SHA1 are verified; a signature with another algorithm, or one whose certificates cannot be read, is not verified (imferno/SignatureNotValidated). Applied to the Packing List of every IMF edition, as the other Signature rules.", None),
+    ],
+};
+
+/// The SignatureValue of the Packing List does not verify with the key of the signer's certificate: the signature does not authenticate the Packing List (§5.10).
+pub static SignatureValueInvalid: Rule<E> = Rule {
+    name: "SignatureValueInvalid",
+    category: Category::Security,
+    description: "The SignatureValue of the Packing List does not verify with the key of the signer's certificate: the signature does not authenticate the Packing List (§5.10).",
+    example: Some("SignatureValue made with another key than the one of the certificate in KeyInfo"),
+    editions: &[
+        checked(E::V2007, "5.10", Shall).interpret("The signature is verified as W3C XML Signature core validation specifies: Canonical XML 1.0 of the document without its Signature (the enveloped-signature transform) digested with the DigestMethod, and the SignatureValue checked with the RSA key of the signer's certificate in KeyInfo. Digests SHA-1 and SHA-256 and signature methods RSA-SHA256 and RSA-SHA1 are verified; a signature with another algorithm, or one whose certificates cannot be read, is not verified (imferno/SignatureNotValidated). Applied to the Packing List of every IMF edition, as the other Signature rules.", None),
+    ],
+};
+
+/// The KeyInfo of the Packing List Signature does not hold the entire certificate chain of the signer: an issuer's certificate is missing, or a certificate is not signed by the issuer certificate KeyInfo carries (§5.10).
+pub static SignatureChainIncomplete: Rule<E> = Rule {
+    name: "SignatureChainIncomplete",
+    category: Category::Security,
+    description: "The KeyInfo of the Packing List Signature does not hold the entire certificate chain of the signer: an issuer's certificate is missing, or a certificate is not signed by the issuer certificate KeyInfo carries (§5.10).",
+    example: Some("<ds:KeyInfo> with the signer's certificate but not the certificate of its issuer"),
+    editions: &[
+        checked(E::V2007, "5.10", Shall).interpret("Starting from the signer's certificate, each certificate's issuer shall be among the certificates of KeyInfo and its key shall verify the certificate's signature, up to a self-signed root whose own key verifies it. Whether that root is trusted, and revocation, cannot be checked from the files.", None),
+    ],
+};
+
+/// An X509IssuerSerial in the KeyInfo of the Packing List Signature does not name the X509Certificate of its X509Data: the issuer or serial number differ (§5.10).
+pub static SignatureIssuerSerialMismatch: Rule<E> = Rule {
+    name: "SignatureIssuerSerialMismatch",
+    category: Category::Security,
+    description: "An X509IssuerSerial in the KeyInfo of the Packing List Signature does not name the X509Certificate of its X509Data: the issuer or serial number differ (§5.10).",
+    example: Some("<ds:X509SerialNumber>99</ds:X509SerialNumber> next to a certificate with serial number 4097"),
+    editions: &[
+        checked(E::V2007, "5.10", Shall).interpret("Each X509Data shall correspond to one certificate: its X509SerialNumber is compared with the certificate's serial number and its X509IssuerName (read as an RFC 2253 name, spaces and ASCII case ignored) with the certificate's issuer. An issuer name with an attribute type imferno has no OID for is not compared.", None),
+    ],
+};
+
+/// The Signer of the Packing List does not identify the certificate used to sign it: its X509IssuerSerial names no certificate of KeyInfo, or one whose key does not verify the signature (§5.9).
+pub static SignerNotSigningCertificate: Rule<E> = Rule {
+    name: "SignerNotSigningCertificate",
+    category: Category::Security,
+    description: "The Signer of the Packing List does not identify the certificate used to sign it: its X509IssuerSerial names no certificate of KeyInfo, or one whose key does not verify the signature (§5.9).",
+    example: Some("<Signer> names the root certificate; the signer's certificate made the signature"),
+    editions: &[
+        checked(E::V2007, "5.9", Shall).interpret("The Signer's X509IssuerSerial shall name a certificate of KeyInfo, and that certificate's key shall verify the SignatureValue.", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
+    &SignatureDigestMismatch,
+    &SignatureValueInvalid,
+    &SignatureChainIncomplete,
+    &SignatureIssuerSerialMismatch,
+    &SignerNotSigningCertificate,
     &SizeMismatch,
     &ChecksumMismatch,
     &MalformedXml,

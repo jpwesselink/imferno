@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PackingList xmlns="http://www.smpte-ra.org/schemas/2067-2/2016/PKL" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xml:lang="en">
+  <Id>urn:uuid:3f1a2b3c-4d5e-4f60-8a7b-9c0d1e2f3a4b</Id>
+  <IssueDate>2026-01-02T03:04:05Z</IssueDate>
+  <Issuer>imferno test</Issuer>
+  <Creator>make-signed.sh</Creator>
+  <AssetList>
+    <Asset>
+      <Id>urn:uuid:8ad4cbe2-4a3d-4b7e-9f2a-3c0d8e7f6a51</Id>
+      <Hash>2jmj7l5rSw0yVb/vlWAYkK/YBwk=</Hash>
+      <Size>1</Size>
+      <Type>text/xml</Type>
+      <HashAlgorithm Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+    </Asset>
+  </AssetList>
+  <Signer><ds:X509Data><ds:X509IssuerSerial><ds:X509IssuerName>dnQualifier=2pRApCdTDlZWh\+qMKw6/flHrQMU=,CN=.root.test-only,OU=test.imferno,O=imferno test.test-only</ds:X509IssuerName><ds:X509SerialNumber>1234567890123456789</ds:X509SerialNumber></ds:X509IssuerSerial></ds:X509Data></Signer><ds:Signature><ds:SignedInfo>
+    <ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+    <ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/>
+    <ds:Reference URI="">
+      <ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/></ds:Transforms>
+      <ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+      <ds:DigestValue>RCs9qgsEAS9Vb3Q6x/dN6/6TLy4=</ds:DigestValue>
+    </ds:Reference>
+  </ds:SignedInfo>
+  <ds:SignatureValue>jyrrx1DXGP9Yazk3IBXWFAICxmLX49GVSkyFvTM3WuuwRPVz0BubINl5EIfBE+4bXrPas+BxnT3gQyeOhQnrCfPgIy3OGWDMfTKgbTJRoL1ZhqBVgoLbHfMU4IZg5OIuG00luHHv65G+fO9CdhUNWsV+IKCRTMIbmVwMJ2TYltnrRoA2THtwmpK96YFJEeDwEJnCF5c4/W5CGBTMmIKIbDyP7+aWZX3HngfMbLx7sk+XpoVafdI+XK+J/BN0x7mcaBnmYL5fPAyTVUlxQLHS0SeVEC7YV5SKH7kYT3dBxooyRs5PdayknaCC+hoMS/zXqkg/dhqp0s7VUuj3nuSSUQ==</ds:SignatureValue>
+  <ds:KeyInfo><ds:X509Data><ds:X509IssuerSerial><ds:X509IssuerName>dnQualifier=2pRApCdTDlZWh\+qMKw6/flHrQMU=,CN=.root.test-only,OU=test.imferno,O=imferno test.test-only</ds:X509IssuerName><ds:X509SerialNumber>1234567890123456789</ds:X509SerialNumber></ds:X509IssuerSerial><ds:X509Certificate>MIID2jCCAsKgAwIBAgIIESIQ9H3pgRUwDQYJKoZIhvcNAQELBQAweTEfMB0GA1UEChMWaW1mZXJubyB0ZXN0LnRlc3Qtb25seTEVMBMGA1UECxMMdGVzdC5pbWZlcm5vMRgwFgYDVQQDEw8ucm9vdC50ZXN0LW9ubHkxJTAjBgNVBC4THDJwUkFwQ2RURGxaV2grcU1LdzYvZmxIclFNVT0wIBcNMjUwMTAyMDAwMDAwWhgPMjEyNDEyMzEwMDAwMDBaMH0xHzAdBgNVBAoTFmltZmVybm8gdGVzdC50ZXN0LW9ubHkxFTATBgNVBAsTDHRlc3QuaW1mZXJubzEcMBoGA1UEAxMTQ1Muc2lnbmVyLnRlc3Qtb25seTElMCMGA1UELhMcNklibWoxNENoUEpCNy9VRHZiOTZSZXhyRk5RPTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBANnZOxG7hZ0MlpEbi1jRqZdn6hN97DDMTmpFpl6WNuHxvUBLTAQoL62mt1nP70XgHPjJsDMgIPK1ujxn0yeMYEp/OV+zGIeNUs5EHExYt4+4cde0vgPzgFZcyj99sVfBm3GAA7CwntRC0kTAF7jC6h2RoHXndyLfUdT6YnTLyHeKHrlWwCr3e+c/3Ye62kG8ZG+XaT9fBXlNMM82ce4fTUkklr5mBxunt/L/4jcE4LPhwpYedvs/z7KgkkoSk1KapSQ6Ia7u34i2Jiak2C4rJXjgFTmd0ZxafrJU2btSG6n1cwSK3Mx0p4g23DpHoE0PFGXnfugYHJf/VIs+jDhYPz8CAwEAAaNgMF4wDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMCBaAwHQYDVR0OBBYEFOiG5o9eAoTyQe/1A72/ekXsaxTUMB8GA1UdIwQYMBaAFNqUQKQnUw5WVofqjCsOv35R60DFMA0GCSqGSIb3DQEBCwUAA4IBAQB+uuCkuq88SI4jOQr969xWiRlzdnCFezYGTqM5W/eTBJJtK4CvV4GdK1vvVjICfl4hsvqJfRtuoNhhYEuautFW0cTusqDcGqlUSqY4H4OWC6r9/GrVsNsVwoXSKiAY6rDBiqFtxtONHDFfB38woe99K2Ydc20E105K0TL8ZvSCj+VxTuSQv82FBaauLh/0ttkIrqxrFK7o4zN9zwiQoTrBrwxtyRMUd93iIUpS5qXlLggSnAVjSpNQ0z232fzIK4PuZnk13e/bhnAAwFSU31qigaqz89vfePindZM6f9G8hdkFX/XUcQGTry/Gocp2kzYR0EwJVqrkh8WqbhyTvfEV</ds:X509Certificate></ds:X509Data><ds:X509Data><ds:X509IssuerSerial><ds:X509IssuerName>dnQualifier=2pRApCdTDlZWh\+qMKw6/flHrQMU=,CN=.root.test-only,OU=test.imferno,O=imferno test.test-only</ds:X509IssuerName><ds:X509SerialNumber>4097</ds:X509SerialNumber></ds:X509IssuerSerial><ds:X509Certificate>MIID1jCCAr6gAwIBAgICEAEwDQYJKoZIhvcNAQELBQAweTEfMB0GA1UEChMWaW1mZXJubyB0ZXN0LnRlc3Qtb25seTEVMBMGA1UECxMMdGVzdC5pbWZlcm5vMRgwFgYDVQQDEw8ucm9vdC50ZXN0LW9ubHkxJTAjBgNVBC4THDJwUkFwQ2RURGxaV2grcU1LdzYvZmxIclFNVT0wIBcNMjUwMTAxMDAwMDAwWhgPMjEyNTAxMDEwMDAwMDBaMHkxHzAdBgNVBAoTFmltZmVybm8gdGVzdC50ZXN0LW9ubHkxFTATBgNVBAsTDHRlc3QuaW1mZXJubzEYMBYGA1UEAxMPLnJvb3QudGVzdC1vbmx5MSUwIwYDVQQuExwycFJBcENkVERsWldoK3FNS3c2L2ZsSHJRTVU9MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkgtvXLiVQNeBmrAlF/yp7MqVcWz4Ml1Nd5RwrvKgtSnuzGaICKBPprK0jKwFrSD3kyQNQgbVVdWEd8F3E/SPfYc5syJqHauE1jxK/qtLNYnSg1U1nvlTAo+DcVZsLl2yxGB48qPIk5UHCJd5ZiZPSx0VN3jLaU97JxOoB0CcHxmgMrivXXs1CNTcRB+g6VsoOMgM1tllLIIj4FndlYCQvY/CUXAUJHD3hupnmz/9ZyCi73SP1k4calXJQfTE9Q26ZvaXiFAMZ6Pwj3DbTywKq7+rBLKYOIPmyjD8y1+qPFoLiCrcz+M0KXSavdl5LscGZtSHqYwoZwHEhlDPlKhOFwIDAQABo2YwZDASBgNVHRMBAf8ECDAGAQH/AgEBMA4GA1UdDwEB/wQEAwICBDAdBgNVHQ4EFgQU2pRApCdTDlZWh+qMKw6/flHrQMUwHwYDVR0jBBgwFoAU2pRApCdTDlZWh+qMKw6/flHrQMUwDQYJKoZIhvcNAQELBQADggEBAHIcZmxoobPVgWk37Yud0gTfklJ8IvPpweWj3a1PRzLQVz6futqCW4ZlrmBzRPnjfbwQXbgf55XSQRpQWGbqE1UILh+AH6HMrb/RYKjtmHbVvl5HhpIua3rhntyOZOM86sHa/fgPDUbOiRlTHJG74t2jesM2joXk1y7DNR59R00Nn7G9bvOcj8XcWd5KWXa0TgrfuclZ08tTDmAlkCLPCv8mcg7SrHLoAStMl7Tvz34WXkVgJzqjsWq1J9Qmhf1stpejwEW+rqAiXYiFaU8NCF5tHqvGBtMN1dwkxocttukFF+nbj4e83lEabiXyJYNfDbFaPeDfxUDJ58lWKFtRYyc=</ds:X509Certificate></ds:X509Data></ds:KeyInfo></ds:Signature>
+</PackingList>

@@ -396,8 +396,8 @@ pub static OplNotFullyValidated: Rule<E> = Rule {
 pub static SignatureNotValidated: Rule<E> = Rule {
     name: "SignatureNotValidated",
     category: Category::Structure,
-    description: "The form of the Signer and Signature elements of a Packing List or Composition Playlist was not checked, because elements of the document nest deeper than 256 levels and imferno stops reading there. The ST 429-8 §5.9/§5.10 checks of a Packing List, or the ST 2067-3 §6.1.17 Signer check of a CPL, did not run; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong.",
-    example: Some("Skipped checking the Signer and Signature of Packing List 'PKL.xml': its elements nest deeper than 256 levels."),
+    description: "The Signer and Signature of a Packing List, Composition Playlist or Sidecar Composition Map were not checked, or the signature was not verified in full. Either elements of the document nest deeper than 256 levels and imferno stops reading there, so the ST 429-8 §5.9/§5.10 checks of a Packing List or the ST 2067-2 §6.9 and ST 2067-3 §6.1.17 checks of a CPL did not run; or part of the signature could not be verified: an algorithm imferno does not verify (it verifies Canonical XML 1.0, SHA-1 and SHA-256 digests, RSA-SHA256 and RSA-SHA1 signatures), a certificate that cannot be read or has no RSA key, or a document that cannot be canonicalized (an internal DTD subset, an entity other than the predefined ones). The detail says what was skipped. The report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong.",
+    example: Some("Skipped verifying part of the signature of Packing List 'PKL.xml'. Detail: the SignatureMethod http://www.w3.org/2001/04/xmldsig-more#rsa-sha512 is not one imferno supports"),
     editions: &[row(E::Current, "Package", Severity::Warning).reason(
         "Requirements went unchecked, so a clean report must not read as fully validated; it is not an Error because no requirement is known to be violated.",
     )],

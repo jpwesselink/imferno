@@ -3,7 +3,7 @@
 
 use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
 use super::{c, na, nc, Entry, Uncounted};
-use super::{DEF, READERS, SPECS, TODO};
+use super::{DEF, READERS, SPECS};
 
 const MEDIUM: &str =
     "imferno is given a package folder; the layout of the delivery medium around it is not known";
@@ -15,11 +15,11 @@ pub(crate) static ENTRIES: &[Entry] = &[
         "The standard has a unique XML namespace",
         SPECS,
     ),
-    nc(
+    c(
         &["4.2"],
         Shall,
         "The namespace is the ST 429-9 2007 AM namespace",
-        "an Asset Map in another namespace is only reported as not validated against a schema",
+        &["AssetMapNamespace"],
     ),
     na(
         &["4.2"],
@@ -33,11 +33,11 @@ pub(crate) static ENTRIES: &[Entry] = &[
         "An Asset Map maps every asset of a package it maps; a package does not span Asset Maps",
         &["ST2067-2/UnresolvedUuid", "PklIdNotInAssetMap"],
     ),
-    nc(
+    c(
         &["5"],
         Shall,
         "A Mapped File Set holds exactly one Asset Map",
-        TODO,
+        &["MultipleAssetMaps"],
     ),
     na(
         &["5.2"],
@@ -178,11 +178,11 @@ pub(crate) static ENTRIES: &[Entry] = &[
         "A Path has at most 10 segments",
         &["PathTooManySegments"],
     ),
-    nc(
+    c(
         &["A.2"],
         Shall,
         "A Path has the same case as the file on disk",
-        TODO,
+        &["PathCase"],
     ),
     c(
         &["A.2"],
@@ -190,7 +190,12 @@ pub(crate) static ENTRIES: &[Entry] = &[
         "No two Paths are equal ignoring case",
         &["PathDuplicate"],
     ),
-    nc(&["A.3"], Shall, "The Asset Map is UTF-8", TODO),
+    c(
+        &["A.3"],
+        Shall,
+        "The Asset Map is UTF-8",
+        &["AssetMapNotUtf8"],
+    ),
     nc(
         &["A.4"],
         Shall,

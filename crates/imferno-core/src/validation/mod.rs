@@ -3704,6 +3704,7 @@ mod tests {
             assetmap_asset_id: None,
             source_xml: None,
             extension_sequence_scan_error: None,
+            not_utf8: false,
         }
     }
 

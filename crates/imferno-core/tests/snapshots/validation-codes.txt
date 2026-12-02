@@ -43,6 +43,18 @@ ST377-4/SoundfieldGroupUnreferenced | 2021 | ST377-4:2021:5.1.2.1/SoundfieldGrou
 ST429-8/SizeMismatch | 2007 | ST429-8:2007:6.4/SizeMismatch | Error | shall | verified
 ST429-8/ChecksumMismatch | 2007 | ST429-8:2007:6.3/ChecksumMismatch | Error | shall | verified
 ST429-8/MalformedXml | 2007 | ST429-8:2007:5/MalformedXml | Error | shall | verified
+ST429-8/SignerWithoutSignature | 2007 | ST429-8:2007:5.9/SignerWithoutSignature | Error | shall | verified
+ST429-8/SignatureWithoutSigner | 2007 | ST429-8:2007:5.10/SignatureWithoutSigner | Error | shall | verified
+ST429-8/SignerX509Data | 2007 | ST429-8:2007:5.9/SignerX509Data | Error | shall | verified
+ST429-8/SignatureKeyInfoMissing | 2007 | ST429-8:2007:5.10/SignatureKeyInfoMissing | Error | shall | verified
+ST429-8/SignatureNotEnveloped | 2007 | ST429-8:2007:5.10/SignatureNotEnveloped | Error | shall | verified
+ST429-8/SignatureDigestMethod | 2007 | ST429-8:2007:5.10/SignatureDigestMethod | Error | shall | verified
+ST429-8/SignatureTransform | 2007 | ST429-8:2007:5.10/SignatureTransform | Error | shall | verified
+ST429-8/SignatureCanonicalizationMethod | 2007 | ST429-8:2007:5.10/SignatureCanonicalizationMethod | Error | shall | verified
+ST429-8/SignatureMethod | 2007 | ST429-8:2007:5.10/SignatureMethod | Error | shall | verified
+ST429-8/SignatureX509Data | 2007 | ST429-8:2007:5.10/SignatureX509Data | Error | shall | verified
+ST429-8/TypeNotMime | 2007 | ST429-8:2007:6.5/TypeNotMime | Error | shall | verified
+ST429-8/IncompleteWithoutGroupId | 2007 | ST429-8:2007:5.7/IncompleteWithoutGroupId | Warning | should | verified
 ST429-9/AssetListEmpty | 2014 | ST429-9:2014:11/AssetListEmpty | Critical | shall | verified
 ST429-9/VolindexMissing | 2014 | ST429-9:2014:8/VolindexMissing | Info | deprecated | verified
 ST429-9/MalformedXml | 2014 | ST429-9:2014:8/MalformedXml | Warning | deprecated | verified
@@ -62,6 +74,10 @@ ST429-9/ChunkVolumeIndexNotOne | 2014 | ST429-9:2014:7.2/ChunkVolumeIndexNotOne 
 ST429-9/ChunkOffsetNotZero | 2014 | ST429-9:2014:7.3/ChunkOffsetNotZero | Error | shall | verified
 ST429-9/ChunkLengthMismatch | 2014 | ST429-9:2014:7.4/ChunkLengthMismatch | Error | shall | verified
 ST429-9/SymbolicLink | 2014 | ST429-9:2014:A.2/SymbolicLink | Warning | should | verified
+ST429-9/AssetMapNamespace | 2014 | ST429-9:2014:4.2/AssetMapNamespace | Error | shall | verified
+ST429-9/MultipleAssetMaps | 2014 | ST429-9:2014:5/MultipleAssetMaps | Error | shall | verified
+ST429-9/PathCase | 2014 | ST429-9:2014:A.2/PathCase | Error | shall | verified
+ST429-9/AssetMapNotUtf8 | 2014 | ST429-9:2014:A.3/AssetMapNotUtf8 | Error | shall | verified
 ST2067-2/NotImfCompositionPlaylist | 2013 | ST2067-2:2013:6.1/NotImfCompositionPlaylist | Error | shall | verified
 ST2067-2/NotImfCompositionPlaylist | 2016 | ST2067-2:2016:6.1/NotImfCompositionPlaylist | Error | shall | verified
 ST2067-2/NotImfCompositionPlaylist | 2020 | ST2067-2:2020:6.1/NotImfCompositionPlaylist | Error | shall | verified
@@ -396,7 +412,7 @@ ST2067-3/SignatureWithoutSigner | 2013 | ST2067-3:2013:6.1.18/SignatureWithoutSi
 ST2067-3/SignatureWithoutSigner | 2016 | ST2067-3:2016:6.1.18/SignatureWithoutSigner | Error | shall | verified
 ST2067-3/SignatureWithoutSigner | 2020 | ST2067-3:2020:6.1.18/SignatureWithoutSigner | Error | shall | verified
 ST2067-3/HashAlgorithmMissing | 2013 | absent
-ST2067-3/HashAlgorithmMissing | 2016 | absent
+ST2067-3/HashAlgorithmMissing | 2016 | ST2067-3:2016:6.12.4/HashAlgorithmMissing | Error | shall | verified
 ST2067-3/HashAlgorithmMissing | 2020 | ST2067-3:2020:6.12.5/HashAlgorithmMissing | Error | shall | verified
 ST2067-3/HashAlgorithmWithoutHash | 2013 | absent
 ST2067-3/HashAlgorithmWithoutHash | 2016 | absent
@@ -404,6 +420,24 @@ ST2067-3/HashAlgorithmWithoutHash | 2020 | ST2067-3:2020:6.12.5/HashAlgorithmWit
 ST2067-3/ResourceHashMismatch | 2013 | absent
 ST2067-3/ResourceHashMismatch | 2016 | ST2067-3:2016:6.12.4/ResourceHashMismatch | Error | shall | verified
 ST2067-3/ResourceHashMismatch | 2020 | ST2067-3:2020:6.12.4/ResourceHashMismatch | Error | shall | verified
+ST2067-3/ResourceHashLength | 2013 | ST2067-3:2013:6.12.4/ResourceHashLength | Error | shall | verified
+ST2067-3/ResourceHashLength | 2016 | absent
+ST2067-3/ResourceHashLength | 2020 | absent
+ST2067-3/CplNotUtf8 | 2013 | ST2067-3:2013:5.2/CplNotUtf8 | Error | shall | verified
+ST2067-3/CplNotUtf8 | 2016 | ST2067-3:2016:5.2/CplNotUtf8 | Error | shall | verified
+ST2067-3/CplNotUtf8 | 2020 | ST2067-3:2020:5.2/CplNotUtf8 | Error | shall | verified
+ST2067-3/SignerX509Data | 2013 | ST2067-3:2013:6.1.17/SignerX509Data | Error | shall | verified
+ST2067-3/SignerX509Data | 2016 | ST2067-3:2016:6.1.17/SignerX509Data | Error | shall | verified
+ST2067-3/SignerX509Data | 2020 | ST2067-3:2020:6.1.17/SignerX509Data | Error | shall | verified
+ST2067-3/TimecodeRateMismatch | 2013 | ST2067-3:2013:6.2.1.2/TimecodeRateMismatch | Error | shall | verified
+ST2067-3/TimecodeRateMismatch | 2016 | ST2067-3:2016:6.2.1.2/TimecodeRateMismatch | Error | shall | verified
+ST2067-3/TimecodeRateMismatch | 2020 | ST2067-3:2020:6.2.1.2/TimecodeRateMismatch | Error | shall | verified
+ST2067-3/TimecodeStartAddressOutOfRange | 2013 | ST2067-3:2013:6.3/TimecodeStartAddressOutOfRange | Error | shall | verified
+ST2067-3/TimecodeStartAddressOutOfRange | 2016 | ST2067-3:2016:6.3/TimecodeStartAddressOutOfRange | Error | shall | verified
+ST2067-3/TimecodeStartAddressOutOfRange | 2020 | ST2067-3:2020:6.3/TimecodeStartAddressOutOfRange | Error | shall | verified
+ST2067-3/KeyIdMissing | 2013 | ST2067-3:2013:6.12.3/KeyIdMissing | Error | shall | verified
+ST2067-3/KeyIdMissing | 2016 | ST2067-3:2016:6.12.3/KeyIdMissing | Error | shall | verified
+ST2067-3/KeyIdMissing | 2020 | ST2067-3:2020:6.12.3/KeyIdMissing | Error | shall | verified
 ST2067-5/OperationalPatternQualifier | 2013 | ST2067-5:2013:5.2.1/OperationalPatternQualifier | Error | shall | verified
 ST2067-5/OperationalPatternQualifier | 2020 | ST2067-5:2020:5.2.1/OperationalPatternQualifier | Error | shall | verified
 ST2067-5/KagSizeNotOne | 2013 | ST2067-5:2013:5.2.5/KagSizeNotOne | Error | shall | verified

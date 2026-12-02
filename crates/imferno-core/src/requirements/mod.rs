@@ -234,6 +234,10 @@ pub(crate) const ESSENCE: &str =
 pub(crate) const SIGNATURE: &str = "digital signatures and certificates are not verified";
 /// Not implemented.
 pub(crate) const TODO: &str = "not implemented yet";
+/// Free text.
+pub(crate) const FREE_TEXT: &str = "meaning of free text can't be verified";
+/// Signature verification.
+pub(crate) const VERIFY: &str = "signature verification not implemented yet";
 
 /// A rule of a spec that checks something its edition states without a
 /// "shall" (a definition, a schema), so no requirement of that edition

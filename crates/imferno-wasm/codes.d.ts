@@ -30,6 +30,18 @@ export declare const codes: {
     readonly SizeMismatch: "ST429-8/SizeMismatch";
     readonly ChecksumMismatch: "ST429-8/ChecksumMismatch";
     readonly MalformedXml: "ST429-8/MalformedXml";
+    readonly SignerWithoutSignature: "ST429-8/SignerWithoutSignature";
+    readonly SignatureWithoutSigner: "ST429-8/SignatureWithoutSigner";
+    readonly SignerX509Data: "ST429-8/SignerX509Data";
+    readonly SignatureKeyInfoMissing: "ST429-8/SignatureKeyInfoMissing";
+    readonly SignatureNotEnveloped: "ST429-8/SignatureNotEnveloped";
+    readonly SignatureDigestMethod: "ST429-8/SignatureDigestMethod";
+    readonly SignatureTransform: "ST429-8/SignatureTransform";
+    readonly SignatureCanonicalizationMethod: "ST429-8/SignatureCanonicalizationMethod";
+    readonly SignatureMethod: "ST429-8/SignatureMethod";
+    readonly SignatureX509Data: "ST429-8/SignatureX509Data";
+    readonly TypeNotMime: "ST429-8/TypeNotMime";
+    readonly IncompleteWithoutGroupId: "ST429-8/IncompleteWithoutGroupId";
   };
   readonly ST429_9: {
     readonly AssetListEmpty: "ST429-9/AssetListEmpty";
@@ -51,6 +63,10 @@ export declare const codes: {
     readonly ChunkOffsetNotZero: "ST429-9/ChunkOffsetNotZero";
     readonly ChunkLengthMismatch: "ST429-9/ChunkLengthMismatch";
     readonly SymbolicLink: "ST429-9/SymbolicLink";
+    readonly AssetMapNamespace: "ST429-9/AssetMapNamespace";
+    readonly MultipleAssetMaps: "ST429-9/MultipleAssetMaps";
+    readonly PathCase: "ST429-9/PathCase";
+    readonly AssetMapNotUtf8: "ST429-9/AssetMapNotUtf8";
   };
   readonly ST2067_2: {
     readonly NotImfCompositionPlaylist: "ST2067-2/NotImfCompositionPlaylist";
@@ -169,6 +185,12 @@ export declare const codes: {
     readonly HashAlgorithmMissing: "ST2067-3/HashAlgorithmMissing";
     readonly HashAlgorithmWithoutHash: "ST2067-3/HashAlgorithmWithoutHash";
     readonly ResourceHashMismatch: "ST2067-3/ResourceHashMismatch";
+    readonly ResourceHashLength: "ST2067-3/ResourceHashLength";
+    readonly CplNotUtf8: "ST2067-3/CplNotUtf8";
+    readonly SignerX509Data: "ST2067-3/SignerX509Data";
+    readonly TimecodeRateMismatch: "ST2067-3/TimecodeRateMismatch";
+    readonly TimecodeStartAddressOutOfRange: "ST2067-3/TimecodeStartAddressOutOfRange";
+    readonly KeyIdMissing: "ST2067-3/KeyIdMissing";
   };
   readonly ST2067_5: {
     readonly OperationalPatternQualifier: "ST2067-5/OperationalPatternQualifier";

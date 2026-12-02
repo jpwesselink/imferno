@@ -1644,3 +1644,133 @@ fn mxf_swapped_out_of_package_after_load_is_not_parsed() {
         all(&report)
     );
 }
+
+// ── ST 429-9: namespace, one Asset Map, Path case, UTF-8 ────────────────────
+
+#[test]
+fn asset_map_in_another_namespace_is_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(&dir, "ASSETMAP.xml", AM_NS, "http://www.example.com/AM");
+    let report = validate_dir(&dir);
+    assert!(
+        has(&report, "ST429-9:2014:4.2/AssetMapNamespace"),
+        "{:?}",
+        codes(&report)
+    );
+    let clean = validate_dir(&one_pkl_package(PKL_NS_2016, "PKL.xml"));
+    assert!(!has(&clean, "/AssetMapNamespace"));
+}
+
+#[test]
+fn a_second_asset_map_below_the_package_is_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    write(&dir, "extra/deeper/ASSETMAP.xml", assetmap_xml(&[]));
+    let report = validate_dir(&dir);
+    assert!(
+        has(&report, "ST429-9:2014:5/MultipleAssetMaps"),
+        "{:?}",
+        codes(&report)
+    );
+    // Similarly named files are not Asset Maps (A.4).
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    write(&dir, "extra/ASSETMAP", "x");
+    write(&dir, "extra/ASSETMAP.xml.bak", "x");
+    assert!(!has(&validate_dir(&dir), "/MultipleAssetMaps"));
+}
+
+#[test]
+fn path_with_another_case_than_the_file_is_reported() {
+    let dir = package_dir();
+    write(&dir, "Sub/A.bin", A_BYTES);
+    write(
+        &dir,
+        "PKL.xml",
+        pkl_xml(
+            PKL_NS_2016,
+            PKL1,
+            &[PklEntry {
+                id: A_BIN,
+                bytes: A_BYTES,
+                mime: "application/octet-stream",
+                sha256: false,
+            }],
+        ),
+    );
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am(A_BIN, "sub/a.bin")]),
+    );
+    let report = validate_dir(&dir);
+    let case_sensitive = !dir.path().join("sub/a.bin").exists();
+    if case_sensitive {
+        // The file is not found at all: reported as missing, not here.
+        assert!(!has(&report, "/PathCase"), "{:?}", codes(&report));
+    } else {
+        let n = all(&report)
+            .iter()
+            .filter(|i| i.code == "ST429-9:2014:A.2/PathCase")
+            .count();
+        assert_eq!(n, 1, "{:?}", codes(&report));
+    }
+    let clean = validate_dir(&one_pkl_package(PKL_NS_2016, "PKL.xml"));
+    assert!(!has(&clean, "/PathCase"));
+}
+
+#[test]
+fn asset_map_not_in_utf8_is_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        r#"encoding="UTF-8""#,
+        r#"encoding="ISO-8859-1""#,
+    );
+    let report = validate_dir(&dir);
+    assert!(
+        has(&report, "ST429-9:2014:A.3/AssetMapNotUtf8"),
+        "{:?}",
+        codes(&report)
+    );
+
+    // Bytes that are not UTF-8: still read, and reported.
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let path = dir.path().join("ASSETMAP.xml");
+    let xml = std::fs::read_to_string(&path).unwrap();
+    let mut bytes = xml
+        .replacen("<Creator>test", "<Creator>t?st", 1)
+        .into_bytes();
+    let at = xml.find("<Creator>test").unwrap() + "<Creator>t".len();
+    bytes[at] = 0xe9;
+    std::fs::write(&path, bytes).unwrap();
+    let report = validate_dir(&dir);
+    assert!(
+        has(&report, "ST429-9:2014:A.3/AssetMapNotUtf8"),
+        "{:?}",
+        codes(&report)
+    );
+
+    let clean = validate_dir(&one_pkl_package(PKL_NS_2016, "PKL.xml"));
+    assert!(!has(&clean, "/AssetMapNotUtf8"));
+}
+
+/// ST 2067-3 §5.2: a CPL whose bytes are not UTF-8 is still read (with the
+/// bytes replaced) and reported.
+#[test]
+fn cpl_whose_bytes_are_not_utf8_is_read_and_reported() {
+    let dir = copy_package("MERIDIAN_Netflix_Photon_161006");
+    let cpl = "CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml";
+    let path = dir.path().join(cpl);
+    let xml = std::fs::read_to_string(&path).unwrap();
+    let at = xml.find("<ContentTitle>MERIDIAN").unwrap() + "<ContentTitle>M".len();
+    let mut bytes = xml.into_bytes();
+    bytes[at] = 0xe9;
+    std::fs::write(&path, bytes).unwrap();
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    assert_eq!(package.composition_playlists.len(), 1);
+    let report = package.validate(&ValidationOptions {
+        skip_disk_checks: true,
+        ..Default::default()
+    });
+    assert!(has(&report, "5.2/CplNotUtf8"), "{:?}", codes(&report));
+}

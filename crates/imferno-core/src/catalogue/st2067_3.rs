@@ -507,7 +507,7 @@ pub static HashAlgorithmMissing: Rule<E> = Rule {
     example: Some("<Resource>…<Hash>yCsx…=</Hash></Resource>  <!-- no <HashAlgorithm> -->"),
     editions: &[
         absent(E::V2013).verified(),
-        absent(E::V2016).interpret("2016 §6.12.5 reads \"shall be present if the Hash algorithm is present\", which does not name the Hash element; not checked until the IMF User Group settles the reading.", None),
+        checked(E::V2016, "6.12.4", Shall).interpret("Checked under §6.12.4, not §6.12.5: §6.12.4 computes the Hash with \"the algorithm specified by the HashAlgorithm element\", so a Hash without HashAlgorithm breaks §6.12.4 whatever §6.12.5 means. §6.12.5 reads \"shall be present if the Hash algorithm is present\", which does not name the Hash element.", None),
         checked(E::V2020, "6.12.5", Shall),
     ],
 };
@@ -520,7 +520,7 @@ pub static HashAlgorithmWithoutHash: Rule<E> = Rule {
     example: Some("<Resource>…<HashAlgorithm Algorithm=\"http://www.w3.org/2000/09/xmldsig#sha1\"/></Resource>  <!-- no <Hash> -->"),
     editions: &[
         absent(E::V2013).verified(),
-        absent(E::V2016).interpret("2016 §6.12.5 reads \"shall be present if the Hash algorithm is present\", which does not name the Hash element; not checked until the IMF User Group settles the reading.", None),
+        absent(E::V2016).interpret("2016 §6.12.5 reads \"shall be present if the Hash algorithm is present, and shall be absent otherwise\". It does not name the Hash element: read as the HashAlgorithm element itself, the sentence requires nothing, so a HashAlgorithm without a Hash is not reported (a Hash without HashAlgorithm is, under §6.12.4: HashAlgorithmMissing).", None),
         checked(E::V2020, "6.12.5", Shall),
     ],
 };
@@ -532,11 +532,102 @@ pub static ResourceHashMismatch: Rule<E> = Rule {
     description: "The Hash of a Resource does not match the digest of its track file.",
     example: Some("<Hash>AAAA…=</Hash> with HashAlgorithm xmldsig#sha1, while the SHA-1 of the track file is yCsx…="),
     editions: &[
-        absent(E::V2013).interpret("2013 §6.12.4 names SHA-256 and a \"160-bit integer\" (SHA-1's length); not checked until the IMF User Group settles which algorithm applies.", None),
+        absent(E::V2013).interpret("2013 §6.12.4 names SHA-256 but \"the resulting 160-bit integer\" (SHA-1's length), so the digest a Hash should equal is not decided by the text; only its length is checked (ResourceHashLength).", None),
         checked(E::V2016, "6.12.4", Shall).interpret("Checked during hash verification, when the Resource has a HashAlgorithm and it is the algorithm of the track file's Packing List hash (the digest computed for the PKL check is reused).", None),
         checked(E::V2020, "6.12.4", Shall).interpret("Checked during hash verification, when the Resource has a HashAlgorithm and it is the algorithm of the track file's Packing List hash (the digest computed for the PKL check is reused).", None),
     ],
 };
+
+/// The 2013 Resource Hash is neither 160 nor 256 bits long.
+pub static ResourceHashLength: Rule<E> = Rule {
+    name: "ResourceHashLength",
+    category: Category::Asset,
+    description: "The Hash of a Resource decodes to a digest that is neither 160 bits (20 bytes) nor 256 bits (32 bytes) long, so it is neither a SHA-256 digest nor a 160-bit result (§6.12.4).",
+    example: Some("<Hash>1B2M2Y8AsgTpgAmY7PhCfg==</Hash>  <!-- 16 bytes -->"),
+    editions: &[
+        checked(E::V2013, "6.12.4", Shall).interpret(HASH_2013, None),
+        absent(E::V2016).verified(),
+        absent(E::V2020).verified(),
+    ],
+};
+
+const HASH_2013: &str = "2013 §6.12.4 names SHA-256 but \"the resulting 160-bit integer\" (SHA-256 gives 256 bits; 160 bits is SHA-1's length). Readings: the full SHA-256 digest (256 bits), or a 160-bit result. A Hash of any other length is wrong under every reading and is reported; one that is not Base64 at all is left to the schema. Which digest a Hash of 160 or 256 bits should equal is not decided by the text, so the value is not compared with the track file.";
+
+/// The CPL declares a character encoding other than UTF-8.
+pub static CplNotUtf8: Rule<E> = Rule {
+    name: "CplNotUtf8",
+    category: Category::Structure,
+    description: "The CPL is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (§5.2).",
+    example: Some("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"),
+    editions: &[
+        checked(E::V2013, "5.2", Shall).interpret(UTF8_READ, None),
+        checked(E::V2016, "5.2", Shall).interpret(UTF8_READ, None),
+        checked(E::V2020, "5.2", Shall).interpret(UTF8_READ, None),
+    ],
+};
+
+const UTF8_READ: &str = "The encoding the CPL declares (XML 1.0 §4.3.3) is compared with UTF-8, ignoring case. A CPL whose bytes are not UTF-8 text is read with those bytes replaced and reported; a document that cannot be recognised as a CPL that way (UTF-16, for one) is not read.";
+
+/// With X.509 certificates, the Signer does not hold one X509Data with one
+/// X509IssuerSerial.
+pub static SignerX509Data: Rule<E> = Rule {
+    name: "SignerX509Data",
+    category: Category::Structure,
+    description: "X.509 certificates are used, but the Signer of the CPL does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§6.1.17).",
+    example: Some("<Signer><ds:X509Data><ds:X509SubjectName>CN=x</ds:X509SubjectName></ds:X509Data></Signer>  <!-- no X509IssuerSerial -->"),
+    editions: &[
+        checked(E::V2013, "6.1.17", Shall).interpret(X509_USED, None),
+        checked(E::V2016, "6.1.17", Shall).interpret(X509_USED, None),
+        checked(E::V2020, "6.1.17", Shall).interpret(X509_USED, None),
+    ],
+};
+
+const X509_USED: &str = "X.509 certificates are taken to be used when the Signer or the KeyInfo of the Signature holds an X509Data element. Only the structure is checked; the certificate is not read.";
+
+/// TimecodeRate is not the nearest integer of the rate the timecode runs at.
+pub static TimecodeRateMismatch: Rule<E> = Rule {
+    name: "TimecodeRateMismatch",
+    category: Category::Timing,
+    description: "TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate of the canonical synthetic timecode (§6.2.1.2, Clause 8).",
+    example: Some("<EditRate>24 1</EditRate> … <TimecodeRate>25</TimecodeRate>"),
+    editions: &[
+        checked(E::V2013, "6.2.1.2", Shall).interpret(TC_RATE, None),
+        checked(E::V2016, "6.2.1.2", Shall).interpret(TC_RATE, None),
+        checked(E::V2020, "6.2.1.2", Shall).interpret(TC_RATE, None),
+    ],
+};
+
+const TC_RATE: &str = "Clause 8 makes the timecode advance once per Composition Edit Unit up to a TimecodeRate of 30, and once per pair of Edit Units above 30 up to 60 (ST 12-1 frame pairs); either way it counts the frames of the Composition Edit Rate, so TimecodeRate is the nearest integer to that rate (24000/1001 gives 24, 30000/1001 gives 30, 50 gives 50). Not checked when TimecodeRate is above 60 (Clause 8 defines no timecode there) or when the Edit Rate lies exactly halfway between two integers.";
+
+/// TimecodeStartAddress has an hours or frames field out of range.
+pub static TimecodeStartAddressOutOfRange: Rule<E> = Rule {
+    name: "TimecodeStartAddressOutOfRange",
+    category: Category::Timing,
+    description: "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode (§6.3, Clause 8).",
+    example: Some("<TimecodeRate>24</TimecodeRate><TimecodeStartAddress>01:00:00:24</TimecodeStartAddress>"),
+    editions: &[
+        checked(E::V2013, "6.3", Shall).interpret(TC_ADDRESS, None),
+        checked(E::V2016, "6.3", Shall).interpret(TC_ADDRESS, None),
+        checked(E::V2020, "6.3", Shall).interpret(TC_ADDRESS, None),
+    ],
+};
+
+const TC_ADDRESS: &str = "The fields are those of the ST 12-1 timecode of Clause 8: hours 0 to 23; frames 0 to TimecodeRate - 1 up to a rate of 30, and 0 to half the rate (rounded up) - 1 above 30 up to 60, where the timecode counts frame pairs. The schema pattern already limits minutes and seconds to 59. Not checked above a TimecodeRate of 60 (Clause 8 defines no timecode there); drop-frame addresses that ST 12-1 skips are not checked.";
+
+/// An encrypted Track File's Resource has no KeyId.
+pub static KeyIdMissing: Rule<E> = Rule {
+    name: "KeyIdMissing",
+    category: Category::Reference,
+    description: "The header of a Track File lists the encrypted essence container (MXF-GC Frame-wrapped Encrypted Data), but a Resource that uses it has no KeyId (§6.12.3).",
+    example: Some("<Resource xsi:type=\"TrackFileResourceType\">…<TrackFileId>urn:uuid:…</TrackFileId></Resource>  <!-- Track File encrypted, no <KeyId> -->"),
+    editions: &[
+        checked(E::V2013, "6.12.3", Shall).interpret(KEY_ID, None),
+        checked(E::V2016, "6.12.3", Shall).interpret(KEY_ID, None),
+        checked(E::V2020, "6.12.3", Shall).interpret(KEY_ID, None),
+    ],
+};
+
+const KEY_ID: &str = "A Track File is taken to be encrypted when the Essence Containers batch of its header partition pack holds the MXF-GC Frame-wrapped Encrypted Data label (urn:smpte:ul:060e2b34.04010107.0d010301.020b0100, any version byte). Encryption that the header does not declare is not seen; Track Files that are not in the package are not read.";
 
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
@@ -579,4 +670,10 @@ pub static ALL: &[&dyn AnyRule] = &[
     &HashAlgorithmMissing,
     &HashAlgorithmWithoutHash,
     &ResourceHashMismatch,
+    &ResourceHashLength,
+    &CplNotUtf8,
+    &SignerX509Data,
+    &TimecodeRateMismatch,
+    &TimecodeStartAddressOutOfRange,
+    &KeyIdMissing,
 ];

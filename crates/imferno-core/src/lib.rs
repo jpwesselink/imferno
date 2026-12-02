@@ -4,6 +4,7 @@ pub mod assetmap;
 pub mod catalogue;
 pub mod cpl;
 pub mod diagnostics;
+pub(crate) mod dsig;
 pub mod mxf;
 pub mod opl;
 pub mod package;

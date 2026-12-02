@@ -303,6 +303,78 @@
               "code": "ST429-8:2007:5/MalformedXml",
               "defaultSeverity": "error",
               "description": "The Packing List document is not a well-formed XML 1.0 document (§5)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST429-8:2007:5.9/SignerWithoutSignature",
+              "defaultSeverity": "error",
+              "description": "The Packing List has a Signer element but no Signature element (§5.9)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST429-8:2007:5.10/SignatureWithoutSigner",
+              "defaultSeverity": "error",
+              "description": "The Packing List has a Signature element but no Signer element (§5.10)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-8:2007:5.9/SignerX509Data",
+              "defaultSeverity": "error",
+              "description": "X.509 certificates are used, but the Signer of the Packing List does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§5.9)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-8:2007:5.10/SignatureKeyInfoMissing",
+              "defaultSeverity": "error",
+              "description": "The Signature of the Packing List has no KeyInfo element (§5.10)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-8:2007:5.10/SignatureNotEnveloped",
+              "defaultSeverity": "error",
+              "description": "The Signature of the Packing List has an Object element, or a Reference whose URI attribute is not the empty string (§5.10)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-8:2007:5.10/SignatureDigestMethod",
+              "defaultSeverity": "error",
+              "description": "A Reference of the Packing List Signature does not hold exactly one DigestMethod element with the SHA-1 algorithm (http://www.w3.org/2000/09/xmldsig#sha1) (§5.10)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-8:2007:5.10/SignatureTransform",
+              "defaultSeverity": "error",
+              "description": "A Reference of the Packing List Signature does not hold exactly one Transform element with the enveloped-signature algorithm (http://www.w3.org/2000/09/xmldsig#enveloped-signature) (§5.10)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-8:2007:5.10/SignatureCanonicalizationMethod",
+              "defaultSeverity": "error",
+              "description": "The CanonicalizationMethod of the Packing List Signature is not http://www.w3.org/TR/2001/REC-xml-c14n-20010315 (§5.10)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-8:2007:5.10/SignatureMethod",
+              "defaultSeverity": "error",
+              "description": "The SignatureMethod of the Packing List Signature is not http://www.w3.org/2001/04/xmldsig-more#rsa-sha256 (§5.10)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-8:2007:5.10/SignatureX509Data",
+              "defaultSeverity": "error",
+              "description": "X.509 certificates are used, but the KeyInfo of the Packing List Signature holds no X509Data element, or an X509Data element without exactly one X509IssuerSerial and one X509Certificate (§5.10)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST429-8:2007:6.5/TypeNotMime",
+              "defaultSeverity": "error",
+              "description": "The Type of a Packing List asset is not a MIME type string (type/subtype with optional parameters, RFC 2045) (§6.5)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST429-8:2007:5.7/IncompleteWithoutGroupId",
+              "defaultSeverity": "warn",
+              "description": "A Packing List without a GroupId element holds a Composition Playlist that uses a Track File the Packing List does not hold (§5.7)."
             }
           ],
           "title": "2007"
@@ -427,6 +499,30 @@
               "code": "ST429-9:2014:A.2/SymbolicLink",
               "defaultSeverity": "warn",
               "description": "An Asset Map Path resolves through a symbolic link, which should not be used (Basic Map Profile v2)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-9:2014:4.2/AssetMapNamespace",
+              "defaultSeverity": "error",
+              "description": "The root element of the Asset Map is not in the namespace http://www.smpte-ra.org/schemas/429-9/2007/AM (§4.2)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-9:2014:5/MultipleAssetMaps",
+              "defaultSeverity": "error",
+              "description": "A folder below the folder of the Asset Map holds another file named ASSETMAP.xml, so the Mapped File Set (the tree rooted at the Asset Map's folder, Annex A.1) holds more than one Asset Map (Clause 5)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-9:2014:A.2/PathCase",
+              "defaultSeverity": "error",
+              "description": "An Asset Map Path names a file or folder with a different case than it has on disk (Annex A.2)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST429-9:2014:A.3/AssetMapNotUtf8",
+              "defaultSeverity": "error",
+              "description": "The Asset Map is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (Annex A.3)."
             }
           ],
           "title": "2014"
@@ -1921,6 +2017,42 @@
               "code": "ST2067-3:2013:6.1.18/SignatureWithoutSigner",
               "defaultSeverity": "error",
               "description": "The CPL has a Signature element but no Signer element."
+            },
+            {
+              "category": "Asset",
+              "code": "ST2067-3:2013:6.12.4/ResourceHashLength",
+              "defaultSeverity": "error",
+              "description": "The Hash of a Resource decodes to a digest that is neither 160 bits (20 bytes) nor 256 bits (32 bytes) long, so it is neither a SHA-256 digest nor a 160-bit result (§6.12.4)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2013:5.2/CplNotUtf8",
+              "defaultSeverity": "error",
+              "description": "The CPL is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (§5.2)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2013:6.1.17/SignerX509Data",
+              "defaultSeverity": "error",
+              "description": "X.509 certificates are used, but the Signer of the CPL does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§6.1.17)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2013:6.2.1.2/TimecodeRateMismatch",
+              "defaultSeverity": "error",
+              "description": "TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate of the canonical synthetic timecode (§6.2.1.2, Clause 8)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2013:6.3/TimecodeStartAddressOutOfRange",
+              "defaultSeverity": "error",
+              "description": "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode (§6.3, Clause 8)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-3:2013:6.12.3/KeyIdMissing",
+              "defaultSeverity": "error",
+              "description": "The header of a Track File lists the encrypted essence container (MXF-GC Frame-wrapped Encrypted Data), but a Resource that uses it has no KeyId (§6.12.3)."
             }
           ],
           "title": "2013"
@@ -2144,10 +2276,46 @@
               "description": "The CPL has a Signature element but no Signer element."
             },
             {
+              "category": "Structure",
+              "code": "ST2067-3:2016:6.12.4/HashAlgorithmMissing",
+              "defaultSeverity": "error",
+              "description": "A Resource has a Hash element but no HashAlgorithm element."
+            },
+            {
               "category": "Asset",
               "code": "ST2067-3:2016:6.12.4/ResourceHashMismatch",
               "defaultSeverity": "error",
               "description": "The Hash of a Resource does not match the digest of its track file."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2016:5.2/CplNotUtf8",
+              "defaultSeverity": "error",
+              "description": "The CPL is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (§5.2)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2016:6.1.17/SignerX509Data",
+              "defaultSeverity": "error",
+              "description": "X.509 certificates are used, but the Signer of the CPL does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§6.1.17)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2016:6.2.1.2/TimecodeRateMismatch",
+              "defaultSeverity": "error",
+              "description": "TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate of the canonical synthetic timecode (§6.2.1.2, Clause 8)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2016:6.3/TimecodeStartAddressOutOfRange",
+              "defaultSeverity": "error",
+              "description": "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode (§6.3, Clause 8)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-3:2016:6.12.3/KeyIdMissing",
+              "defaultSeverity": "error",
+              "description": "The header of a Track File lists the encrypted essence container (MXF-GC Frame-wrapped Encrypted Data), but a Resource that uses it has no KeyId (§6.12.3)."
             }
           ],
           "title": "2016"
@@ -2387,6 +2555,36 @@
               "code": "ST2067-3:2020:6.12.4/ResourceHashMismatch",
               "defaultSeverity": "error",
               "description": "The Hash of a Resource does not match the digest of its track file."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2020:5.2/CplNotUtf8",
+              "defaultSeverity": "error",
+              "description": "The CPL is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (§5.2)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-3:2020:6.1.17/SignerX509Data",
+              "defaultSeverity": "error",
+              "description": "X.509 certificates are used, but the Signer of the CPL does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§6.1.17)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2020:6.2.1.2/TimecodeRateMismatch",
+              "defaultSeverity": "error",
+              "description": "TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate of the canonical synthetic timecode (§6.2.1.2, Clause 8)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2020:6.3/TimecodeStartAddressOutOfRange",
+              "defaultSeverity": "error",
+              "description": "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode (§6.3, Clause 8)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-3:2020:6.12.3/KeyIdMissing",
+              "defaultSeverity": "error",
+              "description": "The header of a Track File lists the encrypted essence container (MXF-GC Frame-wrapped Encrypted Data), but a Resource that uses it has no KeyId (§6.12.3)."
             }
           ],
           "title": "2020"

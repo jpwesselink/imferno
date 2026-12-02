@@ -2757,6 +2757,11 @@ pub struct CompositionPlaylist {
     #[serde(skip)]
     pub extension_sequence_scan_error: Option<String>,
 
+    /// The CPL's bytes are not UTF-8 text; it was read with the invalid
+    /// bytes replaced (ST 2067-3 §5.2, reported by the validator).
+    #[serde(skip)]
+    pub not_utf8: bool,
+
     #[cfg_attr(not(feature = "wasm"), serde(rename = "SegmentList"))]
     #[cfg_attr(feature = "wasm", serde(rename = "segmentList", alias = "SegmentList"))]
     #[cfg_attr(feature = "typescript", ts(rename = "segmentList"))]

@@ -89,6 +89,10 @@
     {
       "label": "#141 feat/requirement-coverage",
       "path": "/pr-141/"
+    },
+    {
+      "label": "#142 feat/core-xml-coverage",
+      "path": "/pr-142/"
     }
   ],
   "latest": "/v3.0.1/"

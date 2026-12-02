@@ -608,15 +608,15 @@
             },
             {
               "category": "Subtitle",
-              "code": "ST2067-2:2013:5.4.4/TimedTextEmptyLanguageTag",
+              "code": "ST2067-2:2013:I/TimedTextEmptyLanguageTag",
               "defaultSeverity": "error",
-              "description": "Empty language tag in RFC5646LanguageTagList."
+              "description": "The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags, RFC5646LanguageTagList = Language-Tag *( \",\" Language-Tag ); an empty list or an empty item does not follow that syntax (2013, 2016 Annex I; 2020 Annex H)."
             },
             {
               "category": "Subtitle",
-              "code": "ST2067-2:2013:5.4.4/TimedTextMalformedLanguageTag",
+              "code": "ST2067-2:2013:I/TimedTextMalformedLanguageTag",
               "defaultSeverity": "error",
-              "description": "Language tag does not start with an ASCII letter (RFC 5646 primary subtag)."
+              "description": "The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags (as specified in IETF RFC 5646) (2013, 2016 Annex I; 2020 Annex H)."
             },
             {
               "category": "Audio",
@@ -919,6 +919,12 @@
               "description": "UUID values that identify assets or cryptographic information shall be generated from a (pseudo-)random number source and have a Version field value of 4 (§4.2)."
             },
             {
+              "category": "Reference",
+              "code": "ST2067-2:2013:4.2/UuidNotRfc4122",
+              "defaultSeverity": "error",
+              "description": "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5."
+            },
+            {
               "category": "Audio",
               "code": "ST2067-2:2013:5.3.5/ReferenceAudioAlignmentLevelMissing",
               "defaultSeverity": "warn",
@@ -941,6 +947,18 @@
               "code": "ST2067-2:2013:6.6/SegmentShorterThanOneFrame",
               "defaultSeverity": "error",
               "description": "The duration of a Segment shall be greater than or equal to the duration of one image essence frame referenced by the Main Image Virtual Track (§6.6)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2013:5.5/AncillaryDataContainerLabel",
+              "defaultSeverity": "error",
+              "description": "An Ancillary Data Track File shall conform to SMPTE ST 436-1 (§5.5)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2013:6.3.4/AncillaryResourceNotAncillaryTrackFile",
+              "defaultSeverity": "error",
+              "description": "All AncillaryDataSequence elements shall contain Resource elements of type TrackFileResourceType that reference Track Files that conform to Section 5.5 (§6.3.4)."
             },
             {
               "category": "Subtitle",
@@ -1129,15 +1147,15 @@
             },
             {
               "category": "Subtitle",
-              "code": "ST2067-2:2016:5.4.4/TimedTextEmptyLanguageTag",
+              "code": "ST2067-2:2016:I/TimedTextEmptyLanguageTag",
               "defaultSeverity": "error",
-              "description": "Empty language tag in RFC5646LanguageTagList."
+              "description": "The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags, RFC5646LanguageTagList = Language-Tag *( \",\" Language-Tag ); an empty list or an empty item does not follow that syntax (2013, 2016 Annex I; 2020 Annex H)."
             },
             {
               "category": "Subtitle",
-              "code": "ST2067-2:2016:5.4.4/TimedTextMalformedLanguageTag",
+              "code": "ST2067-2:2016:I/TimedTextMalformedLanguageTag",
               "defaultSeverity": "error",
-              "description": "Language tag does not start with an ASCII letter (RFC 5646 primary subtag)."
+              "description": "The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags (as specified in IETF RFC 5646) (2013, 2016 Annex I; 2020 Annex H)."
             },
             {
               "category": "Audio",
@@ -1459,6 +1477,12 @@
             },
             {
               "category": "Reference",
+              "code": "ST2067-2:2016:4.2/UuidNotRfc4122",
+              "defaultSeverity": "error",
+              "description": "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5."
+            },
+            {
+              "category": "Reference",
               "code": "ST2067-2:2016:7.3.1/AssetIdNotType5",
               "defaultSeverity": "error",
               "description": "For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1)."
@@ -1504,6 +1528,24 @@
               "code": "ST2067-2:2016:6.3.5/CDPVirtualTrackCount",
               "defaultSeverity": "error",
               "description": "For each Data Essence (2016) / Timed Text (2020) Virtual Track that contains HearingImpairedCaptionsSequence elements, a Composition shall contain zero or one CDP Virtual Track (§6.3.5)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2016:5.5/AncillaryDataContainerLabel",
+              "defaultSeverity": "error",
+              "description": "An Ancillary Data Track File shall conform to SMPTE ST 436-1 (§5.5)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:6.3.4/AncillaryResourceNotAncillaryTrackFile",
+              "defaultSeverity": "error",
+              "description": "All AncillaryDataSequence elements shall contain Resource elements of type TrackFileResourceType that reference Track Files that conform to Section 5.5 (§6.3.4)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:6.3.5/CDPResourceNotAncillaryTrackFile",
+              "defaultSeverity": "error",
+              "description": "All CDPSequence elements shall contain Resource elements of type TrackFileResourceType that reference a CDP Track File that conforms to Section 5.6 (§6.3.5)."
             },
             {
               "category": "Subtitle",
@@ -1716,15 +1758,15 @@
             },
             {
               "category": "Subtitle",
-              "code": "ST2067-2:2020:5.4.4/TimedTextEmptyLanguageTag",
+              "code": "ST2067-2:2020:H/TimedTextEmptyLanguageTag",
               "defaultSeverity": "error",
-              "description": "Empty language tag in RFC5646LanguageTagList."
+              "description": "The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags, RFC5646LanguageTagList = Language-Tag *( \",\" Language-Tag ); an empty list or an empty item does not follow that syntax (2013, 2016 Annex I; 2020 Annex H)."
             },
             {
               "category": "Subtitle",
-              "code": "ST2067-2:2020:5.4.4/TimedTextMalformedLanguageTag",
+              "code": "ST2067-2:2020:H/TimedTextMalformedLanguageTag",
               "defaultSeverity": "error",
-              "description": "Language tag does not start with an ASCII letter (RFC 5646 primary subtag)."
+              "description": "The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags (as specified in IETF RFC 5646) (2013, 2016 Annex I; 2020 Annex H)."
             },
             {
               "category": "Audio",
@@ -2040,6 +2082,12 @@
             },
             {
               "category": "Reference",
+              "code": "ST2067-2:2020:4.2/UuidNotRfc4122",
+              "defaultSeverity": "error",
+              "description": "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5."
+            },
+            {
+              "category": "Reference",
               "code": "ST2067-2:2020:7.3.1/AssetIdNotType5",
               "defaultSeverity": "error",
               "description": "For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1)."
@@ -2091,6 +2139,24 @@
               "code": "ST2067-2:2020:6.3.5/CDPVirtualTrackCount",
               "defaultSeverity": "error",
               "description": "For each Data Essence (2016) / Timed Text (2020) Virtual Track that contains HearingImpairedCaptionsSequence elements, a Composition shall contain zero or one CDP Virtual Track (§6.3.5)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2020:5.5/AncillaryDataContainerLabel",
+              "defaultSeverity": "error",
+              "description": "An Ancillary Data Track File shall conform to SMPTE ST 436-1 (§5.5)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:6.3.4/AncillaryResourceNotAncillaryTrackFile",
+              "defaultSeverity": "error",
+              "description": "All AncillaryDataSequence elements shall contain Resource elements of type TrackFileResourceType that reference Track Files that conform to Section 5.5 (§6.3.4)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:6.3.5/CDPResourceNotAncillaryTrackFile",
+              "defaultSeverity": "error",
+              "description": "All CDPSequence elements shall contain Resource elements of type TrackFileResourceType that reference a CDP Track File that conforms to Section 5.6 (§6.3.5)."
             },
             {
               "category": "Subtitle",
@@ -3021,6 +3087,18 @@
               "code": "ST2067-5:2013:5.2.2/EssenceContainerLabelNotSingle",
               "defaultSeverity": "error",
               "description": "IMF Essence Components shall each specify one essence container label that corresponds to the essence container used in the file (§5.2.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2013:5.1.5/RandomIndexPackMissing",
+              "defaultSeverity": "error",
+              "description": "All IMF Essence Components, when closed and complete, shall contain a Random Index Pack (RIP) as per SMPTE ST 377-1 (§5.1.5)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2013:5.3/NotClosedComplete",
+              "defaultSeverity": "error",
+              "description": "When the writing operation is finished, the header or footer shall be marked closed and complete (§5.3)."
             }
           ],
           "title": "2013"
@@ -3044,6 +3122,18 @@
               "code": "ST2067-5:2020:5.2.2/EssenceContainerLabelNotSingle",
               "defaultSeverity": "error",
               "description": "IMF Essence Components shall each specify one essence container label that corresponds to the essence container used in the file (§5.2.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2020:5.1.5/RandomIndexPackMissing",
+              "defaultSeverity": "error",
+              "description": "All IMF Essence Components, when closed and complete, shall contain a Random Index Pack (RIP) as per SMPTE ST 377-1 (§5.1.5)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2020:5.3/NotClosedComplete",
+              "defaultSeverity": "error",
+              "description": "When the writing operation is finished, the header or footer shall be marked closed and complete (§5.3)."
             }
           ],
           "title": "2020"

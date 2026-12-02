@@ -125,6 +125,15 @@ fn regxml_capped<R: Read + Seek>(
     options: MxfFragmentOptions,
     cap: usize,
 ) -> Result<String, MxfFragmentError> {
+    // The parsers reserve memory for the lengths and counts the file
+    // declares: refuse a file whose numbers do not fit before handing it
+    // over.
+    if let Err(why) = crate::mxf::bounds::check_regxml_input(reader, options.partition) {
+        return Err(MxfFragmentError::Klv(format!("{why}; not converted")));
+    }
+    reader
+        .rewind()
+        .map_err(|e| MxfFragmentError::Io(e.to_string()))?;
     let mut out = CappedWriter {
         buf: Vec::new(),
         cap,

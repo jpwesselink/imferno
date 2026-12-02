@@ -18,6 +18,11 @@ pub mod aces;
 /// singleton. Native-only.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod audio_mca;
+/// Checks that a Track File's partition packs, primer packs and header
+/// metadata fit the file before `smpte-mxf` and `regxml` parse them.
+/// Native-only.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod bounds;
 /// MXF essence-header validation backed by `smpte-mxf`. Native-only —
 /// the wasm validator never sees MXF binaries (browser callers upload
 /// the XML side of an IMF package), so this module isn't compiled for

@@ -7,7 +7,10 @@
 //! walk with the Source Key of encrypted triplets among them) and the ACES
 //! Target Frame walkers (TIFF directories, PNG chunks).
 //! The header metadata checks of ST 2067-5 (descriptive metadata frameworks
-//! and schemes among them) get the bytes as RegXML.
+//! and schemes among them) get the bytes as RegXML. The bytes also go
+//! through the RegXML conversion of the header metadata, as package
+//! validation runs it, whose parsers reserve memory for the counts the
+//! partition and primer packs declare.
 #![no_main]
 
 use std::io::Cursor;
@@ -22,7 +25,11 @@ use imferno_core::mxf::partitions::{
     check_essence_component, check_partitions, essence_klvs, first_essence_element,
     first_essence_keys, generic_streams, index_summary, indexed_edit_units,
 };
+use imferno_core::mxf::metadata::{
+    parse_mxf_to_regxml_from_reader, parse_mxf_to_regxml_with_partition_fallback_from_reader,
+};
 use libfuzzer_sys::fuzz_target;
+use regxml::{MxfFragmentOptions, PartitionTarget, RootMode};
 
 /// RegXML naming an ISXD descriptor, so that the essence check runs.
 const ISXD: &str = "<r1:ISXDDataEssenceDescriptor><r2:NamespaceURI>urn:a</r2:NamespaceURI>\
@@ -43,6 +50,14 @@ const ACES: &str = "<r1:RGBADescriptor><r1:EssenceContainer>urn:smpte:ul:060e2b3
 
 fuzz_target!(|data: &[u8]| {
     let mut reader = Cursor::new(data);
+    for root in [RootMode::Preface, RootMode::EssenceDescriptor] {
+        let _ = parse_mxf_to_regxml_with_partition_fallback_from_reader(&mut reader, root);
+    }
+    let header = MxfFragmentOptions {
+        partition: PartitionTarget::Header,
+        ..Default::default()
+    };
+    let _ = parse_mxf_to_regxml_from_reader(&mut reader, header);
     let _ = imferno_core::mxf::parse_mxf_header_info_from_reader(&mut reader);
     let _ = check_partitions(&mut reader, Path::new("fuzz.mxf"), St2067_2Edition::V2020);
     let _ = first_essence_element(&mut reader);

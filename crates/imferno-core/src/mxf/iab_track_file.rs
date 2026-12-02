@@ -5,7 +5,8 @@
 //!
 //! - **§5.4** — the Essence Track is a Sound Essence Track whose Edit Rate
 //!   is the Sample Rate of the IAB Essence Descriptor.
-//! - **§5.5** — the essence is a single element with the IAB element key.
+//! - **§5.5** — the essence is a single element with the IAB element key;
+//!   (2026) one per partition (§5.7.2).
 //! - **§5.7** (2026: §5.7.1, §5.7.2) — the Index Edit Rate is the Edit
 //!   Rate of the Essence Track; (2026) the Stream Offset counts the key and
 //!   length of the element.
@@ -24,7 +25,7 @@ use crate::diagnostics::rule::{Edition, Rule};
 use crate::diagnostics::{Location, ValidationIssue};
 use crate::mxf::audio_mca::parse_ul_bytes;
 use crate::mxf::partitions::{is_fill_key, EssenceKlv, IndexSummary};
-use crate::mxf::sadm_track_file::{rational, read_header, same_rate};
+use crate::mxf::sadm_track_file::{rational, same_rate, TrackFileHeader};
 
 /// ST 377-1 Sound Essence Track data definition (`SoundEssenceTrack`).
 const SOUND_ESSENCE_TRACK: &str = "urn:smpte:ul:060e2b34.04010101.01030202.02000000";
@@ -84,21 +85,14 @@ fn issue(
         .with_location(Location::new().with_file(path.to_path_buf()))
 }
 
-/// §5.4, §5.9 and §5.10.3 on the header metadata of an IAB Track File.
-/// Returns an empty Vec for a file without an IABEssenceDescriptor, or
-/// when its top-level File Package cannot be told.
+/// §5.4, §5.9 and §5.10.3 on the header metadata `h` of an IAB Track
+/// File (read with [`read_header`]).
 pub fn check_iab_track_file(
-    regxml: &str,
+    h: &TrackFileHeader,
     path: &Path,
     spec_ed: St2067_201Edition,
 ) -> Vec<ValidationIssue> {
     let mut out = Vec::new();
-    if !regxml.contains("IABEssenceDescriptor") {
-        return out;
-    }
-    let Some(h) = read_header(regxml) else {
-        return out;
-    };
     let file = path.display();
     let mut push = |rule, message, detail| out.push(issue(rule, spec_ed, path, message, detail));
 
@@ -265,25 +259,61 @@ pub fn check_iab_essence(
             .filter(|k| !is_iab_element_key(&k.key))
             .map(|k| hex_ul(&k.key))
             .collect();
-        let iab = elements.len() - other.len();
-        if !other.is_empty() || iab != 1 {
+        let iab: Vec<&EssenceKlv> = elements
+            .iter()
+            .copied()
+            .filter(|k| is_iab_element_key(&k.key))
+            .collect();
+        // One clip-wrapped element (ST 379-2 §8.4.2: a single KLV). 2026
+        // §5.7.2 has the Essence Container start with a KL in each
+        // Partition: there, one IAB element per partition.
+        let per_partition = spec_ed == St2067_201Edition::V2026;
+        let partitions = {
+            let mut p: Vec<u64> = iab.iter().map(|k| k.partition).collect();
+            p.dedup();
+            p.len()
+        };
+        let too_many = if per_partition {
+            iab.len() > partitions
+        } else {
+            iab.len() > 1
+        };
+        if !other.is_empty() || iab.is_empty() || too_many {
+            let n = iab.len();
             out.push(issue(
                 &st2067_201::EssenceElementInvalid,
                 spec_ed,
                 path,
+                if per_partition && too_many {
+                    format!(
+                        "A partition of this IAB track file holds more than one IAB element ({n} IAB elements in {partitions} partitions)."
+                    )
+                } else {
+                    format!(
+                        "The essence of this IAB track file is not one IAB element ({n} IAB, {} other).",
+                        other.len()
+                    )
+                },
                 format!(
-                    "The essence of this IAB track file is not one IAB element ({iab} IAB, {} other).",
-                    other.len()
-                ),
-                format!(
-                    "MXF {file}: {} element(s) in the essence partitions, {iab} with the IAB \
-                     element key 060e2b34.01020101.0d010301.16cc0dnn{}; ST 2067-201 §5.5 \
-                     requires a single Sound Element with that key.",
+                    "MXF {file}: {} element(s) in the essence partitions, {n} with the IAB \
+                     element key 060e2b34.01020101.0d010301.16cc0dnn{}{}; ST 2067-201:{} §5.5 \
+                     requires a single Sound Element with that key{}.",
                     elements.len(),
+                    if per_partition {
+                        format!(" in {partitions} partition(s)")
+                    } else {
+                        String::new()
+                    },
                     if other.is_empty() {
                         String::new()
                     } else {
                         format!(", others: {}", other[..other.len().min(3)].join(", "))
+                    },
+                    spec_ed.label(),
+                    if per_partition {
+                        ", one per partition (§5.7.2)"
+                    } else {
+                        ""
                     }
                 ),
             ));
@@ -316,9 +346,15 @@ pub fn check_iab_essence(
                     off.join(", ")
                 ),
                 format!(
-                    "MXF {file}: Index Edit Rate {}, Essence Track Edit Rate {t}; ST 2067-201 \
-                     requires them to be equal.",
-                    off.join(", ")
+                    "MXF {file}: Index Edit Rate {}, Essence Track Edit Rate {t}; ST 2067-201:{} \
+                     §{} requires them to be equal.",
+                    off.join(", "),
+                    spec_ed.label(),
+                    if spec_ed == St2067_201Edition::V2026 {
+                        "5.7.1"
+                    } else {
+                        "5.7"
+                    }
                 ),
             ));
         }
@@ -390,7 +426,8 @@ mod tests {
     }
 
     fn check(xml: &str, ed: St2067_201Edition) -> Vec<ValidationIssue> {
-        check_iab_track_file(xml, Path::new("/iab.mxf"), ed)
+        let h = crate::mxf::sadm_track_file::read_header(xml).unwrap();
+        check_iab_track_file(&h, Path::new("/iab.mxf"), ed)
     }
 
     #[test]
@@ -486,7 +523,12 @@ mod tests {
     }
 
     fn klv(key: [u8; 16], kl: u64) -> EssenceKlv {
+        in_partition(key, kl, 0)
+    }
+
+    fn in_partition(key: [u8; 16], kl: u64, partition: u64) -> EssenceKlv {
         EssenceKlv {
+            partition,
             key,
             value_at: kl,
             kl,
@@ -533,7 +575,47 @@ mod tests {
             names(&essence(&[klv(IAB, 20), klv(IAB, 20)], &index, E19)),
             ["EssenceElementInvalid"]
         );
+        assert_eq!(names(&essence(&[], &index, E26)), ["EssenceElementInvalid"]);
         assert!(check_iab_essence(Some("24/1"), None, None, Path::new("/a"), E19).is_empty());
+    }
+
+    #[test]
+    fn in_2026_each_partition_holds_one_iab_element() {
+        let index = IndexSummary {
+            rates: vec![(24, 1)],
+            first_offset: Some(20),
+            ..Default::default()
+        };
+        let split = [in_partition(IAB, 20, 100), in_partition(IAB, 20, 900)];
+        assert!(essence(&split, &index, E26).is_empty());
+        let fill = [
+            0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x02, 0x03, 0x01, 0x02, 0x10, 0x01, 0x00,
+            0x00, 0x00,
+        ];
+        let with_fill = [
+            in_partition(IAB, 20, 100),
+            in_partition(fill, 20, 100),
+            in_partition(IAB, 20, 900),
+        ];
+        assert!(essence(&with_fill, &index, E26).is_empty());
+        let twice = [in_partition(IAB, 20, 100), in_partition(IAB, 20, 100)];
+        assert_eq!(
+            names(&essence(&twice, &index, E26)),
+            ["EssenceElementInvalid"]
+        );
+        let foreign = [in_partition(IAB, 20, 100), in_partition(PCM, 20, 900)];
+        assert_eq!(
+            names(&essence(&foreign, &index, E26)),
+            ["EssenceElementInvalid"]
+        );
+        // 2019 and 2021 have no partition provision: one clip-wrapped
+        // element.
+        for ed in [E19, St2067_201Edition::V2021] {
+            assert_eq!(
+                names(&essence(&split, &index, ed)),
+                ["EssenceElementInvalid"]
+            );
+        }
     }
 
     #[test]

@@ -127,6 +127,53 @@ How requirements are counted:
 | [ST 2067-50](/imferno/beta/reference/requirements/st2067-50.md)   | 2018    | 54    | 30      | 0         | 17          | 7                     | 30 of 47             | 0 of 0                       |
 | [ST 2065-5](/imferno/beta/reference/requirements/st2065-5.md)     | 2016    | 45    | 31      | 0         | 14          | 0                     | 31 of 45             | 0 of 0                       |
 
+## How to verify
+
+Each number on these pages can be traced and rerun. The traceability matrix
+lists, for every requirement of every edition (the not-applicable ones
+included), the chain standard → edition → clause → requirement → rules →
+tests, with a link to the edition on pub.smpte.org:
+<a href="../traceability.json">traceability.json</a> and
+<a href="../traceability.csv">traceability.csv</a>. The requirement pages
+give the number of tests per requirement and list the tests once per rule.
+
+What is measured, and what is not:
+
+- **Tests** are the test functions of the workspace (1535 found). The
+  scan in `xtask/src/test_scan.rs` reads their source; it does not run
+  them. A test refers to a rule by its id or code in a string, by its
+  name in a string passed to an assertion or filter call, by a path to
+  the rule in the catalogue, or in a `covers:` comment. A `covers:`
+  comment only counts in a test that contains an assertion.
+- **Positive or negative.** The scan reads the statement around each
+  reference. A test that asserts the rule is reported is a positive
+  test; one that asserts it is not reported (`!has(..)`, `.is_empty()`,
+  `== 0`, a list of codes that must not occur) is a negative test. A
+  reference that switches a rule off or builds a finding from it counts
+  as neither. Only a positive test makes a rule tested.
+- **Helpers.** A reference inside a helper function counts for the tests
+  that call that helper, and takes the sense of the call: a helper
+  called inside `assert!(!..)` gives a negative test.
+- **Rules** are the checks in the rule catalogue: 609 in all. 549
+  have at least one positive test. The other 60 are listed in
+  `xtask/known-untested.txt`, which may only shrink. A rule whose tests
+  are all negative counts as untested (0 such rules now).
+- **Requirements**: of the 920 requirements checked by rules,
+  773 have a positive test for each of their rules. A test
+  that names a rule without an edition counts for every edition of that
+  rule. In 312 of them each rule's test names the edition:
+  the rule's code in that edition, or its id when the rule exists in one
+  edition only.
+
+To reproduce:
+
+```sh
+cargo xtask generate-docs   # regenerates these pages and the matrix
+cargo test                  # runs the tests the matrix names
+cargo test -p xtask         # fails if a test names a rule that does not
+                            # exist, or a rule without a test is not listed
+```
+
 A standard not in this table is not checked. A CPL of an Application
 without a validator in imferno (for example Application #3, ST 2067-30,
 or Application #4, ST 2067-40) is checked against the core constraints

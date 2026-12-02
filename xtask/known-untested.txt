@@ -1,6 +1,8 @@
-# Rules no test asserts on yet (see xtask/src/test_scan.rs for how tests
-# are found). The list may only shrink: `cargo test -p xtask` fails when a
-# rule without a test is missing here, or a rule here has a test.
+# Rules no test asserts fire yet (see xtask/src/test_scan.rs for how tests
+# are found; a test that only asserts a rule does not fire does not count).
+# The list may only shrink: `cargo test -p xtask` fails when a rule without
+# a test is missing here, a rule here has a test, or the list is longer
+# than the ceiling in xtask/src/traceability.rs (60).
 IMFERNO/DirEntryError
 IMFERNO/MxfHeaderUnreadable
 IMFERNO/ReadDirError

@@ -11,29 +11,58 @@
 //!    ties the test to that edition; an id to every edition.
 //! 2. A string literal that is only a rule name (`"ChannelCountZero"`, or
 //!    `"/ChannelCountZero"` as a suffix), when exactly one spec has a rule
-//!    of that name; or a clause and a name (`"5.10/SignatureMethod"`, the
-//!    end of a code built with `format!` or matched with `ends_with`, with
-//!    or without the colon before it), when exactly one rule of that
-//!    name has that clause in some edition. Anything else is not counted.
+//!    of that name. Without the `/` it only counts as an argument of an
+//!    assertion or filter call (`has(&issues, "ChannelCountZero")`,
+//!    `.any(..)`, `mentions(..)`), and not in a file that also uses the
+//!    name as an XML element. Or a clause and a name
+//!    (`"5.10/SignatureMethod"`, the end of a code built with `format!` or
+//!    matched with `ends_with`, with or without the colon before it), when
+//!    exactly one rule of that name has that clause in some edition.
+//!    Anything else is not counted.
 //! 3. A path to a rule of the catalogue: `st2067_2::TrackFileMediaType`,
 //!    or a rule imported with `use ...::catalogue::<spec>::{Name, ...}`
 //!    and then named in a test.
 //! 4. A comment `covers: <rule id or display code>, ...` (any case) in a
 //!    test or in its doc comment, the list possibly wrapped onto the next
 //!    comment lines, for a test that exercises a rule without naming it in
-//!    one of the ways above.
+//!    one of the ways above. It counts only when the test (or the helper
+//!    it documents) contains an assertion.
 //!
-//! A reference in a helper function or a constant counts for every test
-//! of the same file that uses it (directly or through other helpers).
+//! Each reference gets a [`Polarity`] from the statement around it:
+//!
+//! - negative (the test asserts the rule does not fire): a `!` before the
+//!   call or expression holding it (`assert!(!has(..))`), `.is_empty()`
+//!   without a `!`, `== 0`, `assert_eq!(.., 0)`, `!=`, `.all(`,
+//!   `assert_ne!`, `.is_none()`, or a call whose name says absence
+//!   (`assert_not_imf`);
+//! - neutral (says nothing): `from_rule(` (building an issue), `set_raw(`,
+//!   `::Off` or `=off` (switching the rule off), a `use` line, and every
+//!   reference of a `#[should_panic]` test;
+//! - positive otherwise.
+//!
+//! A list a `for` loop goes through takes what the loop body asserts on
+//! the loop variable; a list bound with `let` takes what the next use of
+//! the name says. A rule counts as tested only with a positive reference.
+//!
+//! A reference in a helper function or a constant counts for a test of
+//! the same file that calls the helper (`name(`) or names the constant,
+//! directly or through other helpers, resolved to the helper of that name
+//! in the innermost enclosing module. What the call site says combines
+//! with what the helper says: a helper called inside `assert!(!..)` is
+//! negative, and a rule the helper switches off stays neutral.
+//!
 //! Tests marked `#[ignore]` are not counted, nor are the tests of the rule
 //! catalogue and the requirement lists themselves ([`EXCLUDED`]): they
 //! check the tables, not a check. A rule id or display code in a test that
-//! is not in the catalogue is reported as unknown (a typo).
+//! is not in the catalogue is reported as unknown (a typo), as is a bare
+//! name that no rule has where a test asserts a rule fires
+//! (`has(&issues, "ChanelCountZero")`).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
 use imferno_core::catalogue;
 use regex::Regex;
@@ -62,12 +91,21 @@ impl fmt::Display for TestId {
     }
 }
 
+/// What one test says about one rule.
+#[derive(Debug, Default, Clone)]
+pub struct Refs {
+    /// The editions in which the test asserts that the rule fires
+    /// (`None`: a reference without an edition). Empty: it never does.
+    pub positive: BTreeSet<Option<String>>,
+    /// The test asserts somewhere that the rule does not fire.
+    pub negative: bool,
+}
+
 /// The result of a scan.
 #[derive(Debug, Default)]
 pub struct Scan {
-    /// Rule id → test → editions the test names it in (`None`: any
-    /// edition).
-    pub by_rule: BTreeMap<String, BTreeMap<TestId, BTreeSet<Option<String>>>>,
+    /// Rule id → test → what the test says about the rule.
+    pub by_rule: BTreeMap<String, BTreeMap<TestId, Refs>>,
     /// Rule ids or display codes in tests that are not in the catalogue,
     /// as `file:line: text`.
     pub unknown: Vec<String>,
@@ -76,23 +114,50 @@ pub struct Scan {
 }
 
 impl Scan {
-    /// The tests of `rule` that apply to `edition` (`None`: any edition):
-    /// those that name it without an edition or in that edition.
-    pub fn tests_of(&self, rule: &str, edition: Option<&str>) -> Vec<&TestId> {
+    fn tests_where(&self, rule: &str, keep: impl Fn(&Refs) -> bool) -> Vec<&TestId> {
         self.by_rule
             .get(rule)
             .map(|tests| {
                 tests
                     .iter()
-                    .filter(|(_, eds)| {
-                        edition.is_none()
-                            || eds.contains(&None)
-                            || eds.iter().any(|e| e.as_deref() == edition)
-                    })
+                    .filter(|(_, r)| keep(r))
                     .map(|(t, _)| t)
                     .collect()
             })
             .unwrap_or_default()
+    }
+
+    /// The tests that assert `rule` fires, in `edition` or without naming
+    /// an edition (`edition` `None`: in any edition).
+    pub fn tests_of(&self, rule: &str, edition: Option<&str>) -> Vec<&TestId> {
+        self.tests_where(rule, |r| {
+            !r.positive.is_empty()
+                && (edition.is_none()
+                    || r.positive.contains(&None)
+                    || r.positive.iter().any(|e| e.as_deref() == edition))
+        })
+    }
+
+    /// The tests that assert `rule` fires and name the edition: its code
+    /// in `edition` (`None`: in any edition), or its id when the rule
+    /// exists in one edition only (`single`).
+    pub fn explicit_tests_of(
+        &self,
+        rule: &str,
+        edition: Option<&str>,
+        single: bool,
+    ) -> Vec<&TestId> {
+        self.tests_where(rule, |r| {
+            (single && r.positive.contains(&None))
+                || r.positive
+                    .iter()
+                    .any(|e| e.is_some() && (edition.is_none() || e.as_deref() == edition))
+        })
+    }
+
+    /// The tests that assert `rule` does not fire.
+    pub fn negative_tests_of(&self, rule: &str) -> Vec<&TestId> {
+        self.tests_where(rule, |r| r.negative)
     }
 }
 
@@ -413,15 +478,386 @@ fn out_of_line_test_mods(path: &Path, src: &str) -> Vec<PathBuf> {
     out
 }
 
+/// What a reference to a rule says about it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Polarity {
+    /// Says nothing about the rule firing: the rule is switched off or
+    /// filtered out, an issue is built from it, or the test expects a
+    /// panic.
+    Neutral,
+    /// Asserts that the rule does not fire.
+    Negative,
+    /// Asserts that the rule fires.
+    Positive,
+}
+
 /// A function or a constant in test code.
 struct Item {
     name: String,
+    /// Where its name is written.
+    name_at: usize,
     /// Where its doc comment and attributes start.
     head: usize,
     start: usize,
     end: usize,
     test: bool,
     ignored: bool,
+    should_panic: bool,
+    function: bool,
+    /// The module block it is declared in (`None`: the file).
+    module: Option<(usize, usize)>,
+}
+
+/// A name shaped like a rule name: several capitalised words.
+fn looks_like_rule(name: &str) -> bool {
+    name.len() >= 8
+        && name.chars().filter(char::is_ascii_uppercase).count() >= 2
+        && name.chars().any(|c| c.is_ascii_lowercase())
+}
+
+fn is_ident(c: u8) -> bool {
+    c.is_ascii_alphanumeric() || c == b'_' || c >= 0x80
+}
+
+/// The last character before `k` that is not white space.
+fn prev_char(code: &[u8], k: usize) -> Option<u8> {
+    code[..k]
+        .iter()
+        .rev()
+        .find(|c| !c.is_ascii_whitespace())
+        .copied()
+}
+
+/// The statement around `p`: its start, its end and the brackets that
+/// enclose `p` inside it, innermost first. A closure body (`|i| { .. }`)
+/// is a bracket, not a statement.
+fn statement(code: &[u8], p: usize) -> (usize, usize, Vec<usize>) {
+    let mut depth = 0i32;
+    let mut enclosing = Vec::new();
+    let mut start = 0;
+    let mut k = p;
+    while k > 0 {
+        k -= 1;
+        match code[k] {
+            b')' | b']' => depth += 1,
+            b'}' if depth > 0 => depth += 1,
+            b'(' | b'[' | b'{' if depth > 0 => depth -= 1,
+            b'(' | b'[' => enclosing.push(k),
+            b'{' if prev_char(code, k) == Some(b'|') => enclosing.push(k),
+            b'{' | b'}' => {
+                start = k + 1;
+                break;
+            }
+            b';' if depth == 0 => {
+                start = k + 1;
+                break;
+            }
+            _ => {}
+        }
+    }
+    let levels = enclosing.len() as i32;
+    let mut d = 0i32;
+    let mut end = code.len();
+    for (k, &c) in code.iter().enumerate().skip(p) {
+        match c {
+            b'{' | b';' if d <= -levels => {
+                end = k;
+                break;
+            }
+            b'(' | b'[' | b'{' => d += 1,
+            b')' | b']' | b'}' => {
+                d -= 1;
+                if d < -levels {
+                    end = k;
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    (start, end, enclosing)
+}
+
+/// The call whose argument list opens at `o`: where its expression starts
+/// (`a.b().c` of `a.b().c(`, `assert` of `assert!(`) and its name (`c`,
+/// `assert`; empty for a list or a tuple).
+fn callee(code: &[u8], o: usize) -> (usize, String) {
+    let mut k = o;
+    let mut name: Option<String> = None;
+    let mut want_sep = false;
+    loop {
+        while k > 0 && code[k - 1].is_ascii_whitespace() {
+            k -= 1;
+        }
+        if k == 0 {
+            break;
+        }
+        let c = code[k - 1];
+        if want_sep {
+            if c == b'.' || c == b':' {
+                k -= 1;
+                want_sep = false;
+            } else if c == b'?' {
+                k -= 1;
+            } else {
+                break;
+            }
+        } else if is_ident(c) {
+            let e = k;
+            while k > 0 && is_ident(code[k - 1]) {
+                k -= 1;
+            }
+            name.get_or_insert_with(|| String::from_utf8_lossy(&code[k..e]).into_owned());
+            want_sep = true;
+        } else if c == b'!' && k == o && k >= 2 && is_ident(code[k - 2]) {
+            k -= 1;
+        } else if matches!(c, b')' | b']')
+            || (c == b'>' && k >= 2 && !matches!(code[k - 2], b'-' | b'='))
+        {
+            let (open, close) = match c {
+                b')' => (b'(', b')'),
+                b']' => (b'[', b']'),
+                _ => (b'<', b'>'),
+            };
+            let mut depth = 0;
+            while k > 0 {
+                k -= 1;
+                if code[k] == close {
+                    depth += 1;
+                } else if code[k] == open {
+                    depth -= 1;
+                    if depth == 0 {
+                        break;
+                    }
+                }
+            }
+        } else {
+            break;
+        }
+    }
+    (k, name.unwrap_or_default())
+}
+
+/// The arguments of the call whose list opens at `o`, trimmed.
+fn arguments(code: &[u8], o: usize) -> Vec<String> {
+    let close = {
+        let mut depth = 0i32;
+        let mut end = code.len();
+        for (k, &c) in code.iter().enumerate().skip(o) {
+            match c {
+                b'(' | b'[' | b'{' => depth += 1,
+                b')' | b']' | b'}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = k;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        end
+    };
+    let mut out = Vec::new();
+    let mut depth = 0i32;
+    let mut from = o + 1;
+    for k in o + 1..close {
+        match code[k] {
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => depth -= 1,
+            b',' if depth == 0 => {
+                out.push(String::from_utf8_lossy(&code[from..k]).trim().to_string());
+                from = k + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(
+        String::from_utf8_lossy(&code[from..close])
+            .trim()
+            .to_string(),
+    );
+    out
+}
+
+/// Calls whose arguments are rules a test asserts on or filters by: a
+/// bare rule name only counts as an argument of one of these.
+fn assertion_call(name: &str) -> bool {
+    ["assert", "debug_assert", "has", "count"]
+        .iter()
+        .any(|p| name.starts_with(p))
+        || ["code", "rule", "mention", "report", "finding", "issue"]
+            .iter()
+            .any(|p| name.contains(p))
+        || matches!(
+            name,
+            "contains"
+                | "any"
+                | "all"
+                | "filter"
+                | "find"
+                | "position"
+                | "ends_with"
+                | "eq"
+                | "is"
+                | "matches"
+        )
+}
+
+/// A call whose name says it checks for absence (`assert_not_imf`,
+/// `has_no_errors`).
+fn negating_name(name: &str) -> bool {
+    name.split('_').any(|w| {
+        matches!(
+            w,
+            "not" | "no" | "none" | "absent" | "without" | "never" | "lacks" | "gone" | "clean"
+        )
+    })
+}
+
+static SWITCHED_OFF: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)=\s*(?:off|none|ignore)\b").unwrap());
+
+/// An assertion: `assert!`, `assert_eq!`, a helper `assert_valid(`.
+static ASSERTION: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\b(?:debug_)?assert(?:_\w+)?\s*[!(]").unwrap());
+
+static IDENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b[A-Za-z_]\w*\b").unwrap());
+
+/// What the statement around `p` says about the rule at `p`.
+struct Context {
+    polarity: Polarity,
+    /// The innermost call around `p` that is not a list (empty: none).
+    call: String,
+    /// Some call around `p` is an assertion.
+    asserted: bool,
+}
+
+impl Context {
+    fn neutral() -> Self {
+        Context {
+            polarity: Polarity::Neutral,
+            call: String::new(),
+            asserted: false,
+        }
+    }
+}
+
+/// What the statement around `p` says about the rule at `p`. `code` is the
+/// source with literals blanked, `raw` the source itself.
+fn classify(code: &[u8], raw: &str, p: usize, depth: u8) -> Context {
+    let (start, end, enclosing) = statement(code, p);
+    let text = String::from_utf8_lossy(&code[start..end.min(code.len())]);
+    let head = text.trim_start();
+    let lists_only = !enclosing.is_empty()
+        && enclosing
+            .iter()
+            .all(|&o| code[o] != b'{' && matches!(callee(code, o).1.as_str(), "" | "vec"));
+    if head.starts_with("use ") {
+        return Context::neutral();
+    }
+    // A list a `for` loop goes through: what the loop body says where it
+    // asserts on the loop variable (the strongest, when it asserts both). A list bound with `let`: what the next
+    // use of the name says.
+    if depth < 3 {
+        let ident = &*IDENT;
+        let names = |pattern: &str| -> Vec<String> {
+            ident
+                .find_iter(pattern)
+                .map(|m| m.as_str().to_string())
+                .filter(|w| !matches!(w.as_str(), "mut" | "ref" | "_"))
+                .collect()
+        };
+        if let Some(pattern) = head
+            .strip_prefix("for ")
+            .and_then(|r| r.split(" in ").next())
+        {
+            let names = names(pattern);
+            if code.get(end) != Some(&b'{') {
+                return Context::neutral();
+            }
+            // In the source itself: a variable used only in a format
+            // string (`"{rule}"`) counts.
+            let body = &raw[end..matching(code, end)];
+            return ident
+                .find_iter(body)
+                .filter(|m| names.iter().any(|n| n == m.as_str()))
+                .map(|m| classify(code, raw, end + m.start(), depth + 1))
+                .filter(|c| c.asserted)
+                .max_by_key(|c| c.polarity)
+                .unwrap_or_else(Context::neutral);
+        }
+        if lists_only {
+            if let Some(pattern) = head
+                .strip_prefix("let ")
+                .and_then(|r| r.split(['=', ':']).next())
+            {
+                let names = names(pattern);
+                let rest = String::from_utf8_lossy(&code[end..]).into_owned();
+                return match ident
+                    .find_iter(&rest)
+                    .find(|m| names.iter().any(|n| n == m.as_str()))
+                {
+                    Some(m) => classify(code, raw, end + m.start(), depth + 1),
+                    None => Context::neutral(),
+                };
+            }
+        }
+    }
+    if ["from_rule(", "set_raw(", "::Off"]
+        .iter()
+        .any(|m| text.contains(m))
+    {
+        return Context::neutral();
+    }
+    // `!x` where the reference starts the expression.
+    let mut negated = prev_char(code, p) == Some(b'!');
+    let mut call = String::new();
+    let mut asserted = false;
+    for &o in &enclosing {
+        if code[o] == b'{' {
+            continue;
+        }
+        let (s, name) = callee(code, o);
+        if code[o] == b'(' && !name.is_empty() {
+            if call.is_empty() {
+                call = name.clone();
+            }
+            asserted |= assertion_call(&name);
+            // `assert_eq!(count, 0)`.
+            if name.starts_with("assert_eq") && arguments(code, o).iter().take(2).any(|a| a == "0")
+            {
+                negated = true;
+            }
+            if prev_char(code, s) == Some(b'!') {
+                negated = !negated;
+            }
+            if negating_name(&name) {
+                negated = !negated;
+            }
+        }
+    }
+    if text.contains(".is_empty()") {
+        negated = !negated;
+    }
+    static ZERO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"==\s*0\b").unwrap());
+    if negated
+        || [".all(", "!=", "assert_ne!", ".is_none()"]
+            .iter()
+            .any(|m| text.contains(m))
+        || ZERO.is_match(&text)
+    {
+        return Context {
+            polarity: Polarity::Negative,
+            call,
+            asserted,
+        };
+    }
+    Context {
+        polarity: Polarity::Positive,
+        call,
+        asserted,
+    }
 }
 
 fn scan_file(
@@ -454,12 +890,25 @@ fn scan_file(
         return;
     }
     let in_tests = |p: usize| regions.iter().any(|(a, b)| p >= *a && p <= *b);
+    // Module blocks, for which helper a name means.
+    let mods: Vec<(usize, usize)> = Regex::new(r"\bmod\s+\w+\s*\{")
+        .unwrap()
+        .find_iter(&lexed.code)
+        .map(|m| (m.end() - 1, matching(code, m.end() - 1)))
+        .collect();
+    let module_of = |p: usize| {
+        mods.iter()
+            .filter(|(a, b)| p > *a && p < *b)
+            .min_by_key(|(a, b)| b - a)
+            .copied()
+    };
 
     // Items: functions with a body, constants and statics.
     let fn_re = Regex::new(r"\bfn\s+(\w+)").unwrap();
     let const_re = Regex::new(r"\b(?:const|static)\s+([A-Z_][A-Z0-9_]*)\s*:").unwrap();
     let test_attr = Regex::new(r"#\s*\[\s*(?:\w+\s*::\s*)*(?:test|rstest|test_case)\b").unwrap();
     let ignore_attr = Regex::new(r"#\s*\[\s*ignore\b").unwrap();
+    let panic_attr = Regex::new(r"#\s*\[\s*should_panic\b").unwrap();
     let mut items: Vec<Item> = Vec::new();
     for m in fn_re.captures_iter(&lexed.code) {
         let start = m.get(0).unwrap().start();
@@ -491,11 +940,15 @@ fn scan_file(
         let head = &lexed.code[head_start..start];
         items.push(Item {
             name: m[1].to_string(),
+            name_at: m.get(1).unwrap().start(),
             head: head_start,
             start,
             end: matching(code, open),
             test: test_attr.is_match(head),
             ignored: ignore_attr.is_match(head),
+            should_panic: panic_attr.is_match(head),
+            function: true,
+            module: module_of(start),
         });
     }
     for m in const_re.captures_iter(&lexed.code) {
@@ -518,46 +971,19 @@ fn scan_file(
         }
         items.push(Item {
             name: m[1].to_string(),
+            name_at: m.get(1).unwrap().start(),
             head: start,
             start,
             end,
             test: false,
             ignored: false,
+            should_panic: false,
+            function: false,
+            module: module_of(start),
         });
     }
     scan.tests += items.iter().filter(|i| i.test && !i.ignored).count();
 
-    // Which tests reach each item: a test reaches itself and every item
-    // whose name its body (or that of an item it reaches) mentions.
-    let ident = Regex::new(r"\b[A-Za-z_]\w*\b").unwrap();
-    let mentions: Vec<HashSet<&str>> = items
-        .iter()
-        .map(|it| {
-            ident
-                .find_iter(&lexed.code[it.start..it.end])
-                .map(|m| m.as_str())
-                .collect()
-        })
-        .collect();
-    let mut reached_by: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); items.len()];
-    for (t, it) in items.iter().enumerate() {
-        if !it.test || it.ignored {
-            continue;
-        }
-        let mut stack = vec![t];
-        let mut seen = HashSet::new();
-        while let Some(i) = stack.pop() {
-            if !seen.insert(i) {
-                continue;
-            }
-            reached_by[i].insert(t);
-            for (j, other) in items.iter().enumerate() {
-                if j != i && !other.test && mentions[i].contains(other.name.as_str()) {
-                    stack.push(j);
-                }
-            }
-        }
-    }
     // The innermost item holding an offset.
     let item_at = |p: usize| {
         items
@@ -568,41 +994,115 @@ fn scan_file(
             .map(|(i, _)| i)
     };
 
-    let mut refs: Vec<(usize, String, Option<String>)> = Vec::new(); // (item, rule id, edition)
+    // Which helpers each item uses: a function where it is called
+    // (`name(`), a constant where it is named, resolved to the helper of
+    // that name in the innermost module that holds the use. With what the
+    // use says (a helper called inside `assert!(!..)` is negated).
+    let ident = &*IDENT;
+    let mut helpers: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (j, it) in items.iter().enumerate() {
+        if !it.test {
+            helpers.entry(it.name.as_str()).or_default().push(j);
+        }
+    }
+    let mut uses: Vec<Vec<(usize, Polarity)>> = vec![Vec::new(); items.len()];
+    for m in ident.find_iter(&lexed.code) {
+        let Some(candidates) = helpers.get(m.as_str()) else {
+            continue;
+        };
+        let Some(from) = item_at(m.start()) else {
+            continue;
+        };
+        let called = code[m.end()..]
+            .iter()
+            .find(|c| !c.is_ascii_whitespace())
+            .is_some_and(|&c| c == b'(' || c == b':');
+        let method = prev_char(code, m.start()) == Some(b'.');
+        let Some(&j) = candidates
+            .iter()
+            .filter(|&&j| {
+                let it = &items[j];
+                it.name_at != m.start()
+                    && j != from
+                    && (!it.function || (called && !method))
+                    && it
+                        .module
+                        .is_none_or(|(a, b)| m.start() > a && m.start() < b)
+            })
+            .max_by_key(|&&j| items[j].module.map_or(0, |(a, _)| a))
+        else {
+            continue;
+        };
+        uses[from].push((j, classify(code, src, m.start(), 0).polarity));
+    }
+
+    let mut refs: Vec<(usize, String, Option<String>, Polarity)> = Vec::new();
     let full =
         Regex::new(r"\b(ST\d+-\d+|XSD|IMFERNO)((?::[A-Za-z0-9.\-]*)*)/([A-Za-z]\w*)").unwrap();
-    let bare = Regex::new(r"^/?([A-Z][A-Za-z0-9]+)$").unwrap();
+    let bare = Regex::new(r"^(/?)([A-Z][A-Za-z0-9]+)$").unwrap();
     let suffix = Regex::new(r"^:?([0-9A-Z][0-9A-Za-z.]*)/([A-Z][A-Za-z0-9]+)$").unwrap();
-    let full_refs = |text: &str, pos: usize, item: usize, refs: &mut Vec<_>, scan: &mut Scan| {
-        for m in full.captures_iter(text) {
-            let id = format!("{}/{}", &m[1], &m[3]);
-            if !cat.ids.contains(&id) {
-                scan.unknown
-                    .push(format!("{rel}:{}: {}", line_of(pos), &m[0]));
-                continue;
+    let full_refs =
+        |text: &str, pos: usize, item: usize, pol: Polarity, refs: &mut Vec<_>, scan: &mut Scan| {
+            for m in full.captures_iter(text) {
+                let id = format!("{}/{}", &m[1], &m[3]);
+                if !cat.ids.contains(&id) {
+                    scan.unknown
+                        .push(format!("{rel}:{}: {}", line_of(pos), &m[0]));
+                    continue;
+                }
+                let first = m[2].trim_start_matches(':').split(':').next().unwrap_or("");
+                let edition = cat.editions[&id]
+                    .iter()
+                    .any(|e| !e.is_empty() && *e == first)
+                    .then(|| first.to_string());
+                refs.push((item, id, edition, pol));
             }
-            let first = m[2].trim_start_matches(':').split(':').next().unwrap_or("");
-            let edition = cat.editions[&id]
-                .iter()
-                .any(|e| !e.is_empty() && *e == first)
-                .then(|| first.to_string());
-            refs.push((item, id, edition));
-        }
-    };
+        };
+    let mut elements: HashMap<String, bool> = HashMap::new();
     for (pos, s) in &lexed.strings {
         let Some(item) = item_at(*pos) else { continue };
-        full_refs(s, *pos, item, &mut refs, scan);
+        let Context {
+            polarity: pol,
+            call,
+            ..
+        } = classify(code, src, *pos, 0);
+        // A rule switched off on a command line (`--rule X=off`).
+        let pol = if SWITCHED_OFF.is_match(s) {
+            Polarity::Neutral
+        } else {
+            pol
+        };
+        full_refs(s, *pos, item, pol, &mut refs, scan);
         if let Some(m) = bare.captures(s.trim()) {
-            let Some([id]) = cat.by_name.get(&m[1]).map(Vec::as_slice) else {
+            let slash = !m[1].is_empty();
+            let in_assertion = assertion_call(&call);
+            let Some(ids) = cat.by_name.get(&m[2]) else {
+                // A name no rule has where a test asserts a rule fires: a
+                // typo.
+                let rule_helper = matches!(call.as_str(), "has" | "count" | "findings");
+                if pol == Polarity::Positive
+                    && looks_like_rule(&m[2])
+                    && (rule_helper || (slash && in_assertion))
+                {
+                    scan.unknown
+                        .push(format!("{rel}:{}: {}", line_of(*pos), s.trim()));
+                }
                 continue;
             };
-            // A name the file also uses as an XML element (`<Name`,
-            // `</ns:Name`) is not counted: the literal may be the element.
-            let element = Regex::new(&format!(r"</?(?:\w+:)?{}\b", regex::escape(&m[1]))).unwrap();
-            if lexed.strings.iter().any(|(_, t)| element.is_match(t)) {
+            let [id] = ids.as_slice() else { continue };
+            if !slash && !in_assertion {
                 continue;
             }
-            refs.push((item, id.clone(), None));
+            // A name the file also uses as an XML element (`<Name`,
+            // `</ns:Name`) is not counted: the literal may be the element.
+            let element = elements.entry(m[2].to_string()).or_insert_with(|| {
+                let re = Regex::new(&format!(r"</?(?:\w+:)?{}\b", regex::escape(&m[2]))).unwrap();
+                lexed.strings.iter().any(|(_, t)| re.is_match(t))
+            });
+            if *element {
+                continue;
+            }
+            refs.push((item, id.clone(), None, pol));
         } else if let Some(m) = suffix.captures(s.trim()) {
             let ids: Vec<&String> = cat
                 .by_name
@@ -612,11 +1112,12 @@ fn scan_file(
                 .filter(|id| cat.clauses[*id].contains(&m[1]))
                 .collect();
             if let [id] = ids.as_slice() {
-                refs.push((item, (*id).clone(), None));
+                refs.push((item, (*id).clone(), None, pol));
             }
         }
     }
-    // `covers:` in a comment in a test or in its doc comment.
+    // `covers:` in a comment in a test or in its doc comment: counts as
+    // asserting the rule fires when the item asserts anything.
     let mut continuing: Option<usize> = None; // line of the last `covers:` line
     for (pos, c) in &lexed.comments {
         let Some(item) = items
@@ -628,15 +1129,21 @@ fn scan_file(
         else {
             continue;
         };
+        let it = &items[item];
+        let pol = if ASSERTION.is_match(&lexed.code[it.start..it.end]) {
+            Polarity::Positive
+        } else {
+            Polarity::Neutral
+        };
         let text = c.trim_start_matches('/').trim_start_matches('!').trim();
         let continues = continuing == Some(line_of(*pos).saturating_sub(1))
             && (text.starts_with('`') || full.is_match(text.split(' ').next().unwrap_or("")));
         if let Some(at) = c.to_lowercase().find("covers:") {
-            full_refs(&c[at..], *pos, item, &mut refs, scan);
+            full_refs(&c[at..], *pos, item, pol, &mut refs, scan);
             continuing = Some(line_of(*pos));
         } else if continues {
             // A list wrapped onto the next comment line.
-            full_refs(c, *pos, item, &mut refs, scan);
+            full_refs(c, *pos, item, pol, &mut refs, scan);
             continuing = Some(line_of(*pos));
         } else {
             continuing = None;
@@ -653,7 +1160,7 @@ fn scan_file(
         let (Some(item), Some(id)) = (item_at(pos), rule_of(&m[1], &m[2])) else {
             continue;
         };
-        refs.push((item, id, None));
+        refs.push((item, id, None, classify(code, src, pos, 0).polarity));
     }
     let use_group = Regex::new(r"\bcatalogue\s*::\s*(\w+)\s*::\s*\{([^}]*)\}").unwrap();
     let mut imported: HashMap<String, String> = HashMap::new();
@@ -680,22 +1187,57 @@ fn scan_file(
             let (Some(id), Some(item)) = (imported.get(m.as_str()), item_at(m.start())) else {
                 continue;
             };
-            refs.push((item, id.clone(), None));
+            refs.push((
+                item,
+                id.clone(),
+                None,
+                classify(code, src, m.start(), 0).polarity,
+            ));
         }
     }
 
-    for (item, id, edition) in refs {
-        for &t in &reached_by[item] {
-            let test = TestId {
-                file: rel.to_string(),
-                func: items[t].name.clone(),
-            };
-            scan.by_rule
-                .entry(id.clone())
-                .or_default()
-                .entry(test)
-                .or_default()
-                .insert(edition.clone());
+    let mut refs_of: Vec<Vec<(String, Option<String>, Polarity)>> = vec![Vec::new(); items.len()];
+    for (item, id, edition, pol) in refs {
+        refs_of[item].push((id, edition, pol));
+    }
+    for (t, it) in items.iter().enumerate() {
+        if !it.test || it.ignored || it.should_panic {
+            continue;
+        }
+        // The best polarity with which the test reaches each item.
+        let mut reach: HashMap<usize, Polarity> = HashMap::new();
+        let mut stack = vec![(t, Polarity::Positive)];
+        while let Some((i, pol)) = stack.pop() {
+            if reach.get(&i).is_some_and(|&p| p >= pol) {
+                continue;
+            }
+            reach.insert(i, pol);
+            for &(j, at) in &uses[i] {
+                stack.push((j, pol.min(at)));
+            }
+        }
+        let test = TestId {
+            file: rel.to_string(),
+            func: it.name.clone(),
+        };
+        for (i, path) in reach {
+            for (id, edition, pol) in &refs_of[i] {
+                let pol = path.min(*pol);
+                if pol == Polarity::Neutral {
+                    continue;
+                }
+                let refs = scan
+                    .by_rule
+                    .entry(id.clone())
+                    .or_default()
+                    .entry(test.clone())
+                    .or_default();
+                if pol == Polarity::Positive {
+                    refs.positive.insert(edition.clone());
+                } else {
+                    refs.negative = true;
+                }
+            }
         }
     }
 }
@@ -828,6 +1370,152 @@ mod tests {
         let scan = scan_src(src, false);
         assert!(tests_of(&scan, "ST2067-2/TrackFileMediaType").is_empty());
         assert_eq!(tests_of(&scan, "ST2067-2/PackageUidForm"), ["t"]);
+    }
+
+    fn negative_of(scan: &Scan, rule: &str) -> Vec<String> {
+        scan.negative_tests_of(rule)
+            .into_iter()
+            .map(|t| t.func.clone())
+            .collect()
+    }
+
+    #[test]
+    fn references_are_positive_negative_or_neutral() {
+        let src = r##"
+fn has(issues: &[Issue], code: &str) -> bool { issues.iter().any(|i| i.code == code) }
+
+fn options() -> Options {
+    let mut rules = RulesConfig::default();
+    rules.set_raw("ST2067-2/ChannelCountZero".to_string(), RuleSeverity::Off);
+    Options { rules }
+}
+
+fn other_than_io(issues: &[Issue]) -> Vec<&Issue> {
+    issues.iter().filter(|i| !i.is(&imferno::IoError)).collect()
+}
+
+fn fires(issues: &[Issue]) -> bool { has(issues, "ST2067-2/TrackFileMediaType") }
+
+#[test]
+fn positive() {
+    assert!(has(&run(), "ST2067-2/PackageUidForm"));
+    assert_eq!(count(&run(), "ST2067-3/SegmentDuration"), 1);
+}
+
+#[test]
+fn negative() {
+    assert!(!has(&run(), "ST2067-2/BodyPartitionSpacing"));
+    assert!(codes(&run(), "ST2067-2/IndexPartitionNotFollowing").is_empty());
+    assert_eq!(
+        count(&run(), "ST2067-2/UuidNotVersion4"),
+        0,
+        "message"
+    );
+    for code in ["ST2067-2/TopLevelFilePackageFiller"] {
+        assert!(!has(&run(), code));
+    }
+}
+
+#[test]
+fn neutral() {
+    let report = run_with(options());
+    assert!(other_than_io(&report).is_empty());
+    let _ = ValidationIssue::from_rule(&st2067_2::MCATagSymbol, ed, "built");
+}
+
+#[test]
+fn helper_fires() {
+    assert!(fires(&run()));
+}
+
+#[test]
+fn helper_does_not_fire() {
+    assert!(!fires(&run()));
+}
+
+#[test]
+fn bare_names() {
+    let xml = mca("MCATagSymbol", "chL");
+    assert!(has(&run(&xml), "ChannelCountZero"));
+}
+
+#[test]
+#[should_panic]
+fn panics() {
+    assert!(has(&run(), "ST2067-2/ActiveAreaOutsideDisplay"));
+}
+
+#[test]
+fn covers_without_an_assertion() {
+    // covers: ST2067-2/ChannelAssignmentMissing
+    run();
+}
+"##;
+        let scan = scan_src(src, true);
+        assert_eq!(tests_of(&scan, "ST2067-2/PackageUidForm"), ["positive"]);
+        assert_eq!(tests_of(&scan, "ST2067-3/SegmentDuration"), ["positive"]);
+        for rule in [
+            "ST2067-2/BodyPartitionSpacing",
+            "ST2067-2/IndexPartitionNotFollowing",
+            "ST2067-2/UuidNotVersion4",
+            "ST2067-2/TopLevelFilePackageFiller",
+        ] {
+            assert!(tests_of(&scan, rule).is_empty(), "{rule}");
+            assert_eq!(negative_of(&scan, rule), ["negative"], "{rule}");
+        }
+        // Switched off or built: nothing either way. Filtered out: not
+        // positive.
+        for rule in ["ST2067-2/ChannelCountZero", "ST2067-2/MCATagSymbol"] {
+            assert!(negative_of(&scan, rule).is_empty(), "{rule}");
+        }
+        assert!(tests_of(&scan, "ST2067-2/MCATagSymbol").is_empty());
+        assert!(tests_of(&scan, "IMFERNO/IoError").is_empty());
+        assert_eq!(tests_of(&scan, "ST2067-2/ChannelCountZero"), ["bare_names"]);
+        assert_eq!(
+            tests_of(&scan, "ST2067-2/TrackFileMediaType"),
+            ["helper_fires"]
+        );
+        assert_eq!(
+            negative_of(&scan, "ST2067-2/TrackFileMediaType"),
+            ["helper_does_not_fire"]
+        );
+        assert!(tests_of(&scan, "ST2067-2/ActiveAreaOutsideDisplay").is_empty());
+        assert!(tests_of(&scan, "ST2067-2/ChannelAssignmentMissing").is_empty());
+    }
+
+    #[test]
+    fn helpers_resolve_in_their_module() {
+        let src = r#"
+mod a {
+    fn check(i: &[Issue]) -> bool { has(i, "ST2067-2/PackageUidForm") }
+    #[test]
+    fn in_a() { assert!(check(&run())); }
+}
+mod b {
+    fn check(i: &[Issue]) -> bool { has(i, "ST2067-2/TrackFileMediaType") }
+    fn unused() { let _ = "ST2067-3/SegmentDuration"; }
+    #[test]
+    fn in_b() { assert!(check(&run())); let unused = 1; }
+}
+"#;
+        let scan = scan_src(src, true);
+        assert_eq!(tests_of(&scan, "ST2067-2/PackageUidForm"), ["in_a"]);
+        assert_eq!(tests_of(&scan, "ST2067-2/TrackFileMediaType"), ["in_b"]);
+        // Named, not called.
+        assert!(tests_of(&scan, "ST2067-3/SegmentDuration").is_empty());
+    }
+
+    #[test]
+    fn bare_names_no_rule_has_are_reported_in_assertions() {
+        let src = r#"
+#[test]
+fn t() {
+    assert!(has(&run(), "ChanelCountZero"));
+    assert_eq!(h.top.name, "MultipleDescriptor");
+}
+"#;
+        let scan = scan_src(src, true);
+        assert_eq!(scan.unknown, ["t.rs:4: ChanelCountZero"]);
     }
 
     #[test]

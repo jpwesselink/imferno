@@ -3,10 +3,12 @@
 //! `docs/docs/public/traceability.json` and `.csv`.
 //!
 //! The requirements come from [`imferno_core::requirements`], the rules
-//! from the catalogue, the tests from [`crate::test_scan`]. Rules without
-//! a test are listed in `xtask/known-untested.txt`; the tests below fail
-//! when a rule without a test is not listed, or a listed rule has one, so
-//! the list can only shrink.
+//! from the catalogue, the tests from [`crate::test_scan`]. A rule counts
+//! as tested when a test asserts that it fires; a test that only asserts
+//! it does not fire leaves it untested ("negative only"). Rules without
+//! such a test are listed in `xtask/known-untested.txt`; the tests below
+//! fail when a rule without a test is not listed, a listed rule has one,
+//! or the list grows past [`tests::CEILING`], so the list can only shrink.
 
 use std::collections::BTreeSet;
 
@@ -80,11 +82,19 @@ pub fn known_untested() -> BTreeSet<&'static str> {
         .collect()
 }
 
-/// The rules of the catalogue without a test.
+/// The rules of the catalogue without a test that asserts they fire.
 pub fn untested(scan: &Scan) -> Vec<String> {
     catalogue::all()
         .map(|r| r.id().0)
-        .filter(|id| !scan.by_rule.contains_key(id))
+        .filter(|id| scan.tests_of(id, None).is_empty())
+        .collect()
+}
+
+/// The untested rules that a test asserts do not fire.
+pub fn negative_only(scan: &Scan) -> Vec<String> {
+    untested(scan)
+        .into_iter()
+        .filter(|id| !scan.negative_tests_of(id).is_empty())
         .collect()
 }
 
@@ -96,6 +106,8 @@ pub struct RuleRef {
     /// The edition the rule's tests have to name, if any: this edition
     /// for a rule of the requirement's own spec.
     pub edition: Option<&'static str>,
+    /// The rule exists in one edition only, so its id names that edition.
+    pub single: bool,
 }
 
 pub fn rule_refs(r: &Req, spec: Spec, edition: &'static str) -> Vec<RuleRef> {
@@ -114,12 +126,14 @@ pub fn rule_refs(r: &Req, spec: Spec, edition: &'static str) -> Vec<RuleRef> {
                 code,
                 id: rule.id().0,
                 edition: own.then_some(edition),
+                single: rule.edition_labels().len() <= 1,
             }
         })
         .collect()
 }
 
-/// The tests of a requirement: those of its rules, for this edition.
+/// The tests of a requirement: those that assert one of its rules fires,
+/// naming this edition or no edition.
 pub fn tests_of(scan: &Scan, rules: &[RuleRef]) -> Vec<TestId> {
     let mut out: BTreeSet<TestId> = BTreeSet::new();
     for r in rules {
@@ -170,10 +184,16 @@ pub fn rows(scan: &Scan) -> Vec<Row> {
 /// The counts the standards page and the JSON give.
 pub struct Totals {
     pub rules: usize,
+    /// Rules with a test that asserts they fire.
     pub rules_tested: usize,
+    /// Rules whose tests only assert they do not fire.
+    pub rules_negative_only: usize,
     pub tests: usize,
     pub checked: usize,
+    /// Checked requirements with a positive test for each of their rules.
     pub checked_tested: usize,
+    /// Of those, the ones where each rule's test names the edition.
+    pub checked_explicit: usize,
 }
 
 pub fn totals(scan: &Scan, rows: &[Row]) -> Totals {
@@ -185,17 +205,34 @@ pub fn totals(scan: &Scan, rows: &[Row]) -> Totals {
     Totals {
         rules,
         rules_tested: rules - untested(scan).len(),
+        rules_negative_only: negative_only(scan).len(),
         tests: scan.tests,
         checked: checked.len(),
         checked_tested: checked.iter().filter(|r| fully_tested(scan, r)).count(),
+        checked_explicit: checked
+            .iter()
+            .filter(|r| fully_tested(scan, r) && edition_explicit(scan, r))
+            .count(),
     }
 }
 
-/// Every rule of the row has a test for its edition.
+/// Every rule of the row has a test that asserts it fires, naming the
+/// row's edition or no edition.
 pub fn fully_tested(scan: &Scan, row: &Row) -> bool {
     row.rules
         .iter()
         .all(|r| !scan.tests_of(&r.id, r.edition).is_empty())
+}
+
+/// Every rule of the row has a test that asserts it fires and names the
+/// edition: the rule's code in the row's edition, or its id when the rule
+/// exists in one edition only.
+pub fn edition_explicit(scan: &Scan, row: &Row) -> bool {
+    row.rules.iter().all(|r| {
+        !scan
+            .explicit_tests_of(&r.id, r.edition, r.single)
+            .is_empty()
+    })
 }
 
 fn status(r: &Req) -> (&'static str, Option<&'static str>) {
@@ -222,6 +259,11 @@ pub fn json(scan: &Scan) -> String {
                 "tests": row.tests.iter().map(ToString::to_string).collect::<Vec<_>>(),
                 "document": document_url(row.spec, row.edition),
             });
+            if !row.rules.is_empty() {
+                v["testedInEdition"] = fully_tested(scan, row).into();
+                v["editionExplicit"] =
+                    (fully_tested(scan, row) && edition_explicit(scan, row)).into();
+            }
             if let Some(reason) = reason {
                 v["reason"] = reason.into();
             }
@@ -240,12 +282,12 @@ pub fn json(scan: &Scan) -> String {
     let rules: Vec<serde_json::Value> = catalogue::all()
         .map(|r| {
             let id = r.id().0;
-            let tests: Vec<String> = scan
-                .tests_of(&id, None)
-                .into_iter()
-                .map(ToString::to_string)
-                .collect();
-            serde_json::json!({ "id": id, "tests": tests })
+            let names = |tests: Vec<&TestId>| -> Vec<String> {
+                tests.into_iter().map(ToString::to_string).collect()
+            };
+            let tests = names(scan.tests_of(&id, None));
+            let negative = names(scan.negative_tests_of(&id));
+            serde_json::json!({ "id": id, "tests": tests, "negativeTests": negative })
         })
         .collect();
     let v = serde_json::json!({
@@ -254,13 +296,22 @@ pub fn json(scan: &Scan) -> String {
             "rules": t.rules,
             "rulesWithTests": t.rules_tested,
             "rulesWithoutTests": t.rules - t.rules_tested,
+            "rulesNegativeOnly": t.rules_negative_only,
             "testFunctions": t.tests,
             "checkedRequirements": t.checked,
             "checkedRequirementsWithTests": t.checked_tested,
+            "checkedRequirementsEditionExplicit": t.checked_explicit,
+        },
+        "definitions": {
+            "rulesWithTests": "rules with at least one test that asserts the rule fires",
+            "rulesNegativeOnly": "rules whose tests only assert that the rule does not fire; counted as without tests",
+            "checkedRequirementsWithTests": "checked requirements with, for each of their rules, a test that asserts it fires and names that edition or no edition",
+            "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
         },
         "requirements": reqs,
         "rules": rules,
         "untestedRules": untested(scan),
+        "negativeOnly": negative_only(scan),
     });
     serde_json::to_string_pretty(&v).expect("serialise traceability.json") + "\n"
 }
@@ -275,7 +326,7 @@ fn csv_field(s: &str) -> String {
 
 pub fn csv(scan: &Scan) -> String {
     let mut out =
-        String::from("spec,edition,clause,n,strength,summary,status,reason,rules,tests,document\n");
+        String::from("spec,edition,clause,n,strength,summary,status,reason,rules,tests,edition_explicit,document\n");
     for row in rows(scan) {
         let r = &row.req;
         let (label, reason) = status(r);
@@ -298,6 +349,13 @@ pub fn csv(scan: &Scan) -> String {
                 .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .join(" "),
+            match (
+                row.rules.is_empty(),
+                edition_explicit(scan, &row) && fully_tested(scan, &row),
+            ) {
+                (true, _) => String::new(),
+                (false, b) => b.to_string(),
+            },
             document_url(row.spec, row.edition).unwrap_or_default(),
         ];
         out.push_str(
@@ -334,8 +392,13 @@ mod tests {
         );
     }
 
-    /// Every rule has a test, or is listed in known-untested.txt; a
-    /// listed rule that has a test now must come off the list.
+    /// The most rules `known-untested.txt` may list. Lower it when the
+    /// list shrinks; never raise it.
+    pub const CEILING: usize = 60;
+
+    /// Every rule has a test that asserts it fires, or is listed in
+    /// known-untested.txt; a listed rule that has such a test now must
+    /// come off the list, and the list stays under the ceiling.
     #[test]
     fn untested_rules_are_the_known_ones() {
         let untested: BTreeSet<String> = untested(scan()).into_iter().collect();
@@ -344,20 +407,40 @@ mod tests {
         let fixed: Vec<&String> = known.difference(&untested).collect();
         assert!(
             new.is_empty(),
-            "rules without a test (add a test that asserts on them): {new:?}"
+            "rules without a test that asserts they fire (add one): {new:?}"
         );
         assert!(
             fixed.is_empty(),
             "rules with a test now; remove them from xtask/known-untested.txt: {fixed:?}"
         );
+        assert!(
+            known.len() <= CEILING,
+            "xtask/known-untested.txt lists {} rules, more than the ceiling of {CEILING}",
+            known.len()
+        );
     }
 
-    /// The rules of a checked requirement have a test for that edition,
-    /// unless the rule has no test at all and is listed as known.
+    /// Codes of checked requirements whose rule is tested in other
+    /// editions only.
+    const KNOWN_UNTESTED_IN_EDITION: &str = include_str!("../known-untested-in-edition.txt");
+
+    /// The most codes `known-untested-in-edition.txt` may list.
+    const EDITION_CEILING: usize = 60;
+
+    /// The rules of a checked requirement have a test that asserts they
+    /// fire in that edition (naming the edition or no edition), unless
+    /// the rule has no such test at all and is listed as known, or its
+    /// code is listed in known-untested-in-edition.txt.
     #[test]
     fn checked_requirements_have_tests() {
         let known = known_untested();
+        let listed: BTreeSet<&str> = KNOWN_UNTESTED_IN_EDITION
+            .lines()
+            .map(|l| l.split('#').next().unwrap_or("").trim())
+            .filter(|l| !l.is_empty())
+            .collect();
         let mut missing = Vec::new();
+        let mut untested_codes = BTreeSet::new();
         for row in rows(scan()) {
             if row.req.status != Coverage::Checked {
                 continue;
@@ -366,7 +449,11 @@ mod tests {
                 if known.contains(r.id.as_str()) {
                     continue;
                 }
-                if scan().tests_of(&r.id, None).is_empty() {
+                if scan().tests_of(&r.id, r.edition).is_empty() {
+                    untested_codes.insert(r.code.clone());
+                    if listed.contains(r.code.as_str()) {
+                        continue;
+                    }
                     missing.push(format!(
                         "{} {} §{}: {}",
                         doc_label(row.spec),
@@ -382,6 +469,15 @@ mod tests {
             "checked requirements whose rule has no test for that edition:\n{}",
             missing.join("\n")
         );
+        let fixed: Vec<&&str> = listed
+            .iter()
+            .filter(|c| !untested_codes.contains(**c))
+            .collect();
+        assert!(
+            fixed.is_empty(),
+            "tested in their edition now; remove from xtask/known-untested-in-edition.txt: {fixed:?}"
+        );
+        assert!(listed.len() <= EDITION_CEILING);
     }
 
     /// Every edition of every catalogued standard links to its document.
@@ -391,8 +487,10 @@ mod tests {
             if matches!(spec, Spec::Xsd | Spec::Imferno) {
                 continue;
             }
-            for ed in rules[0].edition_labels() {
-                assert!(document_url(spec, ed).is_some(), "{spec} {ed}");
+            for rule in rules {
+                for ed in rule.edition_labels() {
+                    assert!(document_url(spec, ed).is_some(), "{spec} {ed}");
+                }
             }
         }
     }

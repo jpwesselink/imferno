@@ -1,15 +1,69 @@
 [
   {
-    "coverage": "78 / 122",
-    "coverageTitle": "2020 edition: 78 of 122 checkable requirements checked · 11 not machine-checkable",
+    "coverage": [
+      {
+        "checkable": 97,
+        "checked": 57,
+        "edition": "2013",
+        "link": "reference/requirements/st2067-2#2013",
+        "notApplicable": 24,
+        "notChecked": 40,
+        "notMachineCheckable": 8
+      },
+      {
+        "checkable": 125,
+        "checked": 78,
+        "edition": "2016",
+        "link": "reference/requirements/st2067-2#2016",
+        "notApplicable": 28,
+        "notChecked": 47,
+        "notMachineCheckable": 8
+      },
+      {
+        "checkable": 123,
+        "checked": 78,
+        "edition": "2020",
+        "link": "reference/requirements/st2067-2#2020",
+        "notApplicable": 30,
+        "notChecked": 45,
+        "notMachineCheckable": 8
+      }
+    ],
     "doc": "ST 2067-2",
     "editions": "2013, 2016, 2020",
     "status": "Partial",
     "title": "Interoperable Master Format — Core Constraints"
   },
   {
-    "coverage": "37 / 49",
-    "coverageTitle": "2020 edition: 37 of 49 checkable requirements checked · 22 not machine-checkable",
+    "coverage": [
+      {
+        "checkable": 47,
+        "checked": 33,
+        "edition": "2013",
+        "link": "reference/requirements/st2067-3#2013",
+        "notApplicable": 60,
+        "notChecked": 14,
+        "notMachineCheckable": 21
+      },
+      {
+        "checkable": 48,
+        "checked": 35,
+        "edition": "2016",
+        "link": "reference/requirements/st2067-3#2016",
+        "notApplicable": 58,
+        "notChecked": 13,
+        "notMachineCheckable": 21
+      },
+      {
+        "checkable": 49,
+        "checked": 37,
+        "edition": "2020",
+        "link": "reference/requirements/st2067-3#2020",
+        "notApplicable": 60,
+        "notChecked": 12,
+        "notMachineCheckable": 22
+      }
+    ],
     "doc": "ST 2067-3",
     "editions": "2013, 2016, 2020",
     "status": "Partial",
@@ -98,16 +152,34 @@
     "title": "Interoperable Master Format — Output Profile List — Common Audio Definition and Macros"
   },
   {
-    "coverage": "18 / 21",
-    "coverageTitle": "2014 edition: 18 of 21 checkable requirements checked",
+    "coverage": [
+      {
+        "checkable": 21,
+        "checked": 18,
+        "edition": "2014",
+        "link": "reference/requirements/st429-9#2014",
+        "notApplicable": 12,
+        "notChecked": 3,
+        "notMachineCheckable": 0
+      }
+    ],
     "doc": "ST 429-9",
     "editions": "2014",
     "status": "Partial",
     "title": "D-Cinema Packaging — Asset Mapping and File Segmentation"
   },
   {
-    "coverage": "21 / 26",
-    "coverageTitle": "2007 edition: 21 of 26 checkable requirements checked · 4 not machine-checkable",
+    "coverage": [
+      {
+        "checkable": 26,
+        "checked": 21,
+        "edition": "2007",
+        "link": "reference/requirements/st429-8#2007",
+        "notApplicable": 12,
+        "notChecked": 5,
+        "notMachineCheckable": 4
+      }
+    ],
     "doc": "ST 429-8",
     "editions": "2007",
     "status": "Partial",

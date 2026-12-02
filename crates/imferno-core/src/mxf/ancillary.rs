@@ -111,7 +111,15 @@ pub fn referenced_track_file_issue(
             "AncillaryDataSequence",
         )
     };
-    if is_ancillary(regxml) || !rule.in_edition(spec_ed) {
+    // A CDP Track File carries ST 334-1 packets, which are ANC packets: it
+    // has the ANC Data Descriptor, not the VBI one.
+    let found = kind(regxml);
+    let fits = if cdp {
+        found == Some(Kind::Anc)
+    } else {
+        found.is_some()
+    };
+    if fits || !rule.in_edition(spec_ed) {
         return None;
     }
     Some(
@@ -124,11 +132,20 @@ pub fn referenced_track_file_issue(
                 "An ancillary data track of the CPL uses a track file that is not an ancillary data track file."
             },
         )
-        .with_detail(format!(
-            "MXF {}: referenced by a {sequence} Resource, but its header metadata carries neither \
-             an ANC Data Descriptor nor a VBI Data Descriptor (ST 436-1)",
-            path.display()
-        ))
+        .with_detail(if found == Some(Kind::Vbi) {
+            format!(
+                "MXF {}: referenced by a {sequence} Resource, but it carries a VBI Data \
+                 Descriptor; CDP packets (ST 334-1) are ANC packets, carried with an ANC Data \
+                 Descriptor (ST 436-1)",
+                path.display()
+            )
+        } else {
+            format!(
+                "MXF {}: referenced by a {sequence} Resource, but its header metadata carries \
+                 neither an ANC Data Descriptor nor a VBI Data Descriptor (ST 436-1)",
+                path.display()
+            )
+        })
         .with_location(Location::new().with_file(path.to_path_buf())),
     )
 }
@@ -198,11 +215,18 @@ mod tests {
     #[test]
     fn referenced_track_file_must_be_ancillary() {
         let anc = descriptor("ANCDataDescriptor", ANC);
+        let vbi = descriptor("VBIDataDescriptor", VBI);
         let image = descriptor("RGBADescriptor", TIMED_TEXT);
         let path = Path::new("/x.mxf");
         for ed in ALL {
             assert!(referenced_track_file_issue(&anc, path, ed, false).is_none());
+            assert!(referenced_track_file_issue(&vbi, path, ed, false).is_none());
             assert!(referenced_track_file_issue(&anc, path, ed, true).is_none());
+            // CDP packets are ANC packets: a VBI Track File is no CDP Track File.
+            assert_eq!(
+                referenced_track_file_issue(&vbi, path, ed, true).is_some(),
+                ed != St2067_2Edition::V2013
+            );
             assert_eq!(
                 referenced_track_file_issue(&image, path, ed, false)
                     .map(|i| i.code)

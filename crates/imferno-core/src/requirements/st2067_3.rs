@@ -137,7 +137,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["6.12.2", "6.12.2", "6.12.2"], Shall, "Track File specifications define the identifier used as TrackFileId", SPECS),
     na(&["6.12.3", "6.12.3", "6.12.3"], Shall, "KeyId identifies the key that encrypts the Track File", DEF),
     part(&["6.12.3", "6.12.3", "6.12.3"], Shall, "KeyId is present when any part of the Track File is encrypted", "encryption is seen only when the Track File's header lists the encrypted essence container, and only for Track Files in the package", &["KeyIdMissing"]),
-    nm(&["", "", "6.12.3"], ShallNot, "No two different keys share an Id", "keys are not part of the package, so two keys cannot be compared"),
+    nm(&["", "", "6.12.3"], ShallNot, "No two different keys share an Id", "the keys are not delivered with the package, so a validator of the package cannot compare them (a holder of the keys, for example through a KDM, could)"),
     c(&["", "6.12.4", "6.12.4"], Shall, "Hash is the message digest of the Track File", &["ResourceHashMismatch"]),
     Entry { rules: &["ResourceHashMismatch", "HashAlgorithmMissing"], ..c(&["", "6.12.4", "6.12.4"], Shall, "Hash is computed with HashAlgorithm over the whole Track File, in Base64", &[]) },
     nc(&["6.12.4", "", ""], Shall, "Hash is the message digest of the Track File", "the text names SHA-256 but a 160-bit result, so which digest the Hash should equal is not decided; the value is not compared with the Track File"),

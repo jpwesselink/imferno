@@ -142,6 +142,7 @@ const codes = {
     TrackFileIdPackageUidMismatch: "ST2067-2/TrackFileIdPackageUidMismatch",
     PackageUidForm: "ST2067-2/PackageUidForm",
     UuidNotVersion4: "ST2067-2/UuidNotVersion4",
+    UuidNotRfc4122: "ST2067-2/UuidNotRfc4122",
     AssetIdNotType5: "ST2067-2/AssetIdNotType5",
     SampleRateNotAudioSampleRate: "ST2067-2/SampleRateNotAudioSampleRate",
     ReferenceAudioAlignmentLevelMissing: "ST2067-2/ReferenceAudioAlignmentLevelMissing",

@@ -142,6 +142,7 @@ export declare const codes: {
     readonly TrackFileIdPackageUidMismatch: "ST2067-2/TrackFileIdPackageUidMismatch";
     readonly PackageUidForm: "ST2067-2/PackageUidForm";
     readonly UuidNotVersion4: "ST2067-2/UuidNotVersion4";
+    readonly UuidNotRfc4122: "ST2067-2/UuidNotRfc4122";
     readonly AssetIdNotType5: "ST2067-2/AssetIdNotType5";
     readonly SampleRateNotAudioSampleRate: "ST2067-2/SampleRateNotAudioSampleRate";
     readonly ReferenceAudioAlignmentLevelMissing: "ST2067-2/ReferenceAudioAlignmentLevelMissing";

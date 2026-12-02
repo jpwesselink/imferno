@@ -80,7 +80,7 @@ pub static PathTooLong: Rule<E> = Rule {
     description: "Asset Map Path or one of its segments is longer than 100 characters (Basic Map Profile v2).",
     example: Some("<Path>…111-character file name….mxf</Path>"),
     editions: &[
-        checked(E::V2014, "A.2", Shall),
+        checked(E::V2014, "A.2", Shall).interpret("Also reports the length limits of the ST 2067-2 HTTP Map Profile (2016 Annex L.3, 2020 Annex K.3: 128 characters per segment, 1024 per Path). The limit of 100 here is stricter, so every Path that breaks the HTTP profile is found, and a segment of 101 to 128 characters or a Path of 101 to 1024 characters, which the HTTP profile allows, is reported too, under ST 429-9.", None),
     ],
 };
 

@@ -726,12 +726,11 @@ pub(crate) mod de_helpers {
         if in_json_mode() {
             return Vec::deserialize(d);
         }
+        // RFC5646LanguageTagList = Language-Tag *( "," Language-Tag ): every
+        // item is kept as written (no trimming, empty items included), so the
+        // validator sees whitespace, empty items and an empty list.
         let s = String::deserialize(d)?;
-        s.split(',')
-            .map(|part| part.trim())
-            .filter(|part| !part.is_empty())
-            .map(|part| LanguageTag::parse(part).map_err(serde::de::Error::custom))
-            .collect()
+        Ok(s.split(',').map(LanguageTag::new).collect())
     }
 }
 

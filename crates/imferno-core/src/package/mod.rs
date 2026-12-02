@@ -870,15 +870,21 @@ fn through_symlink(root: &Path, rel: &Path) -> bool {
 /// (by its byte order mark, or a first character `<` in UTF-16), bytes that
 /// are not UTF-8 text or, with `declaration`, an XML declaration that
 /// names another encoding. `None` when it is UTF-8.
-fn xml_encoding_problem(bytes: &[u8], declaration: bool) -> Option<String> {
+fn xml_encoding_problem(bytes: &[u8], declaration: bool, truncated: bool) -> Option<String> {
     match bytes {
         [0xff, 0xfe, ..] | [0xfe, 0xff, ..] | [b'<', 0, ..] | [0, b'<', ..] => {
             return Some("it is encoded in UTF-16".into())
         }
         _ => {}
     }
-    let Ok(text) = std::str::from_utf8(bytes) else {
-        return Some("it holds bytes that are not UTF-8 text".into());
+    let text = match std::str::from_utf8(bytes) {
+        Ok(text) => text,
+        // Cut at the read limit inside a character: the bytes up to the cut
+        // are UTF-8; the rest was not read.
+        Err(e) if truncated && e.error_len().is_none() => {
+            std::str::from_utf8(&bytes[..e.valid_up_to()]).unwrap_or_default()
+        }
+        Err(_) => return Some("it holds bytes that are not UTF-8 text".into()),
     };
     if !declaration {
         return None;
@@ -3220,13 +3226,18 @@ impl Imferno {
             .collect()
     }
 
-    /// ST 2067-2 §4.3: the XML documents of the package other than CPLs
+    /// ST 2067-2 §4.3: the IMF documents of the package other than CPLs
     /// (checked with the CPL) are UTF-8: the Packing Lists, the Output
-    /// Profile Lists, the Sidecar Composition Maps and any other asset a
-    /// Packing List lists as XML. Their bytes are read from disk (a package
-    /// in memory has none to read); an XML declaration naming another
-    /// encoding is reported here for all but a Packing List that was read,
-    /// whose declaration [`Self::pkl_document_issues`] checks.
+    /// Profile Lists and the Sidecar Composition Maps, and an XML asset of a
+    /// Packing List whose root element names one of those (or a CPL) though
+    /// it was not read as one. Other XML assets a Packing List lists are not
+    /// reported: §4.3 is read as covering the documents ST 2067-2 and the
+    /// specifications it uses define. Their bytes are read from disk (a
+    /// package in memory has none to read), at most
+    /// [`crate::storage::fs::MAX_XML_LEN`] of them: a larger document is
+    /// checked up to there. An XML declaration naming another encoding is
+    /// reported here for all but a Packing List that was read, whose
+    /// declaration [`Self::pkl_document_issues`] checks.
     fn xml_document_encoding_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
         if cfg!(target_arch = "wasm32") || self.root_path.as_os_str().is_empty() {
             return Vec::new();
@@ -3259,17 +3270,16 @@ impl Imferno {
             };
             let mut bytes = Vec::new();
             if std::io::Read::read_to_end(
-                &mut std::io::Read::take(file, crate::storage::fs::MAX_XML_LEN),
+                &mut std::io::Read::take(file, crate::storage::fs::MAX_XML_LEN + 1),
                 &mut bytes,
             )
             .is_err()
             {
                 continue;
             }
+            let truncated = bytes.len() as u64 > crate::storage::fs::MAX_XML_LEN;
+            bytes.truncate(crate::storage::fs::MAX_XML_LEN as usize);
             let read_pkl = self.packing_lists.contains_key(&id);
-            let Some(detail) = xml_encoding_problem(&bytes, !read_pkl) else {
-                continue;
-            };
             let kind = if read_pkl
                 || self
                     .asset_map
@@ -3284,7 +3294,18 @@ impl Imferno {
             } else if self.sidecar_composition_maps.contains_key(&id) {
                 "Sidecar Composition Map"
             } else {
-                "XML document"
+                // Not read as an IMF document: its root element says
+                // whether it is one.
+                match crate::assetmap::root_element_name(&decode_lossy(&bytes).text).as_deref() {
+                    Some("PackingList") => "Packing List",
+                    Some("OutputProfileList") => "Output Profile List",
+                    Some("SidecarCompositionMap") => "Sidecar Composition Map",
+                    Some("CompositionPlaylist") => "Composition Playlist",
+                    _ => continue,
+                }
+            };
+            let Some(detail) = xml_encoding_problem(&bytes, !read_pkl, truncated) else {
+                continue;
             };
             let name = crate::diagnostics::short_name(&path.to_string_lossy()).to_string();
             issues.push(
@@ -3513,6 +3534,47 @@ impl Imferno {
             }
         }
         issues
+    }
+
+    /// ST 2067-2 §4.2: the Ids of the Asset Map and the Packing Lists, and
+    /// the asset Ids they list, are RFC 4122 UUIDs (variant 10xx, version 1
+    /// to 5). The CPL's own Ids are checked by the CPL validator.
+    fn uuid_form_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
+        let mut ids: Vec<(String, ImfUuid)> = vec![("Asset Map Id".into(), self.asset_map.id)];
+        ids.extend(
+            self.asset_map
+                .asset_list
+                .assets
+                .iter()
+                .map(|a| (format!("Asset Map {} asset", self.asset_map.id), a.id)),
+        );
+        let mut pkls: Vec<_> = self.packing_lists.values().collect();
+        pkls.sort_by_key(|pkl| pkl.id.to_string());
+        for pkl in pkls {
+            ids.push(("Packing List Id".into(), pkl.id));
+            ids.extend(
+                pkl.asset_list
+                    .assets
+                    .iter()
+                    .map(|a| (format!("PKL {} asset", pkl.id), a.id)),
+            );
+        }
+        let mut seen = std::collections::HashSet::new();
+        ids.into_iter()
+            .filter(|(_, id)| seen.insert(*id))
+            .filter_map(|(what, id)| {
+                let problem = crate::validation::rfc4122_form_problem(&id.0)?;
+                Some(
+                    ValidationIssue::from_rule(
+                        &st2067_2::UuidNotRfc4122,
+                        spec_ed,
+                        format!("An Id is not an RFC 4122 UUID: {problem}."),
+                    )
+                    .with_detail(format!("{what} {id}"))
+                    .with_context("asset_uuid", id.to_string()),
+                )
+            })
+            .collect()
     }
 
     /// PKL assets whose Id is not an AssetMap asset (XML only, no disk).
@@ -3764,6 +3826,9 @@ impl Imferno {
             report.add(issue);
         }
         for issue in self.asset_id_version_issues(spec_ed) {
+            report.add(issue);
+        }
+        for issue in self.uuid_form_issues(spec_ed) {
             report.add(issue);
         }
 

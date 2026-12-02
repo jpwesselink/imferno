@@ -195,16 +195,16 @@ pub static TimedTextSampleRate: Rule<E> = Rule {
     ],
 };
 
-/// Empty language tag in RFC5646LanguageTagList.
+/// The RFC5646LanguageTagList is empty or has an empty item.
 pub static TimedTextEmptyLanguageTag: Rule<E> = Rule {
     name: "TimedTextEmptyLanguageTag",
     category: Category::Subtitle,
-    description: "Empty language tag in RFC5646LanguageTagList.",
-    example: Some("<RFC5646LanguageTagList><RFC5646LanguageTag></RFC5646LanguageTag></RFC5646LanguageTagList>"),
+    description: "The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags, RFC5646LanguageTagList = Language-Tag *( \",\" Language-Tag ); an empty list or an empty item does not follow that syntax (2013, 2016 Annex I; 2020 Annex H).",
+    example: Some("<RFC5646LanguageTagList>en,,fr</RFC5646LanguageTagList>"),
     editions: &[
-        checked(E::V2013, "5.4.4", Shall),
-        checked(E::V2016, "5.4.4", Shall),
-        checked(E::V2020, "5.4.4", Shall),
+        checked(E::V2013, "I", Shall).interpret(LANGUAGE_TAG, None),
+        checked(E::V2016, "I", Shall).interpret(LANGUAGE_TAG, None),
+        checked(E::V2020, "H", Shall).interpret(LANGUAGE_TAG, None),
     ],
 };
 
@@ -222,7 +222,7 @@ pub static TimedTextMalformedLanguageTag: Rule<E> = Rule {
     ],
 };
 
-const LANGUAGE_TAG: &str = "The list is split at commas (RFC5646LanguageTagList = Language-Tag *( \",\" Language-Tag )). Each tag of the list in the EssenceDescriptor of the CPL is checked against the Language-Tag syntax of RFC 5646 §2.1 (langtag, privateuse or grandfathered, case-insensitive). Whether its subtags are registered in the IANA Language Subtag Registry is not checked. An empty tag is TimedTextEmptyLanguageTag.";
+const LANGUAGE_TAG: &str = "The list in the EssenceDescriptor of the CPL is split at commas as written (RFC5646LanguageTagList = Language-Tag *( \",\" Language-Tag )), without trimming. Each item is checked against the Language-Tag syntax of RFC 5646 §2.1 (langtag, privateuse or grandfathered, case-insensitive), so an item with a space ('en, fr') is reported. An empty list or an empty item ('en,,fr', a comma at either end) is TimedTextEmptyLanguageTag. Whether the subtags are registered in the IANA Language Subtag Registry is not checked.";
 
 /// WAVEPCMDescriptor has no AudioSampleRate or SampleRate.
 pub static AudioSampleRate: Rule<E> = Rule {
@@ -1095,6 +1095,21 @@ pub static UuidNotVersion4: Rule<E> = Rule {
     ],
 };
 
+const UUID_FORM: &str = "Checked on the Ids imferno reads: the Asset Map Id and its asset Ids, the Packing List Ids and their asset Ids, the CPL Id, the Segment, Sequence, Track and Resource Ids, the TrackFileIds and the KeyIds. The variant field (bits 10xx) and a version field of 1 to 5 are what RFC 4122 §4.1 lays out and can be read from the value; how the value was generated beyond that cannot be seen in the file.";
+
+/// A UUID of the package is not laid out as RFC 4122 specifies (§4.2).
+pub static UuidNotRfc4122: Rule<E> = Rule {
+    name: "UuidNotRfc4122",
+    category: Category::Reference,
+    description: "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5.",
+    example: Some("<Id>urn:uuid:6ba7b810-9dad-41d1-c0b4-00c04fd430c8</Id>  <!-- variant 110x -->"),
+    editions: &[
+        checked(E::V2013, "4.2", Shall).interpret(UUID_FORM, None),
+        checked(E::V2016, "4.2", Shall).interpret(UUID_FORM, None),
+        checked(E::V2020, "4.2", Shall).interpret(UUID_FORM, None),
+    ],
+};
+
 /// The Packing List Asset Id of an asset Table 19 does not list is not a Type 5 UUID (§7.3.1).
 pub static AssetIdNotType5: Rule<E> = Rule {
     name: "AssetIdNotType5",
@@ -1258,7 +1273,7 @@ pub static CDPResourceNotAncillaryTrackFile: Rule<E> = Rule {
     ],
 };
 
-const CDP_REF: &str = "A CDP Track File is an Ancillary Data Track File (§5.6). A Resource without a TrackFileId is not of TrackFileResourceType and is reported from the CPL. A referenced Track File that is in the package and whose header metadata can be read is reported when it carries neither an ANC Data Descriptor nor a VBI Data Descriptor (ST 436-1). Whether it carries only CDP packets needs the essence and is not checked.";
+const CDP_REF: &str = "A CDP Track File is an Ancillary Data Track File (§5.6). A Resource without a TrackFileId is not of TrackFileResourceType and is reported from the CPL. A referenced Track File that is in the package and whose header metadata can be read is reported when it carries no ANC Data Descriptor (ST 436-1): CDP packets (ST 334-1) are ANC packets, so a VBI Data Descriptor does not fit either. Whether it carries only CDP packets needs the essence and is not checked.";
 
 /// A Resource of a timed text Virtual Track is not of TrackFileResourceType (§6.3.3).
 pub static TimedTextResourceNotTrackFile: Rule<E> = Rule {
@@ -1604,6 +1619,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TrackFileIdPackageUidMismatch,
     &PackageUidForm,
     &UuidNotVersion4,
+    &UuidNotRfc4122,
     &AssetIdNotType5,
     &SampleRateNotAudioSampleRate,
     &ReferenceAudioAlignmentLevelMissing,

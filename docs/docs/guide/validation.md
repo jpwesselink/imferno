@@ -13,7 +13,7 @@ Validation returns a `ValidationReport` — a structured result with issues sort
 
 **MXF track files** — the header metadata of each track file (ST 377-1, ST 377-4, ST 2067-2, ST 2067-5): partitions, operational pattern, essence descriptors and audio labels, and whether they match the CPL. Essence is not decoded.
 
-**Applications and plug-ins** — Application #2 (ST 2067-20), Application #2E (ST 2067-21), Application #5 ACES (ST 2067-50, on the CPL only), IAB (ST 2067-201), ISXD (ST 2067-202), and in part the S-ADM (ST 2067-203) and ADM (ST 2067-204) audio plug-ins.
+**Applications and plug-ins** — Application #2 (ST 2067-20), Application #2E (ST 2067-21), Application #5 ACES (ST 2067-50 with ST 2065-5, on the CPL and header metadata only), IAB (ST 2067-201), ISXD (ST 2067-202), and in part the S-ADM (ST 2067-203) and ADM (ST 2067-204) audio plug-ins. How much of each standard is checked, per edition, is on [Standards Coverage](/reference/standards).
 
 **Hash validation** — SHA-1/SHA-256 against PKL declarations (on by default for a package on local disk in the CLI, the Rust API and `@imferno/node`'s `validatePath` / `validateUri`; opt out with `--skip-hashes` / `skip_hashes` / `skipHashes`, or skip every disk read with `--skip-disk-checks` / `skip_disk_checks` / `skipDiskChecks`).
 

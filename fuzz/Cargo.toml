@@ -16,6 +16,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 imferno-core = { path = "../crates/imferno-core" }
+regxml = "0.1"
 
 [[bin]]
 name = "parse_xml"

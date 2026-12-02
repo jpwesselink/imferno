@@ -25,6 +25,7 @@ use smpte_types::Auid;
 use crate::catalogue::st2067_5::{self, St2067_5Edition};
 use crate::diagnostics::rule::Rule;
 use crate::diagnostics::{Location, ValidationIssue};
+use crate::mxf::bounds::{batch_fits, check_footer_seek, is_primer_key, primer_fits};
 use crate::mxf::partitions::Wrapping;
 
 /// Longest element text kept; the values read here are ULs, UMIDs and
@@ -587,16 +588,6 @@ fn is_identification(key: &[u8; 16]) -> bool {
         && key[8..16] == [0x0d, 0x01, 0x01, 0x01, 0x01, 0x01, 0x30, 0x00]
 }
 
-/// Whether the essence container batch of a partition pack value holds the
-/// labels it claims. A partition pack parser reserves room for the claimed
-/// count, so a pack that claims more is refused before it is parsed.
-fn batch_fits(v: &[u8]) -> bool {
-    v.get(80..84)
-        .map(|b| u64::from(u32::from_be_bytes([b[0], b[1], b[2], b[3]])))
-        .and_then(|n| n.checked_mul(16))
-        .is_some_and(|n| n <= (v.len() as u64).saturating_sub(88))
-}
-
 /// The local sets of the header metadata of the partition `r` is at.
 /// `None` when it has none or cannot be read.
 fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
@@ -618,16 +609,8 @@ fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
         }
         // The primer reserves room for the item count it claims: a count
         // its value cannot hold is refused before it is parsed.
-        if auid_bytes(&t.key)
-            .is_some_and(|k| k[8..16] == [0x0d, 0x01, 0x02, 0x01, 0x01, 0x05, 0x01, 0x00])
-        {
-            let v = &t.value;
-            let count = v
-                .get(..4)
-                .map(|b| u64::from(u32::from_be_bytes([b[0], b[1], b[2], b[3]])))?;
-            if count.checked_mul(18)? > (v.len() as u64).saturating_sub(8) {
-                return None;
-            }
+        if auid_bytes(&t.key).is_some_and(|k| is_primer_key(&k)) && !primer_fits(&t.value) {
+            return None;
         }
         primer = PrimerPack::from_triplet(&t).ok()?;
         if primer.is_some() {
@@ -660,16 +643,9 @@ fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
 /// read.
 pub fn raw_sets<R: Read + Seek>(r: &mut R) -> Option<RawSets> {
     let dict = crate::mxf::metadata::dictionaries()?;
-    // Finding the footer parses the header partition pack: check it first.
-    let header_at = smpte_mxf::seek_header_partition(r).ok()?;
-    let header = KlvStream::new(&mut *r)
-        .with_max_value_len(MAX_SET_LEN)
-        .read_triplet()
-        .ok()??;
-    if !batch_fits(&header.value) {
-        return None;
-    }
-    r.seek(SeekFrom::Start(header_at)).ok()?;
+    // Finding the footer parses the header partition pack and may read the
+    // Random Index Pack: check them first.
+    check_footer_seek(r).ok()?;
     let footer = smpte_mxf::seek_footer_partition(r)
         .ok()
         .and_then(|_| local_sets(r));

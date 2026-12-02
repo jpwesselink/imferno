@@ -677,14 +677,10 @@ fn read_partition_pack_at<R: Read + Seek>(
     // `PartitionPack::from_triplet` reserves room for the declared number of
     // essence container ULs before reading them: reject a count the value
     // cannot hold, so a corrupt count does not allocate gigabytes.
-    if let Some(count) = triplet.value.get(80..84) {
-        let count = u64::from(u32::from_be_bytes([count[0], count[1], count[2], count[3]]));
-        let room = (triplet.value.len() as u64).saturating_sub(88) / 16;
-        if count > room {
-            return Err(MxfError::Truncated(
-                "essence container batch is longer than the partition pack",
-            ));
-        }
+    if !crate::mxf::bounds::batch_fits(&triplet.value) {
+        return Err(MxfError::Truncated(
+            "essence container batch is longer than the partition pack",
+        ));
     }
     PartitionPack::from_triplet(&triplet)
 }
@@ -847,7 +843,7 @@ fn walk_to_footer<R: Read + Seek>(reader: &mut R, header_offset: u64) -> FooterS
 }
 
 /// Read a BER definite length (ST 336). Returns (length, bytes consumed).
-fn read_ber_length<R: Read>(reader: &mut R) -> Option<(u64, u64)> {
+pub(crate) fn read_ber_length<R: Read>(reader: &mut R) -> Option<(u64, u64)> {
     let mut first = [0u8; 1];
     reader.read_exact(&mut first).ok()?;
     if first[0] < 0x80 {

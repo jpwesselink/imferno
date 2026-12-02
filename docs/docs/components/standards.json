@@ -82,16 +82,135 @@
     "title": "Interoperable Master Format — Sidecar Composition Map"
   },
   {
-    "coverage": "44 / 62",
-    "coverageTitle": "2016 edition: 44 of 62 checkable requirements checked · 6 not machine-checkable",
+    "coverage": [
+      {
+        "checkable": 62,
+        "checked": 43,
+        "edition": "2013",
+        "incorporated": [
+          {
+            "checkable": 97,
+            "checked": 57,
+            "clause": "4.1",
+            "doc": "ST 2067-2:2013"
+          }
+        ],
+        "link": "reference/requirements/st2067-20#2013",
+        "notApplicable": 12,
+        "notChecked": 19,
+        "notMachineCheckable": 6
+      },
+      {
+        "checkable": 62,
+        "checked": 44,
+        "edition": "2016",
+        "incorporated": [
+          {
+            "checkable": 125,
+            "checked": 78,
+            "clause": "4.1",
+            "doc": "ST 2067-2:2016"
+          }
+        ],
+        "link": "reference/requirements/st2067-20#2016",
+        "notApplicable": 12,
+        "notChecked": 18,
+        "notMachineCheckable": 6
+      }
+    ],
     "doc": "ST 2067-20",
     "editions": "2013, 2016",
     "status": "Partial",
     "title": "Interoperable Master Format — Application #2"
   },
   {
-    "coverage": "49 / 90",
-    "coverageTitle": "2026 edition: 49 of 90 checkable requirements checked · 11 not machine-checkable",
+    "coverage": [
+      {
+        "checkable": 6,
+        "checked": 5,
+        "edition": "2014",
+        "incorporated": [
+          {
+            "checkable": 61,
+            "checked": 42,
+            "clause": "4.1",
+            "doc": "ST 2067-20:2013"
+          }
+        ],
+        "link": "reference/requirements/st2067-21#2014",
+        "notApplicable": 3,
+        "notChecked": 1,
+        "notMachineCheckable": 0
+      },
+      {
+        "checkable": 16,
+        "checked": 11,
+        "edition": "2016",
+        "incorporated": [
+          {
+            "checkable": 59,
+            "checked": 42,
+            "clause": "4.1",
+            "doc": "ST 2067-20:2016"
+          }
+        ],
+        "link": "reference/requirements/st2067-21#2016",
+        "notApplicable": 10,
+        "notChecked": 5,
+        "notMachineCheckable": 5
+      },
+      {
+        "checkable": 70,
+        "checked": 49,
+        "edition": "2020",
+        "incorporated": [
+          {
+            "checkable": 123,
+            "checked": 78,
+            "clause": "4.1",
+            "doc": "ST 2067-2:2020"
+          }
+        ],
+        "link": "reference/requirements/st2067-21#2020",
+        "notApplicable": 15,
+        "notChecked": 21,
+        "notMachineCheckable": 11
+      },
+      {
+        "checkable": 91,
+        "checked": 50,
+        "edition": "2023",
+        "incorporated": [
+          {
+            "checkable": 123,
+            "checked": 78,
+            "clause": "4.1",
+            "doc": "ST 2067-2:2020"
+          }
+        ],
+        "link": "reference/requirements/st2067-21#2023",
+        "notApplicable": 15,
+        "notChecked": 41,
+        "notMachineCheckable": 11
+      },
+      {
+        "checkable": 90,
+        "checked": 49,
+        "edition": "2026",
+        "incorporated": [
+          {
+            "checkable": 123,
+            "checked": 78,
+            "clause": "5.1",
+            "doc": "ST 2067-2:2020"
+          }
+        ],
+        "link": "reference/requirements/st2067-21#2026",
+        "notApplicable": 15,
+        "notChecked": 41,
+        "notMachineCheckable": 11
+      }
+    ],
     "doc": "ST 2067-21",
     "editions": "2014, 2016, 2020, 2023, 2026",
     "status": "Partial",

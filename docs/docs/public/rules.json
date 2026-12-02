@@ -4088,6 +4088,12 @@
             },
             {
               "category": "Video",
+              "code": "ST2067-21:2020:5.2/StereoscopicInterlaced",
+              "defaultSeverity": "error",
+              "description": "A stereoscopic image (used by the LeftEye or RightEye of a stereoscopic Resource) is interlaced; the edition's image-characteristics table allows stereoscopic images only in its progressive columns."
+            },
+            {
+              "category": "Video",
               "code": "ST2067-21:2020:6.2.1/ImageAlignmentOffset",
               "defaultSeverity": "error",
               "description": "ImageAlignmentOffset must be zero."
@@ -4516,6 +4522,12 @@
               "code": "ST2067-21:2023:5.2/FrameLayoutInterlaced",
               "defaultSeverity": "error",
               "description": "Image frame structure (progressive or interlaced) does not fit the closest permitted column of the edition's image-characteristics table."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:5.2/StereoscopicInterlaced",
+              "defaultSeverity": "error",
+              "description": "A stereoscopic image (used by the LeftEye or RightEye of a stereoscopic Resource) is interlaced; the edition's image-characteristics table allows stereoscopic images only in its progressive columns."
             },
             {
               "category": "Video",
@@ -4953,6 +4965,12 @@
               "code": "ST2067-21:2026:6.2.1/FrameLayoutInterlaced",
               "defaultSeverity": "error",
               "description": "Image frame structure (progressive or interlaced) does not fit the closest permitted column of the edition's image-characteristics table."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:6.2.1/StereoscopicInterlaced",
+              "defaultSeverity": "error",
+              "description": "A stereoscopic image (used by the LeftEye or RightEye of a stereoscopic Resource) is interlaced; the edition's image-characteristics table allows stereoscopic images only in its progressive columns."
             },
             {
               "category": "Video",
@@ -7147,7 +7165,7 @@
               "category": "Structure",
               "code": "IMFERNO:Cpl/ApplicationNotFullyValidated",
               "defaultSeverity": "warn",
-              "description": "The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition), but some of its requirements concern the essence inside the Track Files, which imferno does not read. For Application #5 (ST 2067-50) these are the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frame files (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
+              "description": "The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition), but some of its requirements concern the essence inside the Track Files, which imferno does not read. For Application #5 (ST 2067-50) these are the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frame files (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers. For Application #2E (ST 2067-21) it is the mastering display items when the CPL XML cannot be read to its end. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
             },
             {
               "category": "Structure",

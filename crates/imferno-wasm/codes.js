@@ -317,6 +317,7 @@ export const codes = {
     FieldDominance: "ST2067-21/FieldDominance",
     FrameLayout: "ST2067-21/FrameLayout",
     FrameLayoutInterlaced: "ST2067-21/FrameLayoutInterlaced",
+    StereoscopicInterlaced: "ST2067-21/StereoscopicInterlaced",
     ImageAlignmentOffset: "ST2067-21/ImageAlignmentOffset",
     ImageEndOffset: "ST2067-21/ImageEndOffset",
     ImageStartOffset: "ST2067-21/ImageStartOffset",

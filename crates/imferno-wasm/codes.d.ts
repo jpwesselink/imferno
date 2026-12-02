@@ -317,6 +317,7 @@ export declare const codes: {
     readonly FieldDominance: "ST2067-21/FieldDominance";
     readonly FrameLayout: "ST2067-21/FrameLayout";
     readonly FrameLayoutInterlaced: "ST2067-21/FrameLayoutInterlaced";
+    readonly StereoscopicInterlaced: "ST2067-21/StereoscopicInterlaced";
     readonly ImageAlignmentOffset: "ST2067-21/ImageAlignmentOffset";
     readonly ImageEndOffset: "ST2067-21/ImageEndOffset";
     readonly ImageStartOffset: "ST2067-21/ImageStartOffset";

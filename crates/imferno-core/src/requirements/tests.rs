@@ -298,6 +298,9 @@ fn counts_add_up() {
 /// describes: Clause 4 onwards and normative annexes, without notes and
 /// examples).
 fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
+    // The HTML editions end headings, captions and examples with a link
+    // mark.
+    let text = text.replace('\u{1F517}', "");
     let lines: Vec<&str> = text.lines().collect();
     let start = lines
         .iter()
@@ -351,10 +354,15 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
             && words[0] == "Annex"
             && words[1].len() == 1
             && ('A'..='L').contains(&words[1].chars().next().unwrap())
-            && l.contains("  ")
-            && words
-                .get(2)
-                .is_some_and(|w| w.starts_with(|c: char| c.is_uppercase()))
+            && ((l.contains("  ")
+                && words
+                    .get(2)
+                    .is_some_and(|w| w.starts_with(|c: char| c.is_uppercase())))
+                // HTML editions: "Annex B" alone, the title on the next line.
+                || (words.len() == 2
+                    && lines
+                        .get(i + 1)
+                        .is_some_and(|n| n.contains("ormative)"))))
         {
             flush(&mut buf, &buf_clause, &mut paras);
             cur = words[1].to_string();
@@ -385,8 +393,13 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
                     flush(&mut buf, &buf_clause, &mut paras);
                     cur = num;
                     in_note = false;
+                    // A Conformance clause (Clause 4 in the HTML editions,
+                    // Clause 2 before) only explains the keywords.
+                    let title = s.split_whitespace().nth(1).unwrap_or("");
                     inf = if top.parse::<u32>().is_ok() {
-                        s.contains("(Informative)") || s.contains("(informative)")
+                        s.contains("(Informative)")
+                            || s.contains("(informative)")
+                            || (!cur.contains('.') && title == "Conformance")
                     } else {
                         annex_inf || s.contains("nformative")
                     };
@@ -446,7 +459,6 @@ const NUMBERS_LOST: &[(Spec, &str)] = &[
     (Spec::St2067_20, "2016"),
     (Spec::St2067_21, "2020"),
     (Spec::St2067_21, "2023"),
-    (Spec::St2067_21, "2026"),
 ];
 
 #[test]

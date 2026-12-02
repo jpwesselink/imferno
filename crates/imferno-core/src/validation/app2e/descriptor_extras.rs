@@ -15,6 +15,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::{frame_structure, image_frame, App2E, App2EEdition, FrameStructure, MaybeIssue};
+use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::st2067_21;
 use crate::cpl::{CompositionPlaylist, EssenceDescriptor, SequenceAccess};
 use crate::diagnostics::{Location, ValidationIssue};
@@ -34,9 +35,12 @@ const ITEMS: [&str; 4] = [
 pub(super) struct MasteringDisplay {
     /// Which of [`ITEMS`] are present.
     pub(super) present: [bool; 4],
-    /// The ColorPrimary values of MasteringDisplayPrimaries (X, Y text).
+    /// How often each of [`ITEMS`] appears; an item appears once.
+    pub(super) count: [usize; 4],
+    /// The ColorPrimary values of the first MasteringDisplayPrimaries
+    /// (X, Y text); a repeated item is counted in `count` only.
     pub(super) primaries: Vec<(Option<String>, Option<String>)>,
-    /// The X and Y of MasteringDisplayWhitePointChromaticity.
+    /// The X and Y of the first MasteringDisplayWhitePointChromaticity.
     pub(super) white_point: Option<(Option<String>, Option<String>)>,
 }
 
@@ -70,10 +74,14 @@ pub(super) fn mastering_display_items(xml: &str) -> Option<HashMap<String, Maste
                 } else if let Some((_, md)) = current.as_mut() {
                     if let Some(i) = ITEMS.iter().position(|n| *n == local) {
                         md.present[i] = true;
-                        if i == 1 {
+                        md.count[i] += 1;
+                        if i == 1 && md.count[1] == 1 {
                             md.white_point = Some((None, None));
                         }
-                    } else if local == "ColorPrimary" && parent == Some(ITEMS[0]) {
+                    } else if local == "ColorPrimary"
+                        && parent == Some(ITEMS[0])
+                        && md.count[0] == 1
+                    {
                         md.primaries.push((None, None));
                     }
                 }
@@ -118,8 +126,10 @@ fn record_xy(md: &mut MasteringDisplay, path: &[String], local: &str, value: &st
     let parent = path.last().map(String::as_str);
     let grand = path.len().checked_sub(2).map(|i| path[i].as_str());
     let slot = match (parent, grand) {
-        (Some("ColorPrimary"), Some(p)) if p == ITEMS[0] => md.primaries.last_mut(),
-        (Some(p), _) if p == ITEMS[1] => md.white_point.as_mut(),
+        (Some("ColorPrimary"), Some(p)) if p == ITEMS[0] && md.count[0] == 1 => {
+            md.primaries.last_mut()
+        }
+        (Some(p), _) if p == ITEMS[1] && md.count[1] == 1 => md.white_point.as_mut(),
         _ => None,
     };
     if let Some((x, y)) = slot {
@@ -140,17 +150,23 @@ fn uint16_pair(xy: &(Option<String>, Option<String>)) -> Option<(u16, u16)> {
 
 impl App2EEdition {
     /// The COLOR systems with which the mastering display items may be
-    /// present (all or none of them): 2016 §6.1.5, 2020 §6.2.7 with
-    /// Amendment 1, 2023 §6.2.7, 2026 §7.2.7. `None` for 2014, which has no
-    /// such items.
+    /// present: the systems the sentence "If neither ... is used, then no
+    /// item specified in Annex B shall be present" leaves out. 2016 §6.1.5;
+    /// 2020 §6.2.7 as Amendment 1 words it ("neither COLOR.5, COLOR.6,
+    /// COLOR.7 nor COLOR.8"), which, unlike the all-or-none sentence before
+    /// it, does not name COLOR.3; 2023 §6.2.7 and 2026 §7.2.7, which add
+    /// COLOR.3. `None` for 2014, which has no such items.
+    ///
+    /// Whatever the system, the items are all present or none are: with a
+    /// system the all-or-none sentence names that is that sentence, with
+    /// any other no item is allowed at all.
     fn mastering_display_systems(&self) -> Option<&'static [ColorSystem]> {
         use ColorSystem::*;
         match self {
             Self::V2014 => None,
             Self::V2016 => Some(&[Color5, Color6, Color7]),
-            Self::V2020 | Self::V2023 | Self::V2026 => {
-                Some(&[Color3, Color5, Color6, Color7, Color8])
-            }
+            Self::V2020 => Some(&[Color5, Color6, Color7, Color8]),
+            Self::V2023 | Self::V2026 => Some(&[Color3, Color5, Color6, Color7, Color8]),
         }
     }
 }
@@ -270,7 +286,24 @@ impl App2E {
         let Some(edl) = &cpl.essence_descriptor_list else {
             return;
         };
-        let Some(items) = cpl.source_xml.as_deref().and_then(mastering_display_items) else {
+        let Some(xml) = cpl.source_xml.as_deref() else {
+            return;
+        };
+        let Some(items) = mastering_display_items(xml) else {
+            issues.push(
+                ValidationIssue::from_rule(
+                    &imferno::ApplicationNotFullyValidated,
+                    ImfernoEdition::Current,
+                    "The mastering display items were not checked: the CPL XML could not be \
+                     read to its end.",
+                )
+                .with_detail(format!(
+                    "{}: mastering display items (all or none, allowed COLOR systems, \
+                     ColorPrimary values) not validated",
+                    self.edition.name()
+                ))
+                .with_location(Location::new().with_cpl(cpl.id)),
+            );
             return;
         };
         for ed in &edl.essence_descriptors {
@@ -324,16 +357,23 @@ impl App2E {
                         .with_location(loc.clone()),
                     );
                 }
-                Some(_) if !missing.is_empty() => {
+                // Partial presence is wrong with every system, so it is
+                // reported also when the system cannot be determined.
+                _ if !missing.is_empty() => {
                     issues.extend(
                         self.issue(
                             &st2067_21::MasteringDisplayAllOrNone,
                             "The image has some of the mastering display items but not all.",
                         )
                         .with_detail(format!(
-                            "Present: {}; missing: {}",
+                            "Present: {}; missing: {}{}",
                             present.join(", "),
-                            missing.join(", ")
+                            missing.join(", "),
+                            if system.is_none() {
+                                "; the COLOR system could not be determined"
+                            } else {
+                                ""
+                            }
                         ))
                         .with_location(loc.clone()),
                     );
@@ -341,6 +381,19 @@ impl App2E {
                 _ => {}
             }
 
+            if md.count[0] > 1 {
+                issues.extend(
+                    self.issue(
+                        &st2067_21::ThreeColorPrimariesCount,
+                        format!(
+                            "MasteringDisplayPrimaries appears {} times; it is one item of three \
+                             ColorPrimary values. Only the first is checked.",
+                            md.count[0]
+                        ),
+                    )
+                    .with_location(loc.clone()),
+                );
+            }
             if md.present[0] && md.primaries.len() != 3 {
                 issues.extend(
                     self.issue(
@@ -448,18 +501,28 @@ mod tests {
         );
     }
 
+    /// 2016 allows the items with COLOR.5 to COLOR.7 only. 2020 (with
+    /// Amendment 1) names COLOR.3 for all-or-none but not among the systems
+    /// its prohibition leaves out, so the items are reported with COLOR.3
+    /// as written; 2023 and 2026 allow them with COLOR.3.
     #[test]
-    fn color_3_may_carry_the_items_from_2020_but_not_in_2016() {
+    fn color_3_may_carry_the_items_from_2023_but_not_in_2016_or_2020() {
         let xml = source();
         assert_eq!(
             reported(App2EEdition::V2016, &xml, "MasteringDisplayNotAllowed"),
             ["ST2067-21:2016:6.1.5/MasteringDisplayNotAllowed"]
         );
-        for ed in [
-            App2EEdition::V2020,
-            App2EEdition::V2023,
-            App2EEdition::V2026,
-        ] {
+        assert_eq!(
+            reported(App2EEdition::V2020, &xml, "MasteringDisplayNotAllowed"),
+            ["ST2067-21:2020:6.2.7/MasteringDisplayNotAllowed"]
+        );
+        let found = App2E::new(App2EEdition::V2020).validate(&parse_cpl(&xml).unwrap());
+        let issue = found
+            .iter()
+            .find(|i| i.code.ends_with("/MasteringDisplayNotAllowed"))
+            .unwrap();
+        assert_eq!(issue.severity, crate::diagnostics::Severity::Error);
+        for ed in [App2EEdition::V2023, App2EEdition::V2026] {
             assert!(
                 reported(ed, &xml, "MasteringDisplayNotAllowed").is_empty(),
                 "{ed:?}"
@@ -470,6 +533,76 @@ mod tests {
             );
         }
         assert!(reported(App2EEdition::V2014, &xml, "MasteringDisplayNotAllowed").is_empty());
+    }
+
+    /// Some but not all items are wrong whatever the system, so they are
+    /// reported also when the system cannot be determined.
+    #[test]
+    fn some_items_with_an_unknown_system_are_reported() {
+        let xml = with_transfer(
+            &source(),
+            "urn:smpte:ul:060e2b34.0401010d.04010101.017f0000",
+        )
+        .replace(
+            "<r1:MasteringDisplayMinimumLuminance>50</r1:MasteringDisplayMinimumLuminance>",
+            "",
+        );
+        let cpl = parse_cpl(&xml).unwrap();
+        let found = App2E::new(App2EEdition::V2023).validate(&cpl);
+        let partial: Vec<_> = found
+            .iter()
+            .filter(|i| i.code.ends_with("/MasteringDisplayAllOrNone"))
+            .collect();
+        assert_eq!(partial.len(), 1, "{found:?}");
+        assert!(partial[0]
+            .detail
+            .as_deref()
+            .is_some_and(|d| d.contains("could not be determined")));
+        assert!(!found
+            .iter()
+            .any(|i| i.code.ends_with("/MasteringDisplayNotAllowed")));
+    }
+
+    /// A repeated MasteringDisplayPrimaries is reported as such; its
+    /// values are not added to those of the first.
+    #[test]
+    fn repeated_primaries_are_reported_once() {
+        let xml = source();
+        let start = xml.find("<r1:MasteringDisplayPrimaries>").unwrap();
+        let end = xml.find("</r1:MasteringDisplayPrimaries>").unwrap()
+            + "</r1:MasteringDisplayPrimaries>".len();
+        let twice = format!("{}{}{}", &xml[..end], &xml[start..end], &xml[end..]);
+        let cpl = parse_cpl(&twice).unwrap();
+        let found: Vec<_> = App2E::new(App2EEdition::V2023)
+            .validate(&cpl)
+            .into_iter()
+            .filter(|i| i.code.ends_with("/ThreeColorPrimariesCount"))
+            .collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].message.contains("appears 2 times"));
+        let items = mastering_display_items(&twice).unwrap();
+        let md = items.values().find(|m| m.present[0]).unwrap();
+        assert_eq!(md.primaries.len(), 3);
+        assert_eq!(md.count[0], 2);
+    }
+
+    /// CPL XML that cannot be read to its end leaves the items unchecked,
+    /// and the report says so.
+    #[test]
+    fn unreadable_xml_is_reported_as_not_fully_validated() {
+        let mut cpl = parse_cpl(&source()).unwrap();
+        cpl.source_xml = Some("<a><b></a>".to_string());
+        let found = App2E::new(App2EEdition::V2023).validate(&cpl);
+        assert!(
+            found
+                .iter()
+                .any(|i| i.code == "IMFERNO:Cpl/ApplicationNotFullyValidated"),
+            "{found:?}"
+        );
+        assert!(App2E::new(App2EEdition::V2014)
+            .validate(&cpl)
+            .iter()
+            .all(|i| !i.code.ends_with("/ApplicationNotFullyValidated")));
     }
 
     #[test]

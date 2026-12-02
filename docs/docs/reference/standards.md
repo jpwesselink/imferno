@@ -17,8 +17,8 @@ edition and clause, are listed under [Validation Codes](/guide/codes).
 | ST 2067-3 | Interoperable Master Format — Composition Playlist | 2013, 2016, 2020 | 2013: 33 of 47 checkable checked · 21 not machine-checkable<br />2016: 35 of 48 checkable checked · 21 not machine-checkable<br />2020: 37 of 49 checkable checked · 22 not machine-checkable | Checked: the CPL document against its schema and the Clause 6 and 7 constraints: identifiers, Segments, Sequences and Resources, durations and entry points, Markers, ContentVersion, Locale, EssenceDescriptor references, Resource hashes; UTF-8 encoding (§5.2), the composition timecode rate and start address (§6.2, §6.3), the Signer form (§6.1.17), KeyId for Track Files whose header declares encryption (§6.12.3). Not checked: the digital signature itself (a Signer without a Signature, and the reverse, are reported) and which digest a 2013 Resource Hash should equal (the 2013 text names SHA-256 but a 160-bit result; only the length is checked). Not machine-checkable: what free text means. [All requirements](/reference/requirements/st2067-3). |
 | ST 2067-5 | Interoperable Master Format — Essence Component | 2013, 2020 | Partial | Checked: operational pattern qualifier bits, essence container label and KAG size (§5.2), the Random Index Pack (§5.1.5) and the closed and complete status (§5.3). Not checked: the other constraints of Clause 5 and the Generic Shim (Clause 6). |
 | ST 2067-9 | Interoperable Master Format — Sidecar Composition Map | 2018 | Partial | Checked: the SCM document against its schema, unique Ids, Signer and Signature together, references to CPLs and Packing List assets, sidecar assets not used by a Virtual Track (Clauses 5–8). Not checked: the digital signature itself. |
-| ST 2067-20 | Interoperable Master Format — Application #2 | 2013, 2016 | Partial | Checked: ApplicationIdentification (§7.1), image characteristics (§5) and the image essence descriptor items of the CPL (§6.1.2), homogeneous image essence (§7.2.1), segment duration (§7.4). Not checked: the Image Track Files themselves (ST 422 wrapping, JPEG 2000 codestream profile, level and component order) and stereoscopic images. |
-| ST 2067-21 | Interoperable Master Format — Application #2E | 2014, 2016, 2020, 2023, 2026 | Partial | Checked: ApplicationIdentification, image characteristics, the image essence descriptor parameters including the JPEG 2000 sub-descriptor, and for 2014 and 2016 the ST 2067-20 rules those editions incorporate. Not checked: the JPEG 2000 codestream in the Track Files (codestream parameters are checked only as the JPEG 2000 sub-descriptor carries them) and ST 422 wrapping. The 2020 row includes Amendment 1:2020; 2026 is the 2026-07 edition. |
+| ST 2067-20 | Interoperable Master Format — Application #2 | 2013, 2016 | 2013: 43 of 62 checkable checked · 6 not machine-checkable (+ ST 2067-2:2013 via §4.1: 57 of 97)<br />2016: 44 of 62 checkable checked · 6 not machine-checkable (+ ST 2067-2:2016 via §4.1: 78 of 125) | Checked, on the image descriptor of the CPL: ApplicationIdentification (§7.1); the image characteristics of Table 2, stereoscopy included (§5.1.2); the descriptor items of Tables 7 and 9 to 13 and their values (§6.1.2); StoredWidth and StoredHeight against the image size of the JPEG 2000 sub-descriptor (§6.1.2.1.2); homogeneous image essence (§7.2.1); Segment duration (§7.4). Not checked: the JPEG 2000 codestream in the Image Track Files (one codestream per frame or field, component order, profile and level, sampling), the ST 422 wrapping and essence container, and the Generic Container. ST 2067-2 applies through §4.1. [All requirements](/reference/requirements/st2067-20). |
+| ST 2067-21 | Interoperable Master Format — Application #2E | 2014, 2016, 2020, 2023, 2026 | 2014: 5 of 6 checkable checked (+ ST 2067-20:2013 via §4.1: 42 of 61)<br />2016: 11 of 16 checkable checked · 5 not machine-checkable (+ ST 2067-20:2016 via §4.1: 42 of 59)<br />2020: 49 of 70 checkable checked · 11 not machine-checkable (+ ST 2067-2:2020 via §4.1: 78 of 123)<br />2023: 50 of 91 checkable checked · 11 not machine-checkable (+ ST 2067-2:2020 via §4.1: 78 of 123)<br />2026: 49 of 90 checkable checked · 11 not machine-checkable (+ ST 2067-2:2020 via §5.1: 78 of 123) | Checked, on the image descriptor of the CPL: ApplicationIdentification; the image characteristics table, stereoscopy included (for 2014 and 2016, whose tables only list what implementations shall support: ST 2067-20 Table 2, through §4.1, and a frame that fits the edition's own table is not reported); the descriptor items and their values, StoredWidth and StoredHeight against the JPEG 2000 sub-descriptor, the mastering display items (all or none, only with the COLOR systems that allow them, three primaries of two UInt16 values, their order); the JPEG 2000 sub-descriptor items, and the HT-J2K constraints as far as the sub-descriptor carries them; homogeneous image essence, Segment duration, MaxCLL and MaxFALL. For 2014 and 2016, the ST 2067-20 edition they make apply (§4.1). Not checked: the JPEG 2000 codestream in the Image Track Files (codestream parameters only as the sub-descriptor carries them), the ST 422 wrapping and essence container, and how MaxCLL and MaxFALL were calculated. The 2020 row includes Amendment 1:2020; 2026 is the 2026-07 edition. [All requirements](/reference/requirements/st2067-21). |
 | ST 2067-50 | Interoperable Master Format — Application #5 ACES | 2018 | Partial | Checked, on the CPL: ApplicationIdentification (§9.1); the image descriptor used by the Main Image Resources is RGBA (§8.2.1) and frame-wrapped ACES (§8.2.1); its items as ST 2065-5:2016 sets them (§5.2): picture coding, linear transfer, ACES primaries, items that shall not be present, Frame Layout, sampled area, Video Line Map, ScanningDirection, PixelLayout, ContainerConstraintsSubDescriptor; frame rate (§6.3.3); ACES Picture SubDescriptor mastering display items all or none (§8.2.4.1); Target Frame SubDescriptors: count, required items, version 5 Ancillary Resource ID, media type, index within the essence, ACES Picture SubDescriptor reference, viewing environment (§8.2.1, §8.2.5); homogeneous image essence (§9.2); Segment duration (§9.4). Not checked: the ACES images in the Track Files (ST 2065-4 layout, the ST 2065-5 homogeneity, element key and partition rules), the descriptor values derived from the ACES image headers (stored and display size, offsets, aspect ratio), the Target Frame files and partitions (Annexes B and C, the Ancillary Resource ID derivation), the syntax of the mastering display values, the Target Frame Transfer Characteristic and Color Primaries values (§8.2.5.7, §8.2.5.8), whether the descriptor references as many Target Frame SubDescriptors as there are Target Frame Ancillary Resources (§8.2.5.1), Segment duration against audio other than WAVE PCM and IAB (§9.4), the shim parameters (§5.3), and the Track File header metadata against the CPL. An Application #5 CPL is therefore reported as not fully validated (ApplicationNotFullyValidated). |
 | ST 2067-201 | Interoperable Master Format — Immersive Audio Bitstream Level 0 Plug-in | 2019, 2021, 2026 | Partial | Checked: ConformsToSpecifications (§5.2), the IAB Essence Descriptor and IAB Soundfield Label SubDescriptor (§5.9, §5.10, Annex C), IAB Virtual Track constraints (§6.2). Not checked: the immersive audio bitstream (§5.3, §5.6, ST 2098-2) and the index table (§5.7). 2026 is the 2026-03 edition. |
 | ST 2067-202 | Interoperable Master Format — Isochronous Stream of XML Documents (ISXD) Plug-in | 2023 | Partial | Checked: ISXD Virtual Track (Clause 6), essence container label, ISXD Data Essence Descriptor and data essence coding (Clause 9). Not checked: wrapping and KLV coding (§5.2, Clauses 7 and 8) and the XML documents in the essence (§5.3, §5.4). |
@@ -39,12 +39,12 @@ edition and clause, are listed under [Validation Codes](/guide/codes).
 
 ## Requirement coverage
 
-For ST 2067-2, ST 2067-3, ST 429-8 and ST 429-9 every requirement of every
-edition is listed, so the Status column gives a number per edition: the
-"shall" requirements checked (by a rule, or by the XML schema imferno
-validates against) of all the checkable ones, and how many cannot be checked
-by software at all (not machine-checkable). The homepage shows the same
-numbers per edition.
+For ST 2067-2, ST 2067-3, ST 2067-20, ST 2067-21, ST 429-8 and ST 429-9
+every requirement of every edition is listed, so the Status column gives a
+number per edition: the "shall" requirements checked (by a rule, or by the
+XML schema imferno validates against) of all the checkable ones, and how
+many cannot be checked by software at all (not machine-checkable). The
+homepage shows the same numbers per edition.
 
 Each requirement has one of these statuses:
 
@@ -67,7 +67,20 @@ Each requirement has one of these statuses:
 requirement that only says something conforms to other clauses ("an Image
 Track File conforms to 5.1 and 5.2") is checked only when every requirement
 of those clauses is; its status is worked out from theirs, and it still
-counts once.
+counts once. In the same way, a requirement that makes another standard
+apply ("the normative provisions of SMPTE ST 2067-20 shall apply", "all
+provisions of SMPTE ST 2067-2 shall apply") is checked only when every
+requirement of that standard's edition is, leaving out the clauses the
+edition replaces; it counts once, and the requirements it brings in are
+counted under their own standard. The Status column shows their score next
+to the edition's own, as in "2014: 5 of 6 checkable checked (+ ST
+2067-20:2013 via §4.1: 42 of 61)": for ST 2067-21:2014 and :2016 nearly all
+requirements come from ST 2067-20 that way. The two numbers are not added:
+the edition's own count holds the requirement that makes ST 2067-20 apply
+once, and the second number is what stands behind it: the score of that
+ST 2067-20 edition without the clauses the edition specifies otherwise
+(§7.1 for 2014), so with no exceptions it is that standard's own score.
+The homepage shows it on a line starting with +.
 
 How requirements are counted:
 
@@ -94,6 +107,13 @@ How requirements are counted:
 | [ST 2067-3](/reference/requirements/st2067-3) | 2013 | 128 | 28 | 5 | 14 | 21 | 60 | 33 of 47 | 0 of 1 |
 | [ST 2067-3](/reference/requirements/st2067-3) | 2016 | 127 | 30 | 5 | 13 | 21 | 58 | 35 of 48 | 0 of 1 |
 | [ST 2067-3](/reference/requirements/st2067-3) | 2020 | 131 | 32 | 5 | 12 | 22 | 60 | 37 of 49 | 0 of 1 |
+| [ST 2067-20](/reference/requirements/st2067-20) | 2013 | 80 | 43 | 0 | 19 | 6 | 12 | 43 of 62 | 0 of 0 |
+| [ST 2067-20](/reference/requirements/st2067-20) | 2016 | 80 | 44 | 0 | 18 | 6 | 12 | 44 of 62 | 0 of 0 |
+| [ST 2067-21](/reference/requirements/st2067-21) | 2014 | 9 | 5 | 0 | 1 | 0 | 3 | 5 of 6 | 0 of 0 |
+| [ST 2067-21](/reference/requirements/st2067-21) | 2016 | 31 | 10 | 1 | 5 | 5 | 10 | 11 of 16 | 1 of 1 |
+| [ST 2067-21](/reference/requirements/st2067-21) | 2020 | 96 | 48 | 1 | 21 | 11 | 15 | 49 of 70 | 1 of 1 |
+| [ST 2067-21](/reference/requirements/st2067-21) | 2023 | 117 | 49 | 1 | 41 | 11 | 15 | 50 of 91 | 2 of 2 |
+| [ST 2067-21](/reference/requirements/st2067-21) | 2026 | 116 | 48 | 1 | 41 | 11 | 15 | 49 of 90 | 2 of 3 |
 | [ST 429-8](/reference/requirements/st429-8) | 2007 | 42 | 14 | 7 | 5 | 4 | 12 | 21 of 26 | 0 of 0 |
 | [ST 429-9](/reference/requirements/st429-9) | 2014 | 33 | 18 | 0 | 3 | 0 | 12 | 18 of 21 | 1 of 1 |
 

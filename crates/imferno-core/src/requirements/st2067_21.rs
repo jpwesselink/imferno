@@ -30,8 +30,8 @@ const SCHEMA_DOC: &str = "concerns the schema document itself";
 
 pub(crate) static ENTRIES: &[Entry] = &[
     // Overall
-    inc(&["4.1", "", "", "", ""], Shall, "The normative provisions of ST 2067-20:2013 apply, unless specified otherwise", Spec::St2067_20, &["2013", "", "", "", ""], &["5.1.2", "7.1"]),
-    inc(&["", "4.1", "", "", ""], Shall, "The normative provisions of ST 2067-20:2016 apply, unless specified otherwise", Spec::St2067_20, &["", "2016", "", "", ""], &["5.1.2", "6.1.2.1.8", "6.1.2.2.2", "7.1"]),
+    inc(&["4.1", "", "", "", ""], Shall, "The normative provisions of ST 2067-20:2013 apply, unless specified otherwise", Spec::St2067_20, &["2013", "", "", "", ""], &["7.1"]),
+    inc(&["", "4.1", "", "", ""], Shall, "The normative provisions of ST 2067-20:2016 apply, unless specified otherwise", Spec::St2067_20, &["", "2016", "", "", ""], &["6.1.2.1.8", "6.1.2.2.2", "7.1"]),
     inc(&["", "", "4.1", "4.1", "5.1"], Shall, "All provisions of ST 2067-2 apply", Spec::St2067_2, &["", "", "2020", "2020", "2020"], &[]),
     nc(&["", "", "4.2", "4.2", "5.2"], Shall, "Track Files conform to ST 379-1 (Generic Container)", GC),
     na(&["4.2", "4.2", "", "", ""], Shall, "Track Files use the shim parameter values of Table 1", SHIM),
@@ -44,7 +44,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["", "5.3", "", "", ""], Shall, "Implementations support the JPEG 2000 profiles and frame sizes of Table 5", READERS),
     // Image essence from 2020 on.
     nc(&["", "", "5.1", "5.1", "6.1"], Shall, "Image essence consists of image frames, each a rectangular pixel array", J2K),
-    c(&["", "", "5.2", "5.2", "6.2.1"], Shall, "Each image frame fits a combination of characteristics of the image characteristics table", &["Resolution", "FrameRate", "FrameLayoutInterlaced", "ColorSystem", "ComponentDepth", "HorizontalSubsampling", "ComponentRefValues"]),
+    c(&["", "", "5.2", "5.2", "6.2.1"], Shall, "Each image frame fits a combination of characteristics of the image characteristics table", &["Resolution", "FrameRate", "FrameLayoutInterlaced", "StereoscopicInterlaced", "ColorSystem", "ComponentDepth", "HorizontalSubsampling", "ComponentRefValues"]),
     na(&["", "", "5.2.2.1", "5.2.2.1", "6.2.3.1"], Shall, "Implementations support progressive and interlaced frames", READERS),
     nm(&["", "", "5.2.2.2", "5.2.2.2", "6.2.3.2"], Shall, "A progressive frame is one complete frame, scanned left to right and top to bottom", SCAN),
     nm(&["", "", "5.2.2.3", "5.2.2.3", "6.2.3.3"], Shall, "An interlaced frame is a pair of fields, first then second", SCAN),

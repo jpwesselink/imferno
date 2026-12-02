@@ -771,6 +771,11 @@ ST2067-21/FrameLayoutInterlaced | 2016 | absent
 ST2067-21/FrameLayoutInterlaced | 2020 | ST2067-21:2020:5.2/FrameLayoutInterlaced | Error | shall | verified
 ST2067-21/FrameLayoutInterlaced | 2023 | ST2067-21:2023:5.2/FrameLayoutInterlaced | Error | shall | verified
 ST2067-21/FrameLayoutInterlaced | 2026 | ST2067-21:2026:6.2.1/FrameLayoutInterlaced | Error | shall | verified
+ST2067-21/StereoscopicInterlaced | 2014 | absent
+ST2067-21/StereoscopicInterlaced | 2016 | absent
+ST2067-21/StereoscopicInterlaced | 2020 | ST2067-21:2020:5.2/StereoscopicInterlaced | Error | shall | verified
+ST2067-21/StereoscopicInterlaced | 2023 | ST2067-21:2023:5.2/StereoscopicInterlaced | Error | shall | verified
+ST2067-21/StereoscopicInterlaced | 2026 | ST2067-21:2026:6.2.1/StereoscopicInterlaced | Error | shall | verified
 ST2067-21/ImageAlignmentOffset | 2014 | absent
 ST2067-21/ImageAlignmentOffset | 2016 | absent
 ST2067-21/ImageAlignmentOffset | 2020 | ST2067-21:2020:6.2.1/ImageAlignmentOffset | Error | shall | verified

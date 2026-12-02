@@ -70,7 +70,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Application #2E",
         status: "Partial",
-        note: "Checked, on the image descriptor of the CPL: ApplicationIdentification; the image characteristics table, stereoscopy included; the descriptor items and their values, StoredWidth and StoredHeight against the JPEG 2000 sub-descriptor, the mastering display items (all or none, only with the COLOR systems that allow them, three primaries of two UInt16 values, their order); the JPEG 2000 sub-descriptor items, and the HT-J2K constraints as far as the sub-descriptor carries them; homogeneous image essence, Segment duration, MaxCLL and MaxFALL. For 2014 and 2016, the ST 2067-20 edition they make apply (§4.1). Not checked: the JPEG 2000 codestream in the Image Track Files (codestream parameters only as the sub-descriptor carries them), the ST 422 wrapping and essence container, and how MaxCLL and MaxFALL were calculated. The 2020 row includes Amendment 1:2020; 2026 is the 2026-07 edition.",
+        note: "Checked, on the image descriptor of the CPL: ApplicationIdentification; the image characteristics table, stereoscopy included (for 2014 and 2016, whose tables only list what implementations shall support: ST 2067-20 Table 2, through §4.1, and a frame that fits the edition's own table is not reported); the descriptor items and their values, StoredWidth and StoredHeight against the JPEG 2000 sub-descriptor, the mastering display items (all or none, only with the COLOR systems that allow them, three primaries of two UInt16 values, their order); the JPEG 2000 sub-descriptor items, and the HT-J2K constraints as far as the sub-descriptor carries them; homogeneous image essence, Segment duration, MaxCLL and MaxFALL. For 2014 and 2016, the ST 2067-20 edition they make apply (§4.1). Not checked: the JPEG 2000 codestream in the Image Track Files (codestream parameters only as the sub-descriptor carries them), the ST 422 wrapping and essence container, and how MaxCLL and MaxFALL were calculated. The 2020 row includes Amendment 1:2020; 2026 is the 2026-07 edition.",
     },
     Row {
         doc: "ST 2067-50",
@@ -274,7 +274,7 @@ pub fn page() -> String {
                     .into_iter()
                     .map(|ed| {
                         let c = shall_counts(spec, ed);
-                        format!("{ed}: {}", coverage_line(&c))
+                        format!("{ed}: {}{}", coverage_line(&c), incorporated_line(spec, ed))
                     })
                     .collect::<Vec<_>>()
                     .join("<br />"),
@@ -315,6 +315,53 @@ fn coverage_line(c: &Counts) -> String {
         ));
     }
     s
+}
+
+/// A standard an edition makes apply (`ST 2067-20:2013` via §4.1), with
+/// the score of that edition's requirements without the clauses the
+/// incorporating edition specifies otherwise (so with no exceptions it is
+/// that edition's own score). The incorporating edition's count holds the
+/// requirement that makes it apply once; this is what stands behind it.
+struct Brought {
+    doc: String,
+    clause: &'static str,
+    counts: Counts,
+}
+
+fn incorporated(spec: Spec, edition: &str) -> Vec<Brought> {
+    reqs(spec, edition)
+        .iter()
+        .filter(|r| r.strength.is_shall())
+        .filter_map(|r| {
+            let inc = r.inc?;
+            let theirs = reqs(inc.spec, inc.edition);
+            Some(Brought {
+                doc: inc.label(),
+                clause: r.clause,
+                counts: Counts::of(&theirs, |q| {
+                    q.strength.is_shall()
+                        && !inc.except.iter().any(|c| requirements::within(q.clause, c))
+                }),
+            })
+        })
+        .collect()
+}
+
+/// ` (+ ST 2067-20:2013 via §4.1: 42 of 61)` for each standard the edition
+/// makes apply; empty when there is none.
+fn incorporated_line(spec: Spec, edition: &str) -> String {
+    incorporated(spec, edition)
+        .iter()
+        .map(|b| {
+            format!(
+                " (+ {} via §{}: {} of {})",
+                b.doc,
+                b.clause,
+                b.counts.covered(),
+                b.counts.checkable()
+            )
+        })
+        .collect()
 }
 
 /// Shall and shall-not requirements of one edition.
@@ -378,7 +425,15 @@ apply ("the normative provisions of SMPTE ST 2067-20 shall apply", "all
 provisions of SMPTE ST 2067-2 shall apply") is checked only when every
 requirement of that standard's edition is, leaving out the clauses the
 edition replaces; it counts once, and the requirements it brings in are
-counted under their own standard.
+counted under their own standard. The Status column shows their score next
+to the edition's own, as in "2014: 5 of 6 checkable checked (+ ST
+2067-20:2013 via §4.1: 42 of 61)": for ST 2067-21:2014 and :2016 nearly all
+requirements come from ST 2067-20 that way. The two numbers are not added:
+the edition's own count holds the requirement that makes ST 2067-20 apply
+once, and the second number is what stands behind it: the score of that
+ST 2067-20 edition without the clauses the edition specifies otherwise
+(§7.1 for 2014), so with no exceptions it is that standard's own score.
+The homepage shows it on a line starting with +.
 
 How requirements are counted:
 
@@ -630,7 +685,7 @@ pub fn json() -> String {
                     .into_iter()
                     .map(|ed| {
                         let c = shall_counts(spec, ed);
-                        serde_json::json!({
+                        let mut e = serde_json::json!({
                             "edition": ed,
                             "checked": c.covered(),
                             "checkable": c.checkable(),
@@ -638,7 +693,22 @@ pub fn json() -> String {
                             "notMachineCheckable": c.not_machine_checkable,
                             "notApplicable": c.not_applicable,
                             "link": format!("{link}#{ed}"),
-                        })
+                        });
+                        let inc: Vec<serde_json::Value> = incorporated(spec, ed)
+                            .into_iter()
+                            .map(|i| {
+                                serde_json::json!({
+                                    "doc": i.doc,
+                                    "clause": i.clause,
+                                    "checked": i.counts.covered(),
+                                    "checkable": i.counts.checkable(),
+                                })
+                            })
+                            .collect();
+                        if !inc.is_empty() {
+                            e["incorporated"] = inc.into();
+                        }
+                        e
                     })
                     .collect::<Vec<_>>()
                     .into();

@@ -375,6 +375,21 @@ pub static FrameLayoutInterlaced: Rule<E> = Rule {
     ],
 };
 
+/// A stereoscopic image has an interlaced frame structure.
+pub static StereoscopicInterlaced: Rule<E> = Rule {
+    name: "StereoscopicInterlaced",
+    category: Category::Video,
+    description: "A stereoscopic image (used by the LeftEye or RightEye of a stereoscopic Resource) is interlaced; the edition's image-characteristics table allows stereoscopic images only in its progressive columns.",
+    example: Some("<FrameLayout>SeparateFields</FrameLayout>  <!-- descriptor of a LeftEye SourceEncoding -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        checked(E::V2020, "5.2", Shall).interpret("Stereoscopic means used by the LeftEye or RightEye of a stereoscopic Resource in a Main Image Sequence; the descriptor does not record it otherwise.", None),
+        checked(E::V2023, "5.2", Shall).interpret("Stereoscopic means used by the LeftEye or RightEye of a stereoscopic Resource in a Main Image Sequence; the descriptor does not record it otherwise.", None),
+        checked(E::V2026, "6.2.1", Shall).interpret("Stereoscopic means used by the LeftEye or RightEye of a stereoscopic Resource in a Main Image Sequence; the descriptor does not record it otherwise.", None),
+    ],
+};
+
 /// ImageAlignmentOffset must be zero.
 pub static ImageAlignmentOffset: Rule<E> = Rule {
     name: "ImageAlignmentOffset",
@@ -1079,7 +1094,6 @@ pub static HtCodestreamConstraints: Rule<E> = Rule {
     ],
 };
 
-/// Every rule of this spec.
 /// StoredWidth / StoredHeight disagree with the JPEG 2000 image size.
 pub static StoredSize: Rule<E> = Rule {
     name: "StoredSize",
@@ -1118,10 +1132,10 @@ pub static MasteringDisplayAllOrNone: Rule<E> = Rule {
     example: Some("<MasteringDisplayPrimaries>…</MasteringDisplayPrimaries>  <!-- no white point or luminance items -->"),
     editions: &[
         absent(E::V2014).verified(),
-        checked(E::V2016, "6.1.5", Shall).interpret("Applies with COLOR.5, COLOR.6 and COLOR.7.", None),
-        checked(E::V2020, "6.2.7", Shall).interpret("Applies with COLOR.3, COLOR.5, COLOR.6, COLOR.7 and, by Amendment 1, COLOR.8.", None),
-        checked(E::V2023, "6.2.7", Shall).interpret("Applies with COLOR.3, COLOR.5, COLOR.6, COLOR.7 and COLOR.8.", None),
-        checked(E::V2026, "7.2.7", Shall).interpret("Applies with COLOR.3, COLOR.5, COLOR.6, COLOR.7 and COLOR.8.", None),
+        checked(E::V2016, "6.1.5", Shall).interpret("Applies with COLOR.5, COLOR.6 and COLOR.7. With any other system no item is allowed at all, so some but not all items are reported whatever the system, also when it cannot be determined (the detail then says so).", None),
+        checked(E::V2020, "6.2.7", Shall).interpret("Applies with COLOR.3, COLOR.5, COLOR.6, COLOR.7 and, by Amendment 1, COLOR.8. With any other system no item is allowed at all, so some but not all items are reported whatever the system, also when it cannot be determined (the detail then says so).", None),
+        checked(E::V2023, "6.2.7", Shall).interpret("Applies with COLOR.3, COLOR.5, COLOR.6, COLOR.7 and COLOR.8. With any other system no item is allowed at all, so some but not all items are reported whatever the system, also when it cannot be determined (the detail then says so).", None),
+        checked(E::V2026, "7.2.7", Shall).interpret("Applies with COLOR.3, COLOR.5, COLOR.6, COLOR.7 and COLOR.8. With any other system no item is allowed at all, so some but not all items are reported whatever the system, also when it cannot be determined (the detail then says so).", None),
     ],
 };
 
@@ -1134,7 +1148,7 @@ pub static MasteringDisplayNotAllowed: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         checked(E::V2016, "6.1.5", Shall).interpret("Allowed with COLOR.5, COLOR.6 and COLOR.7 only. Not reported when the COLOR system cannot be determined.", None),
-        checked(E::V2020, "6.2.7", Shall).interpret("The first sentence names COLOR.3 with COLOR.5 to COLOR.8 for the all-or-none rule; the sentence that forbids the items, as Amendment 1 words it, leaves COLOR.3 out. The items are accepted with COLOR.3, as the 2023 and 2026 texts state; reported with any other system. Not reported when the COLOR system cannot be determined.", None),
+        checked(E::V2020, "6.2.7", Shall).interpret("Allowed with COLOR.5, COLOR.6, COLOR.7 and, by Amendment 1, COLOR.8. The 2020 text names COLOR.3 in the first sentence (all or none of the items) but not among the systems the next sentence exempts from \"no item specified in Annex B shall be present\"; that prohibition is applied as written, so the items are reported with COLOR.3 (the 2023 and 2026 texts add COLOR.3 to it). Not reported when the COLOR system cannot be determined.", None),
         checked(E::V2023, "6.2.7", Shall).interpret("Allowed with COLOR.3, COLOR.5, COLOR.6, COLOR.7 and COLOR.8. Not reported when the COLOR system cannot be determined.", None),
         checked(E::V2026, "7.2.7", Shall).interpret("Allowed with COLOR.3, COLOR.5, COLOR.6, COLOR.7 and COLOR.8. Not reported when the COLOR system cannot be determined.", None),
     ],
@@ -1185,6 +1199,7 @@ pub static MasteringDisplayPrimariesOrder: Rule<E> = Rule {
     ],
 };
 
+/// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &ColorSystem,
     &BlackRefLevel,
@@ -1210,6 +1225,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &FieldDominance,
     &FrameLayout,
     &FrameLayoutInterlaced,
+    &StereoscopicInterlaced,
     &ImageAlignmentOffset,
     &ImageEndOffset,
     &ImageStartOffset,

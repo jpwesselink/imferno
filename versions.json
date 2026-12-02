@@ -91,12 +91,12 @@
       "path": "/pr-143/"
     },
     {
-      "label": "#147 feat/coverage-plugins",
-      "path": "/pr-147/"
-    },
-    {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
+    },
+    {
+      "label": "#147 feat/coverage-plugins",
+      "path": "/pr-147/"
     }
   ],
   "latest": "/v3.0.1/"

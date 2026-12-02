@@ -32,7 +32,7 @@ fn iab2021_valid_iabsequence() {
 /// AUDIT-16: §5.9 says the Audio Sampling Rate item "shall be present" —
 /// a missing value is an Error, not the advisory Warning it used to be.
 ///
-/// Canonical code: `ST2067-201:2021:5.9/AudioSamplingRateMissing`
+/// Covers: `ST2067-201:2021:5.9/AudioSamplingRateMissing`
 #[test]
 fn iab2021_invalid_missing_audiosamplingrate() {
     let cpl = read_cpl("IAB/CPL/IAB_CPL_valid_missing_audiosamplingrate.xml");
@@ -66,7 +66,7 @@ fn iab2021_valid_non_zero_channel_count() {
 
 /// ST 2067-201 §5.9: `Codec` item shall NOT be present.
 ///
-/// Canonical code: `ST2067-201:2021:5.9/CodecForbidden`
+/// Covers: `ST2067-201:2021:5.9/CodecForbidden`
 #[test]
 fn iab2021_invalid_codec_present() {
     let cpl = read_cpl("IAB/CPL/IAB_CPL_invalid_codec_present.xml");
@@ -106,7 +106,7 @@ fn iab2021_invalid_homogeneous() {
 /// Image Virtual Track Edit Rate (24000/1001) — the §6.2 rule landed with
 /// AUDIT-18.
 ///
-/// Canonical codes: `ST2067-201:2021:5.9/AudioSamplingRateInvalid`,
+/// Covers: `ST2067-201:2021:5.9/AudioSamplingRateInvalid`,
 /// `ST2067-201:2021:6.2/EditRateNotIntegerMultiple`
 #[test]
 fn iab2021_invalid_iabsequence_wrong_editrate_main() {
@@ -134,7 +134,7 @@ fn iab2021_invalid_iabsequence_wrong_editrate_main() {
 /// Here the IABSequence resource references an `RGBADescriptor` (no IABEssenceDescriptor
 /// exists in the CPL at all).
 ///
-/// Canonical code: `ST2067-201:2021:6.2/IABSequenceSourceEncodingInvalid`
+/// Covers: `ST2067-201:2021:6.2/IABSequenceSourceEncodingInvalid`
 #[test]
 fn iab2021_invalid_iabsequence_wrong_trackfile() {
     let cpl = read_cpl("IAB/CPL/IAB_CPL_invalid_iabsequence_wrong_trackfile.xml");
@@ -169,7 +169,7 @@ fn iab2021_missing_audio_is_conformant() {
 /// ST 2067-201 §5.10.2: exactly one `IABSoundfieldLabelSubDescriptor` shall
 /// be present in `IABEssenceDescriptor.SubDescriptors`.
 ///
-/// Canonical code: `ST2067-201:2021:5.10.2/SubDescriptorMissing`
+/// Covers: `ST2067-201:2021:5.10.2/SubDescriptorMissing`
 #[test]
 fn iab2021_invalid_missing_subdescriptor() {
     let cpl = read_cpl("IAB/CPL/IAB_CPL_invalid_missing_subdescriptor.xml");
@@ -185,7 +185,7 @@ fn iab2021_invalid_missing_subdescriptor() {
 
 /// ST 2067-201 §6.2: `IABSequence` shall contain at least one `Resource`.
 ///
-/// Canonical code: `ST2067-201:2021:6.2/IABSequenceNoResources`
+/// Covers: `ST2067-201:2021:6.2/IABSequenceNoResources`
 #[test]
 fn iab2021_invalid_no_resource() {
     let cpl = read_cpl("IAB/CPL/IAB_CPL_invalid_no_resource.xml");
@@ -201,7 +201,7 @@ fn iab2021_invalid_no_resource() {
 
 /// ST 2067-201 §5.9: `QuantizationBits` shall be 24 (got 36).
 ///
-/// Canonical code: `ST2067-201:2021:5.9/QuantizationBitsInvalid`
+/// Covers: `ST2067-201:2021:5.9/QuantizationBitsInvalid`
 #[test]
 fn iab2021_invalid_wrong_bitdepth() {
     let cpl = read_cpl("IAB/CPL/IAB_CPL_invalid_wrong_bitdepth.xml");
@@ -219,7 +219,7 @@ fn iab2021_invalid_wrong_bitdepth() {
 ///
 /// The same file passes under `AppIabPlugin2021` (ChannelCount is ignored in 2021).
 ///
-/// Canonical code: `ST2067-201:2019:5.9/ChannelCountNotZero`
+/// Covers: `ST2067-201:2019:5.9/ChannelCountNotZero`
 #[test]
 fn iab2019_invalid_wrong_channel_count() {
     let cpl = read_cpl("IAB/CPL/IAB_CPL_invalid_wrong_channel_count.xml");
@@ -238,7 +238,7 @@ fn iab2019_invalid_wrong_channel_count() {
 /// (AUDIT-15: presence itself is legal; the old Forbidden rule inverted
 /// the spec.)
 ///
-/// Canonical code: `ST2067-201:2021:5.9/ElectrospatialFormulationInvalid`
+/// Covers: `ST2067-201:2021:5.9/ElectrospatialFormulationInvalid`
 #[test]
 fn iab2021_invalid_wrong_electro_spatial_formulation() {
     let cpl = read_cpl("IAB/CPL/IAB_CPL_invalid_wrong_electro_spatial_formulation.xml");
@@ -255,7 +255,7 @@ fn iab2021_invalid_wrong_electro_spatial_formulation() {
 /// ST 2067-201 §5.9 Table 4.5: `ContainerFormat` shall be the IAB essence
 /// container UL (`urn:smpte:ul:060e2b34.0401010d.0d010301.021d0101`).
 ///
-/// Canonical code: `ST2067-201:2021:5.9/EssenceContainerInvalid`
+/// Covers: `ST2067-201:2021:5.9/EssenceContainerInvalid`
 #[test]
 fn iab2021_invalid_wrong_essence_container_ul() {
     let cpl = read_cpl("IAB/CPL/IAB_CPL_invalid_wrong_essence_container_ul.xml");
@@ -272,7 +272,7 @@ fn iab2021_invalid_wrong_essence_container_ul() {
 /// ST 2067-201 §5.9: `SoundCompression` shall be the IAB UL
 /// (`urn:smpte:ul:060e2b34.04010105.0e090604.00000000`).
 ///
-/// Canonical code: `ST2067-201:2021:5.9/SoundCompressionInvalid`
+/// Covers: `ST2067-201:2021:5.9/SoundCompressionInvalid`
 #[test]
 fn iab2021_invalid_wrong_soundcompression() {
     let cpl = read_cpl("IAB/CPL/IAB_CPL_invalid_wrong_soundcompression.xml");
@@ -290,7 +290,7 @@ fn iab2021_invalid_wrong_soundcompression() {
 /// `MCATagSymbol` absent, `MCATagName = "I A B"` (not `"IAB"`),
 /// and `MCALabelDictionaryID` points to wrong UL.
 ///
-/// Canonical codes: `ST2067-201:2021:5.10.4/MCATagSymbolMissing`,
+/// Covers: `ST2067-201:2021:5.10.4/MCATagSymbolMissing`,
 /// `ST2067-201:2021:5.10.4/MCATagNameInvalid`, `ST2067-201:2021:5.10.4/MCALabelDictionaryIDInvalid`
 #[test]
 fn iab2021_invalid_wrong_subdescriptor_values() {
@@ -311,7 +311,7 @@ fn iab2021_invalid_wrong_subdescriptor_values() {
 /// ST 2067-201 §5.9: `IABEssenceDescriptor.SubDescriptors` contains a
 /// `SoundfieldGroupLabelSubDescriptor` (not `IABSoundfieldLabelSubDescriptor`).
 ///
-/// Canonical code: `ST2067-201:2021:5.9/SubDescriptorMissing`
+/// Covers: `ST2067-201:2021:5.9/SubDescriptorMissing`
 #[test]
 fn iab2021_invalid_wrong_subdescriptor() {
     let cpl = read_cpl("IAB/CPL/IAB_CPL_invalid_wrong_subdescriptor.xml");

@@ -263,7 +263,7 @@ fn scm_valid_no_errors() {
 
 /// ST 2067-9:2018 §8: SCM SidecarAsset.Id is not in the Packing List of its IMP.
 ///
-/// Canonical code: `ST2067-9:2018:8/SidecarAssetNotFound`
+/// Covers: `ST2067-9:2018:8/SidecarAssetNotFound`
 #[test]
 fn scm_invalid_sidecar_asset_not_found() {
     let report = validate_package(base_package(scm_unknown_asset()));
@@ -281,7 +281,7 @@ fn scm_invalid_sidecar_asset_not_found() {
 /// package. §8 (Note): referenced compositions are not necessarily in the
 /// same IMP, so this is a warning, not an error.
 ///
-/// Canonical code: `ST2067-9:2018:7.3.1.1/CplNotFound`
+/// Covers: `ST2067-9:2018:7.3.1.1/CplNotFound`
 #[test]
 fn scm_invalid_cpl_not_found() {
     let report = validate_package(base_package(scm_unknown_cpl()));
@@ -307,7 +307,7 @@ fn scm_invalid_cpl_not_found() {
 
 /// ST 2067-9:2018 §7.2.3: The same SidecarAsset.Id appears twice in one SCM.
 ///
-/// Canonical code: `ST2067-9:2018:7.2.3/DuplicateAssetId`
+/// Covers: `ST2067-9:2018:7.2.3/DuplicateAssetId`
 #[test]
 fn scm_invalid_duplicate_asset_id() {
     let report = validate_package(base_package(scm_duplicate_asset()));
@@ -321,7 +321,7 @@ fn scm_invalid_duplicate_asset_id() {
 
 /// ST 2067-9:2018 §7.3.1.1: The same CPLId appears twice in one AssociatedCPLList.
 ///
-/// Canonical code: `ST2067-9:2018:7.3.1.1/DuplicateCplId`
+/// Covers: `ST2067-9:2018:7.3.1.1/DuplicateCplId`
 #[test]
 fn scm_invalid_duplicate_cpl_id() {
     let report = validate_package(base_package(scm_duplicate_cpl_id()));
@@ -333,9 +333,37 @@ fn scm_invalid_duplicate_cpl_id() {
     );
 }
 
+/// ST 2067-9:2018 §7.2.5: Signature element present but Signer element absent.
+#[test]
+fn scm_invalid_signature_without_signer() {
+    let scm = scm_signer_without_signature().replace(
+        "<Signer><X509Data/></Signer>",
+        "",
+    ) .replace(
+        "</SidecarCompositionMap>",
+        r#"<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:SignedInfo/></ds:Signature>
+</SidecarCompositionMap>"#,
+    );
+    let report = validate_package(base_package(scm));
+    let issues = scm_issues(&report);
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.code == "ST2067-9:2018:7.2.5/SignatureWithoutSigner"),
+        "expected SignatureWithoutSigner; got: {:#?}",
+        issues
+    );
+    assert!(
+        !issues
+            .iter()
+            .any(|i| i.code.ends_with("/SignerWithoutSignature")),
+        "{issues:#?}"
+    );
+}
+
 /// ST 2067-9:2018 §7.2.4: Signer element present but Signature element absent.
 ///
-/// Canonical code: `ST2067-9:2018:7.2.4/SignerWithoutSignature`
+/// Covers: `ST2067-9:2018:7.2.4/SignerWithoutSignature`
 #[test]
 fn scm_invalid_signer_without_signature() {
     let report = validate_package(base_package(scm_signer_without_signature()));

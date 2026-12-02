@@ -128,6 +128,38 @@ How requirements are counted:
 | [ST 2067-50](/reference/requirements/st2067-50) | 2018 | 54 | 30 | 0 | 17 | 7 | 30 of 47 | 0 of 0 |
 | [ST 2065-5](/reference/requirements/st2065-5) | 2016 | 45 | 31 | 0 | 14 | 0 | 31 of 45 | 0 of 0 |
 
+## How to verify
+
+Each number on these pages can be traced and rerun. The traceability matrix
+lists, for every requirement of every edition (the not-applicable ones
+included), the chain standard → edition → clause → requirement → rules →
+tests, with a link to the edition on pub.smpte.org:
+<a href="../traceability.json">traceability.json</a> and
+<a href="../traceability.csv">traceability.csv</a>. The requirement pages
+show the same tests per requirement.
+
+- **Rules** are the checks in the rule catalogue: 609 in all, of which
+  549 have at least one test that asserts on them. The 60
+  without one are listed in `xtask/known-untested.txt`; that list may only
+  shrink.
+- **Tests** are the test functions of the workspace (1527 found by the
+  scan). A test counts for a rule when it names it: by its id or code in a
+  string, by a path to the rule in the catalogue, or in a `covers:` comment;
+  the patterns are described in `xtask/src/test_scan.rs`. A test that names
+  a code with an edition counts for that edition only, and a test that
+  asserts a rule is not reported counts too.
+- **Checked requirements**: of the 920 requirements checked by rules,
+  777 have a test for each of their rules in that edition.
+
+To reproduce:
+
+```sh
+cargo xtask generate-docs   # regenerates these pages and the matrix
+cargo test                  # runs the tests the matrix names
+cargo test -p xtask         # fails if a test names a rule that does not
+                            # exist, or a rule without a test is not listed
+```
+
 A standard not in this table is not checked. A CPL of an Application
 without a validator in imferno (for example Application #3, ST 2067-30,
 or Application #4, ST 2067-40) is checked against the core constraints

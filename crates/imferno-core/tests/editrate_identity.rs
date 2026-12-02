@@ -489,7 +489,7 @@ fn track_file_whose_package_uid_cannot_be_read_is_not_fully_validated() {
 /// under …0bf9, while its Top-level File Package UID ends in …0bf8 (review
 /// H4, B1-4/B3-5). Needs the fetched MXF fixtures.
 #[test]
-fn photon_id_mismatch_package_reports_the_track_file_asset_id() {
+fn id_mismatch_package_reports_the_track_file_asset_id() {
     let pkg = test_data().join("MERIDIAN_Netflix_Photon_161006_ID_MISMATCH");
     if !pkg.join("MERIDIAN_Netflix_Photon_161006_00.mxf").exists() {
         eprintln!("skipping: MXF fixtures not fetched (scripts/fetch-test-data.sh)");

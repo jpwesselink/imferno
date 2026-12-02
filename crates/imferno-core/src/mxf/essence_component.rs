@@ -587,11 +587,25 @@ fn is_identification(key: &[u8; 16]) -> bool {
         && key[8..16] == [0x0d, 0x01, 0x01, 0x01, 0x01, 0x01, 0x30, 0x00]
 }
 
+/// Whether the essence container batch of a partition pack value holds the
+/// labels it claims. A partition pack parser reserves room for the claimed
+/// count, so a pack that claims more is refused before it is parsed.
+fn batch_fits(v: &[u8]) -> bool {
+    v.get(80..84)
+        .map(|b| u64::from(u32::from_be_bytes([b[0], b[1], b[2], b[3]])))
+        .and_then(|n| n.checked_mul(16))
+        .is_some_and(|n| n <= (v.len() as u64).saturating_sub(88))
+}
+
 /// The local sets of the header metadata of the partition `r` is at.
 /// `None` when it has none or cannot be read.
 fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
     let mut klv = KlvStream::new(&mut *r).with_max_value_len(MAX_SET_LEN);
-    let pp = PartitionPack::from_triplet(&klv.read_triplet().ok()??).ok()??;
+    let t = klv.read_triplet().ok()??;
+    if !batch_fits(&t.value) {
+        return None;
+    }
+    let pp = PartitionPack::from_triplet(&t).ok()??;
     if pp.header_byte_count == 0 {
         return None;
     }
@@ -601,6 +615,19 @@ fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
         let t = klv.read_triplet().ok()??;
         if is_fill_item(&t) {
             continue;
+        }
+        // The primer reserves room for the item count it claims: a count
+        // its value cannot hold is refused before it is parsed.
+        if auid_bytes(&t.key)
+            .is_some_and(|k| k[8..16] == [0x0d, 0x01, 0x02, 0x01, 0x01, 0x05, 0x01, 0x00])
+        {
+            let v = &t.value;
+            let count = v
+                .get(..4)
+                .map(|b| u64::from(u32::from_be_bytes([b[0], b[1], b[2], b[3]])))?;
+            if count.checked_mul(18)? > (v.len() as u64).saturating_sub(8) {
+                return None;
+            }
         }
         primer = PrimerPack::from_triplet(&t).ok()?;
         if primer.is_some() {
@@ -633,7 +660,16 @@ fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
 /// read.
 pub fn raw_sets<R: Read + Seek>(r: &mut R) -> Option<RawSets> {
     let dict = crate::mxf::metadata::dictionaries()?;
-    r.seek(SeekFrom::Start(0)).ok()?;
+    // Finding the footer parses the header partition pack: check it first.
+    let header_at = smpte_mxf::seek_header_partition(r).ok()?;
+    let header = KlvStream::new(&mut *r)
+        .with_max_value_len(MAX_SET_LEN)
+        .read_triplet()
+        .ok()??;
+    if !batch_fits(&header.value) {
+        return None;
+    }
+    r.seek(SeekFrom::Start(header_at)).ok()?;
     let footer = smpte_mxf::seek_footer_partition(r)
         .ok()
         .and_then(|_| local_sets(r));
@@ -1258,6 +1294,42 @@ mod tests {
             .into_iter()
             .map(|i| i.code)
             .collect()
+    }
+
+    /// A partition pack whose batch claims more labels than its value
+    /// holds is refused before it is parsed (it would reserve room for them).
+    #[test]
+    fn a_partition_pack_claiming_too_many_labels_is_refused() {
+        let mut pack = vec![0u8; 88];
+        pack[32..40].copy_from_slice(&100u64.to_be_bytes());
+        pack[80..88].copy_from_slice(&[0xff, 0xff, 0xff, 0xff, 0, 0, 0, 16]);
+        let mut f = ul("060e2b34.02050101.0d010201.01020400").to_vec();
+        f.push(0x83);
+        f.extend_from_slice(&(pack.len() as u32).to_be_bytes()[1..]);
+        f.extend_from_slice(&pack);
+        assert!(local_sets(&mut std::io::Cursor::new(f.clone())).is_none());
+        assert!(raw_sets(&mut std::io::Cursor::new(f)).is_none());
+    }
+
+    /// A primer pack that claims more items than its value holds is
+    /// refused before it is parsed (it would reserve room for them).
+    #[test]
+    fn a_primer_claiming_too_many_items_is_refused() {
+        let mut f = Vec::new();
+        let mut klv = |key: [u8; 16], v: &[u8]| {
+            f.extend_from_slice(&key);
+            f.push(0x83);
+            f.extend_from_slice(&(v.len() as u32).to_be_bytes()[1..]);
+            f.extend_from_slice(v);
+        };
+        let mut pack = vec![0u8; 88];
+        pack[32..40].copy_from_slice(&100u64.to_be_bytes());
+        klv(ul("060e2b34.02050101.0d010201.01020400"), &pack);
+        let mut primer = vec![0xff, 0xff, 0xff, 0xff, 0, 0, 0, 18];
+        primer.extend_from_slice(&[0; 18]);
+        klv(ul("060e2b34.02050101.0d010201.01050100"), &primer);
+        let mut r = std::io::Cursor::new(f);
+        assert!(local_sets(&mut r).is_none());
     }
 
     /// §5.3.1: every data set has a Generation ID; the Identification set

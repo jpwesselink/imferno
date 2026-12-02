@@ -444,3 +444,60 @@ fn the_notice_is_narrowed_only_when_clause_5_ran_on_every_file() {
     assert!(adm_checks_ran(&wave));
     assert!(!adm_checks_ran(&mga));
 }
+
+#[test]
+fn electrospatial_formulation_when_present_is_15() {
+    for (esf, bad) in [
+        ("15", false),
+        ("ElectroSpatialFormulation_MultiChannelMode", false),
+        ("ElectroSpatialFormulation_TwoChannelMode", true),
+        ("1", true),
+    ] {
+        let items = format!(
+            "{GOOD_ITEMS}<r2:ElectrospatialFormulation>{esf}</r2:ElectrospatialFormulation>"
+        );
+        let codes = names(&regxml(&good_subs(), &items));
+        assert_eq!(
+            has(&codes, "TrackFileElectrospatialFormulation"),
+            bad,
+            "{esf}"
+        );
+    }
+}
+
+#[test]
+fn the_index_table_is_present_and_random_access() {
+    use crate::mxf::partitions::IndexSummary;
+    let xml = regxml(&good_subs(), GOOD_ITEMS);
+    let codes = |index: Option<IndexSummary>| {
+        let mut h = read_header(&xml).unwrap();
+        h.index = index;
+        check_sadm_track_file(&h, Path::new("a.mxf"))
+            .into_iter()
+            .map(|i| i.code)
+            .collect::<Vec<_>>()
+    };
+    let good = IndexSummary {
+        segments: 1,
+        entries: 2,
+        ..Default::default()
+    };
+    assert!(codes(None).is_empty());
+    assert!(codes(Some(good.clone())).is_empty());
+    for bad in [
+        IndexSummary::default(),
+        IndexSummary {
+            not_random_access: 1,
+            ..good.clone()
+        },
+        IndexSummary {
+            without_entries: 1,
+            ..good
+        },
+    ] {
+        assert_eq!(
+            codes(Some(bad)),
+            ["ST2067-203:2023:5.2/IndexTableRandomAccess"]
+        );
+    }
+}

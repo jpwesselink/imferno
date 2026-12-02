@@ -69,23 +69,23 @@ pub struct Node {
 }
 
 impl Node {
-    fn child(&self, name: &str) -> Option<&Node> {
+    pub(crate) fn child(&self, name: &str) -> Option<&Node> {
         self.children.iter().find(|c| c.name == name)
     }
 
     /// The trimmed text of child `name`.
-    fn value(&self, name: &str) -> Option<&str> {
+    pub(crate) fn value(&self, name: &str) -> Option<&str> {
         self.child(name).map(|c| c.text.trim())
     }
 
     /// The SubDescriptors of a descriptor.
-    fn subs(&self) -> &[Node] {
+    pub(crate) fn subs(&self) -> &[Node] {
         self.child("SubDescriptors")
             .map(|s| s.children.as_slice())
             .unwrap_or(&[])
     }
 
-    fn subs_named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Node> + 'a {
+    pub(crate) fn subs_named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Node> + 'a {
         self.subs().iter().filter(move |s| s.name == name)
     }
 
@@ -192,6 +192,12 @@ pub struct TrackFileHeader {
     /// EditRate of the Essence Track the descriptor's LinkedTrackID names
     /// (the only Timeline Track without one).
     pub edit_rate: Option<String>,
+    /// The Data Definition of that track's Sequence (or of its single
+    /// segment when that is not a Sequence).
+    pub data_definition: Option<String>,
+    /// What the index table segments of the file say; `None` when they
+    /// were not read.
+    pub index: Option<crate::mxf::partitions::IndexSummary>,
 }
 
 /// The essence descriptor of `top`: `top` itself, or the single File
@@ -242,8 +248,15 @@ pub fn read_header(regxml: &str) -> Option<TrackFileHeader> {
         None if tracks.len() == 1 => tracks.first(),
         None => None,
     };
+    let data_definition = track
+        .and_then(|t| t.child("TrackSegment"))
+        .and_then(|s| s.children.first())
+        .and_then(|seq| seq.value("ComponentDataDefinition"))
+        .map(str::to_string);
     Some(TrackFileHeader {
         edit_rate: track.and_then(|t| t.value("EditRate")).map(str::to_string),
+        data_definition,
+        index: None,
         top,
         descriptor,
     })
@@ -281,14 +294,14 @@ fn norm_uuid(s: &str) -> String {
 }
 
 /// A RegXML rational `n/d` (or an integer), as (n, d) with d > 0.
-fn rational(s: &str) -> Option<(u64, u64)> {
+pub(crate) fn rational(s: &str) -> Option<(u64, u64)> {
     let s = s.trim();
     let (n, d) = s.split_once('/').unwrap_or((s, "1"));
     let (n, d) = (n.trim().parse().ok()?, d.trim().parse().ok()?);
     (d > 0).then_some((n, d))
 }
 
-fn same_rate(a: (u64, u64), b: (u64, u64)) -> bool {
+pub(crate) fn same_rate(a: (u64, u64), b: (u64, u64)) -> bool {
     u128::from(a.0) * u128::from(b.1) == u128::from(b.0) * u128::from(a.1)
 }
 
@@ -440,6 +453,54 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
                 and_list(&missing_ref)
             ),
         );
+    }
+    // §5.5.1 Table 1: Electro-Spatial Formulation, if present, is 15.
+    if let Some(esf) = d.value("ElectrospatialFormulation") {
+        if esf != "15" && esf != "ElectroSpatialFormulation_MultiChannelMode" {
+            push(
+                &mut out,
+                &st2067_203::TrackFileElectrospatialFormulation,
+                format!("This S-ADM track file's electro-spatial formulation is {esf}, not multi-channel mode (15)."),
+                "Set ElectrospatialFormulation to 15 (multi-channel mode default), or leave it out.",
+                format!(
+                    "MXF {name}: MGASoundEssenceDescriptor ElectrospatialFormulation = {esf}; \
+                     ST 2067-203:2023 §5.5.1 Table 1: if present, it shall be 15 (multi-channel \
+                     mode default)."
+                ),
+            );
+        }
+    }
+    // §5.2: the index table is present and every Edit Unit is a random
+    // access point.
+    if let Some(index) = &h.index {
+        let problem = if index.segments == 0 {
+            Some("has no index table".to_string())
+        } else if index.without_entries > 0 {
+            Some(format!(
+                "has {} index table segment(s) without an Index Entry Array",
+                index.without_entries
+            ))
+        } else if index.not_random_access > 0 {
+            Some(format!(
+                "has {} of {} Index Entries without the Random Access flag",
+                index.not_random_access, index.entries
+            ))
+        } else {
+            None
+        };
+        if let Some(problem) = problem {
+            push(
+                &mut out,
+                &st2067_203::IndexTableRandomAccess,
+                format!("This S-ADM track file {problem}."),
+                "Index every Edit Unit and set the Random Access flag (bit 7 of Flags) of each Index Entry.",
+                format!(
+                    "MXF {name}: the Track File {problem}; ST 2067-203:2023 §5.2: the Index Table \
+                     shall be present and the Random Access flag of the Index Entry Array shall be \
+                     1 for all Edit Units."
+                ),
+            );
+        }
     }
 
     // §5.4: clip-wrapped.

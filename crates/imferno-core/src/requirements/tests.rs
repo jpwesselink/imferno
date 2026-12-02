@@ -299,10 +299,11 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
             && words[0] == "Annex"
             && words[1].len() == 1
             && ('A'..='L').contains(&words[1].chars().next().unwrap())
-            && l.contains("  ")
-            && words
-                .get(2)
-                .is_some_and(|w| w.starts_with(|c: char| c.is_uppercase()))
+            && ((l.contains("  ")
+                && words
+                    .get(2)
+                    .is_some_and(|w| w.starts_with(|c: char| c.is_uppercase())))
+                || words.len() == 2)
         {
             flush(&mut buf, &buf_clause, &mut paras);
             cur = words[1].to_string();
@@ -395,7 +396,8 @@ fn requirement_clauses_match_the_spec_texts() {
     for (spec, ed, reqs) in all_editions() {
         let file = dir.join(format!("{}-{ed}.txt", spec.id().to_lowercase()));
         let text = std::fs::read(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
-        let text = String::from_utf8_lossy(&text);
+        // Texts made from the HTML editions mark headings with a link sign.
+        let text = String::from_utf8_lossy(&text).replace('\u{1f517}', "");
         let in_text = clauses_in_text(&text);
         let mut listed: BTreeMap<&str, usize> = BTreeMap::new();
         for r in &reqs {

@@ -62,6 +62,8 @@ struct IndexSegment {
     edit_unit_byte_count: u32,
     /// Stream offset of each edit unit from `start` (VBR).
     offsets: Vec<u64>,
+    /// The Flags byte of each Index Entry, in the order of `offsets`.
+    flags: Vec<u8>,
 }
 
 fn read_ber<R: Read>(r: &mut R) -> Option<(u64, u64)> {
@@ -273,6 +275,9 @@ fn parse_segment(v: &[u8], partition: u64) -> Option<IndexSegment> {
                     s.offsets = (0..n)
                         .filter_map(|i| u64_at(item, 8 + i * size + 3))
                         .collect();
+                    s.flags = (0..n)
+                        .filter_map(|i| item.get(8 + i * size + 2).copied())
+                        .collect();
                 }
             }
             _ => {}
@@ -354,6 +359,129 @@ pub fn first_essence_element<R: Read + Seek>(r: &mut R) -> Option<Vec<u8>> {
         pos = pos.checked_add(16 + len_size)?.checked_add(len)?;
     }
     None
+}
+
+/// What the index table segments of a Track File say, for the plug-in
+/// rules on the index (ST 2067-201 §5.7, ST 2067-203 §5.2).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct IndexSummary {
+    /// Index table segments found.
+    pub segments: usize,
+    /// The distinct Index Edit Rates, in file order.
+    pub rates: Vec<(i64, i64)>,
+    /// Index Entries found (the Index Entry Arrays of all segments).
+    pub entries: usize,
+    /// Index Entries whose Random Access flag (bit 7) is 0.
+    pub not_random_access: usize,
+    /// Segments without an Index Entry Array.
+    pub without_entries: usize,
+    /// The stream offset the index gives for edit unit 0, when a segment
+    /// starting at 0 has an Index Entry Array.
+    pub first_offset: Option<u64>,
+}
+
+/// The index table segments of the Track File `r` reads, summed up.
+/// `None` when the partitions or the index tables cannot be read.
+pub fn index_summary<R: Read + Seek>(r: &mut R) -> Option<IndexSummary> {
+    let header_at = smpte_mxf::seek_header_partition(r).ok()?;
+    let file_len = r.seek(SeekFrom::End(0)).ok()?;
+    let packs = partitions(r, header_at, file_len)?;
+    let mut out = IndexSummary::default();
+    for p in &packs {
+        for s in index_segments(r, p, file_len)? {
+            out.segments += 1;
+            if let Some(rate) = s.rate {
+                if !out.rates.contains(&rate) {
+                    out.rates.push(rate);
+                }
+            }
+            if s.offsets.is_empty() {
+                out.without_entries += 1;
+            }
+            out.entries += s.offsets.len();
+            out.not_random_access += s.flags.iter().filter(|f| *f & 0x80 == 0).count();
+            if s.start == 0 && out.first_offset.is_none() {
+                out.first_offset = s.offsets.first().copied();
+            }
+        }
+    }
+    Some(out)
+}
+
+/// One KLV packet in the essence of an essence partition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EssenceKlv {
+    /// Its key.
+    pub key: [u8; 16],
+    /// Absolute offset of the value.
+    pub value_at: u64,
+    /// Bytes of key and length.
+    pub kl: u64,
+    /// Bytes of the value.
+    pub len: u64,
+}
+
+/// Whether `key` is that of a KLV Fill item (ST 336), any version.
+pub fn is_fill_key(key: &[u8; 16]) -> bool {
+    key[..4] == [0x06, 0x0e, 0x2b, 0x34]
+        && key[4..6] == [0x01, 0x01]
+        && key[8..13] == [0x03, 0x01, 0x02, 0x10, 0x01]
+}
+
+/// Most KLV packets listed from the essence of a Track File.
+const MAX_ESSENCE_KLVS: usize = 2_000_000;
+
+/// The KLV packets in the essence of the essence partitions of the Track
+/// File `r` reads (not the header metadata, index tables or Generic
+/// Stream partitions), in file order, fill items included; only the keys
+/// and lengths are read. `None` when the partitions cannot be found, a
+/// packet runs past its partition, or there are more than
+/// [`MAX_ESSENCE_KLVS`].
+pub fn essence_klvs<R: Read + Seek>(r: &mut R) -> Option<Vec<EssenceKlv>> {
+    let header_at = smpte_mxf::seek_header_partition(r).ok()?;
+    let file_len = r.seek(SeekFrom::End(0)).ok()?;
+    let packs = partitions(r, header_at, file_len)?;
+    let mut out = Vec::new();
+    for (i, p) in packs.iter().enumerate() {
+        if !p.has_essence() {
+            continue;
+        }
+        let end = packs.get(i + 1).map_or(file_len, |n| n.at);
+        let mut pos = p
+            .end
+            .checked_add(p.header_byte_count)?
+            .checked_add(p.index_byte_count)?;
+        while pos + 17 <= end {
+            r.seek(SeekFrom::Start(pos)).ok()?;
+            let mut key = [0u8; 16];
+            r.read_exact(&mut key).ok()?;
+            let (len, len_size) = read_ber(r)?;
+            let value_at = pos.checked_add(16 + len_size)?;
+            let next = value_at.checked_add(len)?;
+            if next > end || out.len() >= MAX_ESSENCE_KLVS {
+                return None;
+            }
+            out.push(EssenceKlv {
+                key,
+                value_at,
+                kl: 16 + len_size,
+                len,
+            });
+            pos = next;
+        }
+    }
+    Some(out)
+}
+
+/// The value of `klv`, when it is at most `max` bytes.
+pub fn klv_value<R: Read + Seek>(r: &mut R, klv: &EssenceKlv, max: u64) -> Option<Vec<u8>> {
+    if klv.len > max {
+        return None;
+    }
+    r.seek(SeekFrom::Start(klv.value_at)).ok()?;
+    let mut v = vec![0u8; usize::try_from(klv.len).ok()?];
+    r.read_exact(&mut v).ok()?;
+    Some(v)
 }
 
 /// Apply §5.1.3 and §5.1.4 to the Track File `r` reads.
@@ -858,5 +986,55 @@ mod tests {
         assert!(frame_wrapped(&[J2K_FRAME]));
         assert!(!frame_wrapped(&[encrypted]));
         assert!(!frame_wrapped(&[multiple]));
+    }
+
+    fn part(kind: u8, body_sid: u32, body_offset: u64, index: Vec<u8>, essence: Vec<u8>) -> Part {
+        Part {
+            kind,
+            body_sid,
+            body_offset,
+            index,
+            essence,
+        }
+    }
+
+    #[test]
+    fn index_summary_reads_rates_flags_and_the_first_offset() {
+        let mut seg = segment(0, &[21, 42]);
+        // Clear the Random Access flag of the second entry: the flags byte
+        // of entry i is at 8 + 11 i + 2 into the entry array, which ends
+        // the segment.
+        let n = seg.len();
+        seg[n - 11 + 2] = 0x00;
+        let bytes = file(&[
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], frames(2)),
+            part(0x04, 0, 0, seg, vec![]),
+        ]);
+        let s = index_summary(&mut Cursor::new(bytes)).unwrap();
+        assert_eq!(s.segments, 1);
+        assert_eq!(s.rates, [(24, 1)]);
+        assert_eq!(s.entries, 2);
+        assert_eq!(s.not_random_access, 1);
+        assert_eq!(s.without_entries, 0);
+        assert_eq!(s.first_offset, Some(21));
+    }
+
+    #[test]
+    fn essence_klvs_lists_the_essence_packets_only() {
+        let bytes = file(&[
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, segment(0, &[0, 21]), frames(2)),
+            part(0x04, 0, 0, vec![], vec![]),
+        ]);
+        let mut c = Cursor::new(bytes);
+        let klvs = essence_klvs(&mut c).unwrap();
+        assert_eq!(klvs.len(), 2);
+        assert!(klvs
+            .iter()
+            .all(|k| k.key == ESSENCE_KEY && k.kl == 20 && k.len == 1));
+        assert_eq!(klv_value(&mut c, &klvs[0], 1), Some(vec![0]));
+        assert_eq!(klv_value(&mut c, &klvs[0], 0), None);
+        assert!(!is_fill_key(&ESSENCE_KEY));
     }
 }

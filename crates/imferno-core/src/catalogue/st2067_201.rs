@@ -403,6 +403,142 @@ pub static EssenceNotHomogeneous: Rule<E> = Rule {
     ],
 };
 
+/// The Essence Track of an IAB Track File is not a Sound Essence Track (§5.4).
+pub static EssenceTrackNotSound: Rule<E> = Rule {
+    name: "EssenceTrackNotSound",
+    category: Category::Audio,
+    description: "The Essence Track referencing the Immersive Audio Bitstream shall be a Sound Essence Track (§5.4): the Data Definition of its Sequence is not the Sound Essence Track label.",
+    example: Some("The Timeline Track of the top-level File Package has a Sequence whose DataDefinition is the Data Essence Track label."),
+    editions: &[
+        checked(E::V2019, "5.4", Shall).interpret(ESSENCE_TRACK, None),
+        checked(E::V2021, "5.4", Shall).interpret(ESSENCE_TRACK, None),
+        checked(E::V2026, "5.4", Shall).interpret(ESSENCE_TRACK, None),
+    ],
+};
+
+/// The Edit Rate of the Essence Track differs from the Sample Rate of the IAB Essence Descriptor (§5.4).
+pub static EssenceTrackEditRateNotSampleRate: Rule<E> = Rule {
+    name: "EssenceTrackEditRateNotSampleRate",
+    category: Category::Audio,
+    description: "The Edit Rate of the Essence Track of an IAB Track File shall equal the Sample Rate of its IAB Essence Descriptor (§5.4).",
+    example: Some("A Timeline Track with EditRate 24/1 and an IABEssenceDescriptor with SampleRate 48/1."),
+    editions: &[
+        checked(E::V2019, "5.4", Shall).interpret(ESSENCE_TRACK, None),
+        checked(E::V2021, "5.4", Shall).interpret(ESSENCE_TRACK, None),
+        checked(E::V2026, "5.4", Shall).interpret(ESSENCE_TRACK, None),
+    ],
+};
+
+/// The essence of an IAB Track File is not one Sound Element with the IAB Essence Element Key (§5.5).
+pub static EssenceElementInvalid: Rule<E> = Rule {
+    name: "EssenceElementInvalid",
+    category: Category::Audio,
+    description: "The Immersive Audio Bitstream shall be contained in a single Sound Element whose Essence Element Key is IMF_IABEssenceClipWrappedElement, urn:smpte:ul:060E2B34.01020101.0D010301.16cc0Dnn (§5.5): the essence holds another element, or more than one.",
+    example: Some("An essence partition holding a WAVE PCM element (…0D010301.16010101) instead of the IAB element."),
+    editions: &[
+        checked(E::V2019, "5.5", Shall).interpret(ELEMENT_KEY, None),
+        checked(E::V2021, "5.5", Shall).interpret(ELEMENT_KEY, None),
+        checked(E::V2026, "5.5", Shall).interpret(ELEMENT_KEY, None),
+    ],
+};
+
+/// The Index Edit Rate of an IAB Track File differs from the Edit Rate of its Essence Track (§5.7).
+pub static IndexEditRateMismatch: Rule<E> = Rule {
+    name: "IndexEditRateMismatch",
+    category: Category::Audio,
+    description: "The Index Edit Rate of the index table segments of an IAB Track File shall equal the Edit Rate of its Essence Track (§5.7; 2026: §5.7.1).",
+    example: Some("An index table segment with IndexEditRate 48000/1 in a file whose Essence Track has EditRate 24/1."),
+    editions: &[
+        checked(E::V2019, "5.7", Shall).interpret(INDEX, None),
+        checked(E::V2021, "5.7", Shall).interpret(INDEX, None),
+        checked(E::V2026, "5.7.1", Shall).interpret(INDEX, None),
+    ],
+};
+
+/// The index of an IAB Track File does not count the KL of the essence element in the Stream Offset (2026 §5.7.2).
+pub static IndexStreamOffsetWithoutKL: Rule<E> = Rule {
+    name: "IndexStreamOffsetWithoutKL",
+    category: Category::Audio,
+    description: "Each Index Entry shall mark the start of an Edit Unit including the Key and Length at the start of the Essence Container (§5.7.2): the Stream Offset of edit unit 0 is not the size of that Key and Length.",
+    example: Some("A clip-wrapped IAB element with a 20-byte key and length, indexed with Stream Offset 0 for the first edit unit."),
+    editions: &[
+        absent(E::V2019).verified(),
+        absent(E::V2021).verified(),
+        checked(E::V2026, "5.7.2", Shall).interpret("Checked on edit unit 0, whose Index Entry shall give the size of the Key and Length of the first IAB element of the first essence partition; where the later edit units start needs the frames of the bitstream and is not checked.", None),
+    ],
+};
+
+/// More than one essence descriptor is associated with the Essence Track of an IAB Track File (§5.9).
+pub static DescriptorNotSingle: Rule<E> = Rule {
+    name: "DescriptorNotSingle",
+    category: Category::Audio,
+    description: "A single IAB Essence Descriptor shall be associated with the Essence Track (§5.9): the top-level File Package describes its essence with another descriptor, a Multiple Descriptor, or more than one IAB Essence Descriptor.",
+    example: Some("A MultipleDescriptor holding an IABEssenceDescriptor and a WAVEPCMDescriptor."),
+    editions: &[
+        checked(E::V2019, "5.9", Shall).interpret(TOP_DESCRIPTOR, None),
+        checked(E::V2021, "5.9", Shall).interpret(TOP_DESCRIPTOR, None),
+        checked(E::V2026, "5.9", Shall).interpret(TOP_DESCRIPTOR, None),
+    ],
+};
+
+/// The IAB Essence Descriptor of a Track File has no Reference Image Edit Rate or no Reference Audio Alignment Level (§5.9).
+pub static ReferenceItemMissing: Rule<E> = Rule {
+    name: "ReferenceItemMissing",
+    category: Category::Audio,
+    description: "The Reference Image Edit Rate and Reference Audio Alignment Level items (ST 2067-2 Annex F.1.2 and F.1.3; 2020: E.2 and E.3) should be present in the IAB Essence Descriptor (§5.9): one of them is absent.",
+    example: Some("An IABEssenceDescriptor without ReferenceImageEditRate."),
+    editions: &[
+        checked(E::V2019, "5.9", Should).interpret(TRACK_FILE, None),
+        checked(E::V2021, "5.9", Should).interpret(TRACK_FILE, None),
+        checked(E::V2026, "5.9", Should).interpret(TRACK_FILE, None),
+    ],
+};
+
+/// The IAB Soundfield Label SubDescriptor lacks an item §5.10.3 recommends.
+pub static SoundfieldLabelItemMissing: Rule<E> = Rule {
+    name: "SoundfieldLabelItemMissing",
+    category: Category::Audio,
+    description: "The items Table 4.7 (2026: Table 7) says should be present in the IAB Soundfield Label SubDescriptor (§5.10.3): 2019 and 2021 MCA Audio Content Kind, MCA Audio Element Kind, MCA Title and MCA Title Version; 2026 MCA Title, MCA Title Version, MCA Content and MCA Use Class. One of them is absent.",
+    example: Some("An IABSoundfieldLabelSubDescriptor without MCATitle."),
+    editions: &[
+        checked(E::V2019, "5.10.3", Should).interpret(TRACK_FILE, None),
+        checked(E::V2021, "5.10.3", Should).interpret(TRACK_FILE, None),
+        checked(E::V2026, "5.10.3", Should).interpret(TRACK_FILE, None),
+    ],
+};
+
+/// The MCA Content of the IAB Soundfield Label SubDescriptor is not a value of ST 377-41:2023 §5.4 (2026 §5.10.3).
+pub static MCAContentInvalid: Rule<E> = Rule {
+    name: "MCAContentInvalid",
+    category: Category::Audio,
+    description: "If present, MCA Content shall be set according to ST 377-41:2023 §5.4 (§5.10.3 Table 7): a symbol of its Table 2, or x- followed by a private tag of 1 to 4 characters.",
+    example: Some("<MCAContent>Main</MCAContent>"),
+    editions: &[
+        absent(E::V2019).verified(),
+        absent(E::V2021).verified(),
+        checked(E::V2026, "5.10.3", Shall).interpret(TRACK_FILE, None),
+    ],
+};
+
+/// The MCA Use Class of the IAB Soundfield Label SubDescriptor is not a value of ST 377-41:2023 §5.5 (2026 §5.10.3).
+pub static MCAUseClassInvalid: Rule<E> = Rule {
+    name: "MCAUseClassInvalid",
+    category: Category::Audio,
+    description: "If present, MCA Use Class shall be set according to ST 377-41:2023 §5.5 (§5.10.3 Table 7): one of FCMP, ICMP, SMPL and SING (Table 3).",
+    example: Some("<MCAUseClass>FULL</MCAUseClass>"),
+    editions: &[
+        absent(E::V2019).verified(),
+        absent(E::V2021).verified(),
+        checked(E::V2026, "5.10.3", Shall).interpret("Checked on the IAB Soundfield Label SubDescriptor of the Track File, against the symbols of ST 377-41:2023 Table 3. Which use classes go with which MCA Content (§5.5.2 Table 4) is not checked.", None),
+    ],
+};
+
+const ESSENCE_TRACK: &str = "Checked on the Track File: the Timeline Track of the top-level File Package that the IAB Essence Descriptor's LinkedTrackID names (the only Timeline Track when there is no LinkedTrackID). The label is compared ignoring its version byte.";
+const ELEMENT_KEY: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File (fill items aside): each is the IAB element key, compared ignoring the version byte and the cc and nn bytes, and there is one element. Not checked when the partitions cannot be read.";
+const INDEX: &str = "Checked against the Edit Rate of the Timeline Track of the top-level File Package that the IAB Essence Descriptor's LinkedTrackID names; every index table segment of the Track File is compared. Not checked when the partitions or the index tables cannot be read.";
+const TOP_DESCRIPTOR: &str = "Checked on the File Descriptor the top-level File Package of the Track File references: it shall be one IABEssenceDescriptor.";
+const TRACK_FILE: &str = "Checked on the IAB Essence Descriptor of the Track File and its IAB Soundfield Label SubDescriptor.";
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &CodecForbidden,
@@ -434,4 +570,14 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ConformsToSpecificationsMissing,
     &ConformsToSpecificationsInvalid,
     &EssenceNotHomogeneous,
+    &EssenceTrackNotSound,
+    &EssenceTrackEditRateNotSampleRate,
+    &EssenceElementInvalid,
+    &IndexEditRateMismatch,
+    &IndexStreamOffsetWithoutKL,
+    &DescriptorNotSingle,
+    &ReferenceItemMissing,
+    &SoundfieldLabelItemMissing,
+    &MCAContentInvalid,
+    &MCAUseClassInvalid,
 ];

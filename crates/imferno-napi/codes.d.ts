@@ -419,6 +419,16 @@ export declare const codes: {
     readonly ConformsToSpecificationsMissing: "ST2067-201/ConformsToSpecificationsMissing";
     readonly ConformsToSpecificationsInvalid: "ST2067-201/ConformsToSpecificationsInvalid";
     readonly EssenceNotHomogeneous: "ST2067-201/EssenceNotHomogeneous";
+    readonly EssenceTrackNotSound: "ST2067-201/EssenceTrackNotSound";
+    readonly EssenceTrackEditRateNotSampleRate: "ST2067-201/EssenceTrackEditRateNotSampleRate";
+    readonly EssenceElementInvalid: "ST2067-201/EssenceElementInvalid";
+    readonly IndexEditRateMismatch: "ST2067-201/IndexEditRateMismatch";
+    readonly IndexStreamOffsetWithoutKL: "ST2067-201/IndexStreamOffsetWithoutKL";
+    readonly DescriptorNotSingle: "ST2067-201/DescriptorNotSingle";
+    readonly ReferenceItemMissing: "ST2067-201/ReferenceItemMissing";
+    readonly SoundfieldLabelItemMissing: "ST2067-201/SoundfieldLabelItemMissing";
+    readonly MCAContentInvalid: "ST2067-201/MCAContentInvalid";
+    readonly MCAUseClassInvalid: "ST2067-201/MCAUseClassInvalid";
   };
   readonly ST2067_202: {
     readonly NamespaceUriMissing: "ST2067-202/NamespaceUriMissing";
@@ -430,6 +440,11 @@ export declare const codes: {
     readonly DataEssenceCodingMissing: "ST2067-202/DataEssenceCodingMissing";
     readonly DataEssenceCodingInvalid: "ST2067-202/DataEssenceCodingInvalid";
     readonly EssenceContainerInvalid: "ST2067-202/EssenceContainerInvalid";
+    readonly DataElementKeyInvalid: "ST2067-202/DataElementKeyInvalid";
+    readonly DataItemNotSingleElement: "ST2067-202/DataItemNotSingleElement";
+    readonly DocumentNotXml: "ST2067-202/DocumentNotXml";
+    readonly DocumentRootNotIdentical: "ST2067-202/DocumentRootNotIdentical";
+    readonly DocumentNamespaceMismatch: "ST2067-202/DocumentNamespaceMismatch";
   };
   readonly ST2067_203: {
     readonly SequenceResourceNotTrackFile: "ST2067-203/SequenceResourceNotTrackFile";
@@ -450,6 +465,8 @@ export declare const codes: {
     readonly TrackFileQuantizationBits: "ST2067-203/TrackFileQuantizationBits";
     readonly TrackFileSoundCompression: "ST2067-203/TrackFileSoundCompression";
     readonly TrackFileReferenceItemMissing: "ST2067-203/TrackFileReferenceItemMissing";
+    readonly TrackFileElectrospatialFormulation: "ST2067-203/TrackFileElectrospatialFormulation";
+    readonly IndexTableRandomAccess: "ST2067-203/IndexTableRandomAccess";
     readonly TrackFileNotClipWrapped: "ST2067-203/TrackFileNotClipWrapped";
     readonly ContainerConstraintsSubDescriptorMissing: "ST2067-203/ContainerConstraintsSubDescriptorMissing";
     readonly SADMSectionCount: "ST2067-203/SADMSectionCount";

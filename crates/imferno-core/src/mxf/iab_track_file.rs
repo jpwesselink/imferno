@@ -1,0 +1,555 @@
+//! ST 2067-201 rules on an IAB Track File beyond its labels
+//! ([`crate::mxf::iab_labeling`]): read from the header metadata (RegXML),
+//! the index table segments and the keys of the essence packets. The
+//! Immersive Audio Bitstream itself is not decoded.
+//!
+//! - **§5.4** — the Essence Track is a Sound Essence Track whose Edit Rate
+//!   is the Sample Rate of the IAB Essence Descriptor.
+//! - **§5.5** — the essence is a single element with the IAB element key.
+//! - **§5.7** (2026: §5.7.1, §5.7.2) — the Index Edit Rate is the Edit
+//!   Rate of the Essence Track; (2026) the Stream Offset counts the key and
+//!   length of the element.
+//! - **§5.9** — one IAB Essence Descriptor; the Reference Image Edit Rate
+//!   and Reference Audio Alignment Level should be present.
+//! - **§5.10.3** — the items of the IAB Soundfield Label SubDescriptor the
+//!   edition recommends; (2026) MCA Content and MCA Use Class values of
+//!   ST 377-41:2023.
+//!
+//! Native-only (same constraint as other `mxf::*` essence modules).
+
+use std::path::Path;
+
+use crate::catalogue::st2067_201::{self, St2067_201Edition};
+use crate::diagnostics::rule::{Edition, Rule};
+use crate::diagnostics::{Location, ValidationIssue};
+use crate::mxf::audio_mca::parse_ul_bytes;
+use crate::mxf::partitions::{is_fill_key, EssenceKlv, IndexSummary};
+use crate::mxf::sadm_track_file::{rational, read_header, same_rate};
+
+/// ST 377-1 Sound Essence Track data definition (`SoundEssenceTrack`).
+const SOUND_ESSENCE_TRACK: &str = "urn:smpte:ul:060e2b34.04010101.01030202.02000000";
+
+/// ST 377-41:2023 Table 2: the MCA Content symbols (besides `x-` private
+/// tags).
+const MCA_CONTENT: &[&str] = &[
+    "PRM", "SAP", "HI", "DV", "DX", "MX", "FX", "FFX", "ME", "OP", "MESP", "DME", "NDME", "PNAR",
+    "ONAR", "VO", "VI", "CM", "LCM", "MOS", "ADR", "GRP", "WLA", "CRD", "VOC", "FOL", "BG",
+];
+
+/// ST 377-41:2023 Table 3: the MCA Use Class symbols.
+const MCA_USE_CLASS: &[&str] = &["FCMP", "ICMP", "SMPL", "SING"];
+
+/// UL equality ignoring byte 8, the version byte (ST 377-1 §6.3).
+fn same_ul(a: &str, b: &str) -> bool {
+    match (parse_ul_bytes(a), parse_ul_bytes(b)) {
+        (Some(mut a), Some(mut b)) => {
+            a[7] = 0;
+            b[7] = 0;
+            a == b
+        }
+        _ => false,
+    }
+}
+
+/// Whether `v` is an MCA Content value of ST 377-41:2023 §5.4.
+fn mca_content_ok(v: &str) -> bool {
+    MCA_CONTENT.contains(&v)
+        || v.strip_prefix("x-")
+            .is_some_and(|t| (1..=4).contains(&t.chars().count()))
+}
+
+/// The items §5.10.3 says should be present in the IAB Soundfield Label
+/// SubDescriptor, in `spec_ed`.
+fn recommended_label_items(spec_ed: St2067_201Edition) -> &'static [&'static str] {
+    match spec_ed {
+        St2067_201Edition::V2019 | St2067_201Edition::V2021 => &[
+            "MCAAudioContentKind",
+            "MCAAudioElementKind",
+            "MCATitle",
+            "MCATitleVersion",
+        ],
+        St2067_201Edition::V2026 => &["MCATitle", "MCATitleVersion", "MCAContent", "MCAUseClass"],
+    }
+}
+
+fn issue(
+    rule: &'static Rule<St2067_201Edition>,
+    spec_ed: St2067_201Edition,
+    path: &Path,
+    message: String,
+    detail: String,
+) -> ValidationIssue {
+    ValidationIssue::from_rule(rule, spec_ed, message)
+        .with_detail(detail)
+        .with_location(Location::new().with_file(path.to_path_buf()))
+}
+
+/// §5.4, §5.9 and §5.10.3 on the header metadata of an IAB Track File.
+/// Returns an empty Vec for a file without an IABEssenceDescriptor, or
+/// when its top-level File Package cannot be told.
+pub fn check_iab_track_file(
+    regxml: &str,
+    path: &Path,
+    spec_ed: St2067_201Edition,
+) -> Vec<ValidationIssue> {
+    let mut out = Vec::new();
+    if !regxml.contains("IABEssenceDescriptor") {
+        return out;
+    }
+    let Some(h) = read_header(regxml) else {
+        return out;
+    };
+    let file = path.display();
+    let mut push = |rule, message, detail| out.push(issue(rule, spec_ed, path, message, detail));
+
+    // §5.9: a single IAB Essence Descriptor for the Essence Track.
+    if h.top.name != "IABEssenceDescriptor" {
+        push(
+            &st2067_201::DescriptorNotSingle,
+            "The IAB essence of this track file is not described by one IAB descriptor.".into(),
+            format!(
+                "MXF {file}: the top-level File Package references a {}, not a single \
+                 IABEssenceDescriptor (ST 2067-201 §5.9).",
+                h.top.name
+            ),
+        );
+    }
+    let d = &h.descriptor;
+    if d.name != "IABEssenceDescriptor" {
+        return out;
+    }
+
+    // §5.4: a Sound Essence Track whose Edit Rate is the Sample Rate.
+    if let Some(dd) = h.data_definition.as_deref() {
+        if !(same_ul(dd, SOUND_ESSENCE_TRACK) || dd == "SoundEssenceTrack") {
+            push(
+                &st2067_201::EssenceTrackNotSound,
+                "The essence track of this IAB track file is not a sound track.".into(),
+                format!(
+                    "MXF {file}: the Sequence of the Essence Track has DataDefinition `{dd}`, \
+                     not the Sound Essence Track label {SOUND_ESSENCE_TRACK} (ST 2067-201 §5.4)."
+                ),
+            );
+        }
+    }
+    if let (Some(t), Some(s)) = (h.edit_rate.as_deref(), d.value("SampleRate")) {
+        if let (Some(tr), Some(sr)) = (rational(t), rational(s)) {
+            if !same_rate(tr, sr) {
+                push(
+                    &st2067_201::EssenceTrackEditRateNotSampleRate,
+                    format!(
+                        "The essence track of this IAB track file runs at {t}, but its descriptor's sample rate is {s}."
+                    ),
+                    format!(
+                        "MXF {file}: Essence Track EditRate {t}, IABEssenceDescriptor SampleRate \
+                         {s}; ST 2067-201 §5.4 requires them to be equal."
+                    ),
+                );
+            }
+        }
+    }
+
+    // §5.9: the Reference Image Edit Rate and the Reference Audio Alignment
+    // Level should be present.
+    let missing: Vec<&str> = ["ReferenceImageEditRate", "ReferenceAudioAlignmentLevel"]
+        .into_iter()
+        .filter(|i| d.child(i).is_none())
+        .collect();
+    if !missing.is_empty() {
+        push(
+            &st2067_201::ReferenceItemMissing,
+            format!(
+                "The IAB descriptor of this track file has no {}.",
+                missing.join(" or ")
+            ),
+            format!(
+                "MXF {file}: IABEssenceDescriptor without {}; ST 2067-201 §5.9: these items \
+                 should be present.",
+                missing.join(", ")
+            ),
+        );
+    }
+
+    // §5.10.3: the items of the IAB Soundfield Label SubDescriptor.
+    for label in d.subs_named("IABSoundfieldLabelSubDescriptor") {
+        let missing: Vec<&str> = recommended_label_items(spec_ed)
+            .iter()
+            .copied()
+            .filter(|i| label.child(i).is_none())
+            .collect();
+        if !missing.is_empty() {
+            push(
+                &st2067_201::SoundfieldLabelItemMissing,
+                format!(
+                    "The IAB soundfield label of this track file has no {}.",
+                    missing.join(", ")
+                ),
+                format!(
+                    "MXF {file}: IABSoundfieldLabelSubDescriptor without {}; ST 2067-201:{} \
+                     §5.10.3: these items should be present.",
+                    missing.join(", "),
+                    spec_ed.label()
+                ),
+            );
+        }
+        if spec_ed != St2067_201Edition::V2026 {
+            continue;
+        }
+        if let Some(v) = label.value("MCAContent").filter(|v| !mca_content_ok(v)) {
+            push(
+                &st2067_201::MCAContentInvalid,
+                format!("The IAB soundfield label's MCAContent \"{v}\" is not an ST 377-41 value."),
+                format!(
+                    "MXF {file}: IABSoundfieldLabelSubDescriptor MCAContent = \"{v}\"; ST \
+                     2067-201:2026 §5.10.3 requires a value of ST 377-41:2023 §5.4 (Table 2, \
+                     or x- with a tag of 1 to 4 characters)."
+                ),
+            );
+        }
+        if let Some(v) = label
+            .value("MCAUseClass")
+            .filter(|v| !MCA_USE_CLASS.contains(v))
+        {
+            push(
+                &st2067_201::MCAUseClassInvalid,
+                format!(
+                    "The IAB soundfield label's MCAUseClass \"{v}\" is not an ST 377-41 value."
+                ),
+                format!(
+                    "MXF {file}: IABSoundfieldLabelSubDescriptor MCAUseClass = \"{v}\"; ST \
+                     2067-201:2026 §5.10.3 requires a value of ST 377-41:2023 §5.5 Table 3 \
+                     (FCMP, ICMP, SMPL, SING)."
+                ),
+            );
+        }
+    }
+    out
+}
+
+/// Whether `key` is the IAB essence element key of §5.5,
+/// `060E2B34.01020101.0D010301.16cc0Dnn`, ignoring the version byte.
+fn is_iab_element_key(key: &[u8; 16]) -> bool {
+    key[..7] == [0x06, 0x0e, 0x2b, 0x34, 0x01, 0x02, 0x01]
+        && key[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x16]
+        && key[14] == 0x0d
+}
+
+pub(crate) fn hex_ul(key: &[u8; 16]) -> String {
+    let h: String = key.iter().map(|b| format!("{b:02x}")).collect();
+    format!(
+        "urn:smpte:ul:{}.{}.{}.{}",
+        &h[..8],
+        &h[8..16],
+        &h[16..24],
+        &h[24..]
+    )
+}
+
+/// §5.5 and §5.7 on the essence and index of an IAB Track File:
+/// `edit_rate` is the Edit Rate of its Essence Track, `index` what its
+/// index table segments say and `klvs` the KLV packets of its essence
+/// partitions (`None` when they could not be read: not checked).
+pub fn check_iab_essence(
+    edit_rate: Option<&str>,
+    index: Option<&IndexSummary>,
+    klvs: Option<&[EssenceKlv]>,
+    path: &Path,
+    spec_ed: St2067_201Edition,
+) -> Vec<ValidationIssue> {
+    let mut out = Vec::new();
+    let file = path.display();
+    if let Some(klvs) = klvs {
+        let elements: Vec<&EssenceKlv> = klvs.iter().filter(|k| !is_fill_key(&k.key)).collect();
+        let other: Vec<String> = elements
+            .iter()
+            .filter(|k| !is_iab_element_key(&k.key))
+            .map(|k| hex_ul(&k.key))
+            .collect();
+        let iab = elements.len() - other.len();
+        if !other.is_empty() || iab != 1 {
+            out.push(issue(
+                &st2067_201::EssenceElementInvalid,
+                spec_ed,
+                path,
+                format!(
+                    "The essence of this IAB track file is not one IAB element ({iab} IAB, {} other).",
+                    other.len()
+                ),
+                format!(
+                    "MXF {file}: {} element(s) in the essence partitions, {iab} with the IAB \
+                     element key 060e2b34.01020101.0d010301.16cc0dnn{}; ST 2067-201 §5.5 \
+                     requires a single Sound Element with that key.",
+                    elements.len(),
+                    if other.is_empty() {
+                        String::new()
+                    } else {
+                        format!(", others: {}", other[..other.len().min(3)].join(", "))
+                    }
+                ),
+            ));
+        }
+    }
+    let Some(index) = index else {
+        return out;
+    };
+    if let Some(track) = edit_rate.and_then(rational) {
+        let off: Vec<String> = index
+            .rates
+            .iter()
+            .filter(|(n, d)| {
+                let ok = u64::try_from(*n)
+                    .ok()
+                    .zip(u64::try_from(*d).ok())
+                    .is_some_and(|r| r.1 > 0 && same_rate(r, track));
+                !ok
+            })
+            .map(|(n, d)| format!("{n}/{d}"))
+            .collect();
+        if !off.is_empty() {
+            let t = edit_rate.unwrap_or_default();
+            out.push(issue(
+                &st2067_201::IndexEditRateMismatch,
+                spec_ed,
+                path,
+                format!(
+                    "The index of this IAB track file runs at {}, not at the essence track's {t}.",
+                    off.join(", ")
+                ),
+                format!(
+                    "MXF {file}: Index Edit Rate {}, Essence Track Edit Rate {t}; ST 2067-201 \
+                     requires them to be equal.",
+                    off.join(", ")
+                ),
+            ));
+        }
+    }
+    if st2067_201::IndexStreamOffsetWithoutKL.in_edition(spec_ed) {
+        let first = klvs
+            .and_then(|k| k.first())
+            .filter(|k| is_iab_element_key(&k.key));
+        if let (Some(first), Some(offset)) = (first, index.first_offset) {
+            if offset != first.kl {
+                out.push(issue(
+                    &st2067_201::IndexStreamOffsetWithoutKL,
+                    spec_ed,
+                    path,
+                    format!(
+                        "The index of this IAB track file puts the first edit unit at byte {offset}, not after the {}-byte key and length.",
+                        first.kl
+                    ),
+                    format!(
+                        "MXF {file}: Stream Offset of edit unit 0 is {offset}; the IAB element \
+                         starts with a {}-byte key and length, which ST 2067-201:2026 §5.7.2 \
+                         counts in the Stream Offset.",
+                        first.kl
+                    ),
+                ));
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const E19: St2067_201Edition = St2067_201Edition::V2019;
+    const E26: St2067_201Edition = St2067_201Edition::V2026;
+
+    fn regxml(descriptor: &str, items: &str, label: &str, data_def: &str) -> String {
+        format!(
+            r#"<r1:Preface><r2:ContentStorageObject><r1:ContentStorage><r2:Packages>
+          <r1:SourcePackage><r2:PackageTracks><r1:TimelineTrack><r2:TrackID>2</r2:TrackID>
+            <r2:EditRate>24/1</r2:EditRate><r2:TrackSegment><r1:Sequence>
+            <r2:ComponentDataDefinition>{data_def}</r2:ComponentDataDefinition></r1:Sequence>
+            </r2:TrackSegment></r1:TimelineTrack></r2:PackageTracks>
+          <r2:EssenceDescription><r1:{descriptor}>
+            <r2:LinkedTrackID>2</r2:LinkedTrackID>{items}
+            <r2:SubDescriptors><r1:IABSoundfieldLabelSubDescriptor>{label}</r1:IABSoundfieldLabelSubDescriptor></r2:SubDescriptors>
+          </r1:{descriptor}></r2:EssenceDescription></r1:SourcePackage>
+        </r2:Packages></r1:ContentStorage></r2:ContentStorageObject></r1:Preface>"#
+        )
+    }
+
+    const ITEMS: &str = "<r2:SampleRate>24/1</r2:SampleRate>\
+        <r2:ReferenceImageEditRate>24/1</r2:ReferenceImageEditRate>\
+        <r2:ReferenceAudioAlignmentLevel>-20</r2:ReferenceAudioAlignmentLevel>";
+    const LABEL_2019: &str = "<r2:MCAAudioContentKind>PRM</r2:MCAAudioContentKind>\
+        <r2:MCAAudioElementKind>FCMP</r2:MCAAudioElementKind>\
+        <r2:MCATitle>T</r2:MCATitle><r2:MCATitleVersion>V</r2:MCATitleVersion>";
+    const LABEL_2026: &str =
+        "<r2:MCATitle>T</r2:MCATitle><r2:MCATitleVersion>V</r2:MCATitleVersion>\
+        <r2:MCAContent>PRM</r2:MCAContent><r2:MCAUseClass>FCMP</r2:MCAUseClass>";
+
+    fn names(issues: &[ValidationIssue]) -> Vec<&str> {
+        issues
+            .iter()
+            .map(|i| i.code.rsplit('/').next().unwrap())
+            .collect()
+    }
+
+    fn check(xml: &str, ed: St2067_201Edition) -> Vec<ValidationIssue> {
+        check_iab_track_file(xml, Path::new("/iab.mxf"), ed)
+    }
+
+    #[test]
+    fn a_conformant_header_passes() {
+        let x = regxml(
+            "IABEssenceDescriptor",
+            ITEMS,
+            LABEL_2019,
+            SOUND_ESSENCE_TRACK,
+        );
+        assert!(check(&x, E19).is_empty());
+        let x = regxml(
+            "IABEssenceDescriptor",
+            ITEMS,
+            LABEL_2026,
+            SOUND_ESSENCE_TRACK,
+        );
+        assert!(check(&x, E26).is_empty());
+    }
+
+    #[test]
+    fn track_kind_and_rate_are_checked() {
+        let data = "urn:smpte:ul:060e2b34.04010101.01030202.03000000";
+        let x = regxml("IABEssenceDescriptor", ITEMS, LABEL_2019, data);
+        let found = check(&x, E19);
+        assert_eq!(names(&found), ["EssenceTrackNotSound"]);
+        assert!(found[0].code.starts_with("ST2067-201:2019:5.4/"));
+        let items = ITEMS.replace("<r2:SampleRate>24/1", "<r2:SampleRate>48/1");
+        let x = regxml(
+            "IABEssenceDescriptor",
+            &items,
+            LABEL_2019,
+            SOUND_ESSENCE_TRACK,
+        );
+        assert_eq!(
+            names(&check(&x, E19)),
+            ["EssenceTrackEditRateNotSampleRate"]
+        );
+    }
+
+    #[test]
+    fn recommended_items_follow_the_edition() {
+        let items = "<r2:SampleRate>24/1</r2:SampleRate>";
+        let x = regxml(
+            "IABEssenceDescriptor",
+            items,
+            LABEL_2019,
+            SOUND_ESSENCE_TRACK,
+        );
+        let found = check(&x, E26);
+        assert_eq!(
+            names(&found),
+            ["ReferenceItemMissing", "SoundfieldLabelItemMissing"]
+        );
+        assert!(found
+            .iter()
+            .all(|i| i.severity == crate::diagnostics::Severity::Warning));
+        // The 2026 label lacks the 2019 items.
+        let x = regxml(
+            "IABEssenceDescriptor",
+            ITEMS,
+            LABEL_2026,
+            SOUND_ESSENCE_TRACK,
+        );
+        assert_eq!(names(&check(&x, E19)), ["SoundfieldLabelItemMissing"]);
+    }
+
+    #[test]
+    fn mca_content_and_use_class_values_are_checked_in_2026_only() {
+        let label = LABEL_2026
+            .replace(">PRM<", ">Main<")
+            .replace(">FCMP<", ">FULL<");
+        let x = regxml("IABEssenceDescriptor", ITEMS, &label, SOUND_ESSENCE_TRACK);
+        assert_eq!(
+            names(&check(&x, E26)),
+            ["MCAContentInvalid", "MCAUseClassInvalid"]
+        );
+        let private = LABEL_2026.replace(">PRM<", ">x-abcd<");
+        let x = regxml("IABEssenceDescriptor", ITEMS, &private, SOUND_ESSENCE_TRACK);
+        assert!(check(&x, E26).is_empty());
+        let label19 = format!("{LABEL_2019}<r2:MCAContent>Main</r2:MCAContent>");
+        let x = regxml("IABEssenceDescriptor", ITEMS, &label19, SOUND_ESSENCE_TRACK);
+        assert!(check(&x, E19).is_empty());
+    }
+
+    #[test]
+    fn a_multiple_descriptor_is_not_a_single_iab_descriptor() {
+        let x = regxml("MultipleDescriptor", ITEMS, LABEL_2019, SOUND_ESSENCE_TRACK).replace(
+            "<r1:SourcePackage>",
+            "<r1:SourcePackage><r2:X>IABEssenceDescriptor</r2:X>",
+        );
+        assert_eq!(names(&check(&x, E19)), ["DescriptorNotSingle"]);
+    }
+
+    fn klv(key: [u8; 16], kl: u64) -> EssenceKlv {
+        EssenceKlv {
+            key,
+            value_at: kl,
+            kl,
+            len: 100,
+        }
+    }
+
+    const IAB: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x01, 0x02, 0x01, 0x05, 0x0d, 0x01, 0x03, 0x01, 0x16, 0x01, 0x0d,
+        0x01,
+    ];
+    const PCM: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x01, 0x02, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x16, 0x01, 0x01,
+        0x01,
+    ];
+
+    fn essence(
+        klvs: &[EssenceKlv],
+        index: &IndexSummary,
+        ed: St2067_201Edition,
+    ) -> Vec<ValidationIssue> {
+        check_iab_essence(
+            Some("24/1"),
+            Some(index),
+            Some(klvs),
+            Path::new("/iab.mxf"),
+            ed,
+        )
+    }
+
+    #[test]
+    fn the_essence_is_one_iab_element() {
+        let index = IndexSummary {
+            rates: vec![(24, 1)],
+            first_offset: Some(20),
+            ..Default::default()
+        };
+        assert!(essence(&[klv(IAB, 20)], &index, E26).is_empty());
+        assert_eq!(
+            names(&essence(&[klv(PCM, 20)], &index, E19)),
+            ["EssenceElementInvalid"]
+        );
+        assert_eq!(
+            names(&essence(&[klv(IAB, 20), klv(IAB, 20)], &index, E19)),
+            ["EssenceElementInvalid"]
+        );
+        assert!(check_iab_essence(Some("24/1"), None, None, Path::new("/a"), E19).is_empty());
+    }
+
+    #[test]
+    fn index_rate_and_stream_offset() {
+        let index = IndexSummary {
+            rates: vec![(48000, 1)],
+            first_offset: Some(0),
+            ..Default::default()
+        };
+        assert_eq!(
+            names(&essence(&[klv(IAB, 20)], &index, E19)),
+            ["IndexEditRateMismatch"]
+        );
+        assert_eq!(
+            names(&essence(&[klv(IAB, 20)], &index, E26)),
+            ["IndexEditRateMismatch", "IndexStreamOffsetWithoutKL"]
+        );
+    }
+}

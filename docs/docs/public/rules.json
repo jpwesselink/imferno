@@ -5429,6 +5429,48 @@
               "code": "ST2067-201:2019:6.2.1/EssenceNotHomogeneous",
               "defaultSeverity": "error",
               "description": "BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.4/EssenceTrackNotSound",
+              "defaultSeverity": "error",
+              "description": "The Essence Track referencing the Immersive Audio Bitstream shall be a Sound Essence Track (§5.4): the Data Definition of its Sequence is not the Sound Essence Track label."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.4/EssenceTrackEditRateNotSampleRate",
+              "defaultSeverity": "error",
+              "description": "The Edit Rate of the Essence Track of an IAB Track File shall equal the Sample Rate of its IAB Essence Descriptor (§5.4)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.5/EssenceElementInvalid",
+              "defaultSeverity": "error",
+              "description": "The Immersive Audio Bitstream shall be contained in a single Sound Element whose Essence Element Key is IMF_IABEssenceClipWrappedElement, urn:smpte:ul:060E2B34.01020101.0D010301.16cc0Dnn (§5.5): the essence holds another element, or more than one."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.7/IndexEditRateMismatch",
+              "defaultSeverity": "error",
+              "description": "The Index Edit Rate of the index table segments of an IAB Track File shall equal the Edit Rate of its Essence Track (§5.7; 2026: §5.7.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.9/DescriptorNotSingle",
+              "defaultSeverity": "error",
+              "description": "A single IAB Essence Descriptor shall be associated with the Essence Track (§5.9): the top-level File Package describes its essence with another descriptor, a Multiple Descriptor, or more than one IAB Essence Descriptor."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.9/ReferenceItemMissing",
+              "defaultSeverity": "warn",
+              "description": "The Reference Image Edit Rate and Reference Audio Alignment Level items (ST 2067-2 Annex F.1.2 and F.1.3; 2020: E.2 and E.3) should be present in the IAB Essence Descriptor (§5.9): one of them is absent."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2019:5.10.3/SoundfieldLabelItemMissing",
+              "defaultSeverity": "warn",
+              "description": "The items Table 4.7 (2026: Table 7) says should be present in the IAB Soundfield Label SubDescriptor (§5.10.3): 2019 and 2021 MCA Audio Content Kind, MCA Audio Element Kind, MCA Title and MCA Title Version; 2026 MCA Title, MCA Title Version, MCA Content and MCA Use Class. One of them is absent."
             }
           ],
           "title": "2019"
@@ -5596,6 +5638,48 @@
               "code": "ST2067-201:2021:6.2.1/EssenceNotHomogeneous",
               "defaultSeverity": "error",
               "description": "BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.4/EssenceTrackNotSound",
+              "defaultSeverity": "error",
+              "description": "The Essence Track referencing the Immersive Audio Bitstream shall be a Sound Essence Track (§5.4): the Data Definition of its Sequence is not the Sound Essence Track label."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.4/EssenceTrackEditRateNotSampleRate",
+              "defaultSeverity": "error",
+              "description": "The Edit Rate of the Essence Track of an IAB Track File shall equal the Sample Rate of its IAB Essence Descriptor (§5.4)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.5/EssenceElementInvalid",
+              "defaultSeverity": "error",
+              "description": "The Immersive Audio Bitstream shall be contained in a single Sound Element whose Essence Element Key is IMF_IABEssenceClipWrappedElement, urn:smpte:ul:060E2B34.01020101.0D010301.16cc0Dnn (§5.5): the essence holds another element, or more than one."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.7/IndexEditRateMismatch",
+              "defaultSeverity": "error",
+              "description": "The Index Edit Rate of the index table segments of an IAB Track File shall equal the Edit Rate of its Essence Track (§5.7; 2026: §5.7.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.9/DescriptorNotSingle",
+              "defaultSeverity": "error",
+              "description": "A single IAB Essence Descriptor shall be associated with the Essence Track (§5.9): the top-level File Package describes its essence with another descriptor, a Multiple Descriptor, or more than one IAB Essence Descriptor."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.9/ReferenceItemMissing",
+              "defaultSeverity": "warn",
+              "description": "The Reference Image Edit Rate and Reference Audio Alignment Level items (ST 2067-2 Annex F.1.2 and F.1.3; 2020: E.2 and E.3) should be present in the IAB Essence Descriptor (§5.9): one of them is absent."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2021:5.10.3/SoundfieldLabelItemMissing",
+              "defaultSeverity": "warn",
+              "description": "The items Table 4.7 (2026: Table 7) says should be present in the IAB Soundfield Label SubDescriptor (§5.10.3): 2019 and 2021 MCA Audio Content Kind, MCA Audio Element Kind, MCA Title and MCA Title Version; 2026 MCA Title, MCA Title Version, MCA Content and MCA Use Class. One of them is absent."
             }
           ],
           "title": "2021"
@@ -5769,6 +5853,66 @@
               "code": "ST2067-201:2026:6.2.2/EssenceNotHomogeneous",
               "defaultSeverity": "error",
               "description": "BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.4/EssenceTrackNotSound",
+              "defaultSeverity": "error",
+              "description": "The Essence Track referencing the Immersive Audio Bitstream shall be a Sound Essence Track (§5.4): the Data Definition of its Sequence is not the Sound Essence Track label."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.4/EssenceTrackEditRateNotSampleRate",
+              "defaultSeverity": "error",
+              "description": "The Edit Rate of the Essence Track of an IAB Track File shall equal the Sample Rate of its IAB Essence Descriptor (§5.4)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.5/EssenceElementInvalid",
+              "defaultSeverity": "error",
+              "description": "The Immersive Audio Bitstream shall be contained in a single Sound Element whose Essence Element Key is IMF_IABEssenceClipWrappedElement, urn:smpte:ul:060E2B34.01020101.0D010301.16cc0Dnn (§5.5): the essence holds another element, or more than one."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.7.1/IndexEditRateMismatch",
+              "defaultSeverity": "error",
+              "description": "The Index Edit Rate of the index table segments of an IAB Track File shall equal the Edit Rate of its Essence Track (§5.7; 2026: §5.7.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.7.2/IndexStreamOffsetWithoutKL",
+              "defaultSeverity": "error",
+              "description": "Each Index Entry shall mark the start of an Edit Unit including the Key and Length at the start of the Essence Container (§5.7.2): the Stream Offset of edit unit 0 is not the size of that Key and Length."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.9/DescriptorNotSingle",
+              "defaultSeverity": "error",
+              "description": "A single IAB Essence Descriptor shall be associated with the Essence Track (§5.9): the top-level File Package describes its essence with another descriptor, a Multiple Descriptor, or more than one IAB Essence Descriptor."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.9/ReferenceItemMissing",
+              "defaultSeverity": "warn",
+              "description": "The Reference Image Edit Rate and Reference Audio Alignment Level items (ST 2067-2 Annex F.1.2 and F.1.3; 2020: E.2 and E.3) should be present in the IAB Essence Descriptor (§5.9): one of them is absent."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing",
+              "defaultSeverity": "warn",
+              "description": "The items Table 4.7 (2026: Table 7) says should be present in the IAB Soundfield Label SubDescriptor (§5.10.3): 2019 and 2021 MCA Audio Content Kind, MCA Audio Element Kind, MCA Title and MCA Title Version; 2026 MCA Title, MCA Title Version, MCA Content and MCA Use Class. One of them is absent."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.10.3/MCAContentInvalid",
+              "defaultSeverity": "error",
+              "description": "If present, MCA Content shall be set according to ST 377-41:2023 §5.4 (§5.10.3 Table 7): a symbol of its Table 2, or x- followed by a private tag of 1 to 4 characters."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-201:2026:5.10.3/MCAUseClassInvalid",
+              "defaultSeverity": "error",
+              "description": "If present, MCA Use Class shall be set according to ST 377-41:2023 §5.5 (§5.10.3 Table 7): one of FCMP, ICMP, SMPL and SING (Table 3)."
             }
           ],
           "title": "2026"
@@ -5833,6 +5977,36 @@
               "code": "ST2067-202:2023:9.1/EssenceContainerInvalid",
               "defaultSeverity": "error",
               "description": "The Essence Container UL of an ISXD Track File, as carried in its Essence Descriptor (ContainerFormat), shall be the Frame Wrapped ISXD Container UL, urn:smpte:ul:060e2b34.04010105.0e090607.01010103 (§9.1 Table 3)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-202:2023:8.1/DataElementKeyInvalid",
+              "defaultSeverity": "error",
+              "description": "Each data frame of an ISXD Track File shall be KLV-wrapped with the Frame Wrapped ISXD Data key, urn:smpte:ul:060e2b34.01020105.0e090502.01kk01nn (§8.1 Table 2), and only Data Elements are carried: an element in the essence has another key."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-202:2023:7.4/DataItemNotSingleElement",
+              "defaultSeverity": "error",
+              "description": "Each Data Item of an ISXD Track File shall contain only a single Data Element (§7.4): the element count (byte 14, kk) of an ISXD data key is not 1."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-202:2023:5.3/DocumentNotXml",
+              "defaultSeverity": "error",
+              "description": "Each frame-wrapped data item of an ISXD Track File shall contain a Constrained XML Document (§5.3): the value of a data element is not a well-formed XML document."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-202:2023:5.3/DocumentRootNotIdentical",
+              "defaultSeverity": "error",
+              "description": "All XML documents of the ISXD stream of a Track File shall have identical root element name and namespace name (§5.3)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-202:2023:8.3/DocumentNamespaceMismatch",
+              "defaultSeverity": "error",
+              "description": "The XML documents of an ISXD Track File shall be encoded with a default namespace name equal to the NamespaceURI of the ISXDDataEssenceDescriptor (§8.3): the root element of a document is not in the default namespace, or that namespace differs from NamespaceURI."
             }
           ],
           "title": "2023"
@@ -5951,6 +6125,18 @@
               "code": "ST2067-203:2023:5.5.1/TrackFileReferenceItemMissing",
               "defaultSeverity": "warn",
               "description": "The Reference Audio Alignment Level and Reference Image Edit Rate items (ST 2067-2:2020 Annex E.3 and E.2) should be present in the MGA Sound Essence Descriptor (§5.5.1 Table 1): one of them is absent."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.5.1/TrackFileElectrospatialFormulation",
+              "defaultSeverity": "error",
+              "description": "If present, the Electro-Spatial Formulation item of the MGA Sound Essence Descriptor shall be 15, multi-channel mode default (§5.5.1 Table 1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-203:2023:5.2/IndexTableRandomAccess",
+              "defaultSeverity": "error",
+              "description": "The Index Table shall be present and the Random Access flag of the Index Entry Array shall be 1 for all Edit Units (§5.2): the Track File has no index table segment, a segment without an Index Entry Array, or an Index Entry whose Random Access flag is 0."
             },
             {
               "category": "Audio",

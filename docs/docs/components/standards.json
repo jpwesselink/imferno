@@ -100,24 +100,86 @@
     "title": "Interoperable Master Format — Application #5 ACES"
   },
   {
+    "coverage": [
+      {
+        "checkable": 37,
+        "checked": 19,
+        "edition": "2019",
+        "link": "reference/requirements/st2067-201#2019",
+        "notApplicable": 7,
+        "notChecked": 18,
+        "notMachineCheckable": 3
+      },
+      {
+        "checkable": 36,
+        "checked": 18,
+        "edition": "2021",
+        "link": "reference/requirements/st2067-201#2021",
+        "notApplicable": 8,
+        "notChecked": 18,
+        "notMachineCheckable": 3
+      },
+      {
+        "checkable": 41,
+        "checked": 19,
+        "edition": "2026",
+        "link": "reference/requirements/st2067-201#2026",
+        "notApplicable": 7,
+        "notChecked": 22,
+        "notMachineCheckable": 3
+      }
+    ],
     "doc": "ST 2067-201",
     "editions": "2019, 2021, 2026",
     "status": "Partial",
     "title": "Interoperable Master Format — Immersive Audio Bitstream Level 0 Plug-in"
   },
   {
+    "coverage": [
+      {
+        "checkable": 30,
+        "checked": 16,
+        "edition": "2023",
+        "link": "reference/requirements/st2067-202#2023",
+        "notApplicable": 6,
+        "notChecked": 14,
+        "notMachineCheckable": 0
+      }
+    ],
     "doc": "ST 2067-202",
     "editions": "2023",
     "status": "Partial",
     "title": "Interoperable Master Format — Isochronous Stream of XML Documents (ISXD) Plug-in"
   },
   {
+    "coverage": [
+      {
+        "checkable": 54,
+        "checked": 31,
+        "edition": "2023",
+        "link": "reference/requirements/st2067-203#2023",
+        "notApplicable": 15,
+        "notChecked": 23,
+        "notMachineCheckable": 2
+      }
+    ],
     "doc": "ST 2067-203",
     "editions": "2023",
     "status": "Partial",
     "title": "Interoperable Master Format — Audio with Frame-based S-ADM Metadata Plug-in"
   },
   {
+    "coverage": [
+      {
+        "checkable": 39,
+        "checked": 16,
+        "edition": "2026-05",
+        "link": "reference/requirements/st2067-204#2026-05",
+        "notApplicable": 15,
+        "notChecked": 23,
+        "notMachineCheckable": 2
+      }
+    ],
     "doc": "ST 2067-204",
     "editions": "2026-05",
     "status": "Partial",

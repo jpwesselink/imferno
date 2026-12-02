@@ -190,14 +190,13 @@ mod tests {
             .replace(">Signed<", ">Changed<");
         let c = crate::cpl::parse_cpl(&xml).unwrap();
         let found = codes(&c);
-        assert!(
-            found
-                .iter()
-                .all(|c| c.starts_with("ST2067-3:")
-                    && c.ends_with(":6.1.18/SignatureDigestMismatch")),
-            "{found:?}"
-        );
-        assert_eq!(found.len(), 3);
+        assert_eq!(found.len(), 3, "{found:?}");
+        for code in &found {
+            assert!(
+                code.starts_with("ST2067-3:") && code.ends_with(":6.1.18/SignatureDigestMismatch"),
+                "{found:?}"
+            );
+        }
         // A SHA-1 digest, signed and verified, breaks the ST 2067-2 §6.9
         // form in each edition.
         let s = format!("{}{}", signer(), signature(SHA1, RSA_SHA256, &key_info()));

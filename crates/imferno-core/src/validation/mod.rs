@@ -7712,6 +7712,62 @@ mod tests {
         );
     }
 
+    /// An audio descriptor with neither AudioSampleRate nor SampleRate is
+    /// reported.
+    #[test]
+    fn audio_descriptor_without_a_sample_rate_is_reported() {
+        let cpl = cpl_with_audio(WAVEPCMDescriptor {
+            instance_id: None,
+            sample_rate: None,
+            audio_sample_rate: None,
+            channel_count: Some(2),
+            quantization_bits: Some(24),
+            linked_track_id: None,
+            reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
+            sub_descriptors: None,
+        });
+        let issues = CoreConstraints2020.validate_cpl(&cpl);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.is(&crate::catalogue::st2067_2::AudioSampleRate)),
+            "{issues:#?}"
+        );
+    }
+
+    /// A soundfield group label without an MCATagSymbol is reported.
+    #[test]
+    fn soundfield_group_without_mca_tag_symbol_is_reported() {
+        use crate::cpl::{AudioSubDescriptors, SoundfieldGroupLabelSubDescriptor};
+
+        let cpl = cpl_with_audio(WAVEPCMDescriptor {
+            instance_id: None,
+            sample_rate: None,
+            audio_sample_rate: Some(EditRate::new(48000, 1)),
+            channel_count: Some(2),
+            quantization_bits: Some(24),
+            linked_track_id: None,
+            reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
+            sub_descriptors: Some(AudioSubDescriptors {
+                soundfield_group_label_sub_descriptor: Some(SoundfieldGroupLabelSubDescriptor {
+                    mca_tag_symbol: None,
+                    mca_tag_name: Some("Standard Stereo".to_string()),
+                    mca_audio_content_kind: None,
+                    rfc5646_spoken_language: None,
+                }),
+            }),
+        });
+        let issues = CoreConstraints2020.validate_cpl(&cpl);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.is(&crate::catalogue::st2067_2::MCATagSymbol)),
+            "{issues:#?}"
+        );
+    }
+
     /// ST 2067-2 §5.3.6.6 (2013, 2016, 2020): not all channels of a
     /// soundfield group need be present in an Audio Track File, so fewer
     /// channels than the soundfield implies is not an error.

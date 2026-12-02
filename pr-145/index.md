@@ -49,12 +49,18 @@ XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via [Netflix Open Co
 
 ## Standards coverage
 
-What imferno checks, per standard. Where a number is shown, it counts the requirements of the newest edition that are checked; the [full table](/imferno/pr-145/reference/standards) says what is and is not checked.
+What imferno checks, per standard. The [full table](/imferno/pr-145/reference/standards) says what is and is not checked.
 
-| Standard | Title | Editions | Status |
+Per edition: requirements checked of those software can check from the files.
+
+-  Checked
+-  Not checked yet: software could check it
+-  Not machine-checkable, e.g. what free text means (n/m)
+
+| Standard | Title | Editions | Coverage |
 | --- | --- | --- | --- |
-| ST 2067-2 | Core Constraints | 2013, 2016, 2020 | 76 / 130 |
-| ST 2067-3 | Composition Playlist | 2013, 2016, 2020 | 40 / 71 |
+| ST 2067-2 | Core Constraints | [201365 / 95 +10 n/m](/imferno/pr-145/reference/requirements/st2067-2#2013)[201686 / 123 +10 n/m](/imferno/pr-145/reference/requirements/st2067-2#2016)[202086 / 121 +10 n/m](/imferno/pr-145/reference/requirements/st2067-2#2020) |
+| ST 2067-3 | Composition Playlist | [201336 / 47 +21 n/m](/imferno/pr-145/reference/requirements/st2067-3#2013)[201638 / 48 +21 n/m](/imferno/pr-145/reference/requirements/st2067-3#2016)[202040 / 49 +22 n/m](/imferno/pr-145/reference/requirements/st2067-3#2020) |
 | ST 2067-5 | Essence Component | 2013, 2020 | Partial |
 | ST 2067-9 | Sidecar Composition Map | 2018 | Partial |
 | ST 2067-20 | Application #2 | 2013, 2016 | Partial |
@@ -68,8 +74,9 @@ What imferno checks, per standard. Where a number is shown, it counts the requir
 | ST 2067-101 | Output Profile List — Common Image Definitions and Macros | 2014, 2018 | Partial |
 | ST 2067-102 | Common Image Pixel Color Schemes | 2014, 2017, 2022 | Partial |
 | ST 2067-103 | Output Profile List — Common Audio Definition and Macros | 2014, 2021 | Partial |
-| ST 429-9 | D-Cinema Packaging — Asset Mapping and File Segmentation | 2014 | 18 / 21 |
-| ST 429-8 | D-Cinema Packaging — Packing List | 2007 | 25 / 30 |
+| ST 429-9 | D-Cinema Packaging — Asset Mapping and File Segmentation | [201418 / 21](/imferno/pr-145/reference/requirements/st429-9#2014) |
+| ST 429-8 | D-Cinema Packaging — Packing List | [200725 / 26 +4 n/m](/imferno/pr-145/reference/requirements/st429-8#2007) |
+| ST 430-2 | D-Cinema Operations — Digital Certificate | 2006, 2017 | Partial |
 | ST 377-1 | Material Exchange Format (MXF) — File Format Specification | 2011, 2019 | Partial |
 | ST 377-4 | MXF Multichannel Audio Labeling Framework | 2012, 2021 | Partial |
 | ST 377-41 | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | — | Not checked |

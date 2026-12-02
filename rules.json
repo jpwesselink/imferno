@@ -1,5 +1,5 @@
 {
     "ST2067-3:2016/SegmentDuration": "info",
     "ST2067-2/FileNotFound": "off",
-    "DigitalSignature": "off"
+    "SignatureIssuerName": "off"
 }

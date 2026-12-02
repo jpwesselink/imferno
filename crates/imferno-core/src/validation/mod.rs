@@ -1528,8 +1528,8 @@ fn validate_core_structure(
     // Segment track duration consistency
     validate_segment_track_durations(cpl, cpl_ed, issues);
 
-    // Digital Signatures (ST 2067-2 §6.9)
-    validate_digital_signature_notice(cpl, spec_ed, issues);
+    // Digital Signature (ST 2067-2 §6.9, ST 2067-3 §6.1.17, §6.1.18)
+    issues.extend(crate::cpl::signature::issues(cpl, spec_ed, cpl_ed));
 
     // ST 2067-3 §6.1.10.1: Every EssenceDescriptor must be referenced by at least one Resource.
     // Applies to all spec versions (no-op when EDL is absent).
@@ -3219,32 +3219,6 @@ fn validate_segment_track_durations(
                 );
             }
         }
-    }
-}
-
-/// ST 2067-2 §6.9 (2013, 2016 and 2020): Digital signature notice.
-///
-/// Every edition constrains the Signature element of a CPL in §6.9, but the
-/// signature is not verified here. A CPL that carries a Signature gets an
-/// info-level notice saying so; an unsigned CPL has nothing to verify. The
-/// package validator collapses the notices to one per package.
-fn validate_digital_signature_notice(
-    cpl: &CompositionPlaylist,
-    spec_ed: St2067_2Edition,
-    issues: &mut Vec<ValidationIssue>,
-) {
-    if cpl.has_signature {
-        issues.push(
-            ValidationIssue::from_rule(
-                &st2067_2::DigitalSignature,
-                spec_ed,
-                "Skipped the CPL's digital signature: imferno does not verify signatures.",
-            )
-            .with_detail(
-                "The CPL carries a Signature (ST 2067-2 §6.9); imferno does not verify signatures.",
-            )
-            .with_location(Location::new().with_cpl(cpl.id)),
-        );
     }
 }
 
@@ -6469,40 +6443,6 @@ mod tests {
                 "{}: only the unreferenced descriptor is dangling: {dangling:#?}",
                 edition.spec_id(),
             );
-        }
-    }
-
-    /// ST 2067-2 §6.9 (2013, 2016 and 2020) constrains the Signature element
-    /// of a CPL. imferno does not verify signatures, and says so, but only
-    /// for a CPL that carries a Signature: there is nothing to verify in an
-    /// unsigned CPL.
-    /// https://github.com/jpwesselink/imferno/issues/87
-    #[test]
-    fn digital_signature_notice_only_for_signed_cpls() {
-        for edition in [
-            &CoreConstraints2013 as &dyn ConstraintsValidator,
-            &CoreConstraints2016,
-            &CoreConstraints2020,
-        ] {
-            let mut cpl = minimal_cpl();
-            let notices = |cpl: &CompositionPlaylist| {
-                edition
-                    .validate_cpl(cpl)
-                    .into_iter()
-                    .filter(|i| i.code.ends_with("/DigitalSignature"))
-                    .collect::<Vec<_>>()
-            };
-            assert!(notices(&cpl).is_empty(), "{}: unsigned", edition.spec_id());
-            cpl.has_signature = true;
-            let found = notices(&cpl);
-            assert_eq!(found.len(), 1, "{}: {found:#?}", edition.spec_id());
-            assert!(
-                found[0].code.ends_with(":6.9/DigitalSignature"),
-                "{}: {}",
-                edition.spec_id(),
-                found[0].code
-            );
-            assert_eq!(found[0].severity, Severity::Info);
         }
     }
 
@@ -9860,23 +9800,6 @@ mod tests {
         }
     }
 
-    /// A signed CPL in the 2013 namespace gets the notice too: ST 2067-2:2013
-    /// §6.9 already constrains the CPL Signature element.
-    #[test]
-    fn core_emits_digital_signature_notice_for_signed_2013_cpl() {
-        let mut cpl = minimal_cpl();
-        cpl.namespace = CplNamespace::Smpte2067_3_2013;
-        cpl.has_signature = true;
-        let issues = CoreConstraints2013.validate_cpl(&cpl);
-        assert!(
-            issues
-                .iter()
-                .any(|i| i.code == "ST2067-2:2013:6.9/DigitalSignature"
-                    && i.severity == Severity::Info),
-            "{issues:#?}",
-        );
-    }
-
     // ═════════════════════════════════════════════════════════════════════════
     // Normative-claim gap closure: CDCI Table 8
     // ═════════════════════════════════════════════════════════════════════════
@@ -11384,7 +11307,10 @@ mod tests {
             codes_of(App2E2014.validate_cpl(&cpl)),
             vec![
                 "ST2067-20:2013:6.1.2/J2KRequired",
-                "ST2067-20:2013:6.1.2.1.1/StoredF2Offset"
+                "ST2067-20:2013:6.1.2.1.1/StoredF2Offset",
+                // 4096x3112 at 12 bit and 48 frames per second fits neither
+                // ST 2067-20 Table 2 nor ST 2067-21:2014 Table 2.
+                "ST2067-20:2013:5.1.2/ImageCharacteristics"
             ]
         );
     }

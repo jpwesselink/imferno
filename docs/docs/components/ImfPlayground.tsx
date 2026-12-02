@@ -23,9 +23,20 @@ import { filesFromDataTransfer, filesFromList, selectPackageFiles, type PickedFi
 
 // ─── sample packages (docs/public/samples/<id>/) ─────────────────────────────
 
-const SAMPLES: Array<{ id: string; label: string; year: string; tags: string[] }> = [
-    { id: 'sol-levante', label: 'Sol Levante', year: '2020', tags: ['UHD', '24 fps', 'Dolby Vision', '2× JA audio'] },
-    { id: 'meridian', label: 'Meridian', year: '2016', tags: ['UHD', '59.94 fps', '5.1 audio', 'Timed text'] },
+// `specs`: the standards and editions each document of the sample declares
+// (namespaces and ApplicationIdentification), checked against the files in
+// docs/docs/public/samples/<id>/.
+const SAMPLES: Array<{ id: string; label: string; year: string; tags: string[]; specs: string[] }> = [
+    {
+        id: 'sol-levante', label: 'Sol Levante', year: '2020',
+        tags: ['UHD', '24 fps', 'Dolby Vision', '2× JA audio'],
+        specs: ['App #2E ST 2067-21:2016', 'CPL ST 2067-3:2013', 'PKL ST 2067-2:2016', 'Asset Map ST 429-9', 'OPL ST 2067-100:2014'],
+    },
+    {
+        id: 'meridian', label: 'Meridian', year: '2016',
+        tags: ['UHD', '59.94 fps', '5.1 audio', 'Timed text'],
+        specs: ['App #2E ST 2067-21:2016', 'CPL ST 2067-3:2013', 'PKL ST 429-8:2007', 'Asset Map ST 429-9', 'OPL ST 2067-100:2014', 'Macros ST 2067-101/-102/-103:2014'],
+    },
 ];
 
 interface SampleIndex {
@@ -587,7 +598,7 @@ export default function ImfPlayground() {
                             Drop an IMF package folder here
                         </p>
                         <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: 0 }}>
-                            or click to choose its files (ASSETMAP.xml, the PKL and the CPLs, with their original names) · or{' '}
+                            or click to choose its files · or{' '}
                             <button
                                 type="button"
                                 onClick={(e) => {
@@ -609,7 +620,10 @@ export default function ImfPlayground() {
                             </button>
                         </p>
                         <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: '4px 0 0' }}>
-                            Only the XML files are checked, in your browser. MXF files are skipped. Max 2 MB per file.
+                            Needed: ASSETMAP.xml, the Packing List(s) and the CPLs they list, with their original names. VOLINDEX.xml, OPLs and SCMs are optional.
+                        </p>
+                        <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: '2px 0 0' }}>
+                            Only the XML is checked, in your browser; MXF files are skipped. Max 2 MB per file.
                         </p>
                     </>
                 )}
@@ -621,7 +635,7 @@ export default function ImfPlayground() {
                     Or try a public package
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {SAMPLES.map(({ id, label, year, tags }) => {
+                    {SAMPLES.map(({ id, label, year, tags, specs }) => {
                         const isLoading = loadingSample === id;
                         const isLoaded = sample?.id === id && !isLoading;
                         return (
@@ -649,6 +663,11 @@ export default function ImfPlayground() {
                                     <span className="mt-1 flex flex-wrap gap-1">
                                         {tags.map(t => (
                                             <span key={t} className="inline-flex items-center px-1.5 rounded-md text-[10px] font-medium leading-[18px] bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">{t}</span>
+                                        ))}
+                                    </span>
+                                    <span className="mt-1 flex flex-wrap gap-1" aria-label="Standards this package declares">
+                                        {specs.map(t => (
+                                            <span key={t} className="inline-flex items-center px-1.5 rounded-md text-[10px] font-medium leading-[18px] border border-amber-600/30 text-amber-700 dark:text-amber-500">{t}</span>
                                         ))}
                                     </span>
                                 </span>

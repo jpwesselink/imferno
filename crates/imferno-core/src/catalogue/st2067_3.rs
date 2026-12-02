@@ -634,8 +634,50 @@ pub static KeyIdMissing: Rule<E> = Rule {
 
 const KEY_ID: &str = "A Track File is taken to be encrypted when the Essence Containers batch of its header partition pack holds the MXF-GC Frame-wrapped Encrypted Data label (urn:smpte:ul:060e2b34.04010107.0d010301.020b0100, any version byte). Encryption that the header does not declare is not seen; Track Files that are not in the package are not read.";
 
+/// The digest of the CPL, without its Signature, differs from the DigestValue of the Signature: the CPL was changed after it was signed, so the signature does not apply to the entire CPL (§6.1.18).
+pub static SignatureDigestMismatch: Rule<E> = Rule {
+    name: "SignatureDigestMismatch",
+    category: Category::Security,
+    description: "The digest of the CPL, without its Signature, differs from the DigestValue of the Signature: the CPL was changed after it was signed, so the signature does not apply to the entire CPL (§6.1.18).",
+    example: Some("<Annotation> edited after signing: DigestValue 545I… but the document digests to 8Kd2…"),
+    editions: &[
+        checked(E::V2013, "6.1.18", Shall).interpret("The signature is verified as W3C XML Signature core validation specifies: Canonical XML 1.0 of the document without its Signature (the enveloped-signature transform) digested with the DigestMethod, and the SignatureValue checked with the RSA key of the signer's certificate in KeyInfo. Digests SHA-1 and SHA-256 and signature methods RSA-SHA256 and RSA-SHA1 are verified; a signature with another algorithm, or one whose certificates cannot be read, is not verified (imferno/SignatureNotValidated).", None),
+        checked(E::V2016, "6.1.18", Shall).interpret("The signature is verified as W3C XML Signature core validation specifies: Canonical XML 1.0 of the document without its Signature (the enveloped-signature transform) digested with the DigestMethod, and the SignatureValue checked with the RSA key of the signer's certificate in KeyInfo. Digests SHA-1 and SHA-256 and signature methods RSA-SHA256 and RSA-SHA1 are verified; a signature with another algorithm, or one whose certificates cannot be read, is not verified (imferno/SignatureNotValidated).", None),
+        checked(E::V2020, "6.1.18", Shall).interpret("The signature is verified as W3C XML Signature core validation specifies: Canonical XML 1.0 of the document without its Signature (the enveloped-signature transform) digested with the DigestMethod, and the SignatureValue checked with the RSA key of the signer's certificate in KeyInfo. Digests SHA-1 and SHA-256 and signature methods RSA-SHA256 and RSA-SHA1 are verified; a signature with another algorithm, or one whose certificates cannot be read, is not verified (imferno/SignatureNotValidated).", None),
+    ],
+};
+
+/// The SignatureValue of the CPL does not verify with the key of the signer's certificate: the signature does not authenticate the CPL (§6.1.18).
+pub static SignatureValueInvalid: Rule<E> = Rule {
+    name: "SignatureValueInvalid",
+    category: Category::Security,
+    description: "The SignatureValue of the CPL does not verify with the key of the signer's certificate: the signature does not authenticate the CPL (§6.1.18).",
+    example: Some("SignatureValue made with another key than the one of the certificate in KeyInfo"),
+    editions: &[
+        checked(E::V2013, "6.1.18", Shall).interpret("The signature is verified as W3C XML Signature core validation specifies: Canonical XML 1.0 of the document without its Signature (the enveloped-signature transform) digested with the DigestMethod, and the SignatureValue checked with the RSA key of the signer's certificate in KeyInfo. Digests SHA-1 and SHA-256 and signature methods RSA-SHA256 and RSA-SHA1 are verified; a signature with another algorithm, or one whose certificates cannot be read, is not verified (imferno/SignatureNotValidated).", None),
+        checked(E::V2016, "6.1.18", Shall).interpret("The signature is verified as W3C XML Signature core validation specifies: Canonical XML 1.0 of the document without its Signature (the enveloped-signature transform) digested with the DigestMethod, and the SignatureValue checked with the RSA key of the signer's certificate in KeyInfo. Digests SHA-1 and SHA-256 and signature methods RSA-SHA256 and RSA-SHA1 are verified; a signature with another algorithm, or one whose certificates cannot be read, is not verified (imferno/SignatureNotValidated).", None),
+        checked(E::V2020, "6.1.18", Shall).interpret("The signature is verified as W3C XML Signature core validation specifies: Canonical XML 1.0 of the document without its Signature (the enveloped-signature transform) digested with the DigestMethod, and the SignatureValue checked with the RSA key of the signer's certificate in KeyInfo. Digests SHA-1 and SHA-256 and signature methods RSA-SHA256 and RSA-SHA1 are verified; a signature with another algorithm, or one whose certificates cannot be read, is not verified (imferno/SignatureNotValidated).", None),
+    ],
+};
+
+/// The Signer of the CPL does not identify the entity that signed it: its X509IssuerSerial names no certificate of KeyInfo, or one whose key does not verify the signature (§6.1.17).
+pub static SignerNotSigningCertificate: Rule<E> = Rule {
+    name: "SignerNotSigningCertificate",
+    category: Category::Security,
+    description: "The Signer of the CPL does not identify the entity that signed it: its X509IssuerSerial names no certificate of KeyInfo, or one whose key does not verify the signature (§6.1.17).",
+    example: Some("<Signer> names the root certificate; the signer's certificate made the signature"),
+    editions: &[
+        checked(E::V2013, "6.1.17", Shall).interpret("The Signer's X509IssuerSerial shall name a certificate of KeyInfo, and that certificate's key shall verify the SignatureValue.", None),
+        checked(E::V2016, "6.1.17", Shall).interpret("The Signer's X509IssuerSerial shall name a certificate of KeyInfo, and that certificate's key shall verify the SignatureValue.", None),
+        checked(E::V2020, "6.1.17", Shall).interpret("The Signer's X509IssuerSerial shall name a certificate of KeyInfo, and that certificate's key shall verify the SignatureValue.", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
+    &SignatureDigestMismatch,
+    &SignatureValueInvalid,
+    &SignerNotSigningCertificate,
     &ContentTitleEmpty,
     &ResourceListEmpty,
     &ContentKindUnknown,

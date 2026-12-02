@@ -320,22 +320,6 @@ pub static SoundfieldChannelCount: Rule<E> = Rule {
     ],
 };
 
-/// The CPL carries a Signature (ST 2067-2 §6.9); signature verification is not performed.
-pub static DigitalSignature: Rule<E> = Rule {
-    name: "DigitalSignature",
-    category: Category::Security,
-    description:
-        "The CPL carries a Signature (ST 2067-2 §6.9); signature verification is not performed.",
-    example: Some(
-        "CPL declares Signer/Signature but the engine does not yet verify them (info notice)",
-    ),
-    editions: &[
-        checked(E::V2013, "6.9", Shall).severity(Severity::Info).reason("A notice that the §6.9 signature constraints are not verified, not a finding that they are violated."),
-        checked(E::V2016, "6.9", Shall).severity(Severity::Info).reason("A notice that the §6.9 signature constraints are not verified, not a finding that they are violated."),
-        checked(E::V2020, "6.9", Shall).severity(Severity::Info).reason("A notice that the §6.9 signature constraints are not verified, not a finding that they are violated."),
-    ],
-};
-
 /// EssenceDescriptorList absent although the CPL references Track Files.
 pub static EssenceDescriptorList: Rule<E> = Rule {
     name: "EssenceDescriptorList",
@@ -1543,8 +1527,148 @@ pub static AssetIdDocumentIdMismatch: Rule<E> = Rule {
     ],
 };
 
+/// The Signature of the CPL has no KeyInfo element (§6.9).
+pub static SignatureKeyInfoMissing: Rule<E> = Rule {
+    name: "SignatureKeyInfoMissing",
+    category: Category::Structure,
+    description: "The Signature of the CPL has no KeyInfo element (§6.9).",
+    example: Some("<ds:Signature><ds:SignedInfo>…</ds:SignedInfo><ds:SignatureValue>…</ds:SignatureValue></ds:Signature>"),
+    editions: &[
+        checked(E::V2013, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+        checked(E::V2016, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+        checked(E::V2020, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+    ],
+};
+
+/// The Signature of the CPL has an Object element, or a Reference whose URI attribute is not the empty string (§6.9).
+pub static SignatureNotEnveloped: Rule<E> = Rule {
+    name: "SignatureNotEnveloped",
+    category: Category::Structure,
+    description: "The Signature of the CPL has an Object element, or a Reference whose URI attribute is not the empty string (§6.9).",
+    example: Some("<ds:Reference URI=\"#cpl\">…</ds:Reference>"),
+    editions: &[
+        checked(E::V2013, "6.9", Shall).interpret("A Reference without a URI attribute does not have it set to the empty string and is reported.", None),
+        checked(E::V2016, "6.9", Shall).interpret("A Reference without a URI attribute does not have it set to the empty string and is reported.", None),
+        checked(E::V2020, "6.9", Shall).interpret("A Reference without a URI attribute does not have it set to the empty string and is reported.", None),
+    ],
+};
+
+/// A Reference of the CPL Signature does not hold exactly one DigestMethod element with the SHA-256 algorithm (http://www.w3.org/2001/04/xmlenc#sha256) (§6.9).
+pub static SignatureDigestMethod: Rule<E> = Rule {
+    name: "SignatureDigestMethod",
+    category: Category::Structure,
+    description: "A Reference of the CPL Signature does not hold exactly one DigestMethod element with the SHA-256 algorithm (http://www.w3.org/2001/04/xmlenc#sha256) (§6.9).",
+    example: Some("<ds:DigestMethod Algorithm=\"http://www.w3.org/2000/09/xmldsig#sha1\"/>"),
+    editions: &[
+        checked(E::V2013, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+        checked(E::V2016, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+        checked(E::V2020, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+    ],
+};
+
+/// A Reference of the CPL Signature does not hold exactly one Transform element with the enveloped-signature algorithm (http://www.w3.org/2000/09/xmldsig#enveloped-signature) (§6.9).
+pub static SignatureTransform: Rule<E> = Rule {
+    name: "SignatureTransform",
+    category: Category::Structure,
+    description: "A Reference of the CPL Signature does not hold exactly one Transform element with the enveloped-signature algorithm (http://www.w3.org/2000/09/xmldsig#enveloped-signature) (§6.9).",
+    example: Some("<ds:Reference URI=\"\"><ds:DigestMethod …/>…</ds:Reference>  <!-- no Transform -->"),
+    editions: &[
+        checked(E::V2013, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+        checked(E::V2016, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+        checked(E::V2020, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+    ],
+};
+
+/// The CanonicalizationMethod of the CPL Signature is not http://www.w3.org/TR/2001/REC-xml-c14n-20010315 (§6.9).
+pub static SignatureCanonicalizationMethod: Rule<E> = Rule {
+    name: "SignatureCanonicalizationMethod",
+    category: Category::Structure,
+    description: "The CanonicalizationMethod of the CPL Signature is not http://www.w3.org/TR/2001/REC-xml-c14n-20010315 (§6.9).",
+    example: Some("<ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/2001/10/xml-exc-c14n#\"/>"),
+    editions: &[
+        checked(E::V2013, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+        checked(E::V2016, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+        checked(E::V2020, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+    ],
+};
+
+/// The SignatureMethod of the CPL Signature is not http://www.w3.org/2001/04/xmldsig-more#rsa-sha256 (§6.9).
+pub static SignatureMethod: Rule<E> = Rule {
+    name: "SignatureMethod",
+    category: Category::Structure,
+    description: "The SignatureMethod of the CPL Signature is not http://www.w3.org/2001/04/xmldsig-more#rsa-sha256 (§6.9).",
+    example: Some("<ds:SignatureMethod Algorithm=\"http://www.w3.org/2000/09/xmldsig#rsa-sha1\"/>"),
+    editions: &[
+        checked(E::V2013, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+        checked(E::V2016, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+        checked(E::V2020, "6.9", Shall).interpret("Checked on the CPL's text, in every edition alike.", None),
+    ],
+};
+
+/// X.509 certificates are used, but the KeyInfo of the CPL Signature holds no X509Data element, or an X509Data element without exactly one X509IssuerSerial and one X509Certificate (§6.9).
+pub static SignatureX509Data: Rule<E> = Rule {
+    name: "SignatureX509Data",
+    category: Category::Structure,
+    description: "X.509 certificates are used, but the KeyInfo of the CPL Signature holds no X509Data element, or an X509Data element without exactly one X509IssuerSerial and one X509Certificate (§6.9).",
+    example: Some("<ds:KeyInfo><ds:X509Data><ds:X509Certificate>…</ds:X509Certificate></ds:X509Data></ds:KeyInfo>  <!-- no X509IssuerSerial -->"),
+    editions: &[
+        checked(E::V2013, "6.9", Shall).interpret("X.509 certificates are taken to be used when the Signer or the KeyInfo of the Signature holds an X509Data element.", None),
+        checked(E::V2016, "6.9", Shall).interpret("X.509 certificates are taken to be used when the Signer or the KeyInfo of the Signature holds an X509Data element.", None),
+        checked(E::V2020, "6.9", Shall).interpret("X.509 certificates are taken to be used when the Signer or the KeyInfo of the Signature holds an X509Data element.", None),
+    ],
+};
+
+/// The KeyInfo of the CPL Signature does not hold the entire certificate chain of the signer: an issuer's certificate is missing, or a certificate is not signed by the issuer certificate KeyInfo carries (§6.9).
+pub static SignatureChainIncomplete: Rule<E> = Rule {
+    name: "SignatureChainIncomplete",
+    category: Category::Security,
+    description: "The KeyInfo of the CPL Signature does not hold the entire certificate chain of the signer: an issuer's certificate is missing, or a certificate is not signed by the issuer certificate KeyInfo carries (§6.9).",
+    example: Some("<ds:KeyInfo> with the signer's certificate but not the certificate of its issuer"),
+    editions: &[
+        checked(E::V2013, "6.9", Shall).interpret("Starting from the signer's certificate, each certificate's issuer shall be among the certificates of KeyInfo and its key shall verify the certificate's signature, up to a self-signed root whose own key verifies it. Whether that root is trusted, and revocation, cannot be checked from the files.", None),
+        checked(E::V2016, "6.9", Shall).interpret("Starting from the signer's certificate, each certificate's issuer shall be among the certificates of KeyInfo and its key shall verify the certificate's signature, up to a self-signed root whose own key verifies it. Whether that root is trusted, and revocation, cannot be checked from the files.", None),
+        checked(E::V2020, "6.9", Shall).interpret("Starting from the signer's certificate, each certificate's issuer shall be among the certificates of KeyInfo and its key shall verify the certificate's signature, up to a self-signed root whose own key verifies it. Whether that root is trusted, and revocation, cannot be checked from the files.", None),
+    ],
+};
+
+/// An X509IssuerSerial in the KeyInfo of the CPL Signature does not name the X509Certificate of its X509Data: the issuer or serial number differ (§6.9).
+pub static SignatureIssuerSerialMismatch: Rule<E> = Rule {
+    name: "SignatureIssuerSerialMismatch",
+    category: Category::Security,
+    description: "An X509IssuerSerial in the KeyInfo of the CPL Signature does not name the X509Certificate of its X509Data: the issuer or serial number differ (§6.9).",
+    example: Some("<ds:X509SerialNumber>99</ds:X509SerialNumber> next to a certificate with serial number 4097"),
+    editions: &[
+        checked(E::V2013, "6.9", Shall).interpret("Each X509Data shall correspond to one certificate: its X509SerialNumber is compared with the certificate's serial number and its X509IssuerName (read as an RFC 2253 name, spaces and ASCII case ignored) with the certificate's issuer. An issuer name with an attribute type imferno has no OID for is not compared.", None),
+        checked(E::V2016, "6.9", Shall).interpret("Each X509Data shall correspond to one certificate: its X509SerialNumber is compared with the certificate's serial number and its X509IssuerName (read as an RFC 2253 name, spaces and ASCII case ignored) with the certificate's issuer. An issuer name with an attribute type imferno has no OID for is not compared.", None),
+        checked(E::V2020, "6.9", Shall).interpret("Each X509Data shall correspond to one certificate: its X509SerialNumber is compared with the certificate's serial number and its X509IssuerName (read as an RFC 2253 name, spaces and ASCII case ignored) with the certificate's issuer. An issuer name with an attribute type imferno has no OID for is not compared.", None),
+    ],
+};
+
+/// An X509IssuerName of the CPL (in the Signer or in KeyInfo) is not a distinguished name in the RFC 2253 string form (§6.9).
+pub static SignatureIssuerName: Rule<E> = Rule {
+    name: "SignatureIssuerName",
+    category: Category::Structure,
+    description: "An X509IssuerName of the CPL (in the Signer or in KeyInfo) is not a distinguished name in the RFC 2253 string form (§6.9).",
+    example: Some("<ds:X509IssuerName>CN=&lt;root&gt;</ds:X509IssuerName>"),
+    editions: &[
+        checked(E::V2013, "6.9", Shall).interpret("Read with the RFC 2253 §3 grammar and what §4 lets readers accept (spaces around separators, ';' as a separator, quoted values), and '=' or '#' inside a value without an escape, as RFC 4514 allows: a base64 dnQualifier ends in '='. Attribute type keywords are not checked against a list.", None),
+        checked(E::V2016, "6.9", Shall).interpret("Read with the RFC 2253 §3 grammar and what §4 lets readers accept (spaces around separators, ';' as a separator, quoted values), and '=' or '#' inside a value without an escape, as RFC 4514 allows: a base64 dnQualifier ends in '='. Attribute type keywords are not checked against a list.", None),
+        checked(E::V2020, "6.9", Shall).interpret("Read with the RFC 2253 §3 grammar and what §4 lets readers accept (spaces around separators, ';' as a separator, quoted values), and '=' or '#' inside a value without an escape, as RFC 4514 allows: a base64 dnQualifier ends in '='. Attribute type keywords are not checked against a list.", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
+    &SignatureKeyInfoMissing,
+    &SignatureNotEnveloped,
+    &SignatureDigestMethod,
+    &SignatureTransform,
+    &SignatureCanonicalizationMethod,
+    &SignatureMethod,
+    &SignatureX509Data,
+    &SignatureChainIncomplete,
+    &SignatureIssuerSerialMismatch,
+    &SignatureIssuerName,
     &NotImfCompositionPlaylist,
     &ApplicationCplMismatch,
     &ApplicationIdentificationMissing,
@@ -1571,7 +1695,6 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SoundfieldGroup,
     &MCATagSymbol,
     &SoundfieldChannelCount,
-    &DigitalSignature,
     &EssenceDescriptorList,
     &EssenceDescriptorContainerFormatMissing,
     &EssenceDescriptorDiffersFromTrackFile,

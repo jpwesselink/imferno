@@ -40,6 +40,11 @@ ST377-4/MCATagSymbolSyntax | 2012 | ST377-4:2012:6.3.3/MCATagSymbolSyntax | Erro
 ST377-4/MCATagSymbolSyntax | 2021 | ST377-4:2021:6.3.3/MCATagSymbolSyntax | Error | shall | verified
 ST377-4/SoundfieldGroupUnreferenced | 2012 | ST377-4:2012:5.1.2/SoundfieldGroupUnreferenced | Error | shall | verified
 ST377-4/SoundfieldGroupUnreferenced | 2021 | ST377-4:2021:5.1.2.1/SoundfieldGroupUnreferenced | Error | shall | verified
+ST429-8/SignatureDigestMismatch | 2007 | ST429-8:2007:5.10/SignatureDigestMismatch | Error | shall | verified
+ST429-8/SignatureValueInvalid | 2007 | ST429-8:2007:5.10/SignatureValueInvalid | Error | shall | verified
+ST429-8/SignatureChainIncomplete | 2007 | ST429-8:2007:5.10/SignatureChainIncomplete | Error | shall | verified
+ST429-8/SignatureIssuerSerialMismatch | 2007 | ST429-8:2007:5.10/SignatureIssuerSerialMismatch | Error | shall | verified
+ST429-8/SignerNotSigningCertificate | 2007 | ST429-8:2007:5.9/SignerNotSigningCertificate | Error | shall | verified
 ST429-8/SizeMismatch | 2007 | ST429-8:2007:6.4/SizeMismatch | Error | shall | verified
 ST429-8/ChecksumMismatch | 2007 | ST429-8:2007:6.3/ChecksumMismatch | Error | shall | verified
 ST429-8/MalformedXml | 2007 | ST429-8:2007:5/MalformedXml | Error | shall | verified
@@ -77,6 +82,72 @@ ST429-9/AssetMapNamespace | 2014 | ST429-9:2014:4.2/AssetMapNamespace | Error | 
 ST429-9/MultipleAssetMaps | 2014 | ST429-9:2014:5/MultipleAssetMaps | Error | shall | verified
 ST429-9/PathCase | 2014 | ST429-9:2014:A.2/PathCase | Error | shall | verified
 ST429-9/AssetMapNotUtf8 | 2014 | ST429-9:2014:A.3/AssetMapNotUtf8 | Error | shall | verified
+ST430-2/CertificateNotVersion3 | 2006 | ST430-2:2006:5.2/CertificateNotVersion3 | Error | shall | verified
+ST430-2/CertificateNotVersion3 | 2017 | ST430-2:2017:5.2/CertificateNotVersion3 | Error | shall | verified
+ST430-2/CertificateSignatureAlgorithm | 2006 | ST430-2:2006:5.2/CertificateSignatureAlgorithm | Error | shall | verified
+ST430-2/CertificateSignatureAlgorithm | 2017 | ST430-2:2017:5.2/CertificateSignatureAlgorithm | Error | shall | verified
+ST430-2/CertificatePublicKey | 2006 | ST430-2:2006:5.2/CertificatePublicKey | Error | shall | verified
+ST430-2/CertificatePublicKey | 2017 | ST430-2:2017:5.2/CertificatePublicKey | Error | shall | verified
+ST430-2/CertificateSerialNumber | 2006 | ST430-2:2006:5.2/CertificateSerialNumber | Error | shall | verified
+ST430-2/CertificateSerialNumber | 2017 | ST430-2:2017:5.2/CertificateSerialNumber | Error | shall | verified
+ST430-2/CertificateValidityEncoding | 2006 | ST430-2:2006:5.2/CertificateValidityEncoding | Error | shall | verified
+ST430-2/CertificateValidityEncoding | 2017 | ST430-2:2017:5.2/CertificateValidityEncoding | Error | shall | verified
+ST430-2/CertificateRequiredExtensionMissing | 2006 | ST430-2:2006:5.2/CertificateRequiredExtensionMissing | Error | shall | verified
+ST430-2/CertificateRequiredExtensionMissing | 2017 | ST430-2:2017:5.2/CertificateRequiredExtensionMissing | Error | shall | verified
+ST430-2/CertificateUnknownCriticalExtension | 2006 | ST430-2:2006:6.2/CertificateUnknownCriticalExtension | Warning | shall | verified
+ST430-2/CertificateUnknownCriticalExtension | 2017 | ST430-2:2017:6.2/CertificateUnknownCriticalExtension | Warning | shall | verified
+ST430-2/CertificateBasicConstraints | 2006 | ST430-2:2006:5.2/CertificateBasicConstraints | Error | shall | verified
+ST430-2/CertificateBasicConstraints | 2017 | ST430-2:2017:5.2/CertificateBasicConstraints | Error | shall | verified
+ST430-2/CertificateKeyUsage | 2006 | ST430-2:2006:6.2/CertificateKeyUsage | Error | shall | verified
+ST430-2/CertificateKeyUsage | 2017 | ST430-2:2017:6.2/CertificateKeyUsage | Error | shall | verified
+ST430-2/CertificateCaCrlSign | 2006 | ST430-2:2006:5.2/CertificateCaCrlSign | Warning | shall | verified
+ST430-2/CertificateCaCrlSign | 2017 | ST430-2:2017:5.2/CertificateCaCrlSign | Warning | shall | verified
+ST430-2/CertificateSigningCertificateIsCa | 2006 | ST430-2:2006:B/CertificateSigningCertificateIsCa | Info | may | verified
+ST430-2/CertificateSigningCertificateIsCa | 2017 | ST430-2:2017:B/CertificateSigningCertificateIsCa | Info | may | verified
+ST430-2/CertificateNameAttributes | 2006 | ST430-2:2006:5.3/CertificateNameAttributes | Error | shall | verified
+ST430-2/CertificateNameAttributes | 2017 | ST430-2:2017:5.3/CertificateNameAttributes | Error | shall | verified
+ST430-2/CertificateOrganizationNameMismatch | 2006 | ST430-2:2006:5.3.2/CertificateOrganizationNameMismatch | Error | shall | verified
+ST430-2/CertificateOrganizationNameMismatch | 2017 | ST430-2:2017:5.3.2/CertificateOrganizationNameMismatch | Error | shall | verified
+ST430-2/CertificateCommonNameRoles | 2006 | ST430-2:2006:5.3.4/CertificateCommonNameRoles | Error | shall | verified
+ST430-2/CertificateCommonNameRoles | 2017 | ST430-2:2017:5.3.4/CertificateCommonNameRoles | Error | shall | verified
+ST430-2/CertificateDnQualifier | 2006 | ST430-2:2006:5.3.1/CertificateDnQualifier | Error | shall | verified
+ST430-2/CertificateDnQualifier | 2017 | ST430-2:2017:5.3.1/CertificateDnQualifier | Error | shall | verified
+ST430-2/CertificateAuthorityKeyIdentifier | 2006 | ST430-2:2006:6.2/CertificateAuthorityKeyIdentifier | Error | shall | verified
+ST430-2/CertificateAuthorityKeyIdentifier | 2017 | ST430-2:2017:6.2/CertificateAuthorityKeyIdentifier | Error | shall | verified
+ST430-2/CertificateValidityNotNested | 2006 | ST430-2:2006:6.2/CertificateValidityNotNested | Error | shall | verified
+ST430-2/CertificateValidityNotNested | 2017 | ST430-2:2017:6.2/CertificateValidityNotNested | Error | shall | verified
+ST430-2/CertificateNotUnique | 2006 | ST430-2:2006:5.2/CertificateNotUnique | Warning | may | verified
+ST430-2/CertificateNotUnique | 2017 | ST430-2:2017:5.2/CertificateNotUnique | Warning | may | verified
+ST2067-2/SignatureKeyInfoMissing | 2013 | ST2067-2:2013:6.9/SignatureKeyInfoMissing | Error | shall | verified
+ST2067-2/SignatureKeyInfoMissing | 2016 | ST2067-2:2016:6.9/SignatureKeyInfoMissing | Error | shall | verified
+ST2067-2/SignatureKeyInfoMissing | 2020 | ST2067-2:2020:6.9/SignatureKeyInfoMissing | Error | shall | verified
+ST2067-2/SignatureNotEnveloped | 2013 | ST2067-2:2013:6.9/SignatureNotEnveloped | Error | shall | verified
+ST2067-2/SignatureNotEnveloped | 2016 | ST2067-2:2016:6.9/SignatureNotEnveloped | Error | shall | verified
+ST2067-2/SignatureNotEnveloped | 2020 | ST2067-2:2020:6.9/SignatureNotEnveloped | Error | shall | verified
+ST2067-2/SignatureDigestMethod | 2013 | ST2067-2:2013:6.9/SignatureDigestMethod | Error | shall | verified
+ST2067-2/SignatureDigestMethod | 2016 | ST2067-2:2016:6.9/SignatureDigestMethod | Error | shall | verified
+ST2067-2/SignatureDigestMethod | 2020 | ST2067-2:2020:6.9/SignatureDigestMethod | Error | shall | verified
+ST2067-2/SignatureTransform | 2013 | ST2067-2:2013:6.9/SignatureTransform | Error | shall | verified
+ST2067-2/SignatureTransform | 2016 | ST2067-2:2016:6.9/SignatureTransform | Error | shall | verified
+ST2067-2/SignatureTransform | 2020 | ST2067-2:2020:6.9/SignatureTransform | Error | shall | verified
+ST2067-2/SignatureCanonicalizationMethod | 2013 | ST2067-2:2013:6.9/SignatureCanonicalizationMethod | Error | shall | verified
+ST2067-2/SignatureCanonicalizationMethod | 2016 | ST2067-2:2016:6.9/SignatureCanonicalizationMethod | Error | shall | verified
+ST2067-2/SignatureCanonicalizationMethod | 2020 | ST2067-2:2020:6.9/SignatureCanonicalizationMethod | Error | shall | verified
+ST2067-2/SignatureMethod | 2013 | ST2067-2:2013:6.9/SignatureMethod | Error | shall | verified
+ST2067-2/SignatureMethod | 2016 | ST2067-2:2016:6.9/SignatureMethod | Error | shall | verified
+ST2067-2/SignatureMethod | 2020 | ST2067-2:2020:6.9/SignatureMethod | Error | shall | verified
+ST2067-2/SignatureX509Data | 2013 | ST2067-2:2013:6.9/SignatureX509Data | Error | shall | verified
+ST2067-2/SignatureX509Data | 2016 | ST2067-2:2016:6.9/SignatureX509Data | Error | shall | verified
+ST2067-2/SignatureX509Data | 2020 | ST2067-2:2020:6.9/SignatureX509Data | Error | shall | verified
+ST2067-2/SignatureChainIncomplete | 2013 | ST2067-2:2013:6.9/SignatureChainIncomplete | Error | shall | verified
+ST2067-2/SignatureChainIncomplete | 2016 | ST2067-2:2016:6.9/SignatureChainIncomplete | Error | shall | verified
+ST2067-2/SignatureChainIncomplete | 2020 | ST2067-2:2020:6.9/SignatureChainIncomplete | Error | shall | verified
+ST2067-2/SignatureIssuerSerialMismatch | 2013 | ST2067-2:2013:6.9/SignatureIssuerSerialMismatch | Error | shall | verified
+ST2067-2/SignatureIssuerSerialMismatch | 2016 | ST2067-2:2016:6.9/SignatureIssuerSerialMismatch | Error | shall | verified
+ST2067-2/SignatureIssuerSerialMismatch | 2020 | ST2067-2:2020:6.9/SignatureIssuerSerialMismatch | Error | shall | verified
+ST2067-2/SignatureIssuerName | 2013 | ST2067-2:2013:6.9/SignatureIssuerName | Error | shall | verified
+ST2067-2/SignatureIssuerName | 2016 | ST2067-2:2016:6.9/SignatureIssuerName | Error | shall | verified
+ST2067-2/SignatureIssuerName | 2020 | ST2067-2:2020:6.9/SignatureIssuerName | Error | shall | verified
 ST2067-2/NotImfCompositionPlaylist | 2013 | ST2067-2:2013:6.1/NotImfCompositionPlaylist | Error | shall | verified
 ST2067-2/NotImfCompositionPlaylist | 2016 | ST2067-2:2016:6.1/NotImfCompositionPlaylist | Error | shall | verified
 ST2067-2/NotImfCompositionPlaylist | 2020 | ST2067-2:2020:6.1/NotImfCompositionPlaylist | Error | shall | verified
@@ -155,9 +226,6 @@ ST2067-2/MCATagSymbol | 2020 | ST2067-2:2020:5.3.6.1/MCATagSymbol | Error | shal
 ST2067-2/SoundfieldChannelCount | 2013 | ST2067-2:2013:5.3.6.6/SoundfieldChannelCount | Error | shall | verified
 ST2067-2/SoundfieldChannelCount | 2016 | ST2067-2:2016:5.3.6.6/SoundfieldChannelCount | Error | shall | verified
 ST2067-2/SoundfieldChannelCount | 2020 | ST2067-2:2020:5.3.6.6/SoundfieldChannelCount | Error | shall | verified
-ST2067-2/DigitalSignature | 2013 | ST2067-2:2013:6.9/DigitalSignature | Info | shall | verified
-ST2067-2/DigitalSignature | 2016 | ST2067-2:2016:6.9/DigitalSignature | Info | shall | verified
-ST2067-2/DigitalSignature | 2020 | ST2067-2:2020:6.9/DigitalSignature | Info | shall | verified
 ST2067-2/EssenceDescriptorList | 2013 | ST2067-2:2013:6.8/EssenceDescriptorList | Error | shall | verified
 ST2067-2/EssenceDescriptorList | 2016 | ST2067-2:2016:6.8/EssenceDescriptorList | Error | shall | verified
 ST2067-2/EssenceDescriptorList | 2020 | ST2067-2:2020:6.8/EssenceDescriptorList | Error | shall | verified
@@ -398,6 +466,15 @@ ST2067-2/TimedTextImageUriDuplicate | 2020 | absent
 ST2067-2/AssetIdDocumentIdMismatch | 2013 | absent
 ST2067-2/AssetIdDocumentIdMismatch | 2016 | ST2067-2:2016:7.3.1/AssetIdDocumentIdMismatch | Error | shall | verified
 ST2067-2/AssetIdDocumentIdMismatch | 2020 | ST2067-2:2020:7.3.1/AssetIdDocumentIdMismatch | Error | shall | verified
+ST2067-3/SignatureDigestMismatch | 2013 | ST2067-3:2013:6.1.18/SignatureDigestMismatch | Error | shall | verified
+ST2067-3/SignatureDigestMismatch | 2016 | ST2067-3:2016:6.1.18/SignatureDigestMismatch | Error | shall | verified
+ST2067-3/SignatureDigestMismatch | 2020 | ST2067-3:2020:6.1.18/SignatureDigestMismatch | Error | shall | verified
+ST2067-3/SignatureValueInvalid | 2013 | ST2067-3:2013:6.1.18/SignatureValueInvalid | Error | shall | verified
+ST2067-3/SignatureValueInvalid | 2016 | ST2067-3:2016:6.1.18/SignatureValueInvalid | Error | shall | verified
+ST2067-3/SignatureValueInvalid | 2020 | ST2067-3:2020:6.1.18/SignatureValueInvalid | Error | shall | verified
+ST2067-3/SignerNotSigningCertificate | 2013 | ST2067-3:2013:6.1.17/SignerNotSigningCertificate | Error | shall | verified
+ST2067-3/SignerNotSigningCertificate | 2016 | ST2067-3:2016:6.1.17/SignerNotSigningCertificate | Error | shall | verified
+ST2067-3/SignerNotSigningCertificate | 2020 | ST2067-3:2020:6.1.17/SignerNotSigningCertificate | Error | shall | verified
 ST2067-3/ContentTitleEmpty | 2013 | ST2067-3:2013:6.1.7/ContentTitleEmpty | Error | shall | verified
 ST2067-3/ContentTitleEmpty | 2016 | ST2067-3:2016:6.1.7/ContentTitleEmpty | Error | shall | verified
 ST2067-3/ContentTitleEmpty | 2020 | ST2067-3:2020:6.1.7/ContentTitleEmpty | Error | shall | verified
@@ -543,6 +620,9 @@ ST2067-5/RandomIndexPackMissing | 2013 | ST2067-5:2013:5.1.5/RandomIndexPackMiss
 ST2067-5/RandomIndexPackMissing | 2020 | ST2067-5:2020:5.1.5/RandomIndexPackMissing | Error | shall | verified
 ST2067-5/NotClosedComplete | 2013 | ST2067-5:2013:5.3/NotClosedComplete | Error | shall | verified
 ST2067-5/NotClosedComplete | 2020 | ST2067-5:2020:5.3/NotClosedComplete | Error | shall | verified
+ST2067-9/SignatureDigestMismatch | 2018 | ST2067-9:2018:7.2.5/SignatureDigestMismatch | Error | shall | verified
+ST2067-9/SignatureValueInvalid | 2018 | ST2067-9:2018:7.2.5/SignatureValueInvalid | Error | shall | verified
+ST2067-9/SignerNotSigningCertificate | 2018 | ST2067-9:2018:7.2.4/SignerNotSigningCertificate | Error | shall | verified
 ST2067-9/MalformedXml | 2018 | ST2067-9:2018:6.1/MalformedXml | Critical | shall | verified
 ST2067-9/SidecarAssetReferencedByVirtualTrack | 2018 | ST2067-9:2018:5/SidecarAssetReferencedByVirtualTrack | Error | shall | verified
 ST2067-9/DuplicateAssetId | 2018 | ST2067-9:2018:7.2.3/DuplicateAssetId | Error | shall | verified
@@ -649,6 +729,8 @@ ST2067-20/HomogeneousImageEssence | 2013 | ST2067-20:2013:7.2.1/HomogeneousImage
 ST2067-20/HomogeneousImageEssence | 2016 | ST2067-20:2016:7.2.1/HomogeneousImageEssence | Error | shall | verified
 ST2067-20/SegmentDurationMultiple | 2013 | ST2067-20:2013:7.4/SegmentDurationMultiple | Error | shall | verified
 ST2067-20/SegmentDurationMultiple | 2016 | ST2067-20:2016:7.4/SegmentDurationMultiple | Error | shall | verified
+ST2067-20/StoredSize | 2013 | ST2067-20:2013:6.1.2.1.2/StoredSize | Error | shall | verified
+ST2067-20/StoredSize | 2016 | ST2067-20:2016:6.1.2.1.2/StoredSize | Error | shall | verified
 ST2067-21/ColorSystem | 2014 | ST2067-21:2014:6.1/ColorSystem | Error | shall | verified
 ST2067-21/ColorSystem | 2016 | ST2067-21:2016:6.1/ColorSystem | Error | shall | verified
 ST2067-21/ColorSystem | 2020 | ST2067-21:2020:6.2/ColorSystem | Error | shall | verified
@@ -769,6 +851,11 @@ ST2067-21/FrameLayoutInterlaced | 2016 | absent
 ST2067-21/FrameLayoutInterlaced | 2020 | ST2067-21:2020:5.2/FrameLayoutInterlaced | Error | shall | verified
 ST2067-21/FrameLayoutInterlaced | 2023 | ST2067-21:2023:5.2/FrameLayoutInterlaced | Error | shall | verified
 ST2067-21/FrameLayoutInterlaced | 2026 | ST2067-21:2026:6.2.1/FrameLayoutInterlaced | Error | shall | verified
+ST2067-21/StereoscopicInterlaced | 2014 | absent
+ST2067-21/StereoscopicInterlaced | 2016 | absent
+ST2067-21/StereoscopicInterlaced | 2020 | ST2067-21:2020:5.2/StereoscopicInterlaced | Error | shall | verified
+ST2067-21/StereoscopicInterlaced | 2023 | ST2067-21:2023:5.2/StereoscopicInterlaced | Error | shall | verified
+ST2067-21/StereoscopicInterlaced | 2026 | ST2067-21:2026:6.2.1/StereoscopicInterlaced | Error | shall | verified
 ST2067-21/ImageAlignmentOffset | 2014 | absent
 ST2067-21/ImageAlignmentOffset | 2016 | absent
 ST2067-21/ImageAlignmentOffset | 2020 | ST2067-21:2020:6.2.1/ImageAlignmentOffset | Error | shall | verified
@@ -999,6 +1086,41 @@ ST2067-21/HtCodestreamConstraints | 2016 | absent
 ST2067-21/HtCodestreamConstraints | 2020 | absent
 ST2067-21/HtCodestreamConstraints | 2023 | ST2067-21:2023:I/HtCodestreamConstraints | Error | shall | verified
 ST2067-21/HtCodestreamConstraints | 2026 | ST2067-21:2026:H/HtCodestreamConstraints | Error | shall | verified
+ST2067-21/StoredSize | 2014 | absent
+ST2067-21/StoredSize | 2016 | absent
+ST2067-21/StoredSize | 2020 | ST2067-21:2020:6.2.1.1/StoredSize | Error | shall | verified
+ST2067-21/StoredSize | 2023 | ST2067-21:2023:6.2.1.1/StoredSize | Error | shall | verified
+ST2067-21/StoredSize | 2026 | ST2067-21:2026:7.2.1.2/StoredSize | Error | shall | verified
+ST2067-21/DisplayF2OffsetProgressive | 2014 | absent
+ST2067-21/DisplayF2OffsetProgressive | 2016 | absent
+ST2067-21/DisplayF2OffsetProgressive | 2020 | absent
+ST2067-21/DisplayF2OffsetProgressive | 2023 | ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive | Warning | should | verified
+ST2067-21/DisplayF2OffsetProgressive | 2026 | ST2067-21:2026:7.2.1.1/DisplayF2OffsetProgressive | Warning | should | verified
+ST2067-21/MasteringDisplayAllOrNone | 2014 | absent
+ST2067-21/MasteringDisplayAllOrNone | 2016 | ST2067-21:2016:6.1.5/MasteringDisplayAllOrNone | Error | shall | verified
+ST2067-21/MasteringDisplayAllOrNone | 2020 | ST2067-21:2020:6.2.7/MasteringDisplayAllOrNone | Error | shall | verified
+ST2067-21/MasteringDisplayAllOrNone | 2023 | ST2067-21:2023:6.2.7/MasteringDisplayAllOrNone | Error | shall | verified
+ST2067-21/MasteringDisplayAllOrNone | 2026 | ST2067-21:2026:7.2.7/MasteringDisplayAllOrNone | Error | shall | verified
+ST2067-21/MasteringDisplayNotAllowed | 2014 | absent
+ST2067-21/MasteringDisplayNotAllowed | 2016 | ST2067-21:2016:6.1.5/MasteringDisplayNotAllowed | Error | shall | verified
+ST2067-21/MasteringDisplayNotAllowed | 2020 | ST2067-21:2020:6.2.7/MasteringDisplayNotAllowed | Error | shall | verified
+ST2067-21/MasteringDisplayNotAllowed | 2023 | ST2067-21:2023:6.2.7/MasteringDisplayNotAllowed | Error | shall | verified
+ST2067-21/MasteringDisplayNotAllowed | 2026 | ST2067-21:2026:7.2.7/MasteringDisplayNotAllowed | Error | shall | verified
+ST2067-21/ColorPrimaryValue | 2014 | absent
+ST2067-21/ColorPrimaryValue | 2016 | ST2067-21:2016:C.2/ColorPrimaryValue | Error | shall | verified
+ST2067-21/ColorPrimaryValue | 2020 | ST2067-21:2020:B.2/ColorPrimaryValue | Error | shall | verified
+ST2067-21/ColorPrimaryValue | 2023 | ST2067-21:2023:B.2/ColorPrimaryValue | Error | shall | verified
+ST2067-21/ColorPrimaryValue | 2026 | ST2067-21:2026:B.2/ColorPrimaryValue | Error | shall | verified
+ST2067-21/ThreeColorPrimariesCount | 2014 | absent
+ST2067-21/ThreeColorPrimariesCount | 2016 | ST2067-21:2016:C.2/ThreeColorPrimariesCount | Error | shall | verified
+ST2067-21/ThreeColorPrimariesCount | 2020 | ST2067-21:2020:B.2/ThreeColorPrimariesCount | Error | shall | verified
+ST2067-21/ThreeColorPrimariesCount | 2023 | ST2067-21:2023:B.2/ThreeColorPrimariesCount | Error | shall | verified
+ST2067-21/ThreeColorPrimariesCount | 2026 | ST2067-21:2026:B.2/ThreeColorPrimariesCount | Error | shall | verified
+ST2067-21/MasteringDisplayPrimariesOrder | 2014 | absent
+ST2067-21/MasteringDisplayPrimariesOrder | 2016 | ST2067-21:2016:C.2/MasteringDisplayPrimariesOrder | Warning | should | verified
+ST2067-21/MasteringDisplayPrimariesOrder | 2020 | ST2067-21:2020:B.2/MasteringDisplayPrimariesOrder | Warning | should | verified
+ST2067-21/MasteringDisplayPrimariesOrder | 2023 | ST2067-21:2023:B.2/MasteringDisplayPrimariesOrder | Warning | should | verified
+ST2067-21/MasteringDisplayPrimariesOrder | 2026 | ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder | Warning | should | verified
 ST2067-50/ApplicationIdentification | 2018 | ST2067-50:2018:9.1/ApplicationIdentification | Error | shall | verified
 ST2067-50/ImageDescriptorNotRgba | 2018 | ST2067-50:2018:8.2.1/ImageDescriptorNotRgba | Error | shall | verified
 ST2067-50/EssenceContainer | 2018 | ST2067-50:2018:8.2.1/EssenceContainer | Error | shall | verified

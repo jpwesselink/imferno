@@ -3,7 +3,7 @@
 
 use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
 use super::{c, na, nc, nm, nm_part, part, sum, x, Entry, Uncounted};
-use super::{DEF, ESSENCE, MEANING, PROCESS, READERS, SIGNATURE, SPECS};
+use super::{DEF, ESSENCE, MEANING, PROCESS, READERS, SPECS};
 
 const REFERENCED_KIND: &str =
     "whether each Resource references a Track File of that kind is not checked";
@@ -14,6 +14,7 @@ const TTML_TIMING: &str = "needs the TTML timing model of the document (begin, e
 const HTTP_URI: &str = "concerns the delivery channel, not the files";
 const ANC_PACKETS: &str =
     "needs the ANC packets in the essence of the Track File to be read, which imferno does not do";
+const CERT_PROFILE: &str = "what the certificates in KeyInfo show is checked: their fields, extensions, names and keys, each against its issuer's certificate (ST 430-2 §5, §6.2), and that serial numbers and subject names are unique among the certificates of the package's signatures; no validator can check the rest from the delivered files: uniqueness can't be checked beyond this package, and the validation context of ST 430-2 §6.1 (trusted roots, revoked certificates and keys, the time of validation) is not in them";
 const ANY_NUMBER: &str = "allows any number, including none; nothing to check";
 
 pub(crate) static ENTRIES: &[Entry] = &[
@@ -149,16 +150,16 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.7", "6.7", ""], Shall, "A CPL holds at least one ContentVersion", &["ContentVersionMissing"]),
     c(&["6.8", "6.8", "6.8"], Shall, "The whole File Descriptor of each referenced Track File is mapped to one EssenceDescriptor", &["EssenceDescriptorList", "EssenceDescriptorContainerFormatMissing", "EssenceDescriptorDiffersFromTrackFile"]),
     c(&["6.8", "6.8", "6.8"], Shall, "The listed audio, label, ancillary and timed text descriptors are among those mapped", &["EssenceDescriptorDiffersFromTrackFile"]),
-    nc(&["6.9", "6.9", "6.9"], Shall, "CPL signature: KeyInfo is present and holds the whole certificate chain", SIGNATURE),
-    nc(&["6.9", "6.9", "6.9"], Shall, "CPL signature: no Object element; the Reference URI is empty (enveloped)", SIGNATURE),
-    nc(&["6.9", "6.9", "6.9"], Shall, "CPL signature: one DigestMethod, SHA-256", SIGNATURE),
-    nc(&["6.9", "6.9", "6.9"], Shall, "CPL signature: one Transform, enveloped-signature", SIGNATURE),
-    nc(&["6.9", "6.9", "6.9"], Shall, "CPL signature: canonicalization is XML C14N 2001-03-15", SIGNATURE),
-    nc(&["6.9", "6.9", "6.9"], Shall, "CPL signature: signature method is RSA-SHA256", SIGNATURE),
-    nc(&["6.9", "6.9", "6.9"], Shall, "With X.509, KeyInfo carries the whole chain as X509Data elements", SIGNATURE),
-    nc(&["6.9", "6.9", "6.9"], Shall, "Each X509Data holds one certificate, with X509IssuerSerial and X509Certificate", SIGNATURE),
-    nc(&["6.9", "6.9", "6.9"], Shall, "X509IssuerName values follow RFC 2253", SIGNATURE),
-    nc(&["6.10", "6.10", "6.10"], Shall, "The signing certificate of a CPL conforms to ST 430-2", SIGNATURE),
+    c(&["6.9", "6.9", "6.9"], Shall, "CPL signature: KeyInfo is present and holds the whole certificate chain", &["SignatureKeyInfoMissing", "SignatureChainIncomplete"]),
+    c(&["6.9", "6.9", "6.9"], Shall, "CPL signature: no Object element; the Reference URI is empty (enveloped)", &["SignatureNotEnveloped"]),
+    c(&["6.9", "6.9", "6.9"], Shall, "CPL signature: one DigestMethod, SHA-256", &["SignatureDigestMethod"]),
+    c(&["6.9", "6.9", "6.9"], Shall, "CPL signature: one Transform, enveloped-signature", &["SignatureTransform"]),
+    c(&["6.9", "6.9", "6.9"], Shall, "CPL signature: canonicalization is XML C14N 2001-03-15", &["SignatureCanonicalizationMethod"]),
+    c(&["6.9", "6.9", "6.9"], Shall, "CPL signature: signature method is RSA-SHA256", &["SignatureMethod"]),
+    c(&["6.9", "6.9", "6.9"], Shall, "With X.509, KeyInfo carries the whole chain as X509Data elements", &["SignatureX509Data", "SignatureChainIncomplete"]),
+    c(&["6.9", "6.9", "6.9"], Shall, "Each X509Data holds one certificate, with X509IssuerSerial and X509Certificate", &["SignatureX509Data", "SignatureIssuerSerialMismatch"]),
+    part(&["6.9", "6.9", "6.9"], Shall, "X509IssuerName values follow RFC 2253", "names are read as RFC 2253 §4 lets readers read them (spaces around separators, '=' unescaped in a value), so a name that strict RFC 2253 output would write differently is not reported", &["SignatureIssuerName"]),
+    nm_part(&["6.10", "6.10", "6.10"], Shall, "The signing certificate of a CPL (2020: and of a Sidecar Composition Map) conforms to ST 430-2", CERT_PROFILE, &["ST430-2/CertificateNotVersion3", "ST430-2/CertificateSignatureAlgorithm", "ST430-2/CertificatePublicKey", "ST430-2/CertificateSerialNumber", "ST430-2/CertificateValidityEncoding", "ST430-2/CertificateRequiredExtensionMissing", "ST430-2/CertificateUnknownCriticalExtension", "ST430-2/CertificateBasicConstraints", "ST430-2/CertificateKeyUsage", "ST430-2/CertificateCaCrlSign", "ST430-2/CertificateSigningCertificateIsCa", "ST430-2/CertificateNameAttributes", "ST430-2/CertificateOrganizationNameMismatch", "ST430-2/CertificateCommonNameRoles", "ST430-2/CertificateDnQualifier", "ST430-2/CertificateAuthorityKeyIdentifier", "ST430-2/CertificateValidityNotNested", "ST430-2/CertificateNotUnique"]),
     // 7 Packaging
     c(&["7.1", "", ""], Shall, "An IMP is one Packing List and all the assets it references", &["NoPackingList", "FileNotFound", "PklMalformedXml", "PklUnknownNamespace"]),
     c(&["7.2", "", ""], Shall, "Each Packing List Asset Id identifies its asset and is unique in the Packing List", &["DuplicateUuid"]),
@@ -166,7 +167,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["7.2", "", ""], Shall, "The Asset Id of a CPL or Track File is taken from the asset (Table 18)", &["CplIdAssetMapMismatch", "AssetIdPackageUidMismatch"]),
     c(&["", "7.3.1", "7.3.1"], Shall, "The Asset Id of a CPL, Track File, OPL (and SCM in 2020) is taken from the asset (Table 19)", &["CplIdAssetMapMismatch", "AssetIdPackageUidMismatch", "AssetIdDocumentIdMismatch"]),
     c(&["", "7.3.1", "7.3.1"], Shall, "Other assets have a Type 5 UUID made from the SHA-1 of the asset", &["AssetIdNotType5"]),
-    nc(&["7.3", "7.3.2", "7.3.2"], Shall, "Certificates of a Packing List signer conform to ST 430-2", SIGNATURE),
+    nm_part(&["7.3", "7.3.2", "7.3.2"], Shall, "Certificates of a Packing List signer conform to ST 430-2", CERT_PROFILE, &["ST430-2/CertificateNotVersion3", "ST430-2/CertificateSignatureAlgorithm", "ST430-2/CertificatePublicKey", "ST430-2/CertificateSerialNumber", "ST430-2/CertificateValidityEncoding", "ST430-2/CertificateRequiredExtensionMissing", "ST430-2/CertificateUnknownCriticalExtension", "ST430-2/CertificateBasicConstraints", "ST430-2/CertificateKeyUsage", "ST430-2/CertificateCaCrlSign", "ST430-2/CertificateSigningCertificateIsCa", "ST430-2/CertificateNameAttributes", "ST430-2/CertificateOrganizationNameMismatch", "ST430-2/CertificateCommonNameRoles", "ST430-2/CertificateDnQualifier", "ST430-2/CertificateAuthorityKeyIdentifier", "ST430-2/CertificateValidityNotNested", "ST430-2/CertificateNotUnique"]),
     na(&["7.4", "", ""], Shall, "GroupId is ignored", READERS),
     c(&["", "7.3.3", "7.3.3"], ShouldNot, "The Packing List has no GroupId", &["PackingListGroupIdPresent"]),
     na(&["", "7.3.3", "7.3.3"], Shall, "GroupId is ignored", READERS),
@@ -206,7 +207,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["I", "I", "H"], Shall, "The annex table defines the RFC 5646 Language Tag List item", DEF),
     c(&["I", "I", "H"], Shall, "The Language Tag List holds one or more RFC 5646 tags in the given syntax", &["TimedTextEmptyLanguageTag", "TimedTextMalformedLanguageTag"]),
     // IMF Packing List (2016 Annex K; 2020 Annex J)
-    part(&["", "K", "J"], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", "the document is checked against the schema and the asset sizes and hashes against the files; its signature is not verified", &["PklMalformedXml", "SizeMismatch", "ChecksumMismatch"]),
+    part(&["", "K", "J"], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); the rest of ST 429-8 as its own row says", &["PklMalformedXml", "SizeMismatch", "ChecksumMismatch"]),
     c(&["", "K", "J"], Shall, "The Packing List namespace is the ST 2067-2 2016 PKL namespace", &["PklUnknownNamespace"]),
     x(&["", "K", "J"], Shall, "The Asset element follows the schema of the annex table"),
     c(&["", "K", "J"], Shall, "HashAlgorithm names the algorithm of the Hash value", &["ChecksumMismatch"]),
@@ -231,7 +232,6 @@ pub(crate) static UNCOUNTED: &[Uncounted] = &[
     Uncounted { rule: "NoCpls", why: "2016 §7.2.1 and 2020 §7.2 define an IMP; the finding says a package holds no Composition" },
     Uncounted { rule: "FileNotFound", why: "2016 §7.2.1 and 2020 §7.2 define an IMP as a Packing List and the assets it references (no shall)" },
     Uncounted { rule: "TrackFileNotInPackage", why: "reports a partial IMP (2016 §7.2.3, 2020 §7.2), which is allowed" },
-    Uncounted { rule: "DigitalSignature", why: "reports that a signature is present and not verified" },
     Uncounted { rule: "NotImfCompositionPlaylist", why: "stops validation of a CPL that is not an IMF CPL" },
     Uncounted { rule: "ApplicationCplMismatch", why: "reports an Application whose references lead to another CPL edition" },
     Uncounted { rule: "VirtualTrackEditRate", why: "the Resources of one Virtual Track share an edit rate, as §6.3 lays out the tracks; no single shall sentence" },

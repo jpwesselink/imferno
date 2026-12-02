@@ -59,6 +59,9 @@ pub enum Spec {
     /// SMPTE ST 429-9 — Asset Mapping and File Segmentation.
     #[serde(rename = "ST429-9")]
     St429_9,
+    /// SMPTE ST 430-2 — D-Cinema Operations — Digital Certificate.
+    #[serde(rename = "ST430-2")]
+    St430_2,
     /// SMPTE ST 2067-2 — IMF Core Constraints.
     #[serde(rename = "ST2067-2")]
     St2067_2,
@@ -121,6 +124,7 @@ impl Spec {
         Spec::St377_4,
         Spec::St429_8,
         Spec::St429_9,
+        Spec::St430_2,
         Spec::St2067_2,
         Spec::St2067_3,
         Spec::St2067_5,
@@ -147,6 +151,7 @@ impl Spec {
             Spec::St377_4 => "ST377-4",
             Spec::St429_8 => "ST429-8",
             Spec::St429_9 => "ST429-9",
+            Spec::St430_2 => "ST430-2",
             Spec::St2067_2 => "ST2067-2",
             Spec::St2067_3 => "ST2067-3",
             Spec::St2067_5 => "ST2067-5",
@@ -174,6 +179,7 @@ impl Spec {
             Spec::St377_4 => "SMPTE ST 377-4 — MXF Multichannel Audio Labeling",
             Spec::St429_8 => "SMPTE ST 429-8 — Packing List",
             Spec::St429_9 => "SMPTE ST 429-9 — Asset Mapping and File Segmentation",
+            Spec::St430_2 => "SMPTE ST 430-2 — Digital Certificate",
             Spec::St2067_2 => "SMPTE ST 2067-2 — Core Constraints",
             Spec::St2067_3 => "SMPTE ST 2067-3 — Composition Playlist",
             Spec::St2067_5 => "SMPTE ST 2067-5 — Essence Component",

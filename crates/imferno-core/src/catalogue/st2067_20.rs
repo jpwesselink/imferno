@@ -59,8 +59,8 @@ pub static ImageCharacteristics: Rule<E> = Rule {
     description: "The image frame fits no combination of characteristics of Table 2 (frame size, bit depth, structure, frame rate, sampling, quantization, colour components, colorimetry).",
     example: Some("<StoredWidth>3840</StoredWidth>  <!-- Table 2 allows 1..1920 -->"),
     editions: &[
-        checked(E::V2013, "5.1.2", Shall).interpret("Checked for Application #2 CPLs only: ST 2067-21 extends Table 2 with its own image characteristics. For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate. Stereoscopy is not compared.", Some("https://github.com/Netflix/photon/issues/143")),
-        checked(E::V2016, "5.1.2", Shall).interpret("Checked for Application #2 CPLs only: ST 2067-21 extends Table 2 with its own image characteristics. For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate. Stereoscopy is not compared.", Some("https://github.com/Netflix/photon/issues/143")),
+        checked(E::V2013, "5.1.2", Shall).interpret("Also applies to App #2E 2014 CPLs (ST 2067-21 §4.1), which do not replace this clause; for them a frame that fits ST 2067-21:2014 §5.1 Table 2 (what implementations shall support) is not reported either, since read literally this clause would forbid the very images that table lists. Stereoscopic means used by the LeftEye or RightEye of a stereoscopic Resource. For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate.", Some("https://github.com/Netflix/photon/issues/143")),
+        checked(E::V2016, "5.1.2", Shall).interpret("Also applies to App #2E 2016 CPLs (ST 2067-21 §4.1), which do not replace this clause; for them a frame that fits ST 2067-21:2016 §5.1 Table 3 (what implementations shall support) is not reported either, since read literally this clause would forbid the very images that table lists. Stereoscopic means used by the LeftEye or RightEye of a stereoscopic Resource. For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate.", Some("https://github.com/Netflix/photon/issues/143")),
     ],
 };
 
@@ -474,10 +474,23 @@ pub static SegmentDurationMultiple: Rule<E> = Rule {
     ],
 };
 
+/// StoredWidth / StoredHeight disagree with the JPEG 2000 image size.
+pub static StoredSize: Rule<E> = Rule {
+    name: "StoredSize",
+    category: Category::Video,
+    description: "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones (Table 8).",
+    example: Some("<FrameLayout>SeparateFields</FrameLayout><StoredHeight>1080</StoredHeight>  <!-- each field codestream is 540 lines -->"),
+    editions: &[
+        checked(E::V2013, "6.1.2.1.2", Shall).interpret("Compared with the image size of the JPEG 2000 sub-descriptor (Xsiz - XOsiz by Ysiz - YOsiz), which carries the codestream's SIZ values: each frame (progressive) or field (interlaced) is one codestream (§5.1.4.1). Not reported when the CPL descriptor has no sub-descriptor.", None),
+        checked(E::V2016, "6.1.2.1.2", Shall).interpret("Compared with the image size of the JPEG 2000 sub-descriptor (Xsiz - XOsiz by Ysiz - YOsiz), which carries the codestream's SIZ values: each frame (progressive) or field (interlaced) is one codestream (§5.1.4.1). Not reported when the CPL descriptor has no sub-descriptor.", None),
+    ],
+};
+
 /// The rules the App #2E check code reports, by name (see
 /// [`crate::validation::App2E`]): a check that reports the ST 2067-21 rule
 /// `name` reports this rule when ST 2067-20 is applied.
 static SHARED: &[&Rule<E>] = &[
+    &StoredSize,
     &J2KRequired,
     &PictureEssenceCoding,
     &FrameLayout,
@@ -579,4 +592,5 @@ pub static ALL: &[&dyn AnyRule] = &[
     &J2CLayoutValue,
     &HomogeneousImageEssence,
     &SegmentDurationMultiple,
+    &StoredSize,
 ];

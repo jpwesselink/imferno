@@ -30,7 +30,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Core Constraints",
         status: "Partial",
-        note: "Checked: UUIDs and XML character encoding (§4); Track Files: operational pattern, Package UID, body partition spacing and index placement, image frame integrity, audio, timed text and ancillary data descriptors and labels, the timed text document (§5.1–§5.5); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). Not checked: the remaining shim parameters (§5.1.2), the ANC packets of Ancillary Data and CDP Track Files (§5.5, §5.6), digital signatures (§6.9, §6.10). Clause numbers of the 2020 edition.",
+        note: "Checked: UUIDs and XML character encoding (§4); Track Files: operational pattern, Package UID, body partition spacing and index placement, image frame integrity, audio, timed text and ancillary data descriptors and labels, the timed text document (§5.1–§5.5); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). The CPL signature is verified (§6.9): its form, the certificate chain in KeyInfo and each X509IssuerSerial; the signer's certificates are checked against the ST 430-2 profile (§6.10, §7.3). A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted. Not checked: the remaining shim parameters (§5.1.2), the ANC packets of Ancillary Data and CDP Track Files (§5.5, §5.6). Not machine-checkable: the parts of ST 430-2 that need more than the certificates in KeyInfo (§6.10, §7.3: trusted roots, revocation, uniqueness). Clause numbers of the 2020 edition.",
     },
     Row {
         doc: "ST 2067-3",
@@ -38,7 +38,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Composition Playlist",
         status: "Partial",
-        note: "Checked: the CPL document against its schema and the Clause 6 and 7 constraints: identifiers, Segments, Sequences and Resources, durations and entry points, Markers, ContentVersion, Locale, EssenceDescriptor references, Resource hashes; UTF-8 encoding (§5.2), the composition timecode rate and start address (§6.2, §6.3), the Signer form (§6.1.17), KeyId for Track Files whose header declares encryption (§6.12.3). Not checked: the digital signature itself (a Signer without a Signature, and the reverse, are reported) and which digest a 2013 Resource Hash should equal (the 2013 text names SHA-256 but a 160-bit result; only the length is checked). Not machine-checkable: what free text means.",
+        note: "Checked: the CPL document against its schema and the Clause 6 and 7 constraints: identifiers, Segments, Sequences and Resources, durations and entry points, Markers, ContentVersion, Locale, EssenceDescriptor references, Resource hashes; UTF-8 encoding (§5.2), the composition timecode rate and start address (§6.2, §6.3), the Signer form (§6.1.17), the digital signature (§6.1.17, §6.1.18: digest, RSA signature value, the Signer naming the signing certificate), KeyId for Track Files whose header declares encryption (§6.12.3). Not checked: which digest a 2013 Resource Hash should equal (the 2013 text names SHA-256 but a 160-bit result; only the length is checked). Not machine-checkable: what free text means.",
     },
     Row {
         doc: "ST 2067-5",
@@ -54,7 +54,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Sidecar Composition Map",
         status: "Partial",
-        note: "Checked: the SCM document against its schema, unique Ids, Signer and Signature together, references to CPLs and Packing List assets, sidecar assets not used by a Virtual Track (Clauses 5–8). Not checked: the digital signature itself.",
+        note: "Checked: the SCM document against its schema, unique Ids, Signer and Signature together, references to CPLs and Packing List assets, sidecar assets not used by a Virtual Track (Clauses 5–8). Also checked: the digital signature (§7.2.4, §7.2.5: digest, RSA signature value, the Signer naming the signing certificate).",
     },
     Row {
         doc: "ST 2067-20",
@@ -62,7 +62,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Application #2",
         status: "Partial",
-        note: "Checked: ApplicationIdentification (§7.1), image characteristics (§5) and the image essence descriptor items of the CPL (§6.1.2), homogeneous image essence (§7.2.1), segment duration (§7.4). Not checked: the Image Track Files themselves (ST 422 wrapping, JPEG 2000 codestream profile, level and component order) and stereoscopic images.",
+        note: "Checked, on the image descriptor of the CPL: ApplicationIdentification (§7.1); the image characteristics of Table 2, stereoscopy included (§5.1.2); the descriptor items of Tables 7 and 9 to 13 and their values (§6.1.2); StoredWidth and StoredHeight against the image size of the JPEG 2000 sub-descriptor (§6.1.2.1.2); homogeneous image essence (§7.2.1); Segment duration (§7.4). Not checked: the JPEG 2000 codestream in the Image Track Files (one codestream per frame or field, component order, profile and level, sampling), the ST 422 wrapping and essence container, and the Generic Container. ST 2067-2 applies through §4.1.",
     },
     Row {
         doc: "ST 2067-21",
@@ -70,7 +70,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Application #2E",
         status: "Partial",
-        note: "Checked: ApplicationIdentification, image characteristics, the image essence descriptor parameters including the JPEG 2000 sub-descriptor, and for 2014 and 2016 the ST 2067-20 rules those editions incorporate. Not checked: the JPEG 2000 codestream in the Track Files (codestream parameters are checked only as the JPEG 2000 sub-descriptor carries them) and ST 422 wrapping. The 2020 row includes Amendment 1:2020; 2026 is the 2026-07 edition.",
+        note: "Checked, on the image descriptor of the CPL: ApplicationIdentification; the image characteristics table, stereoscopy included (for 2014 and 2016, whose tables only list what implementations shall support: ST 2067-20 Table 2, through §4.1, and a frame that fits the edition's own table is not reported); the descriptor items and their values, StoredWidth and StoredHeight against the JPEG 2000 sub-descriptor, the mastering display items (all or none, only with the COLOR systems that allow them, three primaries of two UInt16 values, their order); the JPEG 2000 sub-descriptor items, and the HT-J2K constraints as far as the sub-descriptor carries them; homogeneous image essence, Segment duration, MaxCLL and MaxFALL. For 2014 and 2016, the ST 2067-20 edition they make apply (§4.1). Not checked: the JPEG 2000 codestream in the Image Track Files (codestream parameters only as the sub-descriptor carries them), the ST 422 wrapping and essence container, and how MaxCLL and MaxFALL were calculated. The 2020 row includes Amendment 1:2020; 2026 is the 2026-07 edition.",
     },
     Row {
         doc: "ST 2067-50",
@@ -158,7 +158,15 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "D-Cinema Packaging — Packing List",
         status: "Partial",
-        note: "Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: the schema, well-formed XML (Clause 5), asset Hash and Size against the files (§6.3, §6.4). Packing Lists that give one asset Id different Hash or Size values are reported under ST 2067-2 (PackingListsDisagreeOnAsset). Also checked: Signer and Signature together and the form of the Signature (§5.9, §5.10: KeyInfo, enveloped reference, SHA-1 digest, transform, canonicalization, RSA-SHA256, X509Data), and asset Type as a MIME type (§6.5); these also for the IMF Packing List of ST 2067-2:2016 (Annex K) and 2020 (Annex J), an ST 429-8 Packing List with another namespace. GroupId (§5.7) does not apply: ST 2067-2:2013 §7.4 says it shall be ignored. Not checked: the digital signature itself and the certificate chain.",
+        note: "Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: the schema, well-formed XML (Clause 5), asset Hash and Size against the files (§6.3, §6.4). Packing Lists that give one asset Id different Hash or Size values are reported under ST 2067-2 (PackingListsDisagreeOnAsset). Also checked: Signer and Signature together and the form of the Signature (§5.9, §5.10: KeyInfo, enveloped reference, SHA-1 digest, transform, canonicalization, RSA-SHA256, X509Data), and asset Type as a MIME type (§6.5); these also for the IMF Packing List of ST 2067-2:2016 (Annex K) and 2020 (Annex J), an ST 429-8 Packing List with another namespace. GroupId (§5.7) does not apply: ST 2067-2:2013 §7.4 says it shall be ignored. Also checked: the digital signature itself (digest, RSA signature value, the Signer naming the signing certificate, each X509IssuerSerial and the certificate chain in KeyInfo). Not machine-checkable: whether the chain's root is trusted and whether a certificate was revoked, which the files cannot show.",
+    },
+    Row {
+        doc: "ST 430-2",
+        spec: Some(Spec::St430_2),
+        editions: "",
+        title: "D-Cinema Operations — Digital Certificate",
+        status: "Partial",
+        note: "The certificate profile ST 2067-2 requires of the certificates that sign a CPL, a Sidecar Composition Map (2020) and a Packing List (§6.10, §7.3): 2006 for ST 2067-2:2013 and 2016, 2017 for 2020. Checked, from the certificates in KeyInfo: X.509 version 3, sha256WithRSAEncryption, 2048-bit RSA keys with exponent 65537, serial numbers of at most 64 bits, the encoding of validity dates (§5.2), the required extensions, BasicConstraints and KeyUsage for each certificate's role (§5.2), the names: dnQualifier as the key's thumbprint, OrganizationName, OrganizationUnitName and CommonName with roles, no CountryName (§5.3), unknown critical extensions, the AuthorityKeyIdentifier naming the issuer and each validity period within the issuer's (§6.2). Not machine-checkable: whether the root is trusted, whether a certificate or key was revoked, validity at a given time and uniqueness of serial numbers and names, which the files do not show. A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted.",
     },
     Row {
         doc: "ST 377-1",
@@ -274,7 +282,7 @@ pub fn page() -> String {
                     .into_iter()
                     .map(|ed| {
                         let c = shall_counts(spec, ed);
-                        format!("{ed}: {}", coverage_line(&c))
+                        format!("{ed}: {}{}", coverage_line(&c), incorporated_line(spec, ed))
                     })
                     .collect::<Vec<_>>()
                     .join("<br />"),
@@ -305,9 +313,9 @@ fn covered(row: &Row) -> Option<Spec> {
     row.spec.filter(|s| requirements::SPECS_COVERED.contains(s))
 }
 
-/// `68 of 112 checkable checked · 18 not machine-checkable`.
+/// `68 of 112 checkable covered · 18 not machine-checkable`.
 fn coverage_line(c: &Counts) -> String {
-    let mut s = format!("{} of {} checkable checked", c.covered(), c.checkable());
+    let mut s = format!("{} of {} checkable covered", c.covered(), c.checkable());
     if c.not_machine_checkable > 0 {
         s.push_str(&format!(
             " · {} not machine-checkable",
@@ -315,6 +323,53 @@ fn coverage_line(c: &Counts) -> String {
         ));
     }
     s
+}
+
+/// A standard an edition makes apply (`ST 2067-20:2013` via §4.1), with
+/// the score of that edition's requirements without the clauses the
+/// incorporating edition specifies otherwise (so with no exceptions it is
+/// that edition's own score). The incorporating edition's count holds the
+/// requirement that makes it apply once; this is what stands behind it.
+struct Brought {
+    doc: String,
+    clause: &'static str,
+    counts: Counts,
+}
+
+fn incorporated(spec: Spec, edition: &str) -> Vec<Brought> {
+    reqs(spec, edition)
+        .iter()
+        .filter(|r| r.strength.is_shall())
+        .filter_map(|r| {
+            let inc = r.inc?;
+            let theirs = reqs(inc.spec, inc.edition);
+            Some(Brought {
+                doc: inc.label(),
+                clause: r.clause,
+                counts: Counts::of(&theirs, |q| {
+                    q.strength.is_shall()
+                        && !inc.except.iter().any(|c| requirements::within(q.clause, c))
+                }),
+            })
+        })
+        .collect()
+}
+
+/// ` (+ ST 2067-20:2013 via §4.1: 42 of 61)` for each standard the edition
+/// makes apply; empty when there is none.
+fn incorporated_line(spec: Spec, edition: &str) -> String {
+    incorporated(spec, edition)
+        .iter()
+        .map(|b| {
+            format!(
+                " (+ {} via §{}: {} of {})",
+                b.doc,
+                b.clause,
+                b.counts.covered(),
+                b.counts.checkable()
+            )
+        })
+        .collect()
 }
 
 /// Shall and shall-not requirements of one edition.
@@ -354,9 +409,9 @@ numbers per edition.
 
 Each requirement has one of these statuses:
 
-- **Checked**: a rule reports it when it is not met, or the XML schema
-  imferno validates against enforces it.
-- **Not checked**: software could check it from the delivered files (if
+- **Covered** (checked): a rule reports it when it is not met, or the XML
+  schema imferno validates against enforces it.
+- **Not covered** (not checked yet): software could check it from the delivered files (if
   need be by decoding the essence or verifying a signature), but imferno
   does not yet, or only in part. A requirement checked only in part counts
   here.
@@ -373,7 +428,20 @@ Each requirement has one of these statuses:
 requirement that only says something conforms to other clauses ("an Image
 Track File conforms to 5.1 and 5.2") is checked only when every requirement
 of those clauses is; its status is worked out from theirs, and it still
-counts once.
+counts once. In the same way, a requirement that makes another standard
+apply ("the normative provisions of SMPTE ST 2067-20 shall apply", "all
+provisions of SMPTE ST 2067-2 shall apply") is checked only when every
+requirement of that standard's edition is, leaving out the clauses the
+edition replaces; it counts once, and the requirements it brings in are
+counted under their own standard. The Status column shows their score next
+to the edition's own, as in "2014: 5 of 6 checkable covered (+ ST
+2067-20:2013 via §4.1: 42 of 61)": for ST 2067-21:2014 and :2016 nearly all
+requirements come from ST 2067-20 that way. The two numbers are not added:
+the edition's own count holds the requirement that makes ST 2067-20 apply
+once, and the second number is what stands behind it: the score of that
+ST 2067-20 edition without the clauses the edition specifies otherwise
+(§7.1 for 2014), so with no exceptions it is that standard's own score.
+The homepage shows it on a line starting with +.
 
 How requirements are counted:
 
@@ -462,6 +530,38 @@ fn status_text(r: &Req, spec: Spec, edition: &str) -> (&'static str, String) {
         | Coverage::NotMachineCheckable(reason)
         | Coverage::NotApplicable(reason) => capitalise(reason),
     };
+    if let Some(inc) = r.inc {
+        let label = inc.label();
+        let except = if inc.except.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " (except {}, which this edition specifies otherwise)",
+                inc.except
+                    .iter()
+                    .map(|c| format!("§{c}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        let derived = if r.open.is_empty() {
+            format!("Worked out from {label}{except}: all checked")
+        } else {
+            format!(
+                "Worked out from {label}{except}; not checked there: {}",
+                r.open
+                    .iter()
+                    .map(|c| format!("§{c}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        detail = if detail.is_empty() || detail.starts_with("Derived from") {
+            derived
+        } else {
+            format!("{detail}. {derived}")
+        };
+    }
     if !r.of.is_empty() {
         let of =
             r.of.iter()
@@ -531,9 +631,9 @@ fn requirement_page(spec: Spec) -> String {
         let w = Counts::should(&r);
         s.push_str(&format!(
             "\n## {ed}\n\n\
-             Shall: {} of {} checkable requirements checked ({} by rules, {} by the schema), \
-             {} not checked, {} not machine-checkable, {} not applicable.\n\
-             Should: {} of {} checkable checked, {} not checked, {} not machine-checkable, \
+             Shall: {} of {} checkable requirements covered ({} by rules, {} by the schema), \
+             {} not covered, {} not machine-checkable, {} not applicable.\n\
+             Should: {} of {} checkable covered, {} not covered, {} not machine-checkable, \
              {} not applicable.\n\n",
             c.covered(),
             c.checkable(),
@@ -601,7 +701,7 @@ pub fn json() -> String {
                     .into_iter()
                     .map(|ed| {
                         let c = shall_counts(spec, ed);
-                        serde_json::json!({
+                        let mut e = serde_json::json!({
                             "edition": ed,
                             "checked": c.covered(),
                             "checkable": c.checkable(),
@@ -609,7 +709,22 @@ pub fn json() -> String {
                             "notMachineCheckable": c.not_machine_checkable,
                             "notApplicable": c.not_applicable,
                             "link": format!("{link}#{ed}"),
-                        })
+                        });
+                        let inc: Vec<serde_json::Value> = incorporated(spec, ed)
+                            .into_iter()
+                            .map(|i| {
+                                serde_json::json!({
+                                    "doc": i.doc,
+                                    "clause": i.clause,
+                                    "checked": i.counts.covered(),
+                                    "checkable": i.counts.checkable(),
+                                })
+                            })
+                            .collect();
+                        if !inc.is_empty() {
+                            e["incorporated"] = inc.into();
+                        }
+                        e
                     })
                     .collect::<Vec<_>>()
                     .into();

@@ -45,7 +45,7 @@ fn rules_named_by_requirements_exist_in_the_edition() {
         for r in &reqs {
             match r.status {
                 Coverage::Checked => assert!(
-                    !r.rules.is_empty() || !r.of.is_empty(),
+                    !r.rules.is_empty() || !r.of.is_empty() || r.inc.is_some(),
                     "{spec}:{ed} §{}: checked by no rule: {}",
                     r.clause,
                     r.summary
@@ -191,6 +191,57 @@ fn derived_status_follows_the_named_requirements() {
     }
 }
 
+/// A requirement that makes another standard apply brings in that
+/// edition's requirements (except the clauses it replaces) and its status
+/// follows theirs.
+#[test]
+fn incorporated_standards_derive_the_status() {
+    let mut seen = 0;
+    for (spec, ed, reqs) in all_editions() {
+        for r in reqs.iter().filter(|r| r.inc.is_some()) {
+            seen += 1;
+            let inc = r.inc.unwrap();
+            assert_ne!(
+                inc.spec, spec,
+                "{spec}:{ed} §{} incorporates itself",
+                r.clause
+            );
+            assert!(
+                editions(inc.spec).contains(&inc.edition),
+                "{spec}:{ed} §{}: no {} edition {}",
+                r.clause,
+                inc.spec,
+                inc.edition
+            );
+            let parts = incorporated(r);
+            assert!(!parts.is_empty(), "{spec}:{ed} §{}", r.clause);
+            for c in inc.except {
+                assert!(
+                    requirements(inc.spec, inc.edition)
+                        .unwrap()
+                        .iter()
+                        .any(|q| within(q.clause, c)),
+                    "{spec}:{ed} §{}: {} has no §{c}",
+                    r.clause,
+                    inc.label()
+                );
+                assert!(parts.iter().all(|q| !within(q.clause, c)));
+            }
+            let covered = |q: &Req| matches!(q.status, Coverage::Checked | Coverage::Xsd);
+            if parts.iter().all(covered) {
+                assert!(r.open.is_empty());
+            } else {
+                assert!(!matches!(r.status, Coverage::Checked | Coverage::Xsd));
+                assert!(!r.open.is_empty());
+            }
+        }
+    }
+    assert!(seen > 0);
+    let app2e_2014 = requirements(Spec::St2067_21, "2014").unwrap();
+    let r = app2e_2014.iter().find(|r| r.inc.is_some()).unwrap();
+    assert_eq!(r.inc.unwrap().label(), "ST 2067-20:2013");
+}
+
 #[test]
 fn derive_marks_a_summary_by_its_parts() {
     let req = |clause: &'static str, status: Coverage, of: &'static [&'static str]| Req {
@@ -201,6 +252,7 @@ fn derive_marks_a_summary_by_its_parts() {
         status,
         rules: &[],
         of,
+        inc: None,
         open: Vec::new(),
     };
     let summary = || req("1", Coverage::Checked, &["5.1"]);
@@ -246,6 +298,9 @@ fn counts_add_up() {
 /// describes: Clause 4 onwards and normative annexes, without notes and
 /// examples).
 fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
+    // The HTML editions end headings, captions and examples with a link
+    // mark.
+    let text = text.replace('\u{1F517}', "");
     let lines: Vec<&str> = text.lines().collect();
     let start = lines
         .iter()
@@ -303,7 +358,11 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
                 && words
                     .get(2)
                     .is_some_and(|w| w.starts_with(|c: char| c.is_uppercase())))
-                || words.len() == 2)
+                // HTML editions: "Annex B" alone, the title on the next line.
+                || (words.len() == 2
+                    && lines
+                        .get(i + 1)
+                        .is_some_and(|n| n.contains("ormative)"))))
         {
             flush(&mut buf, &buf_clause, &mut paras);
             cur = words[1].to_string();
@@ -334,8 +393,13 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
                     flush(&mut buf, &buf_clause, &mut paras);
                     cur = num;
                     in_note = false;
+                    // A Conformance clause (Clause 4 in the HTML editions,
+                    // Clause 2 before) only explains the keywords.
+                    let title = s.split_whitespace().nth(1).unwrap_or("");
                     inf = if top.parse::<u32>().is_ok() {
-                        s.contains("(Informative)") || s.contains("(informative)")
+                        s.contains("(Informative)")
+                            || s.contains("(informative)")
+                            || (!cur.contains('.') && title == "Conformance")
                     } else {
                         annex_inf || s.contains("nformative")
                     };
@@ -387,6 +451,16 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
 /// (`st2067-2-2020.txt`, ...), compare the clauses that hold "shall" or
 /// "should" sentences with the clauses of each requirement list. Without
 /// it the test does nothing (the texts are not public).
+/// Editions whose text extraction loses subclause numbers (unnumbered
+/// headings, or headings the extraction does not keep), so their clauses
+/// cannot be compared this way; they were compared with the documents by
+/// hand.
+const NUMBERS_LOST: &[(Spec, &str)] = &[
+    (Spec::St2067_20, "2016"),
+    (Spec::St2067_21, "2020"),
+    (Spec::St2067_21, "2023"),
+];
+
 #[test]
 fn requirement_clauses_match_the_spec_texts() {
     let Some(dir) = std::env::var_os("IMFERNO_SPEC_TXT") else {
@@ -416,6 +490,9 @@ fn requirement_clauses_match_the_spec_texts() {
                     );
                 }
             }
+        }
+        if NUMBERS_LOST.contains(&(spec, ed)) {
+            continue;
         }
         assert!(
             missing.is_empty() && extra.is_empty(),

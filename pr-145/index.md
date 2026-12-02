@@ -51,7 +51,7 @@ XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via [Netflix Open Co
 
 What imferno checks, per standard. The [full table](/imferno/pr-145/reference/standards) says what is and is not checked.
 
-Per edition: requirements checked of those software can check from the files.
+Per edition: requirements checked of those software can check from the files. A line starting with + is a standard that edition makes apply, with its own score; the edition counts it as one requirement.
 
 -  Checked
 -  Not checked yet: software could check it
@@ -63,8 +63,8 @@ Per edition: requirements checked of those software can check from the files.
 | ST 2067-3 | Composition Playlist | [201336 / 47 +21 n/m](/imferno/pr-145/reference/requirements/st2067-3#2013)[201638 / 48 +21 n/m](/imferno/pr-145/reference/requirements/st2067-3#2016)[202040 / 49 +22 n/m](/imferno/pr-145/reference/requirements/st2067-3#2020) |
 | ST 2067-5 | Essence Component | 2013, 2020 | Partial |
 | ST 2067-9 | Sidecar Composition Map | 2018 | Partial |
-| ST 2067-20 | Application #2 | 2013, 2016 | Partial |
-| ST 2067-21 | Application #2E | 2014, 2016, 2020, 2023, 2026 | Partial |
+| ST 2067-20 | Application #2 | [201343 / 62 +6 n/m](/imferno/pr-145/reference/requirements/st2067-20#2013)+ ST 2067-2:2013 65 / 95[201644 / 62 +6 n/m](/imferno/pr-145/reference/requirements/st2067-20#2016)+ ST 2067-2:2016 86 / 123 |
+| ST 2067-21 | Application #2E | [20145 / 6](/imferno/pr-145/reference/requirements/st2067-21#2014)+ ST 2067-20:2013 42 / 61[201611 / 16 +5 n/m](/imferno/pr-145/reference/requirements/st2067-21#2016)+ ST 2067-20:2016 42 / 59[202049 / 70 +11 n/m](/imferno/pr-145/reference/requirements/st2067-21#2020)+ ST 2067-2:2020 86 / 121[202350 / 91 +11 n/m](/imferno/pr-145/reference/requirements/st2067-21#2023)+ ST 2067-2:2020 86 / 121[202649 / 90 +11 n/m](/imferno/pr-145/reference/requirements/st2067-21#2026)+ ST 2067-2:2020 86 / 121 |
 | ST 2067-50 | Application #5 ACES | 2018 | Partial |
 | ST 2067-201 | Immersive Audio Bitstream Level 0 Plug-in | 2019, 2021, 2026 | Partial |
 | ST 2067-202 | Isochronous Stream of XML Documents (ISXD) Plug-in | 2023 | Partial |

@@ -3985,6 +3985,12 @@
               "code": "ST2067-20:2013:7.4/SegmentDurationMultiple",
               "defaultSeverity": "error",
               "description": "Segment duration must be an integer multiple of 5 edit units when the audio samples per Composition Edit Unit are not an integer."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2013:6.1.2.1.2/StoredSize",
+              "defaultSeverity": "error",
+              "description": "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones (Table 8)."
             }
           ],
           "title": "2013"
@@ -4284,6 +4290,12 @@
               "code": "ST2067-20:2016:7.4/SegmentDurationMultiple",
               "defaultSeverity": "error",
               "description": "Segment duration must be an integer multiple of 5 edit units when the audio samples per Composition Edit Unit are not an integer."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-20:2016:6.1.2.1.2/StoredSize",
+              "defaultSeverity": "error",
+              "description": "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones (Table 8)."
             }
           ],
           "title": "2016"
@@ -4389,6 +4401,36 @@
               "code": "ST2067-21:2016:6.1.4/PictureEssenceCoding",
               "defaultSeverity": "error",
               "description": "Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2016:6.1.5/MasteringDisplayAllOrNone",
+              "defaultSeverity": "error",
+              "description": "The image descriptor has some but not all of the four mastering display items (primaries, white point, maximum and minimum luminance)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2016:6.1.5/MasteringDisplayNotAllowed",
+              "defaultSeverity": "error",
+              "description": "The image descriptor has a mastering display item, but its COLOR system is not one with which the edition allows them."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2016:C.2/ColorPrimaryValue",
+              "defaultSeverity": "error",
+              "description": "A ColorPrimary of the mastering display primaries or white point does not have an X and a Y that are integers from 0 to 65535 (UInt16)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2016:C.2/ThreeColorPrimariesCount",
+              "defaultSeverity": "error",
+              "description": "MasteringDisplayPrimaries does not hold exactly three ColorPrimary values."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2016:C.2/MasteringDisplayPrimariesOrder",
+              "defaultSeverity": "warn",
+              "description": "The three mastering display primaries are not ordered largest x first, largest y second, the other third."
             }
           ],
           "title": "2016"
@@ -4538,6 +4580,12 @@
               "code": "ST2067-21:2020:5.2/FrameLayoutInterlaced",
               "defaultSeverity": "error",
               "description": "Image frame structure (progressive or interlaced) does not fit the closest permitted column of the edition's image-characteristics table."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:5.2/StereoscopicInterlaced",
+              "defaultSeverity": "error",
+              "description": "A stereoscopic image (used by the LeftEye or RightEye of a stereoscopic Resource) is interlaced; the edition's image-characteristics table allows stereoscopic images only in its progressive columns."
             },
             {
               "category": "Video",
@@ -4784,6 +4832,42 @@
               "code": "ST2067-21:2020:6.2.5/PictureEssenceCoding",
               "defaultSeverity": "error",
               "description": "Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:6.2.1.1/StoredSize",
+              "defaultSeverity": "error",
+              "description": "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:6.2.7/MasteringDisplayAllOrNone",
+              "defaultSeverity": "error",
+              "description": "The image descriptor has some but not all of the four mastering display items (primaries, white point, maximum and minimum luminance)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:6.2.7/MasteringDisplayNotAllowed",
+              "defaultSeverity": "error",
+              "description": "The image descriptor has a mastering display item, but its COLOR system is not one with which the edition allows them."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:B.2/ColorPrimaryValue",
+              "defaultSeverity": "error",
+              "description": "A ColorPrimary of the mastering display primaries or white point does not have an X and a Y that are integers from 0 to 65535 (UInt16)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:B.2/ThreeColorPrimariesCount",
+              "defaultSeverity": "error",
+              "description": "MasteringDisplayPrimaries does not hold exactly three ColorPrimary values."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2020:B.2/MasteringDisplayPrimariesOrder",
+              "defaultSeverity": "warn",
+              "description": "The three mastering display primaries are not ordered largest x first, largest y second, the other third."
             }
           ],
           "title": "2020"
@@ -4933,6 +5017,12 @@
               "code": "ST2067-21:2023:5.2/FrameLayoutInterlaced",
               "defaultSeverity": "error",
               "description": "Image frame structure (progressive or interlaced) does not fit the closest permitted column of the edition's image-characteristics table."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:5.2/StereoscopicInterlaced",
+              "defaultSeverity": "error",
+              "description": "A stereoscopic image (used by the LeftEye or RightEye of a stereoscopic Resource) is interlaced; the edition's image-characteristics table allows stereoscopic images only in its progressive columns."
             },
             {
               "category": "Video",
@@ -5185,6 +5275,48 @@
               "code": "ST2067-21:2023:I/HtCodestreamConstraints",
               "defaultSeverity": "error",
               "description": "HT-J2K codestream parameters carried by the JPEG 2000 sub-descriptor (Rsiz, CAP, SIZ, COD) break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:6.2.1.1/StoredSize",
+              "defaultSeverity": "error",
+              "description": "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive",
+              "defaultSeverity": "warn",
+              "description": "DisplayF2Offset is present for a progressive image; the 2023 and 2026 descriptor tables say it should not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:6.2.7/MasteringDisplayAllOrNone",
+              "defaultSeverity": "error",
+              "description": "The image descriptor has some but not all of the four mastering display items (primaries, white point, maximum and minimum luminance)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:6.2.7/MasteringDisplayNotAllowed",
+              "defaultSeverity": "error",
+              "description": "The image descriptor has a mastering display item, but its COLOR system is not one with which the edition allows them."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:B.2/ColorPrimaryValue",
+              "defaultSeverity": "error",
+              "description": "A ColorPrimary of the mastering display primaries or white point does not have an X and a Y that are integers from 0 to 65535 (UInt16)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:B.2/ThreeColorPrimariesCount",
+              "defaultSeverity": "error",
+              "description": "MasteringDisplayPrimaries does not hold exactly three ColorPrimary values."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2023:B.2/MasteringDisplayPrimariesOrder",
+              "defaultSeverity": "warn",
+              "description": "The three mastering display primaries are not ordered largest x first, largest y second, the other third."
             }
           ],
           "title": "2023"
@@ -5328,6 +5460,12 @@
               "code": "ST2067-21:2026:6.2.1/FrameLayoutInterlaced",
               "defaultSeverity": "error",
               "description": "Image frame structure (progressive or interlaced) does not fit the closest permitted column of the edition's image-characteristics table."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:6.2.1/StereoscopicInterlaced",
+              "defaultSeverity": "error",
+              "description": "A stereoscopic image (used by the LeftEye or RightEye of a stereoscopic Resource) is interlaced; the edition's image-characteristics table allows stereoscopic images only in its progressive columns."
             },
             {
               "category": "Video",
@@ -5592,6 +5730,48 @@
               "code": "ST2067-21:2026:H/HtCodestreamConstraints",
               "defaultSeverity": "error",
               "description": "HT-J2K codestream parameters carried by the JPEG 2000 sub-descriptor (Rsiz, CAP, SIZ, COD) break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:7.2.1.2/StoredSize",
+              "defaultSeverity": "error",
+              "description": "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:7.2.1.1/DisplayF2OffsetProgressive",
+              "defaultSeverity": "warn",
+              "description": "DisplayF2Offset is present for a progressive image; the 2023 and 2026 descriptor tables say it should not be."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:7.2.7/MasteringDisplayAllOrNone",
+              "defaultSeverity": "error",
+              "description": "The image descriptor has some but not all of the four mastering display items (primaries, white point, maximum and minimum luminance)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:7.2.7/MasteringDisplayNotAllowed",
+              "defaultSeverity": "error",
+              "description": "The image descriptor has a mastering display item, but its COLOR system is not one with which the edition allows them."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:B.2/ColorPrimaryValue",
+              "defaultSeverity": "error",
+              "description": "A ColorPrimary of the mastering display primaries or white point does not have an X and a Y that are integers from 0 to 65535 (UInt16)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:B.2/ThreeColorPrimariesCount",
+              "defaultSeverity": "error",
+              "description": "MasteringDisplayPrimaries does not hold exactly three ColorPrimary values."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder",
+              "defaultSeverity": "warn",
+              "description": "The three mastering display primaries are not ordered largest x first, largest y second, the other third."
             }
           ],
           "title": "2026"
@@ -7480,7 +7660,7 @@
               "category": "Structure",
               "code": "IMFERNO:Cpl/ApplicationNotFullyValidated",
               "defaultSeverity": "warn",
-              "description": "The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition), but some of its requirements concern the essence inside the Track Files, which imferno does not read. For Application #5 (ST 2067-50) these are the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frame files (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
+              "description": "The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition), but some of its requirements concern the essence inside the Track Files, which imferno does not read. For Application #5 (ST 2067-50) these are the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frame files (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers. For Application #2E (ST 2067-21) it is the mastering display items when the CPL XML cannot be read to its end. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
             },
             {
               "category": "Structure",

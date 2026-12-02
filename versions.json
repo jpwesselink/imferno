@@ -97,6 +97,10 @@
     {
       "label": "#156 docs/ia-mobile",
       "path": "/pr-156/"
+    },
+    {
+      "label": "#154 feat/core-st2067-5",
+      "path": "/pr-154/"
     }
   ],
   "latest": "/v3.0.1/"

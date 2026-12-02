@@ -68,10 +68,10 @@ Per edition: requirements covered of those that can be checked from the files. A
 | ST 2067-20 | Application #2 | [201343 / 62 +6 n/m*](/imferno/beta/reference/requirements/st2067-20#2013)+ ST 2067-2:2013 65 / 95[201644 / 62 +6 n/m*](/imferno/beta/reference/requirements/st2067-20#2016)+ ST 2067-2:2016 86 / 123 |
 | ST 2067-21 | Application #2E | [20145 / 6](/imferno/beta/reference/requirements/st2067-21#2014)+ ST 2067-20:2013 42 / 61[201611 / 16 +5 n/m*](/imferno/beta/reference/requirements/st2067-21#2016)+ ST 2067-20:2016 42 / 59[202049 / 70 +11 n/m*](/imferno/beta/reference/requirements/st2067-21#2020)+ ST 2067-2:2020 86 / 121[202350 / 91 +11 n/m*](/imferno/beta/reference/requirements/st2067-21#2023)+ ST 2067-2:2020 86 / 121[202649 / 90 +11 n/m*](/imferno/beta/reference/requirements/st2067-21#2026)+ ST 2067-2:2020 86 / 121 |
 | ST 2067-50 | Application #5 ACES | 2018 | Partial |
-| ST 2067-201 | Immersive Audio Bitstream Level 0 Plug-in | 2019, 2021, 2026 | Partial |
-| ST 2067-202 | Isochronous Stream of XML Documents (ISXD) Plug-in | 2023 | Partial |
-| ST 2067-203 | Audio with Frame-based S-ADM Metadata Plug-in | 2023 | Partial |
-| ST 2067-204 | Audio with ADM Metadata Plug-in | 2026-05 | Partial |
+| ST 2067-201 | Immersive Audio Bitstream Level 0 Plug-in | [201919 / 37 +3 n/m*](/imferno/beta/reference/requirements/st2067-201#2019)[202118 / 36 +3 n/m*](/imferno/beta/reference/requirements/st2067-201#2021)[202619 / 41 +3 n/m*](/imferno/beta/reference/requirements/st2067-201#2026) |
+| ST 2067-202 | Isochronous Stream of XML Documents (ISXD) Plug-in | [202314 / 30](/imferno/beta/reference/requirements/st2067-202#2023) |
+| ST 2067-203 | Audio with Frame-based S-ADM Metadata Plug-in | [202331 / 54 +2 n/m*](/imferno/beta/reference/requirements/st2067-203#2023) |
+| ST 2067-204 | Audio with ADM Metadata Plug-in | [2026-0516 / 39 +2 n/m*](/imferno/beta/reference/requirements/st2067-204#2026-05) |
 | ST 2067-100 | Output Profile List | 2014 | Partial |
 | ST 2067-101 | Output Profile List — Common Image Definitions and Macros | 2014, 2018 | Partial |
 | ST 2067-102 | Common Image Pixel Color Schemes | 2014, 2017, 2022 | Partial |

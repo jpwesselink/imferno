@@ -206,11 +206,70 @@ html:not(.rp-dark) .homepage {
   color: var(--hp-text-muted);
   text-align: center;
 }
+/* Coverage per edition: a stacked bar and the numbers */
+.homepage {
+  --cov-checked: #3dd68c;
+  --cov-open: #f9b44e;
+  --cov-nmc: #5a5a62;
+}
+html:not(.rp-dark) .homepage {
+  --cov-checked: #16a34a;
+  --cov-open: #d97706;
+  --cov-nmc: #9ca3af;
+}
+.homepage .cov-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+  color: inherit;
+  text-decoration: none;
+}
+.homepage .cov-line:hover .cov-num { color: var(--hp-accent); }
+.homepage .cov-ed { width: 2.6em; flex: none; font-variant-numeric: tabular-nums; }
+.homepage .cov-bar {
+  display: flex;
+  flex: 1 1 120px;
+  min-width: 40px;
+  max-width: 200px;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--hp-border);
+}
+.homepage .cov-checked { background: var(--cov-checked); }
+.homepage .cov-open { background: var(--cov-open); }
+.homepage .cov-nmc {
+  background: repeating-linear-gradient(135deg, var(--cov-nmc) 0 2px, transparent 2px 4px);
+}
+.homepage .cov-num { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.homepage .cov-muted { color: var(--hp-text-muted); font-size: 12px; }
+.homepage .cov-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  list-style: none;
+  margin: 0 auto 20px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--hp-text-muted);
+}
+.homepage .cov-legend li { display: flex; align-items: center; gap: 6px; }
+.homepage .cov-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+}
+.homepage .cov-swatch.cov-nmc { outline: 1px solid var(--cov-nmc); outline-offset: -1px; }
 @media (max-width: 640px) {
   .homepage .std-table { font-size: 13px; }
   .homepage .std-table th,
   .homepage .std-table td { padding: 10px 12px; }
   .homepage .std-table .col-title { display: none; }
+  .homepage .cov-line { gap: 6px; }
+  .homepage .cov-bar { flex-basis: 40px; }
 }
 .homepage .section-row {
   background: #1a1a1e;

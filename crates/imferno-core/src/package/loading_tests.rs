@@ -1927,6 +1927,43 @@ fn pkl_with_bytes_that_are_not_utf8_is_reported() {
     );
 }
 
+/// ST 2067-2 §4.3 covers the IMF documents: another XML asset a Packing List
+/// lists (here a QC report) that is not UTF-8 is not reported.
+#[test]
+fn other_xml_asset_not_in_utf8_is_not_reported() {
+    const QC_ID: &str = "8cf83c32-4949-4f00-b081-01e12b18932f";
+    let doc = b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n<QcReport>caf\xe9</QcReport>\n";
+    let dir = package_dir();
+    write(&dir, "qc.xml", doc);
+    write(
+        &dir,
+        "PKL.xml",
+        pkl_xml(
+            PKL_NS_2016,
+            PKL1,
+            &[PklEntry {
+                id: QC_ID,
+                bytes: doc,
+                mime: "text/xml",
+                sha256: false,
+            }],
+        ),
+    );
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am(QC_ID, "qc.xml")]),
+    );
+    let report = validate_dir(&dir);
+    assert!(
+        !all(&report)
+            .iter()
+            .any(|i| i.is(&st2067_2::XmlDocumentNotUtf8)),
+        "{:#?}",
+        all(&report)
+    );
+}
+
 /// ST 2067-2 §4.3 on an Output Profile List: its XML declaration and its
 /// bytes.
 #[test]

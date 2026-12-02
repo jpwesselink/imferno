@@ -128,9 +128,9 @@ ST2067-2/VirtualTrackEditRate | 2020 | ST2067-2:2020:6.3/VirtualTrackEditRate | 
 ST2067-2/TimedTextSampleRate | 2013 | ST2067-2:2013:5.4.2/TimedTextSampleRate | Error | shall | verified
 ST2067-2/TimedTextSampleRate | 2016 | ST2067-2:2016:5.4.2/TimedTextSampleRate | Error | shall | verified
 ST2067-2/TimedTextSampleRate | 2020 | ST2067-2:2020:5.4.2/TimedTextSampleRate | Error | shall | verified
-ST2067-2/TimedTextEmptyLanguageTag | 2013 | ST2067-2:2013:5.4.4/TimedTextEmptyLanguageTag | Error | shall | verified
-ST2067-2/TimedTextEmptyLanguageTag | 2016 | ST2067-2:2016:5.4.4/TimedTextEmptyLanguageTag | Error | shall | verified
-ST2067-2/TimedTextEmptyLanguageTag | 2020 | ST2067-2:2020:5.4.4/TimedTextEmptyLanguageTag | Error | shall | verified
+ST2067-2/TimedTextEmptyLanguageTag | 2013 | ST2067-2:2013:I/TimedTextEmptyLanguageTag | Error | shall | verified
+ST2067-2/TimedTextEmptyLanguageTag | 2016 | ST2067-2:2016:I/TimedTextEmptyLanguageTag | Error | shall | verified
+ST2067-2/TimedTextEmptyLanguageTag | 2020 | ST2067-2:2020:H/TimedTextEmptyLanguageTag | Error | shall | verified
 ST2067-2/TimedTextMalformedLanguageTag | 2013 | ST2067-2:2013:I/TimedTextMalformedLanguageTag | Error | shall | verified
 ST2067-2/TimedTextMalformedLanguageTag | 2016 | ST2067-2:2016:I/TimedTextMalformedLanguageTag | Error | shall | verified
 ST2067-2/TimedTextMalformedLanguageTag | 2020 | ST2067-2:2020:H/TimedTextMalformedLanguageTag | Error | shall | verified
@@ -299,6 +299,9 @@ ST2067-2/PackageUidForm | 2020 | ST2067-2:2020:5.1.5/PackageUidForm | Error | sh
 ST2067-2/UuidNotVersion4 | 2013 | ST2067-2:2013:4.2/UuidNotVersion4 | Error | shall | verified
 ST2067-2/UuidNotVersion4 | 2016 | ST2067-2:2016:4.2/UuidNotVersion4 | Error | shall | verified
 ST2067-2/UuidNotVersion4 | 2020 | ST2067-2:2020:4.2/UuidNotVersion4 | Error | shall | verified
+ST2067-2/UuidNotRfc4122 | 2013 | ST2067-2:2013:4.2/UuidNotRfc4122 | Error | shall | verified
+ST2067-2/UuidNotRfc4122 | 2016 | ST2067-2:2016:4.2/UuidNotRfc4122 | Error | shall | verified
+ST2067-2/UuidNotRfc4122 | 2020 | ST2067-2:2020:4.2/UuidNotRfc4122 | Error | shall | verified
 ST2067-2/AssetIdNotType5 | 2013 | absent
 ST2067-2/AssetIdNotType5 | 2016 | ST2067-2:2016:7.3.1/AssetIdNotType5 | Error | shall | verified
 ST2067-2/AssetIdNotType5 | 2020 | ST2067-2:2020:7.3.1/AssetIdNotType5 | Error | shall | verified

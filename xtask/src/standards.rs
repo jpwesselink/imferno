@@ -38,7 +38,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Composition Playlist",
         status: "Partial",
-        note: "Checked: the CPL document against its schema and the Clause 6 and 7 constraints: identifiers, Segments, Sequences and Resources, durations and entry points, Markers, ContentVersion, Locale, EssenceDescriptor references, Resource hashes; UTF-8 encoding (§5.2), the composition timecode rate and start address (§6.2, §6.3), the Signer form (§6.1.17), KeyId for Track Files whose header declares encryption (§6.12.3). Not checked: the digital signature itself (a Signer without a Signature, and the reverse, are reported), what free text means, and which digest a 2013 Resource Hash should equal (the 2013 text names SHA-256 but a 160-bit result; only the length is checked).",
+        note: "Checked: the CPL document against its schema and the Clause 6 and 7 constraints: identifiers, Segments, Sequences and Resources, durations and entry points, Markers, ContentVersion, Locale, EssenceDescriptor references, Resource hashes; UTF-8 encoding (§5.2), the composition timecode rate and start address (§6.2, §6.3), the Signer form (§6.1.17), KeyId for Track Files whose header declares encryption (§6.12.3). Not checked: the digital signature itself (a Signer without a Signature, and the reverse, are reported) and which digest a 2013 Resource Hash should equal (the 2013 text names SHA-256 but a 160-bit result; only the length is checked). Not machine-checkable: what free text means.",
     },
     Row {
         doc: "ST 2067-5",
@@ -166,7 +166,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Material Exchange Format (MXF) — File Format Specification",
         status: "Partial",
-        note: "Checked: KLV structure, partition packs and the header and footer partitions (§6.1, §6.2, §7.1), the operational pattern UL (§8.3.3), header metadata read through the SMPTE registers (Annexes A, B, F). Not checked: index tables, the Random Index Pack (used only to find the footer), body and generic stream partitions, essence.",
+        note: "Checked: KLV structure, partition packs and the header and footer partitions (§6.1, §6.2, §7.1), the operational pattern UL (§8.3.3), header metadata read through the SMPTE registers (Annexes A, B, F). The presence of the Random Index Pack is checked under ST 2067-5 §5.1.5. Not checked: index tables, the content of the Random Index Pack (used only to find the footer), body and generic stream partitions, essence.",
     },
     Row {
         doc: "ST 377-4",
@@ -346,10 +346,11 @@ const CONVENTION: &str = r#"
 ## Requirement coverage
 
 For ST 2067-2, ST 2067-3, ST 429-8 and ST 429-9 every requirement of every
-edition is listed, so the Status column gives a number: the requirements
-checked (by a rule, or by the XML schema imferno validates against) of all
-the checkable requirements, and how many cannot be checked by software at
-all.
+edition is listed, so the Status column gives a number per edition: the
+"shall" requirements checked (by a rule, or by the XML schema imferno
+validates against) of all the checkable ones, and how many cannot be checked
+by software at all (not machine-checkable). The homepage shows the same
+numbers per edition.
 
 Each requirement has one of these statuses:
 
@@ -360,13 +361,12 @@ Each requirement has one of these statuses:
   does not yet, or only in part. A requirement checked only in part counts
   here.
 - **Not machine-checkable**: no validator can check it from the delivered
-  files: what free text means, intent or the intended audience, how an
-  identifier was generated, keys that are not in the package, or properties
-  of the delivery channel that the files do not record. A requirement whose
+  files: what free text means, intent or the intended audience, or keys
+  that are not delivered with the package. A requirement whose
   checkable part is checked and whose rest is of this kind counts here.
 - **Not applicable**: nothing in the files to check: a requirement on
-  software that reads the files, on a process such as playback or ingest, or
-  on other specifications, or a sentence that defines a term, a default or
+  software that reads the files, on a process such as playback or ingest, on
+  the delivery channel, or on other specifications, or a sentence that defines a term, a default or
   a calculation.
 
 *Checkable* requirements are the checked and the not checked ones. A
@@ -587,15 +587,24 @@ pub fn json() -> String {
                 "status": r.status,
             });
             if let Some(spec) = covered(r) {
-                let newest = *requirements::editions(spec).last().expect("an edition");
-                let c = shall_counts(spec, newest);
-                v["coverage"] = format!("{} / {}", c.covered(), c.checkable()).into();
-                v["coverageTitle"] = format!(
-                    "{newest} edition: {}",
-                    coverage_line(&c)
-                        .replace("checkable checked", "checkable requirements checked")
-                )
-                .into();
+                // Relative to the site base: the homepage prefixes it.
+                let link = format!("reference/requirements/{}", requirements_slug(spec));
+                v["coverage"] = requirements::editions(spec)
+                    .into_iter()
+                    .map(|ed| {
+                        let c = shall_counts(spec, ed);
+                        serde_json::json!({
+                            "edition": ed,
+                            "checked": c.covered(),
+                            "checkable": c.checkable(),
+                            "notChecked": c.not_checked,
+                            "notMachineCheckable": c.not_machine_checkable,
+                            "notApplicable": c.not_applicable,
+                            "link": format!("{link}#{ed}"),
+                        })
+                    })
+                    .collect::<Vec<_>>()
+                    .into();
             }
             v
         })

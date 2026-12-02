@@ -29,10 +29,10 @@
 //! [`Coverage::NotChecked`] (software could check it from the files, but
 //! imferno does not yet; a partial check is not counted as checked),
 //! [`Coverage::NotMachineCheckable`] (no validator can check it from the
-//! delivered files: the meaning of free text, intent, how an identifier
-//! was generated, keys that are not in the package, the delivery channel)
-//! or [`Coverage::NotApplicable`] (a requirement on readers, processes or
-//! other specifications, or a definition: nothing in a file to check). The
+//! delivered files: the meaning of free text, intent, keys that are not
+//! delivered with the package) or [`Coverage::NotApplicable`] (a
+//! requirement on readers, processes, the delivery channel or other
+//! specifications, or a definition: nothing in a file to check). The
 //! summaries are imferno's own words, not the text of the standard.
 //!
 //! A requirement that says something conforms to other clauses ("an

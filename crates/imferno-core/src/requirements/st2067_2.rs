@@ -11,8 +11,7 @@ const PRIMARY_LANGUAGE: &str =
     "which language is primary is the author's choice and is not recorded in the files";
 const TRIPLET: &str = "set in each encrypted triplet of the essence, which is not read";
 const TTML_TIMING: &str = "needs the TTML timing model of the document (begin, end and dur across the element tree), which imferno does not evaluate";
-const HTTP_URI: &str =
-    "the Asset Map URI belongs to the delivery over HTTP and is not recorded in the files";
+const HTTP_URI: &str = "concerns the delivery channel, not the files";
 const ANC_PACKETS: &str =
     "needs the ANC packets in the essence of the Track File to be read, which imferno does not do";
 const ANY_NUMBER: &str = "allows any number, including none; nothing to check";
@@ -22,7 +21,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     x(&["4.1", "4.1", "4.1"], Shall, "XML elements of this standard conform to its schema"),
     na(&["4.1", "4.1", "4.1"], Shall, "The prose takes precedence over the schema", DEF),
     na(&["4.1", "4.1", "4.1"], Shall, "The schema root element is as Table 1 gives it", "concerns the schema document itself"),
-    nm(&["4.2", "4.2", "4.2"], Shall, "UUIDs are generated as RFC 4122 specifies", "how a UUID was generated cannot be seen in the file; its syntax is checked by the schema"),
+    part(&["4.2", "4.2", "4.2"], Shall, "UUIDs are generated as RFC 4122 specifies", "the variant and version fields of the Ids imferno reads (Asset Map, Packing List and CPL Ids, asset Ids, TrackFileIds, KeyIds) are checked; how a UUID was generated beyond that is not", &["UuidNotRfc4122"]),
     c(&["4.2", "4.2", "4.2"], Shall, "UUIDs that identify assets or keys are random (version 4)", &["UuidNotVersion4"]),
     c(&["4.3", "4.3", "4.3"], Shall, "XML documents are encoded in UTF-8", &["XmlDocumentNotUtf8", "TimedTextUCSEncodingNotUTF8", "ST429-9/AssetMapNotUtf8"]),
     // 5.1 Track Files
@@ -107,7 +106,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["5.4.6", "5.4.6", "5.4.6"], Shall, "A font resource's AncillaryResourceID is a Type 5 UUID of the font family name", &["TimedTextFontResourceMissing"]),
     na(&["", "", "5.4.7"], Shall, "The root container region maps to the Display Rectangle of the Main Image", PROCESS),
     // 5.5, 5.6
-    sum(&["5.5", "5.5", "5.5"], Shall, "An Ancillary Data Track File conforms to 5.1", &["5.1"]),
+    sum(&["5.5", "", ""], Shall, "An Ancillary Data Track File conforms to 5.1 and 5.5", &["5.1", "5.5"]),
+    sum(&["", "5.5", "5.5"], Shall, "An Ancillary Data Track File conforms to 5.1", &["5.1"]),
     part(&["5.5", "5.5", "5.5"], Shall, "An Ancillary Data Track File conforms to ST 436-1", "the descriptor and the essence container label are checked; the ANC packets in the essence are not read", &["AncillaryDataContainerLabel"]),
     nc(&["", "5.6", "5.6"], Shall, "A CDP Track File carries only CEA-708 caption data packets", ANC_PACKETS),
     // 6 Composition
@@ -212,8 +212,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["", "K", "J"], Shall, "HashAlgorithm names the algorithm of the Hash value", &["ChecksumMismatch"]),
     na(&["", "K", "J"], Shall, "Implementations support the hash algorithms of the annex table", READERS),
     // IMF HTTP Map Profile (2016 Annex L; 2020 Annex K)
-    nm(&["", "L.2", "K.2"], Shall, "HTTP: the Asset Map URI scheme is http or https", HTTP_URI),
-    nm(&["", "L.2", "K.2"], Shall, "HTTP: the last path segment of the Asset Map URI is ASSETMAP.xml", HTTP_URI),
+    na(&["", "L.2", "K.2"], Shall, "HTTP: the Asset Map URI scheme is http or https", HTTP_URI),
+    na(&["", "L.2", "K.2"], Shall, "HTTP: the last path segment of the Asset Map URI is ASSETMAP.xml", HTTP_URI),
     c(&["", "L.2", "K.2"], Shall, "HTTP: the Asset Map is UTF-8", &["ST429-9/AssetMapNotUtf8"]),
     c(&["", "L.3", "K.3"], Shall, "HTTP: each Path is a relative-path reference", &["ST429-9/PathNotRelative"]),
     c(&["", "L.3", "K.3"], ShallNot, "HTTP: a Path has no query or fragment", &["ST429-9/PathNotRelative"]),

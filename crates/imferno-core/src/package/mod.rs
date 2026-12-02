@@ -4948,10 +4948,13 @@ impl Imferno {
                 }
 
                 // ST 2067-5 partition and index table rules (§5.1.1, §5.1.3,
-                // §5.1.5, §5.1.6, §5.1.8, §5.2.3). Irregular body partitions
-                // and misplaced index partitions are not reported again when
-                // the ST 2067-2 spacing or index placement finding names the
-                // same partitions.
+                // §5.1.5, §5.1.6, §5.1.8, §5.2.3). The suppression is per
+                // file: once ST 2067-2 reports the body partition spacing of
+                // this file, BodyPartitionsIrregular is not reported for it,
+                // and once ST 2067-2 reports an index partition that does not
+                // follow its essence, IndexPartitionNotAdjacent is not: an
+                // index partition that neither leads nor follows does not
+                // follow either, so the ST 2067-2 finding covers it.
                 #[cfg(not(target_arch = "wasm32"))]
                 if let Ok(mut r) = reader() {
                     for issue in crate::mxf::partitions::check_essence_component(

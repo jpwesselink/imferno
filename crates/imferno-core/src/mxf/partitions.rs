@@ -293,19 +293,62 @@ fn parse_segment(v: &[u8], partition: u64) -> Option<IndexSegment> {
     Some(s)
 }
 
-/// Whether the essence container ULs name a frame-wrapped Generic Container
-/// mapping (ST 379-2: byte 15 is 01h). Two labels are left out because
-/// their byte 15 does not give the wrapping of the essence: the encrypted
-/// Generic Container (060e2b34.04010107.0d010301.020b0100, byte 14 0Bh,
-/// used for encrypted frame- and clip-wrapped essence alike) and Generic
-/// Essence Multiple Mappings (0d010301.027f0100, byte 14 7Fh).
+/// How a Generic Container mapping wraps its essence (ST 379-2 §6).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Wrapping {
+    /// One KLV per edit unit (or per field of it), indexed per edit unit.
+    Frame,
+    /// All of the essence in one KLV.
+    Clip,
+}
+
+/// The wrapping an essence container UL names, from the SMPTE Labels
+/// register, for the mappings imferno handles. The byte that gives the
+/// wrapping differs per mapping, so there is no general rule:
+///
+/// - Broadcast Wave and AES3 audio (0206): 01h, 03h frame; 02h, 04h clip.
+/// - JPEG 2000 (020c, ST 422): 01h (FU), 03h (I1), 04h (I2) and 06h (P1)
+///   frame; 02h (Cn) clip. 05h (F1, field-wrapped) is left out.
+/// - VC-3 (0211), ACES (0219), DNxPacked (021e), FFV1 (0223), MGA (0225):
+///   byte 15 01h frame, 02h clip; DMCVT (021a) and ProRes (021c): 01h
+///   frame.
+/// - MPEG-2 (0204), AVC (020f) and HEVC (0220): byte 16 01h frame, 02h clip.
+/// - IMF IAB (ST 2067-201, 021d0101): clip, although byte 15 is 01h.
+/// - ISXD (ST 2067-202, the class 14 label 0e090607.01010103): frame.
+///
+/// `None` for every other label. That includes the encrypted Generic
+/// Container (020b, used for encrypted frame- and clip-wrapped essence
+/// alike), Generic Essence Multiple Mappings (027f) and the timed text
+/// mapping (0213), whose byte 15 names the kind of data, not the wrapping.
+pub(crate) fn wrapping(u: &[u8; 16]) -> Option<Wrapping> {
+    use Wrapping::{Clip, Frame};
+    if u[..4] != [0x06, 0x0e, 0x2b, 0x34] {
+        return None;
+    }
+    if u[8..16] == [0x0e, 0x09, 0x06, 0x07, 0x01, 0x01, 0x01, 0x03] {
+        return Some(Frame);
+    }
+    if u[8..13] != [0x0d, 0x01, 0x03, 0x01, 0x02] {
+        return None;
+    }
+    match (u[13], u[14], u[15]) {
+        (0x06, 0x01 | 0x03, _) => Some(Frame),
+        (0x06, 0x02 | 0x04, _) => Some(Clip),
+        (0x0c, 0x01 | 0x03 | 0x04 | 0x06, _) => Some(Frame),
+        (0x0c, 0x02, _) => Some(Clip),
+        (0x11 | 0x19 | 0x1e | 0x23 | 0x25, 0x01, _) | (0x1a | 0x1c, 0x01, _) => Some(Frame),
+        (0x11 | 0x19 | 0x1e | 0x23 | 0x25, 0x02, _) => Some(Clip),
+        (0x1d, 0x01, 0x01) => Some(Clip),
+        (0x04 | 0x0f | 0x20, _, 0x01) => Some(Frame),
+        (0x04 | 0x0f | 0x20, _, 0x02) => Some(Clip),
+        _ => None,
+    }
+}
+
+/// Whether the essence container ULs name a frame-wrapped mapping (see
+/// [`wrapping`]).
 fn frame_wrapped(ecs: &[[u8; 16]]) -> bool {
-    ecs.iter().any(|u| {
-        u[..4] == [0x06, 0x0e, 0x2b, 0x34]
-            && u[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02]
-            && !matches!(u[13], 0x0b | 0x7f)
-            && u[14] == 0x01
-    })
+    ecs.iter().any(|u| wrapping(u) == Some(Wrapping::Frame))
 }
 
 /// The edit unit at stream offset `offset`, from the index tables.
@@ -533,15 +576,10 @@ fn first_body_key<R: Read + Seek>(
     None
 }
 
-/// Whether the essence container ULs name a clip-wrapped Generic Container
-/// mapping (byte 15 is 02h), with the same exceptions as [`frame_wrapped`].
+/// Whether the essence container ULs name a clip-wrapped mapping (see
+/// [`wrapping`]).
 fn clip_wrapped(ecs: &[[u8; 16]]) -> bool {
-    ecs.iter().any(|u| {
-        u[..4] == [0x06, 0x0e, 0x2b, 0x34]
-            && u[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02]
-            && !matches!(u[13], 0x0b | 0x7f)
-            && u[14] == 0x02
-    })
+    ecs.iter().any(|u| wrapping(u) == Some(Wrapping::Clip))
 }
 
 /// Whether the essence container ULs name uncompressed PCM audio: the
@@ -755,8 +793,12 @@ pub fn indexed_edit_units<R: Read + Seek>(r: &mut R) -> Option<(i64, (i64, i64))
         .map(|s| s.edit_unit_byte_count)
         .filter(|n| *n > 0)
         .collect();
-    // The timed text mapping (0213) gives no wrapping in byte 15, and its
-    // one clip-wrapped document is indexed as one edit unit.
+    // Timed text is excluded explicitly, even when another label of the
+    // file names a frame-wrapped mapping: byte 15 of the timed text label
+    // (0213, 01h stream, 02h aux data) names the kind of data and says
+    // nothing about the wrapping, and a Timed Text Track File holds one
+    // clip-wrapped document (ST 429-5) whose index does not count the
+    // edit units of the timeline.
     let timed_text = labels
         .iter()
         .any(|u| u[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x13]);
@@ -1665,6 +1707,34 @@ mod tests {
         assert!(!frame_wrapped(&[multiple]));
     }
 
+    #[test]
+    fn wrapping_follows_the_labels_register_per_mapping() {
+        let ul = |b13: u8, b14: u8, b15: u8| {
+            let mut u = J2K_FRAME;
+            (u[13], u[14], u[15]) = (b13, b14, b15);
+            u
+        };
+        // JPEG 2000: FU, I1, I2 and P1 frame-wrapped, Cn clip-wrapped.
+        for b in [0x01, 0x03, 0x04, 0x06] {
+            assert_eq!(wrapping(&ul(0x0c, b, 0)), Some(Wrapping::Frame));
+        }
+        assert_eq!(wrapping(&ul(0x0c, 0x02, 0)), Some(Wrapping::Clip));
+        // Broadcast Wave and AES3.
+        assert_eq!(wrapping(&ul(0x06, 0x03, 0)), Some(Wrapping::Frame));
+        assert_eq!(wrapping(&ul(0x06, 0x04, 0)), Some(Wrapping::Clip));
+        // HEVC: the wrapping is in byte 16.
+        assert_eq!(wrapping(&ul(0x20, 0x60, 0x01)), Some(Wrapping::Frame));
+        assert_eq!(wrapping(&ul(0x20, 0x60, 0x02)), Some(Wrapping::Clip));
+        // IAB is clip-wrapped although byte 15 is 01h; timed text names no
+        // wrapping.
+        assert_eq!(wrapping(&ul(0x1d, 0x01, 0x01)), Some(Wrapping::Clip));
+        assert_eq!(wrapping(&ul(0x13, 0x01, 0x01)), None);
+        // ISXD (class 14 label).
+        let mut isxd = J2K_FRAME;
+        isxd[8..].copy_from_slice(&[0x0e, 0x09, 0x06, 0x07, 0x01, 0x01, 0x01, 0x03]);
+        assert_eq!(wrapping(&isxd), Some(Wrapping::Frame));
+    }
+
     fn part(kind: u8, body_sid: u32, body_offset: u64, index: Vec<u8>, essence: Vec<u8>) -> Part {
         Part {
             kind,
@@ -1977,6 +2047,10 @@ mod tests {
             ec_codes(file(&parts)),
             ["ST2067-5:2020:5.1.3/EssenceElementTypesMixed"]
         );
+        assert_eq!(
+            ec_codes_of(file(&parts), St2067_5Edition::V2013),
+            ["ST2067-5:2013:5.1.3/EssenceElementTypesMixed"]
+        );
     }
 
     /// The edit units the index tables give, for the §5.3 duration check.
@@ -1985,6 +2059,14 @@ mod tests {
         let bytes = file(&frame_layout(&[1440, 240]));
         assert_eq!(
             indexed_edit_units(&mut Cursor::new(bytes)),
+            Some((1680, (24, 1)))
+        );
+        // JPEG 2000 as IMF writes it: the P1 frame-wrapped label (byte 15
+        // 06h), not only FU (01h).
+        let mut p1 = J2K_FRAME;
+        p1[14] = 0x06;
+        assert_eq!(
+            indexed_edit_units(&mut Cursor::new(file_with(&frame_layout(&[1440, 240]), p1))),
             Some((1680, (24, 1)))
         );
         let mut cbr = Vec::new();

@@ -153,7 +153,7 @@ rule!(
     ClipWrappedPartitions, Container, Shall, "5.1.5",
     "Clip wrapped files shall have a header partition, one body partition with an index table, one body partition with clip wrapped essence and a footer partition (§5.1.5, Figure 1).",
     "A clip-wrapped audio track file whose essence is spread over two body partitions.",
-    "Checked: a footer partition, the essence in exactly one body partition, and no more than one other body partition (the one with the index table). Where the index table sits (a body partition before the essence, after it, or the footer) follows the index_strategy_clip shim parameter, which the application sets (ST 2067-2 has the index follow the essence), so its place is not checked here. A clip-wrapped file is one whose essence container label has the clip-wrapping byte (byte 15) 02h."
+    "Checked: a footer partition, the essence in exactly one body partition, and no more than one other body partition (the one with the index table). Where the index table sits (a body partition before the essence, after it, or the footer) follows the index_strategy_clip shim parameter, which the application sets (ST 2067-2 has the index follow the essence), so its place is not checked here. A clip-wrapped file is one whose essence container label names a clip-wrapped mapping, told per mapping as the SMPTE Labels register names it (for most mappings byte 15 02h; the IMF IAB label 021d0101 is clip-wrapped although its byte 15 is 01h)."
 );
 
 rule!(
@@ -177,7 +177,7 @@ rule!(
     IndexTablesNotDistributed, Container, Shall, "5.1.6",
     "Frame wrapped, variable bit-rate essence shall have distributed index tables (§5.1.6).",
     "A frame-wrapped track file with ten essence partitions and one index table, in the footer partition.",
-    "A file is taken as frame-wrapped variable bit rate when its essence container label has the frame-wrapping byte (byte 15) 01h and its index table segments carry index entries (no EditUnitByteCount). With more than one essence partition, the index table segments have to be in more than one partition."
+    "A file is taken as frame-wrapped variable bit rate when its essence container label names a frame-wrapped mapping, told per mapping as the SMPTE Labels register names it (for JPEG 2000 the FU, I1, I2 and P1 labels, byte 15 01h, 03h, 04h and 06h), and its index table segments carry index entries (no EditUnitByteCount). With more than one essence partition, the index table segments have to be in more than one partition."
 );
 
 rule!(
@@ -193,7 +193,7 @@ rule!(
     PictureNotFrameWrapped, Video, Shall, "5.1.7",
     "Picture files shall be frame wrapped with complete index tables (§5.1.7).",
     "A JPEG 2000 track file with the clip-wrapped essence container label 060e2b34.04010107.0d010301.020c0200.",
-    "A picture file is one whose essence track has the picture data definition. The Essence Container of its File Descriptor has to have the frame-wrapping byte (byte 15) 01h when that byte gives the wrapping (01h frame, 02h clip); other values and the labels whose byte 15 does not give the wrapping (encrypted, multiple wrappings) are not checked."
+    "A picture file is one whose essence track has the picture data definition. The Essence Container of its File Descriptor must not name a clip-wrapped mapping (told per mapping as the SMPTE Labels register names it); labels that do not give the wrapping (encrypted, multiple wrappings, mappings imferno does not classify) are not checked."
 );
 
 rule!(
@@ -241,7 +241,7 @@ rule!(
     PcmAudioNotClipWrapped, Audio, Shall, "5.1.8",
     "PCM audio files shall be clip-wrapped (§5.1.8).",
     "A WAVE audio track file whose essence container label is the frame-wrapped Broadcast Wave mapping 060e2b34.04010101.0d010301.02060100.",
-    "Checked on the essence container labels of the header partition pack: a Broadcast Wave (0206) or AES3 (0207) mapping label has to say clip-wrapped (byte 15 02h). Other sound essence containers are not checked; some IMF plug-ins define frame-wrapped ones."
+    "Checked on the essence container labels of the header partition pack: a Broadcast Wave or AES3 mapping label (0206) has to name a clip-wrapped mapping (byte 15 02h for Broadcast Wave, 04h for AES3). Other sound essence containers are not checked; some IMF plug-ins define frame-wrapped ones."
 );
 
 rule!(
@@ -265,7 +265,7 @@ rule!(
     TrackEditRate, Container, Shall, "5.3",
     "The Edit Rate of a track for frame wrapped material shall equal the rate of content packages in the essence; clip wrapped audio shall have the edit rate set to the audio sampling rate (§5.3, header metadata constraints).",
     "A clip-wrapped WAVE track file whose file package sound track has EditRate 24/1 and AudioSampleRate 48000/1.",
-    "The rate of content packages is taken from the File Descriptor's Sample Rate. Checked on the essence tracks of the top-level file package: frame-wrapped essence (byte 15 of the Essence Container label 01h) against Sample Rate, and clip-wrapped uncompressed PCM audio (the Broadcast Wave and AES3 mappings, 0206 and 0207, byte 15 02h) against the descriptor's Audio Sampling Rate. Other clip-wrapped sound essence is left out: the plug-ins that define it set its edit rate themselves (ST 2067-203 sets it to an integer multiple of the edit rate of the Main Image Virtual Track), which the 2020 edition allows (\"except as otherwise defined by a specific application\") and the 2013 text does not foresee."
+    "The rate of content packages is taken from the File Descriptor's Sample Rate. Checked on the essence tracks of the top-level file package: essence whose Essence Container label names a frame-wrapped mapping (told per mapping as the SMPTE Labels register names it) against Sample Rate, and clip-wrapped uncompressed PCM audio (the Broadcast Wave and AES3 mappings, byte 15 02h and 04h) against the descriptor's Audio Sampling Rate. Other clip-wrapped sound essence is left out: the plug-ins that define it set its edit rate themselves (ST 2067-203 sets it to an integer multiple of the edit rate of the Main Image Virtual Track), which the 2020 edition allows (\"except as otherwise defined by a specific application\") and the 2013 text does not foresee."
 );
 
 rule!(
@@ -352,7 +352,7 @@ rule!(
     DurationNotAccurate, Container, Shall, "5.3",
     "Known duration values shall be accurately signaled; SourceClip durations use the same rule as Sequences (§5.3, header metadata constraints).",
     "A frame-wrapped JPEG 2000 track file whose file package picture Sequence has Duration 1440 while its index tables index 1438 edit units.",
-    "The Durations of the Sequences on the Timeline Tracks of the material package and the top-level file package (essence and timecode tracks) are compared with the edit units the index tables give, for the tracks whose edit rate is the index edit rate: for frame-wrapped essence with index entries, the edit units indexed (Index Start Position plus the number of index entries, the highest over the segments); for clip-wrapped uncompressed PCM audio (the Broadcast Wave and AES3 mappings) with a constant EditUnitByteCount, the length of the essence element divided by it. Other essence is not compared: a clip-wrapped timed text or data element is indexed as one edit unit, and the timed text mapping (0213) does not give the wrapping in byte 15. The Durations of the SourceClips of a Sequence are tied to it by ST 377-1 Annex B.9 (SequenceDurationMismatch). A Duration of -1 is DurationUnknown."
+    "The Durations of the Sequences on the Timeline Tracks of the top-level file package (essence and timecode tracks) are compared with the edit units the index tables give, for the tracks whose edit rate is the index edit rate: for frame-wrapped essence with index entries, the edit units indexed (Index Start Position plus the number of index entries, the highest over the segments); for clip-wrapped uncompressed PCM audio (the Broadcast Wave and AES3 mappings) with a constant EditUnitByteCount, the length of the essence element divided by it. Frame wrapping is told from the essence container label per mapping, as the SMPTE Labels register names it (for JPEG 2000 the FU, I1, I2 and P1 labels). Other essence is not compared: a clip-wrapped timed text or data element is indexed as one edit unit, and the timed text mapping (0213) does not give the wrapping in byte 15. The material package is not compared, as it may play a part of the file package. The Durations of the SourceClips of a Sequence are tied to it by ST 377-1 Annex B.9 (SequenceDurationMismatch). A Duration of -1 is DurationUnknown."
 );
 
 rule!(

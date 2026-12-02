@@ -16,7 +16,7 @@ const DURATIONS: &str = "compared with the edit units the index tables index for
 /// The Generic Container labels.
 const GC: &str = "checked for the Generic Container labels and the labels IMF plug-ins prescribe for their Generic Container mappings; a label imferno does not know is reported as not checked (EssenceContainerNotRecognised)";
 /// The shim parameters on VBI and ANC data in picture essence.
-const ANC: &str = "applies only when an Application sets the shim parameter true, and then needs the picture codestream decoded to find the VBI data; the Applications imferno knows set it false (ST 2067-20, ST 2067-21 and ST 2067-50 Table 1)";
+const ANC: &str = "applies only when an Application sets the shim parameter true (and checking it would then need the picture codestream decoded to find the VBI data); every Application imferno knows sets it false (ST 2067-20:2013 and 2016, ST 2067-21:2020 and 2023, ST 2067-50 Table 1)";
 
 pub(crate) static ENTRIES: &[Entry] = &[
     // 4.2 General IMF Essence Component and Shims
@@ -45,7 +45,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // 5.1.2 Generic Container
     part(&["5.1.2", "5.1.2"], Shall, "The essence is wrapped in the MXF Generic Container", GC, &["EssenceContainerNotGenericContainer"]),
     na(&["5.1.2", "5.1.2"], Shall, "The Generic Container specification an application selects alone defines its use; the other is ignored", READERS),
-    nm(&["", "5.1.2"], Shall, "Track Files take the gc_type shim parameter of Table 2", "the Applications set it (ST 2067-20 and ST 2067-21: 379-1-gc; ST 2067-50: 379-2-constrained-gc), but nothing in a Track File says which of the two Generic Container specifications its essence follows, and ST 379-2 only constrains ST 379-1"),
+    part(&["", "5.1.2"], Shall, "Track Files take the gc_type shim parameter of Table 2", "checked per Application; a 379-1 Generic Container Application cannot be told from the file. The Applications set it (ST 2067-20 and ST 2067-21: 379-1-gc; ST 2067-50 Table 1: 379-2-gc); an ST 379-2 encoder adds a ContainerConstraintsSubDescriptor (ST 379-2 §7), which is checked for ST 2067-50", &["ST2067-50/ContainerConstraintsSubDescriptorMissing"]),
     // 5.1.3 Mono Essence
     c(&["5.1.3", "5.1.3"], Shall, "The file package has one essence track", &["EssenceTrackNotSingle"]),
     part(&["5.1.3", "5.1.3"], Shall, "The essence container holds one type of essence element", "checked on the keys of the Generic Container essence elements; the essence key inside an encrypted triplet and essence element keys of other forms are not read", &["EssenceElementTypesMixed"]),
@@ -68,8 +68,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     // 5.1.7 Picture
     na(&["5.1.7", "5.1.7"], Should, "Shims define the variability allowed for picture essence", SPECS),
     na(&["", "5.1.7"], Shall, "Picture Track Files take the shim parameters of Table 5", "the values are set by each Application (ST 2067-20, ST 2067-21 and ST 2067-50 Table 1) and counted under its requirements"),
-    nm(&["5.1.7", "5.1.7"], Shall, "picture_custom_ANC true: VBI data is also carried in the picture essence", ANC),
-    nm(&["5.1.7", "5.1.7"], Shall, "picture_render_ANC true: VBI data is coded as active video", ANC),
+    na(&["5.1.7", "5.1.7"], Shall, "picture_custom_ANC true: VBI data is also carried in the picture essence", ANC),
+    na(&["5.1.7", "5.1.7"], Shall, "picture_render_ANC true: VBI data is coded as active video", ANC),
     part(&["5.1.7", "5.1.7"], Shall, "Picture files are frame-wrapped with complete index tables", "frame wrapping and complete index tables are checked; for clip-wrapped picture essence completeness is not checked separately", &["PictureNotFrameWrapped", "IndexTablesIncomplete"]),
     // 5.1.8 Audio
     c(&["5.1.8", "5.1.8"], Shall, "PCM audio files are clip-wrapped", &["PcmAudioNotClipWrapped"]),
@@ -126,7 +126,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["5.3", "5.3"], Shall, "When writing ends, the header or footer is closed and complete", &["NotClosedComplete"]),
     c(&["5.3", "5.3"], Shall, "A footer copy of the header metadata is closed and complete", &["FooterNotClosedComplete"]),
     // 5.3.1 Package labeling
-    c(&["5.3.1", "5.3.1"], Shall, "Every set has a Generation ID that names an Identification set of the same file", &["GenerationIdNotResolved"]),
+    part(&["5.3.1", "5.3.1"], Shall, "Every set has a Generation ID that names an Identification set of the same file", "a Generation UID that is present is checked to name an Identification set of the file; whether a set without one rightly leaves it out cannot be seen (ST 377-1 §7.5.2)", &["GenerationIdNotResolved"]),
     na(&["5.3.1", "5.3.1"], Shall, "Applications that modify a file add an Identification set and keep the others", PROCESS),
     // 5.4.1 Other descriptive metadata schemes
     nc(&["5.4.1", "5.4.1"], Shall, "Private and DMS-1 based descriptive metadata schemes are listed in the Preface", "a DM framework does not name its scheme, and the sets of private schemes are not in the SMPTE registers imferno reads the header metadata with, so a framework of a private or extended DMS-1 scheme cannot be told from one of a public scheme the requirement leaves out (such as the text-based frameworks of RP 2057)"),

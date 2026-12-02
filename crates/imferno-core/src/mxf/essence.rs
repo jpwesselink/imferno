@@ -347,7 +347,10 @@ fn check_essence_component(
         .iter()
         .filter(|ul| {
             let b = ul.as_bytes();
-            is_generic_container_label(b) && matches!(b[13], 0x06 | 0x07) && b[14] != 0x02
+            is_generic_container_label(b)
+                && matches!(b[13], 0x06 | 0x07)
+                && crate::mxf::partitions::wrapping(b)
+                    != Some(crate::mxf::partitions::Wrapping::Clip)
         })
         .map(|ul| format_ul(ul.as_bytes()))
         .collect();
@@ -2032,6 +2035,13 @@ mod tests {
         assert_eq!(
             codes(&run(track_file(0x04, 1, &[frame], false), &[frame])),
             ["ST2067-5:2020:5.1.8/PcmAudioNotClipWrapped"]
+        );
+        // Clip-wrapped AES3 (04h) is clip-wrapped too.
+        let mut aes3 = WAV_CLIP;
+        aes3[14] = 0x04;
+        assert_eq!(
+            codes(&run(track_file(0x04, 1, &[aes3], false), &[aes3])),
+            Vec::<&str>::new()
         );
     }
 

@@ -20,6 +20,7 @@ use quick_xml::events::Event;
 use crate::catalogue::st2067_5::{self, St2067_5Edition};
 use crate::diagnostics::rule::Rule;
 use crate::diagnostics::{Location, ValidationIssue};
+use crate::mxf::partitions::Wrapping;
 
 /// Longest element text kept; the values read here are ULs, UMIDs and
 /// numbers.
@@ -343,13 +344,11 @@ fn rational(s: &str) -> Option<(u64, u64)> {
     Some((n / g, d / g))
 }
 
-/// Byte 15 of a Generic Container essence container label: 01h frame
-/// wrapped, 02h clip wrapped; `None` for the encrypted and multiple
-/// wrappings labels and for other values.
-pub(crate) fn wrapping(container: &str) -> Option<u8> {
-    let ul = crate::mxf::audio_mca::parse_ul_bytes(container)?;
-    let gc = ul[..4] == [0x06, 0x0e, 0x2b, 0x34] && ul[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02];
-    (gc && !matches!(ul[13], 0x0b | 0x7f) && matches!(ul[14], 0x01 | 0x02)).then_some(ul[14])
+/// The wrapping an essence container label names, per mapping (see
+/// [`crate::mxf::partitions::wrapping`]); `None` for the encrypted and
+/// multiple wrappings labels and for labels that do not give it.
+fn wrapping(container: &str) -> Option<Wrapping> {
+    crate::mxf::partitions::wrapping(&crate::mxf::audio_mca::parse_ul_bytes(container)?)
 }
 
 /// The Broadcast Wave (0206) or AES3 (0207) Generic Container mapping:
@@ -361,11 +360,13 @@ fn is_pcm(container: &str) -> bool {
 }
 
 /// §5.3 Sequence and SourceClip: the Durations of the Timeline Tracks of
-/// the material package and the top-level file package against the edit
-/// units the index tables of the Track File index (`indexed`: their number
-/// and the index edit rate, see
-/// [`crate::mxf::partitions::indexed_edit_units`]). Tracks at another edit
-/// rate are not compared.
+/// the top-level file package against the edit units the index tables of
+/// the Track File index (`indexed`: their number and the index edit rate,
+/// see [`crate::mxf::partitions::indexed_edit_units`]). Tracks at another
+/// edit rate are not compared. The material package is left out: it may
+/// play a part of the file package, so its duration need not equal the
+/// indexed edit units for "known duration values shall be accurately
+/// signaled" to hold.
 pub fn check_durations(
     regxml: &str,
     indexed: Option<(i64, (i64, i64))>,
@@ -381,13 +382,8 @@ pub fn check_durations(
     }
     let index_rate = rational(&format!("{rn}/{rd}"));
     let facts = analyse(regxml);
-    let material = facts.packages.iter().find(|p| p.material);
     let mut wrong = Vec::new();
-    for (which, p) in [
-        ("material package", material),
-        ("top-level file package", facts.top_level().next()),
-    ] {
-        let Some(p) = p else { continue };
+    if let Some(p) = facts.top_level().next() {
         for t in p.tracks.iter().filter(|t| t.timeline) {
             let Some(duration) = t
                 .duration
@@ -404,7 +400,9 @@ pub fn check_durations(
                     Kind::Data => "data",
                     Kind::Other => "timecode or other",
                 };
-                wrong.push(format!("{which} {kind} track Sequence Duration {duration}"));
+                wrong.push(format!(
+                    "top-level file package {kind} track Sequence Duration {duration}"
+                ));
             }
         }
     }
@@ -490,7 +488,7 @@ fn check(facts: &HeaderFacts, path: &Path, ed: St2067_5Edition) -> Vec<Validatio
         let wrap = container.and_then(wrapping);
         for t in p.tracks.iter().filter(|t| t.is_essence()) {
             // §5.1.7.
-            if t.kind() == Kind::Picture && wrap == Some(0x02) {
+            if t.kind() == Kind::Picture && wrap == Some(Wrapping::Clip) {
                 add(
                     &st2067_5::PictureNotFrameWrapped,
                     "The picture essence of this MXF file is clip wrapped; IMF requires frame wrapping.".into(),
@@ -500,11 +498,15 @@ fn check(facts: &HeaderFacts, path: &Path, ed: St2067_5Edition) -> Vec<Validatio
             // §5.3 Track (Timeline).
             let d = p.descriptor.as_ref();
             let (expected, what) = match wrap {
-                Some(0x01) => (d.and_then(|d| d.sample_rate.as_deref()), "Sample Rate"),
-                Some(0x02) if t.kind() == Kind::Sound && container.is_some_and(is_pcm) => (
-                    d.and_then(|d| d.audio_sample_rate.as_deref()),
-                    "Audio Sampling Rate",
-                ),
+                Some(Wrapping::Frame) => (d.and_then(|d| d.sample_rate.as_deref()), "Sample Rate"),
+                Some(Wrapping::Clip)
+                    if t.kind() == Kind::Sound && container.is_some_and(is_pcm) =>
+                {
+                    (
+                        d.and_then(|d| d.audio_sample_rate.as_deref()),
+                        "Audio Sampling Rate",
+                    )
+                }
                 _ => (None, ""),
             };
             if let (Some(rate), Some(expected)) = (t.edit_rate.as_deref(), expected) {
@@ -1015,21 +1017,36 @@ mod tests {
     /// §5.3 Sequence and SourceClip: known durations are accurate.
     #[test]
     fn durations_match_the_index_tables() {
-        let check = |indexed| {
-            check_durations(&Doc::default().xml(), indexed, Path::new("a.mxf"), ED)
+        let check_of = |doc: &Doc, indexed, ed| {
+            check_durations(&doc.xml(), indexed, Path::new("a.mxf"), ed)
                 .into_iter()
                 .map(|i| i.code)
                 .collect::<Vec<_>>()
         };
+        let check = |indexed| check_of(&Doc::default(), indexed, ED);
         assert_eq!(check(Some((24, (24, 1)))), Vec::<String>::new());
         assert_eq!(check(Some((24, (48, 2)))), Vec::<String>::new());
         assert_eq!(
             check(Some((23, (24, 1)))),
             ["ST2067-5:2020:5.3/DurationNotAccurate"]
         );
+        assert_eq!(
+            check_of(&Doc::default(), Some((23, (24, 1))), St2067_5Edition::V2013),
+            ["ST2067-5:2013:5.3/DurationNotAccurate"]
+        );
         // Another index edit rate, or nothing indexed: not compared.
         assert_eq!(check(Some((23, (25, 1)))), Vec::<String>::new());
         assert_eq!(check(None), Vec::<String>::new());
+        // The material package may play a part of the file: only the file
+        // package is compared.
+        let part = Doc {
+            mp_tracks: track_of_length(PICTURE, "24/1", "12"),
+            ..Doc::default()
+        };
+        assert_eq!(
+            check_of(&part, Some((24, (24, 1))), ED),
+            Vec::<String>::new()
+        );
     }
 
     /// §5.3 MPEG Descriptor.

@@ -111,6 +111,10 @@ pub(crate) fn verify_all(xml: &str, form: &DsigForm) -> Outcome {
     if form.too_deep {
         return done(out, certs, "the document was not read to the end");
     }
+    if let Some(why) = &form.unreadable {
+        out.push(Finding::NotVerified(why.clone()));
+        return done(out, certs, "the document was not read to the end");
+    }
     if !form.signature {
         if form.foreign_signature {
             out.push(Finding::NotVerified(format!(

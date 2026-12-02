@@ -22,6 +22,7 @@ pub(crate) fn issues(xml: &str, scm: &SidecarCompositionMap, path: &str) -> Vec<
     let name = crate::diagnostics::short_name(path);
     let form = crate::dsig::read(xml);
     let mut not_verified = Vec::new();
+    let mut not_validated_2020 = Vec::new();
     if form.too_deep {
         not_verified.push(format!(
             "its elements nest deeper than {} levels",
@@ -43,7 +44,8 @@ pub(crate) fn issues(xml: &str, scm: &SidecarCompositionMap, path: &str) -> Vec<
                 .into_iter()
                 .map(|i| i.with_file(path).with_context("scm_id", scm.id.to_string())),
         ),
-        Err(why) if form.signature => not_verified.push(why),
+        // Kept, like the findings, for a package of the 2020 edition only.
+        Err(why) if form.signature => not_validated_2020.push(why),
         Err(_) => {}
     }
     for finding in outcome.findings {
@@ -94,6 +96,25 @@ pub(crate) fn issues(xml: &str, scm: &SidecarCompositionMap, path: &str) -> Vec<
             .with_detail(not_verified.join("; "))
             .with_file(path)
             .with_context("scm_id", scm.id.to_string()),
+        );
+    }
+    if !not_validated_2020.is_empty() {
+        out.push(
+            ValidationIssue::from_rule(
+                &imferno::SignatureNotValidated,
+                ImfernoEdition::Current,
+                format!(
+                    "Skipped checking the signing certificate of Sidecar Composition Map \
+                     '{name}'."
+                ),
+            )
+            .with_detail(not_validated_2020.join("; "))
+            .with_file(path)
+            .with_context("scm_id", scm.id.to_string())
+            .with_context(
+                crate::dsig::profile::FOR_EDITION,
+                crate::diagnostics::Edition::label(St2067_2Edition::V2020),
+            ),
         );
     }
     out
@@ -186,19 +207,20 @@ mod tests {
             ["ST2067-9:2018:7.2.4/SignerNotSigningCertificate"]
         );
         // The signature method is not supported: the certificate the
-        // Signer names (the root) is taken as the signer's, and as a
-        // signing certificate it breaks ST 430-2 (ST 2067-2:2020 §6.10).
+        // Signer names (the root) is taken as the signer's. It is a
+        // correct CA certificate, so the CA rules find nothing; that it
+        // is not a leaf certificate is information (ST 2067-2:2020 §6.10).
         let unsupported = xml.replace(RSA_SHA1, "urn:other");
         let c = codes(&unsupported);
         assert!(
             c.iter().all(|c| c.ends_with("/SignatureNotValidated")
                 || c.ends_with("/SignerNotSigningCertificate")
-                || c.starts_with("ST430-2:2017:")),
+                || c == "ST430-2:2017:B/CertificateSigningCertificateIsCa"),
             "{c:?}"
         );
         assert!(c
             .iter()
-            .any(|c| c == "ST430-2:2017:5.2/CertificateKeyUsage"));
+            .any(|c| c == "ST430-2:2017:B/CertificateSigningCertificateIsCa"));
         assert!(c.iter().any(|c| c.ends_with("/SignatureNotValidated")));
     }
 }

@@ -82,12 +82,15 @@ export declare const codes: {
     readonly CertificateUnknownCriticalExtension: "ST430-2/CertificateUnknownCriticalExtension";
     readonly CertificateBasicConstraints: "ST430-2/CertificateBasicConstraints";
     readonly CertificateKeyUsage: "ST430-2/CertificateKeyUsage";
+    readonly CertificateCaCrlSign: "ST430-2/CertificateCaCrlSign";
+    readonly CertificateSigningCertificateIsCa: "ST430-2/CertificateSigningCertificateIsCa";
     readonly CertificateNameAttributes: "ST430-2/CertificateNameAttributes";
     readonly CertificateOrganizationNameMismatch: "ST430-2/CertificateOrganizationNameMismatch";
     readonly CertificateCommonNameRoles: "ST430-2/CertificateCommonNameRoles";
     readonly CertificateDnQualifier: "ST430-2/CertificateDnQualifier";
     readonly CertificateAuthorityKeyIdentifier: "ST430-2/CertificateAuthorityKeyIdentifier";
     readonly CertificateValidityNotNested: "ST430-2/CertificateValidityNotNested";
+    readonly CertificateNotUnique: "ST430-2/CertificateNotUnique";
   };
   readonly ST2067_2: {
     readonly SignatureKeyInfoMissing: "ST2067-2/SignatureKeyInfoMissing";

@@ -102,6 +102,10 @@ fn signature_issues(
     name: &str,
     add: &mut impl FnMut(&'static Rule<St429_8Edition>, String, String),
 ) {
+    // Not read to the end: verification reports why.
+    if f.unreadable.is_some() {
+        return;
+    }
     if f.signer && !f.signature {
         add(
             &st429_8::SignerWithoutSignature,

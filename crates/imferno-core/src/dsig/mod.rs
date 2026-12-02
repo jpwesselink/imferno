@@ -78,6 +78,10 @@ pub(crate) struct DsigForm {
     /// Elements nest deeper than [`MAX_DEPTH`]: reading stopped there, so
     /// the form is incomplete and was not validated.
     pub too_deep: bool,
+    /// Why reading stopped before the end, when an element could not be
+    /// read (a namespace prefix that is not declared): the form is
+    /// incomplete, so it was not validated and the signature not verified.
+    pub unreadable: Option<String>,
 }
 
 impl DsigForm {
@@ -180,7 +184,14 @@ pub(crate) fn read(xml: &str) -> DsigForm {
         }
         let in_dsig = match ns.open(&e) {
             Ok(uri) => uri == DSIG_NS,
-            Err(_) => return form,
+            Err(_) => {
+                form.unreadable = Some(format!(
+                    "element '{}' uses a namespace prefix that is not declared, so the \
+                     Signer and Signature were not read",
+                    e.name().as_ref()
+                ));
+                return form;
+            }
         };
         if !opens {
             ns.close();
@@ -351,7 +362,7 @@ pub(crate) fn form_findings(
             detail,
         })
     };
-    if !f.signature {
+    if !f.signature || f.unreadable.is_some() {
         return out;
     }
     if !f.key_info {
@@ -603,6 +614,30 @@ mod tests {
         assert_eq!(f.references.len(), 1);
         assert_eq!(f.references[0].uri, None);
         assert_eq!(f.references[0].digest_methods, [None]);
+    }
+
+    #[test]
+    fn an_undeclared_prefix_is_not_verified_silently() {
+        // An element before the Signature uses a prefix that is not
+        // declared: the Signature is not read, which verification reports
+        // instead of a Signer without Signature.
+        let xml = format!(
+            "<Root xmlns:ds=\"{DSIG_NS}\"><Signer/><y:Ext/><ds:Signature><ds:KeyInfo/>\
+             </ds:Signature></Root>"
+        );
+        let f = read(&xml);
+        assert!(f.signer && !f.signature);
+        assert!(f
+            .unreadable
+            .as_deref()
+            .is_some_and(|w| w.contains("'y:Ext'")));
+        assert!(form_findings(&f, "it", verify::SHA256, "SHA-256").is_empty());
+        let o = verify::verify_all(&xml, &f);
+        assert!(
+            matches!(o.findings.as_slice(), [verify::Finding::NotVerified(w)] if w.contains("not declared")),
+            "{:?}",
+            o.findings
+        );
     }
 
     #[test]

@@ -5,9 +5,11 @@
 //! Not checked, as the files do not show them: whether the root is
 //! trusted, whether a certificate or key was revoked, whether a
 //! certificate is valid at some time, a minimum chain length or a desired
-//! role (the validation context of ST 430-2 §6.1), and uniqueness of
-//! serial numbers and names. A certificate that passes is consistent with
-//! the profile and with its issuer; that does not make the signer trusted.
+//! role (the validation context of ST 430-2 §6.1). Uniqueness of serial
+//! numbers and subject names is checked among the certificates of the
+//! package's signatures ([`uniqueness_issues`]), not beyond. A certificate
+//! that passes is consistent with the profile and with its issuer; that
+//! does not make the signer trusted.
 
 use super::verify::Outcome;
 use super::x509::{self, Cert};
@@ -47,6 +49,8 @@ pub(crate) enum Kind {
     UnknownCriticalExtension,
     BasicConstraints,
     KeyUsage,
+    CaCrlSign,
+    SigningCertificateIsCa,
     NameAttributes,
     OrganizationNameMismatch,
     CommonNameRoles,
@@ -110,7 +114,9 @@ pub(crate) fn check(o: &Outcome, scope: Scope, ed: Edition) -> Result<Vec<Profil
 }
 
 /// The findings of `cert` at position `pos` of the chain (0: the signer's
-/// certificate), with its issuer's certificate when known.
+/// certificate), with its issuer's certificate when known. The leaf and
+/// CA rules follow the certificate's own CA bit; `pos` says whether it
+/// signs a certificate of the chain and how many are below it.
 pub(crate) fn cert_findings(
     cert: &Cert,
     issuer: Option<&Cert>,
@@ -120,7 +126,6 @@ pub(crate) fn cert_findings(
     let mut out: Vec<(Kind, String)> = Vec::new();
     let mut add = |k: Kind, why: String| out.push((k, why));
     let tbs = cert.cert.tbs_certificate();
-    let leaf = pos == 0;
 
     if tbs.version() != x509_cert::certificate::Version::V3 {
         add(
@@ -224,17 +229,46 @@ pub(crate) fn cert_findings(
         );
     }
 
-    match tbs.get_extension::<BasicConstraints>() {
+    // Leaf or CA by the certificate's own CA bit (§6.2 rules 5, 6 and 8:
+    // a leaf certificate is one whose CA attribute is false); without
+    // readable BasicConstraints (reported), by its place in the chain.
+    let bc = tbs.get_extension::<BasicConstraints>();
+    let ca = match &bc {
+        Ok(Some((_, bc))) => bc.ca,
+        _ => pos > 0,
+    };
+    match bc {
         Ok(Some((_, bc))) => {
-            if leaf {
-                if bc.ca {
-                    add(
+            if bc.ca {
+                match bc.path_len_constraint {
+                    None => add(
                         Kind::BasicConstraints,
-                        "it is the signer's certificate, which signs no certificate, but has \
-                         CA true"
+                        "it has CA true but no PathLenConstraint".into(),
+                    ),
+                    // Table 1: the most certificate signing certificates
+                    // that can appear in the chain below it; those below
+                    // it here, the first of the chain not counted, as it
+                    // signs the document.
+                    Some(p) if pos > 1 && usize::from(p) < pos - 1 => add(
+                        Kind::BasicConstraints,
+                        format!(
+                            "its PathLenConstraint {p} allows fewer than the {} certificate \
+                             signing certificate(s) below it in the chain",
+                            pos - 1
+                        ),
+                    ),
+                    Some(_) => {}
+                }
+                if pos == 0 {
+                    add(
+                        Kind::SigningCertificateIsCa,
+                        "it signed the document but is a CA certificate (CA true), not a \
+                         leaf certificate"
                             .into(),
                     );
-                } else if bc.path_len_constraint.is_some_and(|p| p != 0) {
+                }
+            } else {
+                if bc.path_len_constraint.is_some_and(|p| p != 0) {
                     add(
                         Kind::BasicConstraints,
                         format!(
@@ -244,27 +278,11 @@ pub(crate) fn cert_findings(
                         ),
                     );
                 }
-            } else if !bc.ca {
-                add(
-                    Kind::BasicConstraints,
-                    "it signs a certificate of the chain but has CA false".into(),
-                );
-            } else {
-                // The CA certificates below it, the signer's not counted.
-                let below = pos - 1;
-                match bc.path_len_constraint {
-                    None => add(
+                if pos > 0 {
+                    add(
                         Kind::BasicConstraints,
-                        "it has CA true but no PathLenConstraint".into(),
-                    ),
-                    Some(p) if usize::from(p) < below => add(
-                        Kind::BasicConstraints,
-                        format!(
-                            "its PathLenConstraint {p} allows fewer than the {below} CA \
-                             certificate(s) below it in the chain"
-                        ),
-                    ),
-                    Some(_) => {}
+                        "it signs a certificate of the chain but has CA false".into(),
+                    );
                 }
             }
         }
@@ -277,21 +295,21 @@ pub(crate) fn cert_findings(
 
     match tbs.get_extension::<KeyUsage>() {
         Ok(Some((_, ku))) => {
-            let problem = if leaf {
+            let problem = if !ca {
                 if ku.key_cert_sign() || ku.crl_sign() {
-                    Some("the signer's certificate has keyCertSign or cRLSign".to_string())
+                    Some("it has CA false but keyCertSign or cRLSign".to_string())
                 } else {
                     match ed {
                         Edition::V2006 if !(ku.digital_signature() && ku.key_encipherment()) => {
                             Some(
-                                "the signer's certificate shall have both digitalSignature and \
+                                "it has CA false but not both digitalSignature and \
                                  keyEncipherment"
                                     .into(),
                             )
                         }
                         Edition::V2017 if !(ku.digital_signature() || ku.key_encipherment()) => {
                             Some(
-                                "the signer's certificate has neither digitalSignature nor \
+                                "it has CA false but neither digitalSignature nor \
                                  keyEncipherment"
                                     .into(),
                             )
@@ -308,13 +326,23 @@ pub(crate) fn cert_findings(
                     || ku.encipher_only()
                     || ku.decipher_only();
                 if !ku.key_cert_sign() {
-                    Some("it signs a certificate of the chain but has no keyCertSign".into())
+                    Some("it is a CA certificate but has no keyCertSign".into())
                 } else if others {
                     Some(
-                        "it signs certificates and has flags other than keyCertSign and cRLSign"
+                        "it is a CA certificate and has flags other than keyCertSign and cRLSign"
                             .into(),
                     )
                 } else {
+                    if ku.crl_sign() {
+                        add(
+                            Kind::CaCrlSign,
+                            format!(
+                                "it is a CA certificate with cRLSign as well as keyCertSign \
+                                 (KeyUsage {:?})",
+                                ku.0
+                            ),
+                        );
+                    }
                     None
                 }
             };
@@ -346,7 +374,7 @@ pub(crate) fn cert_findings(
     }
 
     if let Some(cn) = single_text(cert.subject(), COMMON_NAME) {
-        if let Some(p) = common_name_problem(&cn, leaf) {
+        if let Some(p) = common_name_problem(&cn, !ca) {
             add(Kind::CommonNameRoles, format!("its CommonName '{cn}' {p}"));
         }
     }
@@ -487,13 +515,14 @@ fn name_problem(name: &Name) -> Option<String> {
 
 /// What is wrong with a CommonName, if anything (ST 430-2 §5.3.4): the
 /// part before the leftmost period is the list of roles, words of the 52
-/// letters separated by single spaces; a leaf names at least one.
+/// letters separated by single spaces; a leaf (CA false, §6.2 rule 8)
+/// names at least one.
 fn common_name_problem(cn: &str, leaf: bool) -> Option<String> {
     let Some((roles, _)) = cn.split_once('.') else {
         return Some("has no period ending the list of roles".into());
     };
     if roles.is_empty() {
-        return leaf.then(|| "names no role, which the signer's certificate shall".into());
+        return leaf.then(|| "names no role, which a leaf certificate (CA false) shall".into());
     }
     let ok = roles
         .split(' ')
@@ -648,11 +677,19 @@ fn rule_of(
         ),
         Kind::BasicConstraints => (
             &st430_2::CertificateBasicConstraints,
-            "its BasicConstraints do not fit its place in the chain",
+            "its BasicConstraints do not fit its CA bit or its place in the chain",
         ),
         Kind::KeyUsage => (
             &st430_2::CertificateKeyUsage,
             "its KeyUsage does not fit its role",
+        ),
+        Kind::CaCrlSign => (
+            &st430_2::CertificateCaCrlSign,
+            "it is a CA certificate with cRLSign, which Table 2 does not allow",
+        ),
+        Kind::SigningCertificateIsCa => (
+            &st430_2::CertificateSigningCertificateIsCa,
+            "it is a CA certificate, not a leaf certificate",
         ),
         Kind::NameAttributes => (
             &st430_2::CertificateNameAttributes,
@@ -679,6 +716,128 @@ fn rule_of(
             "it is valid outside the validity period of its issuer's certificate",
         ),
     }
+}
+
+/// The certificates of the `KeyInfo` of one signed document of a package,
+/// for the uniqueness check of [`uniqueness_issues`].
+pub(crate) struct SignedCerts {
+    /// The file of the document.
+    file: String,
+    /// A Sidecar Composition Map, whose signing certificate ST 430-2
+    /// applies to from ST 2067-2:2020 only.
+    scm: bool,
+    /// Each certificate that could be read, with the number of its
+    /// `X509Data` and its DER.
+    certs: Vec<(usize, Cert, Vec<u8>)>,
+}
+
+/// The certificates of the Signature's `KeyInfo` of the document `xml`
+/// at `file`; `None` when it has none.
+pub(crate) fn signed_certs(file: &str, xml: &str, scm: bool) -> Option<SignedCerts> {
+    use x509_cert::der::Encode;
+    let form = super::read(xml);
+    if !form.signature {
+        return None;
+    }
+    let certs: Vec<_> = form
+        .key_info_x509
+        .iter()
+        .enumerate()
+        .filter_map(|(i, x)| {
+            let c = Cert::from_base64(x.certificate.as_deref()?).ok()?;
+            let der = c.cert.to_der().ok()?;
+            Some((i + 1, c, der))
+        })
+        .collect();
+    (!certs.is_empty()).then(|| SignedCerts {
+        file: file.to_string(),
+        scm,
+        certs,
+    })
+}
+
+/// Different certificates of the package's signatures that share what
+/// ST 430-2 Table 2 makes unique: the serial number per issuer, and the
+/// subject name (with the key it names). One issue per pair, made for
+/// each ST 2067-2 edition (see [`FOR_EDITION`]); certificates of an SCM
+/// count from ST 2067-2:2020 only.
+pub(crate) fn uniqueness_issues(docs: &[SignedCerts]) -> Vec<crate::diagnostics::ValidationIssue> {
+    use crate::catalogue::st2067_2::St2067_2Edition;
+    use crate::diagnostics::rule::Edition as _;
+    let mut out = Vec::new();
+    for imf in [
+        St2067_2Edition::V2013,
+        St2067_2Edition::V2016,
+        St2067_2Edition::V2020,
+    ] {
+        let (_, ed) = referenced(Scope::Chain, imf);
+        let mut all: Vec<(&str, usize, &Cert, &[u8])> = Vec::new();
+        for d in docs
+            .iter()
+            .filter(|d| !d.scm || imf == St2067_2Edition::V2020)
+        {
+            for (n, c, der) in &d.certs {
+                // The same certificate in several places is one.
+                if !all.iter().any(|(_, _, _, x)| *x == der.as_slice()) {
+                    all.push((&d.file, *n, c, der));
+                }
+            }
+        }
+        let at = |(f, n, c, _): &(&str, usize, &Cert, &[u8])| {
+            format!(
+                "certificate '{}' (X509Data {n} of {})",
+                c.subject_text(),
+                crate::diagnostics::short_name(f)
+            )
+        };
+        for (i, a) in all.iter().enumerate() {
+            for b in &all[i + 1..] {
+                let (ca, cb) = (a.2, b.2);
+                let mut found = Vec::new();
+                if ca.serial_bytes() == cb.serial_bytes()
+                    && x509::names_equal(ca.issuer(), cb.issuer())
+                {
+                    found.push((
+                        "Two different certificates have the same issuer and serial number",
+                        format!(
+                            "{} and {} are both serial number {} of issuer '{}'",
+                            at(a),
+                            at(b),
+                            ca.serial(),
+                            ca.issuer()
+                        ),
+                    ));
+                }
+                if x509::names_equal(ca.subject(), cb.subject())
+                    && ca.key_thumbprint() != cb.key_thumbprint()
+                {
+                    found.push((
+                        "Two certificates have the same subject name but different keys",
+                        format!(
+                            "{} and {} have the same subject name, with key thumbprints {} and {}",
+                            at(a),
+                            at(b),
+                            ca.key_thumbprint(),
+                            cb.key_thumbprint()
+                        ),
+                    ));
+                }
+                for (message, detail) in found {
+                    out.push(
+                        crate::diagnostics::ValidationIssue::from_rule(
+                            &st430_2::CertificateNotUnique,
+                            ed,
+                            format!("{message} in the signatures of the package."),
+                        )
+                        .with_detail(detail)
+                        .with_file(b.0)
+                        .with_context(FOR_EDITION, imf.label()),
+                    );
+                }
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -737,31 +896,104 @@ mod tests {
 
     #[test]
     fn certificate_signing_certificates() {
-        // A CA without PathLenConstraint and with digitalSignature.
-        assert_eq!(
-            kinds(BAD_CA_CERT, Some(ROOT_CERT), 1, Edition::V2017),
-            [Kind::BasicConstraints, Kind::KeyUsage]
-        );
+        // A CA without PathLenConstraint and with digitalSignature, by
+        // its CA bit wherever it is in the chain.
+        for pos in [0, 1] {
+            let k = kinds(BAD_CA_CERT, Some(ROOT_CERT), pos, Edition::V2017);
+            assert!(
+                k.starts_with(&[Kind::BasicConstraints]) && k.contains(&Kind::KeyUsage),
+                "{k:?}"
+            );
+            assert!(!k.contains(&Kind::CommonNameRoles), "{k:?}");
+        }
         // The root's PathLenConstraint of 1 allows one CA below it.
         assert_eq!(kinds(ROOT_CERT, Some(ROOT_CERT), 2, Edition::V2017), []);
         assert_eq!(
             kinds(ROOT_CERT, Some(ROOT_CERT), 3, Edition::V2017),
             [Kind::BasicConstraints]
         );
-        // The root used as the signer's certificate: CA true, keyCertSign.
+        // The root used as the signer's certificate: a correct CA
+        // certificate, so only that the signer is not a leaf.
         assert_eq!(
             kinds(ROOT_CERT, Some(ROOT_CERT), 0, Edition::V2017),
-            [
-                Kind::BasicConstraints,
-                Kind::KeyUsage,
-                Kind::CommonNameRoles
-            ]
+            [Kind::SigningCertificateIsCa]
+        );
+        // A leaf certificate (CA false) that issues another one of the
+        // chain gets the leaf rules and is reported for its CA bit.
+        assert_eq!(
+            kinds(SIGNER_CERT, Some(ROOT_CERT), 1, Edition::V2017),
+            [Kind::BasicConstraints]
         );
         // A signer's certificate below another issuer: dnQualifier, the
         // AuthorityKeyIdentifier and the validity do not fit.
         assert_eq!(
             kinds(SIGNER_CERT, Some(BAD_CA_CERT), 0, Edition::V2017),
             [Kind::DnQualifier, Kind::AuthorityKeyIdentifier]
+        );
+    }
+
+    #[test]
+    fn certificates_unique_in_the_package() {
+        use x509_cert::der::Encode;
+        let doc = |file: &str, scm: bool, pems: &[&str]| SignedCerts {
+            file: file.into(),
+            scm,
+            certs: pems
+                .iter()
+                .enumerate()
+                .map(|(i, p)| {
+                    let c = cert(p);
+                    let der = c.cert.to_der().unwrap();
+                    (i + 1, c, der)
+                })
+                .collect(),
+        };
+        let codes = |docs: &[SignedCerts]| -> Vec<String> {
+            uniqueness_issues(docs)
+                .into_iter()
+                .map(|i| format!("{} {}", i.context[FOR_EDITION], i.code))
+                .collect()
+        };
+        // The same chain in two documents: nothing.
+        let chain = [SIGNER_CERT, ROOT_CERT];
+        assert!(codes(&[doc("PKL.xml", false, &chain), doc("CPL.xml", false, &chain)]).is_empty());
+        // A copy of the bad CA certificate with another signature value:
+        // a different certificate with the same issuer and serial number,
+        // reported once, for each ST 2067-2 edition.
+        let mut der = cert(BAD_CA_CERT).cert.to_der().unwrap();
+        *der.last_mut().unwrap() ^= 1;
+        let twin = {
+            use base64::Engine;
+            let c =
+                Cert::from_base64(&base64::engine::general_purpose::STANDARD.encode(&der)).unwrap();
+            (1, c, der)
+        };
+        let mut cpl = doc("CPL.xml", false, &[]);
+        cpl.certs.push(twin);
+        let found = codes(&[doc("PKL.xml", false, &[BAD_CA_CERT, ROOT_CERT]), cpl]);
+        assert_eq!(
+            found,
+            [
+                "2013 ST430-2:2006:5.2/CertificateNotUnique",
+                "2016 ST430-2:2006:5.2/CertificateNotUnique",
+                "2020 ST430-2:2017:5.2/CertificateNotUnique"
+            ]
+        );
+        // Two roots with the same subject name and different keys; an SCM
+        // counts from ST 2067-2:2020 only.
+        let found = codes(&[
+            doc("PKL.xml", false, &[ROOT_CERT]),
+            doc("SCM.xml", true, &[SAME_NAME_ROOT_CERT]),
+        ]);
+        assert_eq!(found, ["2020 ST430-2:2017:5.2/CertificateNotUnique"]);
+        let issue = &uniqueness_issues(&[
+            doc("PKL.xml", false, &[ROOT_CERT]),
+            doc("CPL.xml", false, &[SAME_NAME_ROOT_CERT]),
+        ])[0];
+        assert!(
+            issue.message.contains("same subject name"),
+            "{}",
+            issue.message
         );
     }
 

@@ -1566,6 +1566,9 @@ impl Imferno {
         // and report the wrong name (under the 2016/2020 delivery only: see
         // is_delivery_rule). No match at all is a load failure.
         let mut parse_issues: Vec<ValidationIssue> = Vec::new();
+        // The certificates of each signed Packing List, CPL and SCM, for
+        // the ST 430-2 uniqueness check across them.
+        let mut signed_certs: Vec<crate::dsig::profile::SignedCerts> = Vec::new();
         let basename_of = |k: &str| -> String {
             std::path::Path::new(k)
                 .file_name()
@@ -1909,6 +1912,11 @@ impl Imferno {
                         // (Annex J) IMF Packing List is ST 429-8 with another
                         // namespace, Asset schema and Hash algorithm.
                         parse_issues.extend(pkl_form::issues(&xml, &pkl, &chunk.path));
+                        signed_certs.extend(crate::dsig::profile::signed_certs(
+                            &chunk.path,
+                            &xml,
+                            false,
+                        ));
                         packing_lists.insert(asset.id, pkl);
                     }
                     Err(e) => {
@@ -2004,6 +2012,13 @@ impl Imferno {
                             if pkl_asset_ids.contains(&asset.id) {
                                 cpl.assetmap_asset_id = Some(asset.id);
                             }
+                            if cpl.has_signature {
+                                signed_certs.extend(crate::dsig::profile::signed_certs(
+                                    &chunk.path,
+                                    xml,
+                                    false,
+                                ));
+                            }
                             cpl_xml_content.insert(asset.id, xml.to_string());
                             composition_playlists.insert(asset.id, cpl);
                         }
@@ -2038,6 +2053,13 @@ impl Imferno {
                                     &scm,
                                     &chunk.path,
                                 ));
+                                if scm.has_signature {
+                                    signed_certs.extend(crate::dsig::profile::signed_certs(
+                                        &chunk.path,
+                                        xml,
+                                        true,
+                                    ));
+                                }
                                 sidecar_composition_maps.insert(asset.id, scm);
                             } else if let Some(namespace) = crate::cpl::cpl_root_namespace(xml) {
                                 if crate::cpl::is_imf_cpl_namespace(&namespace) {
@@ -2072,6 +2094,10 @@ impl Imferno {
                 }
             }
         }
+
+        // ST 430-2 Table 2: serial numbers per issuer and subject names
+        // are unique, as far as this package shows.
+        parse_issues.extend(crate::dsig::profile::uniqueness_issues(&signed_certs));
 
         Ok(Imferno {
             root_path,

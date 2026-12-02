@@ -19,7 +19,15 @@ IMF and DCP (Digital Cinema Package) are separate SMPTE families: DCP is for dis
 ## What imferno does
 
 - Parses the Asset Map, Volume Index, Packing Lists, CPLs, OPLs and Sidecar Composition Maps, and the header metadata of MXF track files
-- Validates them against the Core Constraints (ST 2067-2), the CPL standard (ST 2067-3), Applications #2 and #2E and the audio and data plug-ins; see [Standards Coverage](/reference/standards) for what is and is not checked
+- Validates them, edition by edition, against:
+  - the Core Constraints (ST 2067-2), the Composition Playlist (ST 2067-3) and the Essence Component (ST 2067-5)
+  - the Asset Map and Volume Index (ST 429-9) and the Packing List (ST 429-8, or the ST 2067-2 Packing List from 2016)
+  - Applications #2 (ST 2067-20), #2E (ST 2067-21) and #5 ACES (ST 2067-50, with ST 2065-5)
+  - the plug-ins for IAB (ST 2067-201), ISXD (ST 2067-202), S-ADM (ST 2067-203) and ADM (ST 2067-204) audio and data
+  - Output Profile Lists (ST 2067-100, with the macros of ST 2067-101, -102 and -103) and Sidecar Composition Maps (ST 2067-9)
+  - the MXF header metadata of track files (ST 377-1, ST 377-4)
+
+  [Standards Coverage](/reference/standards) shows, per standard and edition, how many of its requirements imferno checks, which it does not check yet, and which no software can check from the files; each standard with a requirement list links to it.
 - Inspects track composition, language tags and Applications
 - Exports structured JSON reports with full type definitions
 - Available as a native CLI, Rust crate, and WebAssembly module

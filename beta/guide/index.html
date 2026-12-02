@@ -5,13 +5,13 @@
 <title>Introduction - imferno</title>
 <script src="/imferno/beta/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
-<link href="/imferno/beta/static/css/styles.b8cb933325.css" rel="stylesheet">
-<link rel="preload" href="/imferno/beta/static/js/async/route-f507d3f43b22.b2fb849bd4.js" as="script">
+<link href="/imferno/beta/static/css/styles.bedbc8b4fb.css" rel="stylesheet">
+<link rel="preload" href="/imferno/beta/static/js/async/route-f507d3f43b22.4a32023f50.js" as="script">
 <script defer src="/imferno/beta/static/js/styles.ea723ecd82.js"></script>
 <script defer src="/imferno/beta/static/js/lib-react.365a600316.js"></script>
 <script defer src="/imferno/beta/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/beta/static/js/f.064669a3ba.js"></script>
-<script defer src="/imferno/beta/static/js/index.ee3809940d.js"></script>
+<script defer src="/imferno/beta/static/js/index.9e0bc01ee9.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.5">
 <link rel="alternate" type="text/markdown" href="/imferno/beta/guide/index.md">
@@ -34,11 +34,30 @@
 <p>IMF and DCP (Digital Cinema Package) are separate SMPTE families: DCP is for distribution to cinemas, IMF for the interchange of masters. IMF reuses some D-Cinema standards, such as the ST 429-9 Asset Map. One IMF package can carry several versions of a title (languages, territories, edits) as separate CPLs that share track files, and a supplemental package can add a version without repeating the essence.</p>
 <h2 class="rp-toc-include" id="what-imferno-does"><a href="#what-imferno-does" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>What imferno does</h2>
 <ul>
-<li>Parses the Asset Map, Volume Index, Packing Lists, CPLs, OPLs and Sidecar Composition Maps, and the header metadata of MXF track files</li>
-<li>Validates them against the Core Constraints (ST 2067-2), the CPL standard (ST 2067-3), Applications #2 and #2E and the audio and data plug-ins; see <a href="/imferno/beta/reference/standards" class="rp-link">Standards Coverage</a> for what is and is not checked</li>
-<li>Inspects track composition, language tags and Applications</li>
-<li>Exports structured JSON reports with full type definitions</li>
-<li>Available as a native CLI, Rust crate, and WebAssembly module</li>
+<li>
+<p>Parses the Asset Map, Volume Index, Packing Lists, CPLs, OPLs and Sidecar Composition Maps, and the header metadata of MXF track files</p>
+</li>
+<li>
+<p>Validates them, edition by edition, against:</p>
+<ul>
+<li>the Core Constraints (ST 2067-2), the Composition Playlist (ST 2067-3) and the Essence Component (ST 2067-5)</li>
+<li>the Asset Map and Volume Index (ST 429-9) and the Packing List (ST 429-8, or the ST 2067-2 Packing List from 2016)</li>
+<li>Applications #2 (ST 2067-20), #2E (ST 2067-21) and #5 ACES (ST 2067-50, with ST 2065-5)</li>
+<li>the plug-ins for IAB (ST 2067-201), ISXD (ST 2067-202), S-ADM (ST 2067-203) and ADM (ST 2067-204) audio and data</li>
+<li>Output Profile Lists (ST 2067-100, with the macros of ST 2067-101, -102 and -103) and Sidecar Composition Maps (ST 2067-9)</li>
+<li>the MXF header metadata of track files (ST 377-1, ST 377-4)</li>
+</ul>
+<p><a href="/imferno/beta/reference/standards" class="rp-link">Standards Coverage</a> shows, per standard and edition, how many of its requirements imferno checks, which it does not check yet, and which no software can check from the files; each standard with a requirement list links to it.</p>
+</li>
+<li>
+<p>Inspects track composition, language tags and Applications</p>
+</li>
+<li>
+<p>Exports structured JSON reports with full type definitions</p>
+</li>
+<li>
+<p>Available as a native CLI, Rust crate, and WebAssembly module</p>
+</li>
 </ul>
 <h2 class="rp-toc-include" id="ecosystem"><a href="#ecosystem" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Ecosystem</h2>
 <p>The parsing engine is written once, in Rust (<code>imferno-core</code>), and exposed

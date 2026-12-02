@@ -41,7 +41,7 @@ Create a `rules.json`:
 
 ```json
 {
-  "ST2067-2/DigitalSignature": "off",
+  "ST2067-2/SignatureIssuerName": "off",
   "ST2067-2:2020/FileNotFound": "critical"
 }
 ```

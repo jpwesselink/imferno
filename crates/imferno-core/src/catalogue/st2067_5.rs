@@ -76,9 +76,40 @@ pub static EssenceContainerLabelNotSingle: Rule<E> = Rule {
 
 const LABEL: &str = "Checked on the EssenceContainers batch of the header partition pack. The Generic Container multiple-wrappings label (060e2b34.0401010x.0d010301.027f01xx) that some writers add next to the specific label is not counted, as it names no essence container of its own. Whether the label corresponds to the container used is PartitionEssenceContainersIncomplete (ST 377-1 §7.1).";
 
+/// A closed and complete IMF Essence Component has no Random Index Pack.
+pub static RandomIndexPackMissing: Rule<E> = Rule {
+    name: "RandomIndexPackMissing",
+    category: Category::Container,
+    description: "All IMF Essence Components, when closed and complete, shall contain a Random Index Pack (RIP) as per SMPTE ST 377-1 (§5.1.5).",
+    example: Some("A track file with a Closed Complete footer partition that ends without a Random Index Pack"),
+    editions: &[
+        checked(E::V2013, "5.1.5", Shall).interpret(RIP, None),
+        checked(E::V2020, "5.1.5", Shall).interpret(RIP, None),
+    ],
+};
+
+const RIP: &str = "A file is taken as closed and complete when its header or footer partition pack says Closed Complete. The RIP is looked for at the end of the file, through the overall length in its last four bytes; a RIP whose key, length or entries do not match ST 377-1 §12 is not found. Not checked when the footer partition could not be located.";
+
+/// Neither the header nor the footer partition of an IMF Essence Component
+/// is marked closed and complete.
+pub static NotClosedComplete: Rule<E> = Rule {
+    name: "NotClosedComplete",
+    category: Category::Container,
+    description: "When the writing operation is finished, the header or footer shall be marked closed and complete (§5.3).",
+    example: Some("A track file whose header and footer partition packs both say Closed Incomplete"),
+    editions: &[
+        checked(E::V2013, "5.3", Shall).interpret(CLOSED, None),
+        checked(E::V2020, "5.3", Shall).interpret(CLOSED, None),
+    ],
+};
+
+const CLOSED: &str = "A Track File in a package is taken as finished. The status of the header partition pack and, when found, the footer partition pack are read; neither being Closed Complete is reported. Not checked when the footer partition could not be located. Whether the header metadata of an Open header partition is repeated in the footer is ST 377-1 §6.2.4 (HeaderPartitionOpen).";
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &OperationalPatternQualifier,
     &KagSizeNotOne,
     &EssenceContainerLabelNotSingle,
+    &RandomIndexPackMissing,
+    &NotClosedComplete,
 ];

@@ -218,6 +218,53 @@ fn check_essence_component(
     issues
 }
 
+/// ST 2067-5 §5.3 (the header or the footer is marked closed and
+/// complete) and §5.1.5 (a closed and complete file contains a Random
+/// Index Pack). `footer` is the footer partition pack when it was found;
+/// the caller skips this when the footer could not be located.
+fn check_completion(
+    path: &Path,
+    header: &PartitionPack,
+    footer: Option<&PartitionPack>,
+    has_rip: bool,
+    ed: St2067_5Edition,
+) -> Option<ValidationIssue> {
+    let closed_complete = |p: &PartitionPack| matches!(p.status, PartitionStatus::ClosedComplete);
+    let status = |p: Option<&PartitionPack>| {
+        p.map_or_else(|| "absent".to_string(), |p| format!("{:?}", p.status))
+    };
+    let issue = if !closed_complete(header) && !footer.is_some_and(closed_complete) {
+        ValidationIssue::from_rule(
+            &st2067_5::NotClosedComplete,
+            ed,
+            "This MXF file is not marked as finished (closed and complete).",
+        )
+        .with_suggestion("The file may not have been finished; re-export it.")
+        .with_detail(format!(
+            "MXF file at {}: header partition {}, footer partition {}; ST 2067-5 §5.3: the \
+             header or footer shall be marked closed and complete",
+            path.display(),
+            status(Some(header)),
+            status(footer),
+        ))
+    } else if !has_rip {
+        ValidationIssue::from_rule(
+            &st2067_5::RandomIndexPackMissing,
+            ed,
+            "This MXF file has no Random Index Pack at its end.",
+        )
+        .with_suggestion("Re-export the file so that it ends with a Random Index Pack.")
+        .with_detail(format!(
+            "MXF file at {}: closed and complete, but no Random Index Pack (ST 377-1 §12) was \
+             found at the end of the file; ST 2067-5 §5.1.5 requires one",
+            path.display(),
+        ))
+    } else {
+        return None;
+    };
+    Some(issue.with_location(Location::new().with_file(path.to_path_buf())))
+}
+
 /// ST 377-1 §7.1: the EssenceContainers batch of a partition pack contains
 /// every Essence Container value of the Top-Level File Packages' File
 /// Descriptors (`descriptor`). Shall for a Closed partition, should for an
@@ -359,6 +406,16 @@ pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
                 found,
                 St2067_5Edition::for_core(spec_ed),
             ));
+            if !matches!(footer, FooterSearch::Unknown) {
+                let has_rip = rip_last_partition_offset(&mut reader).is_some();
+                issues.extend(check_completion(
+                    path,
+                    &pack,
+                    found,
+                    has_rip,
+                    St2067_5Edition::for_core(spec_ed),
+                ));
+            }
             if let Some(descriptor) = descriptor_containers {
                 for partition in std::iter::once(&pack).chain(found) {
                     issues.extend(partition_batch_issue(path, partition, descriptor, st377_1));
@@ -917,6 +974,7 @@ mod tests {
             &footer_key,
             &synthetic_partition(&OP1A_UL_BYTES, 0, footer_at),
         );
+        append_rip(&mut buf, &[0, footer_at]);
         let tmp = dump_to_temp(&buf);
         let issues = validate_mxf_essence(tmp.path(), St2067_2Edition::V2016);
         let non_info: Vec<_> = issues
@@ -1500,7 +1558,49 @@ mod tests {
         let mut footer = Vec::new();
         write_partition_key(&mut footer, 0x04, 0x04);
         write_klv(&mut buf, &footer, &pack_value(kag, footer_at, ecs));
+        append_rip(&mut buf, &[0, footer_at]);
         buf
+    }
+
+    /// A Random Index Pack listing the partitions at `offsets` (ST 377-1
+    /// §12.2), with the overall length at the end.
+    fn append_rip(buf: &mut Vec<u8>, offsets: &[u64]) {
+        let mut value = Vec::new();
+        for (i, at) in offsets.iter().enumerate() {
+            value.extend_from_slice(&(i as u32).to_be_bytes());
+            value.extend_from_slice(&at.to_be_bytes());
+        }
+        let overall = (16 + 5 + value.len() + 4) as u32;
+        value.extend_from_slice(&overall.to_be_bytes());
+        write_klv(buf, &RIP_KEY, &value);
+    }
+
+    /// The length of a RIP of two entries, as [`track_file`] appends it.
+    const RIP_LEN: usize = 16 + 5 + 2 * 12 + 4;
+
+    /// ST 2067-5 §5.1.5: a closed and complete file ends with a RIP.
+    #[test]
+    fn random_index_pack_missing() {
+        let bytes = track_file(0x04, 1, &[WAV_CLIP], false);
+        let without = bytes[..bytes.len() - RIP_LEN].to_vec();
+        assert_eq!(
+            codes(&run(without, &[WAV_CLIP])),
+            ["ST2067-5:2020:5.1.5/RandomIndexPackMissing"]
+        );
+    }
+
+    /// ST 2067-5 §5.3: the header or the footer is closed and complete.
+    #[test]
+    fn neither_partition_closed_and_complete() {
+        let mut bytes = track_file(0x02, 1, &[WAV_CLIP], false);
+        let footer_at = 16 + 5 + pack_value(1, 0, &[WAV_CLIP]).len();
+        assert_eq!(bytes[footer_at + 14], 0x04);
+        assert!(run(bytes.clone(), &[WAV_CLIP]).is_empty());
+        bytes[footer_at + 14] = 0x02;
+        assert_eq!(
+            codes(&run(bytes, &[WAV_CLIP])),
+            ["ST2067-5:2020:5.3/NotClosedComplete"]
+        );
     }
 
     fn run(bytes: Vec<u8>, descriptor: &[[u8; 16]]) -> Vec<ValidationIssue> {
@@ -1611,7 +1711,10 @@ mod tests {
         let issues = run(bytes[..header_len].to_vec(), &[WAV_CLIP]);
         assert_eq!(
             codes(&issues),
-            ["ST377-1:2011:6.2.7/FooterPartitionMissing"]
+            [
+                "ST377-1:2011:6.2.7/FooterPartitionMissing",
+                "ST2067-5:2020:5.1.5/RandomIndexPackMissing"
+            ]
         );
         let issues = run(bytes[..header_len + 10].to_vec(), &[WAV_CLIP]);
         assert_eq!(codes(&issues), ["IMFERNO:Mxf/MxfFooterNotLocated"]);

@@ -1,7 +1,7 @@
 //! Requirements of SMPTE ST 429-8:2007 (Packing List).
 
 use super::ReqStrength::{Shall, ShallNot, Should};
-use super::{c, na, nc, part, x, Entry, Uncounted};
+use super::{c, na, nm, part, x, Entry, Uncounted};
 use super::{DEF, FREE_TEXT, READERS, SPECS};
 
 /// Why the GroupId recommendations do not apply to an IMF package.
@@ -17,13 +17,13 @@ pub(crate) static ENTRIES: &[Entry] = &[
     x(&["5"], Shall, "The top-level element is PackingList"),
     c(&["5.1"], Shall, "Each distinct Packing List has its own Id", &["ST2067-2/DuplicateUuid"]),
     x(&["5.1"], Shall, "The Id is a urn:uuid"),
-    nc(&["5.2"], Shall, "AnnotationText is a human-readable description of the package", FREE_TEXT),
+    nm(&["5.2"], Shall, "AnnotationText is a human-readable description of the package", FREE_TEXT),
     na(&["5.2"], Shall, "Without a language attribute, the language is en", DEF),
     x(&["5.3"], Shall, "IconId is a urn:uuid"),
     x(&["5.4"], Shall, "IssueDate is an xs:dateTime"),
-    nc(&["5.5"], Shall, "Issuer is a human-readable name of who created the Packing List", FREE_TEXT),
+    nm(&["5.5"], Shall, "Issuer is a human-readable name of who created the Packing List", FREE_TEXT),
     na(&["5.5"], Shall, "Without a language attribute, the language is en", DEF),
-    nc(&["5.6"], Shall, "Creator is a human-readable name of who or what created the Packing List", FREE_TEXT),
+    nm(&["5.6"], Shall, "Creator is a human-readable name of who or what created the Packing List", FREE_TEXT),
     na(&["5.6"], Shall, "Without a language attribute, the language is en", DEF),
     x(&["5.7"], Shall, "GroupId is a urn:uuid"),
     na(&["5.7"], Shall, "A shared GroupId tells a receiver packages may be associated", DEF),
@@ -47,7 +47,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["5.10"], Shall, "Each X509Data holds one certificate, with X509IssuerSerial and X509Certificate", &["SignatureX509Data", "SignatureIssuerSerialMismatch"]),
     na(&["6"], Shall, "Each asset is described by an Asset element", DEF),
     part(&["6.1"], Shall, "The asset Id is a urn:uuid taken from the asset where possible", "the syntax is checked by the schema; taking the Id from the asset is checked under ST 2067-2 for CPLs and Track Files only", &["ST2067-2/AssetIdPackageUidMismatch", "ST2067-2/CplIdAssetMapMismatch"]),
-    nc(&["6.2"], Shall, "Asset AnnotationText is a human-readable description", FREE_TEXT),
+    nm(&["6.2"], Shall, "Asset AnnotationText is a human-readable description", FREE_TEXT),
     na(&["6.2"], Shall, "Without a language attribute, the language is en", DEF),
     c(&["6.3"], Shall, "Hash is the Base64 SHA-1 digest of the asset", &["ChecksumMismatch"]),
     c(&["6.5"], Shall, "Type is a valid MIME type", &["TypeNotMime"]),

@@ -193,12 +193,12 @@ ST2067-2/VirtualTrackEditRate | 2020 | ST2067-2:2020:6.3/VirtualTrackEditRate | 
 ST2067-2/TimedTextSampleRate | 2013 | ST2067-2:2013:5.4.2/TimedTextSampleRate | Error | shall | verified
 ST2067-2/TimedTextSampleRate | 2016 | ST2067-2:2016:5.4.2/TimedTextSampleRate | Error | shall | verified
 ST2067-2/TimedTextSampleRate | 2020 | ST2067-2:2020:5.4.2/TimedTextSampleRate | Error | shall | verified
-ST2067-2/TimedTextEmptyLanguageTag | 2013 | ST2067-2:2013:5.4.4/TimedTextEmptyLanguageTag | Error | shall | verified
-ST2067-2/TimedTextEmptyLanguageTag | 2016 | ST2067-2:2016:5.4.4/TimedTextEmptyLanguageTag | Error | shall | verified
-ST2067-2/TimedTextEmptyLanguageTag | 2020 | ST2067-2:2020:5.4.4/TimedTextEmptyLanguageTag | Error | shall | verified
-ST2067-2/TimedTextMalformedLanguageTag | 2013 | ST2067-2:2013:5.4.4/TimedTextMalformedLanguageTag | Error | shall | verified
-ST2067-2/TimedTextMalformedLanguageTag | 2016 | ST2067-2:2016:5.4.4/TimedTextMalformedLanguageTag | Error | shall | verified
-ST2067-2/TimedTextMalformedLanguageTag | 2020 | ST2067-2:2020:5.4.4/TimedTextMalformedLanguageTag | Error | shall | verified
+ST2067-2/TimedTextEmptyLanguageTag | 2013 | ST2067-2:2013:I/TimedTextEmptyLanguageTag | Error | shall | verified
+ST2067-2/TimedTextEmptyLanguageTag | 2016 | ST2067-2:2016:I/TimedTextEmptyLanguageTag | Error | shall | verified
+ST2067-2/TimedTextEmptyLanguageTag | 2020 | ST2067-2:2020:H/TimedTextEmptyLanguageTag | Error | shall | verified
+ST2067-2/TimedTextMalformedLanguageTag | 2013 | ST2067-2:2013:I/TimedTextMalformedLanguageTag | Error | shall | verified
+ST2067-2/TimedTextMalformedLanguageTag | 2016 | ST2067-2:2016:I/TimedTextMalformedLanguageTag | Error | shall | verified
+ST2067-2/TimedTextMalformedLanguageTag | 2020 | ST2067-2:2020:H/TimedTextMalformedLanguageTag | Error | shall | verified
 ST2067-2/AudioSampleRate | 2013 | ST2067-2:2013:5.3.4.1/AudioSampleRate | Error | shall | verified
 ST2067-2/AudioSampleRate | 2016 | ST2067-2:2016:5.3.4.1/AudioSampleRate | Error | shall | verified
 ST2067-2/AudioSampleRate | 2020 | ST2067-2:2020:5.3.4.1/AudioSampleRate | Error | shall | verified
@@ -361,6 +361,9 @@ ST2067-2/PackageUidForm | 2020 | ST2067-2:2020:5.1.5/PackageUidForm | Error | sh
 ST2067-2/UuidNotVersion4 | 2013 | ST2067-2:2013:4.2/UuidNotVersion4 | Error | shall | verified
 ST2067-2/UuidNotVersion4 | 2016 | ST2067-2:2016:4.2/UuidNotVersion4 | Error | shall | verified
 ST2067-2/UuidNotVersion4 | 2020 | ST2067-2:2020:4.2/UuidNotVersion4 | Error | shall | verified
+ST2067-2/UuidNotRfc4122 | 2013 | ST2067-2:2013:4.2/UuidNotRfc4122 | Error | shall | verified
+ST2067-2/UuidNotRfc4122 | 2016 | ST2067-2:2016:4.2/UuidNotRfc4122 | Error | shall | verified
+ST2067-2/UuidNotRfc4122 | 2020 | ST2067-2:2020:4.2/UuidNotRfc4122 | Error | shall | verified
 ST2067-2/AssetIdNotType5 | 2013 | absent
 ST2067-2/AssetIdNotType5 | 2016 | ST2067-2:2016:7.3.1/AssetIdNotType5 | Error | shall | verified
 ST2067-2/AssetIdNotType5 | 2020 | ST2067-2:2020:7.3.1/AssetIdNotType5 | Error | shall | verified
@@ -388,6 +391,15 @@ ST2067-2/CDPParentTrackIdNotTimedText | 2020 | ST2067-2:2020:6.3.5/CDPParentTrac
 ST2067-2/CDPVirtualTrackCount | 2013 | absent
 ST2067-2/CDPVirtualTrackCount | 2016 | ST2067-2:2016:6.3.5/CDPVirtualTrackCount | Error | shall | verified
 ST2067-2/CDPVirtualTrackCount | 2020 | ST2067-2:2020:6.3.5/CDPVirtualTrackCount | Error | shall | verified
+ST2067-2/AncillaryDataContainerLabel | 2013 | ST2067-2:2013:5.5/AncillaryDataContainerLabel | Error | shall | verified
+ST2067-2/AncillaryDataContainerLabel | 2016 | ST2067-2:2016:5.5/AncillaryDataContainerLabel | Error | shall | verified
+ST2067-2/AncillaryDataContainerLabel | 2020 | ST2067-2:2020:5.5/AncillaryDataContainerLabel | Error | shall | verified
+ST2067-2/AncillaryResourceNotAncillaryTrackFile | 2013 | ST2067-2:2013:6.3.4/AncillaryResourceNotAncillaryTrackFile | Error | shall | verified
+ST2067-2/AncillaryResourceNotAncillaryTrackFile | 2016 | ST2067-2:2016:6.3.4/AncillaryResourceNotAncillaryTrackFile | Error | shall | verified
+ST2067-2/AncillaryResourceNotAncillaryTrackFile | 2020 | ST2067-2:2020:6.3.4/AncillaryResourceNotAncillaryTrackFile | Error | shall | verified
+ST2067-2/CDPResourceNotAncillaryTrackFile | 2013 | absent
+ST2067-2/CDPResourceNotAncillaryTrackFile | 2016 | ST2067-2:2016:6.3.5/CDPResourceNotAncillaryTrackFile | Error | shall | verified
+ST2067-2/CDPResourceNotAncillaryTrackFile | 2020 | ST2067-2:2020:6.3.5/CDPResourceNotAncillaryTrackFile | Error | shall | verified
 ST2067-2/TimedTextResourceNotTrackFile | 2013 | ST2067-2:2013:6.3.3/TimedTextResourceNotTrackFile | Error | shall | verified
 ST2067-2/TimedTextResourceNotTrackFile | 2016 | ST2067-2:2016:6.3.3/TimedTextResourceNotTrackFile | Error | shall | verified
 ST2067-2/TimedTextResourceNotTrackFile | 2020 | ST2067-2:2020:6.3.3/TimedTextResourceNotTrackFile | Error | shall | verified
@@ -598,6 +610,10 @@ ST2067-5/KagSizeNotOne | 2013 | ST2067-5:2013:5.2.5/KagSizeNotOne | Error | shal
 ST2067-5/KagSizeNotOne | 2020 | ST2067-5:2020:5.2.5/KagSizeNotOne | Error | shall | verified
 ST2067-5/EssenceContainerLabelNotSingle | 2013 | ST2067-5:2013:5.2.2/EssenceContainerLabelNotSingle | Error | shall | verified
 ST2067-5/EssenceContainerLabelNotSingle | 2020 | ST2067-5:2020:5.2.2/EssenceContainerLabelNotSingle | Error | shall | verified
+ST2067-5/RandomIndexPackMissing | 2013 | ST2067-5:2013:5.1.5/RandomIndexPackMissing | Error | shall | verified
+ST2067-5/RandomIndexPackMissing | 2020 | ST2067-5:2020:5.1.5/RandomIndexPackMissing | Error | shall | verified
+ST2067-5/NotClosedComplete | 2013 | ST2067-5:2013:5.3/NotClosedComplete | Error | shall | verified
+ST2067-5/NotClosedComplete | 2020 | ST2067-5:2020:5.3/NotClosedComplete | Error | shall | verified
 ST2067-9/SignatureDigestMismatch | 2018 | ST2067-9:2018:7.2.5/SignatureDigestMismatch | Error | shall | verified
 ST2067-9/SignatureValueInvalid | 2018 | ST2067-9:2018:7.2.5/SignatureValueInvalid | Error | shall | verified
 ST2067-9/SignerNotSigningCertificate | 2018 | ST2067-9:2018:7.2.4/SignerNotSigningCertificate | Error | shall | verified

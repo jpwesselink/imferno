@@ -30,7 +30,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Core Constraints",
         status: "Partial",
-        note: "Checked: UUIDs and XML character encoding (§4); Track Files: operational pattern, Package UID, body partition spacing and index placement, image frame integrity, audio and timed text descriptors and labels, the timed text document (§5.1–§5.4); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). Not checked: the remaining shim parameters (§5.1.2), Ancillary Data and CDP Track Files (§5.5, §5.6), the parts of ST 430-2 that need more than the certificates in KeyInfo (§6.10, §7.3: trusted roots, revocation, uniqueness). The CPL signature is verified (§6.9): its form, the certificate chain in KeyInfo and each X509IssuerSerial; the signer's certificates are checked against the ST 430-2 profile (§6.10, §7.3). A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted. Clause numbers of the 2020 edition.",
+        note: "Checked: UUIDs and XML character encoding (§4); Track Files: operational pattern, Package UID, body partition spacing and index placement, image frame integrity, audio, timed text and ancillary data descriptors and labels, the timed text document (§5.1–§5.5); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). The CPL signature is verified (§6.9): its form, the certificate chain in KeyInfo and each X509IssuerSerial; the signer's certificates are checked against the ST 430-2 profile (§6.10, §7.3). A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted. Not checked: the remaining shim parameters (§5.1.2), the ANC packets of Ancillary Data and CDP Track Files (§5.5, §5.6). Not machine-checkable: the parts of ST 430-2 that need more than the certificates in KeyInfo (§6.10, §7.3: trusted roots, revocation, uniqueness). Clause numbers of the 2020 edition.",
     },
     Row {
         doc: "ST 2067-3",
@@ -38,7 +38,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Composition Playlist",
         status: "Partial",
-        note: "Checked: the CPL document against its schema and the Clause 6 and 7 constraints: identifiers, Segments, Sequences and Resources, durations and entry points, Markers, ContentVersion, Locale, EssenceDescriptor references, Resource hashes; UTF-8 encoding (§5.2), the composition timecode rate and start address (§6.2, §6.3), the Signer form (§6.1.17), the digital signature (§6.1.17, §6.1.18: digest, RSA signature value, the Signer naming the signing certificate), KeyId for Track Files whose header declares encryption (§6.12.3). Not checked: what free text means, and which digest a 2013 Resource Hash should equal (the 2013 text names SHA-256 but a 160-bit result; only the length is checked).",
+        note: "Checked: the CPL document against its schema and the Clause 6 and 7 constraints: identifiers, Segments, Sequences and Resources, durations and entry points, Markers, ContentVersion, Locale, EssenceDescriptor references, Resource hashes; UTF-8 encoding (§5.2), the composition timecode rate and start address (§6.2, §6.3), the Signer form (§6.1.17), the digital signature (§6.1.17, §6.1.18: digest, RSA signature value, the Signer naming the signing certificate), KeyId for Track Files whose header declares encryption (§6.12.3). Not checked: which digest a 2013 Resource Hash should equal (the 2013 text names SHA-256 but a 160-bit result; only the length is checked). Not machine-checkable: what free text means.",
     },
     Row {
         doc: "ST 2067-5",
@@ -46,7 +46,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Essence Component",
         status: "Partial",
-        note: "Checked: operational pattern qualifier bits, essence container label and KAG size (§5.2). Not checked: the other constraints of Clause 5 and the Generic Shim (Clause 6).",
+        note: "Checked: operational pattern qualifier bits, essence container label and KAG size (§5.2), the Random Index Pack (§5.1.5) and the closed and complete status (§5.3). Not checked: the other constraints of Clause 5 and the Generic Shim (Clause 6).",
     },
     Row {
         doc: "ST 2067-9",
@@ -158,7 +158,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "D-Cinema Packaging — Packing List",
         status: "Partial",
-        note: "Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: the schema, well-formed XML (Clause 5), asset Hash and Size against the files (§6.3, §6.4). Packing Lists that give one asset Id different Hash or Size values are reported under ST 2067-2 (PackingListsDisagreeOnAsset). Also checked: Signer and Signature together and the form of the Signature (§5.9, §5.10: KeyInfo, enveloped reference, SHA-1 digest, transform, canonicalization, RSA-SHA256, X509Data), and asset Type as a MIME type (§6.5); these also for the IMF Packing List of ST 2067-2:2016 (Annex K) and 2020 (Annex J), an ST 429-8 Packing List with another namespace. GroupId (§5.7) does not apply: ST 2067-2:2013 §7.4 says it shall be ignored. Also checked: the digital signature itself (digest, RSA signature value, the Signer naming the signing certificate, each X509IssuerSerial and the certificate chain in KeyInfo). Not checked: whether the chain's root is trusted and whether a certificate was revoked, which the files cannot show.",
+        note: "Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: the schema, well-formed XML (Clause 5), asset Hash and Size against the files (§6.3, §6.4). Packing Lists that give one asset Id different Hash or Size values are reported under ST 2067-2 (PackingListsDisagreeOnAsset). Also checked: Signer and Signature together and the form of the Signature (§5.9, §5.10: KeyInfo, enveloped reference, SHA-1 digest, transform, canonicalization, RSA-SHA256, X509Data), and asset Type as a MIME type (§6.5); these also for the IMF Packing List of ST 2067-2:2016 (Annex K) and 2020 (Annex J), an ST 429-8 Packing List with another namespace. GroupId (§5.7) does not apply: ST 2067-2:2013 §7.4 says it shall be ignored. Also checked: the digital signature itself (digest, RSA signature value, the Signer naming the signing certificate, each X509IssuerSerial and the certificate chain in KeyInfo). Not machine-checkable: whether the chain's root is trusted and whether a certificate was revoked, which the files cannot show.",
     },
     Row {
         doc: "ST 430-2",
@@ -166,7 +166,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "D-Cinema Operations — Digital Certificate",
         status: "Partial",
-        note: "The certificate profile ST 2067-2 requires of the certificates that sign a CPL, a Sidecar Composition Map (2020) and a Packing List (§6.10, §7.3): 2006 for ST 2067-2:2013 and 2016, 2017 for 2020. Checked, from the certificates in KeyInfo: X.509 version 3, sha256WithRSAEncryption, 2048-bit RSA keys with exponent 65537, serial numbers of at most 64 bits, the encoding of validity dates (§5.2), the required extensions, BasicConstraints and KeyUsage for each certificate's role (§5.2), the names: dnQualifier as the key's thumbprint, OrganizationName, OrganizationUnitName and CommonName with roles, no CountryName (§5.3), unknown critical extensions, the AuthorityKeyIdentifier naming the issuer and each validity period within the issuer's (§6.2). Not checked: whether the root is trusted, whether a certificate or key was revoked, validity at a given time and uniqueness of serial numbers and names, which the files do not show. A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted.",
+        note: "The certificate profile ST 2067-2 requires of the certificates that sign a CPL, a Sidecar Composition Map (2020) and a Packing List (§6.10, §7.3): 2006 for ST 2067-2:2013 and 2016, 2017 for 2020. Checked, from the certificates in KeyInfo: X.509 version 3, sha256WithRSAEncryption, 2048-bit RSA keys with exponent 65537, serial numbers of at most 64 bits, the encoding of validity dates (§5.2), the required extensions, BasicConstraints and KeyUsage for each certificate's role (§5.2), the names: dnQualifier as the key's thumbprint, OrganizationName, OrganizationUnitName and CommonName with roles, no CountryName (§5.3), unknown critical extensions, the AuthorityKeyIdentifier naming the issuer and each validity period within the issuer's (§6.2). Not machine-checkable: whether the root is trusted, whether a certificate or key was revoked, validity at a given time and uniqueness of serial numbers and names, which the files do not show. A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted.",
     },
     Row {
         doc: "ST 377-1",
@@ -174,7 +174,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Material Exchange Format (MXF) — File Format Specification",
         status: "Partial",
-        note: "Checked: KLV structure, partition packs and the header and footer partitions (§6.1, §6.2, §7.1), the operational pattern UL (§8.3.3), header metadata read through the SMPTE registers (Annexes A, B, F). Not checked: index tables, the Random Index Pack (used only to find the footer), body and generic stream partitions, essence.",
+        note: "Checked: KLV structure, partition packs and the header and footer partitions (§6.1, §6.2, §7.1), the operational pattern UL (§8.3.3), header metadata read through the SMPTE registers (Annexes A, B, F). The presence of the Random Index Pack is checked under ST 2067-5 §5.1.5. Not checked: index tables, the content of the Random Index Pack (used only to find the footer), body and generic stream partitions, essence.",
     },
     Row {
         doc: "ST 377-4",
@@ -282,7 +282,7 @@ pub fn page() -> String {
                     .into_iter()
                     .map(|ed| {
                         let c = shall_counts(spec, ed);
-                        format!("{ed}: {} of {}", c.covered(), c.applicable())
+                        format!("{ed}: {}", coverage_line(&c))
                     })
                     .collect::<Vec<_>>()
                     .join("<br />"),
@@ -311,6 +311,18 @@ pub fn page() -> String {
 /// The row's spec, when it has a requirement list.
 fn covered(row: &Row) -> Option<Spec> {
     row.spec.filter(|s| requirements::SPECS_COVERED.contains(s))
+}
+
+/// `68 of 112 checkable checked · 18 not machine-checkable`.
+fn coverage_line(c: &Counts) -> String {
+    let mut s = format!("{} of {} checkable checked", c.covered(), c.checkable());
+    if c.not_machine_checkable > 0 {
+        s.push_str(&format!(
+            " · {} not machine-checkable",
+            c.not_machine_checkable
+        ));
+    }
+    s
 }
 
 /// Shall and shall-not requirements of one edition.
@@ -342,9 +354,36 @@ const CONVENTION: &str = r#"
 ## Requirement coverage
 
 For ST 2067-2, ST 2067-3, ST 429-8 and ST 429-9 every requirement of every
-edition is listed, so the Status column gives a number: the requirements
-checked (by a rule, or by the XML schema imferno validates against) of all
-the requirements that apply to the files. How requirements are counted:
+edition is listed, so the Status column gives a number per edition: the
+"shall" requirements checked (by a rule, or by the XML schema imferno
+validates against) of all the checkable ones, and how many cannot be checked
+by software at all (not machine-checkable). The homepage shows the same
+numbers per edition.
+
+Each requirement has one of these statuses:
+
+- **Checked**: a rule reports it when it is not met, or the XML schema
+  imferno validates against enforces it.
+- **Not checked**: software could check it from the delivered files (if
+  need be by decoding the essence or verifying a signature), but imferno
+  does not yet, or only in part. A requirement checked only in part counts
+  here.
+- **Not machine-checkable**: no validator can check it from the delivered
+  files: what free text means, intent or the intended audience, or keys
+  that are not delivered with the package. A requirement whose
+  checkable part is checked and whose rest is of this kind counts here.
+- **Not applicable**: nothing in the files to check: a requirement on
+  software that reads the files, on a process such as playback or ingest, on
+  the delivery channel, or on other specifications, or a sentence that defines a term, a default or
+  a calculation.
+
+*Checkable* requirements are the checked and the not checked ones. A
+requirement that only says something conforms to other clauses ("an Image
+Track File conforms to 5.1 and 5.2") is checked only when every requirement
+of those clauses is; its status is worked out from theirs, and it still
+counts once.
+
+How requirements are counted:
 
 - One requirement is one normative sentence with "shall" or "shall not" in
   a normative clause (Clause 4 onwards) or a normative annex. Notes,
@@ -357,36 +396,35 @@ the requirements that apply to the files. How requirements are counted:
   sentence refers to counts once, with that sentence.
 - "Shall conform to" another standard counts once.
 - "Should" and "should not" are counted separately.
-- A requirement that is checked only in part counts as not checked.
-- Not applicable, and left out of the count: requirements on software that
-  reads the files, on processes such as playback or ingest, or on other
-  specifications, and sentences that define a term, a default or a
-  calculation.
+- A requirement that is checked only in part counts as not checked (or not
+  machine-checkable, as above).
+- Not applicable requirements are left out of the count.
 
 "#;
 
 fn coverage_section() -> String {
     let mut s = String::from(CONVENTION);
-    s.push_str("| Standard | Edition | Shall | Checked | By schema | Not checked | Not applicable | Covered | Should: covered of applicable |\n");
-    s.push_str("|---|---|---|---|---|---|---|---|---|\n");
+    s.push_str("| Standard | Edition | Shall | Checked | By schema | Not checked | Not machine-checkable | Not applicable | Checked of checkable | Should: checked of checkable |\n");
+    s.push_str("|---|---|---|---|---|---|---|---|---|---|\n");
     for &spec in requirements::SPECS_COVERED {
         for ed in requirements::editions(spec) {
             let r = reqs(spec, ed);
             let c = Counts::shall(&r);
             let w = Counts::should(&r);
             s.push_str(&format!(
-                "| [{}]({}) | {ed} | {} | {} | {} | {} | {} | {} of {} | {} of {} |\n",
+                "| [{}]({}) | {ed} | {} | {} | {} | {} | {} | {} | {} of {} | {} of {} |\n",
                 doc_of(spec),
                 requirements_link(spec),
                 c.total(),
                 c.checked,
                 c.xsd,
                 c.not_checked,
+                c.not_machine_checkable,
                 c.not_applicable,
                 c.covered(),
-                c.applicable(),
+                c.checkable(),
                 w.covered(),
-                w.applicable(),
+                w.checkable(),
             ));
         }
     }
@@ -410,15 +448,53 @@ fn status_text(r: &Req, spec: Spec, edition: &str) -> (&'static str, String) {
             format!("`{code}`")
         })
         .collect();
-    let detail = match r.status {
+    let mut detail = match r.status {
+        Coverage::Checked if codes.is_empty() => String::new(),
         Coverage::Checked => codes.join(", "),
         Coverage::Xsd if codes.is_empty() => "The XML schema".to_string(),
         Coverage::Xsd => format!("The XML schema; also {}", codes.join(", ")),
-        Coverage::NotChecked(reason) if !codes.is_empty() => {
+        Coverage::NotChecked(reason) | Coverage::NotMachineCheckable(reason)
+            if !codes.is_empty() =>
+        {
             format!("{}; in part: {}", capitalise(reason), codes.join(", "))
         }
-        Coverage::NotChecked(reason) | Coverage::NotApplicable(reason) => capitalise(reason),
+        Coverage::NotChecked(reason)
+        | Coverage::NotMachineCheckable(reason)
+        | Coverage::NotApplicable(reason) => capitalise(reason),
     };
+    if !r.of.is_empty() {
+        let of =
+            r.of.iter()
+                .map(|c| format!("§{c}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+        let derived = if r.open.is_empty() {
+            format!("Worked out from {of}: all checked")
+        } else {
+            format!(
+                "Worked out from {of}; not checked: {}",
+                r.open
+                    .iter()
+                    .map(|c| format!("§{c}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        detail = match r.status {
+            // The derived reason only repeats what this line says.
+            Coverage::NotChecked(reason) | Coverage::NotMachineCheckable(reason)
+                if reason.starts_with("derived from") =>
+            {
+                if codes.is_empty() {
+                    derived
+                } else {
+                    format!("{derived}; also {}", codes.join(", "))
+                }
+            }
+            _ if detail.is_empty() => derived,
+            _ => format!("{detail}. {derived}"),
+        };
+    }
     (r.status.label(), detail)
 }
 
@@ -455,17 +531,21 @@ fn requirement_page(spec: Spec) -> String {
         let w = Counts::should(&r);
         s.push_str(&format!(
             "\n## {ed}\n\n\
-             Shall: {} of {} checked ({} by rules, {} by the schema), {} not checked, {} not applicable.\n\
-             Should: {} of {} checked, {} not checked, {} not applicable.\n\n",
+             Shall: {} of {} checkable requirements checked ({} by rules, {} by the schema), \
+             {} not checked, {} not machine-checkable, {} not applicable.\n\
+             Should: {} of {} checkable checked, {} not checked, {} not machine-checkable, \
+             {} not applicable.\n\n",
             c.covered(),
-            c.applicable(),
+            c.checkable(),
             c.checked,
             c.xsd,
             c.not_checked,
+            c.not_machine_checkable,
             c.not_applicable,
             w.covered(),
-            w.applicable(),
+            w.checkable(),
             w.not_checked,
+            w.not_machine_checkable,
             w.not_applicable,
         ));
         s.push_str("| Clause | # | Strength | Requirement | Status | Rules or reason |\n");
@@ -515,15 +595,24 @@ pub fn json() -> String {
                 "status": r.status,
             });
             if let Some(spec) = covered(r) {
-                let newest = *requirements::editions(spec).last().expect("an edition");
-                let c = shall_counts(spec, newest);
-                v["coverage"] = format!("{} / {}", c.covered(), c.applicable()).into();
-                v["coverageTitle"] = format!(
-                    "{} of {} requirements of the {newest} edition checked",
-                    c.covered(),
-                    c.applicable()
-                )
-                .into();
+                // Relative to the site base: the homepage prefixes it.
+                let link = format!("reference/requirements/{}", requirements_slug(spec));
+                v["coverage"] = requirements::editions(spec)
+                    .into_iter()
+                    .map(|ed| {
+                        let c = shall_counts(spec, ed);
+                        serde_json::json!({
+                            "edition": ed,
+                            "checked": c.covered(),
+                            "checkable": c.checkable(),
+                            "notChecked": c.not_checked,
+                            "notMachineCheckable": c.not_machine_checkable,
+                            "notApplicable": c.not_applicable,
+                            "link": format!("{link}#{ed}"),
+                        })
+                    })
+                    .collect::<Vec<_>>()
+                    .into();
             }
             v
         })

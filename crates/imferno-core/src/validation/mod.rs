@@ -36,7 +36,7 @@
 mod app2;
 mod app2e;
 mod app5;
-mod core_cpl;
+pub(crate) mod core_cpl;
 pub(crate) mod edition;
 pub mod iab;
 pub mod isxd;
@@ -1513,6 +1513,7 @@ fn validate_core_structure(
     // ContentVersion (2013/2016 §6.7) and UUID versions (§4.2)
     validate_content_version_present(cpl, spec_ed, issues);
     validate_cpl_uuid_versions(cpl, spec_ed, issues);
+    validate_cpl_uuid_form(cpl, spec_ed, issues);
 
     // Sequences, Resources and descriptor items (ST 2067-2 §5.3.4.1, §5.3.5,
     // §6.3.3, §6.3.5, §6.3.6, §6.6, stereoscopic Resource annex)
@@ -2644,6 +2645,64 @@ fn validate_content_version_present(
     }
 }
 
+/// What in `id` is not laid out as RFC 4122 §4.1 specifies: the variant
+/// field is 10xx and the version field 1 to 5. `None` when both are.
+pub(crate) fn rfc4122_form_problem(id: &uuid::Uuid) -> Option<String> {
+    let variant = id.as_bytes()[8] >> 4;
+    if variant & 0b1100 != 0b1000 {
+        return Some(format!(
+            "its variant bits are {:02b}xx, not the RFC 4122 variant 10xx",
+            variant >> 2
+        ));
+    }
+    let version = id.get_version_num();
+    (!(1..=5).contains(&version))
+        .then(|| format!("its version field is {version}, not one of the RFC 4122 versions 1 to 5"))
+}
+
+/// ST 2067-2 §4.2: the UUIDs of the CPL are generated as RFC 4122
+/// specifies; their variant and version fields are what can be seen.
+fn validate_cpl_uuid_form(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_2Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let mut ids: Vec<(&'static str, crate::assetmap::ImfUuid)> = vec![("CPL Id", cpl.id)];
+    for segment in &cpl.segment_list.segments {
+        ids.push(("Segment Id", segment.id));
+        for seq in segment.sequence_list.all_sequences() {
+            ids.push(("Sequence Id", *seq.id()));
+            ids.push(("TrackId", *seq.track_id()));
+            for resource in &seq.resource_list().resources {
+                ids.push(("Resource Id", resource.id));
+                ids.extend(resource.track_file_id.map(|id| ("TrackFileId", id)));
+                ids.extend(resource.key_id.map(|id| ("KeyId", id)));
+                for (_, eye) in resource.stereo_eyes() {
+                    ids.extend(eye.track_file_id.map(|id| ("TrackFileId", id)));
+                    ids.extend(eye.key_id.map(|id| ("KeyId", id)));
+                }
+            }
+        }
+    }
+    let mut seen: HashSet<crate::assetmap::ImfUuid> = HashSet::new();
+    for (what, id) in ids {
+        if !seen.insert(id) {
+            continue;
+        }
+        if let Some(problem) = rfc4122_form_problem(&id.0) {
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_2::UuidNotRfc4122,
+                    spec_ed,
+                    format!("The {what} is not an RFC 4122 UUID: {problem}."),
+                )
+                .with_detail(format!("{what} {id}"))
+                .with_location(Location::new().with_cpl(cpl.id)),
+            );
+        }
+    }
+}
+
 /// ST 2067-2 §4.2: UUIDs that identify assets (the CPL Id) or cryptographic
 /// information (KeyIds) have Version 4. Packing List Asset Ids are checked
 /// with the package.
@@ -2697,8 +2756,18 @@ fn validate_cpl_uuid_versions(
 /// Extended validation for DCTimedTextDescriptor beyond NamespaceURI.
 ///
 /// ST 2067-2 §5.4.2 (ST 429-5 descriptor): SampleRate shall be present.
+/// The RFC5646LanguageTagList as written: its items joined by commas.
+fn raw_list(tags: &[crate::cpl::LanguageTag]) -> String {
+    tags.iter()
+        .map(|t| t.as_str())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
 /// §5.4.4: RFC 5646 language tags.
-/// Language tags in RFC5646LanguageTagList should be well-formed.
+/// The RFC5646LanguageTagList follows `Language-Tag *( "," Language-Tag )`
+/// (2013, 2016 Annex I; 2020 Annex H): one or more tags, no empty item, no
+/// whitespace.
 fn validate_timed_text_extended(
     cpl: &CompositionPlaylist,
     spec_ed: St2067_2Edition,
@@ -2743,12 +2812,15 @@ fn validate_timed_text_extended(
                         "A timed text descriptor has an empty language tag.",
                     )
                     .with_detail(format!(
-                        "DCTimedTextDescriptor {}: RFC5646LanguageTagList",
-                        ed.id
+                        "DCTimedTextDescriptor {}: RFC5646LanguageTagList '{}' has an empty \
+                         item (the list is empty, or two commas or a comma at the start or end \
+                         have nothing between them)",
+                        ed.id,
+                        raw_list(&tt.rfc5646_language_tag_list),
                     ))
                     .with_location(ed_loc.clone()),
                 );
-            } else if !s.chars().next().unwrap_or(' ').is_ascii_alphabetic() {
+            } else if !crate::cpl::validate::is_well_formed_language_tag(s) {
                 issues.push(
                     ValidationIssue::from_rule(
                         &st2067_2::TimedTextMalformedLanguageTag,
@@ -2756,9 +2828,14 @@ fn validate_timed_text_extended(
                         format!("The timed text language tag '{s}' is not a valid language tag."),
                     )
                     .with_detail(format!(
-                        "DCTimedTextDescriptor {}: the RFC 5646 primary subtag starts with an \
-                         ASCII letter",
-                        ed.id
+                        "DCTimedTextDescriptor {}: '{s}' is not a well-formed RFC 5646 \
+                         Language-Tag{}",
+                        ed.id,
+                        if s.chars().any(char::is_whitespace) {
+                            " (the list syntax allows no spaces around the commas)"
+                        } else {
+                            ""
+                        },
                     ))
                     .with_location(ed_loc.clone()),
                 );
@@ -9561,6 +9638,116 @@ mod tests {
             "Empty language tag should be warned: {:#?}",
             issues,
         );
+    }
+
+    /// 2020 Annex H: each tag of the list is an RFC 5646 Language-Tag, not
+    /// only a tag that starts with a letter.
+    #[test]
+    fn core_reports_timed_text_language_tag_not_well_formed() {
+        let tagged = |tag: &str| {
+            let mut cpl = minimal_cpl();
+            cpl.essence_descriptor_list = Some(EssenceDescriptorList {
+                essence_descriptors: vec![EssenceDescriptor {
+                    id: uuid(10),
+                    rgba_descriptor: None,
+                    cdci_descriptor: None,
+                    wave_pcm_descriptor: None,
+                    iab_essence_descriptor: None,
+                    dc_timed_text_descriptor: Some(DCTimedTextDescriptor {
+                        instance_id: None,
+                        linked_track_id: None,
+                        sample_rate: Some(EditRate::new(24, 1)),
+                        namespace_uri: Some("http://www.w3.org/ns/ttml".to_string()),
+                        rfc5646_language_tag_list: vec![LanguageTag::new(tag)],
+                    }),
+                    isxd_data_essence_descriptor: None,
+                }],
+            });
+            CoreConstraints2020
+                .validate_cpl(&cpl)
+                .into_iter()
+                .filter(|i| i.code.ends_with("/TimedTextMalformedLanguageTag"))
+                .map(|i| i.code)
+                .collect::<Vec<_>>()
+        };
+        assert!(tagged("en-US").is_empty());
+        assert!(tagged("zh-Hant-TW").is_empty());
+        for bad in ["123-en", "en_US", "e", "en--US", "en-x"] {
+            assert_eq!(
+                tagged(bad),
+                ["ST2067-2:2020:H/TimedTextMalformedLanguageTag"],
+                "{bad}"
+            );
+        }
+    }
+
+    /// §4.2: the variant (10xx) and version (1 to 5) fields of RFC 4122.
+    #[test]
+    fn rfc4122_form_of_uuids() {
+        let form = |s: &str| super::rfc4122_form_problem(&uuid::Uuid::parse_str(s).unwrap());
+        assert!(form("6ba7b810-9dad-41d1-80b4-00c04fd430c8").is_none());
+        assert!(form("6ba7b810-9dad-51d1-b0b4-00c04fd430c8").is_none());
+        assert!(form("6ba7b810-9dad-11d1-80b4-00c04fd430c8").is_none());
+        // Variant 110x (Microsoft) and 0xxx (NCS), and versions 0 and 6.
+        assert!(form("6ba7b810-9dad-41d1-c0b4-00c04fd430c8").is_some());
+        assert!(form("00000000-0000-0000-0000-000000000001").is_some());
+        assert!(form("6ba7b810-9dad-01d1-80b4-00c04fd430c8").is_some());
+        assert!(form("6ba7b810-9dad-61d1-80b4-00c04fd430c8").is_some());
+        let mut cpl = minimal_cpl();
+        cpl.id = ImfUuid::parse("6ba7b810-9dad-41d1-c0b4-00c04fd430c8").unwrap();
+        let codes: Vec<_> = CoreConstraints2020
+            .validate_cpl(&cpl)
+            .into_iter()
+            .filter(|i| i.message.starts_with("The CPL Id is not an RFC 4122 UUID"))
+            .map(|i| i.code)
+            .collect();
+        assert_eq!(codes, ["ST2067-2:2020:4.2/UuidNotRfc4122"]);
+    }
+
+    /// 2020 Annex H: RFC5646LanguageTagList = Language-Tag *( "," Language-Tag ).
+    /// The list is read as written: a space around a comma, an empty item and
+    /// an empty list do not follow that syntax.
+    #[test]
+    fn core_reports_timed_text_language_tag_list_syntax() {
+        let listed = |list: &str| {
+            let xml = format!(
+                "<DCTimedTextDescriptor><RFC5646LanguageTagList>{list}</RFC5646LanguageTagList>\
+                 </DCTimedTextDescriptor>"
+            );
+            let tt: DCTimedTextDescriptor = quick_xml::de::from_str(&xml).unwrap();
+            let mut cpl = minimal_cpl();
+            cpl.essence_descriptor_list = Some(EssenceDescriptorList {
+                essence_descriptors: vec![EssenceDescriptor {
+                    id: uuid(10),
+                    rgba_descriptor: None,
+                    cdci_descriptor: None,
+                    wave_pcm_descriptor: None,
+                    iab_essence_descriptor: None,
+                    dc_timed_text_descriptor: Some(DCTimedTextDescriptor {
+                        sample_rate: Some(EditRate::new(24, 1)),
+                        ..tt
+                    }),
+                    isxd_data_essence_descriptor: None,
+                }],
+            });
+            let mut codes: Vec<_> = CoreConstraints2020
+                .validate_cpl(&cpl)
+                .into_iter()
+                .filter(|i| i.code.contains("LanguageTag"))
+                .map(|i| i.code)
+                .collect();
+            codes.sort();
+            codes.dedup();
+            codes
+        };
+        const EMPTY: &str = "ST2067-2:2020:H/TimedTextEmptyLanguageTag";
+        const MALFORMED: &str = "ST2067-2:2020:H/TimedTextMalformedLanguageTag";
+        assert!(listed("en").is_empty());
+        assert!(listed("en,fr-CA").is_empty());
+        assert_eq!(listed("en, fr"), [MALFORMED]);
+        assert_eq!(listed("en,,fr"), [EMPTY]);
+        assert_eq!(listed("en,"), [EMPTY]);
+        assert_eq!(listed(""), [EMPTY]);
     }
 
     // ── #43: Digital Signatures notice ───────────────────────────────────

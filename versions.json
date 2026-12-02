@@ -93,10 +93,6 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
-    },
-    {
-      "label": "#159 feat/st2067-5-photon-superset",
-      "path": "/pr-159/"
     }
   ],
   "latest": "/v3.0.1/"

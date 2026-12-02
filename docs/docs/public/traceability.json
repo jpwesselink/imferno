@@ -1,13 +1,13 @@
 {
   "counts": {
     "checkedRequirements": 936,
-    "checkedRequirementsEditionExplicit": 321,
-    "checkedRequirementsWithTests": 782,
+    "checkedRequirementsEditionExplicit": 328,
+    "checkedRequirementsWithTests": 789,
     "rules": 618,
     "rulesNegativeOnly": 0,
     "rulesWithTests": 558,
     "rulesWithoutTests": 60,
-    "testFunctions": 1544
+    "testFunctions": 1545
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -15011,7 +15011,7 @@
       "clause": "5.1.6",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 2,
       "rules": [
         "ST2067-5:2013:5.1.6/IndexPartitionNotAdjacent"
@@ -15020,8 +15020,10 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "At each partition point the index partition leads or follows the essence partition it indexes",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_index_partitions_lead_or_follow"
+      ]
     },
     {
       "clause": "5.1.6",
@@ -15527,7 +15529,7 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 15,
       "rules": [
         "ST2067-5:2013:5.3/StaticTrackMetadata"
@@ -15536,8 +15538,10 @@
       "status": "Checked",
       "strength": "should",
       "summary": "Table: static metadata goes on an event track lasting the whole file",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
+      ]
     },
     {
       "clause": "5.3",
@@ -15568,13 +15572,15 @@
       "strength": "shall",
       "summary": "Table: known durations are given exactly",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
+      ]
     },
     {
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 18,
       "rules": [
         "ST2067-5:2013:5.3/DurationUnknown"
@@ -15583,8 +15589,10 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Table: durations are updated in the footer when writing ends",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
+      ]
     },
     {
       "clause": "5.3",
@@ -15604,6 +15612,7 @@
       "summary": "Table: SourceClip durations follow the rule for Sequences",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules",
         "crates/imferno-core/src/mxf/structural.rs:sequence_duration_not_the_sum_is_an_error"
       ]
     },
@@ -15611,7 +15620,7 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 20,
       "rules": [
         "ST2067-5:2013:5.3/MpegDescriptorItemMissing"
@@ -15620,8 +15629,10 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Table: an MPEG descriptor carries the items listed",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
+      ]
     },
     {
       "clause": "5.3",
@@ -15643,7 +15654,7 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 22,
       "rules": [
         "ST2067-5:2013:5.3/VbiDescriptorMissing"
@@ -15652,14 +15663,16 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Table: VBI components have a VBI Data Descriptor",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
+      ]
     },
     {
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 23,
       "rules": [
         "ST2067-5:2013:5.3/AncDescriptorMissing"
@@ -15668,8 +15681,10 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Table: ANC components have an ANC Data Descriptor",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
+      ]
     },
     {
       "clause": "5.3",
@@ -15807,7 +15822,7 @@
       "clause": "5.3.1",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST2067-5:2013:5.3.1/GenerationIdNotResolved"
@@ -15816,8 +15831,10 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Every set has a Generation ID that names an Identification set of the same file",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
+      ]
     },
     {
       "clause": "5.3.1",
@@ -38524,6 +38541,7 @@
       "id": "ST2067-5/DurationUnknown",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules",
         "crates/imferno-core/src/mxf/essence_component.rs:unknown_durations_are_reported"
       ]
     },
@@ -38531,13 +38549,15 @@
       "id": "ST2067-5/MpegDescriptorItemMissing",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:mpeg_descriptors_carry_the_listed_items"
+        "crates/imferno-core/src/mxf/essence_component.rs:mpeg_descriptors_carry_the_listed_items",
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
       ]
     },
     {
       "id": "ST2067-5/VbiDescriptorMissing",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules",
         "crates/imferno-core/src/mxf/essence_component.rs:vbi_and_anc_components_have_their_descriptors"
       ]
     },
@@ -38545,6 +38565,7 @@
       "id": "ST2067-5/AncDescriptorMissing",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules",
         "crates/imferno-core/src/mxf/essence_component.rs:vbi_and_anc_components_have_their_descriptors"
       ]
     },
@@ -38552,14 +38573,16 @@
       "id": "ST2067-5/GenerationIdNotResolved",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:generation_ids_reference_an_identification_set"
+        "crates/imferno-core/src/mxf/essence_component.rs:generation_ids_reference_an_identification_set",
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
       ]
     },
     {
       "id": "ST2067-5/StaticTrackMetadata",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:static_tracks_are_reported_outside_isxd"
+        "crates/imferno-core/src/mxf/essence_component.rs:static_tracks_are_reported_outside_isxd",
+        "crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules"
       ]
     },
     {

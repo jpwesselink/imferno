@@ -1759,14 +1759,14 @@ mod tests {
     ];
 
     fn ec_codes(bytes: Vec<u8>) -> Vec<String> {
-        check_essence_component(
-            &mut Cursor::new(bytes),
-            Path::new("/v.mxf"),
-            St2067_5Edition::V2020,
-        )
-        .into_iter()
-        .map(|i| i.code)
-        .collect()
+        ec_codes_of(bytes, St2067_5Edition::V2020)
+    }
+
+    fn ec_codes_of(bytes: Vec<u8>, ed: St2067_5Edition) -> Vec<String> {
+        check_essence_component(&mut Cursor::new(bytes), Path::new("/v.mxf"), ed)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
     }
 
     /// Frame-wrapped body partitions of the given lengths (edit units), each
@@ -1949,6 +1949,10 @@ mod tests {
         assert_eq!(
             ec_codes(file(&parts)),
             ["ST2067-5:2020:5.1.6/IndexPartitionNotAdjacent"]
+        );
+        assert_eq!(
+            ec_codes_of(file(&parts), St2067_5Edition::V2013),
+            ["ST2067-5:2013:5.1.6/IndexPartitionNotAdjacent"]
         );
         // A copy in the footer of a segment that is also in place is not
         // reported.

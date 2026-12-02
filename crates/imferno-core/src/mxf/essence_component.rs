@@ -787,11 +787,79 @@ mod tests {
         }
 
         fn codes(&self) -> Vec<String> {
-            check_header_metadata(&self.xml(), Path::new("a.mxf"), ED)
+            self.codes_of(ED)
+        }
+
+        fn codes_of(&self, ed: St2067_5Edition) -> Vec<String> {
+            check_header_metadata(&self.xml(), Path::new("a.mxf"), ed)
                 .into_iter()
                 .map(|i| i.code)
                 .collect()
         }
+    }
+
+    /// The header metadata rules added for §5.3 and §5.3.1 apply with the
+    /// same clauses in the 2013 edition.
+    #[test]
+    fn the_2013_edition_reports_the_same_rules() {
+        const DATA: &str = "urn:smpte:ul:060e2b34.04010101.01030202.03000000";
+        let v2013 = St2067_5Edition::V2013;
+        let unknown = Doc {
+            fp_tracks: track_of_length(PICTURE, "24/1", "-1"),
+            ..Doc::default()
+        };
+        assert_eq!(
+            unknown.codes_of(v2013),
+            ["ST2067-5:2013:5.3/DurationUnknown"]
+        );
+        let mpeg = Doc {
+            descriptor: "<r0:MPEGVideoDescriptor><r1:SampleRate>24/1</r1:SampleRate>\
+                <r1:ContainerFormat>urn:smpte:ul:060e2b34.04010102.0d010301.02046001</r1:ContainerFormat>\
+                </r0:MPEGVideoDescriptor>"
+                .into(),
+            ..Doc::default()
+        };
+        assert_eq!(
+            mpeg.codes_of(v2013),
+            ["ST2067-5:2013:5.3/MpegDescriptorItemMissing"]
+        );
+        let data = |mapping: &str| {
+            Doc {
+            mp_tracks: track(DATA, "24/1"),
+            fp_tracks: track(DATA, "24/1"),
+            descriptor: format!(
+                "<r0:DataEssenceDescriptor><r1:SampleRate>24/1</r1:SampleRate>\
+                 <r1:ContainerFormat>urn:smpte:ul:060e2b34.04010109.0d010301.02{mapping}0000</r1:ContainerFormat>\
+                 </r0:DataEssenceDescriptor>"
+            ),
+            ..Doc::default()
+        }
+        };
+        assert_eq!(
+            data("0d").codes_of(v2013),
+            ["ST2067-5:2013:5.3/VbiDescriptorMissing"]
+        );
+        assert_eq!(
+            data("0e").codes_of(v2013),
+            ["ST2067-5:2013:5.3/AncDescriptorMissing"]
+        );
+        let generation = Doc {
+            preface: String::new(),
+            ..Doc::default()
+        };
+        assert_eq!(
+            generation.codes_of(v2013),
+            ["ST2067-5:2013:5.3.1/GenerationIdNotResolved"]
+        );
+        let static_track = Doc {
+            fp_tracks: track(PICTURE, "24/1")
+                + "<r0:StaticTrack><r1:TrackID>3</r1:TrackID></r0:StaticTrack>",
+            ..Doc::default()
+        };
+        assert_eq!(
+            static_track.codes_of(v2013),
+            ["ST2067-5:2013:5.3/StaticTrackMetadata"]
+        );
     }
 
     #[test]

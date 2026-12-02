@@ -93,10 +93,6 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
-    },
-    {
-      "label": "#153 chore/community-files",
-      "path": "/pr-153/"
     }
   ],
   "latest": "/v3.0.1/"

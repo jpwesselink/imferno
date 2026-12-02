@@ -608,9 +608,9 @@
             },
             {
               "category": "Subtitle",
-              "code": "ST2067-2:2013:5.4.4/TimedTextEmptyLanguageTag",
+              "code": "ST2067-2:2013:I/TimedTextEmptyLanguageTag",
               "defaultSeverity": "error",
-              "description": "Empty language tag in RFC5646LanguageTagList."
+              "description": "The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags, RFC5646LanguageTagList = Language-Tag *( \",\" Language-Tag ); an empty list or an empty item does not follow that syntax (2013, 2016 Annex I; 2020 Annex H)."
             },
             {
               "category": "Subtitle",
@@ -919,6 +919,12 @@
               "description": "UUID values that identify assets or cryptographic information shall be generated from a (pseudo-)random number source and have a Version field value of 4 (§4.2)."
             },
             {
+              "category": "Reference",
+              "code": "ST2067-2:2013:4.2/UuidNotRfc4122",
+              "defaultSeverity": "error",
+              "description": "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5."
+            },
+            {
               "category": "Audio",
               "code": "ST2067-2:2013:5.3.5/ReferenceAudioAlignmentLevelMissing",
               "defaultSeverity": "warn",
@@ -1141,9 +1147,9 @@
             },
             {
               "category": "Subtitle",
-              "code": "ST2067-2:2016:5.4.4/TimedTextEmptyLanguageTag",
+              "code": "ST2067-2:2016:I/TimedTextEmptyLanguageTag",
               "defaultSeverity": "error",
-              "description": "Empty language tag in RFC5646LanguageTagList."
+              "description": "The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags, RFC5646LanguageTagList = Language-Tag *( \",\" Language-Tag ); an empty list or an empty item does not follow that syntax (2013, 2016 Annex I; 2020 Annex H)."
             },
             {
               "category": "Subtitle",
@@ -1471,6 +1477,12 @@
             },
             {
               "category": "Reference",
+              "code": "ST2067-2:2016:4.2/UuidNotRfc4122",
+              "defaultSeverity": "error",
+              "description": "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5."
+            },
+            {
+              "category": "Reference",
               "code": "ST2067-2:2016:7.3.1/AssetIdNotType5",
               "defaultSeverity": "error",
               "description": "For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1)."
@@ -1746,9 +1758,9 @@
             },
             {
               "category": "Subtitle",
-              "code": "ST2067-2:2020:5.4.4/TimedTextEmptyLanguageTag",
+              "code": "ST2067-2:2020:H/TimedTextEmptyLanguageTag",
               "defaultSeverity": "error",
-              "description": "Empty language tag in RFC5646LanguageTagList."
+              "description": "The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags, RFC5646LanguageTagList = Language-Tag *( \",\" Language-Tag ); an empty list or an empty item does not follow that syntax (2013, 2016 Annex I; 2020 Annex H)."
             },
             {
               "category": "Subtitle",
@@ -2067,6 +2079,12 @@
               "code": "ST2067-2:2020:4.2/UuidNotVersion4",
               "defaultSeverity": "error",
               "description": "UUID values that identify assets or cryptographic information shall be generated from a (pseudo-)random number source and have a Version field value of 4 (§4.2)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:4.2/UuidNotRfc4122",
+              "defaultSeverity": "error",
+              "description": "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5."
             },
             {
               "category": "Reference",

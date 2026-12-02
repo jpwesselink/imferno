@@ -24,6 +24,7 @@ use std::path::{Path, PathBuf};
 use thiserror::Error;
 
 pub mod binding_options;
+mod pkl_form;
 pub mod report;
 
 #[cfg(feature = "tokio")]
@@ -419,6 +420,10 @@ fn is_delivery_rule(issue: &ValidationIssue) -> bool {
         &st429_9::PathTooLong,
         &st429_9::PathTooManySegments,
         &st429_9::PathDuplicate,
+        &st429_9::AssetMapNamespace,
+        &st429_9::MultipleAssetMaps,
+        &st429_9::PathCase,
+        &st429_9::AssetMapNotUtf8,
     ]
     .iter()
     .any(|r| issue.is(*r))
@@ -859,6 +864,192 @@ fn through_symlink(root: &Path, rel: &Path) -> bool {
         path.push(part);
         std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink())
     })
+}
+
+/// The file at `path` (absolute, or relative to the package `root`), read
+/// from disk as text that is not UTF-8 (see [`decode_lossy`]); `None`
+/// without a root or when it cannot be read.
+fn read_lossy(root: &Path, path: &Path) -> Option<LossyText> {
+    if cfg!(target_arch = "wasm32") || root.as_os_str().is_empty() {
+        return None;
+    }
+    let file = open_in_package(root, &root.join(path)).ok()?;
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(
+        &mut std::io::Read::take(file, crate::storage::fs::MAX_XML_LEN),
+        &mut bytes,
+    )
+    .ok()?;
+    Some(decode_lossy(&bytes))
+}
+
+/// A document that is not UTF-8 text, decoded.
+struct LossyText {
+    text: String,
+    /// It is UTF-16, by its byte order mark or, without one, by the first
+    /// character `<` (XML 1.0 Appendix F).
+    utf16: bool,
+}
+
+/// `bytes` as text: UTF-16 when [`LossyText::utf16`] says so, otherwise
+/// UTF-8 with the bytes that are not UTF-8 replaced.
+fn decode_lossy(bytes: &[u8]) -> LossyText {
+    let utf16 = |rest: &[u8], le: bool| -> String {
+        let units = rest.as_chunks::<2>().0.iter().map(|&p| {
+            if le {
+                u16::from_le_bytes(p)
+            } else {
+                u16::from_be_bytes(p)
+            }
+        });
+        char::decode_utf16(units)
+            .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
+            .collect()
+    };
+    let decoded = match bytes {
+        [0xff, 0xfe, rest @ ..] => Some(utf16(rest, true)),
+        [0xfe, 0xff, rest @ ..] => Some(utf16(rest, false)),
+        [b'<', 0, _, 0, ..] => Some(utf16(bytes, true)),
+        [0, b'<', 0, _, ..] => Some(utf16(bytes, false)),
+        _ => None,
+    };
+    match decoded {
+        Some(text) => LossyText { text, utf16: true },
+        None => LossyText {
+            text: String::from_utf8_lossy(bytes).into_owned(),
+            utf16: false,
+        },
+    }
+}
+
+/// The names in the folders of a package, each folder read from disk once
+/// and at most [`DirListings::MAX_ENTRIES`] names of it.
+#[derive(Default)]
+struct DirListings(HashMap<PathBuf, Option<Vec<String>>>);
+
+impl DirListings {
+    /// The most names read from one folder.
+    const MAX_ENTRIES: usize = 100_000;
+
+    /// The names in the folder `dir`; `None` when it cannot be read.
+    fn names(&mut self, dir: &Path) -> Option<&[String]> {
+        self.0
+            .entry(dir.to_path_buf())
+            .or_insert_with(|| {
+                std::fs::read_dir(dir).ok().map(|entries| {
+                    entries
+                        .flatten()
+                        .take(Self::MAX_ENTRIES)
+                        .map(|e| e.file_name().to_string_lossy().into_owned())
+                        .collect()
+                })
+            })
+            .as_deref()
+    }
+}
+
+/// Folder names that are not part of a delivery: hidden folders (a leading
+/// '.', such as `.Trashes`) and the system folders of removable volumes.
+fn is_hidden_or_system(name: &str) -> bool {
+    name.starts_with('.')
+        || name.eq_ignore_ascii_case("$RECYCLE.BIN")
+        || name.eq_ignore_ascii_case("System Volume Information")
+}
+
+/// The files named `ASSETMAP.xml` in the folders that hold the assets the
+/// Asset Map references, below its own folder (ST 429-9 Clause 5, Annex
+/// A.1), as paths relative to the package `root`. `mapped` are the Paths of
+/// the assets that resolved inside the package. A folder on the way to such
+/// an asset counts; other folders (another package beside this one, a
+/// backup), hidden and system folders and folders reached through a
+/// symbolic link are not looked at.
+fn nested_asset_maps<'a>(
+    root: &Path,
+    mapped: impl IntoIterator<Item = &'a str>,
+    listings: &mut DirListings,
+) -> Vec<String> {
+    if cfg!(target_arch = "wasm32") || root.as_os_str().is_empty() {
+        return Vec::new();
+    }
+    let mut dirs = std::collections::BTreeSet::new();
+    for path in mapped {
+        let mut parts = Vec::new();
+        for component in Path::new(path).components() {
+            match component {
+                std::path::Component::CurDir => {}
+                std::path::Component::Normal(p) => parts.push(p.to_string_lossy().into_owned()),
+                _ => {
+                    parts.clear();
+                    break;
+                }
+            }
+        }
+        parts.pop(); // the file itself
+        for n in 1..=parts.len() {
+            if is_hidden_or_system(&parts[n - 1]) {
+                break;
+            }
+            dirs.insert(parts[..n].join("/"));
+        }
+    }
+    let mut out = Vec::new();
+    for dir in dirs {
+        if through_symlink(root, Path::new(&dir)) {
+            continue;
+        }
+        let abs = root.join(&dir);
+        let holds = listings
+            .names(&abs)
+            .is_some_and(|names| names.iter().any(|n| n == "ASSETMAP.xml"));
+        if holds && std::fs::symlink_metadata(abs.join("ASSETMAP.xml")).is_ok_and(|m| m.is_file()) {
+            out.push(format!("{dir}/ASSETMAP.xml"));
+        }
+    }
+    out
+}
+
+/// The first segment of the Asset Map Path `path` whose name on disk under
+/// `root` differs only in case (ST 429-9 A.2), with that name. `None` when
+/// every segment matches exactly, a segment matches nothing (a missing
+/// file, reported elsewhere), or a folder on the way is a symbolic link
+/// (not followed, so names outside the package are never read).
+fn path_case_mismatch(
+    root: &Path,
+    path: &str,
+    listings: &mut DirListings,
+) -> Option<(String, String)> {
+    if cfg!(target_arch = "wasm32") || root.as_os_str().is_empty() {
+        return None;
+    }
+    let mut dir = root.to_path_buf();
+    let mut components = Path::new(path).components().peekable();
+    while let Some(component) = components.next() {
+        match component {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                if dir == root {
+                    return None;
+                }
+                dir.pop();
+            }
+            std::path::Component::Normal(part) => {
+                let part = part.to_string_lossy();
+                let names = listings.names(&dir)?;
+                if !names.iter().any(|n| *n == part) {
+                    let other = names.iter().find(|n| n.eq_ignore_ascii_case(&part))?;
+                    return Some((part.into_owned(), other.clone()));
+                }
+                dir.push(part.as_ref());
+                if components.peek().is_some()
+                    && std::fs::symlink_metadata(&dir).map_or(true, |m| m.file_type().is_symlink())
+                {
+                    return None;
+                }
+            }
+            _ => return None,
+        }
+    }
+    None
 }
 
 /// Read all files from a directory into a `HashMap<String, String>`.
@@ -1367,8 +1558,37 @@ impl Imferno {
                 .unwrap_or(k)
                 .to_string()
         };
+        // An Asset Map whose bytes are not UTF-8 is not in the file map:
+        // read from disk with the invalid bytes replaced (ST 429-9 A.3,
+        // reported below).
+        let not_utf8_assetmap: Option<String>;
+        let mut assetmap_read_lossy = false;
         let assetmap_xml = match files.iter().find(|(k, _)| basename_of(k) == "ASSETMAP.xml") {
             Some((_, v)) => v.as_str(),
+            None if !files
+                .keys()
+                .any(|k| basename_of(k).eq_ignore_ascii_case("ASSETMAP.xml")) =>
+            {
+                let lossy = read_lossy(&root_path, Path::new("ASSETMAP.xml"))
+                    .ok_or_else(|| ImfError::MissingFile("ASSETMAP.xml".to_string()))?;
+                parse_issues.push(
+                    ValidationIssue::from_rule(
+                        &st429_9::AssetMapNotUtf8,
+                        St429_9Edition::V2014,
+                        "The Asset Map is not encoded in UTF-8.",
+                    )
+                    .with_detail(if lossy.utf16 {
+                        "ASSETMAP.xml is encoded in UTF-16; it was decoded to read the Asset Map"
+                    } else {
+                        "ASSETMAP.xml holds bytes that are not UTF-8 text; they were replaced \
+                         to read the rest of the Asset Map"
+                    })
+                    .with_file("ASSETMAP.xml"),
+                );
+                not_utf8_assetmap = Some(lossy.text);
+                assetmap_read_lossy = true;
+                not_utf8_assetmap.as_deref().unwrap_or_default()
+            }
             None => {
                 let (key, xml) = files
                     .iter()
@@ -1394,6 +1614,37 @@ impl Imferno {
             }
         };
         let asset_map = crate::assetmap::parse_assetmap(assetmap_xml)?;
+        // ST 429-9 §4.2: the Asset Map namespace.
+        if asset_map.namespace != crate::assetmap::AssetMapNamespace::Dci429_9 {
+            parse_issues.push(
+                ValidationIssue::from_rule(
+                    &st429_9::AssetMapNamespace,
+                    St429_9Edition::V2014,
+                    "The Asset Map is not in the ST 429-9 namespace.",
+                )
+                .with_detail(format!(
+                    "Namespace '{}'; expected http://www.smpte-ra.org/schemas/429-9/2007/AM",
+                    asset_map.namespace
+                ))
+                .with_file("ASSETMAP.xml"),
+            );
+        }
+        // ST 429-9 A.3: UTF-8 (one report when it was not read as UTF-8).
+        if let Some(encoding) =
+            crate::assetmap::declares_other_than_utf8(assetmap_xml).filter(|_| !assetmap_read_lossy)
+        {
+            parse_issues.push(
+                ValidationIssue::from_rule(
+                    &st429_9::AssetMapNotUtf8,
+                    St429_9Edition::V2014,
+                    "The Asset Map is not encoded in UTF-8.",
+                )
+                .with_detail(format!(
+                    "Its XML declaration names the encoding '{encoding}'"
+                ))
+                .with_file("ASSETMAP.xml"),
+            );
+        }
         parse_issues.extend(in_file(
             crate::xsd::validate_assetmap_xml(assetmap_xml, &asset_map.namespace),
             "ASSETMAP.xml",
@@ -1414,6 +1665,8 @@ impl Imferno {
         // with path traversal protection. Otherwise keep relative paths (WASM).
         let mut asset_paths: HashMap<ImfUuid, PathBuf> = HashMap::new();
         let mut symlinked_assets = Vec::new();
+        let mut listings = DirListings::default();
+        let mut mapped: Vec<&str> = Vec::new();
         for asset in &asset_map.asset_list.assets {
             for chunk in &asset.chunk_list.chunks {
                 let path = if root_path.as_os_str().is_empty() {
@@ -1429,6 +1682,29 @@ impl Imferno {
                     Ok(resolved) => {
                         if resolved.symlink {
                             symlinked_assets.push((asset.id, chunk.path.clone()));
+                        } else {
+                            mapped.push(&chunk.path);
+                        }
+                        // ST 429-9 A.2: the Path has the case of the file.
+                        if let Some((written, on_disk)) =
+                            path_case_mismatch(&root_path, &chunk.path, &mut listings)
+                        {
+                            parse_issues.push(
+                                ValidationIssue::from_rule(
+                                    &st429_9::PathCase,
+                                    St429_9Edition::V2014,
+                                    format!(
+                                        "The Asset Map path '{}' differs in case from the file.",
+                                        crate::diagnostics::short_name(&chunk.path)
+                                    ),
+                                )
+                                .with_detail(format!(
+                                    "Asset Id {}: Path segment '{written}' is '{on_disk}' on disk",
+                                    asset.id
+                                ))
+                                .with_file(&chunk.path)
+                                .with_context("asset_uuid", asset.id.to_string()),
+                            );
                         }
                         asset_paths.insert(asset.id, resolved.path);
                     }
@@ -1466,6 +1742,21 @@ impl Imferno {
                     }
                 }
             }
+        }
+
+        // ST 429-9 Clause 5: one Asset Map in the Mapped File Set.
+        for extra in nested_asset_maps(&root_path, mapped, &mut listings) {
+            parse_issues.push(
+                ValidationIssue::from_rule(
+                    &st429_9::MultipleAssetMaps,
+                    St429_9Edition::V2014,
+                    "A folder of the package's assets holds a second Asset Map.",
+                )
+                .with_detail(format!(
+                    "{extra}: a Mapped File Set holds exactly one Asset Map"
+                ))
+                .with_file(extra),
+            );
         }
 
         // The document of an Asset Map asset, at its mapped path. ST 429-9
@@ -1598,6 +1889,11 @@ impl Imferno {
                             crate::xsd::validate_pkl_xml(&xml, &pkl.namespace),
                             pkl_basename,
                         ));
+                        // ST 429-8 form of the Packing List: ST 2067-2:2013
+                        // uses ST 429-8 (§7.1); the 2016 (Annex K) and 2020
+                        // (Annex J) IMF Packing List is ST 429-8 with another
+                        // namespace, Asset schema and Hash algorithm.
+                        parse_issues.extend(pkl_form::issues(&xml, &pkl, &chunk.path));
                         packing_lists.insert(asset.id, pkl);
                     }
                     Err(e) => {
@@ -1663,11 +1959,29 @@ impl Imferno {
                     .and_then(|f| f.to_str())
                     .unwrap_or(&chunk.path);
                 // A missing or unreadable listed document is reported by
-                // the disk pass (FileNotFound / IoError).
-                if let Document::Text(xml) = document(asset, chunk) {
+                // the disk pass (FileNotFound / IoError). A CPL whose bytes
+                // are not UTF-8 is read with them replaced (ST 2067-3 §5.2,
+                // reported by the CPL validator).
+                let (doc, not_utf8, utf16) = match document(asset, chunk) {
+                    Document::Text(xml) => (Some(xml), false, false),
+                    Document::NotText(_) => match asset_paths
+                        .get(&asset.id)
+                        .and_then(|p| read_lossy(&root_path, p))
+                        .filter(|t| {
+                            crate::assetmap::root_element_name(&t.text).as_deref()
+                                == Some("CompositionPlaylist")
+                        }) {
+                        Some(t) => (Some(std::borrow::Cow::Owned(t.text)), true, t.utf16),
+                        None => (None, false, false),
+                    },
+                    _ => (None, false, false),
+                };
+                if let Some(xml) = doc {
                     let xml = xml.as_ref();
                     match crate::cpl::parse_cpl(xml) {
                         Ok(mut cpl) => {
+                            cpl.not_utf8 = not_utf8;
+                            cpl.utf16 = utf16;
                             // The Id the Packing List uses for this CPL
                             // (ST 2067-2 §7.2/§7.3.1 Asset Identification),
                             // checked against the CPL Id; only known when a
@@ -2852,6 +3166,89 @@ impl Imferno {
             .collect()
     }
 
+    /// ST 2067-2:2016 and 2020 §7.3.1 Table 19: the asset Id of an Output
+    /// Profile List (and, 2020, a Sidecar Composition Map) is the Id element
+    /// of the document.
+    fn document_asset_id_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
+        let mut docs: Vec<(&str, ImfUuid, ImfUuid)> = self
+            .output_profile_lists
+            .iter()
+            .map(|(asset, opl)| ("output profile list", *asset, opl.id))
+            .collect();
+        if spec_ed == St2067_2Edition::V2020 {
+            docs.extend(
+                self.sidecar_composition_maps
+                    .iter()
+                    .map(|(asset, scm)| ("sidecar composition map", *asset, scm.id)),
+            );
+        }
+        docs.sort_by_key(|(_, asset, _)| asset.to_string());
+        docs.into_iter()
+            .filter(|(_, asset, id)| asset != id)
+            .filter_map(|(what, asset, id)| {
+                pkg_issue(
+                    &st2067_2::AssetIdDocumentIdMismatch,
+                    spec_ed,
+                    format!("The asset Id of a {what} is not the Id inside it."),
+                )
+                .map(|i| {
+                    i.with_detail(format!("Asset Id {asset}; document Id {id}"))
+                        .with_context("asset_uuid", asset.to_string())
+                })
+            })
+            .collect()
+    }
+
+    /// ST 2067-2 §4.3: a Packing List declared in another encoding than
+    /// UTF-8; 2016 and 2020 §7.3.3: the GroupId element should not be
+    /// present in a Packing List.
+    fn pkl_document_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
+        let mut pkls: Vec<_> = self
+            .packing_lists
+            .values()
+            .filter(|pkl| pkl.group_id.is_some())
+            .collect();
+        pkls.sort_by_key(|pkl| pkl.id.to_string());
+        // §4.3: XML documents are UTF-8.
+        let mut encodings: Vec<_> = self
+            .packing_lists
+            .values()
+            .filter_map(|pkl| {
+                let enc = pkl.xml_encoding.as_deref()?;
+                (!enc.eq_ignore_ascii_case("UTF-8")).then_some((pkl.id, enc.to_string()))
+            })
+            .collect();
+        encodings.sort_by_key(|(id, _)| id.to_string());
+        let encoding_issues = encodings.into_iter().map(|(id, enc)| {
+            ValidationIssue::from_rule(
+                &st2067_2::XmlDocumentNotUtf8,
+                spec_ed,
+                "The Packing List is not declared as UTF-8.",
+            )
+            .with_detail(format!(
+                "Packing List {id}: XML declaration encoding=\"{enc}\""
+            ))
+            .with_context("pkl_id", id.to_string())
+        });
+        encoding_issues
+            .chain(pkls.into_iter().filter_map(|pkl| {
+                pkg_issue(
+                    &st2067_2::PackingListGroupIdPresent,
+                    spec_ed,
+                    "The Packing List has a GroupId, which it should not have.",
+                )
+                .map(|i| {
+                    i.with_detail(format!(
+                        "Packing List {}: GroupId {}",
+                        pkl.id,
+                        pkl.group_id.map(|g| g.to_string()).unwrap_or_default()
+                    ))
+                    .with_context("pkl_id", pkl.id.to_string())
+                })
+            }))
+            .collect()
+    }
+
     /// The Packing List Type (ST 429-8 §6.5: the MIME type of the asset)
     /// of the CPLs and Track Files of the package: text/xml for a CPL
     /// (ST 2067-3 §5.3, the CPL's edition), application/mxf for a Track File,
@@ -3250,6 +3647,12 @@ impl Imferno {
             report.add(issue);
         }
         for issue in self.pkl_namespace_issues(spec_ed) {
+            report.add(issue);
+        }
+        for issue in self.pkl_document_issues(spec_ed) {
+            report.add(issue);
+        }
+        for issue in self.document_asset_id_issues(spec_ed) {
             report.add(issue);
         }
         for issue in self.media_type_issues(spec_ed, selection) {
@@ -4112,6 +4515,33 @@ impl Imferno {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
+                            // ST 2067-2 Image Track Files: Active Area
+                            // Rectangle (Annex H / G) and §5.2.4.
+                            for issue in crate::mxf::image::check_image(&regxml, path, file_ed) {
+                                let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                                report.add(issue);
+                            }
+                            // ST 2067-2 §4.3, §5.4.3, §5.4.5, §5.4.6: the
+                            // timed text document in the essence.
+                            if crate::mxf::timed_text::is_timed_text(&regxml) {
+                                let document = reader().ok().and_then(|mut r| {
+                                    crate::mxf::partitions::first_essence_element(&mut r)
+                                });
+                                let found = crate::mxf::ttml::check_ancillary_resource_ids(
+                                    &regxml, path, file_ed,
+                                )
+                                .into_iter()
+                                .chain(document.iter().flat_map(|doc| {
+                                    crate::mxf::ttml::check_timed_text_document(
+                                        doc, &regxml, path, file_ed,
+                                    )
+                                }));
+                                for issue in found {
+                                    let issue =
+                                        issue.with_context("asset_uuid", asset.id.to_string());
+                                    report.add(issue);
+                                }
+                            }
                             // ST 377-1 Annex B.8 / B.9 (Duration on the
                             // tracks' components; ST377-1 issue 18) and
                             // ST 2067-2 §5.1.7 / §5.1.8 (Origin, Filler).
@@ -4184,6 +4614,17 @@ impl Imferno {
                     report.add(issue);
                 }
 
+                // ST 2067-2 §5.1.3 / §5.1.4: body partition spacing and
+                // index placement, from the partition packs and index
+                // table segments.
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Ok(mut r) = reader() {
+                    for issue in crate::mxf::partitions::check_partitions(&mut r, path, file_ed) {
+                        let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                        report.add(issue);
+                    }
+                }
+
                 match reader()
                     .map_err(crate::mxf::MxfParseError::Io)
                     .and_then(|mut r| crate::mxf::parse_mxf_header_info_from_reader(&mut r))
@@ -4191,6 +4632,24 @@ impl Imferno {
                     Ok(info) => {
                         // OP1a is checked by `mxf::essence::validate_mxf_essence`
                         // (ST 2067-2 OperationalPatternNotOP1A).
+
+                        // ST 2067-3 §6.12.3: an encrypted Track File's
+                        // Resources carry a KeyId.
+                        let mut cpls: Vec<&CompositionPlaylist> =
+                            self.composition_playlists.values().collect();
+                        cpls.sort_by_key(|c| c.id.to_string());
+                        for cpl in cpls {
+                            if let Some(ed) =
+                                crate::validation::selected_cpl_edition(cpl, selection)
+                            {
+                                report.extend(crate::cpl::validate::key_id_missing(
+                                    cpl,
+                                    ed.edition,
+                                    asset.id,
+                                    &info.essence_containers,
+                                ));
+                            }
+                        }
 
                         // ST 377-1 §7.1: the header partition pack lists the essence containers
                         if info.essence_containers.is_empty() {

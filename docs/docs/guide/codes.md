@@ -67,6 +67,17 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST429-8/SizeMismatch` | The asset's size differs from the Size element the Packing List declares for it. | Asset | 6.4✓ error |
 | `ST429-8/ChecksumMismatch` | The asset's SHA-1 message digest differs from the Hash element the Packing List declares for it. | Asset | 6.3✓ error |
 | `ST429-8/MalformedXml` | The Packing List document is not a well-formed XML 1.0 document (§5). | Structure | 5✓ error |
+| `ST429-8/SignerWithoutSignature` | The Packing List has a Signer element but no Signature element (§5.9). | Reference | 5.9✓ error |
+| `ST429-8/SignatureWithoutSigner` | The Packing List has a Signature element but no Signer element (§5.10). | Reference | 5.10✓ error |
+| `ST429-8/SignerX509Data` | X.509 certificates are used, but the Signer of the Packing List does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§5.9). | Structure | 5.9✓ error |
+| `ST429-8/SignatureKeyInfoMissing` | The Signature of the Packing List has no KeyInfo element (§5.10). | Structure | 5.10✓ error |
+| `ST429-8/SignatureNotEnveloped` | The Signature of the Packing List has an Object element, or a Reference whose URI attribute is not the empty string (§5.10). | Structure | 5.10✓ error |
+| `ST429-8/SignatureDigestMethod` | A Reference of the Packing List Signature does not hold exactly one DigestMethod element with the SHA-1 algorithm (http://www.w3.org/2000/09/xmldsig#sha1) (§5.10). | Structure | 5.10✓ error |
+| `ST429-8/SignatureTransform` | A Reference of the Packing List Signature does not hold exactly one Transform element with the enveloped-signature algorithm (http://www.w3.org/2000/09/xmldsig#enveloped-signature) (§5.10). | Structure | 5.10✓ error |
+| `ST429-8/SignatureCanonicalizationMethod` | The CanonicalizationMethod of the Packing List Signature is not http://www.w3.org/TR/2001/REC-xml-c14n-20010315 (§5.10). | Structure | 5.10✓ error |
+| `ST429-8/SignatureMethod` | The SignatureMethod of the Packing List Signature is not http://www.w3.org/2001/04/xmldsig-more#rsa-sha256 (§5.10). | Structure | 5.10✓ error |
+| `ST429-8/SignatureX509Data` | X.509 certificates are used, but the KeyInfo of the Packing List Signature holds no X509Data element, or an X509Data element without exactly one X509IssuerSerial and one X509Certificate (§5.10). | Structure | 5.10✓ error |
+| `ST429-8/TypeNotMime` | The Type of a Packing List asset is not a MIME type string (type/subtype with optional parameters, RFC 2045) (§6.5). | Metadata | 6.5✓ error |
 
 ## SMPTE ST 429-9 — Asset Mapping and File Segmentation
 
@@ -91,6 +102,10 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST429-9/ChunkOffsetNotZero` | A Chunk Offset element is present and not 0 (§7.3). | Structure | 7.3✓ error |
 | `ST429-9/ChunkLengthMismatch` | A Chunk Length element is present and not the length in bytes of the asset (§7.4). | Structure | 7.4✓ error |
 | `ST429-9/SymbolicLink` | An Asset Map Path resolves through a symbolic link, which should not be used (Basic Map Profile v2). | Structure | A.2✓ warning |
+| `ST429-9/AssetMapNamespace` | The root element of the Asset Map is not in the namespace http://www.smpte-ra.org/schemas/429-9/2007/AM (§4.2). | Structure | 4.2✓ error |
+| `ST429-9/MultipleAssetMaps` | A folder below the folder of the Asset Map that holds assets the Asset Map references (or lies on the way to them) holds another file named ASSETMAP.xml, so the Mapped File Set (Annex A.1) holds more than one Asset Map (Clause 5). | Structure | 5✓ error |
+| `ST429-9/PathCase` | An Asset Map Path names a file or folder with a different case than it has on disk (Annex A.2). | Structure | A.2✓ error |
+| `ST429-9/AssetMapNotUtf8` | The Asset Map is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (Annex A.3). | Structure | A.3✓ error |
 
 ## SMPTE ST 2067-2 — Core Constraints
 
@@ -171,6 +186,34 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-2/PackageUidForm` | The Package UID of a Track File shall be a basic UMID with a UUID material number, whose first 16 bytes are 060a2b34.01010105.01010f20.13000000 (byte 11 0Fh, byte 12 20h, instance number 0) (§5.1.5). | Container | 5.1.5✓ error | 5.1.5✓ error | 5.1.5✓ error |
 | `ST2067-2/UuidNotVersion4` | UUID values that identify assets or cryptographic information shall be generated from a (pseudo-)random number source and have a Version field value of 4 (§4.2). | Reference | 4.2✓ error | 4.2✓ error | 4.2✓ error |
 | `ST2067-2/AssetIdNotType5` | For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1). | Reference | —✓ | 7.3.1✓ error | 7.3.1✓ error |
+| `ST2067-2/SampleRateNotAudioSampleRate` | The Sample Rate item of the Wave Audio Essence Descriptor shall be the same as its Audio Sampling Rate (ST 2067-2:2020 §5.3.4.1 Table 4). | Audio | —✓ | —✓ | 5.3.4.1✓ error |
+| `ST2067-2/ReferenceAudioAlignmentLevelMissing` | The Reference Audio Alignment Level item of the sound essence descriptor should be present (§5.3.5 Table 6). | Audio | 5.3.5✓ warning | 5.3.5✓ warning | 5.3.5✓ warning |
+| `ST2067-2/GroupOfSoundfieldGroupsLabelCount` | An Audio Track File shall contain zero or one GroupOfSoundfieldGroupsLabelSubDescriptor (§5.3.6.4). | Audio | 5.3.6.4✓ error | 5.3.6.4✓ error | 5.3.6.4✓ error |
+| `ST2067-2/MCAChannelIDConflict` | Each audio channel shall be associated with exactly one AudioChannelLabelSubDescriptor, and each AudioChannelLabelSubDescriptor with exactly one audio channel (§5.3.6.2). | Audio | 5.3.6.2✓ error | 5.3.6.2✓ error | 5.3.6.2✓ error |
+| `ST2067-2/SegmentShorterThanOneFrame` | The duration of a Segment shall be greater than or equal to the duration of one image essence frame referenced by the Main Image Virtual Track (§6.6). | Timing | 6.6✓ error | 6.6✓ error | 6.6✓ error |
+| `ST2067-2/MainMarkerVirtualTrackCount` | A Composition shall contain zero or one Main Marker Virtual Track (§6.3.6). | Structure | —✓ | 6.3.6✓ error | 6.3.6✓ error |
+| `ST2067-2/CDPParentTrackIdNotTimedText` | The ParentTrackId shall contain the TrackId of the Data Essence (2016) / Timed Text (2020) Virtual Track associated with the CDP Virtual Track (§6.3.5). | Reference | —✓ | 6.3.5✓ error | 6.3.5✓ error |
+| `ST2067-2/CDPVirtualTrackCount` | For each Data Essence (2016) / Timed Text (2020) Virtual Track that contains HearingImpairedCaptionsSequence elements, a Composition shall contain zero or one CDP Virtual Track (§6.3.5). | Structure | —✓ | 6.3.5✓ error | 6.3.5✓ error |
+| `ST2067-2/TimedTextResourceNotTrackFile` | Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall be of type TrackFileResourceType (§6.3.3). | Subtitle | 6.3.3✓ error | 6.3.3✓ error | 6.3.3✓ error |
+| `ST2067-2/StereoResourceTiming` | A StereoImageTrackFileResourceType and its LeftEye and RightEye elements shall have the same SourceDuration (2013) / the same SourceDuration and EditRate, with a RepeatCount of 1 on each eye (2016 Annex D, 2020 Annex C). | Timing | D✓ error | D✓ error | C✓ error |
+| `ST2067-2/StereoEyesSameTrackFile` | A StereoImageTrackFileResourceType shall represent stereoscopic content consisting of two Track Files, each of monoscopic essence (2013, 2016 Annex D; 2020 Annex C). | Reference | D✓ error | D✓ error | C✓ error |
+| `ST2067-2/PackingListGroupIdPresent` | The GroupId element should not be present in the Packing List (2016, 2020 §7.3.3). | Structure | —✓ | 7.3.3✓ warning | 7.3.3✓ warning |
+| `ST2067-2/FontMediaTypeLegacy` | The media type application/x-font-opentype should not be used, unless compatibility with earlier versions of ST 2067-2 is desired (2020 §5.4.6). | Subtitle | —✓ | —✓ | 5.4.6✓ info |
+| `ST2067-2/ActiveAreaOutsideDisplay` | The Active Rectangle Width and Height values shall be no greater than the Display Width and Display Height, taking into account any Active X Offset and Active Y Offset (2013, 2016 Annex H; 2020 Annex G). | Video | H✓ error | H✓ error | G✓ error |
+| `ST2067-2/ActiveAreaOffsetNegative` | The Active X Offset and Active Y Offset values shall not be negative (2013, 2016 Annex H; 2020 Annex G). | Video | H✓ error | H✓ error | G✓ error |
+| `ST2067-2/FrameIntegrityCipherAlgorithm` | When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the Cipher Algorithm ID shall be 'no cipher algorithm used' (all zero) (2016, 2020 §5.2.4). | Security | —✓ | 5.2.4✓ error | 5.2.4✓ error |
+| `ST2067-2/FrameIntegrityMicAlgorithm` | When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the MIC Algorithm ID shall be 060e2b34.04010107.02090202.01000000 (HMAC-SHA1 with 128-bit key) (2016, 2020 §5.2.4). | Security | —✓ | 5.2.4✓ error | 5.2.4✓ error |
+| `ST2067-2/FrameIntegrityKeyId` | When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the Cryptographic Key ID shall be 42b5ea14-233d-415c-b7d8-8b2dbd95ad39 (2016, 2020 §5.2.4). | Security | —✓ | 5.2.4✓ error | 5.2.4✓ error |
+| `ST2067-2/BodyPartitionSpacing` | With the exception of the last body partition, the body partitions of a frame-wrapped Track File shall occur every 60 ± 6 s (§5.1.3). | Container | 5.1.3✓ error | 5.1.3✓ error | 5.1.3✓ error |
+| `ST2067-2/IndexPartitionNotFollowing` | At each partition point in a Track File, the index partition shall follow the essence partition that it indexes (§5.1.4). | Container | 5.1.4✓ error | 5.1.4✓ error | 5.1.4✓ error |
+| `ST2067-2/XmlDocumentNotUtf8` | XML documents shall use UTF-8 encoding (§4.3). | Structure | 4.3✓ error | 4.3✓ error | 4.3✓ error |
+| `ST2067-2/TimedTextResourceIdMissing` | The metadata element of the head element of the timed text document shall contain a single instance of the TimedTextResourceID element (2013 §5.4.3). | Subtitle | 5.4.3✓ error | —✓ | —✓ |
+| `ST2067-2/TimedTextResourceIdMismatch` | The UUID value of the TimedTextResourceID element shall equal the UUID value of the Resource ID item of the Timed Text Descriptor (§5.4.3). | Subtitle | 5.4.3✓ error | 5.4.3✓ error | 5.4.3✓ error |
+| `ST2067-2/TimedTextRootLanguage` | If the data essence is associated with a single primary language, the xml:lang attribute of the root <tt> element shall identify the primary language (§5.4.3). | Subtitle | 5.4.3✓ error | 5.4.3✓ error | 5.4.3✓ error |
+| `ST2067-2/TimedTextImageResourceMissing` | For each distinct image URI referenced, an image resource shall be carried as an Ancillary Resource in the same Track File, with MIME type image/png and an AncillaryResourceID that is the Type 5 UUID of the URI (NameSpace_URL, SHA-1) (§5.4.5). | Subtitle | 5.4.5✓ error | 5.4.5✓ error | 5.4.5✓ error |
+| `ST2067-2/TimedTextFontResourceMissing` | For each distinct font family that is referenced and not a generic font family, a font resource shall be carried as an Ancillary Resource in the same Track File, with MIME type application/x-font-opentype (2013, 2016) / font/otf or application/x-font-opentype (2020) and an AncillaryResourceID that is the Type 5 UUID of the family name (Name Space ID b6cc57a0-87e7-4e75-b1c3-3359f3ae8817) (§5.4.6). | Subtitle | 5.4.6✓ error | 5.4.6✓ error | 5.4.6✓ error |
+| `ST2067-2/TimedTextImageUriDuplicate` | No two image resources referenced in a single Track File shall have identical URI (2013, 2016 §5.4.5). | Subtitle | 5.4.5✓ error | 5.4.5✓ error | —✓ |
+| `ST2067-2/AssetIdDocumentIdMismatch` | The Packing List Id of an Output Profile List (2016, 2020) or a Sidecar Composition Map (2020) shall be the Id element of that document (§7.3.1 Table 19). | Reference | —✓ | 7.3.1✓ error | 7.3.1✓ error |
 
 ## SMPTE ST 2067-3 — Composition Playlist
 
@@ -212,9 +255,15 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-3/LocaleRegionInvalid` | Locale Region is not a region subtag (RFC 5646: 2ALPHA or 3DIGIT). | Metadata | 6.5.3✓ error | 6.5.3✓ error | 6.5.3✓ error |
 | `ST2067-3/SignerWithoutSignature` | The CPL has a Signer element but no Signature element. | Reference | 6.1.17✓ error | 6.1.17✓ error | 6.1.17✓ error |
 | `ST2067-3/SignatureWithoutSigner` | The CPL has a Signature element but no Signer element. | Reference | 6.1.18✓ error | 6.1.18✓ error | 6.1.18✓ error |
-| `ST2067-3/HashAlgorithmMissing` | A Resource has a Hash element but no HashAlgorithm element. | Structure | —✓ | — | 6.12.5✓ error |
+| `ST2067-3/HashAlgorithmMissing` | A Resource has a Hash element but no HashAlgorithm element. | Structure | —✓ | 6.12.4✓ warning | 6.12.5✓ error |
 | `ST2067-3/HashAlgorithmWithoutHash` | A Resource has a HashAlgorithm element but no Hash element. | Structure | —✓ | — | 6.12.5✓ error |
 | `ST2067-3/ResourceHashMismatch` | The Hash of a Resource does not match the digest of its track file. | Asset | — | 6.12.4✓ error | 6.12.4✓ error |
+| `ST2067-3/ResourceHashLength` | The Hash of a Resource decodes to a digest that is neither 160 bits (20 bytes) nor 256 bits (32 bytes) long, so it is neither a SHA-256 digest nor a 160-bit result (§6.12.4). | Asset | 6.12.4✓ error | —✓ | —✓ |
+| `ST2067-3/CplNotUtf8` | The CPL is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (§5.2). | Structure | 5.2✓ error | 5.2✓ error | 5.2✓ error |
+| `ST2067-3/SignerX509Data` | X.509 certificates are used, but the Signer of the CPL does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§6.1.17). | Structure | 6.1.17✓ error | 6.1.17✓ error | 6.1.17✓ error |
+| `ST2067-3/TimecodeRateMismatch` | TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate the canonical synthetic timecode of Clause 8 counts (§6.2.1.2, Clause 8). | Timing | 6.2.1.2✓ warning | 6.2.1.2✓ warning | 6.2.1.2✓ warning |
+| `ST2067-3/TimecodeStartAddressOutOfRange` | The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode: the starting value of the canonical synthetic timecode, an ST 12-1 timecode, is out of range (Clause 8). | Timing | 8✓ error | 8✓ error | 8✓ error |
+| `ST2067-3/KeyIdMissing` | The header of a Track File lists the encrypted essence container (MXF-GC Frame-wrapped Encrypted Data), but a Resource that uses it has no KeyId (§6.12.3). | Reference | 6.12.3✓ error | 6.12.3✓ error | 6.12.3✓ error |
 
 ## SMPTE ST 2067-5 — Essence Component
 
@@ -591,5 +640,6 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `IMFERNO/PathTraversal` | An asset chunk path attempts to escape the package root directory (path traversal): lexically, or through a symbolic link whose target is outside the root. Such an asset is not read. | Structure | Package error |
 | `IMFERNO/ApplicationProfileNotValidated` | Application-profile validation was not performed for the CPL: ApplicationIdentification is absent or lists URIs imferno has no validator for. | Structure | Package warning |
 | `IMFERNO/ApplicationNotFullyValidated` | The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition), but some of its requirements concern the essence inside the Track Files, which imferno does not read. For Application #5 (ST 2067-50) these are the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frame files (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong. | Structure | Cpl warning |
+| `IMFERNO/SignatureNotValidated` | The form of the Signer and Signature elements of a Packing List or Composition Playlist was not checked, because elements of the document nest deeper than 256 levels and imferno stops reading there. The ST 429-8 §5.9/§5.10 checks of a Packing List, or the ST 2067-3 §6.1.17 Signer check of a CPL, did not run; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong. | Structure | Package warning |
 | `IMFERNO/RuleNotInEdition` | Internal: a check reported a rule against an edition whose table row says the edition does not contain it. The finding was dropped; please report this as an imferno bug. | Structure | Engine warning |
 

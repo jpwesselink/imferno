@@ -1,0 +1,346 @@
+use super::*;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+
+fn all_editions() -> impl Iterator<Item = (Spec, &'static str, Vec<Req>)> {
+    SPECS_COVERED.iter().flat_map(|&spec| {
+        editions(spec)
+            .into_iter()
+            .map(move |ed| (spec, ed, requirements(spec, ed).unwrap()))
+    })
+}
+
+fn rules_of(spec: Spec) -> &'static [&'static dyn AnyRule] {
+    catalogue::tables()
+        .into_iter()
+        .find(|(s, _)| *s == spec)
+        .map(|(_, r)| r)
+        .unwrap()
+}
+
+/// The clause of `rule` in edition `ed`, when the edition has the rule.
+fn clause_in(rule: &dyn AnyRule, ed: &str) -> Option<String> {
+    rule.edition_rows()
+        .into_iter()
+        .find(|e| e.edition == ed)
+        .and_then(|e| e.clause)
+}
+
+#[test]
+fn every_entry_has_one_clause_per_edition() {
+    for &spec in SPECS_COVERED {
+        let (entries, _) = table(spec).unwrap();
+        let n = editions(spec).len();
+        assert!(n > 0, "{spec} has no editions");
+        for e in entries {
+            assert_eq!(e.at.len(), n, "{spec}: {}", e.summary);
+            assert!(e.at.iter().any(|c| !c.is_empty()), "{spec}: {}", e.summary);
+            assert!(!e.summary.is_empty());
+        }
+    }
+}
+
+#[test]
+fn rules_named_by_requirements_exist_in_the_edition() {
+    for (spec, ed, reqs) in all_editions() {
+        for r in &reqs {
+            match r.status {
+                Coverage::Checked => assert!(
+                    !r.rules.is_empty(),
+                    "{spec}:{ed} §{}: checked by no rule: {}",
+                    r.clause,
+                    r.summary
+                ),
+                Coverage::NotApplicable(reason) => {
+                    assert!(!reason.is_empty());
+                    assert!(r.rules.is_empty(), "{spec}:{ed} §{} names rules", r.clause);
+                }
+                Coverage::NotChecked(reason) => assert!(!reason.is_empty()),
+                Coverage::Xsd => {}
+            }
+            for name in r.rules {
+                let rule = resolve_rule(spec, name)
+                    .unwrap_or_else(|| panic!("{spec}:{ed} §{}: no rule {name}", r.clause));
+                if rule.spec() == spec {
+                    assert!(
+                        clause_in(rule, ed).is_some(),
+                        "{spec}:{ed} §{}: {name} has no row for {ed}",
+                        r.clause
+                    );
+                } else {
+                    assert!(
+                        rule.edition_rows().iter().any(|e| e.clause.is_some()),
+                        "{name} exists in no edition"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn requirements_are_unique_within_an_edition() {
+    for (spec, ed, reqs) in all_editions() {
+        let mut seen = HashSet::new();
+        for r in &reqs {
+            assert!(r.n >= 1);
+            assert!(
+                seen.insert((r.clause, r.n)),
+                "{spec}:{ed} duplicate §{} #{}",
+                r.clause,
+                r.n
+            );
+        }
+        let mut seen = HashSet::new();
+        for r in &reqs {
+            assert!(
+                seen.insert((r.clause, r.summary)),
+                "{spec}:{ed} §{} listed twice: {}",
+                r.clause,
+                r.summary
+            );
+        }
+    }
+}
+
+/// Every catalogue row cites a clause with requirements in that edition
+/// (or a section above such clauses), and some requirement of the
+/// edition names the rule; rules that check what an edition states
+/// without a "shall" are listed as uncounted, with the reason.
+#[test]
+fn catalogue_rows_map_to_requirements() {
+    let mut errors = Vec::new();
+    for (spec, ed, reqs) in all_editions() {
+        let (_, uncounted) = table(spec).unwrap();
+        for rule in rules_of(spec) {
+            let Some(clause) = clause_in(*rule, ed) else {
+                continue;
+            };
+            if reqs.iter().any(|r| r.rules.contains(&rule.name())) {
+                let parent = format!("{clause}.");
+                if !reqs
+                    .iter()
+                    .any(|r| r.clause == clause || r.clause.starts_with(&parent))
+                {
+                    errors.push(format!(
+                        "{}:{ed} cites §{clause}, which has no requirement",
+                        rule.id()
+                    ));
+                }
+            } else if !uncounted.iter().any(|u| u.rule == rule.name()) {
+                errors.push(format!(
+                    "{}:{ed} (§{clause}) is named by no requirement",
+                    rule.id()
+                ));
+            }
+        }
+    }
+    assert!(errors.is_empty(), "{}", errors.join("\n"));
+}
+
+#[test]
+fn uncounted_rules_exist() {
+    for &spec in SPECS_COVERED {
+        let (_, uncounted) = table(spec).unwrap();
+        for u in uncounted {
+            assert!(!u.why.is_empty());
+            assert!(
+                rules_of(spec).iter().any(|r| r.name() == u.rule),
+                "{spec}: uncounted rule {} does not exist",
+                u.rule
+            );
+        }
+    }
+}
+
+#[test]
+fn counts_add_up() {
+    for (spec, ed, reqs) in all_editions() {
+        let shall = Counts::shall(&reqs);
+        let should = Counts::should(&reqs);
+        assert_eq!(shall.total() + should.total(), reqs.len(), "{spec}:{ed}");
+        assert!(shall.total() > 0, "{spec}:{ed}");
+    }
+}
+
+// ─── Local check against the spec texts ─────────────────────────────────────
+
+/// Clauses with "shall"/"should" sentences in a spec text, with the number
+/// of such sentences (the same rough reading the counting convention
+/// describes: Clause 4 onwards and normative annexes, without notes and
+/// examples).
+fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
+    let lines: Vec<&str> = text.lines().collect();
+    let start = lines
+        .iter()
+        .rposition(|l| {
+            let t: Vec<&str> = l.split_whitespace().collect();
+            t == ["1", "Scope"]
+        })
+        .unwrap_or(0);
+    let collapse = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+    let is_heading = |s: &str| -> Option<String> {
+        let mut it = s.split_whitespace();
+        let num = it.next()?;
+        let rest = it.next()?;
+        let first = rest.chars().next()?;
+        if !(first.is_alphabetic() || first == '(') {
+            return None;
+        }
+        let parts: Vec<&str> = num.split('.').collect();
+        let ok_first = match parts[0].parse::<u32>() {
+            Ok(n) => (1..=99).contains(&n) && !parts[0].starts_with('0'),
+            Err(_) => {
+                parts[0].len() == 1
+                    && ('A'..='L').contains(&parts[0].chars().next()?)
+                    && parts.len() > 1
+            }
+        };
+        let ok_rest = parts[1..]
+            .iter()
+            .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()));
+        (ok_first && ok_rest).then(|| num.to_string())
+    };
+    let mut cur = String::from("?");
+    let mut annex_inf = false;
+    let mut inf = false;
+    let mut in_note = false;
+    let mut paras: Vec<(String, String)> = Vec::new();
+    let mut buf = String::new();
+    let mut buf_clause = String::new();
+    let flush = |buf: &mut String, bc: &str, paras: &mut Vec<(String, String)>| {
+        if !buf.is_empty() {
+            paras.push((bc.to_string(), std::mem::take(buf)));
+        }
+    };
+    for (i, l) in lines.iter().enumerate().skip(start) {
+        let s = l.trim();
+        if s.starts_with("Page ") || s.starts_with('©') || s.starts_with("Copyright") {
+            continue;
+        }
+        let words: Vec<&str> = s.split_whitespace().collect();
+        if words.len() >= 2
+            && words[0] == "Annex"
+            && words[1].len() == 1
+            && ('A'..='L').contains(&words[1].chars().next().unwrap())
+            && l.contains("  ")
+            && words
+                .get(2)
+                .is_some_and(|w| w.starts_with(|c: char| c.is_uppercase()))
+        {
+            flush(&mut buf, &buf_clause, &mut paras);
+            cur = words[1].to_string();
+            let ctx = lines[i..(i + 3).min(lines.len())].join(" ");
+            annex_inf = ctx.contains("nformative");
+            inf = annex_inf;
+            in_note = false;
+            continue;
+        }
+        if s.to_lowercase().starts_with("bibliography") {
+            flush(&mut buf, &buf_clause, &mut paras);
+            cur = "BIB".into();
+            inf = true;
+            continue;
+        }
+        if let Some(num) = is_heading(s) {
+            let short = collapse(s).len() < 100;
+            if short && !s.contains("....") && !s.contains("shall") {
+                let top = num.split('.').next().unwrap().to_string();
+                let ctop = cur.split('.').next().unwrap().to_string();
+                let ok = match (top.parse::<u32>(), ctop.parse::<u32>()) {
+                    (Ok(t), Ok(c)) => t == c || t == c + 1,
+                    (Err(_), Err(_)) => top == ctop || ctop == "?",
+                    (Ok(_), Err(_)) => ctop == "?",
+                    _ => false,
+                };
+                if ok {
+                    flush(&mut buf, &buf_clause, &mut paras);
+                    cur = num;
+                    in_note = false;
+                    inf = if top.parse::<u32>().is_ok() {
+                        s.contains("(Informative)") || s.contains("(informative)")
+                    } else {
+                        annex_inf || s.contains("nformative")
+                    };
+                    continue;
+                }
+            }
+        }
+        if ["NOTE", "Note", "EXAMPLE", "Example"]
+            .iter()
+            .any(|p| s.starts_with(p))
+        {
+            flush(&mut buf, &buf_clause, &mut paras);
+            in_note = true;
+        }
+        if s.is_empty() {
+            flush(&mut buf, &buf_clause, &mut paras);
+            in_note = false;
+            continue;
+        }
+        let top = cur.split('.').next().unwrap();
+        if inf || in_note || ["1", "2", "3", "?", "BIB"].contains(&top) {
+            continue;
+        }
+        if buf.is_empty() {
+            buf_clause = cur.clone();
+        }
+        buf.push(' ');
+        buf.push_str(s);
+    }
+    flush(&mut buf, &buf_clause, &mut paras);
+    let mut out = BTreeMap::new();
+    for (clause, text) in paras {
+        let lower = collapse(&text).to_lowercase();
+        let n = lower
+            .split(". ")
+            .filter(|s| {
+                s.split(|c: char| !c.is_alphanumeric())
+                    .any(|w| w == "shall" || w == "should")
+            })
+            .count();
+        if n > 0 {
+            *out.entry(clause).or_insert(0) += n;
+        }
+    }
+    out
+}
+
+/// With `IMFERNO_SPEC_TXT` set to a folder of spec texts
+/// (`st2067-2-2020.txt`, ...), compare the clauses that hold "shall" or
+/// "should" sentences with the clauses of each requirement list. Without
+/// it the test does nothing (the texts are not public).
+#[test]
+fn requirement_clauses_match_the_spec_texts() {
+    let Some(dir) = std::env::var_os("IMFERNO_SPEC_TXT") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    for (spec, ed, reqs) in all_editions() {
+        let file = dir.join(format!("{}-{ed}.txt", spec.id().to_lowercase()));
+        let text = std::fs::read(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+        let text = String::from_utf8_lossy(&text);
+        let in_text = clauses_in_text(&text);
+        let mut listed: BTreeMap<&str, usize> = BTreeMap::new();
+        for r in &reqs {
+            *listed.entry(r.clause).or_insert(0) += 1;
+        }
+        let text_clauses: BTreeSet<&str> = in_text.keys().map(String::as_str).collect();
+        let list_clauses: BTreeSet<&str> = listed.keys().copied().collect();
+        let missing: Vec<_> = text_clauses.difference(&list_clauses).collect();
+        let extra: Vec<_> = list_clauses.difference(&text_clauses).collect();
+        for c in &text_clauses {
+            if let Some(&l) = listed.get(c) {
+                if l != in_text[*c] {
+                    eprintln!(
+                        "{spec}:{ed} §{c}: {} sentences in the text, {l} requirements listed",
+                        in_text[*c]
+                    );
+                }
+            }
+        }
+        assert!(
+            missing.is_empty() && extra.is_empty(),
+            "{spec}:{ed}: clauses with shall/should in the text but not listed: {missing:?}; listed but without shall/should in the text: {extra:?}"
+        );
+    }
+}

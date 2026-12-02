@@ -30,6 +30,17 @@ export declare const codes: {
     readonly SizeMismatch: "ST429-8/SizeMismatch";
     readonly ChecksumMismatch: "ST429-8/ChecksumMismatch";
     readonly MalformedXml: "ST429-8/MalformedXml";
+    readonly SignerWithoutSignature: "ST429-8/SignerWithoutSignature";
+    readonly SignatureWithoutSigner: "ST429-8/SignatureWithoutSigner";
+    readonly SignerX509Data: "ST429-8/SignerX509Data";
+    readonly SignatureKeyInfoMissing: "ST429-8/SignatureKeyInfoMissing";
+    readonly SignatureNotEnveloped: "ST429-8/SignatureNotEnveloped";
+    readonly SignatureDigestMethod: "ST429-8/SignatureDigestMethod";
+    readonly SignatureTransform: "ST429-8/SignatureTransform";
+    readonly SignatureCanonicalizationMethod: "ST429-8/SignatureCanonicalizationMethod";
+    readonly SignatureMethod: "ST429-8/SignatureMethod";
+    readonly SignatureX509Data: "ST429-8/SignatureX509Data";
+    readonly TypeNotMime: "ST429-8/TypeNotMime";
   };
   readonly ST429_9: {
     readonly AssetListEmpty: "ST429-9/AssetListEmpty";
@@ -51,6 +62,10 @@ export declare const codes: {
     readonly ChunkOffsetNotZero: "ST429-9/ChunkOffsetNotZero";
     readonly ChunkLengthMismatch: "ST429-9/ChunkLengthMismatch";
     readonly SymbolicLink: "ST429-9/SymbolicLink";
+    readonly AssetMapNamespace: "ST429-9/AssetMapNamespace";
+    readonly MultipleAssetMaps: "ST429-9/MultipleAssetMaps";
+    readonly PathCase: "ST429-9/PathCase";
+    readonly AssetMapNotUtf8: "ST429-9/AssetMapNotUtf8";
   };
   readonly ST2067_2: {
     readonly NotImfCompositionPlaylist: "ST2067-2/NotImfCompositionPlaylist";
@@ -128,6 +143,34 @@ export declare const codes: {
     readonly PackageUidForm: "ST2067-2/PackageUidForm";
     readonly UuidNotVersion4: "ST2067-2/UuidNotVersion4";
     readonly AssetIdNotType5: "ST2067-2/AssetIdNotType5";
+    readonly SampleRateNotAudioSampleRate: "ST2067-2/SampleRateNotAudioSampleRate";
+    readonly ReferenceAudioAlignmentLevelMissing: "ST2067-2/ReferenceAudioAlignmentLevelMissing";
+    readonly GroupOfSoundfieldGroupsLabelCount: "ST2067-2/GroupOfSoundfieldGroupsLabelCount";
+    readonly MCAChannelIDConflict: "ST2067-2/MCAChannelIDConflict";
+    readonly SegmentShorterThanOneFrame: "ST2067-2/SegmentShorterThanOneFrame";
+    readonly MainMarkerVirtualTrackCount: "ST2067-2/MainMarkerVirtualTrackCount";
+    readonly CDPParentTrackIdNotTimedText: "ST2067-2/CDPParentTrackIdNotTimedText";
+    readonly CDPVirtualTrackCount: "ST2067-2/CDPVirtualTrackCount";
+    readonly TimedTextResourceNotTrackFile: "ST2067-2/TimedTextResourceNotTrackFile";
+    readonly StereoResourceTiming: "ST2067-2/StereoResourceTiming";
+    readonly StereoEyesSameTrackFile: "ST2067-2/StereoEyesSameTrackFile";
+    readonly PackingListGroupIdPresent: "ST2067-2/PackingListGroupIdPresent";
+    readonly FontMediaTypeLegacy: "ST2067-2/FontMediaTypeLegacy";
+    readonly ActiveAreaOutsideDisplay: "ST2067-2/ActiveAreaOutsideDisplay";
+    readonly ActiveAreaOffsetNegative: "ST2067-2/ActiveAreaOffsetNegative";
+    readonly FrameIntegrityCipherAlgorithm: "ST2067-2/FrameIntegrityCipherAlgorithm";
+    readonly FrameIntegrityMicAlgorithm: "ST2067-2/FrameIntegrityMicAlgorithm";
+    readonly FrameIntegrityKeyId: "ST2067-2/FrameIntegrityKeyId";
+    readonly BodyPartitionSpacing: "ST2067-2/BodyPartitionSpacing";
+    readonly IndexPartitionNotFollowing: "ST2067-2/IndexPartitionNotFollowing";
+    readonly XmlDocumentNotUtf8: "ST2067-2/XmlDocumentNotUtf8";
+    readonly TimedTextResourceIdMissing: "ST2067-2/TimedTextResourceIdMissing";
+    readonly TimedTextResourceIdMismatch: "ST2067-2/TimedTextResourceIdMismatch";
+    readonly TimedTextRootLanguage: "ST2067-2/TimedTextRootLanguage";
+    readonly TimedTextImageResourceMissing: "ST2067-2/TimedTextImageResourceMissing";
+    readonly TimedTextFontResourceMissing: "ST2067-2/TimedTextFontResourceMissing";
+    readonly TimedTextImageUriDuplicate: "ST2067-2/TimedTextImageUriDuplicate";
+    readonly AssetIdDocumentIdMismatch: "ST2067-2/AssetIdDocumentIdMismatch";
   };
   readonly ST2067_3: {
     readonly ContentTitleEmpty: "ST2067-3/ContentTitleEmpty";
@@ -169,6 +212,12 @@ export declare const codes: {
     readonly HashAlgorithmMissing: "ST2067-3/HashAlgorithmMissing";
     readonly HashAlgorithmWithoutHash: "ST2067-3/HashAlgorithmWithoutHash";
     readonly ResourceHashMismatch: "ST2067-3/ResourceHashMismatch";
+    readonly ResourceHashLength: "ST2067-3/ResourceHashLength";
+    readonly CplNotUtf8: "ST2067-3/CplNotUtf8";
+    readonly SignerX509Data: "ST2067-3/SignerX509Data";
+    readonly TimecodeRateMismatch: "ST2067-3/TimecodeRateMismatch";
+    readonly TimecodeStartAddressOutOfRange: "ST2067-3/TimecodeStartAddressOutOfRange";
+    readonly KeyIdMissing: "ST2067-3/KeyIdMissing";
   };
   readonly ST2067_5: {
     readonly OperationalPatternQualifier: "ST2067-5/OperationalPatternQualifier";
@@ -500,6 +549,7 @@ export declare const codes: {
     readonly PathTraversal: "IMFERNO/PathTraversal";
     readonly ApplicationProfileNotValidated: "IMFERNO/ApplicationProfileNotValidated";
     readonly ApplicationNotFullyValidated: "IMFERNO/ApplicationNotFullyValidated";
+    readonly SignatureNotValidated: "IMFERNO/SignatureNotValidated";
     readonly RuleNotInEdition: "IMFERNO/RuleNotInEdition";
   }
 };

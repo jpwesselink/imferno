@@ -29,6 +29,10 @@ pub mod iab_labeling;
 /// Top-level File Package UID, read from RegXML. Native-only.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod identification;
+/// ST 2067-2 Image Track File rules (Active Area Rectangle, §5.2.4 frame
+/// integrity) applied against RegXML. Native-only.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod image;
 /// ST 2067-202 §9.1 Essence Container UL of an ISXD Track File, against
 /// RegXML and the header partition pack. Native-only like `iab_labeling`.
 #[cfg(not(target_arch = "wasm32"))]
@@ -38,6 +42,11 @@ pub mod isxd;
 /// to RegXML for typed essence-rule application. Native-only.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod metadata;
+/// ST 2067-2 §5.1.3 / §5.1.4 partition and index table layout of Track
+/// Files, read from the partition packs and index table segments.
+/// Native-only.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod partitions;
 /// ST 2067-203 / ST 2067-204 Track File rules (MGA S-ADM and ADM audio)
 /// applied against RegXML. Native-only.
 #[cfg(not(target_arch = "wasm32"))]
@@ -51,6 +60,10 @@ pub mod sadm_track_file;
 pub mod structural;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod timed_text;
+/// ST 2067-2 §5.4 rules on the timed text document of a Timed Text Track
+/// File, read from its essence element. Native-only.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod ttml;
 
 use std::io::Read;
 use std::path::Path;

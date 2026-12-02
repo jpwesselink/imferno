@@ -214,6 +214,42 @@ pub static SymbolicLink: Rule<E> = Rule {
     editions: &[checked(E::V2014, "A.2", Should)],
 };
 
+/// The Asset Map is not in the ST 429-9 namespace.
+pub static AssetMapNamespace: Rule<E> = Rule {
+    name: "AssetMapNamespace",
+    category: Category::Structure,
+    description: "The root element of the Asset Map is not in the namespace http://www.smpte-ra.org/schemas/429-9/2007/AM (§4.2).",
+    example: Some("<AssetMap xmlns=\"http://www.digicine.com/PROTO-ASDCP-AM-20040311#\">"),
+    editions: &[checked(E::V2014, "4.2", Shall).interpret("Applied under the ST 2067-2:2016/2020 delivery, as the other Asset Map rules.", None)],
+};
+
+/// The package folder holds another Asset Map below it.
+pub static MultipleAssetMaps: Rule<E> = Rule {
+    name: "MultipleAssetMaps",
+    category: Category::Structure,
+    description: "A folder below the folder of the Asset Map that holds assets the Asset Map references (or lies on the way to them) holds another file named ASSETMAP.xml, so the Mapped File Set (Annex A.1) holds more than one Asset Map (Clause 5).",
+    example: Some("ASSETMAP.xml referencing video/v.mxf, and video/ASSETMAP.xml"),
+    editions: &[checked(E::V2014, "5", Shall).interpret("Annex A.1 roots the Mapped File Set of the Basic Map Profile v2 at the directory of the Asset Map, but a delivery folder often holds more than one package (a supplemental package in a subfolder) or copies and system files that are not part of the delivery. Only the folders that hold the assets this Asset Map references, and the folders on the way to them, are taken to belong to its Mapped File Set; another Asset Map elsewhere below the folder is not reported. Hidden folders (a leading '.'), $RECYCLE.BIN and System Volume Information are never looked at. Only files named exactly ASSETMAP.xml are Asset Maps (A.4: similarly named files are ignored). Checked on a package read from a local folder; symbolic links are not followed.", None)],
+};
+
+/// An Asset Map Path does not have the case of the file on disk.
+pub static PathCase: Rule<E> = Rule {
+    name: "PathCase",
+    category: Category::Structure,
+    description: "An Asset Map Path names a file or folder with a different case than it has on disk (Annex A.2).",
+    example: Some("<Path>video.mxf</Path> for the file VIDEO.mxf"),
+    editions: &[checked(E::V2014, "A.2", Shall).interpret("Each segment of the Path is compared with the names in its folder: a segment that matches a name only when case is ignored is reported, also on a file system that ignores case. A Path whose file is missing is reported as missing, not here. A Path that passes through a folder that is a symbolic link is compared only up to that folder.", None)],
+};
+
+/// The Asset Map is not encoded in UTF-8.
+pub static AssetMapNotUtf8: Rule<E> = Rule {
+    name: "AssetMapNotUtf8",
+    category: Category::Structure,
+    description: "The Asset Map is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (Annex A.3).",
+    example: Some("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"),
+    editions: &[checked(E::V2014, "A.3", Shall).interpret("A declared encoding is compared with UTF-8, ignoring case. An Asset Map in UTF-16 (by its byte order mark, or a first character '<' in UTF-16) is decoded; one whose bytes are otherwise not UTF-8 is read with the invalid bytes replaced, so the rest of the package can still be checked.", None)],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &AssetListEmpty,
@@ -235,4 +271,8 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ChunkOffsetNotZero,
     &ChunkLengthMismatch,
     &SymbolicLink,
+    &AssetMapNamespace,
+    &MultipleAssetMaps,
+    &PathCase,
+    &AssetMapNotUtf8,
 ];

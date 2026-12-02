@@ -390,6 +390,19 @@ pub static OplNotFullyValidated: Rule<E> = Rule {
     )],
 };
 
+/// The Signer and Signature of a Packing List or CPL were not checked: the
+/// document's elements nest too deep to be read. A coverage notice: it
+/// clears `ValidationReport::is_fully_validated`.
+pub static SignatureNotValidated: Rule<E> = Rule {
+    name: "SignatureNotValidated",
+    category: Category::Structure,
+    description: "The form of the Signer and Signature elements of a Packing List or Composition Playlist was not checked, because elements of the document nest deeper than 256 levels and imferno stops reading there. The ST 429-8 §5.9/§5.10 checks of a Packing List, or the ST 2067-3 §6.1.17 Signer check of a CPL, did not run; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong.",
+    example: Some("Skipped checking the Signer and Signature of Packing List 'PKL.xml': its elements nest deeper than 256 levels."),
+    editions: &[row(E::Current, "Package", Severity::Warning).reason(
+        "Requirements went unchecked, so a clean report must not read as fully validated; it is not an Error because no requirement is known to be violated.",
+    )],
+};
+
 /// Rules whose findings mean part of the input was not validated: any of
 /// them in a report, also suppressed or demoted by the rules, clears
 /// `ValidationReport::is_fully_validated`. A package or document that
@@ -398,6 +411,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
     &OplNotFullyValidated,
     &ApplicationNotFullyValidated,
+    &SignatureNotValidated,
     &SequenceListUnreadable,
     &TrackFileIdentityNotValidated,
     &SupplementalTrackFilesNotValidated,
@@ -440,5 +454,6 @@ pub static ALL: &[&dyn AnyRule] = &[
     &PathTraversal,
     &ApplicationProfileNotValidated,
     &ApplicationNotFullyValidated,
+    &SignatureNotValidated,
     &RuleNotInEdition,
 ];

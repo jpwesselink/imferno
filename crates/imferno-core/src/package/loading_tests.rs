@@ -1644,3 +1644,298 @@ fn mxf_swapped_out_of_package_after_load_is_not_parsed() {
         all(&report)
     );
 }
+
+// ── ST 429-9: namespace, one Asset Map, Path case, UTF-8 ────────────────────
+
+#[test]
+fn asset_map_in_another_namespace_is_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(&dir, "ASSETMAP.xml", AM_NS, "http://www.example.com/AM");
+    let report = validate_dir(&dir);
+    assert!(
+        has(&report, "ST429-9:2014:4.2/AssetMapNamespace"),
+        "{:?}",
+        codes(&report)
+    );
+    let clean = validate_dir(&one_pkl_package(PKL_NS_2016, "PKL.xml"));
+    assert!(!has(&clean, "/AssetMapNamespace"));
+}
+
+#[test]
+fn a_second_asset_map_among_the_assets_is_reported() {
+    // In the folder of a referenced asset, and in a folder on the way to one.
+    for (pkl, extra) in [
+        ("extra/PKL.xml", "extra/ASSETMAP.xml"),
+        ("extra/deeper/PKL.xml", "extra/ASSETMAP.xml"),
+        ("extra/deeper/PKL.xml", "extra/deeper/ASSETMAP.xml"),
+    ] {
+        let dir = one_pkl_package(PKL_NS_2016, pkl);
+        write(&dir, extra, assetmap_xml(&[]));
+        let report = validate_dir(&dir);
+        let found: Vec<_> = all(&report)
+            .into_iter()
+            .filter(|i| i.code == "ST429-9:2014:5/MultipleAssetMaps")
+            .collect();
+        assert_eq!(found.len(), 1, "{pkl} {extra}: {:?}", codes(&report));
+    }
+    // Similarly named files are not Asset Maps (A.4).
+    let dir = one_pkl_package(PKL_NS_2016, "extra/PKL.xml");
+    write(&dir, "extra/ASSETMAP", "x");
+    write(&dir, "extra/ASSETMAP.xml.bak", "x");
+    assert!(!has(&validate_dir(&dir), "/MultipleAssetMaps"));
+}
+
+#[test]
+fn asset_maps_outside_the_referenced_folders_are_not_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    // A supplemental package in a subfolder, with its own assets.
+    write(&dir, "supplemental/a.bin", A_BYTES);
+    write(
+        &dir,
+        "supplemental/ASSETMAP.xml",
+        assetmap_xml(&[am(A_BIN, "a.bin")]),
+    );
+    // A backup and the trash folder of a volume.
+    write(&dir, "old/ASSETMAP.xml", assetmap_xml(&[]));
+    write(&dir, ".Trashes/501/ASSETMAP.xml", assetmap_xml(&[]));
+    write(&dir, "$RECYCLE.BIN/ASSETMAP.xml", assetmap_xml(&[]));
+    let report = validate_dir(&dir);
+    assert!(!has(&report, "/MultipleAssetMaps"), "{:?}", codes(&report));
+}
+
+#[test]
+fn path_with_another_case_than_the_file_is_reported() {
+    let dir = package_dir();
+    write(&dir, "Sub/A.bin", A_BYTES);
+    write(
+        &dir,
+        "PKL.xml",
+        pkl_xml(
+            PKL_NS_2016,
+            PKL1,
+            &[PklEntry {
+                id: A_BIN,
+                bytes: A_BYTES,
+                mime: "application/octet-stream",
+                sha256: false,
+            }],
+        ),
+    );
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am(A_BIN, "sub/a.bin")]),
+    );
+    let report = validate_dir(&dir);
+    // The case mismatch is reported on every file system. On a case-sensitive
+    // one the file is also not found under the Asset Map's Path, which is
+    // reported as missing as well; the PathCase finding says why.
+    let n = all(&report)
+        .iter()
+        .filter(|i| i.code == "ST429-9:2014:A.2/PathCase")
+        .count();
+    assert_eq!(n, 1, "{:?}", codes(&report));
+    let clean = validate_dir(&one_pkl_package(PKL_NS_2016, "PKL.xml"));
+    assert!(!has(&clean, "/PathCase"));
+}
+
+#[test]
+fn asset_map_not_in_utf8_is_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        r#"encoding="UTF-8""#,
+        r#"encoding="ISO-8859-1""#,
+    );
+    let report = validate_dir(&dir);
+    assert!(
+        has(&report, "ST429-9:2014:A.3/AssetMapNotUtf8"),
+        "{:?}",
+        codes(&report)
+    );
+
+    // Bytes that are not UTF-8: still read, and reported.
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let path = dir.path().join("ASSETMAP.xml");
+    let xml = std::fs::read_to_string(&path).unwrap();
+    let mut bytes = xml
+        .replacen("<Creator>test", "<Creator>t?st", 1)
+        .into_bytes();
+    let at = xml.find("<Creator>test").unwrap() + "<Creator>t".len();
+    bytes[at] = 0xe9;
+    std::fs::write(&path, bytes).unwrap();
+    let report = validate_dir(&dir);
+    assert!(
+        has(&report, "ST429-9:2014:A.3/AssetMapNotUtf8"),
+        "{:?}",
+        codes(&report)
+    );
+
+    let clean = validate_dir(&one_pkl_package(PKL_NS_2016, "PKL.xml"));
+    assert!(!has(&clean, "/AssetMapNotUtf8"));
+}
+
+/// `text` as UTF-16LE with a byte order mark, its declaration naming UTF-16.
+fn utf16le(text: &str) -> Vec<u8> {
+    let text = text.replacen(r#"encoding="UTF-8""#, r#"encoding="UTF-16""#, 1);
+    let mut bytes = vec![0xff, 0xfe];
+    bytes.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+    bytes
+}
+
+/// ST 429-9 A.3 and ST 2067-3 §5.2: an Asset Map or CPL in UTF-16 is
+/// decoded, read and reported.
+#[test]
+fn documents_in_utf16_are_read_and_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let path = dir.path().join("ASSETMAP.xml");
+    let xml = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, utf16le(&xml)).unwrap();
+    let report = validate_dir(&dir);
+    let found: Vec<_> = all(&report)
+        .into_iter()
+        .filter(|i| i.code.ends_with("A.3/AssetMapNotUtf8"))
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", codes(&report));
+    assert!(found[0].detail.as_deref().unwrap_or("").contains("UTF-16"));
+
+    let dir = copy_package("MERIDIAN_Netflix_Photon_161006");
+    let path = dir
+        .path()
+        .join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
+    let xml = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, utf16le(&xml)).unwrap();
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    assert_eq!(package.composition_playlists.len(), 1);
+    let report = package.validate(&ValidationOptions {
+        skip_disk_checks: true,
+        ..Default::default()
+    });
+    let found: Vec<_> = all(&report)
+        .into_iter()
+        .filter(|i| i.code.ends_with("5.2/CplNotUtf8"))
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", codes(&report));
+    assert!(found[0].detail.as_deref().unwrap_or("").contains("UTF-16"));
+}
+
+/// ST 2067-3 §5.2: a CPL whose bytes are not UTF-8 is still read (with the
+/// bytes replaced) and reported.
+#[test]
+fn cpl_whose_bytes_are_not_utf8_is_read_and_reported() {
+    let dir = copy_package("MERIDIAN_Netflix_Photon_161006");
+    let cpl = "CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml";
+    let path = dir.path().join(cpl);
+    let xml = std::fs::read_to_string(&path).unwrap();
+    let at = xml.find("<ContentTitle>MERIDIAN").unwrap() + "<ContentTitle>M".len();
+    let mut bytes = xml.into_bytes();
+    bytes[at] = 0xe9;
+    std::fs::write(&path, bytes).unwrap();
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    assert_eq!(package.composition_playlists.len(), 1);
+    let report = package.validate(&ValidationOptions {
+        skip_disk_checks: true,
+        ..Default::default()
+    });
+    assert!(has(&report, "5.2/CplNotUtf8"), "{:?}", codes(&report));
+}
+
+/// ST 2067-2:2016 and 2020 §7.3.3: "The GroupId element should not be
+/// present." 2013 §7.4 only says it is ignored.
+#[test]
+fn pkl_group_id_is_a_warning_from_2016() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(
+        &dir,
+        "PKL.xml",
+        "<Creator>test</Creator>",
+        "<Creator>test</Creator><GroupId>urn:uuid:6f1a1c3e-2b4d-4e5f-8a9b-0c1d2e3f4a5b</GroupId>",
+    );
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    for (core, expected) in [
+        (crate::validation::CoreSpecTarget::St2067_2_2013, 0),
+        (crate::validation::CoreSpecTarget::St2067_2_2016, 1),
+        (crate::validation::CoreSpecTarget::St2067_2_2020, 1),
+    ] {
+        let report = package.validate(&ValidationOptions {
+            core_spec: Some(core),
+            ..ValidationOptions::default()
+        });
+        let hits: Vec<_> = report
+            .warnings
+            .iter()
+            .filter(|i| i.is(&st2067_2::PackingListGroupIdPresent))
+            .collect();
+        assert_eq!(hits.len(), expected, "{:#?}", all(&report));
+    }
+    let clean = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let report = validate_dir(&clean);
+    assert!(!all(&report)
+        .iter()
+        .any(|i| i.is(&st2067_2::PackingListGroupIdPresent)));
+}
+
+/// ST 2067-2 §4.3: "XML documents shall use UTF-8 encoding."
+#[test]
+fn pkl_declared_in_another_encoding_is_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    assert!(!all(&validate_dir(&dir))
+        .iter()
+        .any(|i| i.is(&st2067_2::XmlDocumentNotUtf8)));
+    edit(
+        &dir,
+        "PKL.xml",
+        "encoding=\"UTF-8\"",
+        "encoding=\"ISO-8859-1\"",
+    );
+    let report = validate_dir(&dir);
+    let hits: Vec<_> = report
+        .errors
+        .iter()
+        .filter(|i| i.is(&st2067_2::XmlDocumentNotUtf8))
+        .collect();
+    assert_eq!(hits.len(), 1, "{:#?}", all(&report));
+}
+
+/// ST 2067-2:2016 and 2020 §7.3.1 Table 19: the Packing List Id of an
+/// Output Profile List is the Id element of the OutputProfileList.
+#[test]
+fn opl_asset_id_must_be_the_opl_id() {
+    const OPL_ID: &str = "8cf83c32-4949-4f00-b081-01e12b18932f";
+    const OTHER: &str = "33333333-3333-4333-8333-333333333333";
+    let opl = std::fs::read(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-data/OPL/OPL_8cf83c32-4949-4f00-b081-01e12b18932f_simple.xml"),
+    )
+    .unwrap();
+    for (asset_id, expected) in [(OPL_ID, 0), (OTHER, 1)] {
+        let dir = package_dir();
+        write(&dir, "opl.xml", &opl);
+        write(
+            &dir,
+            "PKL.xml",
+            pkl_xml(
+                PKL_NS_2016,
+                PKL1,
+                &[PklEntry {
+                    id: asset_id,
+                    bytes: &opl,
+                    mime: "text/xml",
+                    sha256: false,
+                }],
+            ),
+        );
+        write(
+            &dir,
+            "ASSETMAP.xml",
+            assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am(asset_id, "opl.xml")]),
+        );
+        let report = validate_dir(&dir);
+        let hits: Vec<_> = all(&report)
+            .into_iter()
+            .filter(|i| i.is(&st2067_2::AssetIdDocumentIdMismatch))
+            .collect();
+        assert_eq!(hits.len(), expected, "{:#?}", all(&report));
+    }
+}

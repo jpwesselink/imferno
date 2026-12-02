@@ -36,6 +36,7 @@
 mod app2;
 mod app2e;
 mod app5;
+mod core_cpl;
 pub(crate) mod edition;
 pub mod iab;
 pub mod isxd;
@@ -1512,6 +1513,10 @@ fn validate_core_structure(
     // ContentVersion (2013/2016 §6.7) and UUID versions (§4.2)
     validate_content_version_present(cpl, spec_ed, issues);
     validate_cpl_uuid_versions(cpl, spec_ed, issues);
+
+    // Sequences, Resources and descriptor items (ST 2067-2 §5.3.4.1, §5.3.5,
+    // §6.3.3, §6.3.5, §6.3.6, §6.6, stereoscopic Resource annex)
+    core_cpl::validate(cpl, spec_ed, issues);
 
     // Audio MCA label validation
     validate_audio_mca_labels(cpl, spec_ed, issues);
@@ -3704,6 +3709,8 @@ mod tests {
             assetmap_asset_id: None,
             source_xml: None,
             extension_sequence_scan_error: None,
+            not_utf8: false,
+            utf16: false,
         }
     }
 
@@ -3797,6 +3804,7 @@ mod tests {
                     quantization_bits: Some(24),
                     linked_track_id: None,
                     reference_image_edit_rate: None,
+                    reference_audio_alignment_level: None,
                     sub_descriptors: None,
                 }),
                 dc_timed_text_descriptor: None,
@@ -5891,6 +5899,7 @@ mod tests {
                         quantization_bits: Some(24),
                         linked_track_id: None,
                         reference_image_edit_rate: None,
+                        reference_audio_alignment_level: None,
                         sub_descriptors: None,
                     }),
                     dc_timed_text_descriptor: None,
@@ -7650,6 +7659,7 @@ mod tests {
             quantization_bits: Some(24),
             linked_track_id: None,
             reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
             sub_descriptors: None, // Missing!
         });
         let issues = CoreConstraints2020.validate_cpl(&cpl);
@@ -7672,6 +7682,7 @@ mod tests {
             quantization_bits: Some(24),
             linked_track_id: None,
             reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
             sub_descriptors: Some(AudioSubDescriptors {
                 soundfield_group_label_sub_descriptor: None, // Missing!
             }),
@@ -7700,6 +7711,7 @@ mod tests {
             quantization_bits: Some(24),
             linked_track_id: None,
             reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
             sub_descriptors: Some(AudioSubDescriptors {
                 soundfield_group_label_sub_descriptor: Some(SoundfieldGroupLabelSubDescriptor {
                     mca_tag_symbol: Some(McaTagSymbol::Sg51), // 5.1 expects 6 channels
@@ -7731,6 +7743,7 @@ mod tests {
             quantization_bits: Some(24),
             linked_track_id: None,
             reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
             sub_descriptors: Some(AudioSubDescriptors {
                 soundfield_group_label_sub_descriptor: Some(SoundfieldGroupLabelSubDescriptor {
                     mca_tag_symbol: Some(McaTagSymbol::Sg51),
@@ -7761,6 +7774,7 @@ mod tests {
             quantization_bits: Some(24),
             linked_track_id: None,
             reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
             sub_descriptors: Some(AudioSubDescriptors {
                 soundfield_group_label_sub_descriptor: Some(SoundfieldGroupLabelSubDescriptor {
                     mca_tag_symbol: Some(McaTagSymbol::Sg51),
@@ -7788,6 +7802,7 @@ mod tests {
             quantization_bits: Some(24),
             linked_track_id: None,
             reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
             sub_descriptors: None,
         });
         let issues = CoreConstraints2020.validate_cpl(&cpl);
@@ -7813,6 +7828,7 @@ mod tests {
             quantization_bits: Some(24),
             linked_track_id: None,
             reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
             sub_descriptors: Some(AudioSubDescriptors {
                 soundfield_group_label_sub_descriptor: Some(SoundfieldGroupLabelSubDescriptor {
                     mca_tag_symbol: Some(McaTagSymbol::SgSt),
@@ -9160,6 +9176,7 @@ mod tests {
                         channel_count: Some(6),
                         linked_track_id: None,
                         reference_image_edit_rate: None,
+                        reference_audio_alignment_level: None,
                         sub_descriptors: None,
                     }),
                     iab_essence_descriptor: None,
@@ -9178,6 +9195,7 @@ mod tests {
                         channel_count: Some(6),
                         linked_track_id: None,
                         reference_image_edit_rate: None,
+                        reference_audio_alignment_level: None,
                         sub_descriptors: None,
                     }),
                     iab_essence_descriptor: None,
@@ -9220,6 +9238,7 @@ mod tests {
                         channel_count: Some(6), // 5.1
                         linked_track_id: None,
                         reference_image_edit_rate: None,
+                        reference_audio_alignment_level: None,
                         sub_descriptors: None,
                     }),
                     iab_essence_descriptor: None,
@@ -9238,6 +9257,7 @@ mod tests {
                         channel_count: Some(2), // Stereo — different!
                         linked_track_id: None,
                         reference_image_edit_rate: None,
+                        reference_audio_alignment_level: None,
                         sub_descriptors: None,
                     }),
                     iab_essence_descriptor: None,
@@ -9346,6 +9366,7 @@ mod tests {
                     audio_sample_rate: None,
                     linked_track_id: None,
                     reference_image_edit_rate: None,
+                    reference_audio_alignment_level: None,
                     sub_descriptors: None,
                 }),
                 iab_essence_descriptor: None,
@@ -9410,6 +9431,7 @@ mod tests {
                     channel_count: Some(2),
                     linked_track_id: None,
                     reference_image_edit_rate: None,
+                    reference_audio_alignment_level: None,
                     sub_descriptors: None,
                     audio_sample_rate: None,
                 }),
@@ -11347,6 +11369,7 @@ mod tests {
             audio_sample_rate: Some(EditRate::new(44100, 1)),
             linked_track_id: None,
             reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
             sub_descriptors: None,
         });
         let mut wave16 = cpl_with_audio(WAVEPCMDescriptor {
@@ -11357,6 +11380,7 @@ mod tests {
             audio_sample_rate: Some(EditRate::new(48000, 1)),
             linked_track_id: None,
             reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
             sub_descriptors: None,
         });
         for c in [&mut cpl, &mut wave16] {

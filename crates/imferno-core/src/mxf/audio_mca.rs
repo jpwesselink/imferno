@@ -212,6 +212,58 @@ pub fn check_audio_mca(
                 .with_location(Location::new().with_file(path.to_path_buf())),
             );
         }
+
+        // §5.3.6.4 — zero or one GroupOfSoundfieldGroupsLabelSubDescriptor.
+        let groups = count_elements(regxml, "GroupOfSoundfieldGroupsLabelSubDescriptor");
+        if groups > 1 {
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_2::GroupOfSoundfieldGroupsLabelCount,
+                    spec_ed,
+                    format!(
+                        "This audio track file has {groups} group-of-soundfield-groups labels; at most one is allowed."
+                    ),
+                )
+                .with_detail(format!(
+                    "MXF {} carries {groups} GroupOfSoundfieldGroupsLabelSubDescriptors",
+                    path.display()
+                ))
+                .with_location(Location::new().with_file(path.to_path_buf())),
+            );
+        }
+
+        // §5.3.6.2 — each channel label names one channel (MCA Channel ID,
+        // absent = 1 per Table 7) and no two labels name the same channel.
+        let ids: Vec<Option<u64>> = labels
+            .iter()
+            .filter(|l| l.kind == McaLabelKind::AudioChannel)
+            .map(|l| match l.field("MCAChannelID") {
+                Some(v) => v.trim().parse::<u64>().ok(),
+                None => Some(1),
+            })
+            .collect();
+        let mut seen: Vec<u64> = Vec::new();
+        let mut problems: Vec<String> = Vec::new();
+        for id in ids.iter().flatten() {
+            if *id == 0 || channel_count.is_some_and(|cc| *id > u64::from(cc)) {
+                problems.push(format!("MCAChannelID {id} is not a channel of the file"));
+            } else if seen.contains(id) {
+                problems.push(format!("channel {id} has more than one label"));
+            } else {
+                seen.push(*id);
+            }
+        }
+        if !problems.is_empty() {
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_2::MCAChannelIDConflict,
+                    spec_ed,
+                    "The channel labels of this audio track file do not name each channel once.",
+                )
+                .with_detail(format!("MXF {}: {}", path.display(), problems.join("; ")))
+                .with_location(Location::new().with_file(path.to_path_buf())),
+            );
+        }
     }
 
     // ST 377-4 §6.3 item rules (MCALinkID present and unique, MCA Tag
@@ -1500,6 +1552,81 @@ mod tests {
             "expected AudioSampleRateUnsupported, got: {:#?}",
             issues
         );
+    }
+
+    /// A two-channel stereo WAVE descriptor with `extra` inside it.
+    fn stereo_descriptor(extra: &str) -> String {
+        format!(
+            r#"<ns1:WAVEPCMDescriptor>
+            <ns2:AudioSampleRate>48000/1</ns2:AudioSampleRate>
+            <ns2:QuantizationBits>24</ns2:QuantizationBits>
+            <ns2:ChannelCount>2</ns2:ChannelCount>
+            <ns1:SoundfieldGroupLabelSubDescriptor/>
+            {extra}
+        </ns1:WAVEPCMDescriptor>"#
+        )
+    }
+
+    const LEFT_RIGHT: &str = "<ns1:AudioChannelLabelSubDescriptor><ns2:MCAChannelID>1</ns2:MCAChannelID></ns1:AudioChannelLabelSubDescriptor>\
+        <ns1:AudioChannelLabelSubDescriptor><ns2:MCAChannelID>2</ns2:MCAChannelID></ns1:AudioChannelLabelSubDescriptor>";
+
+    fn codes_of(xml: &str, ed: St2067_2Edition) -> Vec<String> {
+        check_audio_mca(xml, std::path::Path::new("/synth.mxf"), ed)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    }
+
+    #[test]
+    fn flags_more_than_one_group_of_soundfield_groups() {
+        let one = stereo_descriptor(&format!(
+            "{LEFT_RIGHT}<ns1:GroupOfSoundfieldGroupsLabelSubDescriptor/>"
+        ));
+        let two = stereo_descriptor(&format!(
+            "{LEFT_RIGHT}<ns1:GroupOfSoundfieldGroupsLabelSubDescriptor/><ns1:GroupOfSoundfieldGroupsLabelSubDescriptor></ns1:GroupOfSoundfieldGroupsLabelSubDescriptor>"
+        ));
+        for ed in [
+            St2067_2Edition::V2013,
+            St2067_2Edition::V2016,
+            St2067_2Edition::V2020,
+        ] {
+            assert!(!codes_of(&one, ed)
+                .iter()
+                .any(|c| c.contains("GroupOfSoundfieldGroupsLabelCount")));
+            let found = codes_of(&two, ed);
+            assert_eq!(
+                found
+                    .iter()
+                    .filter(|c| c.ends_with(":5.3.6.4/GroupOfSoundfieldGroupsLabelCount"))
+                    .count(),
+                1,
+                "{found:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn flags_two_labels_on_one_channel_and_a_channel_out_of_range() {
+        let ok = stereo_descriptor(LEFT_RIGHT);
+        assert!(!codes_of(&ok, St2067_2Edition::V2016)
+            .iter()
+            .any(|c| c.contains("MCAChannelIDConflict")));
+        // No MCAChannelID on either label: both name channel 1.
+        let same = stereo_descriptor(
+            "<ns1:AudioChannelLabelSubDescriptor/><ns1:AudioChannelLabelSubDescriptor/>",
+        );
+        let out_of_range = stereo_descriptor(&LEFT_RIGHT.replace(">2<", ">3<"));
+        for xml in [same, out_of_range] {
+            let found = codes_of(&xml, St2067_2Edition::V2020);
+            assert_eq!(
+                found
+                    .iter()
+                    .filter(|c| c.as_str() == "ST2067-2:2020:5.3.6.2/MCAChannelIDConflict")
+                    .count(),
+                1,
+                "{found:#?}"
+            );
+        }
     }
 
     #[test]

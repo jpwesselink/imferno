@@ -60,6 +60,10 @@ pub fn validate_cpl_for(
     validate_content_maturity_agencies(cpl, spec_ed, &mut issues);
     validate_signer_signature(cpl, spec_ed, &mut issues);
     validate_hash_algorithm_presence(cpl, spec_ed, &mut issues);
+    validate_hash_length_2013(cpl, spec_ed, &mut issues);
+    validate_encoding_declaration(cpl, spec_ed, &mut issues);
+    validate_signer_x509(cpl, spec_ed, &mut issues);
+    validate_composition_timecode(cpl, spec_ed, &mut issues);
     validate_track_id_uniqueness(cpl, spec_ed, &mut issues);
     validate_sequence_duration_integer_edit_units(cpl, spec_ed, &mut issues);
     validate_marker_offsets(cpl, spec_ed, &mut issues);
@@ -921,30 +925,294 @@ fn validate_hash_algorithm_presence(
     spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
-    if !st2067_3::HashAlgorithmMissing.in_edition(spec_ed) {
+    if !st2067_3::HashAlgorithmMissing.in_edition(spec_ed)
+        && !st2067_3::HashAlgorithmWithoutHash.in_edition(spec_ed)
+    {
         return;
     }
     let Some(resources) = cpl.source_xml.as_deref().and_then(raw_resource_hashes) else {
         return;
     };
     for r in resources {
-        let (rule, what) = match (&r.hash, &r.hash_algorithm) {
-            (Some(_), None) => (
-                &st2067_3::HashAlgorithmMissing,
-                "A CPL Resource has a Hash but no HashAlgorithm.",
-            ),
-            (None, Some(_)) => (
-                &st2067_3::HashAlgorithmWithoutHash,
-                "A CPL Resource has a HashAlgorithm but no Hash.",
-            ),
-            _ => continue,
-        };
+        let (rule, what): (&'static crate::diagnostics::rule::Rule<St2067_3Edition>, _) =
+            match (&r.hash, &r.hash_algorithm) {
+                (Some(_), None) => (
+                    &st2067_3::HashAlgorithmMissing,
+                    "A CPL Resource has a Hash but no HashAlgorithm.",
+                ),
+                (None, Some(_)) => (
+                    &st2067_3::HashAlgorithmWithoutHash,
+                    "A CPL Resource has a HashAlgorithm but no Hash.",
+                ),
+                _ => continue,
+            };
+        if !rule.in_edition(spec_ed) {
+            continue;
+        }
         issues.push(
             ValidationIssue::from_rule(rule, spec_ed, what)
                 .with_detail(format!("Resource {}", r.id))
                 .with_location(Location::new().with_cpl(cpl.id)),
         );
     }
+}
+
+// ─── §6.12.4 (2013) Hash length ──────────────────────────────────────────────
+
+/// ST 2013 §6.12.4 names SHA-256 but a 160-bit result: a Hash that is
+/// neither 160 nor 256 bits long is wrong under either reading.
+fn validate_hash_length_2013(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    use base64::Engine;
+    if !st2067_3::ResourceHashLength.in_edition(spec_ed) {
+        return;
+    }
+    let Some(resources) = cpl.source_xml.as_deref().and_then(raw_resource_hashes) else {
+        return;
+    };
+    for r in resources {
+        let Some(hash) = &r.hash else { continue };
+        let written: String = hash.split_whitespace().collect();
+        // Not Base64 at all: the schema reports it.
+        let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(&written) else {
+            continue;
+        };
+        if bytes.len() == 20 || bytes.len() == 32 {
+            continue;
+        }
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_3::ResourceHashLength,
+                spec_ed,
+                "A CPL Resource Hash has the wrong length for its digest.",
+            )
+            .with_detail(format!(
+                "Resource {}: Hash '{written}' is {} bits; 160 or 256 bits expected",
+                r.id,
+                bytes.len() * 8
+            ))
+            .with_location(Location::new().with_cpl(cpl.id)),
+        );
+    }
+}
+
+// ─── §5.2 Character encoding ─────────────────────────────────────────────────
+
+/// ST 2067-3 §5.2: the CPL is encoded in UTF-8; a declaration naming
+/// another encoding says it is not.
+fn validate_encoding_declaration(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let detail = if cpl.utf16 {
+        "It is encoded in UTF-16; it was decoded to read it".to_string()
+    } else if cpl.not_utf8 {
+        "It holds bytes that are not UTF-8 text; they were replaced to read the rest".to_string()
+    } else {
+        let Some(encoding) = cpl
+            .source_xml
+            .as_deref()
+            .and_then(crate::assetmap::declares_other_than_utf8)
+        else {
+            return;
+        };
+        format!("Its XML declaration names the encoding '{encoding}'")
+    };
+    issues.push(
+        ValidationIssue::from_rule(
+            &st2067_3::CplNotUtf8,
+            spec_ed,
+            "The CPL is not encoded in UTF-8.",
+        )
+        .with_detail(detail)
+        .with_location(Location::new().with_cpl(cpl.id)),
+    );
+}
+
+// ─── §6.1.17 Signer with X.509 ───────────────────────────────────────────────
+
+/// ST 2067-3 §6.1.17: with X.509 certificates, the Signer holds one
+/// X509Data with one X509IssuerSerial.
+fn validate_signer_x509(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    if !cpl.has_signer {
+        return;
+    }
+    let Some(form) = cpl.source_xml.as_deref().map(crate::dsig::read) else {
+        return;
+    };
+    if form.too_deep {
+        issues.push(
+            ValidationIssue::from_rule(
+                &crate::catalogue::imferno::SignatureNotValidated,
+                crate::catalogue::imferno::ImfernoEdition::Current,
+                "Skipped checking the Signer of the CPL.",
+            )
+            .with_detail(format!(
+                "Its elements nest deeper than {} levels",
+                crate::dsig::MAX_DEPTH
+            ))
+            .with_location(Location::new().with_cpl(cpl.id)),
+        );
+        return;
+    }
+    if !form.signer || !form.uses_x509() || form.signer_has_one_issuer_serial() {
+        return;
+    }
+    issues.push(
+        ValidationIssue::from_rule(
+            &st2067_3::SignerX509Data,
+            spec_ed,
+            "The CPL Signer does not name one certificate.",
+        )
+        .with_detail(format!(
+            "Signer holds {} X509Data element(s) with {} X509IssuerSerial element(s); one of \
+             each is required when X.509 certificates are used",
+            form.signer_x509.len(),
+            form.signer_x509
+                .iter()
+                .map(|x| x.issuer_serials)
+                .sum::<usize>()
+        ))
+        .with_location(Location::new().with_cpl(cpl.id)),
+    );
+}
+
+// ─── §6.2.1.2 / §6.3 Composition timecode ────────────────────────────────────
+
+/// ST 2067-3 §6.2.1.2 and §6.3 with Clause 8: TimecodeRate is the nearest
+/// integer to the Composition Edit Rate, and the TimecodeStartAddress
+/// fields are those of a timecode at that rate.
+fn validate_composition_timecode(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let Some(tc) = &cpl.composition_timecode else {
+        return;
+    };
+    let Some(rate) = tc.timecode_rate.filter(|r| (1..=60).contains(r)) else {
+        return;
+    };
+    let loc = Location::new().with_cpl(cpl.id);
+    if let Some(er) = cpl.edit_rate.filter(|e| e.denominator != 0) {
+        let (n, d) = (u64::from(er.numerator), u64::from(er.denominator));
+        // Nearest integer of n/d, unless exactly halfway.
+        let (q, r) = (n / d, n % d);
+        let nearest = match (2 * r).cmp(&d) {
+            std::cmp::Ordering::Less => Some(q),
+            std::cmp::Ordering::Greater => Some(q + 1),
+            std::cmp::Ordering::Equal => None,
+        };
+        if let Some(nearest) = nearest.filter(|v| *v != u64::from(rate)) {
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_3::TimecodeRateMismatch,
+                    spec_ed,
+                    "The CPL TimecodeRate does not match its Edit Rate.",
+                )
+                .with_detail(format!(
+                    "TimecodeRate {rate}; the Composition Edit Rate {}/{} rounds to {nearest}",
+                    er.numerator, er.denominator
+                ))
+                .with_location(loc.clone()),
+            );
+        }
+    }
+    let Some(address) = tc.timecode_start_address.as_deref() else {
+        return;
+    };
+    let fields: Vec<u32> = address
+        .trim()
+        .split(|c: char| !c.is_ascii_digit())
+        .filter_map(|f| f.parse().ok())
+        .collect();
+    let [hours, _, _, frames] = fields.as_slice() else {
+        return; // the schema reports the form
+    };
+    let counts = if rate <= 30 { rate } else { rate.div_ceil(2) };
+    let mut wrong = Vec::new();
+    if *hours > 23 {
+        wrong.push(format!("hours {hours} (0 to 23)"));
+    }
+    if *frames >= counts {
+        wrong.push(format!("frames {frames} (0 to {})", counts - 1));
+    }
+    if !wrong.is_empty() {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_3::TimecodeStartAddressOutOfRange,
+                spec_ed,
+                "The CPL TimecodeStartAddress is not a valid timecode.",
+            )
+            .with_detail(format!(
+                "TimecodeStartAddress {address} at TimecodeRate {rate}: {}",
+                wrong.join(", ")
+            ))
+            .with_location(loc),
+        );
+    }
+}
+
+// ─── §6.12.3 KeyId ───────────────────────────────────────────────────────────
+
+/// Whether `ul` is the MXF-GC Frame-wrapped Encrypted Data essence
+/// container label (any version byte).
+pub(crate) fn is_encrypted_container(ul: &str) -> bool {
+    let hex: String = ul
+        .trim()
+        .to_ascii_lowercase()
+        .trim_start_matches("urn:smpte:ul:")
+        .chars()
+        .filter(|c| *c != '.')
+        .collect();
+    hex.len() == 32 && hex.starts_with("060e2b34040101") && &hex[16..] == "0d010301020b0100"
+}
+
+/// ST 2067-3 §6.12.3: KeyId is present when the Track File is encrypted.
+/// `containers` are the Essence Container labels of the header partition
+/// pack of Track File `track_file`; the Resources of `cpl` that use it
+/// without a KeyId are reported.
+pub(crate) fn key_id_missing(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    track_file: crate::assetmap::ImfUuid,
+    containers: &[String],
+) -> Vec<ValidationIssue> {
+    if !containers.iter().any(|c| is_encrypted_container(c)) {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for segment in &cpl.segment_list.segments {
+        for seq in segment.sequence_list.referencing_sequences() {
+            for r in &seq.resource_list().resources {
+                if r.track_file_id == Some(track_file) && r.key_id.is_none() {
+                    out.push(
+                        ValidationIssue::from_rule(
+                            &st2067_3::KeyIdMissing,
+                            spec_ed,
+                            "A CPL Resource uses an encrypted Track File but has no KeyId.",
+                        )
+                        .with_detail(format!(
+                            "Resource {}: the header of Track File {track_file} lists the \
+                             encrypted essence container",
+                            r.id
+                        ))
+                        .with_location(Location::new().with_cpl(cpl.id))
+                        .with_context("asset_uuid", track_file.to_string()),
+                    );
+                }
+            }
+        }
+    }
+    out
 }
 
 // ─── §6.1.7 ContentTitle ─────────────────────────────────────────────────────
@@ -1374,6 +1642,8 @@ mod tests {
             assetmap_asset_id: None,
             source_xml: None,
             extension_sequence_scan_error: None,
+            not_utf8: false,
+            utf16: false,
             segment_list: SegmentList { segments: vec![] },
         }
     }
@@ -2328,14 +2598,230 @@ mod tests {
         }
     }
 
-    /// 2013 has no HashAlgorithm element; the 2016 sentence reads "if the
-    /// Hash algorithm is present" (an open question for the IMF UG), so the
-    /// rule is checked against 2020 only.
+    /// 2013 has no HashAlgorithm element. 2016: a Hash without
+    /// HashAlgorithm breaks §6.12.4 (the Hash is computed with the
+    /// HashAlgorithm's algorithm); a HashAlgorithm without Hash is not
+    /// reported, as §6.12.5 does not name the Hash element.
     #[test]
-    fn hash_algorithm_presence_is_not_checked_before_2020() {
+    fn hash_algorithm_presence_in_2013_and_2016() {
         let cpl = xml_cpl("2016", "", HASH, "");
+        assert!(codes_for(&cpl, St2067_3Edition::V2013, "HashAlgorithmMissing").is_empty());
+        assert_eq!(
+            codes_for(&cpl, St2067_3Edition::V2016, "HashAlgorithmMissing"),
+            ["ST2067-3:2016:6.12.4/HashAlgorithmMissing"]
+        );
+        let cpl = xml_cpl("2016", "", HASH_ALGORITHM, "");
         for ed in [St2067_3Edition::V2013, St2067_3Edition::V2016] {
-            assert!(codes_for(&cpl, ed, "HashAlgorithmMissing").is_empty());
+            assert!(codes_for(&cpl, ed, "HashAlgorithmWithoutHash").is_empty());
         }
+    }
+
+    // ── §6.12.4 (2013) Hash length ───────────────────────────────────────────
+
+    #[test]
+    fn hash_of_another_length_is_flagged_in_2013() {
+        // 16 bytes: neither 160 nor 256 bits.
+        let cpl = xml_cpl("2013", "", "<Hash>1B2M2Y8AsgTpgAmY7PhCfg==</Hash>", "");
+        assert_eq!(
+            codes_for(&cpl, St2067_3Edition::V2013, "ResourceHashLength"),
+            ["ST2067-3:2013:6.12.4/ResourceHashLength"]
+        );
+        // 20 and 32 bytes are both readings of the text.
+        for hash in [
+            "<Hash>yCsxE1M6xmEGkVoXAWWjvfq2VHM=</Hash>",
+            "<Hash>47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=</Hash>",
+        ] {
+            let cpl = xml_cpl("2013", "", hash, "");
+            assert!(codes_for(&cpl, St2067_3Edition::V2013, "ResourceHashLength").is_empty());
+        }
+    }
+
+    // ── §5.2 UTF-8 ───────────────────────────────────────────────────────────
+
+    fn with_declaration(decl: &str) -> CompositionPlaylist {
+        let mut cpl = xml_cpl("2016", "", "", "");
+        let src = cpl.source_xml.take().unwrap();
+        cpl.source_xml = Some(format!("{decl}\n{src}"));
+        cpl
+    }
+
+    #[test]
+    fn cpl_declaring_another_encoding_is_flagged() {
+        let cpl = with_declaration(r#"<?xml version="1.0" encoding="ISO-8859-1"?>"#);
+        for ed in ALL_EDITIONS {
+            assert_eq!(codes_for(&cpl, ed, "CplNotUtf8").len(), 1);
+        }
+        let mut cpl = with_declaration("");
+        cpl.not_utf8 = true;
+        assert_eq!(
+            codes_for(&cpl, St2067_3Edition::V2016, "CplNotUtf8").len(),
+            1
+        );
+        for decl in [
+            r#"<?xml version="1.0" encoding="UTF-8"?>"#,
+            r#"<?xml version='1.0' encoding='utf-8' standalone='yes'?>"#,
+            r#"<?xml version="1.0"?>"#,
+            "",
+        ] {
+            let cpl = with_declaration(decl);
+            assert!(
+                codes_for(&cpl, St2067_3Edition::V2020, "CplNotUtf8").is_empty(),
+                "{decl}"
+            );
+        }
+    }
+
+    // ── §6.1.17 Signer with X.509 ────────────────────────────────────────────
+
+    #[test]
+    fn x509_signer_names_one_certificate() {
+        // SIGNER holds an X509Data without X509IssuerSerial.
+        let cpl = xml_cpl("2016", "", "", &format!("{SIGNER}{SIGNATURE}"));
+        for ed in ALL_EDITIONS {
+            assert_eq!(codes_for(&cpl, ed, "SignerX509Data").len(), 1);
+        }
+        let good = "<Signer><ds:X509Data><ds:X509IssuerSerial><ds:X509IssuerName>CN=a</ds:X509IssuerName><ds:X509SerialNumber>1</ds:X509SerialNumber></ds:X509IssuerSerial></ds:X509Data></Signer>";
+        let cpl = xml_cpl("2016", "", "", &format!("{good}{SIGNATURE}"));
+        assert!(codes_for(&cpl, St2067_3Edition::V2020, "SignerX509Data").is_empty());
+        let key_name = "<Signer><ds:KeyName>k</ds:KeyName></Signer>";
+        let cpl = xml_cpl("2016", "", "", &format!("{key_name}{SIGNATURE}"));
+        assert!(codes_for(&cpl, St2067_3Edition::V2020, "SignerX509Data").is_empty());
+    }
+
+    /// A Signer whose content nests deeper than the reader goes is not
+    /// checked, quickly, and the CPL is reported as not fully validated.
+    #[test]
+    fn deeply_nested_signer_is_not_validated() {
+        let mut cpl = xml_cpl("2016", "", "", &format!("{SIGNER}{SIGNATURE}"));
+        let xml = cpl.source_xml.take().unwrap();
+        let at = xml.find("<Signer>").unwrap() + "<Signer>".len();
+        cpl.source_xml = Some(format!(
+            "{}<x:a xmlns:x=\"urn:x\">{}{}",
+            &xml[..at],
+            "<x:a>".repeat(200_000),
+            &xml[at..]
+        ));
+        let start = std::time::Instant::now();
+        let codes: Vec<String> = validate_cpl_for(&cpl, St2067_3Edition::V2020)
+            .into_iter()
+            .map(|i| i.code)
+            .collect();
+        assert!(start.elapsed() < std::time::Duration::from_secs(5));
+        assert!(
+            codes.iter().any(|c| c.ends_with("/SignatureNotValidated")),
+            "{codes:?}"
+        );
+        assert!(!codes.iter().any(|c| c.ends_with("/SignerX509Data")));
+    }
+
+    // ── §6.2.1.2 / §6.3 Composition timecode ────────────────────────────────
+
+    fn timecode(edit_rate: &str, rate: u32, address: &str) -> CompositionPlaylist {
+        let head = format!(
+            "<CompositionTimecode><TimecodeDropFrame>false</TimecodeDropFrame>\
+             <TimecodeRate>{rate}</TimecodeRate><TimecodeStartAddress>{address}</TimecodeStartAddress>\
+             </CompositionTimecode>"
+        );
+        let mut cpl = xml_cpl("2016", &head, "", "");
+        let (n, d) = edit_rate.split_once(' ').unwrap();
+        cpl.edit_rate = Some(EditRate::new(n.parse().unwrap(), d.parse().unwrap()));
+        cpl
+    }
+
+    #[test]
+    fn timecode_rate_is_the_nearest_integer_edit_rate() {
+        for (rate, tc) in [
+            ("24 1", 24),
+            ("24000 1001", 24),
+            ("30000 1001", 30),
+            ("50 1", 50),
+            ("60000 1001", 60),
+            ("120 1", 120),
+        ] {
+            let cpl = timecode(rate, tc, "01:00:00:00");
+            assert!(
+                codes_for(&cpl, St2067_3Edition::V2020, "TimecodeRateMismatch").is_empty(),
+                "{rate} {tc}"
+            );
+        }
+        for (rate, tc) in [("24 1", 25), ("25 1", 50), ("48 1", 24), ("120 1", 60)] {
+            let cpl = timecode(rate, tc, "01:00:00:00");
+            for ed in ALL_EDITIONS {
+                assert_eq!(
+                    codes_for(&cpl, ed, "TimecodeRateMismatch").len(),
+                    1,
+                    "{rate} {tc}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn timecode_start_address_fields_are_in_range() {
+        for (tc, address) in [
+            (24, "23:59:59:23"),
+            (50, "00:00:00:24"),
+            (60, "10:00:00;29"),
+            (120, "29:00:00:59"),
+        ] {
+            let rate = format!("{tc} 1");
+            let cpl = timecode(&rate, tc, address);
+            assert!(
+                codes_for(
+                    &cpl,
+                    St2067_3Edition::V2020,
+                    "TimecodeStartAddressOutOfRange"
+                )
+                .is_empty(),
+                "{tc} {address}"
+            );
+        }
+        for (tc, address) in [
+            (24, "24:00:00:00"),
+            (24, "01:00:00:24"),
+            (25, "01:00:00:25"),
+            (50, "00:00:00:25"),
+            (60, "00:00:00:30"),
+        ] {
+            let rate = format!("{tc} 1");
+            let cpl = timecode(&rate, tc, address);
+            for ed in ALL_EDITIONS {
+                assert_eq!(
+                    codes_for(&cpl, ed, "TimecodeStartAddressOutOfRange").len(),
+                    1,
+                    "{tc} {address}"
+                );
+            }
+        }
+    }
+
+    // ── §6.12.3 KeyId ────────────────────────────────────────────────────────
+
+    #[test]
+    fn encrypted_track_file_needs_a_key_id() {
+        let track_file = ImfUuid::parse("urn:uuid:00000000-0000-0000-0000-000000000022").unwrap();
+        let encrypted = vec!["urn:smpte:ul:060e2b34.04010107.0d010301.020b0100".to_string()];
+        let plain = vec!["urn:smpte:ul:060e2b34.0401010d.0d010301.020c0100".to_string()];
+        let cpl = xml_cpl("2016", "", "", "");
+        let codes = |cpl: &CompositionPlaylist, c: &[String]| -> Vec<String> {
+            key_id_missing(cpl, St2067_3Edition::V2020, track_file, c)
+                .into_iter()
+                .map(|i| i.code)
+                .collect()
+        };
+        assert_eq!(
+            codes(&cpl, &encrypted),
+            ["ST2067-3:2020:6.12.3/KeyIdMissing"]
+        );
+        assert!(codes(&cpl, &plain).is_empty());
+        let with_key = xml_cpl(
+            "2016",
+            "",
+            "<KeyId>urn:uuid:00000000-0000-0000-0000-000000000099</KeyId>",
+            "",
+        );
+        assert!(codes(&with_key, &encrypted).is_empty());
+        let other = ImfUuid::parse("urn:uuid:00000000-0000-0000-0000-000000000023").unwrap();
+        assert!(key_id_missing(&cpl, St2067_3Edition::V2020, other, &encrypted).is_empty());
     }
 }

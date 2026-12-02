@@ -48,7 +48,9 @@ function CoverageLine({ c }: { c: EditionCoverage }) {
       </span>
       <span className="cov-num" aria-hidden="true">
         {c.checked} / {c.checkable}
-        {c.notMachineCheckable > 0 && <span className="cov-muted"> +{c.notMachineCheckable} n/m</span>}
+        {c.notMachineCheckable > 0 && (
+          <span className="cov-muted"> +{c.notMachineCheckable} <abbr title="not machine-checkable">n/m</abbr>*</span>
+        )}
       </span>
     </a>
     {c.incorporated?.map((i) => (
@@ -204,8 +206,13 @@ export default function Homepage() {
         <ul className="cov-legend">
           <li><span className="cov-swatch cov-checked" /> Checked</li>
           <li><span className="cov-swatch cov-open" /> Not checked yet: software could check it</li>
-          <li><span className="cov-swatch cov-nmc" /> Not machine-checkable, e.g. what free text means (n/m)</li>
+          <li><span className="cov-swatch cov-nmc" /> Not machine-checkable (n/m*)</li>
         </ul>
+        <p className="std-legend cov-footnote">
+          * n/m = not machine-checkable: requirements no software can check from the delivered
+          files, such as what free text means or who the audience is. They are shown but not
+          counted in the checkable total.
+        </p>
         <div className="table-wrap">
           <table className="std-table">
             <thead>

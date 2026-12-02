@@ -53,7 +53,7 @@ What imferno checks, per standard. Where a number is shown, it counts the requir
 
 | Standard | Title | Editions | Status |
 | --- | --- | --- | --- |
-| ST 2067-2 | Core Constraints | 2013, 2016, 2020 | 69 / 130 |
+| ST 2067-2 | Core Constraints | 2013, 2016, 2020 | 68 / 130 |
 | ST 2067-3 | Composition Playlist | 2013, 2016, 2020 | 37 / 71 |
 | ST 2067-5 | Essence Component | 2013, 2020 | Partial |
 | ST 2067-9 | Sidecar Composition Map | 2018 | Partial |

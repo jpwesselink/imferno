@@ -99,6 +99,42 @@
               "code": "ST377-1:2011:B.27/StaticTrackDmComponentDuration",
               "defaultSeverity": "error",
               "description": "DM Source Clips and DM Segments in a Static Track shall not have a Duration property (Annex B.27)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.1/PrimerPackNotFirst",
+              "defaultSeverity": "error",
+              "description": "The Header Metadata shall start with the Primer Pack; at most one KLV Fill item may separate it from the Partition Pack (§9.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.5.1/PrefaceNotRoot",
+              "defaultSeverity": "error",
+              "description": "The first Header Metadata Set after the Primer Pack shall be the Preface Set, the root of the strong reference tree that references all other sets (§9.5.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:A.2/ContentStorageNotSingle",
+              "defaultSeverity": "error",
+              "description": "The Preface shall carry its Content Storage strong reference (Annex A.2, Req); the header metadata holds one Content Storage set, the one the Preface references."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:B.6/TrackSequenceMissing",
+              "defaultSeverity": "error",
+              "description": "A Track shall carry its Sequence, the strong reference to its Sequence set (Annex B.6, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.1/ThisPartitionOffset",
+              "defaultSeverity": "error",
+              "description": "ThisPartition shall specify the byte offset of the start of the partition relative to the start of the Header Partition; in the Header Partition it shall be zero (§7.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:7.2.2/HeaderPreviousPartitionNotZero",
+              "defaultSeverity": "error",
+              "description": "The value of the PreviousPartition property of the Header Partition Pack shall be zero (§7.2.2)."
             }
           ],
           "title": "2011"
@@ -200,6 +236,42 @@
               "code": "ST377-1:2019:B.27/StaticTrackDmComponentDuration",
               "defaultSeverity": "error",
               "description": "DM Source Clips and DM Segments in a Static Track shall not have a Duration property (Annex B.27)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.1/PrimerPackNotFirst",
+              "defaultSeverity": "error",
+              "description": "The Header Metadata shall start with the Primer Pack; at most one KLV Fill item may separate it from the Partition Pack (§9.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.5.1/PrefaceNotRoot",
+              "defaultSeverity": "error",
+              "description": "The first Header Metadata Set after the Primer Pack shall be the Preface Set, the root of the strong reference tree that references all other sets (§9.5.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:A.2/ContentStorageNotSingle",
+              "defaultSeverity": "error",
+              "description": "The Preface shall carry its Content Storage strong reference (Annex A.2, Req); the header metadata holds one Content Storage set, the one the Preface references."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:B.6/TrackSequenceMissing",
+              "defaultSeverity": "error",
+              "description": "A Track shall carry its Sequence, the strong reference to its Sequence set (Annex B.6, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.1/ThisPartitionOffset",
+              "defaultSeverity": "error",
+              "description": "ThisPartition shall specify the byte offset of the start of the partition relative to the start of the Header Partition; in the Header Partition it shall be zero (§7.1)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:7.2.2/HeaderPreviousPartitionNotZero",
+              "defaultSeverity": "error",
+              "description": "The value of the PreviousPartition property of the Header Partition Pack shall be zero (§7.2.2)."
             }
           ],
           "title": "2019"
@@ -3808,6 +3880,36 @@
               "code": "ST2067-5:2013:5.3.1/GenerationIdMissing",
               "defaultSeverity": "warn",
               "description": "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2013:5.3/ContentStoragePackages",
+              "defaultSeverity": "error",
+              "description": "The Content Storage shall hold 1 material package and 1 top-level file package (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2013:5.3/EssenceContainerDataNotSingle",
+              "defaultSeverity": "error",
+              "description": "The Essence Container Data shall be one single entry corresponding to the single Generic Container (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2013:5.3/MaterialPackageSourceClipNotSingle",
+              "defaultSeverity": "error",
+              "description": "The material package shall be compliant with OP1a (§5.3, header metadata constraints): a single item, so one Source Clip on its essence track."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2013:5.3/MaterialPackageDurationMismatch",
+              "defaultSeverity": "error",
+              "description": "The material package shall be compliant with OP1a (§5.3, header metadata constraints): its single Source Clip has the same duration as the top-level file package."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2013:5.3/EssenceDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "There shall be a single essence descriptor for the essence of the source package (§5.3, header metadata constraints)."
             }
           ],
           "title": "2013"
@@ -4053,6 +4155,36 @@
               "code": "ST2067-5:2020:5.3.1/GenerationIdMissing",
               "defaultSeverity": "warn",
               "description": "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2020:5.3/ContentStoragePackages",
+              "defaultSeverity": "error",
+              "description": "The Content Storage shall hold 1 material package and 1 top-level file package (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2020:5.3/EssenceContainerDataNotSingle",
+              "defaultSeverity": "error",
+              "description": "The Essence Container Data shall be one single entry corresponding to the single Generic Container (§5.3, header metadata constraints)."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2020:5.3/MaterialPackageSourceClipNotSingle",
+              "defaultSeverity": "error",
+              "description": "The material package shall be compliant with OP1a (§5.3, header metadata constraints): a single item, so one Source Clip on its essence track."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2020:5.3/MaterialPackageDurationMismatch",
+              "defaultSeverity": "error",
+              "description": "The material package shall be compliant with OP1a (§5.3, header metadata constraints): its single Source Clip has the same duration as the top-level file package."
+            },
+            {
+              "category": "Metadata",
+              "code": "ST2067-5:2020:5.3/EssenceDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "There shall be a single essence descriptor for the essence of the source package (§5.3, header metadata constraints)."
             }
           ],
           "title": "2020"

@@ -49,6 +49,12 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST377-1/SequenceDurationMismatch` | The Duration of a Sequence strongly referenced from a Timeline Track shall equal the sum of the Durations of all its Structural Components (Annex B.9). | Container | B.9✓ error | B.9✓ error |
 | `ST377-1/StaticTrackComponentDuration` | If a Structural Component is strongly referenced from a Static Track, its Duration property shall be omitted (Annex B.8). | Container | B.8✓ error | B.8✓ error |
 | `ST377-1/StaticTrackDmComponentDuration` | DM Source Clips and DM Segments in a Static Track shall not have a Duration property (Annex B.27). | Container | B.27✓ error | B.27✓ error |
+| `ST377-1/PrimerPackNotFirst` | The Header Metadata shall start with the Primer Pack; at most one KLV Fill item may separate it from the Partition Pack (§9.1). | Container | 9.1✓ error | 9.1✓ error |
+| `ST377-1/PrefaceNotRoot` | The first Header Metadata Set after the Primer Pack shall be the Preface Set, the root of the strong reference tree that references all other sets (§9.5.1). | Container | 9.5.1✓ error | 9.5.1✓ error |
+| `ST377-1/ContentStorageNotSingle` | The Preface shall carry its Content Storage strong reference (Annex A.2, Req); the header metadata holds one Content Storage set, the one the Preface references. | Container | A.2✓ error | A.2✓ error |
+| `ST377-1/TrackSequenceMissing` | A Track shall carry its Sequence, the strong reference to its Sequence set (Annex B.6, Req). | Container | B.6✓ error | B.6✓ error |
+| `ST377-1/ThisPartitionOffset` | ThisPartition shall specify the byte offset of the start of the partition relative to the start of the Header Partition; in the Header Partition it shall be zero (§7.1). | Container | 7.1✓ error | 7.1✓ error |
+| `ST377-1/HeaderPreviousPartitionNotZero` | The value of the PreviousPartition property of the Header Partition Pack shall be zero (§7.2.2). | Container | 7.2.2✓ error | 7.2.2✓ error |
 
 ## SMPTE ST 377-4 — MXF Multichannel Audio Labeling
 
@@ -360,6 +366,11 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-5/DataNotClipOrFrameWrapped` | An IMF Essence Component shall be clip wrapped or frame wrapped for data essence, per the designated GC (§5.1.1 item 5). | Container | 5.1.1✓ error | 5.1.1✓ error |
 | `ST2067-5/AudioIndexNotVariable` | Variable bitrate audio files shall have a variable bitrate (VBR) index table (§5.1.8). | Audio | 5.1.8✓ error | 5.1.8✓ error |
 | `ST2067-5/GenerationIdMissing` | All data sets shall include a generation ID that references an identification set within the same file (§5.3.1). | Metadata | 5.3.1✓ warning | 5.3.1✓ warning |
+| `ST2067-5/ContentStoragePackages` | The Content Storage shall hold 1 material package and 1 top-level file package (§5.3, header metadata constraints). | Metadata | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/EssenceContainerDataNotSingle` | The Essence Container Data shall be one single entry corresponding to the single Generic Container (§5.3, header metadata constraints). | Metadata | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/MaterialPackageSourceClipNotSingle` | The material package shall be compliant with OP1a (§5.3, header metadata constraints): a single item, so one Source Clip on its essence track. | Metadata | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/MaterialPackageDurationMismatch` | The material package shall be compliant with OP1a (§5.3, header metadata constraints): its single Source Clip has the same duration as the top-level file package. | Metadata | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/EssenceDescriptorMissing` | There shall be a single essence descriptor for the essence of the source package (§5.3, header metadata constraints). | Metadata | 5.3✓ error | 5.3✓ error |
 
 ## SMPTE ST 2067-9 — Sidecar Composition Map
 

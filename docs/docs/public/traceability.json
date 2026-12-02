@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 938,
-    "checkedRequirementsEditionExplicit": 330,
-    "checkedRequirementsWithTests": 791,
-    "rules": 623,
+    "checkedRequirements": 942,
+    "checkedRequirementsEditionExplicit": 340,
+    "checkedRequirementsWithTests": 797,
+    "rules": 634,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 563,
-    "rulesWithoutTests": 60,
-    "testFunctions": 1562
+    "rulesWithTests": 575,
+    "rulesWithoutTests": 59,
+    "testFunctions": 1591
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -124,7 +124,7 @@
       "clause": "5.1.1",
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "incorporates": "ST 2067-5:2013",
       "n": 1,
       "openClauses": [
@@ -148,6 +148,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
+        "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
     },
@@ -2469,7 +2471,7 @@
       "clause": "5.1.1",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "incorporates": "ST 2067-5:2013",
       "n": 1,
       "openClauses": [
@@ -2493,6 +2495,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
+        "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
     },
@@ -5455,7 +5459,7 @@
       "clause": "5.1.1",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "incorporates": "ST 2067-5:2020",
       "n": 1,
       "openClauses": [
@@ -5479,6 +5483,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
+        "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
     },
@@ -14705,7 +14711,7 @@
       "clause": "5.1.1",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 11,
       "rules": [
         "ST2067-2/OperationalPatternNotOP1A"
@@ -14717,6 +14723,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
+        "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
     },
@@ -15207,7 +15215,7 @@
       "clause": "5.2.1",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST2067-2/OperationalPatternNotOP1A"
@@ -15219,6 +15227,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
+        "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
     },
@@ -15244,7 +15254,7 @@
       "clause": "5.2.2",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST2067-5:2013:5.2.2/EssenceContainerLabelNotSingle",
@@ -15254,9 +15264,11 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "One essence container label, the one of the container used",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:an_empty_essence_container_batch_is_reported",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_without_a_label_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul",
@@ -15471,8 +15483,44 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 9,
+      "rules": [
+        "ST2067-5:2013:5.3/ContentStoragePackages"
+      ],
+      "spec": "ST 2067-5",
+      "status": "Checked",
+      "strength": "shall",
+      "summary": "Table: the Content Storage holds one material package and one top-level file package",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:content_storage_holds_one_material_and_one_file_package"
+      ]
+    },
+    {
+      "clause": "5.3",
+      "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
+      "edition": "2013",
+      "editionExplicit": true,
+      "n": 10,
+      "rules": [
+        "ST2067-5:2013:5.3/EssenceContainerDataNotSingle"
+      ],
+      "spec": "ST 2067-5",
+      "status": "Checked",
+      "strength": "shall",
+      "summary": "Table: one Essence Container Data entry, for the single Generic Container",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package"
+      ]
+    },
+    {
+      "clause": "5.3",
+      "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
+      "edition": "2013",
+      "editionExplicit": false,
+      "n": 11,
       "rules": [
         "ST2067-5:2013:5.3/EssenceContainerDataStreamIds"
       ],
@@ -15487,8 +15535,30 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
+      "editionExplicit": true,
+      "n": 12,
+      "reason": "ST 378 (OP1a) is not among the texts imferno is checked against; what ST 377-1 §8.3 defines for Single Item and Single Package is checked: one material package Source Clip, as long as the top-level file package, and one top-level file package",
+      "rules": [
+        "ST2067-5:2013:5.3/MaterialPackageSourceClipNotSingle",
+        "ST2067-5:2013:5.3/MaterialPackageDurationMismatch",
+        "ST2067-5:2013:5.3/ContentStoragePackages"
+      ],
+      "spec": "ST 2067-5",
+      "status": "Not checked",
+      "strength": "shall",
+      "summary": "Table: the material package is compliant with OP1a",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:content_storage_holds_one_material_and_one_file_package",
+        "crates/imferno-core/src/mxf/essence_component.rs:the_material_package_plays_the_file_package_once"
+      ]
+    },
+    {
+      "clause": "5.3",
+      "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
+      "edition": "2013",
       "editionExplicit": false,
-      "n": 10,
+      "n": 13,
       "rules": [
         "ST2067-5:2013:5.1.3/EssenceTrackNotSingle"
       ],
@@ -15504,8 +15574,9 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": false,
-      "n": 11,
+      "n": 14,
       "rules": [
+        "ST2067-5:2013:5.3/EssenceDescriptorMissing",
         "ST2067-5:2013:5.3/MultipleDescriptorNotAllowed"
       ],
       "spec": "ST 2067-5",
@@ -15513,14 +15584,16 @@
       "strength": "shall",
       "summary": "Table: one essence descriptor for the essence of the file package",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_file_package_has_an_essence_descriptor"
+      ]
     },
     {
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
-      "n": 12,
+      "editionExplicit": true,
+      "n": 15,
       "rules": [
         "ST2067-5:2013:5.3/TrackEditRate"
       ],
@@ -15528,15 +15601,17 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Table: the edit rate of a frame-wrapped track is the rate of the content packages",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:material_package_edit_rates_follow_the_essence"
+      ]
     },
     {
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "editionExplicit": false,
-      "n": 13,
+      "editionExplicit": true,
+      "n": 16,
       "reason": "checked for clip-wrapped PCM audio; for other clip-wrapped sound essence the edit rate is not compared with the audio sampling rate",
       "rules": [
         "ST2067-5:2013:5.3/TrackEditRate"
@@ -15545,14 +15620,16 @@
       "status": "Not checked",
       "strength": "shall",
       "summary": "Table: clip-wrapped audio has the audio sampling rate as edit rate",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:material_package_edit_rates_follow_the_essence"
+      ]
     },
     {
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "n": 14,
+      "n": 17,
       "reason": "says what a value means or describes; software cannot check that",
       "rules": [],
       "spec": "ST 2067-5",
@@ -15566,7 +15643,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": true,
-      "n": 15,
+      "n": 18,
       "rules": [
         "ST2067-5:2013:5.3/StaticTrackMetadata"
       ],
@@ -15583,7 +15660,7 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "n": 16,
+      "n": 19,
       "reason": "a requirement on software that reads the files",
       "rules": [],
       "spec": "ST 2067-5",
@@ -15597,7 +15674,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": true,
-      "n": 17,
+      "n": 20,
       "reason": "compared with the edit units the index tables give (frame-wrapped essence, clip-wrapped PCM audio) for tracks at the index edit rate. For other clip-wrapped essence (timed text, data, coded audio) the number of edit units is only known by decoding it, which imferno does not do; for a track at another edit rate this standard gives no conversion, so there is no exact value to compare with",
       "rules": [
         "ST2067-5:2013:5.3/DurationNotAccurate",
@@ -15619,7 +15696,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": true,
-      "n": 18,
+      "n": 21,
       "rules": [
         "ST2067-5:2013:5.3/DurationUnknown"
       ],
@@ -15637,7 +15714,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": true,
-      "n": 19,
+      "n": 22,
       "reason": "compared with the edit units the index tables give (frame-wrapped essence, clip-wrapped PCM audio) for tracks at the index edit rate. For other clip-wrapped essence (timed text, data, coded audio) the number of edit units is only known by decoding it, which imferno does not do; for a track at another edit rate this standard gives no conversion, so there is no exact value to compare with",
       "rules": [
         "ST2067-5:2013:5.3/DurationNotAccurate",
@@ -15661,7 +15738,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": true,
-      "n": 20,
+      "n": 23,
       "rules": [
         "ST2067-5:2013:5.3/MpegDescriptorItemMissing"
       ],
@@ -15679,7 +15756,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": false,
-      "n": 21,
+      "n": 24,
       "rules": [
         "ST2067-5:2013:5.3/WaveDescriptorMissing"
       ],
@@ -15695,7 +15772,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": true,
-      "n": 22,
+      "n": 25,
       "rules": [
         "ST2067-5:2013:5.3/VbiDescriptorMissing"
       ],
@@ -15713,7 +15790,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": true,
-      "n": 23,
+      "n": 26,
       "rules": [
         "ST2067-5:2013:5.3/AncDescriptorMissing"
       ],
@@ -15731,7 +15808,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": false,
-      "n": 24,
+      "n": 27,
       "rules": [
         "ST2067-5:2013:5.3/MultipleDescriptorNotAllowed"
       ],
@@ -15747,7 +15824,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": false,
-      "n": 25,
+      "n": 28,
       "rules": [
         "ST2067-5:2013:5.3/LocatorPresent"
       ],
@@ -15763,7 +15840,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": false,
-      "n": 26,
+      "n": 29,
       "rules": [
         "ST2067-5:2013:5.3/LocatorPresent"
       ],
@@ -15778,7 +15855,7 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "n": 27,
+      "n": 30,
       "reason": "a requirement on a process (encoding, playback, ingest), not on the files",
       "rules": [],
       "spec": "ST 2067-5",
@@ -15791,7 +15868,7 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "n": 28,
+      "n": 31,
       "reason": "a requirement on software that reads the files",
       "rules": [],
       "spec": "ST 2067-5",
@@ -15804,7 +15881,7 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "n": 29,
+      "n": 32,
       "reason": "for the delivered file this means valid ST 377-1 header metadata, which imferno checks only in part (its ST 377-1 rules); the file's state while it was being written (Figure 2) cannot be seen in it",
       "rules": [],
       "spec": "ST 2067-5",
@@ -15817,7 +15894,7 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
-      "n": 30,
+      "n": 33,
       "reason": "a requirement on a process (encoding, playback, ingest), not on the files",
       "rules": [],
       "spec": "ST 2067-5",
@@ -15831,7 +15908,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": false,
-      "n": 31,
+      "n": 34,
       "rules": [
         "ST2067-5:2013:5.3/NotClosedComplete"
       ],
@@ -15847,7 +15924,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20130221-pub/",
       "edition": "2013",
       "editionExplicit": false,
-      "n": 32,
+      "n": 35,
       "rules": [
         "ST2067-5:2013:5.3/FooterNotClosedComplete"
       ],
@@ -16005,6 +16082,7 @@
       "summary": "An IMF Essence Component holds one essence track of one essence type",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_package_without_an_essence_track_is_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:two_essence_tracks_are_reported_per_package"
       ]
     },
@@ -16138,7 +16216,8 @@
       "summary": "Item 7: each body partition holds only header metadata, index tables or essence",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_with_index_and_essence_is_reported"
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_with_index_and_essence_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_header_metadata_with_essence_or_index_is_reported"
       ]
     },
     {
@@ -16190,7 +16269,7 @@
       "clause": "5.1.1",
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 11,
       "rules": [
         "ST2067-2/OperationalPatternNotOP1A"
@@ -16202,6 +16281,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
+        "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
     },
@@ -16374,6 +16455,7 @@
       "summary": "The file package has one essence track",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_package_without_an_essence_track_is_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:two_essence_tracks_are_reported_per_package"
       ]
     },
@@ -16412,6 +16494,7 @@
       "summary": "Audio with interleaved channels counts as mono-essence and is described by one track of the file package",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_package_without_an_essence_track_is_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:two_essence_tracks_are_reported_per_package"
       ]
     },
@@ -16468,7 +16551,8 @@
       "summary": "A partition holds only one of header metadata, essence, an index table or a generic stream",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_with_index_and_essence_is_reported"
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_with_index_and_essence_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_header_metadata_with_essence_or_index_is_reported"
       ]
     },
     {
@@ -16824,7 +16908,7 @@
       "clause": "5.2.1",
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST2067-2/OperationalPatternNotOP1A"
@@ -16836,6 +16920,8 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
+        "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
     },
@@ -16874,8 +16960,11 @@
       "summary": "One essence container label, the one of the container used",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:an_empty_essence_container_batch_is_reported",
         "crates/imferno-core/src/mxf/essence.rs:one_essence_container_label",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
+        "crates/imferno-core/src/mxf/essence_component.rs:the_preface_lists_one_essence_container_label",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_without_a_label_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul",
@@ -17120,6 +17209,44 @@
       "editionExplicit": true,
       "n": 9,
       "rules": [
+        "ST2067-5:2020:5.3/ContentStoragePackages"
+      ],
+      "spec": "ST 2067-5",
+      "status": "Checked",
+      "strength": "shall",
+      "summary": "Table: the Content Storage holds one material package and one top-level file package",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:content_storage_holds_one_material_and_one_file_package",
+        "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package"
+      ]
+    },
+    {
+      "clause": "5.3",
+      "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
+      "edition": "2020",
+      "editionExplicit": true,
+      "n": 10,
+      "rules": [
+        "ST2067-5:2020:5.3/EssenceContainerDataNotSingle"
+      ],
+      "spec": "ST 2067-5",
+      "status": "Checked",
+      "strength": "shall",
+      "summary": "Table: one Essence Container Data entry, for the single Generic Container",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:content_storage_holds_one_material_and_one_file_package",
+        "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package"
+      ]
+    },
+    {
+      "clause": "5.3",
+      "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
+      "edition": "2020",
+      "editionExplicit": true,
+      "n": 11,
+      "rules": [
         "ST2067-5:2020:5.3/EssenceContainerDataStreamIds"
       ],
       "spec": "ST 2067-5",
@@ -17136,53 +17263,22 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 10,
-      "rules": [
-        "ST2067-5:2020:5.1.3/EssenceTrackNotSingle"
-      ],
-      "spec": "ST 2067-5",
-      "status": "Checked",
-      "strength": "shall",
-      "summary": "Table: the material package has one essence track",
-      "testedInEdition": true,
-      "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:two_essence_tracks_are_reported_per_package"
-      ]
-    },
-    {
-      "clause": "5.3",
-      "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
-      "edition": "2020",
-      "editionExplicit": true,
-      "n": 11,
-      "rules": [
-        "ST2067-5:2020:5.3/MultipleDescriptorNotAllowed"
-      ],
-      "spec": "ST 2067-5",
-      "status": "Checked",
-      "strength": "shall",
-      "summary": "Table: one essence descriptor for the essence of the file package",
-      "testedInEdition": true,
-      "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:multiple_descriptor_and_locators"
-      ]
-    },
-    {
-      "clause": "5.3",
-      "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
-      "edition": "2020",
-      "editionExplicit": true,
       "n": 12,
+      "reason": "ST 378 (OP1a) is not among the texts imferno is checked against; what ST 377-1 §8.3 defines for Single Item and Single Package is checked: one material package Source Clip, as long as the top-level file package, and one top-level file package",
       "rules": [
-        "ST2067-5:2020:5.3/TrackEditRate"
+        "ST2067-5:2020:5.3/MaterialPackageSourceClipNotSingle",
+        "ST2067-5:2020:5.3/MaterialPackageDurationMismatch",
+        "ST2067-5:2020:5.3/ContentStoragePackages"
       ],
       "spec": "ST 2067-5",
-      "status": "Checked",
+      "status": "Not checked",
       "strength": "shall",
-      "summary": "Table: the edit rate of a frame-wrapped track is the rate of the content packages",
+      "summary": "Table: the material package is compliant with OP1a",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:edit_rates_follow_the_essence"
+        "crates/imferno-core/src/mxf/essence_component.rs:content_storage_holds_one_material_and_one_file_package",
+        "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package",
+        "crates/imferno-core/src/mxf/essence_component.rs:the_material_package_plays_the_file_package_once"
       ]
     },
     {
@@ -17192,6 +17288,64 @@
       "editionExplicit": true,
       "n": 13,
       "rules": [
+        "ST2067-5:2020:5.1.3/EssenceTrackNotSingle"
+      ],
+      "spec": "ST 2067-5",
+      "status": "Checked",
+      "strength": "shall",
+      "summary": "Table: the material package has one essence track",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_package_without_an_essence_track_is_reported",
+        "crates/imferno-core/src/mxf/essence_component.rs:two_essence_tracks_are_reported_per_package"
+      ]
+    },
+    {
+      "clause": "5.3",
+      "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
+      "edition": "2020",
+      "editionExplicit": true,
+      "n": 14,
+      "rules": [
+        "ST2067-5:2020:5.3/EssenceDescriptorMissing",
+        "ST2067-5:2020:5.3/MultipleDescriptorNotAllowed"
+      ],
+      "spec": "ST 2067-5",
+      "status": "Checked",
+      "strength": "shall",
+      "summary": "Table: one essence descriptor for the essence of the file package",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:multiple_descriptor_and_locators",
+        "crates/imferno-core/src/mxf/essence_component.rs:the_file_package_has_an_essence_descriptor"
+      ]
+    },
+    {
+      "clause": "5.3",
+      "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
+      "edition": "2020",
+      "editionExplicit": true,
+      "n": 15,
+      "rules": [
+        "ST2067-5:2020:5.3/TrackEditRate"
+      ],
+      "spec": "ST 2067-5",
+      "status": "Checked",
+      "strength": "shall",
+      "summary": "Table: the edit rate of a frame-wrapped track is the rate of the content packages",
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:edit_rates_follow_the_essence",
+        "crates/imferno-core/src/mxf/essence_component.rs:material_package_edit_rates_follow_the_essence"
+      ]
+    },
+    {
+      "clause": "5.3",
+      "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
+      "edition": "2020",
+      "editionExplicit": true,
+      "n": 16,
+      "rules": [
         "ST2067-5:2020:5.3/TrackEditRate"
       ],
       "spec": "ST 2067-5",
@@ -17200,14 +17354,15 @@
       "summary": "Table 9: clip-wrapped audio has the audio sampling rate as edit rate, unless an application says otherwise",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:edit_rates_follow_the_essence"
+        "crates/imferno-core/src/mxf/essence_component.rs:edit_rates_follow_the_essence",
+        "crates/imferno-core/src/mxf/essence_component.rs:material_package_edit_rates_follow_the_essence"
       ]
     },
     {
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
-      "n": 14,
+      "n": 17,
       "reason": "says what a value means or describes; software cannot check that",
       "rules": [],
       "spec": "ST 2067-5",
@@ -17221,7 +17376,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 15,
+      "n": 18,
       "rules": [
         "ST2067-5:2020:5.3/StaticTrackMetadata"
       ],
@@ -17238,7 +17393,7 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
-      "n": 16,
+      "n": 19,
       "reason": "a requirement on software that reads the files",
       "rules": [],
       "spec": "ST 2067-5",
@@ -17252,7 +17407,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 17,
+      "n": 20,
       "reason": "compared with the edit units the index tables give (frame-wrapped essence, clip-wrapped PCM audio) for tracks at the index edit rate. For other clip-wrapped essence (timed text, data, coded audio) the number of edit units is only known by decoding it, which imferno does not do; for a track at another edit rate this standard gives no conversion, so there is no exact value to compare with",
       "rules": [
         "ST2067-5:2020:5.3/DurationNotAccurate",
@@ -17274,7 +17429,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 18,
+      "n": 21,
       "rules": [
         "ST2067-5:2020:5.3/DurationUnknown"
       ],
@@ -17292,7 +17447,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 19,
+      "n": 22,
       "reason": "compared with the edit units the index tables give (frame-wrapped essence, clip-wrapped PCM audio) for tracks at the index edit rate. For other clip-wrapped essence (timed text, data, coded audio) the number of edit units is only known by decoding it, which imferno does not do; for a track at another edit rate this standard gives no conversion, so there is no exact value to compare with",
       "rules": [
         "ST2067-5:2020:5.3/DurationNotAccurate",
@@ -17316,7 +17471,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 20,
+      "n": 23,
       "rules": [
         "ST2067-5:2020:5.3/MpegDescriptorItemMissing"
       ],
@@ -17334,7 +17489,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 21,
+      "n": 24,
       "rules": [
         "ST2067-5:2020:5.3/WaveDescriptorMissing"
       ],
@@ -17352,7 +17507,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 22,
+      "n": 25,
       "rules": [
         "ST2067-5:2020:5.3/VbiDescriptorMissing"
       ],
@@ -17370,7 +17525,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 23,
+      "n": 26,
       "rules": [
         "ST2067-5:2020:5.3/AncDescriptorMissing"
       ],
@@ -17388,7 +17543,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 24,
+      "n": 27,
       "rules": [
         "ST2067-5:2020:5.3/MultipleDescriptorNotAllowed"
       ],
@@ -17406,7 +17561,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 25,
+      "n": 28,
       "rules": [
         "ST2067-5:2020:5.3/LocatorPresent"
       ],
@@ -17424,7 +17579,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 26,
+      "n": 29,
       "rules": [
         "ST2067-5:2020:5.3/LocatorPresent"
       ],
@@ -17441,7 +17596,7 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
-      "n": 27,
+      "n": 30,
       "reason": "a requirement on a process (encoding, playback, ingest), not on the files",
       "rules": [],
       "spec": "ST 2067-5",
@@ -17454,7 +17609,7 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
-      "n": 28,
+      "n": 31,
       "reason": "a requirement on software that reads the files",
       "rules": [],
       "spec": "ST 2067-5",
@@ -17467,7 +17622,7 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
-      "n": 29,
+      "n": 32,
       "reason": "for the delivered file this means valid ST 377-1 header metadata, which imferno checks only in part (its ST 377-1 rules); the file's state while it was being written (Figure 2) cannot be seen in it",
       "rules": [],
       "spec": "ST 2067-5",
@@ -17480,7 +17635,7 @@
       "clause": "5.3",
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
-      "n": 30,
+      "n": 33,
       "reason": "a requirement on a process (encoding, playback, ingest), not on the files",
       "rules": [],
       "spec": "ST 2067-5",
@@ -17494,7 +17649,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 31,
+      "n": 34,
       "rules": [
         "ST2067-5:2020:5.3/NotClosedComplete"
       ],
@@ -17512,7 +17667,7 @@
       "document": "https://pub.smpte.org/doc/st2067-5/20200407-pub/",
       "edition": "2020",
       "editionExplicit": true,
-      "n": 32,
+      "n": 35,
       "rules": [
         "ST2067-5:2020:5.3/FooterNotClosedComplete"
       ],
@@ -36327,7 +36482,9 @@
     {
       "id": "ST377-1/NonHeaderFirstPartition",
       "negativeTests": [],
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/essence.rs:a_file_starting_with_a_body_partition_is_reported"
+      ]
     },
     {
       "id": "ST377-1/HeaderPartitionOpen",
@@ -36455,6 +36612,48 @@
       "tests": [
         "crates/imferno-core/src/mxf/structural.rs:corpus_atmos_static_tracks",
         "crates/imferno-core/src/mxf/structural.rs:static_track_dm_duration_is_an_error"
+      ]
+    },
+    {
+      "id": "ST377-1/PrimerPackNotFirst",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_header_metadata_starts_with_the_primer_pack"
+      ]
+    },
+    {
+      "id": "ST377-1/PrefaceNotRoot",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_preface_is_the_first_and_only_root"
+      ]
+    },
+    {
+      "id": "ST377-1/ContentStorageNotSingle",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:one_content_storage_referenced_by_the_preface"
+      ]
+    },
+    {
+      "id": "ST377-1/TrackSequenceMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:every_track_has_a_sequence"
+      ]
+    },
+    {
+      "id": "ST377-1/ThisPartitionOffset",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:this_partition_is_the_offset_of_the_partition"
+      ]
+    },
+    {
+      "id": "ST377-1/HeaderPreviousPartitionNotZero",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:the_header_partition_has_no_previous_partition"
       ]
     },
     {
@@ -37341,6 +37540,8 @@
       ],
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_flags_non_op1a_pattern",
+        "crates/imferno-core/src/mxf/partitions.rs:a_body_or_footer_partition_not_op1a_is_reported",
+        "crates/imferno-core/src/mxf/structural.rs:the_preface_operational_pattern_is_op1a",
         "crates/imferno-core/src/package/mod.rs:mxf_validation_flags_non_op1a"
       ]
     },
@@ -38451,7 +38652,10 @@
         "crates/imferno-core/tests/mxf_structure.rs:conformant_track_files_pass"
       ],
       "tests": [
-        "crates/imferno-core/src/mxf/essence.rs:one_essence_container_label"
+        "crates/imferno-core/src/mxf/essence.rs:an_empty_essence_container_batch_is_reported",
+        "crates/imferno-core/src/mxf/essence.rs:one_essence_container_label",
+        "crates/imferno-core/src/mxf/essence_component.rs:the_preface_lists_one_essence_container_label",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_without_a_label_is_reported"
       ]
     },
     {
@@ -38480,6 +38684,7 @@
       "id": "ST2067-5/EssenceTrackNotSingle",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_package_without_an_essence_track_is_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:two_essence_tracks_are_reported_per_package"
       ]
     },
@@ -38487,7 +38692,8 @@
       "id": "ST2067-5/PartitionMixedContent",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_with_index_and_essence_is_reported"
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_with_index_and_essence_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_header_metadata_with_essence_or_index_is_reported"
       ]
     },
     {
@@ -38567,7 +38773,8 @@
       "id": "ST2067-5/TrackEditRate",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:edit_rates_follow_the_essence"
+        "crates/imferno-core/src/mxf/essence_component.rs:edit_rates_follow_the_essence",
+        "crates/imferno-core/src/mxf/essence_component.rs:material_package_edit_rates_follow_the_essence"
       ]
     },
     {
@@ -38728,6 +38935,45 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/essence_component.rs:sets_without_a_generation_id_are_reported"
+      ]
+    },
+    {
+      "id": "ST2067-5/ContentStoragePackages",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:content_storage_holds_one_material_and_one_file_package",
+        "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package"
+      ]
+    },
+    {
+      "id": "ST2067-5/EssenceContainerDataNotSingle",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:content_storage_holds_one_material_and_one_file_package",
+        "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package"
+      ]
+    },
+    {
+      "id": "ST2067-5/MaterialPackageSourceClipNotSingle",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_material_package_plays_the_file_package_once"
+      ]
+    },
+    {
+      "id": "ST2067-5/MaterialPackageDurationMismatch",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_material_package_plays_the_file_package_once"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_material_package_plays_the_file_package_once"
+      ]
+    },
+    {
+      "id": "ST2067-5/EssenceDescriptorMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:the_file_package_has_an_essence_descriptor"
       ]
     },
     {
@@ -41505,7 +41751,6 @@
     }
   ],
   "untestedRules": [
-    "ST377-1/NonHeaderFirstPartition",
     "ST429-9/AssetMapHasNoPackingList",
     "ST429-9/PklIdNotInAssetMap",
     "ST430-2/CertificateNotVersion3",

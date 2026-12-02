@@ -4784,6 +4784,9 @@ impl Imferno {
                             .into_iter()
                             .chain(crate::mxf::structural::check_top_level_file_package(
                                 &structure, path, file_ed,
+                            ))
+                            .chain(crate::mxf::structural::check_preface_operational_pattern(
+                                &structure, path, file_ed,
                             )) {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
@@ -4914,6 +4917,23 @@ impl Imferno {
                                 report.add(issue);
                             }
                         }
+                    }
+                }
+
+                // ST 377-1 §9.1, §9.5.1, Annex A.2 and B.6 on the local sets
+                // of the header metadata, read without the RegXML (which
+                // needs the Preface), and §7.1 on every partition pack.
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let header_sets = reader().ok().map(|mut r| {
+                        crate::mxf::essence_component::check_header_sets(&mut r, path, c1.edition)
+                    });
+                    let packs = reader().ok().map(|mut r| {
+                        crate::mxf::partitions::check_partition_packs(&mut r, path, c1.edition)
+                    });
+                    for issue in header_sets.into_iter().chain(packs).flatten() {
+                        let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                        report.add(issue);
                     }
                 }
 

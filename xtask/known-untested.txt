@@ -57,7 +57,6 @@ ST2067-21/J2KRequired
 ST2067-3/SourceEncodingNoEssenceDescriptorList
 ST2067-3/TrackFileId
 ST2067-50/FrameRate
-ST377-1/NonHeaderFirstPartition
 ST429-9/AssetMapHasNoPackingList
 ST429-9/PklIdNotInAssetMap
 ST430-2/CertificateCaCrlSign

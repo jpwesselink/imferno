@@ -74,7 +74,7 @@ pub static EssenceContainerLabelNotSingle: Rule<E> = Rule {
     ],
 };
 
-const LABEL: &str = "Checked on the EssenceContainers batch of the header partition pack. The Generic Container multiple-wrappings label (060e2b34.0401010x.0d010301.027f01xx) that some writers add next to the specific label is not counted, as it names no essence container of its own. Whether the label corresponds to the container used is PartitionEssenceContainersIncomplete (ST 377-1 §7.1).";
+const LABEL: &str = "Checked on the EssenceContainers batch of every partition pack and of the Preface: each has to list one label, so an empty batch is reported too. The Generic Container multiple-wrappings label (060e2b34.0401010x.0d010301.027f01xx) that some writers add next to the specific label is not counted, as it names no essence container of its own. Whether the label corresponds to the container used is PartitionEssenceContainersIncomplete (ST 377-1 §7.1).";
 
 /// A closed and complete IMF Essence Component has no Random Index Pack.
 pub static RandomIndexPackMissing: Rule<E> = Rule {
@@ -137,7 +137,7 @@ rule!(
     EssenceTrackNotSingle, Container, Shall, "5.1.3",
     "Only one essence track shall exist in the file package (§5.1.3); the header metadata constraints add that the material package shall contain only a single essence track.",
     "A top-level file package with a picture track and a sound track.",
-    "An essence track is a Timeline Track whose Sequence has a picture, sound or data data definition (060e2b34.0401010x.01030202.xx); timecode and descriptive metadata tracks are not counted. Checked on the material package and on the top-level file package (the source package the material package references)."
+    "An essence track is a Timeline Track whose Sequence has a picture, sound or data data definition (060e2b34.0401010x.01030202.xx); timecode and descriptive metadata tracks are not counted. Checked on the material package and on the top-level file package (the source package the material package references); a package with no essence track is reported too, since §5.1.1 asks each IMF Essence Component to contain a single essence track."
 );
 
 rule!(
@@ -265,7 +265,7 @@ rule!(
     TrackEditRate, Container, Shall, "5.3",
     "The Edit Rate of a track for frame wrapped material shall equal the rate of content packages in the essence; clip wrapped audio shall have the edit rate set to the audio sampling rate (§5.3, header metadata constraints).",
     "A clip-wrapped WAVE track file whose file package sound track has EditRate 24/1 and AudioSampleRate 48000/1.",
-    "The rate of content packages is taken from the File Descriptor's Sample Rate. Checked on the essence tracks of the top-level file package: essence whose Essence Container label names a frame-wrapped mapping (told per mapping as the SMPTE Labels register names it) against Sample Rate, and clip-wrapped uncompressed PCM audio (the Broadcast Wave and AES3 mappings, byte 15 02h and 04h) against the descriptor's Audio Sampling Rate. Other clip-wrapped sound essence is left out: the plug-ins that define it set its edit rate themselves (ST 2067-203 sets it to an integer multiple of the edit rate of the Main Image Virtual Track), which the 2020 edition allows (\"except as otherwise defined by a specific application\") and the 2013 text does not foresee."
+    "The rate of content packages is taken from the File Descriptor's Sample Rate. Checked on the essence tracks of the top-level file package and of the material package (the table speaks of the EditRate of a track, any package's), against the descriptor of the top-level file package: essence whose Essence Container label names a frame-wrapped mapping (told per mapping as the SMPTE Labels register names it) against Sample Rate, and clip-wrapped uncompressed PCM audio (the Broadcast Wave and AES3 mappings, byte 15 02h and 04h) against the descriptor's Audio Sampling Rate. Other clip-wrapped sound essence is left out: the plug-ins that define it set its edit rate themselves (ST 2067-203 sets it to an integer multiple of the edit rate of the Main Image Virtual Track), which the 2020 edition allows (\"except as otherwise defined by a specific application\") and the 2013 text does not foresee."
 );
 
 rule!(
@@ -326,6 +326,11 @@ pub static ALL: &[&dyn AnyRule] = &[
     &DataNotClipOrFrameWrapped,
     &AudioIndexNotVariable,
     &GenerationIdMissing,
+    &ContentStoragePackages,
+    &EssenceContainerDataNotSingle,
+    &MaterialPackageSourceClipNotSingle,
+    &MaterialPackageDurationMismatch,
+    &EssenceDescriptorMissing,
 ];
 
 rule!(
@@ -454,4 +459,44 @@ rule!(
     "Variable bitrate audio files shall have a variable bitrate (VBR) index table (§5.1.8).",
     "A clip-wrapped IAB track file whose index table gives an EditUnitByteCount of 2000 for 240 edit units while its essence element is 431 655 bytes long.",
     "Audio is taken as variable bit rate when an index table that claims a constant bit rate (an EditUnitByteCount above 0, no index entries) does not fit the essence: for clip-wrapped audio (one essence element), the element is not EditUnitByteCount times the edit units the index table segments give (when they give their duration) or not a multiple of it; for frame-wrapped audio, an element is not EditUnitByteCount bytes long, key and length included. Uncompressed PCM audio is constant bit rate and is left out (AudioIndexNotCalculated). Audio whose index table carries index entries has a variable bit rate index table."
+);
+
+rule!(
+    /// The Content Storage does not hold one material package and one top-level file package.
+    ContentStoragePackages, Metadata, Shall, "5.3",
+    "The Content Storage shall hold 1 material package and 1 top-level file package (§5.3, header metadata constraints).",
+    "A track file whose material package Source Clips reference two different file packages.",
+    "Checked on the header metadata imferno reads (the copy in the footer partition when there is one, otherwise the one in the header partition). The material packages counted are those in the Content Storage and the Material Package sets of the header metadata (ST 377-1 §9.5.7: the Content Storage references every package of the file). A top-level file package is a file package of the file that a material package references directly (ST 377-1 §3, Top-Level File Package): the distinct Source Package IDs of the material package's Source Clips, leaving out the zero value, each matched with a Source Package in the Content Storage. A Source Package ID that names no package of the file counts as a top-level file package that is not there."
+);
+
+rule!(
+    /// The Content Storage does not hold one Essence Container Data entry for the top-level file package.
+    EssenceContainerDataNotSingle, Metadata, Shall, "5.3",
+    "The Essence Container Data shall be one single entry corresponding to the single Generic Container (§5.3, header metadata constraints).",
+    "A track file whose Content Storage references two Essence Container Data sets.",
+    "Checked on the header metadata imferno reads: the Essence Container Data sets the Content Storage references and the Essence Container Data sets of the header metadata have to be one. The entry corresponds to the Generic Container of the file when its Linked Package UID is the top-level file package, the package that describes that container (ST 377-1 §9.5.8: each Essence Container Data set defines the stream IDs for one top-level file package)."
+);
+
+rule!(
+    /// A material package essence track does not hold exactly one Source Clip.
+    MaterialPackageSourceClipNotSingle, Metadata, Shall, "5.3",
+    "The material package shall be compliant with OP1a (§5.3, header metadata constraints): a single item, so one Source Clip on its essence track.",
+    "A material package picture track whose Sequence holds two Source Clips.",
+    "OP1a is Single Item and Single Package; ST 377-1 §8.3.1 defines Single Item as \"a single Material Package Source Clip which is the same duration as the Top-Level File Package(s)\". The Sequence of each essence Timeline Track (picture, sound or data data definition) of the material package has to hold exactly one Source Clip. Timecode and descriptive metadata tracks are left out."
+);
+
+rule!(
+    /// The material package Source Clip does not last as long as the top-level file package.
+    MaterialPackageDurationMismatch, Metadata, Shall, "5.3",
+    "The material package shall be compliant with OP1a (§5.3, header metadata constraints): its single Source Clip has the same duration as the top-level file package.",
+    "A material package picture Source Clip with Duration 1438 at 24/1 while the file package picture Sequence has Duration 1440 at 24/1.",
+    "ST 377-1 §8.3.1 defines Single Item as \"a single Material Package Source Clip which is the same duration as the Top-Level File Package(s)\". The Duration of the Source Clip on each essence track of the material package is compared, as time, with the Duration of the Sequence on the essence track of the top-level file package; the two may use different edit rates, and a difference smaller than one edit unit of the material package track is not reported. Durations that are absent, -1 (unknown, DurationUnknown) or do not parse are not compared."
+);
+
+rule!(
+    /// The top-level file package has no essence descriptor.
+    EssenceDescriptorMissing, Metadata, Shall, "5.3",
+    "There shall be a single essence descriptor for the essence of the source package (§5.3, header metadata constraints).",
+    "A top-level file package without a Descriptor item.",
+    "Checked on the top-level file package of the header metadata imferno reads: it has to carry a descriptor (EssenceDescription in RegXML). More than one is MultipleDescriptorNotAllowed."
 );

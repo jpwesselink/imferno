@@ -226,6 +226,90 @@ pub static StaticTrackDmComponentDuration: Rule<E> = Rule {
 
 const STATIC_DM: &str = "Applied to DM Segments (DescriptiveMarker) and DM Source Clips (DescriptiveClip) inside the Sequence of a Static Track. One strongly referenced from the Static Track itself is reported as StaticTrackComponentDuration (Annex B.8).";
 
+/// The header metadata does not start with the Primer Pack (§9.1).
+pub static PrimerPackNotFirst: Rule<E> = Rule {
+    name: "PrimerPackNotFirst",
+    category: Category::Container,
+    description: "The Header Metadata shall start with the Primer Pack; at most one KLV Fill item may separate it from the Partition Pack (§9.1).",
+    example: Some("A header partition whose partition pack is followed directly by the Preface set, with no Primer Pack."),
+    editions: &[
+        checked(E::V2011, "9.1", Shall).interpret(PRIMER, None),
+        checked(E::V2019, "9.1", Shall).interpret(PRIMER, None),
+    ],
+};
+
+const PRIMER: &str = "Checked on the header partition and on the footer partition when it carries header metadata (HeaderByteCount above 0): after the partition pack and at most one KLV Fill item, the next KLV item has to be the Primer Pack.";
+
+/// The first set after the Primer Pack is not the Preface, or there is more than one Preface (§9.5.1).
+pub static PrefaceNotRoot: Rule<E> = Rule {
+    name: "PrefaceNotRoot",
+    category: Category::Container,
+    description: "The first Header Metadata Set after the Primer Pack shall be the Preface Set, the root of the strong reference tree that references all other sets (§9.5.1).",
+    example: Some("Header metadata whose first set after the Primer Pack is an Identification set, or that holds two Preface sets."),
+    editions: &[
+        checked(E::V2011, "9.5.1", Shall).interpret(PREFACE, None),
+        checked(E::V2019, "9.5.1", Shall).interpret(PREFACE, None),
+    ],
+};
+
+const PREFACE: &str = "Checked on the header metadata of the header partition and, when it has some, of the footer partition: the first local set after the Primer Pack (KLV Fill passed over) has to be a Preface set, and there has to be no other Preface set. A second Preface cannot be strongly referenced by the first, so it breaks the rule that the Preface references all other sets.";
+
+/// The header metadata does not hold one Content Storage set referenced by the Preface (Annex A.2, §9.5.1).
+pub static ContentStorageNotSingle: Rule<E> = Rule {
+    name: "ContentStorageNotSingle",
+    category: Category::Container,
+    description: "The Preface shall carry its Content Storage strong reference (Annex A.2, Req); the header metadata holds one Content Storage set, the one the Preface references.",
+    example: Some("Header metadata with two Content Storage sets, or a Preface without a Content Storage item."),
+    editions: &[
+        checked(E::V2011, "A.2", Shall).interpret(CONTENT_STORAGE, None),
+        checked(E::V2019, "A.2", Shall).interpret(CONTENT_STORAGE, None),
+    ],
+};
+
+const CONTENT_STORAGE: &str = "Checked on the header metadata of the header partition and, when it has some, of the footer partition. §9.5.1 adds that the Preface directly or indirectly strongly references all other sets. Only the Preface's Content Storage item can strongly reference a Content Storage set and it holds one reference, so a second Content Storage set is not referenced from the Preface. Reported when the Preface has no Content Storage item or the header metadata does not hold exactly one Content Storage set.";
+
+/// A Track has no Sequence (Annex B.6).
+pub static TrackSequenceMissing: Rule<E> = Rule {
+    name: "TrackSequenceMissing",
+    category: Category::Container,
+    description: "A Track shall carry its Sequence, the strong reference to its Sequence set (Annex B.6, Req).",
+    example: Some("A Timeline Track of the material package without a Sequence item."),
+    editions: &[
+        checked(E::V2011, "B.6", Shall).interpret(TRACK_SEQUENCE, None),
+        checked(E::V2019, "B.6", Shall).interpret(TRACK_SEQUENCE, None),
+    ],
+};
+
+const TRACK_SEQUENCE: &str = "Checked on every Timeline, Event and Static Track set of the header metadata of the header partition and, when it has some, of the footer partition. Annex B.6 marks Sequence Req, which §4.4 Table 3 defines as \"shall encode\"; §9.5.7 adds that every track of the material package has a Sequence.";
+
+/// ThisPartition of a partition pack is not the offset of the partition (§7.1).
+pub static ThisPartitionOffset: Rule<E> = Rule {
+    name: "ThisPartitionOffset",
+    category: Category::Container,
+    description: "ThisPartition shall specify the byte offset of the start of the partition relative to the start of the Header Partition; in the Header Partition it shall be zero (§7.1).",
+    example: Some("A footer partition pack at byte 10 485 760 whose ThisPartition is 10 485 248."),
+    editions: &[
+        checked(E::V2011, "7.1", Shall).interpret(THIS_PARTITION, None),
+        checked(E::V2019, "7.1", Shall).interpret(THIS_PARTITION, None),
+    ],
+};
+
+const THIS_PARTITION: &str = "Checked on every partition pack found: through the Random Index Pack, else back from the footer partition along PreviousPartition. The offset is measured from the first byte of the header partition pack key, after any run-in.";
+
+/// The PreviousPartition of the header partition pack is not zero (§7.2.2).
+pub static HeaderPreviousPartitionNotZero: Rule<E> = Rule {
+    name: "HeaderPreviousPartitionNotZero",
+    category: Category::Container,
+    description: "The value of the PreviousPartition property of the Header Partition Pack shall be zero (§7.2.2).",
+    example: Some("A header partition pack whose PreviousPartition is 16384."),
+    editions: &[
+        checked(E::V2011, "7.2.2", Shall).interpret(HEADER_PREVIOUS, None),
+        checked(E::V2019, "7.2.2", Shall).interpret(HEADER_PREVIOUS, None),
+    ],
+};
+
+const HEADER_PREVIOUS: &str = "Checked on the header partition pack when the partitions of the file can be found (through the Random Index Pack, else back from the footer partition along PreviousPartition).";
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NotMxf,
@@ -244,4 +328,10 @@ pub static ALL: &[&dyn AnyRule] = &[
     &SequenceDurationMismatch,
     &StaticTrackComponentDuration,
     &StaticTrackDmComponentDuration,
+    &PrimerPackNotFirst,
+    &PrefaceNotRoot,
+    &ContentStorageNotSingle,
+    &TrackSequenceMissing,
+    &ThisPartitionOffset,
+    &HeaderPreviousPartitionNotZero,
 ];

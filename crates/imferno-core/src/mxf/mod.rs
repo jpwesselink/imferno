@@ -567,6 +567,26 @@ mod tests {
         );
     }
 
+    /// An essence container batch whose element size is not that of a UL
+    /// is read as empty, so the header lists no essence container (ST 377-1
+    /// §7.1, NoEssenceContainers).
+    #[test]
+    fn a_batch_of_another_element_size_lists_no_essence_container() {
+        let batch = |size: u32| {
+            let mut stream = make_minimal_mxf_stream(OP1A);
+            stream.truncate(16 + 1 + 80);
+            stream[16] = 104;
+            stream.extend_from_slice(&1u32.to_be_bytes());
+            stream.extend_from_slice(&size.to_be_bytes());
+            stream.extend_from_slice(&[
+                0x06, 0x0E, 0x2B, 0x34, 4, 1, 1, 0x0D, 0x0D, 1, 3, 1, 2, 0x0C, 1, 0,
+            ]);
+            parse_mxf_header_info_from_reader(&mut Cursor::new(stream)).unwrap()
+        };
+        assert_eq!(batch(16).essence_containers.len(), 1);
+        assert!(batch(15).essence_containers.is_empty());
+    }
+
     /// Real MXF files from the test corpus parse without error.
     #[test]
     #[ignore = "requires test-data MXF files (large)"]

@@ -5,9 +5,16 @@
 //!   in the file package and in the material package.
 //! - **§5.1.7** / §5.1.1 item 3: picture essence is frame wrapped.
 //! - **§5.1.1 item 13**: the primary package is the top-level file package.
-//! - **§5.3** header metadata constraints: BodySID and IndexSID of the
-//!   Essence Container Data, the edit rate of the essence track, the
-//!   Multiple Descriptor, Network and Text Locators.
+//! - **§5.3** header metadata constraints: one material package and one
+//!   top-level file package in the Content Storage, one Essence Container
+//!   Data entry with BodySID and IndexSID, a material package compliant
+//!   with OP1a (one Source Clip as long as the file package, ST 377-1
+//!   §8.3.1), the edit rate of the essence tracks, the essence descriptor,
+//!   the Multiple Descriptor, Network and Text Locators.
+//! - **§5.2.2**: one essence container label in the Preface.
+//!
+//! [`check_header_sets`] applies ST 377-1 §9.1, §9.5.1, Annex A.2 and
+//! Annex B.6 to the local sets of the header metadata.
 //!
 //! In RegXML (AAF names) BodySID is `EssenceStreamID`, IndexSID
 //! `IndexStreamID`, a track's data definition the `ComponentDataDefinition`
@@ -23,6 +30,7 @@ use smpte_mxf::{is_fill_item, PartitionPack, PrimerPack};
 use smpte_types::Auid;
 
 use crate::catalogue::st2067_5::{self, St2067_5Edition};
+use crate::catalogue::st377_1::{self, St377_1Edition};
 use crate::diagnostics::rule::Rule;
 use crate::diagnostics::{Location, ValidationIssue};
 use crate::mxf::bounds::{batch_fits, check_footer_seek, is_primer_key, primer_fits};
@@ -62,6 +70,11 @@ struct Track {
     edit_rate: Option<String>,
     /// Duration of the Sequence on the track.
     duration: Option<String>,
+    /// Source Clips in the Sequence on the track (or the Source Clip that
+    /// is the track segment itself).
+    clips: usize,
+    /// Duration of the first of those Source Clips.
+    clip_duration: Option<String>,
 }
 
 impl Track {
@@ -95,6 +108,8 @@ struct Package {
 struct EssenceData {
     body_sid: Option<String>,
     index_sid: Option<String>,
+    /// Linked Package UID.
+    linked: Option<String>,
 }
 
 /// What the walk found in the header metadata.
@@ -122,6 +137,8 @@ pub struct HeaderFacts {
     /// The essence container labels: the Preface EssenceContainers and
     /// the Essence Container of every descriptor.
     labels: Vec<String>,
+    /// The Preface EssenceContainers alone.
+    preface_labels: Vec<String>,
     /// Static Tracks found.
     static_tracks: usize,
     /// An ISXD Data Essence Descriptor is present.
@@ -191,6 +208,16 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                 });
             }
             "EssenceData" => *essence_data = Some(EssenceData::default()),
+            "SourceClip"
+                if parent == "TrackSegment"
+                    || (parent == "ComponentObjects"
+                        && up(stack, 1) == "Sequence"
+                        && up(stack, 2) == "TrackSegment") =>
+            {
+                if let Some(t) = track.as_mut() {
+                    t.clips += 1;
+                }
+            }
             "MultipleDescriptor" => out.multiple_descriptor = true,
             "VBIDataDescriptor" => out.vbi = true,
             "ANCDataDescriptor" => out.anc = true,
@@ -282,6 +309,12 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                             if parent == "Sequence" && up(&stack, 1) == "TrackSegment" {
                                 t.duration = Some(value.clone());
                             }
+                            let in_track_sequence = up(&stack, 1) == "TrackSegment"
+                                || (up(&stack, 1) == "ComponentObjects"
+                                    && up(&stack, 3) == "TrackSegment");
+                            if parent == "SourceClip" && in_track_sequence {
+                                t.clip_duration.get_or_insert_with(|| value.clone());
+                            }
                             if t.timeline && value == "-1" {
                                 out.unknown_durations.push(parent.to_string());
                             }
@@ -292,6 +325,7 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                         out.linked_generations.push((parent.to_string(), value));
                     }
                     "AUID" if parent == "EssenceContainers" && up(&stack, 1) == "Preface" => {
+                        out.preface_labels.push(value.clone());
                         out.labels.push(value);
                     }
                     "AUID" if parent == "DescriptiveSchemes" && up(&stack, 1) == "Preface" => {
@@ -326,6 +360,11 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                         }
                     }
                     "ContainerFormat" => out.labels.push(value),
+                    "LinkedPackageID" if parent == "EssenceData" => {
+                        if let Some(d) = essence_data.as_mut() {
+                            d.linked = Some(value);
+                        }
+                    }
                     "EssenceStreamID" | "IndexStreamID" if parent == "EssenceData" => {
                         if let Some(d) = essence_data.as_mut() {
                             if name == "EssenceStreamID" {
@@ -358,6 +397,39 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
         }
     }
     out
+}
+
+/// Two package IDs (UMID URNs) name the same package.
+fn same_id(a: &str, b: &str) -> bool {
+    a.trim().eq_ignore_ascii_case(b.trim())
+}
+
+/// The zero UMID a Source Clip uses for "no source".
+fn is_zero_umid(id: &str) -> bool {
+    let hex = id.trim().trim_start_matches("urn:smpte:umid:");
+    !hex.is_empty() && hex.chars().all(|c| c == '0' || c == '.')
+}
+
+/// The Generic Container multiple-wrappings label
+/// (060e2b34.0401010x.0d010301.027f01xx), which names no essence container
+/// of its own.
+fn is_multiple_wrappings(label: &str) -> bool {
+    crate::mxf::audio_mca::parse_ul_bytes(label).is_some_and(|ul| {
+        ul[..4] == [0x06, 0x0e, 0x2b, 0x34] && ul[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x7f]
+    })
+}
+
+/// A Duration that is a count of edit units (not -1, absent or malformed).
+fn count(s: Option<&str>) -> Option<i128> {
+    s.and_then(|v| v.trim().parse::<i128>().ok())
+        .filter(|v| *v >= 0)
+}
+
+/// An edit rate `n/d` with `n` above zero, reduced.
+fn positive_rate(s: Option<&str>) -> Option<(i128, i128)> {
+    s.and_then(rational)
+        .filter(|(n, _)| *n > 0)
+        .map(|(n, d)| (i128::from(n), i128::from(d)))
 }
 
 /// A rational `n/d` reduced, for comparing edit rates.
@@ -506,6 +578,10 @@ pub struct RawSets {
     pub without_generation: Vec<String>,
     /// Items and sets in DMS-1 frameworks that ST 380 does not define.
     pub dms1_extensions: Vec<String>,
+    /// Material Package sets.
+    pub material_packages: usize,
+    /// Essence Container Data sets.
+    pub essence_data_sets: usize,
 }
 
 /// Most local sets read from one header metadata.
@@ -584,8 +660,17 @@ const INSTANCE_UID: [u8; 16] = [
 
 /// The Identification set: 060e2b34.02530101.0d010101.01013000.
 fn is_identification(key: &[u8; 16]) -> bool {
+    is_structural(key, 0x30)
+}
+
+/// A structural metadata set of ST 377-1: 060e2b34.02xx01xx.0d010101.0101`kind`00
+/// (Preface 2Fh, Content Storage 18h, Essence Container Data 23h, Material
+/// Package 36h, Identification 30h, the tracks 39h to 3Bh).
+pub(crate) fn is_structural(key: &[u8; 16], kind: u8) -> bool {
     key[..4] == [0x06, 0x0e, 0x2b, 0x34]
-        && key[8..16] == [0x0d, 0x01, 0x01, 0x01, 0x01, 0x01, 0x30, 0x00]
+        && key[8..14] == [0x0d, 0x01, 0x01, 0x01, 0x01, 0x01]
+        && key[14] == kind
+        && key[15] == 0x00
 }
 
 /// The local sets of the header metadata of the partition `r` is at.
@@ -600,9 +685,12 @@ fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
     if pp.header_byte_count == 0 {
         return None;
     }
-    let start = klv.position();
+    // HeaderByteCount counts from the first byte of the Primer Pack key
+    // (ST 377-1 §7.1), not from a KLV Fill item before it.
+    let mut start = klv.position();
     let mut primer = None;
     for _ in 0..32 {
+        start = klv.position();
         let t = klv.read_triplet().ok()??;
         if is_fill_item(&t) {
             continue;
@@ -660,6 +748,153 @@ pub fn raw_sets<R: Read + Seek>(r: &mut R) -> Option<RawSets> {
     Some(raw_sets_of(dict, &sets))
 }
 
+/// The Content Storage item of the Preface: 060e2b34.0101010x.06010104.02010000.
+const CONTENT_STORAGE_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x06, 0x01, 0x01, 0x04, 0x02, 0x01, 0x00, 0x00,
+];
+/// The Sequence item of a Track: 060e2b34.0101010x.06010104.02040000.
+const SEQUENCE_ITEM: [u8; 16] = [
+    0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x00, 0x06, 0x01, 0x01, 0x04, 0x02, 0x04, 0x00, 0x00,
+];
+
+/// Whether the header metadata of the partition `r` is at starts with the
+/// Primer Pack, after at most one KLV Fill item (ST 377-1 §9.1). `None`
+/// when the partition has no header metadata or cannot be read.
+fn primer_first<R: Read + Seek>(r: &mut R) -> Option<bool> {
+    let mut klv = KlvStream::new(&mut *r).with_max_value_len(MAX_SET_LEN);
+    let t = klv.read_triplet().ok()??;
+    if !batch_fits(&t.value) {
+        return None;
+    }
+    let pp = PartitionPack::from_triplet(&t).ok()??;
+    if pp.header_byte_count == 0 {
+        return None;
+    }
+    // Any version byte of the KLV Fill key (`is_fill_item` compares it).
+    let fill = |t: &smpte_klv::MemoryTriplet| {
+        auid_bytes(&t.key).is_some_and(|k| crate::mxf::partitions::is_fill_key(&k))
+    };
+    let mut t = klv.read_triplet().ok()??;
+    if fill(&t) {
+        t = klv.read_triplet().ok()??;
+    }
+    Some(auid_bytes(&t.key).is_some_and(|k| is_primer_key(&k)))
+}
+
+/// ST 377-1 §9.1, §9.5.1, Annex A.2 and Annex B.6 on the local sets of the
+/// header metadata of the header partition and, when it has some, the
+/// footer partition: the Primer Pack comes first, then the Preface, the
+/// only one; one Content Storage set, referenced by the Preface; every
+/// Track carries its Sequence.
+pub fn check_header_sets<R: Read + Seek>(
+    r: &mut R,
+    path: &Path,
+    ed: St377_1Edition,
+) -> Vec<ValidationIssue> {
+    let mut primer = Vec::new();
+    let mut preface = Vec::new();
+    let mut storage = Vec::new();
+    let mut tracks = Vec::new();
+    for which in ["header", "footer"] {
+        let at = if which == "header" {
+            r.seek(SeekFrom::Start(0))
+                .ok()
+                .and_then(|_| smpte_mxf::seek_header_partition(r).ok())
+        } else {
+            check_footer_seek(r)
+                .ok()
+                .and_then(|_| smpte_mxf::seek_footer_partition(r).ok())
+        };
+        let Some(at) = at else { continue };
+        if r.seek(SeekFrom::Start(at)).is_err() {
+            continue;
+        }
+        match primer_first(r) {
+            None => continue,
+            Some(false) => primer.push(format!("{which} partition")),
+            Some(true) => {}
+        }
+        if r.seek(SeekFrom::Start(at)).is_err() {
+            continue;
+        }
+        let Some(sets) = local_sets(r) else { continue };
+        let keys: Vec<[u8; 16]> = sets.iter().filter_map(|s| auid_bytes(&s.key)).collect();
+        let count = |kind: u8| keys.iter().filter(|k| is_structural(k, kind)).count();
+        let has = |set: &LocalSet, item: &[u8; 16]| {
+            set.items
+                .iter()
+                .any(|i| auid_bytes(&i.key).is_some_and(|k| unversioned(&k) == *item))
+        };
+        let prefaces = count(0x2f);
+        let first = keys.first().map_or_else(|| "none".to_string(), ul_text);
+        if !keys.first().is_some_and(|k| is_structural(k, 0x2f)) || prefaces != 1 {
+            preface.push(format!(
+                "{which} partition: first set after the Primer Pack {first}, {prefaces} Preface set(s)"
+            ));
+        }
+        let storages = count(0x18);
+        let referenced = sets.iter().any(|s| {
+            auid_bytes(&s.key).is_some_and(|k| is_structural(&k, 0x2f))
+                && has(s, &CONTENT_STORAGE_ITEM)
+        });
+        if prefaces > 0 && (storages != 1 || !referenced) {
+            storage.push(format!(
+                "{which} partition: {storages} Content Storage set(s), Preface Content Storage item {}",
+                if referenced { "present" } else { "absent" }
+            ));
+        }
+        let bare = sets
+            .iter()
+            .filter(|s| {
+                auid_bytes(&s.key)
+                    .is_some_and(|k| [0x39, 0x3a, 0x3b].iter().any(|t| is_structural(&k, *t)))
+                    && !has(s, &SEQUENCE_ITEM)
+            })
+            .count();
+        if bare > 0 {
+            tracks.push(format!(
+                "{which} partition: {bare} Track set(s) without a Sequence"
+            ));
+        }
+    }
+    let mut issues = Vec::new();
+    let mut add = |rule: &'static Rule<St377_1Edition>, message: &str, found: Vec<String>| {
+        if found.is_empty() {
+            return;
+        }
+        issues.push(
+            ValidationIssue::from_rule(rule, ed, message)
+                .with_detail(format!(
+                    "MXF file at {}: {}",
+                    path.display(),
+                    found.join("; ")
+                ))
+                .with_location(Location::new().with_file(path.to_path_buf())),
+        );
+    };
+    add(
+        &st377_1::PrimerPackNotFirst,
+        "The header metadata of this MXF file does not start with the Primer Pack.",
+        primer,
+    );
+    add(
+        &st377_1::PrefaceNotRoot,
+        "The header metadata of this MXF file does not have one Preface, first after the Primer Pack.",
+        preface,
+    );
+    add(
+        &st377_1::ContentStorageNotSingle,
+        "The header metadata of this MXF file does not have one Content Storage, referenced by the Preface.",
+        storage,
+    );
+    add(
+        &st377_1::TrackSequenceMissing,
+        "A track in the header metadata of this MXF file has no Sequence.",
+        tracks,
+    );
+    issues
+}
+
 fn raw_sets_of(dict: &MetaDictionary, sets: &[LocalSet]) -> RawSets {
     let mut out = RawSets::default();
     let name = |key: &[u8; 16]| {
@@ -678,6 +913,8 @@ fn raw_sets_of(dict: &MetaDictionary, sets: &[LocalSet]) -> RawSets {
         let Some(key) = auid_bytes(&set.key) else {
             continue;
         };
+        out.material_packages += usize::from(is_structural(&key, 0x36));
+        out.essence_data_sets += usize::from(is_structural(&key, 0x23));
         let has_generation = set
             .items
             .iter()
@@ -750,22 +987,178 @@ fn check(
         );
     };
     let file_package: Option<&Package> = facts.top_level().next();
-
-    // §5.1.3 and the §5.3 Material Package constraint.
     let material = facts.packages.iter().find(|p| p.material);
+
+    // §5.3 Content Storage: 1 material package, 1 top-level file package.
+    let materials = facts
+        .packages
+        .iter()
+        .filter(|p| p.material)
+        .count()
+        .max(raw.map_or(0, |r| r.material_packages));
+    let mut referenced: Vec<String> = facts
+        .referenced
+        .iter()
+        .map(|r| r.trim().to_ascii_lowercase())
+        .filter(|r| !is_zero_umid(r))
+        .collect();
+    referenced.sort();
+    referenced.dedup();
+    let absent: Vec<&str> = referenced
+        .iter()
+        .filter(|r| {
+            !facts
+                .packages
+                .iter()
+                .any(|p| !p.material && p.id.as_deref().is_some_and(|id| same_id(id, r)))
+        })
+        .map(String::as_str)
+        .collect();
+    if materials != 1 || referenced.len() != 1 || !absent.is_empty() {
+        add(
+            &st2067_5::ContentStoragePackages,
+            "This MXF file does not hold one material package playing one file package of the file."
+                .into(),
+            format!(
+                "{materials} material package(s); the material package Source Clips reference {} package(s){}{}",
+                referenced.len(),
+                if referenced.is_empty() {
+                    String::new()
+                } else {
+                    format!(" ({})", referenced.join(", "))
+                },
+                if absent.is_empty() {
+                    String::new()
+                } else {
+                    format!("; not a Source Package of the Content Storage: {}", absent.join(", "))
+                }
+            ),
+        );
+    }
+
+    // §5.3 Essence Container Data: one entry, for the top-level file package.
+    let essence_sets = raw.map_or(facts.essence_data.len(), |r| r.essence_data_sets);
+    let linked_elsewhere = match (facts.essence_data.as_slice(), file_package) {
+        ([d], Some(fp)) if referenced.len() == 1 => {
+            let fp_id = fp.id.as_deref().unwrap_or("");
+            (!d.linked.as_deref().is_some_and(|l| same_id(l, fp_id)))
+                .then(|| d.linked.clone().unwrap_or_else(|| "absent".into()))
+        }
+        _ => None,
+    };
+    if facts.essence_data.len() != 1 || essence_sets != 1 || linked_elsewhere.is_some() {
+        add(
+            &st2067_5::EssenceContainerDataNotSingle,
+            "This MXF file does not have one Essence Container Data entry for its file package."
+                .into(),
+            match &linked_elsewhere {
+                Some(linked) => format!(
+                    "the Essence Container Data Linked Package UID is {linked}; the top-level file package is {}",
+                    file_package.and_then(|p| p.id.as_deref()).unwrap_or("")
+                ),
+                None => format!(
+                    "the Content Storage references {} Essence Container Data set(s); the header metadata holds {essence_sets}",
+                    facts.essence_data.len()
+                ),
+            },
+        );
+    }
+
+    // §5.1.1, §5.1.3 and the §5.3 Material Package constraint.
     for (which, p) in [
         ("material package", material),
         ("file package", file_package),
     ] {
         let Some(p) = p else { continue };
         let n = p.tracks.iter().filter(|t| t.is_essence()).count();
-        if n > 1 {
+        if n != 1 {
             add(
                 &st2067_5::EssenceTrackNotSingle,
-                format!("The {which} of this MXF file has {n} essence tracks; IMF allows one."),
+                format!("The {which} of this MXF file has {n} essence tracks; IMF requires one."),
                 format!("the {which} has {n} timeline tracks with a picture, sound or data data definition"),
             );
         }
+    }
+
+    // §5.3 Material Package: compliant with OP1a, a single item (ST 377-1
+    // §8.3.1): one Source Clip, as long as the top-level file package.
+    if let Some(mp) = material {
+        let fp_track = file_package.and_then(|p| p.tracks.iter().find(|t| t.is_essence()));
+        for t in mp.tracks.iter().filter(|t| t.is_essence()) {
+            if t.clips != 1 {
+                add(
+                    &st2067_5::MaterialPackageSourceClipNotSingle,
+                    format!(
+                        "The material package essence track of this MXF file has {} Source Clips; OP1a allows one.",
+                        t.clips
+                    ),
+                    format!(
+                        "material package essence track Sequence with {} Source Clip(s)",
+                        t.clips
+                    ),
+                );
+                continue;
+            }
+            let Some(fp_track) = fp_track else { continue };
+            if let (Some(d1), Some((n1, e1)), Some(d2), Some((n2, e2))) = (
+                count(t.clip_duration.as_deref()),
+                positive_rate(t.edit_rate.as_deref()),
+                count(fp_track.duration.as_deref()),
+                positive_rate(fp_track.edit_rate.as_deref()),
+            ) {
+                // Durations as time: d1·e1/n1 and d2·e2/n2, scaled by n1·n2;
+                // one material package edit unit is e1·n2 on that scale.
+                if (d1 * e1 * n2 - d2 * e2 * n1).abs() >= e1 * n2 {
+                    add(
+                        &st2067_5::MaterialPackageDurationMismatch,
+                        "The material package of this MXF file does not last as long as its file package."
+                            .into(),
+                        format!(
+                            "material package Source Clip Duration {d1} at {}; top-level file package essence Sequence Duration {d2} at {}",
+                            t.edit_rate.as_deref().unwrap_or(""),
+                            fp_track.edit_rate.as_deref().unwrap_or("")
+                        ),
+                    );
+                }
+            }
+        }
+    }
+
+    // §5.3 Source Package: a single essence descriptor.
+    if let Some(fp) = file_package.filter(|p| p.descriptor.is_none()) {
+        add(
+            &st2067_5::EssenceDescriptorMissing,
+            "The file package of this MXF file has no essence descriptor.".into(),
+            format!(
+                "top-level file package {} has no Descriptor",
+                fp.id.as_deref().unwrap_or("")
+            ),
+        );
+    }
+
+    // §5.2.2: one essence container label, in the Preface too.
+    let preface_labels: Vec<&str> = facts
+        .preface_labels
+        .iter()
+        .map(String::as_str)
+        .filter(|l| !is_multiple_wrappings(l))
+        .collect();
+    if preface_labels.len() != 1 {
+        add(
+            &st2067_5::EssenceContainerLabelNotSingle,
+            format!(
+                "The Preface of this MXF file lists {} essence container labels; IMF requires one.",
+                preface_labels.len()
+            ),
+            format!(
+                "Preface EssenceContainers: {}",
+                if preface_labels.is_empty() {
+                    "empty or absent".to_string()
+                } else {
+                    preface_labels.join(", ")
+                }
+            ),
+        );
     }
 
     // §5.1.1 item 13.
@@ -790,9 +1183,20 @@ fn check(
     if let Some(p) = file_package {
         let container = p.descriptor.as_ref().and_then(|d| d.container.as_deref());
         let wrap = container.and_then(wrapping);
-        for t in p.tracks.iter().filter(|t| t.is_essence()) {
+        let tracks = p
+            .tracks
+            .iter()
+            .filter(|t| t.is_essence())
+            .map(|t| ("file", t))
+            .chain(
+                material
+                    .into_iter()
+                    .flat_map(|m| m.tracks.iter().filter(|t| t.is_essence()))
+                    .map(|t| ("material", t)),
+            );
+        for (which, t) in tracks {
             // §5.1.7.
-            if t.kind() == Kind::Picture && wrap == Some(Wrapping::Clip) {
+            if which == "file" && t.kind() == Kind::Picture && wrap == Some(Wrapping::Clip) {
                 add(
                     &st2067_5::PictureNotFrameWrapped,
                     "The picture essence of this MXF file is clip wrapped; IMF requires frame wrapping.".into(),
@@ -819,10 +1223,10 @@ fn check(
                         add(
                             &st2067_5::TrackEditRate,
                             format!(
-                                "The essence track of this MXF file has edit rate {rate}, not the {} {expected}.",
+                                "The {which} package essence track of this MXF file has edit rate {rate}, not the {} {expected}.",
                                 what.to_lowercase()
                             ),
-                            format!("file package essence track EditRate {rate}; descriptor {what} {expected}"),
+                            format!("{which} package essence track EditRate {rate}; descriptor {what} {expected}"),
                         );
                     }
                 }
@@ -1124,6 +1528,18 @@ mod tests {
         )
     }
 
+    const RGBA_FRAME: &str = "urn:smpte:ul:060e2b34.0401010d.0d010301.02190100";
+
+    /// An Essence Container Data set with IndexSID `index`, BodySID `body`
+    /// linked to the package `linked`.
+    fn essence_data(index: &str, body: &str, linked: &str) -> String {
+        format!(
+            "<r0:EssenceData><r1:LinkedPackageID>{linked}</r1:LinkedPackageID>\
+             <r1:IndexStreamID>{index}</r1:IndexStreamID>\
+             <r1:EssenceStreamID>{body}</r1:EssenceStreamID></r0:EssenceData>"
+        )
+    }
+
     struct Doc {
         primary: String,
         /// Preface items after PrimaryPackage.
@@ -1132,6 +1548,10 @@ mod tests {
         fp_tracks: String,
         descriptor: String,
         essence_data: String,
+        /// The Preface EssenceContainers labels.
+        labels: Vec<String>,
+        /// Packages after the material and file package.
+        more_packages: String,
     }
 
     impl Default for Doc {
@@ -1145,26 +1565,33 @@ mod tests {
                     <r1:ContainerFormat>urn:smpte:ul:060e2b34.0401010d.0d010301.02190100</r1:ContainerFormat>\
                     </r0:RGBADescriptor>"
                     .into(),
-                essence_data: "<r0:EssenceData><r1:IndexStreamID>129</r1:IndexStreamID>\
-                    <r1:EssenceStreamID>1</r1:EssenceStreamID></r0:EssenceData>"
-                    .into(),
+                essence_data: essence_data("129", "1", FP),
+                labels: vec![RGBA_FRAME.into()],
+                more_packages: String::new(),
             }
         }
     }
 
     impl Doc {
         fn xml(&self) -> String {
+            let labels: String = self
+                .labels
+                .iter()
+                .map(|l| format!("<r2:AUID>{l}</r2:AUID>"))
+                .collect();
             format!(
-                "<r0:Preface><r1:PrimaryPackage>{}</r1:PrimaryPackage>{}<r1:ContentStorageObject><r0:ContentStorage>\
+                "<r0:Preface><r1:PrimaryPackage>{}</r1:PrimaryPackage>{}\
+                 <r1:EssenceContainers>{labels}</r1:EssenceContainers><r1:ContentStorageObject><r0:ContentStorage>\
                  <r1:Packages><r0:MaterialPackage><r1:PackageID>{MP}</r1:PackageID><r1:PackageTracks>{}</r1:PackageTracks></r0:MaterialPackage>\
                  <r0:SourcePackage><r1:PackageID>{FP}</r1:PackageID><r1:PackageTracks>{}</r1:PackageTracks>\
-                 <r1:EssenceDescription>{}</r1:EssenceDescription></r0:SourcePackage></r1:Packages>\
+                 <r1:EssenceDescription>{}</r1:EssenceDescription></r0:SourcePackage>{}</r1:Packages>\
                  <r1:EssenceDataObjects>{}</r1:EssenceDataObjects></r0:ContentStorage></r1:ContentStorageObject></r0:Preface>",
                 self.primary,
                 self.preface,
                 self.mp_tracks,
                 self.fp_tracks,
                 self.descriptor,
+                self.more_packages,
                 self.essence_data
             )
         }
@@ -1265,8 +1692,16 @@ mod tests {
         out
     }
 
+    /// The sets these tests build model part of the header metadata only:
+    /// the material package and the Essence Container Data are those of
+    /// the default [`Doc`].
     fn raw_codes(raw: &RawSets, ed: St2067_5Edition) -> Vec<String> {
-        check_header_metadata(&Doc::default().xml(), Some(raw), Path::new("a.mxf"), ed)
+        let raw = RawSets {
+            material_packages: raw.material_packages.max(1),
+            essence_data_sets: raw.essence_data_sets.max(1),
+            ..raw.clone()
+        };
+        check_header_metadata(&Doc::default().xml(), Some(&raw), Path::new("a.mxf"), ed)
             .into_iter()
             .map(|i| i.code)
             .collect()
@@ -1447,7 +1882,485 @@ mod tests {
         }
         };
         assert_eq!(audio("48000/1").codes(), Vec::<String>::new());
-        assert_eq!(audio("24/1").codes(), ["ST2067-5:2020:5.3/TrackEditRate"]);
+        // Both the file package and the material package track.
+        assert_eq!(
+            audio("24/1").codes(),
+            [
+                "ST2067-5:2020:5.3/TrackEditRate",
+                "ST2067-5:2020:5.3/TrackEditRate"
+            ]
+        );
+    }
+
+    /// §5.3 Track (Timeline): the material package essence track too,
+    /// including an edit rate of zero.
+    #[test]
+    fn material_package_edit_rates_follow_the_essence() {
+        let d = Doc {
+            mp_tracks: track(TIMECODE, "24/1") + &track(PICTURE, "0/1"),
+            ..Doc::default()
+        };
+        let issues = check_header_metadata(&d.xml(), None, Path::new("a.mxf"), ED);
+        assert_eq!(
+            issues.iter().map(|i| i.code.as_str()).collect::<Vec<_>>(),
+            ["ST2067-5:2020:5.3/TrackEditRate"]
+        );
+        assert!(issues[0].message.contains("material package"));
+        assert_eq!(
+            d.codes_of(St2067_5Edition::V2013),
+            ["ST2067-5:2013:5.3/TrackEditRate"]
+        );
+        // At 25/1 the 24 edit units also last less than the file package.
+        let d = Doc {
+            mp_tracks: track(TIMECODE, "24/1") + &track(PICTURE, "25/1"),
+            ..Doc::default()
+        };
+        assert!(has(&d, "/TrackEditRate"));
+        let d = Doc {
+            fp_tracks: track(TIMECODE, "24/1") + &track(PICTURE, "0/1"),
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), ["ST2067-5:2020:5.3/TrackEditRate"]);
+    }
+
+    /// A picture track whose Sequence references `id` with `clips` Source
+    /// Clips of `length` each.
+    fn track_to(def: &str, rate: &str, id: &str, clips: usize, length: &str) -> String {
+        let clip = format!(
+            "<r0:SourceClip><r1:ComponentDataDefinition>{def}</r1:ComponentDataDefinition>\
+             <r1:ComponentLength>{length}</r1:ComponentLength>\
+             <r1:SourcePackageID>{id}</r1:SourcePackageID></r0:SourceClip>"
+        );
+        format!(
+            "<r0:TimelineTrack><r1:TrackID>2</r1:TrackID><r1:TrackSegment><r0:Sequence>\
+             <r1:ComponentDataDefinition>{def}</r1:ComponentDataDefinition>\
+             <r1:ComponentLength>{length}</r1:ComponentLength>\
+             <r1:ComponentObjects>{}</r1:ComponentObjects>\
+             </r0:Sequence></r1:TrackSegment><r1:EditRate>{rate}</r1:EditRate></r0:TimelineTrack>",
+            clip.repeat(clips)
+        )
+    }
+
+    const OTHER: &str =
+        "urn:smpte:umid:060a2b34.01010105.01010f20.13000000.11111111.22224333.84444555.55555555";
+
+    /// A second file package, of the same essence.
+    fn other_package() -> String {
+        format!(
+            "<r0:SourcePackage><r1:PackageID>{OTHER}</r1:PackageID><r1:PackageTracks>{}</r1:PackageTracks>\
+             <r1:EssenceDescription><r0:RGBADescriptor><r1:SampleRate>24/1</r1:SampleRate>\
+             <r1:ContainerFormat>{RGBA_FRAME}</r1:ContainerFormat></r0:RGBADescriptor>\
+             </r1:EssenceDescription></r0:SourcePackage>",
+            track(PICTURE, "24/1")
+        )
+    }
+
+    fn has(d: &Doc, rule: &str) -> bool {
+        d.codes().iter().any(|c| c.ends_with(rule))
+    }
+
+    /// §5.3 Content Storage: 1 material package and 1 top-level file
+    /// package. Both editions.
+    #[test]
+    fn content_storage_holds_one_material_and_one_file_package() {
+        const CODE: &str = "ST2067-5:2020:5.3/ContentStoragePackages";
+        // A second material package.
+        let d = Doc {
+            more_packages: format!(
+                "<r0:MaterialPackage><r1:PackageID>{OTHER}</r1:PackageID>\
+                 <r1:PackageTracks>{}</r1:PackageTracks></r0:MaterialPackage>",
+                track(PICTURE, "24/1")
+            ),
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), [CODE]);
+        // A Material Package set the Content Storage does not reference.
+        let raw = RawSets {
+            material_packages: 2,
+            essence_data_sets: 1,
+            ..RawSets::default()
+        };
+        let issues =
+            check_header_metadata(&Doc::default().xml(), Some(&raw), Path::new("a.mxf"), ED);
+        assert_eq!(
+            issues.iter().map(|i| i.code.as_str()).collect::<Vec<_>>(),
+            [CODE]
+        );
+        // Material package tracks playing two file packages.
+        let d = Doc {
+            mp_tracks: track(PICTURE, "24/1") + &track_to(SOUND, "24/1", OTHER, 1, "24"),
+            more_packages: other_package(),
+            ..Doc::default()
+        };
+        assert!(has(&d, "/ContentStoragePackages"), "{:?}", d.codes());
+        // A Source Clip naming a package the file does not hold.
+        let d = Doc {
+            mp_tracks: track(TIMECODE, "24/1") + &track_to(PICTURE, "24/1", OTHER, 1, "24"),
+            ..Doc::default()
+        };
+        assert!(has(&d, "/ContentStoragePackages"), "{:?}", d.codes());
+        // No Source Clip, so no top-level file package.
+        let d = Doc {
+            mp_tracks: track_to(PICTURE, "24/1", FP, 0, "24"),
+            ..Doc::default()
+        };
+        assert!(has(&d, "/ContentStoragePackages"), "{:?}", d.codes());
+        let d = Doc {
+            more_packages: format!(
+                "<r0:MaterialPackage><r1:PackageID>{OTHER}</r1:PackageID></r0:MaterialPackage>"
+            ),
+            ..Doc::default()
+        };
+        assert_eq!(
+            d.codes_of(St2067_5Edition::V2013),
+            ["ST2067-5:2013:5.3/ContentStoragePackages"]
+        );
+    }
+
+    /// §5.3 Essence Container Data: one entry, linked to the top-level file
+    /// package. Both editions.
+    #[test]
+    fn one_essence_container_data_for_the_file_package() {
+        const CODE: &str = "ST2067-5:2020:5.3/EssenceContainerDataNotSingle";
+        let two = Doc {
+            essence_data: essence_data("129", "1", FP) + &essence_data("130", "2", FP),
+            ..Doc::default()
+        };
+        assert_eq!(two.codes(), [CODE]);
+        let none = Doc {
+            essence_data: String::new(),
+            ..Doc::default()
+        };
+        assert_eq!(none.codes(), [CODE]);
+        // Linked to another package than the one the material package plays.
+        let elsewhere = Doc {
+            essence_data: essence_data("129", "1", OTHER),
+            ..Doc::default()
+        };
+        assert_eq!(elsewhere.codes(), [CODE]);
+        // An Essence Container Data set the Content Storage does not reference.
+        let raw = RawSets {
+            material_packages: 1,
+            essence_data_sets: 2,
+            ..RawSets::default()
+        };
+        let issues =
+            check_header_metadata(&Doc::default().xml(), Some(&raw), Path::new("a.mxf"), ED);
+        assert_eq!(
+            issues.iter().map(|i| i.code.as_str()).collect::<Vec<_>>(),
+            [CODE]
+        );
+        assert_eq!(
+            two.codes_of(St2067_5Edition::V2013),
+            ["ST2067-5:2013:5.3/EssenceContainerDataNotSingle"]
+        );
+    }
+
+    /// A local set: the kind byte of its key and its items as (tag, value).
+    type TestSet = (u8, Vec<(u16, Vec<u8>)>);
+
+    /// A header partition: partition pack, an optional KLV Fill item, an
+    /// optional Primer Pack giving the tags used, and the local sets as
+    /// (set kind byte, items as (tag, value)).
+    fn header_partition(fill: bool, primer: bool, sets: &[TestSet]) -> Vec<u8> {
+        let klv = |out: &mut Vec<u8>, key: [u8; 16], v: &[u8]| {
+            out.extend_from_slice(&key);
+            out.push(0x83);
+            out.extend_from_slice(&(v.len() as u32).to_be_bytes()[1..]);
+            out.extend_from_slice(v);
+        };
+        let tags: [(u16, &str); 3] = [
+            (0x3c0a, "060e2b34.01010101.01011502.00000000"),
+            (0x3b03, "060e2b34.01010102.06010104.02010000"),
+            (0x4803, "060e2b34.01010102.06010104.02040000"),
+        ];
+        let mut metadata = Vec::new();
+        if primer {
+            let mut v = Vec::new();
+            v.extend_from_slice(&(tags.len() as u32).to_be_bytes());
+            v.extend_from_slice(&18u32.to_be_bytes());
+            for (tag, item) in tags {
+                v.extend_from_slice(&tag.to_be_bytes());
+                v.extend_from_slice(&ul(item));
+            }
+            klv(&mut metadata, ul("060e2b34.02050101.0d010201.01050100"), &v);
+        }
+        for (kind, items) in sets {
+            let mut key = ul("060e2b34.02530101.0d010101.01010000");
+            key[14] = *kind;
+            let mut v = Vec::new();
+            for (tag, value) in items {
+                v.extend_from_slice(&tag.to_be_bytes());
+                v.extend_from_slice(&(value.len() as u16).to_be_bytes());
+                v.extend_from_slice(value);
+            }
+            klv(&mut metadata, key, &v);
+        }
+        let mut pack = vec![0u8; 88];
+        pack[0..4].copy_from_slice(&[0, 1, 0, 3]);
+        pack[32..40].copy_from_slice(&(metadata.len() as u64).to_be_bytes());
+        pack[64..80].copy_from_slice(&ul("060e2b34.04010101.0d010201.01010100"));
+        let mut f = Vec::new();
+        klv(&mut f, ul("060e2b34.02050101.0d010201.01020400"), &pack);
+        if fill {
+            klv(&mut f, ul("060e2b34.01010102.03010210.01000000"), &[0; 8]);
+        }
+        f.extend_from_slice(&metadata);
+        f
+    }
+
+    fn set_codes(f: Vec<u8>, ed: St377_1Edition) -> Vec<String> {
+        check_header_sets(&mut std::io::Cursor::new(f), Path::new("a.mxf"), ed)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    }
+
+    /// Preface (2Fh) with its Content Storage, the Content Storage (18h)
+    /// and a Timeline Track (3Bh) with its Sequence.
+    fn root_sets() -> Vec<TestSet> {
+        vec![
+            (0x2f, vec![(0x3c0a, vec![1; 16]), (0x3b03, vec![2; 16])]),
+            (0x18, vec![(0x3c0a, vec![2; 16])]),
+            (0x3b, vec![(0x3c0a, vec![3; 16]), (0x4803, vec![4; 16])]),
+        ]
+    }
+
+    #[test]
+    fn conformant_header_sets_pass() {
+        assert_eq!(
+            set_codes(
+                header_partition(false, true, &root_sets()),
+                St377_1Edition::V2019
+            ),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            set_codes(
+                header_partition(true, true, &root_sets()),
+                St377_1Edition::V2011
+            ),
+            Vec::<String>::new()
+        );
+    }
+
+    /// ST 377-1 §9.1: the header metadata starts with the Primer Pack.
+    /// Both editions.
+    #[test]
+    fn the_header_metadata_starts_with_the_primer_pack() {
+        // Two fill items before the primer.
+        let mut f = header_partition(true, false, &[]);
+        f.extend_from_slice(&header_partition(true, true, &root_sets())[20 + 88..]);
+        let hbc = (f.len() - 20 - 88) as u64;
+        f[20 + 32..20 + 40].copy_from_slice(&hbc.to_be_bytes());
+        for (ed, code) in [
+            (St377_1Edition::V2011, "ST377-1:2011:9.1/PrimerPackNotFirst"),
+            (St377_1Edition::V2019, "ST377-1:2019:9.1/PrimerPackNotFirst"),
+        ] {
+            assert_eq!(set_codes(f.clone(), ed), [code]);
+        }
+        // No primer at all.
+        let f = header_partition(false, false, &root_sets());
+        assert!(set_codes(f, St377_1Edition::V2019)
+            .contains(&"ST377-1:2019:9.1/PrimerPackNotFirst".to_string()));
+    }
+
+    /// ST 377-1 §9.5.1: the first set is the Preface, the only one. Both
+    /// editions.
+    #[test]
+    fn the_preface_is_the_first_and_only_root() {
+        let mut first_not_preface = root_sets();
+        first_not_preface.rotate_left(1);
+        let mut two = root_sets();
+        two.push(two[0].clone());
+        let none: Vec<_> = root_sets().into_iter().skip(1).collect();
+        for sets in [first_not_preface, two, none] {
+            for (ed, code) in [
+                (St377_1Edition::V2011, "ST377-1:2011:9.5.1/PrefaceNotRoot"),
+                (St377_1Edition::V2019, "ST377-1:2019:9.5.1/PrefaceNotRoot"),
+            ] {
+                assert_eq!(set_codes(header_partition(false, true, &sets), ed), [code]);
+            }
+        }
+    }
+
+    /// ST 377-1 Annex A.2 and §9.5.1: one Content Storage, referenced by
+    /// the Preface. Both editions.
+    #[test]
+    fn one_content_storage_referenced_by_the_preface() {
+        let mut two = root_sets();
+        two.push(two[1].clone());
+        let mut unreferenced = root_sets();
+        unreferenced[0].1.truncate(1);
+        let mut none = root_sets();
+        none.remove(1);
+        for sets in [two, unreferenced, none] {
+            for (ed, code) in [
+                (
+                    St377_1Edition::V2011,
+                    "ST377-1:2011:A.2/ContentStorageNotSingle",
+                ),
+                (
+                    St377_1Edition::V2019,
+                    "ST377-1:2019:A.2/ContentStorageNotSingle",
+                ),
+            ] {
+                assert_eq!(set_codes(header_partition(false, true, &sets), ed), [code]);
+            }
+        }
+    }
+
+    /// ST 377-1 Annex B.6: a Track carries its Sequence. Both editions.
+    #[test]
+    fn every_track_has_a_sequence() {
+        let mut sets = root_sets();
+        sets.push((0x3b, vec![(0x3c0a, vec![5; 16])]));
+        sets.push((0x3a, vec![(0x3c0a, vec![6; 16])]));
+        for (ed, code) in [
+            (
+                St377_1Edition::V2011,
+                "ST377-1:2011:B.6/TrackSequenceMissing",
+            ),
+            (
+                St377_1Edition::V2019,
+                "ST377-1:2019:B.6/TrackSequenceMissing",
+            ),
+        ] {
+            let issues = check_header_sets(
+                &mut std::io::Cursor::new(header_partition(false, true, &sets)),
+                Path::new("a.mxf"),
+                ed,
+            );
+            assert_eq!(
+                issues.iter().map(|i| i.code.as_str()).collect::<Vec<_>>(),
+                [code]
+            );
+            assert!(issues[0]
+                .detail
+                .as_deref()
+                .unwrap_or("")
+                .contains("2 Track set(s)"));
+        }
+    }
+
+    /// The local sets of the header metadata count the Material Package and
+    /// Essence Container Data sets.
+    #[test]
+    fn raw_sets_count_material_packages_and_essence_data() {
+        let dict = crate::mxf::metadata::dictionaries().unwrap();
+        let sets = [
+            set(ul("060e2b34.02530101.0d010101.01013600"), &[]),
+            set(ul("060e2b34.02530101.0d010101.01013600"), &[]),
+            set(ul("060e2b34.02530101.0d010101.01012300"), &[]),
+        ];
+        let raw = raw_sets_of(dict, &sets);
+        assert_eq!((raw.material_packages, raw.essence_data_sets), (2, 1));
+    }
+
+    /// §5.3 Material Package: OP1a, a single item: one Source Clip on the
+    /// essence track, as long as the top-level file package. Both editions.
+    #[test]
+    fn the_material_package_plays_the_file_package_once() {
+        let two_clips = Doc {
+            mp_tracks: track(TIMECODE, "24/1") + &track_to(PICTURE, "24/1", FP, 2, "12"),
+            ..Doc::default()
+        };
+        assert_eq!(
+            two_clips.codes(),
+            ["ST2067-5:2020:5.3/MaterialPackageSourceClipNotSingle"]
+        );
+        assert_eq!(
+            two_clips.codes_of(St2067_5Edition::V2013),
+            ["ST2067-5:2013:5.3/MaterialPackageSourceClipNotSingle"]
+        );
+        let shorter = Doc {
+            mp_tracks: track(TIMECODE, "24/1") + &track_of_length(PICTURE, "24/1", "22"),
+            ..Doc::default()
+        };
+        assert_eq!(
+            shorter.codes(),
+            ["ST2067-5:2020:5.3/MaterialPackageDurationMismatch"]
+        );
+        assert_eq!(
+            shorter.codes_of(St2067_5Edition::V2013),
+            ["ST2067-5:2013:5.3/MaterialPackageDurationMismatch"]
+        );
+        // The same time at another edit rate: 24 frames at 24/1 is
+        // 48 000 samples at 48000/1.
+        let audio = |mp_length: &str| {
+            Doc {
+            mp_tracks: track_of_length(SOUND, "24/1", mp_length),
+            fp_tracks: track_of_length(SOUND, "48000/1", "48000"),
+            descriptor: "<r0:WAVEPCMDescriptor><r1:SampleRate>48000/1</r1:SampleRate>\
+                <r1:ContainerFormat>urn:smpte:ul:060e2b34.04010101.0d010301.02060200</r1:ContainerFormat>\
+                <r1:AudioSampleRate>48000/1</r1:AudioSampleRate></r0:WAVEPCMDescriptor>"
+                .into(),
+            labels: vec!["urn:smpte:ul:060e2b34.04010101.0d010301.02060200".into()],
+            ..Doc::default()
+        }
+        };
+        assert!(!has(&audio("24"), "/MaterialPackageDurationMismatch"));
+        assert!(has(&audio("25"), "/MaterialPackageDurationMismatch"));
+    }
+
+    /// §5.3 Source Package: the top-level file package has an essence
+    /// descriptor. Both editions.
+    #[test]
+    fn the_file_package_has_an_essence_descriptor() {
+        let d = Doc {
+            descriptor: String::new(),
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), ["ST2067-5:2020:5.3/EssenceDescriptorMissing"]);
+        assert_eq!(
+            d.codes_of(St2067_5Edition::V2013),
+            ["ST2067-5:2013:5.3/EssenceDescriptorMissing"]
+        );
+    }
+
+    /// §5.1.1 and §5.1.3: a package without an essence track.
+    #[test]
+    fn a_package_without_an_essence_track_is_reported() {
+        let d = Doc {
+            fp_tracks: track(TIMECODE, "24/1"),
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), ["ST2067-5:2020:5.1.3/EssenceTrackNotSingle"]);
+        let d = Doc {
+            mp_tracks: track(TIMECODE, "24/1"),
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), ["ST2067-5:2020:5.1.3/EssenceTrackNotSingle"]);
+    }
+
+    /// §5.2.2: the Preface lists one essence container label too.
+    #[test]
+    fn the_preface_lists_one_essence_container_label() {
+        for labels in [
+            vec![],
+            vec![
+                RGBA_FRAME,
+                "urn:smpte:ul:060e2b34.04010101.0d010301.02060200",
+            ],
+        ] {
+            let d = Doc {
+                labels: labels.iter().map(|l| l.to_string()).collect(),
+                ..Doc::default()
+            };
+            assert_eq!(
+                d.codes(),
+                ["ST2067-5:2020:5.2.2/EssenceContainerLabelNotSingle"]
+            );
+        }
+        // The multiple-wrappings label is not counted.
+        let d = Doc {
+            labels: vec![
+                RGBA_FRAME.into(),
+                "urn:smpte:ul:060e2b34.04010103.0d010301.027f0100".into(),
+            ],
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), Vec::<String>::new());
     }
 
     /// §5.3: uncompressed PCM audio comes with a Wave Audio Essence
@@ -1477,9 +2390,7 @@ mod tests {
     #[test]
     fn body_and_index_sids_are_present_and_differ() {
         let d = Doc {
-            essence_data: "<r0:EssenceData><r1:IndexStreamID>1</r1:IndexStreamID>\
-                <r1:EssenceStreamID>1</r1:EssenceStreamID></r0:EssenceData>"
-                .into(),
+            essence_data: essence_data("1", "1", FP),
             ..Doc::default()
         };
         assert_eq!(
@@ -1487,8 +2398,10 @@ mod tests {
             ["ST2067-5:2020:5.3/EssenceContainerDataStreamIds"]
         );
         let d = Doc {
-            essence_data:
-                "<r0:EssenceData><r1:EssenceStreamID>1</r1:EssenceStreamID></r0:EssenceData>".into(),
+            essence_data: format!(
+                "<r0:EssenceData><r1:LinkedPackageID>{FP}</r1:LinkedPackageID>\
+                 <r1:EssenceStreamID>1</r1:EssenceStreamID></r0:EssenceData>"
+            ),
             ..Doc::default()
         };
         assert_eq!(

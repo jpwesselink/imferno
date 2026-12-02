@@ -50,7 +50,6 @@ ST2067-5:2013:5.1.5/PartitionMixedContent
 ST2067-5:2013:5.1.5/RandomIndexPackMissing
 ST2067-5:2013:5.1.6/IndexTablesNotDistributed
 ST2067-5:2013:5.1.7/PictureNotFrameWrapped
-ST2067-5:2013:5.2.2/EssenceContainerLabelNotSingle
 ST2067-5:2013:5.2.3/SystemItemPresent
 ST2067-5:2013:5.3/EssenceContainerDataStreamIds
 ST2067-5:2013:5.3/FooterNotClosedComplete
@@ -59,5 +58,4 @@ ST2067-5:2013:5.3/HeaderPartitionNotAtStart
 ST2067-5:2013:5.3/LocatorPresent
 ST2067-5:2013:5.3/MultipleDescriptorNotAllowed
 ST2067-5:2013:5.3/NotClosedComplete
-ST2067-5:2013:5.3/TrackEditRate
 ST2067-5:2013:5.3/WaveDescriptorMissing

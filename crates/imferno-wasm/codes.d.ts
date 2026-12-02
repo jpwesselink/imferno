@@ -18,6 +18,12 @@ export declare const codes: {
     readonly SequenceDurationMismatch: "ST377-1/SequenceDurationMismatch";
     readonly StaticTrackComponentDuration: "ST377-1/StaticTrackComponentDuration";
     readonly StaticTrackDmComponentDuration: "ST377-1/StaticTrackDmComponentDuration";
+    readonly PrimerPackNotFirst: "ST377-1/PrimerPackNotFirst";
+    readonly PrefaceNotRoot: "ST377-1/PrefaceNotRoot";
+    readonly ContentStorageNotSingle: "ST377-1/ContentStorageNotSingle";
+    readonly TrackSequenceMissing: "ST377-1/TrackSequenceMissing";
+    readonly ThisPartitionOffset: "ST377-1/ThisPartitionOffset";
+    readonly HeaderPreviousPartitionNotZero: "ST377-1/HeaderPreviousPartitionNotZero";
   };
   readonly ST377_4: {
     readonly MCALinkIDMissing: "ST377-4/MCALinkIDMissing";
@@ -305,6 +311,11 @@ export declare const codes: {
     readonly DataNotClipOrFrameWrapped: "ST2067-5/DataNotClipOrFrameWrapped";
     readonly AudioIndexNotVariable: "ST2067-5/AudioIndexNotVariable";
     readonly GenerationIdMissing: "ST2067-5/GenerationIdMissing";
+    readonly ContentStoragePackages: "ST2067-5/ContentStoragePackages";
+    readonly EssenceContainerDataNotSingle: "ST2067-5/EssenceContainerDataNotSingle";
+    readonly MaterialPackageSourceClipNotSingle: "ST2067-5/MaterialPackageSourceClipNotSingle";
+    readonly MaterialPackageDurationMismatch: "ST2067-5/MaterialPackageDurationMismatch";
+    readonly EssenceDescriptorMissing: "ST2067-5/EssenceDescriptorMissing";
   };
   readonly ST2067_9: {
     readonly SignatureDigestMismatch: "ST2067-9/SignatureDigestMismatch";

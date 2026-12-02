@@ -45,6 +45,13 @@ const OP1A_UL_BYTES: [u8; 16] = [
 /// identity is bytes 13-14 (item and package complexity 01 01).
 const OP_UL_MATCH_MASK: u128 = 0xffff_ffff_ff00_ff00_ffff_ffff_ffff_0000;
 
+/// The Operational Pattern UL `op` is OP1a (compared under
+/// [`OP_UL_MATCH_MASK`]).
+pub(crate) fn is_op1a(op: &[u8; 16]) -> bool {
+    let op1a = u128::from_be_bytes(OP1A_UL_BYTES);
+    (u128::from_be_bytes(*op) & OP_UL_MATCH_MASK) == (op1a & OP_UL_MATCH_MASK)
+}
+
 /// The OP UL byte 15 bits ST 2067-5 §5.2.1 sets to 0 for an IMF Essence
 /// Component: bit 1 (internal essence), bit 2 (stream file) and bit 3
 /// (uni-track). Bit 0 is the ST 377-1 Table 11 marker bit, checked under
@@ -369,7 +376,7 @@ fn check_essence_component(
             )),
         ));
     }
-    if labels.len() > 1 {
+    if labels.len() != 1 {
         issues.push(on_file(
             ValidationIssue::from_rule(
                 &st2067_5::EssenceContainerLabelNotSingle,
@@ -384,11 +391,11 @@ fn check_essence_component(
                  ST 2067-5 §5.2.2: IMF Essence Components shall each specify one essence \
                  container label",
                 path.display(),
-                labels
-                    .iter()
-                    .map(|ul| format_ul(ul.as_bytes()))
-                    .collect::<Vec<_>>()
-                    .join(", "),
+                if labels.is_empty() {
+                    "no label".to_string()
+                } else {
+                    join(&labels)
+                },
             )),
         ));
     }
@@ -894,9 +901,7 @@ fn check_partition_pack(
     // ST 2067-2 §5.1.1 (via ST 2067-5): IMF essence MXFs SHALL be
     // OP1a. Compare via the UL match mask so registry-byte and
     // version-byte revisions don't false-flag conformant files.
-    let pack_op = u128::from_be_bytes(*pack.operational_pattern.as_bytes());
-    let op1a = u128::from_be_bytes(OP1A_UL_BYTES);
-    if (pack_op & OP_UL_MATCH_MASK) != (op1a & OP_UL_MATCH_MASK) {
+    if !is_op1a(pack.operational_pattern.as_bytes()) {
         issues.push(
             ValidationIssue::from_rule(&st2067_2::OperationalPatternNotOP1A, spec_ed, "This MXF file is not OP1a, which IMF requires.",
             )
@@ -1055,6 +1060,34 @@ mod tests {
         super::validate_mxf_essence(path, spec_ed, St377_1Edition::V2011)
     }
     use crate::diagnostics::Severity;
+
+    /// ST 377-1 §6.2.5: a file that starts with a body partition. Both
+    /// editions.
+    #[test]
+    fn a_file_starting_with_a_body_partition_is_reported() {
+        let mut buf = Vec::new();
+        let mut key = Vec::new();
+        write_partition_key(&mut key, 0x03, 0x04);
+        write_klv(
+            &mut buf,
+            &key,
+            &synthetic_header_partition(&OP1A_UL_BYTES, 1024),
+        );
+        let tmp = dump_to_temp(&buf);
+        for (ed, code) in [
+            (
+                St377_1Edition::V2011,
+                "ST377-1:2011:6.2.5/NonHeaderFirstPartition",
+            ),
+            (
+                St377_1Edition::V2019,
+                "ST377-1:2019:6.2.5/NonHeaderFirstPartition",
+            ),
+        ] {
+            let issues = super::validate_mxf_essence(tmp.path(), St2067_2Edition::V2020, ed);
+            assert!(issues.iter().any(|i| i.code == code), "{issues:#?}");
+        }
+    }
 
     fn write_partition_key(buf: &mut Vec<u8>, kind_byte: u8, status_byte: u8) {
         // ST 377-1 partition pack key with the partition-kind nibble
@@ -1867,6 +1900,28 @@ mod tests {
         );
         let ok = track_file(0x04, 1, &[MULTIPLE_WRAPPINGS, WAV_CLIP], false);
         assert!(run(ok, &[WAV_CLIP]).is_empty());
+    }
+
+    /// ST 2067-5 §5.2.2: an empty header partition pack batch specifies no
+    /// label. Both editions.
+    #[test]
+    fn an_empty_essence_container_batch_is_reported() {
+        let issues = run(track_file(0x04, 1, &[], false), &[]);
+        assert_eq!(
+            codes(&issues),
+            ["ST2067-5:2020:5.2.2/EssenceContainerLabelNotSingle"]
+        );
+        let issues = run(track_file(0x04, 1, &[MULTIPLE_WRAPPINGS], false), &[]);
+        assert!(issues[0]
+            .detail
+            .as_deref()
+            .unwrap_or("")
+            .contains("no label"));
+        let tmp = dump_to_temp(&track_file(0x04, 1, &[], false));
+        let issues = validate_mxf_essence(tmp.path(), St2067_2Edition::V2013);
+        assert!(issues
+            .iter()
+            .any(|i| i.code == "ST2067-5:2013:5.2.2/EssenceContainerLabelNotSingle"));
     }
 
     /// ST 2067-5 §5.3: a footer with header metadata is closed and complete.

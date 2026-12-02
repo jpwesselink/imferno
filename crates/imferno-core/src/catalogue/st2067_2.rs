@@ -1105,6 +1105,376 @@ pub static AssetIdNotType5: Rule<E> = Rule {
     ],
 };
 
+/// The Sample Rate of a WAVE audio descriptor differs from its Audio Sampling Rate (2020 §5.3.4.1 Table 4).
+pub static SampleRateNotAudioSampleRate: Rule<E> = Rule {
+    name: "SampleRateNotAudioSampleRate",
+    category: Category::Audio,
+    description: "The Sample Rate item of the Wave Audio Essence Descriptor shall be the same as its Audio Sampling Rate (ST 2067-2:2020 §5.3.4.1 Table 4).",
+    example: Some("<WAVEPCMDescriptor><SampleRate>48000/1001</SampleRate><AudioSampleRate>48000/1</AudioSampleRate>…"),
+    editions: &[
+        absent(E::V2013).verified().interpret("Table 4 of 2013 has no Sample Rate row.", None),
+        absent(E::V2016).verified().interpret("Table 4 of 2016 has no Sample Rate row.", None),
+        checked(E::V2020, "5.3.4.1", Shall).interpret("Checked on the WAVEPCMDescriptors of the CPL (the copies of the Track Files' sound descriptors, §6.8), compared as rationals. A descriptor that lacks one of the two items is not compared; a descriptor with neither is AudioSampleRate.", None),
+    ],
+};
+
+/// A sound EssenceDescriptor has no Reference Audio Alignment Level (§5.3.5 Table 6).
+pub static ReferenceAudioAlignmentLevelMissing: Rule<E> = Rule {
+    name: "ReferenceAudioAlignmentLevelMissing",
+    category: Category::Audio,
+    description: "The Reference Audio Alignment Level item of the sound essence descriptor should be present (§5.3.5 Table 6).",
+    example: Some("<WAVEPCMDescriptor>…</WAVEPCMDescriptor>  <!-- no ReferenceAudioAlignmentLevel -->"),
+    editions: &[
+        checked(E::V2013, "5.3.5", Should).interpret("Checked on the WAVEPCMDescriptors of the CPL (the copies of the Track Files' sound descriptors, §6.8).", None),
+        checked(E::V2016, "5.3.5", Should).interpret("Checked on the WAVEPCMDescriptors of the CPL (the copies of the Track Files' sound descriptors, §6.8).", None),
+        checked(E::V2020, "5.3.5", Should).interpret("Checked on the WAVEPCMDescriptors of the CPL (the copies of the Track Files' sound descriptors, §6.8).", None),
+    ],
+};
+
+/// An Audio Track File carries more than one GroupOfSoundfieldGroupsLabelSubDescriptor (§5.3.6.4).
+pub static GroupOfSoundfieldGroupsLabelCount: Rule<E> = Rule {
+    name: "GroupOfSoundfieldGroupsLabelCount",
+    category: Category::Audio,
+    description: "An Audio Track File shall contain zero or one GroupOfSoundfieldGroupsLabelSubDescriptor (§5.3.6.4).",
+    example: Some("A WAVEPCMDescriptor with two GroupOfSoundfieldGroupsLabelSubDescriptors"),
+    editions: &[
+        checked(E::V2013, "5.3.6.4", Shall).interpret("Counted in the header metadata of the Audio Track File. Not applied to ADM audio (ST 2067-204), which carries its own labels.", None),
+        checked(E::V2016, "5.3.6.4", Shall).interpret("Counted in the header metadata of the Audio Track File. Not applied to ADM audio (ST 2067-204), which carries its own labels.", None),
+        checked(E::V2020, "5.3.6.4", Shall).interpret("Counted in the header metadata of the Audio Track File. Not applied to ADM audio (ST 2067-204), which carries its own labels.", None),
+    ],
+};
+
+/// Two channel labels of an Audio Track File name the same channel, or a label names a channel the file does not have (§5.3.6.2).
+pub static MCAChannelIDConflict: Rule<E> = Rule {
+    name: "MCAChannelIDConflict",
+    category: Category::Audio,
+    description: "Each audio channel shall be associated with exactly one AudioChannelLabelSubDescriptor, and each AudioChannelLabelSubDescriptor with exactly one audio channel (§5.3.6.2).",
+    example: Some("Two AudioChannelLabelSubDescriptors with <MCAChannelID>2</MCAChannelID>"),
+    editions: &[
+        checked(E::V2013, "5.3.6.2", Shall).interpret("A label names its channel by MCA Channel ID; an absent MCA Channel ID is channel 1 (Table 7). Two labels naming one channel, or a channel ID of 0 or above ChannelCount, is reported. Read from the header metadata of the Audio Track File.", None),
+        checked(E::V2016, "5.3.6.2", Shall).interpret("A label names its channel by MCA Channel ID; an absent MCA Channel ID is channel 1 (Table 7). Two labels naming one channel, or a channel ID of 0 or above ChannelCount, is reported. Read from the header metadata of the Audio Track File.", None),
+        checked(E::V2020, "5.3.6.2", Shall).interpret("A label names its channel by MCA Channel ID; an absent MCA Channel ID is channel 1 (Table 7). Two labels naming one channel, or a channel ID of 0 or above ChannelCount, is reported. Read from the header metadata of the Audio Track File.", None),
+    ],
+};
+
+/// A Segment lasts less than one image frame (§6.6).
+pub static SegmentShorterThanOneFrame: Rule<E> = Rule {
+    name: "SegmentShorterThanOneFrame",
+    category: Category::Timing,
+    description: "The duration of a Segment shall be greater than or equal to the duration of one image essence frame referenced by the Main Image Virtual Track (§6.6).",
+    example: Some("A Segment whose MainImageSequence Resource has <SourceDuration>0</SourceDuration>"),
+    editions: &[
+        checked(E::V2013, "6.6", Shall).interpret("The Segment duration is that of its MainImageSequence, in Composition Edit Units; §6.4 makes the Composition Edit Rate the image edit rate, so one image frame is one edit unit. A Segment without a MainImageSequence or a usable edit rate is not checked.", None),
+        checked(E::V2016, "6.6", Shall).interpret("The Segment duration is that of its MainImageSequence, in Composition Edit Units; §6.4 makes the Composition Edit Rate the image edit rate, so one image frame is one edit unit. A Segment without a MainImageSequence or a usable edit rate is not checked.", None),
+        checked(E::V2020, "6.6", Shall).interpret("The Segment duration is that of its MainImageSequence, in Composition Edit Units; §6.4 makes the Composition Edit Rate the image edit rate, so one image frame is one edit unit. A Segment without a MainImageSequence or a usable edit rate is not checked.", None),
+    ],
+};
+
+/// A Composition has more than one Main Marker Virtual Track (§6.3.6).
+pub static MainMarkerVirtualTrackCount: Rule<E> = Rule {
+    name: "MainMarkerVirtualTrackCount",
+    category: Category::Structure,
+    description: "A Composition shall contain zero or one Main Marker Virtual Track (§6.3.6).",
+    example: Some("Two MarkerSequences in one Segment with different TrackIds"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 sets no limit on Marker Virtual Tracks.", None),
+        checked(E::V2016, "6.3.6", Shall).interpret("The Main Marker Virtual Track consists of MarkerSequence elements; the distinct TrackIds of the MarkerSequences are counted.", None),
+        checked(E::V2020, "6.3.6", Shall).interpret("The Main Marker Virtual Track consists of MarkerSequence elements; the distinct TrackIds of the MarkerSequences are counted.", None),
+    ],
+};
+
+/// A CDPSequence ParentTrackID does not name a timed text Virtual Track (§6.3.5).
+pub static CDPParentTrackIdNotTimedText: Rule<E> = Rule {
+    name: "CDPParentTrackIdNotTimedText",
+    category: Category::Reference,
+    description: "The ParentTrackId shall contain the TrackId of the Data Essence (2016) / Timed Text (2020) Virtual Track associated with the CDP Virtual Track (§6.3.5).",
+    example: Some("<cc:CDPSequence>…<cc:ParentTrackID>urn:uuid:…</cc:ParentTrackID> naming the Main Image Virtual Track"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 has no CDP Virtual Track.", None),
+        checked(E::V2016, "6.3.5", Shall).interpret("ParentTrackID (the element name of the Table 17 schema; the prose writes ParentTrackId) is read from each CDPSequence of the source XML and compared with the TrackIds of the Virtual Tracks made of Table 14 sequences. A CDPSequence without it is left to the schema.", None),
+        checked(E::V2020, "6.3.5", Shall).interpret("ParentTrackID (the element name of the Table 17 schema; the prose writes ParentTrackId) is read from each CDPSequence of the source XML and compared with the TrackIds of the Virtual Tracks made of Table 14 sequences. A CDPSequence without it is left to the schema.", None),
+    ],
+};
+
+/// More than one CDP Virtual Track is associated with one timed text Virtual Track of captions for the hearing impaired (§6.3.5).
+pub static CDPVirtualTrackCount: Rule<E> = Rule {
+    name: "CDPVirtualTrackCount",
+    category: Category::Structure,
+    description: "For each Data Essence (2016) / Timed Text (2020) Virtual Track that contains HearingImpairedCaptionsSequence elements, a Composition shall contain zero or one CDP Virtual Track (§6.3.5).",
+    example: Some("Two CDP Virtual Tracks whose ParentTrackID names the same HearingImpairedCaptionsSequence track"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 has no CDP Virtual Track.", None),
+        checked(E::V2016, "6.3.5", Shall).interpret("A CDP Virtual Track belongs to the track its ParentTrackID names; the distinct CDP TrackIds per HearingImpairedCaptionsSequence track are counted.", None),
+        checked(E::V2020, "6.3.5", Shall).interpret("A CDP Virtual Track belongs to the track its ParentTrackID names; the distinct CDP TrackIds per HearingImpairedCaptionsSequence track are counted.", None),
+    ],
+};
+
+/// A Resource of a timed text Virtual Track is not of TrackFileResourceType (§6.3.3).
+pub static TimedTextResourceNotTrackFile: Rule<E> = Rule {
+    name: "TimedTextResourceNotTrackFile",
+    category: Category::Subtitle,
+    description: "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall be of type TrackFileResourceType (§6.3.3).",
+    example: Some("<cc:SubtitlesSequence>…<Resource xsi:type=\"MarkerResourceType\">"),
+    editions: &[
+        checked(E::V2013, "6.3.3", Shall).interpret("Read from the xsi:type of each Resource of a Table 14 sequence in the source XML. A type in the CPL namespace other than TrackFileResourceType is reported; a type of another namespace may derive from it and is not.", None),
+        checked(E::V2016, "6.3.3", Shall).interpret("Read from the xsi:type of each Resource of a Table 14 sequence in the source XML. A type in the CPL namespace other than TrackFileResourceType is reported; a type of another namespace may derive from it and is not.", None),
+        checked(E::V2020, "6.3.3", Shall).interpret("Read from the xsi:type of each Resource of a Table 14 sequence in the source XML. A type in the CPL namespace other than TrackFileResourceType is reported; a type of another namespace may derive from it and is not.", None),
+    ],
+};
+
+/// A stereoscopic Resource and its LeftEye and RightEye differ in SourceDuration or EditRate, or an eye repeats (Annex D, 2020 Annex C).
+pub static StereoResourceTiming: Rule<E> = Rule {
+    name: "StereoResourceTiming",
+    category: Category::Timing,
+    description: "A StereoImageTrackFileResourceType and its LeftEye and RightEye elements shall have the same SourceDuration (2013) / the same SourceDuration and EditRate, with a RepeatCount of 1 on each eye (2016 Annex D, 2020 Annex C).",
+    example: Some("<Resource xsi:type=\"cc:StereoImageTrackFileResourceType\"><SourceDuration>48</SourceDuration>…<cc:LeftEye>…<SourceDuration>24</SourceDuration>"),
+    editions: &[
+        checked(E::V2013, "D", Shall).interpret("Compared on the effective values: SourceDuration, else IntrinsicDuration minus EntryPoint (ST 2067-3).", None),
+        checked(E::V2016, "D", Shall).interpret("Compared on the effective values: SourceDuration, else IntrinsicDuration minus EntryPoint; EditRate, else the Composition Edit Rate (ST 2067-3). An eye without RepeatCount repeats once.", None),
+        checked(E::V2020, "C", Shall).interpret("Compared on the effective values: SourceDuration, else IntrinsicDuration minus EntryPoint; EditRate, else the Composition Edit Rate (ST 2067-3). An eye without RepeatCount repeats once.", None),
+    ],
+};
+
+/// The LeftEye and RightEye of a stereoscopic Resource reference the same Track File (Annex D, 2020 Annex C).
+pub static StereoEyesSameTrackFile: Rule<E> = Rule {
+    name: "StereoEyesSameTrackFile",
+    category: Category::Reference,
+    description: "A StereoImageTrackFileResourceType shall represent stereoscopic content consisting of two Track Files, each of monoscopic essence (2013, 2016 Annex D; 2020 Annex C).",
+    example: Some("<cc:LeftEye>…<TrackFileId>urn:uuid:X</TrackFileId>…<cc:RightEye>…<TrackFileId>urn:uuid:X</TrackFileId>"),
+    editions: &[
+        checked(E::V2013, "D", Shall).interpret("Two Track Files: the TrackFileIds of LeftEye and RightEye differ. Whether the essence is monoscopic is not read.", None),
+        checked(E::V2016, "D", Shall).interpret("Two Track Files: the TrackFileIds of LeftEye and RightEye differ. Whether the essence is monoscopic is not read.", None),
+        checked(E::V2020, "C", Shall).interpret("Two Track Files: the TrackFileIds of LeftEye and RightEye differ. Whether the essence is monoscopic is not read.", None),
+    ],
+};
+
+/// A Packing List carries a GroupId (2016, 2020 §7.3.3).
+pub static PackingListGroupIdPresent: Rule<E> = Rule {
+    name: "PackingListGroupIdPresent",
+    category: Category::Structure,
+    description:
+        "The GroupId element should not be present in the Packing List (2016, 2020 §7.3.3).",
+    example: Some("<PackingList>…<GroupId>urn:uuid:…</GroupId>…"),
+    editions: &[
+        absent(E::V2013)
+            .verified()
+            .interpret("2013 §7.4 only says GroupId is ignored.", None),
+        checked(E::V2016, "7.3.3", Should),
+        checked(E::V2020, "7.3.3", Should),
+    ],
+};
+
+/// A font resource of a Timed Text Track File uses the media type application/x-font-opentype (2020 §5.4.6).
+pub static FontMediaTypeLegacy: Rule<E> = Rule {
+    name: "FontMediaTypeLegacy",
+    category: Category::Subtitle,
+    description: "The media type application/x-font-opentype should not be used, unless compatibility with earlier versions of ST 2067-2 is desired (2020 §5.4.6).",
+    example: Some("<DCTimedTextResourceSubDescriptor><MIMEType>application/x-font-opentype</MIMEType>"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 requires application/x-font-opentype.", None),
+        absent(E::V2016).verified().interpret("2016 requires application/x-font-opentype.", None),
+        checked(E::V2020, "5.4.6", Should)
+            .severity(Severity::Info)
+            .reason("Whether compatibility with earlier editions is wanted cannot be seen in the file.")
+            .interpret("Read from the MIMEType of the DCTimedTextResourceSubDescriptors in the header metadata.", None),
+    ],
+};
+
+/// The Active Area Rectangle with its offsets does not fit in the Display Rectangle (Annex H, 2020 Annex G).
+pub static ActiveAreaOutsideDisplay: Rule<E> = Rule {
+    name: "ActiveAreaOutsideDisplay",
+    category: Category::Video,
+    description: "The Active Rectangle Width and Height values shall be no greater than the Display Width and Display Height, taking into account any Active X Offset and Active Y Offset (2013, 2016 Annex H; 2020 Annex G).",
+    example: Some("<DisplayWidth>1920</DisplayWidth><ActiveWidth>1920</ActiveWidth><ActiveXOffset>10</ActiveXOffset>"),
+    editions: &[
+        checked(E::V2013, "H", Shall).interpret("Read from the picture descriptor in the header metadata of the Track File: ActiveXOffset + ActiveWidth ≤ DisplayWidth and ActiveYOffset + ActiveHeight ≤ DisplayHeight, with the defaults of the annex table (Display Width and Height, offsets 0). Not checked without a Display Width or Height.", None),
+        checked(E::V2016, "H", Shall).interpret("Read from the picture descriptor in the header metadata of the Track File: ActiveXOffset + ActiveWidth ≤ DisplayWidth and ActiveYOffset + ActiveHeight ≤ DisplayHeight, with the defaults of the annex table (Display Width and Height, offsets 0). Not checked without a Display Width or Height.", None),
+        checked(E::V2020, "G", Shall).interpret("Read from the picture descriptor in the header metadata of the Track File: ActiveXOffset + ActiveWidth ≤ DisplayWidth and ActiveYOffset + ActiveHeight ≤ DisplayHeight, with the defaults of the annex table (Display Width and Height, offsets 0). Not checked without a Display Width or Height.", None),
+    ],
+};
+
+/// An Active X or Y Offset is negative (Annex H, 2020 Annex G).
+pub static ActiveAreaOffsetNegative: Rule<E> = Rule {
+    name: "ActiveAreaOffsetNegative",
+    category: Category::Video,
+    description: "The Active X Offset and Active Y Offset values shall not be negative (2013, 2016 Annex H; 2020 Annex G).",
+    example: Some("<ActiveXOffset>-8</ActiveXOffset>"),
+    editions: &[
+        checked(E::V2013, "H", Shall).interpret("Read from the picture descriptor in the header metadata of the Track File.", None),
+        checked(E::V2016, "H", Shall).interpret("Read from the picture descriptor in the header metadata of the Track File.", None),
+        checked(E::V2020, "G", Shall).interpret("Read from the picture descriptor in the header metadata of the Track File.", None),
+    ],
+};
+
+/// An Image Track File that uses ST 429-6 for frame integrity names a cipher (2016, 2020 §5.2.4).
+pub static FrameIntegrityCipherAlgorithm: Rule<E> = Rule {
+    name: "FrameIntegrityCipherAlgorithm",
+    category: Category::Security,
+    description: "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the Cipher Algorithm ID shall be 'no cipher algorithm used' (all zero) (2016, 2020 §5.2.4).",
+    example: Some("A CryptographicContext with the frame-integrity Cryptographic Key ID and CipherAlgorithm AES-128-CBC"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 has no frame integrity clause.", None),
+        checked(E::V2016, "5.2.4", Shall).interpret("Read from the CryptographicContext in the header metadata. A file is taken to use ST 429-6 for frame integrity when its Cryptographic Key ID is the fixed value of §5.2.4; a file encrypted for protection is not constrained.", None),
+        checked(E::V2020, "5.2.4", Shall).interpret("Read from the CryptographicContext in the header metadata. A file is taken to use ST 429-6 for frame integrity when its Cryptographic Key ID is the fixed value of §5.2.4; a file encrypted for protection is not constrained.", None),
+    ],
+};
+
+/// An Image Track File that uses ST 429-6 for frame integrity does not name HMAC-SHA1 as its MIC algorithm (2016, 2020 §5.2.4).
+pub static FrameIntegrityMicAlgorithm: Rule<E> = Rule {
+    name: "FrameIntegrityMicAlgorithm",
+    category: Category::Security,
+    description: "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the MIC Algorithm ID shall be 060e2b34.04010107.02090202.01000000 (HMAC-SHA1 with 128-bit key) (2016, 2020 §5.2.4).",
+    example: Some("A frame-integrity CryptographicContext whose MICAlgorithm is all zero"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 has no frame integrity clause.", None),
+        checked(E::V2016, "5.2.4", Shall).interpret("Read from the CryptographicContext in the header metadata of a file that uses ST 429-6 for frame integrity (no cipher, or the fixed Cryptographic Key ID of §5.2.4). Byte 8 of the UL (registry version) is not compared.", None),
+        checked(E::V2020, "5.2.4", Shall).interpret("Read from the CryptographicContext in the header metadata of a file that uses ST 429-6 for frame integrity (no cipher, or the fixed Cryptographic Key ID of §5.2.4). Byte 8 of the UL (registry version) is not compared.", None),
+    ],
+};
+
+/// An Image Track File that uses ST 429-6 without a cipher does not carry the fixed Cryptographic Key ID (2016, 2020 §5.2.4).
+pub static FrameIntegrityKeyId: Rule<E> = Rule {
+    name: "FrameIntegrityKeyId",
+    category: Category::Security,
+    description: "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the Cryptographic Key ID shall be 42b5ea14-233d-415c-b7d8-8b2dbd95ad39 (2016, 2020 §5.2.4).",
+    example: Some("A CryptographicContext with no cipher algorithm and a random Cryptographic Key ID"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 has no frame integrity clause.", None),
+        checked(E::V2016, "5.2.4", Shall).interpret("Read from the CryptographicContext in the header metadata. A file whose Cipher Algorithm ID is 'no cipher' is taken to use ST 429-6 for frame integrity.", None),
+        checked(E::V2020, "5.2.4", Shall).interpret("Read from the CryptographicContext in the header metadata. A file whose Cipher Algorithm ID is 'no cipher' is taken to use ST 429-6 for frame integrity.", None),
+    ],
+};
+
+/// The body partitions of a frame-wrapped Track File are not 60 ± 6 s apart (§5.1.3).
+pub static BodyPartitionSpacing: Rule<E> = Rule {
+    name: "BodyPartitionSpacing",
+    category: Category::Container,
+    description: "With the exception of the last body partition, the body partitions of a frame-wrapped Track File shall occur every 60 ± 6 s (§5.1.3).",
+    example: Some("A frame-wrapped image Track File with one body partition every 120 s"),
+    editions: &[
+        checked(E::V2013, "5.1.3", Shall).interpret("The partitions are found from the Random Index Pack or the PreviousPartition links; the time between two essence partitions is read from the index tables (the edit units at their BodyOffsets, at the IndexEditRate). Frame wrapping is read from the essence container label of the header partition. Not checked when the partitions or the index cannot be read.", None),
+        checked(E::V2016, "5.1.3", Shall).interpret("The partitions are found from the Random Index Pack or the PreviousPartition links; the time between two essence partitions is read from the index tables (the edit units at their BodyOffsets, at the IndexEditRate). Frame wrapping is read from the essence container label of the header partition. Not checked when the partitions or the index cannot be read.", None),
+        checked(E::V2020, "5.1.3", Shall).interpret("The partitions are found from the Random Index Pack or the PreviousPartition links; the time between two essence partitions is read from the index tables (the edit units at their BodyOffsets, at the IndexEditRate). Frame wrapping is read from the essence container label of the header partition. Not checked when the partitions or the index cannot be read.", None),
+    ],
+};
+
+/// An index table segment is not in the partition right after the essence partition it indexes (§5.1.4).
+pub static IndexPartitionNotFollowing: Rule<E> = Rule {
+    name: "IndexPartitionNotFollowing",
+    category: Category::Container,
+    description: "At each partition point in a Track File, the index partition shall follow the essence partition that it indexes (§5.1.4).",
+    example: Some("All index table segments in the footer partition of a file with several body partitions"),
+    editions: &[
+        checked(E::V2013, "5.1.4", Shall).interpret("Each index table segment indexes the essence partition that holds the stream offset of its first edit unit; it is expected in the partition that comes right after that essence partition. Generic Stream Partitions are not essence partitions. Not checked when the partitions or the index cannot be read.", None),
+        checked(E::V2016, "5.1.4", Shall).interpret("Each index table segment indexes the essence partition that holds the stream offset of its first edit unit; it is expected in the partition that comes right after that essence partition. Generic Stream Partitions are not essence partitions. Not checked when the partitions or the index cannot be read.", None),
+        checked(E::V2020, "5.1.4", Shall).interpret("Each index table segment indexes the essence partition that holds the stream offset of its first edit unit; it is expected in the partition that comes right after that essence partition. Generic Stream Partitions are not essence partitions. Not checked when the partitions or the index cannot be read.", None),
+    ],
+};
+
+/// An XML document of the package is not UTF-8 (§4.3).
+pub static XmlDocumentNotUtf8: Rule<E> = Rule {
+    name: "XmlDocumentNotUtf8",
+    category: Category::Structure,
+    description: "XML documents shall use UTF-8 encoding (§4.3).",
+    example: Some("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"),
+    editions: &[
+        checked(E::V2013, "4.3", Shall).interpret("Checked on the CPL and on the timed text document of each Timed Text Track File: bytes that are not UTF-8, or an XML declaration that names another encoding. The Packing List is read as UTF-8 when it is loaded.", None),
+        checked(E::V2016, "4.3", Shall).interpret("Checked on the CPL and on the timed text document of each Timed Text Track File: bytes that are not UTF-8, or an XML declaration that names another encoding. The Packing List is read as UTF-8 when it is loaded.", None),
+        checked(E::V2020, "4.3", Shall).interpret("Checked on the CPL and on the timed text document of each Timed Text Track File: bytes that are not UTF-8, or an XML declaration that names another encoding. The Packing List is read as UTF-8 when it is loaded.", None),
+    ],
+};
+
+/// The timed text document has no single TimedTextResourceID (2013 §5.4.3).
+pub static TimedTextResourceIdMissing: Rule<E> = Rule {
+    name: "TimedTextResourceIdMissing",
+    category: Category::Subtitle,
+    description: "The metadata element of the head element of the timed text document shall contain a single instance of the TimedTextResourceID element (2013 §5.4.3).",
+    example: Some("<tt><head><metadata/></head>…"),
+    editions: &[
+        checked(E::V2013, "5.4.3", Shall).interpret("Read from the timed text document in the essence of the Timed Text Track File.", None),
+        absent(E::V2016).verified().interpret("2016 makes the element optional (may).", None),
+        absent(E::V2020).verified().interpret("2020 makes the element optional (may).", None),
+    ],
+};
+
+/// The TimedTextResourceID of the document differs from the descriptor's Resource ID (§5.4.3).
+pub static TimedTextResourceIdMismatch: Rule<E> = Rule {
+    name: "TimedTextResourceIdMismatch",
+    category: Category::Subtitle,
+    description: "The UUID value of the TimedTextResourceID element shall equal the UUID value of the Resource ID item of the Timed Text Descriptor (§5.4.3).",
+    example: Some("<TimedTextResourceID>urn:uuid:…01</TimedTextResourceID> with ResourceID urn:uuid:…02"),
+    editions: &[
+        checked(E::V2013, "5.4.3", Shall).interpret("Read from the timed text document in the essence of the Timed Text Track File and the descriptor in its header metadata.", None),
+        checked(E::V2016, "5.4.3", Shall).interpret("Read from the timed text document in the essence of the Timed Text Track File and the descriptor in its header metadata.", None),
+        checked(E::V2020, "5.4.3", Shall).interpret("Read from the timed text document in the essence of the Timed Text Track File and the descriptor in its header metadata.", None),
+    ],
+};
+
+/// The root xml:lang of the timed text document is not the single language of the Track File (§5.4.3).
+pub static TimedTextRootLanguage: Rule<E> = Rule {
+    name: "TimedTextRootLanguage",
+    category: Category::Subtitle,
+    description: "If the data essence is associated with a single primary language, the xml:lang attribute of the root <tt> element shall identify the primary language (§5.4.3).",
+    example: Some("<tt xml:lang=\"fr\"> in a Track File whose RFC5646LanguageTagList is en"),
+    editions: &[
+        checked(E::V2013, "5.4.3", Shall).interpret("The languages of the Track File are those of its RFC 5646 Language Tag List (§5.4.4). With one tag, the root xml:lang must be that tag (compared without case). With several, which is primary is not recorded, so the root is not checked.", None),
+        checked(E::V2016, "5.4.3", Shall).interpret("The languages of the Track File are those of its RFC 5646 Language Tag List (§5.4.4). With one tag, the root xml:lang must be that tag (compared without case). With several, which is primary is not recorded, so the root is not checked.", None),
+        checked(E::V2020, "5.4.3", Shall).interpret("The languages of the Track File are those of its RFC 5646 Language Tag List (§5.4.4). With one tag, the root xml:lang must be that tag (compared without case). With several, which is primary is not recorded, so the root is not checked.", None),
+    ],
+};
+
+/// An image the timed text document references is not carried as an Ancillary Resource with the required id and type (§5.4.5).
+pub static TimedTextImageResourceMissing: Rule<E> = Rule {
+    name: "TimedTextImageResourceMissing",
+    category: Category::Subtitle,
+    description: "For each distinct image URI referenced, an image resource shall be carried as an Ancillary Resource in the same Track File, with MIME type image/png and an AncillaryResourceID that is the Type 5 UUID of the URI (NameSpace_URL, SHA-1) (§5.4.5).",
+    example: Some("<div smpte:backgroundImage=\"a.png\"/> with no Ancillary Resource urn:uuid:<Type 5 of a.png>"),
+    editions: &[
+        checked(E::V2013, "5.4.5", Shall).interpret("Images are the smpte:backgroundImage values of the document that are not fragments; the Ancillary Resources are the DCTimedTextResourceSubDescriptors of the header metadata.", None),
+        checked(E::V2016, "5.4.5", Shall).interpret("Images are the smpte:backgroundImage values of the document that are not fragments; the Ancillary Resources are the DCTimedTextResourceSubDescriptors of the header metadata.", None),
+        checked(E::V2020, "5.4.5", Shall).interpret("Images are the smpte:backgroundImage values of the document that are not fragments; the Ancillary Resources are the DCTimedTextResourceSubDescriptors of the header metadata.", None),
+    ],
+};
+
+/// A font family the timed text document references is not carried as an Ancillary Resource with the required id (§5.4.6).
+pub static TimedTextFontResourceMissing: Rule<E> = Rule {
+    name: "TimedTextFontResourceMissing",
+    category: Category::Subtitle,
+    description: "For each distinct font family that is referenced and not a generic font family, a font resource shall be carried as an Ancillary Resource in the same Track File, with MIME type application/x-font-opentype (2013, 2016) / font/otf or application/x-font-opentype (2020) and an AncillaryResourceID that is the Type 5 UUID of the family name (Name Space ID b6cc57a0-87e7-4e75-b1c3-3359f3ae8817) (§5.4.6).",
+    example: Some("<p tts:fontFamily=\"Arial\"> with no Ancillary Resource urn:uuid:fe16f8e4-57a9-56b5-a93c-6c27d6f61619"),
+    editions: &[
+        checked(E::V2013, "5.4.6", Shall).interpret("Font families are the tts:fontFamily values of the document, split at commas, without surrounding quotes, generic families left out.", None),
+        checked(E::V2016, "5.4.6", Shall).interpret("Font families are the tts:fontFamily values of the document, split at commas, without surrounding quotes, generic families left out.", None),
+        checked(E::V2020, "5.4.6", Shall).interpret("Font families are the tts:fontFamily values of the document, split at commas, without surrounding quotes, generic families left out.", None),
+    ],
+};
+
+/// Two image resources of a timed text Track File share a URI (2013, 2016 §5.4.5).
+pub static TimedTextImageUriDuplicate: Rule<E> = Rule {
+    name: "TimedTextImageUriDuplicate",
+    category: Category::Subtitle,
+    description: "No two image resources referenced in a single Track File shall have identical URI (2013, 2016 §5.4.5).",
+    example: Some("Two image/png DCTimedTextResourceSubDescriptors with the same AncillaryResourceID"),
+    editions: &[
+        checked(E::V2013, "5.4.5", Shall).interpret("The AncillaryResourceID of an image resource is made from its URI, so two image/png Ancillary Resources with one id share a URI. Read from the header metadata.", None),
+        checked(E::V2016, "5.4.5", Shall).interpret("The AncillaryResourceID of an image resource is made from its URI, so two image/png Ancillary Resources with one id share a URI. Read from the header metadata.", None),
+        absent(E::V2020).verified().interpret("2020 drops the sentence.", None),
+    ],
+};
+
+/// The Packing List Id of an Output Profile List (or, 2020, a Sidecar Composition Map) is not the Id element of the document (§7.3.1 Table 19).
+pub static AssetIdDocumentIdMismatch: Rule<E> = Rule {
+    name: "AssetIdDocumentIdMismatch",
+    category: Category::Reference,
+    description: "The Packing List Id of an Output Profile List (2016, 2020) or a Sidecar Composition Map (2020) shall be the Id element of that document (§7.3.1 Table 19).",
+    example: Some("PKL <Id>urn:uuid:…01</Id> for an OPL whose <Id> is urn:uuid:…02"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 Table 18 lists only the CPL and Track Files.", None),
+        checked(E::V2016, "7.3.1", Shall).interpret("Checked on the Output Profile Lists of the package; Table 19 of 2016 has no Sidecar Composition Map.", None),
+        checked(E::V2020, "7.3.1", Shall).interpret("Checked on the Output Profile Lists and Sidecar Composition Maps of the package.", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NotImfCompositionPlaylist,
@@ -1182,4 +1552,32 @@ pub static ALL: &[&dyn AnyRule] = &[
     &PackageUidForm,
     &UuidNotVersion4,
     &AssetIdNotType5,
+    &SampleRateNotAudioSampleRate,
+    &ReferenceAudioAlignmentLevelMissing,
+    &GroupOfSoundfieldGroupsLabelCount,
+    &MCAChannelIDConflict,
+    &SegmentShorterThanOneFrame,
+    &MainMarkerVirtualTrackCount,
+    &CDPParentTrackIdNotTimedText,
+    &CDPVirtualTrackCount,
+    &TimedTextResourceNotTrackFile,
+    &StereoResourceTiming,
+    &StereoEyesSameTrackFile,
+    &PackingListGroupIdPresent,
+    &FontMediaTypeLegacy,
+    &ActiveAreaOutsideDisplay,
+    &ActiveAreaOffsetNegative,
+    &FrameIntegrityCipherAlgorithm,
+    &FrameIntegrityMicAlgorithm,
+    &FrameIntegrityKeyId,
+    &BodyPartitionSpacing,
+    &IndexPartitionNotFollowing,
+    &XmlDocumentNotUtf8,
+    &TimedTextResourceIdMissing,
+    &TimedTextResourceIdMismatch,
+    &TimedTextRootLanguage,
+    &TimedTextImageResourceMissing,
+    &TimedTextFontResourceMissing,
+    &TimedTextImageUriDuplicate,
+    &AssetIdDocumentIdMismatch,
 ];

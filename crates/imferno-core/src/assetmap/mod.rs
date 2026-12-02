@@ -995,6 +995,9 @@ pub struct PackingList {
     /// Optional group identifier for partial deliveries (SMPTE ST 2067-2 §9).
     pub group_id: Option<ImfUuid>,
     pub asset_list: PklAssetList,
+    /// The encoding the XML declaration names, if it names one.
+    #[serde(skip)]
+    pub xml_encoding: Option<String>,
 }
 
 impl PackingList {
@@ -1023,6 +1026,7 @@ impl PackingList {
             creator: raw.creator,
             group_id,
             asset_list: PklAssetList::from_raw(raw.asset_list)?,
+            xml_encoding: None,
         })
     }
 }
@@ -1201,7 +1205,24 @@ pub fn parse_pkl(xml_content: &str) -> Result<PackingList, AssetMapParseError> {
         .map(|uri| PklNamespace::from_uri(&uri))
         .unwrap_or_else(|| PklNamespace::Unknown(String::new()));
     let raw: raw::PackingList = quick_xml::de::from_str(xml_content)?;
-    PackingList::from_raw(raw, namespace)
+    let mut pkl = PackingList::from_raw(raw, namespace)?;
+    pkl.xml_encoding = declared_xml_encoding(xml_content);
+    Ok(pkl)
+}
+
+/// The encoding the XML declaration of `xml` names, if it has a declaration
+/// that names one.
+pub(crate) fn declared_xml_encoding(xml: &str) -> Option<String> {
+    let decl = xml.trim_start_matches('\u{feff}').trim_start();
+    let decl = &decl[..decl.find("?>")?];
+    if !decl.starts_with("<?xml") {
+        return None;
+    }
+    let at = decl.find("encoding")? + "encoding".len();
+    let rest = decl[at..].trim_start().strip_prefix('=')?.trim_start();
+    let quote = rest.chars().next().filter(|c| *c == '"' || *c == '\'')?;
+    let value = &rest[1..];
+    Some(value[..value.find(quote)?].trim().to_string())
 }
 
 /// Parse OPL XML (SMPTE ST 2067-100).

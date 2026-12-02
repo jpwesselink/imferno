@@ -2852,6 +2852,89 @@ impl Imferno {
             .collect()
     }
 
+    /// ST 2067-2:2016 and 2020 §7.3.1 Table 19: the asset Id of an Output
+    /// Profile List (and, 2020, a Sidecar Composition Map) is the Id element
+    /// of the document.
+    fn document_asset_id_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
+        let mut docs: Vec<(&str, ImfUuid, ImfUuid)> = self
+            .output_profile_lists
+            .iter()
+            .map(|(asset, opl)| ("output profile list", *asset, opl.id))
+            .collect();
+        if spec_ed == St2067_2Edition::V2020 {
+            docs.extend(
+                self.sidecar_composition_maps
+                    .iter()
+                    .map(|(asset, scm)| ("sidecar composition map", *asset, scm.id)),
+            );
+        }
+        docs.sort_by_key(|(_, asset, _)| asset.to_string());
+        docs.into_iter()
+            .filter(|(_, asset, id)| asset != id)
+            .filter_map(|(what, asset, id)| {
+                pkg_issue(
+                    &st2067_2::AssetIdDocumentIdMismatch,
+                    spec_ed,
+                    format!("The asset Id of a {what} is not the Id inside it."),
+                )
+                .map(|i| {
+                    i.with_detail(format!("Asset Id {asset}; document Id {id}"))
+                        .with_context("asset_uuid", asset.to_string())
+                })
+            })
+            .collect()
+    }
+
+    /// ST 2067-2 §4.3: a Packing List declared in another encoding than
+    /// UTF-8; 2016 and 2020 §7.3.3: the GroupId element should not be
+    /// present in a Packing List.
+    fn pkl_document_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
+        let mut pkls: Vec<_> = self
+            .packing_lists
+            .values()
+            .filter(|pkl| pkl.group_id.is_some())
+            .collect();
+        pkls.sort_by_key(|pkl| pkl.id.to_string());
+        // §4.3: XML documents are UTF-8.
+        let mut encodings: Vec<_> = self
+            .packing_lists
+            .values()
+            .filter_map(|pkl| {
+                let enc = pkl.xml_encoding.as_deref()?;
+                (!enc.eq_ignore_ascii_case("UTF-8")).then_some((pkl.id, enc.to_string()))
+            })
+            .collect();
+        encodings.sort_by_key(|(id, _)| id.to_string());
+        let encoding_issues = encodings.into_iter().map(|(id, enc)| {
+            ValidationIssue::from_rule(
+                &st2067_2::XmlDocumentNotUtf8,
+                spec_ed,
+                "The Packing List is not declared as UTF-8.",
+            )
+            .with_detail(format!(
+                "Packing List {id}: XML declaration encoding=\"{enc}\""
+            ))
+            .with_context("pkl_id", id.to_string())
+        });
+        encoding_issues
+            .chain(pkls.into_iter().filter_map(|pkl| {
+                pkg_issue(
+                    &st2067_2::PackingListGroupIdPresent,
+                    spec_ed,
+                    "The Packing List has a GroupId, which it should not have.",
+                )
+                .map(|i| {
+                    i.with_detail(format!(
+                        "Packing List {}: GroupId {}",
+                        pkl.id,
+                        pkl.group_id.map(|g| g.to_string()).unwrap_or_default()
+                    ))
+                    .with_context("pkl_id", pkl.id.to_string())
+                })
+            }))
+            .collect()
+    }
+
     /// The Packing List Type (ST 429-8 §6.5: the MIME type of the asset)
     /// of the CPLs and Track Files of the package: text/xml for a CPL
     /// (ST 2067-3 §5.3, the CPL's edition), application/mxf for a Track File,
@@ -3250,6 +3333,12 @@ impl Imferno {
             report.add(issue);
         }
         for issue in self.pkl_namespace_issues(spec_ed) {
+            report.add(issue);
+        }
+        for issue in self.pkl_document_issues(spec_ed) {
+            report.add(issue);
+        }
+        for issue in self.document_asset_id_issues(spec_ed) {
             report.add(issue);
         }
         for issue in self.media_type_issues(spec_ed, selection) {
@@ -4112,6 +4201,33 @@ impl Imferno {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
+                            // ST 2067-2 Image Track Files: Active Area
+                            // Rectangle (Annex H / G) and §5.2.4.
+                            for issue in crate::mxf::image::check_image(&regxml, path, file_ed) {
+                                let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                                report.add(issue);
+                            }
+                            // ST 2067-2 §4.3, §5.4.3, §5.4.5, §5.4.6: the
+                            // timed text document in the essence.
+                            if crate::mxf::timed_text::is_timed_text(&regxml) {
+                                let document = reader().ok().and_then(|mut r| {
+                                    crate::mxf::partitions::first_essence_element(&mut r)
+                                });
+                                let found = crate::mxf::ttml::check_ancillary_resource_ids(
+                                    &regxml, path, file_ed,
+                                )
+                                .into_iter()
+                                .chain(document.iter().flat_map(|doc| {
+                                    crate::mxf::ttml::check_timed_text_document(
+                                        doc, &regxml, path, file_ed,
+                                    )
+                                }));
+                                for issue in found {
+                                    let issue =
+                                        issue.with_context("asset_uuid", asset.id.to_string());
+                                    report.add(issue);
+                                }
+                            }
                             // ST 377-1 Annex B.8 / B.9 (Duration on the
                             // tracks' components; ST377-1 issue 18) and
                             // ST 2067-2 §5.1.7 / §5.1.8 (Origin, Filler).
@@ -4182,6 +4298,17 @@ impl Imferno {
                 ) {
                     let issue = issue.with_context("asset_uuid", asset.id.to_string());
                     report.add(issue);
+                }
+
+                // ST 2067-2 §5.1.3 / §5.1.4: body partition spacing and
+                // index placement, from the partition packs and index
+                // table segments.
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Ok(mut r) = reader() {
+                    for issue in crate::mxf::partitions::check_partitions(&mut r, path, file_ed) {
+                        let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                        report.add(issue);
+                    }
                 }
 
                 match reader()

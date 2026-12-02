@@ -827,6 +827,114 @@
               "code": "ST2067-2:2013:4.2/UuidNotVersion4",
               "defaultSeverity": "error",
               "description": "UUID values that identify assets or cryptographic information shall be generated from a (pseudo-)random number source and have a Version field value of 4 (§4.2)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.5/ReferenceAudioAlignmentLevelMissing",
+              "defaultSeverity": "warn",
+              "description": "The Reference Audio Alignment Level item of the sound essence descriptor should be present (§5.3.5 Table 6)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.6.4/GroupOfSoundfieldGroupsLabelCount",
+              "defaultSeverity": "error",
+              "description": "An Audio Track File shall contain zero or one GroupOfSoundfieldGroupsLabelSubDescriptor (§5.3.6.4)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.6.2/MCAChannelIDConflict",
+              "defaultSeverity": "error",
+              "description": "Each audio channel shall be associated with exactly one AudioChannelLabelSubDescriptor, and each AudioChannelLabelSubDescriptor with exactly one audio channel (§5.3.6.2)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2013:6.6/SegmentShorterThanOneFrame",
+              "defaultSeverity": "error",
+              "description": "The duration of a Segment shall be greater than or equal to the duration of one image essence frame referenced by the Main Image Virtual Track (§6.6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:6.3.3/TimedTextResourceNotTrackFile",
+              "defaultSeverity": "error",
+              "description": "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall be of type TrackFileResourceType (§6.3.3)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2013:D/StereoResourceTiming",
+              "defaultSeverity": "error",
+              "description": "A StereoImageTrackFileResourceType and its LeftEye and RightEye elements shall have the same SourceDuration (2013) / the same SourceDuration and EditRate, with a RepeatCount of 1 on each eye (2016 Annex D, 2020 Annex C)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2013:D/StereoEyesSameTrackFile",
+              "defaultSeverity": "error",
+              "description": "A StereoImageTrackFileResourceType shall represent stereoscopic content consisting of two Track Files, each of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-2:2013:H/ActiveAreaOutsideDisplay",
+              "defaultSeverity": "error",
+              "description": "The Active Rectangle Width and Height values shall be no greater than the Display Width and Display Height, taking into account any Active X Offset and Active Y Offset (2013, 2016 Annex H; 2020 Annex G)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-2:2013:H/ActiveAreaOffsetNegative",
+              "defaultSeverity": "error",
+              "description": "The Active X Offset and Active Y Offset values shall not be negative (2013, 2016 Annex H; 2020 Annex G)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2013:5.1.3/BodyPartitionSpacing",
+              "defaultSeverity": "error",
+              "description": "With the exception of the last body partition, the body partitions of a frame-wrapped Track File shall occur every 60 ± 6 s (§5.1.3)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2013:5.1.4/IndexPartitionNotFollowing",
+              "defaultSeverity": "error",
+              "description": "At each partition point in a Track File, the index partition shall follow the essence partition that it indexes (§5.1.4)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2013:4.3/XmlDocumentNotUtf8",
+              "defaultSeverity": "error",
+              "description": "XML documents shall use UTF-8 encoding (§4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:5.4.3/TimedTextResourceIdMissing",
+              "defaultSeverity": "error",
+              "description": "The metadata element of the head element of the timed text document shall contain a single instance of the TimedTextResourceID element (2013 §5.4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:5.4.3/TimedTextResourceIdMismatch",
+              "defaultSeverity": "error",
+              "description": "The UUID value of the TimedTextResourceID element shall equal the UUID value of the Resource ID item of the Timed Text Descriptor (§5.4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:5.4.3/TimedTextRootLanguage",
+              "defaultSeverity": "error",
+              "description": "If the data essence is associated with a single primary language, the xml:lang attribute of the root <tt> element shall identify the primary language (§5.4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:5.4.5/TimedTextImageResourceMissing",
+              "defaultSeverity": "error",
+              "description": "For each distinct image URI referenced, an image resource shall be carried as an Ancillary Resource in the same Track File, with MIME type image/png and an AncillaryResourceID that is the Type 5 UUID of the URI (NameSpace_URL, SHA-1) (§5.4.5)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:5.4.6/TimedTextFontResourceMissing",
+              "defaultSeverity": "error",
+              "description": "For each distinct font family that is referenced and not a generic font family, a font resource shall be carried as an Ancillary Resource in the same Track File, with MIME type application/x-font-opentype (2013, 2016) / font/otf or application/x-font-opentype (2020) and an AncillaryResourceID that is the Type 5 UUID of the family name (Name Space ID b6cc57a0-87e7-4e75-b1c3-3359f3ae8817) (§5.4.6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:5.4.5/TimedTextImageUriDuplicate",
+              "defaultSeverity": "error",
+              "description": "No two image resources referenced in a single Track File shall have identical URI (2013, 2016 §5.4.5)."
             }
           ],
           "title": "2013"
@@ -1264,6 +1372,156 @@
               "code": "ST2067-2:2016:7.3.1/AssetIdNotType5",
               "defaultSeverity": "error",
               "description": "For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.5/ReferenceAudioAlignmentLevelMissing",
+              "defaultSeverity": "warn",
+              "description": "The Reference Audio Alignment Level item of the sound essence descriptor should be present (§5.3.5 Table 6)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.6.4/GroupOfSoundfieldGroupsLabelCount",
+              "defaultSeverity": "error",
+              "description": "An Audio Track File shall contain zero or one GroupOfSoundfieldGroupsLabelSubDescriptor (§5.3.6.4)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.6.2/MCAChannelIDConflict",
+              "defaultSeverity": "error",
+              "description": "Each audio channel shall be associated with exactly one AudioChannelLabelSubDescriptor, and each AudioChannelLabelSubDescriptor with exactly one audio channel (§5.3.6.2)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2016:6.6/SegmentShorterThanOneFrame",
+              "defaultSeverity": "error",
+              "description": "The duration of a Segment shall be greater than or equal to the duration of one image essence frame referenced by the Main Image Virtual Track (§6.6)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2016:6.3.6/MainMarkerVirtualTrackCount",
+              "defaultSeverity": "error",
+              "description": "A Composition shall contain zero or one Main Marker Virtual Track (§6.3.6)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:6.3.5/CDPParentTrackIdNotTimedText",
+              "defaultSeverity": "error",
+              "description": "The ParentTrackId shall contain the TrackId of the Data Essence (2016) / Timed Text (2020) Virtual Track associated with the CDP Virtual Track (§6.3.5)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2016:6.3.5/CDPVirtualTrackCount",
+              "defaultSeverity": "error",
+              "description": "For each Data Essence (2016) / Timed Text (2020) Virtual Track that contains HearingImpairedCaptionsSequence elements, a Composition shall contain zero or one CDP Virtual Track (§6.3.5)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:6.3.3/TimedTextResourceNotTrackFile",
+              "defaultSeverity": "error",
+              "description": "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall be of type TrackFileResourceType (§6.3.3)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2016:D/StereoResourceTiming",
+              "defaultSeverity": "error",
+              "description": "A StereoImageTrackFileResourceType and its LeftEye and RightEye elements shall have the same SourceDuration (2013) / the same SourceDuration and EditRate, with a RepeatCount of 1 on each eye (2016 Annex D, 2020 Annex C)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:D/StereoEyesSameTrackFile",
+              "defaultSeverity": "error",
+              "description": "A StereoImageTrackFileResourceType shall represent stereoscopic content consisting of two Track Files, each of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2016:7.3.3/PackingListGroupIdPresent",
+              "defaultSeverity": "warn",
+              "description": "The GroupId element should not be present in the Packing List (2016, 2020 §7.3.3)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-2:2016:H/ActiveAreaOutsideDisplay",
+              "defaultSeverity": "error",
+              "description": "The Active Rectangle Width and Height values shall be no greater than the Display Width and Display Height, taking into account any Active X Offset and Active Y Offset (2013, 2016 Annex H; 2020 Annex G)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-2:2016:H/ActiveAreaOffsetNegative",
+              "defaultSeverity": "error",
+              "description": "The Active X Offset and Active Y Offset values shall not be negative (2013, 2016 Annex H; 2020 Annex G)."
+            },
+            {
+              "category": "Security",
+              "code": "ST2067-2:2016:5.2.4/FrameIntegrityCipherAlgorithm",
+              "defaultSeverity": "error",
+              "description": "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the Cipher Algorithm ID shall be 'no cipher algorithm used' (all zero) (2016, 2020 §5.2.4)."
+            },
+            {
+              "category": "Security",
+              "code": "ST2067-2:2016:5.2.4/FrameIntegrityMicAlgorithm",
+              "defaultSeverity": "error",
+              "description": "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the MIC Algorithm ID shall be 060e2b34.04010107.02090202.01000000 (HMAC-SHA1 with 128-bit key) (2016, 2020 §5.2.4)."
+            },
+            {
+              "category": "Security",
+              "code": "ST2067-2:2016:5.2.4/FrameIntegrityKeyId",
+              "defaultSeverity": "error",
+              "description": "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the Cryptographic Key ID shall be 42b5ea14-233d-415c-b7d8-8b2dbd95ad39 (2016, 2020 §5.2.4)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2016:5.1.3/BodyPartitionSpacing",
+              "defaultSeverity": "error",
+              "description": "With the exception of the last body partition, the body partitions of a frame-wrapped Track File shall occur every 60 ± 6 s (§5.1.3)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2016:5.1.4/IndexPartitionNotFollowing",
+              "defaultSeverity": "error",
+              "description": "At each partition point in a Track File, the index partition shall follow the essence partition that it indexes (§5.1.4)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2016:4.3/XmlDocumentNotUtf8",
+              "defaultSeverity": "error",
+              "description": "XML documents shall use UTF-8 encoding (§4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:5.4.3/TimedTextResourceIdMismatch",
+              "defaultSeverity": "error",
+              "description": "The UUID value of the TimedTextResourceID element shall equal the UUID value of the Resource ID item of the Timed Text Descriptor (§5.4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:5.4.3/TimedTextRootLanguage",
+              "defaultSeverity": "error",
+              "description": "If the data essence is associated with a single primary language, the xml:lang attribute of the root <tt> element shall identify the primary language (§5.4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:5.4.5/TimedTextImageResourceMissing",
+              "defaultSeverity": "error",
+              "description": "For each distinct image URI referenced, an image resource shall be carried as an Ancillary Resource in the same Track File, with MIME type image/png and an AncillaryResourceID that is the Type 5 UUID of the URI (NameSpace_URL, SHA-1) (§5.4.5)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:5.4.6/TimedTextFontResourceMissing",
+              "defaultSeverity": "error",
+              "description": "For each distinct font family that is referenced and not a generic font family, a font resource shall be carried as an Ancillary Resource in the same Track File, with MIME type application/x-font-opentype (2013, 2016) / font/otf or application/x-font-opentype (2020) and an AncillaryResourceID that is the Type 5 UUID of the family name (Name Space ID b6cc57a0-87e7-4e75-b1c3-3359f3ae8817) (§5.4.6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:5.4.5/TimedTextImageUriDuplicate",
+              "defaultSeverity": "error",
+              "description": "No two image resources referenced in a single Track File shall have identical URI (2013, 2016 §5.4.5)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:7.3.1/AssetIdDocumentIdMismatch",
+              "defaultSeverity": "error",
+              "description": "The Packing List Id of an Output Profile List (2016, 2020) or a Sidecar Composition Map (2020) shall be the Id element of that document (§7.3.1 Table 19)."
             }
           ],
           "title": "2016"
@@ -1695,6 +1953,162 @@
               "code": "ST2067-2:2020:7.3.1/AssetIdNotType5",
               "defaultSeverity": "error",
               "description": "For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.4.1/SampleRateNotAudioSampleRate",
+              "defaultSeverity": "error",
+              "description": "The Sample Rate item of the Wave Audio Essence Descriptor shall be the same as its Audio Sampling Rate (ST 2067-2:2020 §5.3.4.1 Table 4)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.5/ReferenceAudioAlignmentLevelMissing",
+              "defaultSeverity": "warn",
+              "description": "The Reference Audio Alignment Level item of the sound essence descriptor should be present (§5.3.5 Table 6)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.6.4/GroupOfSoundfieldGroupsLabelCount",
+              "defaultSeverity": "error",
+              "description": "An Audio Track File shall contain zero or one GroupOfSoundfieldGroupsLabelSubDescriptor (§5.3.6.4)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.6.2/MCAChannelIDConflict",
+              "defaultSeverity": "error",
+              "description": "Each audio channel shall be associated with exactly one AudioChannelLabelSubDescriptor, and each AudioChannelLabelSubDescriptor with exactly one audio channel (§5.3.6.2)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2020:6.6/SegmentShorterThanOneFrame",
+              "defaultSeverity": "error",
+              "description": "The duration of a Segment shall be greater than or equal to the duration of one image essence frame referenced by the Main Image Virtual Track (§6.6)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2020:6.3.6/MainMarkerVirtualTrackCount",
+              "defaultSeverity": "error",
+              "description": "A Composition shall contain zero or one Main Marker Virtual Track (§6.3.6)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:6.3.5/CDPParentTrackIdNotTimedText",
+              "defaultSeverity": "error",
+              "description": "The ParentTrackId shall contain the TrackId of the Data Essence (2016) / Timed Text (2020) Virtual Track associated with the CDP Virtual Track (§6.3.5)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2020:6.3.5/CDPVirtualTrackCount",
+              "defaultSeverity": "error",
+              "description": "For each Data Essence (2016) / Timed Text (2020) Virtual Track that contains HearingImpairedCaptionsSequence elements, a Composition shall contain zero or one CDP Virtual Track (§6.3.5)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:6.3.3/TimedTextResourceNotTrackFile",
+              "defaultSeverity": "error",
+              "description": "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall be of type TrackFileResourceType (§6.3.3)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-2:2020:C/StereoResourceTiming",
+              "defaultSeverity": "error",
+              "description": "A StereoImageTrackFileResourceType and its LeftEye and RightEye elements shall have the same SourceDuration (2013) / the same SourceDuration and EditRate, with a RepeatCount of 1 on each eye (2016 Annex D, 2020 Annex C)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:C/StereoEyesSameTrackFile",
+              "defaultSeverity": "error",
+              "description": "A StereoImageTrackFileResourceType shall represent stereoscopic content consisting of two Track Files, each of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2020:7.3.3/PackingListGroupIdPresent",
+              "defaultSeverity": "warn",
+              "description": "The GroupId element should not be present in the Packing List (2016, 2020 §7.3.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:5.4.6/FontMediaTypeLegacy",
+              "defaultSeverity": "info",
+              "description": "The media type application/x-font-opentype should not be used, unless compatibility with earlier versions of ST 2067-2 is desired (2020 §5.4.6)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-2:2020:G/ActiveAreaOutsideDisplay",
+              "defaultSeverity": "error",
+              "description": "The Active Rectangle Width and Height values shall be no greater than the Display Width and Display Height, taking into account any Active X Offset and Active Y Offset (2013, 2016 Annex H; 2020 Annex G)."
+            },
+            {
+              "category": "Video",
+              "code": "ST2067-2:2020:G/ActiveAreaOffsetNegative",
+              "defaultSeverity": "error",
+              "description": "The Active X Offset and Active Y Offset values shall not be negative (2013, 2016 Annex H; 2020 Annex G)."
+            },
+            {
+              "category": "Security",
+              "code": "ST2067-2:2020:5.2.4/FrameIntegrityCipherAlgorithm",
+              "defaultSeverity": "error",
+              "description": "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the Cipher Algorithm ID shall be 'no cipher algorithm used' (all zero) (2016, 2020 §5.2.4)."
+            },
+            {
+              "category": "Security",
+              "code": "ST2067-2:2020:5.2.4/FrameIntegrityMicAlgorithm",
+              "defaultSeverity": "error",
+              "description": "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the MIC Algorithm ID shall be 060e2b34.04010107.02090202.01000000 (HMAC-SHA1 with 128-bit key) (2016, 2020 §5.2.4)."
+            },
+            {
+              "category": "Security",
+              "code": "ST2067-2:2020:5.2.4/FrameIntegrityKeyId",
+              "defaultSeverity": "error",
+              "description": "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the Cryptographic Key ID shall be 42b5ea14-233d-415c-b7d8-8b2dbd95ad39 (2016, 2020 §5.2.4)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2020:5.1.3/BodyPartitionSpacing",
+              "defaultSeverity": "error",
+              "description": "With the exception of the last body partition, the body partitions of a frame-wrapped Track File shall occur every 60 ± 6 s (§5.1.3)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2020:5.1.4/IndexPartitionNotFollowing",
+              "defaultSeverity": "error",
+              "description": "At each partition point in a Track File, the index partition shall follow the essence partition that it indexes (§5.1.4)."
+            },
+            {
+              "category": "Structure",
+              "code": "ST2067-2:2020:4.3/XmlDocumentNotUtf8",
+              "defaultSeverity": "error",
+              "description": "XML documents shall use UTF-8 encoding (§4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:5.4.3/TimedTextResourceIdMismatch",
+              "defaultSeverity": "error",
+              "description": "The UUID value of the TimedTextResourceID element shall equal the UUID value of the Resource ID item of the Timed Text Descriptor (§5.4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:5.4.3/TimedTextRootLanguage",
+              "defaultSeverity": "error",
+              "description": "If the data essence is associated with a single primary language, the xml:lang attribute of the root <tt> element shall identify the primary language (§5.4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:5.4.5/TimedTextImageResourceMissing",
+              "defaultSeverity": "error",
+              "description": "For each distinct image URI referenced, an image resource shall be carried as an Ancillary Resource in the same Track File, with MIME type image/png and an AncillaryResourceID that is the Type 5 UUID of the URI (NameSpace_URL, SHA-1) (§5.4.5)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:5.4.6/TimedTextFontResourceMissing",
+              "defaultSeverity": "error",
+              "description": "For each distinct font family that is referenced and not a generic font family, a font resource shall be carried as an Ancillary Resource in the same Track File, with MIME type application/x-font-opentype (2013, 2016) / font/otf or application/x-font-opentype (2020) and an AncillaryResourceID that is the Type 5 UUID of the family name (Name Space ID b6cc57a0-87e7-4e75-b1c3-3359f3ae8817) (§5.4.6)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:7.3.1/AssetIdDocumentIdMismatch",
+              "defaultSeverity": "error",
+              "description": "The Packing List Id of an Output Profile List (2016, 2020) or a Sidecar Composition Map (2020) shall be the Id element of that document (§7.3.1 Table 19)."
             }
           ],
           "title": "2020"

@@ -62,7 +62,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Application #2",
         status: "Partial",
-        note: "Checked: ApplicationIdentification (§7.1), image characteristics (§5) and the image essence descriptor items of the CPL (§6.1.2), homogeneous image essence (§7.2.1), segment duration (§7.4). Not checked: the Image Track Files themselves (ST 422 wrapping, JPEG 2000 codestream profile, level and component order) and stereoscopic images.",
+        note: "Checked, on the image descriptor of the CPL: ApplicationIdentification (§7.1); the image characteristics of Table 2, stereoscopy included (§5.1.2); the descriptor items of Tables 7 and 9 to 13 and their values (§6.1.2); StoredWidth and StoredHeight against the image size of the JPEG 2000 sub-descriptor (§6.1.2.1.2); homogeneous image essence (§7.2.1); Segment duration (§7.4). Not checked: the JPEG 2000 codestream in the Image Track Files (one codestream per frame or field, component order, profile and level, sampling), the ST 422 wrapping and essence container, and the Generic Container. ST 2067-2 applies through §4.1.",
     },
     Row {
         doc: "ST 2067-21",
@@ -70,7 +70,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Application #2E",
         status: "Partial",
-        note: "Checked: ApplicationIdentification, image characteristics, the image essence descriptor parameters including the JPEG 2000 sub-descriptor, and for 2014 and 2016 the ST 2067-20 rules those editions incorporate. Not checked: the JPEG 2000 codestream in the Track Files (codestream parameters are checked only as the JPEG 2000 sub-descriptor carries them) and ST 422 wrapping. The 2020 row includes Amendment 1:2020; 2026 is the 2026-07 edition.",
+        note: "Checked, on the image descriptor of the CPL: ApplicationIdentification; the image characteristics table, stereoscopy included; the descriptor items and their values, StoredWidth and StoredHeight against the JPEG 2000 sub-descriptor, the mastering display items (all or none, only with the COLOR systems that allow them, three primaries of two UInt16 values, their order); the JPEG 2000 sub-descriptor items, and the HT-J2K constraints as far as the sub-descriptor carries them; homogeneous image essence, Segment duration, MaxCLL and MaxFALL. For 2014 and 2016, the ST 2067-20 edition they make apply (§4.1). Not checked: the JPEG 2000 codestream in the Image Track Files (codestream parameters only as the sub-descriptor carries them), the ST 422 wrapping and essence container, and how MaxCLL and MaxFALL were calculated. The 2020 row includes Amendment 1:2020; 2026 is the 2026-07 edition.",
     },
     Row {
         doc: "ST 2067-50",
@@ -345,8 +345,8 @@ fn doc_of(spec: Spec) -> &'static str {
 const CONVENTION: &str = r#"
 ## Requirement coverage
 
-For ST 2067-2, ST 2067-3, ST 429-8 and ST 429-9 every requirement of every
-edition is listed, so the Status column gives a number: the requirements
+For ST 2067-2, ST 2067-3, ST 2067-20, ST 2067-21, ST 429-8 and ST 429-9
+every requirement of every edition is listed, so the Status column gives a number: the requirements
 checked (by a rule, or by the XML schema imferno validates against) of all
 the checkable requirements, and how many cannot be checked by software at
 all.
@@ -373,7 +373,12 @@ Each requirement has one of these statuses:
 requirement that only says something conforms to other clauses ("an Image
 Track File conforms to 5.1 and 5.2") is checked only when every requirement
 of those clauses is; its status is worked out from theirs, and it still
-counts once.
+counts once. In the same way, a requirement that makes another standard
+apply ("the normative provisions of SMPTE ST 2067-20 shall apply", "all
+provisions of SMPTE ST 2067-2 shall apply") is checked only when every
+requirement of that standard's edition is, leaving out the clauses the
+edition replaces; it counts once, and the requirements it brings in are
+counted under their own standard.
 
 How requirements are counted:
 
@@ -454,6 +459,38 @@ fn status_text(r: &Req, spec: Spec, edition: &str) -> (&'static str, String) {
         | Coverage::NotMachineCheckable(reason)
         | Coverage::NotApplicable(reason) => capitalise(reason),
     };
+    if let Some(inc) = r.inc {
+        let label = inc.label();
+        let except = if inc.except.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " (except {}, which this edition specifies otherwise)",
+                inc.except
+                    .iter()
+                    .map(|c| format!("§{c}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        let derived = if r.open.is_empty() {
+            format!("Worked out from {label}{except}: all checked")
+        } else {
+            format!(
+                "Worked out from {label}{except}; not checked there: {}",
+                r.open
+                    .iter()
+                    .map(|c| format!("§{c}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        detail = if detail.is_empty() || detail.starts_with("Derived from") {
+            derived
+        } else {
+            format!("{detail}. {derived}")
+        };
+    }
     if !r.of.is_empty() {
         let of =
             r.of.iter()

@@ -24,6 +24,8 @@
 //! share their numbering) unless stated otherwise; the 2026 edition numbers
 //! the same tables one lower from Table 3 on (e.g. Table 8 → Table 7).
 
+mod descriptor_extras;
+
 use super::app2::App2Edition;
 use super::{
     cdci_ref_values, component_ref_values, ColorSystem, ConstraintsValidator, QuantizationSystem,
@@ -537,6 +539,9 @@ struct ImageFrame {
     sampling: Option<Sampling>,
     components: ColorComponents,
     quantization: Option<QuantizationSystem>,
+    /// Used by a stereoscopic Resource. Every table allows stereoscopic
+    /// images only in its progressive columns.
+    stereoscopic: bool,
 }
 
 /// A characteristic of an image frame that differs from a column.
@@ -550,6 +555,7 @@ enum Characteristic {
     Sampling,
     Components,
     Quantization,
+    Stereoscopy,
 }
 
 fn reduce_rate(rate: &EditRate) -> Option<(u32, u32)> {
@@ -646,6 +652,9 @@ impl ImageColumn {
             .is_some_and(|q| !self.quantization.contains(&q))
         {
             out.push(Characteristic::Quantization);
+        }
+        if f.stereoscopic && self.structure == FrameStructure::Interlaced {
+            out.push(Characteristic::Stereoscopy);
         }
         out
     }
@@ -846,6 +855,8 @@ impl App2E {
         match self.edition {
             App2EEdition::V2014 | App2EEdition::V2016 => {
                 self.validate_colorimetry_items_2014_2016(cpl, &mut issues);
+                // 2016 §6.1.5 and Annex C: mastering display items.
+                self.validate_mastering_display(cpl, &mut issues);
                 if self.edition == App2EEdition::V2016 {
                     // 2016 §6.1.4: Picture Essence Coding.
                     self.check_picture_essence_coding_2016(cpl, &mut issues);
@@ -862,6 +873,7 @@ impl App2E {
             }
             App2EEdition::V2020 | App2EEdition::V2023 | App2EEdition::V2026 => {
                 self.validate_image_descriptors(cpl, &mut issues);
+                self.validate_mastering_display(cpl, &mut issues);
                 self.validate_image_characteristics(cpl, &mut issues);
                 self.validate_homogeneous_image_essence(cpl, &mut issues);
                 self.validate_segment_duration(cpl, &mut issues);
@@ -1165,6 +1177,7 @@ impl App2E {
             if let Some(ref cdci) = ed.cdci_descriptor {
                 self.validate_cdci_descriptor(&ed.id.to_string(), cdci, cpl, issues);
             }
+            self.check_descriptor_sizes(cpl, ed, issues);
         }
     }
 
@@ -3041,10 +3054,12 @@ impl App2E {
             return;
         };
 
+        let stereo = descriptor_extras::stereoscopic_descriptors(cpl);
         for ed in &edl.essence_descriptors {
-            let Some((frame, kind)) = image_frame(ed) else {
+            let Some((mut frame, kind)) = image_frame(ed) else {
                 continue;
             };
+            frame.stereoscopic = descriptor_extras::is_stereoscopic(&stereo, ed);
 
             let candidates: Vec<(usize, Vec<Characteristic>)> = columns
                 .iter()
@@ -3151,6 +3166,12 @@ impl App2E {
                                 ColorComponents::Rgb => "R'G'B'".to_string(),
                             })
                         ),
+                    ),
+                    Characteristic::Stereoscopy => (
+                        &st2067_21::FrameLayoutInterlaced,
+                        "the image is stereoscopic; only progressive columns allow \
+                         stereoscopic images"
+                            .to_string(),
                     ),
                     Characteristic::Quantization => (
                         &st2067_21::ComponentRefValues,
@@ -3394,6 +3415,7 @@ fn image_frame(ed: &crate::cpl::EssenceDescriptor) -> Option<(ImageFrame, &'stat
                 sampling: Some(Sampling::S444),
                 components: ColorComponents::Rgb,
                 quantization,
+                stereoscopic: false,
             },
             "RGBA",
         ));
@@ -3430,6 +3452,7 @@ fn image_frame(ed: &crate::cpl::EssenceDescriptor) -> Option<(ImageFrame, &'stat
             // descriptor does not carry the quantization
             // system (its ref levels are checked separately).
             quantization: None,
+            stereoscopic: false,
         },
         "CDCI",
     ))
@@ -4154,6 +4177,123 @@ mod image_item_tests {
                 Vec::<String>::new()
             );
         }
+    }
+
+    // ── Stored size, DisplayF2Offset on progressive images, stereoscopy ──
+
+    #[test]
+    fn stored_size_is_the_jpeg_2000_image_size() {
+        for e in [
+            App2EEdition::V2020,
+            App2EEdition::V2023,
+            App2EEdition::V2026,
+        ] {
+            assert!(
+                reported(e, HT_CPL, &st2067_21::StoredSize).is_empty(),
+                "{e:?}"
+            );
+        }
+        let xml = edit("<r1:Ysiz>1080</r1:Ysiz>", "<r1:Ysiz>1088</r1:Ysiz>");
+        assert_eq!(
+            reported(App2EEdition::V2026, &xml, &st2067_21::StoredSize).len(),
+            1
+        );
+        // The image offset is taken off: 1088 - 8 = 1080.
+        let xml = edit("<r1:YOsiz>0</r1:YOsiz>", "<r1:YOsiz>8</r1:YOsiz>");
+        let xml = xml.replacen("<r1:Ysiz>1080</r1:Ysiz>", "<r1:Ysiz>1088</r1:Ysiz>", 1);
+        assert!(reported(App2EEdition::V2026, &xml, &st2067_21::StoredSize).is_empty());
+        // Not in 2014 and 2016: ST 2067-20 reports it there.
+        let xml = edit("<r1:Xsiz>1920</r1:Xsiz>", "<r1:Xsiz>1280</r1:Xsiz>");
+        let found = issues(App2EEdition::V2016, &xml);
+        assert!(found
+            .iter()
+            .any(|i| i.code == "ST2067-20:2016:6.1.2.1.2/StoredSize"));
+        assert!(!found
+            .iter()
+            .any(|i| i.code.starts_with("ST2067-21") && i.code.ends_with("/StoredSize")));
+    }
+
+    #[test]
+    fn display_f2_offset_should_not_be_on_progressive_images() {
+        let xml = edit(
+            "<r1:FrameLayout>FullFrame</r1:FrameLayout>",
+            "<r1:FrameLayout>FullFrame</r1:FrameLayout>\n        <r1:DisplayF2Offset>0</r1:DisplayF2Offset>",
+        );
+        for e in [App2EEdition::V2023, App2EEdition::V2026] {
+            assert!(reported(e, HT_CPL, &st2067_21::DisplayF2OffsetProgressive).is_empty());
+            let found: Vec<_> = issues(e, &xml)
+                .into_iter()
+                .filter(|i| i.code.ends_with("/DisplayF2OffsetProgressive"))
+                .collect();
+            assert_eq!(found.len(), 1, "{e:?}");
+            assert_eq!(found[0].severity, crate::diagnostics::Severity::Warning);
+        }
+        assert!(issues(App2EEdition::V2020, &xml)
+            .iter()
+            .all(|i| !i.code.ends_with("/DisplayF2OffsetProgressive")));
+    }
+
+    #[test]
+    fn interlaced_stereoscopic_images_fit_no_column() {
+        let frame = |stereoscopic| ImageFrame {
+            width: Some(1920),
+            height: Some(1080),
+            colorimetry: Some(ColorSystem::Color3),
+            bit_depth: Some(10),
+            structure: Some(FrameStructure::Interlaced),
+            frame_rate: Some((30000, 1001)),
+            sampling: Some(Sampling::S422),
+            components: ColorComponents::YCbCr,
+            quantization: None,
+            stereoscopic,
+        };
+        for e in [
+            App2EEdition::V2020,
+            App2EEdition::V2023,
+            App2EEdition::V2026,
+        ] {
+            let (_, columns) = e.image_characteristics().unwrap();
+            assert!(columns
+                .iter()
+                .any(|c| c.mismatches(&frame(false)).is_empty()));
+            assert!(columns
+                .iter()
+                .all(|c| !c.mismatches(&frame(true)).is_empty()));
+            let progressive = ImageFrame {
+                structure: Some(FrameStructure::Progressive),
+                frame_rate: Some((24, 1)),
+                ..frame(true)
+            };
+            assert!(
+                columns
+                    .iter()
+                    .any(|c| c.mismatches(&progressive).is_empty()),
+                "{e:?}"
+            );
+        }
+        assert!(TABLE_2_ST2067_20
+            .iter()
+            .all(|c| !c.mismatches(&frame(true)).is_empty()));
+    }
+
+    /// A stereoscopic Resource marks the descriptors its eyes use.
+    #[test]
+    fn stereoscopic_resources_are_found() {
+        let start = HT_CPL.find("<SourceEncoding>urn:uuid:8f05bbd7").unwrap();
+        let end = HT_CPL[start..].find("</TrackFileId>").unwrap() + start + "</TrackFileId>".len();
+        let eyes = "<LeftEye><SourceEncoding>urn:uuid:8f05bbd7-6528-493d-a521-061a866bb35f</SourceEncoding>\
+                    <TrackFileId>urn:uuid:6ed567b7-c030-46d6-9c1c-0f09bab4b962</TrackFileId></LeftEye>\
+                    <RightEye><SourceEncoding>urn:uuid:8f05bbd7-6528-493d-a521-061a866bb35f</SourceEncoding>\
+                    <TrackFileId>urn:uuid:6ed567b7-c030-46d6-9c1c-0f09bab4b962</TrackFileId></RightEye>";
+        let mut stereo = HT_CPL.to_string();
+        stereo.replace_range(start..end, eyes);
+        let cpl = parse_cpl(&stereo).expect("parses");
+        let found = descriptor_extras::stereoscopic_descriptors(&cpl);
+        assert_eq!(found.len(), 1);
+        assert!(found.contains("8f05bbd7-6528-493d-a521-061a866bb35f"));
+        assert!(
+            descriptor_extras::stereoscopic_descriptors(&parse_cpl(HT_CPL).unwrap()).is_empty()
+        );
     }
 
     // ── L5: Required* presence rules cite where 2067-21 requires them ────

@@ -1080,6 +1080,111 @@ pub static HtCodestreamConstraints: Rule<E> = Rule {
 };
 
 /// Every rule of this spec.
+/// StoredWidth / StoredHeight disagree with the JPEG 2000 image size.
+pub static StoredSize: Rule<E> = Rule {
+    name: "StoredSize",
+    category: Category::Video,
+    description: "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones.",
+    example: Some("<FrameLayout>SeparateFields</FrameLayout><StoredHeight>1080</StoredHeight>  <!-- each field codestream is 540 lines -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        checked(E::V2020, "6.2.1.1", Shall).interpret("Compared with the image size of the JPEG 2000 sub-descriptor (Xsiz - XOsiz by Ysiz - YOsiz), which carries the codestream's SIZ values: each frame (progressive) or field (interlaced) is one codestream. Not reported when the CPL descriptor has no sub-descriptor.", None),
+        checked(E::V2023, "6.2.1.1", Shall).interpret("Compared with the image size of the JPEG 2000 sub-descriptor (Xsiz - XOsiz by Ysiz - YOsiz), which carries the codestream's SIZ values: each frame (progressive) or field (interlaced) is one codestream. Not reported when the CPL descriptor has no sub-descriptor.", None),
+        checked(E::V2026, "7.2.1.2", Shall).interpret("Compared with the image size of the JPEG 2000 sub-descriptor (Xsiz - XOsiz by Ysiz - YOsiz), which carries the codestream's SIZ values: each frame (progressive) or field (interlaced) is one codestream. Not reported when the CPL descriptor has no sub-descriptor.", None),
+    ],
+};
+
+/// DisplayF2Offset is present for a progressive image.
+pub static DisplayF2OffsetProgressive: Rule<E> = Rule {
+    name: "DisplayF2OffsetProgressive",
+    category: Category::Video,
+    description: "DisplayF2Offset is present for a progressive image; the 2023 and 2026 descriptor tables say it should not be.",
+    example: Some("<FrameLayout>FullFrame</FrameLayout><DisplayF2Offset>0</DisplayF2Offset>"),
+    editions: &[
+        absent(E::V2014).verified(),
+        absent(E::V2016).verified(),
+        absent(E::V2020).verified(),
+        checked(E::V2023, "6.2.1", Should),
+        checked(E::V2026, "7.2.1.1", Should),
+    ],
+};
+
+/// Some but not all of the mastering display items are present.
+pub static MasteringDisplayAllOrNone: Rule<E> = Rule {
+    name: "MasteringDisplayAllOrNone",
+    category: Category::Video,
+    description: "The image descriptor has some but not all of the four mastering display items (primaries, white point, maximum and minimum luminance).",
+    example: Some("<MasteringDisplayPrimaries>…</MasteringDisplayPrimaries>  <!-- no white point or luminance items -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        checked(E::V2016, "6.1.5", Shall).interpret("Applies with COLOR.5, COLOR.6 and COLOR.7.", None),
+        checked(E::V2020, "6.2.7", Shall).interpret("Applies with COLOR.3, COLOR.5, COLOR.6, COLOR.7 and, by Amendment 1, COLOR.8.", None),
+        checked(E::V2023, "6.2.7", Shall).interpret("Applies with COLOR.3, COLOR.5, COLOR.6, COLOR.7 and COLOR.8.", None),
+        checked(E::V2026, "7.2.7", Shall).interpret("Applies with COLOR.3, COLOR.5, COLOR.6, COLOR.7 and COLOR.8.", None),
+    ],
+};
+
+/// A mastering display item is present with a COLOR system that allows none.
+pub static MasteringDisplayNotAllowed: Rule<E> = Rule {
+    name: "MasteringDisplayNotAllowed",
+    category: Category::Video,
+    description: "The image descriptor has a mastering display item, but its COLOR system is not one with which the edition allows them.",
+    example: Some("<TransferCharacteristic>…01020000</TransferCharacteristic><MasteringDisplayMaximumLuminance>1000000</MasteringDisplayMaximumLuminance>  <!-- COLOR.3 in a 2016 CPL -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        checked(E::V2016, "6.1.5", Shall).interpret("Allowed with COLOR.5, COLOR.6 and COLOR.7 only. Not reported when the COLOR system cannot be determined.", None),
+        checked(E::V2020, "6.2.7", Shall).interpret("The first sentence names COLOR.3 with COLOR.5 to COLOR.8 for the all-or-none rule; the sentence that forbids the items, as Amendment 1 words it, leaves COLOR.3 out. The items are accepted with COLOR.3, as the 2023 and 2026 texts state; reported with any other system. Not reported when the COLOR system cannot be determined.", None),
+        checked(E::V2023, "6.2.7", Shall).interpret("Allowed with COLOR.3, COLOR.5, COLOR.6, COLOR.7 and COLOR.8. Not reported when the COLOR system cannot be determined.", None),
+        checked(E::V2026, "7.2.7", Shall).interpret("Allowed with COLOR.3, COLOR.5, COLOR.6, COLOR.7 and COLOR.8. Not reported when the COLOR system cannot be determined.", None),
+    ],
+};
+
+/// A ColorPrimary is not two UInt16 values.
+pub static ColorPrimaryValue: Rule<E> = Rule {
+    name: "ColorPrimaryValue",
+    category: Category::Video,
+    description: "A ColorPrimary of the mastering display primaries or white point does not have an X and a Y that are integers from 0 to 65535 (UInt16).",
+    example: Some("<ColorPrimary><X>0.68</X><Y>0.32</Y></ColorPrimary>  <!-- units of 0.00002, so 34000 and 16000 -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        checked(E::V2016, "C.2", Shall),
+        checked(E::V2020, "B.2", Shall),
+        checked(E::V2023, "B.2", Shall),
+        checked(E::V2026, "B.2", Shall),
+    ],
+};
+
+/// MasteringDisplayPrimaries is not three ColorPrimary values.
+pub static ThreeColorPrimariesCount: Rule<E> = Rule {
+    name: "ThreeColorPrimariesCount",
+    category: Category::Video,
+    description: "MasteringDisplayPrimaries does not hold exactly three ColorPrimary values.",
+    example: Some("<MasteringDisplayPrimaries><ColorPrimary>…</ColorPrimary><ColorPrimary>…</ColorPrimary></MasteringDisplayPrimaries>"),
+    editions: &[
+        absent(E::V2014).verified(),
+        checked(E::V2016, "C.2", Shall),
+        checked(E::V2020, "B.2", Shall),
+        checked(E::V2023, "B.2", Shall),
+        checked(E::V2026, "B.2", Shall),
+    ],
+};
+
+/// The mastering display primaries are not in the recommended order.
+pub static MasteringDisplayPrimariesOrder: Rule<E> = Rule {
+    name: "MasteringDisplayPrimariesOrder",
+    category: Category::Video,
+    description: "The three mastering display primaries are not ordered largest x first, largest y second, the other third.",
+    example: Some("<MasteringDisplayPrimaries><ColorPrimary><X>7500</X><Y>3000</Y></ColorPrimary>…</MasteringDisplayPrimaries>  <!-- blue first -->"),
+    editions: &[
+        absent(E::V2014).verified(),
+        checked(E::V2016, "C.2", Should),
+        checked(E::V2020, "B.2", Should),
+        checked(E::V2023, "B.2", Should),
+        checked(E::V2026, "B.2", Should),
+    ],
+};
+
 pub static ALL: &[&dyn AnyRule] = &[
     &ColorSystem,
     &BlackRefLevel,
@@ -1151,4 +1256,11 @@ pub static ALL: &[&dyn AnyRule] = &[
     &J2CLayoutValue,
     &PictureEssenceCoding,
     &HtCodestreamConstraints,
+    &StoredSize,
+    &DisplayF2OffsetProgressive,
+    &MasteringDisplayAllOrNone,
+    &MasteringDisplayNotAllowed,
+    &ColorPrimaryValue,
+    &ThreeColorPrimariesCount,
+    &MasteringDisplayPrimariesOrder,
 ];

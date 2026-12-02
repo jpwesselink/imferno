@@ -28,12 +28,16 @@
     "title": "Interoperable Master Format — Sidecar Composition Map"
   },
   {
+    "coverage": "44 / 62",
+    "coverageTitle": "2016 edition: 44 of 62 checkable requirements checked · 6 not machine-checkable",
     "doc": "ST 2067-20",
     "editions": "2013, 2016",
     "status": "Partial",
     "title": "Interoperable Master Format — Application #2"
   },
   {
+    "coverage": "49 / 90",
+    "coverageTitle": "2026 edition: 49 of 90 checkable requirements checked · 11 not machine-checkable",
     "doc": "ST 2067-21",
     "editions": "2014, 2016, 2020, 2023, 2026",
     "status": "Partial",

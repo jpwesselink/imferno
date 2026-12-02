@@ -344,6 +344,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-20/J2CLayoutValue` | J2CLayout is not { 'R', x, 'G', x, 'B', x, 0, ... } (R'G'B') or { 'Y', x, 'U', x, 'V', x, 0, ... } (Y'C'BC'R), where x is the pixel bit depth. | Encoding | — | 6.1.2.4.2✓ error |
 | `ST2067-20/HomogeneousImageEssence` | Image essence characteristics or the JPEG 2000 profile differ between the image descriptors of one composition. | Video | 7.2.1✓ error | 7.2.1✓ error |
 | `ST2067-20/SegmentDurationMultiple` | Segment duration must be an integer multiple of 5 edit units when the audio samples per Composition Edit Unit are not an integer. | Timing | 7.4✓ error | 7.4✓ error |
+| `ST2067-20/StoredSize` | StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones (Table 8). | Video | 6.1.2.1.2✓ error | 6.1.2.1.2✓ error |
 
 ## SMPTE ST 2067-21 — Application #2E
 
@@ -419,6 +420,13 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-21/J2CLayoutValue` | J2CLayout is not { 'R', x, 'G', x, 'B', x, 0, ... } (R'G'B') or { 'Y', x, 'U', x, 'V', x, 0, ... } (Y'C'BC'R), where x is the pixel bit depth. | Encoding | —✓ | —✓ | 6.5.2✓ error | 6.5.2✓ error | 7.5.2✓ error |
 | `ST2067-21/PictureEssenceCoding` | Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01. | Encoding | —✓ | 6.1.4✓ error | 6.2.5✓ error | 6.2.5✓ error | 7.2.5✓ error |
 | `ST2067-21/HtCodestreamConstraints` | HT-J2K codestream parameters carried by the JPEG 2000 sub-descriptor (Rsiz, CAP, SIZ, COD) break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1). | Encoding | —✓ | —✓ | —✓ | I✓ error | H✓ error |
+| `ST2067-21/StoredSize` | StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones. | Video | —✓ | —✓ | 6.2.1.1✓ error | 6.2.1.1✓ error | 7.2.1.2✓ error |
+| `ST2067-21/DisplayF2OffsetProgressive` | DisplayF2Offset is present for a progressive image; the 2023 and 2026 descriptor tables say it should not be. | Video | —✓ | —✓ | —✓ | 6.2.1✓ warning | 7.2.1.1✓ warning |
+| `ST2067-21/MasteringDisplayAllOrNone` | The image descriptor has some but not all of the four mastering display items (primaries, white point, maximum and minimum luminance). | Video | —✓ | 6.1.5✓ error | 6.2.7✓ error | 6.2.7✓ error | 7.2.7✓ error |
+| `ST2067-21/MasteringDisplayNotAllowed` | The image descriptor has a mastering display item, but its COLOR system is not one with which the edition allows them. | Video | —✓ | 6.1.5✓ error | 6.2.7✓ error | 6.2.7✓ error | 7.2.7✓ error |
+| `ST2067-21/ColorPrimaryValue` | A ColorPrimary of the mastering display primaries or white point does not have an X and a Y that are integers from 0 to 65535 (UInt16). | Video | —✓ | C.2✓ error | B.2✓ error | B.2✓ error | B.2✓ error |
+| `ST2067-21/ThreeColorPrimariesCount` | MasteringDisplayPrimaries does not hold exactly three ColorPrimary values. | Video | —✓ | C.2✓ error | B.2✓ error | B.2✓ error | B.2✓ error |
+| `ST2067-21/MasteringDisplayPrimariesOrder` | The three mastering display primaries are not ordered largest x first, largest y second, the other third. | Video | —✓ | C.2✓ warning | B.2✓ warning | B.2✓ warning | B.2✓ warning |
 
 ## SMPTE ST 2067-50 — Application #5 ACES
 

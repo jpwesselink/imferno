@@ -54,7 +54,7 @@ What imferno checks, per standard. Where a number is shown, it counts the requir
 | Standard | Title | Editions | Status |
 | --- | --- | --- | --- |
 | ST 2067-2 | Core Constraints | 2013, 2016, 2020 | 43 / 130 |
-| ST 2067-3 | Composition Playlist | 2013, 2016, 2020 | 40 / 71 |
+| ST 2067-3 | Composition Playlist | 2013, 2016, 2020 | 37 / 71 |
 | ST 2067-5 | Essence Component | 2013, 2020 | Partial |
 | ST 2067-9 | Sidecar Composition Map | 2018 | Partial |
 | ST 2067-20 | Application #2 | 2013, 2016 | Partial |
@@ -68,7 +68,7 @@ What imferno checks, per standard. Where a number is shown, it counts the requir
 | ST 2067-101 | Output Profile List — Common Image Definitions and Macros | 2014, 2018 | Partial |
 | ST 2067-102 | Common Image Pixel Color Schemes | 2014, 2017, 2022 | Partial |
 | ST 2067-103 | Output Profile List — Common Audio Definition and Macros | 2014, 2021 | Partial |
-| ST 429-9 | D-Cinema Packaging — Asset Mapping and File Segmentation | 2014 | 19 / 21 |
+| ST 429-9 | D-Cinema Packaging — Asset Mapping and File Segmentation | 2014 | 18 / 21 |
 | ST 429-8 | D-Cinema Packaging — Packing List | 2007 | 21 / 30 |
 | ST 377-1 | Material Exchange Format (MXF) — File Format Specification | 2011, 2019 | Partial |
 | ST 377-4 | MXF Multichannel Audio Labeling Framework | 2012, 2021 | Partial |

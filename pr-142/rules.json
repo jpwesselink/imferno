@@ -369,12 +369,6 @@
               "code": "ST429-8:2007:6.5/TypeNotMime",
               "defaultSeverity": "error",
               "description": "The Type of a Packing List asset is not a MIME type string (type/subtype with optional parameters, RFC 2045) (§6.5)."
-            },
-            {
-              "category": "Reference",
-              "code": "ST429-8:2007:5.7/IncompleteWithoutGroupId",
-              "defaultSeverity": "warn",
-              "description": "A Packing List without a GroupId element holds a Composition Playlist that uses a Track File the Packing List does not hold (§5.7)."
             }
           ],
           "title": "2007"
@@ -510,7 +504,7 @@
               "category": "Structure",
               "code": "ST429-9:2014:5/MultipleAssetMaps",
               "defaultSeverity": "error",
-              "description": "A folder below the folder of the Asset Map holds another file named ASSETMAP.xml, so the Mapped File Set (the tree rooted at the Asset Map's folder, Annex A.1) holds more than one Asset Map (Clause 5)."
+              "description": "A folder below the folder of the Asset Map that holds assets the Asset Map references (or lies on the way to them) holds another file named ASSETMAP.xml, so the Mapped File Set (Annex A.1) holds more than one Asset Map (Clause 5)."
             },
             {
               "category": "Structure",
@@ -2039,14 +2033,14 @@
             {
               "category": "Timing",
               "code": "ST2067-3:2013:6.2.1.2/TimecodeRateMismatch",
-              "defaultSeverity": "error",
-              "description": "TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate of the canonical synthetic timecode (§6.2.1.2, Clause 8)."
+              "defaultSeverity": "warn",
+              "description": "TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate the canonical synthetic timecode of Clause 8 counts (§6.2.1.2, Clause 8)."
             },
             {
               "category": "Timing",
-              "code": "ST2067-3:2013:6.3/TimecodeStartAddressOutOfRange",
+              "code": "ST2067-3:2013:8/TimecodeStartAddressOutOfRange",
               "defaultSeverity": "error",
-              "description": "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode (§6.3, Clause 8)."
+              "description": "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode: the starting value of the canonical synthetic timecode, an ST 12-1 timecode, is out of range (Clause 8)."
             },
             {
               "category": "Reference",
@@ -2278,7 +2272,7 @@
             {
               "category": "Structure",
               "code": "ST2067-3:2016:6.12.4/HashAlgorithmMissing",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "A Resource has a Hash element but no HashAlgorithm element."
             },
             {
@@ -2302,14 +2296,14 @@
             {
               "category": "Timing",
               "code": "ST2067-3:2016:6.2.1.2/TimecodeRateMismatch",
-              "defaultSeverity": "error",
-              "description": "TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate of the canonical synthetic timecode (§6.2.1.2, Clause 8)."
+              "defaultSeverity": "warn",
+              "description": "TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate the canonical synthetic timecode of Clause 8 counts (§6.2.1.2, Clause 8)."
             },
             {
               "category": "Timing",
-              "code": "ST2067-3:2016:6.3/TimecodeStartAddressOutOfRange",
+              "code": "ST2067-3:2016:8/TimecodeStartAddressOutOfRange",
               "defaultSeverity": "error",
-              "description": "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode (§6.3, Clause 8)."
+              "description": "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode: the starting value of the canonical synthetic timecode, an ST 12-1 timecode, is out of range (Clause 8)."
             },
             {
               "category": "Reference",
@@ -2571,14 +2565,14 @@
             {
               "category": "Timing",
               "code": "ST2067-3:2020:6.2.1.2/TimecodeRateMismatch",
-              "defaultSeverity": "error",
-              "description": "TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate of the canonical synthetic timecode (§6.2.1.2, Clause 8)."
+              "defaultSeverity": "warn",
+              "description": "TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate the canonical synthetic timecode of Clause 8 counts (§6.2.1.2, Clause 8)."
             },
             {
               "category": "Timing",
-              "code": "ST2067-3:2020:6.3/TimecodeStartAddressOutOfRange",
+              "code": "ST2067-3:2020:8/TimecodeStartAddressOutOfRange",
               "defaultSeverity": "error",
-              "description": "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode (§6.3, Clause 8)."
+              "description": "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode: the starting value of the canonical synthetic timecode, an ST 12-1 timecode, is out of range (Clause 8)."
             },
             {
               "category": "Reference",
@@ -6488,6 +6482,12 @@
               "code": "IMFERNO:Cpl/ApplicationNotFullyValidated",
               "defaultSeverity": "warn",
               "description": "The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition), but some of its requirements concern the essence inside the Track Files, which imferno does not read. For Application #5 (ST 2067-50) these are the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frame files (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
+            },
+            {
+              "category": "Structure",
+              "code": "IMFERNO:Package/SignatureNotValidated",
+              "defaultSeverity": "warn",
+              "description": "The form of the Signer and Signature elements of a Packing List or Composition Playlist was not checked, because elements of the document nest deeper than 256 levels and imferno stops reading there. The ST 429-8 §5.9/§5.10 checks of a Packing List, or the ST 2067-3 §6.1.17 Signer check of a CPL, did not run; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong."
             },
             {
               "category": "Structure",

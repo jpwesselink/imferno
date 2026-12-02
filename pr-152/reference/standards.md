@@ -135,20 +135,35 @@ included), the chain standard → edition → clause → requirement → rules �
 tests, with a link to the edition on pub.smpte.org:
 <a href="../traceability.json">traceability.json</a> and
 <a href="../traceability.csv">traceability.csv</a>. The requirement pages
-show the same tests per requirement.
+give the number of tests per requirement and list the tests once per rule.
 
-- **Rules** are the checks in the rule catalogue: 609 in all, of which
-  549 have at least one test that asserts on them. The 60
-  without one are listed in `xtask/known-untested.txt`; that list may only
-  shrink.
-- **Tests** are the test functions of the workspace (1527 found by the
-  scan). A test counts for a rule when it names it: by its id or code in a
-  string, by a path to the rule in the catalogue, or in a `covers:` comment;
-  the patterns are described in `xtask/src/test_scan.rs`. A test that names
-  a code with an edition counts for that edition only, and a test that
-  asserts a rule is not reported counts too.
-- **Checked requirements**: of the 920 requirements checked by rules,
-  777 have a test for each of their rules in that edition.
+What is measured, and what is not:
+
+- **Tests** are the test functions of the workspace (1535 found). The
+  scan in `xtask/src/test_scan.rs` reads their source; it does not run
+  them. A test refers to a rule by its id or code in a string, by its
+  name in a string passed to an assertion or filter call, by a path to
+  the rule in the catalogue, or in a `covers:` comment. A `covers:`
+  comment only counts in a test that contains an assertion.
+- **Positive or negative.** The scan reads the statement around each
+  reference. A test that asserts the rule is reported is a positive
+  test; one that asserts it is not reported (`!has(..)`, `.is_empty()`,
+  `== 0`, a list of codes that must not occur) is a negative test. A
+  reference that switches a rule off or builds a finding from it counts
+  as neither. Only a positive test makes a rule tested.
+- **Helpers.** A reference inside a helper function counts for the tests
+  that call that helper, and takes the sense of the call: a helper
+  called inside `assert!(!..)` gives a negative test.
+- **Rules** are the checks in the rule catalogue: 609 in all. 549
+  have at least one positive test. The other 60 are listed in
+  `xtask/known-untested.txt`, which may only shrink. A rule whose tests
+  are all negative counts as untested (0 such rules now).
+- **Requirements**: of the 920 requirements checked by rules,
+  773 have a positive test for each of their rules. A test
+  that names a rule without an edition counts for every edition of that
+  rule. In 309 of them each rule's test names the edition:
+  the rule's code in that edition, or its id when the rule exists in one
+  edition only.
 
 To reproduce:
 

@@ -5,13 +5,13 @@
 <title>Standards Coverage - imferno</title>
 <script src="/imferno/pr-152/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
-<link href="/imferno/pr-152/static/css/styles.2b6ab1c89a.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-152/static/js/async/route-dffd5ffa5e3e.7eca551c58.js" as="script">
+<link href="/imferno/pr-152/static/css/styles.b6b3cc4e91.css" rel="stylesheet">
+<link rel="preload" href="/imferno/pr-152/static/js/async/route-dffd5ffa5e3e.01fd706454.js" as="script">
 <script defer src="/imferno/pr-152/static/js/styles.ea723ecd82.js"></script>
 <script defer src="/imferno/pr-152/static/js/lib-react.365a600316.js"></script>
 <script defer src="/imferno/pr-152/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/pr-152/static/js/f.064669a3ba.js"></script>
-<script defer src="/imferno/pr-152/static/js/index.6d49e1f94f.js"></script>
+<script defer src="/imferno/pr-152/static/js/index.d880664602.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.5">
 <link rel="alternate" type="text/markdown" href="/imferno/pr-152/reference/standards.md">
@@ -96,20 +96,34 @@ included), the chain standard → edition → clause → requirement → rules �
 tests, with a link to the edition on pub.smpte.org:
 <a href="../traceability.json" class="rp-link">traceability.json</a> and
 <a href="../traceability.csv" class="rp-link">traceability.csv</a>. The requirement pages
-show the same tests per requirement.</p>
+give the number of tests per requirement and list the tests once per rule.</p>
+<p>What is measured, and what is not:</p>
 <ul>
-<li><strong>Rules</strong> are the checks in the rule catalogue: 609 in all, of which
-549 have at least one test that asserts on them. The 60
-without one are listed in <code>xtask/known-untested.txt</code>; that list may only
-shrink.</li>
-<li><strong>Tests</strong> are the test functions of the workspace (1527 found by the
-scan). A test counts for a rule when it names it: by its id or code in a
-string, by a path to the rule in the catalogue, or in a <code>covers:</code> comment;
-the patterns are described in <code>xtask/src/test_scan.rs</code>. A test that names
-a code with an edition counts for that edition only, and a test that
-asserts a rule is not reported counts too.</li>
-<li><strong>Checked requirements</strong>: of the 920 requirements checked by rules,
-777 have a test for each of their rules in that edition.</li>
+<li><strong>Tests</strong> are the test functions of the workspace (1535 found). The
+scan in <code>xtask/src/test_scan.rs</code> reads their source; it does not run
+them. A test refers to a rule by its id or code in a string, by its
+name in a string passed to an assertion or filter call, by a path to
+the rule in the catalogue, or in a <code>covers:</code> comment. A <code>covers:</code>
+comment only counts in a test that contains an assertion.</li>
+<li><strong>Positive or negative.</strong> The scan reads the statement around each
+reference. A test that asserts the rule is reported is a positive
+test; one that asserts it is not reported (<code>!has(..)</code>, <code>.is_empty()</code>,
+<code>== 0</code>, a list of codes that must not occur) is a negative test. A
+reference that switches a rule off or builds a finding from it counts
+as neither. Only a positive test makes a rule tested.</li>
+<li><strong>Helpers.</strong> A reference inside a helper function counts for the tests
+that call that helper, and takes the sense of the call: a helper
+called inside <code>assert!(!..)</code> gives a negative test.</li>
+<li><strong>Rules</strong> are the checks in the rule catalogue: 609 in all. 549
+have at least one positive test. The other 60 are listed in
+<code>xtask/known-untested.txt</code>, which may only shrink. A rule whose tests
+are all negative counts as untested (0 such rules now).</li>
+<li><strong>Requirements</strong>: of the 920 requirements checked by rules,
+773 have a positive test for each of their rules. A test
+that names a rule without an edition counts for every edition of that
+rule. In 309 of them each rule&#x27;s test names the edition:
+the rule&#x27;s code in that edition, or its id when the rule exists in one
+edition only.</li>
 </ul>
 <p>To reproduce:</p>
 <div class="rp-codeblock language-sh"><div class="rp-codeblock__content"><div class="rp-codeblock__content__scroll-container rp-scrollbar rp-scrollbar--always"><pre class="shiki css-variables" style="background-color:var(--shiki-background);color:var(--shiki-foreground)" tabindex="0" data-lang="sh"><code><span class="line"><span style="color:var(--shiki-token-function)">cargo</span><span style="color:var(--shiki-token-string)"> xtask</span><span style="color:var(--shiki-token-string)"> generate-docs</span><span style="color:var(--shiki-token-comment)">   # regenerates these pages and the matrix</span></span>

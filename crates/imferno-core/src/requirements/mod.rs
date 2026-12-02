@@ -38,9 +38,15 @@
 //! A requirement that says something conforms to other clauses ("an
 //! Image Track File conforms to 5.1 and 5.2") names them in [`Req::of`];
 //! its status is derived from theirs (see [`requirements`]), never set by
-//! hand.
+//! hand. A requirement that makes another standard apply ("the normative
+//! provisions of SMPTE ST 2067-20 shall apply") names that standard's
+//! edition in [`Req::inc`] and is derived the same way from that edition's
+//! list; the requirements it brings in are counted under their own
+//! standard, not again here.
 
 pub mod st2067_2;
+pub mod st2067_20;
+pub mod st2067_21;
 pub mod st2067_3;
 pub mod st429_8;
 pub mod st429_9;
@@ -135,9 +141,38 @@ pub struct Req {
     /// For a requirement that says something conforms to other clauses:
     /// those clauses (each with its subclauses). Its status is derived.
     pub of: &'static [&'static str],
+    /// For a requirement that makes another standard apply: that standard,
+    /// its edition and the clauses this edition specifies otherwise. Its
+    /// status is derived from that edition's requirements.
+    pub inc: Option<Incorporated>,
     /// For a derived status: the clauses of the named requirements that
-    /// are not checked, in clause order.
+    /// are not checked, in clause order (of the incorporated standard, for
+    /// [`Req::inc`]).
     pub open: Vec<&'static str>,
+}
+
+/// Another standard's edition that a requirement makes apply.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Incorporated {
+    /// The standard.
+    pub spec: Spec,
+    /// Its edition.
+    pub edition: &'static str,
+    /// Its clauses (each with its subclauses) that the incorporating
+    /// edition specifies otherwise, so they do not apply.
+    pub except: &'static [&'static str],
+}
+
+impl Incorporated {
+    /// `ST 2067-20:2013`.
+    pub fn label(&self) -> String {
+        let id = self.spec.id();
+        let doc = id
+            .strip_prefix("ST")
+            .map(|rest| format!("ST {rest}"))
+            .unwrap_or_else(|| id.to_string());
+        format!("{doc}:{}", self.edition)
+    }
 }
 
 /// A requirement as written in the per-spec tables: the clause in each
@@ -151,6 +186,16 @@ pub(crate) struct Entry {
     pub(crate) status: Coverage,
     pub(crate) rules: &'static [&'static str],
     pub(crate) of: &'static [&'static str],
+    pub(crate) inc: Option<Inc>,
+}
+
+/// Another standard an entry makes apply: its edition for each edition of
+/// the entry's spec (`""` where none), and the clauses specified otherwise.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Inc {
+    pub(crate) spec: Spec,
+    pub(crate) editions: &'static [&'static str],
+    pub(crate) except: &'static [&'static str],
 }
 
 impl Entry {
@@ -177,6 +222,7 @@ pub(crate) const fn c(
         status: Coverage::Checked,
         rules,
         of: &[],
+        inc: None,
     }
 }
 
@@ -193,6 +239,7 @@ pub(crate) const fn x(
         status: Coverage::Xsd,
         rules: &[],
         of: &[],
+        inc: None,
     }
 }
 
@@ -210,6 +257,7 @@ pub(crate) const fn nc(
         status: Coverage::NotChecked(reason),
         rules: &[],
         of: &[],
+        inc: None,
     }
 }
 
@@ -228,6 +276,7 @@ pub(crate) const fn part(
         status: Coverage::NotChecked(reason),
         rules,
         of: &[],
+        inc: None,
     }
 }
 
@@ -246,6 +295,33 @@ pub(crate) const fn sum(
         status: Coverage::Checked,
         rules: &[],
         of,
+        inc: None,
+    }
+}
+
+/// Only makes another standard apply (`editions`: its edition for each
+/// edition of this spec); the status is derived from that edition's list,
+/// leaving out the clauses in `except`.
+pub(crate) const fn inc(
+    at: &'static [&'static str],
+    strength: ReqStrength,
+    summary: &'static str,
+    spec: Spec,
+    editions: &'static [&'static str],
+    except: &'static [&'static str],
+) -> Entry {
+    Entry {
+        at,
+        strength,
+        summary,
+        status: Coverage::Checked,
+        rules: &[],
+        of: &[],
+        inc: Some(Inc {
+            spec,
+            editions,
+            except,
+        }),
     }
 }
 
@@ -263,6 +339,7 @@ pub(crate) const fn nm(
         status: Coverage::NotMachineCheckable(reason),
         rules: &[],
         of: &[],
+        inc: None,
     }
 }
 
@@ -282,6 +359,7 @@ pub(crate) const fn nm_part(
         status: Coverage::NotMachineCheckable(reason),
         rules,
         of: &[],
+        inc: None,
     }
 }
 
@@ -299,6 +377,7 @@ pub(crate) const fn na(
         status: Coverage::NotApplicable(reason),
         rules: &[],
         of: &[],
+        inc: None,
     }
 }
 
@@ -326,10 +405,10 @@ pub(crate) const FREE_TEXT: &str =
     "says what free text means or describes; no software can verify that from the files";
 /// Derived: some named requirements are not checked.
 pub(crate) const DERIVED_OPEN: &str =
-    "derived from the clauses it names: not all of their requirements are checked";
+    "derived from the clauses or the standard it names: not all of their requirements are checked";
 /// Derived: what is open of the named requirements cannot be checked by
 /// software.
-pub(crate) const DERIVED_NMC: &str = "derived from the clauses it names: those of their requirements that are not checked cannot be checked by software";
+pub(crate) const DERIVED_NMC: &str = "derived from the clauses or the standard it names: those of their requirements that are not checked cannot be checked by software";
 /// Signature verification.
 pub(crate) const VERIFY: &str = "signature verification not implemented yet";
 
@@ -351,12 +430,21 @@ pub fn uncounted(spec: Spec) -> &'static [Uncounted] {
 }
 
 /// The specs with a requirement list.
-pub const SPECS_COVERED: &[Spec] = &[Spec::St2067_2, Spec::St2067_3, Spec::St429_8, Spec::St429_9];
+pub const SPECS_COVERED: &[Spec] = &[
+    Spec::St2067_2,
+    Spec::St2067_3,
+    Spec::St2067_20,
+    Spec::St2067_21,
+    Spec::St429_8,
+    Spec::St429_9,
+];
 
 fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
     Some(match spec {
         Spec::St2067_2 => (st2067_2::ENTRIES, st2067_2::UNCOUNTED),
         Spec::St2067_3 => (st2067_3::ENTRIES, st2067_3::UNCOUNTED),
+        Spec::St2067_20 => (st2067_20::ENTRIES, st2067_20::UNCOUNTED),
+        Spec::St2067_21 => (st2067_21::ENTRIES, st2067_21::UNCOUNTED),
         Spec::St429_8 => (st429_8::ENTRIES, st429_8::UNCOUNTED),
         Spec::St429_9 => (st429_9::ENTRIES, st429_9::UNCOUNTED),
         _ => return None,
@@ -401,6 +489,14 @@ pub fn requirements(spec: Spec, edition: &str) -> Option<Vec<Req>> {
                 status: e.status,
                 rules: e.rules,
                 of: e.of,
+                inc: e.inc.and_then(|i| {
+                    let edition = *i.editions.get(idx)?;
+                    (!edition.is_empty()).then_some(Incorporated {
+                        spec: i.spec,
+                        edition,
+                        except: i.except,
+                    })
+                }),
                 open: Vec::new(),
             })
         })
@@ -435,20 +531,43 @@ pub fn named<'a>(reqs: &'a [Req], r: &Req) -> Vec<&'a Req> {
         .collect()
 }
 
-/// Derive the status of the requirements that name other clauses: checked
-/// when their own part is checked (or by the schema) and every requirement
-/// they name is; not checked when their own part or a named requirement is
-/// not checked; otherwise not machine-checkable. Each requirement still
-/// counts once.
+/// The requirements a requirement with [`Req::inc`] brings in: those of
+/// the incorporated edition, except the clauses it specifies otherwise,
+/// the requirements that are themselves derived, and the not-applicable
+/// ones. Empty for other requirements.
+pub fn incorporated(r: &Req) -> Vec<Req> {
+    let Some(inc) = r.inc else {
+        return Vec::new();
+    };
+    requirements(inc.spec, inc.edition)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|q| q.of.is_empty() && q.inc.is_none())
+        .filter(|q| !inc.except.iter().any(|c| within(q.clause, c)))
+        .filter(|q| !matches!(q.status, Coverage::NotApplicable(_)))
+        .collect()
+}
+
+/// Derive the status of the requirements that name other clauses or make
+/// another standard apply: checked when their own part is checked (or by
+/// the schema) and every requirement they name is; not checked when their
+/// own part or a named requirement is not checked; otherwise not
+/// machine-checkable. Each requirement still counts once.
 fn derive(reqs: &mut [Req]) {
     let derived: Vec<(usize, Coverage, Vec<&'static str>)> = reqs
         .iter()
         .enumerate()
-        .filter(|(_, r)| !r.of.is_empty())
+        .filter(|(_, r)| !r.of.is_empty() || r.inc.is_some())
         .map(|(i, r)| {
+            let brought = incorporated(r);
+            let parts: Vec<&Req> = if r.inc.is_some() {
+                brought.iter().collect()
+            } else {
+                named(reqs, r)
+            };
             let mut open: Vec<&'static str> = Vec::new();
             let mut any_nc = false;
-            for q in named(reqs, r) {
+            for q in parts {
                 match q.status {
                     Coverage::NotChecked(_) => any_nc = true,
                     Coverage::NotMachineCheckable(_) => {}

@@ -11384,7 +11384,10 @@ mod tests {
             codes_of(App2E2014.validate_cpl(&cpl)),
             vec![
                 "ST2067-20:2013:6.1.2/J2KRequired",
-                "ST2067-20:2013:6.1.2.1.1/StoredF2Offset"
+                "ST2067-20:2013:6.1.2.1.1/StoredF2Offset",
+                // 4096x3112 at 12 bit and 48 frames per second fits neither
+                // ST 2067-20 Table 2 nor ST 2067-21:2014 Table 2.
+                "ST2067-20:2013:5.1.2/ImageCharacteristics"
             ]
         );
     }

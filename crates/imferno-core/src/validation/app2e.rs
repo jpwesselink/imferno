@@ -24,6 +24,8 @@
 //! share their numbering) unless stated otherwise; the 2026 edition numbers
 //! the same tables one lower from Table 3 on (e.g. Table 8 → Table 7).
 
+mod descriptor_extras;
+
 use super::app2::App2Edition;
 use super::{
     cdci_ref_values, component_ref_values, ColorSystem, ConstraintsValidator, QuantizationSystem,
@@ -106,6 +108,22 @@ impl App2EEdition {
         }
     }
 
+    /// The image characteristics 2014 (§5.1 Table 2) and 2016 (§5.1
+    /// Table 3) say implementations "shall support". These editions do not
+    /// replace ST 2067-20 §5.1.2 ("Image frames shall conform to the
+    /// combinations of characteristics allowed in Table 2"), which applies
+    /// through §4.1; a frame that fits neither ST 2067-20 Table 2 nor this
+    /// table is reported under ST 2067-20 §5.1.2. A frame that fits only
+    /// this table is not reported: read literally, §5.1.2 would forbid the
+    /// very images this table makes implementations support.
+    fn supported_images(&self) -> Option<(&'static str, &'static [ImageColumn])> {
+        match self {
+            Self::V2014 => Some(("ST 2067-21:2014 §5.1 Table 2", TABLE_2_2014)),
+            Self::V2016 => Some(("ST 2067-21:2016 §5.1 Table 3", TABLE_3_2016)),
+            Self::V2020 | Self::V2023 | Self::V2026 => None,
+        }
+    }
+
     /// HT-J2K (ISO/IEC 15444-15) is listed in the JPEG 2000 table from the
     /// 2023 edition on (2023 §5.5.2 Table 6, 2026 §6.5.2 Table 5); the 2020
     /// Table 6 has no HT column.
@@ -123,10 +141,8 @@ impl App2EEdition {
     /// of ("Each image frame shall conform to one of the permitted
     /// combinations"): 2020 and 2023 §5.2 Table 3, 2026 §6.2.1 Table 2.
     ///
-    /// The 2014 (§5.1 Table 2) and 2016 (§5.1 Table 3) tables only state
-    /// what implementations "shall support" on top of ST 2067-20, whose own
-    /// combinations also remain permitted; they do not close the set, so no
-    /// column match is made for those editions.
+    /// 2014 and 2016 have no such sentence of their own: ST 2067-20
+    /// §5.1.2 applies through §4.1 (see [`App2EEdition::supported_images`]).
     fn image_characteristics(&self) -> Option<(&'static str, &'static [ImageColumn])> {
         match self {
             Self::V2014 | Self::V2016 => None,
@@ -340,6 +356,115 @@ const TABLE_3_2020_AM1: &[ImageColumn] =
 /// ST 2067-21:2023 §5.2 Table 3 (p7): the 2020 table with Am1 consolidated.
 const TABLE_3_2023: &[ImageColumn] = table_3_columns!(&[ColorSystem::Color5, ColorSystem::Color8]);
 
+/// ST 2067-21:2014 §5.1 Table 2 (p5): 1..3840 x 1..2160 progressive 4:2:2
+/// Y'C'BC'R QE.1; COLOR.3 and COLOR.4 at 8 or 10 bit, COLOR.5 at 10 bit.
+const TABLE_2_2014: &[ImageColumn] = &[
+    ImageColumn {
+        label: "1..3840 x 1..2160 progressive 4:2:2 Y'C'BC'R COLOR.3/4",
+        max_width: 3840,
+        max_height: 2160,
+        colorimetry: &[ColorSystem::Color3, ColorSystem::Color4],
+        bit_depths: DEPTH_8_10,
+        structure: FrameStructure::Progressive,
+        frame_rates: &[(24, 1), (24000, 1001), (25, 1), (30, 1), (30000, 1001)],
+        sampling: Sampling::S422,
+        components: YCBCR,
+        quantization: QE1,
+    },
+    ImageColumn {
+        label: "1..3840 x 1..2160 progressive 4:2:2 Y'C'BC'R COLOR.5",
+        max_width: 3840,
+        max_height: 2160,
+        colorimetry: &[ColorSystem::Color5],
+        bit_depths: &[10],
+        structure: FrameStructure::Progressive,
+        frame_rates: &[(24, 1), (24000, 1001), (25, 1), (30, 1), (30000, 1001)],
+        sampling: Sampling::S422,
+        components: YCBCR,
+        quantization: QE1,
+    },
+];
+
+/// ST 2067-21:2016 §5.1 Table 3 (p6): 1..3840 x 1..2160 progressive 4:2:2
+/// Y'C'BC'R QE.1 (COLOR.3/4 8 or 10 bit, COLOR.5 10 or 12, COLOR.7 10, 12
+/// or 16) and 1..4096 x 1..3112 progressive 4:4:4 R'G'B' QE.1 or QE.2 up to
+/// 120 frames per second (COLOR.3 8 or 10, COLOR.5 10 or 12, COLOR.6/7 10,
+/// 12 or 16).
+const TABLE_3_2016: &[ImageColumn] = &[
+    ImageColumn {
+        label: "1..3840 x 1..2160 progressive 4:2:2 Y'C'BC'R COLOR.3/4",
+        max_width: 3840,
+        max_height: 2160,
+        colorimetry: &[ColorSystem::Color3, ColorSystem::Color4],
+        bit_depths: DEPTH_8_10,
+        structure: FrameStructure::Progressive,
+        frame_rates: RATES_PROGRESSIVE,
+        sampling: Sampling::S422,
+        components: YCBCR,
+        quantization: QE1,
+    },
+    ImageColumn {
+        label: "1..3840 x 1..2160 progressive 4:2:2 Y'C'BC'R COLOR.5",
+        max_width: 3840,
+        max_height: 2160,
+        colorimetry: &[ColorSystem::Color5],
+        bit_depths: DEPTH_10_12,
+        structure: FrameStructure::Progressive,
+        frame_rates: RATES_PROGRESSIVE,
+        sampling: Sampling::S422,
+        components: YCBCR,
+        quantization: QE1,
+    },
+    ImageColumn {
+        label: "1..3840 x 1..2160 progressive 4:2:2 Y'C'BC'R COLOR.7",
+        max_width: 3840,
+        max_height: 2160,
+        colorimetry: &[ColorSystem::Color7],
+        bit_depths: DEPTH_10_12_16,
+        structure: FrameStructure::Progressive,
+        frame_rates: RATES_PROGRESSIVE,
+        sampling: Sampling::S422,
+        components: YCBCR,
+        quantization: QE1,
+    },
+    ImageColumn {
+        label: "1..4096 x 1..3112 progressive 4:4:4 R'G'B' COLOR.3",
+        max_width: 4096,
+        max_height: 3112,
+        colorimetry: &[ColorSystem::Color3],
+        bit_depths: DEPTH_8_10,
+        structure: FrameStructure::Progressive,
+        frame_rates: RATES_PROGRESSIVE_120,
+        sampling: Sampling::S444,
+        components: RGB,
+        quantization: QE1_QE2,
+    },
+    ImageColumn {
+        label: "1..4096 x 1..3112 progressive 4:4:4 R'G'B' COLOR.5",
+        max_width: 4096,
+        max_height: 3112,
+        colorimetry: &[ColorSystem::Color5],
+        bit_depths: DEPTH_10_12,
+        structure: FrameStructure::Progressive,
+        frame_rates: RATES_PROGRESSIVE_120,
+        sampling: Sampling::S444,
+        components: RGB,
+        quantization: QE1_QE2,
+    },
+    ImageColumn {
+        label: "1..4096 x 1..3112 progressive 4:4:4 R'G'B' COLOR.6/7",
+        max_width: 4096,
+        max_height: 3112,
+        colorimetry: &[ColorSystem::Color6, ColorSystem::Color7],
+        bit_depths: DEPTH_10_12_16,
+        structure: FrameStructure::Progressive,
+        frame_rates: RATES_PROGRESSIVE_120,
+        sampling: Sampling::S444,
+        components: RGB,
+        quantization: QE1_QE2,
+    },
+];
+
 /// ST 2067-20:2013 and :2016 §5.1.2 Table 2 (identical in both editions):
 /// 1..1920 x 1..1080, 8 or 10 bit, COLOR.1/2/3 except the QE.2 R'G'B'
 /// column (COLOR.3 only).
@@ -537,6 +662,9 @@ struct ImageFrame {
     sampling: Option<Sampling>,
     components: ColorComponents,
     quantization: Option<QuantizationSystem>,
+    /// Used by a stereoscopic Resource. Every table allows stereoscopic
+    /// images only in its progressive columns.
+    stereoscopic: bool,
 }
 
 /// A characteristic of an image frame that differs from a column.
@@ -550,6 +678,7 @@ enum Characteristic {
     Sampling,
     Components,
     Quantization,
+    Stereoscopy,
 }
 
 fn reduce_rate(rate: &EditRate) -> Option<(u32, u32)> {
@@ -646,6 +775,9 @@ impl ImageColumn {
             .is_some_and(|q| !self.quantization.contains(&q))
         {
             out.push(Characteristic::Quantization);
+        }
+        if f.stereoscopic && self.structure == FrameStructure::Interlaced {
+            out.push(Characteristic::Stereoscopy);
         }
         out
     }
@@ -846,6 +978,8 @@ impl App2E {
         match self.edition {
             App2EEdition::V2014 | App2EEdition::V2016 => {
                 self.validate_colorimetry_items_2014_2016(cpl, &mut issues);
+                // 2016 §6.1.5 and Annex C: mastering display items.
+                self.validate_mastering_display(cpl, &mut issues);
                 if self.edition == App2EEdition::V2016 {
                     // 2016 §6.1.4: Picture Essence Coding.
                     self.check_picture_essence_coding_2016(cpl, &mut issues);
@@ -862,6 +996,7 @@ impl App2E {
             }
             App2EEdition::V2020 | App2EEdition::V2023 | App2EEdition::V2026 => {
                 self.validate_image_descriptors(cpl, &mut issues);
+                self.validate_mastering_display(cpl, &mut issues);
                 self.validate_image_characteristics(cpl, &mut issues);
                 self.validate_homogeneous_image_essence(cpl, &mut issues);
                 self.validate_segment_duration(cpl, &mut issues);
@@ -1165,6 +1300,7 @@ impl App2E {
             if let Some(ref cdci) = ed.cdci_descriptor {
                 self.validate_cdci_descriptor(&ed.id.to_string(), cdci, cpl, issues);
             }
+            self.check_descriptor_sizes(cpl, ed, issues);
         }
     }
 
@@ -3023,13 +3159,17 @@ impl App2E {
         cpl: &CompositionPlaylist,
         issues: &mut Vec<ValidationIssue>,
     ) {
+        // ST 2067-20 §5.1.2 Table 2, for an Application #2 CPL and, through
+        // ST 2067-21:2014/2016 §4.1, for an App #2E 2014 or 2016 CPL, whose
+        // frames may also fit that edition's own table instead.
+        let mut also = None;
         let (name, table, columns) = match self.st2067_20 {
-            // ST 2067-20 §5.1.2 Table 2, for Application #2 CPLs only:
-            // ST 2067-21 extends it with its own image characteristics.
-            Some(scope) if scope.standalone => {
+            Some(scope) => {
+                if !scope.standalone {
+                    also = self.edition.supported_images();
+                }
                 (scope.edition.name(), "§5.1.2 Table 2", TABLE_2_ST2067_20)
             }
-            Some(_) => return,
             None => {
                 let Some((table, columns)) = self.edition.image_characteristics() else {
                     return;
@@ -3041,17 +3181,21 @@ impl App2E {
             return;
         };
 
+        let stereo = descriptor_extras::stereoscopic_descriptors(cpl);
         for ed in &edl.essence_descriptors {
-            let Some((frame, kind)) = image_frame(ed) else {
+            let Some((mut frame, kind)) = image_frame(ed) else {
                 continue;
             };
+            frame.stereoscopic = descriptor_extras::is_stereoscopic(&stereo, ed);
 
             let candidates: Vec<(usize, Vec<Characteristic>)> = columns
                 .iter()
                 .enumerate()
                 .map(|(i, c)| (i, c.mismatches(&frame)))
                 .collect();
-            if candidates.iter().any(|(_, m)| m.is_empty()) {
+            if candidates.iter().any(|(_, m)| m.is_empty())
+                || also.is_some_and(|(_, own)| own.iter().any(|c| c.mismatches(&frame).is_empty()))
+            {
                 continue;
             }
             let Some((closest, differences)) = candidates.into_iter().min_by_key(|(i, m)| {
@@ -3070,6 +3214,7 @@ impl App2E {
                 .with_cpl(cpl.id)
                 .with_path(format!("EssenceDescriptor/{}", ed.id));
 
+            let mut found: Vec<(&'static Rule<App2EEdition>, String)> = Vec::new();
             for difference in differences {
                 let (rule, detail) = match difference {
                     Characteristic::Size => (
@@ -3152,6 +3297,12 @@ impl App2E {
                             })
                         ),
                     ),
+                    Characteristic::Stereoscopy => (
+                        &st2067_21::StereoscopicInterlaced,
+                        "the image is stereoscopic; only progressive columns allow \
+                         stereoscopic images"
+                            .to_string(),
+                    ),
                     Characteristic::Quantization => (
                         &st2067_21::ComponentRefValues,
                         format!(
@@ -3161,26 +3312,49 @@ impl App2E {
                         ),
                     ),
                 };
-                let message =
-                    format!("The image characteristics match no profile column of {name} {table}.");
-                let issue = match self.st2067_20 {
-                    // One ST 2067-20 rule for the whole table.
-                    Some(scope) => Some(ValidationIssue::from_rule(
+                found.push((rule, detail));
+            }
+            let message =
+                format!("The image characteristics match no profile column of {name} {table}.");
+            let detail = |what: &str| {
+                format!(
+                    "{kind} descriptor {}: image characteristics fit no column of {} {}{}; \
+                     closest column \"{}\": {}",
+                    ed.id,
+                    name,
+                    table,
+                    also.map(|(own, _)| format!(" nor of {own}"))
+                        .unwrap_or_default(),
+                    column.label,
+                    what
+                )
+            };
+            match self.st2067_20 {
+                // One ST 2067-20 rule for the whole table: one finding.
+                Some(scope) => issues.push(
+                    ValidationIssue::from_rule(
                         &st2067_20::ImageCharacteristics,
                         scope.edition,
                         message,
-                    )),
-                    None => self.issue(rule, message),
-                };
-                issues.extend(
-                    issue
-                        .with_detail(format!(
-                            "{kind} descriptor {}: image characteristics fit no column of {} {}; \
-                             closest column \"{}\": {}",
-                            ed.id, name, table, column.label, detail
-                        ))
-                        .with_location(loc.clone()),
-                );
+                    )
+                    .with_detail(detail(
+                        &found
+                            .iter()
+                            .map(|(_, d)| d.as_str())
+                            .collect::<Vec<_>>()
+                            .join("; "),
+                    ))
+                    .with_location(loc),
+                ),
+                None => {
+                    for (rule, what) in found {
+                        issues.extend(
+                            self.issue(rule, message.clone())
+                                .with_detail(detail(&what))
+                                .with_location(loc.clone()),
+                        );
+                    }
+                }
             }
         }
     }
@@ -3394,6 +3568,7 @@ fn image_frame(ed: &crate::cpl::EssenceDescriptor) -> Option<(ImageFrame, &'stat
                 sampling: Some(Sampling::S444),
                 components: ColorComponents::Rgb,
                 quantization,
+                stereoscopic: false,
             },
             "RGBA",
         ));
@@ -3430,6 +3605,7 @@ fn image_frame(ed: &crate::cpl::EssenceDescriptor) -> Option<(ImageFrame, &'stat
             // descriptor does not carry the quantization
             // system (its ref levels are checked separately).
             quantization: None,
+            stereoscopic: false,
         },
         "CDCI",
     ))
@@ -4154,6 +4330,224 @@ mod image_item_tests {
                 Vec::<String>::new()
             );
         }
+    }
+
+    // ── Stored size, DisplayF2Offset on progressive images, stereoscopy ──
+
+    #[test]
+    fn stored_size_is_the_jpeg_2000_image_size() {
+        for e in [
+            App2EEdition::V2020,
+            App2EEdition::V2023,
+            App2EEdition::V2026,
+        ] {
+            assert!(
+                reported(e, HT_CPL, &st2067_21::StoredSize).is_empty(),
+                "{e:?}"
+            );
+        }
+        let xml = edit("<r1:Ysiz>1080</r1:Ysiz>", "<r1:Ysiz>1088</r1:Ysiz>");
+        assert_eq!(
+            reported(App2EEdition::V2026, &xml, &st2067_21::StoredSize).len(),
+            1
+        );
+        // The image offset is taken off: 1088 - 8 = 1080.
+        let xml = edit("<r1:YOsiz>0</r1:YOsiz>", "<r1:YOsiz>8</r1:YOsiz>");
+        let xml = xml.replacen("<r1:Ysiz>1080</r1:Ysiz>", "<r1:Ysiz>1088</r1:Ysiz>", 1);
+        assert!(reported(App2EEdition::V2026, &xml, &st2067_21::StoredSize).is_empty());
+        // Not in 2014 and 2016: ST 2067-20 reports it there.
+        let xml = edit("<r1:Xsiz>1920</r1:Xsiz>", "<r1:Xsiz>1280</r1:Xsiz>");
+        let found = issues(App2EEdition::V2016, &xml);
+        assert!(found
+            .iter()
+            .any(|i| i.code == "ST2067-20:2016:6.1.2.1.2/StoredSize"));
+        assert!(!found
+            .iter()
+            .any(|i| i.code.starts_with("ST2067-21") && i.code.ends_with("/StoredSize")));
+    }
+
+    #[test]
+    fn display_f2_offset_should_not_be_on_progressive_images() {
+        let xml = edit(
+            "<r1:FrameLayout>FullFrame</r1:FrameLayout>",
+            "<r1:FrameLayout>FullFrame</r1:FrameLayout>\n        <r1:DisplayF2Offset>0</r1:DisplayF2Offset>",
+        );
+        for e in [App2EEdition::V2023, App2EEdition::V2026] {
+            assert!(reported(e, HT_CPL, &st2067_21::DisplayF2OffsetProgressive).is_empty());
+            let found: Vec<_> = issues(e, &xml)
+                .into_iter()
+                .filter(|i| i.code.ends_with("/DisplayF2OffsetProgressive"))
+                .collect();
+            assert_eq!(found.len(), 1, "{e:?}");
+            assert_eq!(found[0].severity, crate::diagnostics::Severity::Warning);
+        }
+        assert!(issues(App2EEdition::V2020, &xml)
+            .iter()
+            .all(|i| !i.code.ends_with("/DisplayF2OffsetProgressive")));
+    }
+
+    #[test]
+    fn interlaced_stereoscopic_images_fit_no_column() {
+        let frame = |stereoscopic| ImageFrame {
+            width: Some(1920),
+            height: Some(1080),
+            colorimetry: Some(ColorSystem::Color3),
+            bit_depth: Some(10),
+            structure: Some(FrameStructure::Interlaced),
+            frame_rate: Some((30000, 1001)),
+            sampling: Some(Sampling::S422),
+            components: ColorComponents::YCbCr,
+            quantization: None,
+            stereoscopic,
+        };
+        for e in [
+            App2EEdition::V2020,
+            App2EEdition::V2023,
+            App2EEdition::V2026,
+        ] {
+            let (_, columns) = e.image_characteristics().unwrap();
+            assert!(columns
+                .iter()
+                .any(|c| c.mismatches(&frame(false)).is_empty()));
+            assert!(columns
+                .iter()
+                .all(|c| !c.mismatches(&frame(true)).is_empty()));
+            let progressive = ImageFrame {
+                structure: Some(FrameStructure::Progressive),
+                frame_rate: Some((24, 1)),
+                ..frame(true)
+            };
+            assert!(
+                columns
+                    .iter()
+                    .any(|c| c.mismatches(&progressive).is_empty()),
+                "{e:?}"
+            );
+        }
+        assert!(TABLE_2_ST2067_20
+            .iter()
+            .all(|c| !c.mismatches(&frame(true)).is_empty()));
+    }
+
+    /// 2014 and 2016 do not replace ST 2067-20 §5.1.2: a frame that fits
+    /// neither ST 2067-20 Table 2 nor the edition's own table is reported
+    /// under ST 2067-20 §5.1.2; one that fits the edition's table is not.
+    #[test]
+    fn st2067_20_image_characteristics_apply_to_2014_and_2016() {
+        let codes = |e: App2EEdition, xml: &str| -> Vec<String> {
+            issues(e, xml)
+                .into_iter()
+                .map(|i| i.code)
+                .filter(|c| c.ends_with("/ImageCharacteristics"))
+                .collect()
+        };
+        // 1920x1080 R'G'B' COLOR.3 at 12 bit: in neither table.
+        assert!(codes(App2EEdition::V2014, HT_CPL)
+            .iter()
+            .any(|c| c == "ST2067-20:2013:5.1.2/ImageCharacteristics"));
+        assert!(codes(App2EEdition::V2016, HT_CPL)
+            .iter()
+            .any(|c| c == "ST2067-20:2016:5.1.2/ImageCharacteristics"));
+        // At 10 bit it fits ST 2067-20 Table 2.
+        let ten = edit(
+            "<r1:ComponentMaxRef>4095</r1:ComponentMaxRef>",
+            "<r1:ComponentMaxRef>1023</r1:ComponentMaxRef>",
+        );
+        assert!(codes(App2EEdition::V2014, &ten).is_empty());
+        assert!(codes(App2EEdition::V2016, &ten).is_empty());
+        // 3840x2160 R'G'B' COLOR.3 at 10 bit: only the 2016 table has it.
+        let uhd = ten
+            .replacen(
+                "<r1:StoredWidth>1920</r1:StoredWidth>",
+                "<r1:StoredWidth>3840</r1:StoredWidth>",
+                1,
+            )
+            .replacen(
+                "<r1:StoredHeight>1080</r1:StoredHeight>",
+                "<r1:StoredHeight>2160</r1:StoredHeight>",
+                1,
+            );
+        assert!(codes(App2EEdition::V2016, &uhd).is_empty());
+        assert_eq!(
+            codes(App2EEdition::V2014, &uhd),
+            ["ST2067-20:2013:5.1.2/ImageCharacteristics"]
+        );
+    }
+
+    /// An interlaced stereoscopic image has its own rule.
+    #[test]
+    fn interlaced_stereoscopic_images_are_reported() {
+        let xml = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-data/Application2Extended/CPL_BLACKL_202_1080p_REC709_178_ENG_fe8cf2f4-1bcd-4145-8f72-6775af4038c4_Interlace.xml"
+        ));
+        let mono = "<SourceEncoding>urn:uuid:3d3a369d-bce0-4347-8c45-ac527451a0f2</SourceEncoding>\n              \
+                    <TrackFileId>urn:uuid:ea05e7ab-5ee2-4ac7-ab41-6c3a2cf78a0b</TrackFileId>";
+        let eye = "<SourceEncoding>urn:uuid:3d3a369d-bce0-4347-8c45-ac527451a0f2</SourceEncoding>\
+                   <TrackFileId>urn:uuid:ea05e7ab-5ee2-4ac7-ab41-6c3a2cf78a0b</TrackFileId>";
+        assert!(xml.contains(mono), "fixture layout changed");
+        // StoredHeight is one field.
+        let xml = &xml.replacen(
+            "<m:StoredHeight>1080</m:StoredHeight>",
+            "<m:StoredHeight>540</m:StoredHeight>",
+            1,
+        );
+        let stereo = xml.replacen(
+            mono,
+            &format!("<LeftEye>{eye}</LeftEye><RightEye>{eye}</RightEye>"),
+            1,
+        );
+        let mono_codes: Vec<String> = issues(App2EEdition::V2023, xml)
+            .into_iter()
+            .map(|i| i.code)
+            .collect();
+        assert!(
+            !mono_codes
+                .iter()
+                .any(|c| c.ends_with("/FrameLayoutInterlaced")),
+            "{mono_codes:?}"
+        );
+        assert!(!mono_codes
+            .iter()
+            .any(|c| c.ends_with("/StereoscopicInterlaced")));
+        for (e, code) in [
+            (
+                App2EEdition::V2020,
+                "ST2067-21:2020:5.2/StereoscopicInterlaced",
+            ),
+            (
+                App2EEdition::V2023,
+                "ST2067-21:2023:5.2/StereoscopicInterlaced",
+            ),
+            (
+                App2EEdition::V2026,
+                "ST2067-21:2026:6.2.1/StereoscopicInterlaced",
+            ),
+        ] {
+            let found: Vec<String> = issues(e, &stereo).into_iter().map(|i| i.code).collect();
+            assert!(found.iter().any(|c| c == code), "{e:?}: {found:?}");
+            assert!(!found.iter().any(|c| c.ends_with("/FrameLayoutInterlaced")));
+        }
+    }
+
+    /// A stereoscopic Resource marks the descriptors its eyes use.
+    #[test]
+    fn stereoscopic_resources_are_found() {
+        let start = HT_CPL.find("<SourceEncoding>urn:uuid:8f05bbd7").unwrap();
+        let end = HT_CPL[start..].find("</TrackFileId>").unwrap() + start + "</TrackFileId>".len();
+        let eyes = "<LeftEye><SourceEncoding>urn:uuid:8f05bbd7-6528-493d-a521-061a866bb35f</SourceEncoding>\
+                    <TrackFileId>urn:uuid:6ed567b7-c030-46d6-9c1c-0f09bab4b962</TrackFileId></LeftEye>\
+                    <RightEye><SourceEncoding>urn:uuid:8f05bbd7-6528-493d-a521-061a866bb35f</SourceEncoding>\
+                    <TrackFileId>urn:uuid:6ed567b7-c030-46d6-9c1c-0f09bab4b962</TrackFileId></RightEye>";
+        let mut stereo = HT_CPL.to_string();
+        stereo.replace_range(start..end, eyes);
+        let cpl = parse_cpl(&stereo).expect("parses");
+        let found = descriptor_extras::stereoscopic_descriptors(&cpl);
+        assert_eq!(found.len(), 1);
+        assert!(found.contains("8f05bbd7-6528-493d-a521-061a866bb35f"));
+        assert!(
+            descriptor_extras::stereoscopic_descriptors(&parse_cpl(HT_CPL).unwrap()).is_empty()
+        );
     }
 
     // ── L5: Required* presence rules cite where 2067-21 requires them ────

@@ -649,6 +649,8 @@ ST2067-20/HomogeneousImageEssence | 2013 | ST2067-20:2013:7.2.1/HomogeneousImage
 ST2067-20/HomogeneousImageEssence | 2016 | ST2067-20:2016:7.2.1/HomogeneousImageEssence | Error | shall | verified
 ST2067-20/SegmentDurationMultiple | 2013 | ST2067-20:2013:7.4/SegmentDurationMultiple | Error | shall | verified
 ST2067-20/SegmentDurationMultiple | 2016 | ST2067-20:2016:7.4/SegmentDurationMultiple | Error | shall | verified
+ST2067-20/StoredSize | 2013 | ST2067-20:2013:6.1.2.1.2/StoredSize | Error | shall | verified
+ST2067-20/StoredSize | 2016 | ST2067-20:2016:6.1.2.1.2/StoredSize | Error | shall | verified
 ST2067-21/ColorSystem | 2014 | ST2067-21:2014:6.1/ColorSystem | Error | shall | verified
 ST2067-21/ColorSystem | 2016 | ST2067-21:2016:6.1/ColorSystem | Error | shall | verified
 ST2067-21/ColorSystem | 2020 | ST2067-21:2020:6.2/ColorSystem | Error | shall | verified
@@ -769,6 +771,11 @@ ST2067-21/FrameLayoutInterlaced | 2016 | absent
 ST2067-21/FrameLayoutInterlaced | 2020 | ST2067-21:2020:5.2/FrameLayoutInterlaced | Error | shall | verified
 ST2067-21/FrameLayoutInterlaced | 2023 | ST2067-21:2023:5.2/FrameLayoutInterlaced | Error | shall | verified
 ST2067-21/FrameLayoutInterlaced | 2026 | ST2067-21:2026:6.2.1/FrameLayoutInterlaced | Error | shall | verified
+ST2067-21/StereoscopicInterlaced | 2014 | absent
+ST2067-21/StereoscopicInterlaced | 2016 | absent
+ST2067-21/StereoscopicInterlaced | 2020 | ST2067-21:2020:5.2/StereoscopicInterlaced | Error | shall | verified
+ST2067-21/StereoscopicInterlaced | 2023 | ST2067-21:2023:5.2/StereoscopicInterlaced | Error | shall | verified
+ST2067-21/StereoscopicInterlaced | 2026 | ST2067-21:2026:6.2.1/StereoscopicInterlaced | Error | shall | verified
 ST2067-21/ImageAlignmentOffset | 2014 | absent
 ST2067-21/ImageAlignmentOffset | 2016 | absent
 ST2067-21/ImageAlignmentOffset | 2020 | ST2067-21:2020:6.2.1/ImageAlignmentOffset | Error | shall | verified
@@ -999,6 +1006,41 @@ ST2067-21/HtCodestreamConstraints | 2016 | absent
 ST2067-21/HtCodestreamConstraints | 2020 | absent
 ST2067-21/HtCodestreamConstraints | 2023 | ST2067-21:2023:I/HtCodestreamConstraints | Error | shall | verified
 ST2067-21/HtCodestreamConstraints | 2026 | ST2067-21:2026:H/HtCodestreamConstraints | Error | shall | verified
+ST2067-21/StoredSize | 2014 | absent
+ST2067-21/StoredSize | 2016 | absent
+ST2067-21/StoredSize | 2020 | ST2067-21:2020:6.2.1.1/StoredSize | Error | shall | verified
+ST2067-21/StoredSize | 2023 | ST2067-21:2023:6.2.1.1/StoredSize | Error | shall | verified
+ST2067-21/StoredSize | 2026 | ST2067-21:2026:7.2.1.2/StoredSize | Error | shall | verified
+ST2067-21/DisplayF2OffsetProgressive | 2014 | absent
+ST2067-21/DisplayF2OffsetProgressive | 2016 | absent
+ST2067-21/DisplayF2OffsetProgressive | 2020 | absent
+ST2067-21/DisplayF2OffsetProgressive | 2023 | ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive | Warning | should | verified
+ST2067-21/DisplayF2OffsetProgressive | 2026 | ST2067-21:2026:7.2.1.1/DisplayF2OffsetProgressive | Warning | should | verified
+ST2067-21/MasteringDisplayAllOrNone | 2014 | absent
+ST2067-21/MasteringDisplayAllOrNone | 2016 | ST2067-21:2016:6.1.5/MasteringDisplayAllOrNone | Error | shall | verified
+ST2067-21/MasteringDisplayAllOrNone | 2020 | ST2067-21:2020:6.2.7/MasteringDisplayAllOrNone | Error | shall | verified
+ST2067-21/MasteringDisplayAllOrNone | 2023 | ST2067-21:2023:6.2.7/MasteringDisplayAllOrNone | Error | shall | verified
+ST2067-21/MasteringDisplayAllOrNone | 2026 | ST2067-21:2026:7.2.7/MasteringDisplayAllOrNone | Error | shall | verified
+ST2067-21/MasteringDisplayNotAllowed | 2014 | absent
+ST2067-21/MasteringDisplayNotAllowed | 2016 | ST2067-21:2016:6.1.5/MasteringDisplayNotAllowed | Error | shall | verified
+ST2067-21/MasteringDisplayNotAllowed | 2020 | ST2067-21:2020:6.2.7/MasteringDisplayNotAllowed | Error | shall | verified
+ST2067-21/MasteringDisplayNotAllowed | 2023 | ST2067-21:2023:6.2.7/MasteringDisplayNotAllowed | Error | shall | verified
+ST2067-21/MasteringDisplayNotAllowed | 2026 | ST2067-21:2026:7.2.7/MasteringDisplayNotAllowed | Error | shall | verified
+ST2067-21/ColorPrimaryValue | 2014 | absent
+ST2067-21/ColorPrimaryValue | 2016 | ST2067-21:2016:C.2/ColorPrimaryValue | Error | shall | verified
+ST2067-21/ColorPrimaryValue | 2020 | ST2067-21:2020:B.2/ColorPrimaryValue | Error | shall | verified
+ST2067-21/ColorPrimaryValue | 2023 | ST2067-21:2023:B.2/ColorPrimaryValue | Error | shall | verified
+ST2067-21/ColorPrimaryValue | 2026 | ST2067-21:2026:B.2/ColorPrimaryValue | Error | shall | verified
+ST2067-21/ThreeColorPrimariesCount | 2014 | absent
+ST2067-21/ThreeColorPrimariesCount | 2016 | ST2067-21:2016:C.2/ThreeColorPrimariesCount | Error | shall | verified
+ST2067-21/ThreeColorPrimariesCount | 2020 | ST2067-21:2020:B.2/ThreeColorPrimariesCount | Error | shall | verified
+ST2067-21/ThreeColorPrimariesCount | 2023 | ST2067-21:2023:B.2/ThreeColorPrimariesCount | Error | shall | verified
+ST2067-21/ThreeColorPrimariesCount | 2026 | ST2067-21:2026:B.2/ThreeColorPrimariesCount | Error | shall | verified
+ST2067-21/MasteringDisplayPrimariesOrder | 2014 | absent
+ST2067-21/MasteringDisplayPrimariesOrder | 2016 | ST2067-21:2016:C.2/MasteringDisplayPrimariesOrder | Warning | should | verified
+ST2067-21/MasteringDisplayPrimariesOrder | 2020 | ST2067-21:2020:B.2/MasteringDisplayPrimariesOrder | Warning | should | verified
+ST2067-21/MasteringDisplayPrimariesOrder | 2023 | ST2067-21:2023:B.2/MasteringDisplayPrimariesOrder | Warning | should | verified
+ST2067-21/MasteringDisplayPrimariesOrder | 2026 | ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder | Warning | should | verified
 ST2067-50/ApplicationIdentification | 2018 | ST2067-50:2018:9.1/ApplicationIdentification | Error | shall | verified
 ST2067-50/ImageDescriptorNotRgba | 2018 | ST2067-50:2018:8.2.1/ImageDescriptorNotRgba | Error | shall | verified
 ST2067-50/EssenceContainer | 2018 | ST2067-50:2018:8.2.1/EssenceContainer | Error | shall | verified

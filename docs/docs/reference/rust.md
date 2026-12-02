@@ -266,7 +266,7 @@ pub struct ValidationIssue {
 Show `message` first, then `suggestion`, then `detail` and `code`.
 `full_text()` joins message, suggestion and detail, for searching.
 
-For the full list of codes see the [Validation Codes](/guide/codes) reference.
+For the full list of codes see the [Rule codes](/reference/codes) reference.
 
 ---
 

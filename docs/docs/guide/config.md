@@ -191,7 +191,7 @@ const result = validatePath('./my-imp', {
 - `app2eSpec`: `"auto"` | `"none"` | `"v2014"` | `"v2016"` | `"v2020"` | `"v2023"` | `"v2026"`
 
 `listRules()` (Node and WASM) returns the catalogue with each rule's edition table.
-See the [Validation Codes](/guide/codes/) reference for the full catalogue.
+See the [Rule codes](/reference/codes) reference for the full catalogue.
 
 ## SARIF output
 

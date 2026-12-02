@@ -67,4 +67,4 @@ npm run validate
 ```
 :::
 
-See the [Configuration](/guide/config/) page for all available options and the [Validation Codes](/guide/codes/) reference for the full rule catalogue.
+See the [Configuration](/guide/config) page for all available options and the [Rule codes](/reference/codes) reference for the full rule catalogue.

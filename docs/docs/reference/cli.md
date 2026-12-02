@@ -185,4 +185,4 @@ Create a `rules.json` to override severity levels:
 }
 ```
 
-See [Configuration](/guide/config/) for details on available severities and typed code constants.
+See [Configuration](/guide/config) for details on available severities and typed code constants.

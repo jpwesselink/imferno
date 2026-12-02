@@ -1,8 +1,14 @@
+import fs from "node:fs";
 import path from "node:path";
 import { defineConfig } from "@rspress/core";
 
 const docsVersion = process.env.DOCS_VERSION;
 const base = docsVersion ? `/imferno/${docsVersion}/` : "/imferno/";
+
+// One entry per requirement page, grouped; written by `cargo xtask generate-docs`.
+const requirementPages = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "docs/components/requirements-sidebar.json"), "utf8"),
+);
 
 export default defineConfig({
   root: "docs",
@@ -31,19 +37,32 @@ export default defineConfig({
     sidebar: {
       "/guide/": [
         { text: "Introduction", link: "/guide/" },
-        { text: "Getting Started", link: "/guide/quick-start" },
+        { text: "Quick Start", link: "/guide/quick-start" },
+        { text: "IMF Packages", link: "/guide/packages" },
         { text: "Validation", link: "/guide/validation" },
         { text: "Configuration", link: "/guide/config" },
-        { text: "Validation Codes", link: "/guide/codes" },
-        { text: "IMF Packages", link: "/guide/packages" },
         { text: "Examples", link: "/guide/examples" },
       ],
       "/reference/": [
-        { text: "Rust", link: "/reference/rust" },
-        { text: "WASM", link: "/reference/wasm" },
-        { text: "Node.js", link: "/reference/node" },
-        { text: "CLI", link: "/reference/cli" },
-        { text: "Standards", link: "/reference/standards" },
+        {
+          text: "API",
+          collapsible: true,
+          collapsed: false,
+          items: [
+            { text: "Rust", link: "/reference/rust" },
+            { text: "Node.js", link: "/reference/node" },
+            { text: "WASM", link: "/reference/wasm" },
+            { text: "CLI", link: "/reference/cli" },
+          ],
+        },
+        { text: "Standards Coverage", link: "/reference/standards" },
+        {
+          text: "Requirements",
+          collapsible: true,
+          collapsed: true,
+          items: requirementPages,
+        },
+        { text: "Rule Codes", link: "/reference/codes" },
       ],
     },
   },

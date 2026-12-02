@@ -1,10 +1,11 @@
-//! Generates `docs/docs/guide/codes.md` — every rule of every spec, with
+//! Generates `docs/docs/reference/codes.md` — every rule of every spec, with
 //! its per-edition table (clause, default severity), from the rule
 //! catalogue — and `docs/docs/reference/standards.md`, the standards table
 //! (see [`crate::standards`]), one requirements page per spec with a
 //! requirement list under `docs/docs/reference/requirements/`, plus the
-//! same rows as `docs/docs/components/standards.json` for the homepage, and
-//! the traceability matrix (`docs/docs/public/traceability.json`, `.csv`,
+//! same rows as `docs/docs/components/standards.json` for the homepage, the
+//! sidebar entries of those pages (`docs/docs/components/requirements-sidebar.json`)
+//! and the traceability matrix (`docs/docs/public/traceability.json`, `.csv`,
 //! see [`crate::traceability`]). No hand-editing.
 
 use imferno_core::catalogue;
@@ -18,7 +19,7 @@ pub fn run() {
         .parent()
         .expect("xtask has a parent directory");
 
-    let out_dir = workspace_root.join("docs/docs/guide");
+    let out_dir = workspace_root.join("docs/docs/reference");
     fs::create_dir_all(&out_dir).expect("create output directory");
 
     let path = out_dir.join("codes.md");
@@ -49,6 +50,11 @@ pub fn run() {
     let path = workspace_root.join("docs/docs/components/standards.json");
     fs::write(&path, crate::standards::json())
         .unwrap_or_else(|e| panic!("write standards.json: {e}"));
+    println!("  wrote {}", path.display());
+
+    let path = workspace_root.join("docs/docs/components/requirements-sidebar.json");
+    fs::write(&path, crate::standards::sidebar_json())
+        .unwrap_or_else(|e| panic!("write requirements-sidebar.json: {e}"));
     println!("  wrote {}", path.display());
 
     let public = workspace_root.join("docs/docs/public");
@@ -110,13 +116,13 @@ fn rules_json() -> serde_json::Value {
 }
 
 const INTRO: &str = r#"---
-title: Validation Codes
+title: Rule Codes
 description: Every validation rule imferno checks, per spec and per edition.
 ---
 
 Every finding names the rule it reports and the edition of the spec that was
 applied, as a code like `ST2067-3:2016:7.2/SegmentDuration`. Use the rule
-ids and codes to [configure rule severity](/guide/config/).
+ids and codes to [configure rule severity](/guide/config).
 
 ## Code format
 

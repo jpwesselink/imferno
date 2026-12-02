@@ -1114,7 +1114,7 @@ pub static SampleRateNotAudioSampleRate: Rule<E> = Rule {
     editions: &[
         absent(E::V2013).verified().interpret("Table 4 of 2013 has no Sample Rate row.", None),
         absent(E::V2016).verified().interpret("Table 4 of 2016 has no Sample Rate row.", None),
-        checked(E::V2020, "5.3.4.1", Shall).interpret("Checked on the WAVEPCMDescriptors of the CPL (the copies of the Track Files' sound descriptors, §6.8), compared as rationals. A descriptor that lacks one of the two items is not compared; a descriptor with neither is AudioSampleRate.", None),
+        checked(E::V2020, "5.3.4.1", Shall).interpret("Checked on the WAVEPCMDescriptors of the CPL (the copies of the Track Files' sound descriptors, §6.8), compared as rationals. A descriptor that lacks either item is not compared: only two values that are both present can disagree.", None),
     ],
 };
 
@@ -1300,9 +1300,9 @@ pub static ActiveAreaOffsetNegative: Rule<E> = Rule {
     description: "The Active X Offset and Active Y Offset values shall not be negative (2013, 2016 Annex H; 2020 Annex G).",
     example: Some("<ActiveXOffset>-8</ActiveXOffset>"),
     editions: &[
-        checked(E::V2013, "H", Shall).interpret("Read from the picture descriptor in the header metadata of the Track File.", None),
-        checked(E::V2016, "H", Shall).interpret("Read from the picture descriptor in the header metadata of the Track File.", None),
-        checked(E::V2020, "G", Shall).interpret("Read from the picture descriptor in the header metadata of the Track File.", None),
+        checked(E::V2013, "H", Shall).interpret("Read from the picture descriptor in the header metadata of the Track File. Active X Offset and Active Y Offset are UInt32 in the MXF descriptor, so a Track File cannot store a negative value: an offset meant as negative reads as a very large one, and ActiveAreaOutsideDisplay reports it. This rule reports a value that reads as negative.", None),
+        checked(E::V2016, "H", Shall).interpret("Read from the picture descriptor in the header metadata of the Track File. Active X Offset and Active Y Offset are UInt32 in the MXF descriptor, so a Track File cannot store a negative value: an offset meant as negative reads as a very large one, and ActiveAreaOutsideDisplay reports it. This rule reports a value that reads as negative.", None),
+        checked(E::V2020, "G", Shall).interpret("Read from the picture descriptor in the header metadata of the Track File. Active X Offset and Active Y Offset are UInt32 in the MXF descriptor, so a Track File cannot store a negative value: an offset meant as negative reads as a very large one, and ActiveAreaOutsideDisplay reports it. This rule reports a value that reads as negative.", None),
     ],
 };
 
@@ -1352,9 +1352,9 @@ pub static BodyPartitionSpacing: Rule<E> = Rule {
     description: "With the exception of the last body partition, the body partitions of a frame-wrapped Track File shall occur every 60 ± 6 s (§5.1.3).",
     example: Some("A frame-wrapped image Track File with one body partition every 120 s"),
     editions: &[
-        checked(E::V2013, "5.1.3", Shall).interpret("The partitions are found from the Random Index Pack or the PreviousPartition links; the time between two essence partitions is read from the index tables (the edit units at their BodyOffsets, at the IndexEditRate). Frame wrapping is read from the essence container label of the header partition. Not checked when the partitions or the index cannot be read.", None),
-        checked(E::V2016, "5.1.3", Shall).interpret("The partitions are found from the Random Index Pack or the PreviousPartition links; the time between two essence partitions is read from the index tables (the edit units at their BodyOffsets, at the IndexEditRate). Frame wrapping is read from the essence container label of the header partition. Not checked when the partitions or the index cannot be read.", None),
-        checked(E::V2020, "5.1.3", Shall).interpret("The partitions are found from the Random Index Pack or the PreviousPartition links; the time between two essence partitions is read from the index tables (the edit units at their BodyOffsets, at the IndexEditRate). Frame wrapping is read from the essence container label of the header partition. Not checked when the partitions or the index cannot be read.", None),
+        checked(E::V2013, "5.1.3", Shall).interpret("The partitions are found from the Random Index Pack or the PreviousPartition links; the time between two essence partitions is read from the index tables (the edit units at their BodyOffsets, at the IndexEditRate). Frame wrapping is read from the essence container label of the header partition; the encrypted Generic Container label (byte 14 0Bh) and the multiple-mappings label (7Fh) do not give the wrapping and are not taken as frame-wrapped. Not checked when the partitions or the index cannot be read.", None),
+        checked(E::V2016, "5.1.3", Shall).interpret("The partitions are found from the Random Index Pack or the PreviousPartition links; the time between two essence partitions is read from the index tables (the edit units at their BodyOffsets, at the IndexEditRate). Frame wrapping is read from the essence container label of the header partition; the encrypted Generic Container label (byte 14 0Bh) and the multiple-mappings label (7Fh) do not give the wrapping and are not taken as frame-wrapped. Not checked when the partitions or the index cannot be read.", None),
+        checked(E::V2020, "5.1.3", Shall).interpret("The partitions are found from the Random Index Pack or the PreviousPartition links; the time between two essence partitions is read from the index tables (the edit units at their BodyOffsets, at the IndexEditRate). Frame wrapping is read from the essence container label of the header partition; the encrypted Generic Container label (byte 14 0Bh) and the multiple-mappings label (7Fh) do not give the wrapping and are not taken as frame-wrapped. Not checked when the partitions or the index cannot be read.", None),
     ],
 };
 
@@ -1365,9 +1365,9 @@ pub static IndexPartitionNotFollowing: Rule<E> = Rule {
     description: "At each partition point in a Track File, the index partition shall follow the essence partition that it indexes (§5.1.4).",
     example: Some("All index table segments in the footer partition of a file with several body partitions"),
     editions: &[
-        checked(E::V2013, "5.1.4", Shall).interpret("Each index table segment indexes the essence partition that holds the stream offset of its first edit unit; it is expected in the partition that comes right after that essence partition. Generic Stream Partitions are not essence partitions. Not checked when the partitions or the index cannot be read.", None),
-        checked(E::V2016, "5.1.4", Shall).interpret("Each index table segment indexes the essence partition that holds the stream offset of its first edit unit; it is expected in the partition that comes right after that essence partition. Generic Stream Partitions are not essence partitions. Not checked when the partitions or the index cannot be read.", None),
-        checked(E::V2020, "5.1.4", Shall).interpret("Each index table segment indexes the essence partition that holds the stream offset of its first edit unit; it is expected in the partition that comes right after that essence partition. Generic Stream Partitions are not essence partitions. Not checked when the partitions or the index cannot be read.", None),
+        checked(E::V2013, "5.1.4", Shall).interpret("Each index table segment indexes the essence partition that holds the stream offset of its first edit unit; it is expected in the partition that comes right after that essence partition ('follow' is read as 'is the next partition in the file'). A segment repeated elsewhere, e.g. in the footer as ST 377-1 allows, is not reported when the same segment (same IndexSID, IndexStartPosition and IndexDuration) is also in its right place. Generic Stream Partitions are not essence partitions. Not checked when the partitions or the index cannot be read.", None),
+        checked(E::V2016, "5.1.4", Shall).interpret("Each index table segment indexes the essence partition that holds the stream offset of its first edit unit; it is expected in the partition that comes right after that essence partition ('follow' is read as 'is the next partition in the file'). A segment repeated elsewhere, e.g. in the footer as ST 377-1 allows, is not reported when the same segment (same IndexSID, IndexStartPosition and IndexDuration) is also in its right place. Generic Stream Partitions are not essence partitions. Not checked when the partitions or the index cannot be read.", None),
+        checked(E::V2020, "5.1.4", Shall).interpret("Each index table segment indexes the essence partition that holds the stream offset of its first edit unit; it is expected in the partition that comes right after that essence partition ('follow' is read as 'is the next partition in the file'). A segment repeated elsewhere, e.g. in the footer as ST 377-1 allows, is not reported when the same segment (same IndexSID, IndexStartPosition and IndexDuration) is also in its right place. Generic Stream Partitions are not essence partitions. Not checked when the partitions or the index cannot be read.", None),
     ],
 };
 
@@ -1378,9 +1378,9 @@ pub static XmlDocumentNotUtf8: Rule<E> = Rule {
     description: "XML documents shall use UTF-8 encoding (§4.3).",
     example: Some("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"),
     editions: &[
-        checked(E::V2013, "4.3", Shall).interpret("Checked on the CPL and on the timed text document of each Timed Text Track File: bytes that are not UTF-8, or an XML declaration that names another encoding. The Packing List is read as UTF-8 when it is loaded.", None),
-        checked(E::V2016, "4.3", Shall).interpret("Checked on the CPL and on the timed text document of each Timed Text Track File: bytes that are not UTF-8, or an XML declaration that names another encoding. The Packing List is read as UTF-8 when it is loaded.", None),
-        checked(E::V2020, "4.3", Shall).interpret("Checked on the CPL and on the timed text document of each Timed Text Track File: bytes that are not UTF-8, or an XML declaration that names another encoding. The Packing List is read as UTF-8 when it is loaded.", None),
+        checked(E::V2013, "4.3", Shall).interpret("Checked on the CPL and the Packing List (the encoding their XML declaration names) and on the timed text document of each Timed Text Track File (bytes that are not UTF-8, or an XML declaration that names another encoding). The OPL and the Sidecar Composition Map are not checked.", None),
+        checked(E::V2016, "4.3", Shall).interpret("Checked on the CPL and the Packing List (the encoding their XML declaration names) and on the timed text document of each Timed Text Track File (bytes that are not UTF-8, or an XML declaration that names another encoding). The OPL and the Sidecar Composition Map are not checked.", None),
+        checked(E::V2020, "4.3", Shall).interpret("Checked on the CPL and the Packing List (the encoding their XML declaration names) and on the timed text document of each Timed Text Track File (bytes that are not UTF-8, or an XML declaration that names another encoding). The OPL and the Sidecar Composition Map are not checked.", None),
     ],
 };
 
@@ -1417,9 +1417,9 @@ pub static TimedTextRootLanguage: Rule<E> = Rule {
     description: "If the data essence is associated with a single primary language, the xml:lang attribute of the root <tt> element shall identify the primary language (§5.4.3).",
     example: Some("<tt xml:lang=\"fr\"> in a Track File whose RFC5646LanguageTagList is en"),
     editions: &[
-        checked(E::V2013, "5.4.3", Shall).interpret("The languages of the Track File are those of its RFC 5646 Language Tag List (§5.4.4). With one tag, the root xml:lang must be that tag (compared without case). With several, which is primary is not recorded, so the root is not checked.", None),
-        checked(E::V2016, "5.4.3", Shall).interpret("The languages of the Track File are those of its RFC 5646 Language Tag List (§5.4.4). With one tag, the root xml:lang must be that tag (compared without case). With several, which is primary is not recorded, so the root is not checked.", None),
-        checked(E::V2020, "5.4.3", Shall).interpret("The languages of the Track File are those of its RFC 5646 Language Tag List (§5.4.4). With one tag, the root xml:lang must be that tag (compared without case). With several, which is primary is not recorded, so the root is not checked.", None),
+        checked(E::V2013, "5.4.3", Shall).interpret("The languages of the Track File are those of its RFC 5646 Language Tag List (§5.4.4). With one tag, the root xml:lang must identify that language: 'identify the primary language' is read as naming the same primary language subtag (the part before the first '-', compared without case), so en-US identifies en; region, script and other subtags are not compared. With several, which is primary is not recorded, so the root is not checked.", None),
+        checked(E::V2016, "5.4.3", Shall).interpret("The languages of the Track File are those of its RFC 5646 Language Tag List (§5.4.4). With one tag, the root xml:lang must identify that language: 'identify the primary language' is read as naming the same primary language subtag (the part before the first '-', compared without case), so en-US identifies en; region, script and other subtags are not compared. With several, which is primary is not recorded, so the root is not checked.", None),
+        checked(E::V2020, "5.4.3", Shall).interpret("The languages of the Track File are those of its RFC 5646 Language Tag List (§5.4.4). With one tag, the root xml:lang must identify that language: 'identify the primary language' is read as naming the same primary language subtag (the part before the first '-', compared without case), so en-US identifies en; region, script and other subtags are not compared. With several, which is primary is not recorded, so the root is not checked.", None),
     ],
 };
 
@@ -1456,8 +1456,8 @@ pub static TimedTextImageUriDuplicate: Rule<E> = Rule {
     description: "No two image resources referenced in a single Track File shall have identical URI (2013, 2016 §5.4.5).",
     example: Some("Two image/png DCTimedTextResourceSubDescriptors with the same AncillaryResourceID"),
     editions: &[
-        checked(E::V2013, "5.4.5", Shall).interpret("The AncillaryResourceID of an image resource is made from its URI, so two image/png Ancillary Resources with one id share a URI. Read from the header metadata.", None),
-        checked(E::V2016, "5.4.5", Shall).interpret("The AncillaryResourceID of an image resource is made from its URI, so two image/png Ancillary Resources with one id share a URI. Read from the header metadata.", None),
+        checked(E::V2013, "5.4.5", Shall).interpret("The AncillaryResourceID of an image resource is made from its URI, so two image/png Ancillary Resources (DCTimedTextResourceSubDescriptors) with one id share a URI. Read from the header metadata only: the URIs in the timed text document are not compared, so two resources with different ids and the same URI are not found.", None),
+        checked(E::V2016, "5.4.5", Shall).interpret("The AncillaryResourceID of an image resource is made from its URI, so two image/png Ancillary Resources (DCTimedTextResourceSubDescriptors) with one id share a URI. Read from the header metadata only: the URIs in the timed text document are not compared, so two resources with different ids and the same URI are not found.", None),
         absent(E::V2020).verified().interpret("2020 drops the sentence.", None),
     ],
 };

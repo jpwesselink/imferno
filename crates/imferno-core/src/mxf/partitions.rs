@@ -58,6 +58,7 @@ struct IndexSegment {
     rate: Option<(i64, i64)>,
     start: i64,
     duration: i64,
+    index_sid: u32,
     edit_unit_byte_count: u32,
     /// Stream offset of each edit unit from `start` (VBR).
     offsets: Vec<u64>,
@@ -108,12 +109,15 @@ fn read_pack<R: Read + Seek>(r: &mut R, at: u64, file_len: u64) -> Option<Pack> 
         return None;
     }
     let (len, len_size) = read_ber(r)?;
-    if !(88..=64 * 1024).contains(&len) || at + 16 + len_size + len > file_len {
+    let end = at.checked_add(16 + len_size)?.checked_add(len)?;
+    if !(88..=64 * 1024).contains(&len) || end > file_len {
         return None;
     }
     let mut v = vec![0u8; len as usize];
     r.read_exact(&mut v).ok()?;
-    let count = u32_at(&v, 80)? as usize;
+    // The batch count comes from the file: never read more ULs than the
+    // pack holds.
+    let count = (u32_at(&v, 80)? as usize).min((v.len() - 88) / 16);
     let essence_containers = (0..count)
         .filter_map(|i| v.get(88 + 16 * i..104 + 16 * i)?.try_into().ok())
         .collect();
@@ -121,7 +125,7 @@ fn read_pack<R: Read + Seek>(r: &mut R, at: u64, file_len: u64) -> Option<Pack> 
         at,
         kind: key[13],
         status: key[14],
-        end: at + 16 + len_size + len,
+        end,
         previous: u64_at(&v, 16)?,
         footer: u64_at(&v, 24)?,
         header_byte_count: u64_at(&v, 32)?,
@@ -152,7 +156,7 @@ fn rip_offsets<R: Read + Seek>(r: &mut R, file_len: u64) -> Option<Vec<u64>> {
         return None;
     }
     let (len, len_size) = read_ber(r)?;
-    if 16 + len_size + len != rip_len || len < 4 || (len - 4) % 12 != 0 {
+    if (16 + len_size).checked_add(len) != Some(rip_len) || len < 4 || (len - 4) % 12 != 0 {
         return None;
     }
     let mut v = vec![0u8; (len - 4) as usize];
@@ -259,10 +263,13 @@ fn parse_segment(v: &[u8], partition: u64) -> Option<IndexSegment> {
             0x3f0c if len == 8 => s.start = i64::from_be_bytes(item.try_into().ok()?),
             0x3f0d if len == 8 => s.duration = i64::from_be_bytes(item.try_into().ok()?),
             0x3f05 if len == 4 => s.edit_unit_byte_count = u32_at(item, 0)?,
+            0x3f06 if len == 4 => s.index_sid = u32_at(item, 0)?,
             0x3f0a if len >= 8 => {
-                let n = u32_at(item, 0)? as usize;
                 let size = u32_at(item, 4)? as usize;
                 if size >= 11 {
+                    // The entry count comes from the file: never more
+                    // entries than the item holds.
+                    let n = (u32_at(item, 0)? as usize).min((item.len() - 8) / size);
                     s.offsets = (0..n)
                         .filter_map(|i| u64_at(item, 8 + i * size + 3))
                         .collect();
@@ -276,11 +283,16 @@ fn parse_segment(v: &[u8], partition: u64) -> Option<IndexSegment> {
 }
 
 /// Whether the essence container ULs name a frame-wrapped Generic Container
-/// mapping (ST 379-2: byte 15 is 01h).
+/// mapping (ST 379-2: byte 15 is 01h). Two labels are left out because
+/// their byte 15 does not give the wrapping of the essence: the encrypted
+/// Generic Container (060e2b34.04010107.0d010301.020b0100, byte 14 0Bh,
+/// used for encrypted frame- and clip-wrapped essence alike) and Generic
+/// Essence Multiple Mappings (0d010301.027f0100, byte 14 7Fh).
 fn frame_wrapped(ecs: &[[u8; 16]]) -> bool {
     ecs.iter().any(|u| {
         u[..4] == [0x06, 0x0e, 0x2b, 0x34]
             && u[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02]
+            && !matches!(u[13], 0x0b | 0x7f)
             && u[14] == 0x01
     })
 }
@@ -289,13 +301,13 @@ fn frame_wrapped(ecs: &[[u8; 16]]) -> bool {
 fn edit_unit_at(segments: &[IndexSegment], offset: u64) -> Option<i64> {
     for s in segments {
         if let Some(i) = s.offsets.iter().position(|o| *o == offset) {
-            return Some(s.start + i as i64);
+            return Some(s.start.saturating_add(i as i64));
         }
         if s.offsets.is_empty() && s.edit_unit_byte_count > 0 {
             let eubc = u64::from(s.edit_unit_byte_count);
             if offset.is_multiple_of(eubc) {
                 let eu = (offset / eubc) as i64;
-                if eu >= s.start && eu < s.start + s.duration.max(1) {
+                if eu >= s.start && eu < s.start.saturating_add(s.duration.max(1)) {
                     return Some(eu);
                 }
             }
@@ -330,7 +342,9 @@ pub fn first_essence_element<R: Read + Seek>(r: &mut R) -> Option<Vec<u8>> {
         // A Generic Container essence element (ST 379-2): 060e2b34.01..,
         // item designator 0d010301.
         if key[..5] == [0x06, 0x0e, 0x2b, 0x34, 0x01] && key[8..12] == [0x0d, 0x01, 0x03, 0x01] {
-            if len > MAX_DOCUMENT_BYTES || pos + 16 + len_size + len > end {
+            if len > MAX_DOCUMENT_BYTES
+                || pos.saturating_add(16 + len_size).saturating_add(len) > end
+            {
                 return None;
             }
             let mut v = vec![0u8; len as usize];
@@ -369,8 +383,12 @@ pub fn check_partitions<R: Read + Seek>(
     let on_file =
         |i: ValidationIssue| i.with_location(Location::new().with_file(path.to_path_buf()));
 
-    // §5.1.4: the partition after essence partition j holds its index.
-    let mut late: Vec<String> = Vec::new();
+    // §5.1.4: the partition after essence partition j (the next partition
+    // in the file) holds its index. ST 377-1 allows index segments to be
+    // repeated, e.g. in the footer: a copy of a segment that is also in
+    // its right place is not late.
+    let mut placed: Vec<(u32, i64, i64)> = Vec::new();
+    let mut misplaced: Vec<(&IndexSegment, u64)> = Vec::new();
     for s in &segments {
         let first = match s.offsets.first() {
             Some(o) => *o,
@@ -386,20 +404,28 @@ pub fn check_partitions<R: Read + Seek>(
         let Some(k) = packs.iter().position(|p| p.at == indexed) else {
             continue;
         };
-        let follows = packs.get(k + 1).is_some_and(|n| n.at == s.partition);
-        if !follows {
-            late.push(format!(
+        if packs.get(k + 1).is_some_and(|n| n.at == s.partition) {
+            placed.push((s.index_sid, s.start, s.duration));
+        } else {
+            misplaced.push((s, indexed));
+        }
+    }
+    let late: Vec<String> = misplaced
+        .into_iter()
+        .filter(|(s, _)| !placed.contains(&(s.index_sid, s.start, s.duration)))
+        .map(|(s, indexed)| {
+            format!(
                 "edit units from {} are indexed in the partition at byte {}, not in the one after \
                  the essence partition at byte {}",
                 s.start,
-                s.partition - header_at,
-                indexed - header_at
-            ));
-        }
-    }
+                s.partition.saturating_sub(header_at),
+                indexed.saturating_sub(header_at)
+            )
+        })
+        .collect();
     if !late.is_empty() {
         let n = late.len();
-        late.truncate(5);
+        let late = &late[..n.min(5)];
         issues.push(on_file(
             ValidationIssue::from_rule(
                 &st2067_2::IndexPartitionNotFollowing,
@@ -436,7 +462,7 @@ pub fn check_partitions<R: Read + Seek>(
             if let Some(positions) = positions {
                 let mut off: Vec<String> = Vec::new();
                 for (i, w) in positions.windows(2).enumerate() {
-                    let units = w[1] - w[0];
+                    let units = w[1].saturating_sub(w[0]);
                     // units × rd / rn seconds, compared in edit units.
                     let secs = units as f64 * rd as f64 / rn as f64;
                     if !(54.0..=66.0).contains(&secs) {
@@ -720,5 +746,117 @@ mod tests {
         let len = bytes.len();
         bytes[len - 1] ^= 0xff; // break the RIP length
         assert!(codes(bytes, St2067_2Edition::V2016).is_empty());
+    }
+
+    #[test]
+    fn index_segments_repeated_in_the_footer_are_not_late() {
+        // Each body partition is indexed in the next partition, and the
+        // footer repeats both segments (ST 377-1 allows it).
+        let a = 24 * 60;
+        let b = 24 * 10;
+        let first: Vec<u64> = (0..a as u64).map(|i| i * FRAME).collect();
+        let second: Vec<u64> = (a as u64..(a + b) as u64).map(|i| i * FRAME).collect();
+        let part = |kind, body_sid, body_offset, index, essence| Part {
+            kind,
+            body_sid,
+            body_offset,
+            index,
+            essence,
+        };
+        let bytes = file(&[
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], frames(a)),
+            part(0x03, 1, a as u64 * FRAME, segment(0, &first), frames(b)),
+            part(
+                0x04,
+                0,
+                0,
+                [segment(0, &first), segment(a as i64, &second)].concat(),
+                vec![],
+            ),
+        ]);
+        assert!(codes(bytes, St2067_2Edition::V2020).is_empty());
+    }
+
+    /// A header partition pack whose value is `v`.
+    fn header_pack(v: &[u8]) -> Vec<u8> {
+        let key = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x02,
+            0x04, 0x00,
+        ];
+        let mut out = Vec::new();
+        klv(&mut out, &key, v);
+        out
+    }
+
+    #[test]
+    fn a_huge_essence_container_count_is_bounded_by_the_pack() {
+        let mut v = vec![0u8; 88 + 16];
+        v[80..84].copy_from_slice(&u32::MAX.to_be_bytes());
+        v[84..88].copy_from_slice(&16u32.to_be_bytes());
+        let bytes = header_pack(&v);
+        let len = bytes.len() as u64;
+        let p = read_pack(&mut Cursor::new(bytes), 0, len).unwrap();
+        assert_eq!(p.essence_containers.len(), 1);
+    }
+
+    #[test]
+    fn a_huge_index_entry_count_is_bounded_by_the_item() {
+        let mut v = Vec::new();
+        v.extend_from_slice(&0x3f0au16.to_be_bytes());
+        v.extend_from_slice(&(8u16 + 11).to_be_bytes());
+        v.extend_from_slice(&u32::MAX.to_be_bytes());
+        v.extend_from_slice(&11u32.to_be_bytes());
+        v.extend_from_slice(&[0, 0, 0x80]);
+        v.extend_from_slice(&42u64.to_be_bytes());
+        let s = parse_segment(&v, 0).unwrap();
+        assert_eq!(s.offsets, [42]);
+    }
+
+    #[test]
+    fn huge_lengths_and_positions_do_not_overflow() {
+        // A pack at an offset near u64::MAX, and a BER length of 2^64 - 1.
+        let mut bytes = header_pack(&[0u8; 88]);
+        assert!(read_pack(&mut Cursor::new(bytes.clone()), u64::MAX - 4, u64::MAX).is_none());
+        bytes.truncate(16);
+        bytes.push(0x88);
+        bytes.extend_from_slice(&u64::MAX.to_be_bytes());
+        assert!(read_pack(&mut Cursor::new(bytes.clone()), 0, u64::MAX).is_none());
+        assert!(codes(bytes.clone(), St2067_2Edition::V2020).is_empty());
+        assert!(first_essence_element(&mut Cursor::new(bytes)).is_none());
+        // Edit units at the ends of the i64 range.
+        let seg = IndexSegment {
+            start: i64::MAX,
+            duration: i64::MAX,
+            edit_unit_byte_count: 1,
+            offsets: vec![0, 1],
+            ..Default::default()
+        };
+        assert_eq!(edit_unit_at(&[seg], 1), Some(i64::MAX));
+        // A RIP that names a footer at the very end of the u64 range.
+        let mut with_rip = header_pack(&[0u8; 88]);
+        let key = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x11,
+            0x01, 0x00,
+        ];
+        let mut value = Vec::new();
+        value.extend_from_slice(&1u32.to_be_bytes());
+        value.extend_from_slice(&u64::MAX.to_be_bytes());
+        value.extend_from_slice(&(16u32 + 4 + 12 + 4).to_be_bytes());
+        klv(&mut with_rip, &key, &value);
+        assert!(codes(with_rip, St2067_2Edition::V2020).is_empty());
+    }
+
+    #[test]
+    fn encrypted_essence_is_not_taken_as_frame_wrapped() {
+        let encrypted = [
+            0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x07, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x0b,
+            0x01, 0x00,
+        ];
+        let mut multiple = encrypted;
+        multiple[13] = 0x7f;
+        assert!(frame_wrapped(&[J2K_FRAME]));
+        assert!(!frame_wrapped(&[encrypted]));
+        assert!(!frame_wrapped(&[multiple]));
     }
 }

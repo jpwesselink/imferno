@@ -20,7 +20,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["4.1", "4.1", "4.1"], Shall, "The schema root element is as Table 1 gives it", "concerns the schema document itself"),
     nc(&["4.2", "4.2", "4.2"], Shall, "UUIDs are generated as RFC 4122 specifies", "how a UUID was generated cannot be seen in the file; its syntax is checked by the schema"),
     c(&["4.2", "4.2", "4.2"], Shall, "UUIDs that identify assets or keys are random (version 4)", &["UuidNotVersion4"]),
-    c(&["4.3", "4.3", "4.3"], Shall, "XML documents are encoded in UTF-8", &["XmlDocumentNotUtf8", "TimedTextUCSEncodingNotUTF8"]),
+    part(&["4.3", "4.3", "4.3"], Shall, "XML documents are encoded in UTF-8", "checked on the CPL, the Packing List and the timed text document; of the CPL and Packing List only the XML declaration is read, and the OPL and the Sidecar Composition Map are not checked", &["XmlDocumentNotUtf8", "TimedTextUCSEncodingNotUTF8"]),
     // 5.1 Track Files
     part(&["5.1.1", "5.1.1", "5.1.1"], Shall, "Track Files conform to ST 2067-5", "only the operational pattern is checked here; ST 2067-5 is covered in its own row", &["OperationalPatternNotOP1A"]),
     part(&["5.1.2", "5.1.2", "5.1.2"], Shall, "Track Files use the shim parameter values of Table 2", "partition spacing and index strategy are checked under 5.1.3 and 5.1.4, the audio and data values under 5.3 to 5.6; sys_item_tc (whether System Item metadata is copied to the header metadata) is not checked", &["BodyPartitionSpacing", "IndexPartitionNotFollowing"]),
@@ -89,7 +89,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["5.4.4", "5.4.4", "5.4.4"], Shall, "The RFC 5646 Language Tag List names the languages of the essence", "the tags are checked for empty values and their first character; whether they match the timed text is not", &["TimedTextEmptyLanguageTag", "TimedTextMalformedLanguageTag"]),
     na(&["5.4.4", "5.4.4", "5.4.4"], Shall, "An absent Language Tag List means no language", DEF),
     c(&["5.4.5", "5.4.5", "5.4.5"], Shall, "Each referenced image is carried as an Ancillary Resource of the same Track File", &["TimedTextImageResourceMissing"]),
-    c(&["5.4.5", "5.4.5", ""], ShallNot, "No two images of one Track File have the same URI", &["TimedTextImageUriDuplicate"]),
+    part(&["5.4.5", "5.4.5", ""], ShallNot, "No two images of one Track File have the same URI", "found from two image resources with the same AncillaryResourceID (made from the URI); the URIs in the timed text document are not compared", &["TimedTextImageUriDuplicate"]),
     nc(&["5.4.5", "5.4.5", ""], Shall, "Images are PNG as ST 2052-1 specifies", "needs the image data in the Generic Stream Partitions to be read; only the declared MIME type is checked (next rows)"),
     nc(&["", "", "5.4.5"], Shall, "Images are in the sRGB color space", ESSENCE),
     c(&["5.4.5", "5.4.5", "5.4.5"], Shall, "The MIME type of an image resource is image/png", &["TimedTextResourceMIMETypeUnsupported", "TimedTextImageResourceMissing"]),

@@ -30,7 +30,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Core Constraints",
         status: "Partial",
-        note: "Checked: UUIDs and XML character encoding (§4); Track File header metadata: operational pattern, Package UID, audio and timed text descriptors and labels (§5.1, §5.3, §5.4); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). Not checked: shim, body partitions and index tables of Track Files (§5.1.2–§5.1.4), Image Track Files (§5.2), Ancillary Data and CDP Track Files (§5.5, §5.6), digital signatures (§6.9, §6.10). Clause numbers of the 2020 edition.",
+        note: "Checked: UUIDs and XML character encoding (§4); Track Files: operational pattern, Package UID, body partition spacing and index placement, image frame integrity, audio and timed text descriptors and labels, the timed text document (§5.1–§5.4); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). Not checked: the remaining shim parameters (§5.1.2), Ancillary Data and CDP Track Files (§5.5, §5.6), digital signatures (§6.9, §6.10). Clause numbers of the 2020 edition.",
     },
     Row {
         doc: "ST 2067-3",

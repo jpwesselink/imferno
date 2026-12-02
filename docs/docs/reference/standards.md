@@ -13,7 +13,7 @@ edition and clause, are listed under [Validation Codes](/guide/codes).
 
 | Standard | Title | Editions | Status | Checked and not checked |
 |---|---|---|---|---|
-| ST 2067-2 | Interoperable Master Format — Core Constraints | 2013, 2016, 2020 | 2013: 57 of 102<br />2016: 70 of 132<br />2020: 69 of 130 | Checked: UUIDs and XML character encoding (§4); Track File header metadata: operational pattern, Package UID, audio and timed text descriptors and labels (§5.1, §5.3, §5.4); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). Not checked: shim, body partitions and index tables of Track Files (§5.1.2–§5.1.4), Image Track Files (§5.2), Ancillary Data and CDP Track Files (§5.5, §5.6), digital signatures (§6.9, §6.10). Clause numbers of the 2020 edition. [All requirements](/reference/requirements/st2067-2). |
+| ST 2067-2 | Interoperable Master Format — Core Constraints | 2013, 2016, 2020 | 2013: 55 of 102<br />2016: 68 of 132<br />2020: 68 of 130 | Checked: UUIDs and XML character encoding (§4); Track Files: operational pattern, Package UID, body partition spacing and index placement, image frame integrity, audio and timed text descriptors and labels, the timed text document (§5.1–§5.4); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). Not checked: the remaining shim parameters (§5.1.2), Ancillary Data and CDP Track Files (§5.5, §5.6), digital signatures (§6.9, §6.10). Clause numbers of the 2020 edition. [All requirements](/reference/requirements/st2067-2). |
 | ST 2067-3 | Interoperable Master Format — Composition Playlist | 2013, 2016, 2020 | 2013: 33 of 68<br />2016: 35 of 69<br />2020: 37 of 71 | Checked: the CPL document against its schema and the Clause 6 and 7 constraints: identifiers, Segments, Sequences and Resources, durations and entry points, Markers, ContentVersion, Locale, EssenceDescriptor references, Resource hashes. Not checked: digital signatures (a Signer without a Signature, and the reverse, are reported; the signature is not verified). [All requirements](/reference/requirements/st2067-3). |
 | ST 2067-5 | Interoperable Master Format — Essence Component | 2013, 2020 | Partial | Checked: operational pattern qualifier bits, essence container label and KAG size (§5.2). Not checked: the other constraints of Clause 5 and the Generic Shim (Clause 6). |
 | ST 2067-9 | Interoperable Master Format — Sidecar Composition Map | 2018 | Partial | Checked: the SCM document against its schema, unique Ids, Signer and Signature together, references to CPLs and Packing List assets, sidecar assets not used by a Virtual Track (Clauses 5–8). Not checked: the digital signature itself. |
@@ -63,9 +63,9 @@ the requirements that apply to the files. How requirements are counted:
 
 | Standard | Edition | Shall | Checked | By schema | Not checked | Not applicable | Covered | Should: covered of applicable |
 |---|---|---|---|---|---|---|---|---|
-| [ST 2067-2](/reference/requirements/st2067-2) | 2013 | 129 | 56 | 1 | 45 | 27 | 57 of 102 | 1 of 4 |
-| [ST 2067-2](/reference/requirements/st2067-2) | 2016 | 161 | 68 | 2 | 62 | 29 | 70 of 132 | 4 of 8 |
-| [ST 2067-2](/reference/requirements/st2067-2) | 2020 | 161 | 67 | 2 | 61 | 31 | 69 of 130 | 5 of 8 |
+| [ST 2067-2](/reference/requirements/st2067-2) | 2013 | 129 | 54 | 1 | 47 | 27 | 55 of 102 | 1 of 4 |
+| [ST 2067-2](/reference/requirements/st2067-2) | 2016 | 161 | 66 | 2 | 64 | 29 | 68 of 132 | 4 of 8 |
+| [ST 2067-2](/reference/requirements/st2067-2) | 2020 | 161 | 66 | 2 | 62 | 31 | 68 of 130 | 5 of 8 |
 | [ST 2067-3](/reference/requirements/st2067-3) | 2013 | 128 | 26 | 7 | 35 | 60 | 33 of 68 | 0 of 1 |
 | [ST 2067-3](/reference/requirements/st2067-3) | 2016 | 127 | 28 | 7 | 34 | 58 | 35 of 69 | 0 of 1 |
 | [ST 2067-3](/reference/requirements/st2067-3) | 2020 | 131 | 30 | 7 | 34 | 60 | 37 of 71 | 0 of 1 |

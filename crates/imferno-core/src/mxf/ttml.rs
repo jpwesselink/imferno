@@ -37,7 +37,8 @@ const NAMESPACE_FONT: [u8; 16] = [
     0xb6, 0xcc, 0x57, 0xa0, 0x87, 0xe7, 0x4e, 0x75, 0xb1, 0xc3, 0x33, 0x59, 0xf3, 0xae, 0x88, 0x17,
 ];
 
-/// TTML generic font families (TTML1 §8.2.13 and the TTML2 additions).
+/// TTML1 generic font families (§8.2.13): SMPTE-TT (2013) and IMSC1
+/// (2016) build on TTML1.
 const GENERIC_FAMILIES: &[&str] = &[
     "default",
     "monospace",
@@ -47,8 +48,52 @@ const GENERIC_FAMILIES: &[&str] = &[
     "monospaceSerif",
     "proportionalSansSerif",
     "proportionalSerif",
-    "emoji",
 ];
+
+/// Whether an unquoted family name is generic in the TTML version of the
+/// edition: TTML2 (under IMSC1.1, 2020) adds "emoji".
+fn is_generic_family(name: &str, spec_ed: St2067_2Edition) -> bool {
+    GENERIC_FAMILIES.contains(&name) || (name == "emoji" && spec_ed == St2067_2Edition::V2020)
+}
+
+/// The family names of a tts:fontFamily value that are not generic. A
+/// quoted name is always a family name, even when it spells a generic one.
+fn named_families(value: &str, spec_ed: St2067_2Edition) -> Vec<String> {
+    value
+        .split(',')
+        .filter_map(|f| {
+            let f = f.trim();
+            let quoted = f.len() >= 2
+                && ((f.starts_with('"') && f.ends_with('"'))
+                    || (f.starts_with('\'') && f.ends_with('\'')));
+            if quoted {
+                let inner = f[1..f.len() - 1].trim();
+                return (!inner.is_empty()).then(|| inner.to_string());
+            }
+            (!f.is_empty() && !is_generic_family(f, spec_ed)).then(|| f.to_string())
+        })
+        .collect()
+}
+
+/// The Ancillary Resources of the Timed Text Descriptor: the
+/// AncillaryResourceID (bare UUID) and MIME type of each
+/// DCTimedTextResourceSubDescriptor, paired within the sub-descriptor.
+fn ancillary_resources(regxml: &str) -> Vec<(String, Option<String>)> {
+    extract_all_fields(regxml, "DCTimedTextResourceSubDescriptor")
+        .iter()
+        .filter_map(|sub| {
+            let id = extract_field(sub, "AncillaryResourceID")?;
+            let mime = extract_field(sub, "MIMEType").map(|m| m.trim().to_string());
+            Some((bare_uuid(&id), mime))
+        })
+        .collect()
+}
+
+/// Whether two language tags have the same primary language subtag.
+fn same_primary_language(a: &str, b: &str) -> bool {
+    let primary = |t: &str| t.trim().split('-').next().unwrap_or("").to_string();
+    primary(a).eq_ignore_ascii_case(&primary(b))
+}
 
 /// The RFC 4122 Type 5 UUID of `name` in `namespace`, lower-case hyphenated.
 fn type5(namespace: &[u8; 16], name: &str) -> String {
@@ -78,7 +123,7 @@ struct Document {
     fonts: BTreeSet<String>,
 }
 
-fn read_document(doc: &str) -> Option<Document> {
+fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
 
@@ -119,12 +164,7 @@ fn read_document(doc: &str) -> Option<Document> {
                             }
                         }
                         (TTS_NS, "fontFamily") => {
-                            for f in value.split(',') {
-                                let f = f.trim().trim_matches(|c| c == '"' || c == '\'').trim();
-                                if !f.is_empty() && !GENERIC_FAMILIES.contains(&f) {
-                                    out.fonts.insert(f.to_string());
-                                }
-                            }
+                            out.fonts.extend(named_families(&value, spec_ed));
                         }
                         _ => {}
                     }
@@ -188,7 +228,7 @@ pub fn check_timed_text_document(
             return issues;
         }
     };
-    let Some(d) = read_document(text.trim_start_matches('\u{feff}')) else {
+    let Some(d) = read_document(text.trim_start_matches('\u{feff}'), spec_ed) else {
         return issues;
     };
     if let Some(enc) = d
@@ -246,7 +286,7 @@ pub fn check_timed_text_document(
         })
         .unwrap_or_default();
     if let ([tag], Some(lang)) = (tags.as_slice(), d.root_lang.as_deref()) {
-        if !lang.eq_ignore_ascii_case(tag) {
+        if !same_primary_language(lang, tag) {
             issues.push(on_file(
                 ValidationIssue::from_rule(
                     &st2067_2::TimedTextRootLanguage,
@@ -262,16 +302,7 @@ pub fn check_timed_text_document(
 
     // §5.4.5 / §5.4.6: referenced images and fonts are carried as Ancillary
     // Resources with Type 5 ids.
-    let resources: Vec<(String, String)> = extract_all_fields(regxml, "AncillaryResourceID")
-        .into_iter()
-        .map(|v| bare_uuid(&v))
-        .zip(
-            extract_all_fields(regxml, "MIMEType")
-                .into_iter()
-                .map(|m| m.trim().to_string())
-                .chain(std::iter::repeat(String::new())),
-        )
-        .collect();
+    let resources = ancillary_resources(regxml);
     // §5.4.6: font/otf is a 2020 addition.
     let font_types: &[&str] = if spec_ed == St2067_2Edition::V2020 {
         &["font/otf", "application/x-font-opentype"]
@@ -281,7 +312,7 @@ pub fn check_timed_text_document(
     let has = |id: &str, mimes: &[&str]| {
         resources
             .iter()
-            .any(|(rid, m)| rid == id && mimes.contains(&m.as_str()))
+            .any(|(rid, m)| rid == id && m.as_deref().is_some_and(|m| mimes.contains(&m)))
     };
     let missing_images: Vec<String> = d
         .images
@@ -330,9 +361,9 @@ pub fn check_timed_text_document(
     issues
 }
 
-/// (2013, 2016 §5.4.5) no two image resources share a URI: two Ancillary
-/// Resources with one id (the id is made from the URI). Header metadata
-/// only.
+/// (2013, 2016 §5.4.5) no two image resources share a URI. Read from the
+/// header metadata only: two image Ancillary Resources with one id (the id
+/// is made from the URI).
 pub fn check_ancillary_resource_ids(
     regxml: &str,
     path: &Path,
@@ -346,13 +377,10 @@ pub fn check_ancillary_resource_ids(
     }
     let mut seen: Vec<String> = Vec::new();
     let mut dup: BTreeSet<String> = BTreeSet::new();
-    let ids = extract_all_fields(regxml, "AncillaryResourceID");
-    let mimes = extract_all_fields(regxml, "MIMEType");
-    for (id, mime) in ids.iter().zip(mimes.iter()) {
-        if mime.trim() != "image/png" {
+    for (id, mime) in ancillary_resources(regxml) {
+        if mime.as_deref() != Some("image/png") {
             continue;
         }
-        let id = bare_uuid(id);
         if seen.contains(&id) {
             dup.insert(id);
         } else {
@@ -364,10 +392,10 @@ pub fn check_ancillary_resource_ids(
             ValidationIssue::from_rule(
                 &st2067_2::TimedTextImageUriDuplicate,
                 spec_ed,
-                "Two image resources of this timed text track file have the same URI.",
+                "Two image resources of this timed text track file have the same id, so they share a URI.",
             )
             .with_detail(format!(
-                "MXF {}: AncillaryResourceID {} appears more than once",
+                "MXF {}: image/png AncillaryResourceID {} is used by more than one resource",
                 path.display(),
                 dup.into_iter().collect::<Vec<_>>().join(", ")
             ))
@@ -557,6 +585,68 @@ mod tests {
         assert!(
             check_ancillary_resource_ids(&x, Path::new("/tt.mxf"), St2067_2Edition::V2020)
                 .is_empty()
+        );
+    }
+
+    #[test]
+    fn resource_fields_are_paired_within_their_sub_descriptor() {
+        let img = type5(&NAMESPACE_URL, "a.png");
+        let font = type5(&NAMESPACE_FONT, "Arial");
+        // The font resource has no MIMEType; the image's must not shift onto it.
+        let x = format!(
+            "<ns1:DCTimedTextDescriptor><ns2:ResourceID>urn:uuid:{RID}</ns2:ResourceID>\
+             <ns2:RFC5646LanguageTagList>en</ns2:RFC5646LanguageTagList>\
+             <ns1:DCTimedTextResourceSubDescriptor><ns2:AncillaryResourceID>urn:uuid:{font}</ns2:AncillaryResourceID></ns1:DCTimedTextResourceSubDescriptor>\
+             <ns1:DCTimedTextResourceSubDescriptor><ns2:AncillaryResourceID>urn:uuid:{img}</ns2:AncillaryResourceID>\
+             <ns2:MIMEType>image/png</ns2:MIMEType></ns1:DCTimedTextResourceSubDescriptor>\
+             </ns1:DCTimedTextDescriptor>"
+        );
+        assert_eq!(
+            ancillary_resources(&x),
+            [
+                (font.clone(), None),
+                (img.clone(), Some("image/png".to_string()))
+            ]
+        );
+        let d = doc(
+            "en",
+            Some(RID),
+            r#"<div smpte:backgroundImage="a.png"/><p tts:fontFamily="Arial">x</p>"#,
+        );
+        assert_eq!(
+            codes(&d, &x, St2067_2Edition::V2016),
+            ["ST2067-2:2016:5.4.6/TimedTextFontResourceMissing"]
+        );
+    }
+
+    #[test]
+    fn quoted_names_are_family_names_and_emoji_is_generic_in_2020_only() {
+        assert_eq!(
+            named_families(
+                r#""serif", serif, 'default', monospace"#,
+                St2067_2Edition::V2016
+            ),
+            ["serif", "default"]
+        );
+        assert_eq!(named_families("emoji", St2067_2Edition::V2013), ["emoji"]);
+        assert_eq!(named_families("emoji", St2067_2Edition::V2016), ["emoji"]);
+        assert!(named_families("emoji", St2067_2Edition::V2020).is_empty());
+    }
+
+    #[test]
+    fn the_root_language_is_compared_by_primary_subtag() {
+        let d = doc("en-US", Some(RID), "");
+        for ed in ALL {
+            assert!(codes(&d, &regxml("en", &[]), ed).is_empty(), "{ed:?}");
+            assert!(codes(&d, &regxml("EN-gb", &[]), ed).is_empty(), "{ed:?}");
+        }
+        assert_eq!(
+            codes(
+                &doc("fr-CA", Some(RID), ""),
+                &regxml("en-CA", &[]),
+                St2067_2Edition::V2020
+            ),
+            ["ST2067-2:2020:5.4.3/TimedTextRootLanguage"]
         );
     }
 }

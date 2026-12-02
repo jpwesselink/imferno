@@ -19,14 +19,17 @@ use crate::diagnostics::{Location, ValidationIssue};
 const XSI_NS: &str = "http://www.w3.org/2001/XMLSchema-instance";
 
 /// Table 14: the timed text (2013, 2016: data essence) Sequences.
-const TIMED_TEXT_SEQUENCES: &[&str] = &[
-    "SubtitlesSequence",
-    "HearingImpairedCaptionsSequence",
-    "VisuallyImpairedTextSequence",
-    "CommentarySequence",
-    "KaraokeSequence",
-    "ForcedNarrativeSequence",
-];
+/// ForcedNarrativeSequence is in the 2020 table only.
+fn is_timed_text_sequence(name: &str, spec_ed: St2067_2Edition) -> bool {
+    matches!(
+        name,
+        "SubtitlesSequence"
+            | "HearingImpairedCaptionsSequence"
+            | "VisuallyImpairedTextSequence"
+            | "CommentarySequence"
+            | "KaraokeSequence"
+    ) || (name == "ForcedNarrativeSequence" && spec_ed == St2067_2Edition::V2020)
+}
 
 /// Whether `ns` is an ST 2067-2 namespace (the one Table 14 and Table 17
 /// elements are declared in).
@@ -408,9 +411,7 @@ fn validate_timed_text_resource_types(
 ) {
     let cpl_ns = cpl.namespace.to_string();
     for seq in seqs {
-        if !TIMED_TEXT_SEQUENCES.contains(&seq.name.as_str())
-            || !is_core_ns(seq.namespace.as_deref())
-        {
+        if !is_timed_text_sequence(&seq.name, spec_ed) || !is_core_ns(seq.namespace.as_deref()) {
             continue;
         }
         for (idx, r) in seq.resources.iter().enumerate() {
@@ -459,7 +460,7 @@ fn validate_cdp_tracks(
     let is_core = |s: &RawSequence| is_core_ns(s.namespace.as_deref());
     let timed_text: HashSet<String> = seqs
         .iter()
-        .filter(|s| is_core(s) && TIMED_TEXT_SEQUENCES.contains(&s.name.as_str()))
+        .filter(|s| is_core(s) && is_timed_text_sequence(&s.name, spec_ed))
         .filter_map(|s| s.field("TrackId"))
         .collect();
     let captions: HashSet<String> = seqs
@@ -625,5 +626,22 @@ fn validate_stereo_resources(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn forced_narrative_is_a_timed_text_sequence_in_2020_only() {
+        for ed in [St2067_2Edition::V2013, St2067_2Edition::V2016] {
+            assert!(!is_timed_text_sequence("ForcedNarrativeSequence", ed));
+            assert!(is_timed_text_sequence("SubtitlesSequence", ed));
+        }
+        assert!(is_timed_text_sequence(
+            "ForcedNarrativeSequence",
+            St2067_2Edition::V2020
+        ));
     }
 }

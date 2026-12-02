@@ -1727,17 +1727,14 @@ fn path_with_another_case_than_the_file_is_reported() {
         assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am(A_BIN, "sub/a.bin")]),
     );
     let report = validate_dir(&dir);
-    let case_sensitive = !dir.path().join("sub/a.bin").exists();
-    if case_sensitive {
-        // The file is not found at all: reported as missing, not here.
-        assert!(!has(&report, "/PathCase"), "{:?}", codes(&report));
-    } else {
-        let n = all(&report)
-            .iter()
-            .filter(|i| i.code == "ST429-9:2014:A.2/PathCase")
-            .count();
-        assert_eq!(n, 1, "{:?}", codes(&report));
-    }
+    // The case mismatch is reported on every file system. On a case-sensitive
+    // one the file is also not found under the Asset Map's Path, which is
+    // reported as missing as well; the PathCase finding says why.
+    let n = all(&report)
+        .iter()
+        .filter(|i| i.code == "ST429-9:2014:A.2/PathCase")
+        .count();
+    assert_eq!(n, 1, "{:?}", codes(&report));
     let clean = validate_dir(&one_pkl_package(PKL_NS_2016, "PKL.xml"));
     assert!(!has(&clean, "/PathCase"));
 }

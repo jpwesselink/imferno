@@ -43,7 +43,7 @@ fn isxd_missing_sub_descriptor_is_conformant() {
 /// ST 2067-202 §6: Resources in the same ISXDSequence shall reference descriptors
 /// with the same NamespaceURI.
 ///
-/// Canonical code: `ST2067-202:2023:6/NamespaceUriMismatch`
+/// Covers: `ST2067-202:2023:6/NamespaceUriMismatch`
 #[test]
 fn isxd_namespace_uri_mismatch() {
     let cpl = read_cpl("ISXD/CPL_ISXD_TEST_NamespaceUriMismatch.xml");
@@ -59,7 +59,7 @@ fn isxd_namespace_uri_mismatch() {
 
 /// ST 2067-202 §6: ISXDSequence shall contain at least one Resource.
 ///
-/// Canonical code: `ST2067-202:2023:6/ISXDSequenceNoResources`
+/// Covers: `ST2067-202:2023:6/ISXDSequenceNoResources`
 #[test]
 fn isxd_sequence_no_resources() {
     let cpl = read_cpl("ISXD/CPL_ISXD_TEST_EmptyIsxdTrack.xml");
@@ -76,7 +76,7 @@ fn isxd_sequence_no_resources() {
 /// ST 2067-202 §6: ISXDSequence Resource.SourceEncoding shall reference an
 /// ISXDDataEssenceDescriptor (here it references a WAVEPCMDescriptor).
 ///
-/// Canonical code: `ST2067-202:2023:6/ISXDSequenceSourceEncodingInvalid`
+/// Covers: `ST2067-202:2023:6/ISXDSequenceSourceEncodingInvalid`
 #[test]
 fn isxd_sequence_wrong_source_encoding() {
     let cpl = read_cpl("ISXD/CPL_ISXD_TEST_NonIsxdResource.xml");
@@ -94,7 +94,7 @@ fn isxd_sequence_wrong_source_encoding() {
 /// Coding UL (Table 6). The fixture carries the ISXD *container* UL instead
 /// (AUDIT-21 gap fix).
 ///
-/// Canonical code: `ST2067-202:2023:9.3/DataEssenceCodingInvalid`
+/// Covers: `ST2067-202:2023:9.3/DataEssenceCodingInvalid`
 #[test]
 fn isxd_wrong_data_essence_coding() {
     let cpl = read_cpl("ISXD/CPL_ISXD_TEST_WrongDataEssenceCoding.xml");
@@ -113,7 +113,7 @@ fn isxd_wrong_data_essence_coding() {
 /// the ISXDDataEssenceDescriptor from a MainAudioSequence and carries no
 /// ISXDSequence (AUDIT-21 gap fix).
 ///
-/// Canonical code: `ST2067-202:2023:6/ISXDVirtualTrackMissing`
+/// Covers: `ST2067-202:2023:6/ISXDVirtualTrackMissing`
 #[test]
 fn isxd_referenced_without_isxd_virtual_track() {
     let cpl = read_cpl("ISXD/CPL_ISXD_TEST_NoIsxdTrack.xml");
@@ -132,7 +132,7 @@ fn isxd_referenced_without_isxd_virtual_track() {
 /// EditRate 48/1 against a 24/1 Main Image track (AUDIT-21 gap fix — this
 /// fixture previously only errored via the invented AUDIT-19 rule).
 ///
-/// Canonical code: `ST2067-202:2023:6/EditRateMismatch`
+/// Covers: `ST2067-202:2023:6/EditRateMismatch`
 #[test]
 fn isxd_edit_rate_mismatch_produces_error() {
     let cpl = read_cpl("ISXD/CPL_ISXD_TEST_EditRateMismatch.xml");

@@ -3,8 +3,9 @@
 //! catalogue — and `docs/docs/reference/standards.md`, the standards table
 //! (see [`crate::standards`]), one requirements page per spec with a
 //! requirement list under `docs/docs/reference/requirements/`, plus the
-//! same rows as `docs/docs/components/standards.json` for the homepage. No
-//! hand-editing.
+//! same rows as `docs/docs/components/standards.json` for the homepage, and
+//! the traceability matrix (`docs/docs/public/traceability.json`, `.csv`,
+//! see [`crate::traceability`]). No hand-editing.
 
 use imferno_core::catalogue;
 use imferno_core::diagnostics::rule::AnyRule;
@@ -24,14 +25,22 @@ pub fn run() {
     fs::write(&path, codes_page()).unwrap_or_else(|e| panic!("write codes.md: {e}"));
     println!("  wrote {}", path.display());
 
+    let scan = crate::test_scan::scan();
+    if !scan.unknown.is_empty() {
+        eprintln!("  tests name rules that are not in the catalogue:");
+        for u in &scan.unknown {
+            eprintln!("    {u}");
+        }
+    }
+
     let path = workspace_root.join("docs/docs/reference/standards.md");
-    fs::write(&path, crate::standards::page())
+    fs::write(&path, crate::standards::page(&scan))
         .unwrap_or_else(|e| panic!("write standards.md: {e}"));
     println!("  wrote {}", path.display());
 
     let req_dir = workspace_root.join("docs/docs/reference/requirements");
     fs::create_dir_all(&req_dir).expect("create requirements directory");
-    for (stem, page) in crate::standards::requirement_pages() {
+    for (stem, page) in crate::standards::requirement_pages(&scan) {
         let path = req_dir.join(format!("{stem}.md"));
         fs::write(&path, page).unwrap_or_else(|e| panic!("write {stem}.md: {e}"));
         println!("  wrote {}", path.display());
@@ -48,6 +57,15 @@ pub fn run() {
     let json = serde_json::to_string_pretty(&rules_json()).expect("serialise rules.json");
     fs::write(&path, json + "\n").unwrap_or_else(|e| panic!("write rules.json: {e}"));
     println!("  wrote {}", path.display());
+
+    for (name, text) in [
+        ("traceability.json", crate::traceability::json(&scan)),
+        ("traceability.csv", crate::traceability::csv(&scan)),
+    ] {
+        let path = public.join(name);
+        fs::write(&path, text).unwrap_or_else(|e| panic!("write {name}: {e}"));
+        println!("  wrote {}", path.display());
+    }
 }
 
 /// `docs/public/rules.json` for the playground's rule settings: one section

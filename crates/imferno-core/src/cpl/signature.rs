@@ -190,14 +190,13 @@ mod tests {
             .replace(">Signed<", ">Changed<");
         let c = crate::cpl::parse_cpl(&xml).unwrap();
         let found = codes(&c);
-        assert!(
-            found
-                .iter()
-                .all(|c| c.starts_with("ST2067-3:")
-                    && c.ends_with(":6.1.18/SignatureDigestMismatch")),
-            "{found:?}"
-        );
-        assert_eq!(found.len(), 3);
+        assert_eq!(found.len(), 3, "{found:?}");
+        for code in &found {
+            assert!(
+                code.starts_with("ST2067-3:") && code.ends_with(":6.1.18/SignatureDigestMismatch"),
+                "{found:?}"
+            );
+        }
         // A SHA-1 digest, signed and verified, breaks the ST 2067-2 §6.9
         // form in each edition.
         let s = format!("{}{}", signer(), signature(SHA1, RSA_SHA256, &key_info()));
@@ -222,6 +221,124 @@ mod tests {
                 "ST2067-2:2016:6.9/SignatureChainIncomplete",
                 "ST2067-2:2020:6.9/SignatureChainIncomplete"
             ]
+        );
+    }
+
+    /// The rules of every finding the three core-constraints validators
+    /// report on `cpl`.
+    fn rules(cpl: &super::CompositionPlaylist) -> Vec<String> {
+        [
+            &CoreConstraints2013 as &dyn ConstraintsValidator,
+            &CoreConstraints2016,
+            &CoreConstraints2020,
+        ]
+        .iter()
+        .flat_map(|v| v.validate_cpl(cpl))
+        .map(|i| i.rule.0)
+        .collect()
+    }
+
+    /// Each way a CPL Signature or Signer can be wrong, signed where the
+    /// case needs it, is reported under its rule; the well-formed signed
+    /// CPL reports none of them.
+    #[test]
+    fn signature_and_signer_faults_are_reported_under_their_rule() {
+        let sig = |key_info: &str| signature(SHA256, RSA_SHA256, key_info);
+        let good = sig(&key_info());
+        let not_rfc2253 = format!(
+            "<Signer>{}</Signer>",
+            x509_data("no equals sign", SIGNER_SERIAL, None)
+        );
+        let names_root = format!(
+            "<Signer>{}</Signer>",
+            x509_data(&root_dn(), ROOT_SERIAL, None)
+        );
+        let wrong_serial = format!(
+            "<ds:KeyInfo>{}{}</ds:KeyInfo>",
+            x509_data(&root_dn(), "999", Some(SIGNER_CERT)),
+            x509_data(&root_dn(), ROOT_SERIAL, Some(ROOT_CERT))
+        );
+        let cases: Vec<(&str, String)> = vec![
+            (
+                "ST2067-2/SignatureKeyInfoMissing",
+                format!("{}{}", signer(), sig("")),
+            ),
+            (
+                "ST2067-2/SignatureX509Data",
+                format!(
+                    "{}{}",
+                    signer(),
+                    sig("<ds:KeyInfo><ds:KeyName>k</ds:KeyName></ds:KeyInfo>")
+                ),
+            ),
+            (
+                "ST2067-2/SignatureMethod",
+                format!("{}{}", signer(), signature(SHA256, RSA_SHA1, &key_info())),
+            ),
+            (
+                "ST2067-2/SignatureTransform",
+                format!(
+                    "{}{}",
+                    signer(),
+                    good.replace(
+                        "</ds:Transforms>",
+                        &format!("<ds:Transform Algorithm=\"{C14N}\"/></ds:Transforms>")
+                    )
+                ),
+            ),
+            (
+                "ST2067-2/SignatureCanonicalizationMethod",
+                format!(
+                    "{}{}",
+                    signer(),
+                    good.replace(C14N, "http://www.w3.org/2001/10/xml-exc-c14n#")
+                ),
+            ),
+            (
+                "ST2067-2/SignatureNotEnveloped",
+                format!(
+                    "{}{}",
+                    signer(),
+                    good.replace("<ds:Reference URI=\"\">", "<ds:Reference URI=\"#x\">")
+                ),
+            ),
+            (
+                "ST2067-2/SignatureIssuerSerialMismatch",
+                format!("{}{}", signer(), sig(&wrong_serial)),
+            ),
+            (
+                "ST2067-2/SignatureIssuerName",
+                format!("{not_rfc2253}{good}"),
+            ),
+            (
+                "ST2067-3/SignerNotSigningCertificate",
+                format!("{names_root}{good}"),
+            ),
+            (
+                "ST2067-3/SignerX509Data",
+                format!("<Signer><ds:KeyName>k</ds:KeyName></Signer>{good}"),
+            ),
+            ("ST2067-3/SignerWithoutSignature", signer()),
+            ("ST2067-3/SignatureWithoutSigner", good.clone()),
+        ];
+        let clean = rules(&cpl(&signer_and_signature()));
+        for (rule, s) in cases {
+            assert!(!clean.iter().any(|r| r == rule), "{rule} on the signed CPL");
+            let found = rules(&cpl(&s));
+            assert!(found.iter().any(|r| r == rule), "{rule}: {found:?}");
+        }
+        // SignedInfo changed after signing: the signature value no longer
+        // verifies, the document digest still does.
+        let mut c = cpl(&signer_and_signature());
+        let xml = c.source_xml.take().unwrap().replacen(
+            "<ds:SignedInfo>\n  <ds:Canon",
+            "<ds:SignedInfo>\n   <ds:Canon",
+            1,
+        );
+        let found = rules(&crate::cpl::parse_cpl(&xml).unwrap());
+        assert!(
+            found.iter().any(|r| r == "ST2067-3/SignatureValueInvalid"),
+            "{found:?}"
         );
     }
 }

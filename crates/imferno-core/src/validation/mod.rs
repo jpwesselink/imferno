@@ -6038,7 +6038,7 @@ mod tests {
         App2E2023
             .validate_cpl(&cpl)
             .iter()
-            .filter(|i| mentions(i, "SegmentDurationMultiple"))
+            .filter(|i| i.rule.0 == "ST2067-21/SegmentDurationMultiple")
             .count()
     }
 
@@ -6058,7 +6058,7 @@ mod tests {
             let issues: Vec<_> = App2E2023
                 .validate_cpl(&cpl)
                 .into_iter()
-                .filter(|i| mentions(i, "SegmentDurationMultiple"))
+                .filter(|i| i.rule.0 == "ST2067-21/SegmentDurationMultiple")
                 .collect();
             assert_eq!(
                 issues.len(),
@@ -6113,7 +6113,7 @@ mod tests {
         let n = App2E2023
             .validate_cpl(&cpl)
             .iter()
-            .filter(|i| mentions(i, "SegmentDurationMultiple"))
+            .filter(|i| i.rule.0 == "ST2067-21/SegmentDurationMultiple")
             .count();
         assert_eq!(n, 1);
     }
@@ -7709,6 +7709,62 @@ mod tests {
             issues.iter().any(|i| mentions(i, "SoundfieldGroup")),
             "Missing soundfield group should produce warning: {:#?}",
             issues,
+        );
+    }
+
+    /// An audio descriptor with neither AudioSampleRate nor SampleRate is
+    /// reported.
+    #[test]
+    fn audio_descriptor_without_a_sample_rate_is_reported() {
+        let cpl = cpl_with_audio(WAVEPCMDescriptor {
+            instance_id: None,
+            sample_rate: None,
+            audio_sample_rate: None,
+            channel_count: Some(2),
+            quantization_bits: Some(24),
+            linked_track_id: None,
+            reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
+            sub_descriptors: None,
+        });
+        let issues = CoreConstraints2020.validate_cpl(&cpl);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.is(&crate::catalogue::st2067_2::AudioSampleRate)),
+            "{issues:#?}"
+        );
+    }
+
+    /// A soundfield group label without an MCATagSymbol is reported.
+    #[test]
+    fn soundfield_group_without_mca_tag_symbol_is_reported() {
+        use crate::cpl::{AudioSubDescriptors, SoundfieldGroupLabelSubDescriptor};
+
+        let cpl = cpl_with_audio(WAVEPCMDescriptor {
+            instance_id: None,
+            sample_rate: None,
+            audio_sample_rate: Some(EditRate::new(48000, 1)),
+            channel_count: Some(2),
+            quantization_bits: Some(24),
+            linked_track_id: None,
+            reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
+            sub_descriptors: Some(AudioSubDescriptors {
+                soundfield_group_label_sub_descriptor: Some(SoundfieldGroupLabelSubDescriptor {
+                    mca_tag_symbol: None,
+                    mca_tag_name: Some("Standard Stereo".to_string()),
+                    mca_audio_content_kind: None,
+                    rfc5646_spoken_language: None,
+                }),
+            }),
+        });
+        let issues = CoreConstraints2020.validate_cpl(&cpl);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.is(&crate::catalogue::st2067_2::MCATagSymbol)),
+            "{issues:#?}"
         );
     }
 
@@ -11854,5 +11910,221 @@ mod tests {
         assert!(!one
             .iter()
             .any(|i| i.is(&st2067_2::MainImageVirtualTrackCount)));
+    }
+
+    /// The image descriptor items of ST 2067-21:2023 and ST 2067-20:2016:
+    /// one item set where it is not allowed, left out where it is
+    /// required, or given an unknown label, on an otherwise clean
+    /// descriptor, is reported under its rule by App #2E 2023 and, where
+    /// ST 2067-20 has the rule, by Application #2 2016. The clean
+    /// descriptor reports none of them.
+    #[test]
+    fn descriptor_items_are_reported_under_their_rule() {
+        fn rgba(cpl: &mut CompositionPlaylist) -> &mut RGBADescriptor {
+            cpl.essence_descriptor_list
+                .as_mut()
+                .unwrap()
+                .essence_descriptors[0]
+                .rgba_descriptor
+                .as_mut()
+                .unwrap()
+        }
+        fn cdci(cpl: &mut CompositionPlaylist) -> &mut CDCIDescriptor {
+            cpl.essence_descriptor_list
+                .as_mut()
+                .unwrap()
+                .essence_descriptors[0]
+                .cdci_descriptor
+                .as_mut()
+                .unwrap()
+        }
+        let rgba_cpl =
+            || cpl_with_rgba_descriptor(ColorPrimaries::P3D65, TransferCharacteristic::PqSt2084);
+        let cdci_cpl = || {
+            cpl_with_cdci_descriptor(
+                ColorPrimaries::Bt709,
+                TransferCharacteristic::Bt709,
+                CodingEquations::Bt709,
+                10,
+            )
+        };
+        type Case = (
+            &'static [&'static str],
+            &'static [&'static str],
+            fn(&mut CompositionPlaylist),
+        );
+        let rgba_cases: &[Case] = &[
+            (
+                &["ST2067-21/StoredF2Offset"],
+                &["ST2067-20/StoredF2Offset"],
+                |c| rgba(c).stored_f2_offset = Some(0),
+            ),
+            (
+                &["ST2067-21/SampledWidth"],
+                &["ST2067-20/SampledWidth"],
+                |c| rgba(c).sampled_width = Some(1280),
+            ),
+            (
+                &["ST2067-21/AlphaTransparency"],
+                &["ST2067-20/AlphaTransparency"],
+                |c| rgba(c).alpha_transparency = Some("False".into()),
+            ),
+            (
+                &["ST2067-21/ImageAlignmentOffset"],
+                &["ST2067-20/ImageAlignmentOffset"],
+                |c| rgba(c).image_alignment_offset = Some(0),
+            ),
+            (
+                &["ST2067-21/ImageStartOffset"],
+                &["ST2067-20/ImageStartOffset"],
+                |c| rgba(c).image_start_offset = Some(0),
+            ),
+            (
+                &["ST2067-21/ImageEndOffset"],
+                &["ST2067-20/ImageEndOffset"],
+                |c| rgba(c).image_end_offset = Some(0),
+            ),
+            (
+                &["ST2067-21/FieldDominance"],
+                &["ST2067-20/FieldDominance"],
+                |c| rgba(c).field_dominance = Some(1),
+            ),
+            (
+                &["ST2067-21/AlphaMaxRef"],
+                &["ST2067-20/AlphaMaxRef"],
+                |c| rgba(c).alpha_max_ref = Some(1023),
+            ),
+            (
+                &["ST2067-21/AlphaMinRef"],
+                &["ST2067-20/AlphaMinRef"],
+                |c| rgba(c).alpha_min_ref = Some(0),
+            ),
+            (&["ST2067-21/Palette"], &["ST2067-20/Palette"], |c| {
+                rgba(c).palette = Some("00".into())
+            }),
+            (
+                &["ST2067-21/PaletteLayout"],
+                &["ST2067-20/PaletteLayout"],
+                |c| rgba(c).palette_layout = Some("00".into()),
+            ),
+            (
+                &["ST2067-21/SampledHeight"],
+                &["ST2067-20/SampledHeight"],
+                |c| rgba(c).sampled_height = Some(720),
+            ),
+            (
+                &["ST2067-21/SampledXOffset"],
+                &["ST2067-20/SampledXOffset"],
+                |c| rgba(c).sampled_x_offset = Some(1),
+            ),
+            (
+                &["ST2067-21/SampledYOffset"],
+                &["ST2067-20/SampledYOffset"],
+                |c| rgba(c).sampled_y_offset = Some(1),
+            ),
+            (&["ST2067-21/ColorPrimariesUnknown"], &[], |c| {
+                rgba(c).color_primaries = Some(ColorPrimaries::Unknown("urn:x".into()))
+            }),
+            (&["ST2067-21/TransferCharacteristicUnknown"], &[], |c| {
+                rgba(c).transfer_characteristic =
+                    Some(TransferCharacteristic::Unknown("urn:x".into()))
+            }),
+            (
+                &["ST2067-21/ComponentMaxRef"],
+                &["ST2067-20/ComponentMaxRef"],
+                |c| rgba(c).component_max_ref = None,
+            ),
+            (
+                &["ST2067-21/ComponentMinRef"],
+                &["ST2067-20/ComponentMinRef"],
+                |c| rgba(c).component_min_ref = None,
+            ),
+            (
+                &["ST2067-21/ScanningDirection"],
+                &["ST2067-20/ScanningDirection"],
+                |c| rgba(c).scanning_direction = None,
+            ),
+            (
+                &[
+                    "ST2067-21/ColorPrimariesMissing",
+                    "ST2067-21/RequiredColorPrimaries",
+                ],
+                &["ST2067-20/ColorPrimariesMissing"],
+                |c| rgba(c).color_primaries = None,
+            ),
+            (
+                &[
+                    "ST2067-21/TransferCharacteristicMissing",
+                    "ST2067-21/RequiredTransferCharacteristic",
+                ],
+                &["ST2067-20/TransferCharacteristicMissing"],
+                |c| rgba(c).transfer_characteristic = None,
+            ),
+        ];
+        let cdci_cases: &[Case] = &[
+            (
+                &["ST2067-21/ReversedByteOrder"],
+                &["ST2067-20/ReversedByteOrder"],
+                |c| cdci(c).reversed_byte_order = Some("False".into()),
+            ),
+            (
+                &["ST2067-21/PaddingBits"],
+                &["ST2067-20/PaddingBits"],
+                |c| cdci(c).padding_bits = Some(0),
+            ),
+            (
+                &["ST2067-21/AlphaSampleDepth"],
+                &["ST2067-20/AlphaSampleDepth"],
+                |c| cdci(c).alpha_sample_depth = Some(0),
+            ),
+            (&["ST2067-21/RequiredComponentDepth"], &[], |c| {
+                cdci(c).component_depth = None
+            }),
+            (&["ST2067-21/CodingEquationsUnknown"], &[], |c| {
+                cdci(c).coding_equations = Some(CodingEquations::Unknown("urn:x".into()))
+            }),
+            (
+                &["ST2067-21/ColorSiting"],
+                &["ST2067-20/ColorSiting"],
+                |c| cdci(c).color_siting = None,
+            ),
+            (
+                &["ST2067-21/RequiredPictureCompression"],
+                &["ST2067-20/RequiredPictureCompression"],
+                |c| cdci(c).picture_compression = None,
+            ),
+            (
+                &["ST2067-21/CodingEquationsMissing"],
+                &["ST2067-20/CodingEquationsMissing"],
+                |c| cdci(c).coding_equations = None,
+            ),
+        ];
+        let rules = |cpl: &CompositionPlaylist, v: &dyn ConstraintsValidator| -> Vec<String> {
+            v.validate_cpl(cpl).into_iter().map(|i| i.rule.0).collect()
+        };
+        for (cases, base) in [
+            (rgba_cases, &rgba_cpl as &dyn Fn() -> CompositionPlaylist),
+            (cdci_cases, &cdci_cpl),
+        ] {
+            let clean_2e = rules(&base(), &App2E2023);
+            let clean_2 = rules(&base(), &App2_2016);
+            for (app2e, app2, set) in cases {
+                let mut cpl = base();
+                set(&mut cpl);
+                for (v, clean, expected) in [
+                    (&App2E2023 as &dyn ConstraintsValidator, &clean_2e, app2e),
+                    (&App2_2016, &clean_2, app2),
+                ] {
+                    let found = rules(&cpl, v);
+                    for rule in expected.iter() {
+                        assert!(
+                            !clean.iter().any(|r| r == rule),
+                            "{rule} on a clean descriptor"
+                        );
+                        assert!(found.iter().any(|r| r == rule), "{rule}: {found:?}");
+                    }
+                }
+            }
+        }
     }
 }

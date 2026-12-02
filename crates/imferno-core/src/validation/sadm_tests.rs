@@ -665,3 +665,96 @@ fn notice_says_track_ids_were_not_checked_with_an_unreadable_sequence() {
         "{m}"
     );
 }
+
+/// The CPL-level rules ST 2067-204 shares with ST 2067-203, on the same
+/// edits of the compliant CPL turned into an ADM one: each is reported
+/// under its ST 2067-204 rule, and none on the compliant CPL.
+#[test]
+fn adm_parameter_set_and_selector_rules_are_reported() {
+    let id = "urn:uuid:347920ac-14e3-4f53-9747-3e4443080724";
+    let other = "urn:uuid:00000000-0000-4000-8000-000000000001";
+    let resource = "urn:uuid:00000000-0000-4000-8000-0000000000ff";
+    let two_rates = edit(
+        "</Resource>\n          </ResourceList>\n        </imfsadm:MGASADMSignalSequence>",
+        "</Resource>\n            <Resource xsi:type=\"TrackFileResourceType\">\
+         <Id>urn:uuid:00000000-0000-4000-8000-000000000002</Id><EditRate>100 1</EditRate>\
+         <IntrinsicDuration>20</IntrinsicDuration><SourceDuration>20</SourceDuration>\
+         <SourceEncoding>urn:uuid:27487f12-11ac-48a6-b415-8a4322456bc6</SourceEncoding>\
+         <TrackFileId>urn:uuid:7f8c0ad3-1b06-4f6b-be23-cc7ae3fca304</TrackFileId>\
+         </Resource>\n          </ResourceList>\n        </imfsadm:MGASADMSignalSequence>",
+    );
+    let two_selectors = format!(
+        "{}{}",
+        selector(RESOURCE_ID, &[L1]),
+        selector(RESOURCE_ID, &[L2])
+    );
+    let cases: Vec<(&str, String)> = vec![
+        (
+            "ST2067-204/VirtualTrackParameterSetDuplicate",
+            with_sets(&format!(
+                "{PARAMETER_SET}{}",
+                set(other, TRACK_ID, MODE_A, "")
+            )),
+        ),
+        (
+            "ST2067-204/VirtualTrackParameterSetIdDuplicate",
+            with_sets(&format!("{PARAMETER_SET}{}", set(id, TRACK_ID, MODE_A, ""))),
+        ),
+        (
+            "ST2067-204/VirtualTrackParameterSetInvalid",
+            with_sets(&set(&id[9..], TRACK_ID, MODE_A, "")),
+        ),
+        (
+            "ST2067-204/VirtualTrackParameterSetOrphaned",
+            WRONG_TRACK_ID.to_string(),
+        ),
+        (
+            "ST2067-204/OperationalModeUnknown",
+            with_sets(&set(id, TRACK_ID, "", "")),
+        ),
+        (
+            "ST2067-204/OperationalModeNotRecognized",
+            with_sets(&set(id, TRACK_ID, "urn:example:operational-mode-b", "")),
+        ),
+        (
+            "ST2067-204/SoundfieldGroupSelectorResourceIdOrphaned",
+            with_sets(&set(id, TRACK_ID, MODE_A, &selector(resource, &[L1]))),
+        ),
+        (
+            "ST2067-204/SoundfieldGroupSelectorDuplicate",
+            with_sets(&set(id, TRACK_ID, MODE_A, &two_selectors)),
+        ),
+        (
+            "ST2067-204/SoundfieldGroupLinkIdDuplicate",
+            with_sets(&set(
+                id,
+                TRACK_ID,
+                MODE_A,
+                &selector(RESOURCE_ID, &[L1, L1]),
+            )),
+        ),
+        ("ST2067-204/EditRateNotHomogeneous", two_rates),
+    ];
+    let clean: Vec<String> = validate(&as_adm(COMPLIANT))
+        .into_iter()
+        .map(|i| i.rule.0)
+        .collect();
+    for (rule, xml) in cases {
+        assert!(
+            !clean.iter().any(|r| r == rule),
+            "{rule} on the compliant CPL"
+        );
+        let xml = as_adm(&xml)
+            .replace(
+                "MGASADMSoundfieldGroupSelector",
+                "ADMSoundfieldGroupSelector",
+            )
+            .replace("MGASoundfieldGroupLinkID", "ADMSoundfieldGroupLinkID");
+        let issues = validate(&xml);
+        assert!(
+            issues.iter().any(|i| i.rule.0 == rule),
+            "{rule}: {:?}",
+            codes(&issues)
+        );
+    }
+}

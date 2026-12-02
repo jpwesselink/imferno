@@ -1,0 +1,65 @@
+# Rules no test asserts fire yet (see xtask/src/test_scan.rs for how tests
+# are found; a test that only asserts a rule does not fire does not count).
+# The list may only shrink: `cargo test -p xtask` fails when a rule without
+# a test is missing here, a rule here has a test, or the list is longer
+# than the ceiling in xtask/src/traceability.rs (60).
+IMFERNO/DirEntryError
+IMFERNO/MxfHeaderUnreadable
+IMFERNO/ReadDirError
+IMFERNO/RegXmlConversionFailed
+IMFERNO/XmlReadError
+ST2067-101/PixelEncoderStructure
+ST2067-2/ActiveAreaOutsideDisplay
+ST2067-2/AncillaryDataContainerLabel
+ST2067-2/ChannelAssignmentMissing
+ST2067-2/ChannelCountZero
+ST2067-2/EssenceDescriptorDiffersFromTrackFile
+ST2067-2/FrameIntegrityCipherAlgorithm
+ST2067-2/FrameIntegrityKeyId
+ST2067-2/FrameIntegrityMicAlgorithm
+ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioContentKind
+ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioElementKind
+ST2067-2/GroupOfSoundfieldGroupsMissingMCATitle
+ST2067-2/GroupOfSoundfieldGroupsMissingMCATitleVersion
+ST2067-2/PklMalformedXml
+ST2067-2/SoundfieldGroupLinkIDMissing
+ST2067-2/SoundfieldGroupMissingMCAAudioContentKind
+ST2067-2/SoundfieldGroupMissingMCAAudioElementKind
+ST2067-2/TimedTextImageResourceMissing
+ST2067-2/TimedTextResourceIdMismatch
+ST2067-20/ApplicationIdentification
+ST2067-20/CodingStyle
+ST2067-20/FrameLayout
+ST2067-20/HomogeneousImageEssence
+ST2067-20/J2CLayoutValue
+ST2067-201/MCALabelDictionaryIDMissing
+ST2067-201/MCATagNameMissing
+ST2067-201/MCATagSymbolInvalid
+ST2067-201/QuantizationBitsMissing
+ST2067-201/SoundCompressionMissing
+ST2067-202/DataEssenceCodingMissing
+ST2067-202/NamespaceUriMissing
+ST2067-203/AudioSampleRateNotHomogeneous
+ST2067-203/ContainerConstraintsSubDescriptorMissing
+ST2067-203/ForbiddenMCASubDescriptor
+ST2067-203/MCATagNameMissing
+ST2067-203/ResourceEditRateNotTrackFile
+ST2067-203/SADMProfileLevelULBatchMissing
+ST2067-203/SoundfieldGroupLinkIdNotInTrackFile
+ST2067-204/AudioSampleRateNotHomogeneous
+ST2067-204/ForbiddenMCASubDescriptor
+ST2067-204/ResourceEditRateNotTrackFile
+ST2067-21/BlackRefLevel
+ST2067-21/J2K2KResolution
+ST2067-21/J2K4KResolution
+ST2067-21/J2KBcpResolution
+ST2067-21/J2KRequired
+ST2067-3/SourceEncodingNoEssenceDescriptorList
+ST2067-3/TrackFileId
+ST2067-50/FrameRate
+ST377-1/NonHeaderFirstPartition
+ST429-9/AssetMapHasNoPackingList
+ST429-9/PklIdNotInAssetMap
+ST430-2/CertificateCaCrlSign
+ST430-2/CertificateNotVersion3
+ST430-2/CertificateValidityEncoding

@@ -5,9 +5,14 @@
 //! the titles on the cover of each document; the status and the line on
 //! what is and is not checked are kept here, next to each other.
 
+use std::collections::BTreeSet;
+
 use imferno_core::catalogue;
 use imferno_core::diagnostics::rule::Spec;
 use imferno_core::requirements::{self, Counts, Coverage, Req};
+
+use crate::test_scan::Scan;
+use crate::traceability;
 
 struct Row {
     /// Document number as SMPTE writes it (`ST 2067-2`).
@@ -271,7 +276,7 @@ fn cell(s: &str) -> String {
     s.replace('|', "\\|").replace('\n', " ")
 }
 
-pub fn page() -> String {
+pub fn page(scan: &Scan) -> String {
     let mut s = String::from(INTRO);
     s.push_str("| Standard | Title | Editions | Status | Checked and not checked |\n");
     s.push_str("|---|---|---|---|---|\n");
@@ -304,8 +309,74 @@ pub fn page() -> String {
         ));
     }
     s.push_str(&coverage_section());
+    s.push_str(&verify_section(scan));
     s.push_str(OUTRO);
     s
+}
+
+/// How to check the numbers: the traceability matrix and how to rebuild
+/// it.
+fn verify_section(scan: &Scan) -> String {
+    let rows = traceability::rows(scan);
+    let t = traceability::totals(scan, &rows);
+    format!(
+        r#"
+## How to verify
+
+Each number on these pages can be traced and rerun. The traceability matrix
+lists, for every requirement of every edition (the not-applicable ones
+included), the chain standard → edition → clause → requirement → rules →
+tests, with a link to the edition on pub.smpte.org:
+<a href="../traceability.json">traceability.json</a> and
+<a href="../traceability.csv">traceability.csv</a>. The requirement pages
+give the number of tests per requirement and list the tests once per rule.
+
+What is measured, and what is not:
+
+- **Tests** are the test functions of the workspace ({tests} found). The
+  scan in `xtask/src/test_scan.rs` reads their source; it does not run
+  them. A test refers to a rule by its id or code in a string, by its
+  name in a string passed to an assertion or filter call, by a path to
+  the rule in the catalogue, or in a `covers:` comment. A `covers:`
+  comment only counts in a test that contains an assertion.
+- **Positive or negative.** The scan reads the statement around each
+  reference. A test that asserts the rule is reported is a positive
+  test; one that asserts it is not reported (`!has(..)`, `.is_empty()`,
+  `== 0`, a list of codes that must not occur) is a negative test. A
+  reference that switches a rule off or builds a finding from it counts
+  as neither. Only a positive test makes a rule tested.
+- **Helpers.** A reference inside a helper function counts for the tests
+  that call that helper, and takes the sense of the call: a helper
+  called inside `assert!(!..)` gives a negative test.
+- **Rules** are the checks in the rule catalogue: {rules} in all. {tested}
+  have at least one positive test. The other {untested} are listed in
+  `xtask/known-untested.txt`, which may only shrink. A rule whose tests
+  are all negative counts as untested ({negative_only} such rules now).
+- **Requirements**: of the {checked} requirements checked by rules,
+  {checked_tested} have a positive test for each of their rules. A test
+  that names a rule without an edition counts for every edition of that
+  rule. In {checked_explicit} of them each rule's test names the edition:
+  the rule's code in that edition, or its id when the rule exists in one
+  edition only.
+
+To reproduce:
+
+```sh
+cargo xtask generate-docs   # regenerates these pages and the matrix
+cargo test                  # runs the tests the matrix names
+cargo test -p xtask         # fails if a test names a rule that does not
+                            # exist, or a rule without a test is not listed
+```
+"#,
+        rules = t.rules,
+        tested = t.rules_tested,
+        untested = t.rules - t.rules_tested,
+        negative_only = t.rules_negative_only,
+        tests = t.tests,
+        checked = t.checked,
+        checked_tested = t.checked_tested,
+        checked_explicit = t.checked_explicit,
+    )
 }
 
 /// The row's spec, when it has a requirement list.
@@ -498,21 +569,10 @@ fn coverage_section() -> String {
 }
 
 /// Status label and the rules or reason, for one requirement.
-fn status_text(r: &Req, spec: Spec, edition: &str) -> (&'static str, String) {
-    let codes: Vec<String> = r
-        .rules
-        .iter()
-        .map(|name| {
-            let rule = requirements::resolve_rule(spec, name).expect("requirement rule exists");
-            let own = rule.spec() == spec;
-            let code = rule
-                .edition_rows()
-                .into_iter()
-                .find(|e| own && e.edition == edition)
-                .and_then(|e| e.code)
-                .unwrap_or_else(|| rule.id().0);
-            format!("`{code}`")
-        })
+fn status_text(r: &Req, spec: Spec, edition: &'static str) -> (&'static str, String) {
+    let codes: Vec<String> = traceability::rule_refs(r, spec, edition)
+        .into_iter()
+        .map(|x| format!("`{}`", x.code))
         .collect();
     let mut detail = match r.status {
         Coverage::Checked if codes.is_empty() => String::new(),
@@ -622,14 +682,75 @@ fn capitalise(s: &str) -> String {
 
 /// One page per spec with a requirement list: every requirement of every
 /// edition, newest edition first. Returns `(file stem, page)`.
-pub fn requirement_pages() -> Vec<(String, String)> {
+pub fn requirement_pages(scan: &Scan) -> Vec<(String, String)> {
+    let rows = traceability::rows(scan);
     requirements::SPECS_COVERED
         .iter()
-        .map(|&spec| (requirements_slug(spec), requirement_page(spec)))
+        .map(|&spec| (requirements_slug(spec), requirement_page(spec, scan, &rows)))
         .collect()
 }
 
-fn requirement_page(spec: Spec) -> String {
+/// The Tests cell of a requirement: how many tests assert its rules
+/// fire, `None` for a requirement with rules but no such test, empty
+/// without rules. The tests themselves are listed once per rule, under
+/// "Tests per rule".
+fn tests_cell(scan: &Scan, row: &traceability::Row) -> String {
+    if row.rules.is_empty() {
+        return String::new();
+    }
+    let n = row.tests.len();
+    if n == 0 {
+        return "None".to_string();
+    }
+    let tests = if n == 1 {
+        "1 test".to_string()
+    } else {
+        format!("{n} tests")
+    };
+    if !traceability::fully_tested(scan, row) {
+        format!("{tests}, not for every rule")
+    } else if !traceability::edition_explicit(scan, row) {
+        format!("{tests}, edition not named")
+    } else {
+        tests
+    }
+}
+
+/// The tests of each rule the page names, once per rule.
+fn tests_per_rule(scan: &Scan, rows: &[&traceability::Row]) -> String {
+    let ids: BTreeSet<&str> = rows
+        .iter()
+        .flat_map(|row| row.rules.iter().map(|r| r.id.as_str()))
+        .collect();
+    let mut s = String::from(
+        "\n## Tests per rule\n\n\
+         The tests that assert each rule named above fires, in any edition. \
+         Which edition a test names is in \
+         <a href=\"../../traceability.json\">traceability.json</a>.\n\n\
+         <div className=\"req-tests\">\n\n",
+    );
+    for id in ids {
+        let tests = scan.tests_of(id, None);
+        if tests.is_empty() {
+            s.push_str(&format!("<p><code>{id}</code>: no test</p>\n"));
+            continue;
+        }
+        s.push_str(&format!(
+            "<details><summary><code>{id}</code>: {} {}</summary>{}</details>\n",
+            tests.len(),
+            if tests.len() == 1 { "test" } else { "tests" },
+            tests
+                .iter()
+                .map(|t| format!("<code>{t}</code>"))
+                .collect::<Vec<_>>()
+                .join("<br />")
+        ));
+    }
+    s.push_str("\n</div>\n");
+    s
+}
+
+fn requirement_page(spec: Spec, scan: &Scan, all_rows: &[traceability::Row]) -> String {
     let doc = doc_of(spec);
     let mut s = format!(
         "---\ntitle: {doc} requirements\ndescription: Every requirement of each edition of {doc} and whether imferno checks it.\n---\n\n\
@@ -637,7 +758,10 @@ fn requirement_page(spec: Spec) -> String {
          Every requirement of each edition of {doc}, counted as described under\n\
          [Requirement coverage](/reference/standards#requirement-coverage), and how\n\
          imferno covers it. The descriptions are imferno's own short summaries;\n\
-         the standard is the authority.\n"
+         the standard is the authority. The Tests column counts the tests that\n\
+         assert the requirement's rules fire, naming that edition or no edition;\n\
+         [Tests per rule](#tests-per-rule) lists them (see\n\
+         [How to verify](/reference/standards#how-to-verify)).\n"
     );
     for ed in requirements::editions(spec).into_iter().rev() {
         let r = reqs(spec, ed);
@@ -647,7 +771,7 @@ fn requirement_page(spec: Spec) -> String {
             "\n## {ed}\n\n\
              Shall: {} of {} checkable requirements covered ({} by rules, {} by the schema), \
              {} not covered, {} not machine-checkable.\n\
-             Should: {} of {} checkable covered, {} not covered, {} not machine-checkable.\n\n",
+             Should: {} of {} checkable covered, {} not covered, {} not machine-checkable.\n",
             c.covered(),
             c.checkable(),
             c.checked,
@@ -659,24 +783,56 @@ fn requirement_page(spec: Spec) -> String {
             w.not_checked,
             w.not_machine_checkable,
         ));
-        s.push_str("| Clause | # | Strength | Requirement | Status | Rules or reason |\n");
-        s.push_str("|---|---|---|---|---|---|\n");
+        let rows: Vec<&traceability::Row> = all_rows
+            .iter()
+            .filter(|row| row.spec == spec && row.edition == ed)
+            .collect();
+        let checked: Vec<&&traceability::Row> = rows
+            .iter()
+            .filter(|row| row.req.status == Coverage::Checked && !row.rules.is_empty())
+            .collect();
+        s.push_str(&format!(
+            "Tests: {} of {} requirements checked by rules have a test that asserts each of \
+             their rules fires; in {} of them the tests name this edition.\n",
+            checked
+                .iter()
+                .filter(|row| traceability::fully_tested(scan, row))
+                .count(),
+            checked.len(),
+            checked
+                .iter()
+                .filter(|row| {
+                    traceability::fully_tested(scan, row)
+                        && traceability::edition_explicit(scan, row)
+                })
+                .count(),
+        ));
+        if let Some(url) = traceability::document_url(spec, ed) {
+            s.push_str(&format!(
+                "The document: [{doc}:{ed} on pub.smpte.org]({url}).\n"
+            ));
+        }
+        s.push('\n');
+        s.push_str("| Clause | # | Strength | Requirement | Status | Rules or reason | Tests |\n");
+        s.push_str("|---|---|---|---|---|---|---|\n");
         // Definitions and requirements on software, processes or other
         // specifications stay in the lists (the comparison with the spec
         // texts needs them) but are not shown, only counted in one line.
-        for q in r
+        for row in rows
             .iter()
-            .filter(|q| !matches!(q.status, Coverage::NotApplicable(_)))
+            .filter(|row| !matches!(row.req.status, Coverage::NotApplicable(_)))
         {
+            let q = &row.req;
             let (status, detail) = status_text(q, spec, ed);
             s.push_str(&format!(
-                "| {} | {} | {} | {} | {} | {} |\n",
+                "| {} | {} | {} | {} | {} | {} | {} |\n",
                 q.clause,
                 q.n,
                 q.strength.label(),
                 cell(q.summary),
                 status,
-                cell(&detail)
+                cell(&detail),
+                tests_cell(scan, row)
             ));
         }
         let na = c.not_applicable + w.not_applicable;
@@ -704,6 +860,11 @@ fn requirement_page(spec: Spec) -> String {
             ));
         }
     }
+    let shown: Vec<&traceability::Row> = all_rows
+        .iter()
+        .filter(|row| row.spec == spec && !matches!(row.req.status, Coverage::NotApplicable(_)))
+        .collect();
+    s.push_str(&tests_per_rule(scan, &shown));
     s
 }
 
@@ -777,7 +938,8 @@ mod tests {
                 spec.doc
             );
         }
-        let pages = requirement_pages();
+        let scan = crate::test_scan::scan();
+        let pages = requirement_pages(&scan);
         assert_eq!(pages.len(), requirements::SPECS_COVERED.len());
         for (stem, page) in &pages {
             assert!(page.contains("| Clause |"), "{stem}");
@@ -786,7 +948,8 @@ mod tests {
     }
 
     fn page_links_to(stem: &str) -> bool {
-        page().contains(&format!("/reference/requirements/{stem})"))
+        page(&crate::test_scan::Scan::default())
+            .contains(&format!("/reference/requirements/{stem})"))
     }
 
     /// Every spec with a rule catalogue has a row.

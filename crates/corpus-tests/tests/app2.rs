@@ -207,6 +207,43 @@ fn app2_application_identification_is_a_list() {
     assert!(!has(&issues, "ST2067-20:2013:7.1/AppIdMismatch"));
 }
 
+#[test]
+fn app2_validator_on_a_cpl_without_its_value_reports_app_id_mismatch() {
+    // The App #2 2013 validator, run on a CPL that declares only another
+    // application: AppIdMismatch (§7.1).
+    let xml =
+        read(&format!("Application2/{BLACKL}.xml")).replace(APP2_2013, "http://example.com/other");
+    let cpl = imferno_core::cpl::parse_cpl(&xml).expect("CPL parses");
+    let issues = imferno_core::validation::App2::new(imferno_core::validation::App2Edition::V2013)
+        .validate(&cpl);
+    assert!(
+        has(&issues, "ST2067-20:2013:7.1/AppIdMismatch"),
+        "{issues:#?}"
+    );
+}
+
+#[test]
+fn app2_rgba_component_refs_outside_table_10_are_reported() {
+    // An App #2 2013 CPL whose RGBA descriptor has 64/1023, which is in no
+    // row of ST 2067-20 Table 10.
+    let xml = read(RGBA_2016)
+        .replace("http://www.smpte-ra.org/schemas/2067-21/2016", APP2_2013)
+        .replace(
+            "<r1:ComponentMaxRef>4095</r1:ComponentMaxRef>",
+            "<r1:ComponentMaxRef>1023</r1:ComponentMaxRef>",
+        )
+        .replace(
+            "<r1:ComponentMinRef>0</r1:ComponentMinRef>",
+            "<r1:ComponentMinRef>64</r1:ComponentMinRef>",
+        );
+    let issues = validate_xml(&xml);
+    assert!(
+        has(&issues, "ST2067-20:2013:6.1.2.2.2/ComponentRefValues"),
+        "{:#?}",
+        codes(&issues, "ST2067-20")
+    );
+}
+
 // ── App #2E 2014 / 2016 apply ST 2067-20:2013 / :2016 ─────────────────────────
 
 #[test]

@@ -2386,6 +2386,48 @@ mod tests {
         );
     }
 
+    /// A SoundfieldGroup with an MCATitle but no MCATitleVersion is
+    /// reported (ST 2067-2 Table 7).
+    #[test]
+    fn soundfield_group_without_mca_title_version_is_reported() {
+        let sg = label(
+            "SoundfieldGroupLabelSubDescriptor",
+            &[
+                ("MCALinkID", SG),
+                ("MCATagSymbol", "sgST"),
+                ("MCATagName", "Standard Stereo"),
+                ("MCATitle", "Title"),
+                ("MCAAudioContentKind", "PRM"),
+                ("MCAAudioElementKind", "FCMP"),
+            ],
+        );
+        let xml = wave(2, &[chan(CH1, 1, "chL"), chan(CH2, 2, "chR"), sg]);
+        let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.is(&st2067_2::SoundfieldGroupMissingMCATitleVersion)),
+            "{:#?}",
+            codes(&issues)
+        );
+    }
+
+    /// A sound descriptor that is not a WAVEPCMDescriptor is reported
+    /// (ST 2067-2 §5.3.4.1).
+    #[test]
+    fn sound_descriptor_that_is_not_wave_pcm_is_reported() {
+        let xml = wave(2, &[chan(CH1, 1, "chL"), chan(CH2, 2, "chR")])
+            .replace("WAVEPCMDescriptor", "AES3PCMDescriptor");
+        let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.is(&st2067_2::SoundDescriptorNotWAVEPCM)),
+            "{:#?}",
+            codes(&issues)
+        );
+    }
+
     /// H26 (b): the items are checked on the SoundfieldGroup itself, so
     /// another label carrying MCATitle does not satisfy it.
     #[test]

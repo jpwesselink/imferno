@@ -153,7 +153,7 @@ rule!(
     ClipWrappedPartitions, Container, Shall, "5.1.5",
     "Clip wrapped files shall have a header partition, one body partition with an index table, one body partition with clip wrapped essence and a footer partition (§5.1.5, Figure 1).",
     "A clip-wrapped audio track file whose essence is spread over two body partitions.",
-    "Checked: a footer partition, the essence in exactly one body partition, and no more than one other body partition (the one with the index table). Where the index table sits (a body partition before the essence, after it, or the footer) follows the index_strategy_clip shim parameter, which the application sets (ST 2067-2 has the index follow the essence), so its place is not checked here. A clip-wrapped file is one whose essence container label has the clip-wrapping byte (byte 15) 02h."
+    "Checked: a footer partition, the essence in exactly one body partition, and no more than one other body partition (the one with the index table). Where the index table sits (a body partition before the essence, after it, or the footer) follows the index_strategy_clip shim parameter, which the application sets (ST 2067-2 has the index follow the essence), so its place is not checked here. A clip-wrapped file is one whose essence container label names a clip-wrapped mapping, told per mapping as the SMPTE Labels register names it (for most mappings byte 15 02h; the IMF IAB label 021d0101 is clip-wrapped although its byte 15 is 01h)."
 );
 
 rule!(
@@ -177,7 +177,7 @@ rule!(
     IndexTablesNotDistributed, Container, Shall, "5.1.6",
     "Frame wrapped, variable bit-rate essence shall have distributed index tables (§5.1.6).",
     "A frame-wrapped track file with ten essence partitions and one index table, in the footer partition.",
-    "A file is taken as frame-wrapped variable bit rate when its essence container label has the frame-wrapping byte (byte 15) 01h and its index table segments carry index entries (no EditUnitByteCount). With more than one essence partition, the index table segments have to be in more than one partition."
+    "A file is taken as frame-wrapped variable bit rate when its essence container label names a frame-wrapped mapping, told per mapping as the SMPTE Labels register names it (for JPEG 2000 the FU, I1, I2 and P1 labels, byte 15 01h, 03h, 04h and 06h), and its index table segments carry index entries (no EditUnitByteCount). With more than one essence partition, the index table segments have to be in more than one partition."
 );
 
 rule!(
@@ -193,7 +193,7 @@ rule!(
     PictureNotFrameWrapped, Video, Shall, "5.1.7",
     "Picture files shall be frame wrapped with complete index tables (§5.1.7).",
     "A JPEG 2000 track file with the clip-wrapped essence container label 060e2b34.04010107.0d010301.020c0200.",
-    "A picture file is one whose essence track has the picture data definition. The Essence Container of its File Descriptor has to have the frame-wrapping byte (byte 15) 01h when that byte gives the wrapping (01h frame, 02h clip); other values and the labels whose byte 15 does not give the wrapping (encrypted, multiple wrappings) are not checked."
+    "A picture file is one whose essence track has the picture data definition. The Essence Container of its File Descriptor must not name a clip-wrapped mapping (told per mapping as the SMPTE Labels register names it); labels that do not give the wrapping (encrypted, multiple wrappings, mappings imferno does not classify) are not checked."
 );
 
 rule!(
@@ -241,7 +241,7 @@ rule!(
     PcmAudioNotClipWrapped, Audio, Shall, "5.1.8",
     "PCM audio files shall be clip-wrapped (§5.1.8).",
     "A WAVE audio track file whose essence container label is the frame-wrapped Broadcast Wave mapping 060e2b34.04010101.0d010301.02060100.",
-    "Checked on the essence container labels of the header partition pack: a Broadcast Wave (0206) or AES3 (0207) mapping label has to say clip-wrapped (byte 15 02h). Other sound essence containers are not checked; some IMF plug-ins define frame-wrapped ones."
+    "Checked on the essence container labels of the header partition pack: a Broadcast Wave or AES3 mapping label (0206) has to name a clip-wrapped mapping (byte 15 02h for Broadcast Wave, 04h for AES3). Other sound essence containers are not checked; some IMF plug-ins define frame-wrapped ones."
 );
 
 rule!(
@@ -265,7 +265,7 @@ rule!(
     TrackEditRate, Container, Shall, "5.3",
     "The Edit Rate of a track for frame wrapped material shall equal the rate of content packages in the essence; clip wrapped audio shall have the edit rate set to the audio sampling rate (§5.3, header metadata constraints).",
     "A clip-wrapped WAVE track file whose file package sound track has EditRate 24/1 and AudioSampleRate 48000/1.",
-    "The rate of content packages is taken from the File Descriptor's Sample Rate. Checked on the essence tracks of the top-level file package: frame-wrapped essence (byte 15 of the Essence Container label 01h) against Sample Rate, and clip-wrapped uncompressed PCM audio (the Broadcast Wave and AES3 mappings, 0206 and 0207, byte 15 02h) against the descriptor's Audio Sampling Rate. Other clip-wrapped sound essence is left out: the plug-ins that define it set its edit rate themselves (ST 2067-203 sets it to an integer multiple of the edit rate of the Main Image Virtual Track), which the 2020 edition allows (\"except as otherwise defined by a specific application\") and the 2013 text does not foresee."
+    "The rate of content packages is taken from the File Descriptor's Sample Rate. Checked on the essence tracks of the top-level file package: essence whose Essence Container label names a frame-wrapped mapping (told per mapping as the SMPTE Labels register names it) against Sample Rate, and clip-wrapped uncompressed PCM audio (the Broadcast Wave and AES3 mappings, byte 15 02h and 04h) against the descriptor's Audio Sampling Rate. Other clip-wrapped sound essence is left out: the plug-ins that define it set its edit rate themselves (ST 2067-203 sets it to an integer multiple of the edit rate of the Main Image Virtual Track), which the 2020 edition allows (\"except as otherwise defined by a specific application\") and the 2013 text does not foresee."
 );
 
 rule!(
@@ -312,6 +312,15 @@ pub static ALL: &[&dyn AnyRule] = &[
     &InterleavedEssenceContainers,
     &PcmAudioNotClipWrapped,
     &WaveDescriptorMissing,
+    &EssenceElementTypesMixed,
+    &IndexPartitionNotAdjacent,
+    &DurationNotAccurate,
+    &DurationUnknown,
+    &MpegDescriptorItemMissing,
+    &VbiDescriptorMissing,
+    &AncDescriptorMissing,
+    &GenerationIdNotResolved,
+    &StaticTrackMetadata,
 ];
 
 rule!(
@@ -320,4 +329,76 @@ rule!(
     "A Wave Audio Essence Descriptor shall be present for all uncompressed PCM audio component files (§5.3, header metadata constraints).",
     "A track file with the Broadcast Wave clip-wrapped essence container label whose file package descriptor is a Generic Sound Essence Descriptor.",
     "Checked on the header metadata: when the file package descriptor names a Broadcast Wave (0206) or AES3 (0207) mapping as its essence container, the descriptor has to be a Wave Audio Essence Descriptor or the AES3 Audio Essence Descriptor (its subclass)."
+);
+
+rule!(
+    /// The essence container holds essence elements of more than one type.
+    EssenceElementTypesMixed, Container, Shall, "5.1.3",
+    "Only one type of essence element shall be present (i.e. data, audio, picture or compound) in the essence container (§5.1.3).",
+    "A track file whose essence partition holds GC Picture elements (060e2b34.01020101.0d010301.15...) and GC Sound elements (060e2b34.01020101.0d010301.16...).",
+    "The keys of all essence elements in the essence partitions are read (not their values). The type is byte 13 of a Generic Container element key (060e2b34.01xxxxxx.0d010301.tt): 05h and 15h picture, 06h and 16h sound, 07h and 17h data, 18h compound. System items, fill and keys of other forms (encrypted triplets, plug-in element keys) are not counted; the essence key inside an encrypted triplet is not read."
+);
+
+rule!(
+    /// An index partition neither leads nor follows the essence partition it indexes.
+    IndexPartitionNotAdjacent, Container, Shall, "5.1.6",
+    "At each partition point, the index partition shall either lead (precede) the essence partition that it indexes or follow it (§5.1.6, index_strategy_frame and index_strategy_clip).",
+    "A frame-wrapped track file whose index table segment for the edit units of the first essence partition is in the footer, after nine other essence partitions.",
+    "Each index table segment is matched to the essence partition holding the first edit unit it indexes (through the BodyOffset of the essence partitions). It has to be in the partition just before or just after that one; Generic Stream partitions in between are passed over, as they hold neither essence nor index tables of the essence container. A segment repeated elsewhere (ST 377-1 allows repeating index table segments, e.g. in the footer) is not reported when one copy is in place. Which of lead and follow an application requires is its own rule: ST 2067-2 requires follow (IndexPartitionNotFollowing)."
+);
+
+rule!(
+    /// The duration of the essence track differs from the essence the index tables index.
+    DurationNotAccurate, Container, Shall, "5.3",
+    "Known duration values shall be accurately signaled; SourceClip durations use the same rule as Sequences (§5.3, header metadata constraints).",
+    "A frame-wrapped JPEG 2000 track file whose file package picture Sequence has Duration 1440 while its index tables index 1438 edit units.",
+    "The Durations of the Sequences on the Timeline Tracks of the top-level file package (essence and timecode tracks) are compared with the edit units the index tables give, for the tracks whose edit rate is the index edit rate: for frame-wrapped essence with index entries, the edit units indexed (Index Start Position plus the number of index entries, the highest over the segments); for clip-wrapped uncompressed PCM audio (the Broadcast Wave and AES3 mappings) with a constant EditUnitByteCount, the length of the essence element divided by it. Frame wrapping is told from the essence container label per mapping, as the SMPTE Labels register names it (for JPEG 2000 the FU, I1, I2 and P1 labels). Other essence is not compared: a clip-wrapped timed text or data element is indexed as one edit unit, and the timed text mapping (0213) does not give the wrapping in byte 15. The material package is not compared, as it may play a part of the file package. The Durations of the SourceClips of a Sequence are tied to it by ST 377-1 Annex B.9 (SequenceDurationMismatch). A Duration of -1 is DurationUnknown."
+);
+
+rule!(
+    /// A finished track file still gives an unknown duration.
+    DurationUnknown, Container, Shall, "5.3",
+    "Unknown duration may be flagged as -1 in the header during writing; duration values shall be updated in footer (and optionally header) partitions when a file writing operation finishes (§5.3, header metadata constraints).",
+    "A track file whose footer header metadata gives the picture Sequence Duration -1.",
+    "A Track File in a package is taken as finished. Checked on the header metadata imferno reads (the copy in the footer partition when there is one, otherwise the one in the header partition): the Sequences and SourceClips on the Timeline Tracks of every package shall not have the Duration -1."
+);
+
+rule!(
+    /// An MPEG video descriptor lacks an item ST 2067-5 lists.
+    MpegDescriptorItemMissing, Video, Shall, "5.3",
+    "When present for MPEG video component files, the MPEG Descriptor shall include picture essence coding, display width and height, aspect ratio, constant B frames, MaxGOP, B picture count, bit rate, ProfileAndLevel and vertical subsampling (§5.3, header metadata constraints).",
+    "An MPEG Video Descriptor without a MaxGOP item.",
+    "Checked on each MPEG Video Descriptor of the header metadata. The items are read as Picture Essence Coding (PictureCompression in RegXML), Display Width, Display Height, Aspect Ratio (ImageAspectRatio), Constant B Frames (ConstantBPictureCount), Max GOP, B Picture Count (MaxBPictureCount), Bit Rate, Profile And Level and Vertical Subsampling."
+);
+
+rule!(
+    /// A VBI component has no VBI Data Descriptor.
+    VbiDescriptorMissing, Container, Shall, "5.3",
+    "A VBI Data Descriptor shall be present for all VBI components (§5.3, header metadata constraints; ST 436).",
+    "A track file whose essence container label is the ST 436 VBI mapping (060e2b34.04010109.0d010301.020d0000) and whose file package descriptor is a Data Essence Descriptor.",
+    "A VBI component is a file whose header metadata names the ST 436 VBI Line mapping (060e2b34.0401010x.0d010301.020d...) as an essence container (the Preface EssenceContainers or a File Descriptor's Essence Container). It has to carry a VBI Data Descriptor."
+);
+
+rule!(
+    /// An ANC component has no ANC Data Descriptor.
+    AncDescriptorMissing, Container, Shall, "5.3",
+    "An ANC Data Descriptor shall be present for all ANC components (§5.3, header metadata constraints; ST 436).",
+    "A track file whose essence container label is the ST 436 ANC mapping (060e2b34.04010109.0d010301.020e0000) and whose file package descriptor is a Data Essence Descriptor.",
+    "An ANC component is a file whose header metadata names the ST 436 ANC Packet mapping (060e2b34.0401010x.0d010301.020e...) as an essence container (the Preface EssenceContainers or a File Descriptor's Essence Container). It has to carry an ANC Data Descriptor."
+);
+
+rule!(
+    /// A set's Generation ID names no Identification set of the file.
+    GenerationIdNotResolved, Metadata, Shall, "5.3.1",
+    "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1).",
+    "A Source Clip whose GenerationUID is a UUID that no Identification set of the header metadata has as its ThisGenerationUID.",
+    "Checked on the header metadata imferno reads: every Generation UID (LinkedGenerationID in RegXML) has to equal the This Generation UID (GenerationID) of an Identification set, and the header metadata has to have an Identification set. A set without a Generation UID is taken, as ST 377-1 §7.5.2 (to which §5.3.1 refers for the details) says, to belong to the first Identification set; whether such a set was modified since the file was created cannot be seen from the file."
+);
+
+rule!(
+    /// Metadata is placed on a static track.
+    StaticTrackMetadata, Metadata, Should, "5.3",
+    "Metadata may be present on a static track, but this is discouraged: static metadata should be placed on an event track with the duration of the file (§5.3, header metadata constraints).",
+    "A top-level file package with a Static Track whose Sequence holds a DM Segment.",
+    "Reported for each package with a Static Track. Not reported in ISXD Track Files: ST 2067-202 places the Text-Based frameworks of their static XML documents on a Static Track."
 );

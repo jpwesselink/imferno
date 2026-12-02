@@ -291,6 +291,15 @@ export declare const codes: {
     readonly InterleavedEssenceContainers: "ST2067-5/InterleavedEssenceContainers";
     readonly PcmAudioNotClipWrapped: "ST2067-5/PcmAudioNotClipWrapped";
     readonly WaveDescriptorMissing: "ST2067-5/WaveDescriptorMissing";
+    readonly EssenceElementTypesMixed: "ST2067-5/EssenceElementTypesMixed";
+    readonly IndexPartitionNotAdjacent: "ST2067-5/IndexPartitionNotAdjacent";
+    readonly DurationNotAccurate: "ST2067-5/DurationNotAccurate";
+    readonly DurationUnknown: "ST2067-5/DurationUnknown";
+    readonly MpegDescriptorItemMissing: "ST2067-5/MpegDescriptorItemMissing";
+    readonly VbiDescriptorMissing: "ST2067-5/VbiDescriptorMissing";
+    readonly AncDescriptorMissing: "ST2067-5/AncDescriptorMissing";
+    readonly GenerationIdNotResolved: "ST2067-5/GenerationIdNotResolved";
+    readonly StaticTrackMetadata: "ST2067-5/StaticTrackMetadata";
   };
   readonly ST2067_9: {
     readonly SignatureDigestMismatch: "ST2067-9/SignatureDigestMismatch";

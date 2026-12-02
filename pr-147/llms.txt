@@ -18,10 +18,12 @@
 - [CLI Reference](/imferno/pr-147/reference/cli.md): imferno CLI — validate IMF packages against SMPTE ST 2067.
 - [Node.js API](/imferno/pr-147/reference/node.md): @imferno/node — native Node.js bindings with filesystem access.
 - [ST 2067-2 requirements](/imferno/pr-147/reference/requirements/st2067-2.md): Every requirement of each edition of ST 2067-2 and whether imferno checks it.
+- [ST 2067-20 requirements](/imferno/pr-147/reference/requirements/st2067-20.md): Every requirement of each edition of ST 2067-20 and whether imferno checks it.
 - [ST 2067-201 requirements](/imferno/pr-147/reference/requirements/st2067-201.md): Every requirement of each edition of ST 2067-201 and whether imferno checks it.
 - [ST 2067-202 requirements](/imferno/pr-147/reference/requirements/st2067-202.md): Every requirement of each edition of ST 2067-202 and whether imferno checks it.
 - [ST 2067-203 requirements](/imferno/pr-147/reference/requirements/st2067-203.md): Every requirement of each edition of ST 2067-203 and whether imferno checks it.
 - [ST 2067-204 requirements](/imferno/pr-147/reference/requirements/st2067-204.md): Every requirement of each edition of ST 2067-204 and whether imferno checks it.
+- [ST 2067-21 requirements](/imferno/pr-147/reference/requirements/st2067-21.md): Every requirement of each edition of ST 2067-21 and whether imferno checks it.
 - [ST 2067-3 requirements](/imferno/pr-147/reference/requirements/st2067-3.md): Every requirement of each edition of ST 2067-3 and whether imferno checks it.
 - [ST 429-8 requirements](/imferno/pr-147/reference/requirements/st429-8.md): Every requirement of each edition of ST 429-8 and whether imferno checks it.
 - [ST 429-9 requirements](/imferno/pr-147/reference/requirements/st429-9.md): Every requirement of each edition of ST 429-9 and whether imferno checks it.

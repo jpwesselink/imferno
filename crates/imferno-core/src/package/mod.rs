@@ -4799,20 +4799,24 @@ impl Imferno {
                             // the header metadata, index and essence keys
                             // of an IAB Track File.
                             if carries_iab {
-                                let rate = crate::mxf::sadm_track_file::read_header(&regxml)
-                                    .and_then(|h| h.edit_rate);
-                                let index = reader().ok().and_then(|mut r| {
-                                    crate::mxf::partitions::index_summary(&mut r)
-                                });
-                                let klvs = reader().ok().and_then(|mut r| {
-                                    crate::mxf::partitions::essence_klvs(&mut r)
-                                });
-                                let found = crate::mxf::iab_track_file::check_iab_track_file(
-                                    &regxml, path, iab_ed,
-                                )
-                                .into_iter()
-                                .chain(crate::mxf::iab_track_file::check_iab_essence(
-                                    rate.as_deref(),
+                                let header = crate::mxf::sadm_track_file::read_header(&regxml);
+                                let mut r = reader().ok();
+                                let index = r
+                                    .as_mut()
+                                    .and_then(crate::mxf::partitions::index_summary);
+                                let klvs =
+                                    r.as_mut().and_then(crate::mxf::partitions::essence_klvs);
+                                let found = header
+                                    .as_ref()
+                                    .map(|h| {
+                                        crate::mxf::iab_track_file::check_iab_track_file(
+                                            h, path, iab_ed,
+                                        )
+                                    })
+                                    .unwrap_or_default()
+                                    .into_iter()
+                                    .chain(crate::mxf::iab_track_file::check_iab_essence(
+                                    header.as_ref().and_then(|h| h.edit_rate.as_deref()),
                                     index.as_ref(),
                                     klvs.as_deref(),
                                     path,

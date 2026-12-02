@@ -41,7 +41,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nc(&["8.2"], Shall, "The length field complies with ST 377-1", "the lengths of the essence packets are read, but a malformed length is not reported"),
     part(&["8.3"], Shall, "The value is a Constrained XML Document", CONSTRAINED, &["DocumentNotXml"]),
     c(&["8.3"], Shall, "The document has a default namespace equal to NamespaceURI", &["DocumentNamespaceMismatch"]),
-    na(&["8.3"], Shall, "The value lasts 1 / Edit Rate", DEF),
+    nc(&["8.3"], Shall, "The value lasts 1 / Edit Rate", "the documents are read, but their timing is not related to the Edit Rate"),
     // 9 Essence Container label and Essence Descriptor
     c(&["9.1"], Shall, "The Essence Container UL is Frame Wrapped ISXD Container", &["EssenceContainerInvalid"]),
     na(&["9.2"], Shall, "The ISXDDataEssenceDescriptor is a subclass of the Generic Data Essence Descriptor", DEF),

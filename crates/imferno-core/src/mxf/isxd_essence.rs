@@ -6,9 +6,9 @@
 //! - **§7.4** — each Data Item holds a single Data Element (the element
 //!   count byte of the key is not above 1).
 //! - **§5.3**, **§8.3** — each value is a well-formed XML document; all
-//!   documents have the same root element name and namespace; the root is
-//!   in the default namespace and that namespace is the NamespaceURI of
-//!   the ISXDDataEssenceDescriptor.
+//!   documents have the same root element name and namespace; the default
+//!   namespace in scope on the root is the NamespaceURI of the
+//!   ISXDDataEssenceDescriptor.
 //!
 //! Only the essence partitions are read, packet by packet, each value at
 //! most [`MAX_DOCUMENT_BYTES`]. Native-only.
@@ -36,35 +36,44 @@ fn is_isxd_key(key: &[u8; 16]) -> bool {
 }
 
 /// The root element of a document: whether it has a prefix, its local
-/// name and its namespace (empty when it has none).
+/// name, its namespace (empty when it has none) and the default namespace
+/// in scope on it (empty when there is none).
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Root {
     prefixed: bool,
     local: String,
     namespace: String,
+    default_namespace: String,
 }
 
 /// The root of `doc` when it is a well-formed XML document.
 fn read_root(doc: &[u8]) -> Option<Root> {
     use quick_xml::events::Event;
-    use quick_xml::name::ResolveResult;
+    use quick_xml::name::{QName, ResolveResult};
 
     let text = std::str::from_utf8(doc).ok()?;
     let mut reader = quick_xml::NsReader::from_str(text);
     let mut root: Option<Root> = None;
     let mut depth = 0usize;
     loop {
-        let (ns, event) = reader.read_resolved_event().ok()?;
+        let event = reader.read_event().ok()?;
         match event {
             Event::Start(ref e) | Event::Empty(ref e) => {
                 if depth == 0 {
                     if root.is_some() {
                         return None;
                     }
+                    let resolver = reader.resolver();
+                    // An unprefixed name resolves to the default namespace.
+                    let default_namespace = match resolver.resolve_element(QName("x")).0 {
+                        ResolveResult::Bound(n) => n.as_ref().to_string(),
+                        _ => String::new(),
+                    };
                     root = Some(Root {
+                        default_namespace,
                         prefixed: e.name().prefix().is_some(),
                         local: e.local_name().as_ref().to_string(),
-                        namespace: match ns {
+                        namespace: match resolver.resolve_element(e.name()).0 {
                             ResolveResult::Bound(n) => n.as_ref().to_string(),
                             ResolveResult::Unbound => String::new(),
                             ResolveResult::Unknown(_) => return None,
@@ -128,7 +137,8 @@ impl Stream {
             }
         }
         if let Some(ns) = namespace_uri {
-            if root.prefixed || root.namespace != ns {
+            // §5.3: the root's namespace; §8.3: the default namespace.
+            if root.namespace != ns || root.default_namespace != ns {
                 self.namespace_off.push((i, root));
             }
         }
@@ -211,19 +221,35 @@ impl Stream {
             );
         }
         if let (Some(ns), Some((i, root))) = (namespace_uri, self.namespace_off.first()) {
+            let n = self.namespace_off.len();
+            let prefixed = self
+                .namespace_off
+                .iter()
+                .all(|(_, r)| r.prefixed && r.namespace == ns && r.default_namespace.is_empty());
             push(
                 &st2067_202::DocumentNamespaceMismatch,
+                if prefixed {
+                    format!(
+                        "{n} documents put a prefix on the root element; ST 2067-202 §8.3 asks for the descriptor's namespace as the default namespace (xmlns)."
+                    )
+                } else {
+                    format!(
+                        "{n} XML documents of this ISXD track file are not in the default namespace its descriptor names."
+                    )
+                },
                 format!(
-                    "{} XML documents of this ISXD track file are not in the default namespace its descriptor names.",
-                    self.namespace_off.len()
-                ),
-                format!(
-                    "MXF {file}: document {i} has root {}{{{}}}{}; the NamespaceURI of the \
-                     ISXDDataEssenceDescriptor is {ns}. ST 2067-202 §8.3: the document is \
-                     encoded with a default namespace equal to NamespaceURI.",
+                    "MXF {file}: document {i} has root {}{{{}}}{} with {}; the NamespaceURI of \
+                     the ISXDDataEssenceDescriptor is {ns}. ST 2067-202 §5.3: the root element \
+                     is in that namespace; §8.3: the document is encoded with a default \
+                     namespace equal to NamespaceURI.",
                     if root.prefixed { "prefixed " } else { "" },
                     root.namespace,
-                    root.local
+                    root.local,
+                    if root.default_namespace.is_empty() {
+                        "no default namespace".to_string()
+                    } else {
+                        format!("default namespace {}", root.default_namespace)
+                    }
                 ),
             );
         }
@@ -313,11 +339,23 @@ mod tests {
             names(&[(&KEY, DOC), (&KEY, other)], Some("urn:a")),
             ["ST2067-202:2023:5.3/DocumentRootNotIdentical"]
         );
+        // A prefixed root without a default namespace.
         let prefixed = r#"<m:Frame xmlns:m="urn:a"/>"#;
         assert_eq!(
             names(&[(&KEY, prefixed)], Some("urn:a")),
             ["ST2067-202:2023:8.3/DocumentNamespaceMismatch"]
         );
+        let mut s = Stream::default();
+        s.add(&KEY, Some(prefixed.as_bytes()), Some("urn:a"));
+        let found = s.issues(Some("urn:a"), Path::new("/isxd.mxf"));
+        assert!(found[0]
+            .message
+            .contains("put a prefix on the root element"));
+        // A prefixed root with the default namespace NamespaceURI.
+        let both = r#"<m:Frame xmlns:m="urn:a" xmlns="urn:a"><v/></m:Frame>"#;
+        assert!(names(&[(&KEY, both)], Some("urn:a")).is_empty());
+        // An unprefixed root in the right default namespace.
+        assert!(names(&[(&KEY, DOC)], Some("urn:a")).is_empty());
         assert_eq!(
             names(&[(&KEY, DOC)], Some("urn:b")),
             ["ST2067-202:2023:8.3/DocumentNamespaceMismatch"]

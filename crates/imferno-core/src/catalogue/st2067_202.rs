@@ -129,10 +129,10 @@ pub static DataElementKeyInvalid: Rule<E> = Rule {
 pub static DataItemNotSingleElement: Rule<E> = Rule {
     name: "DataItemNotSingleElement",
     category: Category::Data,
-    description: "Each Data Item of an ISXD Track File shall contain only a single Data Element (§7.4): the element count (byte 14, kk) of an ISXD data key is not 1.",
+    description: "Each Data Item of an ISXD Track File shall contain only a single Data Element (§7.4): the element count (byte 14, kk) of an ISXD data key is above 1.",
     example: Some("Key urn:smpte:ul:060e2b34.01020105.0e090502.01020102 (two elements in the item)."),
     editions: &[
-        checked(E::V2023, "7.4", Shall).interpret("Checked on the element count byte (kk) of each ISXD data key: a Data Item of one element has count 1.", None),
+        checked(E::V2023, "7.4", Shall).interpret("Checked on the element count byte (kk) of each ISXD data key: a count above 1 is reported. A count of 0 is not: §8.1 only names the byte (Table 2, NOTE 1).", None),
     ],
 };
 
@@ -162,8 +162,8 @@ pub static DocumentRootNotIdentical: Rule<E> = Rule {
 pub static DocumentNamespaceMismatch: Rule<E> = Rule {
     name: "DocumentNamespaceMismatch",
     category: Category::Data,
-    description: "The XML documents of an ISXD Track File shall be encoded with a default namespace name equal to the NamespaceURI of the ISXDDataEssenceDescriptor (§8.3): the root element of a document is not in the default namespace, or that namespace differs from NamespaceURI.",
-    example: Some("<m:Metadata xmlns:m=\"urn:a\"/> (prefixed root), or a default namespace urn:b with NamespaceURI urn:a."),
+    description: "The XML documents of an ISXD Track File shall be encoded with a default namespace name equal to the NamespaceURI of the ISXDDataEssenceDescriptor (§8.3): the namespace of the root element of a document, or the default namespace in scope on it, is missing or differs from NamespaceURI.",
+    example: Some("<m:Metadata xmlns:m=\"urn:a\"/> (no default namespace), or a default namespace urn:b with NamespaceURI urn:a."),
     editions: &[
         checked(E::V2023, "8.3", Shall).interpret(DOCUMENTS, None),
     ],

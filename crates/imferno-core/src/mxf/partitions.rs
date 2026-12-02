@@ -81,6 +81,11 @@ fn read_ber<R: Read>(r: &mut R) -> Option<(u64, u64)> {
     Some((u64::from_be_bytes(buf), 1 + n as u64))
 }
 
+/// Whether a key and a one-byte length starting at `pos` end by `end`.
+fn klv_fits(pos: u64, end: u64) -> bool {
+    pos.checked_add(17).is_some_and(|e| e <= end)
+}
+
 fn is_partition_key(k: &[u8; 16]) -> bool {
     k[..4] == [0x06, 0x0e, 0x2b, 0x34]
         && k[4] == 0x02
@@ -225,7 +230,7 @@ fn index_segments<R: Read + Seek>(
     let start = pack.end.checked_add(pack.header_byte_count)?;
     let end = start.checked_add(pack.index_byte_count)?.min(file_len);
     let mut pos = start;
-    while pos + 17 <= end {
+    while klv_fits(pos, end) {
         r.seek(SeekFrom::Start(pos)).ok()?;
         let mut key = [0u8; 16];
         r.read_exact(&mut key).ok()?;
@@ -339,7 +344,7 @@ pub fn first_essence_element<R: Read + Seek>(r: &mut R) -> Option<Vec<u8>> {
         .end
         .checked_add(p.header_byte_count)?
         .checked_add(p.index_byte_count)?;
-    while pos + 17 <= end {
+    while klv_fits(pos, end) {
         r.seek(SeekFrom::Start(pos)).ok()?;
         let mut key = [0u8; 16];
         r.read_exact(&mut key).ok()?;
@@ -411,6 +416,8 @@ pub fn index_summary<R: Read + Seek>(r: &mut R) -> Option<IndexSummary> {
 /// One KLV packet in the essence of an essence partition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EssenceKlv {
+    /// Absolute offset of the partition pack of its partition.
+    pub partition: u64,
     /// Its key.
     pub key: [u8; 16],
     /// Absolute offset of the value.
@@ -451,7 +458,10 @@ pub fn essence_klvs<R: Read + Seek>(r: &mut R) -> Option<Vec<EssenceKlv>> {
             .end
             .checked_add(p.header_byte_count)?
             .checked_add(p.index_byte_count)?;
-        while pos + 17 <= end {
+        if pos > end {
+            return None;
+        }
+        while klv_fits(pos, end) {
             r.seek(SeekFrom::Start(pos)).ok()?;
             let mut key = [0u8; 16];
             r.read_exact(&mut key).ok()?;
@@ -462,6 +472,7 @@ pub fn essence_klvs<R: Read + Seek>(r: &mut R) -> Option<Vec<EssenceKlv>> {
                 return None;
             }
             out.push(EssenceKlv {
+                partition: p.at,
                 key,
                 value_at,
                 kl: 16 + len_size,
@@ -1036,5 +1047,41 @@ mod tests {
         assert_eq!(klv_value(&mut c, &klvs[0], 1), Some(vec![0]));
         assert_eq!(klv_value(&mut c, &klvs[0], 0), None);
         assert!(!is_fill_key(&ESSENCE_KEY));
+    }
+
+    #[test]
+    fn essence_klvs_tell_their_partition() {
+        let bytes = file(&[
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], frames(1)),
+            part(0x03, 1, FRAME, vec![], frames(1)),
+            part(0x04, 0, 0, vec![], vec![]),
+        ]);
+        let klvs = essence_klvs(&mut Cursor::new(bytes)).unwrap();
+        assert_eq!(klvs.len(), 2);
+        assert!(klvs[0].partition < klvs[1].partition);
+        assert!(klvs[0].partition < klvs[0].value_at);
+    }
+
+    #[test]
+    fn a_huge_header_byte_count_is_not_followed() {
+        let mut bytes = file(&[
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], frames(1)),
+            part(0x04, 0, 0, vec![], vec![]),
+        ]);
+        // The body partition pack: key, 4-byte length, 104-byte value with
+        // HeaderByteCount at 32. Put its essence a few bytes short of
+        // u64::MAX.
+        let at = bytes
+            .windows(15)
+            .position(|w| w[..4] == [0x06, 0x0e, 0x2b, 0x34] && w[13] == 0x03 && w[14] == 0x04)
+            .unwrap();
+        let end = (at + 16 + 4 + 104) as u64;
+        let count = u64::MAX - 5 - end;
+        bytes[at + 20 + 32..at + 20 + 40].copy_from_slice(&count.to_be_bytes());
+        assert!(essence_klvs(&mut Cursor::new(bytes.clone())).is_none());
+        assert!(first_essence_element(&mut Cursor::new(bytes.clone())).is_none());
+        let _ = index_summary(&mut Cursor::new(bytes));
     }
 }

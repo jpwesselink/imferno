@@ -433,12 +433,12 @@ pub static EssenceTrackEditRateNotSampleRate: Rule<E> = Rule {
 pub static EssenceElementInvalid: Rule<E> = Rule {
     name: "EssenceElementInvalid",
     category: Category::Audio,
-    description: "The Immersive Audio Bitstream shall be contained in a single Sound Element whose Essence Element Key is IMF_IABEssenceClipWrappedElement, urn:smpte:ul:060E2B34.01020101.0D010301.16cc0Dnn (§5.5): the essence holds another element, or more than one.",
+    description: "The Immersive Audio Bitstream shall be contained in a single Sound Element whose Essence Element Key is IMF_IABEssenceClipWrappedElement, urn:smpte:ul:060E2B34.01020101.0D010301.16cc0Dnn (§5.5): the essence holds another element, no IAB element, or more than one (2026: more than one in a partition).",
     example: Some("An essence partition holding a WAVE PCM element (…0D010301.16010101) instead of the IAB element."),
     editions: &[
         checked(E::V2019, "5.5", Shall).interpret(ELEMENT_KEY, None),
         checked(E::V2021, "5.5", Shall).interpret(ELEMENT_KEY, None),
-        checked(E::V2026, "5.5", Shall).interpret(ELEMENT_KEY, None),
+        checked(E::V2026, "5.5", Shall).interpret(ELEMENT_KEY_2026, None),
     ],
 };
 
@@ -534,7 +534,8 @@ pub static MCAUseClassInvalid: Rule<E> = Rule {
 };
 
 const ESSENCE_TRACK: &str = "Checked on the Track File: the Timeline Track of the top-level File Package that the IAB Essence Descriptor's LinkedTrackID names (the only Timeline Track when there is no LinkedTrackID). The label is compared ignoring its version byte.";
-const ELEMENT_KEY: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File (fill items aside): each is the IAB element key, compared ignoring the version byte and the cc and nn bytes, and there is one element. Not checked when the partitions cannot be read.";
+const ELEMENT_KEY: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File (fill items aside): each is the IAB element key, compared ignoring the version byte and the cc and nn bytes, and there is one element, the single KLV of clip wrapping (ST 379-2 §8.4.2). Not checked when the partitions cannot be read.";
+const ELEMENT_KEY_2026: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File (fill items aside): each is the IAB element key, compared ignoring the version byte and the cc and nn bytes, and there is at least one IAB element and at most one in each partition, as §5.7.2 has the Essence Container start with a Key and Length in each Partition. Not checked when the partitions cannot be read.";
 const INDEX: &str = "Checked against the Edit Rate of the Timeline Track of the top-level File Package that the IAB Essence Descriptor's LinkedTrackID names; every index table segment of the Track File is compared. Not checked when the partitions or the index tables cannot be read.";
 const TOP_DESCRIPTOR: &str = "Checked on the File Descriptor the top-level File Package of the Track File references: it shall be one IABEssenceDescriptor.";
 const TRACK_FILE: &str = "Checked on the IAB Essence Descriptor of the Track File and its IAB Soundfield Label SubDescriptor.";

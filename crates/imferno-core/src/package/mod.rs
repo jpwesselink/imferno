@@ -4789,12 +4789,26 @@ impl Imferno {
                                 report.add(issue);
                             }
                             // ST 2067-5 header metadata constraints
-                            // (§5.1.1 item 13, §5.1.3, §5.1.7, §5.3).
+                            // (§5.1.1 item 13, §5.1.3, §5.1.7, §5.3,
+                            // §5.3.1), and the durations against the
+                            // index tables (§5.3).
+                            let st2067_5_ed =
+                                crate::catalogue::st2067_5::St2067_5Edition::for_core(file_ed);
+                            let indexed = reader().ok().and_then(|mut r| {
+                                crate::mxf::partitions::indexed_edit_units(&mut r)
+                            });
                             for issue in crate::mxf::essence_component::check_header_metadata(
                                 &regxml,
                                 path,
-                                crate::catalogue::st2067_5::St2067_5Edition::for_core(file_ed),
-                            ) {
+                                st2067_5_ed,
+                            )
+                            .into_iter()
+                            .chain(crate::mxf::essence_component::check_durations(
+                                &regxml,
+                                indexed,
+                                path,
+                                st2067_5_ed,
+                            )) {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
@@ -4922,18 +4936,22 @@ impl Imferno {
                 #[cfg(not(target_arch = "wasm32"))]
                 let mut spacing_reported = false;
                 #[cfg(not(target_arch = "wasm32"))]
+                let mut following_reported = false;
+                #[cfg(not(target_arch = "wasm32"))]
                 if let Ok(mut r) = reader() {
                     for issue in crate::mxf::partitions::check_partitions(&mut r, path, file_ed) {
                         spacing_reported |= issue.is(&st2067_2::BodyPartitionSpacing);
+                        following_reported |= issue.is(&st2067_2::IndexPartitionNotFollowing);
                         let issue = issue.with_context("asset_uuid", asset.id.to_string());
                         report.add(issue);
                     }
                 }
 
-                // ST 2067-5 partition and index table rules (§5.1.1, §5.1.5,
-                // §5.1.6, §5.1.8, §5.2.3). Irregular body partitions are not
-                // reported again when the ST 2067-2 spacing finding names
-                // the same partitions.
+                // ST 2067-5 partition and index table rules (§5.1.1, §5.1.3,
+                // §5.1.5, §5.1.6, §5.1.8, §5.2.3). Irregular body partitions
+                // and misplaced index partitions are not reported again when
+                // the ST 2067-2 spacing or index placement finding names the
+                // same partitions.
                 #[cfg(not(target_arch = "wasm32"))]
                 if let Ok(mut r) = reader() {
                     for issue in crate::mxf::partitions::check_essence_component(
@@ -4941,8 +4959,10 @@ impl Imferno {
                         path,
                         crate::catalogue::st2067_5::St2067_5Edition::for_core(file_ed),
                     ) {
-                        if spacing_reported
-                            && issue.is(&crate::catalogue::st2067_5::BodyPartitionsIrregular)
+                        if (spacing_reported
+                            && issue.is(&crate::catalogue::st2067_5::BodyPartitionsIrregular))
+                            || (following_reported
+                                && issue.is(&crate::catalogue::st2067_5::IndexPartitionNotAdjacent))
                         {
                             continue;
                         }

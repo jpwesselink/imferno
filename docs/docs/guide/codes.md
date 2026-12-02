@@ -346,6 +346,15 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-5/InterleavedEssenceContainers` | IMF Essence Components shall not contain interleaved Generic Containers (§5.1.4). | Container | 5.1.4✓ error | 5.1.4✓ error |
 | `ST2067-5/PcmAudioNotClipWrapped` | PCM audio files shall be clip-wrapped (§5.1.8). | Audio | 5.1.8✓ error | 5.1.8✓ error |
 | `ST2067-5/WaveDescriptorMissing` | A Wave Audio Essence Descriptor shall be present for all uncompressed PCM audio component files (§5.3, header metadata constraints). | Audio | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/EssenceElementTypesMixed` | Only one type of essence element shall be present (i.e. data, audio, picture or compound) in the essence container (§5.1.3). | Container | 5.1.3✓ error | 5.1.3✓ error |
+| `ST2067-5/IndexPartitionNotAdjacent` | At each partition point, the index partition shall either lead (precede) the essence partition that it indexes or follow it (§5.1.6, index_strategy_frame and index_strategy_clip). | Container | 5.1.6✓ error | 5.1.6✓ error |
+| `ST2067-5/DurationNotAccurate` | Known duration values shall be accurately signaled; SourceClip durations use the same rule as Sequences (§5.3, header metadata constraints). | Container | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/DurationUnknown` | Unknown duration may be flagged as -1 in the header during writing; duration values shall be updated in footer (and optionally header) partitions when a file writing operation finishes (§5.3, header metadata constraints). | Container | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/MpegDescriptorItemMissing` | When present for MPEG video component files, the MPEG Descriptor shall include picture essence coding, display width and height, aspect ratio, constant B frames, MaxGOP, B picture count, bit rate, ProfileAndLevel and vertical subsampling (§5.3, header metadata constraints). | Video | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/VbiDescriptorMissing` | A VBI Data Descriptor shall be present for all VBI components (§5.3, header metadata constraints; ST 436). | Container | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/AncDescriptorMissing` | An ANC Data Descriptor shall be present for all ANC components (§5.3, header metadata constraints; ST 436). | Container | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/GenerationIdNotResolved` | All data sets shall include a generation ID that references an identification set within the same file (§5.3.1). | Metadata | 5.3.1✓ error | 5.3.1✓ error |
+| `ST2067-5/StaticTrackMetadata` | Metadata may be present on a static track, but this is discouraged: static metadata should be placed on an event track with the duration of the file (§5.3, header metadata constraints). | Metadata | 5.3✓ warning | 5.3✓ warning |
 
 ## SMPTE ST 2067-9 — Sidecar Composition Map
 

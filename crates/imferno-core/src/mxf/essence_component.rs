@@ -53,6 +53,8 @@ struct Track {
     timeline: bool,
     data_def: Option<String>,
     edit_rate: Option<String>,
+    /// Duration of the Sequence on the track.
+    duration: Option<String>,
 }
 
 impl Track {
@@ -100,6 +102,23 @@ pub struct HeaderFacts {
     vbi: bool,
     anc: bool,
     locators: Vec<String>,
+    /// Sets on Timeline Tracks whose Duration is -1 (element names).
+    unknown_durations: Vec<String>,
+    /// Identification sets found.
+    identifications: usize,
+    /// This Generation UID of each Identification set.
+    generations: Vec<String>,
+    /// (set, value) of each Generation UID of a set.
+    linked_generations: Vec<(String, String)>,
+    /// The items of each MPEG Video Descriptor (element names).
+    mpeg: Vec<Vec<String>>,
+    /// The essence container labels: the Preface EssenceContainers and
+    /// the Essence Container of every descriptor.
+    labels: Vec<String>,
+    /// Static Tracks found.
+    static_tracks: usize,
+    /// An ISXD Data Essence Descriptor is present.
+    isxd: bool,
 }
 
 impl HeaderFacts {
@@ -150,6 +169,9 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                 });
             }
             "TimelineTrack" | "EventTrack" | "StaticTrack" if parent == "PackageTracks" => {
+                if name == "StaticTrack" {
+                    out.static_tracks += 1;
+                }
                 *track = Some(Track {
                     timeline: name == "TimelineTrack",
                     ..Track::default()
@@ -160,7 +182,15 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
             "VBIDataDescriptor" => out.vbi = true,
             "ANCDataDescriptor" => out.anc = true,
             "NetworkLocator" | "TextLocator" => out.locators.push(name.to_string()),
+            "Identification" if parent == "IdentificationList" => out.identifications += 1,
+            "MPEGVideoDescriptor" => out.mpeg.push(Vec::new()),
+            "ISXDDataEssenceDescriptor" => out.isxd = true,
             _ => {}
+        }
+        if parent == "MPEGVideoDescriptor" {
+            if let Some(items) = out.mpeg.last_mut() {
+                items.push(name.to_string());
+            }
         }
         if parent == "EssenceDescription" {
             if let Some(p) = package.as_mut() {
@@ -226,6 +256,23 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                             t.data_def.get_or_insert(value);
                         }
                     }
+                    "ComponentLength" if matches!(parent, "Sequence" | "SourceClip") => {
+                        if let Some(t) = track.as_mut() {
+                            if parent == "Sequence" && up(&stack, 1) == "TrackSegment" {
+                                t.duration = Some(value.clone());
+                            }
+                            if t.timeline && value == "-1" {
+                                out.unknown_durations.push(parent.to_string());
+                            }
+                        }
+                    }
+                    "GenerationID" if parent == "Identification" => out.generations.push(value),
+                    "LinkedGenerationID" => {
+                        out.linked_generations.push((parent.to_string(), value));
+                    }
+                    "AUID" if parent == "EssenceContainers" && up(&stack, 1) == "Preface" => {
+                        out.labels.push(value);
+                    }
                     "EditRate" if parent.ends_with("Track") => {
                         if let Some(t) = track.as_mut() {
                             t.edit_rate = Some(value);
@@ -237,11 +284,15 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                         if let Some(d) = package.as_mut().and_then(|p| p.descriptor.as_mut()) {
                             match name.as_str() {
                                 "SampleRate" => d.sample_rate = Some(value),
-                                "AudioSampleRate" => d.audio_sample_rate = Some(value),
-                                _ => d.container = Some(value),
+                                "ContainerFormat" => {
+                                    out.labels.push(value.clone());
+                                    d.container = Some(value);
+                                }
+                                _ => d.audio_sample_rate = Some(value),
                             }
                         }
                     }
+                    "ContainerFormat" => out.labels.push(value),
                     "EssenceStreamID" | "IndexStreamID" if parent == "EssenceData" => {
                         if let Some(d) = essence_data.as_mut() {
                             if name == "EssenceStreamID" {
@@ -307,6 +358,74 @@ fn is_pcm(container: &str) -> bool {
     crate::mxf::audio_mca::parse_ul_bytes(container).is_some_and(|ul| {
         ul[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02] && matches!(ul[13], 0x06 | 0x07)
     })
+}
+
+/// §5.3 Sequence and SourceClip: the Durations of the Timeline Tracks of
+/// the material package and the top-level file package against the edit
+/// units the index tables of the Track File index (`indexed`: their number
+/// and the index edit rate, see
+/// [`crate::mxf::partitions::indexed_edit_units`]). Tracks at another edit
+/// rate are not compared.
+pub fn check_durations(
+    regxml: &str,
+    indexed: Option<(i64, (i64, i64))>,
+    path: &Path,
+    ed: St2067_5Edition,
+) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+    let Some((count, (rn, rd))) = indexed else {
+        return issues;
+    };
+    if rn <= 0 || rd <= 0 {
+        return issues;
+    }
+    let index_rate = rational(&format!("{rn}/{rd}"));
+    let facts = analyse(regxml);
+    let material = facts.packages.iter().find(|p| p.material);
+    let mut wrong = Vec::new();
+    for (which, p) in [
+        ("material package", material),
+        ("top-level file package", facts.top_level().next()),
+    ] {
+        let Some(p) = p else { continue };
+        for t in p.tracks.iter().filter(|t| t.timeline) {
+            let Some(duration) = t
+                .duration
+                .as_deref()
+                .and_then(|d| d.trim().parse::<i64>().ok())
+                .filter(|d| *d != -1)
+            else {
+                continue;
+            };
+            if t.edit_rate.as_deref().and_then(rational) == index_rate && duration != count {
+                let kind = match t.kind() {
+                    Kind::Picture => "picture",
+                    Kind::Sound => "sound",
+                    Kind::Data => "data",
+                    Kind::Other => "timecode or other",
+                };
+                wrong.push(format!("{which} {kind} track Sequence Duration {duration}"));
+            }
+        }
+    }
+    if !wrong.is_empty() {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_5::DurationNotAccurate,
+                ed,
+                format!(
+                    "The track durations of this MXF file do not match the {count} edit units its index tables index."
+                ),
+            )
+            .with_detail(format!(
+                "MXF file at {}: {}; the index tables index {count} edit units at {rn}/{rd}",
+                path.display(),
+                wrong.join(", ")
+            ))
+            .with_location(Location::new().with_file(path.to_path_buf())),
+        );
+    }
+    issues
 }
 
 /// Apply the header metadata rules of ST 2067-5 `ed` to the RegXML of the
@@ -460,6 +579,119 @@ fn check(facts: &HeaderFacts, path: &Path, ed: St2067_5Edition) -> Vec<Validatio
         );
     }
 
+    // §5.3 Sequence and SourceClip: durations updated when writing ends.
+    if !facts.unknown_durations.is_empty() {
+        let mut sets = facts.unknown_durations.clone();
+        sets.sort();
+        sets.dedup();
+        add(
+            &st2067_5::DurationUnknown,
+            "This MXF file still gives an unknown duration (-1) in its header metadata.".into(),
+            format!(
+                "{} on a Timeline Track with Duration -1 in the header metadata read (the \
+                 footer copy when there is one)",
+                sets.join(", ")
+            ),
+        );
+    }
+
+    // §5.3 MPEG Descriptor.
+    const MPEG_ITEMS: &[(&str, &str)] = &[
+        ("PictureCompression", "Picture Essence Coding"),
+        ("DisplayWidth", "Display Width"),
+        ("DisplayHeight", "Display Height"),
+        ("ImageAspectRatio", "Aspect Ratio"),
+        ("ConstantBPictureCount", "Constant B Frames"),
+        ("MaxGOP", "Max GOP"),
+        ("MaxBPictureCount", "B Picture Count"),
+        ("BitRate", "Bit Rate"),
+        ("ProfileAndLevel", "Profile And Level"),
+        ("VerticalSubsampling", "Vertical Subsampling"),
+    ];
+    for items in &facts.mpeg {
+        let missing: Vec<&str> = MPEG_ITEMS
+            .iter()
+            .filter(|(name, _)| !items.iter().any(|i| i == name))
+            .map(|(_, label)| *label)
+            .collect();
+        if !missing.is_empty() {
+            add(
+                &st2067_5::MpegDescriptorItemMissing,
+                "The MPEG video descriptor of this MXF file leaves out items IMF requires.".into(),
+                format!("MPEG Video Descriptor without {}", missing.join(", ")),
+            );
+        }
+    }
+
+    // §5.3 VBI Data Descriptor, ANC Data Descriptor.
+    let st436 = |mapping: u8| {
+        facts.labels.iter().any(|l| {
+            crate::mxf::audio_mca::parse_ul_bytes(l).is_some_and(|ul| {
+                ul[..4] == [0x06, 0x0e, 0x2b, 0x34]
+                    && ul[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02]
+                    && ul[13] == mapping
+            })
+        })
+    };
+    if st436(0x0d) && !facts.vbi {
+        add(
+            &st2067_5::VbiDescriptorMissing,
+            "This VBI data MXF file has no VBI Data Descriptor.".into(),
+            "the header metadata names the ST 436 VBI Line mapping as an essence container but has no VBI Data Descriptor".into(),
+        );
+    }
+    if st436(0x0e) && !facts.anc {
+        add(
+            &st2067_5::AncDescriptorMissing,
+            "This ANC data MXF file has no ANC Data Descriptor.".into(),
+            "the header metadata names the ST 436 ANC Packet mapping as an essence container but has no ANC Data Descriptor".into(),
+        );
+    }
+
+    // §5.3.1 Generation IDs.
+    let unresolved: Vec<String> = facts
+        .linked_generations
+        .iter()
+        .filter(|(_, v)| {
+            !facts
+                .generations
+                .iter()
+                .any(|g| g.trim().eq_ignore_ascii_case(v.trim()))
+        })
+        .map(|(set, v)| format!("{set} {v}"))
+        .collect();
+    if facts.identifications == 0 {
+        add(
+            &st2067_5::GenerationIdNotResolved,
+            "This MXF file has no Identification set for its metadata to refer to.".into(),
+            "the header metadata has no Identification set".into(),
+        );
+    } else if !unresolved.is_empty() {
+        let n = unresolved.len();
+        add(
+            &st2067_5::GenerationIdNotResolved,
+            "A Generation ID in this MXF file refers to no Identification set of the file.".into(),
+            format!(
+                "{n} Generation UID(s) match no This Generation UID of an Identification set: {}{}",
+                unresolved[..n.min(5)].join("; "),
+                if n > 5 { "; …" } else { "" }
+            ),
+        );
+    }
+
+    // §5.3 Static Track.
+    if facts.static_tracks > 0 && !facts.isxd {
+        add(
+            &st2067_5::StaticTrackMetadata,
+            "This MXF file carries metadata on a static track; IMF prefers an event track.".into(),
+            format!(
+                "{} Static Track(s) in the header metadata; static metadata should be on an \
+                 Event Track lasting the whole file",
+                facts.static_tracks
+            ),
+        );
+    }
+
     // §5.3 Network Locator, Text Locator.
     if !facts.locators.is_empty() {
         let mut names = facts.locators.clone();
@@ -489,11 +721,21 @@ mod tests {
     const SOUND: &str = "urn:smpte:ul:060e2b34.04010101.01030202.02000000";
     const TIMECODE: &str = "urn:smpte:ul:060e2b34.04010101.01030201.01000000";
 
+    const IDENTIFICATION: &str = "<r1:IdentificationList><r0:Identification>\
+        <r1:GenerationID>urn:uuid:c945bb98-41df-45ca-8781-b2cacd45396c</r1:GenerationID>\
+        </r0:Identification></r1:IdentificationList>";
+
     fn track(def: &str, rate: &str) -> String {
+        track_of_length(def, rate, "24")
+    }
+
+    fn track_of_length(def: &str, rate: &str, length: &str) -> String {
         format!(
             "<r0:TimelineTrack><r1:TrackID>2</r1:TrackID><r1:TrackSegment><r0:Sequence>\
              <r1:ComponentDataDefinition>{def}</r1:ComponentDataDefinition>\
+             <r1:ComponentLength>{length}</r1:ComponentLength>\
              <r1:ComponentObjects><r0:SourceClip><r1:ComponentDataDefinition>{def}</r1:ComponentDataDefinition>\
+             <r1:ComponentLength>{length}</r1:ComponentLength>\
              <r1:SourcePackageID>{FP}</r1:SourcePackageID></r0:SourceClip></r1:ComponentObjects>\
              </r0:Sequence></r1:TrackSegment><r1:EditRate>{rate}</r1:EditRate></r0:TimelineTrack>"
         )
@@ -501,6 +743,8 @@ mod tests {
 
     struct Doc {
         primary: String,
+        /// Preface items after PrimaryPackage.
+        preface: String,
         mp_tracks: String,
         fp_tracks: String,
         descriptor: String,
@@ -511,6 +755,7 @@ mod tests {
         fn default() -> Self {
             Doc {
                 primary: FP.into(),
+                preface: IDENTIFICATION.into(),
                 mp_tracks: track(TIMECODE, "24/1") + &track(PICTURE, "24/1"),
                 fp_tracks: track(TIMECODE, "24/1") + &track(PICTURE, "24/1"),
                 descriptor: "<r0:RGBADescriptor><r1:SampleRate>24/1</r1:SampleRate>\
@@ -527,12 +772,17 @@ mod tests {
     impl Doc {
         fn xml(&self) -> String {
             format!(
-                "<r0:Preface><r1:PrimaryPackage>{}</r1:PrimaryPackage><r1:ContentStorageObject><r0:ContentStorage>\
+                "<r0:Preface><r1:PrimaryPackage>{}</r1:PrimaryPackage>{}<r1:ContentStorageObject><r0:ContentStorage>\
                  <r1:Packages><r0:MaterialPackage><r1:PackageID>{MP}</r1:PackageID><r1:PackageTracks>{}</r1:PackageTracks></r0:MaterialPackage>\
                  <r0:SourcePackage><r1:PackageID>{FP}</r1:PackageID><r1:PackageTracks>{}</r1:PackageTracks>\
                  <r1:EssenceDescription>{}</r1:EssenceDescription></r0:SourcePackage></r1:Packages>\
                  <r1:EssenceDataObjects>{}</r1:EssenceDataObjects></r0:ContentStorage></r1:ContentStorageObject></r0:Preface>",
-                self.primary, self.mp_tracks, self.fp_tracks, self.descriptor, self.essence_data
+                self.primary,
+                self.preface,
+                self.mp_tracks,
+                self.fp_tracks,
+                self.descriptor,
+                self.essence_data
             )
         }
 
@@ -675,6 +925,150 @@ mod tests {
                 "ST2067-5:2020:5.3/LocatorPresent"
             ]
         );
+    }
+
+    /// §5.3 Sequence (all cases): durations are updated when writing ends.
+    #[test]
+    fn unknown_durations_are_reported() {
+        let d = Doc {
+            fp_tracks: track_of_length(PICTURE, "24/1", "-1"),
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), ["ST2067-5:2020:5.3/DurationUnknown"]);
+        // Only Timeline Tracks.
+        let d = Doc {
+            fp_tracks: track(PICTURE, "24/1")
+                + &track_of_length(TIMECODE, "24/1", "-1").replace("TimelineTrack", "EventTrack"),
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), Vec::<String>::new());
+    }
+
+    /// §5.3 Sequence and SourceClip: known durations are accurate.
+    #[test]
+    fn durations_match_the_index_tables() {
+        let check = |indexed| {
+            check_durations(&Doc::default().xml(), indexed, Path::new("a.mxf"), ED)
+                .into_iter()
+                .map(|i| i.code)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(check(Some((24, (24, 1)))), Vec::<String>::new());
+        assert_eq!(check(Some((24, (48, 2)))), Vec::<String>::new());
+        assert_eq!(
+            check(Some((23, (24, 1)))),
+            ["ST2067-5:2020:5.3/DurationNotAccurate"]
+        );
+        // Another index edit rate, or nothing indexed: not compared.
+        assert_eq!(check(Some((23, (25, 1)))), Vec::<String>::new());
+        assert_eq!(check(None), Vec::<String>::new());
+    }
+
+    /// §5.3 MPEG Descriptor.
+    #[test]
+    fn mpeg_descriptors_carry_the_listed_items() {
+        let items = [
+            "PictureCompression",
+            "DisplayWidth",
+            "DisplayHeight",
+            "ImageAspectRatio",
+            "ConstantBPictureCount",
+            "MaxGOP",
+            "MaxBPictureCount",
+            "BitRate",
+            "ProfileAndLevel",
+            "VerticalSubsampling",
+        ];
+        let doc = |items: &[&str]| {
+            Doc {
+            descriptor: format!(
+                "<r0:MPEGVideoDescriptor><r1:SampleRate>24/1</r1:SampleRate>{}\
+                 <r1:ContainerFormat>urn:smpte:ul:060e2b34.04010102.0d010301.02046001</r1:ContainerFormat>\
+                 </r0:MPEGVideoDescriptor>",
+                items
+                    .iter()
+                    .map(|i| format!("<r1:{i}>1</r1:{i}>"))
+                    .collect::<String>()
+            ),
+            ..Doc::default()
+        }
+        };
+        assert_eq!(doc(&items).codes(), Vec::<String>::new());
+        assert_eq!(
+            doc(&items[1..]).codes(),
+            ["ST2067-5:2020:5.3/MpegDescriptorItemMissing"]
+        );
+    }
+
+    /// §5.3 VBI Data Descriptor, ANC Data Descriptor.
+    #[test]
+    fn vbi_and_anc_components_have_their_descriptors() {
+        const DATA: &str = "urn:smpte:ul:060e2b34.04010101.01030202.03000000";
+        let doc = |class: &str, mapping: &str| {
+            Doc {
+            mp_tracks: track(DATA, "24/1"),
+            fp_tracks: track(DATA, "24/1"),
+            descriptor: format!(
+                "<r0:{class}><r1:SampleRate>24/1</r1:SampleRate>\
+                 <r1:ContainerFormat>urn:smpte:ul:060e2b34.04010109.0d010301.02{mapping}0000</r1:ContainerFormat>\
+                 </r0:{class}>"
+            ),
+            ..Doc::default()
+        }
+        };
+        assert_eq!(doc("VBIDataDescriptor", "0d").codes(), Vec::<String>::new());
+        assert_eq!(doc("ANCDataDescriptor", "0e").codes(), Vec::<String>::new());
+        assert_eq!(
+            doc("DataEssenceDescriptor", "0d").codes(),
+            ["ST2067-5:2020:5.3/VbiDescriptorMissing"]
+        );
+        assert_eq!(
+            doc("DataEssenceDescriptor", "0e").codes(),
+            ["ST2067-5:2020:5.3/AncDescriptorMissing"]
+        );
+    }
+
+    /// §5.3.1: Generation IDs name an Identification set of the file.
+    #[test]
+    fn generation_ids_reference_an_identification_set() {
+        let linked = |id: &str| Doc {
+            preface: format!("{IDENTIFICATION}<r1:LinkedGenerationID>{id}</r1:LinkedGenerationID>"),
+            ..Doc::default()
+        };
+        // The Preface (a set) refers to the one Identification set.
+        let ok = linked("urn:uuid:c945bb98-41df-45ca-8781-b2cacd45396c");
+        assert_eq!(ok.codes(), Vec::<String>::new());
+        assert_eq!(
+            linked("urn:uuid:00000000-0000-0000-0000-000000000001").codes(),
+            ["ST2067-5:2020:5.3.1/GenerationIdNotResolved"]
+        );
+        let none = Doc {
+            preface: String::new(),
+            ..Doc::default()
+        };
+        assert_eq!(
+            none.codes(),
+            ["ST2067-5:2020:5.3.1/GenerationIdNotResolved"]
+        );
+    }
+
+    /// §5.3 Static Track: static metadata should be on an event track.
+    #[test]
+    fn static_tracks_are_reported_outside_isxd() {
+        let static_track = "<r0:StaticTrack><r1:TrackID>3</r1:TrackID></r0:StaticTrack>";
+        let d = Doc {
+            fp_tracks: track(PICTURE, "24/1") + static_track,
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), ["ST2067-5:2020:5.3/StaticTrackMetadata"]);
+        let d = Doc {
+            fp_tracks: track(PICTURE, "24/1") + static_track,
+            descriptor: "<r0:ISXDDataEssenceDescriptor><r1:SampleRate>24/1</r1:SampleRate>\
+                </r0:ISXDDataEssenceDescriptor>"
+                .into(),
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), Vec::<String>::new());
     }
 
     #[test]

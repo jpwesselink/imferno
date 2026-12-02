@@ -312,6 +312,15 @@ pub static ALL: &[&dyn AnyRule] = &[
     &InterleavedEssenceContainers,
     &PcmAudioNotClipWrapped,
     &WaveDescriptorMissing,
+    &EssenceElementTypesMixed,
+    &IndexPartitionNotAdjacent,
+    &DurationNotAccurate,
+    &DurationUnknown,
+    &MpegDescriptorItemMissing,
+    &VbiDescriptorMissing,
+    &AncDescriptorMissing,
+    &GenerationIdNotResolved,
+    &StaticTrackMetadata,
 ];
 
 rule!(
@@ -320,4 +329,76 @@ rule!(
     "A Wave Audio Essence Descriptor shall be present for all uncompressed PCM audio component files (§5.3, header metadata constraints).",
     "A track file with the Broadcast Wave clip-wrapped essence container label whose file package descriptor is a Generic Sound Essence Descriptor.",
     "Checked on the header metadata: when the file package descriptor names a Broadcast Wave (0206) or AES3 (0207) mapping as its essence container, the descriptor has to be a Wave Audio Essence Descriptor or the AES3 Audio Essence Descriptor (its subclass)."
+);
+
+rule!(
+    /// The essence container holds essence elements of more than one type.
+    EssenceElementTypesMixed, Container, Shall, "5.1.3",
+    "Only one type of essence element shall be present (i.e. data, audio, picture or compound) in the essence container (§5.1.3).",
+    "A track file whose essence partition holds GC Picture elements (060e2b34.01020101.0d010301.15...) and GC Sound elements (060e2b34.01020101.0d010301.16...).",
+    "The keys of all essence elements in the essence partitions are read (not their values). The type is byte 13 of a Generic Container element key (060e2b34.01xxxxxx.0d010301.tt): 05h and 15h picture, 06h and 16h sound, 07h and 17h data, 18h compound. System items, fill and keys of other forms (encrypted triplets, plug-in element keys) are not counted; the essence key inside an encrypted triplet is not read."
+);
+
+rule!(
+    /// An index partition neither leads nor follows the essence partition it indexes.
+    IndexPartitionNotAdjacent, Container, Shall, "5.1.6",
+    "At each partition point, the index partition shall either lead (precede) the essence partition that it indexes or follow it (§5.1.6, index_strategy_frame and index_strategy_clip).",
+    "A frame-wrapped track file whose index table segment for the edit units of the first essence partition is in the footer, after nine other essence partitions.",
+    "Each index table segment is matched to the essence partition holding the first edit unit it indexes (through the BodyOffset of the essence partitions). It has to be in the partition just before or just after that one; Generic Stream partitions in between are passed over, as they hold neither essence nor index tables of the essence container. A segment repeated elsewhere (ST 377-1 allows repeating index table segments, e.g. in the footer) is not reported when one copy is in place. Which of lead and follow an application requires is its own rule: ST 2067-2 requires follow (IndexPartitionNotFollowing)."
+);
+
+rule!(
+    /// The duration of the essence track differs from the essence the index tables index.
+    DurationNotAccurate, Container, Shall, "5.3",
+    "Known duration values shall be accurately signaled; SourceClip durations use the same rule as Sequences (§5.3, header metadata constraints).",
+    "A frame-wrapped JPEG 2000 track file whose file package picture Sequence has Duration 1440 while its index tables index 1438 edit units.",
+    "The Durations of the Sequences on the Timeline Tracks of the material package and the top-level file package (essence and timecode tracks) are compared with the edit units the index tables give, for the tracks whose edit rate is the index edit rate: for frame-wrapped essence with index entries, the edit units indexed (Index Start Position plus the number of index entries, the highest over the segments); for clip-wrapped uncompressed PCM audio (the Broadcast Wave and AES3 mappings) with a constant EditUnitByteCount, the length of the essence element divided by it. Other essence is not compared: a clip-wrapped timed text or data element is indexed as one edit unit, and the timed text mapping (0213) does not give the wrapping in byte 15. The Durations of the SourceClips of a Sequence are tied to it by ST 377-1 Annex B.9 (SequenceDurationMismatch). A Duration of -1 is DurationUnknown."
+);
+
+rule!(
+    /// A finished track file still gives an unknown duration.
+    DurationUnknown, Container, Shall, "5.3",
+    "Unknown duration may be flagged as -1 in the header during writing; duration values shall be updated in footer (and optionally header) partitions when a file writing operation finishes (§5.3, header metadata constraints).",
+    "A track file whose footer header metadata gives the picture Sequence Duration -1.",
+    "A Track File in a package is taken as finished. Checked on the header metadata imferno reads (the copy in the footer partition when there is one, otherwise the one in the header partition): the Sequences and SourceClips on the Timeline Tracks of every package shall not have the Duration -1."
+);
+
+rule!(
+    /// An MPEG video descriptor lacks an item ST 2067-5 lists.
+    MpegDescriptorItemMissing, Video, Shall, "5.3",
+    "When present for MPEG video component files, the MPEG Descriptor shall include picture essence coding, display width and height, aspect ratio, constant B frames, MaxGOP, B picture count, bit rate, ProfileAndLevel and vertical subsampling (§5.3, header metadata constraints).",
+    "An MPEG Video Descriptor without a MaxGOP item.",
+    "Checked on each MPEG Video Descriptor of the header metadata. The items are read as Picture Essence Coding (PictureCompression in RegXML), Display Width, Display Height, Aspect Ratio (ImageAspectRatio), Constant B Frames (ConstantBPictureCount), Max GOP, B Picture Count (MaxBPictureCount), Bit Rate, Profile And Level and Vertical Subsampling."
+);
+
+rule!(
+    /// A VBI component has no VBI Data Descriptor.
+    VbiDescriptorMissing, Container, Shall, "5.3",
+    "A VBI Data Descriptor shall be present for all VBI components (§5.3, header metadata constraints; ST 436).",
+    "A track file whose essence container label is the ST 436 VBI mapping (060e2b34.04010109.0d010301.020d0000) and whose file package descriptor is a Data Essence Descriptor.",
+    "A VBI component is a file whose header metadata names the ST 436 VBI Line mapping (060e2b34.0401010x.0d010301.020d...) as an essence container (the Preface EssenceContainers or a File Descriptor's Essence Container). It has to carry a VBI Data Descriptor."
+);
+
+rule!(
+    /// An ANC component has no ANC Data Descriptor.
+    AncDescriptorMissing, Container, Shall, "5.3",
+    "An ANC Data Descriptor shall be present for all ANC components (§5.3, header metadata constraints; ST 436).",
+    "A track file whose essence container label is the ST 436 ANC mapping (060e2b34.04010109.0d010301.020e0000) and whose file package descriptor is a Data Essence Descriptor.",
+    "An ANC component is a file whose header metadata names the ST 436 ANC Packet mapping (060e2b34.0401010x.0d010301.020e...) as an essence container (the Preface EssenceContainers or a File Descriptor's Essence Container). It has to carry an ANC Data Descriptor."
+);
+
+rule!(
+    /// A set's Generation ID names no Identification set of the file.
+    GenerationIdNotResolved, Metadata, Shall, "5.3.1",
+    "All data sets shall include a generation ID that references an identification set within the same file (§5.3.1).",
+    "A Source Clip whose GenerationUID is a UUID that no Identification set of the header metadata has as its ThisGenerationUID.",
+    "Checked on the header metadata imferno reads: every Generation UID (LinkedGenerationID in RegXML) has to equal the This Generation UID (GenerationID) of an Identification set, and the header metadata has to have an Identification set. A set without a Generation UID is taken, as ST 377-1 §7.5.2 (to which §5.3.1 refers for the details) says, to belong to the first Identification set; whether such a set was modified since the file was created cannot be seen from the file."
+);
+
+rule!(
+    /// Metadata is placed on a static track.
+    StaticTrackMetadata, Metadata, Should, "5.3",
+    "Metadata may be present on a static track, but this is discouraged: static metadata should be placed on an event track with the duration of the file (§5.3, header metadata constraints).",
+    "A top-level file package with a Static Track whose Sequence holds a DM Segment.",
+    "Reported for each package with a Static Track. Not reported in ISXD Track Files: ST 2067-202 places the Text-Based frameworks of their static XML documents on a Static Track."
 );

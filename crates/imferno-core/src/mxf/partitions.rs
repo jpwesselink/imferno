@@ -674,6 +674,142 @@ pub fn generic_streams<R: Read + Seek>(r: &mut R) -> Option<Vec<GenericStream>> 
     Some(out)
 }
 
+/// The types of the Generic Container essence elements in the essence
+/// partitions (ST 379-1 key byte 13, the 1xh and 0xh forms taken as one):
+/// 05h picture, 06h sound, 07h data, 08h compound, in that order. Only the
+/// keys are read. `None` when an item runs past its partition or there are
+/// more than [`MAX_ESSENCE_KLVS`] items.
+fn essence_item_types<R: Read + Seek>(r: &mut R, packs: &[Pack]) -> Option<Vec<u8>> {
+    let file_len = r.seek(SeekFrom::End(0)).ok()?;
+    let mut types: Vec<u8> = Vec::new();
+    let mut items = 0usize;
+    for (i, p) in packs.iter().enumerate() {
+        if !p.has_essence() {
+            continue;
+        }
+        let end = packs.get(i + 1).map_or(file_len, |n| n.at);
+        let mut pos = p
+            .end
+            .checked_add(p.header_byte_count)?
+            .checked_add(p.index_byte_count)?;
+        while klv_fits(pos, end) {
+            items += 1;
+            if items > MAX_ESSENCE_KLVS {
+                return None;
+            }
+            r.seek(SeekFrom::Start(pos)).ok()?;
+            let mut key = [0u8; 16];
+            r.read_exact(&mut key).ok()?;
+            let (len, len_size) = read_ber(r)?;
+            // The Random Index Pack after the footer is not essence.
+            if key[..4] == [0x06, 0x0e, 0x2b, 0x34]
+                && key[8..14] == [0x0d, 0x01, 0x02, 0x01, 0x01, 0x11]
+            {
+                break;
+            }
+            if key[..5] == [0x06, 0x0e, 0x2b, 0x34, 0x01] && key[8..12] == [0x0d, 0x01, 0x03, 0x01]
+            {
+                let t = match key[12] {
+                    0x05 | 0x15 => Some(0x05),
+                    0x06 | 0x16 => Some(0x06),
+                    0x07 | 0x17 => Some(0x07),
+                    0x18 => Some(0x08),
+                    _ => None,
+                };
+                if let Some(t) = t.filter(|t| !types.contains(t)) {
+                    types.push(t);
+                }
+            }
+            let next = pos.checked_add(16 + len_size)?.checked_add(len)?;
+            if next > end {
+                return None;
+            }
+            pos = next;
+        }
+    }
+    types.sort_unstable();
+    Some(types)
+}
+
+/// The edit units the index tables of the Track File `r` reads index, and
+/// the index edit rate, where the essence gives them without being decoded:
+/// frame-wrapped essence with index entries (Index Start Position plus the
+/// entries, the highest over the segments) and clip-wrapped uncompressed
+/// PCM audio with a constant EditUnitByteCount (the length of its essence
+/// element divided by it). `None` for other essence, when the segments
+/// disagree on the edit rate, or when the partitions or index tables cannot
+/// be read.
+pub fn indexed_edit_units<R: Read + Seek>(r: &mut R) -> Option<(i64, (i64, i64))> {
+    let l = read_layout(r)?;
+    let labels = &l.packs.first()?.essence_containers;
+    let mut rates: Vec<(i64, i64)> = l.segments.iter().filter_map(|s| s.rate).collect();
+    rates.sort_unstable();
+    rates.dedup();
+    let [rate] = rates[..] else {
+        return None;
+    };
+    let vbr = l.segments.iter().any(|s| !s.offsets.is_empty());
+    let cbr: Vec<u32> = l
+        .segments
+        .iter()
+        .map(|s| s.edit_unit_byte_count)
+        .filter(|n| *n > 0)
+        .collect();
+    // The timed text mapping (0213) gives no wrapping in byte 15, and its
+    // one clip-wrapped document is indexed as one edit unit.
+    let timed_text = labels
+        .iter()
+        .any(|u| u[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x13]);
+    if frame_wrapped(labels) && !timed_text && vbr && cbr.is_empty() {
+        let n = l
+            .segments
+            .iter()
+            .map(|s| s.start.saturating_add(s.offsets.len() as i64))
+            .max()?;
+        return Some((n, rate));
+    }
+    if clip_wrapped(labels) && pcm_audio(labels) && !vbr && !cbr.is_empty() {
+        let eubc = u64::from(cbr[0]);
+        if cbr.iter().any(|n| u64::from(*n) != eubc) {
+            return None;
+        }
+        let file_len = r.seek(SeekFrom::End(0)).ok()?;
+        let mut lengths = Vec::new();
+        for (i, p) in l.packs.iter().enumerate().filter(|(_, p)| p.has_essence()) {
+            let end = l.packs.get(i + 1).map_or(file_len, |n| n.at);
+            let mut pos = p
+                .end
+                .checked_add(p.header_byte_count)?
+                .checked_add(p.index_byte_count)?;
+            for _ in 0..16 {
+                if !klv_fits(pos, end) {
+                    break;
+                }
+                r.seek(SeekFrom::Start(pos)).ok()?;
+                let mut key = [0u8; 16];
+                r.read_exact(&mut key).ok()?;
+                let (len, len_size) = read_ber(r)?;
+                if key[..5] == [0x06, 0x0e, 0x2b, 0x34, 0x01]
+                    && key[8..12] == [0x0d, 0x01, 0x03, 0x01]
+                {
+                    lengths.push(len);
+                    break;
+                }
+                pos = pos.checked_add(16 + len_size)?.checked_add(len)?;
+            }
+        }
+        let [len] = lengths[..] else {
+            return None;
+        };
+        return len
+            .is_multiple_of(eubc)
+            .then(|| i64::try_from(len / eubc).ok())
+            .flatten()
+            .map(|n| (n, rate));
+    }
+    None
+}
+
 /// Apply the partition and index table rules of ST 2067-5 `ed` (§5.1.1
 /// items 7 and 9, §5.1.5, §5.1.6, §5.1.8, §5.2.3) to the Track File `r`
 /// reads. Nothing is reported when the partitions or index tables cannot be
@@ -845,11 +981,13 @@ pub fn check_essence_component<R: Read + Seek>(
     }
 
     // §5.1.6: distributed index tables.
+    let mut not_distributed = false;
     if frame_wrapped(&labels) && vbr && !cbr && essence.len() > 1 {
         let mut holders: Vec<u64> = l.segments.iter().map(|s| s.partition).collect();
         holders.sort_unstable();
         holders.dedup();
         if holders.len() == 1 {
+            not_distributed = true;
             add(
                 &st2067_5::IndexTablesNotDistributed,
                 "The index tables of this frame-wrapped track file are all in one partition.",
@@ -857,6 +995,97 @@ pub fn check_essence_component<R: Read + Seek>(
                     "{} essence partitions, all indexed from the partition at byte {}",
                     essence.len(),
                     holders[0] - l.header_at
+                ),
+            );
+        }
+    }
+
+    // §5.1.6 Table 4 (index_strategy_frame, index_strategy_clip): the index
+    // partition leads or follows the essence partition it indexes. Generic
+    // Stream partitions are passed over. When all index tables are in one
+    // partition (IndexTablesNotDistributed), that finding names the cause.
+    if !not_distributed {
+        let others: Vec<&Pack> = l.packs.iter().filter(|p| p.status != 0x11).collect();
+        let mut placed: Vec<(u32, i64, i64)> = Vec::new();
+        let mut misplaced: Vec<(&IndexSegment, u64)> = Vec::new();
+        for s in &l.segments {
+            let first = match s.offsets.first() {
+                Some(o) => *o,
+                None if s.edit_unit_byte_count > 0 => {
+                    (s.start.max(0) as u64).saturating_mul(u64::from(s.edit_unit_byte_count))
+                }
+                None => continue,
+            };
+            let Some(j) = essence.iter().rposition(|p| p.body_offset <= first) else {
+                continue;
+            };
+            let indexed = essence[j].at;
+            if s.partition == indexed {
+                // In the essence partition itself: PartitionMixedContent.
+                placed.push((s.index_sid, s.start, s.duration));
+                continue;
+            }
+            let Some(k) = others.iter().position(|p| p.at == indexed) else {
+                continue;
+            };
+            let next = others.get(k + 1).map(|p| p.at);
+            let previous = k.checked_sub(1).and_then(|i| others.get(i)).map(|p| p.at);
+            if next == Some(s.partition) || previous == Some(s.partition) {
+                placed.push((s.index_sid, s.start, s.duration));
+            } else {
+                misplaced.push((s, indexed));
+            }
+        }
+        let apart: Vec<String> = misplaced
+            .into_iter()
+            .filter(|(s, _)| !placed.contains(&(s.index_sid, s.start, s.duration)))
+            .map(|(s, indexed)| {
+                format!(
+                    "edit units from {} are indexed in the partition at byte {}, neither just \
+                     before nor just after the essence partition at byte {}",
+                    s.start,
+                    s.partition.saturating_sub(l.header_at),
+                    indexed.saturating_sub(l.header_at)
+                )
+            })
+            .collect();
+        if !apart.is_empty() {
+            let n = apart.len();
+            add(
+                &st2067_5::IndexPartitionNotAdjacent,
+                "An index table of this track file is not next to the essence it indexes.",
+                format!(
+                    "{}{}",
+                    apart[..n.min(5)].join("; "),
+                    if n > 5 {
+                        format!(" (and {} more)", n - 5)
+                    } else {
+                        String::new()
+                    }
+                ),
+            );
+        }
+    }
+
+    // §5.1.3: one type of essence element.
+    if let Some(types) = essence_item_types(r, &l.packs) {
+        if types.len() > 1 {
+            add(
+                &st2067_5::EssenceElementTypesMixed,
+                "This track file holds essence elements of more than one type.",
+                format!(
+                    "the essence partitions hold {} elements; §5.1.3 allows one type of essence \
+                     element",
+                    types
+                        .iter()
+                        .map(|t| match t {
+                            0x05 => "picture",
+                            0x06 => "sound",
+                            0x07 => "data",
+                            _ => "compound",
+                        })
+                        .collect::<Vec<_>>()
+                        .join(", ")
                 ),
             );
         }
@@ -1698,11 +1927,107 @@ mod tests {
         );
     }
 
+    /// §5.1.6 Table 4: the index partition leads or follows the essence
+    /// partition it indexes.
+    #[test]
+    fn st2067_5_index_partitions_lead_or_follow() {
+        // Leading index partitions pass.
+        let mut parts = vec![part(0x02, 0, 0, vec![], vec![])];
+        let mut start = 0usize;
+        for n in [1440usize, 1440, 240] {
+            let offsets: Vec<u64> = (start..start + n).map(|i| i as u64 * FRAME).collect();
+            parts.push(part(0x03, 0, 0, segment(start as i64, &offsets), vec![]));
+            parts.push(part(0x03, 1, start as u64 * FRAME, vec![], frames(n)));
+            start += n;
+        }
+        parts.push(part(0x04, 0, 0, vec![], vec![]));
+        assert_eq!(ec_codes(file(&parts)), Vec::<String>::new());
+        // The index of the first essence partition moved to the footer.
+        let mut parts = frame_layout(&[1440, 1440, 240]);
+        let moved = std::mem::take(&mut parts[2].index);
+        parts.last_mut().unwrap().index = moved;
+        assert_eq!(
+            ec_codes(file(&parts)),
+            ["ST2067-5:2020:5.1.6/IndexPartitionNotAdjacent"]
+        );
+        // A copy in the footer of a segment that is also in place is not
+        // reported.
+        let mut parts = frame_layout(&[1440, 1440, 240]);
+        let copy = parts[2].index.clone();
+        parts.last_mut().unwrap().index = copy;
+        assert_eq!(ec_codes(file(&parts)), Vec::<String>::new());
+    }
+
+    /// §5.1.3: one type of essence element in the essence container.
+    #[test]
+    fn st2067_5_mixed_element_types_are_reported() {
+        const SOUND: [u8; 16] = [
+            0x06, 0x0e, 0x2b, 0x34, 0x01, 0x02, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x16, 0x01,
+            0x01, 0x01,
+        ];
+        let mut parts = frame_layout(&[24]);
+        let mut essence = frames(23);
+        klv(&mut essence, &SOUND, &[0]);
+        parts[1].essence = essence;
+        assert_eq!(
+            ec_codes(file(&parts)),
+            ["ST2067-5:2020:5.1.3/EssenceElementTypesMixed"]
+        );
+    }
+
+    /// The edit units the index tables give, for the §5.3 duration check.
+    #[test]
+    fn indexed_edit_units_of_frame_and_clip_wrapped_essence() {
+        let bytes = file(&frame_layout(&[1440, 240]));
+        assert_eq!(
+            indexed_edit_units(&mut Cursor::new(bytes)),
+            Some((1680, (24, 1)))
+        );
+        let mut cbr = Vec::new();
+        {
+            let mut v = Vec::new();
+            let mut item = |tag: u16, data: &[u8]| {
+                v.extend_from_slice(&tag.to_be_bytes());
+                v.extend_from_slice(&(data.len() as u16).to_be_bytes());
+                v.extend_from_slice(data);
+            };
+            item(0x3f0b, &[0, 0, 0xbb, 0x80, 0, 0, 0, 1]);
+            item(0x3f0c, &0i64.to_be_bytes());
+            item(0x3f0d, &0i64.to_be_bytes());
+            item(0x3f05, &6u32.to_be_bytes());
+            item(0x3f06, &1u32.to_be_bytes());
+            klv(&mut cbr, &INDEX_KEY, &v);
+        }
+        let clip = |len: usize| {
+            let mut essence = Vec::new();
+            klv(&mut essence, &ESSENCE_KEY, &vec![0; len]);
+            file_with(
+                &[
+                    part(0x02, 0, 0, vec![], vec![]),
+                    part(0x03, 1, 0, vec![], essence),
+                    part(0x03, 0, 0, cbr.clone(), vec![]),
+                    part(0x04, 0, 0, vec![], vec![]),
+                ],
+                WAV_CLIP,
+            )
+        };
+        assert_eq!(
+            indexed_edit_units(&mut Cursor::new(clip(48))),
+            Some((8, (48000, 1)))
+        );
+        // Not a whole number of edit units: not compared.
+        assert_eq!(indexed_edit_units(&mut Cursor::new(clip(47))), None);
+    }
+
     #[test]
     fn st2067_5_real_track_files() {
         let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/mxf");
         for name in ["audio1.mxf", "video1.mxf", "video2.mxf"] {
             let bytes = std::fs::read(dir.join(name)).unwrap();
+            assert!(
+                indexed_edit_units(&mut Cursor::new(bytes.clone())).is_some(),
+                "{name}"
+            );
             assert_eq!(ec_codes(bytes), Vec::<String>::new(), "{name}");
         }
     }

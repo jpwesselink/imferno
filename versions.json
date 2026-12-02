@@ -97,6 +97,10 @@
     {
       "label": "#145 feat/xmldsig-verify",
       "path": "/pr-145/"
+    },
+    {
+      "label": "#148 docs/samples-guide-dropzone",
+      "path": "/pr-148/"
     }
   ],
   "latest": "/v3.0.1/"

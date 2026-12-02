@@ -89,6 +89,10 @@
     {
       "label": "#143 feat/st2067-2-coverage",
       "path": "/pr-143/"
+    },
+    {
+      "label": "#144 feat/coverage-round-2",
+      "path": "/pr-144/"
     }
   ],
   "latest": "/v3.0.1/"

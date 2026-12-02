@@ -215,21 +215,35 @@ pub(super) fn validate(
     spec_ed: St2067_2Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
-    // §4.3: XML documents are UTF-8.
-    if let Some(enc) = cpl
-        .source_xml
-        .as_deref()
-        .and_then(crate::assetmap::declared_xml_encoding)
-        .filter(|e| !e.eq_ignore_ascii_case("UTF-8"))
-    {
+    // §4.3: XML documents are UTF-8: the bytes (when the CPL was read
+    // from disk) and the encoding its XML declaration names.
+    let found = if cpl.utf16 {
+        Some((
+            "The CPL is not encoded in UTF-8.",
+            "It is encoded in UTF-16".to_string(),
+        ))
+    } else if cpl.not_utf8 {
+        Some((
+            "The CPL is not encoded in UTF-8.",
+            "It holds bytes that are not UTF-8 text".to_string(),
+        ))
+    } else {
+        cpl.source_xml
+            .as_deref()
+            .and_then(crate::assetmap::declared_xml_encoding)
+            .filter(|e| !e.eq_ignore_ascii_case("UTF-8"))
+            .map(|enc| {
+                (
+                    "The CPL is not declared as UTF-8.",
+                    format!("XML declaration encoding=\"{enc}\""),
+                )
+            })
+    };
+    if let Some((message, detail)) = found {
         issues.push(
-            ValidationIssue::from_rule(
-                &st2067_2::XmlDocumentNotUtf8,
-                spec_ed,
-                "The CPL is not declared as UTF-8.",
-            )
-            .with_detail(format!("XML declaration encoding=\"{enc}\""))
-            .with_location(Location::new().with_cpl(cpl.id)),
+            ValidationIssue::from_rule(&st2067_2::XmlDocumentNotUtf8, spec_ed, message)
+                .with_detail(detail)
+                .with_location(Location::new().with_cpl(cpl.id)),
         );
     }
     validate_wave_descriptor_items(cpl, spec_ed, issues);
@@ -239,6 +253,7 @@ pub(super) fn validate(
         return;
     };
     validate_timed_text_resource_types(cpl, &seqs, spec_ed, issues);
+    validate_ancillary_resource_types(cpl, &seqs, spec_ed, issues);
     validate_cdp_tracks(cpl, &seqs, spec_ed, issues);
     validate_stereo_resources(cpl, &seqs, spec_ed, issues);
 }
@@ -396,6 +411,104 @@ fn validate_marker_track_count(
             .with_detail(format!("MarkerSequence TrackIds: {}", tracks.join(", ")))
             .with_location(Location::new().with_cpl(cpl.id)),
         );
+    }
+}
+
+/// Whether `name` is an AncillaryDataSequence (Table 16) or, from 2016, a
+/// CDPSequence (Table 17); `Some(true)` for a CDPSequence.
+fn ancillary_sequence(name: &str, spec_ed: St2067_2Edition) -> Option<bool> {
+    match name {
+        "AncillaryDataSequence" => Some(false),
+        "CDPSequence" if spec_ed != St2067_2Edition::V2013 => Some(true),
+        _ => None,
+    }
+}
+
+/// The Track Files the AncillaryDataSequence (`false`) and CDPSequence
+/// (`true`) Resources of `cpl` reference, as lower-case UUIDs without the
+/// `urn:uuid:` prefix, for the §6.3.4 and §6.3.5 checks of the Track
+/// Files. Read from the source XML; empty without it.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) fn ancillary_track_files(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_2Edition,
+) -> Vec<(String, bool)> {
+    let Some(seqs) = cpl.source_xml.as_deref().and_then(raw_sequences) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for seq in seqs.iter().filter(|s| is_core_ns(s.namespace.as_deref())) {
+        let Some(cdp) = ancillary_sequence(&seq.name, spec_ed) else {
+            continue;
+        };
+        for r in &seq.resources {
+            if let Some(id) = r.fields.get("TrackFileId") {
+                let id = id.trim().to_ascii_lowercase();
+                let id = id.strip_prefix("urn:uuid:").unwrap_or(&id).to_string();
+                if !out.contains(&(id.clone(), cdp)) {
+                    out.push((id, cdp));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// §6.3.4, and 2016, 2020 §6.3.5: the Resources of AncillaryDataSequence
+/// and CDPSequence elements are of TrackFileResourceType. A type of the
+/// CPL namespace other than TrackFileResourceType is reported; a type of
+/// another namespace may derive from it. The Track Files they reference
+/// are checked when they are read (`mxf::ancillary`).
+fn validate_ancillary_resource_types(
+    cpl: &CompositionPlaylist,
+    seqs: &[RawSequence],
+    spec_ed: St2067_2Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let cpl_ns = cpl.namespace.to_string();
+    for seq in seqs.iter().filter(|s| is_core_ns(s.namespace.as_deref())) {
+        let Some(cdp) = ancillary_sequence(&seq.name, spec_ed) else {
+            continue;
+        };
+        let (rule, what) = if cdp {
+            (
+                &st2067_2::CDPResourceNotAncillaryTrackFile,
+                "caption data (CDP)",
+            )
+        } else {
+            (
+                &st2067_2::AncillaryResourceNotAncillaryTrackFile,
+                "ancillary data",
+            )
+        };
+        for (idx, r) in seq.resources.iter().enumerate() {
+            let Some((ns, local)) = &r.xsi_type else {
+                continue;
+            };
+            if *ns == cpl_ns && local != "TrackFileResourceType" {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        rule,
+                        spec_ed,
+                        format!(
+                            "An {what} Resource in segment {} does not reference a track file.",
+                            seq.segment + 1
+                        ),
+                    )
+                    .with_detail(format!(
+                        "{} Resource {} is a {local}, not a TrackFileResourceType",
+                        seq.name,
+                        idx + 1
+                    ))
+                    .with_location(
+                        Location::new()
+                            .with_cpl(cpl.id)
+                            .with_segment(seq.segment)
+                            .with_resource(idx),
+                    ),
+                );
+            }
+        }
     }
 }
 

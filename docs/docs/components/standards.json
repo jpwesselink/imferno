@@ -1,15 +1,15 @@
 [
   {
-    "coverage": "68 / 130",
-    "coverageTitle": "68 of 130 requirements of the 2020 edition checked",
+    "coverage": "78 / 122",
+    "coverageTitle": "2020 edition: 78 of 122 checkable requirements checked · 11 not machine-checkable",
     "doc": "ST 2067-2",
     "editions": "2013, 2016, 2020",
     "status": "Partial",
     "title": "Interoperable Master Format — Core Constraints"
   },
   {
-    "coverage": "37 / 71",
-    "coverageTitle": "37 of 71 requirements of the 2020 edition checked",
+    "coverage": "37 / 49",
+    "coverageTitle": "2020 edition: 37 of 49 checkable requirements checked · 22 not machine-checkable",
     "doc": "ST 2067-3",
     "editions": "2013, 2016, 2020",
     "status": "Partial",
@@ -95,15 +95,15 @@
   },
   {
     "coverage": "18 / 21",
-    "coverageTitle": "18 of 21 requirements of the 2014 edition checked",
+    "coverageTitle": "2014 edition: 18 of 21 checkable requirements checked",
     "doc": "ST 429-9",
     "editions": "2014",
     "status": "Partial",
     "title": "D-Cinema Packaging — Asset Mapping and File Segmentation"
   },
   {
-    "coverage": "21 / 30",
-    "coverageTitle": "21 of 30 requirements of the 2007 edition checked",
+    "coverage": "21 / 26",
+    "coverageTitle": "2007 edition: 21 of 26 checkable requirements checked · 4 not machine-checkable",
     "doc": "ST 429-8",
     "editions": "2007",
     "status": "Partial",

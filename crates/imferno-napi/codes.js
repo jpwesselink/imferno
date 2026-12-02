@@ -151,6 +151,9 @@ const codes = {
     MainMarkerVirtualTrackCount: "ST2067-2/MainMarkerVirtualTrackCount",
     CDPParentTrackIdNotTimedText: "ST2067-2/CDPParentTrackIdNotTimedText",
     CDPVirtualTrackCount: "ST2067-2/CDPVirtualTrackCount",
+    AncillaryDataContainerLabel: "ST2067-2/AncillaryDataContainerLabel",
+    AncillaryResourceNotAncillaryTrackFile: "ST2067-2/AncillaryResourceNotAncillaryTrackFile",
+    CDPResourceNotAncillaryTrackFile: "ST2067-2/CDPResourceNotAncillaryTrackFile",
     TimedTextResourceNotTrackFile: "ST2067-2/TimedTextResourceNotTrackFile",
     StereoResourceTiming: "ST2067-2/StereoResourceTiming",
     StereoEyesSameTrackFile: "ST2067-2/StereoEyesSameTrackFile",
@@ -223,6 +226,8 @@ const codes = {
     OperationalPatternQualifier: "ST2067-5/OperationalPatternQualifier",
     KagSizeNotOne: "ST2067-5/KagSizeNotOne",
     EssenceContainerLabelNotSingle: "ST2067-5/EssenceContainerLabelNotSingle",
+    RandomIndexPackMissing: "ST2067-5/RandomIndexPackMissing",
+    NotClosedComplete: "ST2067-5/NotClosedComplete",
   },
   ST2067_9: {
     MalformedXml: "ST2067-9/MalformedXml",

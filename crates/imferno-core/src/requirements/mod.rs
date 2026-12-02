@@ -26,11 +26,19 @@
 //!
 //! Each requirement is [`Coverage::Checked`] by named rules,
 //! [`Coverage::Xsd`] (the schema imferno validates against enforces it),
-//! [`Coverage::NotChecked`] (with a reason; a partial check is not
-//! counted as checked) or [`Coverage::NotApplicable`] (a requirement on
-//! readers, processes or other specifications, or a definition: nothing in
-//! a file to check). The summaries are imferno's own words, not the text
-//! of the standard.
+//! [`Coverage::NotChecked`] (software could check it from the files, but
+//! imferno does not yet; a partial check is not counted as checked),
+//! [`Coverage::NotMachineCheckable`] (no validator can check it from the
+//! delivered files: the meaning of free text, intent, how an identifier
+//! was generated, keys that are not in the package, the delivery channel)
+//! or [`Coverage::NotApplicable`] (a requirement on readers, processes or
+//! other specifications, or a definition: nothing in a file to check). The
+//! summaries are imferno's own words, not the text of the standard.
+//!
+//! A requirement that says something conforms to other clauses ("an
+//! Image Track File conforms to 5.1 and 5.2") names them in [`Req::of`];
+//! its status is derived from theirs (see [`requirements`]), never set by
+//! hand.
 
 pub mod st2067_2;
 pub mod st2067_3;
@@ -77,8 +85,12 @@ pub enum Coverage {
     Checked,
     /// Enforced by the XML schema imferno validates the document against.
     Xsd,
-    /// Not checked, or only in part; the reason says what is missing.
+    /// Not checked, or only in part, though software could check it from
+    /// the files; the reason says what is missing.
     NotChecked(&'static str),
+    /// No validator can check it from the delivered files (or the part not
+    /// checked is of that kind); the reason says why.
+    NotMachineCheckable(&'static str),
     /// Nothing in the files to check; the reason says why.
     NotApplicable(&'static str),
 }
@@ -90,6 +102,7 @@ impl Coverage {
             Self::Checked => "Checked",
             Self::Xsd => "Schema",
             Self::NotChecked(_) => "Not checked",
+            Self::NotMachineCheckable(_) => "Not machine-checkable",
             Self::NotApplicable(_) => "Not applicable",
         }
     }
@@ -97,14 +110,14 @@ impl Coverage {
     /// The reason, for the not-checked and not-applicable kinds.
     pub fn reason(self) -> Option<&'static str> {
         match self {
-            Self::NotChecked(r) | Self::NotApplicable(r) => Some(r),
+            Self::NotChecked(r) | Self::NotMachineCheckable(r) | Self::NotApplicable(r) => Some(r),
             _ => None,
         }
     }
 }
 
 /// One requirement of one edition.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Req {
     /// Clause in this edition (`5.3.4.2`, `J`).
     pub clause: &'static str,
@@ -119,6 +132,12 @@ pub struct Req {
     /// Rules that check it (all of it when `Checked`, a part otherwise).
     /// `Name` for a rule of the same spec, `SPEC/Name` for another.
     pub rules: &'static [&'static str],
+    /// For a requirement that says something conforms to other clauses:
+    /// those clauses (each with its subclauses). Its status is derived.
+    pub of: &'static [&'static str],
+    /// For a derived status: the clauses of the named requirements that
+    /// are not checked, in clause order.
+    pub open: Vec<&'static str>,
 }
 
 /// A requirement as written in the per-spec tables: the clause in each
@@ -131,6 +150,17 @@ pub(crate) struct Entry {
     pub(crate) summary: &'static str,
     pub(crate) status: Coverage,
     pub(crate) rules: &'static [&'static str],
+    pub(crate) of: &'static [&'static str],
+}
+
+impl Entry {
+    /// The requirement also says what it covers conforms to the clauses
+    /// `of`: its status becomes the derived one (see [`requirements`]).
+    /// Its own status covers what it adds to them (for example that a
+    /// Resource references a Track File of that kind).
+    pub(crate) const fn of(self, of: &'static [&'static str]) -> Entry {
+        Entry { of, ..self }
+    }
 }
 
 /// Checked by `rules`.
@@ -146,6 +176,7 @@ pub(crate) const fn c(
         summary,
         status: Coverage::Checked,
         rules,
+        of: &[],
     }
 }
 
@@ -161,6 +192,7 @@ pub(crate) const fn x(
         summary,
         status: Coverage::Xsd,
         rules: &[],
+        of: &[],
     }
 }
 
@@ -177,6 +209,7 @@ pub(crate) const fn nc(
         summary,
         status: Coverage::NotChecked(reason),
         rules: &[],
+        of: &[],
     }
 }
 
@@ -194,6 +227,61 @@ pub(crate) const fn part(
         summary,
         status: Coverage::NotChecked(reason),
         rules,
+        of: &[],
+    }
+}
+
+/// Only says something conforms to the clauses `of`; the status is
+/// derived from theirs.
+pub(crate) const fn sum(
+    at: &'static [&'static str],
+    strength: ReqStrength,
+    summary: &'static str,
+    of: &'static [&'static str],
+) -> Entry {
+    Entry {
+        at,
+        strength,
+        summary,
+        status: Coverage::Checked,
+        rules: &[],
+        of,
+    }
+}
+
+/// No validator can check it from the delivered files.
+pub(crate) const fn nm(
+    at: &'static [&'static str],
+    strength: ReqStrength,
+    summary: &'static str,
+    reason: &'static str,
+) -> Entry {
+    Entry {
+        at,
+        strength,
+        summary,
+        status: Coverage::NotMachineCheckable(reason),
+        rules: &[],
+        of: &[],
+    }
+}
+
+/// Checked in part by `rules`; no validator can check the rest from the
+/// delivered files.
+pub(crate) const fn nm_part(
+    at: &'static [&'static str],
+    strength: ReqStrength,
+    summary: &'static str,
+    reason: &'static str,
+    rules: &'static [&'static str],
+) -> Entry {
+    Entry {
+        at,
+        strength,
+        summary,
+        status: Coverage::NotMachineCheckable(reason),
+        rules,
+        of: &[],
     }
 }
 
@@ -210,6 +298,7 @@ pub(crate) const fn na(
         summary,
         status: Coverage::NotApplicable(reason),
         rules: &[],
+        of: &[],
     }
 }
 
@@ -233,7 +322,14 @@ pub(crate) const ESSENCE: &str =
 /// Signatures.
 pub(crate) const SIGNATURE: &str = "digital signatures and certificates are not verified";
 /// Free text.
-pub(crate) const FREE_TEXT: &str = "meaning of free text can't be verified";
+pub(crate) const FREE_TEXT: &str =
+    "says what free text means or describes; no software can verify that from the files";
+/// Derived: some named requirements are not checked.
+pub(crate) const DERIVED_OPEN: &str =
+    "derived from the clauses it names: not all of their requirements are checked";
+/// Derived: what is open of the named requirements cannot be checked by
+/// software.
+pub(crate) const DERIVED_NMC: &str = "derived from the clauses it names: those of their requirements that are not checked cannot be checked by software";
 /// Signature verification.
 pub(crate) const VERIFY: &str = "signature verification not implemented yet";
 
@@ -304,6 +400,8 @@ pub fn requirements(spec: Spec, edition: &str) -> Option<Vec<Req>> {
                 summary: e.summary,
                 status: e.status,
                 rules: e.rules,
+                of: e.of,
+                open: Vec::new(),
             })
         })
         .collect();
@@ -315,7 +413,65 @@ pub fn requirements(spec: Spec, edition: &str) -> Option<Vec<Req>> {
         prev = r.clause;
         r.n = n;
     }
+    derive(&mut out);
     Some(out)
+}
+
+/// Whether `clause` is `parent` or one of its subclauses.
+pub fn within(clause: &str, parent: &str) -> bool {
+    clause == parent
+        || clause
+            .strip_prefix(parent)
+            .is_some_and(|rest| rest.starts_with('.'))
+}
+
+/// The requirements a requirement with [`Req::of`] names: those of the
+/// clauses it names, except other such requirements and the
+/// not-applicable ones.
+pub fn named<'a>(reqs: &'a [Req], r: &Req) -> Vec<&'a Req> {
+    reqs.iter()
+        .filter(|q| q.of.is_empty() && r.of.iter().any(|p| within(q.clause, p)))
+        .filter(|q| !matches!(q.status, Coverage::NotApplicable(_)))
+        .collect()
+}
+
+/// Derive the status of the requirements that name other clauses: checked
+/// when their own part is checked (or by the schema) and every requirement
+/// they name is; not checked when their own part or a named requirement is
+/// not checked; otherwise not machine-checkable. Each requirement still
+/// counts once.
+fn derive(reqs: &mut [Req]) {
+    let derived: Vec<(usize, Coverage, Vec<&'static str>)> = reqs
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| !r.of.is_empty())
+        .map(|(i, r)| {
+            let mut open: Vec<&'static str> = Vec::new();
+            let mut any_nc = false;
+            for q in named(reqs, r) {
+                match q.status {
+                    Coverage::NotChecked(_) => any_nc = true,
+                    Coverage::NotMachineCheckable(_) => {}
+                    _ => continue,
+                }
+                if !open.contains(&q.clause) {
+                    open.push(q.clause);
+                }
+            }
+            let status = match r.status {
+                own @ (Coverage::NotChecked(_) | Coverage::NotApplicable(_)) => own,
+                _ if any_nc => Coverage::NotChecked(DERIVED_OPEN),
+                own @ Coverage::NotMachineCheckable(_) => own,
+                _ if !open.is_empty() => Coverage::NotMachineCheckable(DERIVED_NMC),
+                own => own,
+            };
+            (i, status, open)
+        })
+        .collect();
+    for (i, status, open) in derived {
+        reqs[i].status = status;
+        reqs[i].open = open;
+    }
 }
 
 /// Counts of one edition's requirements.
@@ -325,8 +481,10 @@ pub struct Counts {
     pub checked: usize,
     /// Enforced by the schema.
     pub xsd: usize,
-    /// Not checked.
+    /// Not checked, though software could check them.
     pub not_checked: usize,
+    /// Not machine-checkable.
+    pub not_machine_checkable: usize,
     /// Not applicable.
     pub not_applicable: usize,
 }
@@ -340,6 +498,7 @@ impl Counts {
                 Coverage::Checked => c.checked += 1,
                 Coverage::Xsd => c.xsd += 1,
                 Coverage::NotChecked(_) => c.not_checked += 1,
+                Coverage::NotMachineCheckable(_) => c.not_machine_checkable += 1,
                 Coverage::NotApplicable(_) => c.not_applicable += 1,
             }
         }
@@ -361,9 +520,15 @@ impl Counts {
         self.checked + self.xsd
     }
 
+    /// Those software could check from the files: checked, by the schema
+    /// or not checked yet.
+    pub fn checkable(&self) -> usize {
+        self.checked + self.xsd + self.not_checked
+    }
+
     /// Everything except the not-applicable ones.
     pub fn applicable(&self) -> usize {
-        self.checked + self.xsd + self.not_checked
+        self.checkable() + self.not_machine_checkable
     }
 
     /// All of them.

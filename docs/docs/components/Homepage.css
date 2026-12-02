@@ -199,6 +199,13 @@ html:not(.rp-dark) .homepage {
 }
 .homepage .std-table tr:last-child td { border-bottom: none; }
 .homepage .std-table .nowrap { white-space: nowrap; }
+.homepage .std-legend {
+  max-width: 640px;
+  margin: -8px auto 20px;
+  font-size: 13px;
+  color: var(--hp-text-muted);
+  text-align: center;
+}
 @media (max-width: 640px) {
   .homepage .std-table { font-size: 13px; }
   .homepage .std-table th,

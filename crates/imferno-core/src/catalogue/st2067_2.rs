@@ -208,18 +208,21 @@ pub static TimedTextEmptyLanguageTag: Rule<E> = Rule {
     ],
 };
 
-/// Language tag does not start with an ASCII letter (RFC 5646 primary subtag).
+/// A tag of the RFC 5646 Language Tag List is not a well-formed RFC 5646
+/// Language-Tag.
 pub static TimedTextMalformedLanguageTag: Rule<E> = Rule {
     name: "TimedTextMalformedLanguageTag",
     category: Category::Subtitle,
-    description: "Language tag does not start with an ASCII letter (RFC 5646 primary subtag).",
-    example: Some("<RFC5646LanguageTag>123-en</RFC5646LanguageTag>  <!-- primary subtag must start with a letter -->"),
+    description: "The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags (as specified in IETF RFC 5646) (2013, 2016 Annex I; 2020 Annex H).",
+    example: Some("<RFC5646LanguageTagList>123-en</RFC5646LanguageTagList>  <!-- the primary language subtag is letters -->"),
     editions: &[
-        checked(E::V2013, "5.4.4", Shall),
-        checked(E::V2016, "5.4.4", Shall),
-        checked(E::V2020, "5.4.4", Shall),
+        checked(E::V2013, "I", Shall).interpret(LANGUAGE_TAG, None),
+        checked(E::V2016, "I", Shall).interpret(LANGUAGE_TAG, None),
+        checked(E::V2020, "H", Shall).interpret(LANGUAGE_TAG, None),
     ],
 };
+
+const LANGUAGE_TAG: &str = "The list is split at commas (RFC5646LanguageTagList = Language-Tag *( \",\" Language-Tag )). Each tag of the list in the EssenceDescriptor of the CPL is checked against the Language-Tag syntax of RFC 5646 §2.1 (langtag, privateuse or grandfathered, case-insensitive). Whether its subtags are registered in the IANA Language Subtag Registry is not checked. An empty tag is TimedTextEmptyLanguageTag.";
 
 /// WAVEPCMDescriptor has no AudioSampleRate or SampleRate.
 pub static AudioSampleRate: Rule<E> = Rule {
@@ -1209,6 +1212,54 @@ pub static CDPVirtualTrackCount: Rule<E> = Rule {
     ],
 };
 
+/// An Ancillary Data Track File does not carry the ST 436 essence
+/// container label of its descriptor (§5.5).
+pub static AncillaryDataContainerLabel: Rule<E> = Rule {
+    name: "AncillaryDataContainerLabel",
+    category: Category::Data,
+    description: "An Ancillary Data Track File shall conform to SMPTE ST 436-1 (§5.5).",
+    example: Some("A Track File with an ANC Data Descriptor whose ContainerFormat is the timed text label 060e2b34.0401010a.0d010301.02130101"),
+    editions: &[
+        checked(E::V2013, "5.5", Shall).interpret(ANC_LABEL, None),
+        checked(E::V2016, "5.5", Shall).interpret(ANC_LABEL, None),
+        checked(E::V2020, "5.5", Shall).interpret(ANC_LABEL, None),
+    ],
+};
+
+const ANC_LABEL: &str = "Checked on a Track File whose header metadata carries an ST 436-1 ANC Data Descriptor or VBI Data Descriptor: the descriptor's ContainerFormat is the ST 436 ANC data mapping label (060e2b34.0401010x.0d010301.020e0000) for an ANC Data Descriptor and the VBI data mapping label (…020d0000) for a VBI Data Descriptor, the registry version byte not compared. The ANC packets in the essence are not read.";
+
+/// An AncillaryDataSequence Resource does not reference an Ancillary Data
+/// Track File (§6.3.4).
+pub static AncillaryResourceNotAncillaryTrackFile: Rule<E> = Rule {
+    name: "AncillaryResourceNotAncillaryTrackFile",
+    category: Category::Reference,
+    description: "All AncillaryDataSequence elements shall contain Resource elements of type TrackFileResourceType that reference Track Files that conform to Section 5.5 (§6.3.4).",
+    example: Some("An AncillaryDataSequence Resource whose TrackFileId names an Audio Track File"),
+    editions: &[
+        checked(E::V2013, "6.3.4", Shall).interpret(ANC_REF, None),
+        checked(E::V2016, "6.3.4", Shall).interpret(ANC_REF, None),
+        checked(E::V2020, "6.3.4", Shall).interpret(ANC_REF, None),
+    ],
+};
+
+const ANC_REF: &str = "A Resource without a TrackFileId is not of TrackFileResourceType and is reported from the CPL. A referenced Track File that is in the package and whose header metadata can be read is reported when it carries neither an ANC Data Descriptor nor a VBI Data Descriptor (ST 436-1). Conformance of the Track File to Sections 5.1 and 5.5 is checked by the rules of those clauses.";
+
+/// A CDPSequence Resource does not reference an Ancillary Data Track File
+/// (§6.3.5).
+pub static CDPResourceNotAncillaryTrackFile: Rule<E> = Rule {
+    name: "CDPResourceNotAncillaryTrackFile",
+    category: Category::Reference,
+    description: "All CDPSequence elements shall contain Resource elements of type TrackFileResourceType that reference a CDP Track File that conforms to Section 5.6 (§6.3.5).",
+    example: Some("A CDPSequence Resource whose TrackFileId names a Timed Text Track File"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 has no CDP Virtual Track.", None),
+        checked(E::V2016, "6.3.5", Shall).interpret(CDP_REF, None),
+        checked(E::V2020, "6.3.5", Shall).interpret(CDP_REF, None),
+    ],
+};
+
+const CDP_REF: &str = "A CDP Track File is an Ancillary Data Track File (§5.6). A Resource without a TrackFileId is not of TrackFileResourceType and is reported from the CPL. A referenced Track File that is in the package and whose header metadata can be read is reported when it carries neither an ANC Data Descriptor nor a VBI Data Descriptor (ST 436-1). Whether it carries only CDP packets needs the essence and is not checked.";
+
 /// A Resource of a timed text Virtual Track is not of TrackFileResourceType (§6.3.3).
 pub static TimedTextResourceNotTrackFile: Rule<E> = Rule {
     name: "TimedTextResourceNotTrackFile",
@@ -1371,6 +1422,8 @@ pub static IndexPartitionNotFollowing: Rule<E> = Rule {
     ],
 };
 
+const UTF8_DOCS: &str = "Checked on the CPL, the Packing Lists, the Output Profile Lists, the Sidecar Composition Maps and any other asset a Packing List lists as XML, and on the timed text document of each Timed Text Track File: bytes in UTF-16 or otherwise not UTF-8, and an XML declaration that names another encoding. The bytes are read on a package read from a local folder; of a package given in memory only the declarations are read. The Asset Map is checked under ST 429-9 Annex A.3 (AssetMapNotUtf8).";
+
 /// An XML document of the package is not UTF-8 (§4.3).
 pub static XmlDocumentNotUtf8: Rule<E> = Rule {
     name: "XmlDocumentNotUtf8",
@@ -1378,9 +1431,9 @@ pub static XmlDocumentNotUtf8: Rule<E> = Rule {
     description: "XML documents shall use UTF-8 encoding (§4.3).",
     example: Some("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"),
     editions: &[
-        checked(E::V2013, "4.3", Shall).interpret("Checked on the CPL and the Packing List (the encoding their XML declaration names) and on the timed text document of each Timed Text Track File (bytes that are not UTF-8, or an XML declaration that names another encoding). The OPL and the Sidecar Composition Map are not checked.", None),
-        checked(E::V2016, "4.3", Shall).interpret("Checked on the CPL and the Packing List (the encoding their XML declaration names) and on the timed text document of each Timed Text Track File (bytes that are not UTF-8, or an XML declaration that names another encoding). The OPL and the Sidecar Composition Map are not checked.", None),
-        checked(E::V2020, "4.3", Shall).interpret("Checked on the CPL and the Packing List (the encoding their XML declaration names) and on the timed text document of each Timed Text Track File (bytes that are not UTF-8, or an XML declaration that names another encoding). The OPL and the Sidecar Composition Map are not checked.", None),
+        checked(E::V2013, "4.3", Shall).interpret(UTF8_DOCS, None),
+        checked(E::V2016, "4.3", Shall).interpret(UTF8_DOCS, None),
+        checked(E::V2020, "4.3", Shall).interpret(UTF8_DOCS, None),
     ],
 };
 
@@ -1560,6 +1613,9 @@ pub static ALL: &[&dyn AnyRule] = &[
     &MainMarkerVirtualTrackCount,
     &CDPParentTrackIdNotTimedText,
     &CDPVirtualTrackCount,
+    &AncillaryDataContainerLabel,
+    &AncillaryResourceNotAncillaryTrackFile,
+    &CDPResourceNotAncillaryTrackFile,
     &TimedTextResourceNotTrackFile,
     &StereoResourceTiming,
     &StereoEyesSameTrackFile,

@@ -129,7 +129,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-2/VirtualTrackEditRate` | All resources in a virtual track shall have the same edit rate. | Timing | 6.3✓ error | 6.3✓ error | 6.3✓ error |
 | `ST2067-2/TimedTextSampleRate` | DCTimedTextDescriptor SampleRate is missing. | Subtitle | 5.4.2✓ error | 5.4.2✓ error | 5.4.2✓ error |
 | `ST2067-2/TimedTextEmptyLanguageTag` | Empty language tag in RFC5646LanguageTagList. | Subtitle | 5.4.4✓ error | 5.4.4✓ error | 5.4.4✓ error |
-| `ST2067-2/TimedTextMalformedLanguageTag` | Language tag does not start with an ASCII letter (RFC 5646 primary subtag). | Subtitle | 5.4.4✓ error | 5.4.4✓ error | 5.4.4✓ error |
+| `ST2067-2/TimedTextMalformedLanguageTag` | The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags (as specified in IETF RFC 5646) (2013, 2016 Annex I; 2020 Annex H). | Subtitle | I✓ error | I✓ error | H✓ error |
 | `ST2067-2/AudioSampleRate` | WAVEPCMDescriptor has no AudioSampleRate or SampleRate. | Audio | 5.3.4.1✓ error | 5.3.4.1✓ error | 5.3.4.1✓ error |
 | `ST2067-2/ChannelCount` | WAVEPCMDescriptor ChannelCount is missing. | Audio | 5.3.4.1✓ error | 5.3.4.1✓ error | 5.3.4.1✓ error |
 | `ST2067-2/ChannelCountZero` | WAVEPCMDescriptor ChannelCount is zero. | Audio | 5.3.2.1✓ error | 5.3.2.1✓ error | 5.3.2.1✓ error |
@@ -194,6 +194,9 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-2/MainMarkerVirtualTrackCount` | A Composition shall contain zero or one Main Marker Virtual Track (§6.3.6). | Structure | —✓ | 6.3.6✓ error | 6.3.6✓ error |
 | `ST2067-2/CDPParentTrackIdNotTimedText` | The ParentTrackId shall contain the TrackId of the Data Essence (2016) / Timed Text (2020) Virtual Track associated with the CDP Virtual Track (§6.3.5). | Reference | —✓ | 6.3.5✓ error | 6.3.5✓ error |
 | `ST2067-2/CDPVirtualTrackCount` | For each Data Essence (2016) / Timed Text (2020) Virtual Track that contains HearingImpairedCaptionsSequence elements, a Composition shall contain zero or one CDP Virtual Track (§6.3.5). | Structure | —✓ | 6.3.5✓ error | 6.3.5✓ error |
+| `ST2067-2/AncillaryDataContainerLabel` | An Ancillary Data Track File shall conform to SMPTE ST 436-1 (§5.5). | Data | 5.5✓ error | 5.5✓ error | 5.5✓ error |
+| `ST2067-2/AncillaryResourceNotAncillaryTrackFile` | All AncillaryDataSequence elements shall contain Resource elements of type TrackFileResourceType that reference Track Files that conform to Section 5.5 (§6.3.4). | Reference | 6.3.4✓ error | 6.3.4✓ error | 6.3.4✓ error |
+| `ST2067-2/CDPResourceNotAncillaryTrackFile` | All CDPSequence elements shall contain Resource elements of type TrackFileResourceType that reference a CDP Track File that conforms to Section 5.6 (§6.3.5). | Reference | —✓ | 6.3.5✓ error | 6.3.5✓ error |
 | `ST2067-2/TimedTextResourceNotTrackFile` | Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall be of type TrackFileResourceType (§6.3.3). | Subtitle | 6.3.3✓ error | 6.3.3✓ error | 6.3.3✓ error |
 | `ST2067-2/StereoResourceTiming` | A StereoImageTrackFileResourceType and its LeftEye and RightEye elements shall have the same SourceDuration (2013) / the same SourceDuration and EditRate, with a RepeatCount of 1 on each eye (2016 Annex D, 2020 Annex C). | Timing | D✓ error | D✓ error | C✓ error |
 | `ST2067-2/StereoEyesSameTrackFile` | A StereoImageTrackFileResourceType shall represent stereoscopic content consisting of two Track Files, each of monoscopic essence (2013, 2016 Annex D; 2020 Annex C). | Reference | D✓ error | D✓ error | C✓ error |
@@ -272,6 +275,8 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-5/OperationalPatternQualifier` | Operational Pattern UL byte 15 qualifier bits 1-3 shall be 0 (internal essence, stream file, uni-track). | Container | 5.2.1✓ error | 5.2.1✓ error |
 | `ST2067-5/KagSizeNotOne` | IMF Essence Components shall have a KAG size of 1, unless this requirement conflicts with the underlying essence container specification (§5.2.5). | Container | 5.2.5✓ error | 5.2.5✓ error |
 | `ST2067-5/EssenceContainerLabelNotSingle` | IMF Essence Components shall each specify one essence container label that corresponds to the essence container used in the file (§5.2.2). | Container | 5.2.2✓ error | 5.2.2✓ error |
+| `ST2067-5/RandomIndexPackMissing` | All IMF Essence Components, when closed and complete, shall contain a Random Index Pack (RIP) as per SMPTE ST 377-1 (§5.1.5). | Container | 5.1.5✓ error | 5.1.5✓ error |
+| `ST2067-5/NotClosedComplete` | When the writing operation is finished, the header or footer shall be marked closed and complete (§5.3). | Container | 5.3✓ error | 5.3✓ error |
 
 ## SMPTE ST 2067-9 — Sidecar Composition Map
 

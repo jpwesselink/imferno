@@ -45,7 +45,7 @@ fn rules_named_by_requirements_exist_in_the_edition() {
         for r in &reqs {
             match r.status {
                 Coverage::Checked => assert!(
-                    !r.rules.is_empty(),
+                    !r.rules.is_empty() || !r.of.is_empty(),
                     "{spec}:{ed} §{}: checked by no rule: {}",
                     r.clause,
                     r.summary
@@ -54,7 +54,9 @@ fn rules_named_by_requirements_exist_in_the_edition() {
                     assert!(!reason.is_empty());
                     assert!(r.rules.is_empty(), "{spec}:{ed} §{} names rules", r.clause);
                 }
-                Coverage::NotChecked(reason) => assert!(!reason.is_empty()),
+                Coverage::NotChecked(reason) | Coverage::NotMachineCheckable(reason) => {
+                    assert!(!reason.is_empty())
+                }
                 Coverage::Xsd => {}
             }
             for name in r.rules {
@@ -150,6 +152,81 @@ fn uncounted_rules_exist() {
             );
         }
     }
+}
+
+/// A requirement that names other clauses names some requirements, and
+/// its status follows theirs: checked only when its own part and every
+/// named requirement are covered, never set by hand.
+#[test]
+fn derived_status_follows_the_named_requirements() {
+    for (spec, ed, reqs) in all_editions() {
+        for r in reqs.iter().filter(|r| !r.of.is_empty()) {
+            let parts = named(&reqs, r);
+            assert!(
+                !parts.is_empty(),
+                "{spec}:{ed} §{} names no requirement: {:?}",
+                r.clause,
+                r.of
+            );
+            let covered = |q: &&Req| matches!(q.status, Coverage::Checked | Coverage::Xsd);
+            let all = parts.iter().all(covered);
+            if matches!(r.status, Coverage::Checked) {
+                assert!(all && r.open.is_empty(), "{spec}:{ed} §{}", r.clause);
+            }
+            if !all {
+                assert!(
+                    !matches!(r.status, Coverage::Checked | Coverage::Xsd),
+                    "{spec}:{ed} §{} counted as checked",
+                    r.clause
+                );
+                assert!(!r.open.is_empty(), "{spec}:{ed} §{}", r.clause);
+            }
+            if parts
+                .iter()
+                .any(|q| matches!(q.status, Coverage::NotChecked(_)))
+            {
+                assert!(matches!(r.status, Coverage::NotChecked(_)));
+            }
+        }
+    }
+}
+
+#[test]
+fn derive_marks_a_summary_by_its_parts() {
+    let req = |clause: &'static str, status: Coverage, of: &'static [&'static str]| Req {
+        clause,
+        n: 1,
+        strength: ReqStrength::Shall,
+        summary: clause,
+        status,
+        rules: &[],
+        of,
+        open: Vec::new(),
+    };
+    let summary = || req("1", Coverage::Checked, &["5.1"]);
+    let mut all = vec![
+        summary(),
+        req("5.1.1", Coverage::Checked, &[]),
+        req("5.1.2", Coverage::NotApplicable("x"), &[]),
+        req("5.10", Coverage::NotChecked("x"), &[]),
+    ];
+    derive(&mut all);
+    assert_eq!(all[0].status, Coverage::Checked);
+    let mut nmc = vec![
+        summary(),
+        req("5.1.1", Coverage::NotMachineCheckable("x"), &[]),
+    ];
+    derive(&mut nmc);
+    assert_eq!(nmc[0].status, Coverage::NotMachineCheckable(DERIVED_NMC));
+    assert_eq!(nmc[0].open, ["5.1.1"]);
+    let mut open = vec![
+        summary(),
+        req("5.1.1", Coverage::NotMachineCheckable("x"), &[]),
+        req("5.1.3", Coverage::NotChecked("x"), &[]),
+    ];
+    derive(&mut open);
+    assert_eq!(open[0].status, Coverage::NotChecked(DERIVED_OPEN));
+    assert_eq!(open[0].open, ["5.1.1", "5.1.3"]);
 }
 
 #[test]

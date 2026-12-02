@@ -144,9 +144,13 @@ export default function Homepage() {
       <section className="section">
         <h2 className="section-title">Standards coverage</h2>
         <p className="section-subtitle">
-          What imferno checks, per standard. Where a number is shown, it counts the
-          requirements of the newest edition that are checked; the{' '}
+          What imferno checks, per standard. The{' '}
           <a href={`${base}reference/standards`}>full table</a> says what is and is not checked.
+        </p>
+        <p className="std-legend">
+          A number such as <strong>68 / 112</strong> means: of the 112 requirements of the
+          newest edition that software can check from the files, imferno checks 68. Requirements no software can
+          check (what free text means, intent, the delivery channel) are not in the count.
         </p>
         <div className="table-wrap">
           <table className="std-table">

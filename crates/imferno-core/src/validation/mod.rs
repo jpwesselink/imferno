@@ -36,7 +36,7 @@
 mod app2;
 mod app2e;
 mod app5;
-mod core_cpl;
+pub(crate) mod core_cpl;
 pub(crate) mod edition;
 pub mod iab;
 pub mod isxd;
@@ -2748,7 +2748,7 @@ fn validate_timed_text_extended(
                     ))
                     .with_location(ed_loc.clone()),
                 );
-            } else if !s.chars().next().unwrap_or(' ').is_ascii_alphabetic() {
+            } else if !crate::cpl::validate::is_well_formed_language_tag(s) {
                 issues.push(
                     ValidationIssue::from_rule(
                         &st2067_2::TimedTextMalformedLanguageTag,
@@ -2756,8 +2756,8 @@ fn validate_timed_text_extended(
                         format!("The timed text language tag '{s}' is not a valid language tag."),
                     )
                     .with_detail(format!(
-                        "DCTimedTextDescriptor {}: the RFC 5646 primary subtag starts with an \
-                         ASCII letter",
+                        "DCTimedTextDescriptor {}: '{s}' is not a well-formed RFC 5646 \
+                         Language-Tag",
                         ed.id
                     ))
                     .with_location(ed_loc.clone()),
@@ -9621,6 +9621,47 @@ mod tests {
             "Empty language tag should be warned: {:#?}",
             issues,
         );
+    }
+
+    /// 2020 Annex H: each tag of the list is an RFC 5646 Language-Tag, not
+    /// only a tag that starts with a letter.
+    #[test]
+    fn core_reports_timed_text_language_tag_not_well_formed() {
+        let tagged = |tag: &str| {
+            let mut cpl = minimal_cpl();
+            cpl.essence_descriptor_list = Some(EssenceDescriptorList {
+                essence_descriptors: vec![EssenceDescriptor {
+                    id: uuid(10),
+                    rgba_descriptor: None,
+                    cdci_descriptor: None,
+                    wave_pcm_descriptor: None,
+                    iab_essence_descriptor: None,
+                    dc_timed_text_descriptor: Some(DCTimedTextDescriptor {
+                        instance_id: None,
+                        linked_track_id: None,
+                        sample_rate: Some(EditRate::new(24, 1)),
+                        namespace_uri: Some("http://www.w3.org/ns/ttml".to_string()),
+                        rfc5646_language_tag_list: vec![LanguageTag::new(tag)],
+                    }),
+                    isxd_data_essence_descriptor: None,
+                }],
+            });
+            CoreConstraints2020
+                .validate_cpl(&cpl)
+                .into_iter()
+                .filter(|i| i.code.ends_with("/TimedTextMalformedLanguageTag"))
+                .map(|i| i.code)
+                .collect::<Vec<_>>()
+        };
+        assert!(tagged("en-US").is_empty());
+        assert!(tagged("zh-Hant-TW").is_empty());
+        for bad in ["123-en", "en_US", "e", "en--US", "en-x"] {
+            assert_eq!(
+                tagged(bad),
+                ["ST2067-2:2020:H/TimedTextMalformedLanguageTag"],
+                "{bad}"
+            );
+        }
     }
 
     // ── #43: Digital Signatures notice ───────────────────────────────────

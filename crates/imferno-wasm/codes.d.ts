@@ -151,6 +151,9 @@ export declare const codes: {
     readonly MainMarkerVirtualTrackCount: "ST2067-2/MainMarkerVirtualTrackCount";
     readonly CDPParentTrackIdNotTimedText: "ST2067-2/CDPParentTrackIdNotTimedText";
     readonly CDPVirtualTrackCount: "ST2067-2/CDPVirtualTrackCount";
+    readonly AncillaryDataContainerLabel: "ST2067-2/AncillaryDataContainerLabel";
+    readonly AncillaryResourceNotAncillaryTrackFile: "ST2067-2/AncillaryResourceNotAncillaryTrackFile";
+    readonly CDPResourceNotAncillaryTrackFile: "ST2067-2/CDPResourceNotAncillaryTrackFile";
     readonly TimedTextResourceNotTrackFile: "ST2067-2/TimedTextResourceNotTrackFile";
     readonly StereoResourceTiming: "ST2067-2/StereoResourceTiming";
     readonly StereoEyesSameTrackFile: "ST2067-2/StereoEyesSameTrackFile";
@@ -223,6 +226,8 @@ export declare const codes: {
     readonly OperationalPatternQualifier: "ST2067-5/OperationalPatternQualifier";
     readonly KagSizeNotOne: "ST2067-5/KagSizeNotOne";
     readonly EssenceContainerLabelNotSingle: "ST2067-5/EssenceContainerLabelNotSingle";
+    readonly RandomIndexPackMissing: "ST2067-5/RandomIndexPackMissing";
+    readonly NotClosedComplete: "ST2067-5/NotClosedComplete";
   };
   readonly ST2067_9: {
     readonly MalformedXml: "ST2067-9/MalformedXml";

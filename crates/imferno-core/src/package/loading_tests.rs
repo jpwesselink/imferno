@@ -1839,6 +1839,12 @@ fn cpl_whose_bytes_are_not_utf8_is_read_and_reported() {
         ..Default::default()
     });
     assert!(has(&report, "5.2/CplNotUtf8"), "{:?}", codes(&report));
+    // ST 2067-2 §4.3 on the bytes, not only the declaration.
+    assert!(
+        has(&report, "4.3/XmlDocumentNotUtf8"),
+        "{:?}",
+        codes(&report)
+    );
 }
 
 /// ST 2067-2:2016 and 2020 §7.3.3: "The GroupId element should not be
@@ -1896,6 +1902,78 @@ fn pkl_declared_in_another_encoding_is_reported() {
         .filter(|i| i.is(&st2067_2::XmlDocumentNotUtf8))
         .collect();
     assert_eq!(hits.len(), 1, "{:#?}", all(&report));
+}
+
+/// ST 2067-2 §4.3: the bytes of a Packing List that are not UTF-8.
+#[test]
+fn pkl_with_bytes_that_are_not_utf8_is_reported() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let path = dir.path().join("PKL.xml");
+    let mut bytes = std::fs::read(&path).unwrap();
+    let at = bytes.windows(9).position(|w| w == b"<Creator>").unwrap() + 9;
+    bytes.insert(at, 0xe9);
+    std::fs::write(&path, bytes).unwrap();
+    let report = validate_dir(&dir);
+    let hits: Vec<_> = report
+        .errors
+        .iter()
+        .filter(|i| i.is(&st2067_2::XmlDocumentNotUtf8))
+        .collect();
+    assert_eq!(hits.len(), 1, "{:#?}", all(&report));
+    assert!(
+        hits[0].message.contains("Packing List"),
+        "{}",
+        hits[0].message
+    );
+}
+
+/// ST 2067-2 §4.3 on an Output Profile List: its XML declaration and its
+/// bytes.
+#[test]
+fn opl_not_in_utf8_is_reported() {
+    const OPL_ID: &str = "8cf83c32-4949-4f00-b081-01e12b18932f";
+    let opl = std::fs::read(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-data/OPL/OPL_8cf83c32-4949-4f00-b081-01e12b18932f_simple.xml"),
+    )
+    .unwrap();
+    let declared = [
+        b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n".as_slice(),
+        &opl,
+    ]
+    .concat();
+    let mut latin = opl.clone();
+    let at = latin.windows(11).position(|w| w == b"</OutputPro").unwrap();
+    latin.splice(at..at, b"<!-- \xe9 -->".iter().copied());
+    for (doc, expected) in [(&opl, 0), (&declared, 1), (&latin, 1)] {
+        let dir = package_dir();
+        write(&dir, "opl.xml", doc);
+        write(
+            &dir,
+            "PKL.xml",
+            pkl_xml(
+                PKL_NS_2016,
+                PKL1,
+                &[PklEntry {
+                    id: OPL_ID,
+                    bytes: doc,
+                    mime: "text/xml",
+                    sha256: false,
+                }],
+            ),
+        );
+        write(
+            &dir,
+            "ASSETMAP.xml",
+            assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am(OPL_ID, "opl.xml")]),
+        );
+        let report = validate_dir(&dir);
+        let hits: Vec<_> = all(&report)
+            .into_iter()
+            .filter(|i| i.is(&st2067_2::XmlDocumentNotUtf8))
+            .collect();
+        assert_eq!(hits.len(), expected, "{:#?}", all(&report));
+    }
 }
 
 /// ST 2067-2:2016 and 2020 §7.3.1 Table 19: the Packing List Id of an

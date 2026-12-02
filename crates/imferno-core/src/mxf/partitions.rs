@@ -17,6 +17,7 @@ use std::path::Path;
 
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
 use crate::catalogue::st2067_5::{self, St2067_5Edition};
+use crate::catalogue::st377_1::{self, St377_1Edition};
 use crate::diagnostics::{Location, ValidationIssue};
 
 /// Most partitions read; a 60 s spacing gives a few hundred for a
@@ -36,12 +37,16 @@ struct Pack {
     status: u8,
     /// Absolute offset just past the pack value.
     end: u64,
+    /// ThisPartition.
+    this: u64,
     previous: u64,
     footer: u64,
     header_byte_count: u64,
     index_byte_count: u64,
     body_offset: u64,
     body_sid: u32,
+    /// The Operational Pattern UL.
+    op: [u8; 16],
     essence_containers: Vec<[u8; 16]>,
 }
 
@@ -134,12 +139,14 @@ fn read_pack<R: Read + Seek>(r: &mut R, at: u64, file_len: u64) -> Option<Pack> 
         kind: key[13],
         status: key[14],
         end,
+        this: u64_at(&v, 8)?,
         previous: u64_at(&v, 16)?,
         footer: u64_at(&v, 24)?,
         header_byte_count: u64_at(&v, 32)?,
         index_byte_count: u64_at(&v, 40)?,
         body_offset: u64_at(&v, 52)?,
         body_sid: u32_at(&v, 60)?,
+        op: v.get(64..80)?.try_into().ok()?,
         essence_containers,
     })
 }
@@ -1004,6 +1011,42 @@ pub fn check_essence_component<R: Read + Seek>(
         .map(|(p, k)| p.status != 0x11 && p.body_sid != 0 && k.is_some())
         .collect();
 
+    // §5.2.2: one essence container label in every partition pack (the
+    // header partition pack is checked by `mxf::essence`). The Generic
+    // Container multiple-wrappings label is not counted. Once the header
+    // partition pack is reported, the partition packs of the file are not
+    // reported again.
+    let label_count = |p: &Pack| {
+        p.essence_containers
+            .iter()
+            .filter(|u| {
+                !(u[..4] == [0x06, 0x0e, 0x2b, 0x34]
+                    && u[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x7f])
+            })
+            .count()
+    };
+    let header_reported = l.packs.first().is_some_and(|h| label_count(h) != 1);
+    let not_one: Vec<String> = l
+        .packs
+        .iter()
+        .skip(1)
+        .filter(|_| !header_reported)
+        .filter_map(|p| {
+            let n = label_count(p);
+            (n != 1).then(|| format!("partition at byte {} lists {n}", rel(p)))
+        })
+        .collect();
+    if !not_one.is_empty() {
+        add(
+            &st2067_5::EssenceContainerLabelNotSingle,
+            "A partition of this track file does not list one essence container label.",
+            format!(
+                "{}; §5.2.2: IMF Essence Components shall each specify one essence container label",
+                not_one.join("; ")
+            ),
+        );
+    }
+
     // §5.1.5 and §5.1.1 item 7.
     let mixed: Vec<String> = l
         .packs
@@ -1472,6 +1515,66 @@ pub fn check_essence_component<R: Read + Seek>(
     issues
 }
 
+/// ST 377-1 §7.1 on every partition pack found: ThisPartition is the
+/// offset of the partition; §7.2.2: the PreviousPartition of the header
+/// partition pack is zero. Skipped when the partitions cannot be read.
+pub fn check_partition_packs<R: Read + Seek>(
+    r: &mut R,
+    path: &Path,
+    ed: St377_1Edition,
+) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+    let Some(l) = read_layout(r) else {
+        return issues;
+    };
+    let mut add = |rule: &'static crate::diagnostics::rule::Rule<St377_1Edition>,
+                   message: &str,
+                   detail: String| {
+        issues.push(
+            ValidationIssue::from_rule(rule, ed, message)
+                .with_detail(format!("MXF {}: {detail}", path.display()))
+                .with_location(Location::new().with_file(path.to_path_buf())),
+        );
+    };
+    let wrong: Vec<String> = l
+        .packs
+        .iter()
+        .filter(|p| p.this != p.at - l.header_at)
+        .map(|p| {
+            format!(
+                "partition at byte {} gives ThisPartition {}",
+                p.at - l.header_at,
+                p.this
+            )
+        })
+        .collect();
+    if !wrong.is_empty() {
+        add(
+            &st377_1::ThisPartitionOffset,
+            "A partition pack of this MXF file gives a wrong offset for its own partition.",
+            format!(
+                "{}; §7.1: ThisPartition is the byte offset of the partition from the start of the header partition",
+                wrong.join("; ")
+            ),
+        );
+    }
+    if let Some(h) = l
+        .packs
+        .first()
+        .filter(|h| h.at == l.header_at && h.previous != 0)
+    {
+        add(
+            &st377_1::HeaderPreviousPartitionNotZero,
+            "The header partition pack of this MXF file names a previous partition.",
+            format!(
+                "header partition pack PreviousPartition {}; §7.2.2: it shall be zero",
+                h.previous
+            ),
+        );
+    }
+    issues
+}
+
 /// Apply §5.1.3 and §5.1.4 to the Track File `r` reads.
 pub fn check_partitions<R: Read + Seek>(
     r: &mut R,
@@ -1488,6 +1591,32 @@ pub fn check_partitions<R: Read + Seek>(
     let Some(packs) = partitions(r, header_at, file_len) else {
         return issues;
     };
+    let on_file =
+        |i: ValidationIssue| i.with_location(Location::new().with_file(path.to_path_buf()));
+
+    // §5.1.1 (through ST 2067-5 §5.2.1): OP1a. The header partition pack
+    // is checked by `mxf::essence`; here the others.
+    let not_op1a: Vec<String> = packs
+        .iter()
+        .filter(|p| p.at != header_at && !crate::mxf::essence::is_op1a(&p.op))
+        .map(|p| format!("partition at byte {}: {}", p.at - header_at, hex(&p.op)))
+        .collect();
+    if !not_op1a.is_empty() {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st2067_2::OperationalPatternNotOP1A,
+                spec_ed,
+                "A partition of this MXF file does not name OP1a, which IMF requires.",
+            )
+            .with_detail(format!(
+                "MXF file at {}: Operational Pattern of {}; ST 2067-2 §5.1.1 (via ST 2067-5 \
+                 §5.2.1) requires OP1a",
+                path.display(),
+                not_op1a.join("; ")
+            )),
+        ));
+    }
+
     let mut segments: Vec<IndexSegment> = Vec::new();
     for p in &packs {
         match index_segments(r, p, file_len) {
@@ -1496,8 +1625,6 @@ pub fn check_partitions<R: Read + Seek>(
         }
     }
     let essence: Vec<&Pack> = packs.iter().filter(|p| p.has_essence()).collect();
-    let on_file =
-        |i: ValidationIssue| i.with_location(Location::new().with_file(path.to_path_buf()));
 
     // §5.1.4: the partition after essence partition j (the next partition
     // in the file) holds its index. ST 377-1 allows index segments to be
@@ -1626,6 +1753,125 @@ mod tests {
         0x00,
     ];
 
+    const OP1A: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x01, 0x01,
+        0x00,
+    ];
+
+    /// The offsets of the partition pack values of `bytes` (a [`file`]),
+    /// in file order.
+    fn pack_values(bytes: &[u8]) -> Vec<usize> {
+        let mut out = Vec::new();
+        let mut at = 0;
+        while at + 20 <= bytes.len() {
+            let key: [u8; 16] = bytes[at..at + 16].try_into().unwrap();
+            let len =
+                u32::from_be_bytes([0, bytes[at + 17], bytes[at + 18], bytes[at + 19]]) as usize;
+            if is_partition_key(&key) {
+                out.push(at + 20);
+            }
+            at += 20 + len;
+        }
+        out
+    }
+
+    /// ST 2067-2 §5.1.1: every partition pack names OP1a, not only the
+    /// header one (checked in `mxf::essence`). All editions.
+    #[test]
+    fn a_body_or_footer_partition_not_op1a_is_reported() {
+        let mut bytes = file(&frame_layout(&[1440, 240]));
+        let footer = *pack_values(&bytes).last().unwrap();
+        bytes[footer + 64 + 13] = 0x02; // package complexity: ganged
+        for (ed, code) in [
+            (
+                St2067_2Edition::V2013,
+                "ST2067-2:2013:5.1.1/OperationalPatternNotOP1A",
+            ),
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.1.1/OperationalPatternNotOP1A",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.1.1/OperationalPatternNotOP1A",
+            ),
+        ] {
+            assert_eq!(codes(bytes.clone(), ed), [code]);
+        }
+        // The header partition pack is left to `mxf::essence`.
+        let mut bytes = file(&frame_layout(&[1440, 240]));
+        let header = pack_values(&bytes)[0];
+        bytes[header + 64 + 12] = 0x03;
+        assert!(codes(bytes, St2067_2Edition::V2020).is_empty());
+    }
+
+    /// ST 2067-5 §5.2.2: every partition pack lists one essence container
+    /// label. Both editions.
+    #[test]
+    fn st2067_5_a_partition_without_a_label_is_reported() {
+        let mut bytes = file(&frame_layout(&[1440, 240]));
+        let footer = *pack_values(&bytes).last().unwrap();
+        bytes[footer + 80..footer + 84].copy_from_slice(&0u32.to_be_bytes());
+        assert_eq!(
+            ec_codes(bytes.clone()),
+            ["ST2067-5:2020:5.2.2/EssenceContainerLabelNotSingle"]
+        );
+        assert_eq!(
+            ec_codes_of(bytes.clone(), St2067_5Edition::V2013),
+            ["ST2067-5:2013:5.2.2/EssenceContainerLabelNotSingle"]
+        );
+        // With the header partition pack empty too, `mxf::essence` reports
+        // the file once, for the header partition pack.
+        let header = pack_values(&bytes)[0];
+        bytes[header + 80..header + 84].copy_from_slice(&0u32.to_be_bytes());
+        assert!(ec_codes(bytes).is_empty());
+    }
+
+    fn pack_codes(bytes: Vec<u8>, ed: St377_1Edition) -> Vec<String> {
+        check_partition_packs(&mut Cursor::new(bytes), Path::new("/v.mxf"), ed)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    }
+
+    /// ST 377-1 §7.2.2: the PreviousPartition of the header partition pack
+    /// is zero. Both editions.
+    #[test]
+    fn the_header_partition_has_no_previous_partition() {
+        let mut bytes = file(&frame_layout(&[1440, 240]));
+        let at = pack_values(&bytes)[0];
+        bytes[at + 16..at + 24].copy_from_slice(&64u64.to_be_bytes());
+        assert_eq!(
+            pack_codes(bytes.clone(), St377_1Edition::V2011),
+            ["ST377-1:2011:7.2.2/HeaderPreviousPartitionNotZero"]
+        );
+        assert_eq!(
+            pack_codes(bytes, St377_1Edition::V2019),
+            ["ST377-1:2019:7.2.2/HeaderPreviousPartitionNotZero"]
+        );
+    }
+
+    /// ST 377-1 §7.1: ThisPartition is the offset of the partition, zero
+    /// in the header partition. Both editions.
+    #[test]
+    fn this_partition_is_the_offset_of_the_partition() {
+        let ok = file(&frame_layout(&[1440, 240]));
+        assert!(pack_codes(ok.clone(), St377_1Edition::V2019).is_empty());
+        for which in [0, 3] {
+            let mut bytes = ok.clone();
+            let at = pack_values(&bytes)[which];
+            bytes[at + 8..at + 16].copy_from_slice(&7u64.to_be_bytes());
+            assert_eq!(
+                pack_codes(bytes.clone(), St377_1Edition::V2011),
+                ["ST377-1:2011:7.1/ThisPartitionOffset"]
+            );
+            assert_eq!(
+                pack_codes(bytes, St377_1Edition::V2019),
+                ["ST377-1:2019:7.1/ThisPartitionOffset"]
+            );
+        }
+    }
+
     fn klv(out: &mut Vec<u8>, key: &[u8; 16], value: &[u8]) {
         out.extend_from_slice(key);
         out.push(0x83);
@@ -1694,7 +1940,7 @@ mod tests {
             v.extend_from_slice(&u32::from(!p.index.is_empty()).to_be_bytes());
             v.extend_from_slice(&p.body_offset.to_be_bytes());
             v.extend_from_slice(&p.body_sid.to_be_bytes());
-            v.extend_from_slice(&[0u8; 16]);
+            v.extend_from_slice(&OP1A);
             v.extend_from_slice(&1u32.to_be_bytes());
             v.extend_from_slice(&16u32.to_be_bytes());
             v.extend_from_slice(&label);
@@ -2156,6 +2402,25 @@ mod tests {
             ec_codes(layout(24 * 60, 24 * 10, false)),
             ["ST2067-5:2020:5.1.5/PartitionMixedContent"]
         );
+    }
+
+    /// ST 2067-5 §5.1.5: header metadata shares its partition with nothing
+    /// else.
+    #[test]
+    fn st2067_5_header_metadata_with_essence_or_index_is_reported() {
+        let mut parts = frame_layout(&[240]);
+        parts[0] = part(0x02, 1, 0, vec![], frames(3));
+        let mut bytes = file(&parts);
+        // The first frame's bytes counted as header metadata.
+        let header = pack_values(&bytes)[0];
+        bytes[header + 32..header + 40].copy_from_slice(&FRAME.to_be_bytes());
+        assert!(ec_codes(bytes).contains(&"ST2067-5:2020:5.1.5/PartitionMixedContent".to_string()));
+        let mut parts = frame_layout(&[240]);
+        parts[0] = part(0x02, 0, 0, segment(0, &[0]), vec![]);
+        let mut bytes = file(&parts);
+        let header = pack_values(&bytes)[0];
+        bytes[header + 32..header + 40].copy_from_slice(&8u64.to_be_bytes());
+        assert!(ec_codes(bytes).contains(&"ST2067-5:2020:5.1.5/PartitionMixedContent".to_string()));
     }
 
     #[test]

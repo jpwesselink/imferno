@@ -57,6 +57,7 @@ const TEXT_ELEMENTS: &[&str] = &[
     "PackageID",
     "SourcePackageID",
     "ContainerFormat",
+    "OperationalPattern",
 ];
 
 #[derive(Default)]
@@ -112,6 +113,8 @@ pub struct Structure {
     source_packages: Vec<SourcePackage>,
     /// SourcePackageID values of the Material Package's Source Clips.
     referenced: Vec<String>,
+    /// The Operational Pattern of the Preface.
+    operational_pattern: Option<String>,
 }
 
 fn parse_duration(text: Option<&str>) -> Option<i128> {
@@ -161,6 +164,9 @@ pub fn analyse(regxml: &str) -> Structure {
                 }
             }
             "SourcePackageID" if *in_material => out.referenced.push(el.text.trim().to_string()),
+            "OperationalPattern" if stack.last().is_some_and(|p| p.name == "Preface") => {
+                out.operational_pattern = Some(el.text.trim().to_string());
+            }
             // The PackageID item of the Source Package itself.
             "PackageID" if stack.last().is_some_and(|p| p.name == "SourcePackage") => {
                 if let Some(p) = package.as_mut() {
@@ -365,6 +371,34 @@ pub fn check_structural_components(
         ));
     }
     issues
+}
+
+/// ST 2067-2 §5.1.1 (through ST 2067-5 §5.2.1): the Operational Pattern of
+/// the Preface is OP1a. The partition packs are checked by
+/// `mxf::essence` (header) and `mxf::partitions` (the others).
+pub fn check_preface_operational_pattern(
+    structure: &Structure,
+    path: &Path,
+    spec_ed: St2067_2Edition,
+) -> Option<ValidationIssue> {
+    let op = structure.operational_pattern.as_deref()?;
+    let ul = crate::mxf::audio_mca::parse_ul_bytes(op)?;
+    if crate::mxf::essence::is_op1a(&ul) {
+        return None;
+    }
+    Some(on_file(
+        ValidationIssue::from_rule(
+            &st2067_2::OperationalPatternNotOP1A,
+            spec_ed,
+            "The Preface of this MXF file does not name OP1a, which IMF requires.",
+        )
+        .with_detail(format!(
+            "MXF file at {}: Preface Operational Pattern {op}; ST 2067-2 §5.1.1 (via ST 2067-5 \
+             §5.2.1) requires OP1a",
+            path.display(),
+        )),
+        path,
+    ))
 }
 
 /// ST 2067-2 §5.1.7 (Origin) and §5.1.8 (Filler) on the Top-Level File
@@ -593,6 +627,43 @@ mod tests {
     const FILLER: &str = "<r:Filler><r:ComponentLength>10</r:ComponentLength></r:Filler>";
     const DESC: &str =
         "<r:RGBADescriptor><r:ContainerFormat>urn:a</r:ContainerFormat></r:RGBADescriptor>";
+
+    /// ST 2067-2 §5.1.1 (through ST 2067-5 §5.2.1): the Preface names
+    /// OP1a. All editions.
+    #[test]
+    fn the_preface_operational_pattern_is_op1a() {
+        let preface = |op: &str| {
+            analyse(&format!(
+                "<r:Preface><r:OperationalPattern>{op}</r:OperationalPattern></r:Preface>"
+            ))
+        };
+        let op1a = preface("urn:smpte:ul:060e2b34.04010101.0d010201.01010100");
+        assert!(check_preface_operational_pattern(
+            &op1a,
+            Path::new("t.mxf"),
+            St2067_2Edition::V2020
+        )
+        .is_none());
+        // OP1b (ganged packages).
+        let op1b = preface("urn:smpte:ul:060e2b34.04010101.0d010201.01020100");
+        for (ed, code) in [
+            (
+                St2067_2Edition::V2013,
+                "ST2067-2:2013:5.1.1/OperationalPatternNotOP1A",
+            ),
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.1.1/OperationalPatternNotOP1A",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.1.1/OperationalPatternNotOP1A",
+            ),
+        ] {
+            let issue = check_preface_operational_pattern(&op1b, Path::new("t.mxf"), ed);
+            assert_eq!(issue.map(|i| i.code), Some(code.to_string()));
+        }
+    }
 
     fn top_codes(xml: &str, ed: St2067_2Edition) -> Vec<String> {
         check_top_level_file_package(&analyse(xml), Path::new("t.mxf"), ed)

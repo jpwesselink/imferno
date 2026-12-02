@@ -4784,6 +4784,9 @@ impl Imferno {
                             .into_iter()
                             .chain(crate::mxf::structural::check_top_level_file_package(
                                 &structure, path, file_ed,
+                            ))
+                            .chain(crate::mxf::structural::check_preface_operational_pattern(
+                                &structure, path, file_ed,
                             )) {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
@@ -4917,11 +4920,34 @@ impl Imferno {
                     }
                 }
 
+                // ST 377-1 §9.1, §9.5.1, Annex A.2 and B.6 on the local sets
+                // of the header metadata, read without the RegXML (which
+                // needs the Preface), and §7.1 on every partition pack.
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let header_sets = reader().ok().map(|mut r| {
+                        crate::mxf::essence_component::check_header_sets(&mut r, path, c1.edition)
+                    });
+                    let packs = reader().ok().map(|mut r| {
+                        crate::mxf::partitions::check_partition_packs(&mut r, path, c1.edition)
+                    });
+                    for issue in header_sets.into_iter().chain(packs).flatten() {
+                        let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                        report.add(issue);
+                    }
+                }
+
                 // MXF partition-level checks via `smpte-mxf`: ST 2067-2
                 // §5.1.1, ST 2067-5 and ST 377-1 §6 and §7.1 (the batches
                 // against `descriptor_containers`). Native-only — the wasm
                 // build doesn't link smpte-mxf, and browser callers don't
                 // see MXF binaries anyway (they upload XML only).
+                //
+                // An empty header partition pack batch reported there (ST
+                // 2067-5 EssenceContainerLabelNotSingle) is not reported
+                // again as ST 377-1 NoEssenceContainers below.
+                #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+                let mut labels_reported = false;
                 #[cfg(not(target_arch = "wasm32"))]
                 for issue in crate::mxf::essence::validate_mxf_essence_from_reader(
                     reader(),
@@ -4930,6 +4956,8 @@ impl Imferno {
                     c1.edition,
                     descriptor_containers.as_deref(),
                 ) {
+                    labels_reported |=
+                        issue.is(&crate::catalogue::st2067_5::EssenceContainerLabelNotSingle);
                     let issue = issue.with_context("asset_uuid", asset.id.to_string());
                     report.add(issue);
                 }
@@ -5005,7 +5033,7 @@ impl Imferno {
                         }
 
                         // ST 377-1 §7.1: the header partition pack lists the essence containers
-                        if info.essence_containers.is_empty() {
+                        if info.essence_containers.is_empty() && !labels_reported {
                             report.add(
                                 ValidationIssue::from_rule(&st377_1::NoEssenceContainers, c1.edition,
                                     format!(

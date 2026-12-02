@@ -1,0 +1,19 @@
+name: Feature or standard request
+description: Ask for a new check, a standard or edition imferno does not cover yet, or a new option.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you would like
+    validations:
+      required: true
+  - type: input
+    id: standard
+    attributes:
+      label: Standard and edition, if any
+      description: e.g. ST 2067-40:2016
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters to you

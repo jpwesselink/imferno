@@ -597,20 +597,32 @@
             {
               "category": "Security",
               "code": "ST430-2:2006:6.2/CertificateUnknownCriticalExtension",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "A certificate of the signer has an extension marked critical that ST 430-2 does not define, so a conforming device rejects it (§6.2)."
             },
             {
               "category": "Security",
               "code": "ST430-2:2006:5.2/CertificateBasicConstraints",
               "defaultSeverity": "error",
-              "description": "The BasicConstraints of a certificate of the signer do not fit its place in the chain: CA shall be true only for a certificate that signs certificates, with a PathLenConstraint present and large enough for the chain below it; otherwise CA shall be false and PathLenConstraint absent or zero (§5.2)."
+              "description": "The BasicConstraints of a certificate of the signer do not fit it: with CA true a PathLenConstraint shall be present and large enough for the certificate signing certificates below it in the chain; with CA false PathLenConstraint shall be absent or zero, and the certificate shall not sign another certificate of the chain (§5.2)."
             },
             {
               "category": "Security",
-              "code": "ST430-2:2006:5.2/CertificateKeyUsage",
+              "code": "ST430-2:2006:6.2/CertificateKeyUsage",
               "defaultSeverity": "error",
-              "description": "The KeyUsage of a certificate of the signer does not fit its role: a certificate that signs certificates has keyCertSign and no other flag but cRLSign; the signer's certificate has neither keyCertSign nor cRLSign, and digitalSignature and keyEncipherment (2006: both; 2017: either or both) (§5.2)."
+              "description": "The KeyUsage of a certificate of the signer does not fit its CA attribute: with CA true keyCertSign is set and no other flag but cRLSign; with CA false neither keyCertSign nor cRLSign is set, and digitalSignature and keyEncipherment are (2006: both; 2017: either or both) (§6.2 rule 6)."
+            },
+            {
+              "category": "Security",
+              "code": "ST430-2:2006:5.2/CertificateCaCrlSign",
+              "defaultSeverity": "warn",
+              "description": "A CA certificate of the signer has the cRLSign KeyUsage flag besides keyCertSign; Table 2 allows only keyCertSign (§5.2)."
+            },
+            {
+              "category": "Security",
+              "code": "ST430-2:2006:B/CertificateSigningCertificateIsCa",
+              "defaultSeverity": "info",
+              "description": "The certificate that signed the document is a CA certificate (BasicConstraints CA true), not a leaf certificate (Annex B)."
             },
             {
               "category": "Security",
@@ -628,7 +640,7 @@
               "category": "Security",
               "code": "ST430-2:2006:5.3.4/CertificateCommonNameRoles",
               "defaultSeverity": "error",
-              "description": "The CommonName of a certificate of the signer is not a list of roles (words of letters separated by single spaces) and a period followed by a label, or the signer's certificate names no role (§5.3.4)."
+              "description": "The CommonName of a certificate of the signer is not a list of roles (words of letters separated by single spaces) and a period followed by a label, or a leaf certificate (CA false) names no role (§5.3.4)."
             },
             {
               "category": "Security",
@@ -647,6 +659,12 @@
               "code": "ST430-2:2006:6.2/CertificateValidityNotNested",
               "defaultSeverity": "error",
               "description": "The validity period of a certificate of the signer is not within the validity period of its issuer's certificate (§6.2)."
+            },
+            {
+              "category": "Security",
+              "code": "ST430-2:2006:5.2/CertificateNotUnique",
+              "defaultSeverity": "warn",
+              "description": "Two different certificates in the signatures of the package have the same issuer name and serial number, or the same subject name with different public keys (§5.2)."
             }
           ],
           "title": "2006"
@@ -692,20 +710,32 @@
             {
               "category": "Security",
               "code": "ST430-2:2017:6.2/CertificateUnknownCriticalExtension",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "A certificate of the signer has an extension marked critical that ST 430-2 does not define, so a conforming device rejects it (§6.2)."
             },
             {
               "category": "Security",
               "code": "ST430-2:2017:5.2/CertificateBasicConstraints",
               "defaultSeverity": "error",
-              "description": "The BasicConstraints of a certificate of the signer do not fit its place in the chain: CA shall be true only for a certificate that signs certificates, with a PathLenConstraint present and large enough for the chain below it; otherwise CA shall be false and PathLenConstraint absent or zero (§5.2)."
+              "description": "The BasicConstraints of a certificate of the signer do not fit it: with CA true a PathLenConstraint shall be present and large enough for the certificate signing certificates below it in the chain; with CA false PathLenConstraint shall be absent or zero, and the certificate shall not sign another certificate of the chain (§5.2)."
             },
             {
               "category": "Security",
-              "code": "ST430-2:2017:5.2/CertificateKeyUsage",
+              "code": "ST430-2:2017:6.2/CertificateKeyUsage",
               "defaultSeverity": "error",
-              "description": "The KeyUsage of a certificate of the signer does not fit its role: a certificate that signs certificates has keyCertSign and no other flag but cRLSign; the signer's certificate has neither keyCertSign nor cRLSign, and digitalSignature and keyEncipherment (2006: both; 2017: either or both) (§5.2)."
+              "description": "The KeyUsage of a certificate of the signer does not fit its CA attribute: with CA true keyCertSign is set and no other flag but cRLSign; with CA false neither keyCertSign nor cRLSign is set, and digitalSignature and keyEncipherment are (2006: both; 2017: either or both) (§6.2 rule 6)."
+            },
+            {
+              "category": "Security",
+              "code": "ST430-2:2017:5.2/CertificateCaCrlSign",
+              "defaultSeverity": "warn",
+              "description": "A CA certificate of the signer has the cRLSign KeyUsage flag besides keyCertSign; Table 2 allows only keyCertSign (§5.2)."
+            },
+            {
+              "category": "Security",
+              "code": "ST430-2:2017:B/CertificateSigningCertificateIsCa",
+              "defaultSeverity": "info",
+              "description": "The certificate that signed the document is a CA certificate (BasicConstraints CA true), not a leaf certificate (Annex B)."
             },
             {
               "category": "Security",
@@ -723,7 +753,7 @@
               "category": "Security",
               "code": "ST430-2:2017:5.3.4/CertificateCommonNameRoles",
               "defaultSeverity": "error",
-              "description": "The CommonName of a certificate of the signer is not a list of roles (words of letters separated by single spaces) and a period followed by a label, or the signer's certificate names no role (§5.3.4)."
+              "description": "The CommonName of a certificate of the signer is not a list of roles (words of letters separated by single spaces) and a period followed by a label, or a leaf certificate (CA false) names no role (§5.3.4)."
             },
             {
               "category": "Security",
@@ -742,6 +772,12 @@
               "code": "ST430-2:2017:6.2/CertificateValidityNotNested",
               "defaultSeverity": "error",
               "description": "The validity period of a certificate of the signer is not within the validity period of its issuer's certificate (§6.2)."
+            },
+            {
+              "category": "Security",
+              "code": "ST430-2:2017:5.2/CertificateNotUnique",
+              "defaultSeverity": "warn",
+              "description": "Two different certificates in the signatures of the package have the same issuer name and serial number, or the same subject name with different public keys (§5.2)."
             }
           ],
           "title": "2017"

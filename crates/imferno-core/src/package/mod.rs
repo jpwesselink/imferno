@@ -4454,6 +4454,10 @@ impl Imferno {
             }
             refs
         };
+        // The ACES Image Track Files whose file was read, for the
+        // Application #5 coverage notice.
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut aces_read: std::collections::HashSet<ImfUuid> = std::collections::HashSet::new();
         #[cfg(not(target_arch = "wasm32"))]
         let mut sadm_files: HashMap<
             ImfUuid,
@@ -4784,6 +4788,30 @@ impl Imferno {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
+                            // ST 2067-5 header metadata constraints
+                            // (§5.1.1 item 13, §5.1.3, §5.1.7, §5.3).
+                            for issue in crate::mxf::essence_component::check_header_metadata(
+                                &regxml,
+                                path,
+                                crate::catalogue::st2067_5::St2067_5Edition::for_core(file_ed),
+                            ) {
+                                let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                                report.add(issue);
+                            }
+                            // ACES Image Track Files: ST 2065-5 §7.1 and
+                            // the ST 2067-50 Target Frames.
+                            if crate::mxf::aces::is_aces(&regxml) {
+                                if let Ok(mut r) = reader() {
+                                    aces_read.insert(asset.id);
+                                    for issue in crate::mxf::aces::check_aces_track_file(
+                                        &regxml, &mut r, path,
+                                    ) {
+                                        let issue =
+                                            issue.with_context("asset_uuid", asset.id.to_string());
+                                        report.add(issue);
+                                    }
+                                }
+                            }
                             descriptor_containers = Some(structure.top_level_containers());
                             carries_iab = regxml.contains("IABEssenceDescriptor");
                             // ST 2067-201 §5.10.2 / Annex C.2 IAB labeling
@@ -4892,8 +4920,32 @@ impl Imferno {
                 // index placement, from the partition packs and index
                 // table segments.
                 #[cfg(not(target_arch = "wasm32"))]
+                let mut spacing_reported = false;
+                #[cfg(not(target_arch = "wasm32"))]
                 if let Ok(mut r) = reader() {
                     for issue in crate::mxf::partitions::check_partitions(&mut r, path, file_ed) {
+                        spacing_reported |= issue.is(&st2067_2::BodyPartitionSpacing);
+                        let issue = issue.with_context("asset_uuid", asset.id.to_string());
+                        report.add(issue);
+                    }
+                }
+
+                // ST 2067-5 partition and index table rules (§5.1.1, §5.1.5,
+                // §5.1.6, §5.1.8, §5.2.3). Irregular body partitions are not
+                // reported again when the ST 2067-2 spacing finding names
+                // the same partitions.
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Ok(mut r) = reader() {
+                    for issue in crate::mxf::partitions::check_essence_component(
+                        &mut r,
+                        path,
+                        crate::catalogue::st2067_5::St2067_5Edition::for_core(file_ed),
+                    ) {
+                        if spacing_reported
+                            && issue.is(&crate::catalogue::st2067_5::BodyPartitionsIrregular)
+                        {
+                            continue;
+                        }
                         let issue = issue.with_context("asset_uuid", asset.id.to_string());
                         report.add(issue);
                     }
@@ -5039,6 +5091,36 @@ impl Imferno {
         #[cfg(not(target_arch = "wasm32"))]
         if !sadm_files.is_empty() {
             self.validate_sadm_track_files(report, &sadm_files, &pins, spec_ed);
+        }
+
+        // The Application #5 notice says what was read: narrowed for each
+        // CPL whose Image Track Files were (all or some) read.
+        #[cfg(not(target_arch = "wasm32"))]
+        if !aces_read.is_empty() {
+            for cpl in self.composition_playlists.values() {
+                let ids = crate::validation::app5::main_image_track_files(cpl);
+                let read = ids.iter().filter(|id| aces_read.contains(id)).count();
+                if read == 0 {
+                    continue;
+                }
+                for list in [
+                    &mut report.critical,
+                    &mut report.errors,
+                    &mut report.warnings,
+                    &mut report.info,
+                    &mut report.suppressed,
+                ] {
+                    for issue in list
+                        .iter_mut()
+                        .filter(|i| i.location.cpl_id == Some(cpl.id))
+                    {
+                        crate::validation::app5::narrow_notice_track_files_read(
+                            issue,
+                            read == ids.len(),
+                        );
+                    }
+                }
+            }
         }
     }
 

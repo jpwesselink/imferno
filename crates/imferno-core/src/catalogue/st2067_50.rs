@@ -362,4 +362,82 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TargetFrameIndex,
     &TargetFrameAcesReference,
     &TargetFrameViewingEnvironment,
+    &TargetFrameStreamMissing,
+    &TargetFrameSubDescriptorCount,
+    &TargetFrameFileFormat,
+    &TargetFramePng,
+    &TargetFrameTiffHeader,
+    &TargetFrameTiffFields,
 ];
+
+/// A Target Frame SubDescriptor names no Generic Stream partition of its own.
+pub static TargetFrameStreamMissing: Rule<E> = Rule {
+    name: "TargetFrameStreamMissing",
+    category: Category::Video,
+    description: "Each Target Frame shall be an Ancillary Resource in its own Generic Stream Partition (§8.2.1).",
+    example: Some("A Target Frame SubDescriptor with TargetFrameEssenceStreamID 3 in a Track File without a Generic Stream partition of BodySID 3."),
+    editions: &[checked(E::V2018, "8.2.1", Shall).interpret(
+        "Each Target Frame SubDescriptor's TargetFrameEssenceStreamID has to be the BodySID of a Generic Stream partition of the Track File, and no two SubDescriptors share one. Checked on the Image Track File's header metadata and partition packs; the Ancillary Resource wrapping inside the partition (ST 429-5) is not checked.",
+        None,
+    )],
+};
+
+/// The Track File has more or fewer Target Frame resources than SubDescriptors.
+pub static TargetFrameSubDescriptorCount: Rule<E> = Rule {
+    name: "TargetFrameSubDescriptorCount",
+    category: Category::Video,
+    description: "If the Track File contains Target Frame Ancillary Resources, the RGBA Picture Essence Descriptor shall contain the same number of strong references to Target Frame SubDescriptors (§8.2.5.1).",
+    example: Some("An Image Track File with two Generic Stream partitions holding PNG Target Frames and one Target Frame SubDescriptor."),
+    editions: &[checked(E::V2018, "8.2.5.1", Shall).interpret(
+        "Every Generic Stream partition of an Image Track File is taken as a Target Frame Ancillary Resource (Application #5 defines no other). Their number has to equal the number of Target Frame SubDescriptors in the header metadata.",
+        None,
+    )],
+};
+
+/// A Target Frame is neither TIFF nor PNG, or not of its Media Type.
+pub static TargetFrameFileFormat: Rule<E> = Rule {
+    name: "TargetFrameFileFormat",
+    category: Category::Video,
+    description: "Target Frames shall be either encoded in TIFF, as defined in Annex C, or in PNG, as defined in Annex B (§7.2).",
+    example: Some("A Target Frame resource that starts with the JPEG signature FF D8 FF."),
+    editions: &[checked(E::V2018, "7.2", Shall).interpret(
+        "The first bytes of each Target Frame resource are read: a PNG signature or a TIFF header (II or MM). The format found has to be the one the SubDescriptor's Media Type names (image/png, image/tiff). The constraints of Annexes B and C are TargetFramePng, TargetFrameTiffHeader and TargetFrameTiffFields.",
+        None,
+    )],
+};
+
+/// A PNG Target Frame does not meet the constraints of Annex B.
+pub static TargetFramePng: Rule<E> = Rule {
+    name: "TargetFramePng",
+    category: Category::Video,
+    description: "PNG chunks shall be constrained as defined in Table 22: IHDR bit depth 16, colour type 2 or 6, no interlace; no PLTE, gAMA, iCCP or sRGB chunk (§B.2).",
+    example: Some("A PNG Target Frame with bit depth 8 and an sRGB chunk."),
+    editions: &[checked(E::V2018, "B.2", Shall).interpret(
+        "The IHDR chunk and the chunk types of the PNG resource are read; the image data is not decoded. A cHRM chunk is allowed (decoders ignore it).",
+        None,
+    )],
+};
+
+/// A TIFF Target Frame is not big-endian or has more than one image file directory.
+pub static TargetFrameTiffHeader: Rule<E> = Rule {
+    name: "TargetFrameTiffHeader",
+    category: Category::Video,
+    description: "A TIFF Target Frame shall use big-endian byte order (MM) and convey the main image in one image subfile with one Image File Directory (§C.1).",
+    example: Some("A TIFF Target Frame that starts with II (little-endian)."),
+    editions: &[checked(E::V2018, "C.1", Shall).interpret(
+        "The TIFF header and the first Image File Directory are read: the byte order has to be MM and the offset of the next directory 0. Whether the image is mapped as a full color image of ISO 12639 is not checked beyond the fields of Table 23 (TargetFrameTiffFields).",
+        None,
+    )],
+};
+
+/// A TIFF Target Frame lacks a mandatory field or has another value.
+pub static TargetFrameTiffFields: Rule<E> = Rule {
+    name: "TargetFrameTiffFields",
+    category: Category::Video,
+    description: "The TIFF fields of Table 23 shall be included in the Image File Directory of a Target Frame, set to the indicated values (§C.2).",
+    example: Some("A TIFF Target Frame whose Compression field is 5 (LZW)."),
+    editions: &[checked(E::V2018, "C.2", Shall).interpret(
+        "Checked on the first Image File Directory of a big-endian TIFF: ImageWidth and ImageLength present, BitsPerSample 16 for every sample, Compression 1, PhotometricInterpretation 2, Orientation 1, SamplesPerPixel 3 or 4, RowsPerStrip equal to ImageLength, StripByteCounts equal to ImageWidth x ImageLength x 2 x SamplesPerPixel, PlanarConfiguration 1. Whether additional fields affect the interpretation is not checked.",
+        None,
+    )],
+};

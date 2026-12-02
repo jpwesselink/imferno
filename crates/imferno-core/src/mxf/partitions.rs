@@ -16,6 +16,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
+use crate::catalogue::st2067_5::{self, St2067_5Edition};
 use crate::diagnostics::{Location, ValidationIssue};
 
 /// Most partitions read; a 60 s spacing gives a few hundred for a
@@ -495,6 +496,437 @@ pub fn klv_value<R: Read + Seek>(r: &mut R, klv: &EssenceKlv, max: u64) -> Optio
     Some(v)
 }
 
+/// The key of the first item that is not fill after the header metadata
+/// and index tables of partition `i`, before the next partition: the first
+/// essence item when the partition holds essence.
+fn first_body_key<R: Read + Seek>(
+    r: &mut R,
+    packs: &[Pack],
+    i: usize,
+    file_len: u64,
+) -> Option<[u8; 16]> {
+    let p = &packs[i];
+    let end = packs.get(i + 1).map_or(file_len, |n| n.at);
+    let mut pos = p
+        .end
+        .checked_add(p.header_byte_count)?
+        .checked_add(p.index_byte_count)?;
+    for _ in 0..16 {
+        if pos.checked_add(17)? > end {
+            return None;
+        }
+        r.seek(SeekFrom::Start(pos)).ok()?;
+        let mut key = [0u8; 16];
+        r.read_exact(&mut key).ok()?;
+        let (len, len_size) = read_ber(r)?;
+        // The Random Index Pack after the footer is not essence.
+        if key[..4] == [0x06, 0x0e, 0x2b, 0x34]
+            && key[8..14] == [0x0d, 0x01, 0x02, 0x01, 0x01, 0x11]
+        {
+            return None;
+        }
+        if !is_fill_key(&key) {
+            return Some(key);
+        }
+        pos = pos.checked_add(16 + len_size)?.checked_add(len)?;
+    }
+    None
+}
+
+/// Whether the essence container ULs name a clip-wrapped Generic Container
+/// mapping (byte 15 is 02h), with the same exceptions as [`frame_wrapped`].
+fn clip_wrapped(ecs: &[[u8; 16]]) -> bool {
+    ecs.iter().any(|u| {
+        u[..4] == [0x06, 0x0e, 0x2b, 0x34]
+            && u[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02]
+            && !matches!(u[13], 0x0b | 0x7f)
+            && u[14] == 0x02
+    })
+}
+
+/// Whether the essence container ULs name uncompressed PCM audio: the
+/// Broadcast Wave (0206) or AES3 (0207) Generic Container mappings.
+fn pcm_audio(ecs: &[[u8; 16]]) -> bool {
+    ecs.iter().any(|u| {
+        u[..4] == [0x06, 0x0e, 0x2b, 0x34]
+            && u[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02]
+            && matches!(u[13], 0x06 | 0x07)
+    })
+}
+
+/// Whether `k` is the key of a Generic Container system item (ST 379-1:
+/// 060e2b34.02xx01xx.0d010301.04 or .14).
+fn is_system_item_key(k: &[u8; 16]) -> bool {
+    k[..4] == [0x06, 0x0e, 0x2b, 0x34]
+        && k[4] == 0x02
+        && k[8..12] == [0x0d, 0x01, 0x03, 0x01]
+        && matches!(k[12], 0x04 | 0x14)
+}
+
+fn hex(k: &[u8; 16]) -> String {
+    k.chunks(4)
+        .map(|c| c.iter().map(|b| format!("{b:02x}")).collect::<String>())
+        .collect::<Vec<_>>()
+        .join(".")
+}
+
+/// What [`read_layout`] found: the partition packs, the index table
+/// segments and the first item after the header metadata and index tables
+/// of each partition.
+struct Layout {
+    header_at: u64,
+    packs: Vec<Pack>,
+    segments: Vec<IndexSegment>,
+    first_keys: Vec<Option<[u8; 16]>>,
+}
+
+fn read_layout<R: Read + Seek>(r: &mut R) -> Option<Layout> {
+    let header_at = smpte_mxf::seek_header_partition(r).ok()?;
+    let file_len = r.seek(SeekFrom::End(0)).ok()?;
+    let packs = partitions(r, header_at, file_len)?;
+    let mut segments = Vec::new();
+    for p in &packs {
+        segments.extend(index_segments(r, p, file_len)?);
+    }
+    let first_keys = (0..packs.len())
+        .map(|i| {
+            if packs[i].status == 0x11 {
+                None
+            } else {
+                first_body_key(r, &packs, i, file_len)
+            }
+        })
+        .collect();
+    Some(Layout {
+        header_at,
+        packs,
+        segments,
+        first_keys,
+    })
+}
+
+/// The essence container labels of the header partition pack, and the
+/// first item of each essence partition (a partition with a BodySID, not a
+/// Generic Stream partition, with an item after its header metadata and
+/// index tables) as (offset of the partition from the header, key).
+#[allow(clippy::type_complexity)]
+pub fn first_essence_keys<R: Read + Seek>(
+    r: &mut R,
+) -> Option<(Vec<[u8; 16]>, Vec<(u64, [u8; 16])>)> {
+    let l = read_layout(r)?;
+    let labels = l.packs.first()?.essence_containers.clone();
+    let keys = l
+        .packs
+        .iter()
+        .zip(&l.first_keys)
+        .filter(|(p, _)| p.has_essence())
+        .filter_map(|(p, k)| Some((p.at - l.header_at, (*k)?)))
+        .collect();
+    Some((labels, keys))
+}
+
+/// The resource of a Generic Stream partition (ST 410): where its value
+/// starts in the file and how long it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GenericStream {
+    /// BodySID of the partition.
+    pub body_sid: u32,
+    /// Absolute offset of the value of the first item that is not fill.
+    pub value_at: u64,
+    /// Bytes of that value within the partition (0 when it has none).
+    pub len: u64,
+}
+
+/// The Generic Stream partitions of the file and where their resources
+/// are; nothing of the resources is read. `None` when the partitions
+/// cannot be found without walking the essence.
+pub fn generic_streams<R: Read + Seek>(r: &mut R) -> Option<Vec<GenericStream>> {
+    let header_at = smpte_mxf::seek_header_partition(r).ok()?;
+    let file_len = r.seek(SeekFrom::End(0)).ok()?;
+    let packs = partitions(r, header_at, file_len)?;
+    let mut out = Vec::new();
+    for (i, p) in packs.iter().enumerate().filter(|(_, p)| p.status == 0x11) {
+        let end = packs.get(i + 1).map_or(file_len, |n| n.at);
+        let mut pos = p.end;
+        let mut stream = GenericStream {
+            body_sid: p.body_sid,
+            value_at: pos,
+            len: 0,
+        };
+        for _ in 0..16 {
+            if pos.saturating_add(17) > end {
+                break;
+            }
+            r.seek(SeekFrom::Start(pos)).ok()?;
+            let mut key = [0u8; 16];
+            r.read_exact(&mut key).ok()?;
+            let (len, len_size) = read_ber(r)?;
+            let value_at = pos.checked_add(16 + len_size)?;
+            if !is_fill_key(&key) {
+                stream.value_at = value_at;
+                stream.len = len.min(end.saturating_sub(value_at));
+                break;
+            }
+            pos = value_at.checked_add(len)?;
+        }
+        out.push(stream);
+    }
+    Some(out)
+}
+
+/// Apply the partition and index table rules of ST 2067-5 `ed` (§5.1.1
+/// items 7 and 9, §5.1.5, §5.1.6, §5.1.8, §5.2.3) to the Track File `r`
+/// reads. Nothing is reported when the partitions or index tables cannot be
+/// read without walking the essence.
+pub fn check_essence_component<R: Read + Seek>(
+    r: &mut R,
+    path: &Path,
+    ed: St2067_5Edition,
+) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+    let Some(l) = read_layout(r) else {
+        return issues;
+    };
+    let mut add = |rule: &'static crate::diagnostics::rule::Rule<St2067_5Edition>,
+                   message: &str,
+                   detail: String| {
+        issues.push(
+            ValidationIssue::from_rule(rule, ed, message)
+                .with_detail(format!("MXF {}: {detail}", path.display()))
+                .with_location(Location::new().with_file(path.to_path_buf())),
+        );
+    };
+    let rel = |p: &Pack| p.at - l.header_at;
+    let labels = l
+        .packs
+        .first()
+        .map(|h| h.essence_containers.clone())
+        .unwrap_or_default();
+    // A partition holds essence when an item other than fill follows its
+    // header metadata and index tables (and it is not a Generic Stream
+    // partition).
+    let holds_essence: Vec<bool> = l
+        .packs
+        .iter()
+        .zip(&l.first_keys)
+        .map(|(p, k)| p.status != 0x11 && p.body_sid != 0 && k.is_some())
+        .collect();
+
+    // §5.1.5 and §5.1.1 item 7.
+    let mixed: Vec<String> = l
+        .packs
+        .iter()
+        .zip(&holds_essence)
+        .filter(|(p, _)| p.status != 0x11)
+        .filter_map(|(p, e)| {
+            let kinds: Vec<&str> = [
+                (p.header_byte_count > 0, "header metadata"),
+                (p.index_byte_count > 0, "index table"),
+                (*e, "essence"),
+            ]
+            .into_iter()
+            .filter_map(|(has, what)| has.then_some(what))
+            .collect();
+            (kinds.len() > 1)
+                .then(|| format!("partition at byte {} holds {}", rel(p), kinds.join(", ")))
+        })
+        .collect();
+    if !mixed.is_empty() {
+        add(
+            &st2067_5::PartitionMixedContent,
+            "A partition of this track file holds more than one kind of data.",
+            mixed.join("; "),
+        );
+    }
+
+    let essence: Vec<&Pack> = l
+        .packs
+        .iter()
+        .zip(&holds_essence)
+        .filter_map(|(p, e)| e.then_some(p))
+        .collect();
+    let body = |p: &&Pack| p.kind == 0x03 && p.status != 0x11;
+
+    // §5.1.4: one essence container, so one BodySID for the essence.
+    let mut sids: Vec<u32> = essence.iter().map(|p| p.body_sid).collect();
+    sids.sort_unstable();
+    sids.dedup();
+    if sids.len() > 1 {
+        add(
+            &st2067_5::InterleavedEssenceContainers,
+            "This track file carries essence of more than one essence container.",
+            format!(
+                "essence partitions with BodySIDs {}; §5.1.4: IMF Essence Components shall not \
+                 contain interleaved Generic Containers",
+                sids.iter()
+                    .map(u32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        );
+    }
+
+    // §5.1.5 clip-wrapped structure.
+    if clip_wrapped(&labels) {
+        let bodies = l.packs.iter().filter(body).count();
+        let mut wrong = Vec::new();
+        if l.packs.last().is_none_or(|p| p.kind != 0x04) {
+            wrong.push("no footer partition".to_string());
+        }
+        if essence.len() != 1 || essence.iter().any(|p| p.kind != 0x03) {
+            wrong.push(format!(
+                "essence in {} partition(s){}",
+                essence.len(),
+                if essence.iter().any(|p| p.kind != 0x03) {
+                    ", not only in a body partition"
+                } else {
+                    ""
+                }
+            ));
+        }
+        if bodies > 2 {
+            wrong.push(format!("{bodies} body partitions"));
+        }
+        if !wrong.is_empty() {
+            add(
+                &st2067_5::ClipWrappedPartitions,
+                "This clip-wrapped track file does not have the partition structure IMF requires.",
+                format!(
+                    "{}; §5.1.5 requires a header partition, one body partition with the index \
+                     table, one body partition with the essence and a footer partition",
+                    wrong.join("; ")
+                ),
+            );
+        }
+    }
+
+    // §5.1.1 item 9, §5.1.7: complete index tables.
+    let vbr = l.segments.iter().any(|s| !s.offsets.is_empty());
+    let cbr = l.segments.iter().any(|s| s.edit_unit_byte_count > 0);
+    if !essence.is_empty() && l.segments.is_empty() {
+        add(
+            &st2067_5::IndexTablesIncomplete,
+            "This track file has no index table.",
+            "essence partitions but no index table segment".into(),
+        );
+    } else if vbr && !cbr {
+        let mut ranges: Vec<(i64, i64)> = l
+            .segments
+            .iter()
+            .filter(|s| !s.offsets.is_empty())
+            .map(|s| (s.start, s.start.saturating_add(s.offsets.len() as i64)))
+            .collect();
+        ranges.sort_unstable();
+        let mut next = 0i64;
+        let mut gaps = Vec::new();
+        for (a, b) in ranges {
+            if a > next {
+                gaps.push(format!("{next}-{}", a - 1));
+            }
+            next = next.max(b);
+        }
+        if !gaps.is_empty() {
+            let n = gaps.len();
+            gaps.truncate(5);
+            add(
+                &st2067_5::IndexTablesIncomplete,
+                "The index tables of this track file leave edit units out.",
+                format!(
+                    "no index table segment indexes edit units {}{}",
+                    gaps.join(", "),
+                    if n > 5 {
+                        format!(" (and {} more ranges)", n - 5)
+                    } else {
+                        String::new()
+                    }
+                ),
+            );
+        }
+    }
+
+    // §5.1.6: distributed index tables.
+    if frame_wrapped(&labels) && vbr && !cbr && essence.len() > 1 {
+        let mut holders: Vec<u64> = l.segments.iter().map(|s| s.partition).collect();
+        holders.sort_unstable();
+        holders.dedup();
+        if holders.len() == 1 {
+            add(
+                &st2067_5::IndexTablesNotDistributed,
+                "The index tables of this frame-wrapped track file are all in one partition.",
+                format!(
+                    "{} essence partitions, all indexed from the partition at byte {}",
+                    essence.len(),
+                    holders[0] - l.header_at
+                ),
+            );
+        }
+    }
+
+    // §5.1.8: constant bit rate audio has a calculated index table.
+    if pcm_audio(&labels) && !l.segments.is_empty() && (vbr || !cbr) {
+        add(
+            &st2067_5::AudioIndexNotCalculated,
+            "The index table of this PCM audio track file is not a calculated (constant bit rate) index table.",
+            "the index table segments carry index entries or no EditUnitByteCount".into(),
+        );
+    }
+
+    // §5.1.5 partition_spacing: regular body partitions.
+    let rate = l
+        .segments
+        .iter()
+        .find_map(|s| s.rate)
+        .filter(|(n, d)| *n > 0 && *d > 0);
+    if frame_wrapped(&labels) && essence.len() > 2 {
+        if let Some((rn, rd)) = rate {
+            let positions: Option<Vec<i64>> = essence
+                .iter()
+                .map(|p| edit_unit_at(&l.segments, p.body_offset))
+                .collect();
+            if let Some(positions) = positions {
+                let secs: Vec<f64> = positions
+                    .windows(2)
+                    .map(|w| w[1].saturating_sub(w[0]) as f64 * rd as f64 / rn as f64)
+                    .collect();
+                let max = secs.iter().copied().fold(f64::MIN, f64::max);
+                let min = secs.iter().copied().fold(f64::MAX, f64::min);
+                if max - min >= (0.1 * max).min(1.0) {
+                    add(
+                        &st2067_5::BodyPartitionsIrregular,
+                        "The body partitions of this track file are not regularly spaced.",
+                        format!(
+                            "body partitions (all but the last) last from {min:.2} s to {max:.2} s; \
+                             §5.1.5 allows a variation of less than the smaller of 1 s and 10% \
+                             of the spacing"
+                        ),
+                    );
+                }
+            }
+        }
+    }
+
+    // §5.2.3: no system item.
+    if let Some((p, k)) = l
+        .packs
+        .iter()
+        .zip(&l.first_keys)
+        .zip(&holds_essence)
+        .filter(|(_, e)| **e)
+        .find_map(|((p, k), _)| k.filter(is_system_item_key).map(|k| (p, k)))
+    {
+        add(
+            &st2067_5::SystemItemPresent,
+            "This track file has a Generic Container system item.",
+            format!(
+                "the essence partition at byte {} starts with the system item {}",
+                rel(p),
+                hex(&k)
+            ),
+        );
+    }
+    issues
+}
+
 /// Apply §5.1.3 and §5.1.4 to the Track File `r` reads.
 pub fn check_partitions<R: Read + Seek>(
     r: &mut R,
@@ -694,6 +1126,11 @@ mod tests {
 
     /// A file of the given partitions with a RIP; offsets are patched in.
     fn file(parts: &[Part]) -> Vec<u8> {
+        file_with(parts, J2K_FRAME)
+    }
+
+    /// [`file`] with the essence container label `label`.
+    fn file_with(parts: &[Part], label: [u8; 16]) -> Vec<u8> {
         let mut out = Vec::new();
         let mut offsets = Vec::new();
         let mut prev = 0u64;
@@ -715,7 +1152,7 @@ mod tests {
             v.extend_from_slice(&[0u8; 16]);
             v.extend_from_slice(&1u32.to_be_bytes());
             v.extend_from_slice(&16u32.to_be_bytes());
-            v.extend_from_slice(&J2K_FRAME);
+            v.extend_from_slice(&label);
             let key = [
                 0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01,
                 p.kind, 0x04, 0x00,
@@ -1083,5 +1520,190 @@ mod tests {
         assert!(essence_klvs(&mut Cursor::new(bytes.clone())).is_none());
         assert!(first_essence_element(&mut Cursor::new(bytes.clone())).is_none());
         let _ = index_summary(&mut Cursor::new(bytes));
+    }
+
+    // ─── ST 2067-5 ──────────────────────────────────────────────────────
+
+    const WAV_CLIP: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x06, 0x02,
+        0x00,
+    ];
+
+    fn ec_codes(bytes: Vec<u8>) -> Vec<String> {
+        check_essence_component(
+            &mut Cursor::new(bytes),
+            Path::new("/v.mxf"),
+            St2067_5Edition::V2020,
+        )
+        .into_iter()
+        .map(|i| i.code)
+        .collect()
+    }
+
+    /// Frame-wrapped body partitions of the given lengths (edit units), each
+    /// followed by an index partition of its own.
+    fn frame_layout(lengths: &[usize]) -> Vec<Part> {
+        let mut parts = vec![part(0x02, 0, 0, vec![], vec![])];
+        let mut start = 0usize;
+        for &n in lengths {
+            let offsets: Vec<u64> = (start..start + n).map(|i| i as u64 * FRAME).collect();
+            parts.push(part(0x03, 1, start as u64 * FRAME, vec![], frames(n)));
+            parts.push(part(0x03, 0, 0, segment(start as i64, &offsets), vec![]));
+            start += n;
+        }
+        parts.push(part(0x04, 0, 0, vec![], vec![]));
+        parts
+    }
+
+    #[test]
+    fn st2067_5_a_conformant_layout_passes() {
+        assert_eq!(
+            ec_codes(file(&frame_layout(&[1440, 1440, 240]))),
+            Vec::<String>::new()
+        );
+    }
+
+    /// ST 2067-5 §5.1.4: the essence partitions share one BodySID.
+    #[test]
+    fn st2067_5_interleaved_essence_containers_are_reported() {
+        let mut parts = frame_layout(&[1440, 1440, 240]);
+        parts[3].body_sid = 2;
+        let codes = ec_codes(file(&parts));
+        assert!(
+            codes.contains(&"ST2067-5:2020:5.1.4/InterleavedEssenceContainers".to_string()),
+            "{codes:?}"
+        );
+    }
+
+    #[test]
+    fn st2067_5_a_partition_with_index_and_essence_is_reported() {
+        // ST 2067-2's own layout test puts the index of one partition in
+        // the next essence partition.
+        assert_eq!(
+            ec_codes(layout(24 * 60, 24 * 10, false)),
+            ["ST2067-5:2020:5.1.5/PartitionMixedContent"]
+        );
+    }
+
+    #[test]
+    fn st2067_5_irregular_body_partitions_are_reported() {
+        assert_eq!(
+            ec_codes(file(&frame_layout(&[1440, 1416, 240]))),
+            ["ST2067-5:2020:5.1.5/BodyPartitionsIrregular"]
+        );
+        // Under a second of variation passes.
+        assert!(ec_codes(file(&frame_layout(&[1440, 1430, 240]))).is_empty());
+    }
+
+    #[test]
+    fn st2067_5_gaps_and_missing_index_tables_are_reported() {
+        let mut parts = frame_layout(&[1440, 1440, 240]);
+        parts.remove(4); // the index partition of the second body partition
+        assert_eq!(
+            ec_codes(file(&parts)),
+            ["ST2067-5:2020:5.1.1/IndexTablesIncomplete"]
+        );
+        let none = [
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], frames(24)),
+            part(0x04, 0, 0, vec![], vec![]),
+        ];
+        assert_eq!(
+            ec_codes(file(&none)),
+            ["ST2067-5:2020:5.1.1/IndexTablesIncomplete"]
+        );
+    }
+
+    #[test]
+    fn st2067_5_index_tables_in_one_partition_are_not_distributed() {
+        let a: Vec<u64> = (0..1440u64).map(|i| i * FRAME).collect();
+        let b: Vec<u64> = (1440..1680u64).map(|i| i * FRAME).collect();
+        let parts = [
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], frames(1440)),
+            part(0x03, 1, 1440 * FRAME, vec![], frames(240)),
+            part(
+                0x04,
+                0,
+                0,
+                [segment(0, &a), segment(1440, &b)].concat(),
+                vec![],
+            ),
+        ];
+        assert_eq!(
+            ec_codes(file(&parts)),
+            ["ST2067-5:2020:5.1.6/IndexTablesNotDistributed"]
+        );
+    }
+
+    #[test]
+    fn st2067_5_clip_wrapped_pcm_layout() {
+        let offsets: Vec<u64> = vec![0];
+        let clip = |extra_body: bool, index: Vec<u8>| {
+            let mut parts = vec![
+                part(0x02, 0, 0, vec![], vec![]),
+                part(0x03, 0, 0, index, vec![]),
+                part(0x03, 1, 0, vec![], frames(1)),
+            ];
+            if extra_body {
+                parts.push(part(0x03, 1, FRAME, vec![], frames(1)));
+            }
+            parts.push(part(0x04, 0, 0, vec![], vec![]));
+            file_with(&parts, WAV_CLIP)
+        };
+        // A calculated index table: EditUnitByteCount, no entries.
+        let mut cbr = Vec::new();
+        {
+            let mut v = Vec::new();
+            let mut item = |tag: u16, data: &[u8]| {
+                v.extend_from_slice(&tag.to_be_bytes());
+                v.extend_from_slice(&(data.len() as u16).to_be_bytes());
+                v.extend_from_slice(data);
+            };
+            item(0x3f0b, &[0, 0, 0xbb, 0x80, 0, 0, 0, 1]);
+            item(0x3f0c, &0i64.to_be_bytes());
+            item(0x3f0d, &0i64.to_be_bytes());
+            item(0x3f05, &6u32.to_be_bytes());
+            item(0x3f06, &1u32.to_be_bytes());
+            klv(&mut cbr, &INDEX_KEY, &v);
+        }
+        assert_eq!(ec_codes(clip(false, cbr.clone())), Vec::<String>::new());
+        assert_eq!(
+            ec_codes(clip(true, cbr)),
+            ["ST2067-5:2020:5.1.5/ClipWrappedPartitions"]
+        );
+        assert_eq!(
+            ec_codes(clip(false, segment(0, &offsets))),
+            ["ST2067-5:2020:5.1.8/AudioIndexNotCalculated"]
+        );
+    }
+
+    #[test]
+    fn st2067_5_a_system_item_is_reported() {
+        let system = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x53, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x04, 0x01,
+            0x01, 0x00,
+        ];
+        let mut parts = frame_layout(&[24]);
+        let mut essence = Vec::new();
+        klv(&mut essence, &system, &[0; 4]);
+        essence.extend(frames(24));
+        parts[1].essence = essence;
+        // The index offsets no longer match the frames; only the system
+        // item matters here.
+        let found = ec_codes(file(&parts));
+        assert!(
+            found.contains(&"ST2067-5:2020:5.2.3/SystemItemPresent".to_string()),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn st2067_5_real_track_files() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/mxf");
+        for name in ["audio1.mxf", "video1.mxf", "video2.mxf"] {
+            let bytes = std::fs::read(dir.join(name)).unwrap();
+            assert_eq!(ec_codes(bytes), Vec::<String>::new(), "{name}");
+        }
     }
 }

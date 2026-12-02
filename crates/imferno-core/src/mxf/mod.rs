@@ -8,6 +8,10 @@
 //! (Preface, MaterialPackage, essence descriptors) is out of scope for
 //! this phase — CPL EssenceDescriptors are the primary source of format info.
 
+/// ACES Image Track Files: ST 2065-5 picture element keys and the
+/// ST 2067-50 Target Frames.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod aces;
 /// ST 2067-2 §5.3 audio MCA rules applied against the RegXML output
 /// of `mxf::metadata`. WAVE PCM requirement, sample rate / quant-bits
 /// whitelist, channel-label count match, SoundfieldGroupLabel
@@ -20,6 +24,9 @@ pub mod audio_mca;
 /// `target_arch = "wasm32"`.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod essence;
+/// ST 2067-5 header metadata constraints on a Track File (RegXML).
+#[cfg(not(target_arch = "wasm32"))]
+pub mod essence_component;
 // Native-only like the rest of the RegXML-driven essence rules: it
 // imports `audio_mca` helpers and walks MXF-derived RegXML, neither of
 // which exist on wasm32 (browsers don't see MXF binaries).

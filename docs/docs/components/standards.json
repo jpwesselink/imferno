@@ -5,6 +5,14 @@
         "checkable": 95,
         "checked": 65,
         "edition": "2013",
+        "incorporated": [
+          {
+            "checkable": 64,
+            "checked": 34,
+            "clause": "5.1.1",
+            "doc": "ST 2067-5:2013"
+          }
+        ],
         "link": "reference/requirements/st2067-2#2013",
         "notApplicable": 24,
         "notChecked": 30,
@@ -14,6 +22,14 @@
         "checkable": 123,
         "checked": 86,
         "edition": "2016",
+        "incorporated": [
+          {
+            "checkable": 64,
+            "checked": 34,
+            "clause": "5.1.1",
+            "doc": "ST 2067-5:2013"
+          }
+        ],
         "link": "reference/requirements/st2067-2#2016",
         "notApplicable": 28,
         "notChecked": 37,
@@ -23,6 +39,14 @@
         "checkable": 121,
         "checked": 86,
         "edition": "2020",
+        "incorporated": [
+          {
+            "checkable": 64,
+            "checked": 36,
+            "clause": "5.1.1",
+            "doc": "ST 2067-5:2020"
+          }
+        ],
         "link": "reference/requirements/st2067-2#2020",
         "notApplicable": 30,
         "notChecked": 35,
@@ -70,12 +94,43 @@
     "title": "Interoperable Master Format — Composition Playlist"
   },
   {
+    "coverage": [
+      {
+        "checkable": 64,
+        "checked": 34,
+        "edition": "2013",
+        "link": "reference/requirements/st2067-5#2013",
+        "notApplicable": 16,
+        "notChecked": 30,
+        "notMachineCheckable": 2
+      },
+      {
+        "checkable": 64,
+        "checked": 36,
+        "edition": "2020",
+        "link": "reference/requirements/st2067-5#2020",
+        "notApplicable": 24,
+        "notChecked": 28,
+        "notMachineCheckable": 2
+      }
+    ],
     "doc": "ST 2067-5",
     "editions": "2013, 2020",
     "status": "Partial",
     "title": "Interoperable Master Format — Essence Component"
   },
   {
+    "coverage": [
+      {
+        "checkable": 14,
+        "checked": 13,
+        "edition": "2018",
+        "link": "reference/requirements/st2067-9#2018",
+        "notApplicable": 2,
+        "notChecked": 1,
+        "notMachineCheckable": 5
+      }
+    ],
     "doc": "ST 2067-9",
     "editions": "2018",
     "status": "Partial",
@@ -217,6 +272,31 @@
     "title": "Interoperable Master Format — Application #2E"
   },
   {
+    "coverage": [
+      {
+        "checkable": 47,
+        "checked": 30,
+        "edition": "2018",
+        "incorporated": [
+          {
+            "checkable": 123,
+            "checked": 86,
+            "clause": "5.1",
+            "doc": "ST 2067-2:2016"
+          },
+          {
+            "checkable": 45,
+            "checked": 31,
+            "clause": "5.2",
+            "doc": "ST 2065-5:2016"
+          }
+        ],
+        "link": "reference/requirements/st2067-50#2018",
+        "notApplicable": 20,
+        "notChecked": 17,
+        "notMachineCheckable": 7
+      }
+    ],
     "doc": "ST 2067-50",
     "editions": "2018",
     "status": "Partial",
@@ -403,6 +483,17 @@
     "title": "Mapping JPEG 2000 Codestreams into the MXF Generic Container"
   },
   {
+    "coverage": [
+      {
+        "checkable": 45,
+        "checked": 31,
+        "edition": "2016",
+        "link": "reference/requirements/st2065-5#2016",
+        "notApplicable": 0,
+        "notChecked": 14,
+        "notMachineCheckable": 0
+      }
+    ],
     "doc": "ST 2065-5",
     "editions": "2016",
     "status": "Partial",

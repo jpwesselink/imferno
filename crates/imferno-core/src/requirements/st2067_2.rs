@@ -2,8 +2,9 @@
 //! 2016 and 2020 (clause per edition, in that order).
 
 use super::ReqStrength::{Shall, ShallNot, Should, ShouldNot};
-use super::{c, na, nc, nm, nm_part, part, sum, x, Entry, Uncounted};
+use super::{c, inc, na, nc, nm, nm_part, part, sum, x, Entry, Uncounted};
 use super::{DEF, ESSENCE, MEANING, PROCESS, READERS, SPECS};
+use crate::diagnostics::rule::Spec;
 
 const REFERENCED_KIND: &str =
     "whether each Resource references a Track File of that kind is not checked";
@@ -26,7 +27,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["4.2", "4.2", "4.2"], Shall, "UUIDs that identify assets or keys are random (version 4)", &["UuidNotVersion4"]),
     c(&["4.3", "4.3", "4.3"], Shall, "XML documents are encoded in UTF-8", &["XmlDocumentNotUtf8", "TimedTextUCSEncodingNotUTF8", "ST429-9/AssetMapNotUtf8"]),
     // 5.1 Track Files
-    part(&["5.1.1", "5.1.1", "5.1.1"], Shall, "Track Files conform to ST 2067-5", "the operational pattern and its qualifier, the KAG size, the single essence container label, the closed and complete status and the Random Index Pack are checked; mono essence, the wrapping per kind of essence, the partition layout, the index tables and the generation rules are not", &["OperationalPatternNotOP1A", "ST2067-5/OperationalPatternQualifier", "ST2067-5/KagSizeNotOne", "ST2067-5/EssenceContainerLabelNotSingle", "ST2067-5/RandomIndexPackMissing", "ST2067-5/NotClosedComplete"]),
+    inc(&["5.1.1", "5.1.1", "5.1.1"], Shall, "Track Files conform to ST 2067-5", Spec::St2067_5, &["2013", "2013", "2020"], &[]).checked_by(&["OperationalPatternNotOP1A"]),
     part(&["5.1.2", "5.1.2", "5.1.2"], Shall, "Track Files use the shim parameter values of Table 2", "partition spacing and index strategy are checked under 5.1.3 and 5.1.4, the audio and data values under 5.3 to 5.6; sys_item_tc (whether System Item metadata is copied to the header metadata) is not checked", &["BodyPartitionSpacing", "IndexPartitionNotFollowing"]),
     na(&["5.1.2", "5.1.2", "5.1.2"], Shall, "Applications define the shim parameters of Table 3", SPECS),
     c(&["5.1.3", "5.1.3", "5.1.3"], Shall, "Body partitions of a frame-wrapped Track File occur every 60 ± 6 s", &["BodyPartitionSpacing"]),

@@ -2,22 +2,41 @@
 //! partition pack. Binary length fields are where out-of-bounds reads and
 //! huge allocations come from. The partition layout checks (RIP, partition
 //! packs, index table segments) and the essence readers of the plug-in
-//! checks read the same kind of fields.
+//! checks read the same kind of fields, as do the ST 2067-5 partition
+//! checks and the ACES Target Frame walkers (TIFF directories, PNG chunks).
+//! The header metadata checks of ST 2067-5 get the bytes as RegXML.
 #![no_main]
 
 use std::io::Cursor;
 use std::path::Path;
 
 use imferno_core::catalogue::st2067_2::St2067_2Edition;
+use imferno_core::catalogue::st2067_5::St2067_5Edition;
+use imferno_core::mxf::aces::check_aces_track_file;
+use imferno_core::mxf::essence_component::check_header_metadata;
 use imferno_core::mxf::isxd_essence::check_isxd_essence;
 use imferno_core::mxf::partitions::{
-    check_partitions, essence_klvs, first_essence_element, index_summary,
+    check_essence_component, check_partitions, essence_klvs, first_essence_element,
+    first_essence_keys, generic_streams, index_summary,
 };
 use libfuzzer_sys::fuzz_target;
 
 /// RegXML naming an ISXD descriptor, so that the essence check runs.
 const ISXD: &str = "<r1:ISXDDataEssenceDescriptor><r2:NamespaceURI>urn:a</r2:NamespaceURI>\
     </r1:ISXDDataEssenceDescriptor>";
+
+/// RegXML naming the ACES frame-wrapped essence container and Target
+/// Frames in the first Generic Stream partitions, so that the ACES checks
+/// and the TIFF and PNG walkers run.
+const ACES: &str = "<r1:RGBADescriptor><r1:EssenceContainer>urn:smpte:ul:060e2b34.0401010d.\
+    0d010301.02190100</r1:EssenceContainer><r1:SubDescriptors>\
+    <r1:TargetFrameSubDescriptor><r1:TargetFrameEssenceStreamID>1</r1:TargetFrameEssenceStreamID>\
+    <r1:MediaType>image/tiff</r1:MediaType></r1:TargetFrameSubDescriptor>\
+    <r1:TargetFrameSubDescriptor><r1:TargetFrameEssenceStreamID>2</r1:TargetFrameEssenceStreamID>\
+    <r1:MediaType>image/png</r1:MediaType></r1:TargetFrameSubDescriptor>\
+    <r1:TargetFrameSubDescriptor><r1:TargetFrameEssenceStreamID>3</r1:TargetFrameEssenceStreamID>\
+    <r1:MediaType>image/tiff</r1:MediaType></r1:TargetFrameSubDescriptor>\
+    </r1:SubDescriptors></r1:RGBADescriptor>";
 
 fuzz_target!(|data: &[u8]| {
     let mut reader = Cursor::new(data);
@@ -27,4 +46,10 @@ fuzz_target!(|data: &[u8]| {
     let _ = index_summary(&mut reader);
     let _ = essence_klvs(&mut reader);
     let _ = check_isxd_essence(&mut reader, ISXD, Path::new("fuzz.mxf"));
+    let _ = check_essence_component(&mut reader, Path::new("fuzz.mxf"), St2067_5Edition::V2020);
+    let _ = generic_streams(&mut reader);
+    let _ = first_essence_keys(&mut reader);
+    let _ = check_aces_track_file(ACES, &mut reader, Path::new("fuzz.mxf"));
+    let regxml = String::from_utf8_lossy(data);
+    let _ = check_header_metadata(&regxml, Path::new("fuzz.mxf"), St2067_5Edition::V2020);
 });

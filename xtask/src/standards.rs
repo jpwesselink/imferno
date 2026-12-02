@@ -46,7 +46,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Essence Component",
         status: "Partial",
-        note: "Checked: operational pattern qualifier bits, essence container label and KAG size (§5.2), the Random Index Pack (§5.1.5) and the closed and complete status (§5.3). Not checked: the other constraints of Clause 5 and the Generic Shim (Clause 6).",
+        note: "Checked, on each Track File: the Generic Container and one essence container label, one essence track, OP1a and its qualifier bits, KAG size 1, no interleaved containers (§5.1–§5.2); the partitions: one kind of data each, regular spacing, the clip-wrapped layout, the Random Index Pack (§5.1.5); complete index tables, distributed for frame-wrapped variable bit rate essence, calculated for PCM audio (§5.1.6–§5.1.8); picture frame-wrapped and PCM audio clip-wrapped; no system item (§5.2.3); the header metadata of §5.3: no run-in, a footer partition, closed and complete status, the primary package, BodySID and IndexSID, the edit rate of the essence track, the Wave descriptor for PCM, no Multiple Descriptor, no Network or Text Locator. Not checked: data essence wrapping, the essence element types, durations, Generation IDs and descriptive metadata. Not machine-checkable: the 8 KB fill left at creation.",
     },
     Row {
         doc: "ST 2067-9",
@@ -54,7 +54,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Sidecar Composition Map",
         status: "Partial",
-        note: "Checked: the SCM document against its schema, unique Ids, Signer and Signature together, references to CPLs and Packing List assets, sidecar assets not used by a Virtual Track (Clauses 5–8). Also checked: the digital signature (§7.2.4, §7.2.5: digest, RSA signature value, the Signer naming the signing certificate).",
+        note: "Checked: the SCM document against its schema, UTF-8, unique Ids, Signer and Signature together, references to CPLs and Packing List assets, sidecar assets not used by a Virtual Track (Clauses 5–8); the digital signature (§7.2.4, §7.2.5: digest, RSA signature value, the Signer naming the signing certificate). Not checked: that the Signer holds exactly one X509Data. Not machine-checkable: what a Sidecar Asset carries and what free text means; a CPLId whose CPL is not in the package is reported as a warning, as it may be delivered elsewhere.",
     },
     Row {
         doc: "ST 2067-20",
@@ -78,7 +78,7 @@ const ROWS: &[Row] = &[
         editions: "",
         title: "Interoperable Master Format — Application #5 ACES",
         status: "Partial",
-        note: "Checked, on the CPL: ApplicationIdentification (§9.1); the image descriptor used by the Main Image Resources is RGBA (§8.2.1) and frame-wrapped ACES (§8.2.1); its items as ST 2065-5:2016 sets them (§5.2): picture coding, linear transfer, ACES primaries, items that shall not be present, Frame Layout, sampled area, Video Line Map, ScanningDirection, PixelLayout, ContainerConstraintsSubDescriptor; frame rate (§6.3.3); ACES Picture SubDescriptor mastering display items all or none (§8.2.4.1); Target Frame SubDescriptors: count, required items, version 5 Ancillary Resource ID, media type, index within the essence, ACES Picture SubDescriptor reference, viewing environment (§8.2.1, §8.2.5); homogeneous image essence (§9.2); Segment duration (§9.4). Not checked: the ACES images in the Track Files (ST 2065-4 layout, the ST 2065-5 homogeneity, element key and partition rules), the descriptor values derived from the ACES image headers (stored and display size, offsets, aspect ratio), the Target Frame files and partitions (Annexes B and C, the Ancillary Resource ID derivation), the syntax of the mastering display values, the Target Frame Transfer Characteristic and Color Primaries values (§8.2.5.7, §8.2.5.8), whether the descriptor references as many Target Frame SubDescriptors as there are Target Frame Ancillary Resources (§8.2.5.1), Segment duration against audio other than WAVE PCM and IAB (§9.4), the shim parameters (§5.3), and the Track File header metadata against the CPL. An Application #5 CPL is therefore reported as not fully validated (ApplicationNotFullyValidated).",
+        note: "Checked, on the CPL: ApplicationIdentification (§9.1); the image descriptor of the Main Image Resources is RGBA and frame-wrapped ACES (§8.2.1); frame rate (§6.3.3); ACES Picture SubDescriptor mastering display items all or none (§8.2.4.1); Target Frame SubDescriptors: count, required items, version 5 Ancillary Resource ID, media type, index within the essence, ACES Picture SubDescriptor reference, viewing environment (§8.2.1, §8.2.5); homogeneous image essence (§9.2); Segment duration (§9.4). On the Track File: each Target Frame in a Generic Stream partition of its own, one SubDescriptor per Target Frame, TIFF or PNG of the Media Type, the PNG chunks of Annex B and the TIFF header and fields of Annex C. ST 2067-2:2016 and ST 2065-5:2016 apply through §5.1 and §5.2. Not checked: the ACES images (ST 2065-4), the ST 429-5 wrapping of the Target Frames, the set keys of the SubDescriptors, and the Track File header metadata against the CPL; an Application #5 CPL is therefore reported as not fully validated (ApplicationNotFullyValidated).",
     },
     Row {
         doc: "ST 2067-201",
@@ -210,11 +210,11 @@ const ROWS: &[Row] = &[
     },
     Row {
         doc: "ST 2065-5",
-        spec: None,
-        editions: "2016",
+        spec: Some(Spec::St2065_5),
+        editions: "",
         title: "Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container",
         status: "Partial",
-        note: "Only as ST 2067-50:2018 applies it (see that row): the essence container and picture coding labels and the descriptor items of Tables 10 and 16, as the CPL copy of the descriptor carries them. The ACES images and their wrapping in the Track Files are not read.",
+        note: "As ST 2067-50:2018 applies it. Checked: the picture element key and the size of the ACES images in the essence partitions of frame-wrapped Track Files (§6, §7.1); the essence container and picture coding labels and the descriptor items of Tables 10 and 16, on the CPL copy of the descriptor. Not checked: the ACES images themselves (§6 header attributes, §7.2, the descriptor values derived from the image headers in §10.2.2–§10.2.4) and the Sample Rate against the edit rate.",
     },
 ];
 
@@ -419,10 +419,10 @@ Each requirement has one of these statuses:
   files: what free text means, intent or the intended audience, or keys
   that are not delivered with the package. A requirement whose
   checkable part is checked and whose rest is of this kind counts here.
-- **Not applicable**: nothing in the files to check: a requirement on
-  software that reads the files, on a process such as playback or ingest, on
-  the delivery channel, or on other specifications, or a sentence that defines a term, a default or
-  a calculation.
+- **Not applicable**: sentences that define a term or a value, or that are
+  requirements on software, processes or other specifications: nothing in
+  the files to check. They are not listed on the requirement pages and not
+  counted.
 
 *Checkable* requirements are the checked and the not checked ones. A
 requirement that only says something conforms to other clauses ("an Image
@@ -458,7 +458,6 @@ How requirements are counted:
 - "Should" and "should not" are counted separately.
 - A requirement that is checked only in part counts as not checked (or not
   machine-checkable, as above).
-- Not applicable requirements are left out of the count.
 
 "#;
 
@@ -472,23 +471,22 @@ fn coverage_section() -> String {
         _ => specs.join(""),
     };
     let mut s = CONVENTION.replace("{SPECS}", &specs);
-    s.push_str("| Standard | Edition | Shall | Checked | By schema | Not checked | Not machine-checkable | Not applicable | Checked of checkable | Should: checked of checkable |\n");
-    s.push_str("|---|---|---|---|---|---|---|---|---|---|\n");
+    s.push_str("| Standard | Edition | Shall | Checked | By schema | Not checked | Not machine-checkable | Checked of checkable | Should: checked of checkable |\n");
+    s.push_str("|---|---|---|---|---|---|---|---|---|\n");
     for &spec in requirements::SPECS_COVERED {
         for ed in requirements::editions(spec) {
             let r = reqs(spec, ed);
             let c = Counts::shall(&r);
             let w = Counts::should(&r);
             s.push_str(&format!(
-                "| [{}]({}) | {ed} | {} | {} | {} | {} | {} | {} | {} of {} | {} of {} |\n",
+                "| [{}]({}) | {ed} | {} | {} | {} | {} | {} | {} of {} | {} of {} |\n",
                 doc_of(spec),
                 requirements_link(spec),
-                c.total(),
+                c.applicable(),
                 c.checked,
                 c.xsd,
                 c.not_checked,
                 c.not_machine_checkable,
-                c.not_applicable,
                 c.covered(),
                 c.checkable(),
                 w.covered(),
@@ -556,7 +554,9 @@ fn status_text(r: &Req, spec: Spec, edition: &str) -> (&'static str, String) {
                     .join(", ")
             )
         };
-        detail = if detail.is_empty() || detail.starts_with("Derived from") {
+        detail = if detail.starts_with("Derived from") && !codes.is_empty() {
+            format!("{derived}; also {}", codes.join(", "))
+        } else if detail.is_empty() || detail.starts_with("Derived from") {
             derived
         } else {
             format!("{detail}. {derived}")
@@ -598,6 +598,20 @@ fn status_text(r: &Req, spec: Spec, edition: &str) -> (&'static str, String) {
     (r.status.label(), detail)
 }
 
+/// The line under an edition's table for the not-applicable sentences.
+fn not_listed(n: usize) -> String {
+    if n == 1 {
+        "Not listed: 1 sentence that defines a term or a value, or that is a requirement \
+         on software, processes or other specifications. It is not counted."
+            .to_string()
+    } else {
+        format!(
+            "Not listed: {n} sentences that define a term or a value, or that are \
+             requirements on software, processes or other specifications. They are not counted."
+        )
+    }
+}
+
 fn capitalise(s: &str) -> String {
     let mut c = s.chars();
     match c.next() {
@@ -632,25 +646,28 @@ fn requirement_page(spec: Spec) -> String {
         s.push_str(&format!(
             "\n## {ed}\n\n\
              Shall: {} of {} checkable requirements covered ({} by rules, {} by the schema), \
-             {} not covered, {} not machine-checkable, {} not applicable.\n\
-             Should: {} of {} checkable covered, {} not covered, {} not machine-checkable, \
-             {} not applicable.\n\n",
+             {} not covered, {} not machine-checkable.\n\
+             Should: {} of {} checkable covered, {} not covered, {} not machine-checkable.\n\n",
             c.covered(),
             c.checkable(),
             c.checked,
             c.xsd,
             c.not_checked,
             c.not_machine_checkable,
-            c.not_applicable,
             w.covered(),
             w.checkable(),
             w.not_checked,
             w.not_machine_checkable,
-            w.not_applicable,
         ));
         s.push_str("| Clause | # | Strength | Requirement | Status | Rules or reason |\n");
         s.push_str("|---|---|---|---|---|---|\n");
-        for q in &r {
+        // Definitions and requirements on software, processes or other
+        // specifications stay in the lists (the comparison with the spec
+        // texts needs them) but are not shown, only counted in one line.
+        for q in r
+            .iter()
+            .filter(|q| !matches!(q.status, Coverage::NotApplicable(_)))
+        {
             let (status, detail) = status_text(q, spec, ed);
             s.push_str(&format!(
                 "| {} | {} | {} | {} | {} | {} |\n",
@@ -660,6 +677,13 @@ fn requirement_page(spec: Spec) -> String {
                 cell(q.summary),
                 status,
                 cell(&detail)
+            ));
+        }
+        let na = c.not_applicable + w.not_applicable;
+        if na > 0 {
+            s.push_str(&format!(
+                "\n<p className=\"req-not-listed\">{}</p>\n",
+                not_listed(na)
             ));
         }
     }

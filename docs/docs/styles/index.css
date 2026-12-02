@@ -64,3 +64,9 @@ html:not(.rp-dark) .version-banner {
   font-weight: 600;
   margin-right: 4px;
 }
+
+/* Requirement pages: the line on the sentences that are not listed */
+.req-not-listed {
+  color: var(--rp-c-text-2);
+  font-size: 14px;
+}

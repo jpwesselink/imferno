@@ -135,6 +135,13 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST430-2/CertificateValidityNotNested` | The validity period of a certificate of the signer is not within the validity period of its issuer's certificate (§6.2). | Security | 6.2✓ error | 6.2✓ error |
 | `ST430-2/CertificateNotUnique` | Two different certificates in the signatures of the package have the same issuer name and serial number, or the same subject name with different public keys (§5.2). | Security | 5.2✓ warning | 5.2✓ warning |
 
+## SMPTE ST 2065-5 — ACES in the MXF Generic Container
+
+| Rule | Description | Category | 2016 |
+|------|-------------|----------|------|
+| `ST2065-5/PictureElementKey` | The picture element key shall be the frame-wrapped ACES picture element key (060e2b34.01020101.0d010301.15cc12nn) or the clip-wrapped one (15cc13nn) (§7.1). | Video | 7.1✓ error |
+| `ST2065-5/ImageSizeNotConstant` | The size in bytes of all ACES images in the essence container shall be identical (§6). | Video | 6✓ error |
+
 ## SMPTE ST 2067-2 — Core Constraints
 
 | Rule | Description | Category | 2013 | 2016 | 2020 |
@@ -318,6 +325,27 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-5/EssenceContainerLabelNotSingle` | IMF Essence Components shall each specify one essence container label that corresponds to the essence container used in the file (§5.2.2). | Container | 5.2.2✓ error | 5.2.2✓ error |
 | `ST2067-5/RandomIndexPackMissing` | All IMF Essence Components, when closed and complete, shall contain a Random Index Pack (RIP) as per SMPTE ST 377-1 (§5.1.5). | Container | 5.1.5✓ error | 5.1.5✓ error |
 | `ST2067-5/NotClosedComplete` | When the writing operation is finished, the header or footer shall be marked closed and complete (§5.3). | Container | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/EssenceContainerNotGenericContainer` | IMF Essence Component files shall use the MXF Generic Container to wrap essence (§5.1.2). | Container | 5.1.2✓ error | 5.1.2✓ error |
+| `ST2067-5/EssenceTrackNotSingle` | Only one essence track shall exist in the file package (§5.1.3); the header metadata constraints add that the material package shall contain only a single essence track. | Container | 5.1.3✓ error | 5.1.3✓ error |
+| `ST2067-5/PartitionMixedContent` | A partition in an IMF Essence Component shall only have one of header metadata, essence, index table or ST 410 generic stream (§5.1.5). | Container | 5.1.5✓ error | 5.1.5✓ error |
+| `ST2067-5/ClipWrappedPartitions` | Clip wrapped files shall have a header partition, one body partition with an index table, one body partition with clip wrapped essence and a footer partition (§5.1.5, Figure 1). | Container | 5.1.5✓ error | 5.1.5✓ error |
+| `ST2067-5/BodyPartitionsIrregular` | Body partitions in a frame wrapped file shall occur at regular temporal spacing; the variation shall be less than the smaller of 1 second or 10% of partition_spacing (§5.1.5). | Container | 5.1.5✓ error | 5.1.5✓ error |
+| `ST2067-5/IndexTablesIncomplete` | An IMF Essence Component shall have distributed and complete index tables (§5.1.1 item 9). | Container | 5.1.1✓ error | 5.1.1✓ error |
+| `ST2067-5/IndexTablesNotDistributed` | Frame wrapped, variable bit-rate essence shall have distributed index tables (§5.1.6). | Container | 5.1.6✓ error | 5.1.6✓ error |
+| `ST2067-5/AudioIndexNotCalculated` | Constant bitrate audio files shall have a calculated index table (§5.1.8). | Audio | 5.1.8✓ error | 5.1.8✓ error |
+| `ST2067-5/PictureNotFrameWrapped` | Picture files shall be frame wrapped with complete index tables (§5.1.7). | Video | 5.1.7✓ error | 5.1.7✓ error |
+| `ST2067-5/SystemItemPresent` | The Generic Container system item may be present but should not be used by IMF Essence Components (§5.2.3). | Container | 5.2.3✓ warning | 5.2.3✓ warning |
+| `ST2067-5/FooterNotClosedComplete` | The footer of an essence component file may contain a copy of the header metadata and, when present, it shall be marked closed and complete (§5.3). | Container | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/PrimaryPackageNotFilePackage` | An IMF Essence Component shall have its primary package identifier set to the identity of the top-level file package (§5.1.1 item 13). | Metadata | 5.1.1✓ error | 5.1.1✓ error |
+| `ST2067-5/EssenceContainerDataStreamIds` | Essence Container Data: BodySID and IndexSID shall be present and shall be different (§5.3, header metadata constraints). | Container | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/TrackEditRate` | The Edit Rate of a track for frame wrapped material shall equal the rate of content packages in the essence; clip wrapped audio shall have the edit rate set to the audio sampling rate (§5.3, header metadata constraints). | Container | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/MultipleDescriptorNotAllowed` | A Multiple Descriptor shall be present only for component files that have VBI and ANC data present, otherwise it shall not be used (§5.3, header metadata constraints). | Container | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/LocatorPresent` | Network Locator and Text Locator should not be present in essence component files (§5.3, header metadata constraints). | Container | 5.3✓ warning | 5.3✓ warning |
+| `ST2067-5/HeaderPartitionNotAtStart` | The header partition of an essence component file shall start at the first byte of the file, with no run-in (§5.3). | Container | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/FooterPartitionMissing` | All files shall have a footer partition unless the file is being written or the essence container specification forbids a footer (§5.3). | Container | 5.3✓ error | 5.3✓ error |
+| `ST2067-5/InterleavedEssenceContainers` | IMF Essence Components shall not contain interleaved Generic Containers (§5.1.4). | Container | 5.1.4✓ error | 5.1.4✓ error |
+| `ST2067-5/PcmAudioNotClipWrapped` | PCM audio files shall be clip-wrapped (§5.1.8). | Audio | 5.1.8✓ error | 5.1.8✓ error |
+| `ST2067-5/WaveDescriptorMissing` | A Wave Audio Essence Descriptor shall be present for all uncompressed PCM audio component files (§5.3, header metadata constraints). | Audio | 5.3✓ error | 5.3✓ error |
 
 ## SMPTE ST 2067-9 — Sidecar Composition Map
 
@@ -501,6 +529,12 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-50/TargetFrameIndex` | The Target Frame Index shall be the index, counted from zero, of a frame of the image essence (§8.2.5.6). | Container | 8.2.5.6✓ error |
 | `ST2067-50/TargetFrameAcesReference` | If present, the ACES Picture SubDescriptor Instance ID of a Target Frame SubDescriptor shall be the Instance ID of an ACES Picture SubDescriptor (§8.2.5.9). | Reference | 8.2.5.9✓ error |
 | `ST2067-50/TargetFrameViewingEnvironment` | If present, the Target Frame Viewing Environment shall be the label of Table 12 (theatrical), Table 13 (HDTV) or Table 14 (HDR) (§8.2.5.10). | Container | 8.2.5.10✓ error |
+| `ST2067-50/TargetFrameStreamMissing` | Each Target Frame shall be an Ancillary Resource in its own Generic Stream Partition (§8.2.1). | Video | 8.2.1✓ error |
+| `ST2067-50/TargetFrameSubDescriptorCount` | If the Track File contains Target Frame Ancillary Resources, the RGBA Picture Essence Descriptor shall contain the same number of strong references to Target Frame SubDescriptors (§8.2.5.1). | Video | 8.2.5.1✓ error |
+| `ST2067-50/TargetFrameFileFormat` | Target Frames shall be either encoded in TIFF, as defined in Annex C, or in PNG, as defined in Annex B (§7.2). | Video | 7.2✓ error |
+| `ST2067-50/TargetFramePng` | PNG chunks shall be constrained as defined in Table 22: IHDR bit depth 16, colour type 2 or 6, no interlace; no PLTE, gAMA, iCCP or sRGB chunk (§B.2). | Video | B.2✓ error |
+| `ST2067-50/TargetFrameTiffHeader` | A TIFF Target Frame shall use big-endian byte order (MM) and convey the main image in one image subfile with one Image File Directory (§C.1). | Video | C.1✓ error |
+| `ST2067-50/TargetFrameTiffFields` | The TIFF fields of Table 23 shall be included in the Image File Directory of a Target Frame, set to the indicated values (§C.2). | Video | C.2✓ error |
 
 ## SMPTE ST 2067-201 — IAB Level 0 Plug-in
 
@@ -701,6 +735,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `IMFERNO/RegXmlConversionFailed` | MXF header metadata could not be converted to RegXML. | Container | Mxf warning |
 | `IMFERNO/MxfHeaderUnreadable` | MXF file could not be parsed; it may be truncated or corrupt. | Asset | Mxf warning |
 | `IMFERNO/MxfFooterNotLocated` | The footer partition of the MXF file could not be located: the FooterPartition item and the Random Index Pack do not point at a footer partition pack, and the KLV items could not be walked from the header partition to the end of the file (malformed KLV or a read error). Whether the footer partition is present (ST 377-1 §6.2.7), whether an Open header is closed by it (§6.2.4) and its essence container batch (§7.1) and KAG size (ST 2067-5 §5.2.5) were therefore not checked, and the report is not fully validated (is_fully_validated = false). | Container | Mxf warning |
+| `IMFERNO/EssenceContainerNotRecognised` | An essence container label in the header partition pack of an MXF file is neither an MXF Generic Container label (060e2b34.0401010x.0d010301.02..., ST 379-2 Table 4) nor an essence container label that an IMF plug-in specification prescribes for its Generic Container mapping (ST 2067-202 ISXD), nor another container kind under the SMPTE essence container node. Whether the essence of the file is wrapped in the MXF Generic Container (ST 2067-5 §5.1.2) was therefore not checked, and the report is not fully validated (is_fully_validated = false). | Container | Mxf warning |
 | `IMFERNO/EssenceContainersDetected` | Informational trace of how many essence containers the MXF declares. | Container | Mxf info |
 | `IMFERNO/IoError` | An I/O error prevented the asset from being read. | Asset | General error |
 | `IMFERNO/UnreferencedAsset` | Asset is present in the AssetMap but not referenced by any CPL Virtual Track and has no SCM declaration. Likely a sidecar essence without an SCM. | Structure | Package info |
@@ -714,7 +749,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `IMFERNO/DirEntryError` | Could not read a directory entry while scanning for unlisted essences. | Structure | Package info |
 | `IMFERNO/PathTraversal` | An asset chunk path attempts to escape the package root directory (path traversal): lexically, or through a symbolic link whose target is outside the root. Such an asset is not read. | Structure | Package error |
 | `IMFERNO/ApplicationProfileNotValidated` | Application-profile validation was not performed for the CPL: ApplicationIdentification is absent or lists URIs imferno has no validator for. | Structure | Package warning |
-| `IMFERNO/ApplicationNotFullyValidated` | The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition), but some of its requirements concern the essence inside the Track Files, which imferno does not read. For Application #5 (ST 2067-50) these are the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frame files (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers. For Application #2E (ST 2067-21) it is the mastering display items when the CPL XML cannot be read to its end. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong. | Structure | Cpl warning |
+| `IMFERNO/ApplicationNotFullyValidated` | The CPL's Application was validated on what the CPL shows (ApplicationIdentification, the essence descriptors and the composition) and, when they are in the package, on the Track Files, but some of its requirements were not checked. For Application #5 (ST 2067-50), when the Image Track Files were not read: the ACES images (ST 2065-4 image layout and the ST 2065-5 homogeneity, wrapping and partition rules), the Target Frames (Annexes B and C, the Ancillary Resource partitions and IDs) and the descriptor values derived from the ACES image headers; when they were read, the picture element keys, the image sizes and the Target Frame partitions, count, format and TIFF and PNG constraints are checked, and the notice names what is still not: the ACES image content and the values derived from it, the ST 429-5 wrapping and SHA-1 derived IDs of the Target Frames, and the values the CPL alone does not show. For Application #2E (ST 2067-21) it is the mastering display items when the CPL XML cannot be read to its end. The notice names them; the report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong. | Structure | Cpl warning |
 | `IMFERNO/SignatureNotValidated` | The Signer and Signature of a Packing List, Composition Playlist or Sidecar Composition Map were not checked, or the signature was not verified in full. Either elements of the document nest deeper than 256 levels and imferno stops reading there, so the ST 429-8 §5.9/§5.10 checks of a Packing List or the ST 2067-2 §6.9 and ST 2067-3 §6.1.17 checks of a CPL did not run; or part of the signature could not be verified: an algorithm imferno does not verify (it verifies Canonical XML 1.0, SHA-1 and SHA-256 digests, RSA-SHA256 and RSA-SHA1 signatures), a certificate that cannot be read or has no RSA key, or a document that cannot be canonicalized (an internal DTD subset, an entity other than the predefined ones). The detail says what was skipped. The report is not fully validated (is_fully_validated = false), and is_compliant is unaffected because nothing is known to be wrong. | Structure | Package warning |
 | `IMFERNO/RuleNotInEdition` | Internal: a check reported a rule against an edition whose table row says the edition does not contain it. The finding was dropped; please report this as an imferno bug. | Structure | Engine warning |
 

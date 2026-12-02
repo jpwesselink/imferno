@@ -44,6 +44,7 @@
 //! list; the requirements it brings in are counted under their own
 //! standard, not again here.
 
+pub mod st2065_5;
 pub mod st2067_2;
 pub mod st2067_20;
 pub mod st2067_201;
@@ -52,6 +53,9 @@ pub mod st2067_203;
 pub mod st2067_204;
 pub mod st2067_21;
 pub mod st2067_3;
+pub mod st2067_5;
+pub mod st2067_50;
+pub mod st2067_9;
 pub mod st429_8;
 pub mod st429_9;
 
@@ -209,6 +213,12 @@ impl Entry {
     /// Resource references a Track File of that kind).
     pub(crate) const fn of(self, of: &'static [&'static str]) -> Entry {
         Entry { of, ..self }
+    }
+
+    /// The requirement is also checked in part by `rules` of its own (for
+    /// one that makes another standard apply: what it adds to it).
+    pub(crate) const fn checked_by(self, rules: &'static [&'static str]) -> Entry {
+        Entry { rules, ..self }
     }
 }
 
@@ -433,6 +443,8 @@ pub fn uncounted(spec: Spec) -> &'static [Uncounted] {
 pub const SPECS_COVERED: &[Spec] = &[
     Spec::St2067_2,
     Spec::St2067_3,
+    Spec::St2067_5,
+    Spec::St2067_9,
     Spec::St2067_20,
     Spec::St2067_21,
     Spec::St429_8,
@@ -441,12 +453,18 @@ pub const SPECS_COVERED: &[Spec] = &[
     Spec::St2067_202,
     Spec::St2067_203,
     Spec::St2067_204,
+    Spec::St2067_50,
+    Spec::St2065_5,
 ];
 
 fn table(spec: Spec) -> Option<(&'static [Entry], &'static [Uncounted])> {
     Some(match spec {
         Spec::St2067_2 => (st2067_2::ENTRIES, st2067_2::UNCOUNTED),
         Spec::St2067_3 => (st2067_3::ENTRIES, st2067_3::UNCOUNTED),
+        Spec::St2067_5 => (st2067_5::ENTRIES, st2067_5::UNCOUNTED),
+        Spec::St2067_9 => (st2067_9::ENTRIES, st2067_9::UNCOUNTED),
+        Spec::St2067_50 => (st2067_50::ENTRIES, st2067_50::UNCOUNTED),
+        Spec::St2065_5 => (st2065_5::ENTRIES, st2065_5::UNCOUNTED),
         Spec::St2067_20 => (st2067_20::ENTRIES, st2067_20::UNCOUNTED),
         Spec::St2067_21 => (st2067_21::ENTRIES, st2067_21::UNCOUNTED),
         Spec::St429_8 => (st429_8::ENTRIES, st429_8::UNCOUNTED),
@@ -542,18 +560,44 @@ pub fn named<'a>(reqs: &'a [Req], r: &Req) -> Vec<&'a Req> {
 /// The requirements a requirement with [`Req::inc`] brings in: those of
 /// the incorporated edition, except the clauses it specifies otherwise,
 /// the requirements that are themselves derived, and the not-applicable
-/// ones. Empty for other requirements.
+/// ones. Transitive: a requirement of that edition that makes a further
+/// standard apply (ST 2067-50 §5.1 brings in ST 2067-2:2016, whose §5.1.1
+/// brings in ST 2067-5:2013) is replaced by what it brings in, each
+/// edition brought in once and under the clause of the requirement that
+/// brings it in. Empty for other requirements.
 pub fn incorporated(r: &Req) -> Vec<Req> {
+    let mut seen: Vec<(Spec, &'static str)> = Vec::new();
+    incorporated_from(r, &mut seen)
+}
+
+fn incorporated_from(r: &Req, seen: &mut Vec<(Spec, &'static str)>) -> Vec<Req> {
     let Some(inc) = r.inc else {
         return Vec::new();
     };
-    requirements(inc.spec, inc.edition)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|q| q.of.is_empty() && q.inc.is_none())
-        .filter(|q| !inc.except.iter().any(|c| within(q.clause, c)))
-        .filter(|q| !matches!(q.status, Coverage::NotApplicable(_)))
-        .collect()
+    if seen.contains(&(inc.spec, inc.edition)) {
+        return Vec::new();
+    }
+    seen.push((inc.spec, inc.edition));
+    let mut out = Vec::new();
+    for q in requirements(inc.spec, inc.edition).unwrap_or_default() {
+        if !q.of.is_empty()
+            || inc.except.iter().any(|c| within(q.clause, c))
+            || matches!(q.status, Coverage::NotApplicable(_))
+        {
+            continue;
+        }
+        if q.inc.is_some() {
+            // Named by the clause of the edition brought in directly, so
+            // that the clauses listed as open are all of that edition.
+            out.extend(incorporated_from(&q, seen).into_iter().map(|mut b| {
+                b.clause = q.clause;
+                b
+            }));
+        } else {
+            out.push(q);
+        }
+    }
+    out
 }
 
 /// Derive the status of the requirements that name other clauses or make

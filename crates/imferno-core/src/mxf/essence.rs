@@ -81,6 +81,47 @@ fn is_multiple_wrappings_label(ul: &[u8; 16]) -> bool {
         .all(|(i, (a, b))| i == 7 || *a == b)
 }
 
+/// A Generic Container mapping label (ST 379-1/-2 essence container
+/// labels, 060e2b34.0401010x.0d010301.02xxxxxx), byte 8 (the version)
+/// ignored.
+fn is_generic_container_label(ul: &[u8; 16]) -> bool {
+    ul[..7] == [0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01]
+        && ul[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02]
+}
+
+/// An essence container label under the SMPTE essence container node
+/// (060e2b34.0401010x.0d010301, ST 379-2 Table 4 bytes 9-12): byte 13 then
+/// names the container kind, 02h being the MXF Generic Container.
+fn is_essence_container_node_label(ul: &[u8; 16]) -> bool {
+    ul[..7] == [0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01] && ul[8..12] == [0x0d, 0x01, 0x03, 0x01]
+}
+
+/// Essence container labels that IMF plug-in specifications prescribe for
+/// their Generic Container mappings outside the 0d010301.02 node, byte 8
+/// (the version) ignored. ST 2067-202:2023 §9.1 Table 3 (ISXD,
+/// frame-wrapped), which §7 maps into the MXF Generic Container. The IAB
+/// label of ST 2067-201 (0d010301.021d0101) is under the Generic Container
+/// node, and ST 2067-203 and ST 2067-204 use the labels of ST 2127-1 and
+/// ST 382, which are under it too.
+const PLUG_IN_GC_LABELS: &[[u8; 16]] = &[[
+    0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x05, 0x0e, 0x09, 0x06, 0x07, 0x01, 0x01, 0x01, 0x03,
+]];
+
+/// Whether an essence container label names a Generic Container mapping:
+/// `Some(true)` for the ST 379-2 Generic Container labels and the labels
+/// of [`PLUG_IN_GC_LABELS`], `Some(false)` for another container kind under
+/// the essence container node (ST 379-2 Table 4 byte 13 other than 02h),
+/// `None` for a label imferno does not know.
+fn generic_container_mapping(ul: &[u8; 16]) -> Option<bool> {
+    if is_generic_container_label(ul) || PLUG_IN_GC_LABELS.iter().any(|l| same_label(l, ul)) {
+        Some(true)
+    } else if is_essence_container_node_label(ul) {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 /// Two ULs are the same label, the version byte (byte 8) ignored (ST 377-1
 /// §6.3 notes ST 336 allows it).
 fn same_label(a: &[u8; 16], b: &[u8; 16]) -> bool {
@@ -160,13 +201,57 @@ fn check_file_structure(
 /// §5.2.2 (one essence container label, header partition pack).
 fn check_essence_component(
     path: &Path,
+    header_offset: u64,
     header: &PartitionPack,
-    footer: Option<&PartitionPack>,
+    footer: &FooterSearch,
     st2067_5_ed: St2067_5Edition,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
     let on_file =
         |i: ValidationIssue| i.with_location(Location::new().with_file(path.to_path_buf()));
+    let generalized = is_generalized_op(header.operational_pattern.as_bytes());
+    // §5.3: no run-in and a footer. (Header metadata in the header
+    // partition is ST 377-1 §6.1.1, MissingHeaderMetadata.)
+    // With a Generalized OP, ST 377-1 §6.2.1 and §6.2.7 report the run-in
+    // and the missing footer (check_file_structure).
+    if !generalized && header_offset > 0 {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st2067_5::HeaderPartitionNotAtStart,
+                st2067_5_ed,
+                format!(
+                    "This MXF file starts with {header_offset} bytes before its header partition."
+                ),
+            )
+            .with_suggestion("Remove the bytes in front of the header partition.")
+            .with_detail(format!(
+                "MXF file at {}: the header partition pack is at byte {header_offset}; \
+                 ST 2067-5 §5.3: the header partition shall start at the first byte of the \
+                 file, with no run-in",
+                path.display(),
+            )),
+        ));
+    }
+    if !generalized && matches!(footer, FooterSearch::Absent) {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st2067_5::FooterPartitionMissing,
+                st2067_5_ed,
+                "This MXF file has no footer partition.",
+            )
+            .with_suggestion("The file may be truncated; re-export or re-transfer it.")
+            .with_detail(format!(
+                "MXF file at {}: no footer partition was found (FooterPartition item, Random \
+                 Index Pack and a walk of the KLV items to the end of the file); ST 2067-5 \
+                 §5.3: all files shall have a footer partition",
+                path.display(),
+            )),
+        ));
+    }
+    let footer = match footer {
+        FooterSearch::Found(f) => Some(f),
+        _ => None,
+    };
     for (which, pack) in std::iter::once(("header", header)).chain(footer.map(|f| ("footer", f))) {
         if pack.kag_size != 1 {
             issues.push(on_file(
@@ -187,11 +272,100 @@ fn check_essence_component(
             ));
         }
     }
+    // §5.3: a footer that carries header metadata is closed and complete.
+    if let Some(f) = footer.filter(|f| f.header_byte_count > 0) {
+        if !matches!(f.status, PartitionStatus::ClosedComplete) {
+            issues.push(on_file(
+                ValidationIssue::from_rule(
+                    &st2067_5::FooterNotClosedComplete,
+                    st2067_5_ed,
+                    "The footer partition of this MXF file carries header metadata but is not marked closed and complete.",
+                )
+                .with_detail(format!(
+                    "MXF file at {}: footer partition pack {:?} with HeaderByteCount {}; \
+                     ST 2067-5 §5.3: a footer with a copy of the header metadata shall be \
+                     marked closed and complete",
+                    path.display(),
+                    f.status,
+                    f.header_byte_count,
+                )),
+            ));
+        }
+    }
     let labels: Vec<&Ul> = header
         .essence_containers
         .iter()
         .filter(|ul| !is_multiple_wrappings_label(ul.as_bytes()))
         .collect();
+    // §5.1.2: the essence is wrapped in the Generic Container. A label
+    // imferno does not know is a coverage notice, not an Error.
+    let (not_gc, unknown): (Vec<&Ul>, Vec<&Ul>) = labels
+        .iter()
+        .filter(|ul| generic_container_mapping(ul.as_bytes()) != Some(true))
+        .partition(|ul| generic_container_mapping(ul.as_bytes()) == Some(false));
+    let join = |uls: &[&Ul]| {
+        uls.iter()
+            .map(|ul| format_ul(ul.as_bytes()))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    if !not_gc.is_empty() {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st2067_5::EssenceContainerNotGenericContainer,
+                st2067_5_ed,
+                "This MXF file lists an essence container that is not an MXF Generic Container mapping.",
+            )
+            .with_detail(format!(
+                "MXF file at {}: header partition pack EssenceContainers {}; ST 2067-5 §5.1.2 \
+                 requires the MXF Generic Container (ST 379-2 Table 4: byte 13 of the label \
+                 is 02h)",
+                path.display(),
+                join(&not_gc),
+            )),
+        ));
+    }
+    if !unknown.is_empty() {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &imferno::EssenceContainerNotRecognised,
+                imferno::ImfernoEdition::Current,
+                "This MXF file lists an essence container label imferno does not know; its Generic Container wrapping was not checked.",
+            )
+            .with_detail(format!(
+                "MXF file at {}: header partition pack EssenceContainers {}; not a Generic \
+                 Container label (060e2b34.0401010x.0d010301.02...) nor an essence container \
+                 label an IMF plug-in specification prescribes; ST 2067-5 §5.1.2 not checked \
+                 for it",
+                path.display(),
+                join(&unknown),
+            )),
+        ));
+    }
+    // §5.1.8 and §5.1.1 item 4: PCM audio is clip-wrapped.
+    let pcm_not_clip: Vec<String> = labels
+        .iter()
+        .filter(|ul| {
+            let b = ul.as_bytes();
+            is_generic_container_label(b) && matches!(b[13], 0x06 | 0x07) && b[14] != 0x02
+        })
+        .map(|ul| format_ul(ul.as_bytes()))
+        .collect();
+    if !pcm_not_clip.is_empty() {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st2067_5::PcmAudioNotClipWrapped,
+                st2067_5_ed,
+                "The PCM audio of this MXF file is not clip-wrapped.",
+            )
+            .with_detail(format!(
+                "MXF file at {}: essence container label {}; ST 2067-5 §5.1.8: PCM audio files \
+                 shall be clip-wrapped (byte 15 of the label 02h)",
+                path.display(),
+                pcm_not_clip.join(", "),
+            )),
+        ));
+    }
     if labels.len() > 1 {
         issues.push(on_file(
             ValidationIssue::from_rule(
@@ -402,8 +576,9 @@ pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
             ));
             issues.extend(check_essence_component(
                 path,
+                header_offset,
                 &pack,
-                found,
+                &footer,
                 St2067_5Edition::for_core(spec_ed),
             ));
             if !matches!(footer, FooterSearch::Unknown) {
@@ -934,7 +1109,7 @@ mod tests {
         // essence_containers: BatchHeader{count=1, item_len=16}+one UL
         value.extend_from_slice(&1u32.to_be_bytes());
         value.extend_from_slice(&16u32.to_be_bytes());
-        value.extend_from_slice(op_ul);
+        value.extend_from_slice(&WAV_CLIP);
         value
     }
 
@@ -1597,9 +1772,13 @@ mod tests {
         assert_eq!(bytes[footer_at + 14], 0x04);
         assert!(run(bytes.clone(), &[WAV_CLIP]).is_empty());
         bytes[footer_at + 14] = 0x02;
+        // The footer carries header metadata, so it is reported as well.
         assert_eq!(
             codes(&run(bytes, &[WAV_CLIP])),
-            ["ST2067-5:2020:5.3/NotClosedComplete"]
+            [
+                "ST2067-5:2020:5.3/FooterNotClosedComplete",
+                "ST2067-5:2020:5.3/NotClosedComplete"
+            ]
         );
     }
 
@@ -1691,6 +1870,65 @@ mod tests {
         assert!(run(ok, &[WAV_CLIP]).is_empty());
     }
 
+    /// ST 2067-5 §5.3: a footer with header metadata is closed and complete.
+    #[test]
+    fn footer_with_header_metadata_is_closed_complete() {
+        let mut bytes = track_file(0x04, 1, &[WAV_CLIP], false);
+        let footer_at = 16 + 5 + pack_value(1, 0, &[WAV_CLIP]).len();
+        bytes[footer_at + 14] = 0x03; // Open Complete
+        assert_eq!(
+            codes(&run(bytes, &[WAV_CLIP])),
+            ["ST2067-5:2020:5.3/FooterNotClosedComplete"]
+        );
+    }
+
+    /// ST 2067-5 §5.1.2: the essence container is a Generic Container
+    /// mapping.
+    #[test]
+    fn essence_container_is_a_generic_container_mapping() {
+        let mut other = WAV_CLIP;
+        other[12] = 0x03; // 0d010301.03: another container kind
+        assert_eq!(
+            codes(&run(track_file(0x04, 1, &[other], false), &[other])),
+            ["ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer"]
+        );
+    }
+
+    /// A label imferno does not know is a coverage notice, not an Error.
+    #[test]
+    fn unknown_essence_container_label_is_not_validated() {
+        let mut other = WAV_CLIP;
+        other[11] = 0x02; // 0d010302: outside the essence container node
+        assert_eq!(
+            codes(&run(track_file(0x04, 1, &[other], false), &[other])),
+            ["IMFERNO:Mxf/EssenceContainerNotRecognised"]
+        );
+    }
+
+    /// ST 2067-202:2023 §9.1: the ISXD essence container label is a
+    /// Generic Container mapping (§7).
+    #[test]
+    fn isxd_essence_container_label_is_a_generic_container_mapping() {
+        let isxd = PLUG_IN_GC_LABELS[0];
+        assert_eq!(generic_container_mapping(&isxd), Some(true));
+        let mut v13 = isxd;
+        v13[7] = 0x0d;
+        assert_eq!(generic_container_mapping(&v13), Some(true));
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-data/ISXD/CompleteIMP/ISXD_TEST_1_01_dovi_isxd.mxf");
+        if !path.exists() {
+            return; // the MXF test data is not checked in
+        }
+        let issues = validate_mxf_essence(&path, St2067_2Edition::V2020);
+        assert!(
+            !issues
+                .iter()
+                .any(|i| i.code.contains("EssenceContainerNot")),
+            "{:?}",
+            codes(&issues)
+        );
+    }
+
     /// A Generic Stream Partition (03h 11h) does not stop the walk to the
     /// footer: with the FooterPartition item pointing nowhere, the footer is
     /// still found.
@@ -1729,6 +1967,72 @@ mod tests {
         bytes.append(&mut file);
         let issues = run(bytes, &[WAV_CLIP]);
         assert_eq!(codes(&issues), ["ST377-1:2011:6.2.1/RunInPresent"]);
+    }
+
+    /// OP-Atom (ST 390), not a Generalized Operational Pattern.
+    const OP_ATOM: [u8; 16] = [
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x02, 0x0d, 0x01, 0x02, 0x01, 0x10, 0x00, 0x00,
+        0x00,
+    ];
+
+    /// Put the operational pattern `op` in the header partition pack (and
+    /// the footer partition pack, when there is one) of `bytes`.
+    fn with_op(mut bytes: Vec<u8>, op: [u8; 16], header_at: usize) -> Vec<u8> {
+        let at = header_at + 21 + 64;
+        bytes[at..at + 16].copy_from_slice(&op);
+        let footer_at = header_at + 16 + 5 + pack_value(1, 0, &[WAV_CLIP]).len();
+        if bytes.len() > footer_at + 21 + 80 {
+            bytes[footer_at + 21 + 64..footer_at + 21 + 80].copy_from_slice(&op);
+        }
+        bytes
+    }
+
+    /// ST 2067-5 §5.3: no run-in. With a Generalized OP the ST 377-1 rule
+    /// reports it, otherwise the ST 2067-5 one.
+    #[test]
+    fn run_in_without_a_generalized_op_is_reported() {
+        let mut bytes = vec![0u8; 100];
+        bytes.append(&mut track_file(0x04, 1, &[WAV_CLIP], false));
+        let issues = run(with_op(bytes, OP_ATOM, 100), &[WAV_CLIP]);
+        let codes = codes(&issues);
+        assert!(
+            codes.contains(&"ST2067-5:2020:5.3/HeaderPartitionNotAtStart"),
+            "{codes:?}"
+        );
+        assert!(
+            !codes.contains(&"ST377-1:2011:6.2.1/RunInPresent"),
+            "{codes:?}"
+        );
+    }
+
+    /// ST 2067-5 §5.3: a footer partition, reported under ST 2067-5 when
+    /// ST 377-1 does not ask for one.
+    #[test]
+    fn missing_footer_without_a_generalized_op_is_reported() {
+        let bytes = track_file(0x04, 1, &[WAV_CLIP], false);
+        let header_len = 16 + 5 + pack_value(1, 0, &[WAV_CLIP]).len();
+        let bytes = with_op(bytes[..header_len].to_vec(), OP_ATOM, 0);
+        let issues = run(bytes, &[WAV_CLIP]);
+        let codes = codes(&issues);
+        assert!(
+            codes.contains(&"ST2067-5:2020:5.3/FooterPartitionMissing"),
+            "{codes:?}"
+        );
+        assert!(
+            !codes.contains(&"ST377-1:2011:6.2.7/FooterPartitionMissing"),
+            "{codes:?}"
+        );
+    }
+
+    /// ST 2067-5 §5.1.8: PCM audio is clip-wrapped.
+    #[test]
+    fn frame_wrapped_pcm_is_reported() {
+        let mut frame = WAV_CLIP;
+        frame[14] = 0x01;
+        assert_eq!(
+            codes(&run(track_file(0x04, 1, &[frame], false), &[frame])),
+            ["ST2067-5:2020:5.1.8/PcmAudioNotClipWrapped"]
+        );
     }
 
     /// Bit 0 of the qualifier is an ST 377-1 matter, bits 1-3 ST 2067-5.

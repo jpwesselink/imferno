@@ -225,7 +225,17 @@ fn incorporated_standards_derive_the_status() {
                     r.clause,
                     inc.label()
                 );
-                assert!(parts.iter().all(|q| !within(q.clause, c)));
+                // Parts brought in further down (transitively) number
+                // their clauses after their own standard.
+                let excepted: Vec<(&str, u16, &str)> = requirements(inc.spec, inc.edition)
+                    .unwrap()
+                    .iter()
+                    .filter(|q| within(q.clause, c))
+                    .map(|q| (q.clause, q.n, q.summary))
+                    .collect();
+                assert!(parts
+                    .iter()
+                    .all(|q| !excepted.contains(&(q.clause, q.n, q.summary))));
             }
             let covered = |q: &Req| matches!(q.status, Coverage::Checked | Coverage::Xsd);
             if parts.iter().all(covered) {
@@ -432,7 +442,14 @@ fn clauses_in_text(text: &str) -> BTreeMap<String, usize> {
     flush(&mut buf, &buf_clause, &mut paras);
     let mut out = BTreeMap::new();
     for (clause, text) in paras {
-        let lower = collapse(&text).to_lowercase();
+        let mut lower = collapse(&text).to_lowercase();
+        // Text extraction glues a number to the word after it ("Section
+        // 6.2shall").
+        for w in ["shall", "should"] {
+            for d in '0'..='9' {
+                lower = lower.replace(&format!("{d}{w}"), &format!("{d} {w}"));
+            }
+        }
         let n = lower
             .split(". ")
             .filter(|s| {
@@ -499,4 +516,19 @@ fn requirement_clauses_match_the_spec_texts() {
             "{spec}:{ed}: clauses with shall/should in the text but not listed: {missing:?}; listed but without shall/should in the text: {extra:?}"
         );
     }
+}
+
+/// Incorporation is transitive: ST 2067-50 §5.1 brings in ST 2067-2:2016,
+/// whose §5.1.1 brings in ST 2067-5:2013; each edition counts once.
+#[test]
+fn incorporation_is_transitive() {
+    let app5 = requirements(Spec::St2067_50, "2018").unwrap();
+    let r = app5
+        .iter()
+        .find(|r| r.inc.is_some_and(|i| i.spec == Spec::St2067_2))
+        .unwrap();
+    let parts = incorporated(r);
+    let gc = "The essence is wrapped in the MXF Generic Container";
+    assert_eq!(parts.iter().filter(|q| q.summary == gc).count(), 1);
+    assert!(parts.iter().all(|q| q.inc.is_none()));
 }

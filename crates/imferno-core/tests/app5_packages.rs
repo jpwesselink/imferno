@@ -94,9 +94,22 @@ fn app5_test_package() {
             ("5.2/ScanningDirection", 2),
             ("5.2/VideoLineMap", 2),
             ("8.2.5.6/TargetFrameIndex", 1),
+            // The TIFF Target Frames are little-endian (II); Annex C.1
+            // requires MM.
+            ("C.1/TargetFrameTiffHeader", 2),
         ],
     );
     assert!(has(&r, NOT_FULLY));
+    // The Image Track File is in the package and was read: the notice
+    // names only what is still not checked.
+    let notice = all(&r).into_iter().find(|i| i.code == NOT_FULLY).unwrap();
+    assert!(
+        notice.message.contains("image track files"),
+        "{}",
+        notice.message
+    );
+    let detail = notice.detail.as_deref().unwrap_or("");
+    assert!(!detail.contains("TIFF and PNG"), "{detail}");
     assert!(!has(&r, NO_APP), "the Application #5 rules ran");
     assert!(!r.validation.is_fully_validated);
 }
@@ -111,6 +124,9 @@ fn app5_discontinuity_and_video_line_map_package() {
             ("5.2/ScanningDirection", 2),
             ("5.2/VideoLineMap", 2),
             ("8.2.5.6/TargetFrameIndex", 1),
+            // The TIFF Target Frames are little-endian (II); Annex C.1
+            // requires MM.
+            ("C.1/TargetFrameTiffHeader", 2),
         ],
     );
     let missing = all(&r)
@@ -133,6 +149,9 @@ fn app5_no_container_constraints_sub_descriptor_package() {
             ("5.2/ScanningDirection", 2),
             ("5.2/VideoLineMap", 2),
             ("8.2.5.6/TargetFrameIndex", 1),
+            // The TIFF Target Frames are little-endian (II); Annex C.1
+            // requires MM.
+            ("C.1/TargetFrameTiffHeader", 2),
         ],
     );
     assert!(has(&r, NOT_FULLY));

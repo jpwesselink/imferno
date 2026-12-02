@@ -97,6 +97,10 @@
     {
       "label": "#145 feat/xmldsig-verify",
       "path": "/pr-145/"
+    },
+    {
+      "label": "#147 feat/coverage-plugins",
+      "path": "/pr-147/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -4942,6 +4942,12 @@ impl Imferno {
                 // against `descriptor_containers`). Native-only — the wasm
                 // build doesn't link smpte-mxf, and browser callers don't
                 // see MXF binaries anyway (they upload XML only).
+                //
+                // An empty header partition pack batch reported there (ST
+                // 2067-5 EssenceContainerLabelNotSingle) is not reported
+                // again as ST 377-1 NoEssenceContainers below.
+                #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+                let mut labels_reported = false;
                 #[cfg(not(target_arch = "wasm32"))]
                 for issue in crate::mxf::essence::validate_mxf_essence_from_reader(
                     reader(),
@@ -4950,6 +4956,8 @@ impl Imferno {
                     c1.edition,
                     descriptor_containers.as_deref(),
                 ) {
+                    labels_reported |=
+                        issue.is(&crate::catalogue::st2067_5::EssenceContainerLabelNotSingle);
                     let issue = issue.with_context("asset_uuid", asset.id.to_string());
                     report.add(issue);
                 }
@@ -5025,7 +5033,7 @@ impl Imferno {
                         }
 
                         // ST 377-1 §7.1: the header partition pack lists the essence containers
-                        if info.essence_containers.is_empty() {
+                        if info.essence_containers.is_empty() && !labels_reported {
                             report.add(
                                 ValidationIssue::from_rule(&st377_1::NoEssenceContainers, c1.edition,
                                     format!(

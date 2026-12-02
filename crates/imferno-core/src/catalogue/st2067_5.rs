@@ -74,7 +74,7 @@ pub static EssenceContainerLabelNotSingle: Rule<E> = Rule {
     ],
 };
 
-const LABEL: &str = "Checked on the EssenceContainers batch of every partition pack and of the Preface: each has to list one label, so an empty batch is reported too. The Generic Container multiple-wrappings label (060e2b34.0401010x.0d010301.027f01xx) that some writers add next to the specific label is not counted, as it names no essence container of its own. Whether the label corresponds to the container used is PartitionEssenceContainersIncomplete (ST 377-1 §7.1).";
+const LABEL: &str = "Checked on the EssenceContainers batch of every partition pack and of the Preface: each has to list one label, so an empty batch is reported too. The Generic Container multiple-wrappings label (060e2b34.0401010x.0d010301.027f01xx) that some writers add next to the specific label is not counted, as it names no essence container of its own. Whether the label corresponds to the container used is PartitionEssenceContainersIncomplete (ST 377-1 §7.1). Reported once for the partition packs of a file (the header partition pack, else the others) and once for the Preface; an empty header partition pack batch is not also reported as ST 377-1 NoEssenceContainers.";
 
 /// A closed and complete IMF Essence Component has no Random Index Pack.
 pub static RandomIndexPackMissing: Rule<E> = Rule {

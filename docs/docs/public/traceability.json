@@ -3,11 +3,11 @@
     "checkedRequirements": 942,
     "checkedRequirementsEditionExplicit": 340,
     "checkedRequirementsWithTests": 797,
-    "rules": 634,
+    "rules": 635,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 575,
+    "rulesWithTests": 576,
     "rulesWithoutTests": 59,
-    "testFunctions": 1591
+    "testFunctions": 1593
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -15269,6 +15269,7 @@
         "crates/imferno-core/src/mxf/essence.rs:an_empty_essence_container_batch_is_reported",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_without_a_label_is_reported",
+        "crates/imferno-core/src/package/loading_tests.rs:mxf_without_essence_containers_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul",
@@ -16965,6 +16966,7 @@
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/essence_component.rs:the_preface_lists_one_essence_container_label",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_without_a_label_is_reported",
+        "crates/imferno-core/src/package/loading_tests.rs:mxf_without_essence_containers_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul",
@@ -17217,6 +17219,7 @@
       "summary": "Table: the Content Storage holds one material package and one top-level file package",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_package_without_an_essence_track_is_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:content_storage_holds_one_material_and_one_file_package",
         "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package"
       ]
@@ -17276,6 +17279,7 @@
       "summary": "Table: the material package is compliant with OP1a",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_package_without_an_essence_track_is_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:content_storage_holds_one_material_and_one_file_package",
         "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package",
         "crates/imferno-core/src/mxf/essence_component.rs:the_material_package_plays_the_file_package_once"
@@ -36629,6 +36633,13 @@
       ]
     },
     {
+      "id": "ST377-1/ContentStorageMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:one_content_storage_referenced_by_the_preface"
+      ]
+    },
+    {
       "id": "ST377-1/ContentStorageNotSingle",
       "negativeTests": [],
       "tests": [
@@ -36639,7 +36650,8 @@
       "id": "ST377-1/TrackSequenceMissing",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/mxf/essence_component.rs:every_track_has_a_sequence"
+        "crates/imferno-core/src/mxf/essence_component.rs:every_track_has_a_sequence",
+        "crates/imferno-core/src/mxf/essence_component.rs:header_byte_count_starts_at_the_primer_pack"
       ]
     },
     {
@@ -38649,13 +38661,15 @@
     {
       "id": "ST2067-5/EssenceContainerLabelNotSingle",
       "negativeTests": [
+        "crates/imferno-core/src/package/loading_tests.rs:mxf_swapped_after_the_containment_check_is_not_read",
         "crates/imferno-core/tests/mxf_structure.rs:conformant_track_files_pass"
       ],
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:an_empty_essence_container_batch_is_reported",
         "crates/imferno-core/src/mxf/essence.rs:one_essence_container_label",
         "crates/imferno-core/src/mxf/essence_component.rs:the_preface_lists_one_essence_container_label",
-        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_without_a_label_is_reported"
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_without_a_label_is_reported",
+        "crates/imferno-core/src/package/loading_tests.rs:mxf_without_essence_containers_is_reported"
       ]
     },
     {
@@ -38941,6 +38955,7 @@
       "id": "ST2067-5/ContentStoragePackages",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_package_without_an_essence_track_is_reported",
         "crates/imferno-core/src/mxf/essence_component.rs:content_storage_holds_one_material_and_one_file_package",
         "crates/imferno-core/src/mxf/essence_component.rs:one_essence_container_data_for_the_file_package"
       ]

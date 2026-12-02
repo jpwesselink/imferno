@@ -1012,17 +1012,27 @@ pub fn check_essence_component<R: Read + Seek>(
         .collect();
 
     // §5.2.2: one essence container label in every partition pack (the
-    // header partition pack is checked by `mxf::essence`).
+    // header partition pack is checked by `mxf::essence`). The Generic
+    // Container multiple-wrappings label is not counted. Once the header
+    // partition pack is reported, the partition packs of the file are not
+    // reported again.
+    let label_count = |p: &Pack| {
+        p.essence_containers
+            .iter()
+            .filter(|u| {
+                !(u[..4] == [0x06, 0x0e, 0x2b, 0x34]
+                    && u[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x7f])
+            })
+            .count()
+    };
+    let header_reported = l.packs.first().is_some_and(|h| label_count(h) != 1);
     let not_one: Vec<String> = l
         .packs
         .iter()
         .skip(1)
+        .filter(|_| !header_reported)
         .filter_map(|p| {
-            let n = p
-                .essence_containers
-                .iter()
-                .filter(|u| !(u[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x7f]))
-                .count();
+            let n = label_count(p);
             (n != 1).then(|| format!("partition at byte {} lists {n}", rel(p)))
         })
         .collect();
@@ -1807,9 +1817,14 @@ mod tests {
             ["ST2067-5:2020:5.2.2/EssenceContainerLabelNotSingle"]
         );
         assert_eq!(
-            ec_codes_of(bytes, St2067_5Edition::V2013),
+            ec_codes_of(bytes.clone(), St2067_5Edition::V2013),
             ["ST2067-5:2013:5.2.2/EssenceContainerLabelNotSingle"]
         );
+        // With the header partition pack empty too, `mxf::essence` reports
+        // the file once, for the header partition pack.
+        let header = pack_values(&bytes)[0];
+        bytes[header + 80..header + 84].copy_from_slice(&0u32.to_be_bytes());
+        assert!(ec_codes(bytes).is_empty());
     }
 
     fn pack_codes(bytes: Vec<u8>, ed: St377_1Edition) -> Vec<String> {

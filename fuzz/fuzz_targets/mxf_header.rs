@@ -6,6 +6,9 @@
 //! checks (the index tables against the durations, the essence element
 //! walk with the Source Key of encrypted triplets among them) and the ACES
 //! Target Frame walkers (TIFF directories, PNG chunks).
+//! The ST 377-1 header metadata structure checks (Primer Pack first, the
+//! local sets of the header and footer partitions) and the partition pack
+//! offset checks read the same fields without the RegXML.
 //! The header metadata checks of ST 2067-5 (descriptive metadata frameworks
 //! and schemes among them) get the bytes as RegXML. The bytes also go
 //! through the RegXML conversion of the header metadata, as package
@@ -18,15 +21,18 @@ use std::path::Path;
 
 use imferno_core::catalogue::st2067_2::St2067_2Edition;
 use imferno_core::catalogue::st2067_5::St2067_5Edition;
+use imferno_core::catalogue::st377_1::St377_1Edition;
 use imferno_core::mxf::aces::check_aces_track_file;
-use imferno_core::mxf::essence_component::{check_durations, check_header_metadata, raw_sets};
-use imferno_core::mxf::isxd_essence::check_isxd_essence;
-use imferno_core::mxf::partitions::{
-    check_essence_component, check_partitions, essence_klvs, first_essence_element,
-    first_essence_keys, generic_streams, index_summary, indexed_edit_units,
+use imferno_core::mxf::essence_component::{
+    check_durations, check_header_metadata, check_header_sets, raw_sets,
 };
+use imferno_core::mxf::isxd_essence::check_isxd_essence;
 use imferno_core::mxf::metadata::{
     parse_mxf_to_regxml_from_reader, parse_mxf_to_regxml_with_partition_fallback_from_reader,
+};
+use imferno_core::mxf::partitions::{
+    check_essence_component, check_partition_packs, check_partitions, essence_klvs,
+    first_essence_element, first_essence_keys, generic_streams, index_summary, indexed_edit_units,
 };
 use libfuzzer_sys::fuzz_target;
 use regxml::{MxfFragmentOptions, PartitionTarget, RootMode};
@@ -60,6 +66,8 @@ fuzz_target!(|data: &[u8]| {
     let _ = parse_mxf_to_regxml_from_reader(&mut reader, header);
     let _ = imferno_core::mxf::parse_mxf_header_info_from_reader(&mut reader);
     let _ = check_partitions(&mut reader, Path::new("fuzz.mxf"), St2067_2Edition::V2020);
+    let _ = check_partition_packs(&mut reader, Path::new("fuzz.mxf"), St377_1Edition::V2019);
+    let _ = check_header_sets(&mut reader, Path::new("fuzz.mxf"), St377_1Edition::V2019);
     let _ = first_essence_element(&mut reader);
     let _ = index_summary(&mut reader);
     let _ = essence_klvs(&mut reader);

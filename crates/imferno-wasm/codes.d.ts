@@ -20,6 +20,7 @@ export declare const codes: {
     readonly StaticTrackDmComponentDuration: "ST377-1/StaticTrackDmComponentDuration";
     readonly PrimerPackNotFirst: "ST377-1/PrimerPackNotFirst";
     readonly PrefaceNotRoot: "ST377-1/PrefaceNotRoot";
+    readonly ContentStorageMissing: "ST377-1/ContentStorageMissing";
     readonly ContentStorageNotSingle: "ST377-1/ContentStorageNotSingle";
     readonly TrackSequenceMissing: "ST377-1/TrackSequenceMissing";
     readonly ThisPartitionOffset: "ST377-1/ThisPartitionOffset";

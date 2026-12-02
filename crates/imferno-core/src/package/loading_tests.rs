@@ -1599,7 +1599,8 @@ fn mxf_swapped_after_the_containment_check_is_not_read() {
     assert!(
         !all(&report)
             .iter()
-            .any(|i| i.is(&st377_1::NoEssenceContainers)),
+            .any(|i| i.is(&st377_1::NoEssenceContainers)
+                || i.is(&crate::catalogue::st2067_5::EssenceContainerLabelNotSingle)),
         "the MXF outside the package was parsed: {:#?}",
         all(&report)
     );
@@ -1612,20 +1613,24 @@ fn mxf_swapped_after_the_containment_check_is_not_read() {
 }
 
 /// An MXF whose header partition pack lists no essence container is
-/// reported (ST 377-1 §7.1).
+/// reported once: as ST 2067-5 §5.2.2 (one label) when the essence checks
+/// read the partition pack, else as ST 377-1 §7.1 NoEssenceContainers (this
+/// truncated pack).
 #[cfg(unix)]
 #[test]
 fn mxf_without_essence_containers_is_reported() {
     let dir = mxf_package(&partition_pack_without_essence_containers());
     let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
     let report = package.validate(&ValidationOptions::default());
-    assert!(
-        all(&report)
-            .iter()
-            .any(|i| i.is(&st377_1::NoEssenceContainers)),
-        "{:#?}",
-        all(&report)
-    );
+    let issues = all(&report);
+    let found: Vec<_> = issues
+        .iter()
+        .filter(|i| {
+            i.is(&st377_1::NoEssenceContainers)
+                || i.is(&crate::catalogue::st2067_5::EssenceContainerLabelNotSingle)
+        })
+        .collect();
+    assert_eq!(found.len(), 1, "{issues:#?}");
 }
 
 /// The same swap made after loading and before validation: the MXF is not

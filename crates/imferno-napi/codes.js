@@ -20,6 +20,7 @@ const codes = {
     StaticTrackDmComponentDuration: "ST377-1/StaticTrackDmComponentDuration",
     PrimerPackNotFirst: "ST377-1/PrimerPackNotFirst",
     PrefaceNotRoot: "ST377-1/PrefaceNotRoot",
+    ContentStorageMissing: "ST377-1/ContentStorageMissing",
     ContentStorageNotSingle: "ST377-1/ContentStorageNotSingle",
     TrackSequenceMissing: "ST377-1/TrackSequenceMissing",
     ThisPartitionOffset: "ST377-1/ThisPartitionOffset",

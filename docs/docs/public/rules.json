@@ -114,9 +114,15 @@
             },
             {
               "category": "Container",
-              "code": "ST377-1:2011:A.2/ContentStorageNotSingle",
+              "code": "ST377-1:2011:A.2/ContentStorageMissing",
               "defaultSeverity": "error",
-              "description": "The Preface shall carry its Content Storage strong reference (Annex A.2, Req); the header metadata holds one Content Storage set, the one the Preface references."
+              "description": "The Preface shall carry its Content Storage strong reference (Annex A.2, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:9.5.1/ContentStorageNotSingle",
+              "defaultSeverity": "error",
+              "description": "The Preface shall directly or indirectly strongly reference all other Header Metadata sets (§9.5.1); a second Content Storage set cannot be referenced."
             },
             {
               "category": "Container",
@@ -251,9 +257,15 @@
             },
             {
               "category": "Container",
-              "code": "ST377-1:2019:A.2/ContentStorageNotSingle",
+              "code": "ST377-1:2019:A.2/ContentStorageMissing",
               "defaultSeverity": "error",
-              "description": "The Preface shall carry its Content Storage strong reference (Annex A.2, Req); the header metadata holds one Content Storage set, the one the Preface references."
+              "description": "The Preface shall carry its Content Storage strong reference (Annex A.2, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.5.1/ContentStorageNotSingle",
+              "defaultSeverity": "error",
+              "description": "The Preface shall directly or indirectly strongly reference all other Header Metadata sets (§9.5.1); a second Content Storage set cannot be referenced."
             },
             {
               "category": "Container",

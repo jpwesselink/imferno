@@ -75,6 +75,8 @@ struct Track {
     clips: usize,
     /// Duration of the first of those Source Clips.
     clip_duration: Option<String>,
+    /// SourcePackageID of the Source Clips on the track.
+    sources: Vec<String>,
 }
 
 impl Track {
@@ -117,7 +119,8 @@ struct EssenceData {
 pub struct HeaderFacts {
     primary_package: Option<String>,
     packages: Vec<Package>,
-    /// SourcePackageID of the Source Clips of the material package.
+    /// SourcePackageID of the Source Clips on the essence tracks of the
+    /// material package (not the DM Source Clips of its DM tracks).
     referenced: Vec<String>,
     essence_data: Vec<EssenceData>,
     multiple_descriptor: bool,
@@ -294,9 +297,9 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                             p.id = Some(value);
                         }
                     }
-                    "SourcePackageID" => {
-                        if package.as_ref().is_some_and(|p| p.material) {
-                            out.referenced.push(value);
+                    "SourcePackageID" if parent == "SourceClip" => {
+                        if let Some(t) = track.as_mut() {
+                            t.sources.push(value);
                         }
                     }
                     "ComponentDataDefinition" if up(&stack, 1) == "TrackSegment" => {
@@ -375,7 +378,10 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                         }
                     }
                     "TimelineTrack" | "EventTrack" | "StaticTrack" if parent == "PackageTracks" => {
-                        if let (Some(p), Some(t)) = (package.as_mut(), track.take()) {
+                        if let (Some(p), Some(mut t)) = (package.as_mut(), track.take()) {
+                            if p.material && t.is_essence() {
+                                out.referenced.append(&mut t.sources);
+                            }
                             p.tracks.push(t);
                         }
                     }
@@ -783,9 +789,9 @@ fn primer_first<R: Read + Seek>(r: &mut R) -> Option<bool> {
 
 /// ST 377-1 §9.1, §9.5.1, Annex A.2 and Annex B.6 on the local sets of the
 /// header metadata of the header partition and, when it has some, the
-/// footer partition: the Primer Pack comes first, then the Preface, the
-/// only one; one Content Storage set, referenced by the Preface; every
-/// Track carries its Sequence.
+/// footer partition: the Primer Pack comes first, then the Preface (the
+/// first structural metadata set), the only one; the Preface references a
+/// Content Storage set, the only one; every Track carries its Sequence.
 pub fn check_header_sets<R: Read + Seek>(
     r: &mut R,
     path: &Path,
@@ -793,6 +799,7 @@ pub fn check_header_sets<R: Read + Seek>(
 ) -> Vec<ValidationIssue> {
     let mut primer = Vec::new();
     let mut preface = Vec::new();
+    let mut storage_missing = Vec::new();
     let mut storage = Vec::new();
     let mut tracks = Vec::new();
     for which in ["header", "footer"] {
@@ -818,7 +825,14 @@ pub fn check_header_sets<R: Read + Seek>(
             continue;
         }
         let Some(sets) = local_sets(r) else { continue };
-        let keys: Vec<[u8; 16]> = sets.iter().filter_map(|s| auid_bytes(&s.key)).collect();
+        // KLV packets may come between the Primer Pack and the first
+        // Header Metadata Set (§9.1): only the structural metadata sets
+        // count, not dark, private or descriptive ones.
+        let keys: Vec<[u8; 16]> = sets
+            .iter()
+            .filter_map(|s| auid_bytes(&s.key))
+            .filter(|k| is_structural(k, k[14]))
+            .collect();
         let count = |kind: u8| keys.iter().filter(|k| is_structural(k, kind)).count();
         let has = |set: &LocalSet, item: &[u8; 16]| {
             set.items
@@ -837,10 +851,15 @@ pub fn check_header_sets<R: Read + Seek>(
             auid_bytes(&s.key).is_some_and(|k| is_structural(&k, 0x2f))
                 && has(s, &CONTENT_STORAGE_ITEM)
         });
-        if prefaces > 0 && (storages != 1 || !referenced) {
-            storage.push(format!(
+        if prefaces > 0 && (storages == 0 || !referenced) {
+            storage_missing.push(format!(
                 "{which} partition: {storages} Content Storage set(s), Preface Content Storage item {}",
                 if referenced { "present" } else { "absent" }
+            ));
+        }
+        if storages > 1 {
+            storage.push(format!(
+                "{which} partition: {storages} Content Storage sets"
             ));
         }
         let bare = sets
@@ -883,8 +902,13 @@ pub fn check_header_sets<R: Read + Seek>(
         preface,
     );
     add(
+        &st377_1::ContentStorageMissing,
+        "The Preface of this MXF file does not reference a Content Storage set.",
+        storage_missing,
+    );
+    add(
         &st377_1::ContentStorageNotSingle,
-        "The header metadata of this MXF file does not have one Content Storage, referenced by the Preface.",
+        "The header metadata of this MXF file has more than one Content Storage set.",
         storage,
     );
     add(
@@ -1108,7 +1132,14 @@ fn check(
             ) {
                 // Durations as time: d1·e1/n1 and d2·e2/n2, scaled by n1·n2;
                 // one material package edit unit is e1·n2 on that scale.
-                if (d1 * e1 * n2 - d2 * e2 * n1).abs() >= e1 * n2 {
+                // count() parses any i128: skip the comparison on overflow.
+                let scaled = |d: i128, e: i128, n: i128| d.checked_mul(e)?.checked_mul(n);
+                let gap = scaled(d1, e1, n2)
+                    .zip(scaled(d2, e2, n1))
+                    .and_then(|(a, b)| a.checked_sub(b))
+                    .and_then(i128::checked_abs);
+                let unit = e1.checked_mul(n2);
+                if gap.zip(unit).is_some_and(|(g, u)| g >= u) {
                     add(
                         &st2067_5::MaterialPackageDurationMismatch,
                         "The material package of this MXF file does not last as long as its file package."
@@ -1999,6 +2030,23 @@ mod tests {
             ..Doc::default()
         };
         assert!(has(&d, "/ContentStoragePackages"), "{:?}", d.codes());
+        // A DM Source Clip on a DM track of the material package names
+        // another package: only the essence tracks count.
+        const DM: &str = "urn:smpte:ul:060e2b34.04010101.01030201.10000000";
+        let d = Doc {
+            mp_tracks: Doc::default().mp_tracks
+                + &format!(
+                    "<r0:EventTrack><r1:TrackID>3</r1:TrackID><r1:TrackSegment><r0:Sequence>\
+                     <r1:ComponentDataDefinition>{DM}</r1:ComponentDataDefinition>\
+                     <r1:ComponentObjects><r0:DescriptiveClip>\
+                     <r1:ComponentDataDefinition>{DM}</r1:ComponentDataDefinition>\
+                     <r1:SourcePackageID>{OTHER}</r1:SourcePackageID></r0:DescriptiveClip>\
+                     </r1:ComponentObjects></r0:Sequence></r1:TrackSegment>\
+                     <r1:EventEditRate>24/1</r1:EventEditRate></r0:EventTrack>"
+                ),
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), Vec::<String>::new());
         // No Source Clip, so no top-level file package.
         let d = Doc {
             mp_tracks: track_to(PICTURE, "24/1", FP, 0, "24"),
@@ -2059,10 +2107,10 @@ mod tests {
     /// A local set: the kind byte of its key and its items as (tag, value).
     type TestSet = (u8, Vec<(u16, Vec<u8>)>);
 
-    /// A header partition: partition pack, an optional KLV Fill item, an
-    /// optional Primer Pack giving the tags used, and the local sets as
-    /// (set kind byte, items as (tag, value)).
-    fn header_partition(fill: bool, primer: bool, sets: &[TestSet]) -> Vec<u8> {
+    /// A header partition: partition pack, a KLV Fill item of `fill` bytes
+    /// when above 0, an optional Primer Pack giving the tags used, and the
+    /// local sets as (set kind byte, items as (tag, value)).
+    fn header_partition(fill: usize, primer: bool, sets: &[TestSet]) -> Vec<u8> {
         let klv = |out: &mut Vec<u8>, key: [u8; 16], v: &[u8]| {
             out.extend_from_slice(&key);
             out.push(0x83);
@@ -2102,8 +2150,12 @@ mod tests {
         pack[64..80].copy_from_slice(&ul("060e2b34.04010101.0d010201.01010100"));
         let mut f = Vec::new();
         klv(&mut f, ul("060e2b34.02050101.0d010201.01020400"), &pack);
-        if fill {
-            klv(&mut f, ul("060e2b34.01010102.03010210.01000000"), &[0; 8]);
+        if fill > 0 {
+            klv(
+                &mut f,
+                ul("060e2b34.01010102.03010210.01000000"),
+                &vec![0; fill],
+            );
         }
         f.extend_from_slice(&metadata);
         f
@@ -2130,14 +2182,14 @@ mod tests {
     fn conformant_header_sets_pass() {
         assert_eq!(
             set_codes(
-                header_partition(false, true, &root_sets()),
+                header_partition(0, true, &root_sets()),
                 St377_1Edition::V2019
             ),
             Vec::<String>::new()
         );
         assert_eq!(
             set_codes(
-                header_partition(true, true, &root_sets()),
+                header_partition(8, true, &root_sets()),
                 St377_1Edition::V2011
             ),
             Vec::<String>::new()
@@ -2149,8 +2201,8 @@ mod tests {
     #[test]
     fn the_header_metadata_starts_with_the_primer_pack() {
         // Two fill items before the primer.
-        let mut f = header_partition(true, false, &[]);
-        f.extend_from_slice(&header_partition(true, true, &root_sets())[20 + 88..]);
+        let mut f = header_partition(8, false, &[]);
+        f.extend_from_slice(&header_partition(8, true, &root_sets())[20 + 88..]);
         let hbc = (f.len() - 20 - 88) as u64;
         f[20 + 32..20 + 40].copy_from_slice(&hbc.to_be_bytes());
         for (ed, code) in [
@@ -2160,7 +2212,7 @@ mod tests {
             assert_eq!(set_codes(f.clone(), ed), [code]);
         }
         // No primer at all.
-        let f = header_partition(false, false, &root_sets());
+        let f = header_partition(0, false, &root_sets());
         assert!(set_codes(f, St377_1Edition::V2019)
             .contains(&"ST377-1:2019:9.1/PrimerPackNotFirst".to_string()));
     }
@@ -2179,7 +2231,7 @@ mod tests {
                 (St377_1Edition::V2011, "ST377-1:2011:9.5.1/PrefaceNotRoot"),
                 (St377_1Edition::V2019, "ST377-1:2019:9.5.1/PrefaceNotRoot"),
             ] {
-                assert_eq!(set_codes(header_partition(false, true, &sets), ed), [code]);
+                assert_eq!(set_codes(header_partition(0, true, &sets), ed), [code]);
             }
         }
     }
@@ -2194,20 +2246,70 @@ mod tests {
         unreferenced[0].1.truncate(1);
         let mut none = root_sets();
         none.remove(1);
-        for sets in [two, unreferenced, none] {
+        for sets in [unreferenced, none] {
             for (ed, code) in [
                 (
                     St377_1Edition::V2011,
-                    "ST377-1:2011:A.2/ContentStorageNotSingle",
+                    "ST377-1:2011:A.2/ContentStorageMissing",
                 ),
                 (
                     St377_1Edition::V2019,
-                    "ST377-1:2019:A.2/ContentStorageNotSingle",
+                    "ST377-1:2019:A.2/ContentStorageMissing",
                 ),
             ] {
-                assert_eq!(set_codes(header_partition(false, true, &sets), ed), [code]);
+                assert_eq!(set_codes(header_partition(0, true, &sets), ed), [code]);
             }
         }
+        // A second Content Storage set the Preface cannot reference (§9.5.1).
+        for (ed, code) in [
+            (
+                St377_1Edition::V2011,
+                "ST377-1:2011:9.5.1/ContentStorageNotSingle",
+            ),
+            (
+                St377_1Edition::V2019,
+                "ST377-1:2019:9.5.1/ContentStorageNotSingle",
+            ),
+        ] {
+            assert_eq!(set_codes(header_partition(0, true, &two), ed), [code]);
+        }
+    }
+
+    /// ST 377-1 §9.1: KLV packets may come between the Primer Pack and the
+    /// first Header Metadata Set. A private set there is not the first set.
+    #[test]
+    fn a_private_set_before_the_preface_is_passed_over() {
+        let f = header_partition(0, true, &root_sets());
+        // Partition pack (20 + 88), then the Primer Pack (20 + 8 + 3 × 18).
+        let at = 20 + 88 + 20 + 8 + 3 * 18;
+        let mut private = ul("060e2b34.02530101.0e0b0101.01010100").to_vec();
+        private.extend_from_slice(&[0x83, 0, 0, 4, 0x3c, 0x0a, 0, 0]);
+        let mut g = f[..at].to_vec();
+        g.extend_from_slice(&private);
+        g.extend_from_slice(&f[at..]);
+        let hbc = (g.len() - 20 - 88) as u64;
+        g[20 + 32..20 + 40].copy_from_slice(&hbc.to_be_bytes());
+        assert_eq!(set_codes(g, St377_1Edition::V2019), Vec::<String>::new());
+    }
+
+    /// ST 377-1 §7.1: HeaderByteCount counts from the first byte of the
+    /// Primer Pack key, so a KLV Fill item before the Primer Pack is not
+    /// counted. A Track without its Sequence as the last set is still read.
+    #[test]
+    fn header_byte_count_starts_at_the_primer_pack() {
+        let mut sets = root_sets();
+        sets.push((0x3b, vec![(0x3c0a, vec![5; 16])]));
+        let f = header_partition(512, true, &sets);
+        let hbc = u64::from_be_bytes(f[20 + 32..20 + 40].try_into().unwrap()) as usize;
+        // Counted from the end of the partition pack, the 532-byte fill item
+        // would use up the count before the last set.
+        // The last set: key, 4-byte length, one 20-byte item.
+        let last = f.len() - (16 + 4 + 20);
+        assert!(20 + 88 + hbc <= last);
+        assert_eq!(
+            set_codes(f, St377_1Edition::V2019),
+            ["ST377-1:2019:B.6/TrackSequenceMissing"]
+        );
     }
 
     /// ST 377-1 Annex B.6: a Track carries its Sequence. Both editions.
@@ -2227,7 +2329,7 @@ mod tests {
             ),
         ] {
             let issues = check_header_sets(
-                &mut std::io::Cursor::new(header_partition(false, true, &sets)),
+                &mut std::io::Cursor::new(header_partition(0, true, &sets)),
                 Path::new("a.mxf"),
                 ed,
             );
@@ -2301,6 +2403,14 @@ mod tests {
         };
         assert!(!has(&audio("24"), "/MaterialPackageDurationMismatch"));
         assert!(has(&audio("25"), "/MaterialPackageDurationMismatch"));
+        // A Duration too large to scale is not compared (and does not
+        // overflow).
+        let huge = Doc {
+            mp_tracks: track(TIMECODE, "24/1")
+                + &track_of_length(PICTURE, "24/1", &i128::MAX.to_string()),
+            ..Doc::default()
+        };
+        assert!(!has(&huge, "/MaterialPackageDurationMismatch"));
     }
 
     /// §5.3 Source Package: the top-level file package has an essence
@@ -2326,11 +2436,19 @@ mod tests {
             ..Doc::default()
         };
         assert_eq!(d.codes(), ["ST2067-5:2020:5.1.3/EssenceTrackNotSingle"]);
+        // Without an essence track the material package plays no file
+        // package either.
         let d = Doc {
             mp_tracks: track(TIMECODE, "24/1"),
             ..Doc::default()
         };
-        assert_eq!(d.codes(), ["ST2067-5:2020:5.1.3/EssenceTrackNotSingle"]);
+        assert_eq!(
+            d.codes(),
+            [
+                "ST2067-5:2020:5.3/ContentStoragePackages",
+                "ST2067-5:2020:5.1.3/EssenceTrackNotSingle"
+            ]
+        );
     }
 
     /// §5.2.2: the Preface lists one essence container label too.

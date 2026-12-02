@@ -254,19 +254,33 @@ pub static PrefaceNotRoot: Rule<E> = Rule {
 
 const PREFACE: &str = "Checked on the header metadata of the header partition and, when it has some, of the footer partition: the first local set after the Primer Pack (KLV Fill passed over) has to be a Preface set, and there has to be no other Preface set. A second Preface cannot be strongly referenced by the first, so it breaks the rule that the Preface references all other sets.";
 
-/// The header metadata does not hold one Content Storage set referenced by the Preface (Annex A.2, §9.5.1).
-pub static ContentStorageNotSingle: Rule<E> = Rule {
-    name: "ContentStorageNotSingle",
+/// The Preface has no Content Storage strong reference, or there is no Content Storage set (Annex A.2).
+pub static ContentStorageMissing: Rule<E> = Rule {
+    name: "ContentStorageMissing",
     category: Category::Container,
-    description: "The Preface shall carry its Content Storage strong reference (Annex A.2, Req); the header metadata holds one Content Storage set, the one the Preface references.",
-    example: Some("Header metadata with two Content Storage sets, or a Preface without a Content Storage item."),
+    description: "The Preface shall carry its Content Storage strong reference (Annex A.2, Req).",
+    example: Some("A Preface without a Content Storage item, or header metadata without a Content Storage set."),
     editions: &[
-        checked(E::V2011, "A.2", Shall).interpret(CONTENT_STORAGE, None),
-        checked(E::V2019, "A.2", Shall).interpret(CONTENT_STORAGE, None),
+        checked(E::V2011, "A.2", Shall).interpret(CONTENT_STORAGE_MISSING, None),
+        checked(E::V2019, "A.2", Shall).interpret(CONTENT_STORAGE_MISSING, None),
     ],
 };
 
-const CONTENT_STORAGE: &str = "Checked on the header metadata of the header partition and, when it has some, of the footer partition. §9.5.1 adds that the Preface directly or indirectly strongly references all other sets. Only the Preface's Content Storage item can strongly reference a Content Storage set and it holds one reference, so a second Content Storage set is not referenced from the Preface. Reported when the Preface has no Content Storage item or the header metadata does not hold exactly one Content Storage set.";
+const CONTENT_STORAGE_MISSING: &str = "Checked on the header metadata of the header partition and, when it has some, of the footer partition. Reported when the Preface has no Content Storage item, or when the header metadata holds no Content Storage set for it to reference.";
+
+/// The header metadata holds more than one Content Storage set (§9.5.1).
+pub static ContentStorageNotSingle: Rule<E> = Rule {
+    name: "ContentStorageNotSingle",
+    category: Category::Container,
+    description: "The Preface shall directly or indirectly strongly reference all other Header Metadata sets (§9.5.1); a second Content Storage set cannot be referenced.",
+    example: Some("Header metadata with two Content Storage sets."),
+    editions: &[
+        checked(E::V2011, "9.5.1", Shall).interpret(CONTENT_STORAGE, None),
+        checked(E::V2019, "9.5.1", Shall).interpret(CONTENT_STORAGE, None),
+    ],
+};
+
+const CONTENT_STORAGE: &str = "Checked on the header metadata of the header partition and, when it has some, of the footer partition. Only the Preface's Content Storage item can strongly reference a Content Storage set, and it holds one reference, so a second Content Storage set is not referenced from the Preface. A missing Content Storage is ContentStorageMissing (Annex A.2).";
 
 /// A Track has no Sequence (Annex B.6).
 pub static TrackSequenceMissing: Rule<E> = Rule {
@@ -330,6 +344,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &StaticTrackDmComponentDuration,
     &PrimerPackNotFirst,
     &PrefaceNotRoot,
+    &ContentStorageMissing,
     &ContentStorageNotSingle,
     &TrackSequenceMissing,
     &ThisPartitionOffset,

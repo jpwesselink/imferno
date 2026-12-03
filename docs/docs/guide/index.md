@@ -27,7 +27,7 @@ IMF and DCP (Digital Cinema Package) are separate SMPTE families: DCP is for dis
   - Output Profile Lists (ST 2067-100, with the macros of ST 2067-101, -102 and -103) and Sidecar Composition Maps (ST 2067-9)
   - the MXF header metadata of track files (ST 377-1, ST 377-4)
 
-  [Standards Coverage](/reference/standards) shows, per standard and edition, how many of its requirements imferno checks, which it does not check yet, and which no software can check from the files; each standard with a requirement list links to it.
+  [Standards](/reference/standards) shows, per standard and edition, how many of its requirements imferno checks, which it does not check yet, and which no software can check from the files; each standard links to its own page, with its requirement list where there is one.
 - Inspects track composition, language tags and Applications
 - Exports structured JSON reports with full type definitions
 - Available as a native CLI, Rust crate, and WebAssembly module
@@ -95,7 +95,7 @@ validate `imferno`'s output without depending on any of them.
 
 ## Standards coverage
 
-The standards imferno checks, the editions it knows and what it does not check are listed in one table: [Standards Coverage](/reference/standards).
+The standards imferno checks, the editions it knows and what it does not check are listed in one table: [Standards](/reference/standards).
 
 ## Why Rust?
 

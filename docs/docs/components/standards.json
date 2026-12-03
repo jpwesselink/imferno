@@ -402,28 +402,28 @@
   {
     "doc": "ST 2067-100",
     "editions": "2014",
-    "link": "reference/standards#st2067-100",
+    "link": "reference/requirements/st2067-100",
     "status": "Partial",
     "title": "Interoperable Master Format — Output Profile List"
   },
   {
     "doc": "ST 2067-101",
     "editions": "2014, 2018",
-    "link": "reference/standards#st2067-101",
+    "link": "reference/requirements/st2067-101",
     "status": "Partial",
     "title": "Interoperable Master Format — Output Profile List — Common Image Definitions and Macros"
   },
   {
     "doc": "ST 2067-102",
     "editions": "2014, 2017, 2022",
-    "link": "reference/standards#st2067-102",
+    "link": "reference/requirements/st2067-102",
     "status": "Partial",
     "title": "Interoperable Master Format — Common Image Pixel Color Schemes"
   },
   {
     "doc": "ST 2067-103",
     "editions": "2014, 2021",
-    "link": "reference/standards#st2067-103",
+    "link": "reference/requirements/st2067-103",
     "status": "Partial",
     "title": "Interoperable Master Format — Output Profile List — Common Audio Definition and Macros"
   },
@@ -466,70 +466,70 @@
   {
     "doc": "ST 430-2",
     "editions": "2006, 2017",
-    "link": "reference/standards#st430-2",
+    "link": "reference/requirements/st430-2",
     "status": "Partial",
     "title": "D-Cinema Operations — Digital Certificate"
   },
   {
     "doc": "ST 429-6",
     "editions": "2006",
-    "link": "reference/standards#st429-6",
+    "link": "reference/requirements/st429-6",
     "status": "Partial",
     "title": "D-Cinema Packaging — MXF Track File Essence Encryption"
   },
   {
     "doc": "ST 382",
     "editions": "2007",
-    "link": "reference/standards#st382",
+    "link": "reference/requirements/st382",
     "status": "Partial",
     "title": "Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container"
   },
   {
     "doc": "ST 2067-8",
     "editions": "2013",
-    "link": "reference/standards#st2067-8",
+    "link": "reference/requirements/st2067-8",
     "status": "Partial",
     "title": "Interoperable Master Format — Common Audio Labels"
   },
   {
     "doc": "W3C IMSC1",
     "editions": "—",
-    "link": "reference/standards#w3cimsc1",
+    "link": "reference/requirements/w3c-imsc1",
     "status": "Partial",
     "title": "TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020)"
   },
   {
     "doc": "ST 377-1",
     "editions": "2011, 2019",
-    "link": "reference/standards#st377-1",
+    "link": "reference/requirements/st377-1",
     "status": "Partial",
     "title": "Material Exchange Format (MXF) — File Format Specification"
   },
   {
     "doc": "ST 377-4",
     "editions": "2012, 2021",
-    "link": "reference/standards#st377-4",
+    "link": "reference/requirements/st377-4",
     "status": "Partial",
     "title": "MXF Multichannel Audio Labeling Framework"
   },
   {
     "doc": "ST 377-41",
     "editions": "—",
-    "link": "reference/standards#st377-41",
+    "link": "reference/requirements/st377-41",
     "status": "Not checked",
     "title": "MXF Multichannel Audio Controlled Vocabulary: Content Property Values"
   },
   {
     "doc": "ST 379-2",
     "editions": "—",
-    "link": "reference/standards#st379-2",
+    "link": "reference/requirements/st379-2",
     "status": "Not checked",
     "title": "MXF Constrained Generic Container"
   },
   {
     "doc": "ST 422",
     "editions": "—",
-    "link": "reference/standards#st422",
+    "link": "reference/requirements/st422",
     "status": "Not checked",
     "title": "Mapping JPEG 2000 Codestreams into the MXF Generic Container"
   },

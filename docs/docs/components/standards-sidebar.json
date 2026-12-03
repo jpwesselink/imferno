@@ -1,0 +1,142 @@
+[
+  {
+    "collapsed": false,
+    "collapsible": true,
+    "items": [
+      {
+        "link": "/reference/requirements/st2067-2",
+        "text": "ST 2067-2 Core Constraints"
+      },
+      {
+        "link": "/reference/requirements/st2067-3",
+        "text": "ST 2067-3 Composition Playlist"
+      },
+      {
+        "link": "/reference/requirements/st2067-5",
+        "text": "ST 2067-5 Essence Component"
+      },
+      {
+        "link": "/reference/requirements/st429-8",
+        "text": "ST 429-8 Packing List"
+      },
+      {
+        "link": "/reference/requirements/st429-9",
+        "text": "ST 429-9 Asset Map"
+      },
+      {
+        "link": "/reference/requirements/st430-2",
+        "text": "ST 430-2 Digital Certificate"
+      },
+      {
+        "link": "/reference/requirements/st429-6",
+        "text": "ST 429-6 Track File Encryption"
+      }
+    ],
+    "text": "Core"
+  },
+  {
+    "collapsed": false,
+    "collapsible": true,
+    "items": [
+      {
+        "link": "/reference/requirements/st2067-20",
+        "text": "ST 2067-20 Application #2"
+      },
+      {
+        "link": "/reference/requirements/st2067-21",
+        "text": "ST 2067-21 Application #2E"
+      },
+      {
+        "link": "/reference/requirements/st2067-50",
+        "text": "ST 2067-50 Application #5 ACES"
+      }
+    ],
+    "text": "Applications"
+  },
+  {
+    "collapsed": false,
+    "collapsible": true,
+    "items": [
+      {
+        "link": "/reference/requirements/st2067-201",
+        "text": "ST 2067-201 IAB"
+      },
+      {
+        "link": "/reference/requirements/st2067-202",
+        "text": "ST 2067-202 ISXD"
+      },
+      {
+        "link": "/reference/requirements/st2067-203",
+        "text": "ST 2067-203 S-ADM"
+      },
+      {
+        "link": "/reference/requirements/st2067-204",
+        "text": "ST 2067-204 ADM"
+      }
+    ],
+    "text": "Plug-ins"
+  },
+  {
+    "collapsed": false,
+    "collapsible": true,
+    "items": [
+      {
+        "link": "/reference/requirements/st2067-9",
+        "text": "ST 2067-9 Sidecar Composition Map"
+      },
+      {
+        "link": "/reference/requirements/st2067-100",
+        "text": "ST 2067-100 Output Profile List"
+      },
+      {
+        "link": "/reference/requirements/st2067-101",
+        "text": "ST 2067-101 OPL Image Macros"
+      },
+      {
+        "link": "/reference/requirements/st2067-102",
+        "text": "ST 2067-102 Pixel Color Schemes"
+      },
+      {
+        "link": "/reference/requirements/st2067-103",
+        "text": "ST 2067-103 OPL Audio Macros"
+      },
+      {
+        "link": "/reference/requirements/st382",
+        "text": "ST 382 AES3 and BWF in MXF"
+      },
+      {
+        "link": "/reference/requirements/st2067-8",
+        "text": "ST 2067-8 Common Audio Labels"
+      },
+      {
+        "link": "/reference/requirements/w3c-imsc1",
+        "text": "W3C IMSC1"
+      },
+      {
+        "link": "/reference/requirements/st377-1",
+        "text": "ST 377-1 MXF File Format"
+      },
+      {
+        "link": "/reference/requirements/st377-4",
+        "text": "ST 377-4 MXF Audio Labeling"
+      },
+      {
+        "link": "/reference/requirements/st377-41",
+        "text": "ST 377-41 MXF Audio Label Vocabulary"
+      },
+      {
+        "link": "/reference/requirements/st379-2",
+        "text": "ST 379-2 Constrained Generic Container"
+      },
+      {
+        "link": "/reference/requirements/st422",
+        "text": "ST 422 JPEG 2000 in MXF"
+      },
+      {
+        "link": "/reference/requirements/st2065-5",
+        "text": "ST 2065-5 ACES in MXF"
+      }
+    ],
+    "text": "Other"
+  }
+]

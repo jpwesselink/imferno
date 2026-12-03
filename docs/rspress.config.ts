@@ -5,9 +5,9 @@ import { defineConfig } from "@rspress/core";
 const docsVersion = process.env.DOCS_VERSION;
 const base = docsVersion ? `/imferno/${docsVersion}/` : "/imferno/";
 
-// One entry per requirement page, grouped; written by `cargo xtask generate-docs`.
-const requirementPages = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "docs/components/requirements-sidebar.json"), "utf8"),
+// One page per standard, in groups; written by `cargo xtask generate-docs`.
+const standardPages = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "docs/components/standards-sidebar.json"), "utf8"),
 );
 
 export default defineConfig({
@@ -55,12 +55,12 @@ export default defineConfig({
             { text: "CLI", link: "/reference/cli" },
           ],
         },
-        { text: "Standards Coverage", link: "/reference/standards" },
         {
-          text: "Requirements",
+          text: "Standards",
+          link: "/reference/standards",
           collapsible: true,
-          collapsed: true,
-          items: requirementPages,
+          collapsed: false,
+          items: standardPages,
         },
         { text: "Rule Codes", link: "/reference/codes" },
       ],

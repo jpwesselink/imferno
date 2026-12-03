@@ -71,3 +71,16 @@ tmp
 
 # Packages written by cargo xtask build-case
 test-data/generated/
+
+# Docs data written by `cargo xtask generate-docs` (the docs build and
+# `npm run dev` in docs/ run it first). The pages' text is hand-written MDX.
+docs/docs/components/standards.json
+docs/docs/components/standards-sidebar.json
+docs/docs/components/testing.json
+docs/docs/components/codes.json
+docs/docs/components/standard-pages/
+docs/docs/reference/requirements/*
+!docs/docs/reference/requirements/imferno-checks.mdx
+docs/docs/public/rules.json
+docs/docs/public/traceability.json
+docs/docs/public/traceability.csv

@@ -78,7 +78,7 @@ let files = imferno_core::package::read(&uri, &storage)?;
 
 ## Standards coverage
 
-The standards imferno checks, the editions it knows and what it does not check are listed in the [standards table](https://github.com/jpwesselink/imferno/blob/main/docs/docs/reference/standards.md).
+The standards imferno checks, the editions it knows and what it does not check are listed in the [standards table](https://jpwesselink.github.io/imferno/beta/reference/standards).
 
 ## Development
 

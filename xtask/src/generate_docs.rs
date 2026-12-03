@@ -1,32 +1,22 @@
-//! Generates `docs/docs/reference/codes.md` — every rule of every spec, with
-//! its per-edition table (clause, default severity), from the rule
-//! catalogue — and `docs/docs/reference/standards.md`, the standards table
-//! (see [`crate::standards`]), one page per standard (with the requirement
-//! list where there is one) under `docs/docs/reference/requirements/`, plus the
-//! same rows as `docs/docs/components/standards.json` for the homepage, the
-//! sidebar entries of those pages (`docs/docs/components/standards-sidebar.json`)
-//! and the traceability matrix (`docs/docs/public/traceability.json`, `.csv`,
-//! see [`crate::traceability`]), and the testing guide page with its numbers
-//! for the homepage (see [`crate::testing`]). No hand-editing.
+//! Generates the data of the docs site from the rule catalogue, the
+//! requirement lists and the tests: the standards table and one page per
+//! standard (see [`crate::standards`]), the sidebar entries of those pages,
+//! the Rule Codes table, the numbers of the testing guide (see
+//! [`crate::testing`]), the playground's rule list and the traceability
+//! matrix (see [`crate::traceability`]). None of it is committed: the docs
+//! build and the dev server run this first. The pages' text is hand-written
+//! MDX (`reference/standards.mdx`, `reference/codes.mdx`,
+//! `guide/testing.mdx`, `templates/standard.mdx`); what is and is not
+//! checked of each standard is in `templates/notes/<standard>.md`.
 
 use imferno_core::catalogue;
 use imferno_core::diagnostics::rule::AnyRule;
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-pub fn run() {
-    let workspace_root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("xtask has a parent directory");
-
-    let out_dir = workspace_root.join("docs/docs/reference");
-    fs::create_dir_all(&out_dir).expect("create output directory");
-
-    let path = out_dir.join("codes.md");
-    fs::write(&path, codes_page()).unwrap_or_else(|e| panic!("write codes.md: {e}"));
-    println!("  wrote {}", path.display());
-
+/// Every generated file: its path from the workspace root and contents.
+pub fn files() -> Vec<(PathBuf, String)> {
     let scan = crate::test_scan::scan();
     if !scan.unknown.is_empty() {
         eprintln!("  tests name rules that are not in the catalogue:");
@@ -34,56 +24,60 @@ pub fn run() {
             eprintln!("    {u}");
         }
     }
-
-    let path = workspace_root.join("docs/docs/reference/standards.md");
-    fs::write(&path, crate::standards::page(&scan))
-        .unwrap_or_else(|e| panic!("write standards.md: {e}"));
-    println!("  wrote {}", path.display());
-
-    let req_dir = workspace_root.join("docs/docs/reference/requirements");
-    fs::create_dir_all(&req_dir).expect("create requirements directory");
-    for (stem, page) in crate::standards::requirement_pages(&scan) {
-        let path = req_dir.join(format!("{stem}.md"));
-        fs::write(&path, page).unwrap_or_else(|e| panic!("write {stem}.md: {e}"));
-        println!("  wrote {}", path.display());
+    let docs = Path::new("docs/docs");
+    let mut out: Vec<(PathBuf, String)> = Vec::new();
+    for p in crate::standards::pages(&scan) {
+        if let Some(mdx) = p.mdx {
+            out.push((
+                docs.join(format!("reference/requirements/{}.mdx", p.stem)),
+                mdx,
+            ));
+        }
+        let json = serde_json::to_string_pretty(&p.data).expect("serialise page data");
+        out.push((
+            docs.join(format!("components/standard-pages/{}.json", p.stem)),
+            json + "\n",
+        ));
     }
-
-    let path = workspace_root.join("docs/docs/components/standards.json");
-    fs::write(&path, crate::standards::json())
-        .unwrap_or_else(|e| panic!("write standards.json: {e}"));
-    println!("  wrote {}", path.display());
-
-    let path = workspace_root.join("docs/docs/components/standards-sidebar.json");
-    fs::write(&path, crate::standards::sidebar_json())
-        .unwrap_or_else(|e| panic!("write standards-sidebar.json: {e}"));
-    println!("  wrote {}", path.display());
-
-    let public = workspace_root.join("docs/docs/public");
-    fs::create_dir_all(&public).expect("create public directory");
-    let path = public.join("rules.json");
-    let json = serde_json::to_string_pretty(&rules_json()).expect("serialise rules.json");
-    fs::write(&path, json + "\n").unwrap_or_else(|e| panic!("write rules.json: {e}"));
-    println!("  wrote {}", path.display());
-
     let numbers = crate::testing::numbers(&scan);
-    for (path, text) in [
-        ("docs/docs/guide/testing.md", crate::testing::page(&scan)),
+    out.extend([
         (
-            "docs/docs/components/testing.json",
-            crate::testing::json(&numbers),
+            docs.join("components/standards.json"),
+            crate::standards::json(),
         ),
-    ] {
-        let path = workspace_root.join(path);
-        fs::write(&path, text).unwrap_or_else(|e| panic!("write {}: {e}", path.display()));
-        println!("  wrote {}", path.display());
-    }
+        (
+            docs.join("components/standards-sidebar.json"),
+            crate::standards::sidebar_json(),
+        ),
+        (docs.join("components/codes.json"), codes_json()),
+        (
+            docs.join("components/testing.json"),
+            crate::testing::json(&scan, &numbers),
+        ),
+        (
+            docs.join("public/rules.json"),
+            serde_json::to_string_pretty(&rules_json()).expect("serialise rules.json") + "\n",
+        ),
+        (
+            docs.join("public/traceability.json"),
+            crate::traceability::json(&scan),
+        ),
+        (
+            docs.join("public/traceability.csv"),
+            crate::traceability::csv(&scan),
+        ),
+    ]);
+    out
+}
 
-    for (name, text) in [
-        ("traceability.json", crate::traceability::json(&scan)),
-        ("traceability.csv", crate::traceability::csv(&scan)),
-    ] {
-        let path = public.join(name);
-        fs::write(&path, text).unwrap_or_else(|e| panic!("write {name}: {e}"));
+pub fn run() {
+    let root = crate::build_case::workspace_root();
+    for dir in ["reference/requirements", "components/standard-pages"] {
+        fs::create_dir_all(root.join("docs/docs").join(dir)).expect("create output directory");
+    }
+    for (path, text) in files() {
+        let path = root.join(path);
+        fs::write(&path, text).unwrap_or_else(|e| panic!("write {}: {e}", path.display()));
         println!("  wrote {}", path.display());
     }
 }
@@ -129,43 +123,26 @@ fn rules_json() -> serde_json::Value {
     serde_json::json!({ "sections": sections })
 }
 
-const INTRO: &str = r#"---
-title: All rule codes
-description: Look up a rule code from a finding, with its standard, severity and what it reports.
----
-
-Every finding names the rule it reports and the edition of the spec that was
-applied, as a code like `ST2067-3:2016:7.2/SegmentDuration`. Find the code
-below; it links to the rule on its standard's page, with what it reports, its
-interpretation and the requirements it checks. Use the rule ids and codes to
-[configure rule severity](/guide/config).
-
-## Code format
-
-```
-<SPEC>:<EDITION>:<CLAUSE>/<Name>
-```
-
-| Part | Meaning |
-|------|---------|
-| `SPEC` | SMPTE document, e.g. `ST2067-2`, `ST429-9`. `IMFERNO` for engine checks with no SMPTE source; `XSD` for schema validation. |
-| `EDITION` | The edition of the spec that was **applied** (`2013`, `2016`, `2020`, …). For `XSD` the schema used (`CPL-2016`); omitted for `IMFERNO`. |
-| `CLAUSE` | Clause of that edition the rule comes from (`7.2.2`, `A.2`). For `IMFERNO` a group (`Package`, `Mxf`). |
-| `Name` | The rule's name, unique within the spec. |
-
-Each rule has a stable **rule id** `SPEC/Name` (e.g. `ST2067-3/SegmentDuration`)
-that does not change when a clause is corrected. Below, one row per code: the
-severity is the default of that edition.
-
-"#;
+/// The Rule Codes table (`reference/codes.mdx`): per spec, every code
+/// with its default severity and the first sentence of what it reports,
+/// linked to the rule on its standard's page.
+pub(crate) fn codes_json() -> String {
+    let sections: Vec<serde_json::Value> = catalogue::tables()
+        .into_iter()
+        .map(|(spec, rules)| {
+            serde_json::json!({
+                "title": spec.title(),
+                "rows": spec_rows(rules),
+            })
+        })
+        .collect();
+    serde_json::to_string_pretty(&sections).expect("serialise codes.json") + "\n"
+}
 
 fn escape(s: &str) -> String {
-    s.replace('|', "\\|")
-        .replace('\n', " ")
+    s.replace('\n', " ")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
-        .replace('{', "&#123;")
-        .replace('}', "&#125;")
 }
 
 /// The first sentence of a description: the end of the first `. ` outside
@@ -189,66 +166,158 @@ fn first_sentence(s: &str) -> &str {
     s
 }
 
-fn spec_table(rules: &[&'static dyn AnyRule]) -> String {
-    let mut out = String::from("| Code | Severity | Reports |\n|------|----------|---------|\n");
+fn spec_rows(rules: &[&'static dyn AnyRule]) -> Vec<serde_json::Value> {
+    let mut out = Vec::new();
     for r in rules {
         for row in r.edition_rows() {
             let Some(code) = row.code else { continue };
-            out.push_str(&format!(
-                "| [`{code}`]({}) | {} | {} |\n",
-                crate::standards::rule_link(r.spec(), &code),
-                crate::standards::severity_short(row.default_severity),
-                escape(first_sentence(r.description()))
-            ));
+            out.push(serde_json::json!({
+                "code": code,
+                "link": crate::standards::rule_link(r.spec(), &code),
+                "severity": crate::standards::severity_short(row.default_severity),
+                "reports": crate::html::html(&escape(first_sentence(r.description()))),
+            }));
         }
     }
     out
 }
 
-pub(crate) fn codes_page() -> String {
-    let mut s = String::from(INTRO);
-    for (spec, rules) in catalogue::tables() {
-        s.push_str(&format!("## {}\n\n", spec.title()));
-        s.push_str(&spec_table(rules));
-        s.push('\n');
-    }
-    s
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
 
-    /// Every code of the catalogue is on the Rule Codes page once, linked
-    /// to the page of its standard.
+    fn docs_file(path: &str) -> String {
+        std::fs::read_to_string(
+            crate::build_case::workspace_root()
+                .join("docs/docs")
+                .join(path),
+        )
+        .unwrap_or_else(|e| panic!("{path}: {e}"))
+    }
+
+    /// The hand-written pages and the generated ones. Each page's front
+    /// matter is plain YAML: an unquoted ": " inside a value breaks it, and
+    /// the page then shows the front matter as text.
     #[test]
-    fn codes_page_frontmatter_is_plain_yaml() {
-        // An unquoted ": " inside a value breaks the YAML, and the page then
-        // shows the frontmatter as text.
-        let page = codes_page();
-        let front = page.split("---").nth(1).expect("frontmatter");
-        for line in front.lines().filter(|l| !l.trim().is_empty()) {
-            let (_, value) = line.split_once(": ").expect("key: value");
-            assert!(
-                !value.contains(": "),
-                "unquoted colon in frontmatter: {line}"
-            );
+    fn frontmatter_is_plain_yaml() {
+        let mut pages: Vec<(String, String)> = [
+            "reference/standards.mdx",
+            "reference/codes.mdx",
+            "guide/testing.mdx",
+            "reference/requirements/imferno-checks.mdx",
+        ]
+        .iter()
+        .map(|p| (p.to_string(), docs_file(p)))
+        .collect();
+        pages.extend(
+            crate::standards::pages(&crate::test_scan::Scan::default())
+                .into_iter()
+                .filter_map(|p| Some((p.stem, p.mdx?))),
+        );
+        for (name, page) in pages {
+            let front = page.split("---").nth(1).expect("frontmatter");
+            for line in front.lines().filter(|l| !l.trim().is_empty()) {
+                let (_, value) = line.split_once(": ").expect("key: value");
+                assert!(
+                    !value.contains(": "),
+                    "{name}: unquoted colon in frontmatter: {line}"
+                );
+            }
         }
     }
 
+    /// Every code of the catalogue is in the Rule Codes table once, linked
+    /// to the page of its standard.
     #[test]
-    fn codes_page_lists_every_code_once() {
-        let page = codes_page();
+    fn codes_table_lists_every_code_once() {
+        let sections: serde_json::Value = serde_json::from_str(&codes_json()).unwrap();
+        let mut seen: BTreeMap<String, String> = BTreeMap::new();
+        for row in sections
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|s| s["rows"].as_array().unwrap())
+        {
+            let code = row["code"].as_str().unwrap().to_string();
+            let link = row["link"].as_str().unwrap().to_string();
+            assert!(seen.insert(code.clone(), link).is_none(), "{code} twice");
+        }
+        let mut n = 0;
         for r in catalogue::all() {
             for row in r.edition_rows() {
                 let Some(code) = row.code else { continue };
-                let cell = format!(
-                    "| [`{code}`]({}) |",
-                    crate::standards::rule_link(r.spec(), &code)
+                assert_eq!(
+                    seen.get(&code),
+                    Some(&crate::standards::rule_link(r.spec(), &code)),
+                    "{code}"
                 );
-                assert_eq!(page.matches(&cell).count(), 1, "{code}");
+                n += 1;
             }
         }
+        assert_eq!(seen.len(), n);
+    }
+
+    /// The Rule Codes page has a heading per spec of the catalogue, in its
+    /// order, each followed by that spec's table: the headings are in the
+    /// MDX so that the page's outline lists them.
+    #[test]
+    fn codes_page_has_a_heading_per_spec() {
+        let page = docs_file("reference/codes.mdx");
+        let found: Vec<(String, String)> =
+            regex::Regex::new(r#"(?m)^## (.+)\n\n<RuleCodeTable title="([^"]+)" />$"#)
+                .unwrap()
+                .captures_iter(&page)
+                .map(|c| (c[1].to_string(), c[2].to_string()))
+                .collect();
+        let want: Vec<(String, String)> = catalogue::tables()
+            .into_iter()
+            .map(|(spec, _)| (spec.title().to_string(), spec.title().to_string()))
+            .collect();
+        assert_eq!(found, want, "reference/codes.mdx: one `## <title>` and `<RuleCodeTable title=\"<title>\" />` per spec");
+    }
+
+    /// The hand-written pages only use numbers the generated data has:
+    /// every `name.key.key` of an imported JSON file resolves in it.
+    #[test]
+    fn pages_use_only_generated_keys() {
+        let files: BTreeMap<String, String> = files()
+            .into_iter()
+            .map(|(p, text)| (p.to_string_lossy().replace("docs/docs/", ""), text))
+            .collect();
+        let import = regex::Regex::new(r#"import (\w+) from '([./]*)([\w/.-]+\.json)'"#).unwrap();
+        let mut checked = 0;
+        for page in [
+            "reference/standards.mdx",
+            "reference/codes.mdx",
+            "guide/testing.mdx",
+        ] {
+            let text = docs_file(page);
+            for c in import.captures_iter(&text) {
+                let name = &c[1];
+                let file = c[3].to_string();
+                let data: serde_json::Value = serde_json::from_str(
+                    files
+                        .get(&file)
+                        .unwrap_or_else(|| panic!("{page}: {file} is not generated")),
+                )
+                .unwrap();
+                let uses = regex::Regex::new(&format!(r"\b{name}((?:\.[A-Za-z]\w*)+)")).unwrap();
+                for u in uses.captures_iter(&text) {
+                    let mut v = &data;
+                    for key in u[1].trim_start_matches('.').split('.') {
+                        if key == "length" && v.is_array() {
+                            break;
+                        }
+                        v = v
+                            .get(key)
+                            .unwrap_or_else(|| panic!("{page}: {name}{} is not in {file}", &u[1]));
+                    }
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked > 30, "only {checked} uses checked");
     }
 
     #[test]

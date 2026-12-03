@@ -62,20 +62,21 @@ jobs:
       - name: Run workspace tests
         run: cargo test --workspace
 
-      # The generated reference pages follow the catalogue and the tests:
-      # regenerate them (on the build above) and fail when the committed
-      # copies differ.
-      - name: Generated docs are up to date
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: docs/package.json
+
+      # The docs data is generated from the catalogue and the tests, not
+      # committed: generate it (on the build above) and build the site,
+      # which fails on a dead link or a page that does not compile.
+      - name: Generate docs data and build the docs
+        working-directory: docs
         run: |
-          cargo xtask generate-docs
-          paths="docs/docs/reference/codes.md docs/docs/reference/standards.md docs/docs/reference/requirements docs/docs/components/standards.json docs/docs/components/standards-sidebar.json docs/docs/public/rules.json docs/docs/public/traceability.json docs/docs/public/traceability.csv docs/docs/guide/testing.md docs/docs/components/testing.json"
-          git diff --exit-code -- $paths
-          untracked=$(git status --porcelain --untracked-files=all -- $paths)
-          if [ -n "$untracked" ]; then
-            echo "$untracked"
-            echo "Generated docs are out of date: run cargo xtask generate-docs and commit the result."
-            exit 1
-          fi
+          npm install
+          npm run build
 
   test-wasm:
     name: Test WASM

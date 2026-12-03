@@ -1,0 +1,117 @@
+/* The standards table (StandardsTable.tsx): per edition a bar and the
+   numbers for shall, should and the not machine-checkable requirements. */
+.stdt {
+  --cov-checked: #3dd68c;
+  --cov-open: #f9b44e;
+  --cov-nmc: #5a5a62;
+  --cov-track: rgba(127, 127, 127, 0.25);
+}
+html:not(.rp-dark) .stdt,
+html:not(.rp-dark) .stdt-legend {
+  --cov-checked: #16a34a;
+  --cov-open: #d97706;
+  --cov-nmc: #9ca3af;
+}
+.stdt-legend {
+  --cov-checked: #3dd68c;
+  --cov-open: #f9b44e;
+  --cov-nmc: #5a5a62;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  list-style: none !important;
+  margin: 0 0 16px;
+  padding: 0 !important;
+  font-size: 13px;
+}
+.homepage .stdt-legend {
+  justify-content: center;
+  color: var(--hp-text-muted);
+}
+.stdt-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 !important;
+}
+.stdt-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+}
+.stdt-swatch.stdt-nmc {
+  outline: 1px solid var(--cov-nmc);
+  outline-offset: -1px;
+}
+.stdt td {
+  vertical-align: top;
+}
+.stdt .nowrap {
+  white-space: nowrap;
+}
+.stdt abbr {
+  text-decoration: none;
+  cursor: help;
+}
+.stdt-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.stdt-bar {
+  display: inline-flex;
+  flex: none;
+  width: 80px;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--cov-track);
+}
+.stdt-checked {
+  background: var(--cov-checked);
+}
+.stdt-open {
+  background: var(--cov-open);
+}
+.stdt-nmc {
+  background: repeating-linear-gradient(135deg, var(--cov-nmc) 0 2px, transparent 2px 4px);
+}
+.stdt-num {
+  font-variant-numeric: tabular-nums;
+}
+.stdt-muted,
+.stdt-inc {
+  opacity: 0.7;
+}
+.stdt-inc {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.stdt-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid currentColor;
+  opacity: 0.8;
+}
+.stdt-badge.partial {
+  color: var(--cov-open);
+}
+.stdt-badge.none {
+  opacity: 0.6;
+}
+.stdt-badge.done {
+  color: var(--cov-checked);
+}
+@media (max-width: 640px) {
+  .stdt-bar {
+    width: 40px;
+  }
+  .stdt .col-title {
+    display: none;
+  }
+}

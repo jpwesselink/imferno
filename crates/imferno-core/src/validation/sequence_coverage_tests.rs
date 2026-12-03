@@ -1182,3 +1182,52 @@ fn xsd_error_columns_are_bytes_on_multibyte_lines() {
         );
     }
 }
+
+// ── Where a duplicate Id is reported ─────────────────────────────────────────
+
+/// The element path a finding's location resolves to in `xml`.
+fn located_path(xml: &str, issue: &ValidationIssue) -> String {
+    let mut loc = issue.location.clone();
+    crate::diagnostics::xml_where::XmlIndex::new(xml).locate(&mut loc);
+    assert!(loc.line.is_some(), "not located: {loc:?}");
+    loc.path.unwrap_or_default()
+}
+
+/// An Audio Sequence before the Image Sequence and an Extension Sequence
+/// between them: the Resource reported is the one in the audio track, and
+/// the path names that Resource, not another of its Id in document order.
+#[test]
+fn duplicate_resource_id_points_at_the_reported_resource() {
+    let audio = seq("cc:MainAudioSequence", 30, 300, &[tf(20, 24, 501, 601)]);
+    let ext = seq("x:FooSequence", 31, 301, &[tf(22, 24, 501, 602)]);
+    let xml = cpl_xml(&[500, 501], &[format!("{audio}{ext}{}", image(24))]);
+    let issues = validate(&xml);
+    let dup = with_rule(&issues, "UniqueResourceId");
+    assert_eq!(dup.len(), 1, "{issues:#?}");
+    assert!(
+        dup[0].message.contains("MainAudioSequence track"),
+        "{:?}",
+        dup[0].message
+    );
+    assert_eq!(
+        located_path(&xml, dup[0]),
+        "CompositionPlaylist/SegmentList/Segment/SequenceList/MainAudioSequence/ResourceList/Resource"
+    );
+}
+
+/// A Sequence Id shared by an Extension Sequence, one of its Resources and
+/// the Audio Sequence after it: the second Sequence of that Id in its
+/// SequenceList is reported, not the Resource.
+#[test]
+fn duplicate_sequence_id_points_at_the_second_sequence() {
+    let ext = seq("x:FooSequence", 12, 301, &[tf(12, 24, 501, 602)]);
+    let audio = seq("cc:MainAudioSequence", 12, 300, &[tf(21, 24, 501, 601)]);
+    let xml = cpl_xml(&[500, 501], &[format!("{ext}{audio}{}", image(24))]);
+    let issues = validate(&xml);
+    let dup = with_rule(&issues, "UniqueSequenceId");
+    assert_eq!(dup.len(), 1, "{issues:#?}");
+    assert_eq!(
+        located_path(&xml, dup[0]),
+        "CompositionPlaylist/SegmentList/Segment/SequenceList/MainAudioSequence"
+    );
+}

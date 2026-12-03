@@ -127,7 +127,25 @@ impl fmt::Display for IssueSource {
     }
 }
 
-/// Location where the issue was found
+/// Where a finding is, as precisely as imferno knows.
+///
+/// - `file`: the file in the package (relative to the package root once
+///   the package has been validated): the CPL, Packing List, Asset Map,
+///   Volume Index, OPL, SCM or MXF Track File the finding is about.
+/// - `line` and `column` (1-based): the start tag of the element in an XML
+///   file, filled in from `path` after validation.
+/// - `path`: the element path in an XML file, by local names, with `[n]`
+///   (1-based) for the n-th of several siblings of one name, e.g.
+///   `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. A rule
+///   may also name an element by its Id (`EssenceDescriptor[Id=urn:uuid:…]`)
+///   or anywhere in the file (`//Resource[Id=…]`, see
+///   [`xml_where`]); after validation such a path is rewritten by position.
+/// - `offset`: the byte offset in an MXF file.
+/// - `cpl_id`, `segment` (0-based), `sequence_id`, `resource_id`: the place
+///   in a composition; `resource_id` is either the 0-based index of the
+///   Resource in its Sequence or the Resource's Id.
+///
+/// [`Location::where_text`] says all of it in one line for a person.
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Location {
@@ -152,9 +170,15 @@ pub struct Location {
     pub resource_id: Option<String>,
     /// Timecode if applicable
     pub timecode: Option<String>,
-    /// Line number in XML file
+    /// Line (1-based) of the element in the XML file
     pub line: Option<usize>,
-    /// XPath or field path
+    /// Column (1-based, in bytes) of the element's start tag in the XML file
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub column: Option<usize>,
+    /// Byte offset in the file (MXF)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<u64>,
+    /// Element path in the XML file (see [`Location`])
     pub path: Option<String>,
 }
 
@@ -198,14 +222,104 @@ impl Location {
         self
     }
 
+    /// The Resource by its Id (`urn:uuid:…`), when its position is not at
+    /// hand: the element is found by that Id after validation.
+    pub fn with_resource_id(mut self, id: impl Into<String>) -> Self {
+        self.resource_id = Some(id.into());
+        self
+    }
+
     pub fn with_sequence(mut self, sequence_id: String) -> Self {
         self.sequence_id = Some(sequence_id);
         self
     }
 
-    pub fn with_path(mut self, path: String) -> Self {
-        self.path = Some(path);
+    pub fn with_path(mut self, path: impl Into<String>) -> Self {
+        self.path = Some(path.into());
         self
+    }
+
+    /// An element of a CPL: the CPL's Id and the element path (see
+    /// [`Location`]) under `CompositionPlaylist/`, which may be left out:
+    /// `cpl_element(id, "LocaleList/Locale[2]")`. The file, line and column
+    /// are filled in after validation.
+    pub fn cpl_element(cpl_id: ImfUuid, path: impl Into<String>) -> Self {
+        let path = path.into();
+        let path = if path == "CompositionPlaylist"
+            || path.starts_with("CompositionPlaylist/")
+            || path.starts_with("//")
+        {
+            path
+        } else {
+            format!("CompositionPlaylist/{path}")
+        };
+        Self::new().with_cpl(cpl_id).with_path(path)
+    }
+
+    /// An element of an XML file of the package, by its element path.
+    pub fn xml_element(file: impl Into<PathBuf>, path: impl Into<String>) -> Self {
+        Self::new().with_file(file.into()).with_path(path)
+    }
+
+    /// A byte offset in a file (MXF).
+    pub fn at_offset(file: impl Into<PathBuf>, offset: u64) -> Self {
+        let mut loc = Self::new().with_file(file.into());
+        loc.offset = Some(offset);
+        loc
+    }
+
+    pub fn with_line(mut self, line: usize, column: Option<usize>) -> Self {
+        self.line = Some(line);
+        self.column = column;
+        self
+    }
+
+    /// One line saying where, for a person: the file with its line and
+    /// column (`CPL_x.xml:41:7`) or byte offset (`video.mxf @ byte 4096`),
+    /// then the element path, or else the place in the composition
+    /// (`Segment 2 › Sequence 1a2b3c4d › Resource 3`). `None` when nothing
+    /// is known.
+    pub fn where_text(&self) -> Option<String> {
+        let mut parts = Vec::new();
+        let file = self
+            .file
+            .as_ref()
+            .map(|f| f.display().to_string())
+            .or_else(|| self.cpl_filename.clone())
+            .or_else(|| self.cpl_id.map(|id| format!("CPL {id}")));
+        if let Some(mut f) = file {
+            if let Some(line) = self.line {
+                f.push_str(&format!(":{line}"));
+                if let Some(col) = self.column {
+                    f.push_str(&format!(":{col}"));
+                }
+            } else if let Some(off) = self.offset {
+                f.push_str(&format!(" @ byte {off}"));
+            }
+            parts.push(f);
+        }
+        if let Some(path) = &self.path {
+            parts.push(path.clone());
+        } else {
+            let mut place = Vec::new();
+            if let Some(s) = self.segment {
+                place.push(format!("Segment {}", s + 1));
+            }
+            if let Some(seq) = &self.sequence_id {
+                let id = seq.trim_start_matches("urn:uuid:");
+                place.push(format!("Sequence {}", &id[..8.min(id.len())]));
+            }
+            if let Some(r) = &self.resource_id {
+                match r.parse::<usize>() {
+                    Ok(i) => place.push(format!("Resource {}", i + 1)),
+                    Err(_) => place.push(format!("Resource {r}")),
+                }
+            }
+            if !place.is_empty() {
+                parts.push(place.join(" › "));
+            }
+        }
+        (!parts.is_empty()).then(|| parts.join(" · "))
     }
 }
 
@@ -228,6 +342,9 @@ impl fmt::Display for Location {
         }
         if let Some(line) = self.line {
             parts.push(format!("Line:{}", line));
+        }
+        if let Some(offset) = self.offset {
+            parts.push(format!("Offset:{}", offset));
         }
         if let Some(ref path) = self.path {
             parts.push(path.to_string());
@@ -819,6 +936,7 @@ pub use rules::{RuleSeverity, RulesConfig};
 
 /// SARIF 2.1.0 output.
 pub mod sarif;
+pub mod xml_where;
 pub use sarif::{sarif_from_json, to_sarif, to_sarif_json, to_sarif_with_root};
 
 /// Result type for parsing operations that can accumulate errors

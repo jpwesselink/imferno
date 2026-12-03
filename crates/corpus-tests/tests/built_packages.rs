@@ -447,3 +447,204 @@ fn rule_mutation_coverage() {
         ids.len()
     );
 }
+
+/// Each entry of the rule table raises its rule at the place it changed:
+/// every finding of the rule names the file the mutation edits (the CPL,
+/// Packing List or Asset Map, or the Track File of the mutated role) and,
+/// for an XML document, a line and an element path at the change: see
+/// [`at_the_change`]. A Track File's descriptor is also in the CPL (its
+/// EssenceDescriptor): a finding on that copy, with its line and path,
+/// points at the place too. The cases that do not yet are listed in
+/// `known-unlocated.txt`, which may only shrink.
+#[test]
+fn rule_mutations_point_at_their_place() {
+    use imferno_builder::rule_cases::RULE_MUTATIONS;
+    let listed_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("known-unlocated.txt");
+    let listed_text = std::fs::read_to_string(&listed_path).unwrap_or_default();
+    let listed: BTreeSet<&str> = listed_text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .collect();
+    let mut unlocated = BTreeSet::new();
+    let mut seen = Vec::new();
+    for entry in RULE_MUTATIONS {
+        let recipe = entry.recipe().unwrap();
+        let imp = Imp::from_recipe(&recipe).unwrap();
+        let target = entry.mutations[0].0;
+        let (doc, rest) = target.split_once('/').unwrap();
+        let first = rest.split('/').next().unwrap();
+        let files = imp.write_to_memory();
+        let named = |pick: &dyn Fn(&str) -> bool| {
+            files
+                .iter()
+                .find(|(n, _)| pick(n.rsplit('/').next().unwrap_or(n)))
+                .map(|(n, _)| n.rsplit('/').next().unwrap_or(n).to_string())
+                .unwrap_or_else(|| panic!("{}: no such file", entry.code))
+        };
+        // The file the mutation edits, and whether it is an XML document.
+        let (expected, xml) = match doc {
+            "cpl" => (
+                format!("CPL_{}.xml", imp.cpl_id_of(first.parse().unwrap())),
+                true,
+            ),
+            "pkl" => (
+                named(&|n| n.starts_with("PKL_") && n.ends_with(".xml")),
+                true,
+            ),
+            "assetmap" => ("ASSETMAP.xml".to_string(), true),
+            "trackfile" => (
+                imp.track_files
+                    .iter()
+                    .find(|t| t.role == first)
+                    .unwrap_or_else(|| panic!("{}: no track file {first}", entry.code))
+                    .file_name
+                    .clone(),
+                false,
+            ),
+            other => panic!("{}: unknown target document {other}", entry.code),
+        };
+        // The edited XML document, before and after the mutations.
+        let change = xml.then(|| {
+            let text_of = |files: &[(String, Vec<u8>)]| {
+                files
+                    .iter()
+                    .find(|(n, _)| n.rsplit('/').next() == Some(expected.as_str()))
+                    .map(|(_, b)| String::from_utf8_lossy(b).into_owned())
+                    .unwrap_or_else(|| panic!("{}: no file {expected}", entry.code))
+            };
+            let mut clean = imp.clone();
+            clean.xml_edits.clear();
+            let value = entry.mutations[0].1.strip_prefix("text:").unwrap_or("");
+            Change::new(
+                text_of(&clean.write_to_memory()),
+                text_of(&files),
+                value.to_string(),
+            )
+        });
+        let report = validate(&imp);
+        let raised: Vec<_> = all(&report)
+            .into_iter()
+            .filter(|i| i.code == entry.code)
+            .collect();
+        let at_place = |i: &&ValidationIssue| {
+            let loc = &i.location;
+            let file = loc
+                .file
+                .as_deref()
+                .and_then(|f| f.file_name())
+                .and_then(|f| f.to_str());
+            let path = loc.path.as_deref().filter(|_| loc.line.is_some());
+            let in_cpl_descriptor = doc == "trackfile"
+                && file.is_some_and(|f| f.starts_with("CPL_"))
+                && path.is_some_and(|p| {
+                    p.starts_with("CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor")
+                });
+            let in_file = file == Some(expected.as_str())
+                && match &change {
+                    None => true,
+                    Some(c) => path.is_some_and(|p| c.at_the_change(p)),
+                };
+            in_file || in_cpl_descriptor
+        };
+        if raised.is_empty() || !raised.iter().all(at_place) {
+            unlocated.insert(entry.code);
+            for i in raised.iter().filter(|i| !at_place(i)) {
+                seen.push(format!(
+                    "{} expects {expected}{}: {}",
+                    entry.code,
+                    change
+                        .as_ref()
+                        .map(|c| format!(" {}", c.changed_path()))
+                        .unwrap_or_default(),
+                    i.location.where_text().unwrap_or_default()
+                ));
+            }
+        }
+    }
+    let regressed: Vec<_> = unlocated.difference(&listed).collect();
+    let fixed: Vec<_> = listed.difference(&unlocated).collect();
+    println!(
+        "finding locations: {} of {} mutation cases name their file \
+         (and, in XML, the line and element path)",
+        RULE_MUTATIONS.len() - unlocated.len(),
+        RULE_MUTATIONS.len(),
+    );
+    assert!(
+        regressed.is_empty() && fixed.is_empty(),
+        "known-unlocated.txt is out of date.\nNo longer located (fix the rule, \
+         do not list it): {regressed:#?}\nLocated now (remove them from the list): \
+         {fixed:#?}\nCases not located now:\n{}\nWhere they point:\n{}",
+        unlocated.iter().copied().collect::<Vec<_>>().join("\n"),
+        seen.join("\n")
+    );
+}
+
+/// What a mutation changed in an XML document: the byte range of the
+/// mutated text that differs from the clean text (after their common
+/// beginning and end), and the text value it wrote, if any.
+struct Change {
+    index: imferno_core::diagnostics::xml_where::XmlIndex,
+    text: String,
+    range: std::ops::Range<usize>,
+    value: String,
+}
+
+impl Change {
+    fn new(clean: String, text: String, value: String) -> Self {
+        let (c, t) = (clean.as_bytes(), text.as_bytes());
+        let prefix = c.iter().zip(t).take_while(|(a, b)| a == b).count();
+        let max = c.len().min(t.len()) - prefix;
+        let suffix = c
+            .iter()
+            .rev()
+            .zip(t.iter().rev())
+            .take(max)
+            .take_while(|(a, b)| a == b)
+            .count();
+        Change {
+            index: imferno_core::diagnostics::xml_where::XmlIndex::new(&text),
+            range: prefix..t.len() - suffix,
+            text,
+            value,
+        }
+    }
+
+    /// The path of the innermost element that holds the change.
+    fn changed_path(&self) -> String {
+        self.index
+            .innermost(self.range.clone())
+            .map(|el| self.index.path(el))
+            .unwrap_or_default()
+    }
+
+    /// Whether the element at `path` is at the change: the innermost
+    /// element that holds it (where a removed element was); the element
+    /// whose value it is, when that is a leaf (`Resource` for a changed
+    /// `Resource/Id`); or an element inside it that overlaps it, or that
+    /// holds the value it wrote (the other element of a duplicate Id),
+    /// but never an ancestor of it.
+    fn at_the_change(&self, path: &str) -> bool {
+        let x = &self.index;
+        let (Some(el), Some(inner)) = (x.find(path), x.innermost(self.range.clone())) else {
+            return false;
+        };
+        if el == inner {
+            return true;
+        }
+        let (at, holder) = (x.path(el), x.path(inner));
+        if holder.starts_with(&format!("{at}/")) {
+            let inner_span = x.span(inner);
+            let leaf = self.text[inner_span.start + 1..inner_span.end]
+                .matches('<')
+                .count()
+                <= 1;
+            return leaf && holder.rsplit_once('/').map(|(p, _)| p) == Some(at.as_str());
+        }
+        let span = x.span(el);
+        let overlaps = span.start <= self.range.end && self.range.start <= span.end;
+        let holds_value =
+            !self.value.is_empty() && self.text[span.clone()].contains(self.value.as_str());
+        overlaps || holds_value
+    }
+}

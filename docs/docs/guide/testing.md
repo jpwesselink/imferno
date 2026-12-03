@@ -103,7 +103,7 @@ The Rules section of each standard's page links the package, for example
 
 ## Hostile packages
 
-44 packages are built to hurt a validator: lengths that point past the
+45 packages are built to hurt a validator: lengths that point past the
 end of a file, partition chains that loop, very large or deeply nested XML,
 entity expansion, paths that climb out of the package, empty and very large
 files. Each is validated in a separate process with a limit on CPU time and
@@ -112,7 +112,7 @@ error or say that it could not validate everything: never a clean pass.
 2 of them are valid packages that are hostile only by their
 size; those must pass cleanly.
 
-34 run with every `cargo test`. 4 heavy ones run
+34 run with every `cargo test`. 5 heavy ones run
 every night in a release build. 6 cases that still fail are
 listed in the test with the reason; they run every night as a report until
 they are fixed.
@@ -140,6 +140,7 @@ they are fixed.
 | `mxf-local-set-lies` | local items of 65535 bytes, a Primer Pack of 2^32-1 entries | nightly, known bug |
 | `mxf-zero-bytes` | the picture Track File is empty | every `cargo test` |
 | `mxf-not-mxf` | the picture Track File is 4 KiB of noise | every `cargo test` |
+| `cpl-32k-duplicate-resources` | one Resource repeated 32 000 times, every copy with the same Id | nightly |
 | `cpl-10k-segments` | a CPL of 10 000 Segments (valid: must pass) | nightly |
 | `cpl-100k-segments` | a CPL of 100 000 Segments (valid: must pass) | nightly, known bug |
 | `cpl-deep-10k` | elements nested 10 000 deep in the CPL | every `cargo test` |

@@ -901,6 +901,9 @@ fn format_markdown(result: &ValidationResult) -> String {
             if let Some(ref s) = issue.suggestion {
                 let _ = writeln!(out, "  - {}", escape_html(s));
             }
+            if let Some(at) = issue.location.where_text() {
+                let _ = writeln!(out, "  - Where: `{}`", at.replace('`', "'"));
+            }
             let location = issue_location(issue);
             let mut tech = format!("`{}`", issue.code);
             if !location.is_empty() {
@@ -1015,8 +1018,16 @@ pub fn findings_summary(v: &ValidationReport) -> String {
 }
 
 /// Where a finding is, in brackets (`[CPL:1a2b3c4d file title]`, `[file]`),
-/// or empty.
+/// or empty. When the finding has a "where" line (see
+/// [`crate::diagnostics::Location::where_text`]) only the CPL title, which
+/// that line does not show.
 fn issue_location(issue: &crate::diagnostics::ValidationIssue) -> String {
+    if issue.location.where_text().is_some() {
+        return match (&issue.location.cpl_id, &issue.location.cpl_title) {
+            (Some(_), Some(title)) => format!("[CPL {title}]"),
+            _ => String::new(),
+        };
+    }
     if let Some(ref c) = issue.location.cpl_id {
         let s = c.to_string();
         let short_id = &s[..s.len().min(8)];
@@ -1059,6 +1070,9 @@ fn format_issues_text(out: &mut String, v: &ValidationReport, color: bool) {
         );
         if let Some(ref s) = issue.suggestion {
             let _ = writeln!(out, "          {} {}", c_dim("→", color), s);
+        }
+        if let Some(at) = issue.location.where_text() {
+            let _ = writeln!(out, "          {} {}", c_dim("at", color), at);
         }
         if let Some(ref d) = issue.detail {
             let _ = writeln!(out, "          {}", c_dim(d, color));

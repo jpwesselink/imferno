@@ -573,6 +573,9 @@ impl FileValidationError {
                 "The Packing List lists the same asset Id twice.",
             )?
             .with_detail(format!("Asset Id {uuid}; Packing List {pkl_id}"))
+            .with_location(
+                Location::new().with_path(format!("PackingList/AssetList/Asset[Id={uuid}#2]")),
+            )
             .with_context("asset_uuid", uuid.clone())
             .with_context("pkl_id", pkl_id.clone()),
             FileValidationError::UnknownPklNamespace { pkl_id, namespace } => pkg_issue(
@@ -612,6 +615,10 @@ impl FileValidationError {
             )
             .with_detail(format!(
                 "Packing List {pkl_id} lacks <PackingList>true</PackingList> in the Asset Map"
+            ))
+            .with_location(Location::xml_element(
+                "ASSETMAP.xml",
+                format!("AssetMap/AssetList/Asset[Id={pkl_id}]"),
             ))
             .with_context("pkl_id", pkl_id.clone()),
         })
@@ -694,6 +701,23 @@ pub struct Imferno {
     /// not a Packing List (reported as st429_9::PackingListFlagNotPkl).
     #[serde(skip)]
     pub(crate) not_pkl_assets: std::collections::HashSet<ImfUuid>,
+
+    /// The text of every XML document read (Asset Map, Volume Index,
+    /// Packing Lists, CPLs, OPLs, SCMs) by its path in the package, to
+    /// find the line of the element a finding names (see
+    /// [`Self::enrich_locations`]). A CPL's text is not copied: it is
+    /// the one in `cpl_xml_content`.
+    #[serde(skip)]
+    pub(crate) xml_texts: HashMap<String, XmlText>,
+}
+
+/// The text of an XML document of the package (see `Imferno::xml_texts`).
+#[derive(Debug, Clone)]
+pub(crate) enum XmlText {
+    /// The text itself.
+    Own(String),
+    /// The CPL of this asset Id: its text is in `cpl_xml_content`.
+    Cpl(ImfUuid),
 }
 
 /// An Asset Map document as the loader finds it.
@@ -1381,6 +1405,7 @@ impl Imferno {
             unread_non_imf_cpls: Vec::new(),
             symlinked_assets: Vec::new(),
             not_pkl_assets: Default::default(),
+            xml_texts: HashMap::new(),
         }
     }
 
@@ -1517,7 +1542,7 @@ impl Imferno {
             )
             .with_suggestion("Validate a local copy of the package folder to run these checks."));
         }
-        let report = self.enrich_cpl_locations(report);
+        let report = self.enrich_locations(report);
         let report = report.apply_rules(&options.rules);
         if options.aggregate_repeats {
             report.aggregate()
@@ -1526,14 +1551,20 @@ impl Imferno {
         }
     }
 
-    /// Enrich all validation issues that have a `cpl_id` with the CPL's
-    /// filename and content title. This is called once after validation so
-    /// that every issue gets human-readable CPL context regardless of where
-    /// it was emitted.
-    fn enrich_cpl_locations(&self, mut report: ValidationReport) -> ValidationReport {
-        // Build lookup: cpl_id -> (filename, title)
-        let mut cpl_info: std::collections::HashMap<ImfUuid, (Option<String>, String)> =
-            std::collections::HashMap::new();
+    /// Say where each finding is, as precisely as the package shows. Called
+    /// once after validation, so rules only name what they know:
+    ///
+    /// - the file: the CPL of `cpl_id`, else the asset of a `pkl_id`,
+    ///   `scm_id`, `opl_id`, `asset_uuid`, `asset_id` or `track_file_id`
+    ///   context; every file is made relative to the package root;
+    /// - the line and column of the element `path` names in that file, or,
+    ///   for a CPL finding with a segment (and sequence and resource) but
+    ///   no path, of that Segment (Sequence, Resource), whose path is then
+    ///   filled in too;
+    /// - the CPL's file name and content title.
+    fn enrich_locations(&self, mut report: ValidationReport) -> ValidationReport {
+        use crate::diagnostics::xml_where::XmlIndex;
+        let mut cpl_info: HashMap<ImfUuid, (Option<String>, String)> = HashMap::new();
         for (uuid, cpl) in &self.composition_playlists {
             let filename = self
                 .asset_paths
@@ -1543,30 +1574,95 @@ impl Imferno {
                 .map(|s| s.to_string());
             cpl_info.insert(*uuid, (filename, cpl.content_title.to_string()));
         }
+        let roots: Vec<PathBuf> = [
+            Some(self.root_path.clone()),
+            self.root_path.canonicalize().ok(),
+        ]
+        .into_iter()
+        .flatten()
+        .filter(|r| !r.as_os_str().is_empty())
+        .collect();
+        let relative = |p: &Path| -> PathBuf {
+            roots
+                .iter()
+                .find_map(|r| p.strip_prefix(r).ok())
+                .unwrap_or(p)
+                .to_path_buf()
+        };
+        // The document text of a package-relative file: by its path, else
+        // by its name when one document has it.
+        fn text<'a>(me: &'a Imferno, t: &'a XmlText) -> Option<&'a str> {
+            match t {
+                XmlText::Own(s) => Some(s.as_str()),
+                XmlText::Cpl(id) => me.cpl_xml_content.get(id).map(|s| s.as_str()),
+            }
+        }
+        let text_of = |file: &Path| -> Option<(String, &str)> {
+            let key = file.to_string_lossy().replace('\\', "/");
+            if let Some(t) = self.xml_texts.get(&key) {
+                return Some((key, text(self, t)?));
+            }
+            let name = file.file_name()?.to_str()?;
+            let mut same = self.xml_texts.iter().filter(|(k, _)| {
+                Path::new(k.as_str()).file_name().and_then(|n| n.to_str()) == Some(name)
+            });
+            let (k, t) = same.next()?;
+            if same.next().is_some() {
+                return None;
+            }
+            Some((k.clone(), text(self, t)?))
+        };
+        let mut indexes: HashMap<String, XmlIndex> = HashMap::new();
 
-        let enrich = |issue: &mut ValidationIssue| {
-            if let Some(ref cpl_id) = issue.location.cpl_id {
+        let mut enrich = |issue: &mut ValidationIssue| {
+            let loc = &mut issue.location;
+            if let Some(ref cpl_id) = loc.cpl_id {
                 if let Some((filename, title)) = cpl_info.get(cpl_id) {
-                    if issue.location.cpl_filename.is_none() {
-                        issue.location.cpl_filename = filename.clone();
+                    if loc.cpl_filename.is_none() {
+                        loc.cpl_filename = filename.clone();
                     }
-                    if issue.location.cpl_title.is_none() {
-                        issue.location.cpl_title = Some(title.clone());
+                    if loc.cpl_title.is_none() {
+                        loc.cpl_title = Some(title.clone());
                     }
                 }
             }
+            match &loc.file {
+                Some(f) => loc.file = Some(relative(f)),
+                None => {
+                    let id = loc.cpl_id.or_else(|| {
+                        [
+                            "pkl_id",
+                            "scm_id",
+                            "opl_id",
+                            "asset_uuid",
+                            "asset_id",
+                            "track_file_id",
+                        ]
+                        .iter()
+                        .find_map(|k| ImfUuid::parse(issue.context.get(*k)?).ok())
+                    });
+                    if let Some(p) = id.and_then(|id| self.asset_paths.get(&id)) {
+                        loc.file = Some(relative(p));
+                    }
+                }
+            }
+            if loc.line.is_some() || loc.offset.is_some() {
+                return;
+            }
+            let Some((key, text)) = loc.file.as_deref().and_then(text_of) else {
+                return;
+            };
+            let index = indexes.entry(key).or_insert_with(|| XmlIndex::new(text));
+            index.locate(loc);
         };
 
-        for issue in &mut report.critical {
-            enrich(issue);
-        }
-        for issue in &mut report.errors {
-            enrich(issue);
-        }
-        for issue in &mut report.warnings {
-            enrich(issue);
-        }
-        for issue in &mut report.info {
+        for issue in report
+            .critical
+            .iter_mut()
+            .chain(report.errors.iter_mut())
+            .chain(report.warnings.iter_mut())
+            .chain(report.info.iter_mut())
+        {
             enrich(issue);
         }
         report
@@ -1601,6 +1697,10 @@ impl Imferno {
 
         // VOLINDEX.xml — optional per ST 429-9; issues collected here, emitted in validation.
         let mut volindex_issues: Vec<ValidationIssue> = Vec::new();
+        let mut xml_texts: HashMap<String, XmlText> = HashMap::new();
+        if let Some(xml) = find("VOLINDEX.xml") {
+            xml_texts.insert("VOLINDEX.xml".to_string(), XmlText::Own(xml.to_string()));
+        }
         let volume_index = match find("VOLINDEX.xml") {
             Some(xml) => match crate::assetmap::parse_volindex(xml) {
                 Ok(vi) => {
@@ -1745,6 +1845,10 @@ impl Imferno {
                 .with_file("ASSETMAP.xml"),
             );
         }
+        xml_texts.insert(
+            "ASSETMAP.xml".to_string(),
+            XmlText::Own(assetmap_xml.to_string()),
+        );
         parse_issues.extend(in_file(
             crate::xsd::validate_assetmap_xml(assetmap_xml, &asset_map.namespace),
             "ASSETMAP.xml",
@@ -1981,6 +2085,7 @@ impl Imferno {
                         continue;
                     }
                 }
+                xml_texts.insert(chunk.path.clone(), XmlText::Own(xml.to_string()));
                 if let Err(e) = crate::assetmap::check_well_formed(&xml) {
                     parse_issues.push(
                         ValidationIssue::from_rule(
@@ -2116,8 +2221,10 @@ impl Imferno {
                             }
                             cpl_xml_content.insert(asset.id, xml.to_string());
                             composition_playlists.insert(asset.id, cpl);
+                            xml_texts.insert(chunk.path.clone(), XmlText::Cpl(asset.id));
                         }
                         Err(cpl_err) => {
+                            xml_texts.insert(chunk.path.clone(), XmlText::Own(xml.to_string()));
                             if let Ok(opl) = crate::assetmap::parse_opl(xml) {
                                 parse_issues
                                     .extend(in_file(crate::xsd::validate_opl_xml(xml), basename));
@@ -2211,6 +2318,7 @@ impl Imferno {
             unread_non_imf_cpls,
             symlinked_assets,
             not_pkl_assets: flagged_not_pkl,
+            xml_texts,
         })
     }
 
@@ -3190,14 +3298,20 @@ impl Imferno {
         let mut issues = Vec::new();
         let map = &self.asset_map;
         if map.volume_count != 1 {
-            issues.push(issue(
-                &st429_9::VolumeCountNotOne,
-                None,
-                format!(
-                    "The Asset Map VolumeCount is {} instead of 1.",
-                    map.volume_count
-                ),
-            ));
+            issues.push(
+                issue(
+                    &st429_9::VolumeCountNotOne,
+                    None,
+                    format!(
+                        "The Asset Map VolumeCount is {} instead of 1.",
+                        map.volume_count
+                    ),
+                )
+                .with_location(Location::xml_element(
+                    "ASSETMAP.xml",
+                    "AssetMap/VolumeCount",
+                )),
+            );
         }
         for asset in &map.asset_list.assets {
             let chunks = &asset.chunk_list.chunks;
@@ -3211,10 +3325,24 @@ impl Imferno {
                             chunks.len()
                         ),
                     )
-                    .with_detail(format!("Asset Id {}", asset.id)),
+                    .with_detail(format!("Asset Id {}", asset.id))
+                    .with_location(Location::xml_element(
+                        "ASSETMAP.xml",
+                        format!("AssetMap/AssetList/Asset[Id={}]/ChunkList", asset.id),
+                    )),
                 );
             }
-            for chunk in chunks {
+            for (k, chunk) in chunks.iter().enumerate() {
+                let at = |field: &str| {
+                    Location::xml_element(
+                        "ASSETMAP.xml",
+                        format!(
+                            "AssetMap/AssetList/Asset[Id={}]/ChunkList/Chunk[{}]/{field}",
+                            asset.id,
+                            k + 1
+                        ),
+                    )
+                };
                 if chunk.volume_index != 1 {
                     issues.push(
                         issue(
@@ -3227,10 +3355,10 @@ impl Imferno {
                             ),
                         )
                         .with_detail(format!(
-                            "Asset Id {}; VolumeIndex shall be 1 or absent",
-                            asset.id
+                            "Asset Id {}, Path {}; VolumeIndex shall be 1 or absent",
+                            asset.id, chunk.path
                         ))
-                        .with_file(&chunk.path),
+                        .with_location(at("VolumeIndex")),
                     );
                 }
                 if let Some(offset) = chunk.offset.filter(|o| *o != 0) {
@@ -3244,10 +3372,10 @@ impl Imferno {
                             ),
                         )
                         .with_detail(format!(
-                            "Asset Id {}; Offset shall be 0 or absent",
-                            asset.id
+                            "Asset Id {}, Path {}; Offset shall be 0 or absent",
+                            asset.id, chunk.path
                         ))
-                        .with_file(&chunk.path),
+                        .with_location(at("Offset")),
                     );
                 }
                 if let (Some(length), Some(Some(size))) = (chunk.length, sizes.get(&asset.id)) {
@@ -3262,8 +3390,8 @@ impl Imferno {
                                 crate::diagnostics::short_name(&chunk.path)
                             ),
                             )
-                            .with_detail(format!("Asset Id {}", asset.id))
-                            .with_file(&chunk.path),
+                            .with_detail(format!("Asset Id {}, Path {}", asset.id, chunk.path))
+                            .with_location(at("Length")),
                         );
                     }
                 }
@@ -3511,6 +3639,7 @@ impl Imferno {
                         pkl.id,
                         pkl.group_id.map(|g| g.to_string()).unwrap_or_default()
                     ))
+                    .with_location(Location::new().with_path("PackingList/GroupId"))
                     .with_context("pkl_id", pkl.id.to_string())
                 })
             }))
@@ -3570,7 +3699,12 @@ impl Imferno {
                                 ),
                             )
                             .with_detail(format!("Packing List {}; CPL {}", pkl.id, asset.id))
-                            .with_location(Location::new().with_cpl(cpl.id))
+                            .with_location(Location::new().with_path(format!(
+                                "PackingList/AssetList/Asset[Id={}]/Type",
+                                asset.id
+                            )))
+                            .with_context("pkl_id", pkl.id.to_string())
+                            .with_context("cpl_id", cpl.id.to_string())
                             .with_context("asset_uuid", asset.id.to_string()),
                         );
                     }
@@ -3589,6 +3723,11 @@ impl Imferno {
                                 "Packing List {}; Track File {}",
                                 pkl.id, asset.id
                             ))
+                            .with_location(Location::new().with_path(format!(
+                                "PackingList/AssetList/Asset[Id={}]/Type",
+                                asset.id
+                            )))
+                            .with_context("pkl_id", pkl.id.to_string())
                             .with_context("asset_uuid", asset.id.to_string())
                         }),
                     );
@@ -4214,7 +4353,7 @@ impl Imferno {
                         r.id,
                         b64.encode(digest),
                     ))
-                    .with_location(Location::new().with_cpl(cpl.id))
+                    .with_location(Location::new().with_cpl(cpl.id).with_resource_id(&r.id))
                     .with_context("asset_uuid", track_file.to_string()),
                 );
             }

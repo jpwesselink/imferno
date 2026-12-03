@@ -356,6 +356,37 @@ fn cpl_segments(dir: &Path, n: usize) -> io::Result<()> {
     })
 }
 
+/// The first Resource of the CPL repeated `n` times in its ResourceList,
+/// every copy with the same Id and its own Annotation (so the copies are
+/// not identical, which ST 2067-3:2020 would allow): a finding per copy,
+/// each of which must be located in the CPL without a scan of the whole
+/// document.
+fn cpl_duplicate_resources(dir: &Path, n: usize) -> io::Result<()> {
+    with_cpl(dir, |cpl| {
+        let start = cpl.find("<Resource ").or_else(|| cpl.find("<Resource>"));
+        let start = start.expect("a Resource");
+        let start = cpl[..start].rfind('\n').map_or(start, |i| i + 1);
+        let end = cpl[start..].find("</Resource>").expect("a Resource end") + start;
+        let end = end + "</Resource>".len();
+        let end = cpl[end..].find('\n').map_or(end, |i| end + i + 1);
+        let mut out = String::with_capacity(cpl.len() + (end - start) * n);
+        out.push_str(&cpl[..end]);
+        let res = &cpl[start..end];
+        let id_end = res.find("</Id>").expect("Resource Id") + "</Id>".len();
+        for i in 1..n {
+            out.push_str(&res[..id_end]);
+            out.push_str(&format!("<Annotation>copy {i}</Annotation>"));
+            out.push_str(&res[id_end..]);
+        }
+        out.push_str(&cpl[end..]);
+        out
+    })
+}
+
+fn cpl_32k_duplicate_resources(dir: &Path) -> io::Result<()> {
+    cpl_duplicate_resources(dir, 32_000)
+}
+
 fn cpl_10k_segments(dir: &Path) -> io::Result<()> {
     cpl_segments(dir, 10_000)
 }
@@ -829,6 +860,12 @@ pub const CASES: &[HostileCase] = &[
         "the picture Track File is 4 KiB of noise",
         false,
         mxf_not_mxf,
+    ),
+    case(
+        "cpl-32k-duplicate-resources",
+        "one Resource repeated 32 000 times, every copy with the same Id",
+        true,
+        cpl_32k_duplicate_resources,
     ),
     stress(
         "cpl-10k-segments",

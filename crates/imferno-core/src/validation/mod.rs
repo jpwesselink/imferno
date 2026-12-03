@@ -1384,7 +1384,7 @@ fn validate_application_identification_count(
                 .is_some_and(|e| e.application_identification.is_some()),
         ),
     };
-    let loc = Location::new().with_cpl(cpl.id);
+    let loc = Location::cpl_element(cpl.id, "ExtensionProperties");
     match count {
         1 => {}
         0 => issues.push(
@@ -1406,7 +1406,10 @@ fn validate_application_identification_count(
                 spec_ed,
                 format!("The CPL has {n} ApplicationIdentification elements instead of one."),
             )
-            .with_location(loc),
+            .with_location(Location::cpl_element(
+                cpl.id,
+                "ExtensionProperties/ApplicationIdentification[2]",
+            )),
         ),
     }
 }
@@ -1784,20 +1787,22 @@ fn normalise_uuid(s: &str) -> String {
 /// `xsi:type` are not resolved. `None` when the XML cannot be read.
 fn raw_resource_forms(xml: &str) -> Option<HashMap<String, HashSet<String>>> {
     let mut out: HashMap<String, HashSet<String>> = HashMap::new();
-    for (id, form) in raw_element_forms(xml, |_, local| local == "Resource")? {
+    for (id, form, _) in raw_element_forms(xml, |_, local| local == "Resource")? {
         out.entry(id).or_default().insert(form);
     }
     Some(out)
 }
 
-/// The (normalised Id, canonical form) of every element of `xml` that
-/// `select(parent local name, local name)` picks, in document order (an
-/// element inside a picked one is not picked). The canonical form is the
-/// one [`raw_resource_forms`] describes. `None` when the XML cannot be read.
+/// The (normalised Id, canonical form, parent) of every element of `xml`
+/// that `select(parent local name, local name)` picks, in document order
+/// (an element inside a picked one is not picked); `parent` numbers the
+/// parent elements in document order, so elements with one parent share
+/// it. The canonical form is the one [`raw_resource_forms`] describes.
+/// `None` when the XML cannot be read.
 fn raw_element_forms(
     xml: &str,
     select: impl Fn(&str, &str) -> bool,
-) -> Option<Vec<(String, String)>> {
+) -> Option<Vec<(String, String, usize)>> {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
 
@@ -1809,6 +1814,7 @@ fn raw_element_forms(
     }
 
     struct Open {
+        parent: usize,
         depth: usize,
         form: String,
         id: String,
@@ -1832,11 +1838,12 @@ fn raw_element_forms(
     }
 
     let mut reader = quick_xml::NsReader::from_str(xml);
-    let mut out: Vec<(String, String)> = Vec::new();
+    let mut out: Vec<(String, String, usize)> = Vec::new();
     let mut cur: Option<Open> = None;
     let mut depth = 0usize;
-    // Local names of the open elements outside a picked one.
-    let mut open: Vec<String> = Vec::new();
+    // Local names and numbers of the open elements outside a picked one.
+    let mut open: Vec<(String, usize)> = Vec::new();
+    let mut opened = 0usize;
     loop {
         let (ns, event) = reader.read_resolved_event().ok()?;
         let ns = uri(&ns);
@@ -1863,10 +1870,13 @@ fn raw_element_forms(
                 attrs.sort();
                 let tag = format!("<{{{ns}}}{local} {}>", attrs.join(" "));
                 depth += 1;
-                let parent = open.last().map(String::as_str).unwrap_or("");
+                let (parent, parent_no) = open
+                    .last()
+                    .map_or(("", usize::MAX), |(n, i)| (n.as_str(), *i));
                 match &mut cur {
                     None if select(parent, &local) => {
                         cur = Some(Open {
+                            parent: parent_no,
                             depth,
                             form: tag,
                             id: String::new(),
@@ -1888,12 +1898,13 @@ fn raw_element_forms(
                         o.form.push_str("</>");
                         if depth == o.depth {
                             let o = cur.take().expect("open element");
-                            out.push((normalise_uuid(&o.id), o.form));
+                            out.push((normalise_uuid(&o.id), o.form, o.parent));
                         }
                     }
                     depth -= 1;
                 } else if cur.is_none() {
-                    open.push(local);
+                    open.push((local, opened));
+                    opened += 1;
                 }
             }
             Event::Text(t) => {
@@ -1919,7 +1930,7 @@ fn raw_element_forms(
                     o.form.push_str("</>");
                     if depth == o.depth {
                         let o = cur.take().expect("open element");
-                        out.push((normalise_uuid(&o.id), o.form));
+                        out.push((normalise_uuid(&o.id), o.form, o.parent));
                     }
                 } else {
                     open.pop();
@@ -1971,7 +1982,8 @@ fn validate_uuid_uniqueness<'c>(
     // Sequences that are identical. Every child of a SequenceList is a
     // Sequence, so the source XML (when kept) also covers types imferno does
     // not parse; "identical" is judged on those raw elements.
-    let sequences: Vec<(String, String)> = match cpl
+    // (Id, form, the Segment's SequenceList it is in).
+    let sequences: Vec<(String, String, usize)> = match cpl
         .source_xml
         .as_deref()
         .and_then(|xml| raw_element_forms(xml, |parent, _| parent == "SequenceList"))
@@ -1980,7 +1992,7 @@ fn validate_uuid_uniqueness<'c>(
         None => {
             use crate::cpl::SequenceAccess;
             let mut v = Vec::new();
-            for segment in &cpl.segment_list.segments {
+            for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
                 let sl = &segment.sequence_list;
                 let mut all: Vec<(&dyn SequenceAccess, String)> = sl
                     .modelled_sequences()
@@ -1997,6 +2009,7 @@ fn validate_uuid_uniqueness<'c>(
                     v.push((
                         normalise_uuid(&seq.id().to_string()),
                         format!("{kind}|{}|{:?}", seq.track_id(), seq.resource_list()),
+                        seg_idx,
                     ));
                 }
             }
@@ -2005,11 +2018,20 @@ fn validate_uuid_uniqueness<'c>(
     };
     let identical_allowed = cpl_ed == St2067_3Edition::V2020;
     let mut sequence_forms: HashMap<&str, &str> = HashMap::new();
-    for (id, form) in &sequences {
+    // The n-th Sequence of an Id in its SequenceList, which (in document
+    // order) is that of the k-th Segment.
+    let mut occurrences: HashMap<(usize, &str), usize> = HashMap::new();
+    let mut lists: HashMap<usize, usize> = HashMap::new();
+    for (id, form, list) in &sequences {
+        let next = lists.len();
+        let seg = *lists.entry(*list).or_insert(next);
         // A Sequence without an Id is a schema error, not a duplicate.
         if id.is_empty() {
             continue;
         }
+        let nth = occurrences.entry((seg, id.as_str())).or_default();
+        *nth += 1;
+        let nth = *nth;
         let duplicate = match sequence_forms.get(id.as_str()) {
             None => {
                 sequence_forms.insert(id, form);
@@ -2025,7 +2047,13 @@ fn validate_uuid_uniqueness<'c>(
                     "Two Sequences have the same Id.",
                 )
                 .with_detail(format!("Sequence Id urn:uuid:{id}"))
-                .with_location(cpl_loc.clone()),
+                .with_location(Location::cpl_element(
+                    cpl.id,
+                    format!(
+                        "SegmentList/Segment[{}]/SequenceList/*[Id={id}#{nth}]",
+                        seg + 1
+                    ),
+                )),
             );
         }
     }
@@ -2048,7 +2076,10 @@ fn validate_uuid_uniqueness<'c>(
                         ),
                     )
                     .with_detail(format!("EssenceDescriptor Id {id_str}"))
-                    .with_location(cpl_loc.clone()),
+                    .with_location(Location::cpl_element(
+                        cpl.id,
+                        format!("EssenceDescriptorList/EssenceDescriptor[{}]", i + 1),
+                    )),
                 );
             } else {
                 ed_ids.insert(id_str, i);
@@ -2072,8 +2103,10 @@ fn validate_uuid_uniqueness<'c>(
     };
     let mut resource_ids: HashMap<String, (&crate::cpl::Resource, usize, String)> = HashMap::new();
     for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
-        let mut check_resources = |resources: &'c [crate::cpl::Resource], track_type: &str| {
-            for resource in resources {
+        let mut check_resources = |resources: &'c [crate::cpl::Resource],
+                                   track_type: &str,
+                                   sequence_id: String| {
+            for (res_idx, resource) in resources.iter().enumerate() {
                 let id_str = resource.id.to_string();
                 let first_seen = match resource_ids.get(&id_str) {
                     None => {
@@ -2100,14 +2133,25 @@ fn validate_uuid_uniqueness<'c>(
                             ),
                         )
                         .with_detail(format!("Resource Id {id_str}"))
-                        .with_location(cpl_loc.clone().with_segment(seg_idx)),
+                        .with_location(
+                            cpl_loc.clone().with_segment(seg_idx).with_path(format!(
+                                "CompositionPlaylist/SegmentList/Segment[{}]/SequenceList/\
+                                     *[Id={sequence_id}]/ResourceList/Resource[{}]",
+                                seg_idx + 1,
+                                res_idx + 1
+                            )),
+                        ),
                     );
                 }
             }
         };
 
         for (seq, track_type) in segment.sequence_list.modelled_sequences() {
-            check_resources(&seq.resource_list().resources, track_type);
+            check_resources(
+                &seq.resource_list().resources,
+                track_type,
+                seq.id().to_string(),
+            );
         }
     }
 }
@@ -2140,6 +2184,7 @@ fn validate_resource_constraints(
                     let res_loc = Location::new()
                         .with_cpl(cpl.id)
                         .with_segment(seg_idx)
+                        .with_sequence(seq.id().to_string())
                         .with_resource(res_idx);
 
                     // B: EntryPoint <= IntrinsicDuration (ST 2067-3 §6.11.6:
@@ -2493,7 +2538,7 @@ fn validate_essence_edit_rates(
                                 ),
                             )
                             .with_detail(format!("Main Image Resource {}", resource.id))
-                            .with_location(loc(seg_idx)),
+                            .with_location(Location::cpl_element(cpl.id, "EditRate")),
                         );
                     }
                 }
@@ -2542,7 +2587,9 @@ fn validate_essence_edit_rates(
                                 "Resource {}; EssenceDescriptor {se}",
                                 resource.id
                             ))
-                            .with_location(loc(seg_idx)),
+                            .with_location(loc(seg_idx).with_path(format!(
+                                "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={se}]"
+                            ))),
                         );
                     }
                 }
@@ -2576,7 +2623,7 @@ fn validate_essence_edit_rates(
                                 "Resource {}; EssenceDescriptor {se}",
                                 resource.id
                             ))
-                            .with_location(loc(seg_idx)),
+                            .with_location(loc(seg_idx).with_resource_id(resource.id.to_string())),
                         );
                     }
                 }
@@ -2606,7 +2653,9 @@ fn validate_essence_edit_rates(
                                 what,
                             )
                             .with_detail(format!("EssenceDescriptor {se}; §5.3.5 Table 6"))
-                            .with_location(loc(seg_idx)),
+                            .with_location(loc(seg_idx).with_path(format!(
+                                "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={se}]"
+                            ))),
                         )
                     }
                     Some(rier) => {
@@ -2677,6 +2726,15 @@ pub(crate) fn rfc4122_form_problem(id: &uuid::Uuid) -> Option<String> {
         .then(|| format!("its version field is {version}, not one of the RFC 4122 versions 1 to 5"))
 }
 
+/// The element that holds an identifier named `what` (`Resource Id` →
+/// `Id`, `TrackFileId` → `TrackFileId`).
+fn id_element(what: &str) -> &str {
+    match what.rsplit(' ').next().unwrap_or(what) {
+        w @ ("TrackId" | "TrackFileId" | "KeyId" | "SourceEncoding") => w,
+        _ => "Id",
+    }
+}
+
 /// ST 2067-2 §4.2: the UUIDs of the CPL are generated as RFC 4122
 /// specifies; their variant and version fields are what can be seen.
 fn validate_cpl_uuid_form(
@@ -2714,7 +2772,10 @@ fn validate_cpl_uuid_form(
                     format!("The {what} is not an RFC 4122 UUID: {problem}."),
                 )
                 .with_detail(format!("{what} {id}"))
-                .with_location(Location::new().with_cpl(cpl.id)),
+                .with_location(Location::cpl_element(
+                    cpl.id,
+                    format!("//{}[.={id}]", id_element(what)),
+                )),
             );
         }
     }
@@ -2738,7 +2799,10 @@ fn validate_cpl_uuid_versions(
                     format!("The {what} is a version {version} UUID; it must be version 4."),
                 )
                 .with_detail(format!("{what} {id}"))
-                .with_location(Location::new().with_cpl(cpl.id)),
+                .with_location(Location::cpl_element(
+                    cpl.id,
+                    format!("//{}[.={id}]", id_element(&what)),
+                )),
             );
         }
     };
@@ -2801,9 +2865,10 @@ fn validate_timed_text_extended(
             None => continue,
         };
 
-        let ed_loc = Location::new()
-            .with_cpl(cpl.id)
-            .with_path(format!("EssenceDescriptor/{}", ed.id));
+        let ed_loc = Location::new().with_cpl(cpl.id).with_path(format!(
+            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]",
+            ed.id
+        ));
 
         // SampleRate should be present for timed text
         if tt.sample_rate.is_none() {
@@ -2900,9 +2965,10 @@ fn validate_audio_mca_labels(
             continue;
         };
 
-        let ed_loc = Location::new()
-            .with_cpl(cpl.id)
-            .with_path(format!("EssenceDescriptor/{}", ed.id));
+        let ed_loc = Location::new().with_cpl(cpl.id).with_path(format!(
+            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]",
+            ed.id
+        ));
 
         // Audio sample rate should be present
         if wave.audio_sample_rate.is_none() && wave.sample_rate.is_none() {
@@ -3302,7 +3368,10 @@ fn validate_dangling_essence_descriptors(
                     "EssenceDescriptor {id} is in EssenceDescriptorList but no Resource's \
                      SourceEncoding references it{note}"
                 ))
-                .with_location(Location::new().with_cpl(cpl.id)),
+                .with_location(Location::cpl_element(
+                    cpl.id,
+                    format!("EssenceDescriptorList/EssenceDescriptor[Id={id}]"),
+                )),
             );
         }
     }
@@ -6778,7 +6847,9 @@ mod tests {
         });
         let issues = CoreConstraints2016.validate_cpl(&cpl);
         assert!(
-            !issues.iter().any(|i| mentions(i, "EssenceDescriptorList")),
+            !issues
+                .iter()
+                .any(|i| i.code.contains("EssenceDescriptorList")),
             "Present non-empty EDL should not be flagged: {:#?}",
             issues,
         );

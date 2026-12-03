@@ -179,7 +179,7 @@ fn norm(v: &str) -> String {
 }
 
 /// The items compared as rationals: 16/9 is 1920/1080, 48000/1 is 48000.
-const RATIONAL_ITEMS: &[&str] = &["SampleRate", "AspectRatio", "AudioSampleRate"];
+const RATIONAL_ITEMS: &[&str] = &["SampleRate", "ImageAspectRatio", "AudioSampleRate"];
 
 /// The value `v` of `item` as compared: a rational item in lowest terms,
 /// anything else as [`norm`] gives it.
@@ -216,7 +216,7 @@ const ITEMS: &[&str] = &[
     "FrameLayout",
     "DisplayWidth",
     "DisplayHeight",
-    "AspectRatio",
+    "ImageAspectRatio",
     "PictureCompression",
     "ColorPrimaries",
     "TransferCharacteristic",
@@ -920,7 +920,7 @@ mod tests {
         let xml = cpl_xml();
         let mut image = descriptor_of(&xml, IMAGE_ED);
         for c in image.children.iter_mut() {
-            if let Some((n, d)) = (c.name == "SampleRate" || c.name == "AspectRatio")
+            if let Some((n, d)) = (c.name == "SampleRate" || c.name == "ImageAspectRatio")
                 .then(|| rational(&c.text))
                 .flatten()
             {
@@ -942,14 +942,17 @@ mod tests {
             assert!(found.is_empty(), "{found:#?}");
         }
         assert_eq!(
-            canon("AspectRatio", "16/9"),
-            canon("AspectRatio", "1920/1080")
+            canon("ImageAspectRatio", "16/9"),
+            canon("ImageAspectRatio", "1920/1080")
         );
         assert_eq!(
             canon("AudioSampleRate", "48000/1"),
             canon("AudioSampleRate", "48000")
         );
-        assert_ne!(canon("AspectRatio", "16/9"), canon("AspectRatio", "4/3"));
+        assert_ne!(
+            canon("ImageAspectRatio", "16/9"),
+            canon("ImageAspectRatio", "4/3")
+        );
     }
 
     /// A UL with a character of more than one byte where the version byte

@@ -33,3 +33,7 @@ ST429-9:2014:A.2/PathCharacters
 ST429-9:2014:A.2/PathTooLong
 ST429-9:2014:A.2/PathTooManySegments
 ST429-9:2014:A.3/AssetMapNotUtf8
+#
+# Added by the MXF batch: the CPL descriptor and the Track File differ; the
+# finding names the Track File, not the CPL element that was changed.
+ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile

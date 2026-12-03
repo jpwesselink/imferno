@@ -158,7 +158,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     part(&["6.9", "6.9", "6.9"], Shall, "X509IssuerName values follow RFC 2253", "names are read as RFC 2253 §4 lets readers read them (spaces around separators, '=' unescaped in a value), so a name that strict RFC 2253 output would write differently is not reported", &["SignatureIssuerName"]),
     nm_part(&["6.10", "6.10", "6.10"], Shall, "The signing certificate of a CPL (2020: and of a Sidecar Composition Map) conforms to ST 430-2", CERT_PROFILE, &["ST430-2/CertificateNotVersion3", "ST430-2/CertificateSignatureAlgorithm", "ST430-2/CertificatePublicKey", "ST430-2/CertificateSerialNumber", "ST430-2/CertificateValidityEncoding", "ST430-2/CertificateRequiredExtensionMissing", "ST430-2/CertificateUnknownCriticalExtension", "ST430-2/CertificateBasicConstraints", "ST430-2/CertificateKeyUsage", "ST430-2/CertificateCaCrlSign", "ST430-2/CertificateSigningCertificateIsCa", "ST430-2/CertificateNameAttributes", "ST430-2/CertificateOrganizationNameMismatch", "ST430-2/CertificateCommonNameRoles", "ST430-2/CertificateDnQualifier", "ST430-2/CertificateAuthorityKeyIdentifier", "ST430-2/CertificateValidityNotNested", "ST430-2/CertificateNotUnique"]),
     // 7 Packaging
-    c(&["7.1", "", ""], Shall, "An IMP is one Packing List and all the assets it references", &["NoPackingList", "FileNotFound", "PklMalformedXml", "PklUnknownNamespace"]),
+    c(&["7.1", "", ""], Shall, "An IMP is one Packing List and all the assets it references", &["NoPackingList", "FileNotFound", "PklUnknownNamespace"]),
     c(&["7.2", "", ""], Shall, "Each Packing List Asset Id identifies its asset and is unique in the Packing List", &["DuplicateUuid"]),
     c(&["", "7.3.1", "7.3.1"], ShallNot, "No two Assets of a Packing List have the same Id", &["DuplicateUuid"]),
     c(&["7.2", "", ""], Shall, "The Asset Id of a CPL or Track File is taken from the asset (Table 18)", &["CplIdAssetMapMismatch", "AssetIdPackageUidMismatch"]),
@@ -204,7 +204,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["I", "I", "H"], Shall, "The annex table defines the RFC 5646 Language Tag List item", DEF),
     c(&["I", "I", "H"], Shall, "The Language Tag List holds one or more RFC 5646 tags in the given syntax", &["TimedTextEmptyLanguageTag", "TimedTextMalformedLanguageTag"]),
     // IMF Packing List (2016 Annex K; 2020 Annex J)
-    part(&["", "K", "J"], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); the rest of ST 429-8 as its own row says", &["PklMalformedXml", "SizeMismatch", "ChecksumMismatch"]),
+    part(&["", "K", "J"], Shall, "The IMF Packing List is an ST 429-8 Packing List with this annex's changes", "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); the rest of ST 429-8 as its own row says", &["SizeMismatch", "ChecksumMismatch"]),
     c(&["", "K", "J"], Shall, "The Packing List namespace is the ST 2067-2 2016 PKL namespace", &["PklUnknownNamespace"]),
     x(&["", "K", "J"], Shall, "The Asset element follows the schema of the annex table"),
     c(&["", "K", "J"], Shall, "HashAlgorithm names the algorithm of the Hash value", &["ChecksumMismatch"]),

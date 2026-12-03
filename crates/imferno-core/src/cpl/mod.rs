@@ -587,6 +587,36 @@ pub(crate) mod de_helpers {
         JSON_MODE.with(|m| m.get())
     }
 
+    /// A FieldNumber (FieldDominance): RegXML writes the enumeration
+    /// symbol (`FieldOne`, `FieldTwo`, `UnspecifiedField`, SMPTE Types
+    /// register), older writers the number.
+    pub fn de_optional_field_number<'de, D: Deserializer<'de>>(
+        d: D,
+    ) -> Result<Option<u32>, D::Error> {
+        if in_json_mode() {
+            return Option::deserialize(d);
+        }
+        let s = String::deserialize(d)?;
+        match s.trim() {
+            "" => Ok(None),
+            "UnspecifiedField" => Ok(Some(0)),
+            "FieldOne" => Ok(Some(1)),
+            "FieldTwo" => Ok(Some(2)),
+            n => n.parse().map(Some).map_err(serde::de::Error::custom),
+        }
+    }
+
+    /// An item whose presence is all that is checked (e.g. PaletteLayout,
+    /// an array of RGBAComponent records in RegXML): `Some` with the text,
+    /// whatever its structure.
+    pub fn de_present<'de, D: Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+        if in_json_mode() {
+            return Option::deserialize(d);
+        }
+        serde::de::IgnoredAny::deserialize(d)?;
+        Ok(Some(String::new()))
+    }
+
     pub fn de_optional_edit_rate<'de, D: Deserializer<'de>>(
         d: D,
     ) -> Result<Option<EditRate>, D::Error> {
@@ -1676,7 +1706,11 @@ pub struct RGBADescriptor {
     pub image_end_offset: Option<u32>,
 
     /// Table 8: FieldDominance — shall be present if interlaced, shall not be present if progressive
-    #[serde(rename = "FieldDominance", default)]
+    #[serde(
+        rename = "FieldDominance",
+        default,
+        deserialize_with = "de_helpers::de_optional_field_number"
+    )]
     pub field_dominance: Option<u32>,
 
     /// Table 10: AlphaMaxRef — shall not be present
@@ -1692,7 +1726,11 @@ pub struct RGBADescriptor {
     pub palette: Option<String>,
 
     /// Table 10: PaletteLayout — shall not be present
-    #[serde(rename = "PaletteLayout", default)]
+    #[serde(
+        rename = "PaletteLayout",
+        default,
+        deserialize_with = "de_helpers::de_present"
+    )]
     pub palette_layout: Option<String>,
 
     /// Generic Picture Essence Descriptor: Signal Standard (ST 2065-5:2016
@@ -1869,7 +1907,11 @@ pub struct CDCIDescriptor {
     pub image_end_offset: Option<u32>,
 
     /// Table 8: FieldDominance — shall be present if interlaced, shall not be present if progressive
-    #[serde(rename = "FieldDominance", default)]
+    #[serde(
+        rename = "FieldDominance",
+        default,
+        deserialize_with = "de_helpers::de_optional_field_number"
+    )]
     pub field_dominance: Option<u32>,
 
     /// Table 12: ReversedByteOrder — shall not be present

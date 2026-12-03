@@ -187,16 +187,74 @@ pub fn parse_mxf_to_regxml_with_partition_fallback_from_reader<R: Read + Seek>(
     };
     match parse_mxf_to_regxml_from_reader(reader, footer_opts) {
         Ok(xml) => Ok(xml),
-        Err(footer_err) if partition_error_indicates_missing_metadata(&footer_err) => {
+        // No footer, or a Run-In in front (both reported by their own
+        // rules): the header partition still carries the header metadata.
+        // A footer the partition packs point at wrongly stays a conversion
+        // failure.
+        Err(footer_err)
+            if partition_error_indicates_missing_metadata(&footer_err)
+                || footer_out_of_converter_reach(reader) =>
+        {
             let header_opts = MxfFragmentOptions {
                 partition: regxml::PartitionTarget::Header,
                 root_mode,
                 ..Default::default()
             };
-            parse_mxf_to_regxml_from_reader(reader, header_opts)
+            match parse_mxf_to_regxml_from_reader(reader, header_opts) {
+                Ok(xml) => Ok(xml),
+                Err(header_err) if partition_error_indicates_missing_metadata(&footer_err) => {
+                    Err(header_err)
+                }
+                Err(_) => Err(footer_err),
+            }
         }
         Err(other) => Err(other),
     }
+}
+
+/// Whether the footer partition is out of the converter's reach while the
+/// header partition is fine: the header partition pack names no footer
+/// (FooterPartition 0), or a Run-In precedes the header partition (the
+/// converter seeks the footer offset from the start of the file, not from
+/// the header partition, ST 377-1 §7.1).
+fn footer_out_of_converter_reach<R: Read + Seek>(reader: &mut R) -> bool {
+    if reader.seek(std::io::SeekFrom::Start(0)).is_err() {
+        return false;
+    }
+    let Ok(header_at) = smpte_mxf::seek_header_partition(reader) else {
+        return false;
+    };
+    if reader.seek(std::io::SeekFrom::Start(header_at)).is_err() {
+        return false;
+    }
+    header_at != 0 || header_footer_partition(reader) == Some(0)
+}
+
+/// The FooterPartition item of the partition pack `reader` is at (ST 377-1
+/// §7.1 Table 5: value bytes 24 to 31), read without parsing the rest of
+/// the pack: its batch may declare more entries than the file holds.
+fn header_footer_partition<R: Read>(reader: &mut R) -> Option<u64> {
+    let mut key = [0u8; 16];
+    reader.read_exact(&mut key).ok()?;
+    let mut first = [0u8; 1];
+    reader.read_exact(&mut first).ok()?;
+    let len = if first[0] < 0x80 {
+        u64::from(first[0])
+    } else {
+        let n = usize::from(first[0] & 0x7f);
+        if n == 0 || n > 8 {
+            return None;
+        }
+        let mut b = [0u8; 8];
+        reader.read_exact(&mut b[8 - n..]).ok()?;
+        u64::from_be_bytes(b)
+    };
+    if len < 32 {
+        return None;
+    }
+    let mut head = [0u8; 32];
+    reader.read_exact(&mut head).ok()?;
+    Some(u64::from_be_bytes(head[24..32].try_into().ok()?))
 }
 
 /// True when the underlying error suggests the requested partition

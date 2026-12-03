@@ -93,10 +93,6 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
-    },
-    {
-      "label": "#168 docs/rules-per-standard",
-      "path": "/pr-168/"
     }
   ],
   "latest": "/v3.0.1/"

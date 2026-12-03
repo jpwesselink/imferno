@@ -93,10 +93,6 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
-    },
-    {
-      "label": "#180 feat/mutations-st2067-2",
-      "path": "/pr-180/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -3,10 +3,12 @@
 export const memory: WebAssembly.Memory;
 export const buildReport: (a: any, b: any) => [number, number, number];
 export const formatReport: (a: any) => [number, number, number, number];
+export const formatRulesConfig: (a: any) => [number, number, number, number];
 export const getVersion: () => [number, number];
 export const init: () => void;
 export const listRules: () => [number, number, number];
 export const parsePackage: (a: any) => [number, number, number];
+export const parseRulesConfig: (a: number, b: number) => [number, number, number];
 export const toSarif: (a: any) => [number, number, number];
 export const validate: (a: any, b: any) => [number, number, number];
 export const __wbindgen_malloc: (a: number, b: number) => number;

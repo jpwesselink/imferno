@@ -57,6 +57,31 @@ export function formatReport(report) {
 }
 
 /**
+ * Write a rules object (key to severity) as a rules config file: the text
+ * `imferno validate --rules-config <file>` reads back unchanged.
+ * @param {any} rules
+ * @returns {string}
+ */
+export function formatRulesConfig(rules) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ret = wasm.formatRulesConfig(rules);
+        var ptr1 = ret[0];
+        var len1 = ret[1];
+        if (ret[3]) {
+            ptr1 = 0; len1 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred2_0 = ptr1;
+        deferred2_1 = len1;
+        return getStringFromWasm0(ptr1, len1);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
  * Get library version
  * @returns {string}
  */
@@ -102,6 +127,23 @@ export function listRules() {
  */
 export function parsePackage(files) {
     const ret = wasm.parsePackage(files);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * Read a rules config file (JSON text) with the CLI's parser. Every key
+ * must select a rule, edition or spec of the catalogue. Returns the rules
+ * object (key to severity); throws a readable message naming each bad key.
+ * @param {string} text
+ * @returns {any}
+ */
+export function parseRulesConfig(text) {
+    const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.parseRulesConfig(ptr0, len0);
     if (ret[2]) {
         throw takeFromExternrefTable0(ret[1]);
     }

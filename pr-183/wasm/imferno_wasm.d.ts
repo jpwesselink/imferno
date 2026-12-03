@@ -30,6 +30,12 @@ export function buildReport(files: any, options: any): any;
 export function formatReport(report: any): string;
 
 /**
+ * Write a rules object (key to severity) as a rules config file: the text
+ * `imferno validate --rules-config <file>` reads back unchanged.
+ */
+export function formatRulesConfig(rules: any): string;
+
+/**
  * Get library version
  */
 export function getVersion(): string;
@@ -53,6 +59,13 @@ export function listRules(): any;
 export function parsePackage(files: any): any;
 
 /**
+ * Read a rules config file (JSON text) with the CLI's parser. Every key
+ * must select a rule, edition or spec of the catalogue. Returns the rules
+ * object (key to severity); throws a readable message naming each bad key.
+ */
+export function parseRulesConfig(text: string): any;
+
+/**
  * Convert a validation result (or its `validation` report) to a SARIF 2.1.0 log.
  */
 export function toSarif(report: any): any;
@@ -73,10 +86,12 @@ export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly buildReport: (a: any, b: any) => [number, number, number];
     readonly formatReport: (a: any) => [number, number, number, number];
+    readonly formatRulesConfig: (a: any) => [number, number, number, number];
     readonly getVersion: () => [number, number];
     readonly init: () => void;
     readonly listRules: () => [number, number, number];
     readonly parsePackage: (a: any) => [number, number, number];
+    readonly parseRulesConfig: (a: number, b: number) => [number, number, number];
     readonly toSarif: (a: any) => [number, number, number];
     readonly validate: (a: any, b: any) => [number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;

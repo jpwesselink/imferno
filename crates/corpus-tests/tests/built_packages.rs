@@ -384,12 +384,17 @@ fn long_index_reads_as_one() {
 /// count once). Whether the package is fully validated does not change.
 #[test]
 fn rule_mutations_add_exactly_their_rule() {
-    use imferno_builder::rule_cases::{BASE, RULE_MUTATIONS};
-    let (base, imp) = preset(BASE.0, BASE.1);
-    let before_report = validate(&imp);
-    let before = code_counts(&before_report);
+    use imferno_builder::rule_cases::RULE_MUTATIONS;
+    let mut bases = std::collections::BTreeMap::new();
     let mut failures = Vec::new();
     for entry in RULE_MUTATIONS {
+        let (base, before_report, before) = bases.entry(entry.base).or_insert_with(|| {
+            let (base, imp) = preset(entry.base.0, entry.base.1);
+            let report = validate(&imp);
+            let counts = code_counts(&report);
+            (base, report, counts)
+        });
+        let (base, before_report, before) = (&*base, &*before_report, &*before);
         let recipe = entry.recipe().unwrap();
         let case = recipe.id().unwrap();
         let report = validate(&Imp::from_recipe(&recipe).unwrap());
@@ -403,8 +408,8 @@ fn rule_mutations_add_exactly_their_rule() {
                 })
                 .collect::<Vec<String>>()
         };
-        let gained = diff(&after, &before);
-        let lost = diff(&before, &after);
+        let gained = diff(&after, before);
+        let lost = diff(before, &after);
         let severities: BTreeSet<String> = all(&report)
             .iter()
             .filter(|i| i.code == entry.code)
@@ -493,6 +498,12 @@ fn rule_mutations_point_at_their_place() {
                 true,
             ),
             "assetmap" => ("ASSETMAP.xml".to_string(), true),
+            // A Track File left out: the CPL that lacks it.
+            "trackfile" if target.ends_with("/omit") => {
+                (format!("CPL_{}.xml", imp.cpl_id_of(0)), false)
+            }
+            // A Track File's path: the Asset Map that holds it.
+            "trackfile" if target.ends_with("/file_name") => ("ASSETMAP.xml".to_string(), false),
             "trackfile" => (
                 imp.track_files
                     .iter()
@@ -543,6 +554,8 @@ fn rule_mutations_point_at_their_place() {
             let in_file = file == Some(expected.as_str())
                 && match &change {
                     None => true,
+                    // A change of the XML declaration: its first line.
+                    Some(c) if c.in_prolog() => loc.line == Some(1),
                     Some(c) => path.is_some_and(|p| c.at_the_change(p)),
                 };
             in_file || in_cpl_descriptor
@@ -593,7 +606,12 @@ struct Change {
 impl Change {
     fn new(clean: String, text: String, value: String) -> Self {
         let (c, t) = (clean.as_bytes(), text.as_bytes());
-        let prefix = c.iter().zip(t).take_while(|(a, b)| a == b).count();
+        let mut prefix = c.iter().zip(t).take_while(|(a, b)| a == b).count();
+        // Not inside a tag name: an element removed before a sibling whose
+        // tag starts alike changes no more than the space between them.
+        while prefix > 0 && (t[prefix - 1] == b'<' || t[prefix - 1].is_ascii_whitespace()) {
+            prefix -= 1;
+        }
         let max = c.len().min(t.len()) - prefix;
         let suffix = c
             .iter()
@@ -608,6 +626,12 @@ impl Change {
             text,
             value,
         }
+    }
+
+    /// Whether the change is outside every element: in the XML
+    /// declaration.
+    fn in_prolog(&self) -> bool {
+        self.index.innermost(self.range.clone()).is_none()
     }
 
     /// The path of the innermost element that holds the change.

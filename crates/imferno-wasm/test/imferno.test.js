@@ -209,9 +209,9 @@ describe('toSarif', () => {
         }
     });
 
-    it('reports unknown rules keys as rule_warnings', () => {
+    it('reports unknown rules keys as ruleWarnings', () => {
         const result = wasm.validate(packageFiles, { rules: { BogusKey: 'off' } });
-        expect(result.rule_warnings).toEqual([
+        expect(result.ruleWarnings).toEqual([
             { key: 'BogusKey', reason: { kind: 'matches_nothing' } },
         ]);
     });
@@ -251,16 +251,9 @@ describe('schema validation', () => {
         }
     });
 
-    it('buildReport output matches imf-report schema', () => {
-        const schema = loadSchema('imf-report');
-        const validate = ajv.compile(schema);
-        const result = wasm.buildReport(packageFiles);
-        const valid = validate(result);
-        if (!valid) {
-            console.error('Schema validation errors:', JSON.stringify(validate.errors, null, 2));
-        }
-        expect(valid).toBe(true);
-    });
+    // The @imferno/schema schemas describe the CLI's JSON output (Rust
+    // field names); what this package returns has camelCase field names and
+    // is checked against its own types.d.ts in types-contract.test.js.
 
     it('rejects invalid data against imf-report schema', () => {
         const schema = loadSchema('imf-report');
@@ -370,8 +363,8 @@ describe('an unloaded package is not fully validated', () => {
     it('says so, also when the rules turn ParseError off', () => {
         for (const rules of [undefined, { ParseError: 'off' }]) {
             const { validation } = wasm.validate({}, rules ? { rules } : undefined);
-            expect(validation.is_fully_validated).toBe(false);
-            expect(validation.is_compliant).toBe(rules !== undefined);
+            expect(validation.isFullyValidated).toBe(false);
+            expect(validation.isCompliant).toBe(rules !== undefined);
         }
     });
 });

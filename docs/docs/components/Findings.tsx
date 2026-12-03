@@ -44,9 +44,8 @@ export function summarize(issues: Issue[]) {
  */
 export function whereOf(loc: Issue): { file: string | null; line: number | null; label: string | null; place: string | null } | null {
     if (!loc) return null;
-    const v = (snake: string, camel: string) => loc[snake] ?? loc[camel] ?? null;
-    const cplId = v('cpl_id', 'cplId');
-    const fileName: string | null = loc.file ?? v('cpl_filename', 'cplFilename') ?? null;
+    const cplId = loc.cplId ?? null;
+    const fileName: string | null = loc.file ?? loc.cplFilename ?? null;
     let label: string | null = fileName ?? (cplId ? `CPL ${cplId}` : null);
     if (label) {
         if (loc.line != null) label += `:${loc.line}${loc.column != null ? `:${loc.column}` : ''}`;
@@ -55,11 +54,11 @@ export function whereOf(loc: Issue): { file: string | null; line: number | null;
     let place: string | null = loc.path ?? null;
     if (!place) {
         const parts: string[] = [];
-        const seg = v('segment', 'segment');
+        const seg = loc.segment ?? null;
         if (seg != null) parts.push(`Segment ${Number(seg) + 1}`);
-        const seq = v('sequence_id', 'sequenceId');
+        const seq = loc.sequenceId ?? null;
         if (seq) parts.push(`Sequence ${String(seq).replace(/^urn:uuid:/, '').substring(0, 8)}`);
-        const res = v('resource_id', 'resourceId');
+        const res = loc.resourceId ?? null;
         if (res != null) parts.push(/^\d+$/.test(String(res)) ? `Resource ${Number(res) + 1}` : `Resource ${res}`);
         if (parts.length) place = parts.join(' › ');
     }

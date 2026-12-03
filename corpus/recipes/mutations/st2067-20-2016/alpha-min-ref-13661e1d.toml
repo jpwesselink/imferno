@@ -1,0 +1,24 @@
+format = 1
+name = "alpha-min-ref"
+seed = 2
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+color = "rgb"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/AlphaMinRef"
+value = "u32:1"

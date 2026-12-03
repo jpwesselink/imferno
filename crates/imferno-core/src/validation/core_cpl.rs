@@ -240,10 +240,16 @@ pub(super) fn validate(
             })
     };
     if let Some((message, detail)) = found {
+        // A declaration of another encoding: the XML declaration, on the
+        // first line.
+        let mut location = Location::new().with_cpl(cpl.id);
+        if !cpl.utf16 && !cpl.not_utf8 {
+            location = location.with_line(1, Some(1));
+        }
         issues.push(
             ValidationIssue::from_rule(&st2067_2::XmlDocumentNotUtf8, spec_ed, message)
                 .with_detail(detail)
-                .with_location(Location::new().with_cpl(cpl.id)),
+                .with_location(location),
         );
     }
     validate_wave_descriptor_items(cpl, spec_ed, issues);
@@ -375,7 +381,15 @@ fn validate_segment_duration(
                     "Segment {}: Main Image duration {num}/{den} edit units at {cer}",
                     segment.id
                 ))
-                .with_location(Location::new().with_cpl(cpl.id).with_segment(idx)),
+                // The Main Image Sequence that sets the Segment's duration.
+                .with_location(Location::cpl_element(
+                    cpl.id,
+                    format!(
+                        "SegmentList/Segment[{}]/SequenceList/*[Id={}]",
+                        idx + 1,
+                        seq.id
+                    ),
+                )),
             );
         }
     }

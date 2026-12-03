@@ -1,0 +1,23 @@
+format = 1
+name = "transfer-characteristic"
+seed = 2
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/TransferCharacteristic"
+value = "hex:060e2b340401010d04010101010a0000"

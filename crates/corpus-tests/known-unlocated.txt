@@ -5,35 +5,10 @@
 # tests/built_packages.rs fails when a case is missing here or listed but
 # located.
 #
-# The Packing List Hash is changed; the finding names the Track File whose
-# hash does not match, not the Hash element of the Packing List.
-ST2067-2:2020:J/ChecksumMismatch
-#
 # A Resource's SourceDuration is changed; the finding compares whole tracks
 # and names the Segment they are in.
 ST2067-3:2020:7.2/SegmentDuration
 #
-# A Resource's SourceDuration is changed; the finding is about the sum of
-# the Sequence's Resources and names that Sequence, which holds the change.
-ST2067-3:2020:7.3/SegmentDurationIntegerEditUnits
-#
 # The Asset Map entry of the Packing List gets another Id; the finding is
 # about an Id the Asset Map lacks and names the AssetList where it belongs.
 ST429-9:2014:6.3/PklIdNotInAssetMap
-#
-# Cases added by the XML batch after this check was written; their rules
-# do not give an element path or file yet. To be located in a follow-up.
-ST2067-2:2020:4.3/XmlDocumentNotUtf8
-ST2067-2:2020:6.3.1/MainImageVirtualTrackCount
-ST2067-2:2020:6.6/SegmentShorterThanOneFrame
-ST429-8:2007:5.9/SignerWithoutSignature
-ST429-8:2007:6.5/TypeNotMime
-ST429-9:2014:6.3/PackingListFlagNotPkl
-ST429-9:2014:A.2/PathCharacters
-ST429-9:2014:A.2/PathTooLong
-ST429-9:2014:A.2/PathTooManySegments
-ST429-9:2014:A.3/AssetMapNotUtf8
-#
-# Added by the MXF batch: the CPL descriptor and the Track File differ; the
-# finding names the Track File, not the CPL element that was changed.
-ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile

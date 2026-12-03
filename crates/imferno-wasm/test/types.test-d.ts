@@ -44,9 +44,9 @@ assert<Equals<ReturnType<typeof api.init>, Promise<void>>>();
 assert<Equals<Parameters<typeof api.validate>, [files: Record<string, string>, options?: ValidateOptions | null]>>();
 assert<Equals<Parameters<typeof api.parsePackage>, [files: Record<string, string>]>>();
 
-// Spot checks of the serialised shape: the WASM build uses camelCase CPL fields.
+// Spot checks of the serialised shape: camelCase field names throughout.
 declare const r: ValidationResult;
-const compliant: boolean = r.validation.is_compliant;
+const compliant: boolean = r.validation.isCompliant;
 for (const cpl of Object.values(r.package.compositionPlaylists)) {
   if (cpl) {
     const title = cpl.contentTitle;

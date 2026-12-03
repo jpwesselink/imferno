@@ -65,7 +65,7 @@ describe("hash verification (M23)", () => {
   it("validatePath verifies hashes by default, like the CLI", () => {
     const { validation } = api.validatePath(dir);
     expect(count(validation, "errors", "ChecksumMismatch")).toBe(1);
-    expect(validation.is_compliant).toBe(false);
+    expect(validation.isCompliant).toBe(false);
   });
 
   it("validateUri verifies hashes by default", () => {
@@ -76,7 +76,7 @@ describe("hash verification (M23)", () => {
   it("skipHashes turns hashing off", () => {
     const { validation } = api.validatePath(dir, { skipHashes: true });
     expect(count(validation, "errors", "ChecksumMismatch")).toBe(0);
-    expect(validation.is_compliant).toBe(true);
+    expect(validation.isCompliant).toBe(true);
   });
 
   it("skipDiskChecks turns hashing off", () => {
@@ -220,8 +220,8 @@ describe("an unloaded package is not fully validated", () => {
   it("says so, also when the rules turn ParseError off", () => {
     for (const rules of [undefined, { ParseError: "off" }]) {
       const { validation } = api.validate({}, rules ? { rules } : undefined);
-      expect(validation.is_fully_validated).toBe(false);
-      expect(validation.is_compliant).toBe(rules !== undefined);
+      expect(validation.isFullyValidated).toBe(false);
+      expect(validation.isCompliant).toBe(rules !== undefined);
     }
   });
 });

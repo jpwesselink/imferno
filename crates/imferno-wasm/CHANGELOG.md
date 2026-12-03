@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- [**breaking**] (v4) @imferno/wasm and @imferno/node return camelCase field names throughout: `isCompliant`, `isPlayable`, `isFullyValidated`, `ruleWarnings`, `additionalInstances`, an issue's `location` (`cplId`, `cplFilename`, `cplTitle`, `sequenceId`, `resourceId`) and `context` (`assetUuid`, `suppressedBy`), and the parsed package (`contentTitle`, `segmentList`, essence descriptor fields such as `activeWidth`). @imferno/node now also uses the camelCase CPL names @imferno/wasm had (`essenceDescriptorList.essenceDescriptors`, `segmentList.segments`). Map keys, rule codes and enum values are unchanged. `formatReport` and `toSarif` take the result as returned. The CLI's `--format json` keeps the Rust field names. No aliases for the old names. The context key `st2067_2_edition` (on signature profile findings) is now `core_constraints_edition` everywhere, `coreConstraintsEdition` in JS.
+
 ## [3.0.1](https://github.com/jpwesselink/imferno/compare/imferno-wasm-v3.0.0...imferno-wasm-v3.0.1) - 2026-06-19
 
 ### Added

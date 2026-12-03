@@ -1691,12 +1691,17 @@ fn validate_sequence_duration_integer_edit_units(
                     .with_detail(format!(
                         "Duration {sum_num}/{sum_den} Composition Edit Units"
                     ))
-                    .with_location(
-                        Location::new()
+                    // The last Resource, where the Sequence ends.
+                    .with_location({
+                        let loc = Location::new()
                             .with_cpl(cpl_id)
                             .with_segment(seg_idx)
-                            .with_sequence(seq.id().to_string()),
-                    ),
+                            .with_sequence(seq.id().to_string());
+                        match seq.resource_list().resources.last() {
+                            Some(last) => loc.with_resource_id(last.id.to_string()),
+                            None => loc,
+                        }
+                    }),
                 );
             }
         }

@@ -1100,6 +1100,16 @@ impl App2E {
         }
     }
 
+    /// Whether to check the stored size against the JPEG 2000 profile: an
+    /// absent StoredWidth or StoredHeight is reported by the
+    /// RequiredStoredWidth and RequiredStoredHeight rules (2020 on), not again
+    /// as a size of 0 outside the profile's range.
+    fn size_known_or_unrequired(&self, width: Option<u32>, height: Option<u32>) -> bool {
+        (width.is_some() && height.is_some())
+            || self.st2067_20.is_some()
+            || !st2067_21::RequiredStoredWidth.in_edition(self.edition)
+    }
+
     /// Validate a J2K PictureEssenceCoding UL against the edition's JPEG 2000
     /// profile table (2020 §5.5.2 Table 6, 2023 §5.5.2 Table 6, 2026 §6.5.2
     /// Table 5).
@@ -1339,9 +1349,11 @@ impl App2E {
                 );
             } else {
                 // §6.2.5: J2K profile must be a recognized App2E profile with valid resolution.
-                let w = rgba.stored_width.unwrap_or(0);
-                let h = rgba.stored_height.unwrap_or(0);
-                self.validate_j2k_profile(codec, w, h, &loc, issues);
+                if self.size_known_or_unrequired(rgba.stored_width, rgba.stored_height) {
+                    let w = rgba.stored_width.unwrap_or(0);
+                    let h = rgba.stored_height.unwrap_or(0);
+                    self.validate_j2k_profile(codec, w, h, &loc, issues);
+                }
             }
         }
 
@@ -1736,9 +1748,11 @@ impl App2E {
                 );
             } else {
                 // §6.2.5: J2K profile must be a recognized App2E profile with valid resolution.
-                let w = cdci.stored_width.unwrap_or(0);
-                let h = cdci.stored_height.unwrap_or(0);
-                self.validate_j2k_profile(codec, w, h, &loc, issues);
+                if self.size_known_or_unrequired(cdci.stored_width, cdci.stored_height) {
+                    let w = cdci.stored_width.unwrap_or(0);
+                    let h = cdci.stored_height.unwrap_or(0);
+                    self.validate_j2k_profile(codec, w, h, &loc, issues);
+                }
             }
         }
 

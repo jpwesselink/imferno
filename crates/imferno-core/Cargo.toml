@@ -10,8 +10,6 @@ readme = "README.md"
 
 [features]
 default = []
-# Serialise CPL fields in camelCase for @imferno/wasm (imferno-wasm enables it).
-wasm       = []
 typescript = ["dep:ts-rs"]
 xmlsec1    = ["dep:tempfile"]
 jsonschema = ["dep:schemars"]

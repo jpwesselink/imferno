@@ -53,15 +53,14 @@ assert<Equals<Parameters<typeof api.validate>[1], ValidateOptions | undefined | 
 assert<Equals<Parameters<typeof api.validatePath>[1], PathValidateOptions | undefined | null>>();
 assert<Equals<Parameters<typeof api.validateUri>[1], UriValidateOptions | undefined | null>>();
 
-// Field-level spot checks of the serialised shape (snake_case report fields,
-// camelCase package fields).
+// Field-level spot checks of the serialised shape (camelCase field names).
 declare const r: ValidationResult;
-const compliant: boolean = r.validation.is_compliant;
+const compliant: boolean = r.validation.isCompliant;
 const issue: ValidationIssue | undefined = r.validation.errors[0];
 if (issue) {
   const sev: "Info" | "Warning" | "Error" | "Critical" = issue.severity;
   const code: string = issue.code;
-  const cplId: string | null | undefined = issue.location.cpl_id;
+  const cplId: string | null | undefined = issue.location.cplId;
   void sev, code, cplId;
 }
 const cplCount: number = Object.keys(r.package.compositionPlaylists).length;

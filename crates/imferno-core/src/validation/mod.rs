@@ -1338,6 +1338,26 @@ fn validate_required_virtual_tracks(
         .map(|s| s.track_id.to_string())
         .collect();
     if image.len() != 1 {
+        // More than one: the first Main Image Sequence of a second track.
+        let first_track = segments
+            .iter()
+            .flat_map(|s| s.sequence_list.main_image_sequences.first())
+            .map(|s| s.track_id)
+            .next();
+        let second = segments.iter().enumerate().find_map(|(i, s)| {
+            s.sequence_list
+                .main_image_sequences
+                .iter()
+                .find(|q| Some(q.track_id) != first_track)
+                .map(|q| (i, q.id))
+        });
+        let location = match second {
+            Some((seg, id)) => Location::cpl_element(
+                cpl.id,
+                format!("SegmentList/Segment[{}]/SequenceList/*[Id={id}]", seg + 1),
+            ),
+            None => loc.clone(),
+        };
         issues.push(
             ValidationIssue::from_rule(
                 &st2067_2::MainImageVirtualTrackCount,
@@ -1347,7 +1367,7 @@ fn validate_required_virtual_tracks(
                     image.len()
                 ),
             )
-            .with_location(loc.clone()),
+            .with_location(location),
         );
     }
     let audio_absent = segments
@@ -2673,7 +2693,9 @@ fn validate_essence_edit_rates(
                                         ),
                                     )
                                     .with_detail(format!("EssenceDescriptor {se}"))
-                                    .with_location(loc(seg_idx)),
+                                    .with_location(loc(seg_idx).with_path(format!(
+                                        "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={se}]"
+                                    ))),
                                 );
                             }
                         }
@@ -2706,7 +2728,15 @@ fn validate_content_version_present(
                 "The CPL has no ContentVersion; at least one is required.",
             )
             .with_detail(format!("CPL {}", cpl.id))
-            .with_location(Location::new().with_cpl(cpl.id)),
+            // Where a ContentVersion belongs: the (empty) list, else the
+            // CPL element that lacks one.
+            .with_location(Location::new().with_cpl(cpl.id).with_path(
+                if cpl.content_version_list.is_some() {
+                    "CompositionPlaylist/ContentVersionList"
+                } else {
+                    "CompositionPlaylist"
+                },
+            )),
         );
     }
 }

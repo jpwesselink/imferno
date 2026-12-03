@@ -206,7 +206,11 @@ pub struct CplRecipe {
 ///   `operational_pattern` (a UL), `essence_containers` (ULs separated by
 ///   commas, or empty), `run_in` (`hex:<bytes>`), `element_length` (the
 ///   BER length of the essence elements: `shortest` or `<n>` bytes),
-///   `elements` (the essence bytes cut into `<n>` elements), `file_name` (the
+///   `elements` (the essence bytes cut into `<n>` elements), `essence`
+///   (`replace:<old>=><new>`: the first `<old>` in the text of a
+///   clip-wrapped essence, such as the timed text document, replaced by
+///   `<new>`), `omit` (`true`: the Track File is left out of the package
+///   and its CPLs), `file_name` (the
 ///   file's path in the package, `/` between folders), or
 ///   `item/<Set>/<Element>` with value `remove`, `u8:`, `u16:`, `u32:`,
 ///   `u64:`, `i64:<n>`, `rational:<n>/<d>`, `hex:<bytes>`,
@@ -659,6 +663,8 @@ enum Change {
     RunIn(Vec<u8>),
     ElementLength(BerLength),
     Elements(usize),
+    Essence(String, String),
+    Omit,
     FileName(String),
     Klv(KlvChange),
     Kag(u32),
@@ -842,6 +848,15 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                     .ok_or_else(|| bad("shortest or 1 to 9 bytes"))?,
             ),
         }),
+        "omit" if v == "true" => Change::Omit,
+        "essence" => {
+            let (old, new) = v
+                .strip_prefix("replace:")
+                .and_then(|t| t.split_once("=>"))
+                .filter(|(old, _)| !old.is_empty())
+                .ok_or_else(|| bad("replace:<old>=><new>"))?;
+            Change::Essence(old.to_string(), new.to_string())
+        }
         "elements" => Change::Elements(
             v.parse()
                 .ok()
@@ -1035,6 +1050,15 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             let size = bytes.len().div_ceil(n).max(1);
             model.essence.elements = bytes.chunks(size).map(<[u8]>::to_vec).collect();
         }
+        Change::Essence(old, new) => {
+            let text = String::from_utf8(model.essence.elements.concat())
+                .map_err(|_| invalid("essence: the essence is not text"))?;
+            if !text.contains(&old) {
+                return Err(invalid(format!("essence: no {old:?} in the essence")));
+            }
+            model.essence.elements = vec![text.replacen(&old, &new, 1).into_bytes()];
+        }
+        Change::Omit => unreachable!("applied to the package"),
         Change::FileName(n) => tf.file_name = n,
         Change::Klv(k) => {
             let sel = |s: &str| match s {
@@ -1236,6 +1260,12 @@ impl Imp {
         imp.package_salt = Some(id.clone());
         for m in &r.mutations {
             match parse_mutation(m, &r)? {
+                Mutation::Track(role, Change::Omit) => {
+                    imp.track_files.retain(|t| t.role != role);
+                    for c in &mut imp.cpls {
+                        c.track_files.retain(|r| *r != role);
+                    }
+                }
                 Mutation::Track(role, change) => {
                     let tf = imp
                         .track_files

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, type CSSProperties } from 'react';
 
 // ─── configurable rules ───────────────────────────────────────────────────────
 
@@ -371,6 +371,17 @@ function LeftOutNotice({ skipped, tooLarge, duplicates, empty }: Omit<Selection,
 
 // ─── main component ───────────────────────────────────────────────────────────
 
+const linkButtonStyle: CSSProperties = {
+    background: 'none',
+    border: 'none',
+    padding: 0,
+    font: 'inherit',
+    color: 'var(--sl-color-accent, #f97316)',
+    textDecoration: 'underline',
+    textUnderlineOffset: '2px',
+    cursor: 'pointer',
+};
+
 export default function ImfPlayground() {
     const [files, setFiles] = useState<UploadedFile[]>([]);
     const [wasmReady, setWasmReady] = useState(false);
@@ -598,23 +609,25 @@ export default function ImfPlayground() {
                             Drop an IMF package folder here
                         </p>
                         <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: 0 }}>
-                            or click to choose files or{' '}
+                            or{' '}
                             <button
                                 type="button"
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    folderInputRef.current?.click();
+                                    if (wasmReady) inputRef.current?.click();
                                 }}
-                                style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    padding: 0,
-                                    font: 'inherit',
-                                    color: 'var(--sl-color-accent, #f97316)',
-                                    textDecoration: 'underline',
-                                    textUnderlineOffset: '2px',
-                                    cursor: 'pointer',
+                                style={linkButtonStyle}
+                            >
+                                click to choose files
+                            </button>{' '}
+                            or{' '}
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (wasmReady) folderInputRef.current?.click();
                                 }}
+                                style={linkButtonStyle}
                             >
                                 folder
                             </button>

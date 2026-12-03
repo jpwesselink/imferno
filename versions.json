@@ -99,12 +99,12 @@
       "path": "/pr-190/"
     },
     {
-      "label": "#195 feat/js-camelcase",
-      "path": "/pr-195/"
-    },
-    {
       "label": "#196 feat/browser-mxf",
       "path": "/pr-196/"
+    },
+    {
+      "label": "#195 feat/js-camelcase",
+      "path": "/pr-195/"
     }
   ],
   "latest": "/v3.0.1/"

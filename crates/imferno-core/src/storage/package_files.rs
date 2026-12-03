@@ -64,17 +64,63 @@ struct Cache {
     stats: ReadStats,
 }
 
+/// The error of a read past the limits of a file: what the checks found in
+/// that file is then incomplete, so its findings are not reported (only
+/// `EssenceChecksNotRun`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReadLimitReached {
+    /// The limits that were reached.
+    pub limits: ReadLimits,
+}
+
+impl std::fmt::Display for ReadLimitReached {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "read limit: more than {} MiB or {} reads of this file",
+            self.limits.bytes >> 20,
+            self.limits.reads
+        )
+    }
+}
+
+impl std::error::Error for ReadLimitReached {}
+
+/// Whether `e` is (or wraps) a [`ReadLimitReached`].
+pub fn is_read_limit(e: &io::Error) -> bool {
+    e.get_ref()
+        .is_some_and(|inner| inner.is::<ReadLimitReached>())
+}
+
+/// What the MXF checks may read of one file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReadLimits {
+    /// The most bytes fetched.
+    pub bytes: u64,
+    /// The most fetches.
+    pub reads: u64,
+}
+
+impl Default for ReadLimits {
+    fn default() -> Self {
+        Self {
+            bytes: MAX_BYTES_PER_FILE,
+            reads: MAX_READS_PER_FILE,
+        }
+    }
+}
+
 struct Entry {
     file: Box<dyn RandomAccessFile>,
     cache: RefCell<Cache>,
+    limits: ReadLimits,
 }
 
 impl Entry {
-    fn limit_error() -> io::Error {
-        io::Error::other(format!(
-            "read limit: more than {} MiB or {MAX_READS_PER_FILE} reads of this file",
-            MAX_BYTES_PER_FILE >> 20
-        ))
+    fn limit_error(&self) -> io::Error {
+        io::Error::other(ReadLimitReached {
+            limits: self.limits,
+        })
     }
 
     /// Read at `pos` for the checks: from the cache, else one bounded fetch.
@@ -95,11 +141,11 @@ impl Entry {
             }
         }
         if c.stats.limited
-            || c.stats.reads >= MAX_READS_PER_FILE
-            || c.stats.bytes >= MAX_BYTES_PER_FILE
+            || c.stats.reads >= self.limits.reads
+            || c.stats.bytes >= self.limits.bytes
         {
             c.stats.limited = true;
-            return Err(Self::limit_error());
+            return Err(self.limit_error());
         }
         let size = if pos == c.last_end && c.last_len > 0 {
             (c.last_len * 2).min(MAX_FETCH)
@@ -112,7 +158,7 @@ impl Entry {
             .saturating_add(size)
             .min(next_run)
             .min(len)
-            .min(pos + (MAX_BYTES_PER_FILE - c.stats.bytes));
+            .min(pos + (self.limits.bytes - c.stats.bytes));
         let mut data = vec![0u8; (end - pos) as usize];
         let mut got = 0;
         while got < data.len() {
@@ -158,11 +204,20 @@ pub struct PackageFiles {
     files: HashMap<PathBuf, Rc<Entry>>,
     /// Each folder, with the names in it.
     dirs: HashMap<PathBuf, BTreeSet<String>>,
+    /// What the checks may read of each file.
+    limits: ReadLimits,
 }
 
 impl PackageFiles {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// With other read limits per file than [`MAX_BYTES_PER_FILE`] and
+    /// [`MAX_READS_PER_FILE`] (for the files inserted after this).
+    pub fn with_limits(mut self, limits: ReadLimits) -> Self {
+        self.limits = limits;
+        self
     }
 
     /// Add the file at `path` (absolute: `/package/video.mxf`).
@@ -192,6 +247,7 @@ impl PackageFiles {
                     last_len: 0,
                     stats: ReadStats::default(),
                 }),
+                limits: self.limits,
             }),
         );
     }
@@ -369,6 +425,15 @@ impl PackageFile {
         match self {
             PackageFile::Disk(f) => f.metadata().map(|m| m.len()),
             PackageFile::Virtual(v) => Ok(v.entry.file.len()),
+        }
+    }
+
+    /// Whether a read of the checks went past the read limits of this file
+    /// (never for a file on disk): what they found in it is incomplete.
+    pub(crate) fn read_limited(&self) -> bool {
+        match self {
+            PackageFile::Disk(_) => false,
+            PackageFile::Virtual(v) => v.entry.cache.borrow().stats.limited,
         }
     }
 

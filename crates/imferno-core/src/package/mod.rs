@@ -356,6 +356,34 @@ impl std::fmt::Display for FileValidationError {
     }
 }
 
+/// Where a report stood: rolling back to it drops what was added since.
+struct ReportMark {
+    lens: [usize; 4],
+    flags: [bool; 3],
+}
+
+impl ReportMark {
+    fn of(r: &ValidationReport) -> Self {
+        Self {
+            lens: [
+                r.critical.len(),
+                r.errors.len(),
+                r.warnings.len(),
+                r.info.len(),
+            ],
+            flags: [r.is_playable, r.is_compliant, r.is_fully_validated],
+        }
+    }
+
+    fn roll_back(&self, r: &mut ValidationReport) {
+        r.critical.truncate(self.lens[0]);
+        r.errors.truncate(self.lens[1]);
+        r.warnings.truncate(self.lens[2]);
+        r.info.truncate(self.lens[3]);
+        [r.is_playable, r.is_compliant, r.is_fully_validated] = self.flags;
+    }
+}
+
 /// The file name of `path` (its last component), for a message.
 fn file_name_of(path: &std::path::Path) -> String {
     crate::diagnostics::short_name(
@@ -1505,7 +1533,7 @@ impl Imferno {
                 files.push((
                     path.clone(),
                     format!(
-                        "imferno stopped reading it after {} MiB in {} reads (the most the browser reads of one file); checks that needed more of it did not run or are incomplete.",
+                        "imferno stopped reading it after {} MiB in {} reads (the most the browser reads of one file), so its MXF checks are incomplete and their findings for it are not reported.",
                         s.bytes >> 20,
                         s.reads
                     ),
@@ -4866,6 +4894,11 @@ impl Imferno {
                 if let Some(hook) = AFTER_MXF_OPEN.with(|h| h.borrow_mut().take()) {
                     hook();
                 }
+                // What the report holds before this file's checks: a file
+                // read past its read limits (by random access) has only
+                // `EssenceChecksNotRun` reported, not findings from an
+                // incomplete read.
+                let before = ReportMark::of(report);
                 // A buffered reader over the handle, rewound to the start.
                 // A large file read by random access is not scanned item by
                 // item (see `EssenceChecksNotRun`).
@@ -5586,6 +5619,14 @@ impl Imferno {
                             .with_context("asset_uuid", asset.id.to_string()),
                         );
                     }
+                }
+
+                if file.read_limited() {
+                    before.roll_back(report);
+                    audio_files.remove(&asset.id);
+                    sadm_files.remove(&asset.id);
+                    aces_read.remove(&asset.id);
+                    core_files.remove(&crate::mxf::core_track_file::key(&asset.id));
                 }
 
                 // Announce every assumed edition of the file, as for CPLs (the

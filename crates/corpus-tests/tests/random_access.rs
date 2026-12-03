@@ -244,3 +244,88 @@ fn large_track_file_essence_scans_are_reported_not_run() {
     assert_eq!(notices.len(), 1, "{:#?}", findings(&report));
     assert!(!report.is_fully_validated);
 }
+
+/// A file read past its read limits gives no findings from the incomplete
+/// read (a Critical PartitionPackParseFailed, an Error RandomIndexPackMissing,
+/// ...): only the `EssenceChecksNotRun` notice, and the report is not fully
+/// validated.
+#[test]
+fn a_file_past_its_read_limits_gives_only_the_notice() {
+    use imferno_core::storage::package_files::ReadLimits;
+    let options = ValidationOptions::default();
+    let limits = ReadLimits {
+        bytes: 64 * 1024 * 1024,
+        reads: 6,
+    };
+    let severe = |r: &ValidationReport| -> Vec<String> {
+        let mut v: Vec<String> = r
+            .critical
+            .iter()
+            .chain(&r.errors)
+            .map(|i| {
+                serde_json::to_value(i)
+                    .expect("issue serialises")
+                    .to_string()
+            })
+            .collect();
+        v.sort();
+        v
+    };
+    let mut failures = Vec::new();
+    let mut clean_checked = 0;
+    for (name, recipe) in recipes() {
+        let imp = Imp::from_recipe(&recipe).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let dir = tmp.path().join(&name);
+        imp.write_to_dir(&dir).expect("write package");
+        let dir = dir.canonicalize().unwrap();
+        let Ok(native) = Imferno::parse(read_dir(&dir).unwrap()).map(|p| p.validate(&options))
+        else {
+            continue;
+        };
+        let files = corpus_tests::random_access::package_files_limited(&dir, limits);
+        let (report, stats) =
+            corpus_tests::random_access::validate_with_files(&dir, files, &options);
+        let report = report.expect("parses");
+        let limited: Vec<&PathBuf> = stats
+            .iter()
+            .filter(|(_, s)| s.limited)
+            .map(|(p, _)| p)
+            .collect();
+        if limited.is_empty() {
+            continue;
+        }
+        // Nothing Critical or Error that disk does not give.
+        let on_disk = severe(&native);
+        let extra: Vec<String> = severe(&report)
+            .into_iter()
+            .filter(|i| !on_disk.contains(i))
+            .collect();
+        if !extra.is_empty() {
+            failures.push(format!("{name}: {extra:#?}"));
+        }
+        let notices = report
+            .info
+            .iter()
+            .filter(|i| i.code == "IMFERNO:Mxf/EssenceChecksNotRun")
+            .count();
+        if notices < limited.len() || report.is_fully_validated {
+            failures.push(format!(
+                "{name}: {notices} notices for {} limited files, fully validated {}",
+                limited.len(),
+                report.is_fully_validated
+            ));
+        }
+        if on_disk.is_empty() {
+            clean_checked += 1;
+            if !severe(&report).is_empty() {
+                failures.push(format!("{name}: {:#?}", severe(&report)));
+            }
+        }
+    }
+    assert!(
+        clean_checked > 0,
+        "a clean package was read past its limits"
+    );
+    assert!(failures.is_empty(), "{}", failures.join("\n\n"));
+}

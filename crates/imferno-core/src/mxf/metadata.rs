@@ -134,6 +134,16 @@ impl<R: Read + Seek> Read for DroppedValues<'_, R> {
 
 impl<R: Read + Seek> Seek for DroppedValues<'_, R> {
     fn seek(&mut self, to: std::io::SeekFrom) -> std::io::Result<u64> {
+        // `inner` is not at `pos` after zeros were given: a relative seek
+        // is made from `pos`.
+        let to = match to {
+            std::io::SeekFrom::Current(d) => {
+                std::io::SeekFrom::Start(self.pos.checked_add_signed(d).ok_or_else(|| {
+                    std::io::Error::new(std::io::ErrorKind::InvalidInput, "invalid seek")
+                })?)
+            }
+            to => to,
+        };
         self.pos = self.inner.seek(to)?;
         self.synced = true;
         Ok(self.pos)
@@ -347,6 +357,35 @@ pub fn regxml_error_issue(path: &Path, err: &MxfFragmentError) -> ValidationIssu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A seek relative to the position after zeros were given (the inner
+    /// reader is then elsewhere) lands where the reads left off.
+    #[test]
+    fn dropped_values_seek_from_the_current_position() {
+        let bytes: Vec<u8> = (0..=255u8).cycle().take(64).collect();
+        let mut inner = std::io::Cursor::new(bytes.clone());
+        let mut r = DroppedValues {
+            inner: &mut inner,
+            dropped: vec![(8, 24)],
+            pos: 0,
+            synced: true,
+        };
+        let mut buf = [0u8; 8];
+        r.read_exact(&mut buf).unwrap();
+        assert_eq!(buf, bytes[0..8]);
+        // Zeros for 8..24; the inner reader stays at 8.
+        let mut z = [1u8; 16];
+        r.read_exact(&mut z).unwrap();
+        assert_eq!(z, [0u8; 16]);
+        assert_eq!(r.seek(std::io::SeekFrom::Current(4)).unwrap(), 28);
+        r.read_exact(&mut buf).unwrap();
+        assert_eq!(buf, bytes[28..36]);
+        assert_eq!(r.seek(std::io::SeekFrom::Current(-34)).unwrap(), 2);
+        let mut two = [0u8; 2];
+        r.read_exact(&mut two).unwrap();
+        assert_eq!(two, bytes[2..4]);
+        assert!(r.seek(std::io::SeekFrom::Current(-10)).is_err());
+    }
 
     #[test]
     fn embedded_dictionaries_load_successfully() {

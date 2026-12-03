@@ -9,7 +9,7 @@ use std::sync::Mutex;
 
 use imferno_core::package::{read_dir, Imferno, ValidationOptions};
 use imferno_core::storage::package_files::{
-    with_package_files, PackageFiles, RandomAccessFile, ReadStats,
+    with_package_files, PackageFiles, RandomAccessFile, ReadLimits, ReadStats,
 };
 use imferno_core::ValidationReport;
 
@@ -55,9 +55,14 @@ fn files_under(dir: &Path, out: &mut Vec<PathBuf>) {
 
 /// The package files of the folder `dir` (canonical).
 pub fn package_files(dir: &Path) -> PackageFiles {
+    package_files_limited(dir, ReadLimits::default())
+}
+
+/// [`package_files`] with the read limits `limits` per file.
+pub fn package_files_limited(dir: &Path, limits: ReadLimits) -> PackageFiles {
     let mut paths = Vec::new();
     files_under(dir, &mut paths);
-    let mut files = PackageFiles::new();
+    let mut files = PackageFiles::new().with_limits(limits);
     for path in paths {
         let Ok(file) = std::fs::File::open(&path) else {
             continue;

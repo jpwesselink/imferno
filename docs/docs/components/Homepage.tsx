@@ -169,7 +169,7 @@ export default function Homepage() {
         <p className="hero-subtitle">
           <a href="https://www.smpte.org/standards/st2067" className="hero-link">SMPTE ST 2067</a>
           <br />
-          edition by edition.
+          Modern Interoperable Master Format validation.
         </p>
         <p className="hero-desc">
           Validate IMF packages in your browser. Your files never leave your device.

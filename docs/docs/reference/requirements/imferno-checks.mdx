@@ -1,0 +1,26 @@
+---
+title: imferno checks
+description: The checks imferno reports that come from no SMPTE standard, and the XML schema validation.
+pageType: doc-wide
+outline: false
+---
+
+import { RulesTables } from '../../components/StandardPage';
+import data from '../../components/standard-pages/imferno-checks.json';
+
+# imferno checks
+
+Rules that belong to no single SMPTE standard. imferno's own checks (`IMFERNO`
+codes) say what it could not validate, or which edition it applied and why. The
+schema rules (`XSD` codes) report a document that does not conform to the XML
+schema of its standard; the code names the schema. Each rule has the severity it
+has unless [configured](/guide/config) otherwise. [Rule Codes](/reference/codes)
+lists every code of every standard.
+
+## imferno engine
+
+<RulesTables rules={data.imferno} />
+
+## XML Schema validation
+
+<RulesTables rules={data.xsd} />

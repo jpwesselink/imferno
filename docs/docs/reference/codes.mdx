@@ -1,0 +1,31 @@
+---
+title: All rule codes
+description: Look up a rule code from a finding, with its standard, severity and what it reports.
+---
+
+import { RuleCodes } from '../components/StandardPage';
+
+Every finding names the rule it reports and the edition of the spec that was
+applied, as a code like `ST2067-3:2016:7.2/SegmentDuration`. Find the code
+below; it links to the rule on its standard's page, with what it reports, its
+interpretation and the requirements it checks. Use the rule ids and codes to
+[configure rule severity](/guide/config).
+
+## Code format
+
+```
+<SPEC>:<EDITION>:<CLAUSE>/<Name>
+```
+
+| Part | Meaning |
+|------|---------|
+| `SPEC` | SMPTE document, e.g. `ST2067-2`, `ST429-9`. `IMFERNO` for engine checks with no SMPTE source; `XSD` for schema validation. |
+| `EDITION` | The edition of the spec that was **applied** (`2013`, `2016`, `2020`, …). For `XSD` the schema used (`CPL-2016`); omitted for `IMFERNO`. |
+| `CLAUSE` | Clause of that edition the rule comes from (`7.2.2`, `A.2`). For `IMFERNO` a group (`Package`, `Mxf`). |
+| `Name` | The rule's name, unique within the spec. |
+
+Each rule has a stable **rule id** `SPEC/Name` (e.g. `ST2067-3/SegmentDuration`)
+that does not change when a clause is corrected. Below, one row per code: the
+severity is the default of that edition.
+
+<RuleCodes />

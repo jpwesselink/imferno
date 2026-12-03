@@ -12,12 +12,19 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-The documentation site lives in `docs/`. The Validation Codes page and the
-Standards Coverage table are generated from the rule catalogue:
+The documentation site lives in `docs/`. The text of its pages is MDX you
+edit directly: the standards page (`docs/docs/reference/standards.mdx`), the page
+of each standard (`docs/docs/templates/standard.mdx` and `edition.mdx`), the rule
+codes (`docs/docs/reference/codes.mdx`) and the testing guide
+(`docs/docs/guide/testing.mdx`). The tables and numbers in them come from data
+that `cargo xtask generate-docs` writes from the rule catalogue, the
+requirement lists and the tests. That data is not committed; `npm run dev`
+and `npm run build` generate it first:
 
 ```bash
-cargo xtask build-docs           # needs wasm-pack; or `cargo xtask generate-docs`
-cd docs && npm ci && npx rspress build
+cd docs && npm install
+npm run dev                      # or: npm run build
+cargo xtask build-docs           # also rebuilds the WASM module (needs wasm-pack)
 ```
 
 ## Test packages

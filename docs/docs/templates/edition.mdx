@@ -1,0 +1,23 @@
+{/*
+  One edition on a standard's page (see standard.mdx): its counts, the
+  requirements and the sentences that are not listed. `props.s` is one
+  entry of `sections` in the standard's data.
+*/}
+
+import { Document, Heading, RequirementTable, When } from '../components/StandardPage';
+
+<Heading level={2} id={props.s.edition}>{props.s.edition}</Heading>
+
+Shall and shall not: {props.s.shall.covered} of {props.s.shall.checkable} checkable requirements covered ({props.s.shall.byRules} by rules, {props.s.shall.bySchema} by the schema), {props.s.shall.notCovered} not covered, {props.s.shall.nmc} not machine-checkable.
+Should and should not: {props.s.should.covered} of {props.s.should.checkable} checkable covered, {props.s.should.notCovered} not covered, {props.s.should.nmc} not machine-checkable.
+Tests: {props.s.tests.tested} of {props.s.tests.checked} requirements checked by rules have a test that asserts each of their rules fires; in {props.s.tests.explicit} of them the tests name this edition.<Document document={props.s.document} />
+
+<RequirementTable rows={props.s.rows} />
+
+<When cond={props.s.notListed === 1}>
+  <p className="req-not-listed">Not listed: 1 sentence that defines a term or a value, or that is a requirement on software, processes or other specifications. It is not counted.</p>
+</When>
+
+<When cond={props.s.notListed > 1}>
+  <p className="req-not-listed">Not listed: {props.s.notListed} sentences that define a term or a value, or that are requirements on software, processes or other specifications. They are not counted.</p>
+</When>

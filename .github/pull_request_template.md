@@ -10,5 +10,5 @@
 
 - [ ] A test that fails before the change and passes after it (a new rule has a test that asserts it fires)
 - [ ] `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`
-- [ ] `cargo xtask generate-docs` run and the generated files committed
+- [ ] Docs build (`cd docs && npm run build`, which runs `cargo xtask generate-docs` first) passes
 - [ ] Requirement statuses updated in `crates/imferno-core/src/requirements/` if coverage changed

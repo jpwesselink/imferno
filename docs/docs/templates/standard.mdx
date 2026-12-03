@@ -1,0 +1,86 @@
+{/*
+  The page of one standard. `cargo xtask generate-docs` writes a page per
+  standard under reference/requirements/ that renders this template with
+  the standard's data (components/standard-pages/<standard>.json). Edit the
+  text here; the numbers and tables come from the data.
+*/}
+
+import Edition from './edition.mdx';
+import {
+  EditionList,
+  Html,
+  RulesTables,
+  TestsPerRule,
+  UncountedTable,
+  When,
+} from '../components/StandardPage';
+
+{props.data.fullTitle}.
+
+<When cond={props.data.requirementList}>
+
+<EditionList coverage={props.data.coverage} />
+
+<Html as="p" html={props.data.note} />
+
+Below, every requirement of each edition of {props.data.doc}, counted as described under
+[Requirement coverage](/reference/standards#requirement-coverage), and how
+imferno covers it. The descriptions are imferno's own short summaries;
+the standard is the authority. The Tests line under the rules counts the tests that
+assert the requirement's rules fire, naming that edition or no edition;
+[Tests per rule](#tests-per-rule) lists them (see
+[How to verify](/reference/standards#how-to-verify)). n/m\* = not machine-checkable:
+no software can check it from the delivered files, so it is not counted as checkable.
+Each rule a requirement names links to the rule under [Rules](#rules).
+
+</When>
+
+<When cond={!props.data.requirementList}>
+
+<When cond={props.data.editions !== '—'}>Editions: {props.data.editions}. </When>**{props.data.status}.** <Html html={props.data.note} />
+
+There is no requirement list for this standard yet, so its requirements are not counted.
+
+</When>
+
+{(props.data.sections ?? []).map((s) => <Edition key={s.edition} s={s} />)}
+
+<When cond={props.data.uncounted?.length > 0}>
+
+## Rules without a requirement
+
+These rules check something the standard states without a "shall" in some
+edition, so no requirement of that edition names them.
+
+<UncountedTable rows={props.data.uncounted ?? []} />
+
+</When>
+
+<When cond={props.data.rules}>
+
+## Rules
+
+Every rule imferno reports for this standard, per edition: its code, the
+severity it has unless [configured](/guide/config) otherwise, what it
+reports, and the requirements above that it checks (or of the other
+standards that name it), and its test package: the recipe of a generated
+package with exactly that fault (see
+[How imferno is tested](/guide/testing#test-packages)), or why it has none.
+`✓` marks a rule checked against that edition's text; `†` a clause known or
+suspected to be wrong. [Rule Codes](/reference/codes) lists every code of
+every standard.
+
+<RulesTables rules={props.data.rules} />
+
+</When>
+
+<When cond={props.data.requirementList}>
+
+## Tests per rule
+
+The tests that assert each rule named above fires, in any edition. Which
+edition a test names is in <a href="../../traceability.json">traceability.json</a>.
+
+<TestsPerRule rows={props.data.testsPerRule ?? []} />
+
+</When>

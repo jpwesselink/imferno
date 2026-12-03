@@ -5,16 +5,27 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { AdvancedRules, SeverityControl, rulesNamed, useCatalogue, type RuleSeverity } from './RuleSettings';
 
 // Playground defaults: strict, except that a missing asset file is
-// informational here, since a package may be checked from its XML files
-// alone, without the MXF files.
+// informational when a package is checked from its XML files alone,
+// without the MXF files. A package checked with its MXF files keeps the
+// default severity (an Error, as the command line tool reports it); see
+// `packageRules`.
 const DEFAULT_RULES: Record<string, RuleSeverity> = {
     FileNotFound: 'info',
 };
 
+// The rules for a package checked with its MXF files: a missing file is
+// then an Error unless FileNotFound was set to something other than the
+// XML-only default.
+function packageRules(rules: Record<string, RuleSeverity>): Record<string, RuleSeverity> {
+    if (rules.FileNotFound !== DEFAULT_RULES.FileNotFound) return rules;
+    const { FileNotFound: _xmlOnly, ...rest } = rules;
+    return rest;
+}
+
 // Rules surfaced above "Advanced", by stable name. Each one is listed per
 // spec edition straight from the catalogue — never as a cross-edition wildcard.
 const QUICK_RULES: Array<{ name: string; hint: string }> = [
-    { name: 'FileNotFound', hint: 'Asset file not found on disk' },
+    { name: 'FileNotFound', hint: 'Asset file not found (Info by default only when checking the XML alone)' },
     { name: 'SegmentDuration', hint: 'Unequal segment durations across tracks' },
 ];
 import IMFPackageViewer from './IMFPackageViewer';
@@ -83,13 +94,16 @@ interface UploadedFile {
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
-const MAX_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_BYTES = 2 * 1024 * 1024; // 2 MiB
+// The largest MXF file whose essence the browser scans item by item (the
+// validator's ESSENCE_SCAN_MAX_LEN).
+const ESSENCE_SCAN_MAX = 64 * 1024 * 1024;
 
 function formatBytes(n: number): string {
     if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-    if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
-    return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KiB`;
+    if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MiB`;
+    return `${(n / 1024 / 1024 / 1024).toFixed(2)} GiB`;
 }
 
 /** Where the page loads the validator from, for the worker. */
@@ -379,7 +393,7 @@ function LeftOutNotice({ skipped, tooLarge, duplicates, empty }: Omit<Selection,
         lines.push(`Skipped ${skipped} MXF or other non-XML file${skipped === 1 ? '' : 's'}: without the package's ASSETMAP.xml only the XML files are checked.`);
     }
     if (tooLarge.length > 0) {
-        lines.push(`Not read, over 2 MB: ${tooLarge.map((p) => p.path).join(', ')}.`);
+        lines.push(`Not read, over 2 MiB: ${tooLarge.map((p) => p.path).join(', ')}.`);
     }
     if (duplicates.length > 0) {
         // The validator finds files by name, so only one of each can be used.
@@ -486,7 +500,7 @@ export default function ImfPlayground() {
         const run = validatePackageInWorker(
             pkg.selection,
             pkg.xml,
-            { rules: rulesConfigRef.current, skipHashes: !hashing },
+            { rules: packageRules(rulesConfigRef.current), skipHashes: !hashing },
             validatorUrls(),
             (p) => setProgress((prev) => prev?.map((x) => (x.path === p.path ? { ...x, read: p.read } : x)) ?? null),
         );
@@ -501,15 +515,21 @@ export default function ImfPlayground() {
             let mxfRead = 0;
             let mxfTotal = 0;
             let hashed = 0;
+            let scanned = 0;
             const reads: Record<string, { bytes: number; hashed: number }> = result?.reads ?? {};
             for (const [path, r] of Object.entries(reads)) {
                 hashed += r.hashed;
                 if (!path.toLowerCase().endsWith('.mxf')) continue;
                 mxfRead += r.bytes;
-                mxfTotal += sizes.get(path) ?? 0;
+                const size = sizes.get(path) ?? 0;
+                mxfTotal += size;
+                if (size <= ESSENCE_SCAN_MAX) scanned += 1;
             }
             const line =
-                `Read ${formatBytes(mxfRead)} of ${formatBytes(mxfTotal)} of MXF for the checks: the partitions, header metadata and index tables.` +
+                `Read ${formatBytes(mxfRead)} of ${formatBytes(mxfTotal)} of MXF for the checks: the partitions, header metadata and index tables` +
+                (scanned > 0
+                    ? `, and the essence item by item of the ${scanned === 1 ? 'MXF file' : `${scanned} MXF files`} of at most 64 MiB.`
+                    : '.') +
                 (hashing ? ` Hashes: read every file whole (${formatBytes(hashed)}).` : ' Hashes not verified.');
             setReadSummary(line);
             console.info('[imf] bytes read per file:', read);
@@ -785,7 +805,7 @@ export default function ImfPlayground() {
                     <h2 className={cardTitle}>Check your own package</h2>
                     <p className="m-0 mb-3 text-xs text-zinc-500 dark:text-zinc-400">
                         Checks the XML and the MXF header metadata in your browser. Hashes: optional (reads the whole files).
-                        Nothing is uploaded. The scans of the essence of an MXF file over 64 MB are left to the{' '}
+                        Nothing is uploaded. The scans of the essence of an MXF file over 64 MiB are left to the{' '}
                         <a href={`${base}reference/cli`} className="underline underline-offset-2 hover:text-amber-600">command line tool</a>; the report says when.
                     </p>
                     <input
@@ -841,7 +861,7 @@ export default function ImfPlayground() {
                         <span className="text-[11px] text-zinc-400 dark:text-zinc-500">reads every file whole; can take a while for a large package</span>
                     </label>
                     <p className="mt-3 mb-0 text-[11px] text-zinc-400 dark:text-zinc-500">
-                        Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. XML files up to 2 MB
+                        Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. XML files up to 2 MiB
                         (without MXF files); MXF files of any size, as only the parts the checks need are read.
                     </p>
                 </div>

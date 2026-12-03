@@ -30,17 +30,22 @@ export interface PackageSelection {
  * checked).
  */
 export function selectPackage(picked: PickedFile[]): PackageSelection | null {
+    // Hidden files (`.DS_Store`, macOS `._*` resource forks) are package
+    // files like any other, as the command line tool lists the folder: one
+    // that is not in the Asset Map is reported (UnlistedEssence). They are
+    // not read as XML documents or taken for the Asset Map.
     const visible = picked.filter((p) => !p.path.split('/').some(isHidden));
     const maps = visible
         .filter((p) => p.file.name.toLowerCase() === 'assetmap.xml')
         .sort((a, b) => a.path.split('/').length - b.path.split('/').length || (a.path < b.path ? -1 : 1));
     if (maps.length === 0) return null;
     const root = maps[0].path.slice(0, maps[0].path.length - maps[0].file.name.length);
-    const files = [...new Map(visible.filter((p) => p.path.startsWith(root)).map((p) => [p.path, p])).values()];
+    const files = [...new Map(picked.filter((p) => p.path.startsWith(root)).map((p) => [p.path, p])).values()];
     const mxf = files.filter((p) => p.file.name.toLowerCase().endsWith('.mxf')).length;
     if (mxf === 0) return null;
     const xml = files.filter(
         (p) =>
+            !isHidden(p.file.name) &&
             p.file.name.toLowerCase().endsWith('.xml') &&
             !p.path.slice(root.length).includes('/') &&
             p.file.size <= MAX_XML_BYTES,

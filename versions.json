@@ -93,10 +93,6 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
-    },
-    {
-      "label": "#178 feat/isxd-container-constraints",
-      "path": "/pr-178/"
     }
   ],
   "latest": "/v3.0.1/"

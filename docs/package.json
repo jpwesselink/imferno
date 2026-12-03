@@ -2,7 +2,10 @@
   "name": "imferno-docs",
   "private": true,
   "scripts": {
+    "generate": "cargo xtask generate-docs",
+    "predev": "npm run generate",
     "dev": "rspress dev",
+    "prebuild": "npm run generate",
     "build": "rspress build",
     "preview": "rspress preview",
     "test": "node --test --experimental-strip-types docs/components/*.test.ts"

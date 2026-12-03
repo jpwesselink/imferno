@@ -1,3 +1,5 @@
+#![recursion_limit = "256"]
+
 mod build_case;
 mod build_wasm;
 mod examples;
@@ -5,6 +7,7 @@ mod generate_codes_ts;
 mod generate_docs;
 mod generate_schema;
 mod generate_types_ts;
+mod html;
 mod neutral_names;
 mod rule_status;
 mod standards;
@@ -61,7 +64,7 @@ fn usage() {
     eprintln!(
         "  build-wasm         build imferno-wasm with wasm-pack and sync to docs/docs/public/wasm/"
     );
-    eprintln!("  generate-docs      generate reference/codes.md, reference/standards.md and the standard pages");
+    eprintln!("  generate-docs      generate the docs data: standards, rule codes, testing numbers, traceability");
     eprintln!("  generate-schema    generate JSON Schema files into crates/imferno-core/npm/schema/schemas/");
     eprintln!("  generate-codes-ts  generate codes.js + codes.d.ts from validation-code enums");
     eprintln!(

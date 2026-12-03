@@ -2,9 +2,9 @@
 //!
 //! Interpretation notes, comments, tests and docs describe other tools
 //! neutrally ("another validator"); they do not name them or link to their
-//! issue trackers. The test below scans every tracked file (contents and
-//! path), including the rule catalogue and the generated
-//! `docs/docs/public/{rules,traceability}.json`.
+//! issue trackers. The tests below scan every tracked file (contents and
+//! path), including the rule catalogue, and every file the docs build
+//! generates (`cargo xtask generate-docs`), which is not committed.
 
 #[cfg(test)]
 mod tests {
@@ -90,20 +90,26 @@ mod tests {
         );
     }
 
-    /// The scan does see the generated docs JSON and the catalogue.
+    /// The docs data generated from the catalogue, which is not tracked,
+    /// names no other implementation either.
     #[test]
-    fn scanned_files_include_catalogue_and_generated_json() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        for f in [
-            "docs/docs/public/rules.json",
-            "docs/docs/public/traceability.json",
-            "crates/imferno-core/src/catalogue/st2067_3.rs",
-        ] {
-            assert!(root.join(f).is_file(), "{f}");
-            assert!(
-                !ALLOWED_PREFIXES.iter().any(|(p, _)| f.starts_with(p)),
-                "{f}"
-            );
+    fn generated_docs_name_no_other_implementation() {
+        let files = crate::generate_docs::files();
+        assert!(files
+            .iter()
+            .any(|(p, _)| p.ends_with("public/traceability.json")));
+        let mut hits = Vec::new();
+        for (path, text) in &files {
+            for (i, line) in text.lines().enumerate() {
+                if let Some(n) = contains_name(line) {
+                    hits.push(format!("{}:{}: {n}", path.display(), i + 1));
+                }
+            }
         }
+        assert!(
+            hits.is_empty(),
+            "names of other implementations:\n{}",
+            hits.join("\n")
+        );
     }
 }

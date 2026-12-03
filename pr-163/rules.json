@@ -1754,7 +1754,7 @@
               "category": "Structure",
               "code": "ST2067-2:2016:7.2.1/NoCpls",
               "defaultSeverity": "info",
-              "description": "The package holds no Composition Playlist: an IMP may consist of assets only (a Partial IMP)."
+              "description": "The package holds no Composition Playlist: an IMP consists of one Packing List and the assets it references, which need not include one."
             },
             {
               "category": "Asset",
@@ -2527,7 +2527,7 @@
               "category": "Structure",
               "code": "ST2067-2:2020:7.2/NoCpls",
               "defaultSeverity": "info",
-              "description": "The package holds no Composition Playlist: an IMP may consist of assets only (a Partial IMP)."
+              "description": "The package holds no Composition Playlist: an IMP consists of one Packing List and the assets it references, which need not include one."
             },
             {
               "category": "Asset",

@@ -36,39 +36,75 @@ html:not(.rp-dark) .homepage {
 
 /* ── Hero ── */
 .homepage .hero-section {
-  padding-bottom: 3rem;
-  max-width: 640px;
+  padding-bottom: 1.5rem;
+  max-width: 760px;
 }
 .homepage .hero-title {
-  font-size: 64px;
+  font-size: 40px;
   font-weight: 800;
   color: var(--hp-accent);
-  margin: 0 0 4px;
+  margin: 0 0 8px;
   line-height: 1;
 }
 .homepage .hero-subtitle {
-  font-size: 48px;
+  font-size: 26px;
   font-weight: 700;
   color: var(--hp-text);
-  line-height: 56px;
-  letter-spacing: -0.4px;
-  margin: 0 0 12px;
+  line-height: 34px;
+  margin: 0 0 8px;
 }
 .homepage .hero-desc {
-  padding-top: 12px;
-  font-size: 20px;
-  font-weight: 500;
-  line-height: 32px;
+  font-size: 15px;
+  line-height: 24px;
   color: var(--hp-text-muted);
-  max-width: 576px;
   margin: 0;
 }
 @media (max-width: 640px) {
-  .homepage { padding: 1rem 24px 0; }
-  .homepage .hero-title { font-size: 40px; }
-  .homepage .hero-subtitle { font-size: 32px; line-height: 40px; }
-  .homepage .hero-desc { font-size: 18px; line-height: 28px; }
+  .homepage { padding: 1rem 16px 0; }
+  .homepage .hero-title { font-size: 32px; }
+  .homepage .hero-subtitle { font-size: 21px; line-height: 28px; }
 }
+
+.homepage .hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.homepage .hero-links a { color: var(--hp-accent); text-decoration: none; }
+.homepage .hero-links a:hover { text-decoration: underline; }
+.homepage .hero-desc + .hero-desc { margin-top: 2px; }
+.homepage .hero-try { margin: 12px 0 8px; font-size: 15px; }
+.homepage .hero-desc a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.homepage .hero-desc a:hover { color: var(--hp-accent); }
+
+/* Engineer line under the playground */
+.homepage .eng-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--hp-text-muted);
+}
+.homepage .eng-line .icode { overflow-wrap: anywhere; }
+.homepage .eng-links a { color: var(--hp-text-muted); text-decoration: underline; text-underline-offset: 2px; }
+.homepage .eng-links a:hover { color: var(--hp-accent); }
+
+/* Short facts list */
+.homepage .facts {
+  margin: 1rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--hp-text-muted);
+}
+.homepage .facts a { color: var(--hp-accent); }
+.homepage .facts .icode { overflow-wrap: anywhere; }
+.homepage .gs-label { text-decoration: none; }
+.homepage a.gs-label:hover { color: var(--hp-accent); }
 
 /* ── Card grids ── */
 .homepage .card-grid { display: grid; gap: 0.5rem; }
@@ -336,4 +372,10 @@ html:not(.rp-dark) .homepage .badge.none { background: #f3f4f6; color: #9ca3af; 
 }
 .homepage .pfb .shiki span { color: var(--shiki-light); }
 html.rp-dark .homepage .pfb .shiki span { color: var(--shiki-dark); }
+.homepage .pfb .shiki .line.pfb-hit {
+  display: inline-block;
+  min-width: 100%;
+  background: rgba(249, 115, 22, 0.18);
+  outline: 1px solid rgba(249, 115, 22, 0.5);
+}
 

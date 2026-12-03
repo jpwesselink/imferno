@@ -35,13 +35,16 @@ export default function RuleProfiles({
     rules,
     setRules,
     defaults,
-    visible,
+    customizing,
+    onToggleCustomize,
 }: {
     rules: Rules;
     setRules: (rules: Rules) => void;
-    /** The rules of the built-in Default profile. */
+    /** The rules of the built-in default profile. */
     defaults: Rules;
-    visible: boolean;
+    /** Whether "Customize rules" is open: shows the save/import actions too. */
+    customizing: boolean;
+    onToggleCustomize: () => void;
 }) {
     const storageRef = useRef<StorageLike | null>(null);
     const [store, setStore] = useState<ProfileStore | null>(null);
@@ -59,13 +62,14 @@ export default function RuleProfiles({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    if (!store || !visible) return null;
+    if (!store) return null;
 
     const isDefault = store.current === DEFAULT_PROFILE;
     const saved = isDefault ? defaults : store.profiles[store.current];
     const dirty = !sameRules(rules, saved);
     const names = Object.keys(store.profiles).sort((a, b) => a.localeCompare(b));
     const fileName = profileFileName(store.current);
+    const changed = !sameRules(rules, defaults);
 
     const commit = (next: ProfileStore) => {
         setStore(next);
@@ -115,6 +119,12 @@ export default function RuleProfiles({
         commit({ ...store, current: DEFAULT_PROFILE, profiles });
         setRules(defaults);
     };
+    const resetToDefaults = () => {
+        if (!confirmDiscard()) return;
+        commit({ ...store, current: DEFAULT_PROFILE });
+        setRules(defaults);
+        setMessage(null);
+    };
     const download = () => {
         const api = wasm();
         if (!api) return;
@@ -150,10 +160,10 @@ export default function RuleProfiles({
 
     const ready = wasm() !== null;
     return (
-        <div className="mt-2 px-4 py-3 border border-zinc-200 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-900 flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2 flex-wrap">
                 <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300" htmlFor="imf-rule-profile">
-                    Profile
+                    Rules
                 </label>
                 <select
                     id="imf-rule-profile"
@@ -161,60 +171,77 @@ export default function RuleProfiles({
                     onChange={(e) => select(e.target.value)}
                     className="px-2 py-1 text-xs rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
                 >
-                    <option value={DEFAULT_PROFILE}>{DEFAULT_PROFILE} (built-in)</option>
+                    <option value={DEFAULT_PROFILE}>Strict (default)</option>
                     {names.map((n) => (
                         <option key={n} value={n}>
                             {n}
                         </option>
                     ))}
                 </select>
-                {dirty && (
-                    <span className="px-1.5 rounded-md text-[10px] font-medium leading-[18px] bg-yellow-500/10 text-yellow-600 border border-yellow-500/20">
-                        unsaved changes
+                {changed && (
+                    <span className="px-1.5 rounded-md text-[10px] font-medium leading-[18px] bg-yellow-500/10 text-yellow-700 dark:text-yellow-500 border border-yellow-500/20">
+                        {dirty ? 'changed, not saved' : 'differs from default'}
                     </span>
                 )}
-                <span className="flex-1" />
-                {!isDefault && (
-                    <button type="button" className={button} onClick={save} disabled={!dirty}>
-                        Save
+                {changed && (
+                    <button type="button" className={button} onClick={resetToDefaults}>
+                        Reset to defaults
                     </button>
                 )}
-                <button type="button" className={button} onClick={saveAs}>
-                    Save as…
-                </button>
-                <button type="button" className={button} onClick={rename} disabled={isDefault}>
-                    Rename
-                </button>
-                <button type="button" className={button} onClick={remove} disabled={isDefault}>
-                    Delete
+                <button
+                    type="button"
+                    onClick={onToggleCustomize}
+                    aria-expanded={customizing}
+                    className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-amber-600 underline underline-offset-2 cursor-pointer bg-transparent border-0 p-0"
+                >
+                    {customizing ? 'Hide rule settings' : 'Customize rules'}
                 </button>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
-                <button type="button" className={button} onClick={download} disabled={!ready}>
-                    Download profile
-                </button>
-                <button type="button" className={button} onClick={() => fileRef.current?.click()} disabled={!ready}>
-                    Import profile
-                </button>
-                <input
-                    ref={fileRef}
-                    type="file"
-                    accept=".json,application/json"
-                    className="hidden"
-                    onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        e.target.value = '';
-                        if (f) void importFile(f);
-                    }}
-                />
-                <code className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 break-all">
-                    imferno validate ./my-package --rules-config {fileName}
-                </code>
-            </div>
-            {!persistent && (
-                <p className="m-0 text-[11px] text-zinc-400 dark:text-zinc-500">
-                    This browser does not let the page store data: profiles are kept for this session only.
-                </p>
+            {customizing && (
+                <div className="px-4 py-3 border border-zinc-200 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-900 flex flex-col gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[11px] text-zinc-500 dark:text-zinc-400">Profile:</span>
+                        {!isDefault && (
+                            <button type="button" className={button} onClick={save} disabled={!dirty}>
+                                Save
+                            </button>
+                        )}
+                        <button type="button" className={button} onClick={saveAs}>
+                            Save as…
+                        </button>
+                        <button type="button" className={button} onClick={rename} disabled={isDefault}>
+                            Rename
+                        </button>
+                        <button type="button" className={button} onClick={remove} disabled={isDefault}>
+                            Delete
+                        </button>
+                        <button type="button" className={button} onClick={download} disabled={!ready}>
+                            Download
+                        </button>
+                        <button type="button" className={button} onClick={() => fileRef.current?.click()} disabled={!ready}>
+                            Import
+                        </button>
+                        <input
+                            ref={fileRef}
+                            type="file"
+                            accept=".json,application/json"
+                            className="hidden"
+                            onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                e.target.value = '';
+                                if (f) void importFile(f);
+                            }}
+                        />
+                    </div>
+                    <code className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 break-all">
+                        imferno validate ./my-package --rules-config {fileName}
+                    </code>
+                    {!persistent && (
+                        <p className="m-0 text-[11px] text-zinc-400 dark:text-zinc-500">
+                            This browser does not let the page store data: profiles are kept for this session only.
+                        </p>
+                    )}
+                </div>
             )}
             {message && (
                 <p className={`m-0 text-[11px] whitespace-pre-wrap ${message.error ? 'text-red-600' : 'text-zinc-500 dark:text-zinc-400'}`}>

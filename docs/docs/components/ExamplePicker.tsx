@@ -124,7 +124,7 @@ export default function ExamplePicker({
     return (
         <div className="mb-4">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-2">
-                Or try an example, built in your browser
+                Or build a small test package
             </div>
             <div className="flex flex-wrap items-center gap-2">
                 <select
@@ -175,8 +175,8 @@ export default function ExamplePicker({
                 </p>
             )}
             <p className="mt-2 mb-0 text-[11px] text-zinc-400 dark:text-zinc-500">
-                Small test packages (MXF included), written in WebAssembly from a recipe; nothing is downloaded. One fault per rule: a valid
-                package with one change that breaks one rule. Only faults the XML shows are listed, since the playground does not read MXF.
+                Built in your browser from a recipe: valid packages, and packages with one fault each. The download includes
+                MXF files; here only the XML is checked.
             </p>
         </div>
     );

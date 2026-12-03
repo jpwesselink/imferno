@@ -598,7 +598,7 @@ export default function ImfPlayground() {
                             Drop an IMF package folder here
                         </p>
                         <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: 0 }}>
-                            or click to choose its files · or{' '}
+                            or click to choose files or{' '}
                             <button
                                 type="button"
                                 onClick={(e) => {
@@ -616,7 +616,7 @@ export default function ImfPlayground() {
                                     cursor: 'pointer',
                                 }}
                             >
-                                choose a folder
+                                folder
                             </button>
                         </p>
                         <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: '4px 0 0' }}>

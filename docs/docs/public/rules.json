@@ -384,6 +384,100 @@
           "rules": [
             {
               "category": "Security",
+              "code": "ST429-6:2006:4/EncryptedContainerLabelMissing",
+              "defaultSeverity": "error",
+              "description": "A Track File holds encrypted triplets, but its Preface or a partition pack does not list the Encrypted Essence Container label 060e2b34.04010107.0d010301.020b0100 (§4)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:4/FileDescriptorContainerEncrypted",
+              "defaultSeverity": "error",
+              "description": "The File Descriptor of an encrypted Track File names the Encrypted Essence Container label, where it shall keep the label of the plaintext essence (§4)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:5/CryptographicFrameworkLabelMissing",
+              "defaultSeverity": "error",
+              "description": "An encrypted Track File's Preface does not list the Cryptographic Framework label 060e2b34.04010107.0d010401.02010100 among its DM schemes (§5)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:5/CryptographicContextMissing",
+              "defaultSeverity": "error",
+              "description": "A Track File holds encrypted triplets but its header metadata carries no Cryptographic Context (§5)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:6.5/CipherAlgorithmNotListed",
+              "defaultSeverity": "error",
+              "description": "A Cryptographic Context names a cipher algorithm other than 'no cipher' or AES-CBC with a 128-bit key (§6.5 Table 7)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:6.6/MicAlgorithmNotListed",
+              "defaultSeverity": "error",
+              "description": "A Cryptographic Context names a MIC algorithm other than 'no MIC' or HMAC-SHA1 with a 128-bit key (§6.6 Table 8)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:7.3/ContextLinkUnknown",
+              "defaultSeverity": "error",
+              "description": "An encrypted triplet's Cryptographic Context Link names no Cryptographic Context of the Track File (§7.3)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:8.1/TripletContextsDiffer",
+              "defaultSeverity": "error",
+              "description": "The encrypted triplets of one Track File refer to different Cryptographic Contexts; one key, and so one context, shall be used for an essence track (§8.1)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:7.4/PlaintextOffsetBeyondSourceLength",
+              "defaultSeverity": "error",
+              "description": "An encrypted triplet's Plaintext Offset is greater than its Source Length (§7.4)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:7.5/SourceKeyNotEssenceElement",
+              "defaultSeverity": "error",
+              "description": "An encrypted triplet's Source Key is not the key of an essence element of the Generic Container the File Descriptor names (§7.5)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:7.8/TripletOptionalItems",
+              "defaultSeverity": "error",
+              "description": "An encrypted triplet ends before its Track File ID, Sequence Number or MIC item, carries a MIC without the Track File ID and Sequence Number or those without a MIC, or one of them has the wrong length (§7.8)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:7.8/TrackFileIdNotConstant",
+              "defaultSeverity": "error",
+              "description": "The encrypted triplets of one Track File carry different Track File IDs (§7.8)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:7.9/SequenceNumberNotIncrementing",
+              "defaultSeverity": "error",
+              "description": "The Sequence Numbers of successive encrypted triplets of a Track File do not increase by one (§7.9)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:7.9/SequenceNumberFirstNotOne",
+              "defaultSeverity": "warn",
+              "description": "The first encrypted triplet of a Track File does not have Sequence Number 1 (§7.9, should)."
+            }
+          ],
+          "title": "2006"
+        }
+      ],
+      "title": "ST429-6"
+    },
+    {
+      "groups": [
+        {
+          "rules": [
+            {
+              "category": "Security",
               "code": "ST429-8:2007:5.10/SignatureDigestMismatch",
               "defaultSeverity": "error",
               "description": "The digest of the Packing List, without its Signature, differs from the DigestValue of the Signature: the Packing List was changed after it was signed (§5.10)."
@@ -1506,6 +1600,48 @@
               "code": "ST2067-2:2013:6.8/EssenceDescriptorSampleRateMissing",
               "defaultSeverity": "error",
               "description": "An EssenceDescriptor lacks SampleRate: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Sample Rate is a Required File Descriptor item (ST 377-1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.4.1/WaveBlockAlign",
+              "defaultSeverity": "error",
+              "description": "The Block Align of the Wave Audio Essence Descriptor is not Channel Count × floor((Quantization Bits + 7) / 8), as ST 382 §7.2 gives it for uncompressed PCM (§5.3.4.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.4.1/WaveAverageBytesPerSecond",
+              "defaultSeverity": "error",
+              "description": "The Average Bytes Per Second of the Wave Audio Essence Descriptor is not the data rate of its uncompressed PCM audio, Audio Sampling Rate × Block Align (§5.3.4.1, ST 382 §7.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2013:5.3.3/WaveClipLengthNotEightBytes",
+              "defaultSeverity": "error",
+              "description": "The length field of a clip-wrapped Wave audio element is not 8 bytes, BER long form (87h followed by 7 bytes), as ST 382 §6.5.5 requires (§5.3.3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.3/SoundEssenceCodingNotPcm",
+              "defaultSeverity": "error",
+              "description": "The Sound Essence Coding of the Wave Audio Essence Descriptor names a coding other than uncompressed PCM packed as AES31-2 (§5.3.3, ST 382 §7.2.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.3/SoundEssenceCodingPresent",
+              "defaultSeverity": "warn",
+              "description": "The Wave Audio Essence Descriptor of uncompressed PCM audio carries a Sound Essence Coding item, which ST 382 §7.2.1 says should be absent (§5.3.3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.6.6/MCALabelNotPerTable8",
+              "defaultSeverity": "error",
+              "description": "An MCA label whose UL is an ST 2067-8 label has a UL that ST 2067-8 does not list, or an MCA Tag Symbol or MCA Tag Name other than ST 2067-8 gives it (§5.3.6.6 Table 8)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.6.6/SoundfieldGroupChannelNotMember",
+              "defaultSeverity": "error",
+              "description": "A channel label references a soundfield group label whose soundfield group does not contain that channel, as ST 2067-8 Table 3 lists them (§5.3.6.6)."
             }
           ],
           "title": "2013"
@@ -2213,6 +2349,72 @@
               "code": "ST2067-2:2016:6.8/EssenceDescriptorSampleRateMissing",
               "defaultSeverity": "error",
               "description": "An EssenceDescriptor lacks SampleRate: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Sample Rate is a Required File Descriptor item (ST 377-1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.4.1/WaveBlockAlign",
+              "defaultSeverity": "error",
+              "description": "The Block Align of the Wave Audio Essence Descriptor is not Channel Count × floor((Quantization Bits + 7) / 8), as ST 382 §7.2 gives it for uncompressed PCM (§5.3.4.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.4.1/WaveAverageBytesPerSecond",
+              "defaultSeverity": "error",
+              "description": "The Average Bytes Per Second of the Wave Audio Essence Descriptor is not the data rate of its uncompressed PCM audio, Audio Sampling Rate × Block Align (§5.3.4.1, ST 382 §7.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2016:5.3.3/WaveClipLengthNotEightBytes",
+              "defaultSeverity": "error",
+              "description": "The length field of a clip-wrapped Wave audio element is not 8 bytes, BER long form (87h followed by 7 bytes), as ST 382 §6.5.5 requires (§5.3.3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.3/SoundEssenceCodingNotPcm",
+              "defaultSeverity": "error",
+              "description": "The Sound Essence Coding of the Wave Audio Essence Descriptor names a coding other than uncompressed PCM packed as AES31-2 (§5.3.3, ST 382 §7.2.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.3/SoundEssenceCodingPresent",
+              "defaultSeverity": "warn",
+              "description": "The Wave Audio Essence Descriptor of uncompressed PCM audio carries a Sound Essence Coding item, which ST 382 §7.2.1 says should be absent (§5.3.3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.6.6/MCALabelNotPerTable8",
+              "defaultSeverity": "error",
+              "description": "An MCA label whose UL is an ST 2067-8 label has a UL that ST 2067-8 does not list, or an MCA Tag Symbol or MCA Tag Name other than ST 2067-8 gives it (§5.3.6.6 Table 8)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.6.6/SoundfieldGroupChannelNotMember",
+              "defaultSeverity": "error",
+              "description": "A channel label references a soundfield group label whose soundfield group does not contain that channel, as ST 2067-8 Table 3 lists them (§5.3.6.6)."
+            },
+            {
+              "category": "Security",
+              "code": "ST2067-2:2016:5.2.4/FrameIntegrityCipherKey",
+              "defaultSeverity": "error",
+              "description": "The MIC of a frame of an Image Track File that uses ST 429-6 for frame integrity does not verify with the fixed Cipher Key 0xcdea9b5a9bf00a0d564dd5ff0c19757d: another key was used, or the frame is damaged (2016, 2020 §5.2.4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:5.4.2/TimedTextImscProhibitedParameter",
+              "defaultSeverity": "error",
+              "description": "The timed text document uses a parameter the IMSC profiles prohibit: ttp:clockMode, ttp:dropMode, ttp:markerMode, ttp:pixelAspectRatio, ttp:subFrameRate or a ttp:timeBase other than media (2016, 2020 §5.4.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:5.4.2/TimedTextImscParameterMissing",
+              "defaultSeverity": "error",
+              "description": "The timed text document uses frames, ticks or pixel lengths without ttp:frameRate, ttp:tickRate or tts:extent on its tt element, as IMSC requires (2016, 2020 §5.4.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:5.4.2/TimedTextImscImageProfileText",
+              "defaultSeverity": "error",
+              "description": "The Timed Text Descriptor names an IMSC Image Profile, but the document holds p, span or br elements, which that profile prohibits (2016, 2020 §5.4.2)."
             }
           ],
           "title": "2016"
@@ -2920,6 +3122,72 @@
               "code": "ST2067-2:2020:6.8/EssenceDescriptorSampleRateMissing",
               "defaultSeverity": "error",
               "description": "An EssenceDescriptor lacks SampleRate: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Sample Rate is a Required File Descriptor item (ST 377-1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.4.1/WaveBlockAlign",
+              "defaultSeverity": "error",
+              "description": "The Block Align of the Wave Audio Essence Descriptor is not Channel Count × floor((Quantization Bits + 7) / 8), as ST 382 §7.2 gives it for uncompressed PCM (§5.3.4.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.4.1/WaveAverageBytesPerSecond",
+              "defaultSeverity": "error",
+              "description": "The Average Bytes Per Second of the Wave Audio Essence Descriptor is not the data rate of its uncompressed PCM audio, Audio Sampling Rate × Block Align (§5.3.4.1, ST 382 §7.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2020:5.3.3/WaveClipLengthNotEightBytes",
+              "defaultSeverity": "error",
+              "description": "The length field of a clip-wrapped Wave audio element is not 8 bytes, BER long form (87h followed by 7 bytes), as ST 382 §6.5.5 requires (§5.3.3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.3/SoundEssenceCodingNotPcm",
+              "defaultSeverity": "error",
+              "description": "The Sound Essence Coding of the Wave Audio Essence Descriptor names a coding other than uncompressed PCM packed as AES31-2 (§5.3.3, ST 382 §7.2.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.3/SoundEssenceCodingPresent",
+              "defaultSeverity": "warn",
+              "description": "The Wave Audio Essence Descriptor of uncompressed PCM audio carries a Sound Essence Coding item, which ST 382 §7.2.1 says should be absent (§5.3.3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.6.6/MCALabelNotPerTable8",
+              "defaultSeverity": "error",
+              "description": "An MCA label whose UL is an ST 2067-8 label has a UL that ST 2067-8 does not list, or an MCA Tag Symbol or MCA Tag Name other than ST 2067-8 gives it (§5.3.6.6 Table 8)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember",
+              "defaultSeverity": "error",
+              "description": "A channel label references a soundfield group label whose soundfield group does not contain that channel, as ST 2067-8 Table 3 lists them (§5.3.6.6)."
+            },
+            {
+              "category": "Security",
+              "code": "ST2067-2:2020:5.2.4/FrameIntegrityCipherKey",
+              "defaultSeverity": "error",
+              "description": "The MIC of a frame of an Image Track File that uses ST 429-6 for frame integrity does not verify with the fixed Cipher Key 0xcdea9b5a9bf00a0d564dd5ff0c19757d: another key was used, or the frame is damaged (2016, 2020 §5.2.4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:5.4.2/TimedTextImscProhibitedParameter",
+              "defaultSeverity": "error",
+              "description": "The timed text document uses a parameter the IMSC profiles prohibit: ttp:clockMode, ttp:dropMode, ttp:markerMode, ttp:pixelAspectRatio, ttp:subFrameRate or a ttp:timeBase other than media (2016, 2020 §5.4.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:5.4.2/TimedTextImscParameterMissing",
+              "defaultSeverity": "error",
+              "description": "The timed text document uses frames, ticks or pixel lengths without ttp:frameRate, ttp:tickRate or tts:extent on its tt element, as IMSC requires (2016, 2020 §5.4.2)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText",
+              "defaultSeverity": "error",
+              "description": "The Timed Text Descriptor names an IMSC Image Profile, but the document holds p, span or br elements, which that profile prohibits (2016, 2020 §5.4.2)."
             }
           ],
           "title": "2020"

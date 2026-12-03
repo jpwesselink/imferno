@@ -34,6 +34,22 @@ export declare const codes: {
     readonly SoundfieldGroupUnreferenced: "ST377-4/SoundfieldGroupUnreferenced";
     readonly RFC5646SpokenLanguageSyntax: "ST377-4/RFC5646SpokenLanguageSyntax";
   };
+  readonly ST429_6: {
+    readonly EncryptedContainerLabelMissing: "ST429-6/EncryptedContainerLabelMissing";
+    readonly FileDescriptorContainerEncrypted: "ST429-6/FileDescriptorContainerEncrypted";
+    readonly CryptographicFrameworkLabelMissing: "ST429-6/CryptographicFrameworkLabelMissing";
+    readonly CryptographicContextMissing: "ST429-6/CryptographicContextMissing";
+    readonly CipherAlgorithmNotListed: "ST429-6/CipherAlgorithmNotListed";
+    readonly MicAlgorithmNotListed: "ST429-6/MicAlgorithmNotListed";
+    readonly ContextLinkUnknown: "ST429-6/ContextLinkUnknown";
+    readonly TripletContextsDiffer: "ST429-6/TripletContextsDiffer";
+    readonly PlaintextOffsetBeyondSourceLength: "ST429-6/PlaintextOffsetBeyondSourceLength";
+    readonly SourceKeyNotEssenceElement: "ST429-6/SourceKeyNotEssenceElement";
+    readonly TripletOptionalItems: "ST429-6/TripletOptionalItems";
+    readonly TrackFileIdNotConstant: "ST429-6/TrackFileIdNotConstant";
+    readonly SequenceNumberNotIncrementing: "ST429-6/SequenceNumberNotIncrementing";
+    readonly SequenceNumberFirstNotOne: "ST429-6/SequenceNumberFirstNotOne";
+  };
   readonly ST429_8: {
     readonly SignatureDigestMismatch: "ST429-8/SignatureDigestMismatch";
     readonly SignatureValueInvalid: "ST429-8/SignatureValueInvalid";
@@ -228,6 +244,17 @@ export declare const codes: {
     readonly FrameIntegrityMicMissing: "ST2067-2/FrameIntegrityMicMissing";
     readonly FrameIntegrityPlaintextOffset: "ST2067-2/FrameIntegrityPlaintextOffset";
     readonly EssenceDescriptorSampleRateMissing: "ST2067-2/EssenceDescriptorSampleRateMissing";
+    readonly WaveBlockAlign: "ST2067-2/WaveBlockAlign";
+    readonly WaveAverageBytesPerSecond: "ST2067-2/WaveAverageBytesPerSecond";
+    readonly WaveClipLengthNotEightBytes: "ST2067-2/WaveClipLengthNotEightBytes";
+    readonly SoundEssenceCodingNotPcm: "ST2067-2/SoundEssenceCodingNotPcm";
+    readonly SoundEssenceCodingPresent: "ST2067-2/SoundEssenceCodingPresent";
+    readonly MCALabelNotPerTable8: "ST2067-2/MCALabelNotPerTable8";
+    readonly SoundfieldGroupChannelNotMember: "ST2067-2/SoundfieldGroupChannelNotMember";
+    readonly FrameIntegrityCipherKey: "ST2067-2/FrameIntegrityCipherKey";
+    readonly TimedTextImscProhibitedParameter: "ST2067-2/TimedTextImscProhibitedParameter";
+    readonly TimedTextImscParameterMissing: "ST2067-2/TimedTextImscParameterMissing";
+    readonly TimedTextImscImageProfileText: "ST2067-2/TimedTextImscImageProfileText";
   };
   readonly ST2067_3: {
     readonly SignatureDigestMismatch: "ST2067-3/SignatureDigestMismatch";

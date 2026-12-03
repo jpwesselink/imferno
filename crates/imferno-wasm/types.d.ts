@@ -60,6 +60,7 @@ export type IssueSource = "XsdLayer" | "ProseRule" | "EngineInternal";
 export type Spec =
   | "ST377-1"
   | "ST377-4"
+  | "ST429-6"
   | "ST429-8"
   | "ST429-9"
   | "ST430-2"

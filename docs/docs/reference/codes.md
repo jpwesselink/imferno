@@ -68,6 +68,25 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST377-4/SoundfieldGroupUnreferenced` | A SoundfieldGroupLabelSubDescriptor shall be referenced by one or more AudioChannelLabelSubDescriptors (2012 §5.1.2, 2021 §5.1.2.1). | Audio | 5.1.2✓ error | 5.1.2.1✓ error |
 | `ST377-4/RFC5646SpokenLanguageSyntax` | The RFC 5646 Spoken Language item value shall be a hyphen-separated ISO-8 string conforming to RFC 5646 (2012 §6.3.6); it is an ISO7 string conforming to RFC 5646 (2021 §6.3.6): the value of an MCA label sub-descriptor is not a well-formed RFC 5646 language tag. | Audio | 6.3.6✓ error | 6.3.6✓ warning |
 
+## SMPTE ST 429-6 — MXF Track File Essence Encryption
+
+| Rule | Description | Category | 2006 |
+|------|-------------|----------|------|
+| `ST429-6/EncryptedContainerLabelMissing` | A Track File holds encrypted triplets, but its Preface or a partition pack does not list the Encrypted Essence Container label 060e2b34.04010107.0d010301.020b0100 (§4). | Security | 4✓ error |
+| `ST429-6/FileDescriptorContainerEncrypted` | The File Descriptor of an encrypted Track File names the Encrypted Essence Container label, where it shall keep the label of the plaintext essence (§4). | Security | 4✓ error |
+| `ST429-6/CryptographicFrameworkLabelMissing` | An encrypted Track File's Preface does not list the Cryptographic Framework label 060e2b34.04010107.0d010401.02010100 among its DM schemes (§5). | Security | 5✓ error |
+| `ST429-6/CryptographicContextMissing` | A Track File holds encrypted triplets but its header metadata carries no Cryptographic Context (§5). | Security | 5✓ error |
+| `ST429-6/CipherAlgorithmNotListed` | A Cryptographic Context names a cipher algorithm other than 'no cipher' or AES-CBC with a 128-bit key (§6.5 Table 7). | Security | 6.5✓ error |
+| `ST429-6/MicAlgorithmNotListed` | A Cryptographic Context names a MIC algorithm other than 'no MIC' or HMAC-SHA1 with a 128-bit key (§6.6 Table 8). | Security | 6.6✓ error |
+| `ST429-6/ContextLinkUnknown` | An encrypted triplet's Cryptographic Context Link names no Cryptographic Context of the Track File (§7.3). | Security | 7.3✓ error |
+| `ST429-6/TripletContextsDiffer` | The encrypted triplets of one Track File refer to different Cryptographic Contexts; one key, and so one context, shall be used for an essence track (§8.1). | Security | 8.1✓ error |
+| `ST429-6/PlaintextOffsetBeyondSourceLength` | An encrypted triplet's Plaintext Offset is greater than its Source Length (§7.4). | Security | 7.4✓ error |
+| `ST429-6/SourceKeyNotEssenceElement` | An encrypted triplet's Source Key is not the key of an essence element of the Generic Container the File Descriptor names (§7.5). | Security | 7.5✓ error |
+| `ST429-6/TripletOptionalItems` | An encrypted triplet ends before its Track File ID, Sequence Number or MIC item, carries a MIC without the Track File ID and Sequence Number or those without a MIC, or one of them has the wrong length (§7.8). | Security | 7.8✓ error |
+| `ST429-6/TrackFileIdNotConstant` | The encrypted triplets of one Track File carry different Track File IDs (§7.8). | Security | 7.8✓ error |
+| `ST429-6/SequenceNumberNotIncrementing` | The Sequence Numbers of successive encrypted triplets of a Track File do not increase by one (§7.9). | Security | 7.9✓ error |
+| `ST429-6/SequenceNumberFirstNotOne` | The first encrypted triplet of a Track File does not have Sequence Number 1 (§7.9, should). | Security | 7.9✓ warning |
+
 ## SMPTE ST 429-8 — Packing List
 
 | Rule | Description | Category | 2007 |
@@ -277,6 +296,17 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-2/FrameIntegrityMicMissing` | When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the MIC item shall be present (2016, 2020 §5.2.4): an encrypted triplet ends before its MIC item, or the MIC is empty. | Security | —✓ | 5.2.4✓ error | 5.2.4✓ error |
 | `ST2067-2/FrameIntegrityPlaintextOffset` | When an Image Track File conforms to ST 429-6 to enable frame integrity checks, Plaintext Offset shall be equal to Source Length (2016, 2020 §5.2.4): the whole frame is left in plaintext. | Security | —✓ | 5.2.4✓ error | 5.2.4✓ error |
 | `ST2067-2/EssenceDescriptorSampleRateMissing` | An EssenceDescriptor lacks SampleRate: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Sample Rate is a Required File Descriptor item (ST 377-1). | Data | 6.8✓ error | 6.8✓ error | 6.8✓ error |
+| `ST2067-2/WaveBlockAlign` | The Block Align of the Wave Audio Essence Descriptor is not Channel Count × floor((Quantization Bits + 7) / 8), as ST 382 §7.2 gives it for uncompressed PCM (§5.3.4.1). | Audio | 5.3.4.1✓ error | 5.3.4.1✓ error | 5.3.4.1✓ error |
+| `ST2067-2/WaveAverageBytesPerSecond` | The Average Bytes Per Second of the Wave Audio Essence Descriptor is not the data rate of its uncompressed PCM audio, Audio Sampling Rate × Block Align (§5.3.4.1, ST 382 §7.2). | Audio | 5.3.4.1✓ error | 5.3.4.1✓ error | 5.3.4.1✓ error |
+| `ST2067-2/WaveClipLengthNotEightBytes` | The length field of a clip-wrapped Wave audio element is not 8 bytes, BER long form (87h followed by 7 bytes), as ST 382 §6.5.5 requires (§5.3.3). | Container | 5.3.3✓ error | 5.3.3✓ error | 5.3.3✓ error |
+| `ST2067-2/SoundEssenceCodingNotPcm` | The Sound Essence Coding of the Wave Audio Essence Descriptor names a coding other than uncompressed PCM packed as AES31-2 (§5.3.3, ST 382 §7.2.1). | Audio | 5.3.3✓ error | 5.3.3✓ error | 5.3.3✓ error |
+| `ST2067-2/SoundEssenceCodingPresent` | The Wave Audio Essence Descriptor of uncompressed PCM audio carries a Sound Essence Coding item, which ST 382 §7.2.1 says should be absent (§5.3.3). | Audio | 5.3.3✓ warning | 5.3.3✓ warning | 5.3.3✓ warning |
+| `ST2067-2/MCALabelNotPerTable8` | An MCA label whose UL is an ST 2067-8 label has a UL that ST 2067-8 does not list, or an MCA Tag Symbol or MCA Tag Name other than ST 2067-8 gives it (§5.3.6.6 Table 8). | Audio | 5.3.6.6✓ error | 5.3.6.6✓ error | 5.3.6.6✓ error |
+| `ST2067-2/SoundfieldGroupChannelNotMember` | A channel label references a soundfield group label whose soundfield group does not contain that channel, as ST 2067-8 Table 3 lists them (§5.3.6.6). | Audio | 5.3.6.6✓ error | 5.3.6.6✓ error | 5.3.6.6✓ error |
+| `ST2067-2/FrameIntegrityCipherKey` | The MIC of a frame of an Image Track File that uses ST 429-6 for frame integrity does not verify with the fixed Cipher Key 0xcdea9b5a9bf00a0d564dd5ff0c19757d: another key was used, or the frame is damaged (2016, 2020 §5.2.4). | Security | —✓ | 5.2.4✓ error | 5.2.4✓ error |
+| `ST2067-2/TimedTextImscProhibitedParameter` | The timed text document uses a parameter the IMSC profiles prohibit: ttp:clockMode, ttp:dropMode, ttp:markerMode, ttp:pixelAspectRatio, ttp:subFrameRate or a ttp:timeBase other than media (2016, 2020 §5.4.2). | Subtitle | —✓ | 5.4.2✓ error | 5.4.2✓ error |
+| `ST2067-2/TimedTextImscParameterMissing` | The timed text document uses frames, ticks or pixel lengths without ttp:frameRate, ttp:tickRate or tts:extent on its tt element, as IMSC requires (2016, 2020 §5.4.2). | Subtitle | —✓ | 5.4.2✓ error | 5.4.2✓ error |
+| `ST2067-2/TimedTextImscImageProfileText` | The Timed Text Descriptor names an IMSC Image Profile, but the document holds p, span or br elements, which that profile prohibits (2016, 2020 §5.4.2). | Subtitle | —✓ | 5.4.2✓ error | 5.4.2✓ error |
 
 ## SMPTE ST 2067-3 — Composition Playlist
 

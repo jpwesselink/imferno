@@ -435,7 +435,7 @@ fn standard_page(row: &Row) -> String {
         None => String::new(),
     };
     format!(
-        "---\ntitle: {title}\ndescription: What imferno checks of {doc}.\n---\n\n# {title}\n\n{}{rules}",
+        "---\ntitle: {title}\ndescription: What imferno checks of {doc}.\npageType: doc-wide\noutline: false\n---\n\n# {title}\n\n{}{rules}",
         standard_intro(row),
         doc = row.doc,
     )
@@ -475,6 +475,8 @@ pub fn sidebar_json() -> String {
         .map(|r| r.doc)
         .filter(|d| !grouped.contains(d))
         .collect();
+    let generated: std::collections::HashMap<String, String> =
+        requirement_pages(&Scan::default()).into_iter().collect();
     let items: Vec<serde_json::Value> = GROUPS
         .iter()
         .copied()
@@ -487,14 +489,15 @@ pub fn sidebar_json() -> String {
                         .iter()
                         .find(|r| r.doc == *doc)
                         .unwrap_or_else(|| panic!("{doc} has no row"));
-                    serde_json::json!({ "text": page_title(row), "link": page_link(row) })
+                    page_item(page_title(row), page_link(row), &generated)
                 })
                 .collect();
             if group == "Other" {
-                pages.push(serde_json::json!({
-                    "text": OWN_CHECKS_TITLE,
-                    "link": format!("/reference/requirements/{OWN_CHECKS}"),
-                }));
+                pages.push(page_item(
+                    OWN_CHECKS_TITLE.to_string(),
+                    format!("/reference/requirements/{OWN_CHECKS}"),
+                    &generated,
+                ));
             }
             serde_json::json!({
                 "text": group,
@@ -505,6 +508,54 @@ pub fn sidebar_json() -> String {
         })
         .collect();
     serde_json::to_string_pretty(&items).expect("serialise standards-sidebar.json") + "\n"
+}
+
+/// A standard's sidebar item, with its editions as sub-items: the
+/// "## <edition>" sections of the page, or, on a page without a
+/// requirement list, its "### <edition> rules" sections.
+fn page_item(
+    text: String,
+    link: String,
+    pages: &std::collections::HashMap<String, String>,
+) -> serde_json::Value {
+    let stem = link.rsplit('/').next().unwrap_or_default();
+    let is_edition = |t: &str| {
+        let b = t.as_bytes();
+        b.len() >= 4 && b[..4].iter().all(u8::is_ascii_digit)
+    };
+    let mut editions: Vec<(String, String)> = Vec::new();
+    if let Some(page) = pages.get(stem) {
+        for line in page.lines() {
+            if let Some(t) = line.strip_prefix("## ").filter(|t| is_edition(t)) {
+                editions.push((t.to_string(), t.to_lowercase().replace(' ', "-")));
+            }
+        }
+        if editions.is_empty() {
+            for line in page.lines() {
+                if let Some(t) = line
+                    .strip_prefix("### ")
+                    .filter(|t| is_edition(t) && t.ends_with(" rules"))
+                {
+                    let ed = t.trim_end_matches(" rules").to_string();
+                    editions.push((ed, t.to_lowercase().replace(' ', "-")));
+                }
+            }
+        }
+    }
+    if editions.is_empty() {
+        return serde_json::json!({ "text": text, "link": link });
+    }
+    let items: Vec<serde_json::Value> = editions
+        .into_iter()
+        .map(|(ed, anchor)| serde_json::json!({ "text": ed, "link": format!("{link}#{anchor}") }))
+        .collect();
+    serde_json::json!({
+        "text": text,
+        "link": link,
+        "collapsible": true,
+        "collapsed": true,
+        "items": items,
+    })
 }
 
 /// Short name of a standard, where the full title does not fit; empty

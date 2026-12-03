@@ -1,6 +1,8 @@
 ---
 title: W3C IMSC1
 description: What imferno checks of W3C IMSC1.
+pageType: doc-wide
+outline: false
 ---
 
 # W3C IMSC1

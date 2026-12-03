@@ -229,7 +229,10 @@ mod tests {
         let front = page.split("---").nth(1).expect("frontmatter");
         for line in front.lines().filter(|l| !l.trim().is_empty()) {
             let (_, value) = line.split_once(": ").expect("key: value");
-            assert!(!value.contains(": "), "unquoted colon in frontmatter: {line}");
+            assert!(
+                !value.contains(": "),
+                "unquoted colon in frontmatter: {line}"
+            );
         }
     }
 

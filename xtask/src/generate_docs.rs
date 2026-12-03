@@ -117,12 +117,14 @@ fn rules_json() -> serde_json::Value {
 
 const INTRO: &str = r#"---
 title: Rule Codes
-description: Every validation rule imferno checks, per spec and per edition.
+description: Look up a rule code from a finding: its standard, severity and what it reports.
 ---
 
 Every finding names the rule it reports and the edition of the spec that was
-applied, as a code like `ST2067-3:2016:7.2/SegmentDuration`. Use the rule
-ids and codes to [configure rule severity](/guide/config).
+applied, as a code like `ST2067-3:2016:7.2/SegmentDuration`. Find the code
+below; it links to the rule on its standard's page, with what it reports, its
+interpretation and the requirements it checks. Use the rule ids and codes to
+[configure rule severity](/guide/config).
 
 ## Code format
 
@@ -138,79 +140,58 @@ ids and codes to [configure rule severity](/guide/config).
 | `Name` | The rule's name, unique within the spec. |
 
 Each rule has a stable **rule id** `SPEC/Name` (e.g. `ST2067-3/SegmentDuration`)
-that does not change when a clause is corrected; the clause and severity of
-each edition live in the rule's edition table below.
-
-In the tables, each edition column shows the clause and default severity.
-`—` means the edition does not contain the rule. `✓` marks a row checked
-against that edition's text; `†` a clause known or suspected to be wrong.
-Unmarked rows are carried over from earlier catalogues and not yet checked.
+that does not change when a clause is corrected. Below, one row per code: the
+severity is the default of that edition.
 
 "#;
 
-fn severity_short(s: imferno_core::Severity) -> &'static str {
-    match s {
-        imferno_core::Severity::Critical => "critical",
-        imferno_core::Severity::Error => "error",
-        imferno_core::Severity::Warning => "warning",
-        imferno_core::Severity::Info => "info",
-    }
+fn escape(s: &str) -> String {
+    s.replace('|', "\\|")
+        .replace('\n', " ")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('{', "&#123;")
+        .replace('}', "&#125;")
 }
 
-fn escape(s: &str) -> String {
-    s.replace('|', "\\|").replace('\n', " ")
+/// The first sentence of a description: the end of the first `. ` outside
+/// brackets that a capital letter follows.
+fn first_sentence(s: &str) -> &str {
+    let bytes = s.as_bytes();
+    let mut depth = 0i32;
+    for (i, &b) in bytes.iter().enumerate() {
+        match b {
+            b'(' => depth += 1,
+            b')' => depth -= 1,
+            b'.' if depth == 0
+                && bytes.get(i + 1) == Some(&b' ')
+                && bytes.get(i + 2).is_some_and(u8::is_ascii_uppercase) =>
+            {
+                return &s[..=i];
+            }
+            _ => {}
+        }
+    }
+    s
 }
 
 fn spec_table(rules: &[&'static dyn AnyRule]) -> String {
-    let Some(first) = rules.first() else {
-        return String::new();
-    };
-    let editions = first.edition_labels();
-    let single = editions.len() == 1 && editions[0].is_empty();
-    let mut out = String::from("| Rule | Description | Category |");
-    let mut sep = String::from("|------|-------------|----------|");
-    for e in &editions {
-        out.push_str(&format!(" {} |", if single { "Clause" } else { e }));
-        sep.push_str("------|");
-    }
-    out.push('\n');
-    out.push_str(&sep);
-    out.push('\n');
+    let mut out = String::from("| Code | Severity | Reports |\n|------|----------|---------|\n");
     for r in rules {
-        out.push_str(&format!(
-            "| `{}` | {} | {} |",
-            r.id(),
-            escape(r.description()),
-            r.category()
-        ));
         for row in r.edition_rows() {
-            let cell = match &row.clause {
-                None if row.verified => "—✓".to_string(),
-                None => "—".to_string(),
-                Some(c) => {
-                    let clause = if c.is_empty() { "·" } else { c.as_str() };
-                    format!(
-                        "{}{} {}",
-                        clause,
-                        if row.suspect {
-                            "†"
-                        } else if row.verified {
-                            "✓"
-                        } else {
-                            ""
-                        },
-                        severity_short(row.default_severity)
-                    )
-                }
-            };
-            out.push_str(&format!(" {cell} |"));
+            let Some(code) = row.code else { continue };
+            out.push_str(&format!(
+                "| [`{code}`]({}) | {} | {} |\n",
+                crate::standards::rule_link(r.spec(), &code),
+                crate::standards::severity_short(row.default_severity),
+                escape(first_sentence(r.description()))
+            ));
         }
-        out.push('\n');
     }
     out
 }
 
-fn codes_page() -> String {
+pub(crate) fn codes_page() -> String {
     let mut s = String::from(INTRO);
     for (spec, rules) in catalogue::tables() {
         s.push_str(&format!("## {}\n\n", spec.title()));
@@ -218,4 +199,32 @@ fn codes_page() -> String {
         s.push('\n');
     }
     s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every code of the catalogue is on the Rule Codes page once, linked
+    /// to the page of its standard.
+    #[test]
+    fn codes_page_lists_every_code_once() {
+        let page = codes_page();
+        for r in catalogue::all() {
+            for row in r.edition_rows() {
+                let Some(code) = row.code else { continue };
+                let cell = format!(
+                    "| [`{code}`]({}) |",
+                    crate::standards::rule_link(r.spec(), &code)
+                );
+                assert_eq!(page.matches(&cell).count(), 1, "{code}");
+            }
+        }
+    }
+
+    #[test]
+    fn first_sentence_skips_brackets() {
+        assert_eq!(first_sentence("A b (e.g. C d). E f."), "A b (e.g. C d).");
+        assert_eq!(first_sentence("One sentence."), "One sentence.");
+    }
 }

@@ -104,6 +104,8 @@ pub fn negative_only(scan: &Scan) -> Vec<String> {
 pub struct RuleRef {
     pub code: String,
     pub id: String,
+    /// The rule's own spec.
+    pub spec: Spec,
     /// The edition the rule's tests have to name, if any: this edition
     /// for a rule of the requirement's own spec.
     pub edition: Option<&'static str>,
@@ -114,23 +116,28 @@ pub struct RuleRef {
 pub fn rule_refs(r: &Req, spec: Spec, edition: &'static str) -> Vec<RuleRef> {
     r.rules
         .iter()
-        .map(|name| {
-            let rule = requirements::resolve_rule(spec, name).expect("requirement rule exists");
-            let own = rule.spec() == spec;
-            let code = rule
-                .edition_rows()
-                .into_iter()
-                .find(|e| own && e.edition == edition)
-                .and_then(|e| e.code)
-                .unwrap_or_else(|| rule.id().0);
-            RuleRef {
-                code,
-                id: rule.id().0,
-                edition: own.then_some(edition),
-                single: rule.edition_labels().len() <= 1,
-            }
-        })
+        .map(|name| rule_ref(spec, edition, name))
         .collect()
+}
+
+/// A rule a requirement of `spec` names: its code in `edition` when it
+/// is a rule of `spec`, else its id.
+pub fn rule_ref(spec: Spec, edition: &'static str, name: &str) -> RuleRef {
+    let rule = requirements::resolve_rule(spec, name).expect("requirement rule exists");
+    let own = rule.spec() == spec;
+    let code = rule
+        .edition_rows()
+        .into_iter()
+        .find(|e| own && e.edition == edition)
+        .and_then(|e| e.code)
+        .unwrap_or_else(|| rule.id().0);
+    RuleRef {
+        code,
+        id: rule.id().0,
+        spec: rule.spec(),
+        edition: own.then_some(edition),
+        single: rule.edition_labels().len() <= 1,
+    }
 }
 
 /// The tests of a requirement: those that assert one of its rules fires,

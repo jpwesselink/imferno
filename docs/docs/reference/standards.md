@@ -10,7 +10,7 @@ does not, followed by the list of its requirements.
 A requirement is one "shall" or "shall not" sentence in the standard's
 text. **Covered** means imferno checks it; **Not covered** means software
 could check it from the delivered files, but imferno does not yet;
-**not machine-checkable** (n/m\* on the homepage) means it cannot be decided
+**not machine-checkable** (n/m\*) means it cannot be decided
 from the files at all, so it is not counted. Coverage gives, per edition,
 the requirements covered of those that can be checked. A standard marked —
 has no requirement list yet; its page says what is checked. No standard is
@@ -18,7 +18,7 @@ checked completely.
 
 How requirements are counted is under
 [Requirement coverage](#requirement-coverage); the rules themselves, per
-edition and clause, are under [Rule codes](/reference/codes). The
+edition, are on each standard's page, and [Rule codes](/reference/codes) finds a code. The
 traceability matrix behind the numbers can be downloaded as
 <a href="../traceability.json">JSON</a> or
 <a href="../traceability.csv">CSV</a> (see [How to verify](#how-to-verify)).
@@ -58,20 +58,20 @@ traceability matrix behind the numbers can be downloaded as
 
 For ST 2067-2, ST 2067-3, ST 2067-5, ST 2067-9, ST 2067-20, ST 2067-21, ST 429-8, ST 429-9, ST 2067-201, ST 2067-202, ST 2067-203, ST 2067-204, ST 2067-50 and ST 2065-5 every requirement of every
 edition is listed, so the Coverage column gives a number per edition: the
-"shall" requirements checked (by a rule, or by the XML schema imferno
+"shall" requirements covered (by a rule, or by the XML schema imferno
 validates against) of all the checkable ones, and how many cannot be checked
 by software at all (not machine-checkable). The homepage shows the same
 numbers per edition.
 
 Each requirement has one of these statuses:
 
-- **Covered** (checked): a rule reports it when it is not met, or the XML
-  schema imferno validates against enforces it.
-- **Not covered** (not checked yet): software could check it from the delivered files (if
+- **Covered**: a rule reports it when it is not met. **Covered (schema)**:
+  the XML schema imferno validates against enforces it.
+- **Not covered**: software could check it from the delivered files (if
   need be by decoding the essence or verifying a signature), but imferno
-  does not yet, or only in part. A requirement checked only in part counts
+  does not yet, or only in part. A requirement covered only in part counts
   here.
-- **Not machine-checkable**: no validator can check it from the delivered
+- **Not machine-checkable (n/m\*)**: no validator can check it from the delivered
   files: what free text means, intent or the intended audience, or keys
   that are not delivered with the package. A requirement whose
   checkable part is checked and whose rest is of this kind counts here.
@@ -80,13 +80,13 @@ Each requirement has one of these statuses:
   the files to check. They are not listed on the requirement pages and not
   counted.
 
-*Checkable* requirements are the checked and the not checked ones. A
+*Checkable* requirements are the covered and the not covered ones. A
 requirement that only says something conforms to other clauses ("an Image
-Track File conforms to 5.1 and 5.2") is checked only when every requirement
+Track File conforms to 5.1 and 5.2") is covered only when every requirement
 of those clauses is; its status is worked out from theirs, and it still
 counts once. In the same way, a requirement that makes another standard
 apply ("the normative provisions of SMPTE ST 2067-20 shall apply", "all
-provisions of SMPTE ST 2067-2 shall apply") is checked only when every
+provisions of SMPTE ST 2067-2 shall apply") is covered only when every
 requirement of that standard's edition is, leaving out the clauses the
 edition replaces; it counts once, and the requirements it brings in are
 counted under their own standard. The Status column shows their score next
@@ -112,10 +112,10 @@ How requirements are counted:
   sentence refers to counts once, with that sentence.
 - "Shall conform to" another standard counts once.
 - "Should" and "should not" are counted separately.
-- A requirement that is checked only in part counts as not checked (or not
+- A requirement that is covered only in part counts as not covered (or not
   machine-checkable, as above).
 
-| Standard | Edition | Shall | Checked | By schema | Not checked | Not machine-checkable | Checked of checkable | Should: checked of checkable |
+| Standard | Edition | Shall | Covered | Covered (schema) | Not covered | Not machine-checkable (n/m\*) | Covered of checkable | Should: covered of checkable |
 |---|---|---|---|---|---|---|---|---|
 | [ST 2067-2](/reference/requirements/st2067-2) | 2013 | 105 | 64 | 1 | 30 | 10 | 65 of 95 | 1 of 2 |
 | [ST 2067-2](/reference/requirements/st2067-2) | 2016 | 133 | 87 | 2 | 34 | 10 | 89 of 123 | 4 of 5 |

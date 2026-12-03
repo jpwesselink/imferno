@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 942,
-    "checkedRequirementsEditionExplicit": 340,
-    "checkedRequirementsWithTests": 797,
-    "rules": 635,
+    "checkedRequirements": 946,
+    "checkedRequirementsEditionExplicit": 347,
+    "checkedRequirementsWithTests": 813,
+    "rules": 643,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 576,
-    "rulesWithoutTests": 59,
-    "testFunctions": 1593
+    "rulesWithTests": 588,
+    "rulesWithoutTests": 55,
+    "testFunctions": 1616
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -455,7 +455,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:sound_descriptor_that_is_not_wave_pcm_is_reported",
-        "crates/imferno-core/src/validation/mod.rs:audio_flags_zero_channel_count"
+        "crates/imferno-core/src/validation/mod.rs:audio_flags_missing_channel_count"
       ]
     },
     {
@@ -485,8 +485,9 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Channel Assignment is present and is the Table 5 label",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_channel_assignment",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_non_mca_channel_assignment_ul"
       ]
     },
@@ -614,7 +615,7 @@
       "clause": "5.3.6.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST2067-2:2013:5.3.6.5/SoundfieldGroupLinkIDMissing"
@@ -623,8 +624,10 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Table 7: channel labels carry a SoundfieldGroupLinkID",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_channel_label_without_soundfield_group_link"
+      ]
     },
     {
       "clause": "5.3.6.5",
@@ -1228,8 +1231,10 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Audio quantization and sampling rate are the same throughout the Composition",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
+      ]
     },
     {
       "clause": "6.3.1",
@@ -1289,17 +1294,23 @@
       ],
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": false,
       "n": 4,
       "openClauses": [
         "5.1.2"
       ],
-      "reason": "whether each Resource references a Track File of that kind is not checked",
-      "rules": [],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
+      "rules": [
+        "ST2067-2:2013:6.3.1/MainImageResourceNotImageTrackFile"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Monoscopic MainImageSequence Resources reference Image Track Files of 5.2",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_main_image_resource_on_an_audio_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.3.1",
@@ -1380,6 +1391,7 @@
       ],
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": false,
       "n": 4,
       "openClauses": [
         "5.1.2",
@@ -1389,13 +1401,18 @@
         "5.3.6.5",
         "5.3.6.6"
       ],
-      "reason": "whether each Resource references a Track File of that kind is not checked",
-      "rules": [],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
+      "rules": [
+        "ST2067-2:2013:6.3.2/AudioResourceNotAudioTrackFile"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "MainAudioSequence Resources reference Audio Track Files of 5.3",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_main_audio_resource_on_an_image_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.3.2",
@@ -1485,6 +1502,7 @@
       ],
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": false,
       "n": 5,
       "openClauses": [
         "5.1.2",
@@ -1494,20 +1512,25 @@
         "5.4.5",
         "5.4.6"
       ],
-      "reason": "whether each Resource references a Track File of that kind is not checked",
-      "rules": [],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
+      "rules": [
+        "ST2067-2:2013:6.3.3/TimedTextResourceNotTimedTextTrackFile"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Timed text Resources reference Track Files of 5.4",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_on_an_image_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
       "n": 6,
-      "reason": "needs the TTML timing model of the document (begin, end and dur across the element tree), which imferno does not evaluate",
+      "reason": "the native start point of a Resource is written in no file (ST 2067-3 §6.11.5 leaves it to the defining specification, and this sentence is that definition for timed text), so there is nothing in the files to compare it with",
       "rules": [],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -1519,14 +1542,20 @@
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": false,
       "n": 7,
-      "reason": "needs the TTML timing model of the document (begin, end and dur across the element tree), which imferno does not evaluate",
-      "rules": [],
+      "reason": "the IntrinsicDuration is checked against the times the document fixes (begin, end and dur in parallel time containers); an element whose end is implicit or indefinite counts from its begin only, and a document with a seq time container or a time base other than media is not evaluated",
+      "rules": [
+        "ST2067-2:2013:6.3.3/TimedTextResourceDurationShort"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "A timed text Resource's native duration covers every active element",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported"
+      ]
     },
     {
       "clause": "6.3.4",
@@ -1681,6 +1710,7 @@
       "rules": [
         "ST2067-2:2013:6.8/EssenceDescriptorList",
         "ST2067-2:2013:6.8/EssenceDescriptorContainerFormatMissing",
+        "ST2067-2:2013:6.8/EssenceDescriptorSampleRateMissing",
         "ST2067-2:2013:6.8/EssenceDescriptorDiffersFromTrackFile"
       ],
       "spec": "ST 2067-2",
@@ -1689,6 +1719,8 @@
       "summary": "The whole File Descriptor of each referenced Track File is mapped to one EssenceDescriptor",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_without_sample_rate_is_reported",
         "crates/imferno-core/src/validation/mod.rs:core_2013_requires_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_2016_requires_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_2020_requires_essence_descriptor_list"
@@ -1707,8 +1739,10 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "The listed audio, label, ancillary and timed text descriptors are among those mapped",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.9",
@@ -2108,7 +2142,7 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
       "n": 1,
-      "reason": "whether a timed text document is empty for the time of a Segment needs the TTML timing model of the document",
+      "reason": "whether a timed text document conveys nothing over the playable region of each Resource needs the active intervals of its elements; imferno's reading of the TTML timing model gives only the time after which no element is active",
       "rules": [],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -2751,27 +2785,37 @@
       "clause": "5.2.4",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "set in each encrypted triplet of the essence, which is not read",
-      "rules": [],
+      "rules": [
+        "ST2067-2:2016:5.2.4/FrameIntegrityMicMissing"
+      ],
       "spec": "ST 2067-2",
-      "status": "Not checked",
+      "status": "Checked",
       "strength": "shall",
       "summary": "With ST 429-6 frame integrity: the MIC item is present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/image.rs:frame_integrity_triplets_are_checked_from_2016"
+      ]
     },
     {
       "clause": "5.2.4",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "set in each encrypted triplet of the essence, which is not read",
-      "rules": [],
+      "rules": [
+        "ST2067-2:2016:5.2.4/FrameIntegrityPlaintextOffset"
+      ],
       "spec": "ST 2067-2",
-      "status": "Not checked",
+      "status": "Checked",
       "strength": "shall",
       "summary": "With ST 429-6 frame integrity: Plaintext Offset equals Source Length",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/image.rs:frame_integrity_triplets_are_checked_from_2016"
+      ]
     },
     {
       "clause": "5.2.4",
@@ -2931,7 +2975,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:sound_descriptor_that_is_not_wave_pcm_is_reported",
-        "crates/imferno-core/src/validation/mod.rs:audio_flags_zero_channel_count"
+        "crates/imferno-core/src/validation/mod.rs:audio_flags_missing_channel_count"
       ]
     },
     {
@@ -2961,8 +3005,9 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Channel Assignment is present and is the Table 5 label",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_channel_assignment",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_non_mca_channel_assignment_ul"
       ]
     },
@@ -3089,7 +3134,7 @@
       "clause": "5.3.6.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST2067-2:2016:5.3.6.5/SoundfieldGroupLinkIDMissing"
@@ -3098,8 +3143,10 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Table 7: channel labels carry a SoundfieldGroupLinkID",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_channel_label_without_soundfield_group_link"
+      ]
     },
     {
       "clause": "5.3.6.5",
@@ -3726,7 +3773,8 @@
       "summary": "Audio quantization and sampling rate are the same throughout the Composition",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_sample_rate_change_within_composition"
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_sample_rate_change_within_composition",
+        "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
       ]
     },
     {
@@ -3787,18 +3835,24 @@
       ],
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 4,
       "openClauses": [
         "5.1.2",
         "5.2.4"
       ],
-      "reason": "whether each Resource references a Track File of that kind is not checked",
-      "rules": [],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
+      "rules": [
+        "ST2067-2:2016:6.3.1/MainImageResourceNotImageTrackFile"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Monoscopic MainImageSequence Resources reference Image Track Files of 5.2",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_main_image_resource_on_an_audio_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.3.1",
@@ -3879,6 +3933,7 @@
       ],
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 4,
       "openClauses": [
         "5.1.2",
@@ -3888,13 +3943,18 @@
         "5.3.6.5",
         "5.3.6.6"
       ],
-      "reason": "whether each Resource references a Track File of that kind is not checked",
-      "rules": [],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
+      "rules": [
+        "ST2067-2:2016:6.3.2/AudioResourceNotAudioTrackFile"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "MainAudioSequence Resources reference Audio Track Files of 5.3",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_main_audio_resource_on_an_image_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.3.2",
@@ -3984,6 +4044,7 @@
       ],
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 5,
       "openClauses": [
         "5.1.2",
@@ -3993,20 +4054,25 @@
         "5.4.5",
         "5.4.6"
       ],
-      "reason": "whether each Resource references a Track File of that kind is not checked",
-      "rules": [],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
+      "rules": [
+        "ST2067-2:2016:6.3.3/TimedTextResourceNotTimedTextTrackFile"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Timed text Resources reference Track Files of 5.4",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_on_an_image_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
       "n": 6,
-      "reason": "needs the TTML timing model of the document (begin, end and dur across the element tree), which imferno does not evaluate",
+      "reason": "the native start point of a Resource is written in no file (ST 2067-3 §6.11.5 leaves it to the defining specification, and this sentence is that definition for timed text), so there is nothing in the files to compare it with",
       "rules": [],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -4018,14 +4084,20 @@
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 7,
-      "reason": "needs the TTML timing model of the document (begin, end and dur across the element tree), which imferno does not evaluate",
-      "rules": [],
+      "reason": "the IntrinsicDuration is checked against the times the document fixes (begin, end and dur in parallel time containers); an element whose end is implicit or indefinite counts from its begin only, and a document with a seq time container or a time base other than media is not evaluated",
+      "rules": [
+        "ST2067-2:2016:6.3.3/TimedTextResourceDurationShort"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "A timed text Resource's native duration covers every active element",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported"
+      ]
     },
     {
       "clause": "6.3.4",
@@ -4299,6 +4371,7 @@
       "rules": [
         "ST2067-2:2016:6.8/EssenceDescriptorList",
         "ST2067-2:2016:6.8/EssenceDescriptorContainerFormatMissing",
+        "ST2067-2:2016:6.8/EssenceDescriptorSampleRateMissing",
         "ST2067-2:2016:6.8/EssenceDescriptorDiffersFromTrackFile"
       ],
       "spec": "ST 2067-2",
@@ -4307,6 +4380,8 @@
       "summary": "The whole File Descriptor of each referenced Track File is mapped to one EssenceDescriptor",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_without_sample_rate_is_reported",
         "crates/imferno-core/src/validation/mod.rs:core_2013_requires_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_2016_requires_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_2020_requires_essence_descriptor_list"
@@ -4325,8 +4400,10 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "The listed audio, label, ancillary and timed text descriptors are among those mapped",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.9",
@@ -4804,7 +4881,7 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
       "n": 1,
-      "reason": "whether a timed text document is empty for the time of a Segment needs the TTML timing model of the document",
+      "reason": "whether a timed text document conveys nothing over the playable region of each Resource needs the active intervals of its elements; imferno's reading of the TTML timing model gives only the time after which no element is active",
       "rules": [],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -5739,27 +5816,37 @@
       "clause": "5.2.4",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 3,
-      "reason": "set in each encrypted triplet of the essence, which is not read",
-      "rules": [],
+      "rules": [
+        "ST2067-2:2020:5.2.4/FrameIntegrityMicMissing"
+      ],
       "spec": "ST 2067-2",
-      "status": "Not checked",
+      "status": "Checked",
       "strength": "shall",
       "summary": "With ST 429-6 frame integrity: the MIC item is present",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/image.rs:frame_integrity_triplets_are_checked_from_2016"
+      ]
     },
     {
       "clause": "5.2.4",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 4,
-      "reason": "set in each encrypted triplet of the essence, which is not read",
-      "rules": [],
+      "rules": [
+        "ST2067-2:2020:5.2.4/FrameIntegrityPlaintextOffset"
+      ],
       "spec": "ST 2067-2",
-      "status": "Not checked",
+      "status": "Checked",
       "strength": "shall",
       "summary": "With ST 429-6 frame integrity: Plaintext Offset equals Source Length",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/image.rs:frame_integrity_triplets_are_checked_from_2016"
+      ]
     },
     {
       "clause": "5.2.4",
@@ -5819,7 +5906,7 @@
       "clause": "5.3.2.1",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "reason": "the samples are not read; a descriptor with no channels is reported",
       "rules": [
@@ -5829,8 +5916,10 @@
       "status": "Not checked",
       "strength": "shall",
       "summary": "Audio essence is a regularly sampled waveform",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/validation/mod.rs:audio_flags_zero_channel_count"
+      ]
     },
     {
       "clause": "5.3.2.2",
@@ -5919,7 +6008,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:sound_descriptor_that_is_not_wave_pcm_is_reported",
-        "crates/imferno-core/src/validation/mod.rs:audio_flags_zero_channel_count"
+        "crates/imferno-core/src/validation/mod.rs:audio_flags_missing_channel_count"
       ]
     },
     {
@@ -5967,8 +6056,9 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Channel Assignment is present and is the Table 5 label",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_channel_assignment",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_non_mca_channel_assignment_ul"
       ]
     },
@@ -6096,7 +6186,7 @@
       "clause": "5.3.6.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST2067-2:2020:5.3.6.5/SoundfieldGroupLinkIDMissing"
@@ -6105,8 +6195,10 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Table 7: channel labels carry a SoundfieldGroupLinkID",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_channel_label_without_soundfield_group_link"
+      ]
     },
     {
       "clause": "5.3.6.5",
@@ -6741,8 +6833,10 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "Audio quantization and sampling rate are the same throughout the Composition",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
+      ]
     },
     {
       "clause": "6.3.1",
@@ -6802,18 +6896,24 @@
       ],
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 4,
       "openClauses": [
         "5.1.2",
         "5.2.4"
       ],
-      "reason": "whether each Resource references a Track File of that kind is not checked",
-      "rules": [],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
+      "rules": [
+        "ST2067-2:2020:6.3.1/MainImageResourceNotImageTrackFile"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Monoscopic MainImageSequence Resources reference Image Track Files of 5.2",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_main_image_resource_on_an_audio_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.3.1",
@@ -6892,6 +6992,7 @@
       ],
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 4,
       "openClauses": [
         "5.1.2",
@@ -6901,13 +7002,18 @@
         "5.3.6.5",
         "5.3.6.6"
       ],
-      "reason": "whether each Resource references a Track File of that kind is not checked",
-      "rules": [],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
+      "rules": [
+        "ST2067-2:2020:6.3.2/AudioResourceNotAudioTrackFile"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "MainAudioSequence Resources reference Audio Track Files of 5.3",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_main_audio_resource_on_an_image_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.3.2",
@@ -6984,6 +7090,7 @@
       ],
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 4,
       "openClauses": [
         "5.1.2",
@@ -6993,20 +7100,25 @@
         "5.4.5",
         "5.4.6"
       ],
-      "reason": "whether each Resource references a Track File of that kind is not checked",
-      "rules": [],
+      "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
+      "rules": [
+        "ST2067-2:2020:6.3.3/TimedTextResourceNotTimedTextTrackFile"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Timed text Resources reference Track Files of 5.4",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_on_an_image_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
       "n": 5,
-      "reason": "needs the TTML timing model of the document (begin, end and dur across the element tree), which imferno does not evaluate",
+      "reason": "the native start point of a Resource is written in no file (ST 2067-3 §6.11.5 leaves it to the defining specification, and this sentence is that definition for timed text), so there is nothing in the files to compare it with",
       "rules": [],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -7018,14 +7130,20 @@
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 6,
-      "reason": "needs the TTML timing model of the document (begin, end and dur across the element tree), which imferno does not evaluate",
-      "rules": [],
+      "reason": "the IntrinsicDuration is checked against the times the document fixes (begin, end and dur in parallel time containers); an element whose end is implicit or indefinite counts from its begin only, and a document with a seq time container or a time base other than media is not evaluated",
+      "rules": [
+        "ST2067-2:2020:6.3.3/TimedTextResourceDurationShort"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "A timed text Resource's native duration covers every active element",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported"
+      ]
     },
     {
       "clause": "6.3.4",
@@ -7281,15 +7399,18 @@
       "rules": [
         "ST2067-2:2020:6.8/EssenceDescriptorList",
         "ST2067-2:2020:6.8/EssenceDescriptorContainerFormatMissing",
+        "ST2067-2:2020:6.8/EssenceDescriptorSampleRateMissing",
         "ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile"
       ],
       "spec": "ST 2067-2",
       "status": "Checked",
       "strength": "shall",
       "summary": "The whole File Descriptor of each referenced Track File is mapped to one EssenceDescriptor",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
         "crates/corpus-tests/tests/app2e_isxd.rs:isxd_descriptor_without_essence_container_ul",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_without_sample_rate_is_reported",
         "crates/imferno-core/src/validation/mod.rs:core_2013_requires_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_2016_requires_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_2020_requires_essence_descriptor_list"
@@ -7308,8 +7429,10 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "The listed audio, label, ancillary and timed text descriptors are among those mapped",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.9",
@@ -7787,7 +7910,7 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
       "n": 1,
-      "reason": "whether a timed text document is empty for the time of a Segment needs the TTML timing model of the document",
+      "reason": "whether a timed text document conveys nothing over the playable region of each Resource needs the active intervals of its elements; imferno's reading of the TTML timing model gives only the time after which no element is active",
       "rules": [],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -8727,8 +8850,10 @@
       "status": "Not checked",
       "strength": "shall",
       "summary": "An EssenceDescriptor represents descriptive information of Track Files",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.1.10.1",
@@ -10738,8 +10863,10 @@
       "status": "Not checked",
       "strength": "shall",
       "summary": "An EssenceDescriptor represents descriptive information of Track Files",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.1.10.1",
@@ -12780,8 +12907,10 @@
       "status": "Not checked",
       "strength": "shall",
       "summary": "An EssenceDescriptor represents descriptive information of Track Files",
-      "testedInEdition": false,
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+      ]
     },
     {
       "clause": "6.1.10.1",
@@ -36715,6 +36844,15 @@
       ]
     },
     {
+      "id": "ST377-4/RFC5646SpokenLanguageSyntax",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_spoken_language"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_malformed_spoken_language"
+      ]
+    },
+    {
       "id": "ST429-8/SignatureDigestMismatch",
       "negativeTests": [],
       "tests": [
@@ -37471,13 +37609,15 @@
       "id": "ST2067-2/ChannelCount",
       "negativeTests": [],
       "tests": [
-        "crates/imferno-core/src/validation/mod.rs:audio_flags_zero_channel_count"
+        "crates/imferno-core/src/validation/mod.rs:audio_flags_missing_channel_count"
       ]
     },
     {
       "id": "ST2067-2/ChannelCountZero",
       "negativeTests": [],
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/validation/mod.rs:audio_flags_zero_channel_count"
+      ]
     },
     {
       "id": "ST2067-2/MCASubDescriptors",
@@ -37531,8 +37671,12 @@
     },
     {
       "id": "ST2067-2/EssenceDescriptorDiffersFromTrackFile",
-      "negativeTests": [],
-      "tests": []
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+      ]
     },
     {
       "id": "ST2067-2/CplIdAssetMapMismatch",
@@ -37617,7 +37761,9 @@
     {
       "id": "ST2067-2/SoundfieldGroupLinkIDMissing",
       "negativeTests": [],
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_channel_label_without_soundfield_group_link"
+      ]
     },
     {
       "id": "ST2067-2/AudioNotClipWrapped",
@@ -37636,7 +37782,9 @@
     {
       "id": "ST2067-2/ChannelAssignmentMissing",
       "negativeTests": [],
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_missing_channel_assignment"
+      ]
     },
     {
       "id": "ST2067-2/ChannelAssignmentNotMCA",
@@ -37701,9 +37849,12 @@
     },
     {
       "id": "ST2067-2/AudioEssenceNotHomogeneous",
-      "negativeTests": [],
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
+      ],
       "tests": [
-        "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_sample_rate_change_within_composition"
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_sample_rate_change_within_composition",
+        "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
       ]
     },
     {
@@ -38161,6 +38312,59 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_must_be_the_opl_id"
+      ]
+    },
+    {
+      "id": "ST2067-2/MainImageResourceNotImageTrackFile",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_main_image_resource_on_an_audio_track_file_is_reported"
+      ]
+    },
+    {
+      "id": "ST2067-2/AudioResourceNotAudioTrackFile",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_main_audio_resource_on_an_image_track_file_is_reported"
+      ]
+    },
+    {
+      "id": "ST2067-2/TimedTextResourceNotTimedTextTrackFile",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_on_an_image_track_file_is_reported"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_on_an_image_track_file_is_reported"
+      ]
+    },
+    {
+      "id": "ST2067-2/TimedTextResourceDurationShort",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported"
+      ]
+    },
+    {
+      "id": "ST2067-2/FrameIntegrityMicMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/image.rs:frame_integrity_triplets_are_checked_from_2016"
+      ]
+    },
+    {
+      "id": "ST2067-2/FrameIntegrityPlaintextOffset",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/image.rs:frame_integrity_triplets_are_checked_from_2016"
+      ]
+    },
+    {
+      "id": "ST2067-2/EssenceDescriptorSampleRateMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_without_sample_rate_is_reported"
       ]
     },
     {
@@ -41772,10 +41976,6 @@
     "ST430-2/CertificateValidityEncoding",
     "ST430-2/CertificateCaCrlSign",
     "ST2067-2/PklMalformedXml",
-    "ST2067-2/ChannelCountZero",
-    "ST2067-2/EssenceDescriptorDiffersFromTrackFile",
-    "ST2067-2/SoundfieldGroupLinkIDMissing",
-    "ST2067-2/ChannelAssignmentMissing",
     "ST2067-2/SoundfieldGroupMissingMCAAudioContentKind",
     "ST2067-2/SoundfieldGroupMissingMCAAudioElementKind",
     "ST2067-2/GroupOfSoundfieldGroupsMissingMCATitle",

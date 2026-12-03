@@ -1391,7 +1391,8 @@ fn rules_tables(spec: Spec, covers: &BTreeMap<String, Vec<Cover>>, heading: &str
         return String::new();
     };
     let labels = first.edition_labels();
-    let mut s = String::new();
+    let mut s = crate::testing::package_line(spec);
+    let packages = crate::testing::test_packages();
     let mut anchored: BTreeSet<String> = BTreeSet::new();
     for label in labels.iter().rev() {
         let mut rows = String::new();
@@ -1423,8 +1424,12 @@ fn rules_tables(spec: Spec, covers: &BTreeMap<String, Vec<Cover>>, heading: &str
                 }
             }
             let own = covers.get(&id).map(Vec::as_slice).unwrap_or_default();
+            let package = match packages.get(&code) {
+                Some(p) => format!("[`{}`]({})", p.id, p.url()),
+                None => "—".to_string(),
+            };
             rows.push_str(&format!(
-                "| {anchors}`{code}`{mark} | {} | {what} | {} |\n",
+                "| {anchors}`{code}`{mark} | {} | {what} | {} | {package} |\n",
                 severity_short(e.default_severity),
                 covers_cell(spec, label, own),
             ));
@@ -1437,7 +1442,9 @@ fn rules_tables(spec: Spec, covers: &BTreeMap<String, Vec<Cover>>, heading: &str
         } else {
             s.push('\n');
         }
-        s.push_str("| Rule | Severity | Reports | Requirements |\n|---|---|---|---|\n");
+        s.push_str(
+            "| Rule | Severity | Reports | Requirements | Test package |\n|---|---|---|---|---|\n",
+        );
         s.push_str(&rows);
     }
     s
@@ -1445,8 +1452,9 @@ fn rules_tables(spec: Spec, covers: &BTreeMap<String, Vec<Cover>>, heading: &str
 
 const RULES_INTRO: &str = "Every rule imferno reports for this standard, per edition: its code, \
      the severity it has unless [configured](/guide/config) otherwise, what it reports, and \
-     the requirements above that it checks (or of the other standards that name it). \
-     `✓` marks a rule checked against that edition's text; `†` a clause known or suspected \
+     the requirements above that it checks (or of the other standards that name it), and \
+     its test package: the recipe of a generated package with exactly that fault (see \
+     [How imferno is tested](/guide/testing#test-packages)). `✓` marks a rule checked against that edition's text; `†` a clause known or suspected \
      to be wrong. [Rule Codes](/reference/codes) lists every code of every standard.\n";
 
 /// The Rules section of a standard's page.
@@ -1950,6 +1958,7 @@ mod tests {
     fn pages_leave_out_third_party_names() {
         for (stem, page) in requirement_pages(&crate::test_scan::Scan::default()) {
             let lower = page.to_lowercase();
+            let lower = lower.replace(crate::testing::REPO_BLOB, "");
             for w in ["imf ug", "user group", "github.com"] {
                 assert!(!lower.contains(w), "{stem}: {w}");
             }

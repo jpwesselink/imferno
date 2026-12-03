@@ -50,6 +50,7 @@ export default defineConfig({
         { text: "Validation", link: "/guide/validation" },
         { text: "Configuration", link: "/guide/config" },
         { text: "Examples", link: "/guide/examples" },
+        { text: "How imferno is tested", link: "/guide/testing" },
       ],
       "/reference/": [
         {

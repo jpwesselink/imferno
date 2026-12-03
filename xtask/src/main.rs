@@ -7,6 +7,7 @@ mod generate_types_ts;
 mod neutral_names;
 mod standards;
 mod test_scan;
+mod testing;
 mod traceability;
 
 fn main() {

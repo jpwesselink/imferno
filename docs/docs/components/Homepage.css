@@ -95,6 +95,15 @@ html:not(.rp-dark) .homepage {
   display: block;
 }
 .homepage .feat-card:hover { border-color: var(--hp-accent); }
+.homepage .stat-card .stat-num {
+  display: block;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--hp-accent);
+  margin: 0 0 4px;
+  font-variant-numeric: tabular-nums;
+}
 .homepage .feat-card h3 {
   font-size: 15px;
   font-weight: 600;

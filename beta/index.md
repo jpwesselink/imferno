@@ -62,7 +62,7 @@ Per edition: requirements covered of those that can be checked from the files. A
 | Standard | Title | Editions | Coverage |
 | --- | --- | --- | --- |
 | [ST 2067-2](/imferno/beta/reference/requirements/st2067-2) | Core Constraints | [201365 / 95 +10 n/m*](/imferno/beta/reference/requirements/st2067-2#2013)+ ST 2067-5:2013 43 / 65[201689 / 123 +10 n/m*](/imferno/beta/reference/requirements/st2067-2#2016)+ ST 2067-5:2013 43 / 65[202089 / 121 +10 n/m*](/imferno/beta/reference/requirements/st2067-2#2020)+ ST 2067-5:2020 47 / 68 |
-| [ST 2067-3](/imferno/beta/reference/requirements/st2067-3) | Composition Playlist | [201336 / 47 +21 n/m*](/imferno/beta/reference/requirements/st2067-3#2013)[201638 / 48 +21 n/m*](/imferno/beta/reference/requirements/st2067-3#2016)[202040 / 49 +22 n/m*](/imferno/beta/reference/requirements/st2067-3#2020) |
+| [ST 2067-3](/imferno/beta/reference/requirements/st2067-3) | Composition Playlist | [201338 / 49 +21 n/m*](/imferno/beta/reference/requirements/st2067-3#2013)[201640 / 50 +21 n/m*](/imferno/beta/reference/requirements/st2067-3#2016)[202042 / 51 +22 n/m*](/imferno/beta/reference/requirements/st2067-3#2020) |
 | [ST 2067-5](/imferno/beta/reference/requirements/st2067-5) | Essence Component | [201343 / 65 +2 n/m*](/imferno/beta/reference/requirements/st2067-5#2013)[202047 / 68 +2 n/m*](/imferno/beta/reference/requirements/st2067-5#2020) |
 | [ST 2067-9](/imferno/beta/reference/requirements/st2067-9) | Sidecar Composition Map | [201813 / 14 +5 n/m*](/imferno/beta/reference/requirements/st2067-9#2018) |
 | [ST 2067-20](/imferno/beta/reference/requirements/st2067-20) | Application #2 | [201343 / 62 +6 n/m*](/imferno/beta/reference/requirements/st2067-20#2013)+ ST 2067-2:2013 65 / 95[201644 / 62 +6 n/m*](/imferno/beta/reference/requirements/st2067-20#2016)+ ST 2067-2:2016 89 / 123 |
@@ -77,7 +77,7 @@ Per edition: requirements covered of those that can be checked from the files. A
 | [ST 2067-102](/imferno/beta/reference/standards#st2067-102) | Common Image Pixel Color Schemes | 2014, 2017, 2022 | Partial |
 | [ST 2067-103](/imferno/beta/reference/standards#st2067-103) | Output Profile List — Common Audio Definition and Macros | 2014, 2021 | Partial |
 | [ST 429-9](/imferno/beta/reference/requirements/st429-9) | D-Cinema Packaging — Asset Mapping and File Segmentation | [201418 / 21](/imferno/beta/reference/requirements/st429-9#2014) |
-| [ST 429-8](/imferno/beta/reference/requirements/st429-8) | D-Cinema Packaging — Packing List | [200725 / 26 +4 n/m*](/imferno/beta/reference/requirements/st429-8#2007) |
+| [ST 429-8](/imferno/beta/reference/requirements/st429-8) | D-Cinema Packaging — Packing List | [200726 / 26 +4 n/m*](/imferno/beta/reference/requirements/st429-8#2007) |
 | [ST 430-2](/imferno/beta/reference/standards#st430-2) | D-Cinema Operations — Digital Certificate | 2006, 2017 | Partial |
 | [ST 429-6](/imferno/beta/reference/standards#st429-6) | D-Cinema Packaging — MXF Track File Essence Encryption | 2006 | Partial |
 | [ST 382](/imferno/beta/reference/standards#st382) | Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | 2007 | Partial |

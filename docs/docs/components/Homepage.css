@@ -36,35 +36,38 @@ html:not(.rp-dark) .homepage {
 
 /* ── Hero ── */
 .homepage .hero-section {
-  padding-bottom: 1.5rem;
-  max-width: 760px;
+  padding-bottom: 2.5rem;
+  max-width: 640px;
 }
 .homepage .hero-title {
-  font-size: 40px;
+  font-size: 64px;
   font-weight: 800;
   color: var(--hp-accent);
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   line-height: 1;
 }
 .homepage .hero-subtitle {
-  font-size: 26px;
+  font-size: 48px;
   font-weight: 700;
   color: var(--hp-text);
-  line-height: 34px;
-  margin: 0 0 8px;
+  line-height: 56px;
+  letter-spacing: -0.4px;
+  margin: 0 0 12px;
 }
 .homepage .hero-desc {
-  font-size: 15px;
-  line-height: 24px;
+  padding-top: 12px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 32px;
   color: var(--hp-text-muted);
+  max-width: 576px;
   margin: 0;
 }
 @media (max-width: 640px) {
-  .homepage { padding: 1rem 16px 0; }
-  .homepage .hero-title { font-size: 32px; }
-  .homepage .hero-subtitle { font-size: 21px; line-height: 28px; }
+  .homepage .hero-title { font-size: 40px; }
+  .homepage .hero-subtitle { font-size: 32px; line-height: 40px; }
+  .homepage .hero-desc { font-size: 18px; line-height: 28px; }
 }
-
 .homepage .hero-links {
   display: flex;
   flex-wrap: wrap;
@@ -74,8 +77,6 @@ html:not(.rp-dark) .homepage {
 }
 .homepage .hero-links a { color: var(--hp-accent); text-decoration: none; }
 .homepage .hero-links a:hover { text-decoration: underline; }
-.homepage .hero-desc + .hero-desc { margin-top: 2px; }
-.homepage .hero-try { margin: 12px 0 8px; font-size: 15px; }
 .homepage .hero-desc a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .homepage .hero-desc a:hover { color: var(--hp-accent); }
 

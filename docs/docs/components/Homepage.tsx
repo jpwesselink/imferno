@@ -167,36 +167,18 @@ export default function Homepage() {
       <section className="hero-section">
         <h1 className="hero-title">imferno</h1>
         <p className="hero-subtitle">
-          <strong>
-            IMF package validation against{' '}
-            <a href="https://www.smpte.org/standards/st2067" className="hero-link">SMPTE ST 2067</a> — edition by edition.
-          </strong>
-        </p>
-        <p className="hero-links">
-          <a href={`${base}reference/standards`}>Explore the standards →</a>
-          <span aria-hidden="true"> · </span>
-          <a href={`${base}guide/config#profiles-in-the-playground`}>Configure validation →</a>
-        </p>
-        <p className="hero-desc">Runs locally in your browser. <strong>Your files never leave your device.</strong></p>
-        <p className="hero-try">
-          Try it instantly: <code className="icode">npx imferno</code>
+          <a href="https://www.smpte.org/standards/st2067" className="hero-link">SMPTE ST 2067</a>
+          <br />
+          edition by edition.
         </p>
         <p className="hero-desc">
-          Also available as a <a href={`${base}reference/cli`}>CLI</a>, <a href={`${base}reference/rust`}>Rust crate</a>, and{' '}
-          <a href={`${base}reference/node`}>Node.js</a>/<a href={`${base}reference/wasm`}>WASM package</a>.
+          Validate IMF packages in your browser. Your files never leave your device.
         </p>
       </section>
 
       {/* Check a package */}
       <section id="playground" className="section">
         <ImfPlayground />
-        <p className="eng-line">
-          <code className="icode">npx imferno@latest validate ./my-package</code>
-          <span className="eng-links">
-            <a href={`${base}reference/rust`}>Rust</a> · <a href={`${base}reference/node`}>Node</a> ·{' '}
-            <a href={`${base}reference/wasm`}>WASM</a> · <a href={`${base}reference/cli`}>CLI</a>
-          </span>
-        </p>
       </section>
 
       {/* Use it in your pipeline */}

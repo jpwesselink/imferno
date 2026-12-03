@@ -19,7 +19,7 @@ use std::collections::HashMap;
 
 use crate::catalogue::st429_9::{self, St429_9Edition};
 use crate::diagnostics::Rule;
-use crate::diagnostics::ValidationIssue;
+use crate::diagnostics::{Location, ValidationIssue};
 
 const MAX_PATH_CHARS: usize = 100;
 const MAX_SEGMENT_CHARS: usize = 100;
@@ -51,6 +51,12 @@ pub fn basic_map_profile_v2_issues<'a>(
                 "Path {path}; ST 429-9 Annex A.2 limits Asset Map paths."
             ))
             .with_context("path", path.to_string())
+            // The Path element of the Asset Map that holds it.
+            .with_location(
+                Location::new()
+                    .with_file("ASSETMAP.xml".into())
+                    .with_path(format!("//Path[.={path}]")),
+            )
         };
 
         // RFC 3986 relative-path reference: no scheme, does not start

@@ -1119,6 +1119,1002 @@
       "recipe": "format = 1\nname = \"channel-count\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/audio/item/descriptor/ChannelCount\"\nvalue = \"remove\"\n",
       "standard": "ST 2067-2:2020",
       "title": "Channel count"
+    },
+    {
+      "description": "The Reference Image Edit Rate of the sound essence descriptor shall be equal to the Composition Edit Rate (ST 2067-2:2013 §5.3.5 Table 6; 2016 and 2020 drop the equality).",
+      "expected": {
+        "code": "ST2067-2:2013:5.3.5/ReferenceImageEditRateMismatch",
+        "severity": "Error"
+      },
+      "id": "reference-image-edit-rate-mismatch-93c76d44",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"reference-image-edit-rate-mismatch\"\nseed = 1\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2013\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/audio/item/descriptor/ReferenceImageEditRate\"\nvalue = \"rational:25/1\"\n",
+      "standard": "ST 2067-2:2013",
+      "title": "Reference image edit rate mismatch"
+    },
+    {
+      "description": "The Hash of a Resource decodes to a digest that is neither 160 bits (20 bytes) nor 256 bits (32 bytes) long, so it is neither a SHA-256 digest nor a 160-bit result (§6.12.4).",
+      "expected": {
+        "code": "ST2067-3:2013:6.12.4/ResourceHashLength",
+        "severity": "Error"
+      },
+      "id": "resource-hash-length-f045bc3a",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"resource-hash-length\"\nseed = 1\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2013\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/TrackFileId\"\nvalue = \"insert-after:<Hash>AAAA</Hash>\"\n",
+      "standard": "ST 2067-3:2013",
+      "title": "Resource hash length"
+    },
+    {
+      "description": "A Composition shall contain one or more Audio Virtual Tracks (ST 2067-2:2013 and 2016; 2020 allows zero).",
+      "expected": {
+        "code": "ST2067-2:2016:6.3.2/AudioVirtualTrackMissing",
+        "severity": "Error"
+      },
+      "id": "audio-virtual-track-missing-a7f6ea72",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"audio-virtual-track-missing\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/audio/omit\"\nvalue = \"true\"\n",
+      "standard": "ST 2067-2:2016",
+      "title": "Audio virtual track missing"
+    },
+    {
+      "description": "A Composition Playlist instance shall contain at least one ContentVersion element (ST 2067-2:2013 and 2016 §6.7; dropped in 2020).",
+      "expected": {
+        "code": "ST2067-2:2016:6.7/ContentVersionMissing",
+        "severity": "Error"
+      },
+      "id": "content-version-missing-f2d7658e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"content-version-missing\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/ContentVersionList\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-2:2016",
+      "title": "Content version missing"
+    },
+    {
+      "description": "The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags (as specified in IETF RFC 5646) (2013, 2016 Annex I; 2020 Annex H).",
+      "expected": {
+        "code": "ST2067-2:2020:H/TimedTextMalformedLanguageTag",
+        "severity": "Error"
+      },
+      "id": "timed-text-malformed-language-tag-b331deec",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"timed-text-malformed-language-tag\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/timed-text/item/descriptor/RFC5646LanguageTagList\"\nvalue = \"hex:0065006e002d0021\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Timed text malformed language tag"
+    },
+    {
+      "description": "StoredF2Offset is present; Table 7 says it shall not be.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/StoredF2Offset",
+        "severity": "Error"
+      },
+      "id": "stored-f2-offset-2de63f1e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"stored-f2-offset\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/StoredF2Offset\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Stored f2 offset"
+    },
+    {
+      "description": "SampledWidth is present and differs from StoredWidth.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/SampledWidth",
+        "severity": "Error"
+      },
+      "id": "sampled-width-caf9bf41",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sampled-width\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampledWidth\"\nvalue = \"u32:1000\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Sampled width"
+    },
+    {
+      "description": "SampledHeight is present and differs from StoredHeight.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/SampledHeight",
+        "severity": "Error"
+      },
+      "id": "sampled-height-6e3d43eb",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sampled-height\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampledHeight\"\nvalue = \"u32:1000\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Sampled height"
+    },
+    {
+      "description": "SampledXOffset is present and not 0.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/SampledXOffset",
+        "severity": "Error"
+      },
+      "id": "sampled-x-offset-1e28f1f7",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sampled-x-offset\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampledXOffset\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Sampled x offset"
+    },
+    {
+      "description": "SampledYOffset is present and not 0.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/SampledYOffset",
+        "severity": "Error"
+      },
+      "id": "sampled-y-offset-1565b945",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sampled-y-offset\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampledYOffset\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Sampled y offset"
+    },
+    {
+      "description": "ImageStartOffset is present; Table 7 says it shall not be.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/ImageStartOffset",
+        "severity": "Error"
+      },
+      "id": "image-start-offset-9e44ed8b",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"image-start-offset\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ImageStartOffset\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Image start offset"
+    },
+    {
+      "description": "ImageEndOffset is present; Table 7 says it shall not be.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/ImageEndOffset",
+        "severity": "Error"
+      },
+      "id": "image-end-offset-d45fee11",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"image-end-offset\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ImageEndOffset\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Image end offset"
+    },
+    {
+      "description": "ImageAlignmentOffset is present; Table 7 says it shall not be.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/ImageAlignmentOffset",
+        "severity": "Error"
+      },
+      "id": "image-alignment-offset-913b10f0",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"image-alignment-offset\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ImageAlignmentFactor\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Image alignment offset"
+    },
+    {
+      "description": "DisplayF2Offset is absent; Table 7 says it shall be present.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/DisplayF2Offset",
+        "severity": "Error"
+      },
+      "id": "display-f2-offset-2772ff51",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"display-f2-offset\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/DisplayF2Offset\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Display f2 offset"
+    },
+    {
+      "description": "FieldDominance is absent for an interlaced image, or present for a progressive one.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/FieldDominance",
+        "severity": "Error"
+      },
+      "id": "field-dominance-8e418978",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"field-dominance\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/FieldDominance\"\nvalue = \"u8:1\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Field dominance"
+    },
+    {
+      "description": "AlphaTransparency is present; Table 7 says it shall not be.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/AlphaTransparency",
+        "severity": "Error"
+      },
+      "id": "alpha-transparency-eaa27e3d",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"alpha-transparency\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/AlphaTransparency\"\nvalue = \"u8:1\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Alpha transparency"
+    },
+    {
+      "description": "TransferCharacteristic is absent; Table 7 says it shall be present.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/TransferCharacteristicMissing",
+        "severity": "Error"
+      },
+      "id": "transfer-characteristic-missing-f94a8a42",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"transfer-characteristic-missing\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/TransferCharacteristic\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Transfer characteristic missing"
+    },
+    {
+      "description": "ColorPrimaries is absent; Table 7 says it shall be present.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/ColorPrimariesMissing",
+        "severity": "Error"
+      },
+      "id": "color-primaries-missing-225aee12",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"color-primaries-missing\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorPrimaries\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Color primaries missing"
+    },
+    {
+      "description": "CodingEquations is absent from a Y'C'BC'R (CDCI) descriptor; Table 7 says it shall be present.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/CodingEquationsMissing",
+        "severity": "Error"
+      },
+      "id": "coding-equations-missing-d7d7b66c",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"coding-equations-missing\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/CodingEquations\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Coding equations missing"
+    },
+    {
+      "description": "PictureCompression (Picture Essence Coding) is absent; Table 7 says it shall be present.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.1/RequiredPictureCompression",
+        "severity": "Error"
+      },
+      "id": "required-picture-compression-47a08d5e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"required-picture-compression\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PictureCompression\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Required picture compression"
+    },
+    {
+      "description": "Frame Layout is not 00h (FULL_FRAME, progressive) or 01h (SEPARATE_FIELDS, interlaced).",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.4/FrameLayout",
+        "severity": "Error"
+      },
+      "id": "frame-layout-c380eb9b",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"frame-layout\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/FrameLayout\"\nvalue = \"u8:2\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Frame layout"
+    },
+    {
+      "description": "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones (Table 8).",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.2/StoredSize",
+        "severity": "Error"
+      },
+      "id": "stored-size-e6235e01",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"stored-size\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/StoredWidth\"\nvalue = \"u32:1000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampledWidth\"\nvalue = \"remove\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/DisplayWidth\"\nvalue = \"u32:1000\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Stored size"
+    },
+    {
+      "description": "Transfer Characteristic is not ITU-R BT.709 (06.0E.2B.34.04.01.01.01.04.01.01.01.01.02.00.00), the value of COLOR.1, COLOR.2 and COLOR.3.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.5/TransferCharacteristic",
+        "severity": "Error"
+      },
+      "id": "transfer-characteristic-441bbc62",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"transfer-characteristic\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/TransferCharacteristic\"\nvalue = \"hex:060e2b340401010d04010101010a0000\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Transfer characteristic"
+    },
+    {
+      "description": "Color Primaries are not SMPTE 170M (COLOR.2), ITU-R BT.470 PAL (COLOR.1) or ITU-R BT.709 (COLOR.3).",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.7/ColorPrimaries",
+        "severity": "Error"
+      },
+      "id": "color-primaries-128416e1",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"color-primaries\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorPrimaries\"\nvalue = \"hex:060e2b34040101060401010103050000\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Color primaries"
+    },
+    {
+      "description": "Coding Equations are not ITU BT-601 (COLOR.1, COLOR.2) or ITU BT-709 (COLOR.3) as the Color Primaries require.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.6/CodingEquations",
+        "severity": "Error"
+      },
+      "id": "coding-equations-2246037f",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"coding-equations\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/CodingEquations\"\nvalue = \"hex:060e2b34040101010401010102010000\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Coding equations"
+    },
+    {
+      "description": "Picture Essence Coding is the JPEG 2000 node label, which reflects no profile and level.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding",
+        "severity": "Error"
+      },
+      "id": "picture-essence-coding-69fef1e5",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"picture-essence-coding\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PictureCompression\"\nvalue = \"hex:060e2b34040101070401020203010100\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Picture essence coding"
+    },
+    {
+      "description": "Picture Essence Coding is not JPEG 2000; Image Track Files shall conform to SMPTE ST 422 (JPEG 2000 in MXF).",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2/J2KRequired",
+        "severity": "Error"
+      },
+      "id": "j2k-required-060e9da7",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"j2k-required\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PictureCompression\"\nvalue = \"hex:060e2b34040101010401020101020000\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "J2K required"
+    },
+    {
+      "description": "ComponentDepth is absent from a CDCI descriptor.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.3.1/ComponentDepth",
+        "severity": "Error"
+      },
+      "id": "component-depth-f6f7c807",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"component-depth\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ComponentDepth\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Component depth"
+    },
+    {
+      "description": "HorizontalSubsampling is absent or neither 1 (4:4:4) nor 2 (4:2:2).",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.3.2/HorizontalSubsampling",
+        "severity": "Error"
+      },
+      "id": "horizontal-subsampling-e73af44e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"horizontal-subsampling\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/HorizontalSubsampling\"\nvalue = \"u32:4\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Horizontal subsampling"
+    },
+    {
+      "description": "VerticalSubsampling is not 1.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.3.1/VerticalSubsampling",
+        "severity": "Error"
+      },
+      "id": "vertical-subsampling-33902317",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"vertical-subsampling\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/VerticalSubsampling\"\nvalue = \"u32:2\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Vertical subsampling"
+    },
+    {
+      "description": "ColorSiting is absent or not 0 (co-sited).",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.3.1/ColorSiting",
+        "severity": "Error"
+      },
+      "id": "color-siting-de27f9fd",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"color-siting\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorSiting\"\nvalue = \"u8:3\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Color siting"
+    },
+    {
+      "description": "ReversedByteOrder is present; Table 11 says it shall not be.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.3.1/ReversedByteOrder",
+        "severity": "Error"
+      },
+      "id": "reversed-byte-order-c67b1180",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"reversed-byte-order\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ReversedByteOrder\"\nvalue = \"u8:1\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Reversed byte order"
+    },
+    {
+      "description": "PaddingBits is present; Table 11 says it shall not be.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.3.1/PaddingBits",
+        "severity": "Error"
+      },
+      "id": "padding-bits-4d6a0702",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"padding-bits\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PaddingBits\"\nvalue = \"u16:1\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Padding bits"
+    },
+    {
+      "description": "AlphaSampleDepth is present; Table 11 says it shall not be.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.3.1/AlphaSampleDepth",
+        "severity": "Error"
+      },
+      "id": "alpha-sample-depth-9f887b5f",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"alpha-sample-depth\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/AlphaSampleDepth\"\nvalue = \"u32:8\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Alpha sample depth"
+    },
+    {
+      "description": "BlackRefLevel, WhiteRefLevel or ColorRange is absent from a CDCI descriptor.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.3.1/RefLevelMissing",
+        "severity": "Error"
+      },
+      "id": "ref-level-missing-e2938630",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"ref-level-missing\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/BlackRefLevel\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Ref level missing"
+    },
+    {
+      "description": "BlackRefLevel is not the Table 12 value for the pixel bit depth (16 at 8 bit, 64 at 10 bit).",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.3.3/BlackRefLevel",
+        "severity": "Error"
+      },
+      "id": "black-ref-level-e83ed651",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"black-ref-level\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/BlackRefLevel\"\nvalue = \"u32:0\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Black ref level"
+    },
+    {
+      "description": "WhiteRefLevel is not the Table 12 value for the pixel bit depth (235 at 8 bit, 940 at 10 bit).",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.3.3/WhiteRefLevel",
+        "severity": "Error"
+      },
+      "id": "white-ref-level-26bbfed7",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"white-ref-level\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/WhiteRefLevel\"\nvalue = \"u32:1000\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "White ref level"
+    },
+    {
+      "description": "ColorRange is not the Table 12 value for the pixel bit depth (225 at 8 bit, 897 at 10 bit).",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.3.3/ColorRange",
+        "severity": "Error"
+      },
+      "id": "color-range-1d9d36e2",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"color-range\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorRange\"\nvalue = \"u32:1000\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Color range"
+    },
+    {
+      "description": "The JPEG 2000 Picture Sub Descriptor has no Coding Style (CodingStyleDefault).",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.4.1/CodingStyle",
+        "severity": "Error"
+      },
+      "id": "coding-style-39afac26",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"coding-style\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Coding style"
+    },
+    {
+      "description": "The JPEG 2000 Picture Sub Descriptor has no J2CLayout.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.4.1/J2CLayout",
+        "severity": "Error"
+      },
+      "id": "j2c-layout-b795075a",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"j2c-layout\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/JPEG2000SubDescriptor/J2CLayout\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "J2C layout"
+    },
+    {
+      "description": "J2CLayout is not { 'R', x, 'G', x, 'B', x, 0, ... } (R'G'B') or { 'Y', x, 'U', x, 'V', x, 0, ... } (Y'C'BC'R), where x is the pixel bit depth.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.4.2/J2CLayoutValue",
+        "severity": "Error"
+      },
+      "id": "j2c-layout-value-ab7694f6",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"j2c-layout-value\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/JPEG2000SubDescriptor/J2CLayout\"\nvalue = \"hex:52084708420800000000000000000000\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "J2C layout value"
+    },
+    {
+      "description": "The image descriptor has no JPEG 2000 Picture Sub Descriptor.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor",
+        "severity": "Warning"
+      },
+      "id": "jpeg2000-sub-descriptor-0c8bbd83",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"jpeg2000-sub-descriptor\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SubDescriptors\"\nvalue = \"refs:\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Jpeg2000 sub descriptor"
+    },
+    {
+      "description": "The image frame fits no combination of characteristics of Table 2 (frame size, bit depth, structure, frame rate, sampling, quantization, colour components, colorimetry).",
+      "expected": {
+        "code": "ST2067-20:2016:5.1.2/ImageCharacteristics",
+        "severity": "Error"
+      },
+      "id": "image-characteristics-1878826b",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"image-characteristics\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/StoredWidth\"\nvalue = \"u32:3840\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/StoredHeight\"\nvalue = \"u32:2160\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampledWidth\"\nvalue = \"u32:3840\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampledHeight\"\nvalue = \"u32:2160\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/DisplayWidth\"\nvalue = \"u32:3840\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/DisplayHeight\"\nvalue = \"u32:2160\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/JPEG2000SubDescriptor/Xsiz\"\nvalue = \"u32:3840\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/JPEG2000SubDescriptor/Ysiz\"\nvalue = \"u32:2160\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/JPEG2000SubDescriptor/XTsiz\"\nvalue = \"u32:3840\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/JPEG2000SubDescriptor/YTsiz\"\nvalue = \"u32:2160\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Image characteristics"
+    },
+    {
+      "description": "ComponentMaxRef is absent from an RGBA descriptor.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.2.1/ComponentMaxRef",
+        "severity": "Error"
+      },
+      "id": "component-max-ref-831915da",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"component-max-ref\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"rgb\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ComponentMaxRef\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Component max ref"
+    },
+    {
+      "description": "ComponentMinRef is absent from an RGBA descriptor.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.2.1/ComponentMinRef",
+        "severity": "Error"
+      },
+      "id": "component-min-ref-8d67da98",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"component-min-ref\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"rgb\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ComponentMinRef\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Component min ref"
+    },
+    {
+      "description": "ComponentMinRef / ComponentMaxRef are not a pair of Table 10 (QE.1 16/235, 64/940; QE.2 0/255, 0/1023).",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.2.2/ComponentRefValues",
+        "severity": "Error"
+      },
+      "id": "component-ref-values-5e3cd5e2",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"component-ref-values\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"rgb\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ComponentMaxRef\"\nvalue = \"u32:1000\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Component ref values"
+    },
+    {
+      "description": "AlphaMaxRef is present; Table 9 says it shall not be.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.2.1/AlphaMaxRef",
+        "severity": "Error"
+      },
+      "id": "alpha-max-ref-7d68b81d",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"alpha-max-ref\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"rgb\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/AlphaMaxRef\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Alpha max ref"
+    },
+    {
+      "description": "AlphaMinRef is present; Table 9 says it shall not be.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.2.1/AlphaMinRef",
+        "severity": "Error"
+      },
+      "id": "alpha-min-ref-13661e1d",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"alpha-min-ref\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"rgb\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/AlphaMinRef\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Alpha min ref"
+    },
+    {
+      "description": "ScanningDirection is absent or not 00h (left to right, top to bottom).",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.2.1/ScanningDirection",
+        "severity": "Error"
+      },
+      "id": "scanning-direction-b0ae147d",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"scanning-direction\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"rgb\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ScanningDirection\"\nvalue = \"u8:1\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Scanning direction"
+    },
+    {
+      "description": "Palette is present; Table 9 says it shall not be.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.2.1/Palette",
+        "severity": "Error"
+      },
+      "id": "palette-44927b09",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"palette\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"rgb\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/Palette\"\nvalue = \"hex:00000000\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Palette"
+    },
+    {
+      "description": "PaletteLayout is present; Table 9 says it shall not be.",
+      "expected": {
+        "code": "ST2067-20:2016:6.1.2.2.1/PaletteLayout",
+        "severity": "Error"
+      },
+      "id": "palette-layout-1452c3f3",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"palette-layout\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"rgb\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PaletteLayout\"\nvalue = \"hex:0000000000000000\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Palette layout"
+    },
+    {
+      "description": "ImageAlignmentOffset must be zero.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1/ImageAlignmentOffset",
+        "severity": "Error"
+      },
+      "id": "image-alignment-offset-efe3f299",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"image-alignment-offset\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ImageAlignmentFactor\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Image alignment offset"
+    },
+    {
+      "description": "RGBA/CDCI descriptor is missing the required PictureCompression field.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1/RequiredPictureCompression",
+        "severity": "Error"
+      },
+      "id": "required-picture-compression-67de4666",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"required-picture-compression\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PictureCompression\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Required picture compression"
+    },
+    {
+      "description": "RGBA/CDCI descriptor is missing the required FrameLayout field.",
+      "expected": {
+        "code": "ST2067-21:2020:6.1.1/RequiredFrameLayout",
+        "severity": "Error"
+      },
+      "id": "required-frame-layout-5b18703d",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"required-frame-layout\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/FrameLayout\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Required frame layout"
+    },
+    {
+      "description": "RGBA/CDCI descriptor is missing the required StoredWidth field.",
+      "expected": {
+        "code": "ST2067-21:2020:6.1.1/RequiredStoredWidth",
+        "severity": "Error"
+      },
+      "id": "required-stored-width-8756b89e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"required-stored-width\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/StoredWidth\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Required stored width"
+    },
+    {
+      "description": "RGBA/CDCI descriptor is missing the required StoredHeight field.",
+      "expected": {
+        "code": "ST2067-21:2020:6.1.1/RequiredStoredHeight",
+        "severity": "Error"
+      },
+      "id": "required-stored-height-6a08456d",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"required-stored-height\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/StoredHeight\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Required stored height"
+    },
+    {
+      "description": "Picture Essence Coding is a JPEG 2000 node label that identifies no profile and operating level, or (2023, 2026) an HT-J2K label other than 06.0E.2B.34.04.01.01.0D.04.01.02.02.03.01.08.01.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.5/PictureEssenceCoding",
+        "severity": "Error"
+      },
+      "id": "picture-essence-coding-13edb230",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"picture-essence-coding\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PictureCompression\"\nvalue = \"hex:060e2b34040101070401020203010100\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Picture essence coding"
+    },
+    {
+      "description": "Video essence is not JPEG 2000 encoded as required by App2E.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.5/J2KRequired",
+        "severity": "Error"
+      },
+      "id": "j2k-required-3f74cbfd",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"j2k-required\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PictureCompression\"\nvalue = \"hex:060e2b34040101010401020101020000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "J2K required"
+    },
+    {
+      "description": "The JPEG 2000 profile is not listed in the edition's JPEG 2000 profile table.",
+      "expected": {
+        "code": "ST2067-21:2020:5.5.2/J2KProfileNotAllowed",
+        "severity": "Error"
+      },
+      "id": "j2k-profile-not-allowed-fb1e548a",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"j2k-profile-not-allowed\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PictureCompression\"\nvalue = \"hex:060e2b340401010d0401020203010403\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "J2K profile not allowed"
+    },
+    {
+      "description": "JPEG 2000 IMF 4K Profile: stored resolution is outside the permitted range.",
+      "expected": {
+        "code": "ST2067-21:2020:5.5.2/J2K4KResolution",
+        "severity": "Error"
+      },
+      "id": "j2k4k-resolution-3fdaf888",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"j2k4k-resolution\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PictureCompression\"\nvalue = \"hex:060e2b340401010d0401020203010303\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "J2K4K resolution"
+    },
+    {
+      "description": "JPEG 2000 HT (ISO 15444-15) is not permitted by App2E 2020.",
+      "expected": {
+        "code": "ST2067-21:2020:5.5.2/J2KHtNotAllowed",
+        "severity": "Error"
+      },
+      "id": "j2k-ht-not-allowed-f7033a3f",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"j2k-ht-not-allowed\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PictureCompression\"\nvalue = \"hex:060e2b340401010d0401020203010801\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "J2K ht not allowed"
+    },
+    {
+      "description": "JPEG 2000 codestream coding style is not compliant.",
+      "expected": {
+        "code": "ST2067-21:2020:6.5.1/CodingStyle",
+        "severity": "Error"
+      },
+      "id": "coding-style-15bf1c86",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"coding-style\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Coding style"
+    },
+    {
+      "description": "JPEG 2000 codestream layout does not meet App2E requirements.",
+      "expected": {
+        "code": "ST2067-21:2020:6.5.1/J2CLayout",
+        "severity": "Error"
+      },
+      "id": "j2c-layout-00d41000",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"j2c-layout\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/JPEG2000SubDescriptor/J2CLayout\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "J2C layout"
+    },
+    {
+      "description": "JPEG2000SubDescriptor is absent or incomplete.",
+      "expected": {
+        "code": "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor",
+        "severity": "Warning"
+      },
+      "id": "jpeg2000-sub-descriptor-a06ab551",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"jpeg2000-sub-descriptor\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SubDescriptors\"\nvalue = \"refs:\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Jpeg2000 sub descriptor"
+    },
+    {
+      "description": "MasteringDisplayPrimaries does not hold exactly three ColorPrimary values.",
+      "expected": {
+        "code": "ST2067-21:2020:B.2/ThreeColorPrimariesCount",
+        "severity": "Error"
+      },
+      "id": "three-color-primaries-count-34a8ba19",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"three-color-primaries-count\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorPrimaries\"\nvalue = \"hex:060e2b340401010d0401010103060000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/TransferCharacteristic\"\nvalue = \"hex:060e2b340401010d04010101010a0000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayMaximumLuminance\"\nvalue = \"u32:1000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayMinimumLuminance\"\nvalue = \"u32:1\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayWhitePointChromaticity\"\nvalue = \"hex:3d1340a4\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayPrimaries\"\nvalue = \"hex:8a4839d63a989c401d4c0fa0\"\n\n[[mutation]]\ntarget = \"cpl/0/ApplicationIdentification\"\nvalue = 'insert-after:<MaxCLL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">1000</MaxCLL><MaxFALL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">400</MaxFALL>'\n\n[[mutation]]\ntarget = \"cpl/0/ColorPrimary#2\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Three color primaries count"
+    },
+    {
+      "description": "DisplayF2Offset is present for a progressive image; the 2023 and 2026 descriptor tables say it should not be.",
+      "expected": {
+        "code": "ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive",
+        "severity": "Warning"
+      },
+      "id": "display-f2-offset-progressive-64da5711",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"display-f2-offset-progressive\"\nseed = 8\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2023\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/DisplayF2Offset\"\nvalue = \"hex:00000000\"\n",
+      "standard": "ST 2067-21:2023",
+      "title": "Display f2 offset progressive"
+    },
+    {
+      "description": "J2KExtendedCapabilities shall be present when ISO/IEC 15444-15 (HTJ2K) coding is used, but it is missing.",
+      "expected": {
+        "code": "ST2067-21:2023:6.5.1/J2KExtendedCapabilities",
+        "severity": "Error"
+      },
+      "id": "j2k-extended-capabilities-dc3cb781",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"j2k-extended-capabilities\"\nseed = 9\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\nwidth = 3840\nheight = 2160\nht = true\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2023\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-21:2023",
+      "title": "J2K extended capabilities"
+    },
+    {
+      "description": "HT-J2K codestream parameters carried by the JPEG 2000 sub-descriptor (Rsiz, CAP, SIZ, COD) break the HT-J2K constraints table (2023 Table I.1, 2026 Table H.1).",
+      "expected": {
+        "code": "ST2067-21:2023:I/HtCodestreamConstraints",
+        "severity": "Error"
+      },
+      "id": "ht-codestream-constraints-22ab3b41",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"ht-codestream-constraints\"\nseed = 9\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\nwidth = 3840\nheight = 2160\nht = true\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2023\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault\"\nvalue = \"patch:2:0002\"\n",
+      "standard": "ST 2067-21:2023",
+      "title": "Ht codestream constraints"
+    },
+    {
+      "description": "JPEG 2000 IMF 8K Profile: stored resolution is outside the permitted range.",
+      "expected": {
+        "code": "ST2067-21:2026:6.5.2/J2K8KResolution",
+        "severity": "Error"
+      },
+      "id": "j2k8k-resolution-5669176e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"j2k8k-resolution\"\nseed = 10\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PictureCompression\"\nvalue = \"hex:060e2b340401010d0401020203010403\"\n",
+      "standard": "ST 2067-21:2026",
+      "title": "J2K8K resolution"
+    },
+    {
+      "description": "HTJ2K irreversible (APP2.HT.IRV) codestream: the MAGB_P set signalled in Ccap15 allows parameter B above 31. APP2.HT.REV is not checked: Table H.1 gives its B as a value calculated per Table H.2, not a limit (SMPTE st2067-21 issue 7, open for REV).",
+      "expected": {
+        "code": "ST2067-21:2026:H/HtIrvParameterBMax",
+        "severity": "Error"
+      },
+      "id": "ht-irv-parameter-b-max-58a9dc39",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"ht-irv-parameter-b-max\"\nseed = 11\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\nbits = 12\nht = true\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities\"\nvalue = \"hex:000200000000000100000002003f\"\n",
+      "standard": "ST 2067-21:2026",
+      "title": "Ht irv parameter b max"
+    },
+    {
+      "description": "HTJ2K irreversible (APP2.HT.IRV) codestream: the MAGB_P set signalled in Ccap15 allows parameter B above the recommended value for its bit depth and multiple component transform.",
+      "expected": {
+        "code": "ST2067-21:2026:H/HtIrvParameterBRecommended",
+        "severity": "Warning"
+      },
+      "id": "ht-irv-parameter-b-recommended-db4de9b5",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"ht-irv-parameter-b-recommended\"\nseed = 11\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\nbits = 12\nht = true\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities\"\nvalue = \"hex:0002000000000001000000020027\"\n",
+      "standard": "ST 2067-21:2026",
+      "title": "Ht irv parameter b recommended"
+    },
+    {
+      "description": "CodingEquations field is absent from the picture descriptor.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1/CodingEquationsMissing",
+        "severity": "Error"
+      },
+      "id": "coding-equations-missing-a5589cf8",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"coding-equations-missing\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/CodingEquations\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Coding equations missing"
+    },
+    {
+      "description": "CodingEquations UL is present but not a recognized value.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.3/CodingEquationsUnknown",
+        "severity": "Error"
+      },
+      "id": "coding-equations-unknown-71f58c29",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"coding-equations-unknown\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/CodingEquations\"\nvalue = \"hex:060e2b340401010104010101027f0000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Coding equations unknown"
+    },
+    {
+      "description": "BlackRefLevel value is inconsistent with ComponentDepth.",
+      "expected": {
+        "code": "ST2067-21:2020:6.4.3/BlackRefLevel",
+        "severity": "Error"
+      },
+      "id": "black-ref-level-0a49d37d",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"black-ref-level\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/BlackRefLevel\"\nvalue = \"u32:0\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Black ref level"
+    },
+    {
+      "description": "WhiteRefLevel value is inconsistent with ComponentDepth.",
+      "expected": {
+        "code": "ST2067-21:2020:6.4.3/WhiteRefLevel",
+        "severity": "Error"
+      },
+      "id": "white-ref-level-7f1abe7b",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"white-ref-level\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/WhiteRefLevel\"\nvalue = \"u32:1000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "White ref level"
+    },
+    {
+      "description": "ColorRange value is not in the permitted set.",
+      "expected": {
+        "code": "ST2067-21:2020:6.4.3/ColorRange",
+        "severity": "Error"
+      },
+      "id": "color-range-f775db16",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"color-range\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorRange\"\nvalue = \"u32:1000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Color range"
+    },
+    {
+      "description": "Black Ref Level, White Ref Level or Color Range is absent from a CDCI descriptor.",
+      "expected": {
+        "code": "ST2067-21:2020:6.4.1/RefLevelMissing",
+        "severity": "Error"
+      },
+      "id": "ref-level-missing-e1e826af",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"ref-level-missing\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/BlackRefLevel\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Ref level missing"
+    },
+    {
+      "description": "ColorSiting value is not in the permitted set.",
+      "expected": {
+        "code": "ST2067-21:2020:6.4.1/ColorSiting",
+        "severity": "Error"
+      },
+      "id": "color-siting-89140799",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"color-siting\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorSiting\"\nvalue = \"u8:3\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Color siting"
+    },
+    {
+      "description": "HorizontalSubsampling value is not in the permitted set.",
+      "expected": {
+        "code": "ST2067-21:2020:6.4.2/HorizontalSubsampling",
+        "severity": "Error"
+      },
+      "id": "horizontal-subsampling-6a5cb221",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"horizontal-subsampling\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/HorizontalSubsampling\"\nvalue = \"u32:4\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Horizontal subsampling"
+    },
+    {
+      "description": "VerticalSubsampling is present with a value other than 01h (an absent item defaults to 1).",
+      "expected": {
+        "code": "ST2067-21:2020:6.4.1/VerticalSubsampling",
+        "severity": "Error"
+      },
+      "id": "vertical-subsampling-d3461ded",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"vertical-subsampling\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/VerticalSubsampling\"\nvalue = \"u32:2\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Vertical subsampling"
+    },
+    {
+      "description": "PaddingBits must be zero.",
+      "expected": {
+        "code": "ST2067-21:2020:6.4.1/PaddingBits",
+        "severity": "Error"
+      },
+      "id": "padding-bits-6f22cba6",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"padding-bits\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PaddingBits\"\nvalue = \"u16:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Padding bits"
+    },
+    {
+      "description": "ReversedByteOrder flag is set; byte reversal is not permitted.",
+      "expected": {
+        "code": "ST2067-21:2020:6.4.1/ReversedByteOrder",
+        "severity": "Error"
+      },
+      "id": "reversed-byte-order-fe280457",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"reversed-byte-order\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ReversedByteOrder\"\nvalue = \"u8:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Reversed byte order"
+    },
+    {
+      "description": "AlphaSampleDepth value is not permitted.",
+      "expected": {
+        "code": "ST2067-21:2020:6.4.1/AlphaSampleDepth",
+        "severity": "Error"
+      },
+      "id": "alpha-sample-depth-374fc384",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"alpha-sample-depth\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/AlphaSampleDepth\"\nvalue = \"u32:8\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Alpha sample depth"
     }
   ],
   "format": 1

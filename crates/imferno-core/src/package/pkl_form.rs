@@ -67,6 +67,7 @@ pub(crate) fn issues(xml: &str, pkl: &PackingList, path: &str) -> Vec<Validation
         signature_issues(&form, &name, &mut add);
         verification_issues(xml, &form, &name, &mut add, &mut not_verified, &mut profile);
     }
+    let mut not_mime = Vec::new();
     for asset in &pkl.asset_list.assets {
         let ty = asset.mime_type.to_string();
         if !is_mime_type(&ty) {
@@ -75,6 +76,18 @@ pub(crate) fn issues(xml: &str, pkl: &PackingList, path: &str) -> Vec<Validation
                 format!("An asset of Packing List '{name}' has a Type that is not a MIME type."),
                 format!("Asset Id {}: Type '{ty}'", asset.id),
             );
+            not_mime.push(asset.id);
+        }
+    }
+    // The element each finding is about.
+    let mut not_mime = not_mime.into_iter();
+    for i in &mut out {
+        if i.is(&st429_8::TypeNotMime) {
+            if let Some(id) = not_mime.next() {
+                i.location.path = Some(format!("PackingList/AssetList/Asset[Id={id}]/Type"));
+            }
+        } else if i.is(&st429_8::SignerWithoutSignature) {
+            i.location.path = Some("PackingList/Signer".into());
         }
     }
     out.extend(

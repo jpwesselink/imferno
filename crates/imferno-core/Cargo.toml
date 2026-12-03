@@ -77,6 +77,8 @@ regxml-dict = { version = "0.1" }
 libc = "0.2"
 
 [dev-dependencies]
+# Writes the packages of tests/built_packages.rs (not published).
+imferno-builder   = { path = "../imferno-builder" }
 jsonschema = { version = "0.60", default-features = false }
 pretty_assertions = { workspace = true }
 tempfile          = { workspace = true }

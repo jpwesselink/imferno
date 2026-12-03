@@ -1,0 +1,959 @@
+//! Recipes and case IDs.
+//!
+//! A [`Recipe`] (`case.toml`) fully describes a package: the builder format,
+//! the seed, the Core Constraints edition, the Track Files, the CPLs that
+//! play them (several CPLs may share a Track File) and the changes
+//! (mutations) applied to an otherwise valid package. It is the source of
+//! truth: [`Imp::from_recipe`] builds the package from it, byte for byte.
+//!
+//! The case ID of a recipe is `<name>-<hash>`: a readable name and the
+//! first 8 hex digits of the SHA-256 of the normalized recipe (defaults
+//! filled in, keys sorted), seed and format included, so different recipes
+//! have different IDs. [`build_case`] finds `<id>.toml` in a directory,
+//! checks its hash, and builds it. The built-in presets
+//! ([`Recipe::preset`]) are named recipe constructors.
+//!
+//! ```toml
+//! format = 1
+//! name = "app2e-two-editions"
+//! seed = 7
+//!
+//! [[track_file]]
+//! role = "picture"
+//! kind = "picture"
+//! app = "app2e2023"
+//!
+//! [[track_file]]
+//! role = "audio"
+//! kind = "audio"
+//!
+//! [[cpl]]
+//! app = "app2e2023"
+//! track_files = ["picture", "audio"]
+//!
+//! [[cpl]]
+//! app = "app2e2026"
+//! track_files = ["picture", "audio"]
+//!
+//! [[mutation]]
+//! target = "trackfile/picture/kag_size"
+//! value = "512"
+//! ```
+
+use std::fmt;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+use crate::edition::{App, App2, App2E, Core};
+use crate::imp::{CplSpec, Imp};
+use crate::klv::val;
+use crate::mxf::{IndexPlacement, PartitionStatus, TrackFileModel};
+use crate::register::register;
+use crate::track_file::{ColorModel, TrackFile};
+use crate::Rate;
+
+/// Version of the mapping from recipes to bytes. Raise it whenever the
+/// same recipe would give different bytes; recipes of another format are
+/// refused rather than silently built differently.
+pub const FORMAT: u32 = 1;
+
+/// The CPL Annotation of a package built from the case `id`.
+pub fn annotation(id: &str) -> String {
+    format!("imferno-builder format {FORMAT} case {id}")
+}
+
+/// The case ID in a CPL Annotation written by [`annotation`]; an error
+/// when another builder format wrote it.
+pub fn case_id_from_annotation(text: &str) -> Result<String, RecipeError> {
+    let bad = || RecipeError::Invalid(format!("not a builder annotation: {text:?}"));
+    let rest = text
+        .trim()
+        .strip_prefix("imferno-builder format ")
+        .ok_or_else(bad)?;
+    let (format, id) = rest.split_once(" case ").ok_or_else(bad)?;
+    let found: u32 = format.parse().map_err(|_| bad())?;
+    if found != FORMAT {
+        return Err(RecipeError::Format { found });
+    }
+    Ok(id.to_string())
+}
+
+/// Why a recipe or case was not accepted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RecipeError {
+    /// Not TOML, or a field the recipe format does not have.
+    Parse(String),
+    /// A value the builder cannot build.
+    Invalid(String),
+    /// A recipe of another builder format.
+    Format {
+        found: u32,
+    },
+    /// The recipe file no longer hashes to its case ID.
+    Changed {
+        id: String,
+        now: String,
+    },
+    Io(String),
+}
+
+impl fmt::Display for RecipeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            RecipeError::Parse(e) => write!(f, "recipe does not parse: {e}"),
+            RecipeError::Invalid(e) => write!(f, "invalid recipe: {e}"),
+            RecipeError::Format { found } => write!(
+                f,
+                "recipe of builder format {found}; this builder builds format {FORMAT}"
+            ),
+            RecipeError::Changed { id, now } => write!(
+                f,
+                "recipe changed: the file of case {id} now hashes to case {now}"
+            ),
+            RecipeError::Io(e) => write!(f, "{e}"),
+        }
+    }
+}
+
+impl std::error::Error for RecipeError {}
+
+fn invalid(msg: impl Into<String>) -> RecipeError {
+    RecipeError::Invalid(msg.into())
+}
+
+/// A package description.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Recipe {
+    /// Builder format ([`FORMAT`]).
+    pub format: u32,
+    /// Lowercase letters, digits and hyphens.
+    pub name: String,
+    pub seed: u64,
+    /// Core Constraints edition of the package (`2013`, `2016`, `2020`);
+    /// default: that of the first CPL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub core: Option<String>,
+    #[serde(default, rename = "track_file")]
+    pub track_files: Vec<TrackSpec>,
+    #[serde(default, rename = "cpl")]
+    pub cpls: Vec<CplRecipe>,
+    #[serde(default, rename = "mutation", skip_serializing_if = "Vec::is_empty")]
+    pub mutations: Vec<MutationSpec>,
+}
+
+/// A Track File of a recipe. Fields that do not apply to its kind are
+/// refused.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TrackSpec {
+    /// Name CPLs refer to it by; also its role path (`trackfile/<role>`).
+    pub role: String,
+    /// `picture`, `audio` or `timed-text`.
+    pub kind: String,
+    /// Picture: the Application whose descriptor it is written for;
+    /// default: that of the first CPL playing it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bits: Option<u8>,
+    /// Picture: `rgb` or `ycc`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ht: Option<bool>,
+    /// Picture and timed text: the edit rate; audio: the picture rate it
+    /// syncs to. `24/1`, `25/1`, `60000/1001`, …
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rate: Option<String>,
+    /// Duration in frames of `rate`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frames: Option<u64>,
+    /// Audio: 2 or 6.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channels: Option<u16>,
+}
+
+/// A CPL of a recipe.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CplRecipe {
+    pub app: String,
+    /// Roles of the Track Files it plays.
+    pub track_files: Vec<String>,
+}
+
+/// A change applied after building: `target` is
+/// `trackfile/<role>/<field>`, with field `kag_size`, `index` (`missing`,
+/// `lead`, `follow`, `footer`), `random_index_pack`, `footer`
+/// (`true`/`false`), `header_status` (`open-incomplete`,
+/// `closed-incomplete`, `open-complete`, `closed-complete`), or
+/// `item/<Set>/<Element>` with value `remove`, `u32:<n>`,
+/// `rational:<n>/<d>` or `hex:<bytes>` (`<Set>` `descriptor` is the File
+/// Descriptor, whatever its class).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MutationSpec {
+    pub target: String,
+    pub value: String,
+}
+
+const APPS: &[(&str, App)] = &[
+    ("app2v2013", App::App2(App2::V2013)),
+    ("app2v2016", App::App2(App2::V2016)),
+    ("app2e2014", App::App2E(App2E::V2014)),
+    ("app2e2016", App::App2E(App2E::V2016)),
+    ("app2e2020", App::App2E(App2E::V2020)),
+    ("app2e2023", App::App2E(App2E::V2023)),
+    ("app2e2026", App::App2E(App2E::V2026)),
+];
+
+fn app(name: &str) -> Result<App, RecipeError> {
+    APPS.iter()
+        .find(|(n, _)| *n == name)
+        .map(|(_, a)| *a)
+        .ok_or_else(|| {
+            invalid(format!(
+                "unknown application {name:?}; known: {}",
+                APPS.iter().map(|(n, _)| *n).collect::<Vec<_>>().join(", ")
+            ))
+        })
+}
+
+fn app_name(a: App) -> &'static str {
+    APPS.iter()
+        .find(|(_, x)| *x == a)
+        .map(|(n, _)| *n)
+        .expect("every App is listed")
+}
+
+fn core(name: &str) -> Result<Core, RecipeError> {
+    match name {
+        "2013" => Ok(Core::V2013),
+        "2016" => Ok(Core::V2016),
+        "2020" => Ok(Core::V2020),
+        _ => Err(invalid(format!(
+            "unknown core edition {name:?}; known: 2013, 2016, 2020"
+        ))),
+    }
+}
+
+fn core_name(c: Core) -> &'static str {
+    match c {
+        Core::V2013 => "2013",
+        Core::V2016 => "2016",
+        Core::V2020 => "2020",
+    }
+}
+
+fn rate(s: &str) -> Result<Rate, RecipeError> {
+    let bad = || invalid(format!("rate {s:?} is not <num>/<den>"));
+    let (n, d) = s.split_once('/').ok_or_else(bad)?;
+    let (n, d): (i32, i32) = (n.parse().map_err(|_| bad())?, d.parse().map_err(|_| bad())?);
+    if n <= 0 || d <= 0 {
+        return Err(bad());
+    }
+    Ok(Rate::new(n, d))
+}
+
+fn check_name(name: &str) -> Result<(), RecipeError> {
+    let ok = !name.is_empty()
+        && !name.starts_with('-')
+        && !name.ends_with('-')
+        && !name.contains("--")
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    if ok {
+        Ok(())
+    } else {
+        Err(invalid(format!(
+            "name {name:?}: lowercase letters, digits and single hyphens only"
+        )))
+    }
+}
+
+/// JSON with object keys sorted, no whitespace: the bytes the case hash is
+/// taken over.
+fn canonical(v: &serde_json::Value, out: &mut String) {
+    match v {
+        serde_json::Value::Object(m) => {
+            let mut keys: Vec<&String> = m.keys().collect();
+            keys.sort();
+            out.push('{');
+            for (i, k) in keys.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                out.push_str(&serde_json::Value::String((*k).clone()).to_string());
+                out.push(':');
+                canonical(&m[*k], out);
+            }
+            out.push('}');
+        }
+        serde_json::Value::Array(a) => {
+            out.push('[');
+            for (i, x) in a.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                canonical(x, out);
+            }
+            out.push(']');
+        }
+        other => out.push_str(&other.to_string()),
+    }
+}
+
+impl Recipe {
+    /// Parse a `case.toml`.
+    pub fn from_toml(text: &str) -> Result<Recipe, RecipeError> {
+        let r: Recipe = toml::from_str(text).map_err(|e| RecipeError::Parse(e.to_string()))?;
+        r.normalized()?;
+        Ok(r)
+    }
+
+    /// The recipe as TOML.
+    pub fn to_toml(&self) -> String {
+        toml::to_string(self).expect("a recipe serializes")
+    }
+
+    /// The recipe with every default filled in, after checking it.
+    pub fn normalized(&self) -> Result<Recipe, RecipeError> {
+        if self.format != FORMAT {
+            return Err(RecipeError::Format { found: self.format });
+        }
+        check_name(&self.name)?;
+        if self.cpls.is_empty() {
+            return Err(invalid("a recipe needs at least one [[cpl]]"));
+        }
+        let mut r = self.clone();
+        let first_app = app(&r.cpls[0].app)?;
+        r.core = Some(match &r.core {
+            Some(c) => core_name(core(c)?).to_string(),
+            None => core_name(first_app.core()).to_string(),
+        });
+        for c in &r.cpls {
+            app(&c.app)?;
+            for role in &c.track_files {
+                if !r.track_files.iter().any(|t| &t.role == role) {
+                    return Err(invalid(format!(
+                        "CPL {} plays Track File {role:?}, which the recipe does not have",
+                        c.app
+                    )));
+                }
+            }
+        }
+        let cpls = r.cpls.clone();
+        let mut roles = std::collections::BTreeSet::new();
+        for t in &mut r.track_files {
+            check_name(&t.role)?;
+            if !roles.insert(t.role.clone()) {
+                return Err(invalid(format!("Track File role {:?} twice", t.role)));
+            }
+            let player = cpls
+                .iter()
+                .find(|c| c.track_files.contains(&t.role))
+                .map(|c| app(&c.app))
+                .transpose()?
+                .unwrap_or(first_app);
+            let not_for = |field: &str, set: bool| -> Result<(), RecipeError> {
+                if set {
+                    Err(invalid(format!(
+                        "Track File {:?}: {field} does not apply to {}",
+                        t.role, t.kind
+                    )))
+                } else {
+                    Ok(())
+                }
+            };
+            let r0 = rate(t.rate.as_deref().unwrap_or("24/1"))?;
+            t.rate = Some(format!("{}/{}", r0.num, r0.den));
+            t.frames = Some(t.frames.unwrap_or(if r0.den == 1001 { 5 } else { 3 }));
+            if t.frames == Some(0) {
+                return Err(invalid(format!("Track File {:?}: no frames", t.role)));
+            }
+            match t.kind.as_str() {
+                "picture" => {
+                    not_for("channels", t.channels.is_some())?;
+                    let a = match &t.app {
+                        Some(a) => app(a)?,
+                        None => player,
+                    };
+                    t.app = Some(app_name(a).to_string());
+                    t.width = Some(t.width.unwrap_or(1920));
+                    t.height = Some(t.height.unwrap_or(1080));
+                    let bits = t.bits.unwrap_or(10);
+                    if !(8..=16).contains(&bits) {
+                        return Err(invalid(format!("Track File {:?}: {bits} bits", t.role)));
+                    }
+                    t.bits = Some(bits);
+                    let default = if a.imf_j2k_profiles() { "rgb" } else { "ycc" };
+                    let color = t.color.clone().unwrap_or(default.into());
+                    if color != "rgb" && color != "ycc" {
+                        return Err(invalid(format!(
+                            "Track File {:?}: color {color:?}; known: rgb, ycc",
+                            t.role
+                        )));
+                    }
+                    t.color = Some(color);
+                    t.ht = Some(t.ht.unwrap_or(false));
+                }
+                "audio" | "timed-text" => {
+                    for (f, set) in [
+                        ("app", t.app.is_some()),
+                        ("width", t.width.is_some()),
+                        ("height", t.height.is_some()),
+                        ("bits", t.bits.is_some()),
+                        ("color", t.color.is_some()),
+                        ("ht", t.ht.is_some()),
+                    ] {
+                        not_for(f, set)?;
+                    }
+                    if t.kind == "audio" {
+                        let ch = t.channels.unwrap_or(2);
+                        if ch != 2 && ch != 6 {
+                            return Err(invalid(format!(
+                                "Track File {:?}: {ch} channels; 2 and 6 are built",
+                                t.role
+                            )));
+                        }
+                        t.channels = Some(ch);
+                    } else {
+                        not_for("channels", t.channels.is_some())?;
+                    }
+                }
+                other => {
+                    return Err(invalid(format!(
+                        "Track File {:?}: kind {other:?}; known: picture, audio, timed-text",
+                        t.role
+                    )))
+                }
+            }
+        }
+        for m in &r.mutations {
+            parse_mutation(m, &r)?;
+        }
+        Ok(r)
+    }
+
+    /// `<name>-<first 8 hex digits of the SHA-256 of the normalized recipe>`.
+    pub fn id(&self) -> Result<String, RecipeError> {
+        let n = self.normalized()?;
+        let mut text = String::new();
+        canonical(
+            &serde_json::to_value(&n).expect("a recipe serializes"),
+            &mut text,
+        );
+        let hash: String = Sha256::digest(text.as_bytes())[..4]
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        Ok(format!("{}-{hash}", n.name))
+    }
+
+    /// Write the recipe as `<dir>/<id>.toml`; returns the case ID.
+    pub fn save(&self, dir: impl AsRef<Path>) -> Result<String, RecipeError> {
+        let id = self.id()?;
+        std::fs::create_dir_all(dir.as_ref()).map_err(|e| RecipeError::Io(e.to_string()))?;
+        std::fs::write(dir.as_ref().join(format!("{id}.toml")), self.to_toml())
+            .map_err(|e| RecipeError::Io(e.to_string()))?;
+        Ok(id)
+    }
+
+    /// A built-in preset: `<application>-<variant…>` (`base` for none),
+    /// e.g. `app2e2020-uhd-pcm51` or `app2e2020-idx-missing`. Variant
+    /// tokens: `uhd`, `rgb`/`ycc`, `b12`, `p25`/`p5994`, `ht`, `pcm51`,
+    /// `nott` (no timed text), and one mutation: `kag512`, `idx-missing`,
+    /// `idx-lead`, `idx-footer`, `rip-missing`, `header-open`,
+    /// `rate-mismatch`, `mcatitle-missing`. The name is the preset.
+    pub fn preset(preset: &str, seed: u64) -> Result<Recipe, RecipeError> {
+        let parts: Vec<&str> = preset.split('-').collect();
+        let a = app(parts[0])?;
+        let mut picture = TrackSpec {
+            role: "picture".into(),
+            kind: "picture".into(),
+            app: None,
+            width: None,
+            height: None,
+            bits: None,
+            color: None,
+            ht: None,
+            rate: None,
+            frames: None,
+            channels: None,
+        };
+        let mut audio = TrackSpec {
+            role: "audio".into(),
+            kind: "audio".into(),
+            ..picture.clone()
+        };
+        let mut tt = true;
+        let mut mutations = Vec::new();
+        let m = |field: &str, value: &str| MutationSpec {
+            target: format!("trackfile/picture/{field}"),
+            value: value.into(),
+        };
+        let tokens = &parts[1..];
+        if tokens.is_empty() {
+            return Err(invalid(format!(
+                "preset {preset:?} has no variant (use base)"
+            )));
+        }
+        let mut i = 0;
+        while i < tokens.len() {
+            let two = tokens.get(i + 1).map(|n| format!("{}-{n}", tokens[i]));
+            let (tok, used) = match two.as_deref() {
+                Some(
+                    t @ ("idx-missing" | "idx-lead" | "idx-footer" | "rip-missing" | "header-open"
+                    | "rate-mismatch" | "mcatitle-missing"),
+                ) => (t.to_string(), 2),
+                _ => (tokens[i].to_string(), 1),
+            };
+            match tok.as_str() {
+                "base" if tokens.len() == 1 => {}
+                "uhd" => {
+                    picture.width = Some(3840);
+                    picture.height = Some(2160);
+                }
+                "rgb" => picture.color = Some("rgb".into()),
+                "ycc" => picture.color = Some("ycc".into()),
+                "b12" => picture.bits = Some(12),
+                "p25" => picture.rate = Some("25/1".into()),
+                "p5994" => picture.rate = Some("60000/1001".into()),
+                "ht" => picture.ht = Some(true),
+                "pcm51" => audio.channels = Some(6),
+                "nott" => tt = false,
+                "kag512" => mutations.push(m("kag_size", "512")),
+                "idx-missing" => mutations.push(m("index", "missing")),
+                "idx-lead" => mutations.push(m("index", "lead")),
+                "idx-footer" => mutations.push(m("index", "footer")),
+                "rip-missing" => mutations.push(m("random_index_pack", "false")),
+                "header-open" => mutations.push(m("header_status", "open-incomplete")),
+                "rate-mismatch" => {
+                    mutations.push(m("item/TimelineTrack/EditRate", "rational:25/1"));
+                    mutations.push(m("item/descriptor/SampleRate", "rational:25/1"));
+                }
+                "mcatitle-missing" => mutations.push(MutationSpec {
+                    target: "trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCATitle"
+                        .into(),
+                    value: "remove".into(),
+                }),
+                other => {
+                    return Err(invalid(format!(
+                        "preset {preset:?}: unknown variant {other:?}"
+                    )))
+                }
+            }
+            i += used;
+        }
+        audio.rate = picture.rate.clone();
+        let mut track_files = vec![picture, audio];
+        if tt {
+            track_files.push(TrackSpec {
+                role: "timed-text".into(),
+                kind: "timed-text".into(),
+                rate: track_files[0].rate.clone(),
+                ..track_files[1].clone()
+            });
+            track_files[2].channels = None;
+        }
+        let recipe = Recipe {
+            format: FORMAT,
+            name: preset.to_string(),
+            seed,
+            core: None,
+            cpls: vec![CplRecipe {
+                app: app_name(a).into(),
+                track_files: track_files.iter().map(|t| t.role.clone()).collect(),
+            }],
+            track_files,
+            mutations,
+        };
+        recipe.normalized()?;
+        Ok(recipe)
+    }
+}
+
+/// A mutation, parsed: the Track File role and what to do to its model.
+enum Change {
+    Kag(u32),
+    Index(Option<IndexPlacement>),
+    Rip(bool),
+    Footer(bool),
+    Header(PartitionStatus),
+    Item {
+        set: String,
+        element: String,
+        value: Option<Vec<u8>>,
+    },
+}
+
+fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<(String, Change), RecipeError> {
+    let bad = |why: &str| invalid(format!("mutation {:?} = {:?}: {why}", m.target, m.value));
+    let rest = m
+        .target
+        .strip_prefix("trackfile/")
+        .ok_or_else(|| bad("target is not trackfile/<role>/…"))?;
+    let (role, field) = rest.split_once('/').ok_or_else(|| bad("no field"))?;
+    if !r.track_files.iter().any(|t| t.role == role) {
+        return Err(bad("no Track File of that role"));
+    }
+    let boolean = |v: &str| match v {
+        "true" => Ok(true),
+        "false" => Ok(false),
+        _ => Err(bad("value is not true or false")),
+    };
+    let v = m.value.as_str();
+    let change = match field {
+        "kag_size" => Change::Kag(v.parse().map_err(|_| bad("not a u32"))?),
+        "index" => Change::Index(match v {
+            "missing" => None,
+            "lead" => Some(IndexPlacement::LeadEssence),
+            "follow" => Some(IndexPlacement::FollowEssence),
+            "footer" => Some(IndexPlacement::Footer),
+            _ => return Err(bad("index is missing, lead, follow or footer")),
+        }),
+        "random_index_pack" => Change::Rip(boolean(v)?),
+        "footer" => Change::Footer(boolean(v)?),
+        "header_status" => Change::Header(match v {
+            "open-incomplete" => PartitionStatus::OpenIncomplete,
+            "closed-incomplete" => PartitionStatus::ClosedIncomplete,
+            "open-complete" => PartitionStatus::OpenComplete,
+            "closed-complete" => PartitionStatus::ClosedComplete,
+            _ => return Err(bad("unknown partition status")),
+        }),
+        f if f.starts_with("item/") => {
+            let (set, element) = f["item/".len()..]
+                .split_once('/')
+                .ok_or_else(|| bad("item/<Set>/<Element>"))?;
+            let value = if v == "remove" {
+                None
+            } else if let Some(n) = v.strip_prefix("u32:") {
+                Some(val::u32(n.parse().map_err(|_| bad("not a u32"))?))
+            } else if let Some(q) = v.strip_prefix("rational:") {
+                let q = rate(q).map_err(|_| bad("not <n>/<d>"))?;
+                Some(val::rational(q.num, q.den))
+            } else if let Some(h) = v.strip_prefix("hex:") {
+                if h.len() % 2 != 0 {
+                    return Err(bad("odd number of hex digits"));
+                }
+                Some(
+                    (0..h.len() / 2)
+                        .map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16))
+                        .collect::<Result<Vec<u8>, _>>()
+                        .map_err(|_| bad("not hex"))?,
+                )
+            } else {
+                return Err(bad("value is remove, u32:, rational: or hex:"));
+            };
+            Change::Item {
+                set: set.to_string(),
+                element: element.to_string(),
+                value,
+            }
+        }
+        _ => return Err(bad("unknown field")),
+    };
+    Ok((role.to_string(), change))
+}
+
+/// The class of the File Descriptor of `model`.
+fn descriptor_symbol(model: &TrackFileModel) -> &'static str {
+    [
+        "RGBADescriptor",
+        "CDCIDescriptor",
+        "WAVEPCMDescriptor",
+        "DCTimedTextDescriptor",
+    ]
+    .into_iter()
+    .find(|s| model.sets(s).next().is_some())
+    .expect("a File Descriptor")
+}
+
+fn apply(model: &mut TrackFileModel, change: Change) -> Result<(), RecipeError> {
+    match change {
+        Change::Kag(k) => model.kag_size = k,
+        Change::Index(None) => model.index = None,
+        Change::Index(Some(p)) => model.index_placement = p,
+        Change::Rip(b) => model.random_index_pack = b,
+        Change::Footer(b) => model.footer = b,
+        Change::Header(s) => model.header_status = s,
+        Change::Item {
+            set,
+            element,
+            value,
+        } => {
+            let set = if set == "descriptor" {
+                descriptor_symbol(model).to_string()
+            } else {
+                set
+            };
+            if model.sets(&set).next().is_none() {
+                return Err(invalid(format!("the Track File has no {set} set")));
+            }
+            let reg = register();
+            let ul = reg.element(&element);
+            let key = reg.set_key(&set);
+            for s in model.header_metadata.iter_mut().filter(|s| s.key == key) {
+                match &value {
+                    Some(v) => {
+                        s.set(ul, v.clone());
+                    }
+                    None => {
+                        s.remove(&ul);
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+impl Imp {
+    /// The package of `recipe`: every identifier, date and payload byte
+    /// derived from its seed under the role paths `trackfile/<role>` and
+    /// `imp/…`, then its mutations applied. Named by the recipe's case ID.
+    pub fn from_recipe(recipe: &Recipe) -> Result<Imp, RecipeError> {
+        let r = recipe.normalized()?;
+        let id = recipe.id()?;
+        let seed = r.seed;
+        let package_core = core(r.core.as_deref().expect("normalized"))?;
+        let mut imp = Imp::new(app(&r.cpls[0].app)?).seed(seed);
+        imp.core = Some(package_core);
+        for t in &r.track_files {
+            let q = rate(t.rate.as_deref().expect("normalized"))?;
+            let frames = t.frames.expect("normalized");
+            let role = format!("trackfile/{}", t.role);
+            let player = r
+                .cpls
+                .iter()
+                .find(|c| c.track_files.contains(&t.role))
+                .map(|c| app(&c.app))
+                .transpose()?
+                .unwrap_or(imp.app);
+            let mut tf = match t.kind.as_str() {
+                "picture" => {
+                    let a = app(t.app.as_deref().expect("normalized"))?;
+                    TrackFile::picture_j2k(a)
+                        .seed(seed)
+                        .role(role)
+                        .width(t.width.expect("normalized"))
+                        .height(t.height.expect("normalized"))
+                        .bit_depth(t.bits.expect("normalized"))
+                        .color(if t.color.as_deref() == Some("rgb") {
+                            ColorModel::Rgb444
+                        } else {
+                            ColorModel::YCbCr422
+                        })
+                        .ht(t.ht.expect("normalized"))
+                        .edit_rate(q.num, q.den)
+                        .frames(u32::try_from(frames).map_err(|_| invalid("too many frames"))?)
+                        .build()
+                }
+                "audio" => TrackFile::audio_pcm(48_000, t.channels.expect("normalized"))
+                    .seed(seed)
+                    .role(role)
+                    .for_app(player)
+                    .frames_at(frames, q)
+                    .build(),
+                _ => TrackFile::timed_text()
+                    .seed(seed)
+                    .role(role)
+                    .for_app(player)
+                    .edit_rate(q.num, q.den)
+                    .frames(frames)
+                    .build(),
+            };
+            tf.role = t.role.clone();
+            imp.track_files.push(tf);
+        }
+        for c in &r.cpls {
+            imp.cpls.push(CplSpec {
+                app: app(&c.app)?,
+                track_files: c.track_files.clone(),
+            });
+        }
+        for m in &r.mutations {
+            let (role, change) = parse_mutation(m, &r)?;
+            let tf = imp
+                .track_files
+                .iter_mut()
+                .find(|t| t.role == role)
+                .expect("checked");
+            apply(&mut tf.model, change)?;
+        }
+        imp.case_id = Some(id);
+        Ok(imp)
+    }
+}
+
+/// The package of case `id`, from its recipe `<dir>/<id>.toml`, after
+/// checking that the recipe still hashes to `id`.
+pub fn build_case(id: &str, dir: impl AsRef<Path>) -> Result<Imp, RecipeError> {
+    let path = dir.as_ref().join(format!("{id}.toml"));
+    let text = std::fs::read_to_string(&path)
+        .map_err(|e| RecipeError::Io(format!("case {id}: {}: {e}", path.display())))?;
+    let recipe = Recipe::from_toml(&text)?;
+    let now = recipe.id()?;
+    if now != id {
+        return Err(RecipeError::Changed {
+            id: id.to_string(),
+            now,
+        });
+    }
+    Imp::from_recipe(&recipe)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TWO: &str = r#"
+format = 1
+name = "two-editions"
+seed = 7
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+app = "app2e2023"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[cpl]]
+app = "app2e2023"
+track_files = ["picture", "audio"]
+
+[[cpl]]
+app = "app2e2026"
+track_files = ["picture", "audio"]
+"#;
+
+    #[test]
+    fn toml_round_trip_keeps_the_id() {
+        let r = Recipe::from_toml(TWO).unwrap();
+        let back = Recipe::from_toml(&r.to_toml()).unwrap();
+        assert_eq!(r, back);
+        assert_eq!(r.id().unwrap(), back.id().unwrap());
+        assert!(r.id().unwrap().starts_with("two-editions-"));
+        assert_eq!(r.id().unwrap().len(), "two-editions-".len() + 8);
+    }
+
+    #[test]
+    fn explicit_defaults_hash_like_omitted_ones() {
+        let r = Recipe::from_toml(TWO).unwrap();
+        let n = r.normalized().unwrap();
+        assert_eq!(r.id().unwrap(), n.id().unwrap());
+    }
+
+    #[test]
+    fn every_field_changes_the_hash() {
+        let base = Recipe::from_toml(TWO).unwrap();
+        let id = base.id().unwrap();
+        type Edit = Box<dyn Fn(&mut Recipe)>;
+        let edits: Vec<Edit> = vec![
+            Box::new(|r| r.seed = 8),
+            Box::new(|r| r.core = Some("2016".into())),
+            Box::new(|r| r.track_files[0].width = Some(3840)),
+            Box::new(|r| r.track_files[0].height = Some(2160)),
+            Box::new(|r| r.track_files[0].bits = Some(12)),
+            Box::new(|r| r.track_files[0].color = Some("ycc".into())),
+            Box::new(|r| r.track_files[0].ht = Some(true)),
+            Box::new(|r| r.track_files[0].rate = Some("25/1".into())),
+            Box::new(|r| r.track_files[0].frames = Some(4)),
+            Box::new(|r| r.track_files[0].app = Some("app2e2020".into())),
+            Box::new(|r| r.track_files[1].channels = Some(6)),
+            Box::new(|r| r.cpls[1].app = "app2e2020".into()),
+            Box::new(|r| {
+                r.cpls[1].track_files.pop();
+            }),
+            Box::new(|r| {
+                r.mutations.push(MutationSpec {
+                    target: "trackfile/picture/kag_size".into(),
+                    value: "512".into(),
+                })
+            }),
+        ];
+        for (i, edit) in edits.iter().enumerate() {
+            let mut r = base.clone();
+            edit(&mut r);
+            assert_ne!(r.id().unwrap(), id, "edit {i}");
+        }
+        let mut renamed = base.clone();
+        renamed.name = "other".into();
+        assert!(renamed.id().unwrap().starts_with("other-"));
+    }
+
+    #[test]
+    fn bad_recipes_say_what_is_wrong() {
+        let err = |t: &str| Recipe::from_toml(t).unwrap_err().to_string();
+        assert!(err(&TWO.replace("seed = 7", "seed = 7\ncolour = 1")).contains("colour"));
+        assert!(err(&TWO.replace("format = 1", "format = 2")).contains("format 2"));
+        assert!(err(&TWO.replace("\"app2e2026\"", "\"app9\"")).contains("app9"));
+        assert!(
+            err(&TWO.replace("kind = \"audio\"", "kind = \"audio\"\nwidth = 3"))
+                .contains("width does not apply")
+        );
+        assert!(
+            err(&TWO.replace("kind = \"audio\"", "kind = \"audio\"\nchannels = 3"))
+                .contains("3 channels")
+        );
+        assert!(err(&TWO.replace("name = \"two-editions\"", "name = \"Two\"")).contains("name"));
+        assert!(err(&TWO.replace(
+            "[\"picture\", \"audio\"]\n\n[[cpl]]",
+            "[\"picture\", \"sound\"]\n\n[[cpl]]"
+        ))
+        .contains("sound"));
+        assert!(err(&format!(
+            "{TWO}\n[[mutation]]\ntarget = \"trackfile/picture/kag\"\nvalue = \"1\"\n"
+        ))
+        .contains("unknown field"));
+        assert!(Recipe::preset("app2e2020-hdr", 1)
+            .unwrap_err()
+            .to_string()
+            .contains("hdr"));
+        assert!(Recipe::preset("app9-base", 1)
+            .unwrap_err()
+            .to_string()
+            .contains("app9"));
+    }
+
+    #[test]
+    fn changed_recipe_is_refused() {
+        let dir =
+            std::env::temp_dir().join(format!("imferno-builder-recipe-{}", std::process::id()));
+        let r = Recipe::from_toml(TWO).unwrap();
+        let id = r.save(&dir).unwrap();
+        assert!(build_case(&id, &dir).is_ok());
+        let path = dir.join(format!("{id}.toml"));
+        let text = std::fs::read_to_string(&path)
+            .unwrap()
+            .replace("seed = 7", "seed = 9");
+        std::fs::write(&path, text).unwrap();
+        let e = build_case(&id, &dir).unwrap_err();
+        assert!(matches!(e, RecipeError::Changed { .. }), "{e}");
+        assert!(e.to_string().contains("recipe changed"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn annotation_carries_the_format() {
+        assert_eq!(
+            case_id_from_annotation(&annotation("x-12345678")).unwrap(),
+            "x-12345678"
+        );
+        assert_eq!(
+            case_id_from_annotation("imferno-builder format 0 case x-1"),
+            Err(RecipeError::Format { found: 0 })
+        );
+    }
+}

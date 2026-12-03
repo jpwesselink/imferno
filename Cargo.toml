@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/imferno-core",
+    "crates/imferno-builder",
     "crates/imferno",
     "crates/imferno-wasm",
     "crates/imferno-napi",

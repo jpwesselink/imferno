@@ -1,0 +1,22 @@
+[package]
+name = "imferno-builder"
+version = "0.1.0"
+edition = "2021"
+description = "Writes small, structurally complete IMF Track Files and packages for imferno's tests"
+license = "MIT"
+publish = false
+
+[dependencies]
+uuid = { workspace = true }
+sha1 = { workspace = true }
+sha2 = { workspace = true }
+base64 = { workspace = true }
+# Recipes (case.toml) and their canonical form for the case hash.
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = "1"
+# The CPL EssenceDescriptor of a Track File is its File Descriptor in
+# RegXML (ST 2067-3 §6.1.10); written with the same converter imferno reads
+# Track Files with, from the SMPTE registers imferno embeds.
+regxml = { version = "0.1" }
+regxml-dict = { version = "0.1" }

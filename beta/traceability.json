@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 629,
     "rulesWithoutTests": 51,
-    "testFunctions": 1713
+    "testFunctions": 1717
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -1998,6 +1998,7 @@
         "crates/imferno-core/src/diagnostics/mod.rs:from_rule_reports_the_edition_applied",
         "crates/imferno-core/src/diagnostics/mod.rs:validation_issue_serde_round_trip",
         "crates/imferno-core/src/diagnostics/rules.rs:level5_whole_spec",
+        "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_round_trips",
         "crates/imferno-core/src/package/loading_tests.rs:core_constraints_namespace_on_pkl_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:missing_pkl_document_in_memory_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:missing_pkl_file_is_reported",
@@ -10358,6 +10359,8 @@
         "crates/imferno-core/src/diagnostics/rules.rs:level2_rule_in_every_edition",
         "crates/imferno-core/src/diagnostics/rules.rs:most_specific_key_wins",
         "crates/imferno-core/src/diagnostics/rules.rs:off_moves_to_suppressed_and_keeps_compliance",
+        "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_errors_are_readable",
+        "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_round_trips",
         "crates/imferno-core/src/diagnostics/rules.rs:set_helpers_write_level_1_and_2_keys",
         "crates/imferno-core/src/diagnostics/rules.rs:validate_flags_unknown_keys"
       ]
@@ -12420,6 +12423,8 @@
         "crates/imferno-core/src/diagnostics/rules.rs:level2_rule_in_every_edition",
         "crates/imferno-core/src/diagnostics/rules.rs:most_specific_key_wins",
         "crates/imferno-core/src/diagnostics/rules.rs:off_moves_to_suppressed_and_keeps_compliance",
+        "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_errors_are_readable",
+        "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_round_trips",
         "crates/imferno-core/src/diagnostics/rules.rs:set_helpers_write_level_1_and_2_keys",
         "crates/imferno-core/src/diagnostics/rules.rs:validate_flags_unknown_keys"
       ]
@@ -14522,6 +14527,8 @@
         "crates/imferno-core/src/diagnostics/rules.rs:level2_rule_in_every_edition",
         "crates/imferno-core/src/diagnostics/rules.rs:most_specific_key_wins",
         "crates/imferno-core/src/diagnostics/rules.rs:off_moves_to_suppressed_and_keeps_compliance",
+        "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_errors_are_readable",
+        "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_round_trips",
         "crates/imferno-core/src/diagnostics/rules.rs:set_helpers_write_level_1_and_2_keys",
         "crates/imferno-core/src/diagnostics/rules.rs:validate_flags_unknown_keys"
       ]
@@ -37807,11 +37814,13 @@
         "crates/imferno-core/src/diagnostics/mod.rs:from_rule_reports_the_edition_applied",
         "crates/imferno-core/src/diagnostics/mod.rs:validation_issue_serde_round_trip",
         "crates/imferno-core/src/diagnostics/rules.rs:level5_whole_spec",
+        "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_round_trips",
         "crates/imferno-core/src/package/loading_tests.rs:missing_pkl_document_in_memory_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:missing_pkl_file_is_reported",
         "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_missing",
         "crates/imferno-core/src/package/mod.rs:test_validate_package_structure_detects_missing_files",
-        "crates/imferno-core/tests/package_edition.rs:missing_files_package_is_checked_against_2020_with_a_notice"
+        "crates/imferno-core/tests/package_edition.rs:missing_files_package_is_checked_against_2020_with_a_notice",
+        "crates/imferno/tests/cli_settings.rs:playground_profile_is_a_rules_config_file"
       ]
     },
     {
@@ -38948,6 +38957,8 @@
         "crates/imferno-core/src/diagnostics/rules.rs:level2_rule_in_every_edition",
         "crates/imferno-core/src/diagnostics/rules.rs:most_specific_key_wins",
         "crates/imferno-core/src/diagnostics/rules.rs:off_moves_to_suppressed_and_keeps_compliance",
+        "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_errors_are_readable",
+        "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_round_trips",
         "crates/imferno-core/src/diagnostics/rules.rs:set_helpers_write_level_1_and_2_keys",
         "crates/imferno-core/src/diagnostics/rules.rs:validate_flags_unknown_keys"
       ]

@@ -53,6 +53,34 @@ imferno validate ./my-package --rules-config rules.json
 imferno validate ./my-package --rule SegmentDuration=off --rule FileNotFound=critical
 ```
 
+### Profiles in the playground
+
+The playground on the home page keeps its rule settings as named profiles.
+A profile is a rules config file: the same JSON object of key to severity
+that `--rules-config` reads, nothing more.
+
+- **Default** is built in and read-only: the playground's own settings
+  (`FileNotFound` is `info`, as the samples have no MXF essence). Change a
+  rule and use **Save as…** to keep the result under a name.
+
+- **Save**, **Rename** and **Delete** act on the selected profile; "unsaved
+  changes" shows when the rules differ from what is saved.
+
+- Profiles are stored in the browser (`localStorage`). When the browser does
+  not allow that, they last for the session only and the playground says so.
+
+- **Download profile** saves `<name>.imferno.json`, which the CLI takes
+  unchanged:
+
+  ```sh
+  imferno validate ./my-package --rules-config Strict-delivery.imferno.json
+  ```
+
+- **Import profile** reads such a file with the CLI's own parser (compiled to
+  WebAssembly), asks for a name, and selects it. A key that selects no rule,
+  edition or spec, or a severity that does not exist, is an error naming the
+  key; the CLI only warns about unknown keys and goes on.
+
 ### Rust
 
 Every rule is a typed `static` in its spec's table — no raw strings needed:

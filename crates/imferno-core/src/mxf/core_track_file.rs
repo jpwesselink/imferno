@@ -18,7 +18,8 @@ use crate::assetmap::ImfUuid;
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
 use crate::cpl::CompositionPlaylist;
 use crate::diagnostics::{Location, ValidationIssue};
-use crate::mxf::sadm_track_file::{cpl_descriptors, in_register, Node, TrackFileHeader};
+use crate::mxf::audio_mca::parse_ul_bytes;
+use crate::mxf::sadm_track_file::{cpl_descriptors, in_register, rational, Node, TrackFileHeader};
 use crate::validation::core_cpl::{CoreKind, CoreRef};
 
 /// What a Track File carries, from the name of its essence descriptor.
@@ -158,25 +159,51 @@ fn duration_issue(
     )
 }
 
-/// A value as compared: trimmed, lower case, without whitespace; a UL
-/// without its byte 8 (the registry version).
+/// A value as compared: lower case, without whitespace; a UL without its
+/// byte 8 (the registry version). A value that is not a well-formed UL is
+/// compared as text.
 fn norm(v: &str) -> String {
     let v: String = v
         .chars()
         .filter(|c| !c.is_whitespace())
         .collect::<String>()
         .to_ascii_lowercase();
-    match v.strip_prefix("urn:smpte:ul:") {
-        Some(ul) => {
-            let hex: String = ul.chars().filter(|c| *c != '.').collect();
-            if hex.len() == 32 {
-                format!("ul:{}xx{}", &hex[..14], &hex[16..])
-            } else {
-                v
-            }
+    match parse_ul_bytes(&v) {
+        Some(mut ul) => {
+            ul[7] = 0;
+            let hex: String = ul.iter().map(|b| format!("{b:02x}")).collect();
+            format!("ul:{hex}")
         }
         None => v,
     }
+}
+
+/// The items compared as rationals: 16/9 is 1920/1080, 48000/1 is 48000.
+const RATIONAL_ITEMS: &[&str] = &["SampleRate", "AspectRatio", "AudioSampleRate"];
+
+/// The value `v` of `item` as compared: a rational item in lowest terms,
+/// anything else as [`norm`] gives it.
+fn canon(item: &str, v: &str) -> String {
+    if RATIONAL_ITEMS.contains(&item) {
+        if let Some((n, d)) = rational(v) {
+            let g = gcd(n, d);
+            return format!("{}/{}", n / g, d / g);
+        }
+    }
+    norm(v)
+}
+
+fn gcd(a: u64, b: u64) -> u64 {
+    if b == 0 {
+        a.max(1)
+    } else {
+        gcd(b, a % b)
+    }
+}
+
+/// Whether the values `a` and `b` of `item` are the same.
+fn same_value(item: &str, a: Option<&str>, b: Option<&str>) -> bool {
+    a.map(|v| canon(item, v)) == b.map(|v| canon(item, v))
 }
 
 /// The items of a File Descriptor that §6.8 is checked on.
@@ -238,7 +265,7 @@ fn differences(cpl_d: &Node, file_d: &Node) -> (Vec<String>, Vec<String>) {
         .collect();
     for item in ITEMS {
         let (a, b) = (cpl_d.value(item), file_d.value(item));
-        if a.map(norm) == b.map(norm) {
+        if same_value(item, a, b) {
             continue;
         }
         if a.is_none() && !unknown.is_empty() {
@@ -254,35 +281,32 @@ fn differences(cpl_d: &Node, file_d: &Node) -> (Vec<String>, Vec<String>) {
             b.unwrap_or("(absent)")
         ));
     }
+    // SubDescriptors, as a multiset of names, in both directions (§6.8:
+    // "the entire File Descriptor structure (including Sub Descriptors)").
+    // A CPL SubDescriptor the registers do not name may be another
+    // register version's name for one the file has: not compared.
     let kinds = |d: &Node| {
         let mut k: Vec<String> = d.subs().iter().map(|s| s.name.clone()).collect();
         k.sort();
         k
     };
-    // A SubDescriptor of the Track File that the CPL lacks is a difference.
-    // One the CPL has and the Track File's header metadata does not show
-    // is not compared: the file may carry it under a key the conversion to
-    // RegXML does not name.
-    let (mut ka, kb) = (kinds(cpl_d), kinds(file_d));
-    let mut missing: Vec<&str> = Vec::new();
-    for k in &kb {
-        match ka.iter().position(|a| a == k) {
-            Some(i) => {
-                ka.remove(i);
-            }
-            None => missing.push(k),
-        }
-    }
-    if !missing.is_empty() {
-        diffs.push(format!(
-            "the Track File's SubDescriptors {} are not in the CPL",
-            missing.join(", ")
-        ));
-    }
-    if !ka.is_empty() {
+    let (ka, kb) = (kinds(cpl_d), kinds(file_d));
+    let unknown_kinds: Vec<&str> = ka
+        .iter()
+        .map(String::as_str)
+        .filter(|k| !in_register(k))
+        .collect();
+    if !unknown_kinds.is_empty() {
         skipped.push(format!(
-            "the CPL's SubDescriptors {} (not in the Track File's header metadata as read)",
-            ka.join(", ")
+            "the SubDescriptors (the CPL has {}, which the SMPTE registers imferno embeds do \
+             not name)",
+            unknown_kinds.join(", ")
+        ));
+    } else if ka != kb {
+        diffs.push(format!(
+            "SubDescriptors [{}] in the CPL, [{}] in the Track File",
+            ka.join(", "),
+            kb.join(", ")
         ));
     }
     (diffs, skipped)
@@ -393,7 +417,7 @@ pub(crate) fn check_composition(
                     else {
                         continue;
                     };
-                    let v = norm(v);
+                    let v = canon(item, v);
                     if !values.contains(&v) {
                         values.push(v);
                     }
@@ -427,6 +451,46 @@ pub(crate) fn check_composition(
 /// keys it.
 pub(crate) fn key(id: &ImfUuid) -> String {
     id.to_string().to_ascii_lowercase()
+}
+
+/// Run [`check_composition`] on `xml` as a CPL, discarding the results:
+/// once with each Resource's EssenceDescriptor standing in for its Track
+/// File's File Descriptor (§6.8), once without Track Files (§6.2.1), in
+/// every edition. For the fuzz targets: none of it may panic.
+#[doc(hidden)]
+pub fn fuzz(xml: &str) {
+    let Ok(cpl) = crate::cpl::parse_cpl(xml) else {
+        return;
+    };
+    let descriptors = cpl_descriptors(xml).unwrap_or_default();
+    for ed in [
+        St2067_2Edition::V2013,
+        St2067_2Edition::V2016,
+        St2067_2Edition::V2020,
+    ] {
+        let refs = crate::validation::core_cpl::core_track_file_refs(&cpl, ed);
+        let files: HashMap<String, CoreFile> = refs
+            .iter()
+            .filter_map(|r| {
+                let d = descriptors.get(r.source_encoding.as_ref()?)?.clone();
+                let header = TrackFileHeader {
+                    top: d.clone(),
+                    descriptor: d,
+                    edit_rate: None,
+                    data_definition: None,
+                    index: None,
+                };
+                let file = CoreFile {
+                    path: PathBuf::from("fuzz.mxf"),
+                    header,
+                    last_active: None,
+                };
+                Some((r.track_file_id.clone(), file))
+            })
+            .collect();
+        let _ = check_composition(&cpl, &refs, &files, &|_| true, ed);
+        let _ = check_composition(&cpl, &refs, &HashMap::new(), &|_| false, ed);
+    }
 }
 
 #[cfg(test)]
@@ -697,10 +761,12 @@ mod tests {
                 .as_deref()
                 .unwrap()
                 .contains("StoredWidth 3840 in the CPL, 1920 in the Track File"));
-            // SubDescriptors the CPL has and the file does not show are
-            // not compared.
+            // SubDescriptors the CPL has and the file lacks are a
+            // difference too.
             let found = run(&xml, &[(AUDIO_FILE, file(audio.clone(), None))], true, ed);
-            assert!(hits(&found, &st2067_2::EssenceDescriptorDiffersFromTrackFile).is_empty());
+            let h = hits(&found, &st2067_2::EssenceDescriptorDiffersFromTrackFile);
+            assert_eq!(h.len(), 1, "{found:#?}");
+            assert!(h[0].detail.as_deref().unwrap().contains("SubDescriptors ["));
         }
         // Case, whitespace and the UL version byte do not count.
         let mut same = descriptor_of(&xml, IMAGE_ED);
@@ -784,5 +850,178 @@ mod tests {
             let found = run(&base, &[], false, ed);
             assert!(hits(&found, &st2067_2::AudioEssenceNotHomogeneous).is_empty());
         }
+    }
+
+    /// The CPL with one more copy of the first AudioChannelLabelSubDescriptor
+    /// of its audio EssenceDescriptor.
+    fn with_duplicated_channel_label(xml: &str) -> String {
+        let open = "<r0:AudioChannelLabelSubDescriptor>";
+        let close = "</r0:AudioChannelLabelSubDescriptor>";
+        let s = xml.find(open).unwrap();
+        let e = s + xml[s..].find(close).unwrap() + close.len();
+        let label = &xml[s..e];
+        format!("{}{label}{}", &xml[..e], &xml[e..])
+    }
+
+    #[test]
+    fn sub_descriptors_are_compared_in_both_directions() {
+        let xml = cpl_xml();
+        let audio = descriptor_of(&xml, AUDIO_ED);
+        let doubled = with_duplicated_channel_label(&xml);
+        assert_eq!(
+            descriptor_of(&doubled, AUDIO_ED).subs().len(),
+            audio.subs().len() + 1
+        );
+        for ed in ALL {
+            let found = run(
+                &doubled,
+                &[(AUDIO_FILE, file(audio.clone(), None))],
+                true,
+                ed,
+            );
+            let h = hits(&found, &st2067_2::EssenceDescriptorDiffersFromTrackFile);
+            assert_eq!(h.len(), 1, "{found:#?}");
+            assert!(h[0]
+                .detail
+                .as_deref()
+                .unwrap()
+                .contains("AudioChannelLabelSubDescriptor"));
+            // The file with the extra label against the CPL without it.
+            let more = descriptor_of(&doubled, AUDIO_ED);
+            let found = run(&xml, &[(AUDIO_FILE, file(more, None))], true, ed);
+            assert_eq!(
+                hits(&found, &st2067_2::EssenceDescriptorDiffersFromTrackFile).len(),
+                1,
+                "{found:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_sub_descriptor_the_registers_do_not_name_is_not_compared() {
+        let xml = edit(
+            &cpl_xml(),
+            "<r0:AudioChannelLabelSubDescriptor>",
+            "<r0:NotARegisteredSubDescriptor></r0:NotARegisteredSubDescriptor>\n\
+             <r0:AudioChannelLabelSubDescriptor>",
+        );
+        let audio = descriptor_of(&cpl_xml(), AUDIO_ED);
+        for ed in ALL {
+            let found = run(&xml, &[(AUDIO_FILE, file(audio.clone(), None))], true, ed);
+            assert!(
+                hits(&found, &st2067_2::EssenceDescriptorDiffersFromTrackFile).is_empty(),
+                "{found:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn rationals_are_compared_by_value() {
+        let xml = cpl_xml();
+        let mut image = descriptor_of(&xml, IMAGE_ED);
+        for c in image.children.iter_mut() {
+            if let Some((n, d)) = (c.name == "SampleRate" || c.name == "AspectRatio")
+                .then(|| rational(&c.text))
+                .flatten()
+            {
+                c.text = format!("{}/{}", n * 3, d * 3);
+            }
+        }
+        let mut audio = descriptor_of(&xml, AUDIO_ED);
+        for c in audio.children.iter_mut() {
+            if c.name == "AudioSampleRate" || c.name == "SampleRate" {
+                c.text = c.text.trim().trim_end_matches("/1").to_string();
+            }
+        }
+        let files = [
+            (IMAGE_FILE, file(image, None)),
+            (AUDIO_FILE, file(audio, None)),
+        ];
+        for ed in ALL {
+            let found = run(&xml, &files, true, ed);
+            assert!(found.is_empty(), "{found:#?}");
+        }
+        assert_eq!(
+            canon("AspectRatio", "16/9"),
+            canon("AspectRatio", "1920/1080")
+        );
+        assert_eq!(
+            canon("AudioSampleRate", "48000/1"),
+            canon("AudioSampleRate", "48000")
+        );
+        assert_ne!(canon("AspectRatio", "16/9"), canon("AspectRatio", "4/3"));
+    }
+
+    /// A UL with a character of more than one byte where the version byte
+    /// is: compared as text, not cut in the middle of the character.
+    const BAD_UL: &str = "urn:smpte:ul:060e2b34.04010\u{e9}d.0d010301.020c0600";
+
+    #[test]
+    fn a_ul_with_a_multi_byte_character_is_compared_as_text() {
+        assert_eq!(norm(BAD_UL), BAD_UL.to_lowercase());
+        assert_ne!(
+            norm(BAD_UL),
+            norm("urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600")
+        );
+        let xml = std::fs::read_to_string(
+            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../test-data/PHDR/CPL_3aa56098-7709-4673-9266-7f0c70ba10d8.xml"),
+        )
+        .unwrap();
+        let bad = xml.replace("urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600", BAD_UL);
+        assert_ne!(bad, xml);
+        let descriptors = cpl_descriptors(&xml).unwrap();
+        let files: Vec<(&str, CoreFile)> = [
+            (
+                "23e9a145-f2da-4183-86b2-1c399db41afb",
+                "6bc264f3-e206-4358-90c6-2bfd2227ec0b",
+            ),
+            (
+                "a2a83e0a-a0ac-4785-8685-d868631f493a",
+                "cd9ed338-f62b-47be-a2c1-2534f341c1b6",
+            ),
+        ]
+        .into_iter()
+        .map(|(id, ed)| (id, file(descriptors[ed].clone(), None)))
+        .collect();
+        for ed in ALL {
+            // With the Track Files (§6.8) and without them (§6.2.1).
+            let found = run(&bad, &files, true, ed);
+            let h = hits(&found, &st2067_2::EssenceDescriptorDiffersFromTrackFile);
+            assert!(!h.is_empty(), "{found:#?}");
+            let _ = run(&bad, &[], false, ed);
+        }
+        // The fuzz entry, on the seed it has for this input.
+        fuzz(&bad);
+        let seed = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fuzz/seeds/parse_xml/crash-ul-multibyte-version-byte");
+        fuzz(&std::fs::read_to_string(seed).unwrap());
+    }
+
+    /// The PHDR sample of `test-data`: its CPL describes its Track Files.
+    #[test]
+    fn the_phdr_sample_has_no_descriptor_difference() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-data/PHDR");
+        if !dir
+            .join("VIDEO_23e9a145-f2da-4183-86b2-1c399db41afb.mxf")
+            .exists()
+        {
+            return; // the MXF files of test-data are not in the repository
+        }
+        let package =
+            crate::package::Imferno::parse(crate::package::read_dir(&dir).unwrap()).expect("parse");
+        let report = package.validate(&crate::package::ValidationOptions::default());
+        let all: Vec<&ValidationIssue> = report
+            .critical
+            .iter()
+            .chain(&report.errors)
+            .chain(&report.warnings)
+            .chain(&report.info)
+            .collect();
+        assert!(
+            !all.iter()
+                .any(|i| i.is(&st2067_2::EssenceDescriptorDiffersFromTrackFile)),
+            "{all:#?}"
+        );
     }
 }

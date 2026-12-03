@@ -850,10 +850,18 @@ fn check_st377_4_label_items(
                     )
                     .with_detail(format!(
                         "MXF {} carries {} whose RFC5646SpokenLanguage '{}' is not a \
-                         well-formed RFC 5646 language tag (ST 377-4 §6.3.6).",
+                         well-formed RFC 5646 language tag (ST 377-4 §6.3.6).{}",
                         path.display(),
                         label.kind.element(),
                         lang.trim(),
+                        match label.kind {
+                            McaLabelKind::AudioChannel | McaLabelKind::GroupOfSoundfieldGroups => {
+                                " ST 2067-2 Table 7 tells readers to ignore this item on this \
+                                 kind of label; that is an instruction to readers, not an \
+                                 exemption for writers, so the value is still checked."
+                            }
+                            _ => "",
+                        },
                     ))
                     .with_location(loc()),
                 );

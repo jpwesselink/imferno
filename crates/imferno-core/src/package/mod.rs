@@ -6643,6 +6643,13 @@ mod tests {
             "ST2067-20/DisplayF2Offset".to_string(),
             crate::diagnostics::rules::RuleSeverity::Off,
         );
+        // With its MXF files present: its image EssenceDescriptor lists a
+        // PHDRMetadataTrackSubDescriptor that the image Track File does not
+        // carry (ST 2067-2 §6.8).
+        rules.set_raw(
+            "ST2067-2/EssenceDescriptorDiffersFromTrackFile".to_string(),
+            crate::diagnostics::rules::RuleSeverity::Off,
+        );
         ValidationOptions {
             rules,
             ..ValidationOptions::default()

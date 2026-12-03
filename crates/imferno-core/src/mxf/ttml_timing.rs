@@ -195,10 +195,12 @@ fn root_params(
     Ok(Params {
         frame_rate: base * multiplier,
         sub_frame_rate,
-        // TTML1 §6.2.11: without a tickRate, frameRate × subFrameRate when
-        // a frameRate is given, else 1.
+        // TTML1 §6.2.11: without a tickRate, the effective frame rate
+        // (frameRate × frameRateMultiplier) × subFrameRate when a frameRate
+        // is given, else 1. (TTML1 is read from the W3C Recommendation; it
+        // is not in the local SMPTE spec cache.)
         tick_rate: tick_rate.unwrap_or(if frame_rate.is_some() {
-            base * sub_frame_rate
+            base * multiplier * sub_frame_rate
         } else {
             1.0
         }),
@@ -401,9 +403,16 @@ mod tests {
         )
         .unwrap();
         assert!(close(r, 2.5));
-        // Without a tickRate, frameRate × subFrameRate.
+        // Without a tickRate, frameRate × frameRateMultiplier ×
+        // subFrameRate.
         let r = last(r#"ttp:frameRate="25""#, r#"<p end="50t">a</p>"#).unwrap();
         assert!(close(r, 2.0));
+        let r = last(
+            r#"ttp:frameRate="24" ttp:frameRateMultiplier="1000 1001" ttp:subFrameRate="2""#,
+            r#"<p end="96t">a</p>"#,
+        )
+        .unwrap();
+        assert!(close(r, 96.0 / (2.0 * 24000.0 / 1001.0)));
     }
 
     #[test]

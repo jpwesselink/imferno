@@ -10,6 +10,8 @@ imferno-core = { path = "../crates/imferno-core", features = ["jsonschema"] }
 schemars = "0.8"
 serde_json = "1"
 regex = { workspace = true }
+serde = { workspace = true }
+toml = "1"
 
 [dev-dependencies]
 tempfile = { workspace = true }

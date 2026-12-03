@@ -6,6 +6,7 @@ mod generate_docs;
 mod generate_schema;
 mod generate_types_ts;
 mod neutral_names;
+mod rule_status;
 mod standards;
 mod test_scan;
 mod testing;
@@ -34,6 +35,7 @@ fn main() {
                 println!("unknown rule in a test: {u}");
             }
         }
+        Some("rule-status") => rule_status::run(args),
         Some("build-docs") => {
             build_wasm::run();
             generate_docs::run();
@@ -66,5 +68,6 @@ fn usage() {
         "  generate-types-ts  generate types.d.ts (NAPI + WASM) from the Rust types' JSON Schema"
     );
     eprintln!("  untested           list the rules no test asserts on, and unknown rules in tests");
+    eprintln!("  rule-status        per rule: requirement, interpretation, severity, tests, sample package or the reason it has none ([<spec>] [--json])");
     eprintln!("  build-docs         run build-wasm, generate-docs, and generate-codes-ts");
 }

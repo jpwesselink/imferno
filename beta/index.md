@@ -43,7 +43,7 @@ Loading WebAssembly module…
 
 Or try a public package
 
-Sol LevanteNetflix · 2020UHD24 fpsDolby Vision2× JA audioApp #2E ST 2067-21:2016CPL ST 2067-3:2013PKL ST 2067-2:2016Asset Map ST 429-9OPL ST 2067-100:2014Load →MeridianNetflix · 2016UHD59.94 fps5.1 audioTimed textApp #2E ST 2067-21:2016CPL ST 2067-3:2013PKL ST 429-8:2007Asset Map ST 429-9OPL ST 2067-100:2014Macros ST 2067-101/-102/-103:2014Load →
+Sol Levante2020UHD24 fpsDolby Vision2× JA audioApp #2E ST 2067-21:2016CPL ST 2067-3:2013PKL ST 2067-2:2016Asset Map ST 429-9OPL ST 2067-100:2014Load →Meridian2016UHD59.94 fps5.1 audioTimed textApp #2E ST 2067-21:2016CPL ST 2067-3:2013PKL ST 429-8:2007Asset Map ST 429-9OPL ST 2067-100:2014Macros ST 2067-101/-102/-103:2014Load →
 
 XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via [Netflix Open Content](https://opencontent.netflix.com/).
 

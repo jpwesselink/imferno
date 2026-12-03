@@ -54,6 +54,13 @@ export async function validate(files, options) {
     return wasm.validate(files, options);
 }
 
+// Parse + validate with random access to every package file (XML and MXF):
+// presence, size, MXF checks and, unless skipHashes, hashes
+export async function validatePackageFiles(xml, files, options) {
+    await ensureInit();
+    return wasm.validatePackageFiles(xml, files, options);
+}
+
 // Validation findings as a SARIF 2.1.0 log
 export async function toSarif(report) {
     await ensureInit();

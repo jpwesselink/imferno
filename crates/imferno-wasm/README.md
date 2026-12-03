@@ -74,6 +74,7 @@ WASM initialization is handled automatically on first call.
 | Export | Description |
 |--------|-------------|
 | `validate(files, options?)` | Parse and validate an IMF package, returns `{ package, validation }` (`ValidationResult`) |
+| `validatePackageFiles(xml, files, options?)` | Validate a package folder as the CLI does: `files` gives every file of the package (XML and MXF) as `{ size, read(offset, length) }`, a synchronous random-access read (in a browser worker: `FileReaderSync` over `file.slice()`). Asset presence and size and the MXF checks run, reading only the partitions, header metadata, index tables and Random Index Pack of each MXF file (at most 64 MiB of a file); hashes too unless `skipHashes`. Returns `{ package, validation, reads }` |
 | `parsePackage(files)` | Parse without validating, returns the full package (`Imferno`) |
 | `buildReport(files, options?)` | Legacy: parse and validate, returns an `ImfReport` summary |
 | `formatReport(result)` | Render a `ValidationResult` (or legacy `ImfReport`) as a human-readable string |

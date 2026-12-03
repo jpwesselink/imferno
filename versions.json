@@ -101,6 +101,10 @@
     {
       "label": "#194 feat/batch-other-edition",
       "path": "/pr-194/"
+    },
+    {
+      "label": "#195 feat/js-camelcase",
+      "path": "/pr-195/"
     }
   ],
   "latest": "/v3.0.1/"

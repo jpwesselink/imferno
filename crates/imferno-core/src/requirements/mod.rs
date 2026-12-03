@@ -113,9 +113,9 @@ impl Coverage {
     /// Short label for tables.
     pub fn label(self) -> &'static str {
         match self {
-            Self::Checked => "Checked",
-            Self::Xsd => "Schema",
-            Self::NotChecked(_) => "Not checked",
+            Self::Checked => "Covered",
+            Self::Xsd => "Covered (schema)",
+            Self::NotChecked(_) => "Not covered",
             Self::NotMachineCheckable(_) => "Not machine-checkable",
             Self::NotApplicable(_) => "Not applicable",
         }

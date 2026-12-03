@@ -7,7 +7,7 @@
 //! the titles on the cover of each document; the status and the line on
 //! what is and is not checked are kept here, next to each other.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use imferno_core::catalogue;
 use imferno_core::diagnostics::rule::Spec;
@@ -269,7 +269,7 @@ does not, followed by the list of its requirements.
 A requirement is one "shall" or "shall not" sentence in the standard's
 text. **Covered** means imferno checks it; **Not covered** means software
 could check it from the delivered files, but imferno does not yet;
-**not machine-checkable** (n/m\* on the homepage) means it cannot be decided
+**not machine-checkable** (n/m\*) means it cannot be decided
 from the files at all, so it is not counted. Coverage gives, per edition,
 the requirements covered of those that can be checked. A standard marked —
 has no requirement list yet; its page says what is checked. No standard is
@@ -277,7 +277,7 @@ checked completely.
 
 How requirements are counted is under
 [Requirement coverage](#requirement-coverage); the rules themselves, per
-edition and clause, are under [Rule codes](/reference/codes). The
+edition, are on each standard's page, and [Rule codes](/reference/codes) finds a code. The
 traceability matrix behind the numbers can be downloaded as
 <a href="../traceability.json">JSON</a> or
 <a href="../traceability.csv">CSV</a> (see [How to verify](#how-to-verify)).
@@ -430,8 +430,12 @@ fn standard_intro(row: &Row) -> String {
 /// not checked.
 fn standard_page(row: &Row) -> String {
     let title = page_title(row);
+    let rules = match row.spec {
+        Some(spec) => rules_section(spec, &covers()),
+        None => String::new(),
+    };
     format!(
-        "---\ntitle: {title}\ndescription: What imferno checks of {doc}.\n---\n\n# {title}\n\n{}",
+        "---\ntitle: {title}\ndescription: What imferno checks of {doc}.\n---\n\n# {title}\n\n{}{rules}",
         standard_intro(row),
         doc = row.doc,
     )
@@ -476,7 +480,7 @@ pub fn sidebar_json() -> String {
         .copied()
         .chain([("Other", others.as_slice())])
         .map(|(group, docs)| {
-            let pages: Vec<serde_json::Value> = docs
+            let mut pages: Vec<serde_json::Value> = docs
                 .iter()
                 .map(|doc| {
                     let row = ROWS
@@ -486,6 +490,12 @@ pub fn sidebar_json() -> String {
                     serde_json::json!({ "text": page_title(row), "link": page_link(row) })
                 })
                 .collect();
+            if group == "Other" {
+                pages.push(serde_json::json!({
+                    "text": OWN_CHECKS_TITLE,
+                    "link": format!("/reference/requirements/{OWN_CHECKS}"),
+                }));
+            }
             serde_json::json!({
                 "text": group,
                 "collapsible": true,
@@ -622,14 +632,10 @@ fn incorporated(spec: Spec, edition: &str) -> Vec<Brought> {
         .filter(|r| r.strength.is_shall())
         .filter_map(|r| {
             let inc = r.inc?;
-            let theirs = reqs(inc.spec, inc.edition);
             Some(Brought {
                 doc: inc.label(),
                 clause: r.clause,
-                counts: Counts::of(&theirs, |q| {
-                    q.strength.is_shall()
-                        && !inc.except.iter().any(|c| requirements::within(q.clause, c))
-                }),
+                counts: brought_counts(&inc),
             })
         })
         .collect()
@@ -682,20 +688,20 @@ const CONVENTION: &str = r#"
 
 For {SPECS} every requirement of every
 edition is listed, so the Coverage column gives a number per edition: the
-"shall" requirements checked (by a rule, or by the XML schema imferno
+"shall" requirements covered (by a rule, or by the XML schema imferno
 validates against) of all the checkable ones, and how many cannot be checked
 by software at all (not machine-checkable). The homepage shows the same
 numbers per edition.
 
 Each requirement has one of these statuses:
 
-- **Covered** (checked): a rule reports it when it is not met, or the XML
-  schema imferno validates against enforces it.
-- **Not covered** (not checked yet): software could check it from the delivered files (if
+- **Covered**: a rule reports it when it is not met. **Covered (schema)**:
+  the XML schema imferno validates against enforces it.
+- **Not covered**: software could check it from the delivered files (if
   need be by decoding the essence or verifying a signature), but imferno
-  does not yet, or only in part. A requirement checked only in part counts
+  does not yet, or only in part. A requirement covered only in part counts
   here.
-- **Not machine-checkable**: no validator can check it from the delivered
+- **Not machine-checkable (n/m\*)**: no validator can check it from the delivered
   files: what free text means, intent or the intended audience, or keys
   that are not delivered with the package. A requirement whose
   checkable part is checked and whose rest is of this kind counts here.
@@ -704,13 +710,13 @@ Each requirement has one of these statuses:
   the files to check. They are not listed on the requirement pages and not
   counted.
 
-*Checkable* requirements are the checked and the not checked ones. A
+*Checkable* requirements are the covered and the not covered ones. A
 requirement that only says something conforms to other clauses ("an Image
-Track File conforms to 5.1 and 5.2") is checked only when every requirement
+Track File conforms to 5.1 and 5.2") is covered only when every requirement
 of those clauses is; its status is worked out from theirs, and it still
 counts once. In the same way, a requirement that makes another standard
 apply ("the normative provisions of SMPTE ST 2067-20 shall apply", "all
-provisions of SMPTE ST 2067-2 shall apply") is checked only when every
+provisions of SMPTE ST 2067-2 shall apply") is covered only when every
 requirement of that standard's edition is, leaving out the clauses the
 edition replaces; it counts once, and the requirements it brings in are
 counted under their own standard. The Status column shows their score next
@@ -736,7 +742,7 @@ How requirements are counted:
   sentence refers to counts once, with that sentence.
 - "Shall conform to" another standard counts once.
 - "Should" and "should not" are counted separately.
-- A requirement that is checked only in part counts as not checked (or not
+- A requirement that is covered only in part counts as not covered (or not
   machine-checkable, as above).
 
 "#;
@@ -751,7 +757,7 @@ fn coverage_section() -> String {
         _ => specs.join(""),
     };
     let mut s = CONVENTION.replace("{SPECS}", &specs);
-    s.push_str("| Standard | Edition | Shall | Checked | By schema | Not checked | Not machine-checkable | Checked of checkable | Should: checked of checkable |\n");
+    s.push_str("| Standard | Edition | Shall | Covered | Covered (schema) | Not covered | Not machine-checkable (n/m\\*) | Covered of checkable | Should: covered of checkable |\n");
     s.push_str("|---|---|---|---|---|---|---|---|---|\n");
     for &spec in requirements::SPECS_COVERED {
         for ed in requirements::editions(spec) {
@@ -780,8 +786,8 @@ fn coverage_section() -> String {
 /// Status label and the rules or reason, for one requirement.
 fn status_text(r: &Req, spec: Spec, edition: &'static str) -> (&'static str, String) {
     let codes: Vec<String> = traceability::rule_refs(r, spec, edition)
-        .into_iter()
-        .map(|x| format!("`{}`", x.code))
+        .iter()
+        .map(|x| chip(spec, x, &x.code))
         .collect();
     let mut detail = match r.status {
         Coverage::Checked if codes.is_empty() => String::new(),
@@ -811,10 +817,9 @@ fn status_text(r: &Req, spec: Spec, edition: &'static str) -> (&'static str, Str
                     .join(", ")
             )
         };
-        let brought = requirements::incorporated(r);
         let derived = format!(
             "Brings in {label}{except}, whose requirements are counted on its own page: {}",
-            brought_summary(&brought)
+            brought_summary(&inc)
         );
         detail = derived_with_own(r, &codes, detail, derived);
     }
@@ -824,7 +829,26 @@ fn status_text(r: &Req, spec: Spec, edition: &'static str) -> (&'static str, Str
         let derived = parts_text(r, &parts, spec, edition);
         detail = derived_with_own(r, &codes, detail, derived);
     }
-    (r.status.label(), detail)
+    (status_label(r.status), detail)
+}
+
+/// The Status column: the label, with the n/m* the legend explains.
+fn status_label(c: Coverage) -> &'static str {
+    match c {
+        Coverage::NotMachineCheckable(_) => "Not machine-checkable (n/m\\*)",
+        _ => c.label(),
+    }
+}
+
+/// `` [`text`](#code) ``: a rule named in a requirement table of `page`,
+/// linked to the rule on the page of its standard.
+fn chip(page: Spec, x: &traceability::RuleRef, text: &str) -> String {
+    let link = if x.spec == page {
+        format!("#{}", x.code)
+    } else {
+        rule_link(x.spec, &x.code)
+    };
+    format!("[`{text}`]({link})")
 }
 
 /// The detail of a derived requirement: what it adds of its own (its own
@@ -846,11 +870,12 @@ fn derived_with_own(r: &Req, codes: &[String], detail: String, derived: String) 
     }
 }
 
-/// Rule names as the requirement pages show them in a derived row.
-fn rule_names(rules: &[&str]) -> String {
+/// Rule names as the requirement pages show them in a derived row, each
+/// linked to the rule.
+fn rule_names(spec: Spec, edition: &'static str, rules: &[&str]) -> String {
     rules
         .iter()
-        .map(|n| format!("`{n}`"))
+        .map(|n| chip(spec, &traceability::rule_ref(spec, edition, n), n))
         .collect::<Vec<_>>()
         .join(", ")
 }
@@ -858,12 +883,13 @@ fn rule_names(rules: &[&str]) -> String {
 /// What a requirement that names other clauses (`of`) is made of: the
 /// rules of its parts that are checked, then each part that is not
 /// checked or only in part, with its reason.
-fn parts_text(r: &Req, parts: &[&Req], _spec: Spec, _edition: &str) -> String {
+fn parts_text(r: &Req, parts: &[&Req], spec: Spec, edition: &'static str) -> String {
     let of =
         r.of.iter()
             .map(|c| format!("§{c}"))
             .collect::<Vec<_>>()
             .join(", ");
+    // Rule names, and the schema.
     let mut checked: Vec<&str> = Vec::new();
     let mut open: Vec<String> = Vec::new();
     for q in parts {
@@ -885,10 +911,10 @@ fn parts_text(r: &Req, parts: &[&Req], _spec: Spec, _edition: &str) -> String {
                     (Coverage::NotMachineCheckable(_), true) => "not machine-checkable".to_string(),
                     (Coverage::NotMachineCheckable(_), false) => format!(
                         "in part by {}, the rest not machine-checkable",
-                        rule_names(q.rules)
+                        rule_names(spec, edition, q.rules)
                     ),
-                    (_, true) => "not checked".to_string(),
-                    (_, false) => format!("in part by {}", rule_names(q.rules)),
+                    (_, true) => "not covered".to_string(),
+                    (_, false) => format!("in part by {}", rule_names(spec, edition, q.rules)),
                 };
                 let reason = match q.inc {
                     // Its own row says what it brings in.
@@ -906,28 +932,34 @@ fn parts_text(r: &Req, parts: &[&Req], _spec: Spec, _edition: &str) -> String {
             if *n == "the XML schema" {
                 n.to_string()
             } else {
-                format!("`{n}`")
+                chip(spec, &traceability::rule_ref(spec, edition, n), n)
             }
         })
         .collect::<Vec<_>>()
         .join(", ");
     match (checked.is_empty(), open.is_empty()) {
-        (_, true) => format!("Checked through {of} ({names})."),
+        (_, true) => format!("Covered through {of} ({names})."),
         (true, false) => format!("Through {of}, which is open: {}.", open.join("; ")),
         (false, false) => format!(
-            "Checked through {of} ({names}), except {}.",
+            "Covered through {of} ({names}), except {}.",
             open.join("; ")
         ),
     }
 }
 
-/// How much of an incorporated edition's requirements is covered, with
-/// the clauses that are open.
-fn brought_summary(brought: &[Req]) -> String {
-    let c = Counts::of(brought, |_| true);
+/// How much of an incorporated edition's requirements is covered: the
+/// shall and shall-not numbers of that edition's own page (without the
+/// clauses the incorporating edition specifies otherwise), with the
+/// clauses that are open.
+fn brought_summary(inc: &requirements::Incorporated) -> String {
+    let theirs = reqs(inc.spec, inc.edition);
+    let keep = |q: &Req| {
+        q.strength.is_shall() && !inc.except.iter().any(|c| requirements::within(q.clause, c))
+    };
+    let c = brought_counts(inc);
     let clauses = |pick: &dyn Fn(&Req) -> bool| {
         let mut out: Vec<String> = Vec::new();
-        for q in brought.iter().filter(|q| pick(q)) {
+        for q in theirs.iter().filter(|q| keep(q) && pick(q)) {
             let c = format!("§{}", q.clause);
             if !out.contains(&c) {
                 out.push(c);
@@ -935,13 +967,16 @@ fn brought_summary(brought: &[Req]) -> String {
         }
         out.join(", ")
     };
-    let mut s = format!("{} of {} covered", c.covered(), c.applicable());
+    let mut s = format!(
+        "shall and shall not, {}",
+        coverage_line(&c).replace(" · ", ", ")
+    );
     let part = clauses(&|q| matches!(q.status, Coverage::NotChecked(_)) && !q.rules.is_empty());
     let none = clauses(&|q| matches!(q.status, Coverage::NotChecked(_)) && q.rules.is_empty());
     let nmc = clauses(&|q| matches!(q.status, Coverage::NotMachineCheckable(_)));
     for (what, list) in [
-        ("checked in part", part),
-        ("not checked", none),
+        ("covered in part", part),
+        ("not covered", none),
         ("not machine-checkable", nmc),
     ] {
         if !list.is_empty() {
@@ -950,6 +985,15 @@ fn brought_summary(brought: &[Req]) -> String {
     }
     s.push('.');
     s
+}
+
+/// The shall and shall-not counts of an incorporated edition, without
+/// the clauses the incorporating edition specifies otherwise: with no
+/// exceptions, the numbers of that edition's own page.
+fn brought_counts(inc: &requirements::Incorporated) -> Counts {
+    Counts::of(&reqs(inc.spec, inc.edition), |q| {
+        q.strength.is_shall() && !inc.except.iter().any(|c| requirements::within(q.clause, c))
+    })
 }
 
 /// The line under an edition's table for the not-applicable sentences.
@@ -986,6 +1030,7 @@ pub fn requirement_pages(scan: &Scan) -> Vec<(String, String)> {
             };
             (slug(row), page)
         })
+        .chain([(OWN_CHECKS.to_string(), own_checks_page())])
         .collect()
 }
 
@@ -1016,7 +1061,7 @@ fn tests_cell(scan: &Scan, row: &traceability::Row) -> String {
 }
 
 /// The tests of each rule the page names, once per rule.
-fn tests_per_rule(scan: &Scan, rows: &[&traceability::Row]) -> String {
+fn tests_per_rule(scan: &Scan, rows: &[&traceability::Row], page: Spec) -> String {
     let ids: BTreeSet<&str> = rows
         .iter()
         .flat_map(|row| row.rules.iter().map(|r| r.id.as_str()))
@@ -1029,13 +1074,20 @@ fn tests_per_rule(scan: &Scan, rows: &[&traceability::Row]) -> String {
          <div className=\"req-tests\">\n\n",
     );
     for id in ids {
+        // A rule of this page links to it; one of another standard is
+        // linked from the requirement rows.
+        let name = if catalogue::find(id).expect("rule exists").spec() == page {
+            format!("<a href=\"#{id}\"><code>{id}</code></a>")
+        } else {
+            format!("<code>{id}</code>")
+        };
         let tests = scan.tests_of(id, None);
         if tests.is_empty() {
-            s.push_str(&format!("<p><code>{id}</code>: no test</p>\n"));
+            s.push_str(&format!("<p>{name}: no test</p>\n"));
             continue;
         }
         s.push_str(&format!(
-            "<details><summary><code>{id}</code>: {} {}</summary>{}</details>\n",
+            "<details><summary>{name}: {} {}</summary>{}</details>\n",
             tests.len(),
             if tests.len() == 1 { "test" } else { "tests" },
             tests
@@ -1062,7 +1114,9 @@ fn requirement_page(spec: Spec, row: &Row, scan: &Scan, all_rows: &[traceability
          the standard is the authority. The Tests line under the rules counts the tests that\n\
          assert the requirement's rules fire, naming that edition or no edition;\n\
          [Tests per rule](#tests-per-rule) lists them (see\n\
-         [How to verify](/reference/standards#how-to-verify)).\n",
+         [How to verify](/reference/standards#how-to-verify)). n/m\\* = not machine-checkable:\n\
+         no software can check it from the delivered files, so it is not counted as checkable.\n\
+         Each rule a requirement names links to the rule under [Rules](#rules).\n",
         standard_intro(row)
     );
     for ed in requirements::editions(spec).into_iter().rev() {
@@ -1138,7 +1192,8 @@ fn requirement_page(spec: Spec, row: &Row, scan: &Scan, all_rows: &[traceability
                 )
             };
             s.push_str(&format!(
-                "| <span className=\"req-clause\">{}&nbsp;#{}</span><br/><span className=\"req-strength\">{}</span> | {} | {} | {}{} |\n",
+                "| <span id=\"{}\" className=\"req-clause\">{}&nbsp;#{}</span><br/><span className=\"req-strength\">{}</span> | {} | {} | {}{} |\n",
+                req_anchor(ed, q.clause, q.n),
                 q.clause,
                 q.n,
                 q.strength.label(),
@@ -1165,10 +1220,9 @@ fn requirement_page(spec: Spec, row: &Row, scan: &Scan, all_rows: &[traceability
              | Rule | Why |\n|---|---|\n",
         );
         for u in uncounted {
+            let id = format!("{}/{}", spec.id(), u.rule);
             s.push_str(&format!(
-                "| `{}/{}` | {} |\n",
-                spec.id(),
-                u.rule,
+                "| [`{id}`](#{id}) | {} |\n",
                 cell(&capitalise(u.why))
             ));
         }
@@ -1177,9 +1231,254 @@ fn requirement_page(spec: Spec, row: &Row, scan: &Scan, all_rows: &[traceability
         .iter()
         .filter(|row| row.spec == spec && !matches!(row.req.status, Coverage::NotApplicable(_)))
         .collect();
-    s.push_str(&tests_per_rule(scan, &shown));
+    s.push_str(&rules_section(spec, &covers()));
+    s.push_str(&tests_per_rule(scan, &shown, spec));
     s
 }
+
+/// File name of the page for the rules that belong to no SMPTE standard:
+/// imferno's own checks and the XML schema validation.
+const OWN_CHECKS: &str = "imferno-checks";
+
+/// File name of the page that lists the rules of `spec`.
+fn rules_slug(spec: Spec) -> String {
+    match spec {
+        Spec::Imferno | Spec::Xsd => OWN_CHECKS.to_string(),
+        _ => slug(
+            ROWS.iter()
+                .find(|r| r.spec == Some(spec))
+                .expect("spec has a row"),
+        ),
+    }
+}
+
+/// Where a rule's code (or id) is listed: `anchor` on the page of its
+/// standard. The anchor is the code itself.
+pub fn rule_link(spec: Spec, anchor: &str) -> String {
+    format!("/reference/requirements/{}#{anchor}", rules_slug(spec))
+}
+
+/// Anchor of a requirement row (`req-2020-5.3.4.2-1`).
+fn req_anchor(edition: &str, clause: &str, n: u16) -> String {
+    let clause: String = clause
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '.' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    format!("req-{edition}-{clause}-{n}")
+}
+
+/// Default severity as the rule tables show it.
+pub fn severity_short(s: imferno_core::Severity) -> &'static str {
+    match s {
+        imferno_core::Severity::Critical => "critical",
+        imferno_core::Severity::Error => "error",
+        imferno_core::Severity::Warning => "warning",
+        imferno_core::Severity::Info => "info",
+    }
+}
+
+/// Catalogue text in a table cell: no table breaks, and no characters
+/// MDX would read as markup.
+fn text_cell(s: &str) -> String {
+    cell(s)
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('{', "&#123;")
+        .replace('}', "&#125;")
+}
+
+/// The interpretation note of a rule's edition, without the sentences
+/// that name other implementations or open questions to third parties:
+/// those stay in the catalogue.
+fn interpretation(text: &str) -> String {
+    const LEAVE_OUT: &[&str] = &["photon", "netflix", "imf ug", "user group"];
+    let mut out: Vec<&str> = Vec::new();
+    let mut rest = text;
+    while !rest.is_empty() {
+        let end = rest.find(". ").map(|i| i + 1).unwrap_or(rest.len());
+        let (sentence, tail) = rest.split_at(end);
+        let lower = sentence.to_lowercase();
+        if !LEAVE_OUT.iter().any(|w| lower.contains(w)) {
+            out.push(sentence.trim());
+        }
+        rest = tail.trim_start();
+    }
+    out.join(" ")
+}
+
+/// A requirement row a rule is named in.
+struct Cover {
+    spec: Spec,
+    edition: &'static str,
+    clause: &'static str,
+    n: u16,
+    /// The rule's edition, for a rule of the requirement's own spec.
+    rule_edition: Option<&'static str>,
+}
+
+/// The requirement rows that name each rule (by rule id). Only the rows
+/// the pages show: not the not-applicable ones.
+fn covers() -> BTreeMap<String, Vec<Cover>> {
+    let mut out: BTreeMap<String, Vec<Cover>> = BTreeMap::new();
+    for &spec in requirements::SPECS_COVERED {
+        for edition in requirements::editions(spec) {
+            for q in reqs(spec, edition) {
+                if matches!(q.status, Coverage::NotApplicable(_)) {
+                    continue;
+                }
+                for x in traceability::rule_refs(&q, spec, edition) {
+                    out.entry(x.id).or_default().push(Cover {
+                        spec,
+                        edition,
+                        clause: q.clause,
+                        n: q.n,
+                        rule_edition: x.edition,
+                    });
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The requirements a rule of `page` checks in `edition`, linked to
+/// their rows: those of the same edition of its own standard, and those
+/// of other standards that name it.
+fn covers_cell(page: Spec, edition: &str, covers: &[Cover]) -> String {
+    let links: Vec<String> = covers
+        .iter()
+        .filter_map(|c| {
+            let anchor = req_anchor(c.edition, c.clause, c.n);
+            if c.spec == page {
+                (c.rule_edition == Some(edition))
+                    .then(|| format!("[§{}&nbsp;#{}](#{anchor})", c.clause, c.n))
+            } else {
+                Some(format!(
+                    "[{}:{} §{}&nbsp;#{}](/reference/requirements/{}#{anchor})",
+                    doc_of(c.spec),
+                    c.edition,
+                    c.clause,
+                    c.n,
+                    requirements_slug(c.spec)
+                ))
+            }
+        })
+        .collect();
+    if links.is_empty() {
+        "—".to_string()
+    } else {
+        links.join(", ")
+    }
+}
+
+/// Every rule of `spec`, per edition, newest first: its code (the
+/// anchor requirement tables and the Rule Codes page link to), default
+/// severity, what it reports with the interpretation note, and the
+/// requirement rows it checks. The rule's id is an anchor too, on its
+/// first row, for links that do not name an edition.
+fn rules_tables(spec: Spec, covers: &BTreeMap<String, Vec<Cover>>, heading: &str) -> String {
+    let (_, rules) = catalogue::tables()
+        .into_iter()
+        .find(|(s, _)| *s == spec)
+        .expect("spec has a rule catalogue");
+    let Some(first) = rules.first() else {
+        return String::new();
+    };
+    let labels = first.edition_labels();
+    let mut s = String::new();
+    let mut anchored: BTreeSet<String> = BTreeSet::new();
+    for label in labels.iter().rev() {
+        let mut rows = String::new();
+        for r in rules.iter() {
+            let Some(e) = r.edition_rows().into_iter().find(|e| e.edition == *label) else {
+                continue;
+            };
+            let Some(code) = e.code else { continue };
+            let id = r.id().0;
+            let mut anchors = format!("<span id=\"{code}\"></span>");
+            if anchored.insert(id.clone()) {
+                anchors.push_str(&format!("<span id=\"{id}\"></span>"));
+            }
+            let mark = if e.suspect {
+                "&nbsp;†"
+            } else if e.verified {
+                "&nbsp;✓"
+            } else {
+                ""
+            };
+            let mut what = text_cell(r.description());
+            if let Some(i) = e.interpretation {
+                let note = interpretation(&i.text);
+                if !note.is_empty() {
+                    what.push_str(&format!(
+                        "<br/><span className=\"rule-note\">Interpretation: {}</span>",
+                        text_cell(&note)
+                    ));
+                }
+            }
+            let own = covers.get(&id).map(Vec::as_slice).unwrap_or_default();
+            rows.push_str(&format!(
+                "| {anchors}`{code}`{mark} | {} | {what} | {} |\n",
+                severity_short(e.default_severity),
+                covers_cell(spec, label, own),
+            ));
+        }
+        if rows.is_empty() {
+            continue;
+        }
+        if !label.is_empty() {
+            s.push_str(&format!("\n{heading} {label} rules\n\n"));
+        } else {
+            s.push('\n');
+        }
+        s.push_str("| Rule | Severity | Reports | Requirements |\n|---|---|---|---|\n");
+        s.push_str(&rows);
+    }
+    s
+}
+
+const RULES_INTRO: &str = "Every rule imferno reports for this standard, per edition: its code, \
+     the severity it has unless [configured](/guide/config) otherwise, what it reports, and \
+     the requirements above that it checks (or of the other standards that name it). \
+     `✓` marks a rule checked against that edition's text; `†` a clause known or suspected \
+     to be wrong. [Rule Codes](/reference/codes) lists every code of every standard.\n";
+
+/// The Rules section of a standard's page.
+fn rules_section(spec: Spec, covers: &BTreeMap<String, Vec<Cover>>) -> String {
+    format!(
+        "\n## Rules\n\n{RULES_INTRO}{}",
+        rules_tables(spec, covers, "###")
+    )
+}
+
+/// The page for the rules that belong to no SMPTE standard.
+fn own_checks_page() -> String {
+    let covers = covers();
+    format!(
+        "---\ntitle: {OWN_CHECKS_TITLE}\ndescription: The checks imferno reports that come from no SMPTE standard, and the XML schema validation.\npageType: doc-wide\noutline: false\n---\n\n\
+         # {OWN_CHECKS_TITLE}\n\n\
+         Rules that belong to no single SMPTE standard. imferno's own checks (`IMFERNO` \
+         codes) say what it could not validate, or which edition it applied and why. The \
+         schema rules (`XSD` codes) report a document that does not conform to the XML \
+         schema of its standard; the code names the schema. Each rule has the severity it \
+         has unless [configured](/guide/config) otherwise. [Rule Codes](/reference/codes) \
+         lists every code of every standard.\n\n\
+         ## {}\n{}\n## {}\n{}",
+        Spec::Imferno.title(),
+        rules_tables(Spec::Imferno, &covers, "###"),
+        Spec::Xsd.title(),
+        rules_tables(Spec::Xsd, &covers, "###"),
+    )
+}
+
+/// Sidebar label and page title of the page for imferno's own checks.
+const OWN_CHECKS_TITLE: &str = "imferno checks";
 
 /// The same rows, without the notes, for the table on the docs homepage.
 pub fn json() -> String {
@@ -1255,7 +1554,7 @@ mod tests {
         }
         let scan = crate::test_scan::scan();
         let pages = requirement_pages(&scan);
-        assert_eq!(pages.len(), ROWS.len());
+        assert_eq!(pages.len(), ROWS.len() + 1);
         for (row, (stem, page)) in ROWS.iter().zip(&pages) {
             assert_eq!(
                 page.contains("| Clause |"),
@@ -1356,10 +1655,10 @@ mod tests {
                     let cells: Vec<&str> = l.split(" | ").collect();
                     let g = usize::from(cells[0].contains("req-strength\">should"));
                     let k = match cells[2] {
-                        "Checked" => 0,
-                        "Schema" => 1,
-                        "Not checked" => 2,
-                        "Not machine-checkable" => 3,
+                        "Covered" => 0,
+                        "Covered (schema)" => 1,
+                        "Not covered" => 2,
+                        "Not machine-checkable (n/m\\*)" => 3,
                         other => panic!("{stem} {ed}: status {other}"),
                     };
                     rows[g][k] += 1;
@@ -1399,6 +1698,264 @@ mod tests {
         }
     }
 
+    fn nums(line: &str) -> Vec<usize> {
+        line.split(|c: char| !c.is_ascii_digit())
+            .filter_map(|w| w.parse().ok())
+            .collect()
+    }
+
+    /// Covered, checkable and not machine-checkable shall requirements of
+    /// one edition, as the summary above its table on the standard's page
+    /// gives them.
+    fn page_summary(pages: &[(String, String)], spec: Spec, ed: &str) -> [usize; 3] {
+        let stem = requirements_slug(spec);
+        let (_, page) = pages.iter().find(|(s, _)| *s == stem).expect("page");
+        let section = page
+            .split("\n## ")
+            .find(|s| s.lines().next() == Some(ed))
+            .unwrap_or_else(|| panic!("{stem}: no {ed} section"));
+        let n = section
+            .lines()
+            .find(|l| l.starts_with("Shall and shall not:"))
+            .map(nums)
+            .unwrap_or_else(|| panic!("{stem} {ed}: no summary"));
+        [n[0], n[1], n[5]]
+    }
+
+    /// Every place that gives a coverage number gives the one of the
+    /// summary on the standard's own page, for every standard and
+    /// edition: the standards table, the counting table, the top of the
+    /// standard's page, the homepage data, the traceability matrix, and
+    /// what an incorporating edition says of the standard it brings in.
+    #[test]
+    fn coverage_numbers_agree_everywhere() {
+        let scan = crate::test_scan::Scan::default();
+        let pages = requirement_pages(&scan);
+        let overview = page(&scan);
+        let homepage: Vec<serde_json::Value> = serde_json::from_str(&json()).unwrap();
+        let matrix: serde_json::Value = serde_json::from_str(&traceability::json(&scan)).unwrap();
+        for &spec in requirements::SPECS_COVERED {
+            let row = ROWS.iter().find(|r| r.spec == Some(spec)).unwrap();
+            let doc = row.doc;
+            let eds = requirements::editions(spec);
+            let table = line_of(
+                &overview,
+                &format!("| [{}]({}) |", page_title(row), page_link(row)),
+            );
+            let cells: Vec<&str> = table.split(" | ").collect();
+            let per_ed: Vec<&str> = cells[2].trim_end_matches(" |").split("<br />").collect();
+            let (_, own) = pages
+                .iter()
+                .find(|(s, _)| *s == requirements_slug(spec))
+                .unwrap();
+            for (i, ed) in eds.iter().enumerate() {
+                let want = page_summary(&pages, spec, ed);
+                let [covered, checkable, nmc] = want;
+                assert_eq!(
+                    per_ed[i],
+                    format!("{covered}/{checkable}"),
+                    "{doc} {ed}: standards table"
+                );
+                let counting = line_of(
+                    &overview,
+                    &format!("| [{doc}]({}) | {ed} |", requirements_link(spec)),
+                );
+                // standard, edition, shall, covered, schema, not covered,
+                // nmc, covered of checkable, should
+                let c: Vec<&str> = counting.split(" | ").collect();
+                let n = nums(c[7]);
+                assert_eq!(
+                    [n[0], n[1], nums(c[6])[0]],
+                    want,
+                    "{doc} {ed}: counting table"
+                );
+                let intro = line_of(own, &format!("- [{ed}](#{ed}):"));
+                let n = nums(intro.split("):").nth(1).unwrap());
+                assert_eq!(n[0..2], want[0..2], "{doc} {ed}: top of page");
+                if nmc > 0 {
+                    assert_eq!(n[2], nmc, "{doc} {ed}: top of page");
+                }
+                let h = homepage
+                    .iter()
+                    .find(|r| r["doc"] == doc)
+                    .and_then(|r| r["coverage"].as_array())
+                    .and_then(|c| c.iter().find(|e| e["edition"] == *ed))
+                    .unwrap_or_else(|| panic!("{doc} {ed}: not in standards.json"));
+                let got = ["checked", "checkable", "notMachineCheckable"]
+                    .map(|k| h[k].as_u64().unwrap() as usize);
+                assert_eq!(got, want, "{doc} {ed}: standards.json");
+                let mut m = [0usize; 3];
+                for q in matrix["requirements"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|q| {
+                        q["spec"] == traceability::doc_label(spec)
+                            && q["edition"] == *ed
+                            && q["strength"].as_str().unwrap().starts_with("shall")
+                    })
+                {
+                    match q["status"].as_str().unwrap() {
+                        "Covered" | "Covered (schema)" => {
+                            m[0] += 1;
+                            m[1] += 1;
+                        }
+                        "Not covered" => m[1] += 1,
+                        "Not machine-checkable" => m[2] += 1,
+                        _ => {}
+                    }
+                }
+                assert_eq!(m, want, "{doc} {ed}: traceability.json");
+                // What this edition says of the standards it brings in.
+                for r in reqs(spec, ed) {
+                    let Some(inc) = r.inc else { continue };
+                    let c = brought_counts(&inc);
+                    let got = [c.covered(), c.checkable(), c.not_machine_checkable];
+                    if inc.except.is_empty() {
+                        assert_eq!(
+                            got,
+                            page_summary(&pages, inc.spec, inc.edition),
+                            "{doc} {ed}: {} brought in",
+                            inc.label()
+                        );
+                    }
+                    let text = format!(
+                        "whose requirements are counted on its own page: shall and shall not, {} of {} checkable covered",
+                        got[0], got[1]
+                    );
+                    assert!(
+                        own.contains(&text),
+                        "{doc} {ed}: {} row: {text}",
+                        inc.label()
+                    );
+                    let line = format!(
+                        "(+ {} via §{}: {} of {})",
+                        inc.label(),
+                        r.clause,
+                        got[0],
+                        got[1]
+                    );
+                    assert!(intro.contains(&line), "{doc} {ed}: {line}");
+                    let e = h["incorporated"]
+                        .as_array()
+                        .and_then(|a| a.iter().find(|i| i["doc"] == inc.label().as_str()))
+                        .unwrap_or_else(|| {
+                            panic!("{doc} {ed}: {} not in standards.json", inc.label())
+                        });
+                    assert_eq!(
+                        [
+                            e["checked"].as_u64().unwrap() as usize,
+                            e["checkable"].as_u64().unwrap() as usize
+                        ],
+                        got[0..2],
+                        "{doc} {ed}: standards.json incorporated"
+                    );
+                }
+            }
+        }
+    }
+
+    /// Links into the standards' pages and their anchors: every link from
+    /// a standard's page or the Rule Codes page to an anchor on a
+    /// standard's page finds it, and no page has an anchor twice.
+    #[test]
+    fn every_rule_link_resolves_to_an_anchor() {
+        let pages = requirement_pages(&crate::test_scan::Scan::default());
+        let anchors: BTreeMap<&str, BTreeSet<&str>> = pages
+            .iter()
+            .map(|(stem, page)| {
+                let mut ids = BTreeSet::new();
+                for id in page
+                    .split(" id=\"")
+                    .skip(1)
+                    .filter_map(|s| s.split('"').next())
+                {
+                    assert!(ids.insert(id), "{stem}: anchor {id} twice");
+                }
+                (stem.as_str(), ids)
+            })
+            .collect();
+        let codes = crate::generate_docs::codes_page();
+        let mut checked = 0;
+        for (stem, page) in pages
+            .iter()
+            .map(|(s, p)| (s.as_str(), p.as_str()))
+            .chain([("codes", codes.as_str())])
+        {
+            let links = page
+                .split("](")
+                .skip(1)
+                .chain(page.split("href=\"").skip(1))
+                .filter_map(|s| s.split([')', '"']).next());
+            for link in links {
+                let (path, anchor) = match link.split_once('#') {
+                    Some((path, anchor)) => (path, anchor),
+                    None => continue,
+                };
+                let target = match path {
+                    "" => stem,
+                    p => match p.strip_prefix("/reference/requirements/") {
+                        Some(t) => t,
+                        None => continue,
+                    },
+                };
+                // Edition headings and the page's own sections.
+                // Headings: editions and the page's own sections.
+                if !anchor.starts_with("req-") && !anchor.contains('/') {
+                    continue;
+                }
+                let ids = anchors
+                    .get(target)
+                    .unwrap_or_else(|| panic!("{stem}: link to {target}, no such page"));
+                assert!(ids.contains(anchor), "{stem}: {link} has no anchor");
+                checked += 1;
+            }
+        }
+        assert!(checked > 1000, "only {checked} links checked");
+    }
+
+    /// Every rule of the catalogue is on exactly one page, with each of
+    /// its codes as an anchor there.
+    #[test]
+    fn every_rule_is_on_one_page() {
+        let pages = requirement_pages(&crate::test_scan::Scan::default());
+        for r in catalogue::all() {
+            let id = r.id().0;
+            let on: Vec<&str> = pages
+                .iter()
+                .filter(|(_, p)| p.contains(&format!("<span id=\"{id}\">")))
+                .map(|(s, _)| s.as_str())
+                .collect();
+            assert_eq!(on.len(), 1, "{id} on {on:?}");
+            let (_, page) = pages.iter().find(|(s, _)| s == on[0]).unwrap();
+            let codes: Vec<String> = r
+                .edition_rows()
+                .into_iter()
+                .filter_map(|e| e.code)
+                .collect();
+            assert!(!codes.is_empty(), "{id} has no code");
+            for code in codes {
+                assert!(page.contains(&format!("<span id=\"{code}\">")), "{code}");
+                assert_eq!(
+                    rule_link(r.spec(), &code),
+                    format!("/reference/requirements/{}#{code}", on[0])
+                );
+            }
+        }
+    }
+
+    /// The pages name no other implementation and no third party's open
+    /// questions: interpretation notes that do stay in the catalogue.
+    #[test]
+    fn pages_leave_out_third_party_names() {
+        for (stem, page) in requirement_pages(&crate::test_scan::Scan::default()) {
+            let lower = page.to_lowercase();
+            for w in ["photon", "netflix", "imf ug", "user group", "github.com"] {
+                assert!(!lower.contains(w), "{stem}: {w}");
+            }
+        }
+    }
+
     /// The sidebar lists every standard's page once, in groups.
     #[test]
     fn sidebar_lists_every_standard_page_once() {
@@ -1410,7 +1967,8 @@ mod tests {
             .flat_map(|g| g["items"].as_array().unwrap())
             .filter_map(|i| i["link"].as_str())
             .collect();
-        assert_eq!(links.len(), ROWS.len());
+        assert_eq!(links.len(), ROWS.len() + 1);
+        assert!(links.contains(&"/reference/requirements/imferno-checks"));
         for row in ROWS {
             let link = page_link(row);
             assert_eq!(links.iter().filter(|l| **l == link).count(), 1, "{link}");

@@ -13,6 +13,14 @@ const standardPages = JSON.parse(
 export default defineConfig({
   root: "docs",
   base,
+  markdown: {
+    link: {
+      // Rule codes and requirement rows are anchors on the standards'
+      // pages, not headings; `cargo test -p xtask` checks that every link
+      // to them resolves.
+      checkAnchors: { excludes: (url: string) => /#(req-|[A-Z][A-Z0-9-]*[:/])/.test(url) },
+    },
+  },
   route: {
     exclude: ["components/**"],
   },

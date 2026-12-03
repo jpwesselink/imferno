@@ -68,7 +68,7 @@ jobs:
       - name: Generated docs are up to date
         run: |
           cargo xtask generate-docs
-          paths="docs/docs/reference/codes.md docs/docs/reference/standards.md docs/docs/reference/requirements docs/docs/components/standards.json docs/docs/components/standards-sidebar.json docs/docs/public/rules.json docs/docs/public/traceability.json docs/docs/public/traceability.csv"
+          paths="docs/docs/reference/codes.md docs/docs/reference/standards.md docs/docs/reference/requirements docs/docs/components/standards.json docs/docs/components/standards-sidebar.json docs/docs/public/rules.json docs/docs/public/traceability.json docs/docs/public/traceability.csv docs/docs/guide/testing.md docs/docs/components/testing.json"
           git diff --exit-code -- $paths
           untracked=$(git status --porcelain --untracked-files=all -- $paths)
           if [ -n "$untracked" ]; then

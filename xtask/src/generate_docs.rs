@@ -6,7 +6,8 @@
 //! same rows as `docs/docs/components/standards.json` for the homepage, the
 //! sidebar entries of those pages (`docs/docs/components/standards-sidebar.json`)
 //! and the traceability matrix (`docs/docs/public/traceability.json`, `.csv`,
-//! see [`crate::traceability`]). No hand-editing.
+//! see [`crate::traceability`]), and the testing guide page with its numbers
+//! for the homepage (see [`crate::testing`]). No hand-editing.
 
 use imferno_core::catalogue;
 use imferno_core::diagnostics::rule::AnyRule;
@@ -63,6 +64,19 @@ pub fn run() {
     let json = serde_json::to_string_pretty(&rules_json()).expect("serialise rules.json");
     fs::write(&path, json + "\n").unwrap_or_else(|e| panic!("write rules.json: {e}"));
     println!("  wrote {}", path.display());
+
+    let numbers = crate::testing::numbers(&scan);
+    for (path, text) in [
+        ("docs/docs/guide/testing.md", crate::testing::page(&scan)),
+        (
+            "docs/docs/components/testing.json",
+            crate::testing::json(&numbers),
+        ),
+    ] {
+        let path = workspace_root.join(path);
+        fs::write(&path, text).unwrap_or_else(|e| panic!("write {}: {e}", path.display()));
+        println!("  wrote {}", path.display());
+    }
 
     for (name, text) in [
         ("traceability.json", crate::traceability::json(&scan)),

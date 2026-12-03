@@ -34,7 +34,7 @@ pub const PACKAGE_ROOT_BASE_ID: &str = "PKGROOT";
 pub const SARIF_SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
 
 /// The documentation page that lists every rule, per spec and edition.
-pub const RULES_DOC_URI: &str = "https://jpwesselink.github.io/imferno/reference/codes";
+pub const RULES_DOC_URI: &str = "https://jpwesselink.github.io/imferno/beta/reference/codes";
 
 /// The first sentence of `text`, with its full stop (see
 /// [`crate::diagnostics::first_sentence_end`]).

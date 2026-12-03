@@ -293,46 +293,31 @@ export function TestsPerRule({ rows }: { rows: { id: string; own: boolean; tests
   );
 }
 
-/** The anchor Rspress gives a heading. */
-function slug(s: string) {
-  return s
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s-]/gu, '')
-    .trim()
-    .replace(/\s/g, '-');
-}
-
 type CodeSection = {
   title: string;
   rows: { code: string; link: string; severity: string; reports: string }[];
 };
 
-/** The Rule Codes page: every code of every standard. */
-export function RuleCodes() {
+/** One spec's table on the Rule Codes page, under the spec's heading in
+ * reference/codes.mdx. */
+export function RuleCodeTable({ title }: { title: string }) {
+  const s = (codes as CodeSection[]).find((c) => c.title === title);
+  if (!s) throw new Error(`codes.json has no spec "${title}"`);
   return (
-    <>
-      {(codes as CodeSection[]).map((s) => (
-        <div key={s.title}>
-          <Heading level={2} id={slug(s.title)}>
-            {s.title}
-          </Heading>
-          <Table head={['Code', 'Severity', 'Reports']}>
-            {s.rows.map((r) => (
-              <tr key={r.code}>
-                <td>
-                  <Link to={r.link}>
-                    <code>{r.code}</code>
-                  </Link>
-                </td>
-                <td>{r.severity}</td>
-                <td>
-                  <Html html={r.reports} />
-                </td>
-              </tr>
-            ))}
-          </Table>
-        </div>
+    <Table head={['Code', 'Severity', 'Reports']}>
+      {s.rows.map((r) => (
+        <tr key={r.code}>
+          <td>
+            <Link to={r.link}>
+              <code>{r.code}</code>
+            </Link>
+          </td>
+          <td>{r.severity}</td>
+          <td>
+            <Html html={r.reports} />
+          </td>
+        </tr>
       ))}
-    </>
+    </Table>
   );
 }

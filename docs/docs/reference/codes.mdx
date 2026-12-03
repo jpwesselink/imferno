@@ -3,7 +3,7 @@ title: All rule codes
 description: Look up a rule code from a finding, with its standard, severity and what it reports.
 ---
 
-import { RuleCodes } from '../components/StandardPage';
+import { RuleCodeTable } from '../components/StandardPage';
 
 Every finding names the rule it reports and the edition of the spec that was
 applied, as a code like `ST2067-3:2016:7.2/SegmentDuration`. Find the code
@@ -27,5 +27,100 @@ interpretation and the requirements it checks. Use the rule ids and codes to
 Each rule has a stable **rule id** `SPEC/Name` (e.g. `ST2067-3/SegmentDuration`)
 that does not change when a clause is corrected. Below, one row per code: the
 severity is the default of that edition.
+{/* One heading and table per spec, in catalogue order; `cargo test -p xtask` checks the list. */}
 
-<RuleCodes />
+## SMPTE ST 377-1 — MXF File Format
+
+<RuleCodeTable title="SMPTE ST 377-1 — MXF File Format" />
+
+## SMPTE ST 377-4 — MXF Multichannel Audio Labeling
+
+<RuleCodeTable title="SMPTE ST 377-4 — MXF Multichannel Audio Labeling" />
+
+## SMPTE ST 429-6 — MXF Track File Essence Encryption
+
+<RuleCodeTable title="SMPTE ST 429-6 — MXF Track File Essence Encryption" />
+
+## SMPTE ST 429-8 — Packing List
+
+<RuleCodeTable title="SMPTE ST 429-8 — Packing List" />
+
+## SMPTE ST 429-9 — Asset Mapping and File Segmentation
+
+<RuleCodeTable title="SMPTE ST 429-9 — Asset Mapping and File Segmentation" />
+
+## SMPTE ST 430-2 — Digital Certificate
+
+<RuleCodeTable title="SMPTE ST 430-2 — Digital Certificate" />
+
+## SMPTE ST 2065-5 — ACES in the MXF Generic Container
+
+<RuleCodeTable title="SMPTE ST 2065-5 — ACES in the MXF Generic Container" />
+
+## SMPTE ST 2067-2 — Core Constraints
+
+<RuleCodeTable title="SMPTE ST 2067-2 — Core Constraints" />
+
+## SMPTE ST 2067-3 — Composition Playlist
+
+<RuleCodeTable title="SMPTE ST 2067-3 — Composition Playlist" />
+
+## SMPTE ST 2067-5 — Essence Component
+
+<RuleCodeTable title="SMPTE ST 2067-5 — Essence Component" />
+
+## SMPTE ST 2067-9 — Sidecar Composition Map
+
+<RuleCodeTable title="SMPTE ST 2067-9 — Sidecar Composition Map" />
+
+## SMPTE ST 2067-20 — Application #2
+
+<RuleCodeTable title="SMPTE ST 2067-20 — Application #2" />
+
+## SMPTE ST 2067-21 — Application #2E
+
+<RuleCodeTable title="SMPTE ST 2067-21 — Application #2E" />
+
+## SMPTE ST 2067-50 — Application #5 ACES
+
+<RuleCodeTable title="SMPTE ST 2067-50 — Application #5 ACES" />
+
+## SMPTE ST 2067-201 — IAB Level 0 Plug-in
+
+<RuleCodeTable title="SMPTE ST 2067-201 — IAB Level 0 Plug-in" />
+
+## SMPTE ST 2067-202 — ISXD Plug-in
+
+<RuleCodeTable title="SMPTE ST 2067-202 — ISXD Plug-in" />
+
+## SMPTE ST 2067-203 — MGA S-ADM Audio Plug-in
+
+<RuleCodeTable title="SMPTE ST 2067-203 — MGA S-ADM Audio Plug-in" />
+
+## SMPTE ST 2067-204 — Audio with ADM Metadata Plug-in
+
+<RuleCodeTable title="SMPTE ST 2067-204 — Audio with ADM Metadata Plug-in" />
+
+## SMPTE ST 2067-100 — Output Profile List
+
+<RuleCodeTable title="SMPTE ST 2067-100 — Output Profile List" />
+
+## SMPTE ST 2067-101 — OPL Common Image Definitions and Macros
+
+<RuleCodeTable title="SMPTE ST 2067-101 — OPL Common Image Definitions and Macros" />
+
+## SMPTE ST 2067-102 — Common Image Pixel Color Schemes
+
+<RuleCodeTable title="SMPTE ST 2067-102 — Common Image Pixel Color Schemes" />
+
+## SMPTE ST 2067-103 — OPL Common Audio Definition and Macros
+
+<RuleCodeTable title="SMPTE ST 2067-103 — OPL Common Audio Definition and Macros" />
+
+## XML Schema validation
+
+<RuleCodeTable title="XML Schema validation" />
+
+## imferno engine
+
+<RuleCodeTable title="imferno engine" />

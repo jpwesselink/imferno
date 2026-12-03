@@ -6,7 +6,8 @@
 //! matrix (see [`crate::traceability`]). None of it is committed: the docs
 //! build and the dev server run this first. The pages' text is hand-written
 //! MDX (`reference/standards.mdx`, `reference/codes.mdx`,
-//! `guide/testing.mdx`, `templates/standard.mdx`).
+//! `guide/testing.mdx`, `templates/standard.mdx`); what is and is not
+//! checked of each standard is in `templates/notes/<standard>.md`.
 
 use imferno_core::catalogue;
 use imferno_core::diagnostics::rule::AnyRule;
@@ -255,6 +256,25 @@ mod tests {
             }
         }
         assert_eq!(seen.len(), n);
+    }
+
+    /// The Rule Codes page has a heading per spec of the catalogue, in its
+    /// order, each followed by that spec's table: the headings are in the
+    /// MDX so that the page's outline lists them.
+    #[test]
+    fn codes_page_has_a_heading_per_spec() {
+        let page = docs_file("reference/codes.mdx");
+        let found: Vec<(String, String)> =
+            regex::Regex::new(r#"(?m)^## (.+)\n\n<RuleCodeTable title="([^"]+)" />$"#)
+                .unwrap()
+                .captures_iter(&page)
+                .map(|c| (c[1].to_string(), c[2].to_string()))
+                .collect();
+        let want: Vec<(String, String)> = catalogue::tables()
+            .into_iter()
+            .map(|(spec, _)| (spec.title().to_string(), spec.title().to_string()))
+            .collect();
+        assert_eq!(found, want, "reference/codes.mdx: one `## <title>` and `<RuleCodeTable title=\"<title>\" />` per spec");
     }
 
     /// The hand-written pages only use numbers the generated data has:

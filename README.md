@@ -145,7 +145,7 @@ imferno validate s3://my-bucket/path/to/imp/
 
 imferno checks the IMF core standards (ST 2067-2, ST 2067-3), Applications #2 and #2E, the IAB and ISXD plug-ins and, in part, the S-ADM and ADM audio plug-ins.
 It also checks the Asset Map, the Packing Lists and the header metadata of MXF track files; it does not decode essence.
-No standard is checked completely: the [standards table](https://jpwesselink.github.io/imferno/reference/standards) lists the editions and what is not checked.
+No standard is checked completely: the [standards table](https://jpwesselink.github.io/imferno/beta/reference/standards) lists the editions and what is not checked.
 
 ## Development
 

@@ -8,8 +8,9 @@
 //!
 //! The editions of a spec with a rule catalogue come from that catalogue,
 //! so the table cannot name an edition imferno does not know. Titles are
-//! the titles on the cover of each document; the status and the line on
-//! what is and is not checked are kept here, next to each other.
+//! the titles on the cover of each document. The status and the text on
+//! what is and is not checked are in `docs/docs/templates/notes/<page>.md`,
+//! one file per standard.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -29,9 +30,6 @@ struct Row {
     editions: &'static str,
     /// Title on the cover of the document.
     title: &'static str,
-    status: &'static str,
-    /// What is checked and what is not.
-    note: &'static str,
 }
 
 const ROWS: &[Row] = &[
@@ -40,226 +38,197 @@ const ROWS: &[Row] = &[
         spec: Some(Spec::St2067_2),
         editions: "",
         title: "Interoperable Master Format — Core Constraints",
-        status: "Partial",
-        note: "Checked: UUIDs and XML character encoding (§4); Track Files: operational pattern, Package UID, body partition spacing and index placement, image frame integrity (its MIC verified with the fixed key), audio (the ST 382 descriptor items and the ST 2067-8 labels), timed text and ancillary data descriptors and labels, the timed text document with the IMSC parameters (§5.1–§5.5); encrypted Track Files against ST 429-6; Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). The CPL signature is verified (§6.9): its form, the certificate chain in KeyInfo and each X509IssuerSerial; the signer's certificates are checked against the ST 430-2 profile (§6.10, §7.3). A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted. Not checked: the remaining shim parameters (§5.1.2), the ANC packets of Ancillary Data and CDP Track Files (§5.5, §5.6). Not machine-checkable: the parts of ST 430-2 that need more than the certificates in KeyInfo (§6.10, §7.3: trusted roots, revocation, uniqueness). Clause numbers of the 2020 edition.",
     },
     Row {
         doc: "ST 2067-3",
         spec: Some(Spec::St2067_3),
         editions: "",
         title: "Interoperable Master Format — Composition Playlist",
-        status: "Partial",
-        note: "Checked: the CPL document against its schema and the Clause 6 and 7 constraints: identifiers, Segments, Sequences and Resources, durations and entry points, Markers, ContentVersion, Locale, EssenceDescriptor references, Resource hashes; UTF-8 encoding (§5.2), the composition timecode rate and start address (§6.2, §6.3), the Signer form (§6.1.17), the digital signature (§6.1.17, §6.1.18: digest, RSA signature value, the Signer naming the signing certificate), KeyId for Track Files whose header declares encryption (§6.12.3). Not checked: which digest a 2013 Resource Hash should equal (the 2013 text names SHA-256 but a 160-bit result; only the length is checked). Not machine-checkable: what free text means.",
     },
     Row {
         doc: "ST 2067-5",
         spec: Some(Spec::St2067_5),
         editions: "",
         title: "Interoperable Master Format — Essence Component",
-        status: "Partial",
-        note: "Checked, on each Track File: the Generic Container and one essence container label, one essence track, OP1a and its qualifier bits, KAG size 1, no interleaved containers (§5.1–§5.2); the partitions: one kind of data each, regular spacing, the clip-wrapped layout, the Random Index Pack (§5.1.5); complete index tables, distributed for frame-wrapped variable bit rate essence, calculated for PCM audio (§5.1.6–§5.1.8); picture frame-wrapped and PCM audio clip-wrapped; no system item (§5.2.3); the header metadata of §5.3: no run-in, a footer partition, closed and complete status, the primary package, BodySID and IndexSID, the edit rate of the essence track, the Wave descriptor for PCM, the MPEG descriptor items, the VBI and ANC descriptors, no Multiple Descriptor, no Network or Text Locator, no static tracks, track durations against the index tables and no unknown durations; one type of essence element (§5.1.3); index partitions next to the essence they index (§5.1.6); Generation IDs (§5.3.1). Not checked: data essence wrapping, the durations of essence whose edit units are not known without reading it, variable bit rate audio, the descriptive metadata schemes of the Preface (§5.4.1). Not machine-checkable: the 8 KB fill left at creation, which Generic Container specification a file follows, VBI data inside the picture essence.",
     },
     Row {
         doc: "ST 2067-9",
         spec: Some(Spec::St2067_9),
         editions: "",
         title: "Interoperable Master Format — Sidecar Composition Map",
-        status: "Partial",
-        note: "Checked: the SCM document against its schema, UTF-8, unique Ids, Signer and Signature together, references to CPLs and Packing List assets, sidecar assets not used by a Virtual Track (Clauses 5–8); the digital signature (§7.2.4, §7.2.5: digest, RSA signature value, the Signer naming the signing certificate). Not checked: that the Signer holds exactly one X509Data. Not machine-checkable: what a Sidecar Asset carries and what free text means; a CPLId whose CPL is not in the package is reported as a warning, as it may be delivered elsewhere.",
     },
     Row {
         doc: "ST 2067-20",
         spec: Some(Spec::St2067_20),
         editions: "",
         title: "Interoperable Master Format — Application #2",
-        status: "Partial",
-        note: "Checked, on the image descriptor of the CPL: ApplicationIdentification (§7.1); the image characteristics of Table 2, stereoscopy included (§5.1.2); the descriptor items of Tables 7 and 9 to 13 and their values (§6.1.2); StoredWidth and StoredHeight against the image size of the JPEG 2000 sub-descriptor (§6.1.2.1.2); homogeneous image essence (§7.2.1); Segment duration (§7.4). Not checked: the JPEG 2000 codestream in the Image Track Files (one codestream per frame or field, component order, profile and level, sampling), the ST 422 wrapping and essence container, and the Generic Container. ST 2067-2 applies through §4.1.",
     },
     Row {
         doc: "ST 2067-21",
         spec: Some(Spec::St2067_21),
         editions: "",
         title: "Interoperable Master Format — Application #2E",
-        status: "Partial",
-        note: "Checked, on the image descriptor of the CPL: ApplicationIdentification; the image characteristics table, stereoscopy included (for 2014 and 2016, whose tables only list what implementations shall support: ST 2067-20 Table 2, through §4.1, and a frame that fits the edition's own table is not reported); the descriptor items and their values, StoredWidth and StoredHeight against the JPEG 2000 sub-descriptor, the mastering display items (all or none, only with the COLOR systems that allow them, three primaries of two UInt16 values, their order); the JPEG 2000 sub-descriptor items, and the HT-J2K constraints as far as the sub-descriptor carries them; homogeneous image essence, Segment duration, MaxCLL and MaxFALL. For 2014 and 2016, the ST 2067-20 edition they make apply (§4.1). Not checked: the JPEG 2000 codestream in the Image Track Files (codestream parameters only as the sub-descriptor carries them), the ST 422 wrapping and essence container, and how MaxCLL and MaxFALL were calculated. The 2020 row includes Amendment 1:2020; 2026 is the 2026-07 edition.",
     },
     Row {
         doc: "ST 2067-50",
         spec: Some(Spec::St2067_50),
         editions: "",
         title: "Interoperable Master Format — Application #5 ACES",
-        status: "Partial",
-        note: "Checked, on the CPL: ApplicationIdentification (§9.1); the image descriptor of the Main Image Resources is RGBA and frame-wrapped ACES (§8.2.1); frame rate (§6.3.3); ACES Picture SubDescriptor mastering display items all or none (§8.2.4.1); Target Frame SubDescriptors: count, required items, version 5 Ancillary Resource ID, media type, index within the essence, ACES Picture SubDescriptor reference, viewing environment (§8.2.1, §8.2.5); homogeneous image essence (§9.2); Segment duration (§9.4). On the Track File: each Target Frame in a Generic Stream partition of its own, one SubDescriptor per Target Frame, TIFF or PNG of the Media Type, the PNG chunks of Annex B and the TIFF header and fields of Annex C. ST 2067-2:2016 and ST 2065-5:2016 apply through §5.1 and §5.2. Not checked: the ACES images (ST 2065-4), the ST 429-5 wrapping of the Target Frames, the set keys of the SubDescriptors, and the Track File header metadata against the CPL; an Application #5 CPL is therefore reported as not fully validated (ApplicationNotFullyValidated).",
     },
     Row {
         doc: "ST 2067-201",
         spec: Some(Spec::St2067_201),
         editions: "",
         title: "Interoperable Master Format — Immersive Audio Bitstream Level 0 Plug-in",
-        status: "Partial",
-        note: "Checked: ConformsToSpecifications (§5.2); in the Track File, the Sound Essence Track and its Edit Rate (§5.4), a single IAB element (§5.5), the Index Edit Rate (§5.7) and, in 2026, the Stream Offset of the first edit unit (§5.7.2); the IAB Essence Descriptor and IAB Soundfield Label SubDescriptor with their recommended items and, in 2026, the MCA Content and MCA Use Class values (§5.9, §5.10, Annex C); IAB Virtual Track constraints (§6.2). Not checked: the immersive audio bitstream (§5.3, §5.6, ST 2098-2), so not whether the descriptor values match it. 2026 is the 2026-03 edition.",
     },
     Row {
         doc: "ST 2067-202",
         spec: Some(Spec::St2067_202),
         editions: "",
         title: "Interoperable Master Format — Isochronous Stream of XML Documents (ISXD) Plug-in",
-        status: "Partial",
-        note: "Checked: ISXD Virtual Track (Clause 6), essence container label, ISXD Data Essence Descriptor and data essence coding (Clause 9); in the essence, the key of each data element and the XML documents: well-formed, one root element name and namespace, in the default namespace that NamespaceURI names (§5.3, §7.4, Clause 8). Not checked: the documents against the schema of the application and ST 429-17, and the Static XML Documents (§5.4).",
     },
     Row {
         doc: "ST 2067-203",
         spec: Some(Spec::St2067_203),
         editions: "",
         title: "Interoperable Master Format — Audio with Frame-based S-ADM Metadata Plug-in",
-        status: "Partial",
-        note: "Checked: in the CPL, Virtual Track Parameter Sets, Operational Mode, soundfield group selectors and Edit Rate (Clause 6, §7.1, §7.2.3); in the Track File header metadata, the MGA Sound Essence Descriptor, S-ADM metadata sections and soundfield group labels (§4.2, Clause 5); the index table and its Random Access flags (§5.2). Not checked: the S-ADM metadata (ITU-R BS.2076 / BS.2125), that the numbers of metadata sections and soundfield groups stay constant in the essence (§4.3) and MCAContent / MCAUseClass values against ST 377-41. A CPL with an MGASADMSignalSequence is reported as not fully validated.",
     },
     Row {
         doc: "ST 2067-204",
         spec: Some(Spec::St2067_204),
         editions: "",
         title: "Interoperable Master Format — Audio with ADM Metadata Plug-in",
-        status: "Partial",
-        note: "Checked: the CPL rules of ST 2067-203 for ADMAudioSequence (Clause 6, §7.1, §7.2.3); in the Track File, the ST 2131 Channel Assignment label, no plain MCA labels, Edit Rate and sampling rate (§5.1, §5.4.1, §6.3). Not checked: the ST 2131 SubDescriptors (the SMPTE registers imferno embeds do not define them yet) and the ADM metadata (ITU-R BS.2076). An ADMAudioSequence is reported as not fully validated. There is no 2023 edition.",
     },
     Row {
         doc: "ST 2067-100",
         spec: Some(Spec::St2067_100),
         editions: "",
         title: "Interoperable Master Format — Output Profile List",
-        status: "Partial",
-        note: "Checked: the OPL against its schema; unique Alias values and Macro names, Signer and Signature together (§5.2); macros listed after the macros whose output they use (Clause 7); Handles are relative paths and name a macro, a macro output, an alias or a virtual track of the CPL when the package holds it (Clause 8); a Preset Macro is the only macro (Annex B). Not checked: macros of other specifications, Handles of other forms, and the digital signature itself. Macros are not applied.",
     },
     Row {
         doc: "ST 2067-101",
         spec: Some(Spec::St2067_101),
         editions: "",
         title: "Interoperable Master Format — Output Profile List — Common Image Definitions and Macros",
-        status: "Partial",
-        note: "Checked: the elements of the Pixel Decoder, Pixel Encoder, Image Crop and Image Scale macros (Tables 2-6, the Lanczos type of Annex A), their input Handles and their images output; a ColorEncoding or FillColor in an ST 2067-102 namespace names a scheme of that edition. The edition follows from the macro's namespace. Not checked: other scaling algorithms and color schemes, and whether the macros fit the essence they are applied to.",
     },
     Row {
         doc: "ST 2067-102",
         spec: Some(Spec::St2067_102),
         editions: "",
         title: "Interoperable Master Format — Common Image Pixel Color Schemes",
-        status: "Partial",
-        note: "Checked: the schemes each edition defines, the range of a FillColor value of a scheme (§4.2) and, in 2022, the deprecated xvYCC schemes. The 2017 and 2022 editions share a namespace: a FillColor type in it is checked against 2017 in a crop of ST 2067-101:2014 and against 2022 in a crop of ST 2067-101:2018 (whose ColorEncodingType each derives from), and a 2014 type in a 2018 crop is reported; a ColorEncoding URI in it is checked against 2022 and that choice is reported, unless it names a scheme only 2022 defines. The mappings to and from the Reference Image are not checked.",
     },
     Row {
         doc: "ST 2067-103",
         spec: Some(Spec::St2067_103),
         editions: "",
         title: "Interoperable Master Format — Output Profile List — Common Audio Definition and Macros",
-        status: "Partial",
-        note: "Checked: the elements of the Audio Routing and Mixing macro and its Gain values (§6.2), unique output channel and input entity Handles (§6.2.1, §6.3.3), MCA Handles into the CPL's virtual tracks (Clause 5), and its outputs. Both editions share a namespace and differ only in the MCA dictionary Handle keyword, which tells them apart (in macros and Alias handles); when both keywords appear, 2021 is applied and the choice is reported. Not checked: that the audio channel an MCA Handle selects exists (it is in the Track File) and that the mixed channels match.",
     },
     Row {
         doc: "ST 429-9",
         spec: Some(Spec::St429_9),
         editions: "",
         title: "D-Cinema Packaging — Asset Mapping and File Segmentation",
-        status: "Partial",
-        note: "Checked: the Asset Map and Volume Index against the schema (Clause 11), Clauses 5–8, and the Basic Map Profile v2 that IMF delivery uses (Annex A: one volume, one chunk per asset, path rules including case, UTF-8), the namespace and one Asset Map per package folder. A package on more than one volume is reported against that profile; volume sets and file segmentation are not otherwise checked.",
     },
     Row {
         doc: "ST 429-8",
         spec: Some(Spec::St429_8),
         editions: "",
         title: "D-Cinema Packaging — Packing List",
-        status: "Partial",
-        note: "Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: the schema, well-formed XML (Clause 5), asset Hash and Size against the files (§6.3, §6.4). Packing Lists that give one asset Id different Hash or Size values are reported under ST 2067-2 (PackingListsDisagreeOnAsset). Also checked: Signer and Signature together and the form of the Signature (§5.9, §5.10: KeyInfo, enveloped reference, SHA-1 digest, transform, canonicalization, RSA-SHA256, X509Data), and asset Type as a MIME type (§6.5); these also for the IMF Packing List of ST 2067-2:2016 (Annex K) and 2020 (Annex J), an ST 429-8 Packing List with another namespace. GroupId (§5.7) does not apply: ST 2067-2:2013 §7.4 says it shall be ignored. Also checked: the digital signature itself (digest, RSA signature value, the Signer naming the signing certificate, each X509IssuerSerial and the certificate chain in KeyInfo). Not machine-checkable: whether the chain's root is trusted and whether a certificate was revoked, which the files cannot show.",
     },
     Row {
         doc: "ST 430-2",
         spec: Some(Spec::St430_2),
         editions: "",
         title: "D-Cinema Operations — Digital Certificate",
-        status: "Partial",
-        note: "The certificate profile ST 2067-2 requires of the certificates that sign a CPL, a Sidecar Composition Map (2020) and a Packing List (§6.10, §7.3): 2006 for ST 2067-2:2013 and 2016, 2017 for 2020. Checked, from the certificates in KeyInfo: X.509 version 3, sha256WithRSAEncryption, 2048-bit RSA keys with exponent 65537, serial numbers of at most 64 bits, the encoding of validity dates (§5.2), the required extensions, BasicConstraints and KeyUsage for each certificate's role (§5.2), the names: dnQualifier as the key's thumbprint, OrganizationName, OrganizationUnitName and CommonName with roles, no CountryName (§5.3), unknown critical extensions, the AuthorityKeyIdentifier naming the issuer and each validity period within the issuer's (§6.2). Not machine-checkable: whether the root is trusted, whether a certificate or key was revoked, validity at a given time and uniqueness of serial numbers and names, which the files do not show. A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted.",
     },
     Row {
         doc: "ST 429-6",
         spec: Some(Spec::St429_6),
         editions: "",
         title: "D-Cinema Packaging — MXF Track File Essence Encryption",
-        status: "Partial",
-        note: "The 2006 edition, which ST 2067-2:2016 and 2020 reference; ST 2067-2:2013 references none, so Track Files checked against it are not checked here. Checked without the key, on Track Files with encrypted triplets: the Encrypted Essence Container label in the Preface and partition packs and the plaintext label in the File Descriptor (§4), the Cryptographic Framework label and a Cryptographic Context in the header metadata (§5), its cipher and MIC algorithms (§6.5, §6.6), and in the first 8 encrypted triplets: the context link, one context per track, Plaintext Offset at most Source Length, a Source Key of a Generic Container element, the Track File ID, Sequence Number and MIC items (§7.3 to §7.10, §8.1). The MIC of each triplet is verified only for frame integrity under ST 2067-2 §5.2.4, whose key is fixed. Not checked: the Cryptographic Framework DM Track (§8.2), index tables of encrypted essence, padding, the Check Value and the IV, which need the key or the plaintext.",
     },
     Row {
         doc: "ST 382",
         spec: None,
         editions: "2007",
         title: "Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container",
-        status: "Partial",
-        note: "As ST 2067-2 §5.3.3 and §5.3.4.1 require it for Audio Track Files (the 2007 edition; for ST 2067-2:2013 with its amendments 1 and 2, which do not change these clauses), reported under ST 2067-2: clip wrapping and the 8-byte length of the clip-wrapped element (§6.5.5), Block Align and Average Bytes Per Second against the channel count, quantization and sampling rate (§7.2), and Sound Essence Coding (§7.2.1). Not checked: the audio samples, and their packing as AES31-2 specifies, which imferno does not have.",
     },
     Row {
         doc: "ST 2067-8",
         spec: None,
         editions: "2013",
         title: "Interoperable Master Format — Common Audio Labels",
-        status: "Partial",
-        note: "The 2013 edition, as ST 2067-2 §5.3.6.6 (Table 8) requires it, reported under ST 2067-2: the labels whose UL is in this standard's own range (Tables 1 to 6): UL, MCA Tag Symbol and MCA Tag Name, and that channels of these tables reference only a soundfield group of Table 3 they belong to. Not checked: the labels this standard takes from ST 428-12, which imferno does not have.",
     },
     Row {
         doc: "W3C IMSC1",
         spec: None,
         editions: "—",
         title: "TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020)",
-        status: "Partial",
-        note: "As ST 2067-2 §5.4.2 requires it, reported under ST 2067-2: the parameter attributes these profiles prohibit (clock mode, drop mode, marker mode, pixel aspect ratio, sub-frame rate, a time base other than media), ttp:frameRate, ttp:tickRate and the root tts:extent where the document needs them, and no text in a document whose descriptor names an Image Profile. Not checked: the other features and their values, the layout and the Hypothetical Render Model, which need a full IMSC validator.",
     },
     Row {
         doc: "ST 377-1",
         spec: Some(Spec::St377_1),
         editions: "",
         title: "Material Exchange Format (MXF) — File Format Specification",
-        status: "Partial",
-        note: "Checked: KLV structure, partition packs and the header and footer partitions (§6.1, §6.2, §7.1), the operational pattern UL (§8.3.3), header metadata read through the SMPTE registers (Annexes A, B, F). The presence of the Random Index Pack is checked under ST 2067-5 §5.1.5. Not checked: index tables, the content of the Random Index Pack (used only to find the footer), body and generic stream partitions, essence.",
     },
     Row {
         doc: "ST 377-4",
         spec: Some(Spec::St377_4),
         editions: "",
         title: "MXF Multichannel Audio Labeling Framework",
-        status: "Partial",
-        note: "Checked: MCALinkID present and unique, SoundfieldGroupLinkID references, MCATagSymbol syntax, every soundfield group referenced by a channel (§5.1.2, §6.3, §6.4.1). Not checked: the other MCA label items of §6.3. ST 2067-2 and the audio plug-ins check the labels they require (see their rows).",
     },
     Row {
         doc: "ST 377-41",
         spec: None,
         editions: "—",
         title: "MXF Multichannel Audio Controlled Vocabulary: Content Property Values",
-        status: "Not checked",
-        note: "MCAContent and MCAUseClass values are not checked against this vocabulary.",
     },
     Row {
         doc: "ST 379-2",
         spec: None,
         editions: "—",
         title: "MXF Constrained Generic Container",
-        status: "Not checked",
-        note: "Only where another row says so: essence container labels and the ContainerConstraintsSubDescriptor of ST 2067-203 and ST 2067-50.",
     },
     Row {
         doc: "ST 422",
         spec: None,
         editions: "—",
         title: "Mapping JPEG 2000 Codestreams into the MXF Generic Container",
-        status: "Not checked",
-        note: "Image Track Files are not read beyond their header metadata.",
     },
     Row {
         doc: "ST 2065-5",
         spec: Some(Spec::St2065_5),
         editions: "",
         title: "Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container",
-        status: "Partial",
-        note: "As ST 2067-50:2018 applies it. Checked: the picture element key and the size of the ACES images in the essence partitions of frame-wrapped Track Files (§6, §7.1); the essence container and picture coding labels and the descriptor items of Tables 10 and 16, on the CPL copy of the descriptor. Not checked: the ACES images themselves (§6 header attributes, §7.2, the descriptor values derived from the image headers in §10.2.2–§10.2.4) and the Sample Rate against the edit rate.",
     },
 ];
+
+/// The status of a standard and what is and is not checked of it, from
+/// `docs/docs/templates/notes/<page>.md`: a front matter with `status:`,
+/// then the text (one paragraph; line breaks are spaces).
+struct About {
+    status: String,
+    note: String,
+}
+
+fn about(row: &Row) -> About {
+    let path = crate::build_case::workspace_root()
+        .join("docs/docs/templates/notes")
+        .join(format!("{}.md", slug(row)));
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let (front, body) = text
+        .strip_prefix("---\n")
+        .and_then(|t| t.split_once("\n---\n"))
+        .unwrap_or_else(|| panic!("{}: no front matter", path.display()));
+    let status = front
+        .lines()
+        .find_map(|l| l.strip_prefix("status: "))
+        .unwrap_or_else(|| panic!("{}: no status", path.display()))
+        .trim()
+        .to_string();
+    let note = body.split_whitespace().collect::<Vec<_>>().join(" ");
+    About { status, note }
+}
 
 fn editions(row: &Row) -> String {
     let Some(spec) = row.spec else {
@@ -623,13 +592,14 @@ fn page_data(
     all_rows: &[traceability::Row],
     covers: &BTreeMap<String, Vec<Cover>>,
 ) -> serde_json::Value {
+    let about = about(row);
     let mut v = serde_json::json!({
         "doc": row.doc,
         "title": page_title(row),
         "fullTitle": row.title,
-        "status": row.status,
+        "status": about.status,
         "editions": editions(row),
-        "note": text_html(row.note),
+        "note": text_html(&about.note),
         "requirementList": covered(row).is_some(),
         "rules": row.spec.map(|s| rules_data(s, covers)),
     });
@@ -1220,7 +1190,7 @@ pub fn json() -> String {
                 "title": r.title,
                 "pageTitle": page_title(r),
                 "editions": editions(r),
-                "status": r.status,
+                "status": about(r).status,
                 "link": link,
             });
             if let Some(spec) = covered(r) {
@@ -1308,9 +1278,26 @@ mod tests {
         let table = json();
         let pages = all_pages();
         for row in ROWS {
-            assert!(!table.contains(row.note), "{}: note in the table", row.doc);
-            assert_eq!(data(&pages, &slug(row))["note"], text_html(row.note));
+            let note = about(row).note;
+            assert!(!table.contains(&note), "{}: note in the table", row.doc);
+            assert_eq!(data(&pages, &slug(row))["note"], text_html(&note));
+            let status = about(row).status;
+            assert!(
+                ["Complete", "Partial", "Not checked"].contains(&status.as_str()),
+                "{}: status {status}",
+                row.doc
+            );
         }
+        // One notes file per standard, none left over.
+        let dir = crate::build_case::workspace_root().join("docs/docs/templates/notes");
+        let mut files: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        files.sort();
+        let mut want: Vec<String> = ROWS.iter().map(|r| format!("{}.md", slug(r))).collect();
+        want.sort();
+        assert_eq!(files, want);
     }
 
     /// Every spec with a rule catalogue has a row.

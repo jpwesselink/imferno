@@ -27,7 +27,7 @@ type StandardRow = {
   title: string;
   editions: string;
   status: string;
-  /** Requirement page, or the standard's section on the standards page; relative to the site base. */
+  /** The standard's page; relative to the site base. */
   link: string;
   /** Per edition, for the specs with a requirement list. */
   coverage?: EditionCoverage[];
@@ -198,7 +198,7 @@ export default function Homepage() {
         <h2 className="section-title">Standards coverage</h2>
         <p className="section-subtitle">
           What imferno checks, per standard. The{' '}
-          <a href={`${base}reference/standards`}>full table</a> says what is and is not checked.
+          <a href={`${base}reference/standards`}>Standards</a> pages say what is and is not checked.
         </p>
         <p className="std-legend">
           Per edition: requirements covered of those that can be checked from the files. A line

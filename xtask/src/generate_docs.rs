@@ -1,10 +1,10 @@
 //! Generates `docs/docs/reference/codes.md` — every rule of every spec, with
 //! its per-edition table (clause, default severity), from the rule
 //! catalogue — and `docs/docs/reference/standards.md`, the standards table
-//! (see [`crate::standards`]), one requirements page per spec with a
-//! requirement list under `docs/docs/reference/requirements/`, plus the
+//! (see [`crate::standards`]), one page per standard (with the requirement
+//! list where there is one) under `docs/docs/reference/requirements/`, plus the
 //! same rows as `docs/docs/components/standards.json` for the homepage, the
-//! sidebar entries of those pages (`docs/docs/components/requirements-sidebar.json`)
+//! sidebar entries of those pages (`docs/docs/components/standards-sidebar.json`)
 //! and the traceability matrix (`docs/docs/public/traceability.json`, `.csv`,
 //! see [`crate::traceability`]). No hand-editing.
 
@@ -52,9 +52,9 @@ pub fn run() {
         .unwrap_or_else(|e| panic!("write standards.json: {e}"));
     println!("  wrote {}", path.display());
 
-    let path = workspace_root.join("docs/docs/components/requirements-sidebar.json");
+    let path = workspace_root.join("docs/docs/components/standards-sidebar.json");
     fs::write(&path, crate::standards::sidebar_json())
-        .unwrap_or_else(|e| panic!("write requirements-sidebar.json: {e}"));
+        .unwrap_or_else(|e| panic!("write standards-sidebar.json: {e}"));
     println!("  wrote {}", path.display());
 
     let public = workspace_root.join("docs/docs/public");

@@ -7882,10 +7882,44 @@ mod tests {
         assert!(
             issues
                 .iter()
-                .any(|i| mentions(i, "ChannelCount") && i.severity == Severity::Error),
+                .any(|i| i.code == "ST2067-2:2020:5.3.2.1/ChannelCountZero"
+                    && i.severity == Severity::Error),
             "Zero ChannelCount should be an error: {:#?}",
             issues,
         );
+    }
+
+    /// §5.3.4.1 Table 4: the Wave Audio Essence Descriptor carries a
+    /// Channel Count; zero channels is §5.3.2.1.
+    #[test]
+    fn audio_flags_missing_channel_count() {
+        let cpl = cpl_with_audio(WAVEPCMDescriptor {
+            instance_id: None,
+            sample_rate: None,
+            audio_sample_rate: Some(EditRate::new(48000, 1)),
+            channel_count: None,
+            quantization_bits: Some(24),
+            linked_track_id: None,
+            reference_image_edit_rate: None,
+            reference_audio_alignment_level: None,
+            sub_descriptors: None,
+        });
+        for (issues, code) in [
+            (
+                CoreConstraints2013.validate_cpl(&cpl),
+                "ST2067-2:2013:5.3.4.1/ChannelCount",
+            ),
+            (
+                CoreConstraints2016.validate_cpl(&cpl),
+                "ST2067-2:2016:5.3.4.1/ChannelCount",
+            ),
+            (
+                CoreConstraints2020.validate_cpl(&cpl),
+                "ST2067-2:2020:5.3.4.1/ChannelCount",
+            ),
+        ] {
+            assert!(issues.iter().any(|i| i.code == code), "{code}: {issues:#?}");
+        }
     }
 
     #[test]

@@ -454,6 +454,100 @@ pub(crate) fn ancillary_track_files(
     out
 }
 
+/// The kind of Track File a core Sequence's Resources reference (§6.3.1 to
+/// §6.3.3).
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CoreKind {
+    /// MainImageSequence (§6.3.1).
+    Image,
+    /// MainAudioSequence (§6.3.2).
+    Audio,
+    /// A Table 14 sequence (§6.3.3).
+    TimedText,
+}
+
+/// A Resource of a MainImageSequence, MainAudioSequence or Table 14
+/// sequence that names a Track File, as written in the CPL.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+#[derive(Debug, Clone)]
+pub(crate) struct CoreRef {
+    /// TrackFileId, lower case without `urn:uuid:`.
+    pub track_file_id: String,
+    pub kind: CoreKind,
+    /// Element name of the Sequence.
+    pub sequence: String,
+    /// Index of the Segment.
+    pub segment: usize,
+    /// Id of the Resource, as written.
+    pub resource_id: String,
+    /// SourceEncoding, lower case without `urn:uuid:`.
+    pub source_encoding: Option<String>,
+    pub intrinsic_duration: Option<u64>,
+    /// EditRate of the Resource, else of the Composition.
+    pub edit_rate: Option<(u64, u64)>,
+}
+
+fn parse_edit_rate(v: &str) -> Option<(u64, u64)> {
+    let mut it = v.split_whitespace();
+    let (n, d) = (it.next()?.parse().ok()?, it.next()?.parse().ok()?);
+    (it.next().is_none() && d > 0).then_some((n, d))
+}
+
+/// The Resources of the MainImageSequence, MainAudioSequence and Table 14
+/// sequences of `cpl` that name a Track File, in document order. A
+/// stereoscopic Resource is left out (its eyes name the Track Files). Read
+/// from the source XML; empty without it.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) fn core_track_file_refs(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_2Edition,
+) -> Vec<CoreRef> {
+    let Some(seqs) = cpl.source_xml.as_deref().and_then(raw_sequences) else {
+        return Vec::new();
+    };
+    let composition_rate = cpl
+        .edit_rate
+        .filter(|r| r.denominator > 0)
+        .map(|r| (u64::from(r.numerator), u64::from(r.denominator)));
+    let mut out = Vec::new();
+    for seq in seqs.iter().filter(|s| is_core_ns(s.namespace.as_deref())) {
+        let kind = match seq.name.as_str() {
+            "MainImageSequence" => CoreKind::Image,
+            "MainAudioSequence" => CoreKind::Audio,
+            n if is_timed_text_sequence(n, spec_ed) => CoreKind::TimedText,
+            _ => continue,
+        };
+        for r in &seq.resources {
+            let Some(id) = r.fields.get("TrackFileId") else {
+                continue;
+            };
+            out.push(CoreRef {
+                track_file_id: normalise_uuid(id),
+                kind,
+                sequence: seq.name.clone(),
+                segment: seq.segment,
+                resource_id: r
+                    .fields
+                    .get("Id")
+                    .map(|v| v.trim().to_string())
+                    .unwrap_or_default(),
+                source_encoding: r.fields.get("SourceEncoding").map(|v| normalise_uuid(v)),
+                intrinsic_duration: r
+                    .fields
+                    .get("IntrinsicDuration")
+                    .and_then(|v| v.trim().parse().ok()),
+                edit_rate: r
+                    .fields
+                    .get("EditRate")
+                    .and_then(|v| parse_edit_rate(v))
+                    .or(composition_rate),
+            });
+        }
+    }
+    out
+}
+
 /// §6.3.4, and 2016, 2020 §6.3.5: the Resources of AncillaryDataSequence
 /// and CDPSequence elements are of TrackFileResourceType. A type of the
 /// CPL namespace other than TrackFileResourceType is reported; a type of

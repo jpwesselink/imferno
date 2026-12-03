@@ -2076,3 +2076,18 @@ fn opl_asset_id_must_be_the_opl_id() {
         assert_eq!(hits.len(), expected, "{:#?}", all(&report));
     }
 }
+
+/// ST 429-9 Annex A.1: the Asset Map of a Mapped File Set is the file
+/// ASSETMAP.xml at its root. A folder without one is not a package.
+#[test]
+fn a_folder_without_an_asset_map_is_not_loaded() {
+    let dir = package_dir();
+    write(&dir, "CPL.xml", "<CompositionPlaylist/>");
+    let err = read_dir(dir.path())
+        .and_then(Imferno::parse)
+        .expect_err("no package without an Asset Map");
+    assert!(
+        matches!(&err, ImfError::MissingFile(f) if f == "ASSETMAP.xml"),
+        "{err}"
+    );
+}

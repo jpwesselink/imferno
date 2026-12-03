@@ -32,6 +32,7 @@ export const codes = {
     MCALinkIDNotUnique: "ST377-4/MCALinkIDNotUnique",
     MCATagSymbolSyntax: "ST377-4/MCATagSymbolSyntax",
     SoundfieldGroupUnreferenced: "ST377-4/SoundfieldGroupUnreferenced",
+    RFC5646SpokenLanguageSyntax: "ST377-4/RFC5646SpokenLanguageSyntax",
   },
   ST429_8: {
     SignatureDigestMismatch: "ST429-8/SignatureDigestMismatch",
@@ -220,6 +221,13 @@ export const codes = {
     TimedTextFontResourceMissing: "ST2067-2/TimedTextFontResourceMissing",
     TimedTextImageUriDuplicate: "ST2067-2/TimedTextImageUriDuplicate",
     AssetIdDocumentIdMismatch: "ST2067-2/AssetIdDocumentIdMismatch",
+    MainImageResourceNotImageTrackFile: "ST2067-2/MainImageResourceNotImageTrackFile",
+    AudioResourceNotAudioTrackFile: "ST2067-2/AudioResourceNotAudioTrackFile",
+    TimedTextResourceNotTimedTextTrackFile: "ST2067-2/TimedTextResourceNotTimedTextTrackFile",
+    TimedTextResourceDurationShort: "ST2067-2/TimedTextResourceDurationShort",
+    FrameIntegrityMicMissing: "ST2067-2/FrameIntegrityMicMissing",
+    FrameIntegrityPlaintextOffset: "ST2067-2/FrameIntegrityPlaintextOffset",
+    EssenceDescriptorSampleRateMissing: "ST2067-2/EssenceDescriptorSampleRateMissing",
   },
   ST2067_3: {
     SignatureDigestMismatch: "ST2067-3/SignatureDigestMismatch",

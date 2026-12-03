@@ -39,6 +39,11 @@ pub mod essence_component;
 /// applied against RegXML. Native-only.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod ancillary;
+/// ST 2067-2 §6.3.1 to §6.3.3 and §6.8 on the Track Files that the
+/// MainImageSequence, MainAudioSequence and timed text Resources of a
+/// Composition reference. Native-only.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod core_track_file;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod iab_labeling;
 /// ST 2067-201 IAB Track File rules on the header metadata, index and
@@ -88,6 +93,9 @@ pub mod timed_text;
 /// File, read from its essence element. Native-only.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod ttml;
+/// A bounded reading of the TTML timing model: when the last element of a
+/// timed text document stops being active (ST 2067-2 §6.3.3).
+pub mod ttml_timing;
 
 use std::io::Read;
 use std::path::Path;

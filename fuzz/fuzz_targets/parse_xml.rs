@@ -4,7 +4,9 @@
 //!
 //! Each input is fed to all parsers; the seed corpus holds real ASSETMAP,
 //! PKL, CPL, OPL, VOLINDEX and SCM documents, so mutations of one document
-//! type also probe how the other parsers handle near-miss XML.
+//! type also probe how the other parsers handle near-miss XML. The reading
+//! of the TTML timing model (ST 2067-2 §6.3.3) gets the same input as a
+//! timed text document.
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
@@ -18,6 +20,7 @@ fuzz_target!(|data: &[u8]| {
     let _ = imferno_core::assetmap::parse_opl(xml);
     let _ = imferno_core::assetmap::volindex::parse_volindex(xml);
     let _ = imferno_core::scm::parse_scm(xml);
+    let _ = imferno_core::mxf::ttml_timing::last_active_time(xml);
     if let Ok(cpl) = imferno_core::cpl::parse_cpl(xml) {
         // Semantic + schema validation of whatever parsed.
         let _ = imferno_core::validation::validate_cpl(&cpl);

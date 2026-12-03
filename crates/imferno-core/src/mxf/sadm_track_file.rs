@@ -263,7 +263,7 @@ pub fn read_header(regxml: &str) -> Option<TrackFileHeader> {
 }
 
 /// The descriptor of each EssenceDescriptor of a CPL, by normalised Id.
-fn cpl_descriptors(cpl_xml: &str) -> Option<HashMap<String, Node>> {
+pub(crate) fn cpl_descriptors(cpl_xml: &str) -> Option<HashMap<String, Node>> {
     let mut out = HashMap::new();
     for ed in subtrees(cpl_xml, "EssenceDescriptor")? {
         let Some(id) = ed.value("Id") else { continue };
@@ -1130,7 +1130,7 @@ const NOT_IN_REGISTERS: &str = "not named in the SMPTE registers imferno embeds"
 /// carries names only: a name they define stands for the one UL they give
 /// it; a name they do not define may be another register version's name
 /// for an item, so what it might stand for is not compared.
-fn in_register(symbol: &str) -> bool {
+pub(crate) fn in_register(symbol: &str) -> bool {
     crate::mxf::metadata::dictionaries()
         .is_some_and(|d| d.get_definition_by_symbol(symbol).is_some())
 }

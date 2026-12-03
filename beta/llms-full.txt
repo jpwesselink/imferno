@@ -1562,10 +1562,6 @@ Per edition: requirements covered of those that can be checked from the files. A
 | [ST 422](/imferno/beta/reference/requirements/st422) | Mapping JPEG 2000 Codestreams into the MXF Generic Container | — | Not checked |
 | [ST 2065-5](/imferno/beta/reference/requirements/st2065-5) | Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container | [201631 / 45](/imferno/beta/reference/requirements/st2065-5#2016) |
 
-## How it is tested
-
-imferno is tested against real IMF packages: sample packages from other tools (App #2, App #2E, App #5, IAB, ISXD, S-ADM, ADM, OPL and SCM) and packages it builds itself, each with one known fault. [How imferno is tested](/imferno/beta/guide/testing) explains the details.
-
 If imferno is useful to your workflow, consider [sponsoring the project](https://github.com/sponsors/jpwesselink).
 
 

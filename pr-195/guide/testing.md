@@ -47,7 +47,7 @@ The builder (`crates/imferno-builder`) writes small, complete IMF packages:
 Asset Map, Packing List, CPL and MXF Track Files. Each package comes from a
 recipe, a short TOML file. The same recipe gives the same bytes every time,
 and the recipe's hash is part of its case ID (`app2e2020-base-8b3dd26c`), so any case can be
-rebuilt from its ID alone. The 175 recipes are committed under
+rebuilt from its ID alone. The 269 recipes are committed under
 `corpus/recipes/`; a test checks that they match what the builder writes.
 
 **Presets.** 11 presets, one or more per application edition,
@@ -78,26 +78,27 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 154 rule cases each start from the
+**One fault, one rule.** 248 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 154 of the 679
-checks have such a sample package (154 of the 1436 rule codes,
+rule, with its severity, and nothing else. 248 of the 679
+checks have such a sample package (248 of the 1436 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
 The Rules section of each standard's page links the package, for example
-[`frame-layout-interlaced-a1842920`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-21-2020/frame-layout-interlaced-a1842920.toml).
+[`image-characteristics-1878826b`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-20-2016/image-characteristics-1878826b.toml).
 
 | Standard | Rules (per edition) | With a test package |
 | --- | --- | --- |
 | [SMPTE ST 377-1 — MXF File Format](/imferno/pr-195/reference/requirements/st377-1#rules) | 56 | 18 |
 | [SMPTE ST 377-4 — MXF Multichannel Audio Labeling](/imferno/pr-195/reference/requirements/st377-4#rules) | 12 | 5 |
-| [SMPTE ST 429-8 — Packing List](/imferno/pr-195/reference/requirements/st429-8#rules) | 20 | 2 |
+| [SMPTE ST 429-8 — Packing List](/imferno/pr-195/reference/requirements/st429-8#rules) | 20 | 4 |
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/pr-195/reference/requirements/st429-9#rules) | 24 | 11 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-195/reference/requirements/st2067-2#rules) | 360 | 41 |
-| [SMPTE ST 2067-3 — Composition Playlist](/imferno/pr-195/reference/requirements/st2067-3#rules) | 144 | 28 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-195/reference/requirements/st2067-2#rules) | 360 | 54 |
+| [SMPTE ST 2067-3 — Composition Playlist](/imferno/pr-195/reference/requirements/st2067-3#rules) | 144 | 29 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/pr-195/reference/requirements/st2067-5#rules) | 90 | 19 |
-| [SMPTE ST 2067-21 — Application #2E](/imferno/pr-195/reference/requirements/st2067-21#rules) | 241 | 30 |
+| [SMPTE ST 2067-20 — Application #2](/imferno/pr-195/reference/requirements/st2067-20#rules) | 99 | 46 |
+| [SMPTE ST 2067-21 — Application #2E](/imferno/pr-195/reference/requirements/st2067-21#rules) | 241 | 62 |
 
 
 ## Hostile packages
@@ -192,7 +193,7 @@ wrong are marked `†` until they are corrected.
 
 ## Reproduce
 
-Any case ID from the list, such as `frame-layout-interlaced-a1842920`, builds one package.
+Any case ID from the list, such as `image-characteristics-1878826b`, builds one package.
 
 ```sh
 cargo xtask build-case --list                  # every case ID

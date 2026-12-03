@@ -97,6 +97,10 @@
     {
       "label": "#182 feat/playground-profiles",
       "path": "/pr-182/"
+    },
+    {
+      "label": "#183 feat/rule-status",
+      "path": "/pr-183/"
     }
   ],
   "latest": "/v3.0.1/"

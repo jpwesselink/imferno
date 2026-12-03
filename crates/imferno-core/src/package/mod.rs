@@ -1110,6 +1110,47 @@ fn path_case_mismatch(
     None
 }
 
+/// The package root of a file map whose keys are absolute paths (as
+/// `read_dir` produces): the folder of the Asset Map, the file named
+/// ASSETMAP.xml (any case) nearest the top. Without one in the map (an Asset
+/// Map that is not UTF-8 is left out), the deepest folder that holds every
+/// file of the map. Empty when no key is an absolute path.
+fn package_root(files: &HashMap<String, String>) -> PathBuf {
+    let parents: Vec<&Path> = files
+        .keys()
+        .map(|k| Path::new(k.as_str()))
+        .filter(|p| p.is_absolute())
+        .filter_map(Path::parent)
+        .collect();
+    let asset_map_dir = files
+        .keys()
+        .map(|k| Path::new(k.as_str()))
+        .filter(|p| p.is_absolute())
+        .filter(|p| {
+            p.file_name()
+                .and_then(|f| f.to_str())
+                .is_some_and(|f| f.eq_ignore_ascii_case("ASSETMAP.xml"))
+        })
+        .filter_map(Path::parent)
+        .min_by_key(|dir| (dir.components().count(), dir.to_path_buf()));
+    if let Some(dir) = asset_map_dir {
+        return dir.to_path_buf();
+    }
+    let mut common: Option<PathBuf> = None;
+    for dir in parents {
+        common = Some(match common {
+            None => dir.to_path_buf(),
+            Some(c) => c
+                .components()
+                .zip(dir.components())
+                .take_while(|(a, b)| a == b)
+                .map(|(a, _)| a)
+                .collect(),
+        });
+    }
+    common.unwrap_or_default()
+}
+
 /// Read all files from a directory into a `HashMap<String, String>`.
 ///
 /// XML files are read as strings. Binary files (e.g. MXF) that fail UTF-8
@@ -1512,26 +1553,13 @@ impl Imferno {
     ///
     /// Intended for WASM and test contexts where no filesystem is available.
     /// File hashes and existence checks are skipped unless keys are absolute paths
-    /// (as produced by `read_dir`), in which case `root_path` is derived from
-    /// the common parent directory.
+    /// (as produced by `read_dir`), in which case `root_path` is the folder
+    /// of the Asset Map (see [`package_root`]).
     ///
     /// Lookup is case-insensitive on the file basename, so both
     /// `"ASSETMAP.xml"` and `"assetmap.xml"` resolve correctly.
     fn from_file_map(files: &HashMap<String, String>) -> Result<Self> {
-        // Derive root_path from the keys if they are absolute paths.
-        // `read_dir` produces absolute paths as keys; WASM callers use plain basenames.
-        let root_path: PathBuf = files
-            .keys()
-            .filter_map(|k| {
-                let p = std::path::Path::new(k.as_str());
-                if p.is_absolute() {
-                    p.parent().map(|par| par.to_path_buf())
-                } else {
-                    None
-                }
-            })
-            .next()
-            .unwrap_or_default();
+        let root_path = package_root(files);
 
         // Case-insensitive basename lookup helper.
         let find = |name: &str| -> Option<&str> {
@@ -3259,32 +3287,28 @@ impl Imferno {
     /// ST 2067-2:2016 and 2020 §7.3.1 Table 19: the asset Id of an Output
     /// Profile List (and, 2020, a Sidecar Composition Map) is the Id element
     /// of the document.
-    /// Where the applied edition does not require it for a kind of
-    /// document (2013: neither; 2016: no Sidecar Composition Map), the same
-    /// mismatch of a document a Packing List lists is reported under
-    /// ST 429-8:2007 §6.1 (the Id is taken from the asset where possible).
+    /// Under 2013 neither is in Table 18 and §7.2 sets no rule for other
+    /// assets, so the same mismatch of a document a Packing List lists is
+    /// reported under ST 429-8:2007 §6.1 (the Id is taken from the asset
+    /// where possible). Under 2016 a Sidecar Composition Map is not in
+    /// Table 19, so §7.3.1 gives it a Type 5 Id made from its SHA-1 hash
+    /// (checked by `asset_id_version_issues`); that rule overrides "where
+    /// possible", and its own Id is not compared.
     fn document_asset_id_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
         // (kind, asset Id, document Id, checked by ST 2067-2 in this edition)
+        let v2013 = spec_ed == St2067_2Edition::V2013;
         let mut docs: Vec<(&str, ImfUuid, ImfUuid, bool)> = self
             .output_profile_lists
             .iter()
-            .map(|(asset, opl)| {
-                (
-                    "an output profile list",
-                    *asset,
-                    opl.id,
-                    spec_ed != St2067_2Edition::V2013,
-                )
-            })
+            .map(|(asset, opl)| ("an output profile list", *asset, opl.id, !v2013))
             .collect();
-        docs.extend(self.sidecar_composition_maps.iter().map(|(asset, scm)| {
-            (
-                "a sidecar composition map",
-                *asset,
-                scm.id,
-                spec_ed == St2067_2Edition::V2020,
-            )
-        }));
+        if spec_ed != St2067_2Edition::V2016 {
+            docs.extend(
+                self.sidecar_composition_maps
+                    .iter()
+                    .map(|(asset, scm)| ("a sidecar composition map", *asset, scm.id, !v2013)),
+            );
+        }
         let in_pkl = |id: &ImfUuid| {
             self.packing_lists
                 .values()
@@ -3558,9 +3582,8 @@ impl Imferno {
     /// Id; 2013 sets no such rule, so there every asset Id has Version 4.
     /// A CPL's Id is checked by the CPL validator, not here. An XML asset
     /// that was not read as a CPL, OPL or SCM (missing, or unparseable: its
-    /// kind is unknown) is skipped. Under 2016 an SCM is skipped too: 2016
-    /// Table 19 does not list it, while ST 2067-9 identifies it by its own
-    /// Id (an open question, not guessed).
+    /// kind is unknown) is skipped. Under 2016 an SCM is not in Table 19,
+    /// so it is one of the other assets and has a Type 5 Id.
     fn asset_id_version_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
         let mut pkls: Vec<_> = self.packing_lists.values().collect();
         pkls.sort_by_key(|pkl| pkl.id.to_string());
@@ -3589,9 +3612,7 @@ impl Imferno {
                 let listed = asset.mime_type.is_mxf()
                     || self.output_profile_lists.contains_key(&asset.id)
                     || (scm && spec_ed == St2067_2Edition::V2020);
-                if (scm && spec_ed == St2067_2Edition::V2016)
-                    || (!listed && !scm && asset.mime_type.is_xml())
-                {
+                if !listed && !scm && asset.mime_type.is_xml() {
                     continue;
                 }
                 if listed || spec_ed == St2067_2Edition::V2013 {

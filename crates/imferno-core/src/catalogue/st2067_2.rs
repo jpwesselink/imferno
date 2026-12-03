@@ -52,14 +52,20 @@ pub static NoPackingList: Rule<E> = Rule {
 pub static NoCpls: Rule<E> = Rule {
     name: "NoCpls",
     category: Category::Structure,
-    description: "The package holds no Composition Playlist: an IMP may consist of assets only (a Partial IMP).",
+    description: "The package holds no Composition Playlist: an IMP consists of one Packing List and the assets it references, which need not include one.",
     example: Some(
         "ASSETMAP.xml with all assets flagged `<PackingList>true</PackingList>` and zero CPLs",
     ),
     editions: &[
         absent(E::V2013).verified(),
-        checked(E::V2016, "7.2.1", May),
-        checked(E::V2020, "7.2", May),
+        checked(E::V2016, "7.2.1", Shall)
+            .severity(Severity::Info)
+            .reason("§7.2.1 defines an IMP as one Packing List and the assets it references and does not require a CPL among them; the Info only notes that this package holds none.")
+            .interpret("Reported when the Packing Lists list no CPL and every XML asset they list was read as another IMF document.", None),
+        checked(E::V2020, "7.2", Shall)
+            .severity(Severity::Info)
+            .reason("§7.2 defines an IMP as one Packing List and the assets it references and does not require a CPL among them; the Info only notes that this package holds none.")
+            .interpret("Reported when the Packing Lists list no CPL and every XML asset they list was read as another IMF document.", None),
     ],
 };
 
@@ -1104,7 +1110,7 @@ pub static AssetIdNotType5: Rule<E> = Rule {
     example: Some("PKL <Asset> of a text/plain QC note with <Id>urn:uuid:…-4…</Id>  <!-- version 4 -->"),
     editions: &[
         absent(E::V2013).verified().interpret("2013 §7.2 lets the Packing List reference other assets without constraining their Id.", None),
-        checked(E::V2016, "7.3.1", Shall).interpret("Only the Version field (5) is checked. Whether the Type 5 Name is the 20-byte SHA-1 digest or another encoding of it is not settled, so the Id value itself is not recomputed.", None),
+        checked(E::V2016, "7.3.1", Shall).interpret("Table 19 of 2016 does not list the Sidecar Composition Map, so its Id is checked here too. Only the Version field (5) is checked. Whether the Type 5 Name is the 20-byte SHA-1 digest or another encoding of it is not settled, so the Id value itself is not recomputed.", None),
         checked(E::V2020, "7.3.1", Shall).interpret("Only the Version field (5) is checked. Whether the Type 5 Name is the 20-byte SHA-1 digest or another encoding of it is not settled, so the Id value itself is not recomputed.", None),
     ],
 };

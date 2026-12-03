@@ -104,6 +104,9 @@ fn validate_edit_rates_not_zero(
         for m in &sl.marker_sequences {
             seqs.push((m, "Marker"));
         }
+        for e in &sl.extension_sequences {
+            seqs.push((e, "Extension"));
+        }
         for (seq, track_type) in seqs {
             for (res_idx, resource) in seq.resource_list().resources.iter().enumerate() {
                 let Some(er) = resource.edit_rate.filter(|e| e.numerator == 0) else {
@@ -114,7 +117,7 @@ fn validate_edit_rates_not_zero(
                         &st2067_3::ResourceEditRateZero,
                         spec_ed,
                         format!(
-                            "A {track_type} Resource has an Edit Rate of zero, so its Edit Units have no duration."
+                            "A Resource of the {track_type} Sequence has an Edit Rate of zero, so its Edit Units have no duration."
                         ),
                     )
                     .with_detail(format!(
@@ -2951,6 +2954,41 @@ mod tests {
             ),
         ] {
             assert_eq!(codes_for(&cpl, ed, "ResourceEditRateZero"), [code]);
+        }
+    }
+
+    #[test]
+    fn a_resource_edit_rate_of_zero_in_an_extension_sequence_is_flagged() {
+        let xml = r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2016" xmlns:x="urn:example:ext" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+            <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
+            <IssueDate>2024-01-01T00:00:00Z</IssueDate>
+            <ContentTitle>T</ContentTitle>
+            <EditRate>24 1</EditRate>
+            <SegmentList><Segment>
+                <Id>urn:uuid:00000000-0000-0000-0000-000000000002</Id>
+                <SequenceList><x:DataSequence>
+                    <Id>urn:uuid:00000000-0000-0000-0000-000000000010</Id>
+                    <TrackId>urn:uuid:00000000-0000-0000-0000-000000000011</TrackId>
+                    <ResourceList><Resource xsi:type="TrackFileResourceType">
+                        <Id>urn:uuid:00000000-0000-0000-0000-000000000020</Id>
+                        <EditRate>0 1</EditRate>
+                        <IntrinsicDuration>24</IntrinsicDuration>
+                        <SourceEncoding>urn:uuid:00000000-0000-0000-0000-000000000021</SourceEncoding>
+                        <TrackFileId>urn:uuid:00000000-0000-0000-0000-000000000022</TrackFileId>
+                    </Resource></ResourceList>
+                </x:DataSequence></SequenceList>
+            </Segment></SegmentList>
+        </CompositionPlaylist>"#;
+        let cpl = crate::cpl::parse_cpl(xml).expect("test CPL parses");
+        assert_eq!(
+            cpl.segment_list.segments[0]
+                .sequence_list
+                .extension_sequences
+                .len(),
+            1
+        );
+        for ed in ALL_EDITIONS {
+            assert_eq!(codes_for(&cpl, ed, "ResourceEditRateZero").len(), 1);
         }
     }
 

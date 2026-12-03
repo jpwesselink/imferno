@@ -250,7 +250,6 @@ pub static AssetMapNotUtf8: Rule<E> = Rule {
     editions: &[checked(E::V2014, "A.3", Shall).interpret("A declared encoding is compared with UTF-8, ignoring case. An Asset Map in UTF-16 (by its byte order mark, or a first character '<' in UTF-16) is decoded; one whose bytes are otherwise not UTF-8 is read with the invalid bytes replaced, so the rest of the package can still be checked.", None)],
 };
 
-/// Every rule of this spec.
 /// The folder that holds the Asset Map has a name longer than 100 characters.
 pub static AssetMapFolderNameTooLong: Rule<E> = Rule {
     name: "AssetMapFolderNameTooLong",
@@ -258,11 +257,12 @@ pub static AssetMapFolderNameTooLong: Rule<E> = Rule {
     description: "The name of the folder that holds the Asset Map is longer than 100 characters (Annex A.4).",
     example: Some("an Asset Map in a top-level folder named with 120 characters"),
     editions: &[checked(E::V2014, "A.4", Shall).interpret(
-        "The package folder imferno is given is taken to hold the Asset Map. Its name counts when it is not the root of a mounted file system (on Unix, when it is on the same device as its parent folder): an Asset Map in the root of a file system has no folder name to limit. Characters are counted as Unicode scalar values. Applied under the ST 2067-2:2016/2020 delivery (§8), not to an ST 2067-2:2013 package. Checked on a package read from a local folder on Unix.",
+        "The package folder imferno is given is taken to hold the Asset Map. Its name counts when it is not the root of a mounted file system (on Unix, when it is on the same device as its parent folder): an Asset Map in the root of a file system has no folder name to limit. Characters are counted as Unicode scalar values. Applied under the ST 2067-2:2016/2020 delivery (§8), not to an ST 2067-2:2013 package. Checked on a package read from a local folder on Unix. A local copy may sit in a folder with another name than the one the package was delivered in; only the name of the folder given is checked.",
         None,
     )],
 };
 
+/// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &AssetMapFolderNameTooLong,
     &AssetListEmpty,

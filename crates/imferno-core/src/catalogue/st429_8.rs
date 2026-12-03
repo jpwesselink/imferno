@@ -213,7 +213,6 @@ pub static SignerNotSigningCertificate: Rule<E> = Rule {
     ],
 };
 
-/// Every rule of this spec.
 /// The Packing List Id of an Output Profile List or Sidecar Composition Map is not the Id inside it.
 pub static AssetIdNotFromAsset: Rule<E> = Rule {
     name: "AssetIdNotFromAsset",
@@ -221,10 +220,11 @@ pub static AssetIdNotFromAsset: Rule<E> = Rule {
     description: "The Packing List Id of an Output Profile List or a Sidecar Composition Map is not the Id element of that document, although the Id can be taken from it (§6.1).",
     example: Some("PKL <Id>urn:uuid:…01</Id> for an OPL whose <Id> is urn:uuid:…02"),
     editions: &[
-        checked(E::V2007, "6.1", Shall).interpret("'Where possible' is read as: for an asset that carries its own UUID. Reported for the Output Profile Lists and Sidecar Composition Maps of the package where the applied ST 2067-2 edition does not itself require the same (ST 2067-2:2013, which lists only the CPL and Track Files in Table 18, and the Sidecar Composition Maps under 2016); otherwise the finding is reported once, under ST 2067-2. CPLs and Track Files are checked under ST 2067-2 (CplIdAssetMapMismatch, AssetIdPackageUidMismatch). Other assets (fonts, images, sidecar files) carry no Id that an IMF specification defines.", None),
+        checked(E::V2007, "6.1", Shall).interpret("'Where possible' is read as: for an asset that carries its own UUID. Reported only where no edition rule of ST 2067-2 covers the Id of the document: under ST 2067-2:2013, whose Table 18 lists only the CPL and Track Files, for the Output Profile Lists and Sidecar Composition Maps of the package. Under 2016 and 2020 the Output Profile List Id is checked under ST 2067-2 (AssetIdDocumentIdMismatch); under 2020 the Sidecar Composition Map Id too. Under 2016 the Sidecar Composition Map is not in Table 19, so §7.3.1 requires a Type 5 UUID made from its SHA-1 hash (AssetIdNotType5); that rule overrides 'where possible' and the Map's own Id is not compared. CPLs and Track Files are checked under ST 2067-2 (CplIdAssetMapMismatch, AssetIdPackageUidMismatch). Other assets (fonts, images, sidecar files) carry no Id that an IMF specification defines.", None),
     ],
 };
 
+/// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &AssetIdNotFromAsset,
     &SignatureDigestMismatch,

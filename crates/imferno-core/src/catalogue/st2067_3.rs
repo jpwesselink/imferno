@@ -673,7 +673,6 @@ pub static SignerNotSigningCertificate: Rule<E> = Rule {
     ],
 };
 
-/// Every rule of this spec.
 /// The Composition Edit Rate is zero, so a Composition Edit Unit has no duration.
 pub static CompositionEditRateZero: Rule<E> = Rule {
     name: "CompositionEditRateZero",
@@ -700,8 +699,9 @@ pub static ResourceEditRateZero: Rule<E> = Rule {
     ],
 };
 
-const RATE_ZERO: &str = "The text sets the duration of an Edit Unit to the multiplicative inverse of the Edit Rate, which does not exist for a rate of zero. The schema type (ST 433 RationalType) already rejects a zero denominator and allows a zero numerator, so only a zero numerator is reported here. A Resource without EditRate takes the Composition Edit Rate (§6.11.3) and is reported only through the Composition Edit Rate.";
+const RATE_ZERO: &str = "The text sets the duration of an Edit Unit to the multiplicative inverse of the Edit Rate, which does not exist for a rate of zero. The schema type (ST 433 RationalType) already rejects a zero denominator and allows a zero numerator, so only a zero numerator is reported here. A Resource without EditRate takes the Composition Edit Rate (§6.11.3) and is reported only through the Composition Edit Rate. Resources of every Sequence read into the model are checked: the modelled Sequences, Marker Sequences and Extension Sequences; an Extension Sequence that could not be read is not.";
 
+/// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &SignatureDigestMismatch,
     &SignatureValueInvalid,

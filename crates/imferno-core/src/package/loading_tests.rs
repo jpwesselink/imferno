@@ -2235,3 +2235,167 @@ fn a_package_without_a_cpl_is_noted() {
         .collect();
     assert_eq!(found.len(), 1, "{:?}", codes(&report));
 }
+
+fn validate_dir_as(
+    dir: &tempfile::TempDir,
+    core_spec: crate::validation::CoreSpecTarget,
+) -> ValidationReport {
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    package.validate(&ValidationOptions {
+        core_spec: Some(core_spec),
+        ..ValidationOptions::default()
+    })
+}
+
+/// A package whose Packing List (namespace `ns`) lists the Sidecar
+/// Composition Map of the SCM fixture (Id `SCM_ID`) under `asset_id`.
+fn scm_package(ns: &str, asset_id: &str) -> tempfile::TempDir {
+    let scm = std::fs::read(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-data")
+            .join(SCM_IMP)
+            .join("SCM_a0000000-0000-4000-8000-000000000004.xml"),
+    )
+    .unwrap();
+    let dir = package_dir();
+    write(&dir, "scm.xml", &scm);
+    write(
+        &dir,
+        "PKL.xml",
+        pkl_xml(
+            ns,
+            PKL1,
+            &[PklEntry {
+                id: asset_id,
+                bytes: &scm,
+                mime: "text/xml",
+                sha256: false,
+            }],
+        ),
+    );
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am(asset_id, "scm.xml")]),
+    );
+    dir
+}
+
+const SCM_ID: &str = "a0000000-0000-4000-8000-000000000004";
+const OTHER_V4: &str = "33333333-3333-4333-8333-333333333333";
+const SCM_TYPE5: &str = "55555555-5555-5555-8555-555555555555";
+
+/// ST 429-8:2007 §6.1 under ST 2067-2:2013: Table 18 lists no Sidecar
+/// Composition Map, so its Packing List Id is taken from the document.
+#[test]
+fn scm_asset_id_of_a_2013_package_must_be_the_scm_id() {
+    let report = validate_dir(&scm_package(PKL_NS_429_8, OTHER_V4));
+    let found: Vec<_> = all(&report)
+        .into_iter()
+        .filter(|i| i.code == "ST429-8:2007:6.1/AssetIdNotFromAsset")
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", codes(&report));
+    let report = validate_dir(&scm_package(PKL_NS_429_8, SCM_ID));
+    assert!(
+        !has(&report, "/AssetIdNotFromAsset"),
+        "{:?}",
+        codes(&report)
+    );
+}
+
+/// ST 2067-2:2016 §7.3.1: Table 19 lists no Sidecar Composition Map, so its
+/// Packing List Id is a Type 5 UUID; that overrides ST 429-8 §6.1 "where
+/// possible", so a Type 5 Id is no finding and the SCM's own (version 4)
+/// Id is not a Type 5 Id.
+#[test]
+fn scm_asset_id_of_a_2016_package_is_a_type_5_uuid() {
+    use crate::validation::CoreSpecTarget::St2067_2_2016;
+    let report = validate_dir_as(&scm_package(PKL_NS_2016, SCM_TYPE5), St2067_2_2016);
+    assert!(
+        !has(&report, "/AssetIdNotFromAsset") && !has(&report, "/AssetIdNotType5"),
+        "{:?}",
+        codes(&report)
+    );
+    for id in [OTHER_V4, SCM_ID] {
+        let report = validate_dir_as(&scm_package(PKL_NS_2016, id), St2067_2_2016);
+        let found: Vec<_> = all(&report)
+            .into_iter()
+            .filter(|i| i.code == "ST2067-2:2016:7.3.1/AssetIdNotType5")
+            .collect();
+        assert_eq!(found.len(), 1, "{:?}", codes(&report));
+        assert!(!has(&report, "/AssetIdNotFromAsset"));
+    }
+}
+
+/// ST 2067-2:2020 §7.3.1 Table 19 lists the Sidecar Composition Map: its
+/// Id is checked under ST 2067-2, not under ST 429-8.
+#[test]
+fn scm_asset_id_of_a_2020_package_is_checked_under_2067_2() {
+    use crate::validation::CoreSpecTarget::St2067_2_2020;
+    let report = validate_dir_as(&scm_package(PKL_NS_2016, OTHER_V4), St2067_2_2020);
+    assert!(
+        has(&report, "/AssetIdDocumentIdMismatch") && !has(&report, "/AssetIdNotFromAsset"),
+        "{:?}",
+        codes(&report)
+    );
+    let report = validate_dir_as(&scm_package(PKL_NS_2016, SCM_ID), St2067_2_2020);
+    assert!(
+        !has(&report, "/AssetIdDocumentIdMismatch") && !has(&report, "/AssetIdNotType5"),
+        "{:?}",
+        codes(&report)
+    );
+}
+
+/// ST 2067-2:2020 §7.2: an IMP is one Packing List and the assets it
+/// references; a package without a CPL is noted (Info).
+#[test]
+fn a_2020_package_without_a_cpl_is_noted() {
+    let report = validate_dir_as(
+        &one_pkl_package(PKL_NS_2016, "PKL.xml"),
+        crate::validation::CoreSpecTarget::St2067_2_2020,
+    );
+    let found: Vec<_> = report
+        .info
+        .iter()
+        .filter(|i| i.code == "ST2067-2:2020:7.2/NoCpls")
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", codes(&report));
+}
+
+/// ST 2067-2:2013 defines no Asset Map: a Packing List listed under
+/// another Id is not reported under ST 429-9 §6.3.
+#[test]
+fn a_2013_packing_list_listed_under_another_id_is_not_a_429_9_finding() {
+    let dir = one_pkl_package(PKL_NS_429_8, "PKL.xml");
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am_pkl(PKL2, "PKL.xml"), am(A_BIN, "a.bin")]),
+    );
+    let report = validate_dir(&dir);
+    assert!(!has(&report, "/PklIdNotInAssetMap"), "{:?}", codes(&report));
+}
+
+/// The package root of a file map is the folder of its Asset Map, whatever
+/// the order of the keys; without one, the folder that holds every file.
+#[test]
+fn package_root_is_the_folder_of_the_asset_map() {
+    let files: HashMap<String, String> = [
+        "/p/imp/sub/deeper/CPL.xml",
+        "/p/imp/sub/PKL.xml",
+        "/p/imp/ASSETMAP.xml",
+        "/p/imp/a/b/c/OPL.xml",
+        "/p/imp/sub/nested/ASSETMAP.xml",
+    ]
+    .iter()
+    .map(|k| (k.to_string(), String::new()))
+    .collect();
+    assert_eq!(package_root(&files), PathBuf::from("/p/imp"));
+    let files: HashMap<String, String> = ["/p/imp/sub/PKL.xml", "/p/imp/CPL.xml", "/p/imp/x/y.xml"]
+        .iter()
+        .map(|k| (k.to_string(), String::new()))
+        .collect();
+    assert_eq!(package_root(&files), PathBuf::from("/p/imp"));
+    let files: HashMap<String, String> = [("ASSETMAP.xml".to_string(), String::new())].into();
+    assert_eq!(package_root(&files), PathBuf::new());
+}

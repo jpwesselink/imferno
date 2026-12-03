@@ -48,6 +48,7 @@
 //! cannot be inlined, so the signature parts of a document are validated
 //! separately against the vendored W3C schema (see the `compose` module).
 
+use std::collections::HashMap;
 use std::path::Path;
 
 mod compose;
@@ -333,8 +334,7 @@ pub fn validate_against_composite_schema_str(
         Ok(d) => d,
         Err(e) => return vec![parse_failure_issue("xml-instance", e, cpl_id, schema)],
     };
-    validator
-        .validate(&instance_doc)
+    drop_unnormalized_pattern_misses(validator.validate(&instance_doc), &schema_doc)
         .into_iter()
         .map(|err| translate(err, cpl_id, schema))
         .collect()
@@ -405,7 +405,10 @@ fn validate_composed(
 
     let mut unchecked_types = Vec::new();
     let errors = compose::split_unknown_xsi_types(
-        drop_redundant(validator.validate(&instance_doc)),
+        drop_redundant(drop_unnormalized_pattern_misses(
+            validator.validate(&instance_doc),
+            &schema_doc,
+        )),
         &instance_doc,
         instance_xml,
         &compose::known_namespaces(&prepared, foreign),
@@ -472,6 +475,210 @@ fn drop_redundant(errors: Vec<uppsala::ValidationError>) -> Vec<uppsala::Validat
         .collect()
 }
 
+/// The whiteSpace facet of a simple type (XSD 1.0 Part 2 §4.3.6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WhiteSpace {
+    Preserve,
+    Replace,
+    Collapse,
+}
+
+impl WhiteSpace {
+    /// `text` normalized as the facet prescribes.
+    fn normalize(self, text: &str) -> String {
+        let replaced: String = text
+            .chars()
+            .map(|c| {
+                if matches!(c, '\t' | '\n' | '\r') {
+                    ' '
+                } else {
+                    c
+                }
+            })
+            .collect();
+        match self {
+            WhiteSpace::Preserve => text.to_string(),
+            WhiteSpace::Replace => replaced,
+            WhiteSpace::Collapse => replaced
+                .split(' ')
+                .filter(|t| !t.is_empty())
+                .collect::<Vec<_>>()
+                .join(" "),
+        }
+    }
+}
+
+/// Drop the pattern misses that come from matching a value before its
+/// whiteSpace normalization.
+///
+/// XSD 1.0 Part 2 §4.3.6: the pattern facet applies to the value after
+/// the whiteSpace facet of its type has normalized it. uppsala normalizes
+/// by the built-in base type only, so a list type (whiteSpace collapse,
+/// §4.3.6) or a type that sets whiteSpace on an xs:string base is matched
+/// on the raw text: `<EditRate>  24   1  </EditRate>` misses the
+/// RationalType pattern `[-+]?[0-9]+ 0*[1-9][0-9]*`. Such a miss is
+/// matched again on the normalized value and dropped when that matches.
+/// A pattern that types with different whiteSpace share is left alone.
+fn drop_unnormalized_pattern_misses(
+    errors: Vec<uppsala::ValidationError>,
+    schema_doc: &uppsala::Document,
+) -> Vec<uppsala::ValidationError> {
+    if !errors
+        .iter()
+        .any(|e| std::ptr::eq(classify(&e.message), &xsd::PatternInvalid))
+    {
+        return errors;
+    }
+    let patterns = pattern_white_space(schema_doc);
+    errors
+        .into_iter()
+        .filter(|e| {
+            let Some((value, pattern)) = pattern_miss(&e.message) else {
+                return true;
+            };
+            let Some(Some(ws)) = patterns.get(pattern) else {
+                return true;
+            };
+            let normalized = ws.normalize(value);
+            normalized == value
+                || !uppsala::XsdRegex::compile(pattern).is_ok_and(|re| re.is_match(&normalized))
+        })
+        .collect()
+}
+
+/// The value and pattern of uppsala's "Value 'v' does not match pattern 'p'".
+fn pattern_miss(message: &str) -> Option<(&str, &str)> {
+    let rest = message.strip_prefix("Value '")?;
+    let (value, pattern) = rest.rsplit_once("' does not match pattern '")?;
+    Some((value, pattern.strip_suffix('\'')?))
+}
+
+const XS_NS: &str = "http://www.w3.org/2001/XMLSchema";
+
+/// Every pattern facet of the schema's simple types with the whiteSpace
+/// its type applies; `None` when types with different whiteSpace share
+/// the pattern.
+fn pattern_white_space(doc: &uppsala::Document) -> HashMap<String, Option<WhiteSpace>> {
+    let mut named = HashMap::new();
+    let mut simple_types = Vec::new();
+    let mut stack = vec![doc.root()];
+    while let Some(node) = stack.pop() {
+        stack.extend(doc.children_iter(node));
+        if let Some(e) = xs_element(doc, node, "simpleType") {
+            if let Some(name) = e.get_attribute("name") {
+                named.insert(name.to_string(), node);
+            }
+            simple_types.push(node);
+        }
+    }
+    let mut out: HashMap<String, Option<WhiteSpace>> = HashMap::new();
+    for st in simple_types {
+        let ws = type_white_space(doc, st, &named, 0);
+        for r in xs_children(doc, st, "restriction") {
+            for p in xs_children(doc, r, "pattern") {
+                let Some(value) = doc.element(p).and_then(|e| e.get_attribute("value")) else {
+                    continue;
+                };
+                out.entry(value.to_string())
+                    .and_modify(|w| {
+                        if *w != Some(ws) {
+                            *w = None;
+                        }
+                    })
+                    .or_insert(Some(ws));
+            }
+        }
+    }
+    out
+}
+
+fn xs_element<'d, 'a>(
+    doc: &'d uppsala::Document<'a>,
+    node: uppsala::NodeId,
+    local: &str,
+) -> Option<&'d uppsala::Element<'a>> {
+    doc.element(node)
+        .filter(|e| e.name.local_name == local && e.name.namespace_uri.as_deref() == Some(XS_NS))
+}
+
+fn xs_children<'d>(
+    doc: &'d uppsala::Document<'_>,
+    node: uppsala::NodeId,
+    local: &'d str,
+) -> impl Iterator<Item = uppsala::NodeId> + 'd {
+    doc.children_iter(node)
+        .filter(move |&c| xs_element(doc, c, local).is_some())
+}
+
+/// The whiteSpace of simple type `st`: its own facet, else collapse for a
+/// list, else that of its base type (xs:string preserve, xs:normalizedString
+/// replace, every other built-in collapse). A union, or a base that cannot
+/// be resolved, counts as preserve, so its pattern misses are kept.
+fn type_white_space(
+    doc: &uppsala::Document,
+    st: uppsala::NodeId,
+    named: &HashMap<String, uppsala::NodeId>,
+    depth: usize,
+) -> WhiteSpace {
+    if depth > 32 {
+        return WhiteSpace::Preserve;
+    }
+    if xs_children(doc, st, "list").next().is_some() {
+        return WhiteSpace::Collapse;
+    }
+    let Some(r) = xs_children(doc, st, "restriction").next() else {
+        return WhiteSpace::Preserve;
+    };
+    if let Some(v) = xs_children(doc, r, "whiteSpace")
+        .next()
+        .and_then(|w| doc.element(w))
+        .and_then(|e| e.get_attribute("value"))
+    {
+        return match v.trim() {
+            "collapse" => WhiteSpace::Collapse,
+            "replace" => WhiteSpace::Replace,
+            _ => WhiteSpace::Preserve,
+        };
+    }
+    if let Some(inner) = xs_children(doc, r, "simpleType").next() {
+        return type_white_space(doc, inner, named, depth + 1);
+    }
+    let Some(base) = doc.element(r).and_then(|e| e.get_attribute("base")) else {
+        return WhiteSpace::Preserve;
+    };
+    let (prefix, local) = base.split_once(':').unwrap_or(("", base));
+    if resolve_prefix(doc, r, prefix).as_deref() == Some(XS_NS) {
+        return match local {
+            "string" | "anySimpleType" => WhiteSpace::Preserve,
+            "normalizedString" => WhiteSpace::Replace,
+            _ => WhiteSpace::Collapse,
+        };
+    }
+    match named.get(local) {
+        Some(&t) => type_white_space(doc, t, named, depth + 1),
+        None => WhiteSpace::Preserve,
+    }
+}
+
+/// The namespace URI `prefix` is bound to at `node` ("" is the default
+/// namespace).
+fn resolve_prefix(doc: &uppsala::Document, node: uppsala::NodeId, prefix: &str) -> Option<String> {
+    let mut at = Some(node);
+    while let Some(n) = at {
+        if let Some(e) = doc.element(n) {
+            if let Some((_, uri)) = e
+                .namespace_declarations
+                .iter()
+                .find(|(p, _)| p.as_ref() == prefix)
+            {
+                return Some(uri.to_string());
+            }
+        }
+        at = doc.parent(n);
+    }
+    None
+}
+
 /// Validator settings shared by every schema imferno runs.
 ///
 /// `set_lenient(true)` affects one check only: uppsala's strict mode rejects
@@ -535,8 +742,7 @@ pub fn validate_against_composite_schema(
         Ok(d) => d,
         Err(e) => return vec![parse_failure_issue("xml-instance", e, cpl_id, schema)],
     };
-    validator
-        .validate(&instance_doc)
+    drop_unnormalized_pattern_misses(validator.validate(&instance_doc), &schema_doc)
         .into_iter()
         .map(|err| translate(err, cpl_id, schema))
         .collect()
@@ -1369,6 +1575,69 @@ mod tests {
                 !good.iter().any(|i| i.code.ends_with("/PatternInvalid")),
                 "{good:#?}"
             );
+            // A list type collapses its whitespace before the pattern
+            // applies (XSD Part 2 §4.3.6).
+            for rate in ["  24   1  ", "24\n1", "24\t 1"] {
+                let spaced = validate_cpl_text_as(&cpl(ns, rate), &namespace, None, edition);
+                assert!(
+                    !spaced.iter().any(|i| i.code.starts_with("XSD:")),
+                    "{rate:?}: {spaced:#?}"
+                );
+            }
+            let bad = validate_cpl_text_as(&cpl(ns, " 24\n 0 "), &namespace, None, edition);
+            assert!(bad.iter().any(|i| i.code == code), "{code}: {bad:#?}");
         }
+    }
+
+    /// XSD Part 2 §4.3.6: a pattern applies to the value after whiteSpace
+    /// normalization: collapse for a list or a type that sets it, replace
+    /// for xs:normalizedString, none for xs:string.
+    #[test]
+    fn a_pattern_applies_after_white_space_normalization() {
+        let schema = r#"<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+            <xs:simpleType name="Collapsed">
+                <xs:restriction base="xs:string">
+                    <xs:whiteSpace value="collapse"/>
+                    <xs:pattern value="a b"/>
+                </xs:restriction>
+            </xs:simpleType>
+            <xs:simpleType name="Derived">
+                <xs:restriction base="Collapsed"><xs:maxLength value="5"/></xs:restriction>
+            </xs:simpleType>
+            <xs:simpleType name="Kept">
+                <xs:restriction base="xs:string"><xs:pattern value="c d"/></xs:restriction>
+            </xs:simpleType>
+            <xs:simpleType name="Replaced">
+                <xs:restriction base="xs:normalizedString"><xs:pattern value="e  f"/></xs:restriction>
+            </xs:simpleType>
+            <xs:element name="r"><xs:complexType><xs:sequence>
+                <xs:element name="c" type="Collapsed"/>
+                <xs:element name="d" type="Derived"/>
+                <xs:element name="k" type="Kept"/>
+                <xs:element name="p" type="Replaced"/>
+            </xs:sequence></xs:complexType></xs:element>
+        </xs:schema>"#;
+        let patterns = |doc: &str| -> Vec<String> {
+            validate_against_schema(doc, schema, None)
+                .into_iter()
+                .filter(|i| i.code.ends_with("/PatternInvalid"))
+                .map(|i| i.detail.unwrap_or_default())
+                .collect()
+        };
+        assert!(
+            patterns("<r><c> a\n\tb </c><d>a  b</d><k>c d</k><p>e\t\nf</p></r>").is_empty(),
+            "{:?}",
+            patterns("<r><c> a\n\tb </c><d>a  b</d><k>c d</k><p>e\t\nf</p></r>")
+        );
+        // xs:string preserves: a tab is not a space.
+        assert_eq!(
+            patterns("<r><c>a b</c><d>a b</d><k>c\td</k><p>e  f</p></r>").len(),
+            1
+        );
+        // Normalized, the value still misses the pattern.
+        assert_eq!(
+            patterns("<r><c>a\nc</c><d>a b</d><k>c d</k><p>e  f</p></r>").len(),
+            1
+        );
     }
 }

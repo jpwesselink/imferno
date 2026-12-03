@@ -191,7 +191,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST2067-2/ApplicationIdentificationDuplicate` | The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has more than one. | Structure | 6.1✓ error | 6.1✓ error | 6.1✓ error |
 | `ST2067-2/PklMalformedXml` | A Packing List document is not well-formed XML. | Structure | 7.1✓ error | K✓ error | J✓ error |
 | `ST2067-2/NoPackingList` | The package has no Packing List: the Asset Map locates no asset that is a Packing List. | Structure | 7.1✓ critical | —✓ | —✓ |
-| `ST2067-2/NoCpls` | The package holds no Composition Playlist: an IMP may consist of assets only (a Partial IMP). | Structure | —✓ | 7.2.1✓ info | 7.2✓ info |
+| `ST2067-2/NoCpls` | The package holds no Composition Playlist: an IMP consists of one Packing List and the assets it references, which need not include one. | Structure | —✓ | 7.2.1✓ info | 7.2✓ info |
 | `ST2067-2/SizeMismatch` | Declared file size does not match the on-disk size. | Asset | —✓ | K✓ error | J✓ error |
 | `ST2067-2/FileNotFound` | A referenced asset file is not present at the declared path. | Asset | 7.1✓ error | 7.2.1✓ error | 7.2✓ error |
 | `ST2067-2/ChecksumMismatch` | File hash does not match the declared SHA-1/SHA-256 checksum. | Asset | —✓ | K✓ error | J✓ error |

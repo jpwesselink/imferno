@@ -1,13 +1,13 @@
 {
   "counts": {
     "checkedRequirements": 955,
-    "checkedRequirementsEditionExplicit": 357,
+    "checkedRequirementsEditionExplicit": 358,
     "checkedRequirementsWithTests": 827,
     "rules": 674,
     "rulesNegativeOnly": 0,
     "rulesWithTests": 623,
     "rulesWithoutTests": 51,
-    "testFunctions": 1657
+    "testFunctions": 1665
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -4705,6 +4705,7 @@
         "crates/imferno-core/src/package/loading_tests.rs:cpl_id_mismatch_needs_the_packing_list",
         "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_must_be_the_opl_id",
         "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id",
+        "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2020_package_is_checked_under_2067_2",
         "crates/imferno-core/src/validation/mod.rs:cpl_id_assetmap_mismatch_code_is_edition_exact",
         "crates/imferno-core/tests/editrate_identity.rs:id_mismatch_package_reports_the_track_file_asset_id",
         "crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported"
@@ -4714,7 +4715,7 @@
       "clause": "7.3.1",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 3,
       "rules": [
         "ST2067-2:2016:7.3.1/AssetIdNotType5"
@@ -4725,6 +4726,7 @@
       "summary": "Other assets have a Type 5 UUID made from the SHA-1 of the asset",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2016_package_is_a_type_5_uuid",
         "crates/imferno-core/tests/editrate_identity.rs:non_table_19_asset_without_a_type_5_id_is_reported"
       ]
     },
@@ -7768,6 +7770,7 @@
         "crates/imferno-core/src/package/loading_tests.rs:cpl_id_mismatch_needs_the_packing_list",
         "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_must_be_the_opl_id",
         "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id",
+        "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2020_package_is_checked_under_2067_2",
         "crates/imferno-core/src/validation/mod.rs:cpl_id_assetmap_mismatch_code_is_edition_exact",
         "crates/imferno-core/tests/editrate_identity.rs:id_mismatch_package_reports_the_track_file_asset_id",
         "crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported"
@@ -9839,6 +9842,7 @@
       "summary": "A Resource Edit Unit lasts 1 / Resource Edit Rate",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:a_resource_edit_rate_of_zero_in_an_extension_sequence_is_flagged",
         "crates/imferno-core/src/cpl/validate.rs:a_resource_edit_rate_of_zero_is_flagged"
       ]
     },
@@ -11867,6 +11871,7 @@
       "summary": "A Resource Edit Unit lasts 1 / Resource Edit Rate",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:a_resource_edit_rate_of_zero_in_an_extension_sequence_is_flagged",
         "crates/imferno-core/src/cpl/validate.rs:a_resource_edit_rate_of_zero_is_flagged"
       ]
     },
@@ -13939,6 +13944,7 @@
       "summary": "A Resource Edit Unit lasts 1 / Resource Edit Rate",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:a_resource_edit_rate_of_zero_in_an_extension_sequence_is_flagged",
         "crates/imferno-core/src/cpl/validate.rs:a_resource_edit_rate_of_zero_is_flagged"
       ]
     },
@@ -28364,6 +28370,7 @@
       "tests": [
         "crates/imferno-core/src/package/loading_tests.rs:cpl_id_mismatch_needs_the_packing_list",
         "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id",
+        "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2013_package_must_be_the_scm_id",
         "crates/imferno-core/src/package/mod.rs:cpl_id_differing_from_assetmap_id_is_reported",
         "crates/imferno-core/src/package/mod.rs:test_package_with_id_mismatch",
         "crates/imferno-core/src/validation/mod.rs:cpl_id_assetmap_mismatch_code_is_edition_exact",
@@ -37087,10 +37094,14 @@
     {
       "id": "ST429-8/AssetIdNotFromAsset",
       "negativeTests": [
-        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id"
+        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id",
+        "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2013_package_must_be_the_scm_id",
+        "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2016_package_is_a_type_5_uuid",
+        "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2020_package_is_checked_under_2067_2"
       ],
       "tests": [
-        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id"
+        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id",
+        "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2013_package_must_be_the_scm_id"
       ]
     },
     {
@@ -37328,6 +37339,7 @@
     {
       "id": "ST429-9/PklIdNotInAssetMap",
       "negativeTests": [
+        "crates/imferno-core/src/package/loading_tests.rs:a_2013_packing_list_listed_under_another_id_is_not_a_429_9_finding",
         "crates/imferno-core/src/package/loading_tests.rs:a_packing_list_listed_under_another_id_is_reported"
       ],
       "tests": [
@@ -37718,6 +37730,7 @@
       "id": "ST2067-2/NoCpls",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/package/loading_tests.rs:a_2020_package_without_a_cpl_is_noted",
         "crates/imferno-core/src/package/loading_tests.rs:a_package_without_a_cpl_is_noted",
         "crates/imferno-core/src/package/mod.rs:no_cpls_is_info_not_critical"
       ]
@@ -38333,9 +38346,12 @@
     {
       "id": "ST2067-2/AssetIdNotType5",
       "negativeTests": [
+        "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2016_package_is_a_type_5_uuid",
+        "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2020_package_is_checked_under_2067_2",
         "crates/imferno-core/tests/editrate_identity.rs:non_table_19_asset_without_a_type_5_id_is_reported"
       ],
       "tests": [
+        "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2016_package_is_a_type_5_uuid",
         "crates/imferno-core/tests/editrate_identity.rs:non_table_19_asset_without_a_type_5_id_is_reported"
       ]
     },
@@ -38573,11 +38589,13 @@
     {
       "id": "ST2067-2/AssetIdDocumentIdMismatch",
       "negativeTests": [
-        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id"
+        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id",
+        "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2020_package_is_checked_under_2067_2"
       ],
       "tests": [
         "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_must_be_the_opl_id",
-        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id"
+        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id",
+        "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2020_package_is_checked_under_2067_2"
       ]
     },
     {
@@ -39203,6 +39221,7 @@
         "crates/imferno-core/src/cpl/validate.rs:edit_rates_above_zero_are_accepted"
       ],
       "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:a_resource_edit_rate_of_zero_in_an_extension_sequence_is_flagged",
         "crates/imferno-core/src/cpl/validate.rs:a_resource_edit_rate_of_zero_is_flagged"
       ]
     },
@@ -41853,6 +41872,7 @@
       ],
       "tests": [
         "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
+        "crates/imferno-core/src/xsd/mod.rs:a_pattern_applies_after_white_space_normalization",
         "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema",
         "crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v1",
         "crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v2",

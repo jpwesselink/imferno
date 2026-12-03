@@ -1,13 +1,13 @@
 {
   "counts": {
     "checkedRequirements": 955,
-    "checkedRequirementsEditionExplicit": 358,
+    "checkedRequirementsEditionExplicit": 359,
     "checkedRequirementsWithTests": 827,
-    "rules": 674,
+    "rules": 675,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 623,
+    "rulesWithTests": 624,
     "rulesWithoutTests": 51,
-    "testFunctions": 1665
+    "testFunctions": 1693
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -5637,6 +5637,7 @@
       "summary": "Track Files use the shim parameter values of Table 2",
       "testedInEdition": false,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/partitions.rs:index_not_in_the_next_partition_is_reported"
       ]
     },
@@ -5684,6 +5685,7 @@
       "summary": "At each partition point the index partition follows the essence partition it indexes",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/partitions.rs:index_not_in_the_next_partition_is_reported"
       ]
     },
@@ -6384,6 +6386,7 @@
       "summary": "Table 7: soundfield group and group-of-groups labels carry MCA Title",
       "testedInEdition": false,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/audio_mca.rs:mca_title_version_does_not_satisfy_mca_title",
         "crates/imferno-core/src/mxf/audio_mca.rs:table7_items_are_checked_per_soundfield_group"
       ]
@@ -7003,7 +7006,7 @@
       "clause": "6.3.1",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 5,
       "rules": [
         "ST2067-2:2020:6.3.1/MainImageEditRateMismatch"
@@ -7014,6 +7017,7 @@
       "summary": "Main Image Resource Edit Rate equals the image essence rate (the descriptor Sample Rate in 2020)",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/tests/editrate_identity.rs:image_resource_edit_rate_differing_from_sample_rate_is_reported",
         "crates/imferno-core/tests/editrate_identity.rs:interlaced_sample_rate_at_field_rate_is_accepted"
       ]
@@ -16481,6 +16485,7 @@
       "summary": "Item 7: each body partition holds only header metadata, index tables or essence",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_with_index_and_essence_is_reported",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_header_metadata_with_essence_or_index_is_reported"
       ]
@@ -16522,6 +16527,7 @@
       "summary": "Item 9: the index tables are distributed and complete",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_index_sits_in_a_body_partition",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_pcm_layout",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_has_an_index_partition_at_each_partition_point",
@@ -16584,6 +16590,7 @@
       "summary": "Item 12: the KAG size is 1",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/essence.rs:kag_size_not_one",
         "crates/imferno-core/tests/mxf_structure.rs:kag_size_not_one_is_reported"
       ]
@@ -16816,6 +16823,7 @@
       "summary": "A partition holds only one of header metadata, essence, an index table or a generic stream",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_with_index_and_essence_is_reported",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_header_metadata_with_essence_or_index_is_reported"
       ]
@@ -16910,6 +16918,7 @@
       "summary": "A closed and complete file has a Random Index Pack",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/essence.rs:footer_missing_or_not_located",
         "crates/imferno-core/src/mxf/essence.rs:random_index_pack_missing"
       ]
@@ -16948,6 +16957,7 @@
       "summary": "Track Files take the index table shim parameters of Table 4",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/partitions.rs:index_not_in_the_next_partition_is_reported",
         "crates/imferno-core/src/mxf/partitions.rs:real_track_files",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_frame_wrapped_cbr_has_an_index_partition_at_each_partition_point",
@@ -17054,6 +17064,7 @@
       "summary": "Picture files are frame-wrapped with complete index tables",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/essence_component.rs:clip_wrapped_picture_is_reported",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_gaps_and_missing_index_tables_are_reported"
       ]
@@ -17309,6 +17320,7 @@
       "summary": "The KAG size is 1 unless the essence container specification conflicts",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/essence.rs:kag_size_not_one",
         "crates/imferno-core/tests/mxf_structure.rs:kag_size_not_one_is_reported"
       ]
@@ -17328,6 +17340,7 @@
       "summary": "In a conflict, the KAG size of the essence container specification is used",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/essence.rs:kag_size_not_one",
         "crates/imferno-core/tests/mxf_structure.rs:kag_size_not_one_is_reported"
       ]
@@ -36938,6 +36951,14 @@
       ]
     },
     {
+      "id": "ST377-1/IndexEditRateNotTrackEditRate",
+      "negativeTests": [],
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
+        "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_edit_rate_follows_the_essence_track"
+      ]
+    },
+    {
       "id": "ST377-4/MCALinkIDMissing",
       "negativeTests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:adm_channel_assignment_label_skips_mca_subdescriptor_rules",
@@ -38073,6 +38094,7 @@
       "id": "ST2067-2/SoundfieldGroupMissingMCATitle",
       "negativeTests": [],
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/audio_mca.rs:mca_title_version_does_not_satisfy_mca_title",
         "crates/imferno-core/src/mxf/audio_mca.rs:table7_items_are_checked_per_soundfield_group"
       ]
@@ -38244,6 +38266,7 @@
         "crates/imferno-core/tests/editrate_identity.rs:interlaced_sample_rate_at_field_rate_is_accepted"
       ],
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/tests/editrate_identity.rs:image_resource_edit_rate_differing_from_sample_rate_is_reported",
         "crates/imferno-core/tests/editrate_identity.rs:interlaced_sample_rate_at_field_rate_is_accepted"
       ]
@@ -38527,6 +38550,7 @@
       "id": "ST2067-2/IndexPartitionNotFollowing",
       "negativeTests": [],
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/partitions.rs:index_not_in_the_next_partition_is_reported",
         "crates/imferno-core/src/mxf/partitions.rs:real_track_files"
       ]
@@ -39242,6 +39266,7 @@
         "crates/imferno-core/tests/mxf_structure.rs:conformant_track_files_pass"
       ],
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/essence.rs:kag_size_not_one",
         "crates/imferno-core/tests/mxf_structure.rs:kag_size_not_one_is_reported"
       ]
@@ -39264,6 +39289,7 @@
       "id": "ST2067-5/RandomIndexPackMissing",
       "negativeTests": [],
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/essence.rs:footer_missing_or_not_located",
         "crates/imferno-core/src/mxf/essence.rs:random_index_pack_missing"
       ]
@@ -39294,6 +39320,7 @@
       "id": "ST2067-5/PartitionMixedContent",
       "negativeTests": [],
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_with_index_and_essence_is_reported",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_header_metadata_with_essence_or_index_is_reported"
       ]
@@ -39317,6 +39344,7 @@
       "id": "ST2067-5/IndexTablesIncomplete",
       "negativeTests": [],
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_2013_incomplete_index_tables_are_reported",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_gaps_and_missing_index_tables_are_reported"
       ]
@@ -42113,6 +42141,10 @@
     {
       "id": "IMFERNO/DeliveryNotChecked",
       "negativeTests": [
+        "crates/corpus-tests/tests/built_packages.rs:other_seeds_other_ids_still_no_errors",
+        "crates/corpus-tests/tests/built_packages.rs:presets_validate_without_errors",
+        "crates/corpus-tests/tests/built_packages.rs:track_files_built_one_by_one",
+        "crates/corpus-tests/tests/built_packages.rs:two_cpls_of_two_editions_share_a_track_file",
         "crates/imferno-core/tests/edition_pins.rs:package_delivery_follows_a_cpl_2013_pin",
         "crates/imferno-core/tests/package_edition.rs:core_namespace_uri_is_a_full_pin",
         "crates/imferno-core/tests/package_edition.rs:core_spec_pins_the_package_edition"
@@ -42188,7 +42220,12 @@
     },
     {
       "id": "IMFERNO/EssenceContainersDetected",
-      "negativeTests": [],
+      "negativeTests": [
+        "crates/corpus-tests/tests/built_packages.rs:other_seeds_other_ids_still_no_errors",
+        "crates/corpus-tests/tests/built_packages.rs:presets_validate_without_errors",
+        "crates/corpus-tests/tests/built_packages.rs:track_files_built_one_by_one",
+        "crates/corpus-tests/tests/built_packages.rs:two_cpls_of_two_editions_share_a_track_file"
+      ],
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:oversized_valid_header_partition_pack_still_parses",
         "crates/imferno-core/src/mxf/essence.rs:validate_mxf_essence_clean_header_emits_only_info_diagnostic"

@@ -10,6 +10,11 @@
 use crate::klv::{fill, val, BerLength, Klv, LocalSet, Primer, Ul};
 use crate::register::register;
 
+/// Most Index Entries in one index table segment: 4096 entries of 11
+/// bytes keep the Index Entry Array under the 65535 bytes of a local set
+/// item.
+pub const INDEX_ENTRIES_PER_SEGMENT: usize = 4096;
+
 /// Partition status (ST 377-1 Table 5, key byte 15).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PartitionStatus {
@@ -275,53 +280,79 @@ impl TrackFileModel {
         }
     }
 
+    /// The index table segments. A VBR index is split into segments of at
+    /// most [`INDEX_ENTRIES_PER_SEGMENT`] entries (the Index Entry Array is
+    /// a local set item, whose length is two bytes), each with its own
+    /// InstanceID, IndexStartPosition and IndexDuration (ST 377-1 §11.2).
     fn index_bytes(&self, offsets: &[u64]) -> Vec<u8> {
         let Some(index) = &self.index else {
             return Vec::new();
         };
         let reg = register();
         let e = |s: &str| reg.element(s);
-        let mut seg = LocalSet::new(reg.set_key("IndexTableSegment"))
-            .with(e("InstanceID"), val::uuid(self.index_instance_id))
-            .with(
-                e("IndexEditRate"),
-                val::rational(self.index_edit_rate.0, self.index_edit_rate.1),
-            )
-            .with(e("IndexStartPosition"), val::i64(0))
-            .with(e("IndexDuration"), val::i64(self.duration() as i64));
+        let segment = |k: usize, start: u64, duration: u64| {
+            let instance = if k == 0 {
+                self.index_instance_id
+            } else {
+                crate::derived_uuid(k as u64, &format!("{}/segment", self.index_instance_id))
+            };
+            LocalSet::new(reg.set_key("IndexTableSegment"))
+                .with(e("InstanceID"), val::uuid(instance))
+                .with(
+                    e("IndexEditRate"),
+                    val::rational(self.index_edit_rate.0, self.index_edit_rate.1),
+                )
+                .with(e("IndexStartPosition"), val::i64(start as i64))
+                .with(e("IndexDuration"), val::i64(duration as i64))
+        };
+        let mut segments = Vec::new();
         match index {
             IndexTable::Cbr {
                 edit_unit_byte_count,
             } => {
+                let mut seg = segment(0, 0, self.duration());
                 seg.set(e("EditUnitByteCount"), val::u32(*edit_unit_byte_count));
                 seg.set(e("IndexStreamID"), val::u32(self.index_sid));
                 seg.set(e("EssenceStreamID"), val::u32(self.body_sid));
+                segments.push(seg);
             }
             IndexTable::Vbr { flags, delta_entry } => {
-                seg.set(e("EditUnitByteCount"), val::u32(0));
-                seg.set(e("IndexStreamID"), val::u32(self.index_sid));
-                seg.set(e("EssenceStreamID"), val::u32(self.body_sid));
-                seg.set(e("SliceCount"), val::u8(0));
-                seg.set(e("PositionTableCount"), val::u8(0));
-                // One delta entry: the single essence element of each unit.
-                let mut delta = val::u32(u32::from(*delta_entry));
-                delta.extend(val::u32(6));
-                if *delta_entry {
-                    delta.extend([0u8, 0u8]);
-                    delta.extend(val::u32(0));
+                // A clip-wrapped essence (timed text) has one entry, for its
+                // single element: IndexDuration 1 (ST 429-5 §7.2 asks for one
+                // entry and gives no IndexDuration).
+                for (k, chunk) in offsets.chunks(INDEX_ENTRIES_PER_SEGMENT).enumerate() {
+                    let start = (k * INDEX_ENTRIES_PER_SEGMENT) as u64;
+                    let mut seg = segment(k, start, chunk.len() as u64);
+                    seg.set(e("EditUnitByteCount"), val::u32(0));
+                    seg.set(e("IndexStreamID"), val::u32(self.index_sid));
+                    seg.set(e("EssenceStreamID"), val::u32(self.body_sid));
+                    seg.set(e("SliceCount"), val::u8(0));
+                    seg.set(e("PositionTableCount"), val::u8(0));
+                    // One delta entry: the single essence element of each unit.
+                    let mut delta = val::u32(u32::from(*delta_entry));
+                    delta.extend(val::u32(6));
+                    if *delta_entry {
+                        delta.extend([0u8, 0u8]);
+                        delta.extend(val::u32(0));
+                    }
+                    seg.set(e("DeltaEntryArray"), delta);
+                    let mut entries = val::u32(chunk.len() as u32);
+                    entries.extend(val::u32(11));
+                    for off in chunk {
+                        entries.extend([0u8, 0u8, *flags]);
+                        entries.extend(val::u64(*off));
+                    }
+                    seg.set(e("IndexEntryArray"), entries);
+                    segments.push(seg);
                 }
-                seg.set(e("DeltaEntryArray"), delta);
-                let mut entries = val::u32(offsets.len() as u32);
-                entries.extend(val::u32(11));
-                for off in offsets {
-                    entries.extend([0u8, 0u8, *flags]);
-                    entries.extend(val::u64(*off));
-                }
-                seg.set(e("IndexEntryArray"), entries);
             }
         }
-        let primer = Primer::for_sets([&seg]);
-        seg.encode(&primer).encode()
+        let mut out = Vec::new();
+        for seg in &segments {
+            let primer = Primer::for_sets([seg]);
+            seg.encode(&primer).encode_into(&mut out);
+        }
+        out
     }
 
     /// Serialize the file; also returns where its partitions are.
@@ -434,12 +465,22 @@ impl TrackFileModel {
             let mut cursor = start + pack_len;
             let mut header_count = 0;
             let mut index_count = 0;
+            // The header and index byte counts include the KLV Fill that
+            // follows them to the next KAG boundary (ST 377-1 §7.1: "including
+            // any trailing KLV Fill item").
+            let mut last: Option<usize> = None;
             for (chunk, which) in [(&p.header, 0), (&p.index, 1), (&p.essence, 2)] {
                 if chunk.is_empty() {
                     continue;
                 }
                 let pad = self.align(cursor);
-                cursor += pad.len() as u64 + chunk.len() as u64;
+                cursor += pad.len() as u64;
+                match last {
+                    Some(0) => header_count += pad.len() as u64,
+                    Some(1) => index_count += pad.len() as u64,
+                    _ => {}
+                }
+                cursor += chunk.len() as u64;
                 body.extend(pad);
                 body.extend_from_slice(chunk);
                 match which {
@@ -447,8 +488,15 @@ impl TrackFileModel {
                     1 => index_count = chunk.len() as u64,
                     _ => {}
                 }
+                last = Some(which);
             }
-            body.extend(self.align(cursor));
+            let pad = self.align(cursor);
+            match last {
+                Some(0) => header_count += pad.len() as u64,
+                Some(1) => index_count += pad.len() as u64,
+                _ => {}
+            }
+            body.extend(pad);
             let fields = PackFields {
                 kind: p.kind,
                 status: p.status,
@@ -585,5 +633,87 @@ mod tests {
             0x11,
             "ends with the RIP"
         );
+    }
+
+    fn is_fill(k: &[u8; 16]) -> bool {
+        k[..4] == [0x06, 0x0e, 0x2b, 0x34] && k[8..12] == [0x03, 0x01, 0x02, 0x10]
+    }
+
+    /// ST 377-1 §7.1: with a KAG of 512 the header and index byte counts
+    /// run from the first header or index KLV to the next partition (or
+    /// essence) KLV, the trailing fill included.
+    #[test]
+    fn byte_counts_include_the_trailing_fill() {
+        for mut tf in [
+            TrackFile::timed_text().build(),
+            TrackFile::picture_j2k(App::App2E(App2E::V2020)).build(),
+        ] {
+            tf.model.kag_size = 512;
+            let bytes = tf.model.write();
+            let items = walk(&bytes);
+            let starts: Vec<usize> = items.iter().map(|(_, v, _)| v - 20).collect();
+            let mut checked = 0;
+            for (i, (k, v, _)) in items.iter().enumerate() {
+                let pack = k[..13] == bytes[..13] && (2..=4).contains(&k[13]);
+                if !pack {
+                    continue;
+                }
+                let hbc = u64_at(&bytes, v + 32) as usize;
+                let ibc = u64_at(&bytes, v + 40) as usize;
+                // The first KLV after the pack and its alignment fill.
+                let first = items[i + 1..]
+                    .iter()
+                    .find(|(k, _, _)| !is_fill(k))
+                    .map(|(_, v, _)| v - 20)
+                    .unwrap();
+                let end = first + hbc + ibc;
+                if hbc + ibc == 0 {
+                    continue;
+                }
+                let at = starts
+                    .iter()
+                    .position(|s| *s == end)
+                    .unwrap_or_else(|| panic!("{}: counts end at {end}, inside a KLV", tf.role));
+                assert!(!is_fill(&items[at].0), "{}: fill after {end}", tf.role);
+                checked += 1;
+            }
+            assert!(checked >= 2, "{}", tf.role);
+        }
+    }
+
+    /// An index of more entries than one segment holds is split into
+    /// segments that follow each other.
+    #[test]
+    fn long_index_is_split_into_segments() {
+        let n = super::INDEX_ENTRIES_PER_SEGMENT as u32 + 10;
+        let tf = TrackFile::picture_j2k(App::App2E(App2E::V2020))
+            .frames(n)
+            .build();
+        let bytes = tf.model.write();
+        let key = crate::register::register().set_key("IndexTableSegment");
+        let segments: Vec<_> = walk(&bytes)
+            .into_iter()
+            .filter(|(k, _, _)| *k == key.0)
+            .collect();
+        assert_eq!(segments.len(), 2);
+        // (IndexStartPosition, IndexDuration) of each: tags 3F0C, 3F0D.
+        let item = |v: usize, len: usize, tag: u16| {
+            let mut p = v;
+            while p < v + len {
+                let t = u16::from_be_bytes([bytes[p], bytes[p + 1]]);
+                let l = u16::from_be_bytes([bytes[p + 2], bytes[p + 3]]) as usize;
+                if t == tag {
+                    return u64_at(&bytes, p + 4);
+                }
+                p += 4 + l;
+            }
+            panic!("no tag {tag:04x}");
+        };
+        let spans: Vec<(u64, u64)> = segments
+            .iter()
+            .map(|(_, v, l)| (item(*v, *l, 0x3f0c), item(*v, *l, 0x3f0d)))
+            .collect();
+        let per = super::INDEX_ENTRIES_PER_SEGMENT as u64;
+        assert_eq!(spans, [(0, per), (per, 10)]);
     }
 }

@@ -70,6 +70,13 @@ pub struct Imp {
     pub cpls: Vec<CplSpec>,
     /// Write a Hash on each CPL Resource.
     pub resource_hashes: bool,
+    /// A hash of the spec of each CPL (by index), added to the labels its
+    /// identifiers are derived under, so that two packages of one seed
+    /// whose CPLs differ get different CPL Ids: one Id never names two
+    /// different documents. Empty or missing: the seed alone.
+    pub cpl_salts: Vec<String>,
+    /// The same for the Packing List and Asset Map, which list every file.
+    pub package_salt: Option<String>,
 }
 
 const AM_NS: &str = "http://www.smpte-ra.org/schemas/429-9/2007/AM";
@@ -146,6 +153,8 @@ impl Imp {
             track_files: Vec::new(),
             cpls: Vec::new(),
             resource_hashes: false,
+            cpl_salts: Vec::new(),
+            package_salt: None,
         }
     }
 
@@ -204,13 +213,40 @@ impl Imp {
         derived_uuid(self.seed, &format!("imp/{label}"))
     }
 
+    /// The Id of the Packing List or Asset Map (`what`).
+    fn package_id(&self, what: &str) -> Uuid {
+        match &self.package_salt {
+            Some(salt) => self.id(&format!("{what}/{salt}")),
+            None => self.id(what),
+        }
+    }
+
+    fn cpl_salt(&self, n: usize) -> Option<&str> {
+        self.cpl_salts
+            .get(n)
+            .map(String::as_str)
+            .filter(|s| !s.is_empty())
+    }
+
+    /// The Id of an identifier `label` of CPL `n` (`""`: the CPL Id).
+    fn cpl_part_id(&self, n: usize, label: &str) -> Uuid {
+        let base = if n == 0 {
+            "cpl".to_string()
+        } else {
+            format!("cpl/{n}")
+        };
+        match (self.cpl_salt(n), label) {
+            (Some(salt), "") => self.id(&format!("{base}/{salt}")),
+            (Some(salt), l) => self.id(&format!("{base}/{salt}/{l}")),
+            (None, "") => self.id(&base),
+            (None, l) if n == 0 => self.id(l),
+            (None, l) => self.id(&format!("{base}/{l}")),
+        }
+    }
+
     /// The Id of CPL `n`.
     pub fn cpl_id_of(&self, n: usize) -> Uuid {
-        if n == 0 {
-            self.id("cpl")
-        } else {
-            self.id(&format!("cpl/{n}"))
-        }
+        self.cpl_part_id(n, "")
     }
 
     /// The Id of the first CPL.
@@ -247,13 +283,7 @@ impl Imp {
     pub fn cpl_xml(&self, n: usize, spec: &CplSpec, files: &[(String, Vec<u8>)]) -> String {
         let core = spec.app.core();
         let cc = core.namespace();
-        let cid = |label: &str| {
-            if n == 0 {
-                self.id(label)
-            } else {
-                self.id(&format!("cpl/{n}/{label}"))
-            }
-        };
+        let cid = |label: &str| self.cpl_part_id(n, label);
         let tracks: Vec<(&TrackFile, &[u8])> = spec
             .track_files
             .iter()
@@ -400,7 +430,7 @@ impl Imp {
         let dir = dir.as_ref();
         std::fs::create_dir_all(dir)?;
         let core = self.pkl_core();
-        let pkl_id = self.id("pkl");
+        let pkl_id = self.package_id("pkl");
         let date = self.date().xml();
 
         // (asset id, file name, bytes, type)
@@ -439,7 +469,7 @@ impl Imp {
 
         let mut am = format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<AssetMap xmlns=\"{AM_NS}\">\n  <Id>{}</Id>\n  <AnnotationText>{}</AnnotationText>\n  <Creator>imferno-builder</Creator>\n  <VolumeCount>1</VolumeCount>\n  <IssueDate>{date}</IssueDate>\n  <Issuer>imferno</Issuer>\n  <AssetList>\n",
-            urn(self.id("assetmap")),
+            urn(self.package_id("assetmap")),
             esc(&self.title)
         );
         let mut entries: Vec<(Uuid, String, u64, bool)> = assets

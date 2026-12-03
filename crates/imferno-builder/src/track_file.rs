@@ -8,7 +8,7 @@
 use uuid::Uuid;
 
 use crate::edition::{App, Core};
-use crate::j2k::{coding_style, quantization, J2kParams};
+use crate::j2k::{coding_style, magb_p, magnitude_bits, quantization, J2kParams};
 use crate::klv::{val, BerLength, LocalSet, Ul};
 use crate::mxf::{Essence, IndexPlacement, IndexTable, PartitionStatus, TrackFileModel, Wrapping};
 use crate::register::register;
@@ -448,12 +448,13 @@ impl PictureBuilder {
                 self.color == ColorModel::Rgb444,
                 if self.ht { 0x40 } else { 0 },
             ),
-            quantization_default: quantization(self.levels()),
-            // Pcap15 only; Ccap15: HTIRV (bit 5) and MAGB_P for a parameter
-            // B of bit depth + 1 (B = MAGB_P + 8).
+            quantization_default: quantization(self.levels(), self.bit_depth),
+            // Pcap15 only; Ccap15: HTIRV (bit 5) and the MAGB_P whose
+            // parameter B covers the magnitude bits the QCD gives (the bit
+            // depth, within ST 2067-21:2026 Table H.3).
             capabilities: self.ht.then(|| {
-                let magb_p = u16::from(self.bit_depth.saturating_sub(7)) & 0x1f;
-                (1u32 << 17, vec![0x0020 | magb_p])
+                let b = magnitude_bits(&quantization(self.levels(), self.bit_depth));
+                (1u32 << 17, vec![0x0020 | magb_p(b)])
             }),
         }
     }
@@ -638,11 +639,10 @@ pub struct AudioBuilder {
     /// Duration in samples.
     pub samples: u64,
     pub language: String,
-    pub core: Core,
-    /// The edit rate of the picture the audio syncs to (ST 2067-2:2020
-    /// Annex E Reference Image Edit Rate).
+    /// The edit rate of the picture the audio syncs to: the Reference Image
+    /// Edit Rate item (ST 2067-2:2013 and 2016 Annex F, 2020 Annex E).
     pub reference_image_edit_rate: Rate,
-    /// ST 2067-2:2020 Annex E Reference Audio Alignment Level, dBFS.
+    /// The Reference Audio Alignment Level item, dBFS (same annexes).
     pub reference_audio_alignment_level: i8,
     /// `None`: derived from the seed.
     pub timestamp: Option<Timestamp>,
@@ -658,7 +658,6 @@ impl AudioBuilder {
             bits: 24,
             samples: u64::from(sample_rate) / 8,
             language: "en".into(),
-            core: Core::V2020,
             reference_image_edit_rate: Rate::new(24, 1),
             reference_audio_alignment_level: -20,
             timestamp: None,
@@ -702,16 +701,6 @@ impl AudioBuilder {
         self.language = tag.into();
         self
     }
-    /// The Core Constraints edition the descriptor is written for.
-    pub fn core(mut self, core: Core) -> Self {
-        self.core = core;
-        self
-    }
-    /// The Core Constraints edition of `app`.
-    pub fn for_app(self, app: App) -> Self {
-        self.core(app.core())
-    }
-
     pub fn build(self) -> TrackFile {
         let reg = register();
         let e = |s: &str| reg.element(s);
@@ -733,7 +722,9 @@ impl AudioBuilder {
                 e("ChannelAssignment"),
                 val::ul(reg.label("SMPTEST20672ApplicationOfTheMXFMultichannelAudioFramework")),
             );
-        // ST 2067-2 §5.3.5 Table 6.
+        // ST 2067-2 §5.3.5 Table 6, every edition: 2013 has the Reference
+        // Image Edit Rate present and equal to the Composition Edit Rate,
+        // 2016 and 2020 have both items "should be present".
         let r = self.reference_image_edit_rate;
         d.set(e("ReferenceImageEditRate"), val::rational(r.num, r.den));
         d.set(
@@ -824,7 +815,8 @@ impl AudioBuilder {
             key: gc_element_key(track_number),
             wrapping: Wrapping::Clip,
             elements: vec![vec![0u8; (self.samples * u64::from(block_align)) as usize]],
-            // ST 2067-2 §5.3.x: the clip's BER length is 8 bytes.
+            // ST 382 §6.5.5: the length of a clip-wrapped wave element is
+            // 8-byte BER long form.
             length: BerLength::Fixed(8),
         };
         TrackFile {

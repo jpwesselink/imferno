@@ -214,7 +214,7 @@ fn recipe_to_id_to_identical_bytes() {
         (id.as_str(), tree_hash(&a).as_str()),
         (
             "app2e2020-uhd-pcm51-ce168f8b",
-            "67ffbe1596495ba0fc7d3c64450e7f24d3669a72de3f0578378d9586936907d6"
+            "0e4bf5692a712cbcdf895725a41d6cee776465b1aa248d8afcca13a227288300"
         ),
         "case {id}"
     );
@@ -264,55 +264,114 @@ fn track_files_built_one_by_one() {
     let imp = Imp::new(app)
         .seed(11)
         .add_track_file(TrackFile::picture_j2k(app).seed(11).build())
-        .add_track_file(
-            TrackFile::audio_pcm(48_000, 2)
-                .seed(11)
-                .for_app(app)
-                .frames(3)
-                .build(),
-        );
+        .add_track_file(TrackFile::audio_pcm(48_000, 2).seed(11).frames(3).build());
     assert_clean("App #2E 2020 picture and audio, seed 11", &validate(&imp));
 }
 
 // ─── One change, one rule ───────────────────────────────────────────────────
 
-/// Each mutation preset and exactly the codes it adds to the base preset.
-const MUTATIONS: &[(&str, &[&str])] = &[
-    ("kag512", &["ST2067-5:2020:5.2.5/KagSizeNotOne"]),
+/// Each mutation preset and exactly the codes, with their severity, it adds
+/// to the base preset.
+const MUTATIONS: &[(&str, &[(&str, Severity)])] = &[
+    (
+        "kag512",
+        &[("ST2067-5:2020:5.2.5/KagSizeNotOne", Severity::Error)],
+    ),
     (
         "idx-missing",
-        &["ST2067-5:2020:5.1.1/IndexTablesIncomplete"],
+        &[("ST2067-5:2020:5.1.1/IndexTablesIncomplete", Severity::Error)],
     ),
     (
         "idx-lead",
-        &["ST2067-2:2020:5.1.4/IndexPartitionNotFollowing"],
+        &[(
+            "ST2067-2:2020:5.1.4/IndexPartitionNotFollowing",
+            Severity::Error,
+        )],
     ),
-    ("idx-footer", &["ST2067-5:2020:5.1.5/PartitionMixedContent"]),
+    (
+        "idx-footer",
+        &[("ST2067-5:2020:5.1.5/PartitionMixedContent", Severity::Error)],
+    ),
     (
         "rip-missing",
-        &["ST2067-5:2020:5.1.5/RandomIndexPackMissing"],
+        &[(
+            "ST2067-5:2020:5.1.5/RandomIndexPackMissing",
+            Severity::Error,
+        )],
     ),
     // An open header closed by a closed, complete footer is allowed.
     ("header-open", &[]),
     (
         "rate-mismatch",
-        &["ST2067-2:2020:6.3.1/MainImageEditRateMismatch"],
+        &[(
+            "ST2067-2:2020:6.3.1/MainImageEditRateMismatch",
+            Severity::Error,
+        )],
+    ),
+    (
+        "index-rate-mismatch",
+        &[(
+            "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
+            Severity::Warning,
+        )],
     ),
     (
         "mcatitle-missing",
-        &["ST2067-2:2020:5.3.6.5/SoundfieldGroupMissingMCATitle"],
+        &[(
+            "ST2067-2:2020:5.3.6.5/SoundfieldGroupMissingMCATitle",
+            Severity::Error,
+        )],
     ),
 ];
 
 #[test]
 fn one_change_one_rule() {
     let (base, imp) = preset("app2e2020-base", 5);
-    let before = codes(&validate(&imp));
+    let before_report = validate(&imp);
+    let before = codes(&before_report);
     for (mutation, expected) in MUTATIONS {
         let (case, imp) = preset(&format!("app2e2020-{mutation}"), 5);
-        let after = codes(&validate(&imp));
+        let report = validate(&imp);
+        let after = codes(&report);
         let gained: BTreeSet<String> = after.difference(&before).cloned().collect();
-        let expected: BTreeSet<String> = expected.iter().map(|c| c.to_string()).collect();
-        assert_eq!(gained, expected, "case {case} against {base}");
+        let lost: BTreeSet<String> = before.difference(&after).cloned().collect();
+        let want: BTreeSet<String> = expected.iter().map(|(c, _)| c.to_string()).collect();
+        assert_eq!(gained, want, "case {case} against {base}");
+        assert!(lost.is_empty(), "case {case} lost {lost:?} against {base}");
+        for (code, severity) in *expected {
+            let found: Vec<Severity> = all(&report)
+                .iter()
+                .filter(|i| i.code == *code)
+                .map(|i| i.severity)
+                .collect();
+            assert!(
+                found.iter().all(|s| s == severity),
+                "case {case}: {code} as {found:?}, expected {severity:?}"
+            );
+        }
+        assert_eq!(
+            report.is_fully_validated, before_report.is_fully_validated,
+            "case {case}: fully validated changed against {base}"
+        );
     }
+}
+
+/// A picture Track File of more frames than one index table segment holds:
+/// its index is split into segments that imferno reads as one.
+#[test]
+fn long_index_reads_as_one() {
+    use imferno_builder::{App, App2E};
+    let frames = 6000;
+    let tf = TrackFile::picture_j2k(App::App2E(App2E::V2020))
+        .frames(frames)
+        .build();
+    let mut r = std::io::Cursor::new(tf.bytes());
+    let summary = imferno_core::mxf::partitions::index_summary(&mut r).unwrap();
+    assert_eq!(summary.segments, 2);
+    assert_eq!(summary.entries, frames as usize);
+    assert_eq!(summary.rates, [(24, 1)]);
+    assert_eq!(
+        imferno_core::mxf::partitions::indexed_edit_units(&mut r),
+        Some((i64::from(frames), (24, 1)))
+    );
 }

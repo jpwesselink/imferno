@@ -46,17 +46,53 @@ pub fn coding_style(progression: u8, levels: u8, mct: bool, block_style: u8) -> 
 }
 
 /// QuantizationDefault: scalar expounded, one guard bit, one step size per
-/// sub-band (3 per decomposition level plus the LL band).
-pub fn quantization(levels: u8) -> Vec<u8> {
+/// sub-band (3 per decomposition level plus the LL band). The exponents
+/// start at the bit depth and decrease with the band index, so that the
+/// largest number of magnitude bits of a code-block ([`magnitude_bits`])
+/// is the bit depth.
+pub fn quantization(levels: u8, bit_depth: u8) -> Vec<u8> {
     let bands = 3 * levels as usize + 1;
     let mut v = vec![0x22];
     for b in 0..bands {
         // Exponent decreasing with the band index, a fixed mantissa.
-        let exponent = 0x13u16.saturating_sub((b / 3) as u16);
+        let exponent = u16::from(bit_depth).saturating_sub((b / 3) as u16).max(1);
         let step = (exponent << 11) | 0x0500;
         v.extend_from_slice(&step.to_be_bytes());
     }
     v
+}
+
+/// The largest number of magnitude bits Mb = G + ε_b − 1 over the
+/// sub-bands of a QuantizationDefault (ISO/IEC 15444-1 E.1), from its
+/// guard bits G and exponents ε_b.
+pub fn magnitude_bits(qcd: &[u8]) -> u8 {
+    let Some((&sqcd, spqcd)) = qcd.split_first() else {
+        return 0;
+    };
+    let guard = sqcd >> 5;
+    let exponents: Vec<u8> = match sqcd & 0x1f {
+        // No quantization: one byte per band, the exponent in bits 3-7.
+        0 => spqcd.iter().map(|b| b >> 3).collect(),
+        // Scalar derived or expounded: two bytes per band (derived: one),
+        // the exponent in bits 11-15.
+        _ => spqcd.iter().step_by(2).map(|b| b >> 3).collect(),
+    };
+    exponents
+        .iter()
+        .map(|e| (guard + e).saturating_sub(1))
+        .max()
+        .unwrap_or(0)
+}
+
+/// MAGB_P, bits 0-4 of Ccap15, for parameter B (ISO/IEC 15444-15 A.3.7
+/// Table 4): 0 for B ≤ 8, B − 8 up to 27, then steps of 4.
+pub fn magb_p(b: u8) -> u16 {
+    let b = u16::from(b);
+    match b {
+        0..=8 => 0,
+        9..=27 => b - 8,
+        _ => ((b - 27).div_ceil(4) + 19).min(31),
+    }
 }
 
 impl J2kParams {
@@ -124,5 +160,30 @@ impl J2kParams {
         c.extend((0..payload).map(|i| (i as u8).wrapping_mul(31).wrapping_add(seed) & 0x7f));
         c.extend_from_slice(&[0xff, 0xd9]);
         c
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Parameter B of the Ccap15 MAGB_P covers the magnitude bits the QCD
+    /// gives, which is the bit depth.
+    #[test]
+    fn magb_p_follows_the_quantization() {
+        for bits in [8u8, 10, 12, 16] {
+            let b = magnitude_bits(&quantization(5, bits));
+            assert_eq!(b, bits);
+            let p = magb_p(b);
+            if b <= 8 {
+                assert_eq!(p, 0);
+            } else {
+                assert_eq!(p + 8, u16::from(b));
+            }
+        }
+        assert_eq!(magb_p(8), 0);
+        assert_eq!(magb_p(10), 2);
+        assert_eq!(magb_p(27), 19);
+        assert_eq!(magb_p(31), 20);
     }
 }

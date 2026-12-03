@@ -324,6 +324,22 @@ pub static HeaderPreviousPartitionNotZero: Rule<E> = Rule {
 
 const HEADER_PREVIOUS: &str = "Checked on the header partition pack when the partitions of the file can be found (through the Random Index Pack, else back from the footer partition along PreviousPartition).";
 
+/// The Index Edit Rate of an index table segment is not the Edit Rate of the Essence Track (§11.2.3).
+pub static IndexEditRateNotTrackEditRate: Rule<E> = Rule {
+    name: "IndexEditRateNotTrackEditRate",
+    category: Category::Container,
+    description: "The Index Edit Rate of an Index Table Segment is the Edit Rate copied from the Essence Tracks of the Essence Container (§11.2.3 Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package.",
+    example: Some("An index table segment with IndexEditRate 24/1 in a file whose Essence Track has EditRate 25/1."),
+    editions: &[
+        checked(E::V2011, "11.2.3", Shall).severity(Severity::Warning).reason(INDEX_RATE_WHY).interpret(INDEX_RATE, None),
+        checked(E::V2019, "11.2.3", Shall).severity(Severity::Warning).reason(INDEX_RATE_WHY).interpret(INDEX_RATE, None),
+    ],
+};
+
+const INDEX_RATE_WHY: &str = "Table 26 marks the Index Edit Rate Req and gives its meaning as the Edit Rate copied from the Essence Tracks; the text states no shall on the value itself.";
+
+const INDEX_RATE: &str = "Checked on the distinct Index Edit Rates of all index table segments found, against the EditRate of the Essence Track of the top-level File Package (the Timeline Track the File Descriptor's LinkedTrackID names). Not checked on IAB Track Files, where ST 2067-201 states the same constraint as a shall (IndexEditRateMismatch), nor when the rates cannot be read.";
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NotMxf,
@@ -349,4 +365,5 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TrackSequenceMissing,
     &ThisPartitionOffset,
     &HeaderPreviousPartitionNotZero,
+    &IndexEditRateNotTrackEditRate,
 ];

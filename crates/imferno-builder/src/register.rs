@@ -123,6 +123,16 @@ impl Register {
             .unwrap_or_else(|| panic!("element {symbol} is not in the SMPTE Elements register"))
     }
 
+    /// Whether the Groups register has the group `symbol`.
+    pub fn has_group(&self, symbol: &str) -> bool {
+        self.groups.contains_key(symbol)
+    }
+
+    /// Whether the Elements register has the element `symbol`.
+    pub fn has_element(&self, symbol: &str) -> bool {
+        self.elements.contains_key(symbol)
+    }
+
     /// The UL of the label `symbol`.
     pub fn label(&self, symbol: &str) -> Ul {
         *self

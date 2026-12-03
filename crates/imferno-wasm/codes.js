@@ -25,6 +25,7 @@ export const codes = {
     TrackSequenceMissing: "ST377-1/TrackSequenceMissing",
     ThisPartitionOffset: "ST377-1/ThisPartitionOffset",
     HeaderPreviousPartitionNotZero: "ST377-1/HeaderPreviousPartitionNotZero",
+    IndexEditRateNotTrackEditRate: "ST377-1/IndexEditRateNotTrackEditRate",
   },
   ST377_4: {
     MCALinkIDMissing: "ST377-4/MCALinkIDMissing",

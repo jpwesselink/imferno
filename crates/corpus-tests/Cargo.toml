@@ -12,6 +12,11 @@ imferno-core = { path = "../imferno-core", features = ["uppsala-patched"] }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+# Writes the packages of tests/built_packages.rs.
+imferno-builder = { path = "../imferno-builder" }
+sha2 = { workspace = true }
+tempfile = { workspace = true }
+uuid = { workspace = true }
 
 # Thread CPU time for the linear-time checks (imferno-core/src/test_timing.rs).
 [target.'cfg(unix)'.dev-dependencies]

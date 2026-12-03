@@ -5126,6 +5126,26 @@ impl Imferno {
                                     report.add(issue);
                                 }
                             }
+                            // ST 377-1 §11.2.3: the Index Edit Rate is the
+                            // Edit Rate of the Essence Track (IAB Track
+                            // Files: ST 2067-201 §5.7 above).
+                            if !carries_iab {
+                                let index = reader()
+                                    .ok()
+                                    .and_then(|mut r| crate::mxf::partitions::index_summary(&mut r));
+                                let edit_rate = crate::mxf::sadm_track_file::read_header(&regxml)
+                                    .and_then(|h| h.edit_rate);
+                                for issue in crate::mxf::partitions::check_index_edit_rate(
+                                    edit_rate.as_deref(),
+                                    index.as_ref(),
+                                    path,
+                                    c1.edition,
+                                ) {
+                                    let issue =
+                                        issue.with_context("asset_uuid", asset.id.to_string());
+                                    report.add(issue);
+                                }
+                            }
                             // The Essence Container UL of an ISXD Track
                             // File: its value in the descriptor (ST 2067-202
                             // §9.1), its presence (ST 377-1 Annex F.2) and

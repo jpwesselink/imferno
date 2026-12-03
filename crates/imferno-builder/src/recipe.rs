@@ -54,6 +54,10 @@ use crate::register::register;
 use crate::track_file::{ColorModel, TrackFile};
 use crate::Rate;
 
+/// Most frames a Track File of a recipe has (about 14 minutes at 24 fps):
+/// the whole package is held in memory.
+pub const MAX_FRAMES: u64 = 20_000;
+
 /// Version of the mapping from recipes to bytes. Raise it whenever the
 /// same recipe would give different bytes; recipes of another format are
 /// refused rather than silently built differently.
@@ -191,12 +195,13 @@ pub struct CplRecipe {
 
 /// A change applied after building: `target` is
 /// `trackfile/<role>/<field>`, with field `kag_size`, `index` (`missing`,
-/// `lead`, `follow`, `footer`), `random_index_pack`, `footer`
-/// (`true`/`false`), `header_status` (`open-incomplete`,
+/// `lead`, `follow`, `footer`), `index_edit_rate` (`<n>/<d>`),
+/// `random_index_pack`, `footer` (`true`/`false`), `header_status`
+/// (`open-incomplete`,
 /// `closed-incomplete`, `open-complete`, `closed-complete`), or
 /// `item/<Set>/<Element>` with value `remove`, `u32:<n>`,
 /// `rational:<n>/<d>` or `hex:<bytes>` (`<Set>` `descriptor` is the File
-/// Descriptor, whatever its class).
+/// Descriptor, whatever its class; other names are SMPTE register symbols).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MutationSpec {
@@ -311,6 +316,16 @@ fn canonical(v: &serde_json::Value, out: &mut String) {
     }
 }
 
+/// The first 8 bytes of the SHA-256 of the canonical JSON of `v`, in hex.
+fn spec_hash(v: &serde_json::Value) -> String {
+    let mut text = String::new();
+    canonical(v, &mut text);
+    Sha256::digest(text.as_bytes())[..8]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
 impl Recipe {
     /// Parse a `case.toml`.
     pub fn from_toml(text: &str) -> Result<Recipe, RecipeError> {
@@ -376,8 +391,15 @@ impl Recipe {
             let r0 = rate(t.rate.as_deref().unwrap_or("24/1"))?;
             t.rate = Some(format!("{}/{}", r0.num, r0.den));
             t.frames = Some(t.frames.unwrap_or(if r0.den == 1001 { 5 } else { 3 }));
-            if t.frames == Some(0) {
-                return Err(invalid(format!("Track File {:?}: no frames", t.role)));
+            match t.frames {
+                Some(0) => return Err(invalid(format!("Track File {:?}: no frames", t.role))),
+                Some(n) if n > MAX_FRAMES => {
+                    return Err(invalid(format!(
+                        "Track File {:?}: {n} frames; at most {MAX_FRAMES} are built",
+                        t.role
+                    )))
+                }
+                _ => {}
             }
             match t.kind.as_str() {
                 "picture" => {
@@ -389,6 +411,11 @@ impl Recipe {
                     t.app = Some(app_name(a).to_string());
                     t.width = Some(t.width.unwrap_or(1920));
                     t.height = Some(t.height.unwrap_or(1080));
+                    for (what, n) in [("width", t.width), ("height", t.height)] {
+                        if n == Some(0) {
+                            return Err(invalid(format!("Track File {:?}: {what} 0", t.role)));
+                        }
+                    }
                     let bits = t.bits.unwrap_or(10);
                     if !(8..=16).contains(&bits) {
                         return Err(invalid(format!("Track File {:?}: {bits} bits", t.role)));
@@ -472,7 +499,9 @@ impl Recipe {
     /// tokens: `uhd`, `rgb`/`ycc`, `b12`, `p25`/`p5994`, `ht`, `pcm51`,
     /// `nott` (no timed text), and one mutation: `kag512`, `idx-missing`,
     /// `idx-lead`, `idx-footer`, `rip-missing`, `header-open`,
-    /// `rate-mismatch`, `mcatitle-missing`. The name is the preset.
+    /// `rate-mismatch` (the picture's edit rate, sample rate and index edit
+    /// rate 25/1 under a 24/1 CPL), `index-rate-mismatch` (the index edit
+    /// rate alone), `mcatitle-missing`. The name is the preset.
     pub fn preset(preset: &str, seed: u64) -> Result<Recipe, RecipeError> {
         let parts: Vec<&str> = preset.split('-').collect();
         let a = app(parts[0])?;
@@ -509,10 +538,17 @@ impl Recipe {
         let mut i = 0;
         while i < tokens.len() {
             let two = tokens.get(i + 1).map(|n| format!("{}-{n}", tokens[i]));
-            let (tok, used) = match two.as_deref() {
-                Some(
-                    t @ ("idx-missing" | "idx-lead" | "idx-footer" | "rip-missing" | "header-open"
-                    | "rate-mismatch" | "mcatitle-missing"),
+            let three = tokens
+                .get(i + 2)
+                .map(|n| format!("{}-{n}", two.as_deref().unwrap()));
+            let (tok, used) = match (three.as_deref(), two.as_deref()) {
+                (Some("index-rate-mismatch"), _) => ("index-rate-mismatch".to_string(), 3),
+                (
+                    _,
+                    Some(
+                        t @ ("idx-missing" | "idx-lead" | "idx-footer" | "rip-missing"
+                        | "header-open" | "rate-mismatch" | "mcatitle-missing"),
+                    ),
                 ) => (t.to_string(), 2),
                 _ => (tokens[i].to_string(), 1),
             };
@@ -539,7 +575,9 @@ impl Recipe {
                 "rate-mismatch" => {
                     mutations.push(m("item/TimelineTrack/EditRate", "rational:25/1"));
                     mutations.push(m("item/descriptor/SampleRate", "rational:25/1"));
+                    mutations.push(m("index_edit_rate", "25/1"));
                 }
+                "index-rate-mismatch" => mutations.push(m("index_edit_rate", "25/1")),
                 "mcatitle-missing" => mutations.push(MutationSpec {
                     target: "trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCATitle"
                         .into(),
@@ -585,6 +623,7 @@ impl Recipe {
 enum Change {
     Kag(u32),
     Index(Option<IndexPlacement>),
+    IndexEditRate(Rate),
     Rip(bool),
     Footer(bool),
     Header(PartitionStatus),
@@ -620,6 +659,7 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<(String, Change), Reci
             "footer" => Some(IndexPlacement::Footer),
             _ => return Err(bad("index is missing, lead, follow or footer")),
         }),
+        "index_edit_rate" => Change::IndexEditRate(rate(v).map_err(|_| bad("not <n>/<d>"))?),
         "random_index_pack" => Change::Rip(boolean(v)?),
         "footer" => Change::Footer(boolean(v)?),
         "header_status" => Change::Header(match v {
@@ -633,6 +673,17 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<(String, Change), Reci
             let (set, element) = f["item/".len()..]
                 .split_once('/')
                 .ok_or_else(|| bad("item/<Set>/<Element>"))?;
+            let reg = register();
+            if set != "descriptor" && !reg.has_group(set) {
+                return Err(bad(&format!(
+                    "{set} is not a set of the SMPTE Groups register"
+                )));
+            }
+            if !reg.has_element(element) {
+                return Err(bad(&format!(
+                    "{element} is not an element of the SMPTE Elements register"
+                )));
+            }
             let value = if v == "remove" {
                 None
             } else if let Some(n) = v.strip_prefix("u32:") {
@@ -653,6 +704,12 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<(String, Change), Reci
             } else {
                 return Err(bad("value is remove, u32:, rational: or hex:"));
             };
+            if value
+                .as_ref()
+                .is_some_and(|v| v.len() > usize::from(u16::MAX))
+            {
+                return Err(bad("a local set item holds at most 65535 bytes"));
+            }
             Change::Item {
                 set: set.to_string(),
                 element: element.to_string(),
@@ -682,6 +739,7 @@ fn apply(model: &mut TrackFileModel, change: Change) -> Result<(), RecipeError> 
         Change::Kag(k) => model.kag_size = k,
         Change::Index(None) => model.index = None,
         Change::Index(Some(p)) => model.index_placement = p,
+        Change::IndexEditRate(q) => model.index_edit_rate = (q.num, q.den),
         Change::Rip(b) => model.random_index_pack = b,
         Change::Footer(b) => model.footer = b,
         Change::Header(s) => model.header_status = s,
@@ -718,8 +776,17 @@ fn apply(model: &mut TrackFileModel, change: Change) -> Result<(), RecipeError> 
 
 impl Imp {
     /// The package of `recipe`: every identifier, date and payload byte
-    /// derived from its seed under the role paths `trackfile/<role>` and
-    /// `imp/…`, then its mutations applied. Named by the recipe's case ID.
+    /// derived from its seed under the role paths `trackfile/<role>/<hash>`
+    /// and `imp/…`, then its mutations applied. Named by the recipe's case
+    /// ID.
+    ///
+    /// The hash in a label is that of the spec of the object the
+    /// identifier names: a Track File's normalized `[[track_file]]`, the
+    /// Application it is written for and its mutations; a CPL's `[[cpl]]`,
+    /// the hashes of its Track Files and the case ID its Annotation
+    /// carries; the case ID for the Packing List and Asset Map. Two recipes
+    /// of one seed thus give different Ids to different bytes, and adding a
+    /// Track File leaves the Ids of the others as they were.
     pub fn from_recipe(recipe: &Recipe) -> Result<Imp, RecipeError> {
         let r = recipe.normalized()?;
         let id = recipe.id()?;
@@ -727,10 +794,10 @@ impl Imp {
         let package_core = core(r.core.as_deref().expect("normalized"))?;
         let mut imp = Imp::new(app(&r.cpls[0].app)?).seed(seed);
         imp.core = Some(package_core);
+        let mut track_hashes = std::collections::BTreeMap::new();
         for t in &r.track_files {
             let q = rate(t.rate.as_deref().expect("normalized"))?;
             let frames = t.frames.expect("normalized");
-            let role = format!("trackfile/{}", t.role);
             let player = r
                 .cpls
                 .iter()
@@ -738,6 +805,18 @@ impl Imp {
                 .map(|c| app(&c.app))
                 .transpose()?
                 .unwrap_or(imp.app);
+            let prefix = format!("trackfile/{}/", t.role);
+            let hash = spec_hash(&serde_json::json!({
+                "track_file": t,
+                "player": app_name(player),
+                "mutations": r
+                    .mutations
+                    .iter()
+                    .filter(|m| m.target.starts_with(&prefix))
+                    .collect::<Vec<_>>(),
+            }));
+            let role = format!("trackfile/{}/{hash}", t.role);
+            track_hashes.insert(t.role.clone(), hash);
             let mut tf = match t.kind.as_str() {
                 "picture" => {
                     let a = app(t.app.as_deref().expect("normalized"))?;
@@ -760,7 +839,6 @@ impl Imp {
                 "audio" => TrackFile::audio_pcm(48_000, t.channels.expect("normalized"))
                     .seed(seed)
                     .role(role)
-                    .for_app(player)
                     .frames_at(frames, q)
                     .build(),
                 _ => TrackFile::timed_text()
@@ -779,7 +857,17 @@ impl Imp {
                 app: app(&c.app)?,
                 track_files: c.track_files.clone(),
             });
+            imp.cpl_salts.push(spec_hash(&serde_json::json!({
+                "cpl": c,
+                "track_files": c
+                    .track_files
+                    .iter()
+                    .map(|role| &track_hashes[role])
+                    .collect::<Vec<_>>(),
+                "case": id,
+            })));
         }
+        imp.package_salt = Some(id.clone());
         for m in &r.mutations {
             let (role, change) = parse_mutation(m, &r)?;
             let tf = imp
@@ -925,6 +1013,72 @@ track_files = ["picture", "audio"]
             .unwrap_err()
             .to_string()
             .contains("app9"));
+    }
+
+    #[test]
+    fn recipes_that_would_not_build_are_refused() {
+        let err = |t: &str| Recipe::from_toml(t).unwrap_err().to_string();
+        let mutation = |target: &str, value: &str| {
+            err(&format!(
+                "{TWO}\n[[mutation]]\ntarget = \"trackfile/picture/{target}\"\nvalue = \"{value}\"\n"
+            ))
+        };
+        assert!(mutation("item/NoSuchSet/EditRate", "u32:1").contains("NoSuchSet"));
+        assert!(mutation("item/TimelineTrack/NoSuchElement", "u32:1").contains("NoSuchElement"));
+        let big = format!("hex:{}", "00".repeat(65536));
+        assert!(mutation("item/descriptor/StoredWidth", &big).contains("65535"));
+        assert!(mutation("index_edit_rate", "25").contains("not <n>/<d>"));
+        let picture = "kind = \"picture\"\napp = \"app2e2023\"";
+        assert!(err(&TWO.replace(picture, &format!("{picture}\nwidth = 0"))).contains("width 0"));
+        assert!(err(&TWO.replace(picture, &format!("{picture}\nheight = 0"))).contains("height 0"));
+        let many = MAX_FRAMES + 1;
+        assert!(
+            err(&TWO.replace(picture, &format!("{picture}\nframes = {many}")))
+                .contains(&format!("{many} frames"))
+        );
+    }
+
+    /// The identifiers of one seed depend on what they name: different
+    /// recipes give different Ids, and a Track File added to a recipe
+    /// leaves the Ids of the others alone.
+    #[test]
+    fn ids_follow_the_spec_of_what_they_name() {
+        let build = |r: &Recipe| Imp::from_recipe(r).unwrap();
+        let a = build(&Recipe::preset("app2e2020-base", 3).unwrap());
+        let b = build(&Recipe::preset("app2e2020-uhd", 3).unwrap());
+        assert_ne!(a.cpl_id(), b.cpl_id());
+        assert_ne!(a.track_files[0].id, b.track_files[0].id, "picture");
+        // The audio and timed text of both recipes are the same.
+        assert_eq!(a.track_files[1].id, b.track_files[1].id, "audio");
+        assert_eq!(a.track_files[1].bytes(), b.track_files[1].bytes());
+        // A mutation is part of the Track File it changes.
+        let c = build(&Recipe::preset("app2e2020-kag512", 3).unwrap());
+        assert_ne!(a.track_files[0].id, c.track_files[0].id);
+        assert_eq!(a.track_files[1].id, c.track_files[1].id);
+
+        let one = Recipe::from_toml(TWO).unwrap();
+        let mut more = one.clone();
+        more.track_files.push(TrackSpec {
+            role: "audio-2".into(),
+            kind: "audio".into(),
+            ..one.track_files[1].clone()
+        });
+        more.cpls[0].track_files.push("audio-2".into());
+        let (x, y) = (build(&one), build(&more));
+        for (p, q) in x.track_files.iter().zip(&y.track_files) {
+            assert_eq!(p.id, q.id, "{}", p.role);
+        }
+        assert_ne!(y.track_files[2].id, y.track_files[1].id);
+        assert_ne!(x.cpl_id(), y.cpl_id());
+        // Different Ids for the Packing Lists too.
+        let (dx, dy) = (
+            std::env::temp_dir().join(format!("imferno-builder-ids-x-{}", std::process::id())),
+            std::env::temp_dir().join(format!("imferno-builder-ids-y-{}", std::process::id())),
+        );
+        let (wx, wy) = (x.write_to_dir(&dx).unwrap(), y.write_to_dir(&dy).unwrap());
+        assert_ne!(wx.pkl_id, wy.pkl_id);
+        std::fs::remove_dir_all(&dx).unwrap();
+        std::fs::remove_dir_all(&dy).unwrap();
     }
 
     #[test]

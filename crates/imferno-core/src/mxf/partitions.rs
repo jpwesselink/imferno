@@ -18,6 +18,7 @@ use std::path::Path;
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
 use crate::catalogue::st2067_5::{self, St2067_5Edition};
 use crate::catalogue::st377_1::{self, St377_1Edition};
+use crate::diagnostics::rule::Edition as _;
 use crate::diagnostics::{Location, ValidationIssue};
 
 /// Most partitions read; a 60 s spacing gives a few hundred for a
@@ -1817,6 +1818,55 @@ pub fn check_partition_packs<R: Read + Seek>(
     issues
 }
 
+/// ST 377-1 §11.2.3 Table 26: the Index Edit Rate of every index table
+/// segment is the Edit Rate copied from the Essence Track. `edit_rate` is
+/// the EditRate of the Essence Track of the top-level File Package (RegXML
+/// `n/d`). Not checked when either is unknown.
+pub fn check_index_edit_rate(
+    edit_rate: Option<&str>,
+    index: Option<&IndexSummary>,
+    path: &Path,
+    ed: St377_1Edition,
+) -> Vec<ValidationIssue> {
+    use crate::mxf::sadm_track_file::{rational, same_rate};
+    let (Some(t), Some(index)) = (edit_rate, index) else {
+        return Vec::new();
+    };
+    let Some(track) = rational(t) else {
+        return Vec::new();
+    };
+    let off: Vec<String> = index
+        .rates
+        .iter()
+        .filter(|(n, d)| {
+            !u64::try_from(*n)
+                .ok()
+                .zip(u64::try_from(*d).ok())
+                .is_some_and(|r| r.1 > 0 && same_rate(r, track))
+        })
+        .map(|(n, d)| format!("{n}/{d}"))
+        .collect();
+    if off.is_empty() {
+        return Vec::new();
+    }
+    vec![ValidationIssue::from_rule(
+        &st377_1::IndexEditRateNotTrackEditRate,
+        ed,
+        format!(
+            "The index of this MXF file runs at {}, not at the essence track's {t}.",
+            off.join(", ")
+        ),
+    )
+    .with_detail(format!(
+        "MXF {}: Index Edit Rate {}, Essence Track Edit Rate {t}; ST 377-1:{} §11.2.3 Table 26: \
+         the Index Edit Rate is the Edit Rate copied from the Essence Tracks of the Essence Container",
+        path.display(),
+        off.join(", "),
+        ed.label()
+    ))
+    .with_location(Location::new().with_file(path.to_path_buf()))]
+}
+
 /// Apply §5.1.3 and §5.1.4 to the Track File `r` reads.
 pub fn check_partitions<R: Read + Seek>(
     r: &mut R,
@@ -3422,5 +3472,50 @@ mod tests {
             );
             assert_eq!(ec_codes(bytes), Vec::<String>::new(), "{name}");
         }
+    }
+
+    /// ST 377-1 §11.2.3: an Index Edit Rate other than the Essence Track's
+    /// is reported, as a Warning, in both editions; equal rates (also
+    /// unreduced) and unknown rates are not.
+    #[test]
+    fn st377_1_index_edit_rate_follows_the_essence_track() {
+        let index = |rates: Vec<(i64, i64)>| IndexSummary {
+            segments: rates.len(),
+            rates,
+            ..IndexSummary::default()
+        };
+        let run = |t: Option<&str>, i: Option<&IndexSummary>, ed| {
+            check_index_edit_rate(t, i, Path::new("/v.mxf"), ed)
+        };
+        let off = index(vec![(24, 1)]);
+        for (ed, code) in [
+            (
+                St377_1Edition::V2011,
+                "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
+            ),
+            (
+                St377_1Edition::V2019,
+                "ST377-1:2019:11.2.3/IndexEditRateNotTrackEditRate",
+            ),
+        ] {
+            let found = run(Some("25/1"), Some(&off), ed);
+            assert_eq!(
+                found.iter().map(|i| i.code.as_str()).collect::<Vec<_>>(),
+                [code]
+            );
+            assert_eq!(found[0].severity, crate::Severity::Warning);
+            assert!(found[0].message.contains("24/1"), "{}", found[0].message);
+        }
+        let ed = St377_1Edition::V2019;
+        assert!(run(Some("24/1"), Some(&off), ed).is_empty());
+        assert!(run(Some("48/2"), Some(&off), ed).is_empty());
+        assert!(run(Some("48000/1"), Some(&index(vec![(48000, 1)])), ed).is_empty());
+        assert!(run(None, Some(&off), ed).is_empty());
+        assert!(run(Some("25/1"), None, ed).is_empty());
+        assert!(run(Some("25/1"), Some(&index(Vec::new())), ed).is_empty());
+        // Two segments, one of them off: reported once, naming that rate.
+        let found = run(Some("24/1"), Some(&index(vec![(24, 1), (25, 1)])), ed);
+        assert_eq!(found.len(), 1);
+        assert!(found[0].message.contains("25/1"));
     }
 }

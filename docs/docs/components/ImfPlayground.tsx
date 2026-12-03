@@ -17,6 +17,7 @@ const QUICK_RULES: Array<{ name: string; hint: string }> = [
     { name: 'SegmentDuration', hint: 'Unequal segment durations across tracks' },
 ];
 import IMFPackageViewer from './IMFPackageViewer';
+import RuleProfiles from './RuleProfiles';
 import PackageFileBrowser, { type BrowserFile } from './PackageFileBrowser';
 import { base } from './base';
 import { filesFromDataTransfer, filesFromList, selectPackageFiles, type PickedFile, type Selection } from './collectFiles';
@@ -726,6 +727,8 @@ export default function ImfPlayground() {
                             <path d="m6 9 6 6 6-6"/>
                         </svg>
                     </button>
+
+                    <RuleProfiles rules={rulesConfig} setRules={setRulesConfig} defaults={DEFAULT_RULES} visible={showRules} />
 
                     {showRules && (
                         <div className="mt-2 border border-zinc-200 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-900 divide-y divide-zinc-100 dark:divide-zinc-800">

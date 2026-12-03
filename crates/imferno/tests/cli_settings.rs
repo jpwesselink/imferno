@@ -153,6 +153,71 @@ fn rules_config_file_applies_to_hash_pass() {
     assert_eq!(code, 0, "{v:#}");
 }
 
+/// A profile the docs playground downloads, as its serializer (the WASM
+/// `formatRulesConfig`, which is `RulesConfig::to_json`) writes it. The WASM
+/// tests check that `formatRulesConfig` gives this file byte for byte.
+const PLAYGROUND_PROFILE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../test-data/RulesConfig/playground-profile.imferno.json"
+);
+
+/// The CLI takes a playground profile unchanged with `--rules-config` and
+/// applies exactly what the same overrides given inline apply.
+#[test]
+fn playground_profile_is_a_rules_config_file() {
+    use imferno_core::diagnostics::rules::{RuleSeverity, RulesConfig};
+    let mut rules = RulesConfig::default();
+    rules.set_raw("ChecksumMismatch".into(), RuleSeverity::Warn);
+    rules.set_raw("ST2067-2:2020/FileNotFound".into(), RuleSeverity::Info);
+    let text = std::fs::read_to_string(PLAYGROUND_PROFILE).unwrap();
+    assert_eq!(rules.to_json(), text);
+    assert_eq!(RulesConfig::from_json_checked(&text).unwrap(), rules);
+
+    let pkg = hash_mismatch();
+    let (code, mut from_file) = json(pkg.path(), &["--rules-config", PLAYGROUND_PROFILE]);
+    let (inline_code, mut inline) = json(
+        pkg.path(),
+        &[
+            "--rule",
+            "ChecksumMismatch=warn",
+            "--rule",
+            "ST2067-2:2020/FileNotFound=info",
+        ],
+    );
+    assert_eq!(
+        count(&from_file, "warnings", "ChecksumMismatch"),
+        1,
+        "{from_file:#}"
+    );
+    assert_eq!(code, 0, "{from_file:#}");
+    assert_eq!(code, inline_code);
+    // The same report, apart from when it was made.
+    from_file["timestamp"].take();
+    inline["timestamp"].take();
+    assert_eq!(from_file, inline);
+}
+
+/// A rules config file with a bad severity is an invocation error naming
+/// the key.
+#[test]
+fn bad_rules_config_file_names_the_key() {
+    let pkg = clean();
+    let cfg = pkg.path().join("bad.imferno.json");
+    std::fs::write(&cfg, r#"{"FileNotFound": "fatal"}"#).unwrap();
+    let out = run(&[
+        "validate",
+        pkg.path().to_str().unwrap(),
+        "--rules-config",
+        cfg.to_str().unwrap(),
+    ]);
+    assert_eq!(out.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("`FileNotFound`: unknown severity `fatal`"),
+        "{stderr}"
+    );
+}
+
 #[test]
 fn rule_off_suppresses_size_mismatch_with_hashing_on() {
     let pkg = size_mismatch();

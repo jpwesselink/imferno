@@ -70,10 +70,26 @@ pub enum RuleValidationReason {
     UnsupportedPattern { hint: String },
 }
 
+impl std::fmt::Display for RuleValidationReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnknownSource { variant } => write!(
+                f,
+                "names unknown source `{variant}` (use XsdLayer, ProseRule or EngineInternal)"
+            ),
+            Self::MatchesNothing => f.write_str("matches no rule, edition or spec"),
+            Self::UnsupportedPattern { hint } => write!(f, "is not supported ({hint})"),
+        }
+    }
+}
+
+/// The severities a rules config file accepts, as written there.
+const SEVERITY_NAMES: &str = "off, info, warn, error, critical";
+
 /// ESLint-style per-rule severity overrides (see the module docs for the
 /// key forms and their precedence). An empty map (the default) is a no-op.
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RulesConfig(HashMap<String, RuleSeverity>);
 
 /// Edition labels that were renamed: `(spec:old, spec:new)`. A key using
@@ -168,6 +184,69 @@ impl RulesConfig {
         self.0.iter()
     }
 
+    /// Read a rules config file: a JSON object of key to severity
+    /// (`{"ST2067-2/FileNotFound": "critical"}`). This is the file
+    /// `imferno validate --rules-config` takes, and the profile the docs
+    /// playground downloads and imports. Errors name the offending key.
+    /// Keys are not checked against the catalogue here: see
+    /// [`RulesConfig::validate`] and [`RulesConfig::from_json_checked`].
+    pub fn from_json(text: &str) -> Result<Self, String> {
+        let value: serde_json::Value =
+            serde_json::from_str(text).map_err(|e| format!("not valid JSON: {e}"))?;
+        let serde_json::Value::Object(map) = value else {
+            return Err(format!(
+                "a rules config is a JSON object of rule key to severity, got {}",
+                json_kind(&value)
+            ));
+        };
+        let mut rules = HashMap::with_capacity(map.len());
+        for (key, severity) in map {
+            let parsed = match &severity {
+                serde_json::Value::String(s) => {
+                    serde_json::from_value::<RuleSeverity>(severity.clone()).map_err(|_| {
+                        format!(
+                            "`{key}`: unknown severity `{s}` (expected one of {SEVERITY_NAMES})"
+                        )
+                    })?
+                }
+                other => {
+                    return Err(format!(
+                        "`{key}`: severity must be a string (one of {SEVERITY_NAMES}), got {}",
+                        json_kind(other)
+                    ))
+                }
+            };
+            rules.insert(key, parsed);
+        }
+        Ok(Self(rules))
+    }
+
+    /// [`RulesConfig::from_json`], and every key must select something of
+    /// the catalogue: a key that does not (a typo, an edition the rule does
+    /// not have) is an error naming every such key, one per line.
+    pub fn from_json_checked(text: &str) -> Result<Self, String> {
+        let rules = Self::from_json(text)?;
+        let warnings = rules.validate();
+        if warnings.is_empty() {
+            return Ok(rules);
+        }
+        Err(warnings
+            .iter()
+            .map(|w| format!("`{}` {}", w.key, w.reason))
+            .collect::<Vec<_>>()
+            .join("\n"))
+    }
+
+    /// This config as a rules config file: pretty-printed JSON, keys in
+    /// sorted order, ending in a newline. [`RulesConfig::from_json`] reads
+    /// it back to an equal config.
+    pub fn to_json(&self) -> String {
+        let sorted: std::collections::BTreeMap<&String, &RuleSeverity> = self.0.iter().collect();
+        let mut text = serde_json::to_string_pretty(&sorted).expect("a map of strings serializes");
+        text.push('\n');
+        text
+    }
+
     /// The override that applies to `issue` and the key it came from.
     fn lookup(&self, issue: &ValidationIssue) -> Option<(&str, &RuleSeverity)> {
         // Ranked by specificity, then a key with the current edition label
@@ -257,6 +336,17 @@ fn known_keys() -> HashSet<String> {
         }
     }
     keys
+}
+
+fn json_kind(v: &serde_json::Value) -> &'static str {
+    match v {
+        serde_json::Value::Null => "null",
+        serde_json::Value::Bool(_) => "a boolean",
+        serde_json::Value::Number(_) => "a number",
+        serde_json::Value::String(_) => "a string",
+        serde_json::Value::Array(_) => "an array",
+        serde_json::Value::Object(_) => "an object",
+    }
 }
 
 /// Parse a source-prefix variant name (e.g. `XsdLayer`), case-insensitively.
@@ -652,6 +742,70 @@ mod tests {
             RuleValidationReason::UnknownSource {
                 variant: "NotAVariant".to_string()
             }
+        );
+    }
+
+    /// config → file → config gives the same config; the file is stable
+    /// (sorted keys), so a download of the same profile is byte-identical.
+    #[test]
+    fn rules_config_file_round_trips() {
+        let r = rules(&[
+            ("ST2067-2:2020/FileNotFound", RuleSeverity::Critical),
+            ("ST2067-3/SegmentDuration", RuleSeverity::Off),
+            ("FileNotFound", RuleSeverity::Info),
+            ("ST2067-3:2016:*", RuleSeverity::Warn),
+            ("source:XsdLayer", RuleSeverity::Error),
+        ]);
+        let text = r.to_json();
+        assert_eq!(RulesConfig::from_json(&text).unwrap(), r);
+        assert_eq!(RulesConfig::from_json_checked(&text).unwrap(), r);
+        assert_eq!(RulesConfig::from_json(&text).unwrap().to_json(), text);
+        assert!(
+            text.starts_with("{\n  \"FileNotFound\": \"info\",\n"),
+            "{text}"
+        );
+        assert!(text.ends_with("}\n"));
+        // The serde form reads the same file the same way.
+        assert_eq!(serde_json::from_str::<RulesConfig>(&text).unwrap(), r);
+        assert_eq!(
+            RulesConfig::from_json(&RulesConfig::default().to_json()).unwrap(),
+            RulesConfig::default()
+        );
+    }
+
+    /// The errors the playground shows on import: each names the key and
+    /// what is wrong with it.
+    #[test]
+    fn rules_config_file_errors_are_readable() {
+        let err = |text: &str| RulesConfig::from_json_checked(text).unwrap_err();
+        assert!(err("{").starts_with("not valid JSON: "), "{}", err("{"));
+        assert_eq!(
+            err("[]"),
+            "a rules config is a JSON object of rule key to severity, got an array"
+        );
+        assert_eq!(
+            err(r#"{"FileNotFound": "fatal"}"#),
+            "`FileNotFound`: unknown severity `fatal` (expected one of off, info, warn, error, critical)"
+        );
+        assert_eq!(
+            err(r#"{"FileNotFound": 2}"#),
+            "`FileNotFound`: severity must be a string (one of off, info, warn, error, critical), got a number"
+        );
+        assert_eq!(
+            err(r#"{"Doesnotexist": "off", "ST2067-3:2026/SegmentDuration": "warn"}"#),
+            "`Doesnotexist` matches no rule, edition or spec\n\
+             `ST2067-3:2026/SegmentDuration` matches no rule, edition or spec"
+        );
+        assert_eq!(
+            err(r#"{"source:Nope": "off"}"#),
+            "`source:Nope` names unknown source `Nope` (use XsdLayer, ProseRule or EngineInternal)"
+        );
+        // Unchecked reading keeps unknown keys (the CLI warns and goes on).
+        assert_eq!(
+            RulesConfig::from_json(r#"{"Doesnotexist": "off"}"#)
+                .unwrap()
+                .len(),
+            1
         );
     }
 }

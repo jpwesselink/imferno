@@ -7,6 +7,7 @@
 //! - [`build_report`] — parse and validate an IMF package from in-memory files.
 //! - [`format_report_js`] — render a `ValidationResult` (or legacy `ImfReport`) as text.
 
+use imferno_core::diagnostics::rules::RulesConfig;
 #[allow(deprecated)]
 use imferno_core::package::{
     build_report, format_json_report, parse_binding_options, validate as validate_package, Imferno,
@@ -113,6 +114,31 @@ pub fn to_sarif_js(
 #[wasm_bindgen(js_name = "listRules")]
 pub fn list_rules_js() -> Result<JsValue, JsValue> {
     to_js_value(&imferno_core::catalogue::rule_infos())
+}
+
+// =============================================================================
+// RULES CONFIG FILE — the file `imferno validate --rules-config` takes
+// =============================================================================
+
+/// Read a rules config file (JSON text) with the CLI's parser. Every key
+/// must select a rule, edition or spec of the catalogue. Returns the rules
+/// object (key to severity); throws a readable message naming each bad key.
+#[wasm_bindgen(js_name = "parseRulesConfig")]
+pub fn parse_rules_config_js(text: &str) -> Result<JsValue, JsValue> {
+    let rules = RulesConfig::from_json_checked(text).map_err(|e| JsValue::from_str(&e))?;
+    to_js_value(&rules)
+}
+
+/// Write a rules object (key to severity) as a rules config file: the text
+/// `imferno validate --rules-config <file>` reads back unchanged.
+#[wasm_bindgen(js_name = "formatRulesConfig")]
+pub fn format_rules_config_js(
+    #[wasm_bindgen(js_name = "rules")] rules_js: JsValue,
+) -> Result<String, JsValue> {
+    let value: serde_json::Value = serde_wasm_bindgen::from_value(rules_js)
+        .map_err(|e| JsValue::from_str(&format!("Invalid rules argument: {e}")))?;
+    let rules = RulesConfig::from_json(&value.to_string()).map_err(|e| JsValue::from_str(&e))?;
+    Ok(rules.to_json())
 }
 
 // =============================================================================

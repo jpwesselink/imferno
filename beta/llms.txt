@@ -14,8 +14,9 @@
 - [IMF Packages](/imferno/beta/guide/packages.md): Understanding the structure of an IMP directory.
 - [Privacy](/imferno/beta/guide/privacy.md): What this site and the playground do and don't collect.
 - [Getting Started](/imferno/beta/guide/quick-start.md): Parse and validate your first IMF package.
+- [Security](/imferno/beta/guide/security.md): How imferno contains an untrusted package, and the risk that remains.
 - [How imferno is tested](/imferno/beta/guide/testing.md): The layers of tests behind imferno, from the requirements of each standard to packages built to break it.
-- [Validation](/imferno/beta/guide/validation.md): How imferno validates IMF packages and what the results mean.
+- [Validation](/imferno/beta/guide/validation.md): What a validation result tells you, what imferno checks and what it does not.
 - [CLI Reference](/imferno/beta/reference/cli.md): imferno CLI — validate IMF packages against SMPTE ST 2067.
 - [codes](/imferno/beta/reference/codes.md)
 - [Node.js API](/imferno/beta/reference/node.md): @imferno/node — native Node.js bindings with filesystem access.

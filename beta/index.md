@@ -2,60 +2,60 @@
 
 # imferno
 
-[SMPTE ST 2067](https://www.smpte.org/standards/st2067)
-for Rust and JavaScript.
+**IMF package validation against [SMPTE ST 2067](https://www.smpte.org/standards/st2067) — edition by edition.**
 
-Parse and validate IMF packages. CLI, Rust, Node.js, and WebAssembly for the browser.
+[Explore the standards →](/imferno/beta/reference/standards) · [Configure validation →](/imferno/beta/guide/config#profiles-in-the-playground)
 
-[### Validates locally
+Runs locally in your browser. **Your files never leave your device.**
 
-The playground validates entirely in your browser. Nothing is uploaded, and the site has no analytics, cookies or trackers.
+Try it instantly: `npx imferno`
 
-](/imferno/beta/guide/privacy)[### Strict, and yours to tune
+Also available as a [CLI](/imferno/beta/reference/cli), [Rust crate](/imferno/beta/reference/rust), and [Node.js](/imferno/beta/reference/node)/[WASM package](/imferno/beta/reference/wasm).
 
-Strict to the SMPTE text by default. Requirements differ per company, so every rule can be set per spec edition to `off`, `info`, `warn`, `error` or `critical`.
+Loading the checker…
 
-](/imferno/beta/guide/config)[### Typed output
+## Try a sample package
 
-Every result is typed — Rust, TypeScript, JSON Schema and SARIF. Build your own checks on top of the output without depending on imferno.
+See what a check looks like, with nothing to upload.
 
-](/imferno/beta/reference/node)[### Findings you can act on
-
-Each finding names the rule, the spec edition and the clause it was checked against — `ST2067-3:2016:7.2/SegmentDuration` — so you know exactly what to fix.
-
-](/imferno/beta/guide/validation)
-
-[$npxNo global install needed. Run the latest version directly.
-
-`npx imferno@latest validate ./my-package`](/imferno/beta/reference/cli)[🦀RustInstall the native Rust binary. Offline, no runtime.
-
-`cargo install imferno``imferno validate ./my-package`](/imferno/beta/reference/rust)[📦Node.jsNative bindings for server-side pipelines and automation.
-
-`npm install @imferno/node`](/imferno/beta/reference/node)[🌐WASMESM module powered by WebAssembly. Use it in any browser or bundler.
-
-`npm install @imferno/wasm`](/imferno/beta/reference/wasm)
-
-## Try it in your browser
-
-Validate an IMF package's XML right here — the validator runs entirely in WebAssembly. Nothing leaves your browser.
-
-Loading WebAssembly module…
-
-Or try an example, built in your browser
-
-Choose one of 97 examples…App #2 2013: HD picture, stereo PCM, timed textApp #2 2016: HD picture, stereo PCM, timed textApp #2E 2014: HD picture, stereo PCM, timed textApp #2E 2016: RGB picture at 25 fpsApp #2E 2020: HD picture, stereo PCM, timed textApp #2E 2020: UHD 12-bit picture, 5.1 PCMApp #2E 2020: YCbCr picture at 59.94 fpsApp #2E 2023: HD picture, stereo PCM, timed textApp #2E 2023: UHD HTJ2K pictureApp #2E 2026: HD picture, stereo PCM, timed textApp #2E 2026: 12-bit HTJ2K picture, no timed textMain image edit rate mismatchReference audio alignment level missingReference image edit rate missingTimed text empty language tagApplication identification duplicateUUID not RFC4122Track file media typeDuplicate UUIDPacking list group id presentAudio edit rate mismatchComposition edit rate mismatchSample rate not audio sample rateXml document not utf8Main image virtual track countSegment shorter than one frameChannel countContent kind unknownContent title emptyContent version id duplicateUnique segment idUnique essence descriptor idTrack id not uniqueSegment durationResource durationLocale language tag invalidLocale region invalidContent maturity rating agency duplicateTimecode rate mismatchTimecode start address out of rangeHash algorithm missingSigner without signatureCPL media typeUnique resource idUnique sequence idContent version id invalidSegment duration integer edit unitsHash algorithm without hashMarker offset out of rangeMarker label unknownDangling essence descriptorVirtual track continuityVirtual track sequence kindMarker sequence resource typeVolume count not oneChunk offset not zeroChunk volume index not oneChunk length mismatchPKL id not in asset mapChunk count not onePacking list flag not PKLPath charactersPath too longPath too many segmentsAsset map not utf8Alpha transparencyTransfer characteristic unknownJ2C layout valueStored f2 offsetSampled widthSampled heightSampled x offsetSampled y offsetImage start offsetImage end offsetDisplay f2 offsetField dominanceFrame layoutFrame layout interlacedStored sizeComponent max refComponent min refComponent ref valuesAlpha max refAlpha min refScanning directionPalettePalette layoutColor systemColor primaries unknownMax CLL max FALLMastering display not allowedMastering display all or noneMastering display primaries orderColor primary valueSigner without signatureType not mime
-
-Small test packages (MXF included), written in WebAssembly from a recipe; nothing is downloaded. One fault per rule: a valid package with one change that breaks one rule. Only faults the XML shows are listed, since the playground does not read MXF.
-
-Or try a public package
-
-Sol Levante2020UHD24 fpsDolby Vision2× JA audioApp #2E ST 2067-21:2016CPL ST 2067-3:2013PKL ST 2067-2:2016Asset Map ST 429-9OPL ST 2067-100:2014Load →Meridian2016UHD59.94 fps5.1 audioTimed textApp #2E ST 2067-21:2016CPL ST 2067-3:2013PKL ST 429-8:2007Asset Map ST 429-9OPL ST 2067-100:2014Macros ST 2067-101/-102/-103:2014Load →
+Sol Levante2020UHD · 24 fps · Dolby Vision · 2× JA audioCheck →Meridian2016UHD · 59.94 fps · 5.1 audio · Timed textCheck →
 
 XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via [Netflix Open Content](https://opencontent.netflix.com/).
 
-## Standards coverage
+Or build a small test package
 
-What imferno checks, per standard. The [Standards](/imferno/beta/reference/standards) pages say what is and is not checked.
+Choose one of 97 examples…App #2 2013: HD picture, stereo PCM, timed textApp #2 2016: HD picture, stereo PCM, timed textApp #2E 2014: HD picture, stereo PCM, timed textApp #2E 2016: RGB picture at 25 fpsApp #2E 2020: HD picture, stereo PCM, timed textApp #2E 2020: UHD 12-bit picture, 5.1 PCMApp #2E 2020: YCbCr picture at 59.94 fpsApp #2E 2023: HD picture, stereo PCM, timed textApp #2E 2023: UHD HTJ2K pictureApp #2E 2026: HD picture, stereo PCM, timed textApp #2E 2026: 12-bit HTJ2K picture, no timed textMain image edit rate mismatchReference audio alignment level missingReference image edit rate missingTimed text empty language tagApplication identification duplicateUUID not RFC4122Track file media typeDuplicate UUIDPacking list group id presentAudio edit rate mismatchComposition edit rate mismatchSample rate not audio sample rateXml document not utf8Main image virtual track countSegment shorter than one frameChannel countContent kind unknownContent title emptyContent version id duplicateUnique segment idUnique essence descriptor idTrack id not uniqueSegment durationResource durationLocale language tag invalidLocale region invalidContent maturity rating agency duplicateTimecode rate mismatchTimecode start address out of rangeHash algorithm missingSigner without signatureCPL media typeUnique resource idUnique sequence idContent version id invalidSegment duration integer edit unitsHash algorithm without hashMarker offset out of rangeMarker label unknownDangling essence descriptorVirtual track continuityVirtual track sequence kindMarker sequence resource typeVolume count not oneChunk offset not zeroChunk volume index not oneChunk length mismatchPKL id not in asset mapChunk count not onePacking list flag not PKLPath charactersPath too longPath too many segmentsAsset map not utf8Alpha transparencyTransfer characteristic unknownJ2C layout valueStored f2 offsetSampled widthSampled heightSampled x offsetSampled y offsetImage start offsetImage end offsetDisplay f2 offsetField dominanceFrame layoutFrame layout interlacedStored sizeComponent max refComponent min refComponent ref valuesAlpha max refAlpha min refScanning directionPalettePalette layoutColor systemColor primaries unknownMax CLL max FALLMastering display not allowedMastering display all or noneMastering display primaries orderColor primary valueSigner without signatureType not mime
+
+Built in your browser from a recipe: valid packages, and packages with one fault each. The download includes MXF files; here only the XML is checked.
+
+## Check your own package
+
+Checks the package's XML files in your browser. MXF files and hashes are not checked here; use the [command line tool](/imferno/beta/reference/cli) for a full check.
+
+Choose package folderor drop the folder here
+
+Choose XML filesif your device cannot pick a folder
+
+Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. Max 2 MB per file.
+
+`npx imferno@latest validate ./my-package`[Rust](/imferno/beta/reference/rust) · [Node](/imferno/beta/reference/node) · [WASM](/imferno/beta/reference/wasm) · [CLI](/imferno/beta/reference/cli)
+
+## Use it in your pipeline
+
+CLINode.jsWASMRust
+
+````
+npx imferno@latest validate ./my-package
+````
+
+- Each finding names the rule, the spec edition and the clause, for example `ST2067-3:2016:7.2/SegmentDuration`. See [validation](/imferno/beta/guide/validation).
+- Strict by default. Every rule can be set per edition to off, info, warn, error or critical. See [rule settings](/imferno/beta/guide/config).
+- Typed output for Rust and TypeScript, plus JSON Schema and SARIF.
+- The site has no analytics, cookies or trackers. See [privacy](/imferno/beta/guide/privacy).
+
+## What it checks
+
+Requirements covered per standard and edition. The [standards pages](/imferno/beta/reference/standards) list what is and is not checked.
 
 Per edition: requirements covered of those that can be checked from the files. A line starting with + is a standard that edition makes apply, with its own score; the edition counts it as one requirement.
 

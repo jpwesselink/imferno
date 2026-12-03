@@ -93,6 +93,10 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
+    },
+    {
+      "label": "#163 feat/core-cpl-packaging",
+      "path": "/pr-163/"
     }
   ],
   "latest": "/v3.0.1/"

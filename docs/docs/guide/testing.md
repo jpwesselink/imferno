@@ -50,7 +50,7 @@ The builder (`crates/imferno-builder`) writes small, complete IMF packages:
 Asset Map, Packing List, CPL and MXF Track Files. Each package comes from a
 recipe, a short TOML file. The same recipe gives the same bytes every time,
 and the recipe's hash is part of its case ID (`app2e2020-base-8b3dd26c`), so any case can be
-rebuilt from its ID alone. The 94 recipes are committed under
+rebuilt from its ID alone. The 102 recipes are committed under
 `corpus/recipes/`; a test checks that they match what the builder writes.
 
 **Presets.** 11 presets, one or more per application edition,
@@ -80,10 +80,10 @@ thing and must give exactly the findings expected.
 | `app2e2020-index-rate-mismatch` | picture index edit rate 25/1, track 24/1 | exactly its findings |
 | `app2e2020-mcatitle-missing` | audio soundfield group without MCA Title | exactly its findings |
 
-**One fault, one rule.** 73 rule cases each start from the
+**One fault, one rule.** 81 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 73 of the 679
-checks have such a sample package (73 of the 1438 rule codes,
+rule, with its severity, and nothing else. 81 of the 679
+checks have such a sample package (81 of the 1438 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -95,7 +95,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 377-1 — MXF File Format](/reference/requirements/st377-1#rules) | 56 | 10 |
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/reference/requirements/st429-9#rules) | 24 | 5 |
 | [SMPTE ST 2067-2 — Core Constraints](/reference/requirements/st2067-2#rules) | 363 | 29 |
-| [SMPTE ST 2067-3 — Composition Playlist](/reference/requirements/st2067-3#rules) | 144 | 17 |
+| [SMPTE ST 2067-3 — Composition Playlist](/reference/requirements/st2067-3#rules) | 144 | 25 |
 | [SMPTE ST 2067-5 — Essence Component](/reference/requirements/st2067-5#rules) | 90 | 9 |
 | [SMPTE ST 2067-21 — Application #2E](/reference/requirements/st2067-21#rules) | 241 | 3 |
 

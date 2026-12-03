@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 588,
     "rulesWithoutTests": 55,
-    "testFunctions": 1616
+    "testFunctions": 1621
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -1721,6 +1721,8 @@
       "tests": [
         "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
         "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_without_sample_rate_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_ul_with_a_multi_byte_character_is_compared_as_text",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sub_descriptors_are_compared_in_both_directions",
         "crates/imferno-core/src/validation/mod.rs:core_2013_requires_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_2016_requires_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_2020_requires_essence_descriptor_list"
@@ -1741,7 +1743,9 @@
       "summary": "The listed audio, label, ancillary and timed text descriptors are among those mapped",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_ul_with_a_multi_byte_character_is_compared_as_text",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sub_descriptors_are_compared_in_both_directions"
       ]
     },
     {
@@ -4382,6 +4386,8 @@
       "tests": [
         "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
         "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_without_sample_rate_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_ul_with_a_multi_byte_character_is_compared_as_text",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sub_descriptors_are_compared_in_both_directions",
         "crates/imferno-core/src/validation/mod.rs:core_2013_requires_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_2016_requires_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_2020_requires_essence_descriptor_list"
@@ -4402,7 +4408,9 @@
       "summary": "The listed audio, label, ancillary and timed text descriptors are among those mapped",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_ul_with_a_multi_byte_character_is_compared_as_text",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sub_descriptors_are_compared_in_both_directions"
       ]
     },
     {
@@ -7411,6 +7419,8 @@
         "crates/corpus-tests/tests/app2e_isxd.rs:isxd_descriptor_without_essence_container_ul",
         "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
         "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_without_sample_rate_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_ul_with_a_multi_byte_character_is_compared_as_text",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sub_descriptors_are_compared_in_both_directions",
         "crates/imferno-core/src/validation/mod.rs:core_2013_requires_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_2016_requires_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_2020_requires_essence_descriptor_list"
@@ -7431,7 +7441,9 @@
       "summary": "The listed audio, label, ancillary and timed text descriptors are among those mapped",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_ul_with_a_multi_byte_character_is_compared_as_text",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sub_descriptors_are_compared_in_both_directions"
       ]
     },
     {
@@ -8852,7 +8864,9 @@
       "summary": "An EssenceDescriptor represents descriptive information of Track Files",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_ul_with_a_multi_byte_character_is_compared_as_text",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sub_descriptors_are_compared_in_both_directions"
       ]
     },
     {
@@ -10865,7 +10879,9 @@
       "summary": "An EssenceDescriptor represents descriptive information of Track Files",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_ul_with_a_multi_byte_character_is_compared_as_text",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sub_descriptors_are_compared_in_both_directions"
       ]
     },
     {
@@ -12909,7 +12925,9 @@
       "summary": "An EssenceDescriptor represents descriptive information of Track Files",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_ul_with_a_multi_byte_character_is_compared_as_text",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sub_descriptors_are_compared_in_both_directions"
       ]
     },
     {
@@ -37672,10 +37690,14 @@
     {
       "id": "ST2067-2/EssenceDescriptorDiffersFromTrackFile",
       "negativeTests": [
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_sub_descriptor_the_registers_do_not_name_is_not_compared",
+        "crates/imferno-core/src/mxf/core_track_file.rs:the_phdr_sample_has_no_descriptor_difference"
       ],
       "tests": [
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_ul_with_a_multi_byte_character_is_compared_as_text",
+        "crates/imferno-core/src/mxf/core_track_file.rs:sub_descriptors_are_compared_in_both_directions"
       ]
     },
     {

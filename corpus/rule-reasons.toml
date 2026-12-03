@@ -58,6 +58,14 @@ reason = "An empty ContentVersionList makes the CPL unparseable, so imferno repo
 
 # ── ST 2067-2 ──
 
+["ST2067-2/NoPackingList"]
+kind = "never-alone"
+reason = "A package without a Packing List is not an IMF package: the finding is Critical and validation stops, so the package is not fully validated and the unread files are reported too."
+
+["ST2067-2/TimedTextImageUriDuplicate"]
+kind = "needs-builder:timed-text-resources"
+reason = "Open — needs image Ancillary Resources in a timed text Track File; the builder writes the document alone."
+
 ["ST2067-2/SizeMismatch"]
 kind = "never-alone"
 reason = "A wrong Packing List Size also disagrees with the Asset Map chunk Length, so ST 429-9 ChunkLengthMismatch fires with it."
@@ -202,6 +210,38 @@ reason = "Open — needs a PCM Track File with another descriptor class in the b
 
 # ── ST 2067-21 (MXF descriptor) ──
 
+["ST2067-21/ComponentDepth"]
+kind = "never-alone"
+reason = "A Y'C'BC'R descriptor without ComponentDepth also lacks a required item, so RequiredComponentDepth fires with it; another depth changes the reference levels and J2CLayout the depth sets."
+
+["ST2067-21/RequiredComponentDepth"]
+kind = "never-alone"
+reason = "A Y'C'BC'R descriptor without ComponentDepth also breaks the CDCI item table, so ComponentDepth fires with it."
+
+["ST2067-21/RequiredColorPrimaries"]
+kind = "never-alone"
+reason = "A descriptor without ColorPrimaries also breaks the descriptor item table, so ColorPrimariesMissing fires with it."
+
+["ST2067-21/RequiredTransferCharacteristic"]
+kind = "never-alone"
+reason = "A descriptor without TransferCharacteristic also breaks the descriptor item table, so TransferCharacteristicMissing fires with it."
+
+["ST2067-21/RequiredSampleRate"]
+kind = "never-alone"
+reason = "A picture descriptor without SampleRate also leaves the CPL EssenceDescriptor without one, so ST 2067-2 EssenceDescriptorSampleRateMissing fires with it."
+
+["ST2067-21/ApplicationIdentification"]
+kind = "never-alone"
+reason = "imferno picks the App #2E rules by the ApplicationIdentification value, so a CPL without it is not checked against App #2E (ApplicationProfileNotValidated or ApplicationIdentificationMissing fires instead); the rule fires only when App #2E is chosen as an option."
+
+["ST2067-21/AppIdMismatch"]
+kind = "never-alone"
+reason = "imferno picks the App #2E rules by the ApplicationIdentification value, so a CPL that names another value is not checked against App #2E (ApplicationProfileNotValidated fires instead); the rule fires only when App #2E is chosen as an option."
+
+["ST2067-21/HomogeneousImageEssence"]
+kind = "needs-builder:two-pictures"
+reason = "Open — needs a composition of two image Track Files with other characteristics; the builder writes one picture Track File per package."
+
 ["ST2067-21/ColorPrimariesMissing"]
 kind = "never-alone"
 reason = "A descriptor without ColorPrimaries also lacks a required item, so RequiredColorPrimaries fires with it."
@@ -209,58 +249,6 @@ reason = "A descriptor without ColorPrimaries also lacks a required item, so Req
 ["ST2067-21/TransferCharacteristicMissing"]
 kind = "never-alone"
 reason = "A descriptor without TransferCharacteristic also lacks a required item, so RequiredTransferCharacteristic fires with it."
-
-["ST2067-21/CodingEquationsMissing"]
-kind = "needs-builder:ycc-base"
-reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
-
-["ST2067-21/CodingEquationsUnknown"]
-kind = "needs-builder:ycc-base"
-reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
-
-["ST2067-21/BlackRefLevel"]
-kind = "needs-builder:ycc-base"
-reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
-
-["ST2067-21/WhiteRefLevel"]
-kind = "needs-builder:ycc-base"
-reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
-
-["ST2067-21/ColorRange"]
-kind = "needs-builder:ycc-base"
-reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
-
-["ST2067-21/RefLevelMissing"]
-kind = "needs-builder:ycc-base"
-reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
-
-["ST2067-21/ColorSiting"]
-kind = "needs-builder:ycc-base"
-reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
-
-["ST2067-21/ComponentDepth"]
-kind = "needs-builder:ycc-base"
-reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
-
-["ST2067-21/HorizontalSubsampling"]
-kind = "needs-builder:ycc-base"
-reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
-
-["ST2067-21/VerticalSubsampling"]
-kind = "needs-builder:ycc-base"
-reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
-
-["ST2067-21/PaddingBits"]
-kind = "needs-builder:ycc-base"
-reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
-
-["ST2067-21/ReversedByteOrder"]
-kind = "needs-builder:ycc-base"
-reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
-
-["ST2067-21/AlphaSampleDepth"]
-kind = "needs-builder:ycc-base"
-reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
 
 ["ST2067-21/Resolution"]
 kind = "needs-builder:picture-size"
@@ -302,10 +290,32 @@ kind = "needs-builder:encryption"
 # ── ST 2067-21 ──
 
 ["ST2067-21/SegmentDurationMultiple"]
-kind = "needs-builder:frame-rate"
-reason = "Open — needs a base package at a frame rate with a non-integer number of audio samples per frame, such as 59.94; the rule cases use a 24 fps base."
+kind = "never-alone"
+reason = "At 59.94 frames per second a segment that is not a multiple of 5 frames holds a fractional number of audio samples, so the audio cannot end with the picture: ST 2067-3 SegmentDurationIntegerEditUnits fires with it (or AudioVirtualTrackMissing without audio)."
+
+# ── ST 2067-20 ──
+
+["ST2067-20/SegmentDurationMultiple"]
+kind = "never-alone"
+reason = "At 59.94 frames per second a segment that is not a multiple of 5 frames holds a fractional number of audio samples, so the audio cannot end with the picture: ST 2067-3 SegmentDurationIntegerEditUnits fires with it (or AudioVirtualTrackMissing without audio)."
+
+["ST2067-20/ApplicationIdentification"]
+kind = "never-alone"
+reason = "imferno picks the App #2 rules by the ApplicationIdentification value, so a CPL without it is not checked against App #2 (ApplicationProfileNotValidated or ApplicationIdentificationMissing fires instead); the rule fires only when App #2 is chosen as an option."
+
+["ST2067-20/AppIdMismatch"]
+kind = "never-alone"
+reason = "imferno picks the App #2 rules by the ApplicationIdentification value, so a CPL that names another value is not checked against App #2 (ApplicationProfileNotValidated fires instead); the rule fires only when App #2 is chosen as an option."
+
+["ST2067-20/HomogeneousImageEssence"]
+kind = "needs-builder:two-pictures"
+reason = "Open — needs a composition of two image Track Files with other characteristics; the builder writes one picture Track File per package."
 
 # ── ST 429-8 ──
+
+["ST429-8/AssetIdNotFromAsset"]
+kind = "needs-builder:opl"
+reason = "Open — needs an Output Profile List or Sidecar Composition Map in a 2013 package; for a CPL ST 2067-2 CplIdAssetMapMismatch reports the same fault."
 
 ["ST429-8/SignatureWithoutSigner"]
 kind = "needs-builder:signature"
@@ -314,15 +324,6 @@ reason = "Open — needs signed documents in the builder; an unsigned Signature 
 ["ST429-8/MalformedXml"]
 kind = "never-alone"
 reason = "A Packing List that is not well-formed cannot be schema-checked or verified, so ValidationAborted and SignatureNotValidated fire with it."
-
-["ST429-8/SizeMismatch"]
-kind = "other-edition"
-
-["ST429-8/ChecksumMismatch"]
-kind = "other-edition"
-
-["ST429-8/AssetIdNotFromAsset"]
-kind = "other-edition"
 
 # ── ST 429-9 ──
 

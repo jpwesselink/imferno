@@ -3,7 +3,8 @@
 //! package.
 //!
 //! Each entry of [`RULE_MUTATIONS`] becomes a recipe named after its rule
-//! in kebab-case on the base preset ([`BASE`]), committed as
+//! in kebab-case on its base preset ([`BASE`] unless it names another),
+//! committed as
 //! `corpus/recipes/mutations/<spec>-<edition>/<rule slug>-<hash>.toml`
 //! (e.g. `mutations/st2067-2-2020/application-identification-duplicate-<hash>.toml`).
 //! The corpus tests check
@@ -13,8 +14,20 @@
 
 use crate::recipe::{MutationSpec, Recipe, RecipeError};
 
-/// The preset every mutation starts from, and its seed.
+/// The preset a mutation starts from unless its entry names another, and
+/// its seed.
 pub const BASE: (&str, u64) = ("app2e2020-base", 5);
+
+/// The other base presets an entry can name, for a rule that exists only
+/// in another edition (seeds as in [`CLEAN_PRESETS`]).
+pub const APP2_2013: (&str, u64) = ("app2v2013-base", 1);
+pub const APP2_2016: (&str, u64) = ("app2v2016-base", 2);
+pub const APP2_2016_RGB: (&str, u64) = ("app2v2016-rgb", 2);
+pub const APP2E_2020_YCC: (&str, u64) = ("app2e2020-ycc-p5994", 7);
+pub const APP2E_2023: (&str, u64) = ("app2e2023-base", 8);
+pub const APP2E_2023_HT: (&str, u64) = ("app2e2023-uhd-ht", 9);
+pub const APP2E_2026: (&str, u64) = ("app2e2026-base", 10);
+pub const APP2E_2026_HT: (&str, u64) = ("app2e2026-b12-ht-nott", 11);
 
 /// The presets that give a valid package, with their seeds: the corpus
 /// tests check each validates without errors.
@@ -40,6 +53,9 @@ pub struct RuleMutation {
     pub severity: &'static str,
     /// `(target, value)` mutations, see [`MutationSpec`].
     pub mutations: &'static [(&'static str, &'static str)],
+    /// The preset the mutation starts from, and its seed: [`BASE`] unless
+    /// the rule exists only in another edition.
+    pub base: (&'static str, u64),
 }
 
 impl RuleMutation {
@@ -67,7 +83,7 @@ impl RuleMutation {
 
     /// The base preset with this mutation, named [`Self::slug`].
     pub fn recipe(&self) -> Result<Recipe, RecipeError> {
-        let mut r = Recipe::preset(BASE.0, BASE.1)?;
+        let mut r = Recipe::preset(self.base.0, self.base.1)?;
         r.name = self.slug();
         r.mutations = self
             .mutations
@@ -112,6 +128,22 @@ const fn m(
         code,
         severity,
         mutations,
+        base: BASE,
+    }
+}
+
+/// [`m`] on another base preset.
+const fn on(
+    base: (&'static str, u64),
+    code: &'static str,
+    severity: &'static str,
+    mutations: &'static [(&'static str, &'static str)],
+) -> RuleMutation {
+    RuleMutation {
+        code,
+        severity,
+        mutations,
+        base,
     }
 }
 
@@ -711,6 +743,116 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-5:2020:5.3.1/GenerationIdNotResolved", E, &[("trackfile/picture/item/Identification/GenerationID", "hex:00112233445566778899aabbccddeeff")]),
     m("ST2067-5:2020:5.1.7/PictureNotFrameWrapped", E, &[("trackfile/picture/item/descriptor/ContainerFormat", "hex:060e2b340401010d0d010301020c0200"), ("trackfile/picture/essence_containers", "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0200"), ("trackfile/picture/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010d0d010301020c0200")]),
     m("ST2067-5:2020:5.3/TrackEditRate", E, &[("trackfile/picture/item/TimelineTrack#0/EditRate", "rational:25/1")]),
+    // ── Other editions: ST 429-8:2007 under an App #2 2013 package ──
+    on(APP2_2013, "ST429-8:2007:6.3/ChecksumMismatch", E, &[("pkl/Hash", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAA=")]),
+    on(APP2_2013, "ST429-8:2007:6.4/SizeMismatch", E, &[("pkl/Size", "text:1")]),
+    // ── ST 2067-2 and ST 2067-3, 2013 and 2016 ──
+    on(APP2_2013, "ST2067-2:2013:5.3.5/ReferenceImageEditRateMismatch", E, &[("trackfile/audio/item/descriptor/ReferenceImageEditRate", "rational:25/1")]),
+    on(APP2_2013, "ST2067-2:2013:5.4.3/TimedTextResourceIdMissing", E, &[("trackfile/timed-text/essence", "replace:<metadata><TimedTextResourceID=><metadata><TimedTextResourceIDx"), ("trackfile/timed-text/essence", "replace:</TimedTextResourceID>=></TimedTextResourceIDx>")]),
+    // Another id, the document's own one commented out.
+    on(APP2_2013, "ST2067-2:2013:5.4.3/TimedTextResourceIdMismatch", E, &[("trackfile/timed-text/essence", "replace:urn:uuid:=>urn:uuid:ffffffff-ffff-4fff-8fff-ffffffffffff<!--"), ("trackfile/timed-text/essence", "replace:</TimedTextResourceID>=>--></TimedTextResourceID>")]),
+    on(APP2_2013, "ST2067-3:2013:6.12.4/ResourceHashLength", E, &[("cpl/0/TrackFileId", "insert-after:<Hash>AAAA</Hash>")]),
+    on(APP2_2016, "ST2067-2:2016:6.3.2/AudioVirtualTrackMissing", E, &[("trackfile/audio/omit", "true")]),
+    on(APP2_2016, "ST2067-2:2016:6.7/ContentVersionMissing", E, &[("cpl/0/ContentVersionList", "remove")]),
+    // NamespaceURI http://example.com/tt (UTF-16).
+    on(APP2_2016, "ST2067-2:2016:5.4.2/TimedTextNamespaceNotIMSC", E, &[("trackfile/timed-text/item/descriptor/NamespaceURI", "hex:0068007400740070003a002f002f006500780061006d0070006c0065002e0063006f006d002f00740074")]),
+    // ── ST 2067-2:2020, timed text ──
+    m("ST2067-2:2020:5.4.3/TimedTextRootLanguage", E, &[("trackfile/timed-text/essence", "replace:xml:lang=\"=>xml:lang=\"fr-")]),
+    m("ST2067-2:2020:5.4.2/TimedTextImscProhibitedParameter", E, &[("trackfile/timed-text/essence", "replace:ttp:timeBase=\"media\"=>ttp:timeBase=\"media\" ttp:dropMode=\"dropNTSC\"")]),
+    // Frames used, the frame rate gone.
+    m("ST2067-2:2020:5.4.2/TimedTextImscParameterMissing", E, &[("trackfile/timed-text/essence", "replace:ttp:frameRate=>ttp:tickRate")]),
+    // The IMSC 1.1 Image profile for a text document.
+    m("ST2067-2:2020:5.4.2/TimedTextImscImageProfileText", E, &[("trackfile/timed-text/item/descriptor/NamespaceURI", "hex:0068007400740070003a002f002f007700770077002e00770033002e006f00720067002f006e0073002f00740074006d006c002f00700072006f00660069006c0065002f0069006d007300630031002e0031002f0069006d006100670065")]),
+    m("ST2067-2:2020:5.4.5/TimedTextImageResourceMissing", E, &[("trackfile/timed-text/essence", "replace:<div>=><div xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte\" smpte:backgroundImage=\"a.png\">")]),
+    m("ST2067-2:2020:5.4.6/TimedTextFontResourceMissing", E, &[("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"Gill\" begin=")]),
+    // en-! (UTF-16).
+    m("ST2067-2:2020:H/TimedTextMalformedLanguageTag", E, &[("trackfile/timed-text/item/descriptor/RFC5646LanguageTagList", "hex:0065006e002d0021")]),
+    // ── ST 2067-20:2016 (App #2), picture descriptor ──
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/StoredF2Offset", E, &[("trackfile/picture/item/descriptor/StoredF2Offset", "u32:1")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/SampledWidth", E, &[("trackfile/picture/item/descriptor/SampledWidth", "u32:1000")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/SampledHeight", E, &[("trackfile/picture/item/descriptor/SampledHeight", "u32:1000")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/SampledXOffset", E, &[("trackfile/picture/item/descriptor/SampledXOffset", "u32:1")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/SampledYOffset", E, &[("trackfile/picture/item/descriptor/SampledYOffset", "u32:1")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/ImageStartOffset", E, &[("trackfile/picture/item/descriptor/ImageStartOffset", "u32:1")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/ImageEndOffset", E, &[("trackfile/picture/item/descriptor/ImageEndOffset", "u32:1")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/ImageAlignmentOffset", E, &[("trackfile/picture/item/descriptor/ImageAlignmentFactor", "u32:1")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/DisplayF2Offset", E, &[("trackfile/picture/item/descriptor/DisplayF2Offset", "remove")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/FieldDominance", E, &[("trackfile/picture/item/descriptor/FieldDominance", "u8:1")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/AlphaTransparency", E, &[("trackfile/picture/item/descriptor/AlphaTransparency", "u8:1")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/TransferCharacteristicMissing", E, &[("trackfile/picture/item/descriptor/TransferCharacteristic", "remove")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/ColorPrimariesMissing", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "remove")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/CodingEquationsMissing", E, &[("trackfile/picture/item/descriptor/CodingEquations", "remove")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.1/RequiredPictureCompression", E, &[("trackfile/picture/item/descriptor/PictureCompression", "remove")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.4/FrameLayout", E, &[("trackfile/picture/item/descriptor/FrameLayout", "u8:2")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.2/StoredSize", E, &[("trackfile/picture/item/descriptor/StoredWidth", "u32:1000"), ("trackfile/picture/item/descriptor/SampledWidth", "remove"), ("trackfile/picture/item/descriptor/DisplayWidth", "u32:1000")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.5/TransferCharacteristic", E, &[("trackfile/picture/item/descriptor/TransferCharacteristic", "hex:060e2b340401010d04010101010a0000")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.7/ColorPrimaries", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b34040101060401010103050000")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.6/CodingEquations", E, &[("trackfile/picture/item/descriptor/CodingEquations", "hex:060e2b34040101010401010102010000")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b34040101070401020203010100")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2/J2KRequired", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b34040101010401020101020000")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.3.1/ComponentDepth", E, &[("trackfile/picture/item/descriptor/ComponentDepth", "remove")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.3.2/HorizontalSubsampling", E, &[("trackfile/picture/item/descriptor/HorizontalSubsampling", "u32:4")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.3.1/VerticalSubsampling", E, &[("trackfile/picture/item/descriptor/VerticalSubsampling", "u32:2")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.3.1/ColorSiting", E, &[("trackfile/picture/item/descriptor/ColorSiting", "u8:3")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.3.1/ReversedByteOrder", E, &[("trackfile/picture/item/descriptor/ReversedByteOrder", "u8:1")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.3.1/PaddingBits", E, &[("trackfile/picture/item/descriptor/PaddingBits", "u16:1")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.3.1/AlphaSampleDepth", E, &[("trackfile/picture/item/descriptor/AlphaSampleDepth", "u32:8")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.3.1/RefLevelMissing", E, &[("trackfile/picture/item/descriptor/BlackRefLevel", "remove")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.3.3/BlackRefLevel", E, &[("trackfile/picture/item/descriptor/BlackRefLevel", "u32:0")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.3.3/WhiteRefLevel", E, &[("trackfile/picture/item/descriptor/WhiteRefLevel", "u32:1000")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.3.3/ColorRange", E, &[("trackfile/picture/item/descriptor/ColorRange", "u32:1000")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.4.1/CodingStyle", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault", "remove")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.4.1/J2CLayout", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2CLayout", "remove")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.4.2/J2CLayoutValue", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2CLayout", "hex:52084708420800000000000000000000")]),
+    on(APP2_2016, "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor", W, &[("trackfile/picture/item/descriptor/SubDescriptors", "refs:")]),
+    // A UHD frame: no column of Table 2.
+    on(APP2_2016, "ST2067-20:2016:5.1.2/ImageCharacteristics", E, &[("trackfile/picture/item/descriptor/StoredWidth", "u32:3840"), ("trackfile/picture/item/descriptor/StoredHeight", "u32:2160"), ("trackfile/picture/item/descriptor/SampledWidth", "u32:3840"), ("trackfile/picture/item/descriptor/SampledHeight", "u32:2160"), ("trackfile/picture/item/descriptor/DisplayWidth", "u32:3840"), ("trackfile/picture/item/descriptor/DisplayHeight", "u32:2160"), ("trackfile/picture/item/JPEG2000SubDescriptor/Xsiz", "u32:3840"), ("trackfile/picture/item/JPEG2000SubDescriptor/Ysiz", "u32:2160"), ("trackfile/picture/item/JPEG2000SubDescriptor/XTsiz", "u32:3840"), ("trackfile/picture/item/JPEG2000SubDescriptor/YTsiz", "u32:2160")]),
+    on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/ComponentMaxRef", E, &[("trackfile/picture/item/descriptor/ComponentMaxRef", "remove")]),
+    on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/ComponentMinRef", E, &[("trackfile/picture/item/descriptor/ComponentMinRef", "remove")]),
+    on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.2/ComponentRefValues", E, &[("trackfile/picture/item/descriptor/ComponentMaxRef", "u32:1000")]),
+    on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/AlphaMaxRef", E, &[("trackfile/picture/item/descriptor/AlphaMaxRef", "u32:1")]),
+    on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/AlphaMinRef", E, &[("trackfile/picture/item/descriptor/AlphaMinRef", "u32:1")]),
+    on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/ScanningDirection", E, &[("trackfile/picture/item/descriptor/ScanningDirection", "u8:1")]),
+    on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/Palette", E, &[("trackfile/picture/item/descriptor/Palette", "hex:00000000")]),
+    on(APP2_2016_RGB, "ST2067-20:2016:6.1.2.2.1/PaletteLayout", E, &[("trackfile/picture/item/descriptor/PaletteLayout", "hex:0000000000000000")]),
+    // ── ST 2067-21 (App #2E): 2020 descriptor items, 2023 and 2026 ──
+    m("ST2067-21:2020:6.2.1/ImageAlignmentOffset", E, &[("trackfile/picture/item/descriptor/ImageAlignmentFactor", "u32:1")]),
+    m("ST2067-21:2020:6.2.1/RequiredPictureCompression", E, &[("trackfile/picture/item/descriptor/PictureCompression", "remove")]),
+    m("ST2067-21:2020:6.1.1/RequiredFrameLayout", E, &[("trackfile/picture/item/descriptor/FrameLayout", "remove")]),
+    m("ST2067-21:2020:6.1.1/RequiredStoredWidth", E, &[("trackfile/picture/item/descriptor/StoredWidth", "remove")]),
+    m("ST2067-21:2020:6.1.1/RequiredStoredHeight", E, &[("trackfile/picture/item/descriptor/StoredHeight", "remove")]),
+    m("ST2067-21:2020:6.2.5/PictureEssenceCoding", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b34040101070401020203010100")]),
+    m("ST2067-21:2020:6.2.5/J2KRequired", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b34040101010401020101020000")]),
+    m("ST2067-21:2020:5.5.2/J2KProfileNotAllowed", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010403")]),
+    m("ST2067-21:2020:5.5.2/J2K4KResolution", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010303")]),
+    m("ST2067-21:2020:5.5.2/J2KHtNotAllowed", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010801")]),
+    m("ST2067-21:2020:6.5.1/CodingStyle", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault", "remove")]),
+    m("ST2067-21:2020:6.5.1/J2CLayout", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2CLayout", "remove")]),
+    m("ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor", W, &[("trackfile/picture/item/descriptor/SubDescriptors", "refs:")]),
+    // COLOR.6 with mastering display items; the CPL copy lists two primaries.
+    m("ST2067-21:2020:B.2/ThreeColorPrimariesCount", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b340401010d0401010103060000"), ("trackfile/picture/item/descriptor/TransferCharacteristic", "hex:060e2b340401010d04010101010a0000"), ("trackfile/picture/item/descriptor/MasteringDisplayMaximumLuminance", "u32:1000"), ("trackfile/picture/item/descriptor/MasteringDisplayMinimumLuminance", "u32:1"), ("trackfile/picture/item/descriptor/MasteringDisplayWhitePointChromaticity", "hex:3d1340a4"), ("trackfile/picture/item/descriptor/MasteringDisplayPrimaries", "hex:8a4839d63a989c401d4c0fa0"), ("cpl/0/ApplicationIdentification", "insert-after:<MaxCLL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">1000</MaxCLL><MaxFALL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">400</MaxFALL>"), ("cpl/0/ColorPrimary#2", "remove")]),
+    on(APP2E_2023, "ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive", W, &[("trackfile/picture/item/descriptor/DisplayF2Offset", "hex:00000000")]),
+    on(APP2E_2023_HT, "ST2067-21:2023:6.5.1/J2KExtendedCapabilities", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "remove")]),
+    // Two quality layers.
+    on(APP2E_2023_HT, "ST2067-21:2023:I/HtCodestreamConstraints", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault", "patch:2:0002")]),
+    on(APP2E_2026, "ST2067-21:2026:6.5.2/J2K8KResolution", E, &[("trackfile/picture/item/descriptor/PictureCompression", "hex:060e2b340401010d0401020203010403")]),
+    // Ccap15: HTIRV, MAGB_P 31 (B 74).
+    on(APP2E_2026_HT, "ST2067-21:2026:H/HtIrvParameterBMax", E, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "hex:000200000000000100000002003f")]),
+    // Ccap15: HTIRV, MAGB_P 7 (B 15), above 14 for 12 bits with the colour transform.
+    on(APP2E_2026_HT, "ST2067-21:2026:H/HtIrvParameterBRecommended", W, &[("trackfile/picture/item/JPEG2000SubDescriptor/J2KExtendedCapabilities", "hex:0002000000000001000000020027")]),
+    // ── ST 2067-21:2020, Y'C'BC'R picture descriptor ──
+    on(APP2E_2020_YCC, "ST2067-21:2020:6.2.1/CodingEquationsMissing", E, &[("trackfile/picture/item/descriptor/CodingEquations", "remove")]),
+    on(APP2E_2020_YCC, "ST2067-21:2020:6.2.3/CodingEquationsUnknown", E, &[("trackfile/picture/item/descriptor/CodingEquations", "hex:060e2b340401010104010101027f0000")]),
+    on(APP2E_2020_YCC, "ST2067-21:2020:6.4.3/BlackRefLevel", E, &[("trackfile/picture/item/descriptor/BlackRefLevel", "u32:0")]),
+    on(APP2E_2020_YCC, "ST2067-21:2020:6.4.3/WhiteRefLevel", E, &[("trackfile/picture/item/descriptor/WhiteRefLevel", "u32:1000")]),
+    on(APP2E_2020_YCC, "ST2067-21:2020:6.4.3/ColorRange", E, &[("trackfile/picture/item/descriptor/ColorRange", "u32:1000")]),
+    on(APP2E_2020_YCC, "ST2067-21:2020:6.4.1/RefLevelMissing", E, &[("trackfile/picture/item/descriptor/BlackRefLevel", "remove")]),
+    on(APP2E_2020_YCC, "ST2067-21:2020:6.4.1/ColorSiting", E, &[("trackfile/picture/item/descriptor/ColorSiting", "u8:3")]),
+    on(APP2E_2020_YCC, "ST2067-21:2020:6.4.2/HorizontalSubsampling", E, &[("trackfile/picture/item/descriptor/HorizontalSubsampling", "u32:4")]),
+    on(APP2E_2020_YCC, "ST2067-21:2020:6.4.1/VerticalSubsampling", E, &[("trackfile/picture/item/descriptor/VerticalSubsampling", "u32:2")]),
+    on(APP2E_2020_YCC, "ST2067-21:2020:6.4.1/PaddingBits", E, &[("trackfile/picture/item/descriptor/PaddingBits", "u16:1")]),
+    on(APP2E_2020_YCC, "ST2067-21:2020:6.4.1/ReversedByteOrder", E, &[("trackfile/picture/item/descriptor/ReversedByteOrder", "u8:1")]),
+    on(APP2E_2020_YCC, "ST2067-21:2020:6.4.1/AlphaSampleDepth", E, &[("trackfile/picture/item/descriptor/AlphaSampleDepth", "u32:8")]),
 ];
 
 #[cfg(test)]

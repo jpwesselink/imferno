@@ -1,0 +1,23 @@
+format = 1
+name = "coding-equations"
+seed = 2
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/CodingEquations"
+value = "hex:060e2b34040101010401010102010000"

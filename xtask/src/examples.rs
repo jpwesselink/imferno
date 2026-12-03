@@ -12,7 +12,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use imferno_builder::rule_cases::{BASE, CLEAN_PRESETS, RULE_MUTATIONS};
+use imferno_builder::rule_cases::{CLEAN_PRESETS, RULE_MUTATIONS};
 use imferno_builder::{Imp, Recipe};
 use imferno_core::package::{parse_binding_options, validate, OptionScope};
 use imferno_core::{Severity, ValidationIssue, ValidationReport};
@@ -122,12 +122,15 @@ pub fn examples() -> Value {
         }));
     }
 
-    let base = Recipe::preset(BASE.0, BASE.1).unwrap();
-    let before = codes(&playground_report(&files_of(&base)));
+    let mut bases = std::collections::BTreeMap::new();
     for entry in RULE_MUTATIONS {
+        let before = bases.entry(entry.base).or_insert_with(|| {
+            let base = Recipe::preset(entry.base.0, entry.base.1).unwrap();
+            codes(&playground_report(&files_of(&base)))
+        });
         let recipe = entry.recipe().unwrap();
         let report = playground_report(&files_of(&recipe));
-        let gained: BTreeSet<String> = codes(&report).difference(&before).cloned().collect();
+        let gained: BTreeSet<String> = codes(&report).difference(before).cloned().collect();
         let severities: BTreeSet<String> = findings(&report)
             .filter(|i| i.code == entry.code)
             .map(|i| format!("{:?}", i.severity))

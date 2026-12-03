@@ -1,0 +1,23 @@
+format = 1
+name = "reference-image-edit-rate-mismatch"
+seed = 1
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/audio/item/descriptor/ReferenceImageEditRate"
+value = "rational:25/1"

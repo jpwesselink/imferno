@@ -93,10 +93,6 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
-    },
-    {
-      "label": "#183 feat/rule-status",
-      "path": "/pr-183/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 629,
     "rulesWithoutTests": 51,
-    "testFunctions": 1722
+    "testFunctions": 1729
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -9758,7 +9758,8 @@
         "crates/imferno-core/src/validation/mod.rs:identical_sequences_may_share_an_id_in_2020_only",
         "crates/imferno-core/src/validation/mod.rs:sequence_ids_are_checked_on_parsed_sequences_without_source_xml",
         "crates/imferno-core/src/validation/mod.rs:two_sequences_with_one_id_are_flagged",
-        "crates/imferno-core/src/validation/mod.rs:unparsed_sequence_types_count_for_sequence_id_uniqueness"
+        "crates/imferno-core/src/validation/mod.rs:unparsed_sequence_types_count_for_sequence_id_uniqueness",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:duplicate_sequence_id_points_at_the_second_sequence"
       ]
     },
     {
@@ -9803,6 +9804,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/mod.rs:core_flags_duplicate_resource_id",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:duplicate_resource_id_points_at_the_reported_resource",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:isxd_resource_id_duplicating_an_image_resource_id_is_reported"
       ]
     },
@@ -11788,7 +11790,8 @@
         "crates/imferno-core/src/validation/mod.rs:identical_sequences_may_share_an_id_in_2020_only",
         "crates/imferno-core/src/validation/mod.rs:sequence_ids_are_checked_on_parsed_sequences_without_source_xml",
         "crates/imferno-core/src/validation/mod.rs:two_sequences_with_one_id_are_flagged",
-        "crates/imferno-core/src/validation/mod.rs:unparsed_sequence_types_count_for_sequence_id_uniqueness"
+        "crates/imferno-core/src/validation/mod.rs:unparsed_sequence_types_count_for_sequence_id_uniqueness",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:duplicate_sequence_id_points_at_the_second_sequence"
       ]
     },
     {
@@ -11834,6 +11837,7 @@
       "tests": [
         "crates/imferno-core/src/validation/mod.rs:core_flags_duplicate_resource_id",
         "crates/imferno-core/src/validation/mod.rs:identical_resources_may_share_an_id_in_2020_only",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:duplicate_resource_id_points_at_the_reported_resource",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:isxd_resource_id_duplicating_an_image_resource_id_is_reported"
       ]
     },
@@ -13862,7 +13866,8 @@
         "crates/imferno-core/src/validation/mod.rs:identical_sequences_may_share_an_id_in_2020_only",
         "crates/imferno-core/src/validation/mod.rs:sequence_ids_are_checked_on_parsed_sequences_without_source_xml",
         "crates/imferno-core/src/validation/mod.rs:two_sequences_with_one_id_are_flagged",
-        "crates/imferno-core/src/validation/mod.rs:unparsed_sequence_types_count_for_sequence_id_uniqueness"
+        "crates/imferno-core/src/validation/mod.rs:unparsed_sequence_types_count_for_sequence_id_uniqueness",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:duplicate_sequence_id_points_at_the_second_sequence"
       ]
     },
     {
@@ -13909,6 +13914,7 @@
         "crates/imferno-core/src/validation/mod.rs:core_flags_duplicate_resource_id",
         "crates/imferno-core/src/validation/mod.rs:identical_resources_are_compared_on_their_raw_xml",
         "crates/imferno-core/src/validation/mod.rs:identical_resources_may_share_an_id_in_2020_only",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:duplicate_resource_id_points_at_the_reported_resource",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:isxd_resource_id_duplicating_an_image_resource_id_is_reported"
       ]
     },
@@ -37315,8 +37321,11 @@
     },
     {
       "id": "ST429-9/AssetListEmpty",
-      "negativeTests": [],
+      "negativeTests": [
+        "crates/imferno-core/src/package/loading_tests.rs:empty_asset_list_is_reported"
+      ],
       "tests": [
+        "crates/imferno-core/src/package/loading_tests.rs:empty_asset_list_is_reported",
         "crates/imferno-core/src/package/mod.rs:st429_9_notice_follows_the_package_edition",
         "crates/imferno-core/tests/package_edition.rs:empty_asset_list_of_a_2013_package_is_reported_under_2067_2"
       ]
@@ -39006,6 +39015,7 @@
         "crates/imferno-core/src/validation/mod.rs:core_flags_duplicate_resource_id",
         "crates/imferno-core/src/validation/mod.rs:identical_resources_are_compared_on_their_raw_xml",
         "crates/imferno-core/src/validation/mod.rs:identical_resources_may_share_an_id_in_2020_only",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:duplicate_resource_id_points_at_the_reported_resource",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:isxd_resource_id_duplicating_an_image_resource_id_is_reported"
       ]
     },
@@ -39151,7 +39161,8 @@
         "crates/imferno-core/src/validation/mod.rs:identical_sequences_may_share_an_id_in_2020_only",
         "crates/imferno-core/src/validation/mod.rs:sequence_ids_are_checked_on_parsed_sequences_without_source_xml",
         "crates/imferno-core/src/validation/mod.rs:two_sequences_with_one_id_are_flagged",
-        "crates/imferno-core/src/validation/mod.rs:unparsed_sequence_types_count_for_sequence_id_uniqueness"
+        "crates/imferno-core/src/validation/mod.rs:unparsed_sequence_types_count_for_sequence_id_uniqueness",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:duplicate_sequence_id_points_at_the_second_sequence"
       ]
     },
     {

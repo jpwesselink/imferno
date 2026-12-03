@@ -9,8 +9,8 @@ make the validator crash or hang; and fuzzing feeds it random input every
 night.
 
 Every number on this page is computed from the repository by
-`cargo xtask generate-docs`. CI regenerates the page and fails when it
-differs from the committed copy, so the numbers cannot go stale.
+`cargo xtask generate-docs`, which the docs build runs first, so the numbers
+cannot go stale.
 
 ## Requirements
 
@@ -28,8 +28,8 @@ rules that check it, and the tests of those rules.
 The counts are per edition: a test that names a rule in another edition does
 not count for this one. The standards' pages give the numbers per edition;
 [How to verify](/imferno/beta/reference/standards.md#how-to-verify) explains what is counted.
-The matrix itself: <a href="../traceability.json">traceability.json</a> and
-<a href="../traceability.csv">traceability.csv</a>.
+The matrix itself: [traceability.json](../traceability.json) and
+[traceability.csv](../traceability.csv).
 
 ## XML schemas
 
@@ -54,28 +54,29 @@ rebuilt from its ID alone. The 175 recipes are committed under
 must validate without errors. 9 variants of them each change one
 thing and must give exactly the findings expected.
 
-| Preset                          | Package                                           | Expected             |
-| ------------------------------- | ------------------------------------------------- | -------------------- |
-| `app2v2013-base`                | App #2 2013: HD picture, stereo PCM, timed text   | no errors            |
-| `app2v2016-base`                | App #2 2016: HD picture, stereo PCM, timed text   | no errors            |
-| `app2e2014-base`                | App #2E 2014: HD picture, stereo PCM, timed text  | no errors            |
-| `app2e2016-rgb-p25`             | App #2E 2016: RGB picture at 25 fps               | no errors            |
-| `app2e2020-base`                | App #2E 2020: HD picture, stereo PCM, timed text  | no errors            |
-| `app2e2020-uhd-b12-pcm51`       | App #2E 2020: UHD 12-bit picture, 5.1 PCM         | no errors            |
-| `app2e2020-ycc-p5994`           | App #2E 2020: YCbCr picture at 59.94 fps          | no errors            |
-| `app2e2023-base`                | App #2E 2023: HD picture, stereo PCM, timed text  | no errors            |
-| `app2e2023-uhd-ht`              | App #2E 2023: UHD HTJ2K picture                   | no errors            |
-| `app2e2026-base`                | App #2E 2026: HD picture, stereo PCM, timed text  | no errors            |
-| `app2e2026-b12-ht-nott`         | App #2E 2026: 12-bit HTJ2K picture, no timed text | no errors            |
-| `app2e2020-kag512`              | picture KAG size 512 instead of 1                 | exactly its findings |
-| `app2e2020-idx-missing`         | picture without index table                       | exactly its findings |
-| `app2e2020-idx-lead`            | picture index before the essence                  | exactly its findings |
-| `app2e2020-idx-footer`          | picture index in the footer partition             | exactly its findings |
-| `app2e2020-rip-missing`         | picture without Random Index Pack                 | exactly its findings |
-| `app2e2020-header-open`         | picture header partition open and incomplete      | exactly its findings |
-| `app2e2020-rate-mismatch`       | picture at 25 fps under a 24 fps CPL              | exactly its findings |
-| `app2e2020-index-rate-mismatch` | picture index edit rate 25/1, track 24/1          | exactly its findings |
-| `app2e2020-mcatitle-missing`    | audio soundfield group without MCA Title          | exactly its findings |
+| Preset | Package | Expected |
+| --- | --- | --- |
+| `app2v2013-base` |  | no errors |
+| `app2v2016-base` |  | no errors |
+| `app2e2014-base` |  | no errors |
+| `app2e2016-rgb-p25` |  | no errors |
+| `app2e2020-base` |  | no errors |
+| `app2e2020-uhd-b12-pcm51` |  | no errors |
+| `app2e2020-ycc-p5994` |  | no errors |
+| `app2e2023-base` |  | no errors |
+| `app2e2023-uhd-ht` |  | no errors |
+| `app2e2026-base` |  | no errors |
+| `app2e2026-b12-ht-nott` |  | no errors |
+| `app2e2020-kag512` |  | exactly its findings |
+| `app2e2020-idx-missing` |  | exactly its findings |
+| `app2e2020-idx-lead` |  | exactly its findings |
+| `app2e2020-idx-footer` |  | exactly its findings |
+| `app2e2020-rip-missing` |  | exactly its findings |
+| `app2e2020-header-open` |  | exactly its findings |
+| `app2e2020-rate-mismatch` |  | exactly its findings |
+| `app2e2020-index-rate-mismatch` |  | exactly its findings |
+| `app2e2020-mcatitle-missing` |  | exactly its findings |
+
 
 **One fault, one rule.** 154 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
@@ -87,16 +88,17 @@ MXF header metadata items, then the package kinds the builder cannot make yet.
 The Rules section of each standard's page links the package, for example
 [`frame-layout-interlaced-a1842920`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-21-2020/frame-layout-interlaced-a1842920.toml).
 
-| Standard                                                                                                      | Rules (per edition) | With a test package |
-| ------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------- |
-| [SMPTE ST 377-1 — MXF File Format](/imferno/beta/reference/requirements/st377-1.md#rules)                     | 56                  | 18                  |
-| [SMPTE ST 377-4 — MXF Multichannel Audio Labeling](/imferno/beta/reference/requirements/st377-4.md#rules)     | 12                  | 5                   |
-| [SMPTE ST 429-8 — Packing List](/imferno/beta/reference/requirements/st429-8.md#rules)                        | 20                  | 2                   |
-| [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/beta/reference/requirements/st429-9.md#rules) | 24                  | 11                  |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2.md#rules)                  | 360                 | 41                  |
-| [SMPTE ST 2067-3 — Composition Playlist](/imferno/beta/reference/requirements/st2067-3.md#rules)              | 144                 | 28                  |
-| [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5.md#rules)                 | 90                  | 19                  |
-| [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21.md#rules)                 | 241                 | 30                  |
+| Standard | Rules (per edition) | With a test package |
+| --- | --- | --- |
+| [SMPTE ST 377-1 — MXF File Format](/imferno/beta/reference/requirements/st377-1#rules) | 56 | 18 |
+| [SMPTE ST 377-4 — MXF Multichannel Audio Labeling](/imferno/beta/reference/requirements/st377-4#rules) | 12 | 5 |
+| [SMPTE ST 429-8 — Packing List](/imferno/beta/reference/requirements/st429-8#rules) | 20 | 2 |
+| [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/beta/reference/requirements/st429-9#rules) | 24 | 11 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 360 | 41 |
+| [SMPTE ST 2067-3 — Composition Playlist](/imferno/beta/reference/requirements/st2067-3#rules) | 144 | 28 |
+| [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5#rules) | 90 | 19 |
+| [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21#rules) | 241 | 30 |
+
 
 ## Hostile packages
 
@@ -114,53 +116,54 @@ every night in a release build. 6 cases that still fail are
 listed in the test with the reason; they run every night as a report until
 they are fixed.
 
-| Case                          | What is hostile                                                                  | Runs               |
-| ----------------------------- | -------------------------------------------------------------------------------- | ------------------ |
-| `mxf-length-beyond-eof`       | a header set declares 4 times the file length                                    | every `cargo test` |
-| `mxf-length-max-header`       | the Primer Pack declares 2^63-1 bytes                                            | every `cargo test` |
-| `mxf-length-max-essence`      | an essence element declares 2^63-1 bytes                                         | every `cargo test` |
-| `mxf-length-max-index`        | an index table segment declares 2^64-1 bytes                                     | every `cargo test` |
-| `mxf-truncated-in-header`     | the file ends inside a header set                                                | every `cargo test` |
-| `mxf-truncated-in-essence`    | the file ends inside an essence element                                          | every `cargo test` |
-| `mxf-truncated-in-key`        | the file ends inside the Primer Pack key                                         | every `cargo test` |
-| `mxf-partition-self-loop`     | the footer's PreviousPartition is itself                                         | every `cargo test` |
-| `mxf-partition-cycle`         | body and footer name each other as previous; the header names the body as footer | every `cargo test` |
-| `mxf-footer-beyond-eof`       | every FooterPartition points past the end                                        | every `cargo test` |
-| `mxf-byte-counts-huge`        | HeaderByteCount and IndexByteCount 2^64-1                                        | nightly, known bug |
-| `mxf-rip-to-nowhere`          | RIP offsets 2^64-1, 2^40 and 7                                                   | every `cargo test` |
-| `mxf-rip-length-lies`         | the RIP's overall length is 2^32-1                                               | nightly, known bug |
-| `mxf-duplicate-sets`          | every header metadata set twice                                                  | every `cargo test` |
-| `mxf-remove-sets`             | every header set but the Preface removed                                         | every `cargo test` |
-| `mxf-wrong-keys`              | the Primer Pack and the Preface under wrong keys                                 | every `cargo test` |
-| `mxf-zero-length-values`      | Primer Pack, a set, an index segment and the footer pack empty                   | every `cargo test` |
-| `mxf-ber-long`                | BER lengths of 9 and 127 length bytes                                            | nightly, known bug |
-| `mxf-local-set-lies`          | local items of 65535 bytes, a Primer Pack of 2^32-1 entries                      | nightly, known bug |
-| `mxf-zero-bytes`              | the picture Track File is empty                                                  | every `cargo test` |
-| `mxf-not-mxf`                 | the picture Track File is 4 KiB of noise                                         | every `cargo test` |
-| `cpl-32k-duplicate-resources` | one Resource repeated 32 000 times, every copy with the same Id                  | nightly            |
-| `cpl-10k-segments`            | a CPL of 10 000 Segments (valid: must pass)                                      | nightly            |
-| `cpl-100k-segments`           | a CPL of 100 000 Segments (valid: must pass)                                     | nightly, known bug |
-| `cpl-deep-10k`                | elements nested 10 000 deep in the CPL                                           | every `cargo test` |
-| `cpl-deep-1m`                 | elements nested 1 000 000 deep in the CPL                                        | nightly            |
-| `assetmap-deep-10k`           | elements nested 10 000 deep in the Asset Map                                     | every `cargo test` |
-| `cpl-huge-text`               | a 1 MiB ContentTitle text and attribute                                          | every `cargo test` |
-| `cpl-huge-text-128m`          | a 128 MiB ContentTitle text and attribute                                        | nightly            |
-| `cpl-many-attributes`         | 100 000 attributes on one element                                                | nightly, known bug |
-| `path-dotdot`                 | an Asset Map path out of the package and back in                                 | every `cargo test` |
-| `path-dotdot-deep`            | an Asset Map path 64 levels up to /etc/passwd                                    | every `cargo test` |
-| `path-absolute`               | an absolute Asset Map path to the real file                                      | every `cargo test` |
-| `path-nul`                    | Asset Map paths with a NUL byte and a NUL character reference                    | every `cargo test` |
-| `path-long`                   | an Asset Map path of 100 000 characters                                          | every `cargo test` |
-| `path-many-segments`          | an Asset Map path of 20 000 directories                                          | every `cargo test` |
-| `duplicate-ids`               | two Asset Map and two Packing List assets of one Id                              | every `cargo test` |
-| `pkl-lists-itself`            | the Packing List lists itself as an asset                                        | every `cargo test` |
-| `asset-loops`                 | OPLs that play each other or themselves; a CPL that plays itself                 | every `cargo test` |
-| `billion-laughs-cpl`          | an entity expansion bomb in the CPL                                              | every `cargo test` |
-| `billion-laughs-assetmap`     | entity expansion bombs in the Asset Map and Packing List                         | every `cargo test` |
-| `external-entity`             | an external entity to /etc/passwd in the CPL                                     | every `cargo test` |
-| `zero-byte-asset`             | a 0-byte audio Track File                                                        | every `cargo test` |
-| `declared-4gib`               | a few-KiB Track File declared as 4 GiB                                           | every `cargo test` |
-| `sparse-4gib`                 | a 4 GiB sparse Track File                                                        | nightly            |
+| Case | What is hostile | Runs |
+| --- | --- | --- |
+| `mxf-length-beyond-eof` |  |  |
+| `mxf-length-max-header` |  |  |
+| `mxf-length-max-essence` |  |  |
+| `mxf-length-max-index` |  |  |
+| `mxf-truncated-in-header` |  |  |
+| `mxf-truncated-in-essence` |  |  |
+| `mxf-truncated-in-key` |  |  |
+| `mxf-partition-self-loop` |  |  |
+| `mxf-partition-cycle` |  |  |
+| `mxf-footer-beyond-eof` |  |  |
+| `mxf-byte-counts-huge` |  |  |
+| `mxf-rip-to-nowhere` |  |  |
+| `mxf-rip-length-lies` |  |  |
+| `mxf-duplicate-sets` |  |  |
+| `mxf-remove-sets` |  |  |
+| `mxf-wrong-keys` |  |  |
+| `mxf-zero-length-values` |  |  |
+| `mxf-ber-long` |  |  |
+| `mxf-local-set-lies` |  |  |
+| `mxf-zero-bytes` |  |  |
+| `mxf-not-mxf` |  |  |
+| `cpl-32k-duplicate-resources` |  |  |
+| `cpl-10k-segments` |  |  |
+| `cpl-100k-segments` |  |  |
+| `cpl-deep-10k` |  |  |
+| `cpl-deep-1m` |  |  |
+| `assetmap-deep-10k` |  |  |
+| `cpl-huge-text` |  |  |
+| `cpl-huge-text-128m` |  |  |
+| `cpl-many-attributes` |  |  |
+| `path-dotdot` |  |  |
+| `path-dotdot-deep` |  |  |
+| `path-absolute` |  |  |
+| `path-nul` |  |  |
+| `path-long` |  |  |
+| `path-many-segments` |  |  |
+| `duplicate-ids` |  |  |
+| `pkl-lists-itself` |  |  |
+| `asset-loops` |  |  |
+| `billion-laughs-cpl` |  |  |
+| `billion-laughs-assetmap` |  |  |
+| `external-entity` |  |  |
+| `zero-byte-asset` |  |  |
+| `declared-4gib` |  |  |
+| `sparse-4gib` |  |  |
+
 
 ## Fuzzing
 
@@ -189,11 +192,13 @@ wrong are marked `†` until they are corrected.
 
 ## Reproduce
 
+Any case ID from the list, such as `frame-layout-interlaced-a1842920`, builds one package.
+
 ```sh
 cargo xtask build-case --list                  # every case ID
-cargo xtask build-case frame-layout-interlaced-a1842920 --validate # build one package into test-data/generated/ and validate it
+cargo xtask build-case <case-id> --validate    # build one package into test-data/generated/ and validate it
 cargo xtask build-case --all --validate        # every case
 cargo test                                     # every test, with the light hostile packages
 cargo test --release -p corpus-tests --test robustness -- --ignored hostile_cases_heavy
-cargo xtask generate-docs                      # regenerate this page and the reference pages
+cargo xtask generate-docs                      # regenerate the numbers of this page and the reference pages
 ```

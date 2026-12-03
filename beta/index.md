@@ -85,7 +85,7 @@ Every rule can be set per edition to off, info, warn, error or critical, and sav
 
 Requirements covered per standard and edition. The [standards pages](/imferno/beta/reference/standards) list what is and is not checked.
 
-Per edition: requirements covered of those that can be checked from the files. A line starting with + is a standard that edition makes apply, with its own score; the edition counts it as one requirement.
+Per edition: shall and should requirements covered, of those that can be checked from the files. A line starting with + is a standard that edition makes apply, with its own score; the edition counts it as one requirement.
 
 -  Covered
 -  Not covered
@@ -93,25 +93,37 @@ Per edition: requirements covered of those that can be checked from the files. A
 
 * n/m = not machine-checkable: requirements no software can check from the delivered files, such as what free text means or who the audience is. They are shown but not counted in the checkable total.
 
-| Standard | Title | Editions | Coverage |
-| --- | --- | --- | --- |
-| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2) | Core Constraints | [201365 / 95 +10 n/m*](/imferno/beta/reference/requirements/st2067-2#2013)+ ST 2067-5:2013 43 / 65[201689 / 123 +10 n/m*](/imferno/beta/reference/requirements/st2067-2#2016)+ ST 2067-5:2013 43 / 65[202089 / 121 +10 n/m*](/imferno/beta/reference/requirements/st2067-2#2020)+ ST 2067-5:2020 47 / 68 |
-| [ST 2067-3](/imferno/beta/reference/requirements/st2067-3) | Composition Playlist | [201338 / 49 +21 n/m*](/imferno/beta/reference/requirements/st2067-3#2013)[201640 / 50 +21 n/m*](/imferno/beta/reference/requirements/st2067-3#2016)[202042 / 51 +22 n/m*](/imferno/beta/reference/requirements/st2067-3#2020) |
-| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5) | Essence Component | [201343 / 65 +2 n/m*](/imferno/beta/reference/requirements/st2067-5#2013)[202047 / 68 +2 n/m*](/imferno/beta/reference/requirements/st2067-5#2020) |
-| [ST 2067-9](/imferno/beta/reference/requirements/st2067-9) | Sidecar Composition Map | [201813 / 14 +5 n/m*](/imferno/beta/reference/requirements/st2067-9#2018) |
-| [ST 2067-20](/imferno/beta/reference/requirements/st2067-20) | Application #2 | [201343 / 62 +6 n/m*](/imferno/beta/reference/requirements/st2067-20#2013)+ ST 2067-2:2013 65 / 95[201644 / 62 +6 n/m*](/imferno/beta/reference/requirements/st2067-20#2016)+ ST 2067-2:2016 89 / 123 |
-| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | Application #2E | [20145 / 6](/imferno/beta/reference/requirements/st2067-21#2014)+ ST 2067-20:2013 42 / 61[201611 / 16 +5 n/m*](/imferno/beta/reference/requirements/st2067-21#2016)+ ST 2067-20:2016 42 / 59[202049 / 70 +11 n/m*](/imferno/beta/reference/requirements/st2067-21#2020)+ ST 2067-2:2020 89 / 121[202350 / 91 +11 n/m*](/imferno/beta/reference/requirements/st2067-21#2023)+ ST 2067-2:2020 89 / 121[202649 / 90 +11 n/m*](/imferno/beta/reference/requirements/st2067-21#2026)+ ST 2067-2:2020 89 / 121 |
-| [ST 2067-50](/imferno/beta/reference/requirements/st2067-50) | Application #5 ACES | [201830 / 47 +7 n/m*](/imferno/beta/reference/requirements/st2067-50#2018)+ ST 2067-2:2016 89 / 123+ ST 2065-5:2016 31 / 45 |
-| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201) | Immersive Audio Bitstream Level 0 Plug-in | [201919 / 37 +3 n/m*](/imferno/beta/reference/requirements/st2067-201#2019)[202118 / 36 +3 n/m*](/imferno/beta/reference/requirements/st2067-201#2021)[202619 / 41 +3 n/m*](/imferno/beta/reference/requirements/st2067-201#2026) |
-| [ST 2067-202](/imferno/beta/reference/requirements/st2067-202) | Isochronous Stream of XML Documents (ISXD) Plug-in | [202314 / 31](/imferno/beta/reference/requirements/st2067-202#2023) |
-| [ST 2067-203](/imferno/beta/reference/requirements/st2067-203) | Audio with Frame-based S-ADM Metadata Plug-in | [202331 / 54 +2 n/m*](/imferno/beta/reference/requirements/st2067-203#2023) |
-| [ST 2067-204](/imferno/beta/reference/requirements/st2067-204) | Audio with ADM Metadata Plug-in | [2026-0516 / 39 +2 n/m*](/imferno/beta/reference/requirements/st2067-204#2026-05) |
+| Standard | Title | Editions | Shall (covered / checkable) | Should (covered / checkable) | Not checkable (n/m*) |
+| --- | --- | --- | --- | --- | --- |
+| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2) | Core Constraints | [2013](/imferno/beta/reference/requirements/st2067-2#2013) | 65 / 95+ ST 2067-5:2013 43 / 65 | 1 / 2 | 12 |
+| [2016](/imferno/beta/reference/requirements/st2067-2#2016) | 89 / 123+ ST 2067-5:2013 43 / 65 | 4 / 5 | 13 |
+| [2020](/imferno/beta/reference/requirements/st2067-2#2020) | 89 / 121+ ST 2067-5:2020 47 / 68 | 5 / 6 | 12 |
+| [ST 2067-3](/imferno/beta/reference/requirements/st2067-3) | Composition Playlist | [2013](/imferno/beta/reference/requirements/st2067-3#2013) | 38 / 49 | 0 / 1 | 21 |
+| [2016](/imferno/beta/reference/requirements/st2067-3#2016) | 40 / 50 | 0 / 1 | 21 |
+| [2020](/imferno/beta/reference/requirements/st2067-3#2020) | 42 / 51 | 0 / 1 | 22 |
+| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5) | Essence Component | [2013](/imferno/beta/reference/requirements/st2067-5#2013) | 43 / 65 | 5 / 5 | 3 |
+| [2020](/imferno/beta/reference/requirements/st2067-5#2020) | 47 / 68 | 5 / 5 | 3 |
+| [ST 2067-9](/imferno/beta/reference/requirements/st2067-9) | Sidecar Composition Map | [2018](/imferno/beta/reference/requirements/st2067-9#2018) | 13 / 14 | — | 7 |
+| [ST 2067-20](/imferno/beta/reference/requirements/st2067-20) | Application #2 | [2013](/imferno/beta/reference/requirements/st2067-20#2013) | 43 / 62+ ST 2067-2:2013 65 / 95 | — | 6 |
+| [2016](/imferno/beta/reference/requirements/st2067-20#2016) | 44 / 62+ ST 2067-2:2016 89 / 123 | — | 6 |
+| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21) | Application #2E | [2014](/imferno/beta/reference/requirements/st2067-21#2014) | 5 / 6+ ST 2067-20:2013 42 / 61 | — | 0 |
+| [2016](/imferno/beta/reference/requirements/st2067-21#2016) | 11 / 16+ ST 2067-20:2016 42 / 59 | 1 / 1 | 6 |
+| [2020](/imferno/beta/reference/requirements/st2067-21#2020) | 49 / 70+ ST 2067-2:2020 89 / 121 | 1 / 1 | 12 |
+| [2023](/imferno/beta/reference/requirements/st2067-21#2023) | 50 / 91+ ST 2067-2:2020 89 / 121 | 2 / 2 | 12 |
+| [2026](/imferno/beta/reference/requirements/st2067-21#2026) | 49 / 90+ ST 2067-2:2020 89 / 121 | 2 / 3 | 12 |
+| [ST 2067-50](/imferno/beta/reference/requirements/st2067-50) | Application #5 ACES | [2018](/imferno/beta/reference/requirements/st2067-50#2018) | 30 / 47+ ST 2067-2:2016 89 / 123+ ST 2065-5:2016 31 / 45 | — | 7 |
+| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201) | Immersive Audio Bitstream Level 0 Plug-in | [2019](/imferno/beta/reference/requirements/st2067-201#2019) | 19 / 37 | 6 / 6 | 3 |
+| [2021](/imferno/beta/reference/requirements/st2067-201#2021) | 18 / 36 | 6 / 6 | 3 |
+| [2026](/imferno/beta/reference/requirements/st2067-201#2026) | 19 / 41 | 6 / 8 | 3 |
+| [ST 2067-202](/imferno/beta/reference/requirements/st2067-202) | Isochronous Stream of XML Documents (ISXD) Plug-in | [2023](/imferno/beta/reference/requirements/st2067-202#2023) | 14 / 31 | — | 0 |
+| [ST 2067-203](/imferno/beta/reference/requirements/st2067-203) | Audio with Frame-based S-ADM Metadata Plug-in | [2023](/imferno/beta/reference/requirements/st2067-203#2023) | 31 / 54 | 6 / 8 | 2 |
+| [ST 2067-204](/imferno/beta/reference/requirements/st2067-204) | Audio with ADM Metadata Plug-in | [2026-05](/imferno/beta/reference/requirements/st2067-204#2026-05) | 16 / 39 | 0 / 6 | 2 |
 | [ST 2067-100](/imferno/beta/reference/requirements/st2067-100) | Output Profile List | 2014 | Partial |
 | [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | Output Profile List — Common Image Definitions and Macros | 2014, 2018 | Partial |
 | [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | Common Image Pixel Color Schemes | 2014, 2017, 2022 | Partial |
 | [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | Output Profile List — Common Audio Definition and Macros | 2014, 2021 | Partial |
-| [ST 429-9](/imferno/beta/reference/requirements/st429-9) | D-Cinema Packaging — Asset Mapping and File Segmentation | [201418 / 21](/imferno/beta/reference/requirements/st429-9#2014) |
-| [ST 429-8](/imferno/beta/reference/requirements/st429-8) | D-Cinema Packaging — Packing List | [200726 / 26 +4 n/m*](/imferno/beta/reference/requirements/st429-8#2007) |
+| [ST 429-9](/imferno/beta/reference/requirements/st429-9) | D-Cinema Packaging — Asset Mapping and File Segmentation | [2014](/imferno/beta/reference/requirements/st429-9#2014) | 18 / 21 | 1 / 1 | 0 |
+| [ST 429-8](/imferno/beta/reference/requirements/st429-8) | D-Cinema Packaging — Packing List | [2007](/imferno/beta/reference/requirements/st429-8#2007) | 26 / 26 | — | 4 |
 | [ST 430-2](/imferno/beta/reference/requirements/st430-2) | D-Cinema Operations — Digital Certificate | 2006, 2017 | Partial |
 | [ST 429-6](/imferno/beta/reference/requirements/st429-6) | D-Cinema Packaging — MXF Track File Essence Encryption | 2006 | Partial |
 | [ST 382](/imferno/beta/reference/requirements/st382) | Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | 2007 | Partial |
@@ -122,7 +134,7 @@ Per edition: requirements covered of those that can be checked from the files. A
 | [ST 377-41](/imferno/beta/reference/requirements/st377-41) | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | — | Not checked |
 | [ST 379-2](/imferno/beta/reference/requirements/st379-2) | MXF Constrained Generic Container | — | Not checked |
 | [ST 422](/imferno/beta/reference/requirements/st422) | Mapping JPEG 2000 Codestreams into the MXF Generic Container | — | Not checked |
-| [ST 2065-5](/imferno/beta/reference/requirements/st2065-5) | Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container | [201631 / 45](/imferno/beta/reference/requirements/st2065-5#2016) |
+| [ST 2065-5](/imferno/beta/reference/requirements/st2065-5) | Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container | [2016](/imferno/beta/reference/requirements/st2065-5#2016) | 31 / 45 | — | 0 |
 
 If imferno is useful to your workflow, consider [sponsoring the project](https://github.com/sponsors/jpwesselink).
 

@@ -95,12 +95,12 @@
       "path": "/pr-148/"
     },
     {
-      "label": "#187 feat/batch-mxf",
-      "path": "/pr-187/"
-    },
-    {
       "label": "#188 feat/homepage-ux",
       "path": "/pr-188/"
+    },
+    {
+      "label": "#187 feat/batch-mxf",
+      "path": "/pr-187/"
     }
   ],
   "latest": "/v3.0.1/"

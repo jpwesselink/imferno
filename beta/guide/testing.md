@@ -99,7 +99,7 @@ The Rules section of each standard's page links the package, for example
 
 ## Hostile packages
 
-44 packages are built to hurt a validator: lengths that point past the
+45 packages are built to hurt a validator: lengths that point past the
 end of a file, partition chains that loop, very large or deeply nested XML,
 entity expansion, paths that climb out of the package, empty and very large
 files. Each is validated in a separate process with a limit on CPU time and
@@ -108,57 +108,58 @@ error or say that it could not validate everything: never a clean pass.
 2 of them are valid packages that are hostile only by their
 size; those must pass cleanly.
 
-34 run with every `cargo test`. 4 heavy ones run
+34 run with every `cargo test`. 5 heavy ones run
 every night in a release build. 6 cases that still fail are
 listed in the test with the reason; they run every night as a report until
 they are fixed.
 
-| Case                       | What is hostile                                                                  | Runs               |
-| -------------------------- | -------------------------------------------------------------------------------- | ------------------ |
-| `mxf-length-beyond-eof`    | a header set declares 4 times the file length                                    | every `cargo test` |
-| `mxf-length-max-header`    | the Primer Pack declares 2^63-1 bytes                                            | every `cargo test` |
-| `mxf-length-max-essence`   | an essence element declares 2^63-1 bytes                                         | every `cargo test` |
-| `mxf-length-max-index`     | an index table segment declares 2^64-1 bytes                                     | every `cargo test` |
-| `mxf-truncated-in-header`  | the file ends inside a header set                                                | every `cargo test` |
-| `mxf-truncated-in-essence` | the file ends inside an essence element                                          | every `cargo test` |
-| `mxf-truncated-in-key`     | the file ends inside the Primer Pack key                                         | every `cargo test` |
-| `mxf-partition-self-loop`  | the footer's PreviousPartition is itself                                         | every `cargo test` |
-| `mxf-partition-cycle`      | body and footer name each other as previous; the header names the body as footer | every `cargo test` |
-| `mxf-footer-beyond-eof`    | every FooterPartition points past the end                                        | every `cargo test` |
-| `mxf-byte-counts-huge`     | HeaderByteCount and IndexByteCount 2^64-1                                        | nightly, known bug |
-| `mxf-rip-to-nowhere`       | RIP offsets 2^64-1, 2^40 and 7                                                   | every `cargo test` |
-| `mxf-rip-length-lies`      | the RIP's overall length is 2^32-1                                               | nightly, known bug |
-| `mxf-duplicate-sets`       | every header metadata set twice                                                  | every `cargo test` |
-| `mxf-remove-sets`          | every header set but the Preface removed                                         | every `cargo test` |
-| `mxf-wrong-keys`           | the Primer Pack and the Preface under wrong keys                                 | every `cargo test` |
-| `mxf-zero-length-values`   | Primer Pack, a set, an index segment and the footer pack empty                   | every `cargo test` |
-| `mxf-ber-long`             | BER lengths of 9 and 127 length bytes                                            | nightly, known bug |
-| `mxf-local-set-lies`       | local items of 65535 bytes, a Primer Pack of 2^32-1 entries                      | nightly, known bug |
-| `mxf-zero-bytes`           | the picture Track File is empty                                                  | every `cargo test` |
-| `mxf-not-mxf`              | the picture Track File is 4 KiB of noise                                         | every `cargo test` |
-| `cpl-10k-segments`         | a CPL of 10 000 Segments (valid: must pass)                                      | nightly            |
-| `cpl-100k-segments`        | a CPL of 100 000 Segments (valid: must pass)                                     | nightly, known bug |
-| `cpl-deep-10k`             | elements nested 10 000 deep in the CPL                                           | every `cargo test` |
-| `cpl-deep-1m`              | elements nested 1 000 000 deep in the CPL                                        | nightly            |
-| `assetmap-deep-10k`        | elements nested 10 000 deep in the Asset Map                                     | every `cargo test` |
-| `cpl-huge-text`            | a 1 MiB ContentTitle text and attribute                                          | every `cargo test` |
-| `cpl-huge-text-128m`       | a 128 MiB ContentTitle text and attribute                                        | nightly            |
-| `cpl-many-attributes`      | 100 000 attributes on one element                                                | nightly, known bug |
-| `path-dotdot`              | an Asset Map path out of the package and back in                                 | every `cargo test` |
-| `path-dotdot-deep`         | an Asset Map path 64 levels up to /etc/passwd                                    | every `cargo test` |
-| `path-absolute`            | an absolute Asset Map path to the real file                                      | every `cargo test` |
-| `path-nul`                 | Asset Map paths with a NUL byte and a NUL character reference                    | every `cargo test` |
-| `path-long`                | an Asset Map path of 100 000 characters                                          | every `cargo test` |
-| `path-many-segments`       | an Asset Map path of 20 000 directories                                          | every `cargo test` |
-| `duplicate-ids`            | two Asset Map and two Packing List assets of one Id                              | every `cargo test` |
-| `pkl-lists-itself`         | the Packing List lists itself as an asset                                        | every `cargo test` |
-| `asset-loops`              | OPLs that play each other or themselves; a CPL that plays itself                 | every `cargo test` |
-| `billion-laughs-cpl`       | an entity expansion bomb in the CPL                                              | every `cargo test` |
-| `billion-laughs-assetmap`  | entity expansion bombs in the Asset Map and Packing List                         | every `cargo test` |
-| `external-entity`          | an external entity to /etc/passwd in the CPL                                     | every `cargo test` |
-| `zero-byte-asset`          | a 0-byte audio Track File                                                        | every `cargo test` |
-| `declared-4gib`            | a few-KiB Track File declared as 4 GiB                                           | every `cargo test` |
-| `sparse-4gib`              | a 4 GiB sparse Track File                                                        | nightly            |
+| Case                          | What is hostile                                                                  | Runs               |
+| ----------------------------- | -------------------------------------------------------------------------------- | ------------------ |
+| `mxf-length-beyond-eof`       | a header set declares 4 times the file length                                    | every `cargo test` |
+| `mxf-length-max-header`       | the Primer Pack declares 2^63-1 bytes                                            | every `cargo test` |
+| `mxf-length-max-essence`      | an essence element declares 2^63-1 bytes                                         | every `cargo test` |
+| `mxf-length-max-index`        | an index table segment declares 2^64-1 bytes                                     | every `cargo test` |
+| `mxf-truncated-in-header`     | the file ends inside a header set                                                | every `cargo test` |
+| `mxf-truncated-in-essence`    | the file ends inside an essence element                                          | every `cargo test` |
+| `mxf-truncated-in-key`        | the file ends inside the Primer Pack key                                         | every `cargo test` |
+| `mxf-partition-self-loop`     | the footer's PreviousPartition is itself                                         | every `cargo test` |
+| `mxf-partition-cycle`         | body and footer name each other as previous; the header names the body as footer | every `cargo test` |
+| `mxf-footer-beyond-eof`       | every FooterPartition points past the end                                        | every `cargo test` |
+| `mxf-byte-counts-huge`        | HeaderByteCount and IndexByteCount 2^64-1                                        | nightly, known bug |
+| `mxf-rip-to-nowhere`          | RIP offsets 2^64-1, 2^40 and 7                                                   | every `cargo test` |
+| `mxf-rip-length-lies`         | the RIP's overall length is 2^32-1                                               | nightly, known bug |
+| `mxf-duplicate-sets`          | every header metadata set twice                                                  | every `cargo test` |
+| `mxf-remove-sets`             | every header set but the Preface removed                                         | every `cargo test` |
+| `mxf-wrong-keys`              | the Primer Pack and the Preface under wrong keys                                 | every `cargo test` |
+| `mxf-zero-length-values`      | Primer Pack, a set, an index segment and the footer pack empty                   | every `cargo test` |
+| `mxf-ber-long`                | BER lengths of 9 and 127 length bytes                                            | nightly, known bug |
+| `mxf-local-set-lies`          | local items of 65535 bytes, a Primer Pack of 2^32-1 entries                      | nightly, known bug |
+| `mxf-zero-bytes`              | the picture Track File is empty                                                  | every `cargo test` |
+| `mxf-not-mxf`                 | the picture Track File is 4 KiB of noise                                         | every `cargo test` |
+| `cpl-32k-duplicate-resources` | one Resource repeated 32 000 times, every copy with the same Id                  | nightly            |
+| `cpl-10k-segments`            | a CPL of 10 000 Segments (valid: must pass)                                      | nightly            |
+| `cpl-100k-segments`           | a CPL of 100 000 Segments (valid: must pass)                                     | nightly, known bug |
+| `cpl-deep-10k`                | elements nested 10 000 deep in the CPL                                           | every `cargo test` |
+| `cpl-deep-1m`                 | elements nested 1 000 000 deep in the CPL                                        | nightly            |
+| `assetmap-deep-10k`           | elements nested 10 000 deep in the Asset Map                                     | every `cargo test` |
+| `cpl-huge-text`               | a 1 MiB ContentTitle text and attribute                                          | every `cargo test` |
+| `cpl-huge-text-128m`          | a 128 MiB ContentTitle text and attribute                                        | nightly            |
+| `cpl-many-attributes`         | 100 000 attributes on one element                                                | nightly, known bug |
+| `path-dotdot`                 | an Asset Map path out of the package and back in                                 | every `cargo test` |
+| `path-dotdot-deep`            | an Asset Map path 64 levels up to /etc/passwd                                    | every `cargo test` |
+| `path-absolute`               | an absolute Asset Map path to the real file                                      | every `cargo test` |
+| `path-nul`                    | Asset Map paths with a NUL byte and a NUL character reference                    | every `cargo test` |
+| `path-long`                   | an Asset Map path of 100 000 characters                                          | every `cargo test` |
+| `path-many-segments`          | an Asset Map path of 20 000 directories                                          | every `cargo test` |
+| `duplicate-ids`               | two Asset Map and two Packing List assets of one Id                              | every `cargo test` |
+| `pkl-lists-itself`            | the Packing List lists itself as an asset                                        | every `cargo test` |
+| `asset-loops`                 | OPLs that play each other or themselves; a CPL that plays itself                 | every `cargo test` |
+| `billion-laughs-cpl`          | an entity expansion bomb in the CPL                                              | every `cargo test` |
+| `billion-laughs-assetmap`     | entity expansion bombs in the Asset Map and Packing List                         | every `cargo test` |
+| `external-entity`             | an external entity to /etc/passwd in the CPL                                     | every `cargo test` |
+| `zero-byte-asset`             | a 0-byte audio Track File                                                        | every `cargo test` |
+| `declared-4gib`               | a few-KiB Track File declared as 4 GiB                                           | every `cargo test` |
+| `sparse-4gib`                 | a 4 GiB sparse Track File                                                        | nightly            |
 
 ## Fuzzing
 

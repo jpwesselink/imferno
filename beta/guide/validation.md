@@ -174,4 +174,24 @@ See the [Node.js API Reference](/imferno/beta/reference/node.md) for the full AP
 
 Each issue carries its rule id (`rule`, e.g. `ST2067-2/FileNotFound`), the spec, edition and clause that were applied, a display code (e.g. `ST2067-2:2020:7.2/FileNotFound`), a human-readable message, severity, category, and optional location.
 
+### Where a finding is
+
+The `location` of a finding says where it is, as precisely as imferno knows:
+
+| Field                                   | Meaning                                                                                                                                                                 |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`                                  | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file.                                              |
+| `line`, `column`                        | Line and column (1-based) of the element's start tag in an XML file.                                                                                                    |
+| `path`                                  | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. |
+| `offset`                                | Byte offset in an MXF file.                                                                                                                                             |
+| `cpl_id`, `cpl_filename`, `cpl_title`   | The CPL the finding is about.                                                                                                                                           |
+| `segment`, `sequence_id`, `resource_id` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id).                                                           |
+
+The CLI and the playground print it as one line under the message:
+
+```
+error   Locale 1 has region '!!', which is not a valid region code.
+        at CPL_41a2a2c7-7a6b-4d09-b42a-1be5c2bd8ce5.xml:227:35 · CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]
+```
+
 See the [Rule codes](/imferno/beta/reference/codes.md) reference for the full catalogue.

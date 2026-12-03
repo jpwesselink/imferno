@@ -12,6 +12,8 @@
 //! document once into an [`XmlIndex`] and fills in the line and column of
 //! every finding that names a path (see `Imferno::enrich_locations`).
 
+use std::collections::HashMap;
+
 use quick_xml::events::Event;
 
 use super::Location;
@@ -21,23 +23,57 @@ use super::Location;
 const MAX_NODES: usize = 500_000;
 /// Most bytes of an element's own text kept (enough for an `Id`).
 const MAX_TEXT: usize = 128;
+/// No element: the parent of the root, the end of a list of children.
+const NONE: u32 = u32::MAX;
+/// The scope of a lookup over the whole document (rather than the children
+/// of one element).
+const ANYWHERE: u32 = u32::MAX;
+/// The name `*`: any element.
+const ANY: u32 = u32::MAX;
 
+/// One element. Indexes are `u32`: there are at most [`MAX_NODES`].
 #[derive(Debug)]
 struct Node {
-    /// Local name.
-    name: String,
-    parent: Option<usize>,
-    /// Byte offset of the `<` of its start tag.
+    /// Local name (an index into `XmlIndex::names`).
+    name: u32,
+    parent: u32,
+    first_child: u32,
+    next_sibling: u32,
+    /// 1-based position among the children of its parent with its name,
+    /// and how many children of that name the parent has.
+    nth: u32,
+    same: u32,
+    /// Byte offset of the `<` of its start tag, and the byte offset just
+    /// after its end tag (the end of the text for one left open).
     start: usize,
-    /// Its own text, trimmed, at most [`MAX_TEXT`] bytes.
-    text: String,
-    children: Vec<usize>,
+    end: usize,
 }
 
-/// The elements of one XML document with their byte offsets.
+/// (scope: a parent or [`ANYWHERE`], name or [`ANY`], value) of a lookup
+/// by Id or text; the value is interned.
+type ValueKey = (u32, u32, u32);
+
+/// The elements of one XML document with their byte offsets, and lookups
+/// by name, Id and text, so that finding an element costs about the length
+/// of its path however many findings a document has.
 #[derive(Debug, Default)]
 pub struct XmlIndex {
     nodes: Vec<Node>,
+    /// The local names, interned.
+    names: Vec<String>,
+    name_ids: HashMap<String, u32>,
+    /// Normalized Ids and texts (see [`normalize`]), interned.
+    values: HashMap<String, u32>,
+    /// (parent, name, n) → the n-th child of that name.
+    nth_child: HashMap<(u32, u32, u32), u32>,
+    /// name → the elements of that name, in document order.
+    named: HashMap<u32, Vec<u32>>,
+    /// (key, n) → the n-th element, in document order, whose own `Id`
+    /// child reads the key's value; and how many there are per key.
+    by_id: HashMap<(ValueKey, u32), u32>,
+    id_count: HashMap<ValueKey, u32>,
+    /// key → the first element whose own text is the key's value.
+    by_text: HashMap<ValueKey, u32>,
     /// Byte offsets of the newlines.
     newlines: Vec<usize>,
 }
@@ -47,10 +83,14 @@ impl XmlIndex {
     /// error: the elements before it can still be found.
     pub fn new(text: &str) -> Self {
         let mut reader = quick_xml::Reader::from_str(text);
-        let mut nodes: Vec<Node> = Vec::new();
-        let mut open: Vec<usize> = Vec::new();
+        let mut x = XmlIndex::default();
+        let mut open: Vec<u32> = Vec::new();
+        // The last child of each open element.
+        let mut last_child: Vec<u32> = Vec::new();
+        // The own text of the elements that have one.
+        let mut texts: HashMap<u32, String> = HashMap::new();
         loop {
-            if nodes.len() >= MAX_NODES {
+            if x.nodes.len() >= MAX_NODES {
                 break;
             }
             let from = reader.buffer_position() as usize;
@@ -64,58 +104,137 @@ impl XmlIndex {
                 _ => (None, false),
             };
             if let Some(e) = start_tag {
-                let name = e.local_name().as_ref().to_string();
-                let parent = open.last().copied();
+                let name = x.intern(e.local_name().as_ref());
+                let parent = open.last().copied().unwrap_or(NONE);
                 // Whitespace before the tag is part of this event's span.
                 let start = text[from..].find('<').map_or(from, |i| from + i);
-                let id = nodes.len();
-                nodes.push(Node {
+                let id = x.nodes.len() as u32;
+                x.nodes.push(Node {
                     name,
                     parent,
+                    first_child: NONE,
+                    next_sibling: NONE,
+                    nth: 1,
+                    same: 1,
                     start,
-                    text: String::new(),
-                    children: Vec::new(),
+                    end: if empty {
+                        reader.buffer_position() as usize
+                    } else {
+                        text.len()
+                    },
                 });
-                if let Some(p) = parent {
-                    nodes[p].children.push(id);
+                if let Some(last) = last_child.last_mut() {
+                    match *last {
+                        NONE => x.nodes[parent as usize].first_child = id,
+                        prev => x.nodes[prev as usize].next_sibling = id,
+                    }
+                    *last = id;
                 }
                 if !empty {
                     open.push(id);
+                    last_child.push(NONE);
                 }
                 continue;
             }
             match event {
                 Event::Text(t) => {
                     if let Some(&cur) = open.last() {
-                        let node = &mut nodes[cur];
-                        if node.text.len() < MAX_TEXT {
+                        let own = texts.entry(cur).or_default();
+                        if own.len() < MAX_TEXT {
                             let s: &str = t.as_ref();
-                            node.text.push_str(s.trim());
-                            node.text.truncate(MAX_TEXT.min(node.text.len()));
+                            own.push_str(s.trim());
+                            let mut n = MAX_TEXT.min(own.len());
+                            // Keep whole characters.
+                            while !own.is_char_boundary(n) {
+                                n -= 1;
+                            }
+                            own.truncate(n);
                         }
                     }
                 }
                 Event::End(_) => {
-                    open.pop();
+                    if let Some(el) = open.pop() {
+                        x.nodes[el as usize].end = reader.buffer_position() as usize;
+                    }
+                    last_child.pop();
                 }
                 Event::Eof => break,
                 _ => {}
             }
         }
-        // `truncate` above may cut a character in two: keep whole ones.
-        for n in &mut nodes {
-            while !n.text.is_char_boundary(n.text.len()) {
-                n.text.pop();
+        x.build_lookups(texts);
+        x.newlines = text
+            .bytes()
+            .enumerate()
+            .filter(|(_, b)| *b == b'\n')
+            .map(|(i, _)| i)
+            .collect();
+        x
+    }
+
+    fn intern(&mut self, name: &str) -> u32 {
+        if let Some(&id) = self.name_ids.get(name) {
+            return id;
+        }
+        let id = self.names.len() as u32;
+        self.names.push(name.to_string());
+        self.name_ids.insert(name.to_string(), id);
+        id
+    }
+
+    fn value(&mut self, v: &str) -> u32 {
+        let v = normalize(v);
+        let next = self.values.len() as u32;
+        *self.values.entry(v).or_insert(next)
+    }
+
+    /// Fill in the lookups and the sibling positions.
+    fn build_lookups(&mut self, texts: HashMap<u32, String>) {
+        // Positions among same-name siblings, in document order.
+        let mut count: HashMap<(u32, u32), u32> = HashMap::new();
+        for i in 0..self.nodes.len() {
+            let (name, parent) = (self.nodes[i].name, self.nodes[i].parent);
+            self.named.entry(name).or_default().push(i as u32);
+            if parent != NONE {
+                let n = count.entry((parent, name)).or_default();
+                *n += 1;
+                self.nodes[i].nth = *n;
+                self.nth_child.insert((parent, name, *n), i as u32);
             }
         }
-        XmlIndex {
-            nodes,
-            newlines: text
-                .bytes()
-                .enumerate()
-                .filter(|(_, b)| *b == b'\n')
-                .map(|(i, _)| i)
-                .collect(),
+        for node in &mut self.nodes {
+            if node.parent != NONE {
+                node.same = count[&(node.parent, node.name)];
+            }
+        }
+        drop(count);
+        // Texts in document order, so the first of a value is kept.
+        let mut texts: Vec<(u32, String)> =
+            texts.into_iter().filter(|(_, t)| !t.is_empty()).collect();
+        texts.sort_unstable_by_key(|(n, _)| *n);
+        let id_name = self.name_ids.get("Id").copied();
+        // (element, its Id) for every element with an own `Id` child.
+        let mut ids: Vec<(u32, u32)> = Vec::new();
+        for (n, t) in &texts {
+            let v = self.value(t);
+            let node = &self.nodes[*n as usize];
+            for key in lookup_keys(node.parent, node.name) {
+                self.by_text.entry((key.0, key.1, v)).or_insert(*n);
+            }
+            if Some(node.name) == id_name && node.parent != NONE {
+                ids.push((node.parent, v));
+            }
+        }
+        ids.sort_unstable();
+        ids.dedup();
+        for (el, v) in ids {
+            let node = &self.nodes[el as usize];
+            for key in lookup_keys(node.parent, node.name) {
+                let key = (key.0, key.1, v);
+                let n = self.id_count.entry(key).or_default();
+                *n += 1;
+                self.by_id.insert((key, *n), el);
+            }
         }
     }
 
@@ -124,68 +243,78 @@ impl XmlIndex {
     pub fn find(&self, path: &str) -> Option<ElementRef> {
         // `//step`: that element anywhere in the document.
         if let Some(step) = path.strip_prefix("//") {
-            return self.pick(0..self.nodes.len(), step).map(ElementRef);
+            return self.pick(ANYWHERE, step).map(ElementRef::of);
         }
-        let mut steps = path.split('/').filter(|s| !s.is_empty());
+        let mut steps = steps(path).into_iter();
         let root = self.nodes.first()?;
         match parse_step(steps.next()?)? {
-            Step::Nth(name, 1) if name == "*" || root.name == name => {}
+            Step::Nth(name, 1) if name == "*" || self.names[root.name as usize] == name => {}
             _ => return None,
         }
         let mut cur = 0;
         for step in steps {
-            cur = self.child(cur, step)?;
+            cur = self.pick(cur, step)?;
         }
-        Some(ElementRef(cur))
+        Some(ElementRef::of(cur))
     }
 
     /// The child of `el` that one path step (`Name`, `Name[n]`, `*[n]`) names.
     pub fn child_of(&self, el: ElementRef, step: &str) -> Option<ElementRef> {
-        self.child(el.0, step).map(ElementRef)
+        self.pick(el.0 as u32, step).map(ElementRef::of)
     }
 
-    fn child(&self, node: usize, step: &str) -> Option<usize> {
-        self.pick(self.nodes[node].children.iter().copied(), step)
-    }
-
-    /// The element of `candidates` (in order) that `step` names.
-    fn pick(&self, candidates: impl Iterator<Item = usize>, step: &str) -> Option<usize> {
-        let named = |c: &usize, name: &str| name == "*" || self.nodes[*c].name == name;
+    /// The element that `step` names among the children of `scope`, or
+    /// anywhere when `scope` is [`ANYWHERE`].
+    fn pick(&self, scope: u32, step: &str) -> Option<u32> {
+        let name = |name: &str| -> Option<u32> {
+            if name == "*" {
+                Some(ANY)
+            } else {
+                self.name_ids.get(name).copied()
+            }
+        };
+        let value = |v: &str| self.values.get(&normalize(v)).copied();
+        let n32 = |n: usize| u32::try_from(n).ok();
         match parse_step(step)? {
-            Step::Nth(name, n) => candidates.filter(|c| named(c, name)).nth(n - 1),
-            Step::Id(name, id, n) => candidates
-                .filter(|c| named(c, name) && self.has_id(*c, id))
-                .nth(n - 1),
-            Step::Text(name, value) => candidates
-                .filter(|c| named(c, name))
-                .find(|&c| same_id(&self.nodes[c].text, value)),
+            Step::Nth(n_, n) => match (name(n_)?, scope) {
+                (ANY, ANYWHERE) => (n <= self.nodes.len()).then(|| n as u32 - 1),
+                // `*[n]` of one element: by its children (not used by
+                // rules, which name a child by its name or Id).
+                (ANY, p) => {
+                    let mut c = self.nodes.get(p as usize)?.first_child;
+                    for _ in 1..n {
+                        c = self.nodes.get(c as usize)?.next_sibling;
+                    }
+                    (c != NONE).then_some(c)
+                }
+                (id, ANYWHERE) => self.named.get(&id)?.get(n - 1).copied(),
+                (id, p) => self.nth_child.get(&(p, id, n32(n)?)).copied(),
+            },
+            Step::Id(n_, id, n) => self
+                .by_id
+                .get(&((scope, name(n_)?, value(id)?), n32(n)?))
+                .copied(),
+            Step::Text(n_, v) => self.by_text.get(&(scope, name(n_)?, value(v)?)).copied(),
         }
-    }
-
-    /// Whether the own `Id` child of `node` reads `id`.
-    fn has_id(&self, node: usize, id: &str) -> bool {
-        self.nodes[node]
-            .children
-            .iter()
-            .any(|&g| self.nodes[g].name == "Id" && same_id(&self.nodes[g].text, id))
     }
 
     /// The child element of `el` whose own `Id` child reads `id`.
     pub fn child_with_id(&self, el: ElementRef, id: &str) -> Option<ElementRef> {
-        self.nodes[el.0]
-            .children
-            .iter()
+        let v = *self.values.get(&normalize(id))?;
+        self.by_id
+            .get(&((el.0 as u32, ANY, v), 1))
             .copied()
-            .find(|&c| self.has_id(c, id))
-            .map(ElementRef)
+            .map(ElementRef::of)
     }
 
     /// The first element, in document order, whose own `Id` child reads
     /// `id`.
     pub fn find_by_id(&self, id: &str) -> Option<ElementRef> {
-        (0..self.nodes.len())
-            .find(|&n| self.has_id(n, id))
-            .map(ElementRef)
+        let v = *self.values.get(&normalize(id))?;
+        self.by_id
+            .get(&((ANYWHERE, ANY, v), 1))
+            .copied()
+            .map(ElementRef::of)
     }
 
     /// Fill in the line and column of the element `loc` names, when it has
@@ -226,7 +355,7 @@ impl XmlIndex {
             if let Some(el) = self.find(p) {
                 return Some((el, p.len() < path.len()));
             }
-            p = p.rsplit_once('/')?.0;
+            p = &p[..last_separator(p)?];
         }
     }
 
@@ -261,6 +390,41 @@ impl XmlIndex {
             .or_else(|| by_id(loc.sequence_id.as_deref()))
     }
 
+    /// The byte range of `el`, from the `<` of its start tag to just after
+    /// its end tag.
+    pub fn span(&self, el: ElementRef) -> std::ops::Range<usize> {
+        let n = &self.nodes[el.0];
+        n.start..n.end
+    }
+
+    /// The innermost element whose byte range holds `range`.
+    pub fn innermost(&self, range: std::ops::Range<usize>) -> Option<ElementRef> {
+        let mut cur = self
+            .nodes
+            .first()
+            .filter(|n| n.start <= range.start && range.end <= n.end)?;
+        let mut at = 0;
+        loop {
+            let mut c = cur.first_child;
+            let mut next = None;
+            while c != NONE {
+                let n = &self.nodes[c as usize];
+                if n.start <= range.start && range.end <= n.end {
+                    next = Some(c);
+                    break;
+                }
+                c = n.next_sibling;
+            }
+            match next {
+                Some(c) => {
+                    at = c as usize;
+                    cur = &self.nodes[at];
+                }
+                None => return Some(ElementRef(at)),
+            }
+        }
+    }
+
     /// Line and column (both 1-based, the column in bytes) of the start
     /// tag of `el`.
     pub fn position(&self, el: ElementRef) -> (usize, usize) {
@@ -280,25 +444,13 @@ impl XmlIndex {
         let mut cur = Some(el.0);
         while let Some(i) = cur {
             let node = &self.nodes[i];
-            let step = match node.parent {
-                Some(p) => {
-                    let same: Vec<usize> = self.nodes[p]
-                        .children
-                        .iter()
-                        .copied()
-                        .filter(|&c| self.nodes[c].name == node.name)
-                        .collect();
-                    if same.len() > 1 {
-                        let n = same.iter().position(|&c| c == i).unwrap_or(0) + 1;
-                        format!("{}[{n}]", node.name)
-                    } else {
-                        node.name.clone()
-                    }
-                }
-                None => node.name.clone(),
-            };
-            steps.push(step);
-            cur = node.parent;
+            let name = &self.names[node.name as usize];
+            steps.push(if node.parent != NONE && node.same > 1 {
+                format!("{name}[{}]", node.nth)
+            } else {
+                name.clone()
+            });
+            cur = (node.parent != NONE).then_some(node.parent as usize);
         }
         steps.reverse();
         steps.join("/")
@@ -308,6 +460,12 @@ impl XmlIndex {
 /// An element of an [`XmlIndex`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ElementRef(usize);
+
+impl ElementRef {
+    fn of(node: u32) -> Self {
+        ElementRef(node as usize)
+    }
+}
 
 /// One step of an element path.
 enum Step<'a> {
@@ -319,9 +477,14 @@ enum Step<'a> {
     Text(&'a str, &'a str),
 }
 
-/// `Name` → n = 1; `Name[3]` → n = 3; `Name[Id=x]`, `Name[Id=x#2]` (the
+/// `Name` → n = 1 (`{namespace}Name` the same); `Name[3]` → n = 3; `Name[Id=x]`, `Name[Id=x#2]` (the
 /// second with that Id); `Name[.=x]`. `None` for `[0]` or a malformed step.
 fn parse_step(step: &str) -> Option<Step<'_>> {
+    // `{namespace}Name`: elements are found by their local name.
+    let step = match step.strip_prefix('{') {
+        Some(rest) => &rest[rest.find('}')? + 1..],
+        None => step,
+    };
     match step.split_once('[') {
         None => Some(Step::Nth(step, 1)),
         Some((name, rest)) => {
@@ -344,11 +507,54 @@ fn parse_step(step: &str) -> Option<Step<'_>> {
     }
 }
 
-/// Whether two identifiers are the same: a `urn:uuid:` prefix and the case
-/// of the hex digits do not count.
-fn same_id(a: &str, b: &str) -> bool {
-    a.trim_start_matches("urn:uuid:")
-        .eq_ignore_ascii_case(b.trim_start_matches("urn:uuid:"))
+/// An identifier or text as it is compared: a `urn:uuid:` prefix and the
+/// case of the hex digits do not count.
+fn normalize(s: &str) -> String {
+    s.trim_start_matches("urn:uuid:").to_ascii_lowercase()
+}
+
+/// The lookup keys of an element of `name` under `scope`: by its name and
+/// as any element, among its siblings and anywhere.
+fn lookup_keys(scope: u32, name: u32) -> Vec<(u32, u32)> {
+    let mut keys = vec![(scope, name), (scope, ANY)];
+    if scope != ANYWHERE {
+        keys.extend([(ANYWHERE, name), (ANYWHERE, ANY)]);
+    }
+    keys
+}
+
+/// Byte offsets of the `/` that separate the steps of `path`: not those
+/// inside `{…}` (a namespace URI) or `[…]` (a value).
+fn separators(path: &str) -> Vec<usize> {
+    let mut depth = 0i32;
+    let mut out = Vec::new();
+    for (i, b) in path.bytes().enumerate() {
+        match b {
+            b'{' | b'[' => depth += 1,
+            b'}' | b']' => depth -= 1,
+            b'/' if depth <= 0 => out.push(i),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// The steps of `path`.
+fn steps(path: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    for i in separators(path).into_iter().chain([path.len()]) {
+        if i > from {
+            out.push(&path[from..i]);
+        }
+        from = i + 1;
+    }
+    out
+}
+
+/// The offset of the last step separator of `path`.
+fn last_separator(path: &str) -> Option<usize> {
+    separators(path).pop()
 }
 
 #[cfg(test)]
@@ -418,5 +624,70 @@ mod tests {
     fn reads_a_broken_document_up_to_the_error() {
         let x = XmlIndex::new("<A>\n<B/>\n<C></D>");
         assert_eq!(x.position(x.find("A/B").unwrap()), (2, 1));
+    }
+
+    #[test]
+    fn a_namespace_uri_is_not_a_step() {
+        let x = XmlIndex::new("<A><x:B xmlns:x=\"http://e.org/n/1\"><C/></x:B></A>");
+        let c = x.find("A/{http://e.org/n/1}B/C").unwrap();
+        assert_eq!(x.path(c), "A/B/C");
+        // A kind of element rather than an element: not found, and no
+        // `/` of its URI is taken for a step.
+        let mut loc = Location::new().with_path("{http://e.org/n/1}B");
+        x.locate(&mut loc);
+        assert_eq!(loc.line, None);
+        assert_eq!(
+            steps("A/{http://e.org/n/1}B/C[.=a/b]"),
+            ["A", "{http://e.org/n/1}B", "C[.=a/b]"]
+        );
+    }
+
+    /// Many siblings of one name and one Id (a hostile CPL repeating one
+    /// Resource): every one is found by position and by Id, and its path
+    /// written, in time that grows with their number, not its square. A
+    /// scan of the siblings per finding takes minutes here.
+    #[test]
+    fn many_duplicate_siblings_are_found_in_linear_time() {
+        const N: usize = 60_000;
+        let mut doc = String::from("<CompositionPlaylist><ResourceList>");
+        for _ in 0..N {
+            doc.push_str("<Resource><Id>urn:uuid:0A</Id><D>1</D></Resource>\n");
+        }
+        doc.push_str("</ResourceList></CompositionPlaylist>");
+        let started = std::time::Instant::now();
+        let x = XmlIndex::new(&doc);
+        for k in (1..=N).step_by(7) {
+            let by_id = x.find(&format!("//Resource[Id=0a#{k}]")).unwrap();
+            let at = x
+                .find(&format!("CompositionPlaylist/ResourceList/Resource[{k}]"))
+                .unwrap();
+            assert_eq!(by_id, at);
+            let mut loc = Location::new().with_path(format!(
+                "CompositionPlaylist/ResourceList/*[Id=urn:uuid:0a#{k}]"
+            ));
+            x.locate(&mut loc);
+            assert_eq!(loc.line, Some(k));
+            assert_eq!(
+                loc.path.as_deref(),
+                Some(format!("CompositionPlaylist/ResourceList/Resource[{k}]").as_str())
+            );
+        }
+        assert!(x.find(&format!("//Resource[Id=0a#{}]", N + 1)).is_none());
+        // About 0.1 s in a release build, a few seconds unoptimized.
+        let took = started.elapsed();
+        assert!(took.as_secs() < 30, "took {took:?}");
+    }
+
+    #[test]
+    fn spans_and_the_innermost_element() {
+        let doc = "<A><B><C>xy</C></B><D/></A>";
+        let x = XmlIndex::new(doc);
+        let c = x.find("A/B/C").unwrap();
+        assert_eq!(&doc[x.span(c)], "<C>xy</C>");
+        assert_eq!(&doc[x.span(x.find("A/D").unwrap())], "<D/>");
+        assert_eq!(x.innermost(10..11), Some(c));
+        assert_eq!(x.innermost(5..12), x.find("A/B"));
+        assert_eq!(x.innermost(5..22), x.find("A"));
+        assert_eq!(x.innermost(0..100), None);
     }
 }

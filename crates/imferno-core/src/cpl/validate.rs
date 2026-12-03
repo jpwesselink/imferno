@@ -24,7 +24,7 @@
 //! structure validator, which handles edit-rate normalisation across all
 //! track types and runs on every CPL regardless of application profile.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::diagnostics::{Location, ValidationIssue};
 
@@ -1377,8 +1377,15 @@ fn validate_track_id_uniqueness(
             all_seqs.push((s, "MarkerSequence"));
         }
 
+        // How many Sequences of each Id came so far: the path names the
+        // n-th of an Id (a duplicated Sequence has its Id too).
+        let mut ids: HashMap<String, usize> = HashMap::new();
         for (seq, track_type) in all_seqs {
             let id = seq.track_id().to_string();
+            let seq_id = seq.id().to_string();
+            let nth = ids.entry(seq_id.clone()).or_default();
+            *nth += 1;
+            let nth = *nth;
             if !seen.insert(id.clone()) {
                 issues.push(
                     ValidationIssue::from_rule(
@@ -1390,7 +1397,13 @@ fn validate_track_id_uniqueness(
                         ),
                     )
                     .with_detail(format!("TrackId {id} ({track_type})"))
-                    .with_location(Location::new().with_cpl(cpl_id).with_segment(seg_idx)),
+                    .with_location(Location::cpl_element(
+                        cpl_id,
+                        format!(
+                            "SegmentList/Segment[{}]/SequenceList/*[Id={seq_id}#{nth}]",
+                            seg_idx + 1
+                        ),
+                    )),
                 );
             }
         }
@@ -1678,7 +1691,12 @@ fn validate_sequence_duration_integer_edit_units(
                     .with_detail(format!(
                         "Duration {sum_num}/{sum_den} Composition Edit Units"
                     ))
-                    .with_location(Location::new().with_cpl(cpl_id).with_segment(seg_idx)),
+                    .with_location(
+                        Location::new()
+                            .with_cpl(cpl_id)
+                            .with_segment(seg_idx)
+                            .with_sequence(seq.id().to_string()),
+                    ),
                 );
             }
         }

@@ -8,3 +8,15 @@
 # The Packing List Hash is changed; the finding names the Track File whose
 # hash does not match, not the Hash element of the Packing List.
 ST2067-2:2020:J/ChecksumMismatch
+#
+# A Resource's SourceDuration is changed; the finding compares whole tracks
+# and names the Segment they are in.
+ST2067-3:2020:7.2/SegmentDuration
+#
+# A Resource's SourceDuration is changed; the finding is about the sum of
+# the Sequence's Resources and names that Sequence, which holds the change.
+ST2067-3:2020:7.3/SegmentDurationIntegerEditUnits
+#
+# The Asset Map entry of the Packing List gets another Id; the finding is
+# about an Id the Asset Map lacks and names the AssetList where it belongs.
+ST429-9:2014:6.3/PklIdNotInAssetMap

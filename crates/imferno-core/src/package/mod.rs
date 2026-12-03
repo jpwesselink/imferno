@@ -695,9 +695,19 @@ pub struct Imferno {
     /// The text of every XML document read (Asset Map, Volume Index,
     /// Packing Lists, CPLs, OPLs, SCMs) by its path in the package, to
     /// find the line of the element a finding names (see
-    /// [`Self::enrich_locations`]).
+    /// [`Self::enrich_locations`]). A CPL's text is not copied: it is
+    /// the one in `cpl_xml_content`.
     #[serde(skip)]
-    pub(crate) xml_texts: HashMap<String, String>,
+    pub(crate) xml_texts: HashMap<String, XmlText>,
+}
+
+/// The text of an XML document of the package (see `Imferno::xml_texts`).
+#[derive(Debug, Clone)]
+pub(crate) enum XmlText {
+    /// The text itself.
+    Own(String),
+    /// The CPL of this asset Id: its text is in `cpl_xml_content`.
+    Cpl(ImfUuid),
 }
 
 /// An Asset Map document as the loader finds it.
@@ -1571,17 +1581,26 @@ impl Imferno {
         };
         // The document text of a package-relative file: by its path, else
         // by its name when one document has it.
+        fn text<'a>(me: &'a Imferno, t: &'a XmlText) -> Option<&'a str> {
+            match t {
+                XmlText::Own(s) => Some(s.as_str()),
+                XmlText::Cpl(id) => me.cpl_xml_content.get(id).map(|s| s.as_str()),
+            }
+        }
         let text_of = |file: &Path| -> Option<(String, &str)> {
             let key = file.to_string_lossy().replace('\\', "/");
             if let Some(t) = self.xml_texts.get(&key) {
-                return Some((key, t.as_str()));
+                return Some((key, text(self, t)?));
             }
             let name = file.file_name()?.to_str()?;
             let mut same = self.xml_texts.iter().filter(|(k, _)| {
                 Path::new(k.as_str()).file_name().and_then(|n| n.to_str()) == Some(name)
             });
             let (k, t) = same.next()?;
-            same.next().is_none().then(|| (k.clone(), t.as_str()))
+            if same.next().is_some() {
+                return None;
+            }
+            Some((k.clone(), text(self, t)?))
         };
         let mut indexes: HashMap<String, XmlIndex> = HashMap::new();
 
@@ -1668,9 +1687,9 @@ impl Imferno {
 
         // VOLINDEX.xml — optional per ST 429-9; issues collected here, emitted in validation.
         let mut volindex_issues: Vec<ValidationIssue> = Vec::new();
-        let mut xml_texts: HashMap<String, String> = HashMap::new();
+        let mut xml_texts: HashMap<String, XmlText> = HashMap::new();
         if let Some(xml) = find("VOLINDEX.xml") {
-            xml_texts.insert("VOLINDEX.xml".to_string(), xml.to_string());
+            xml_texts.insert("VOLINDEX.xml".to_string(), XmlText::Own(xml.to_string()));
         }
         let volume_index = match find("VOLINDEX.xml") {
             Some(xml) => match crate::assetmap::parse_volindex(xml) {
@@ -1816,7 +1835,10 @@ impl Imferno {
                 .with_file("ASSETMAP.xml"),
             );
         }
-        xml_texts.insert("ASSETMAP.xml".to_string(), assetmap_xml.to_string());
+        xml_texts.insert(
+            "ASSETMAP.xml".to_string(),
+            XmlText::Own(assetmap_xml.to_string()),
+        );
         parse_issues.extend(in_file(
             crate::xsd::validate_assetmap_xml(assetmap_xml, &asset_map.namespace),
             "ASSETMAP.xml",
@@ -2053,7 +2075,7 @@ impl Imferno {
                         continue;
                     }
                 }
-                xml_texts.insert(chunk.path.clone(), xml.to_string());
+                xml_texts.insert(chunk.path.clone(), XmlText::Own(xml.to_string()));
                 if let Err(e) = crate::assetmap::check_well_formed(&xml) {
                     parse_issues.push(
                         ValidationIssue::from_rule(
@@ -2169,7 +2191,6 @@ impl Imferno {
                 };
                 if let Some(xml) = doc {
                     let xml = xml.as_ref();
-                    xml_texts.insert(chunk.path.clone(), xml.to_string());
                     match crate::cpl::parse_cpl(xml) {
                         Ok(mut cpl) => {
                             cpl.not_utf8 = not_utf8;
@@ -2190,8 +2211,10 @@ impl Imferno {
                             }
                             cpl_xml_content.insert(asset.id, xml.to_string());
                             composition_playlists.insert(asset.id, cpl);
+                            xml_texts.insert(chunk.path.clone(), XmlText::Cpl(asset.id));
                         }
                         Err(cpl_err) => {
+                            xml_texts.insert(chunk.path.clone(), XmlText::Own(xml.to_string()));
                             if let Ok(opl) = crate::assetmap::parse_opl(xml) {
                                 parse_issues
                                     .extend(in_file(crate::xsd::validate_opl_xml(xml), basename));

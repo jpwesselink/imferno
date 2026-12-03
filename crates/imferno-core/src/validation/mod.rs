@@ -1787,20 +1787,22 @@ fn normalise_uuid(s: &str) -> String {
 /// `xsi:type` are not resolved. `None` when the XML cannot be read.
 fn raw_resource_forms(xml: &str) -> Option<HashMap<String, HashSet<String>>> {
     let mut out: HashMap<String, HashSet<String>> = HashMap::new();
-    for (id, form) in raw_element_forms(xml, |_, local| local == "Resource")? {
+    for (id, form, _) in raw_element_forms(xml, |_, local| local == "Resource")? {
         out.entry(id).or_default().insert(form);
     }
     Some(out)
 }
 
-/// The (normalised Id, canonical form) of every element of `xml` that
-/// `select(parent local name, local name)` picks, in document order (an
-/// element inside a picked one is not picked). The canonical form is the
-/// one [`raw_resource_forms`] describes. `None` when the XML cannot be read.
+/// The (normalised Id, canonical form, parent) of every element of `xml`
+/// that `select(parent local name, local name)` picks, in document order
+/// (an element inside a picked one is not picked); `parent` numbers the
+/// parent elements in document order, so elements with one parent share
+/// it. The canonical form is the one [`raw_resource_forms`] describes.
+/// `None` when the XML cannot be read.
 fn raw_element_forms(
     xml: &str,
     select: impl Fn(&str, &str) -> bool,
-) -> Option<Vec<(String, String)>> {
+) -> Option<Vec<(String, String, usize)>> {
     use quick_xml::events::Event;
     use quick_xml::name::ResolveResult;
 
@@ -1812,6 +1814,7 @@ fn raw_element_forms(
     }
 
     struct Open {
+        parent: usize,
         depth: usize,
         form: String,
         id: String,
@@ -1835,11 +1838,12 @@ fn raw_element_forms(
     }
 
     let mut reader = quick_xml::NsReader::from_str(xml);
-    let mut out: Vec<(String, String)> = Vec::new();
+    let mut out: Vec<(String, String, usize)> = Vec::new();
     let mut cur: Option<Open> = None;
     let mut depth = 0usize;
-    // Local names of the open elements outside a picked one.
-    let mut open: Vec<String> = Vec::new();
+    // Local names and numbers of the open elements outside a picked one.
+    let mut open: Vec<(String, usize)> = Vec::new();
+    let mut opened = 0usize;
     loop {
         let (ns, event) = reader.read_resolved_event().ok()?;
         let ns = uri(&ns);
@@ -1866,10 +1870,13 @@ fn raw_element_forms(
                 attrs.sort();
                 let tag = format!("<{{{ns}}}{local} {}>", attrs.join(" "));
                 depth += 1;
-                let parent = open.last().map(String::as_str).unwrap_or("");
+                let (parent, parent_no) = open
+                    .last()
+                    .map_or(("", usize::MAX), |(n, i)| (n.as_str(), *i));
                 match &mut cur {
                     None if select(parent, &local) => {
                         cur = Some(Open {
+                            parent: parent_no,
                             depth,
                             form: tag,
                             id: String::new(),
@@ -1891,12 +1898,13 @@ fn raw_element_forms(
                         o.form.push_str("</>");
                         if depth == o.depth {
                             let o = cur.take().expect("open element");
-                            out.push((normalise_uuid(&o.id), o.form));
+                            out.push((normalise_uuid(&o.id), o.form, o.parent));
                         }
                     }
                     depth -= 1;
                 } else if cur.is_none() {
-                    open.push(local);
+                    open.push((local, opened));
+                    opened += 1;
                 }
             }
             Event::Text(t) => {
@@ -1922,7 +1930,7 @@ fn raw_element_forms(
                     o.form.push_str("</>");
                     if depth == o.depth {
                         let o = cur.take().expect("open element");
-                        out.push((normalise_uuid(&o.id), o.form));
+                        out.push((normalise_uuid(&o.id), o.form, o.parent));
                     }
                 } else {
                     open.pop();
@@ -1974,7 +1982,8 @@ fn validate_uuid_uniqueness<'c>(
     // Sequences that are identical. Every child of a SequenceList is a
     // Sequence, so the source XML (when kept) also covers types imferno does
     // not parse; "identical" is judged on those raw elements.
-    let sequences: Vec<(String, String)> = match cpl
+    // (Id, form, the Segment's SequenceList it is in).
+    let sequences: Vec<(String, String, usize)> = match cpl
         .source_xml
         .as_deref()
         .and_then(|xml| raw_element_forms(xml, |parent, _| parent == "SequenceList"))
@@ -1983,7 +1992,7 @@ fn validate_uuid_uniqueness<'c>(
         None => {
             use crate::cpl::SequenceAccess;
             let mut v = Vec::new();
-            for segment in &cpl.segment_list.segments {
+            for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
                 let sl = &segment.sequence_list;
                 let mut all: Vec<(&dyn SequenceAccess, String)> = sl
                     .modelled_sequences()
@@ -2000,6 +2009,7 @@ fn validate_uuid_uniqueness<'c>(
                     v.push((
                         normalise_uuid(&seq.id().to_string()),
                         format!("{kind}|{}|{:?}", seq.track_id(), seq.resource_list()),
+                        seg_idx,
                     ));
                 }
             }
@@ -2008,13 +2018,18 @@ fn validate_uuid_uniqueness<'c>(
     };
     let identical_allowed = cpl_ed == St2067_3Edition::V2020;
     let mut sequence_forms: HashMap<&str, &str> = HashMap::new();
-    let mut occurrences: HashMap<&str, usize> = HashMap::new();
-    for (id, form) in &sequences {
+    // The n-th Sequence of an Id in its SequenceList, which (in document
+    // order) is that of the k-th Segment.
+    let mut occurrences: HashMap<(usize, &str), usize> = HashMap::new();
+    let mut lists: HashMap<usize, usize> = HashMap::new();
+    for (id, form, list) in &sequences {
+        let next = lists.len();
+        let seg = *lists.entry(*list).or_insert(next);
         // A Sequence without an Id is a schema error, not a duplicate.
         if id.is_empty() {
             continue;
         }
-        let nth = occurrences.entry(id.as_str()).or_default();
+        let nth = occurrences.entry((seg, id.as_str())).or_default();
         *nth += 1;
         let nth = *nth;
         let duplicate = match sequence_forms.get(id.as_str()) {
@@ -2032,7 +2047,13 @@ fn validate_uuid_uniqueness<'c>(
                     "Two Sequences have the same Id.",
                 )
                 .with_detail(format!("Sequence Id urn:uuid:{id}"))
-                .with_location(Location::cpl_element(cpl.id, format!("//*[Id={id}#{nth}]"))),
+                .with_location(Location::cpl_element(
+                    cpl.id,
+                    format!(
+                        "SegmentList/Segment[{}]/SequenceList/*[Id={id}#{nth}]",
+                        seg + 1
+                    ),
+                )),
             );
         }
     }
@@ -2081,14 +2102,12 @@ fn validate_uuid_uniqueness<'c>(
         None => a == b,
     };
     let mut resource_ids: HashMap<String, (&crate::cpl::Resource, usize, String)> = HashMap::new();
-    let mut occurrences: HashMap<String, usize> = HashMap::new();
     for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
-        let mut check_resources = |resources: &'c [crate::cpl::Resource], track_type: &str| {
-            for resource in resources {
+        let mut check_resources = |resources: &'c [crate::cpl::Resource],
+                                   track_type: &str,
+                                   sequence_id: String| {
+            for (res_idx, resource) in resources.iter().enumerate() {
                 let id_str = resource.id.to_string();
-                let nth = occurrences.entry(id_str.clone()).or_default();
-                *nth += 1;
-                let nth = *nth;
                 let first_seen = match resource_ids.get(&id_str) {
                     None => {
                         resource_ids
@@ -2115,10 +2134,12 @@ fn validate_uuid_uniqueness<'c>(
                         )
                         .with_detail(format!("Resource Id {id_str}"))
                         .with_location(
-                            cpl_loc
-                                .clone()
-                                .with_segment(seg_idx)
-                                .with_path(format!("//Resource[Id={id_str}#{nth}]")),
+                            cpl_loc.clone().with_segment(seg_idx).with_path(format!(
+                                "CompositionPlaylist/SegmentList/Segment[{}]/SequenceList/\
+                                     *[Id={sequence_id}]/ResourceList/Resource[{}]",
+                                seg_idx + 1,
+                                res_idx + 1
+                            )),
                         ),
                     );
                 }
@@ -2126,7 +2147,11 @@ fn validate_uuid_uniqueness<'c>(
         };
 
         for (seq, track_type) in segment.sequence_list.modelled_sequences() {
-            check_resources(&seq.resource_list().resources, track_type);
+            check_resources(
+                &seq.resource_list().resources,
+                track_type,
+                seq.id().to_string(),
+            );
         }
     }
 }
@@ -2159,6 +2184,7 @@ fn validate_resource_constraints(
                     let res_loc = Location::new()
                         .with_cpl(cpl.id)
                         .with_segment(seg_idx)
+                        .with_sequence(seq.id().to_string())
                         .with_resource(res_idx);
 
                     // B: EntryPoint <= IntrinsicDuration (ST 2067-3 §6.11.6:
@@ -2512,7 +2538,7 @@ fn validate_essence_edit_rates(
                                 ),
                             )
                             .with_detail(format!("Main Image Resource {}", resource.id))
-                            .with_location(loc(seg_idx)),
+                            .with_location(Location::cpl_element(cpl.id, "EditRate")),
                         );
                     }
                 }

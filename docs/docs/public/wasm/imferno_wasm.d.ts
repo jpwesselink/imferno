@@ -80,6 +80,24 @@ export function toSarif(report: any): any;
  */
 export function validate(files: any, options: any): any;
 
+/**
+ * Parse and validate an IMF package whose files the caller reads by
+ * random access, as the CLI validates a package folder: the XML as
+ * `validate` takes it, plus every file of the package (XML and MXF) as
+ * `{ size, read(offset, length) }`, so asset presence and size, the MXF
+ * checks and (unless `skipHashes`) the hashes run. The MXF checks read
+ * only the parts of each file they need (partition packs, header
+ * metadata, index tables, Random Index Pack), at most 64 MiB of a file;
+ * hashing reads every file whole, in chunks. File names are paths
+ * relative to one folder (`MyPackage/ASSETMAP.xml`), the same in both
+ * maps.
+ *
+ * Options: those of `validate`, plus `skipHashes` and `skipDiskChecks`.
+ * Returns `{ package, validation, reads }`; `reads` gives per file the
+ * bytes and reads the checks made and the bytes hashed.
+ */
+export function validatePackageFiles(xml: any, files: any, options: any): any;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
@@ -94,6 +112,7 @@ export interface InitOutput {
     readonly parseRulesConfig: (a: number, b: number) => [number, number, number];
     readonly toSarif: (a: any) => [number, number, number];
     readonly validate: (a: any, b: any) => [number, number, number];
+    readonly validatePackageFiles: (a: any, b: any, c: any) => [number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;

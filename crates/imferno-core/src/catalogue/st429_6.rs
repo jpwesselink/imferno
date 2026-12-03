@@ -17,9 +17,9 @@
 
 #![allow(non_upper_case_globals)]
 
-use crate::diagnostics::rule::Strength::{Shall, Should};
+use crate::diagnostics::rule::Strength::{May, Shall, Should};
 use crate::diagnostics::rule::{checked, AnyRule, Rule, Spec};
-use crate::diagnostics::Category;
+use crate::diagnostics::{Category, Severity};
 
 crate::diagnostics::rule::editions! {
     /// Editions of SMPTE ST 429-6 (MXF Track File Essence Encryption) imferno knows.
@@ -97,7 +97,7 @@ pub static CryptographicContextMissing: Rule<E> = Rule {
     example: Some("Encrypted triplets in the essence; no CryptographicContext set in the header metadata"),
     editions: &[checked(E::V2006, "5", Shall).interpret(
         concat!(
-            "§5: the Cryptographic Context shall be carried in encrypted Track Files as an MXF Descriptive Metadata Framework. Checked as a CryptographicContext set anywhere in the header metadata; the DM Track that holds it (§8.2) is not checked.",
+            "§5: the Cryptographic Context shall be carried in encrypted Track Files as an MXF Descriptive Metadata Framework. Checked as a CryptographicContext set anywhere in the header metadata; the DM Track that holds it (§8.2) is not checked. Reported only when the header metadata shows a DM Segment (DescriptiveMarker) or a Cryptographic Framework, so that the absence is in the file; when it shows neither, the chain may not have been converted and IMFERNO:Mxf/EncryptionNotFullyValidated is reported instead.",
             scope!()
         ),
         None,
@@ -140,9 +140,12 @@ pub static ContextLinkUnknown: Rule<E> = Rule {
     category: Category::Security,
     description: "An encrypted triplet's Cryptographic Context Link names no Cryptographic Context of the Track File (§7.3).",
     example: Some("Cryptographic Context Link 7f…; the only context has Context ID 12… and InstanceID 34…"),
-    editions: &[checked(E::V2006, "7.3", Shall).interpret(
+    editions: &[checked(E::V2006, "7.3", May)
+        .severity(Severity::Warning)
+        .reason("§7.3 states, with no shall, that the Cryptographic Context Link contains the InstanceID of the target Cryptographic Context; with Table 9 marking the item Req, a link that names no context of the file is reported as a Warning, not an Error.")
+        .interpret(
         concat!(
-            "§7.3 says the link is the InstanceID of the target Cryptographic Context, while §6.3, Table 5 and Figure 2 say triplets refer to the Context ID. Both are accepted; a link that is neither is reported. Only when the header metadata carries a Cryptographic Context.",
+            "A Warning: §7.3 has no shall here. It says descriptively that the item contains a UUID, which is the InstanceID of the target Cryptographic Context, and Table 9 marks the item Req; that the link names a context of the file rests on that text. §6.3, Table 5 and Figure 2 say triplets refer to the Context ID instead. Both are accepted; a link that is neither is reported. Only when the header metadata carries a Cryptographic Context.",
             first!(),
             scope!()
         ),
@@ -189,9 +192,12 @@ pub static SourceKeyNotEssenceElement: Rule<E> = Rule {
     category: Category::Security,
     description: "An encrypted triplet's Source Key is not the key of an essence element of the Generic Container the File Descriptor names (§7.5).",
     example: Some("Source Key 060e2b34.02040101.0d010301.027e0100 (the key of an encrypted triplet)"),
-    editions: &[checked(E::V2006, "7.5", Shall).interpret(
+    editions: &[checked(E::V2006, "7.5", May)
+        .severity(Severity::Warning)
+        .reason("§7.5 states, with no shall, that the Source Key contains the unmodified Key of the source plaintext triplet; with Table 9 marking the item Req, a Source Key that is not an essence element key is reported as a Warning, not an Error.")
+        .interpret(
         concat!(
-            "§7.5: the Source Key contains the unmodified key of the source plaintext triplet, whose essence container the File Descriptor names (§4). When that container is an MXF Generic Container (label bytes 9 to 12 0d010301), the Source Key is checked to be the key of a Generic Container essence element (bytes 1 to 5 060e2b3401, bytes 9 to 12 0d010301). Which element of the container it is, is not checked.",
+            "A Warning: §7.5 has no shall here. It says descriptively that the Source Key contains the unmodified Key of the source plaintext triplet, and Table 9 marks the item Req; the check rests on that text. §7.5: the Source Key contains the unmodified key of the source plaintext triplet, whose essence container the File Descriptor names (§4). When that container is an MXF Generic Container (label bytes 9 to 12 0d010301), the Source Key is checked to be the key of a Generic Container essence element (bytes 1 to 5 060e2b3401, bytes 9 to 12 0d010301). Which element of the container it is, is not checked.",
             first!(),
             scope!()
         ),

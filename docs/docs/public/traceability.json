@@ -3,11 +3,11 @@
     "checkedRequirements": 948,
     "checkedRequirementsEditionExplicit": 349,
     "checkedRequirementsWithTests": 815,
-    "rules": 668,
+    "rules": 669,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 613,
+    "rulesWithTests": 614,
     "rulesWithoutTests": 55,
-    "testFunctions": 1643
+    "testFunctions": 1645
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -36963,6 +36963,7 @@
       "id": "ST429-6/CryptographicContextMissing",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_context_without_dm_structure_is_not_fully_validated",
         "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked"
       ]
     },
@@ -42045,6 +42046,13 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:unknown_essence_container_label_is_not_validated"
+      ]
+    },
+    {
+      "id": "IMFERNO/EncryptionNotFullyValidated",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_context_without_dm_structure_is_not_fully_validated"
       ]
     },
     {

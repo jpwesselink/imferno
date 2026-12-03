@@ -404,10 +404,16 @@ pub fn check_timed_text_document(
                 spec_ed,
                 "The timed text document uses timing parameters the IMSC profiles do not allow.",
             )
-            .with_detail(format!(
-                "MXF {file}: {}",
-                d.prohibited.iter().cloned().collect::<Vec<_>>().join(", ")
-            )),
+            .with_detail({
+                let total = d.prohibited.len();
+                let shown: Vec<&str> = d.prohibited.iter().take(5).map(String::as_str).collect();
+                let more = if total > shown.len() {
+                    format!(" (and {} more; {total} in all)", total - shown.len())
+                } else {
+                    String::new()
+                };
+                format!("MXF {file}: {}{more}", shown.join(", "))
+            }),
         ));
     }
     if st2067_2::TimedTextImscParameterMissing.in_edition(spec_ed) {

@@ -184,7 +184,7 @@ const ROWS: &[Row] = &[
     Row {
         doc: "ST 382",
         spec: None,
-        editions: "—",
+        editions: "2007",
         title: "Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container",
         status: "Partial",
         note: "As ST 2067-2 §5.3.3 and §5.3.4.1 require it for Audio Track Files (the 2007 edition; for ST 2067-2:2013 with its amendments 1 and 2, which do not change these clauses), reported under ST 2067-2: clip wrapping and the 8-byte length of the clip-wrapped element (§6.5.5), Block Align and Average Bytes Per Second against the channel count, quantization and sampling rate (§7.2), and Sound Essence Coding (§7.2.1). Not checked: the audio samples, and their packing as AES31-2 specifies, which imferno does not have.",
@@ -192,7 +192,7 @@ const ROWS: &[Row] = &[
     Row {
         doc: "ST 2067-8",
         spec: None,
-        editions: "—",
+        editions: "2013",
         title: "Interoperable Master Format — Common Audio Labels",
         status: "Partial",
         note: "The 2013 edition, as ST 2067-2 §5.3.6.6 (Table 8) requires it, reported under ST 2067-2: the labels whose UL is in this standard's own range (Tables 1 to 6): UL, MCA Tag Symbol and MCA Tag Name, and that channels of these tables reference only a soundfield group of Table 3 they belong to. Not checked: the labels this standard takes from ST 428-12, which imferno does not have.",

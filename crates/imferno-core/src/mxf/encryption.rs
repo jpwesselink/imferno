@@ -14,6 +14,7 @@ use std::path::Path;
 
 use sha1::{Digest, Sha1};
 
+use crate::catalogue::imferno::{self, ImfernoEdition};
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
 use crate::catalogue::st429_6::{self, St429_6Edition};
 use crate::diagnostics::{Location, ValidationIssue};
@@ -242,6 +243,30 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
+/// The RegXML elements of the DM chain that carries a Cryptographic
+/// Context (ST 429-6 §5, §8.2): the DM Segment and the framework.
+const DM_ELEMENTS: [&str; 3] = ["DescriptiveMarker", "DMSegment", "CryptographicFramework"];
+
+/// Whether `xml` holds an element with local name `name` (any prefix,
+/// self-closing or not).
+fn has_element(xml: &str, name: &str) -> bool {
+    xml.match_indices(name).any(|(at, _)| {
+        let after = xml[at + name.len()..].chars().next();
+        let before = &xml[..at];
+        let Some(open) = before.rfind('<') else {
+            return false;
+        };
+        let prefix = &before[open + 1..];
+        matches!(after, Some('>' | '/' | ' ' | '\t' | '\n' | '\r'))
+            && !prefix.starts_with('/')
+            && (prefix.is_empty()
+                || (prefix.ends_with(':')
+                    && prefix[..prefix.len() - 1]
+                        .chars()
+                        .all(|c| c.is_alphanumeric() || c == '_' || c == '-' || c == '.')))
+    })
+}
+
 /// The ULs of the `AUID` items of the first `name` batch in `regxml`.
 fn batch(regxml: &str, name: &str) -> Vec<[u8; 16]> {
     extract_field(regxml, name)
@@ -346,7 +371,23 @@ pub fn check_encrypted_header(
         ));
     }
     let contexts = extract_all_fields(regxml, "CryptographicContext");
-    if contexts.is_empty() {
+    if contexts.is_empty() && !DM_ELEMENTS.iter().any(|e| has_element(regxml, e)) {
+        // No DM Segment or framework at all: the chain DM Segment →
+        // Cryptographic Framework → Cryptographic Context may not have
+        // been converted, so its absence is not known to be in the file.
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &imferno::EncryptionNotFullyValidated,
+                ImfernoEdition::Current,
+                "Skipped checking the cryptographic context of this encrypted track file: its header metadata shows no descriptive metadata segment.",
+            )
+            .with_detail(format!(
+                "MXF {file}: no CryptographicContext, DMSegment (DescriptiveMarker) or \
+                 CryptographicFramework in the header metadata as converted; ST 429-6 §5, \
+                 §6.5, §6.6, §7.3 and §8.1 not checked"
+            )),
+        ));
+    } else if contexts.is_empty() {
         issues.push(on_file(
             ValidationIssue::from_rule(
                 &st429_6::CryptographicContextMissing,
@@ -680,7 +721,8 @@ mod tests {
     #[test]
     fn st429_6_header_labels_and_context_are_checked() {
         let plain = "urn:smpte:ul:060e2b34.04010107.0d010301.020c0100";
-        let xml = header("")
+        // The DM Segment and framework are there; the context is not.
+        let xml = header(DM_WITHOUT_CONTEXT)
             .replace(
                 "060e2b34.04010107.0d010301.020b0100",
                 "060e2b34.04010107.0d010301.020c0100",
@@ -706,6 +748,50 @@ mod tests {
                 "ST429-6:2006:5/CryptographicContextMissing",
             ]
         );
+    }
+
+    const DM_WITHOUT_CONTEXT: &str = "<r1:DescriptiveMarker><r2:DMFramework>\
+        <r1:CryptographicFramework/></r2:DMFramework></r1:DescriptiveMarker>";
+
+    /// No DM Segment or framework in the converted header metadata: the
+    /// chain may not have been converted, so the context is reported as
+    /// not checked, not as missing.
+    #[test]
+    fn st429_6_context_without_dm_structure_is_not_fully_validated() {
+        let found = check_encrypted_header(
+            &header(""),
+            &[PACKS.to_vec()],
+            Path::new("/e.mxf"),
+            St429_6Edition::V2006,
+        );
+        assert_eq!(
+            codes(found.clone()),
+            ["IMFERNO:Mxf/EncryptionNotFullyValidated"]
+        );
+        assert!(found[0].detail.as_deref().unwrap_or("").contains("§5"));
+        // Each element of the chain alone counts as DM structure.
+        for dm in [
+            "<r1:DescriptiveMarker/>",
+            "<r1:DMSegment></r1:DMSegment>",
+            "<CryptographicFramework x=\"1\">",
+        ] {
+            assert_eq!(
+                codes(check_encrypted_header(
+                    &header(dm),
+                    &[PACKS.to_vec()],
+                    Path::new("/e.mxf"),
+                    St429_6Edition::V2006,
+                )),
+                ["ST429-6:2006:5/CryptographicContextMissing"],
+                "{dm}"
+            );
+        }
+        // A longer name that merely contains one is not DM structure.
+        assert!(!has_element(
+            "<r1:DescriptiveMarkerX/>",
+            "DescriptiveMarker"
+        ));
+        assert!(!has_element("</r1:DMSegment>", "DMSegment"));
     }
 
     #[test]
@@ -938,5 +1024,14 @@ mod tests {
         // Computed with a separate implementation of the SHA-1
         // compression function.
         assert_eq!(hex(&keys[0]), "4582d256b6ed2453492900a276bef050");
+    }
+
+    /// The MIC key under the reading b = 160 bits with the Cipher Key in
+    /// the high bits of XKEY and the first 128 bits of x1, computed
+    /// independently.
+    #[test]
+    fn the_frame_integrity_mic_key_with_the_key_in_the_high_bits() {
+        let keys = mic_keys(&FRAME_INTEGRITY_CIPHER_KEY);
+        assert_eq!(hex(&keys[2]), "3af751fb6dc34e303c8dcfbe70e73308");
     }
 }

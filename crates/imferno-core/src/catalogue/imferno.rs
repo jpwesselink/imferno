@@ -363,6 +363,21 @@ pub static EssenceContainerNotRecognised: Rule<E> = Rule {
     )],
 };
 
+/// A Track File holds encrypted triplets, but its header metadata as
+/// converted shows no Cryptographic Context and no Descriptive Metadata
+/// segment or framework, so whether the Cryptographic Context is carried
+/// (ST 429-6 §5) could not be told. A coverage notice: it clears
+/// `ValidationReport::is_fully_validated`.
+pub static EncryptionNotFullyValidated: Rule<E> = Rule {
+    name: "EncryptionNotFullyValidated",
+    category: Category::Security,
+    description: "An MXF Track File holds encrypted triplets, but its header metadata as imferno converted it shows no Cryptographic Context and no Descriptive Metadata segment (DMSegment / DescriptiveMarker) or Cryptographic Framework at all, so the chain that carries the Cryptographic Context may not have been converted. Whether the Cryptographic Context is present (ST 429-6 §5), its cipher and MIC algorithms (§6.5, §6.6) and the Cryptographic Context Links of the triplets (§7.3, §8.1) were therefore not checked. When the Descriptive Metadata is present and holds no Cryptographic Context, ST429-6/CryptographicContextMissing is reported instead. The report is not fully validated (is_fully_validated = false).",
+    example: Some("Skipped checking the cryptographic context of track file 'video.mxf': its header metadata shows no descriptive metadata segment."),
+    editions: &[row(E::Current, "Mxf", Severity::Warning).reason(
+        "The absence may be a gap in imferno's conversion of the header metadata rather than in the file; it is not an Error because no requirement is known to be violated.",
+    )],
+};
+
 /// An Application validator ran, but part of the Application's requirements
 /// were not checked: what the Track Files' essence shows, or the Track
 /// Files themselves when they were not read. A coverage notice: it clears
@@ -432,6 +447,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &SupplementalTrackFilesNotValidated,
     &MxfFooterNotLocated,
     &EssenceContainerNotRecognised,
+    &EncryptionNotFullyValidated,
     &ParseError,
     &PklParseError,
     &XmlAssetParseError,
@@ -457,6 +473,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &MxfHeaderUnreadable,
     &MxfFooterNotLocated,
     &EssenceContainerNotRecognised,
+    &EncryptionNotFullyValidated,
     &EssenceContainersDetected,
     &IoError,
     &UnreferencedAsset,

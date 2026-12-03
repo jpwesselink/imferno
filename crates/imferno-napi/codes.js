@@ -700,6 +700,7 @@ const codes = {
     MxfHeaderUnreadable: "IMFERNO/MxfHeaderUnreadable",
     MxfFooterNotLocated: "IMFERNO/MxfFooterNotLocated",
     EssenceContainerNotRecognised: "IMFERNO/EssenceContainerNotRecognised",
+    EncryptionNotFullyValidated: "IMFERNO/EncryptionNotFullyValidated",
     EssenceContainersDetected: "IMFERNO/EssenceContainersDetected",
     IoError: "IMFERNO/IoError",
     UnreferencedAsset: "IMFERNO/UnreferencedAsset",

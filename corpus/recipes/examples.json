@@ -483,6 +483,138 @@
       "recipe": "format = 1\nname = \"j2c-layout-value\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ComponentMaxRef\"\nvalue = \"u32:4095\"\n",
       "standard": "ST 2067-21:2020",
       "title": "J2C layout value"
+    },
+    {
+      "description": "Duplicate Resource Id within the CPL.",
+      "expected": {
+        "code": "ST2067-3:2020:6.11.1/UniqueResourceId",
+        "severity": "Error"
+      },
+      "id": "unique-resource-id-7f7bf1cf",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"unique-resource-id\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/Id#7\"\nvalue = \"text:urn:uuid:11111111-1111-4111-8111-111111111111\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#9\"\nvalue = \"text:urn:uuid:11111111-1111-4111-8111-111111111111\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Unique resource id"
+    },
+    {
+      "description": "Two Sequences share an Id; the Id shall uniquely identify the Sequence.",
+      "expected": {
+        "code": "ST2067-3:2020:6.10.1/UniqueSequenceId",
+        "severity": "Error"
+      },
+      "id": "unique-sequence-id-b73979a3",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"unique-sequence-id\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/Id#6\"\nvalue = \"text:urn:uuid:11111111-1111-4111-8111-111111111111\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#8\"\nvalue = \"text:urn:uuid:11111111-1111-4111-8111-111111111111\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Unique sequence id"
+    },
+    {
+      "description": "ContentVersion/Id is empty (shall be a URI).",
+      "expected": {
+        "code": "ST2067-3:2020:6.8.1/ContentVersionIdInvalid",
+        "severity": "Error"
+      },
+      "id": "content-version-id-invalid-c9a305ac",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"content-version-id-invalid\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/Id#1\"\nvalue = \"text:\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Content version id invalid"
+    },
+    {
+      "description": "Sequence duration shall be an integer number of Composition Edit Units.",
+      "expected": {
+        "code": "ST2067-3:2020:7.3/SegmentDurationIntegerEditUnits",
+        "severity": "Error"
+      },
+      "id": "segment-duration-integer-edit-units-3c0c006f",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"segment-duration-integer-edit-units\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#1\"\nvalue = \"text:5999\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Segment duration integer edit units"
+    },
+    {
+      "description": "A Resource has a HashAlgorithm element but no Hash element.",
+      "expected": {
+        "code": "ST2067-3:2020:6.12.5/HashAlgorithmWithoutHash",
+        "severity": "Error"
+      },
+      "id": "hash-algorithm-without-hash-199e51c4",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"hash-algorithm-without-hash\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/TrackFileId#2\"\nvalue = 'insert-after:<HashAlgorithm Algorithm=\"http://www.w3.org/2000/09/xmldsig#sha1\"/>'\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Hash algorithm without hash"
+    },
+    {
+      "description": "Marker offset exceeds the resource IntrinsicDuration.",
+      "expected": {
+        "code": "ST2067-3:2020:6.13/MarkerOffsetOutOfRange",
+        "severity": "Error"
+      },
+      "id": "marker-offset-out-of-range-cee13c17",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"marker-offset-out-of-range\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/MainImageSequence\"\nvalue = 'insert-before:<MarkerSequence><Id>urn:uuid:11111111-1111-4111-8111-111111111111</Id><TrackId>urn:uuid:22222222-2222-4222-8222-222222222222</TrackId><ResourceList><Resource xsi:type=\"MarkerResourceType\"><Id>urn:uuid:33333333-3333-4333-8333-333333333333</Id><EditRate>24 1</EditRate><IntrinsicDuration>3</IntrinsicDuration><Marker><Label>FFOC</Label><Offset>4</Offset></Marker></Resource></ResourceList></MarkerSequence>'\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Marker offset out of range"
+    },
+    {
+      "description": "Marker label is not a recognized SMPTE standard value.",
+      "expected": {
+        "code": "ST2067-3:2020:6.14.1.2/MarkerLabelUnknown",
+        "severity": "Error"
+      },
+      "id": "marker-label-unknown-e9524739",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"marker-label-unknown\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/MainImageSequence\"\nvalue = 'insert-before:<MarkerSequence><Id>urn:uuid:11111111-1111-4111-8111-111111111111</Id><TrackId>urn:uuid:22222222-2222-4222-8222-222222222222</TrackId><ResourceList><Resource xsi:type=\"MarkerResourceType\"><Id>urn:uuid:33333333-3333-4333-8333-333333333333</Id><EditRate>24 1</EditRate><IntrinsicDuration>3</IntrinsicDuration><Marker><Label>WIBL</Label><Offset>0</Offset></Marker></Resource></ResourceList></MarkerSequence>'\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Marker label unknown"
+    },
+    {
+      "description": "EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource.",
+      "expected": {
+        "code": "ST2067-3:2020:6.1.10.1/DanglingEssenceDescriptor",
+        "severity": "Error"
+      },
+      "id": "dangling-essence-descriptor-25a77cf5",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"dangling-essence-descriptor\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/EssenceDescriptor#2\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#5\"\nvalue = \"text:urn:uuid:11111111-1111-4111-8111-111111111111\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Dangling essence descriptor"
+    },
+    {
+      "description": "The Edit Rate of the MainAudioSequence Resource elements shall be equal to the audio sampling rate of the underlying essence (§6.3.2).",
+      "expected": {
+        "code": "ST2067-2:2020:6.3.2/AudioEditRateMismatch",
+        "severity": "Error"
+      },
+      "id": "audio-edit-rate-mismatch-0adeeb45",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"audio-edit-rate-mismatch\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/EditRate#2\"\nvalue = \"text:96000 1\"\n\n[[mutation]]\ntarget = \"cpl/0/IntrinsicDuration#1\"\nvalue = \"text:12000\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#1\"\nvalue = \"text:12000\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Audio edit rate mismatch"
+    },
+    {
+      "description": "The Composition Edit Rate shall be equal to the edit rate of the image essence referenced by the Main Image Virtual Track (§6.4).",
+      "expected": {
+        "code": "ST2067-2:2020:6.4/CompositionEditRateMismatch",
+        "severity": "Error"
+      },
+      "id": "composition-edit-rate-mismatch-7839899b",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"composition-edit-rate-mismatch\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/EditRate#0\"\nvalue = \"text:48 1\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Composition edit rate mismatch"
+    },
+    {
+      "description": "The Sample Rate item of the Wave Audio Essence Descriptor shall be the same as its Audio Sampling Rate (ST 2067-2:2020 §5.3.4.1 Table 4).",
+      "expected": {
+        "code": "ST2067-2:2020:5.3.4.1/SampleRateNotAudioSampleRate",
+        "severity": "Error"
+      },
+      "id": "sample-rate-not-audio-sample-rate-41c0439e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sample-rate-not-audio-sample-rate\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/audio/item/descriptor/SampleRate\"\nvalue = \"rational:96000/1\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Sample rate not audio sample rate"
     }
   ],
   "format": 1

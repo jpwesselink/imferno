@@ -12,7 +12,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-imferno-builder = { path = "../imferno-builder" }
+imferno-builder = { path = "../imferno-builder", version = "0.1.0" }
 wasm-bindgen = { workspace = true }
 js-sys = { workspace = true }
 serde_json = { workspace = true }

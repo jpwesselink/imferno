@@ -1,0 +1,113 @@
+> For AI agents: the complete documentation index is available at /imferno/pr-191/llms.txt, the full documentation bundle is available at /imferno/pr-191/llms-full.txt.
+
+# Validation
+
+## What a result tells you
+
+Every validation gives you a verdict and a list of findings.
+
+The verdict answers three questions:
+
+- **Compliant?** Yes when there are no critical findings and no errors. This is the answer that matters when you deliver a package.
+- **Playable?** Yes when there are no critical findings. A package can be playable and still not compliant.
+- **Fully validated?** No when part of the package could not be checked, so the other two answers cover only what was checked. The summary then reads `valid, not fully validated`.
+
+Each finding has a severity:
+
+| Severity   | What it means for a delivery                                     | What to do                   |
+| ---------- | ---------------------------------------------------------------- | ---------------------------- |
+| `critical` | The package is broken: it cannot be played or loaded as it is.   | Fix before delivery.         |
+| `error`    | The package breaks a rule of a standard, so it is not compliant. | Fix before delivery.         |
+| `warning`  | Allowed, but likely to cause trouble or not what you meant.      | Read it and decide.          |
+| `info`     | A note, for example that some checks did not run.                | Read it once; no fix needed. |
+
+Start with the critical findings and errors, at the location each one gives. If the package is not fully validated, look for the notice that says which part was skipped. You can change the severity of a rule, or switch it off, in the [configuration](/imferno/pr-191/guide/config.md).
+
+In the API the verdict is three flags on the report: `is_compliant` (`false` when `critical` or `errors` is non-empty), `is_playable` (`false` when `critical` is non-empty) and `is_fully_validated`. `is_fully_validated` is `false` when, for example, an ST 2067-203 S-ADM Extension Sequence was not validated (`IMFERNO:Cpl/ExtensionSequenceNotValidated`), a package or document failed to parse (`ParseError`, `PklParseError`, `XmlAssetParseError`), or a CPL could not be read (`IMFERNO:Package/CplUnparseable`). SARIF carries it as `isFullyValidated`. Switching such a finding `off` with a rule override hides the message but keeps the flag `false`.
+
+## Where a finding is
+
+The `location` of a finding says where it is, as precisely as imferno knows:
+
+| Field                                   | Meaning                                                                                                                                                                 |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`                                  | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file.                                              |
+| `line`, `column`                        | Line and column (1-based) of the element's start tag in an XML file.                                                                                                    |
+| `path`                                  | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. |
+| `offset`                                | Byte offset in an MXF file.                                                                                                                                             |
+| `cpl_id`, `cpl_filename`, `cpl_title`   | The CPL the finding is about.                                                                                                                                           |
+| `segment`, `sequence_id`, `resource_id` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id).                                                           |
+
+The CLI and the playground print it as one line under the message:
+
+```
+error   Locale 1 has region '!!', which is not a valid region code.
+        at CPL_41a2a2c7-7a6b-4d09-b42a-1be5c2bd8ce5.xml:227:35 · CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]
+```
+
+## What gets checked
+
+- **Package structure**: the Asset Map, Volume Index and Packing Lists (ST 429-9, ST 429-8, ST 2067-2): every asset present, sizes as declared, UUIDs that resolve and are unique, Basic Map Profile v2 paths.
+- **Documents**: CPLs, OPLs and Sidecar Composition Maps against their XML schemas; CPLs against ST 2067-3 and the ST 2067-2 Core Constraints; OPLs against ST 2067-100 and the image and audio macros of ST 2067-101, ST 2067-102 and ST 2067-103.
+- **MXF track files**: the header metadata of each track file (ST 377-1, ST 377-4, ST 2067-2, ST 2067-5): partitions, operational pattern, essence descriptors and audio labels, and whether they match the CPL.
+- **Applications and plug-ins**: Application #2 (ST 2067-20), Application #2E (ST 2067-21), Application #5 ACES (ST 2067-50 with ST 2065-5, on the CPL and header metadata only), IAB (ST 2067-201), ISXD (ST 2067-202), and in part the S-ADM (ST 2067-203) and ADM (ST 2067-204) audio plug-ins.
+- **Signatures**: the XML signatures of Packing Lists, CPLs and Sidecar Composition Maps (the digest of the document, the RSA signature value, the Signer, the certificate chain in KeyInfo), and the signer's certificates against the ST 430-2 certificate profile.
+- **Hashes**: SHA-1/SHA-256 of every asset against its Packing List. On by default for a package on local disk in the CLI, the Rust API and `@imferno/node`'s `validatePath` / `validateUri`; turn it off with `--skip-hashes` / `skip_hashes` / `skipHashes`.
+
+How much of each standard is checked, per edition, is on [Standards](/imferno/pr-191/reference/standards.md).
+
+## What is not checked
+
+- **The browser playground checks only the XML.** MXF files are skipped and nothing is hashed.
+- **S3 input (`s3://`) reads only the XML.** MXF files are not downloaded, so presence, size, hash and MXF header checks do not run. The report says so with an `IMFERNO:Package/DiskChecksNotRun` info notice. The same goes for in-memory XML in the Rust API (plain file names, no files on disk).
+- **The in-memory JS entry points have no disk checks.** `validate` / `buildReport` in `@imferno/node` and `@imferno/wasm` take XML strings only; their disk checks are always off and they report no notice.
+- **Turning disk checks off** with `--skip-disk-checks` / `skip_disk_checks` / `skipDiskChecks` skips every disk read, and then no notice is given, because you asked for it.
+- **A verified signature does not mean the signer is trusted.** It shows that the document has not changed since it was signed and that its certificates are consistent with each other. Whether the root certificate is one you trust, and whether a certificate was revoked, cannot be seen in the files and is not checked.
+- **Essence is not decoded.** Only the MXF header metadata is read; pictures and sound are not checked.
+- **OPL macros of other specifications**, and whether the macros fit the essence they are applied to, are not checked. Such an OPL is reported as not fully validated (`IMFERNO:Package/OplNotFullyValidated`).
+
+## Untrusted packages
+
+A package is untrusted input. How imferno keeps validation inside the package, and the risk that remains, is on [Security](/imferno/pr-191/guide/security.md).
+
+## Use it
+
+The CLI ([CLI reference](/imferno/pr-191/reference/cli.md)):
+
+```sh
+imferno validate /path/to/your.imp
+imferno validate /path/to/your.imp --format json --exit-zero
+```
+
+The second form prints the full report as JSON and always exits 0, for CI jobs that only report. The [exit codes](/imferno/pr-191/reference/cli.md#exit-codes) are the same in every format.
+
+Node.js ([Node.js reference](/imferno/pr-191/reference/node.md)):
+
+```javascript
+import { validatePath } from '@imferno/node';
+
+const result = validatePath('./my-imp');
+console.log(result.validation.is_compliant);
+```
+
+The browser, XML only ([WASM reference](/imferno/pr-191/reference/wasm.md)):
+
+```typescript
+import { validate } from '@imferno/wasm';
+
+const result = await validate({ 'ASSETMAP.xml': assetmapXml, 'PKL.xml': pklXml, 'CPL.xml': cplXml });
+console.log(result.validation.is_compliant);
+```
+
+Rust ([Rust reference](/imferno/pr-191/reference/rust.md)):
+
+```rust
+use imferno_core::package::{validate, read_dir, ValidationOptions};
+
+let result = validate(read_dir("/path/to/your.imp")?, &ValidationOptions::default());
+println!("{}", result.validation.summary());
+```
+
+## Rule codes
+
+Every finding names the rule it comes from, such as `ST2067-2/FileNotFound`; the list of all rules is under [All rule codes](/imferno/pr-191/reference/codes.md).

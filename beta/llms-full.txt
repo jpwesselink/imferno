@@ -1564,25 +1564,25 @@ Per edition: requirements covered of those that can be checked from the files. A
 
 ## Tested in the open
 
-Every number here is computed from the repository. [How imferno is tested](/imferno/beta/guide/testing) explains each layer.
+imferno is tested against real IMF packages: 40 sample packages from other tools (129 CPLs, covering App #2, App #2E, App #5, IAB, ISXD, S-ADM, ADM, OPL and SCM), and 94 complete packages it builds itself, each with one known fault. Every number is computed from the repository; [how imferno is tested](/imferno/beta/guide/testing) explains each layer.
 
-[73 of 679### checks with a sample package
+[40### real sample packages
 
-A small IMF package that breaks exactly that check. imferno must catch it, and nothing else. More are added every release.
+IMF packages made by other tools, with 129 CPLs between them. Every change is checked against all of them.
 
-](/imferno/beta/guide/testing#test-packages)[2177### requirement rows traced
+](/imferno/beta/guide/testing#test-packages)[94### packages with a known fault
 
-Each requirement of each edition, to its rules and their tests. 827 of 955 checked requirements have a test for every rule.
+Complete IMF packages imferno builds itself, each broken in exactly one place. 73 of 679 checks have one so far.
 
-](/imferno/beta/guide/testing#requirements)[44### hostile packages
+](/imferno/beta/guide/testing#test-packages)[44### packages broken on purpose
 
-Lying lengths, loops, huge and deeply nested XML, paths out of the package: each must finish within time and memory limits.
+Lying lengths, loops, huge XML, paths out of the package. imferno must stop safely on each.
 
-](/imferno/beta/guide/testing#hostile-packages)[3### fuzz targets, nightly
+](/imferno/beta/guide/testing#hostile-packages)[2177### requirements traced
 
-Seeded with the generated packages; inputs that once crashed a target are replayed on pull requests.
+Every "shall" of every edition, linked to the checks and tests that cover it.
 
-](/imferno/beta/guide/testing#fuzzing)
+](/imferno/beta/guide/testing#requirements)
 
 If imferno is useful to your workflow, consider [sponsoring the project](https://github.com/sponsors/jpwesselink).
 

@@ -1945,19 +1945,25 @@ fn validate_uuid_uniqueness<'c>(
     let cpl_loc = Location::new().with_cpl(cpl.id);
 
     // Segment ID uniqueness
-    let mut segment_ids = HashSet::new();
+    let mut segment_ids: HashMap<String, usize> = HashMap::new();
     for (i, segment) in cpl.segment_list.segments.iter().enumerate() {
         let id_str = segment.id.to_string();
-        if !segment_ids.insert(id_str.clone()) {
+        if let Some(&first) = segment_ids.get(&id_str) {
             issues.push(
                 ValidationIssue::from_rule(
                     &st2067_3::UniqueSegmentId,
                     cpl_ed,
-                    format!("Segment {} has the same Id as an earlier segment.", i + 1),
+                    format!(
+                        "Segment {} has the same Id as segment {}.",
+                        i + 1,
+                        first + 1
+                    ),
                 )
                 .with_detail(format!("Segment Id {id_str}"))
                 .with_location(cpl_loc.clone().with_segment(i)),
             );
+        } else {
+            segment_ids.insert(id_str, i);
         }
     }
 
@@ -2027,19 +2033,25 @@ fn validate_uuid_uniqueness<'c>(
     // EssenceDescriptor ID uniqueness
     // (empty EDL is reported by st2067-3::validate_cpl_constraints as 6.4.2/EssenceDescriptorListEmpty)
     if let Some(ref edl) = cpl.essence_descriptor_list {
-        let mut ed_ids = HashSet::new();
-        for ed in &edl.essence_descriptors {
+        let mut ed_ids: HashMap<String, usize> = HashMap::new();
+        for (i, ed) in edl.essence_descriptors.iter().enumerate() {
             let id_str = ed.id.to_string();
-            if !ed_ids.insert(id_str.clone()) {
+            if let Some(&first) = ed_ids.get(&id_str) {
                 issues.push(
                     ValidationIssue::from_rule(
                         &st2067_3::UniqueEssenceDescriptorId,
                         cpl_ed,
-                        "Two EssenceDescriptors have the same Id.",
+                        format!(
+                            "EssenceDescriptor {} has the same Id as EssenceDescriptor {}.",
+                            i + 1,
+                            first + 1
+                        ),
                     )
                     .with_detail(format!("EssenceDescriptor Id {id_str}"))
                     .with_location(cpl_loc.clone()),
                 );
+            } else {
+                ed_ids.insert(id_str, i);
             }
         }
     }
@@ -2058,27 +2070,33 @@ fn validate_uuid_uniqueness<'c>(
         Some(forms) => forms.get(&normalise_uuid(id)).is_some_and(|f| f.len() == 1),
         None => a == b,
     };
-    let mut resource_ids: HashMap<String, &crate::cpl::Resource> = HashMap::new();
+    let mut resource_ids: HashMap<String, (&crate::cpl::Resource, usize, String)> = HashMap::new();
     for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
         let mut check_resources = |resources: &'c [crate::cpl::Resource], track_type: &str| {
             for resource in resources {
                 let id_str = resource.id.to_string();
-                let duplicate = match resource_ids.get(&id_str) {
+                let first_seen = match resource_ids.get(&id_str) {
                     None => {
-                        resource_ids.insert(id_str.clone(), resource);
-                        false
+                        resource_ids
+                            .insert(id_str.clone(), (resource, seg_idx, track_type.to_string()));
+                        None
                     }
-                    Some(first) => !(identical_allowed && identical(&id_str, first, resource)),
+                    Some((first, first_seg, first_track)) => (!(identical_allowed
+                        && identical(&id_str, first, resource)))
+                    .then_some((*first_seg, first_track.clone())),
                 };
-                if duplicate {
+                if let Some((first_seg, first_track)) = first_seen {
                     issues.push(
                         ValidationIssue::from_rule(
                             &st2067_3::UniqueResourceId,
                             cpl_ed,
                             format!(
-                                "Two Resources have the same Id ({} track, segment {}).",
+                                "A Resource in the {} track of segment {} has the same Id as \
+                                 one in the {} track of segment {}.",
                                 track_type,
                                 seg_idx + 1,
+                                first_track,
+                                first_seg + 1,
                             ),
                         )
                         .with_detail(format!("Resource Id {id_str}"))

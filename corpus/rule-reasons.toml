@@ -105,3 +105,140 @@ reason = "ActiveXOffset and ActiveYOffset are UInt32 (ST 2067-2:2020 Annex G), s
 ["ST2067-2/EssenceDescriptorContainerFormatMissing"]
 kind = "needs-builder:isxd"
 reason = "Open — needs ISXD Track Files in the builder; for image and audio, EssenceDescriptorDiffersFromTrackFile reports the same fault."
+
+["ST2067-2/PklUnknownNamespace"]
+kind = "never-alone"
+reason = "No schema exists for a namespace no Packing List standard defines, so the schema check reports it did not run (NotValidated)."
+
+["ST2067-2/VirtualTrackEditRate"]
+kind = "never-alone"
+reason = "Timed text tracks may change edit rate; another image edit rate also breaks the composition edit rate (CompositionEditRateMismatch, MainImageEditRateMismatch), another audio edit rate the sample rate (AudioEditRateMismatch)."
+
+["ST2067-2/NotImfCompositionPlaylist"]
+kind = "never-alone"
+reason = "A CPL outside IMF names no IMF edition, so the package edition is assumed and EditionAssumed is reported with it."
+
+["ST2067-2/ApplicationCplMismatch"]
+kind = "never-alone"
+reason = "A CPL namespace of another edition than its Application makes the package edition conflict, so EditionConflict and EditionAssumed fire with it."
+
+["ST2067-2/NoCpls"]
+kind = "never-alone"
+reason = "Without a CPL no Application names the edition and nothing uses the Track Files, so EditionAssumed, UnlistedEssence and UnreferencedAsset fire with it."
+
+["ST2067-2/EssenceDescriptorList"]
+kind = "never-alone"
+reason = "Without the list the Resources' SourceEncoding points nowhere (SourceEncodingNoEssenceDescriptorList); removing SourceEncoding too breaks the CPL schema."
+
+["ST2067-2/CDPVirtualTrackCount"]
+kind = "needs-builder:anc"
+reason = "Open — needs ancillary data Track Files in the builder; CDP Resources on other Track Files also fire CDPResourceNotAncillaryTrackFile."
+
+["ST2067-2/StereoResourceTiming"]
+kind = "needs-builder:stereo"
+reason = "Open — needs stereoscopic image Track Files in the builder."
+
+["ST2067-2/PklMalformedXml"]
+kind = "xml"
+
+# ── ST 2067-3 (second part) ──
+
+["ST2067-3/SourceEncodingNoEssenceDescriptorList"]
+kind = "never-alone"
+reason = "Removing the EssenceDescriptorList also breaks ST 2067-2 §6.8 for the referenced Track Files, so EssenceDescriptorList fires with it."
+
+["ST2067-3/EssenceDescriptorListEmpty"]
+kind = "never-alone"
+reason = "The CPL schema requires one or more EssenceDescriptor elements, so an empty list fails the schema and the CPL is not read."
+
+["ST2067-3/ExtensionSequenceNotSequenceType"]
+kind = "never-alone"
+reason = "A Sequence imferno does not model is also reported as not validated (ExtensionSequenceNotValidated)."
+
+["ST2067-3/ResourceTypeMixed"]
+kind = "never-alone"
+reason = "A second Resource type is either one the Sequence does not allow (TimedTextResourceNotTrackFile, MarkerSequenceResourceType) or one from a namespace without a schema (NotValidated)."
+
+["ST2067-3/CplNotUtf8"]
+kind = "never-alone"
+reason = "A CPL is also an XML document of the package, so ST 2067-2 XmlDocumentNotUtf8 fires with it."
+
+["ST2067-3/SignatureWithoutSigner"]
+kind = "needs-builder:signature"
+reason = "Open — needs signed documents in the builder; an unsigned Signature element also fails the schema and KeyInfo checks."
+
+["ST2067-3/KeyIdMissing"]
+kind = "needs-builder:encryption"
+
+# ── ST 2067-21 ──
+
+["ST2067-21/SegmentDurationMultiple"]
+kind = "needs-builder:frame-rate"
+reason = "Open — needs a base package at a frame rate with a non-integer number of audio samples per frame, such as 59.94; the rule cases use a 24 fps base."
+
+# ── ST 429-8 ──
+
+["ST429-8/SignatureWithoutSigner"]
+kind = "needs-builder:signature"
+reason = "Open — needs signed documents in the builder; an unsigned Signature element also fails the schema and KeyInfo checks."
+
+["ST429-8/MalformedXml"]
+kind = "never-alone"
+reason = "A Packing List that is not well-formed cannot be schema-checked or verified, so ValidationAborted and SignatureNotValidated fire with it."
+
+["ST429-8/SizeMismatch"]
+kind = "other-edition"
+
+["ST429-8/ChecksumMismatch"]
+kind = "other-edition"
+
+["ST429-8/AssetIdNotFromAsset"]
+kind = "other-edition"
+
+# ── ST 429-9 ──
+
+["ST429-9/AssetMapMalformedXml"]
+kind = "never-alone"
+reason = "An Asset Map that is not well-formed cannot be schema-checked, so the schema check reports ValidationAborted with it."
+
+["ST429-9/AssetMapHasNoPackingList"]
+kind = "never-alone"
+reason = "Without the PackingList flag no Packing List is read, so the CPL and Track Files are reported unreferenced or unread too."
+
+["ST429-9/AssetListEmpty"]
+kind = "never-alone"
+reason = "The Asset Map schema requires one or more Asset elements, and with none there is no Packing List either (AssetMapHasNoPackingList)."
+
+["ST429-9/AssetMapNamespace"]
+kind = "never-alone"
+reason = "No schema is known for another Asset Map namespace, so the schema check reports it did not run (NotValidated)."
+
+["ST429-9/PathNotRelative"]
+kind = "never-alone"
+reason = "A scheme, query or fragment needs ':', '?' or '#', which PathCharacters also reports; a leading '/' points outside the package (PathTraversal)."
+
+["ST429-9/PathDuplicate"]
+kind = "needs-builder:file-layout"
+reason = "Open — needs two files whose names differ only in case, which a case-insensitive file system cannot hold."
+
+["ST429-9/PathCase"]
+kind = "needs-builder:file-layout"
+reason = "Open — a Path in another case than its file is only found on a case-insensitive file system, so the result depends on where it runs."
+
+["ST429-9/VolindexMissing"]
+kind = "needs-builder:file-layout"
+
+["ST429-9/MalformedXml"]
+kind = "needs-builder:file-layout"
+
+["ST429-9/AssetMapFileName"]
+kind = "needs-builder:file-layout"
+
+["ST429-9/AssetMapFolderNameTooLong"]
+kind = "needs-builder:file-layout"
+
+["ST429-9/SymbolicLink"]
+kind = "needs-builder:file-layout"
+
+["ST429-9/MultipleAssetMaps"]
+kind = "needs-builder:file-layout"

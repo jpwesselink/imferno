@@ -1762,6 +1762,22 @@ fn path_with_another_case_than_the_file_is_reported() {
 }
 
 #[test]
+fn empty_asset_list_is_reported() {
+    // ST 429-9 §11: AssetList has one or more Asset elements. With none,
+    // no CPL is found, so this is reported for the package.
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    write(&dir, "ASSETMAP.xml", assetmap_xml(&[]));
+    let report = validate_dir(&dir);
+    let n = all(&report)
+        .iter()
+        .filter(|i| i.code == "ST429-9:2014:11/AssetListEmpty")
+        .count();
+    assert_eq!(n, 1, "{:?}", codes(&report));
+    let clean = validate_dir(&one_pkl_package(PKL_NS_2016, "PKL.xml"));
+    assert!(!has(&clean, "/AssetListEmpty"));
+}
+
+#[test]
 fn asset_map_not_in_utf8_is_reported() {
     let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
     edit(

@@ -615,6 +615,174 @@
       "recipe": "format = 1\nname = \"sample-rate-not-audio-sample-rate\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/audio/item/descriptor/SampleRate\"\nvalue = \"rational:96000/1\"\n",
       "standard": "ST 2067-2:2020",
       "title": "Sample rate not audio sample rate"
+    },
+    {
+      "description": "The Packing List has a Signer element but no Signature element (§5.9).",
+      "expected": {
+        "code": "ST429-8:2007:5.9/SignerWithoutSignature",
+        "severity": "Error"
+      },
+      "id": "signer-without-signature-1193127d",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signer-without-signature\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/AssetList\"\nvalue = 'insert-after:<Signer><dsig:X509Data xmlns:dsig=\"http://www.w3.org/2000/09/xmldsig#\"><dsig:X509IssuerSerial><dsig:X509IssuerName>CN=x</dsig:X509IssuerName><dsig:X509SerialNumber>1</dsig:X509SerialNumber></dsig:X509IssuerSerial><dsig:X509SubjectName>CN=x</dsig:X509SubjectName></dsig:X509Data></Signer>'\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signer without signature"
+    },
+    {
+      "description": "The Type of a Packing List asset is not a MIME type string (type/subtype with optional parameters, RFC 2045) (§6.5).",
+      "expected": {
+        "code": "ST429-8:2007:6.5/TypeNotMime",
+        "severity": "Error"
+      },
+      "id": "type-not-mime-229ce3c2",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"type-not-mime\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/Type#3\"\nvalue = \"text:text/xml;bad\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Type not mime"
+    },
+    {
+      "description": "An Asset Map ChunkList does not contain exactly one Chunk element (§6.4).",
+      "expected": {
+        "code": "ST429-9:2014:6.4/ChunkCountNotOne",
+        "severity": "Error"
+      },
+      "id": "chunk-count-not-one-041f0c50",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"chunk-count-not-one\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"assetmap/Chunk\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"assetmap/Path#1\"\nvalue = \"text:./picture_5bc8a99d-65fb-44d3-9f6b-309d410537a2.mxf\"\n",
+      "standard": "ST 429-9:2014",
+      "title": "Chunk count not one"
+    },
+    {
+      "description": "An Asset Map asset flagged as a Packing List is not a Packing List document (§6.3).",
+      "expected": {
+        "code": "ST429-9:2014:6.3/PackingListFlagNotPkl",
+        "severity": "Error"
+      },
+      "id": "packing-list-flag-not-pkl-f664f37e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"packing-list-flag-not-pkl\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"assetmap/Id#4\"\nvalue = \"insert-after:<PackingList>true</PackingList>\"\n",
+      "standard": "ST 429-9:2014",
+      "title": "Packing list flag not PKL"
+    },
+    {
+      "description": "Asset Map Path segment uses characters other than a-z, A-Z, 0-9, dash, underscore and period (Basic Map Profile v2).",
+      "expected": {
+        "code": "ST429-9:2014:A.2/PathCharacters",
+        "severity": "Error"
+      },
+      "id": "path-characters-3b256aef",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"path-characters\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/timed-text/file_name\"\nvalue = \"timed text.mxf\"\n",
+      "standard": "ST 429-9:2014",
+      "title": "Path characters"
+    },
+    {
+      "description": "Asset Map Path or one of its segments is longer than 100 characters (Basic Map Profile v2).",
+      "expected": {
+        "code": "ST429-9:2014:A.2/PathTooLong",
+        "severity": "Error"
+      },
+      "id": "path-too-long-b3faa0d5",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"path-too-long\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/timed-text/file_name\"\nvalue = \"timed_text_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.mxf\"\n",
+      "standard": "ST 429-9:2014",
+      "title": "Path too long"
+    },
+    {
+      "description": "Asset Map Path has more than 10 segments (Basic Map Profile v2).",
+      "expected": {
+        "code": "ST429-9:2014:A.2/PathTooManySegments",
+        "severity": "Error"
+      },
+      "id": "path-too-many-segments-2950a515",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"path-too-many-segments\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/timed-text/file_name\"\nvalue = \"a/b/c/d/e/f/g/h/i/j/timed_text.mxf\"\n",
+      "standard": "ST 429-9:2014",
+      "title": "Path too many segments"
+    },
+    {
+      "description": "The Asset Map is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (Annex A.3).",
+      "expected": {
+        "code": "ST429-9:2014:A.3/AssetMapNotUtf8",
+        "severity": "Error"
+      },
+      "id": "asset-map-not-utf8-2d59d165",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"asset-map-not-utf8\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"assetmap/?xml\"\nvalue = \"attr:encoding=ISO-8859-1\"\n",
+      "standard": "ST 429-9:2014",
+      "title": "Asset map not utf8"
+    },
+    {
+      "description": "XML documents shall use UTF-8 encoding (§4.3).",
+      "expected": {
+        "code": "ST2067-2:2020:4.3/XmlDocumentNotUtf8",
+        "severity": "Error"
+      },
+      "id": "xml-document-not-utf8-704a16ff",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"xml-document-not-utf8\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/?xml\"\nvalue = \"attr:encoding=ISO-8859-1\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Xml document not utf8"
+    },
+    {
+      "description": "A Composition shall contain exactly one Main Image Virtual Track.",
+      "expected": {
+        "code": "ST2067-2:2020:6.3.1/MainImageVirtualTrackCount",
+        "severity": "Error"
+      },
+      "id": "main-image-virtual-track-count-96e8dffa",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"main-image-virtual-track-count\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/MainImageSequence\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#8\"\nvalue = \"text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#9\"\nvalue = \"text:urn:uuid:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\"\n\n[[mutation]]\ntarget = \"cpl/0/TrackId#1\"\nvalue = \"text:urn:uuid:cccccccc-cccc-4ccc-8ccc-cccccccccccc\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Main image virtual track count"
+    },
+    {
+      "description": "The duration of a Segment shall be greater than or equal to the duration of one image essence frame referenced by the Main Image Virtual Track (§6.6).",
+      "expected": {
+        "code": "ST2067-2:2020:6.6/SegmentShorterThanOneFrame",
+        "severity": "Error"
+      },
+      "id": "segment-shorter-than-one-frame-c50a31c7",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"segment-shorter-than-one-frame\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#0\"\nvalue = \"text:0\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#1\"\nvalue = \"text:0\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#2\"\nvalue = \"text:0\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Segment shorter than one frame"
+    },
+    {
+      "description": "A virtual track (MarkerSequence included) is missing from one or more segments.",
+      "expected": {
+        "code": "ST2067-3:2020:6.9.3/VirtualTrackContinuity",
+        "severity": "Error"
+      },
+      "id": "virtual-track-continuity-1b7019d2",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"virtual-track-continuity\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/Segment\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#12\"\nvalue = \"text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#13\"\nvalue = \"text:urn:uuid:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#14\"\nvalue = \"text:urn:uuid:cccccccc-cccc-4ccc-8ccc-cccccccccccc\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#15\"\nvalue = \"text:urn:uuid:dddddddd-dddd-4ddd-8ddd-dddddddddddd\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#16\"\nvalue = \"text:urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#17\"\nvalue = \"text:urn:uuid:ffffffff-ffff-4fff-8fff-ffffffffffff\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#18\"\nvalue = \"text:urn:uuid:99999999-9999-4999-8999-999999999999\"\n\n[[mutation]]\ntarget = \"cpl/0/SubtitlesSequence#1\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Virtual track continuity"
+    },
+    {
+      "description": "Sequences with equal TrackId are of different kinds in different segments; they shall belong to one Virtual Track, of a single kind of essence.",
+      "expected": {
+        "code": "ST2067-3:2020:6.9.3/VirtualTrackSequenceKind",
+        "severity": "Error"
+      },
+      "id": "virtual-track-sequence-kind-47eda0be",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"virtual-track-sequence-kind\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/TrackId#0\"\nvalue = \"text:urn:uuid:11111111-1111-4111-8111-111111111111\"\n\n[[mutation]]\ntarget = \"cpl/0/TrackId#1\"\nvalue = \"text:urn:uuid:22222222-2222-4222-8222-222222222222\"\n\n[[mutation]]\ntarget = \"cpl/0/TrackId#2\"\nvalue = \"text:urn:uuid:33333333-3333-4333-8333-333333333333\"\n\n[[mutation]]\ntarget = \"cpl/0/Segment\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#12\"\nvalue = \"text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#13\"\nvalue = \"text:urn:uuid:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#14\"\nvalue = \"text:urn:uuid:cccccccc-cccc-4ccc-8ccc-cccccccccccc\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#15\"\nvalue = \"text:urn:uuid:dddddddd-dddd-4ddd-8ddd-dddddddddddd\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#16\"\nvalue = \"text:urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#17\"\nvalue = \"text:urn:uuid:ffffffff-ffff-4fff-8fff-ffffffffffff\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#18\"\nvalue = \"text:urn:uuid:99999999-9999-4999-8999-999999999999\"\n\n[[mutation]]\ntarget = \"cpl/0/TrackId#4\"\nvalue = \"text:urn:uuid:33333333-3333-4333-8333-333333333333\"\n\n[[mutation]]\ntarget = \"cpl/0/TrackId#5\"\nvalue = \"text:urn:uuid:22222222-2222-4222-8222-222222222222\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Virtual track sequence kind"
+    },
+    {
+      "description": "A MarkerSequence holds a Resource that is not an instance of MarkerResourceType.",
+      "expected": {
+        "code": "ST2067-3:2020:6.9.3.1/MarkerSequenceResourceType",
+        "severity": "Error"
+      },
+      "id": "marker-sequence-resource-type-7cafe438",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"marker-sequence-resource-type\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/Id#4\"\nvalue = \"text:urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceEncoding#2\"\nvalue = \"text:urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee\"\n\n[[mutation]]\ntarget = \"cpl/0/MainImageSequence\"\nvalue = 'insert-before:<MarkerSequence><Id>urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa</Id><TrackId>urn:uuid:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb</TrackId><ResourceList><Resource xsi:type=\"TrackFileResourceType\"><Id>urn:uuid:cccccccc-cccc-4ccc-8ccc-cccccccccccc</Id><EditRate>24 1</EditRate><IntrinsicDuration>3</IntrinsicDuration><EntryPoint>0</EntryPoint><SourceDuration>3</SourceDuration><SourceEncoding>urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee</SourceEncoding><TrackFileId>urn:uuid:707b2d02-9d59-463f-97a2-cb98b2e2f7f5</TrackFileId></Resource></ResourceList></MarkerSequence>'\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Marker sequence resource type"
     }
   ],
   "format": 1

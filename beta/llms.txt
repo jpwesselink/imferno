@@ -13,6 +13,7 @@
 - [Introduction](/imferno/beta/guide/index.md): What imferno is, what IMF is, and why this exists.
 - [IMF Packages](/imferno/beta/guide/packages.md): Understanding the structure of an IMP directory.
 - [Getting Started](/imferno/beta/guide/quick-start.md): Parse and validate your first IMF package.
+- [How imferno is tested](/imferno/beta/guide/testing.md): The layers of tests behind imferno, from the requirements of each standard to packages built to break it.
 - [Validation](/imferno/beta/guide/validation.md): How imferno validates IMF packages and what the results mean.
 - [CLI Reference](/imferno/beta/reference/cli.md): imferno CLI — validate IMF packages against SMPTE ST 2067.
 - [codes](/imferno/beta/reference/codes.md)

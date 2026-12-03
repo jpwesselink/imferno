@@ -90,5 +90,27 @@ Per edition: requirements covered of those that can be checked from the files. A
 | [ST 422](/imferno/beta/reference/requirements/st422) | Mapping JPEG 2000 Codestreams into the MXF Generic Container | — | Not checked |
 | [ST 2065-5](/imferno/beta/reference/requirements/st2065-5) | Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container | [201631 / 45](/imferno/beta/reference/requirements/st2065-5#2016) |
 
+## Tested in the open
+
+Every number here is computed from the repository. [How imferno is tested](/imferno/beta/guide/testing) explains each layer.
+
+[73 of 679### checks with a sample package
+
+A small IMF package that breaks exactly that check. imferno must catch it, and nothing else. More are added every release.
+
+](/imferno/beta/guide/testing#test-packages)[2177### requirement rows traced
+
+Each requirement of each edition, to its rules and their tests. 827 of 955 checked requirements have a test for every rule.
+
+](/imferno/beta/guide/testing#requirements)[44### hostile packages
+
+Lying lengths, loops, huge and deeply nested XML, paths out of the package: each must finish within time and memory limits.
+
+](/imferno/beta/guide/testing#hostile-packages)[3### fuzz targets, nightly
+
+Seeded with the generated packages; inputs that once crashed a target are replayed on pull requests.
+
+](/imferno/beta/guide/testing#fuzzing)
+
 If imferno is useful to your workflow, consider [sponsoring the project](https://github.com/sponsors/jpwesselink).
 

@@ -2071,6 +2071,7 @@ impl Imferno {
                         format!("AssetMap/AssetList/Asset[Id={}]/PackingList", asset.id),
                     ))
                     .with_context("asset_uuid", asset.id.to_string())
+                    .with_context("path", chunk.path.clone())
                 };
                 let xml = match document(asset, chunk) {
                     Document::Skipped => continue,

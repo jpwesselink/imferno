@@ -722,7 +722,7 @@ export interface CDCIDescriptor {
    */
   HorizontalSubsampling?: number | null;
   /**
-   * Table 8: ImageAlignmentOffset — shall not be present
+   * Table 8: ImageAlignmentOffset — shall not be present. In RegXML the element is the register symbol, `ImageAlignmentFactor` (ST 377-1 "Image Alignment Offset", UL 06.0E.2B.34.01.01.01.02.04.18.01.01).
    */
   ImageAlignmentOffset?: number | null;
   ImageAspectRatio?: string | null;
@@ -1135,7 +1135,7 @@ export interface RGBADescriptor {
    */
   FrameLayout?: string | null;
   /**
-   * Table 8: ImageAlignmentOffset — shall not be present
+   * Table 8: ImageAlignmentOffset — shall not be present. In RegXML the element is the register symbol, `ImageAlignmentFactor` (ST 377-1 "Image Alignment Offset", UL 06.0E.2B.34.01.01.01.02.04.18.01.01).
    */
   ImageAlignmentOffset?: number | null;
   ImageAspectRatio?: string | null;

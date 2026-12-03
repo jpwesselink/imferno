@@ -64,7 +64,8 @@ describe('playground examples', () => {
                 for (const h of hits) expect(h.severity, e.id).toBe(e.expected.severity);
             }
         }
-    });
+        // Each of the ~250 examples is built and validated in turn.
+    }, 60_000);
 
     it('rejects an unknown case', () => {
         expect(() => examples.buildExample('no-such-case-00000000')).toThrow();

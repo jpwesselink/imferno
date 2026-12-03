@@ -16,6 +16,22 @@ use crate::recipe::{MutationSpec, Recipe, RecipeError};
 /// The preset every mutation starts from, and its seed.
 pub const BASE: (&str, u64) = ("app2e2020-base", 5);
 
+/// The presets that give a valid package, with their seeds: the corpus
+/// tests check each validates without errors.
+pub const CLEAN_PRESETS: &[(&str, u64)] = &[
+    ("app2v2013-base", 1),
+    ("app2v2016-base", 2),
+    ("app2e2014-base", 3),
+    ("app2e2016-rgb-p25", 4),
+    ("app2e2020-base", 5),
+    ("app2e2020-uhd-b12-pcm51", 6),
+    ("app2e2020-ycc-p5994", 7),
+    ("app2e2023-base", 8),
+    ("app2e2023-uhd-ht", 9),
+    ("app2e2026-base", 10),
+    ("app2e2026-b12-ht-nott", 11),
+];
+
 /// One rule and the change that breaks it.
 #[derive(Debug, Clone, Copy)]
 pub struct RuleMutation {

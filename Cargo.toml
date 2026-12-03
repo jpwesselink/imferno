@@ -5,6 +5,7 @@ members = [
     "crates/imferno-builder",
     "crates/imferno",
     "crates/imferno-wasm",
+    "crates/imferno-examples-wasm",
     "crates/imferno-napi",
     "crates/benchmarks",
     "crates/corpus-tests",

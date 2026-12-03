@@ -104,24 +104,9 @@ fn assert_clean(case: &str, report: &ValidationReport) {
     );
 }
 
-/// The presets, with arbitrary fixed seeds.
-const PRESETS: &[(&str, u64)] = &[
-    ("app2v2013-base", 1),
-    ("app2v2016-base", 2),
-    ("app2e2014-base", 3),
-    ("app2e2016-rgb-p25", 4),
-    ("app2e2020-base", 5),
-    ("app2e2020-uhd-b12-pcm51", 6),
-    ("app2e2020-ycc-p5994", 7),
-    ("app2e2023-base", 8),
-    ("app2e2023-uhd-ht", 9),
-    ("app2e2026-base", 10),
-    ("app2e2026-b12-ht-nott", 11),
-];
-
 #[test]
 fn presets_validate_without_errors() {
-    for (name, seed) in PRESETS {
+    for (name, seed) in imferno_builder::rule_cases::CLEAN_PRESETS {
         let (case, imp) = preset(name, *seed);
         assert_clean(&case, &validate(&imp));
     }

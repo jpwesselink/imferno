@@ -1,0 +1,23 @@
+[package]
+name = "imferno-examples-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "The docs playground examples: IMF packages built in the browser from the committed recipes"
+license = "MIT"
+publish = false
+
+# A module of its own, loaded only when a playground example is picked: the
+# builder embeds the SMPTE registers, which would double imferno-wasm.
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+imferno-builder = { path = "../imferno-builder" }
+wasm-bindgen = { workspace = true }
+js-sys = { workspace = true }
+serde_json = { workspace = true }
+# A dependency of the registers' hash maps; `js` makes it build for wasm32.
+getrandom = { workspace = true }
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

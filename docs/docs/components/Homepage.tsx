@@ -250,16 +250,6 @@ export default function Homepage() {
         </div>
       </section>
 
-      {/* Testing */}
-      <section className="section">
-        <h2 className="section-title">How it is tested</h2>
-        <p className="section-subtitle">
-          imferno is tested against real IMF packages: sample packages from other tools (App #2, App #2E,
-          App #5, IAB, ISXD, S-ADM, ADM, OPL and SCM) and packages it builds itself, each with one known
-          fault. <a href={`${base}guide/testing`}>How imferno is tested</a> explains the details.
-        </p>
-      </section>
-
       {/* Sponsor */}
       <section className="section" style={{ textAlign: 'center', paddingBottom: '4rem' }}>
         <p className="sponsor-text">

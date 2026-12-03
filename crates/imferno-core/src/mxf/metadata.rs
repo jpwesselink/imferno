@@ -90,6 +90,56 @@ pub fn parse_mxf_to_regxml_from_reader<R: Read + Seek>(
     regxml_capped(reader, dicts, options, MAX_REGXML_LEN)
 }
 
+/// A reader giving zeros for the `dropped` ranges (start, end; sorted, not
+/// overlapping) of `inner` instead of reading them.
+struct DroppedValues<'a, R> {
+    inner: &'a mut R,
+    dropped: Vec<(u64, u64)>,
+    pos: u64,
+    /// Whether `inner` is at `pos`.
+    synced: bool,
+}
+
+impl<R: Read + Seek> Read for DroppedValues<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if buf.is_empty() {
+            return Ok(0);
+        }
+        let i = self.dropped.partition_point(|&(_, end)| end <= self.pos);
+        if let Some(&(start, end)) = self.dropped.get(i) {
+            if start <= self.pos {
+                let n = usize::try_from(end - self.pos)
+                    .unwrap_or(usize::MAX)
+                    .min(buf.len());
+                buf[..n].fill(0);
+                self.pos += n as u64;
+                self.synced = false;
+                return Ok(n);
+            }
+        }
+        if !self.synced {
+            self.inner.seek(std::io::SeekFrom::Start(self.pos))?;
+            self.synced = true;
+        }
+        let limit = self.dropped.get(i).map_or(buf.len(), |&(start, _)| {
+            usize::try_from(start - self.pos)
+                .unwrap_or(usize::MAX)
+                .min(buf.len())
+        });
+        let n = self.inner.read(&mut buf[..limit])?;
+        self.pos += n as u64;
+        Ok(n)
+    }
+}
+
+impl<R: Read + Seek> Seek for DroppedValues<'_, R> {
+    fn seek(&mut self, to: std::io::SeekFrom) -> std::io::Result<u64> {
+        self.pos = self.inner.seek(to)?;
+        self.synced = true;
+        Ok(self.pos)
+    }
+}
+
 /// Largest RegXML document built from one MXF file's header metadata. Real
 /// header metadata converts to well under a megabyte; a file whose header
 /// claims far more is hostile or corrupt, and its conversion stops here
@@ -128,12 +178,21 @@ fn regxml_capped<R: Read + Seek>(
     // The parsers reserve memory for the lengths and counts the file
     // declares: refuse a file whose numbers do not fit before handing it
     // over.
-    if let Err(why) = crate::mxf::bounds::check_regxml_input(reader, options.partition) {
-        return Err(MxfFragmentError::Klv(format!("{why}; not converted")));
-    }
+    let dropped = match crate::mxf::bounds::check_regxml_input(reader, options.partition) {
+        Ok(dropped) => dropped,
+        Err(why) => return Err(MxfFragmentError::Klv(format!("{why}; not converted"))),
+    };
     reader
         .rewind()
         .map_err(|e| MxfFragmentError::Io(e.to_string()))?;
+    // The values the conversion reads only to drop them (the essence after
+    // the header metadata) are given as zeros, not read.
+    let reader = &mut DroppedValues {
+        inner: reader,
+        dropped,
+        pos: 0,
+        synced: true,
+    };
     let mut out = CappedWriter {
         buf: Vec::new(),
         cap,

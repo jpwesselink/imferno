@@ -5,6 +5,7 @@
 //! behind the `aws-s3` feature flag).
 
 pub mod fs;
+pub mod package_files;
 
 #[cfg(feature = "aws-s3")]
 pub mod s3;

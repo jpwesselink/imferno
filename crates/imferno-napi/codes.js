@@ -704,6 +704,7 @@ const codes = {
     PinNotApplied: "IMFERNO/PinNotApplied",
     DeliveryNotChecked: "IMFERNO/DeliveryNotChecked",
     DiskChecksNotRun: "IMFERNO/DiskChecksNotRun",
+    EssenceChecksNotRun: "IMFERNO/EssenceChecksNotRun",
     OpenFailed: "IMFERNO/OpenFailed",
     PartitionPackParseFailed: "IMFERNO/PartitionPackParseFailed",
     RegXmlConversionFailed: "IMFERNO/RegXmlConversionFailed",

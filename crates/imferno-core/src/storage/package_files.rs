@@ -1,0 +1,521 @@
+//! The files of a package that is not on a local disk, read by random
+//! access: a browser's `File` objects, read a slice at a time. While a set
+//! of [`PackageFiles`] is in scope ([`with_package_files`]), every read the
+//! validator makes of a package file (presence, size, hashes, the MXF
+//! checks, folder listings) goes to it instead of the filesystem, so the
+//! disk pass runs where there is no disk.
+//!
+//! Reads are bounded: the MXF checks read a file through a cache that
+//! fetches small ranges (growing while the reads run on), and each file
+//! gives at most [`MAX_BYTES_PER_FILE`] bytes in at most
+//! [`MAX_READS_PER_FILE`] fetches to them; past that a read fails and the
+//! file is reported (`EssenceChecksNotRun`). Only hashing streams a whole
+//! file, in chunks, outside these limits.
+
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::io::{self, Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+/// A file read by random access.
+pub trait RandomAccessFile {
+    /// The size of the file in bytes.
+    fn len(&self) -> u64;
+    /// Whether the file is empty.
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    /// Read the bytes at `offset` into `buf`: `buf.len()` of them, fewer
+    /// only at the end of the file.
+    fn read_at(&self, offset: u64, buf: &mut [u8]) -> io::Result<usize>;
+}
+
+/// The most bytes the MXF checks fetch from one file.
+pub const MAX_BYTES_PER_FILE: u64 = 64 * 1024 * 1024;
+/// The most fetches the MXF checks make of one file.
+pub const MAX_READS_PER_FILE: u64 = 10_000;
+/// A fetch after a seek elsewhere.
+const FIRST_FETCH: u64 = 4096;
+/// The largest fetch: fetches that continue the previous one double up to it.
+const MAX_FETCH: u64 = 1024 * 1024;
+/// The largest chunk one streamed read (hashing) asks for.
+const MAX_STREAM_READ: usize = 4 * 1024 * 1024;
+
+/// What was read of one file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ReadStats {
+    /// Bytes fetched for the checks (not counting hashing).
+    pub bytes: u64,
+    /// Fetches for the checks.
+    pub reads: u64,
+    /// Bytes streamed for hashing.
+    pub streamed: u64,
+    /// A check wanted more than the limits allow.
+    pub limited: bool,
+}
+
+struct Cache {
+    /// Fetched ranges by start offset; they do not overlap.
+    runs: BTreeMap<u64, Vec<u8>>,
+    /// Where the last fetch ended, and its size.
+    last_end: u64,
+    last_len: u64,
+    stats: ReadStats,
+}
+
+struct Entry {
+    file: Box<dyn RandomAccessFile>,
+    cache: RefCell<Cache>,
+}
+
+impl Entry {
+    fn limit_error() -> io::Error {
+        io::Error::other(format!(
+            "read limit: more than {} MiB or {MAX_READS_PER_FILE} reads of this file",
+            MAX_BYTES_PER_FILE >> 20
+        ))
+    }
+
+    /// Read at `pos` for the checks: from the cache, else one bounded fetch.
+    fn read_cached(&self, pos: u64, buf: &mut [u8]) -> io::Result<usize> {
+        let len = self.file.len();
+        if buf.is_empty() || pos >= len {
+            return Ok(0);
+        }
+        let want = (buf.len() as u64).min(len - pos);
+        let mut c = self.cache.borrow_mut();
+        if let Some((start, run)) = c.runs.range(..=pos).next_back() {
+            let end = start + run.len() as u64;
+            if pos < end {
+                let n = want.min(end - pos) as usize;
+                let at = (pos - start) as usize;
+                buf[..n].copy_from_slice(&run[at..at + n]);
+                return Ok(n);
+            }
+        }
+        if c.stats.limited
+            || c.stats.reads >= MAX_READS_PER_FILE
+            || c.stats.bytes >= MAX_BYTES_PER_FILE
+        {
+            c.stats.limited = true;
+            return Err(Self::limit_error());
+        }
+        let size = if pos == c.last_end && c.last_len > 0 {
+            (c.last_len * 2).min(MAX_FETCH)
+        } else {
+            FIRST_FETCH
+        }
+        .max(want.min(MAX_FETCH));
+        let next_run = c.runs.range(pos + 1..).next().map_or(len, |(s, _)| *s);
+        let end = pos
+            .saturating_add(size)
+            .min(next_run)
+            .min(len)
+            .min(pos + (MAX_BYTES_PER_FILE - c.stats.bytes));
+        let mut data = vec![0u8; (end - pos) as usize];
+        let mut got = 0;
+        while got < data.len() {
+            match self.file.read_at(pos + got as u64, &mut data[got..])? {
+                0 => break,
+                n => got += n,
+            }
+        }
+        data.truncate(got);
+        c.stats.reads += 1;
+        c.stats.bytes += got as u64;
+        if got == 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "the file ended before its size",
+            ));
+        }
+        c.last_end = pos + got as u64;
+        c.last_len = got as u64;
+        let n = (want as usize).min(got);
+        buf[..n].copy_from_slice(&data[..n]);
+        c.runs.insert(pos, data);
+        Ok(n)
+    }
+
+    /// Read at `pos` for hashing: straight from the file, not cached.
+    fn read_streamed(&self, pos: u64, buf: &mut [u8]) -> io::Result<usize> {
+        let len = self.file.len();
+        if buf.is_empty() || pos >= len {
+            return Ok(0);
+        }
+        let n = buf.len().min(MAX_STREAM_READ).min((len - pos) as usize);
+        let got = self.file.read_at(pos, &mut buf[..n])?;
+        self.cache.borrow_mut().stats.streamed += got as u64;
+        Ok(got)
+    }
+}
+
+/// The files of a package, by path: the absolute paths the validator uses
+/// for them (the keys of the XML file map name the same files).
+#[derive(Default)]
+pub struct PackageFiles {
+    files: HashMap<PathBuf, Rc<Entry>>,
+    /// Each folder, with the names in it.
+    dirs: HashMap<PathBuf, BTreeSet<String>>,
+}
+
+impl PackageFiles {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Add the file at `path` (absolute: `/package/video.mxf`).
+    pub fn insert(&mut self, path: impl Into<PathBuf>, file: Box<dyn RandomAccessFile>) {
+        let path = path.into();
+        let mut child: &Path = &path;
+        while let Some(d) = child.parent() {
+            let new = !self.dirs.contains_key(d);
+            if let Some(name) = child.file_name() {
+                self.dirs
+                    .entry(d.to_path_buf())
+                    .or_default()
+                    .insert(name.to_string_lossy().into_owned());
+            }
+            if !new {
+                break;
+            }
+            child = d;
+        }
+        self.files.insert(
+            path,
+            Rc::new(Entry {
+                file,
+                cache: RefCell::new(Cache {
+                    runs: BTreeMap::new(),
+                    last_end: 0,
+                    last_len: 0,
+                    stats: ReadStats::default(),
+                }),
+            }),
+        );
+    }
+
+    /// What was read of each file, by path.
+    pub fn stats(&self) -> Vec<(PathBuf, ReadStats)> {
+        let mut v: Vec<_> = self
+            .files
+            .iter()
+            .map(|(p, e)| (p.clone(), e.cache.borrow().stats))
+            .collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        v
+    }
+}
+
+thread_local! {
+    static ACTIVE: RefCell<Option<Rc<PackageFiles>>> = const { RefCell::new(None) };
+}
+
+/// Run `f` with `files` as the package files: every package file the
+/// validator reads on this thread in `f` comes from them, none from disk.
+/// Returns what `f` returns and what was read of each file.
+pub fn with_package_files<T>(
+    files: PackageFiles,
+    f: impl FnOnce() -> T,
+) -> (T, Vec<(PathBuf, ReadStats)>) {
+    struct Restore(Option<Rc<PackageFiles>>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            ACTIVE.with(|a| *a.borrow_mut() = self.0.take());
+        }
+    }
+    let files = Rc::new(files);
+    let previous = ACTIVE.with(|a| a.borrow_mut().replace(files.clone()));
+    let _restore = Restore(previous);
+    let out = f();
+    (out, files.stats())
+}
+
+fn active() -> Option<Rc<PackageFiles>> {
+    ACTIVE.with(|a| a.borrow().clone())
+}
+
+/// The longest path looked up, as a filesystem refuses longer ones: a path
+/// of thousands of folders is not hashed again for each of them.
+const MAX_PATH_LEN: usize = 4096;
+
+fn too_long(path: &Path) -> bool {
+    path.as_os_str().len() > MAX_PATH_LEN
+}
+
+/// Whether package files are in scope ([`with_package_files`]).
+pub(crate) fn is_active() -> bool {
+    ACTIVE.with(|a| a.borrow().is_some())
+}
+
+/// Whether there is no filesystem to read: on WASM without package files.
+pub(crate) fn no_files() -> bool {
+    cfg!(target_arch = "wasm32") && !is_active()
+}
+
+/// What was read so far of each package file in scope.
+pub(crate) fn current_stats() -> Vec<(PathBuf, ReadStats)> {
+    active().map(|f| f.stats()).unwrap_or_default()
+}
+
+/// The names in the folder `dir`, at most `max`: from the package files in
+/// scope, else from disk.
+pub(crate) fn list_dir(dir: &Path, max: usize) -> Option<Vec<String>> {
+    if let Some(files) = active() {
+        if too_long(dir) {
+            return None;
+        }
+        return files
+            .dirs
+            .get(dir)
+            .map(|names| names.iter().take(max).cloned().collect());
+    }
+    std::fs::read_dir(dir).ok().map(|entries| {
+        entries
+            .flatten()
+            .take(max)
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect()
+    })
+}
+
+/// What is at `path`, not following a symbolic link.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    File,
+    Dir,
+    Symlink,
+    Other,
+}
+
+/// [`Kind`] of `path` from the package files in scope, else from disk;
+/// `None` when nothing is there.
+pub(crate) fn kind(path: &Path) -> Option<Kind> {
+    if let Some(files) = active() {
+        return if too_long(path) {
+            None
+        } else if files.files.contains_key(path) {
+            Some(Kind::File)
+        } else if files.dirs.contains_key(path) {
+            Some(Kind::Dir)
+        } else {
+            None
+        };
+    }
+    std::fs::symlink_metadata(path).ok().map(|m| {
+        let t = m.file_type();
+        if t.is_symlink() {
+            Kind::Symlink
+        } else if t.is_dir() {
+            Kind::Dir
+        } else if t.is_file() {
+            Kind::File
+        } else {
+            Kind::Other
+        }
+    })
+}
+
+/// An open package file: on disk, or one of the package files in scope.
+pub(crate) enum PackageFile {
+    Disk(std::fs::File),
+    Virtual(VirtualFile),
+}
+
+/// A handle on one of the package files in scope.
+pub(crate) struct VirtualFile {
+    entry: Rc<Entry>,
+    pos: std::cell::Cell<u64>,
+    streamed: bool,
+}
+
+impl Drop for VirtualFile {
+    fn drop(&mut self) {
+        // The cache serves the checks of one open; the read counts stay.
+        if Rc::strong_count(&self.entry) <= 2 {
+            self.entry.cache.borrow_mut().runs.clear();
+        }
+    }
+}
+
+/// Open the package file at `path` from the package files in scope;
+/// `None` when none are in scope.
+pub(crate) fn open_virtual(path: &Path) -> Option<io::Result<PackageFile>> {
+    let files = active()?;
+    if too_long(path) {
+        return Some(Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "the path is longer than a filesystem allows",
+        )));
+    }
+    Some(match files.files.get(path) {
+        Some(entry) => Ok(PackageFile::Virtual(VirtualFile {
+            entry: entry.clone(),
+            pos: std::cell::Cell::new(0),
+            streamed: false,
+        })),
+        None if files.dirs.contains_key(path) => Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "not a regular file (a FIFO, device or directory is not read)",
+        )),
+        None => Err(io::Error::new(io::ErrorKind::NotFound, "no such file")),
+    })
+}
+
+impl PackageFile {
+    /// The size of the file.
+    pub(crate) fn len(&self) -> io::Result<u64> {
+        match self {
+            PackageFile::Disk(f) => f.metadata().map(|m| m.len()),
+            PackageFile::Virtual(v) => Ok(v.entry.file.len()),
+        }
+    }
+
+    /// For reading the whole file once (hashing): a package file in scope
+    /// is then read in large chunks, outside the limits of the checks.
+    pub(crate) fn streamed(self) -> Self {
+        match self {
+            PackageFile::Virtual(mut v) => {
+                v.streamed = true;
+                PackageFile::Virtual(v)
+            }
+            disk => disk,
+        }
+    }
+}
+
+impl Read for &PackageFile {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        match self {
+            PackageFile::Disk(f) => {
+                let mut f: &std::fs::File = f;
+                f.read(buf)
+            }
+            PackageFile::Virtual(v) => {
+                let pos = v.pos.get();
+                let n = if v.streamed {
+                    v.entry.read_streamed(pos, buf)?
+                } else {
+                    v.entry.read_cached(pos, buf)?
+                };
+                v.pos.set(pos + n as u64);
+                Ok(n)
+            }
+        }
+    }
+}
+
+impl Seek for &PackageFile {
+    fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
+        match self {
+            PackageFile::Disk(f) => {
+                let mut f: &std::fs::File = f;
+                f.seek(to)
+            }
+            PackageFile::Virtual(v) => {
+                let invalid = || io::Error::new(io::ErrorKind::InvalidInput, "invalid seek");
+                let pos = match to {
+                    SeekFrom::Start(p) => p,
+                    SeekFrom::End(d) => v
+                        .entry
+                        .file
+                        .len()
+                        .checked_add_signed(d)
+                        .ok_or_else(invalid)?,
+                    SeekFrom::Current(d) => {
+                        v.pos.get().checked_add_signed(d).ok_or_else(invalid)?
+                    }
+                };
+                v.pos.set(pos);
+                Ok(pos)
+            }
+        }
+    }
+}
+
+impl Read for PackageFile {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        (&*self).read(buf)
+    }
+}
+
+impl Seek for PackageFile {
+    fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
+        (&*self).seek(to)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Mem(Vec<u8>, std::rc::Rc<std::cell::Cell<u64>>);
+    impl RandomAccessFile for Mem {
+        fn len(&self) -> u64 {
+            self.0.len() as u64
+        }
+        fn read_at(&self, offset: u64, buf: &mut [u8]) -> io::Result<usize> {
+            let at = offset as usize;
+            let n = buf.len().min(self.0.len().saturating_sub(at));
+            buf[..n].copy_from_slice(&self.0[at..at + n]);
+            self.1.set(self.1.get() + n as u64);
+            Ok(n)
+        }
+    }
+
+    fn files(len: usize) -> (PackageFiles, std::rc::Rc<std::cell::Cell<u64>>) {
+        let read = std::rc::Rc::new(std::cell::Cell::new(0));
+        let bytes: Vec<u8> = (0..len).map(|i| i as u8).collect();
+        let mut f = PackageFiles::new();
+        f.insert("/p/a.mxf", Box::new(Mem(bytes, read.clone())));
+        (f, read)
+    }
+
+    #[test]
+    fn reads_what_is_asked_and_caches_it() {
+        let (f, read) = files(100_000);
+        let (_, stats) = with_package_files(f, || {
+            let file = open_virtual(Path::new("/p/a.mxf")).unwrap().unwrap();
+            let mut r = &file;
+            let mut b = [0u8; 16];
+            r.seek(SeekFrom::Start(50_000)).unwrap();
+            r.read_exact(&mut b).unwrap();
+            assert_eq!(b[0], (50_000usize % 256) as u8);
+            r.seek(SeekFrom::Start(50_000)).unwrap();
+            r.read_exact(&mut b).unwrap();
+            assert_eq!(file.len().unwrap(), 100_000);
+            assert!(open_virtual(Path::new("/p/b.mxf")).unwrap().is_err());
+            assert_eq!(
+                list_dir(Path::new("/p"), 10),
+                Some(vec!["a.mxf".to_string()])
+            );
+        });
+        assert_eq!(stats[0].1.reads, 1);
+        assert_eq!(read.get(), FIRST_FETCH);
+    }
+
+    #[test]
+    fn stops_at_the_limit() {
+        let (f, _) = files(200 * 1024 * 1024);
+        let (_, stats) = with_package_files(f, || {
+            let file = open_virtual(Path::new("/p/a.mxf")).unwrap().unwrap();
+            let mut r = &file;
+            let mut sink = Vec::new();
+            assert!(r.read_to_end(&mut sink).is_err());
+            // Hashing streams the whole file, outside the limits.
+            let file = open_virtual(Path::new("/p/a.mxf"))
+                .unwrap()
+                .unwrap()
+                .streamed();
+            let mut r = &file;
+            assert_eq!(
+                io::copy(&mut r, &mut io::sink()).unwrap(),
+                200 * 1024 * 1024
+            );
+        });
+        let s = stats[0].1;
+        assert!(s.limited && s.bytes <= MAX_BYTES_PER_FILE);
+        assert_eq!(s.streamed, 200 * 1024 * 1024);
+    }
+}

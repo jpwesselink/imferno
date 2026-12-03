@@ -679,11 +679,20 @@ pub(crate) fn is_structural(key: &[u8; 16], kind: u8) -> bool {
         && key[15] == 0x00
 }
 
+/// One KLV triplet at the position of `r`, which then stands after it.
+fn next_triplet<R: Read + Seek>(
+    r: &mut R,
+) -> Result<Option<smpte_klv::MemoryTriplet>, smpte_klv::KlvError> {
+    KlvStream::new(&mut *r)
+        .with_max_value_len(MAX_SET_LEN)
+        .read_triplet()
+}
+
 /// The local sets of the header metadata of the partition `r` is at.
-/// `None` when it has none or cannot be read.
+/// `None` when it has none or cannot be read. Positions are those of `r`,
+/// so a length field wider than the shortest BER encoding counts in full.
 fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
-    let mut klv = KlvStream::new(&mut *r).with_max_value_len(MAX_SET_LEN);
-    let t = klv.read_triplet().ok()??;
+    let t = next_triplet(r).ok()??;
     if !batch_fits(&t.value) {
         return None;
     }
@@ -693,11 +702,11 @@ fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
     }
     // HeaderByteCount counts from the first byte of the Primer Pack key
     // (ST 377-1 §7.1), not from a KLV Fill item before it.
-    let mut start = klv.position();
+    let mut start = r.stream_position().ok()?;
     let mut primer = None;
     for _ in 0..32 {
-        start = klv.position();
-        let t = klv.read_triplet().ok()??;
+        start = r.stream_position().ok()?;
+        let t = next_triplet(r).ok()??;
         if is_fill_item(&t) {
             continue;
         }
@@ -712,10 +721,14 @@ fn local_sets<R: Read + Seek>(r: &mut R) -> Option<Vec<LocalSet>> {
         }
     }
     let primer = primer?;
+    let end = start.checked_add(pp.header_byte_count)?;
     let mut sets = Vec::new();
-    while klv.position() - start < pp.header_byte_count && sets.len() < MAX_SETS {
-        let Ok(Some(t)) = klv.read_triplet() else {
-            break;
+    while r.stream_position().ok()? < end && sets.len() < MAX_SETS {
+        // An item that cannot be read (a length past the end of the file,
+        // the file ending) leaves the sets unknown: no finding on what was
+        // read so far.
+        let Ok(Some(t)) = next_triplet(r) else {
+            return None;
         };
         let Some(key) = auid_bytes(&t.key) else {
             continue;

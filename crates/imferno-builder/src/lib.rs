@@ -20,6 +20,12 @@
 //! - [`track_file`] and [`imp`]: edition-aware presets and the package
 //!   writer; [`recipe`]: recipes and case IDs.
 //!
+//! For tests that break things: [`edit`] reads a written MXF file back as
+//! KLV triplets and changes it, keeping it consistent or making it lie;
+//! [`xml_edit`] edits the package's XML documents; [`rule_cases`] maps
+//! catalogue rules to the recipe change that breaks each; [`hostile`]
+//! writes packages made to hurt a validator.
+//!
 //! ```no_run
 //! use imferno_builder::{Imp, TrackFile, App, App2E};
 //!
@@ -34,18 +40,22 @@
 //! Imp::from_recipe(&recipe).unwrap().write_to_parent("/tmp").unwrap();
 //! ```
 
+pub mod edit;
 pub mod edition;
+pub mod hostile;
 pub mod imp;
 pub mod j2k;
 pub mod klv;
 pub mod mxf;
 pub mod recipe;
 pub mod register;
+pub mod rule_cases;
 pub mod track_file;
+pub mod xml_edit;
 
 pub use edition::{App, App2, App2E, Core};
 pub use imp::{CplSpec, Imp, WrittenImp};
-pub use recipe::{build_case, Recipe, RecipeError, FORMAT};
+pub use recipe::{build_case, find_recipe, Recipe, RecipeError, FORMAT};
 pub use track_file::{EssenceKind, TrackFile};
 
 use sha2::{Digest, Sha256};

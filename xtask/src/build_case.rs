@@ -2,13 +2,19 @@
 //! to disk, to open them or drop them into the playground.
 //!
 //! A case is a recipe (`case.toml`) named by its case ID, `<name>-<hash>`.
-//! The committed recipes live in `corpus/recipes/<case ID>.toml`; one per
-//! built-in preset of [`PRESETS`] plus [`TWO_EDITIONS`], all written by
-//! `--write-recipes`.
+//! The committed recipes live under `corpus/recipes/` as `<case ID>.toml`:
+//! one per built-in preset of [`PRESETS`] and [`TWO_EDITIONS`] in
+//! `presets/`, and one per entry of the rule mutation table in
+//! `mutations/<spec>-<edition>/<rule slug>-<hash>.toml` (see
+//! `imferno_builder::rule_cases`), all written by `--write-recipes`. A case
+//! is found by its ID in any folder.
+//!
+//! `--fuzz-seeds` writes small builder outputs into the corpus directories
+//! of the fuzz targets (`fuzz/corpus/<target>/`, see `fuzz_seeds`).
 
 use std::path::{Path, PathBuf};
 
-use imferno_builder::{build_case, Imp, Recipe};
+use imferno_builder::{build_case, find_recipe, Imp, Recipe};
 use imferno_core::package::{read_dir, Imferno, ValidationOptions};
 
 /// The built-in presets: name, seed, what the package is.
@@ -150,27 +156,47 @@ pub fn recipes_dir() -> PathBuf {
     workspace_root().join("corpus/recipes")
 }
 
-/// Every recipe `--write-recipes` writes: the presets, then the examples.
-pub fn generated_recipes() -> Vec<Recipe> {
-    let mut out: Vec<Recipe> = PRESETS
+/// Every recipe `--write-recipes` writes, with its folder under
+/// `corpus/recipes/`: the presets and the example in `presets`, then the
+/// rule mutations in `mutations/<spec>-<edition>`.
+pub fn generated_recipes() -> Vec<(String, Recipe)> {
+    let mut out: Vec<(String, Recipe)> = PRESETS
         .iter()
         .map(|(name, seed, _)| {
-            Recipe::preset(name, *seed).unwrap_or_else(|e| panic!("preset {name}: {e}"))
+            let r = Recipe::preset(name, *seed).unwrap_or_else(|e| panic!("preset {name}: {e}"));
+            ("presets".to_string(), r)
         })
         .collect();
-    out.push(Recipe::from_toml(TWO_EDITIONS).expect("the two-CPL example parses"));
+    out.push((
+        "presets".to_string(),
+        Recipe::from_toml(TWO_EDITIONS).expect("the two-CPL example parses"),
+    ));
+    for m in imferno_builder::rule_cases::RULE_MUTATIONS {
+        let r = m
+            .recipe()
+            .unwrap_or_else(|e| panic!("rule mutation {}: {e}", m.code));
+        out.push((format!("mutations/{}", m.spec_edition()), r));
+    }
     out
 }
 
-/// The recipes of `dir` (`*.toml`), sorted by file name.
+/// The recipes under `dir` (`*.toml`, in any folder), sorted by path.
 pub fn recipe_files(dir: &Path) -> Vec<PathBuf> {
-    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map(|rd| {
-            rd.filter_map(|e| e.ok().map(|e| e.path()))
-                .filter(|p| p.extension().is_some_and(|x| x == "toml"))
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut files = Vec::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for p in std::fs::read_dir(&d)
+            .into_iter()
+            .flatten()
+            .filter_map(|e| e.ok().map(|e| e.path()))
+        {
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.extension().is_some_and(|x| x == "toml") {
+                files.push(p);
+            }
+        }
+    }
     files.sort();
     files
 }
@@ -186,8 +212,10 @@ fn usage() {
        cargo xtask build-case --all [--out DIR] [--validate]
        cargo xtask build-case --list
        cargo xtask build-case --write-recipes
+       cargo xtask build-case --fuzz-seeds [--out DIR]
 
-Packages go to <out>/<case ID>/ (default out: test-data/generated)."
+Packages go to <out>/<case ID>/ (default out: test-data/generated).
+Fuzz seeds go to <out>/<target>/ (default out: fuzz/corpus)."
     );
 }
 
@@ -196,6 +224,7 @@ pub fn run(args: impl Iterator<Item = String>) {
     let mut seed = None;
     let mut out = None;
     let (mut all, mut list, mut write, mut validate) = (false, false, false, false);
+    let mut fuzz = false;
     let mut args = args.peekable();
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -203,6 +232,7 @@ pub fn run(args: impl Iterator<Item = String>) {
             "--list" => list = true,
             "--write-recipes" => write = true,
             "--validate" => validate = true,
+            "--fuzz-seeds" => fuzz = true,
             "--seed" => {
                 let v = args.next().unwrap_or_else(|| fail("--seed needs a value"));
                 seed = Some(
@@ -241,8 +271,19 @@ pub fn run(args: impl Iterator<Item = String>) {
         return;
     }
     if write {
-        for id in write_recipes(&recipes_dir()) {
-            println!("corpus/recipes/{id}.toml");
+        let dir = recipes_dir();
+        for path in write_recipes(&dir) {
+            println!(
+                "corpus/recipes/{}",
+                path.strip_prefix(&dir).unwrap_or(&path).display()
+            );
+        }
+        return;
+    }
+    if fuzz {
+        let out = out.unwrap_or_else(|| workspace_root().join("fuzz/corpus"));
+        for (target, n) in fuzz_seeds(&out) {
+            println!("{n:>4} seeds  {}", out.join(target).display());
         }
         return;
     }
@@ -308,13 +349,13 @@ fn resolve(t: &str, seed: Option<u64>) -> Recipe {
         }
         return r;
     }
-    if recipes_dir().join(format!("{t}.toml")).is_file() {
+    if let Some(path) = find_recipe(t, recipes_dir()) {
         if seed.is_some() {
             fail("a case ID fixes its seed; give the preset name or the recipe file to change it");
         }
         // Checks that the recipe still hashes to its name.
         build_case(t, recipes_dir()).unwrap_or_else(|e| fail(e));
-        let text = std::fs::read_to_string(recipes_dir().join(format!("{t}.toml"))).expect("read");
+        let text = std::fs::read_to_string(path).expect("read");
         return Recipe::from_toml(&text).expect("checked by build_case");
     }
     let seed = seed
@@ -326,7 +367,7 @@ fn resolve(t: &str, seed: Option<u64>) -> Recipe {
 
 /// Every preset, then every committed recipe not among them.
 fn all_cases() -> Vec<Recipe> {
-    let mut cases = generated_recipes();
+    let mut cases: Vec<Recipe> = generated_recipes().into_iter().map(|(_, r)| r).collect();
     let mut ids: Vec<String> = cases.iter().map(|r| r.id().expect("id")).collect();
     for path in recipe_files(&recipes_dir()) {
         let id = path.file_stem().unwrap().to_string_lossy().to_string();
@@ -341,21 +382,122 @@ fn all_cases() -> Vec<Recipe> {
     cases
 }
 
-/// Write every generated recipe to `dir` as `<case ID>.toml` and remove
-/// the other `*.toml` files there; returns the case IDs.
-pub fn write_recipes(dir: &Path) -> Vec<String> {
-    let mut ids = Vec::new();
-    for r in generated_recipes() {
-        ids.push(r.save(dir).unwrap_or_else(|e| fail(e)));
+/// Write every generated recipe under `dir` as `<folder>/<case ID>.toml`
+/// and remove the other `*.toml` files (and the folders left empty) there;
+/// returns the paths written.
+pub fn write_recipes(dir: &Path) -> Vec<PathBuf> {
+    let mut written = Vec::new();
+    for (folder, r) in generated_recipes() {
+        let at = dir.join(folder);
+        let id = r.save(&at).unwrap_or_else(|e| fail(e));
+        written.push(at.join(format!("{id}.toml")));
     }
     for path in recipe_files(dir) {
-        let stem = path.file_stem().unwrap().to_string_lossy().to_string();
-        if !ids.contains(&stem) {
+        if !written.contains(&path) {
             std::fs::remove_file(&path)
                 .unwrap_or_else(|e| fail(format!("{}: {e}", path.display())));
+            let mut d = path.parent();
+            while let Some(p) = d.filter(|p| *p != dir) {
+                if std::fs::remove_dir(p).is_err() {
+                    break;
+                }
+                d = p.parent();
+            }
         }
     }
-    ids
+    written
+}
+
+/// Largest seed written: small seeds keep fuzz runs fast.
+const MAX_SEED: usize = 128 * 1024;
+
+/// The presets whose packages seed the fuzz targets.
+const SEED_PRESETS: &[&str] = &[
+    "app2v2013-base",
+    "app2e2014-base",
+    "app2e2020-base",
+    "app2e2020-kag512",
+    "app2e2020-idx-footer",
+    "app2e2020-rip-missing",
+    "app2e2023-uhd-ht",
+    "app2e2026-b12-ht-nott",
+];
+
+/// FNV-1a: a stable content name for a seed.
+fn seed_name(bytes: &[u8]) -> String {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in bytes {
+        h = (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("builder-{h:016x}")
+}
+
+/// Write builder outputs into the corpus directories of the fuzz targets
+/// (`<out>/mxf_header`, `<out>/parse_xml`, `<out>/validate_package`):
+/// the Track Files and XML documents of [`SEED_PRESETS`] and of the light
+/// hostile cases, and each package as the `validate_package` input (its
+/// XML documents joined by the separator that target splits on). Files
+/// over [`MAX_SEED`] bytes are left out. Returns the count per target.
+pub fn fuzz_seeds(out: &Path) -> Vec<(&'static str, usize)> {
+    use imferno_builder::hostile::CASES;
+    let tmp = std::env::temp_dir().join(format!("imferno-fuzz-seeds-{}", std::process::id()));
+    let mut seeds: Vec<(&'static str, Vec<u8>)> = Vec::new();
+    let mut take = |dir: &Path| {
+        let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+            .map(|rd| rd.filter_map(|e| e.ok().map(|e| e.path())).collect())
+            .unwrap_or_default();
+        files.sort();
+        let mut docs = Vec::new();
+        for f in files {
+            let Ok(bytes) = std::fs::read(&f) else {
+                continue;
+            };
+            if bytes.len() > MAX_SEED || bytes.is_empty() {
+                continue;
+            }
+            let xml = f.extension().is_some_and(|x| x.eq_ignore_ascii_case("xml"));
+            if xml {
+                docs.push(String::from_utf8_lossy(&bytes).to_string());
+                seeds.push(("parse_xml", bytes));
+            } else {
+                seeds.push(("mxf_header", bytes));
+            }
+        }
+        let package = docs.join("\n\u{1e}\n");
+        if !docs.is_empty() && package.len() <= MAX_SEED {
+            seeds.push(("validate_package", package.into_bytes()));
+        }
+    };
+    for (i, name) in SEED_PRESETS.iter().enumerate() {
+        let recipe = Recipe::preset(name, i as u64 + 1).unwrap_or_else(|e| fail(e));
+        let dir = tmp.join(name);
+        Imp::from_recipe(&recipe)
+            .unwrap_or_else(|e| fail(e))
+            .write_to_dir(&dir)
+            .unwrap_or_else(|e| fail(e));
+        take(&dir);
+    }
+    for case in CASES.iter().filter(|c| !c.heavy) {
+        let dir = tmp.join(case.name);
+        if case.write(&dir).is_ok() {
+            take(&dir);
+        }
+    }
+    let _ = std::fs::remove_dir_all(&tmp);
+    let mut counts: Vec<(&'static str, usize)> = Vec::new();
+    for (target, bytes) in seeds {
+        let dir = out.join(target);
+        std::fs::create_dir_all(&dir).unwrap_or_else(|e| fail(e));
+        let path = dir.join(seed_name(&bytes));
+        if !path.exists() {
+            std::fs::write(&path, &bytes).unwrap_or_else(|e| fail(e));
+            match counts.iter_mut().find(|(t, _)| *t == target) {
+                Some((_, n)) => *n += 1,
+                None => counts.push((target, 1)),
+            }
+        }
+    }
+    counts
 }
 
 fn human(n: u64) -> String {
@@ -384,6 +526,32 @@ mod tests {
         }
     }
 
+    /// `--fuzz-seeds` writes small seeds for each fuzz target.
+    #[test]
+    fn fuzz_seeds_are_small_and_cover_every_target() {
+        let out = tempfile::tempdir().unwrap();
+        let counts = fuzz_seeds(out.path());
+        for target in ["mxf_header", "parse_xml", "validate_package"] {
+            let n = counts.iter().find(|(t, _)| *t == target).map_or(0, |c| c.1);
+            assert!(n >= 5, "{target}: {n} seeds");
+            for f in std::fs::read_dir(out.path().join(target)).unwrap() {
+                let len = f.unwrap().metadata().unwrap().len();
+                assert!(len as usize <= MAX_SEED);
+            }
+        }
+    }
+
+    /// Case IDs are unique across the folders, so an ID names one file.
+    #[test]
+    fn case_ids_are_unique() {
+        let mut ids = std::collections::BTreeSet::new();
+        for path in recipe_files(&recipes_dir()) {
+            let id = path.file_stem().unwrap().to_string_lossy().to_string();
+            assert!(ids.insert(id.clone()), "case ID {id} twice");
+            assert_eq!(find_recipe(&id, recipes_dir()), Some(path));
+        }
+    }
+
     /// `--write-recipes` gives exactly the committed files.
     #[test]
     fn write_recipes_matches_the_committed_files() {
@@ -392,7 +560,7 @@ mod tests {
         let names = |d: &Path| -> Vec<String> {
             recipe_files(d)
                 .iter()
-                .map(|p| p.file_name().unwrap().to_string_lossy().to_string())
+                .map(|p| p.strip_prefix(d).unwrap().to_string_lossy().to_string())
                 .collect()
         };
         assert_eq!(

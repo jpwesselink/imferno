@@ -1029,7 +1029,12 @@ fn nested_asset_maps<'a>(
     if cfg!(target_arch = "wasm32") || root.as_os_str().is_empty() {
         return Vec::new();
     }
-    let mut dirs = std::collections::BTreeSet::new();
+    // Each folder on the way to a mapped file, walked down one level at a
+    // time and given up at the first that is not a real folder (missing, a
+    // file, or a symbolic link): a path of many segments costs no more
+    // than the folders that exist.
+    let mut seen = std::collections::BTreeSet::new();
+    let mut out = Vec::new();
     for path in mapped {
         let mut parts = Vec::new();
         for component in Path::new(path).components() {
@@ -1043,26 +1048,34 @@ fn nested_asset_maps<'a>(
             }
         }
         parts.pop(); // the file itself
-        for n in 1..=parts.len() {
-            if is_hidden_or_system(&parts[n - 1]) {
+        let mut rel = String::new();
+        let mut abs = root.to_path_buf();
+        for part in parts {
+            if is_hidden_or_system(&part) {
                 break;
             }
-            dirs.insert(parts[..n].join("/"));
+            if !rel.is_empty() {
+                rel.push('/');
+            }
+            rel.push_str(&part);
+            abs.push(&part);
+            if !std::fs::symlink_metadata(&abs).is_ok_and(|m| m.is_dir()) {
+                break;
+            }
+            if !seen.insert(rel.clone()) {
+                continue;
+            }
+            let holds = listings
+                .names(&abs)
+                .is_some_and(|names| names.iter().any(|n| n == "ASSETMAP.xml"));
+            if holds
+                && std::fs::symlink_metadata(abs.join("ASSETMAP.xml")).is_ok_and(|m| m.is_file())
+            {
+                out.push(format!("{rel}/ASSETMAP.xml"));
+            }
         }
     }
-    let mut out = Vec::new();
-    for dir in dirs {
-        if through_symlink(root, Path::new(&dir)) {
-            continue;
-        }
-        let abs = root.join(&dir);
-        let holds = listings
-            .names(&abs)
-            .is_some_and(|names| names.iter().any(|n| n == "ASSETMAP.xml"));
-        if holds && std::fs::symlink_metadata(abs.join("ASSETMAP.xml")).is_ok_and(|m| m.is_file()) {
-            out.push(format!("{dir}/ASSETMAP.xml"));
-        }
-    }
+    out.sort();
     out
 }
 
@@ -6799,6 +6812,21 @@ mod loading_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An Asset Map Path of many folders costs no more than the folders
+    /// that exist: the search for nested Asset Maps stops at the first
+    /// missing folder (it once built and checked every prefix, quadratic
+    /// in the number of segments).
+    #[test]
+    fn nested_asset_map_search_is_linear_in_path_segments() {
+        let root = std::env::temp_dir();
+        crate::test_timing::assert_linear(
+            "nested Asset Map search",
+            2_000,
+            |n| format!("{}x.mxf", "imferno-no-such-folder/".repeat(n)),
+            |path| nested_asset_maps(&root, [path.as_str()], &mut DirListings::default()),
+        );
+    }
 
     /// ST 2067-2:2016 and :2020 cite ST 429-9:2014 (dated, §3); 2013 cites
     /// no ST 429-9 edition (review 2026-11 L10). The notice is given only

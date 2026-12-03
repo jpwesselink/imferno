@@ -15,6 +15,7 @@ use uuid::Uuid;
 
 use crate::edition::App;
 use crate::track_file::{EssenceKind, TrackFile};
+use crate::xml_edit::{self, Doc};
 use crate::{derived_uuid, Rate, Timestamp};
 
 /// The documents of a package before the Packing List and Asset Map are
@@ -26,6 +27,9 @@ pub struct Documents {
     pub cpls: Vec<(String, String)>,
     /// File name and bytes of each Track File.
     pub track_files: Vec<(String, Vec<u8>)>,
+    /// Further assets listed in the Packing List and Asset Map (an Output
+    /// Profile List, a sidecar file): Id, file name, bytes, media type.
+    pub other_assets: Vec<(Uuid, String, Vec<u8>, String)>,
 }
 
 /// A written package.
@@ -77,6 +81,10 @@ pub struct Imp {
     pub cpl_salts: Vec<String>,
     /// The same for the Packing List and Asset Map, which list every file.
     pub package_salt: Option<String>,
+    /// Edits of the written XML documents (recipe mutations): CPL edits
+    /// before the Packing List hashes them, Packing List edits before the
+    /// Asset Map gives its length.
+    pub xml_edits: Vec<crate::xml_edit::XmlEdit>,
 }
 
 const AM_NS: &str = "http://www.smpte-ra.org/schemas/429-9/2007/AM";
@@ -155,6 +163,7 @@ impl Imp {
             resource_hashes: false,
             cpl_salts: Vec::new(),
             package_salt: None,
+            xml_edits: Vec::new(),
         }
     }
 
@@ -386,13 +395,18 @@ impl Imp {
             .map(|(n, spec)| {
                 (
                     format!("CPL_{}.xml", self.cpl_id_of(n)),
-                    self.cpl_xml(n, spec, &files),
+                    xml_edit::apply_all(
+                        &self.cpl_xml(n, spec, &files),
+                        Doc::Cpl(n),
+                        &self.xml_edits,
+                    ),
                 )
             })
             .collect();
         Documents {
             cpls,
             track_files: files,
+            other_assets: Vec::new(),
         }
     }
 
@@ -442,6 +456,9 @@ impl Imp {
         for (id, (name, xml)) in cpl_ids.iter().zip(&docs.cpls) {
             assets.push((*id, name.clone(), xml.as_bytes(), "text/xml"));
         }
+        for (id, name, bytes, ty) in &docs.other_assets {
+            assets.push((*id, name.clone(), bytes, ty));
+        }
 
         let mut pkl = format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<PackingList xmlns=\"{}\">\n  <Id>{}</Id>\n  <AnnotationText>{}</AnnotationText>\n  <IssueDate>{date}</IssueDate>\n  <Issuer>imferno</Issuer>\n  <Creator>imferno-builder</Creator>\n  <AssetList>\n",
@@ -465,6 +482,7 @@ impl Imp {
             ));
         }
         pkl.push_str("  </AssetList>\n</PackingList>\n");
+        let pkl = xml_edit::apply_all(&pkl, Doc::Pkl, &self.xml_edits);
         let pkl_name = format!("PKL_{pkl_id}.xml");
 
         let mut am = format!(
@@ -486,6 +504,7 @@ impl Imp {
             ));
         }
         am.push_str("  </AssetList>\n</AssetMap>\n");
+        let am = xml_edit::apply_all(&am, Doc::AssetMap, &self.xml_edits);
         let volindex = format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<VolumeIndex xmlns=\"{AM_NS}\">\n  <Index>1</Index>\n</VolumeIndex>\n"
         );

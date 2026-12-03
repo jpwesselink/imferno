@@ -38,12 +38,19 @@ pub struct TrackFile {
     pub duration: u64,
     pub model: TrackFileModel,
     pub file_name: String,
+    /// KLV edits applied to the written bytes (recipe mutations the model
+    /// cannot express).
+    pub klv_ops: Vec<crate::edit::KlvOp>,
 }
 
 impl TrackFile {
     /// The MXF bytes.
     pub fn bytes(&self) -> Vec<u8> {
-        self.model.write()
+        let bytes = self.model.write();
+        if self.klv_ops.is_empty() {
+            return bytes;
+        }
+        crate::edit::apply_ops(&bytes, &self.klv_ops)
     }
 
     /// A frame-wrapped JPEG 2000 picture Track File for `app`.
@@ -623,6 +630,7 @@ impl PictureBuilder {
                 self.edit_rate,
             ),
             file_name: format!("{name}.mxf"),
+            klv_ops: Vec::new(),
         }
     }
 }
@@ -838,6 +846,7 @@ impl AudioBuilder {
                 rate,
             ),
             file_name: format!("{name}.mxf"),
+            klv_ops: Vec::new(),
         }
     }
 }
@@ -1013,6 +1022,7 @@ ttp:profile=\"{IMSC1_TEXT}\" ttp:timeBase=\"media\" ttp:frameRate=\"{fr}\" {mult
             duration: self.frames,
             model,
             file_name: format!("{name}.mxf"),
+            klv_ops: Vec::new(),
         }
     }
 }

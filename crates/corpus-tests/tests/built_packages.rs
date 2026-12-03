@@ -60,6 +60,20 @@ fn codes(report: &ValidationReport) -> BTreeSet<String> {
     all(report).iter().map(|i| i.code.clone()).collect()
 }
 
+/// How many times each code is reported as a Critical, Error or Warning;
+/// an Info trace (one per file read, such as EssenceContainersDetected)
+/// counts once.
+fn code_counts(report: &ValidationReport) -> std::collections::BTreeMap<String, usize> {
+    let mut m = std::collections::BTreeMap::new();
+    for i in all(report) {
+        let n = m.entry(i.code.clone()).or_insert(0);
+        if i.severity != Severity::Info || *n == 0 {
+            *n += 1;
+        }
+    }
+    m
+}
+
 fn describe(report: &ValidationReport) -> String {
     all(report)
         .iter()
@@ -373,5 +387,78 @@ fn long_index_reads_as_one() {
     assert_eq!(
         imferno_core::mxf::partitions::indexed_edit_units(&mut r),
         Some((i64::from(frames), (24, 1)))
+    );
+}
+
+// ─── Requirement-targeted mutations ─────────────────────────────────────────
+
+/// Each entry of the rule table adds its rule (once or more: a fault may be
+/// reported per partition or per file), with its severity, to the base
+/// preset: nothing else appears or disappears, counted per code, so
+/// another instance of a code the base already has is caught (Info traces
+/// count once). Whether the package is fully validated does not change.
+#[test]
+fn rule_mutations_add_exactly_their_rule() {
+    use imferno_builder::rule_cases::{BASE, RULE_MUTATIONS};
+    let (base, imp) = preset(BASE.0, BASE.1);
+    let before_report = validate(&imp);
+    let before = code_counts(&before_report);
+    let mut failures = Vec::new();
+    for entry in RULE_MUTATIONS {
+        let recipe = entry.recipe().unwrap();
+        let case = recipe.id().unwrap();
+        let report = validate(&Imp::from_recipe(&recipe).unwrap());
+        let after = code_counts(&report);
+        let diff = |a: &std::collections::BTreeMap<String, usize>,
+                    b: &std::collections::BTreeMap<String, usize>| {
+            a.iter()
+                .flat_map(|(c, n)| {
+                    let extra = n.saturating_sub(b.get(c).copied().unwrap_or(0));
+                    std::iter::repeat_n(c.clone(), extra)
+                })
+                .collect::<Vec<String>>()
+        };
+        let gained = diff(&after, &before);
+        let lost = diff(&before, &after);
+        let severities: BTreeSet<String> = all(&report)
+            .iter()
+            .filter(|i| i.code == entry.code)
+            .map(|i| format!("{:?}", i.severity))
+            .collect();
+        let ok = !gained.is_empty()
+            && gained.iter().all(|c| c == entry.code)
+            && lost.is_empty()
+            && severities == BTreeSet::from([entry.severity.to_string()])
+            && report.is_fully_validated == before_report.is_fully_validated;
+        if !ok {
+            failures.push(format!(
+                "case {case} ({}) against {base}: gained {gained:?}, lost {lost:?}, \
+                 severity {severities:?}, fully validated {}",
+                entry.code, report.is_fully_validated
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Every rule of the table is a catalogue rule, once; and how many
+/// catalogue rules have a mutation case.
+#[test]
+fn rule_mutation_coverage() {
+    use imferno_builder::rule_cases::RULE_MUTATIONS;
+    let mut ids = BTreeSet::new();
+    for e in RULE_MUTATIONS {
+        let id = e.rule_id();
+        assert!(
+            imferno_core::catalogue::find(&id).is_some(),
+            "{}: {id} is not a catalogue rule",
+            e.code
+        );
+        assert!(ids.insert(id.clone()), "{id} twice in the table");
+    }
+    let total = imferno_core::catalogue::all().count();
+    println!(
+        "rule mutation coverage: {} of {total} catalogue rules have a mutation case",
+        ids.len()
     );
 }

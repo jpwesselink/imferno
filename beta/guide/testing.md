@@ -19,10 +19,10 @@ one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
 - 2177 requirement rows, for 26 editions of 14 standards.
-- 955 requirements are checked by rules. For 827 of them, each of
+- 955 requirements are checked by rules. For 828 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 629 of the 680 rules have such a test. The rest are listed in
+- 629 of the 679 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -47,7 +47,7 @@ The builder (`crates/imferno-builder`) writes small, complete IMF packages:
 Asset Map, Packing List, CPL and MXF Track Files. Each package comes from a
 recipe, a short TOML file. The same recipe gives the same bytes every time,
 and the recipe's hash is part of its case ID (`app2e2020-base-8b3dd26c`), so any case can be
-rebuilt from its ID alone. The 119 recipes are committed under
+rebuilt from its ID alone. The 175 recipes are committed under
 `corpus/recipes/`; a test checks that they match what the builder writes.
 
 **Presets.** 11 presets, one or more per application edition,
@@ -77,25 +77,26 @@ thing and must give exactly the findings expected.
 | `app2e2020-index-rate-mismatch` | picture index edit rate 25/1, track 24/1          | exactly its findings |
 | `app2e2020-mcatitle-missing`    | audio soundfield group without MCA Title          | exactly its findings |
 
-**One fault, one rule.** 98 rule cases each start from the
+**One fault, one rule.** 154 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 98 of the 680
-checks have such a sample package (98 of the 1439 rule codes,
+rule, with its severity, and nothing else. 154 of the 679
+checks have such a sample package (154 of the 1436 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
 The Rules section of each standard's page links the package, for example
-[`alpha-transparency-5787a3e0`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-21-2020/alpha-transparency-5787a3e0.toml).
+[`frame-layout-interlaced-a1842920`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-21-2020/frame-layout-interlaced-a1842920.toml).
 
 | Standard                                                                                                      | Rules (per edition) | With a test package |
 | ------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------- |
-| [SMPTE ST 377-1 — MXF File Format](/imferno/beta/reference/requirements/st377-1.md#rules)                     | 56                  | 10                  |
+| [SMPTE ST 377-1 — MXF File Format](/imferno/beta/reference/requirements/st377-1.md#rules)                     | 56                  | 18                  |
+| [SMPTE ST 377-4 — MXF Multichannel Audio Labeling](/imferno/beta/reference/requirements/st377-4.md#rules)     | 12                  | 5                   |
 | [SMPTE ST 429-8 — Packing List](/imferno/beta/reference/requirements/st429-8.md#rules)                        | 20                  | 2                   |
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/beta/reference/requirements/st429-9.md#rules) | 24                  | 11                  |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2.md#rules)                  | 363                 | 35                  |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2.md#rules)                  | 360                 | 41                  |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/beta/reference/requirements/st2067-3.md#rules)              | 144                 | 28                  |
-| [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5.md#rules)                 | 90                  | 9                   |
-| [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21.md#rules)                 | 241                 | 3                   |
+| [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5.md#rules)                 | 90                  | 19                  |
+| [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21.md#rules)                 | 241                 | 30                  |
 
 ## Hostile packages
 
@@ -175,8 +176,8 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1439 rule codes, one per
-rule and edition; 1349 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1436 rule codes, one per
+rule and edition; 1346 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
@@ -190,7 +191,7 @@ wrong are marked `†` until they are corrected.
 
 ```sh
 cargo xtask build-case --list                  # every case ID
-cargo xtask build-case alpha-transparency-5787a3e0 --validate # build one package into test-data/generated/ and validate it
+cargo xtask build-case frame-layout-interlaced-a1842920 --validate # build one package into test-data/generated/ and validate it
 cargo xtask build-case --all --validate        # every case
 cargo test                                     # every test, with the light hostile packages
 cargo test --release -p corpus-tests --test robustness -- --ignored hostile_cases_heavy

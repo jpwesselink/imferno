@@ -65,3 +65,6 @@ tmp
 .cargo/*
 !.cargo/config.toml
 !.cargo/audit.toml
+
+# Packages written by cargo xtask build-case
+test-data/generated/

@@ -20,6 +20,30 @@ cargo xtask build-docs           # needs wasm-pack; or `cargo xtask generate-doc
 cd docs && npm ci && npx rspress build
 ```
 
+## Test packages
+
+Many tests use small IMF packages that `imferno-builder` writes on the fly.
+To get one on disk, to open it or drop it into the playground:
+
+```bash
+cargo xtask build-case --list                  # the built-in presets
+cargo xtask build-case app2e2020-uhd-pcm51     # one preset (--seed N for another seed)
+cargo xtask build-case --all --validate        # every preset and recipe, then validate each
+```
+
+Packages go to `test-data/generated/<case ID>/` (`--out DIR` for another
+place); that folder is not committed.
+
+A package is described by a recipe, a short TOML file: the edition, the
+Track Files, the CPLs and any deliberate fault (a mutation). Its case ID is
+the recipe's name plus the first 8 hex digits of a hash of the recipe, such
+as `app2e2020-base-8b3dd26c`. The same recipe always gives the same ID and
+the same bytes, so a case ID in a failing test is enough to rebuild the
+package. The recipes live in `corpus/recipes/<case ID>.toml`; build one
+with `cargo xtask build-case <case ID>` or by its path. After changing a
+preset or the builder format, run `cargo xtask build-case --write-recipes`;
+`cargo test -p xtask` fails while the committed recipes are out of date.
+
 ## How changes are made
 
 - **The spec text decides.** A rule cites the edition and clause it comes

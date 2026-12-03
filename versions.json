@@ -97,6 +97,10 @@
     {
       "label": "#187 feat/batch-mxf",
       "path": "/pr-187/"
+    },
+    {
+      "label": "#188 feat/homepage-ux",
+      "path": "/pr-188/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { highlightXml } from './highlight';
 
 // Rendered as a section inside IMFPackageViewer, so it uses the viewer's
@@ -50,7 +50,14 @@ function formatSize(bytes: number): string {
     return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
-export default function PackageFileBrowser({ files }: { files: BrowserFile[] }) {
+/** A place to show: a file, optionally a 1-based line; `seq` makes a repeat click count. */
+export interface FileFocus {
+    file: string;
+    line: number | null;
+    seq: number;
+}
+
+export default function PackageFileBrowser({ files, focus }: { files: BrowserFile[]; focus?: FileFocus | null }) {
     const sorted = useMemo(
         () =>
             [...files].sort(
@@ -72,7 +79,30 @@ export default function PackageFileBrowser({ files }: { files: BrowserFile[] }) 
         setSelected(first?.name ?? null);
     }, [sorted]);
 
+    // A finding's "Where" link: open that file.
+    useEffect(() => {
+        if (focus && sorted.some((f) => f.name === focus.file)) setSelected(focus.file);
+    }, [focus, sorted]);
+
     const current = sorted.find((f) => f.name === selected) ?? null;
+    const rootRef = useRef<HTMLDivElement>(null);
+    const codeRef = useRef<HTMLDivElement>(null);
+
+    // Once the focused file is shown, bring it into view and mark the line.
+    useEffect(() => {
+        if (!focus || !html || current?.name !== focus.file) return;
+        const code = codeRef.current;
+        if (!code) return;
+        code.querySelectorAll('.pfb-hit').forEach((el) => el.classList.remove('pfb-hit'));
+        const line = focus.line != null ? (code.querySelectorAll('.line')[focus.line - 1] as HTMLElement | undefined) : undefined;
+        rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (line) {
+            line.classList.add('pfb-hit');
+            code.scrollTop = Math.max(0, line.offsetTop - code.clientHeight / 3);
+        } else {
+            code.scrollTop = 0;
+        }
+    }, [focus, html, current]);
 
     useEffect(() => {
         if (!current) return;
@@ -98,7 +128,7 @@ export default function PackageFileBrowser({ files }: { files: BrowserFile[] }) 
     };
 
     return (
-        <div className="pfb mt-6">
+        <div className="pfb mt-6" ref={rootRef} style={{ scrollMarginTop: '80px' }}>
             <div className="flex items-center justify-between mb-2.5">
                 <h2 className="text-sm font-semibold flex items-center gap-1.5">
                     <span className="text-amber-600"><FileCodeIcon /></span> Package Files{' '}
@@ -153,7 +183,7 @@ export default function PackageFileBrowser({ files }: { files: BrowserFile[] }) 
                             </button>
                         </div>
                     )}
-                    <div className="flex-1 overflow-auto max-h-[520px] bg-zinc-50/60 dark:bg-zinc-950/40">
+                    <div ref={codeRef} className="relative flex-1 overflow-auto max-h-[520px] bg-zinc-50/60 dark:bg-zinc-950/40">
                         {error ? (
                             <pre className="m-0 px-4 py-3 text-[11px] leading-relaxed font-mono">{current?.text}</pre>
                         ) : html ? (

@@ -93,6 +93,10 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
+    },
+    {
+      "label": "#177 docs/homepage-no-testing",
+      "path": "/pr-177/"
     }
   ],
   "latest": "/v3.0.1/"

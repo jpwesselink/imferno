@@ -1,6 +1,7 @@
 {
   "fuzzNightly": 3,
   "fuzzTargets": 4,
+  "generatedPackages": 94,
   "hostilePackages": 44,
   "requirementRows": 2177,
   "requirementsChecked": 955,
@@ -8,5 +9,7 @@
   "ruleCodes": 1438,
   "ruleCodesWithPackage": 73,
   "rules": 679,
-  "rulesWithPackage": 73
+  "rulesWithPackage": 73,
+  "sampleCpls": 129,
+  "samplePackages": 40
 }

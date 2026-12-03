@@ -46,12 +46,14 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use crate::edit::{KlvOp, PartitionField, Selector};
 use crate::edition::{App, App2, App2E, Core};
 use crate::imp::{CplSpec, Imp};
-use crate::klv::val;
+use crate::klv::{val, Ul};
 use crate::mxf::{IndexPlacement, PartitionStatus, TrackFileModel};
 use crate::register::register;
 use crate::track_file::{ColorModel, TrackFile};
+use crate::xml_edit::{Doc, XmlEdit, XmlOp};
 use crate::Rate;
 
 /// Most frames a Track File of a recipe has (about 14 minutes at 24 fps):
@@ -193,15 +195,30 @@ pub struct CplRecipe {
     pub track_files: Vec<String>,
 }
 
-/// A change applied after building: `target` is
-/// `trackfile/<role>/<field>`, with field `kag_size`, `index` (`missing`,
-/// `lead`, `follow`, `footer`), `index_edit_rate` (`<n>/<d>`),
-/// `random_index_pack`, `footer` (`true`/`false`), `header_status`
-/// (`open-incomplete`,
-/// `closed-incomplete`, `open-complete`, `closed-complete`), or
-/// `item/<Set>/<Element>` with value `remove`, `u32:<n>`,
-/// `rational:<n>/<d>` or `hex:<bytes>` (`<Set>` `descriptor` is the File
-/// Descriptor, whatever its class; other names are SMPTE register symbols).
+/// A change applied after building. `target` is one of:
+///
+/// - `trackfile/<role>/<field>`, with field `kag_size`, `index`
+///   (`missing`, `lead`, `follow`, `footer`), `index_edit_rate`
+///   (`<n>/<d>`), `random_index_pack`, `footer` (`true`/`false`),
+///   `header_status`, `body_status`, `footer_status` (`open-incomplete`,
+///   `closed-incomplete`, `open-complete`, `closed-complete`),
+///   `operational_pattern` (a UL), `essence_containers` (ULs separated by
+///   commas, or empty), `run_in` (`hex:<bytes>`), or
+///   `item/<Set>/<Element>` with value `remove`, `u8:`, `u16:`, `u32:`,
+///   `u64:`, `i64:<n>`, `rational:<n>/<d>` or `hex:<bytes>` (`<Set>`
+///   `descriptor` is the File Descriptor, whatever its class; other names
+///   are SMPTE register symbols);
+/// - `trackfile/<role>/klv/<op>`: an edit of the written triplets, lengths
+///   and offsets recomputed: `remove` or `duplicate` (value: a set symbol,
+///   `descriptor` or `primer`), `move-after` (value `<A> after <B>`), or
+///   `partition/<n|last>/<field>` (value `u64:<n>`; field `this`,
+///   `previous`, `footer`, `header_byte_count`, `index_byte_count`,
+///   `index_sid`, `body_offset`, `body_sid`, `kag_size`) or `rip/<entry>`
+///   (value `u64:<offset>`), which are written as given;
+/// - `cpl/<n>/<Element>`, `pkl/<Element>` or `assetmap/<Element>`
+///   (`<Element>#<k>` for the k-th, from 0): value `remove`, `duplicate`,
+///   `text:<s>`,
+///   `insert-after:<xml>` or `insert-before:<xml>`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MutationSpec {
@@ -619,8 +636,20 @@ impl Recipe {
     }
 }
 
-/// A mutation, parsed: the Track File role and what to do to its model.
+/// A mutation, parsed.
+enum Mutation {
+    /// The Track File role and what to do to it.
+    Track(String, Change),
+    Xml(XmlEdit),
+}
+
+/// What to do to a Track File.
 enum Change {
+    Status(Which, PartitionStatus),
+    OperationalPattern(Ul),
+    EssenceContainers(Vec<Ul>),
+    RunIn(Vec<u8>),
+    Klv(KlvChange),
     Kag(u32),
     Index(Option<IndexPlacement>),
     IndexEditRate(Rate),
@@ -634,12 +663,98 @@ enum Change {
     },
 }
 
-fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<(String, Change), RecipeError> {
+#[derive(Clone, Copy)]
+enum Which {
+    Body,
+    Footer,
+}
+
+/// A KLV edit with selectors by symbol.
+enum KlvChange {
+    Remove(String),
+    Duplicate(String),
+    MoveAfter(String, String),
+    Partition(Option<usize>, PartitionField, u64),
+    Rip(usize, u64),
+}
+
+fn hex(h: &str) -> Option<Vec<u8>> {
+    if !h.len().is_multiple_of(2) {
+        return None;
+    }
+    (0..h.len() / 2)
+        .map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).ok())
+        .collect()
+}
+
+fn status(v: &str) -> Option<PartitionStatus> {
+    Some(match v {
+        "open-incomplete" => PartitionStatus::OpenIncomplete,
+        "closed-incomplete" => PartitionStatus::ClosedIncomplete,
+        "open-complete" => PartitionStatus::OpenComplete,
+        "closed-complete" => PartitionStatus::ClosedComplete,
+        _ => return None,
+    })
+}
+
+fn parse_xml_mutation(m: &MutationSpec, r: &Recipe) -> Result<Option<XmlEdit>, RecipeError> {
+    let bad = |why: &str| invalid(format!("mutation {:?} = {:?}: {why}", m.target, m.value));
+    let (doc, element) = if let Some(rest) = m.target.strip_prefix("cpl/") {
+        let (n, e) = rest
+            .split_once('/')
+            .ok_or_else(|| bad("cpl/<n>/<Element>"))?;
+        let n: usize = n.parse().map_err(|_| bad("CPL number"))?;
+        if n >= r.cpls.len() {
+            return Err(bad("no CPL of that number"));
+        }
+        (Doc::Cpl(n), e)
+    } else if let Some(e) = m.target.strip_prefix("pkl/") {
+        (Doc::Pkl, e)
+    } else if let Some(e) = m.target.strip_prefix("assetmap/") {
+        (Doc::AssetMap, e)
+    } else {
+        return Ok(None);
+    };
+    let (element, occurrence) = match element.split_once('#') {
+        Some((e, k)) => (e, k.parse().map_err(|_| bad("#<k> is not a number"))?),
+        None => (element, 0),
+    };
+    if element.is_empty() || element.contains(['/', '<', '>', ' ']) {
+        return Err(bad("not an element name"));
+    }
+    let v = m.value.as_str();
+    let op = if v == "remove" {
+        XmlOp::Remove
+    } else if let Some(t) = v.strip_prefix("text:") {
+        XmlOp::Text(t.to_string())
+    } else if let Some(t) = v.strip_prefix("insert-after:") {
+        XmlOp::InsertAfter(t.to_string())
+    } else if let Some(t) = v.strip_prefix("insert-before:") {
+        XmlOp::InsertBefore(t.to_string())
+    } else if v == "duplicate" {
+        XmlOp::Duplicate
+    } else {
+        return Err(bad(
+            "value is remove, duplicate, text:, insert-after: or insert-before:",
+        ));
+    };
+    Ok(Some(XmlEdit {
+        doc,
+        element: element.to_string(),
+        occurrence,
+        op,
+    }))
+}
+
+fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError> {
+    if let Some(x) = parse_xml_mutation(m, r)? {
+        return Ok(Mutation::Xml(x));
+    }
     let bad = |why: &str| invalid(format!("mutation {:?} = {:?}: {why}", m.target, m.value));
     let rest = m
         .target
         .strip_prefix("trackfile/")
-        .ok_or_else(|| bad("target is not trackfile/<role>/…"))?;
+        .ok_or_else(|| bad("target is not trackfile/, cpl/, pkl/ or assetmap/"))?;
     let (role, field) = rest.split_once('/').ok_or_else(|| bad("no field"))?;
     if !r.track_files.iter().any(|t| t.role == role) {
         return Err(bad("no Track File of that role"));
@@ -662,13 +777,79 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<(String, Change), Reci
         "index_edit_rate" => Change::IndexEditRate(rate(v).map_err(|_| bad("not <n>/<d>"))?),
         "random_index_pack" => Change::Rip(boolean(v)?),
         "footer" => Change::Footer(boolean(v)?),
-        "header_status" => Change::Header(match v {
-            "open-incomplete" => PartitionStatus::OpenIncomplete,
-            "closed-incomplete" => PartitionStatus::ClosedIncomplete,
-            "open-complete" => PartitionStatus::OpenComplete,
-            "closed-complete" => PartitionStatus::ClosedComplete,
-            _ => return Err(bad("unknown partition status")),
-        }),
+        "header_status" => {
+            Change::Header(status(v).ok_or_else(|| bad("unknown partition status"))?)
+        }
+        "body_status" => Change::Status(
+            Which::Body,
+            status(v).ok_or_else(|| bad("unknown partition status"))?,
+        ),
+        "footer_status" => Change::Status(
+            Which::Footer,
+            status(v).ok_or_else(|| bad("unknown partition status"))?,
+        ),
+        "operational_pattern" => {
+            Change::OperationalPattern(Ul::parse_urn(v).ok_or_else(|| bad("not a UL"))?)
+        }
+        "essence_containers" => Change::EssenceContainers(
+            v.split(',')
+                .filter(|s| !s.trim().is_empty())
+                .map(|s| Ul::parse_urn(s).ok_or_else(|| bad("not a UL")))
+                .collect::<Result<_, _>>()?,
+        ),
+        "run_in" => Change::RunIn(
+            v.strip_prefix("hex:")
+                .and_then(hex)
+                .ok_or_else(|| bad("hex:<bytes>"))?,
+        ),
+        f if f.starts_with("klv/") => {
+            let op = &f["klv/".len()..];
+            let symbol = |s: &str| -> Result<String, RecipeError> {
+                let s = s.trim();
+                if s == "primer" || s == "descriptor" || register().has_group(s) {
+                    Ok(s.to_string())
+                } else {
+                    Err(bad(&format!(
+                        "{s} is not primer, descriptor or a set symbol"
+                    )))
+                }
+            };
+            Change::Klv(match op {
+                "remove" => KlvChange::Remove(symbol(v)?),
+                "duplicate" => KlvChange::Duplicate(symbol(v)?),
+                "move-after" => {
+                    let (a, b) = v
+                        .split_once(" after ")
+                        .ok_or_else(|| bad("<A> after <B>"))?;
+                    KlvChange::MoveAfter(symbol(a)?, symbol(b)?)
+                }
+                p if p.starts_with("partition/") => {
+                    let (n, field) = p["partition/".len()..]
+                        .split_once('/')
+                        .ok_or_else(|| bad("partition/<n>/<field>"))?;
+                    let n = match n {
+                        "last" => None,
+                        n => Some(n.parse().map_err(|_| bad("partition number"))?),
+                    };
+                    let field = PartitionField::from_name(field)
+                        .ok_or_else(|| bad("unknown partition field"))?;
+                    let value = v
+                        .strip_prefix("u64:")
+                        .and_then(|x| x.parse().ok())
+                        .ok_or_else(|| bad("u64:<n>"))?;
+                    KlvChange::Partition(n, field, value)
+                }
+                p if p.starts_with("rip/") => {
+                    let n = p["rip/".len()..].parse().map_err(|_| bad("rip/<entry>"))?;
+                    let value = v
+                        .strip_prefix("u64:")
+                        .and_then(|x| x.parse().ok())
+                        .ok_or_else(|| bad("u64:<n>"))?;
+                    KlvChange::Rip(n, value)
+                }
+                _ => return Err(bad("unknown KLV edit")),
+            })
+        }
         f if f.starts_with("item/") => {
             let (set, element) = f["item/".len()..]
                 .split_once('/')
@@ -688,6 +869,14 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<(String, Change), Reci
                 None
             } else if let Some(n) = v.strip_prefix("u32:") {
                 Some(val::u32(n.parse().map_err(|_| bad("not a u32"))?))
+            } else if let Some(n) = v.strip_prefix("u8:") {
+                Some(val::u8(n.parse().map_err(|_| bad("not a u8"))?))
+            } else if let Some(n) = v.strip_prefix("u16:") {
+                Some(val::u16(n.parse().map_err(|_| bad("not a u16"))?))
+            } else if let Some(n) = v.strip_prefix("u64:") {
+                Some(val::u64(n.parse().map_err(|_| bad("not a u64"))?))
+            } else if let Some(n) = v.strip_prefix("i64:") {
+                Some(val::i64(n.parse().map_err(|_| bad("not an i64"))?))
             } else if let Some(q) = v.strip_prefix("rational:") {
                 let q = rate(q).map_err(|_| bad("not <n>/<d>"))?;
                 Some(val::rational(q.num, q.den))
@@ -702,7 +891,9 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<(String, Change), Reci
                         .map_err(|_| bad("not hex"))?,
                 )
             } else {
-                return Err(bad("value is remove, u32:, rational: or hex:"));
+                return Err(bad(
+                    "value is remove, u8:, u16:, u32:, u64:, i64:, rational: or hex:",
+                ));
             };
             if value
                 .as_ref()
@@ -718,7 +909,7 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<(String, Change), Reci
         }
         _ => return Err(bad("unknown field")),
     };
-    Ok((role.to_string(), change))
+    Ok(Mutation::Track(role.to_string(), change))
 }
 
 /// The class of the File Descriptor of `model`.
@@ -734,8 +925,34 @@ fn descriptor_symbol(model: &TrackFileModel) -> &'static str {
     .expect("a File Descriptor")
 }
 
-fn apply(model: &mut TrackFileModel, change: Change) -> Result<(), RecipeError> {
+fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
+    let model = &mut tf.model;
+    let reg = register();
     match change {
+        Change::Status(Which::Body, s) => model.body_status = s,
+        Change::Status(Which::Footer, s) => model.footer_status = s,
+        Change::OperationalPattern(ul) => model.operational_pattern = ul,
+        Change::EssenceContainers(uls) => model.essence_containers = uls,
+        Change::RunIn(b) => model.run_in = b,
+        Change::Klv(k) => {
+            let sel = |s: &str| match s {
+                "primer" => Selector::Primer,
+                "descriptor" => Selector::Set(reg.set_key(descriptor_symbol(model))),
+                s => Selector::Set(reg.set_key(s)),
+            };
+            let op = match k {
+                KlvChange::Remove(s) => KlvOp::Remove(sel(&s)),
+                KlvChange::Duplicate(s) => KlvOp::Duplicate(sel(&s)),
+                KlvChange::MoveAfter(a, b) => KlvOp::MoveAfter(sel(&a), sel(&b)),
+                KlvChange::Partition(partition, field, value) => KlvOp::Partition {
+                    partition,
+                    field,
+                    value,
+                },
+                KlvChange::Rip(entry, offset) => KlvOp::RipOffset { entry, offset },
+            };
+            tf.klv_ops.push(op);
+        }
         Change::Kag(k) => model.kag_size = k,
         Change::Index(None) => model.index = None,
         Change::Index(Some(p)) => model.index_placement = p,
@@ -756,7 +973,6 @@ fn apply(model: &mut TrackFileModel, change: Change) -> Result<(), RecipeError> 
             if model.sets(&set).next().is_none() {
                 return Err(invalid(format!("the Track File has no {set} set")));
             }
-            let reg = register();
             let ul = reg.element(&element);
             let key = reg.set_key(&set);
             for s in model.header_metadata.iter_mut().filter(|s| s.key == key) {
@@ -869,13 +1085,17 @@ impl Imp {
         }
         imp.package_salt = Some(id.clone());
         for m in &r.mutations {
-            let (role, change) = parse_mutation(m, &r)?;
-            let tf = imp
-                .track_files
-                .iter_mut()
-                .find(|t| t.role == role)
-                .expect("checked");
-            apply(&mut tf.model, change)?;
+            match parse_mutation(m, &r)? {
+                Mutation::Track(role, change) => {
+                    let tf = imp
+                        .track_files
+                        .iter_mut()
+                        .find(|t| t.role == role)
+                        .expect("checked");
+                    apply(tf, change)?;
+                }
+                Mutation::Xml(e) => imp.xml_edits.push(e),
+            }
         }
         imp.case_id = Some(id);
         Ok(imp)

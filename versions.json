@@ -93,10 +93,6 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
-    },
-    {
-      "label": "#162 feat/core-st2067-2-round2",
-      "path": "/pr-162/"
     }
   ],
   "latest": "/v3.0.1/"

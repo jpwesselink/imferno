@@ -49,7 +49,7 @@ XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via [Netflix Open Co
 
 ## Standards coverage
 
-What imferno checks, per standard. The [full table](/imferno/beta/reference/standards) says what is and is not checked.
+What imferno checks, per standard. The [Standards](/imferno/beta/reference/standards) pages say what is and is not checked.
 
 Per edition: requirements covered of those that can be checked from the files. A line starting with + is a standard that edition makes apply, with its own score; the edition counts it as one requirement.
 
@@ -72,22 +72,22 @@ Per edition: requirements covered of those that can be checked from the files. A
 | [ST 2067-202](/imferno/beta/reference/requirements/st2067-202) | Isochronous Stream of XML Documents (ISXD) Plug-in | [202314 / 31](/imferno/beta/reference/requirements/st2067-202#2023) |
 | [ST 2067-203](/imferno/beta/reference/requirements/st2067-203) | Audio with Frame-based S-ADM Metadata Plug-in | [202331 / 54 +2 n/m*](/imferno/beta/reference/requirements/st2067-203#2023) |
 | [ST 2067-204](/imferno/beta/reference/requirements/st2067-204) | Audio with ADM Metadata Plug-in | [2026-0516 / 39 +2 n/m*](/imferno/beta/reference/requirements/st2067-204#2026-05) |
-| [ST 2067-100](/imferno/beta/reference/standards#st2067-100) | Output Profile List | 2014 | Partial |
-| [ST 2067-101](/imferno/beta/reference/standards#st2067-101) | Output Profile List — Common Image Definitions and Macros | 2014, 2018 | Partial |
-| [ST 2067-102](/imferno/beta/reference/standards#st2067-102) | Common Image Pixel Color Schemes | 2014, 2017, 2022 | Partial |
-| [ST 2067-103](/imferno/beta/reference/standards#st2067-103) | Output Profile List — Common Audio Definition and Macros | 2014, 2021 | Partial |
+| [ST 2067-100](/imferno/beta/reference/requirements/st2067-100) | Output Profile List | 2014 | Partial |
+| [ST 2067-101](/imferno/beta/reference/requirements/st2067-101) | Output Profile List — Common Image Definitions and Macros | 2014, 2018 | Partial |
+| [ST 2067-102](/imferno/beta/reference/requirements/st2067-102) | Common Image Pixel Color Schemes | 2014, 2017, 2022 | Partial |
+| [ST 2067-103](/imferno/beta/reference/requirements/st2067-103) | Output Profile List — Common Audio Definition and Macros | 2014, 2021 | Partial |
 | [ST 429-9](/imferno/beta/reference/requirements/st429-9) | D-Cinema Packaging — Asset Mapping and File Segmentation | [201418 / 21](/imferno/beta/reference/requirements/st429-9#2014) |
 | [ST 429-8](/imferno/beta/reference/requirements/st429-8) | D-Cinema Packaging — Packing List | [200726 / 26 +4 n/m*](/imferno/beta/reference/requirements/st429-8#2007) |
-| [ST 430-2](/imferno/beta/reference/standards#st430-2) | D-Cinema Operations — Digital Certificate | 2006, 2017 | Partial |
-| [ST 429-6](/imferno/beta/reference/standards#st429-6) | D-Cinema Packaging — MXF Track File Essence Encryption | 2006 | Partial |
-| [ST 382](/imferno/beta/reference/standards#st382) | Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | 2007 | Partial |
-| [ST 2067-8](/imferno/beta/reference/standards#st2067-8) | Common Audio Labels | 2013 | Partial |
-| [W3C IMSC1](/imferno/beta/reference/standards#w3cimsc1) | TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020) | — | Partial |
-| [ST 377-1](/imferno/beta/reference/standards#st377-1) | Material Exchange Format (MXF) — File Format Specification | 2011, 2019 | Partial |
-| [ST 377-4](/imferno/beta/reference/standards#st377-4) | MXF Multichannel Audio Labeling Framework | 2012, 2021 | Partial |
-| [ST 377-41](/imferno/beta/reference/standards#st377-41) | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | — | Not checked |
-| [ST 379-2](/imferno/beta/reference/standards#st379-2) | MXF Constrained Generic Container | — | Not checked |
-| [ST 422](/imferno/beta/reference/standards#st422) | Mapping JPEG 2000 Codestreams into the MXF Generic Container | — | Not checked |
+| [ST 430-2](/imferno/beta/reference/requirements/st430-2) | D-Cinema Operations — Digital Certificate | 2006, 2017 | Partial |
+| [ST 429-6](/imferno/beta/reference/requirements/st429-6) | D-Cinema Packaging — MXF Track File Essence Encryption | 2006 | Partial |
+| [ST 382](/imferno/beta/reference/requirements/st382) | Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | 2007 | Partial |
+| [ST 2067-8](/imferno/beta/reference/requirements/st2067-8) | Common Audio Labels | 2013 | Partial |
+| [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1) | TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020) | — | Partial |
+| [ST 377-1](/imferno/beta/reference/requirements/st377-1) | Material Exchange Format (MXF) — File Format Specification | 2011, 2019 | Partial |
+| [ST 377-4](/imferno/beta/reference/requirements/st377-4) | MXF Multichannel Audio Labeling Framework | 2012, 2021 | Partial |
+| [ST 377-41](/imferno/beta/reference/requirements/st377-41) | MXF Multichannel Audio Controlled Vocabulary: Content Property Values | — | Not checked |
+| [ST 379-2](/imferno/beta/reference/requirements/st379-2) | MXF Constrained Generic Container | — | Not checked |
+| [ST 422](/imferno/beta/reference/requirements/st422) | Mapping JPEG 2000 Codestreams into the MXF Generic Container | — | Not checked |
 | [ST 2065-5](/imferno/beta/reference/requirements/st2065-5) | Material Exchange Format — Mapping ACES Image Sequences into the MXF Generic Container | [201631 / 45](/imferno/beta/reference/requirements/st2065-5#2016) |
 
 If imferno is useful to your workflow, consider [sponsoring the project](https://github.com/sponsors/jpwesselink).

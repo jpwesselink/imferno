@@ -17,19 +17,33 @@
 - [CLI Reference](/imferno/beta/reference/cli.md): imferno CLI — validate IMF packages against SMPTE ST 2067.
 - [Rule Codes](/imferno/beta/reference/codes.md): Every validation rule imferno checks, per spec and per edition.
 - [Node.js API](/imferno/beta/reference/node.md): @imferno/node — native Node.js bindings with filesystem access.
-- [ST 2065-5 requirements](/imferno/beta/reference/requirements/st2065-5.md): Every requirement of each edition of ST 2065-5 and whether imferno checks it.
-- [ST 2067-2 requirements](/imferno/beta/reference/requirements/st2067-2.md): Every requirement of each edition of ST 2067-2 and whether imferno checks it.
-- [ST 2067-20 requirements](/imferno/beta/reference/requirements/st2067-20.md): Every requirement of each edition of ST 2067-20 and whether imferno checks it.
-- [ST 2067-201 requirements](/imferno/beta/reference/requirements/st2067-201.md): Every requirement of each edition of ST 2067-201 and whether imferno checks it.
-- [ST 2067-202 requirements](/imferno/beta/reference/requirements/st2067-202.md): Every requirement of each edition of ST 2067-202 and whether imferno checks it.
-- [ST 2067-203 requirements](/imferno/beta/reference/requirements/st2067-203.md): Every requirement of each edition of ST 2067-203 and whether imferno checks it.
-- [ST 2067-204 requirements](/imferno/beta/reference/requirements/st2067-204.md): Every requirement of each edition of ST 2067-204 and whether imferno checks it.
-- [ST 2067-21 requirements](/imferno/beta/reference/requirements/st2067-21.md): Every requirement of each edition of ST 2067-21 and whether imferno checks it.
-- [ST 2067-3 requirements](/imferno/beta/reference/requirements/st2067-3.md): Every requirement of each edition of ST 2067-3 and whether imferno checks it.
-- [ST 2067-5 requirements](/imferno/beta/reference/requirements/st2067-5.md): Every requirement of each edition of ST 2067-5 and whether imferno checks it.
-- [ST 2067-50 requirements](/imferno/beta/reference/requirements/st2067-50.md): Every requirement of each edition of ST 2067-50 and whether imferno checks it.
-- [ST 2067-9 requirements](/imferno/beta/reference/requirements/st2067-9.md): Every requirement of each edition of ST 2067-9 and whether imferno checks it.
-- [ST 429-8 requirements](/imferno/beta/reference/requirements/st429-8.md): Every requirement of each edition of ST 429-8 and whether imferno checks it.
-- [ST 429-9 requirements](/imferno/beta/reference/requirements/st429-9.md): Every requirement of each edition of ST 429-9 and whether imferno checks it.
-- [Standards Coverage](/imferno/beta/reference/standards.md): Which SMPTE standards imferno checks, which editions, and what is not checked.
+- [ST 2065-5 ACES in MXF](/imferno/beta/reference/requirements/st2065-5.md): What imferno checks of ST 2065-5, and every requirement of each edition.
+- [ST 2067-100 Output Profile List](/imferno/beta/reference/requirements/st2067-100.md): What imferno checks of ST 2067-100.
+- [ST 2067-101 OPL Image Macros](/imferno/beta/reference/requirements/st2067-101.md): What imferno checks of ST 2067-101.
+- [ST 2067-102 Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102.md): What imferno checks of ST 2067-102.
+- [ST 2067-103 OPL Audio Macros](/imferno/beta/reference/requirements/st2067-103.md): What imferno checks of ST 2067-103.
+- [ST 2067-2 Core Constraints](/imferno/beta/reference/requirements/st2067-2.md): What imferno checks of ST 2067-2, and every requirement of each edition.
+- [ST 2067-20 Application](/imferno/beta/reference/requirements/st2067-20.md): What imferno checks of ST 2067-20, and every requirement of each edition.
+- [ST 2067-201 IAB](/imferno/beta/reference/requirements/st2067-201.md): What imferno checks of ST 2067-201, and every requirement of each edition.
+- [ST 2067-202 ISXD](/imferno/beta/reference/requirements/st2067-202.md): What imferno checks of ST 2067-202, and every requirement of each edition.
+- [ST 2067-203 S-ADM](/imferno/beta/reference/requirements/st2067-203.md): What imferno checks of ST 2067-203, and every requirement of each edition.
+- [ST 2067-204 ADM](/imferno/beta/reference/requirements/st2067-204.md): What imferno checks of ST 2067-204, and every requirement of each edition.
+- [ST 2067-21 Application](/imferno/beta/reference/requirements/st2067-21.md): What imferno checks of ST 2067-21, and every requirement of each edition.
+- [ST 2067-3 Composition Playlist](/imferno/beta/reference/requirements/st2067-3.md): What imferno checks of ST 2067-3, and every requirement of each edition.
+- [ST 2067-5 Essence Component](/imferno/beta/reference/requirements/st2067-5.md): What imferno checks of ST 2067-5, and every requirement of each edition.
+- [ST 2067-50 Application](/imferno/beta/reference/requirements/st2067-50.md): What imferno checks of ST 2067-50, and every requirement of each edition.
+- [ST 2067-8 Common Audio Labels](/imferno/beta/reference/requirements/st2067-8.md): What imferno checks of ST 2067-8.
+- [ST 2067-9 Sidecar Composition Map](/imferno/beta/reference/requirements/st2067-9.md): What imferno checks of ST 2067-9, and every requirement of each edition.
+- [ST 377-1 MXF File Format](/imferno/beta/reference/requirements/st377-1.md): What imferno checks of ST 377-1.
+- [ST 377-4 MXF Audio Labeling](/imferno/beta/reference/requirements/st377-4.md): What imferno checks of ST 377-4.
+- [ST 377-41 MXF Audio Label Vocabulary](/imferno/beta/reference/requirements/st377-41.md): What imferno checks of ST 377-41.
+- [ST 379-2 Constrained Generic Container](/imferno/beta/reference/requirements/st379-2.md): What imferno checks of ST 379-2.
+- [ST 382 AES3 and BWF in MXF](/imferno/beta/reference/requirements/st382.md): What imferno checks of ST 382.
+- [ST 422 JPEG 2000 in MXF](/imferno/beta/reference/requirements/st422.md): What imferno checks of ST 422.
+- [ST 429-6 Track File Encryption](/imferno/beta/reference/requirements/st429-6.md): What imferno checks of ST 429-6.
+- [ST 429-8 Packing List](/imferno/beta/reference/requirements/st429-8.md): What imferno checks of ST 429-8, and every requirement of each edition.
+- [ST 429-9 Asset Map](/imferno/beta/reference/requirements/st429-9.md): What imferno checks of ST 429-9, and every requirement of each edition.
+- [ST 430-2 Digital Certificate](/imferno/beta/reference/requirements/st430-2.md): What imferno checks of ST 430-2.
+- [W3C IMSC1](/imferno/beta/reference/requirements/w3c-imsc1.md): What imferno checks of W3C IMSC1.
+- [Standards](/imferno/beta/reference/standards.md): Which SMPTE standards imferno checks, which editions, and how much of each.
 - [WASM API](/imferno/beta/reference/wasm.md): @imferno/wasm — WebAssembly bindings for JavaScript and TypeScript.

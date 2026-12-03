@@ -59,7 +59,7 @@ function CoverageLine({ c }: { c: EditionCoverage }) {
       <div
         key={i.doc}
         className="cov-inc"
-        title={`${c.edition} edition makes ${i.doc} apply (§${i.clause}): ${i.checked} of its ${i.checkable} checkable requirements checked`}
+        title={`${c.edition} edition makes ${i.doc} apply (§${i.clause}): ${i.checked} of its ${i.checkable} checkable requirements covered`}
       >
         + {i.doc} {i.checked} / {i.checkable}
       </div>

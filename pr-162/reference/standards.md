@@ -36,8 +36,8 @@ traceability matrix behind the numbers can be downloaded as
 | [ST 429-8](/imferno/pr-162/reference/requirements/st429-8.md)       | [2007](/imferno/pr-162/reference/requirements/st429-8.md#2007)                                                                                                                                                                                                                                                                                           | 25/26                                           |
 | [ST 430-2](#st430-2)                                                | 2006, 2017                                                                                                                                                                                                                                                                                                                                               | Partial                                         |
 | [ST 429-6](#st429-6)                                                | 2006                                                                                                                                                                                                                                                                                                                                                     | Partial                                         |
-| [ST 382](#st382)                                                    | —                                                                                                                                                                                                                                                                                                                                                        | Partial                                         |
-| [ST 2067-8](#st2067-8)                                              | —                                                                                                                                                                                                                                                                                                                                                        | Partial                                         |
+| [ST 382](#st382)                                                    | 2007                                                                                                                                                                                                                                                                                                                                                     | Partial                                         |
+| [ST 2067-8](#st2067-8)                                              | 2013                                                                                                                                                                                                                                                                                                                                                     | Partial                                         |
 | [W3C IMSC1](#w3cimsc1)                                              | —                                                                                                                                                                                                                                                                                                                                                        | Partial                                         |
 | [ST 377-1](#st377-1)                                                | 2011, 2019                                                                                                                                                                                                                                                                                                                                               | Partial                                         |
 | [ST 377-4](#st377-4)                                                | 2012, 2021                                                                                                                                                                                                                                                                                                                                               | Partial                                         |
@@ -164,11 +164,11 @@ Editions: 2006. **Partial.** The 2006 edition, which ST 2067-2:2016 and 2020 ref
 
 ### ST 382: Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container \{#st382}
 
-**Partial.** As ST 2067-2 §5.3.3 and §5.3.4.1 require it for Audio Track Files (the 2007 edition; for ST 2067-2:2013 with its amendments 1 and 2, which do not change these clauses), reported under ST 2067-2: clip wrapping and the 8-byte length of the clip-wrapped element (§6.5.5), Block Align and Average Bytes Per Second against the channel count, quantization and sampling rate (§7.2), and Sound Essence Coding (§7.2.1). Not checked: the audio samples, and their packing as AES31-2 specifies, which imferno does not have.
+Editions: 2007. **Partial.** As ST 2067-2 §5.3.3 and §5.3.4.1 require it for Audio Track Files (the 2007 edition; for ST 2067-2:2013 with its amendments 1 and 2, which do not change these clauses), reported under ST 2067-2: clip wrapping and the 8-byte length of the clip-wrapped element (§6.5.5), Block Align and Average Bytes Per Second against the channel count, quantization and sampling rate (§7.2), and Sound Essence Coding (§7.2.1). Not checked: the audio samples, and their packing as AES31-2 specifies, which imferno does not have.
 
 ### ST 2067-8: Common Audio Labels \{#st2067-8}
 
-**Partial.** The 2013 edition, as ST 2067-2 §5.3.6.6 (Table 8) requires it, reported under ST 2067-2: the labels whose UL is in this standard's own range (Tables 1 to 6): UL, MCA Tag Symbol and MCA Tag Name, and that channels of these tables reference only a soundfield group of Table 3 they belong to. Not checked: the labels this standard takes from ST 428-12, which imferno does not have.
+Editions: 2013. **Partial.** The 2013 edition, as ST 2067-2 §5.3.6.6 (Table 8) requires it, reported under ST 2067-2: the labels whose UL is in this standard's own range (Tables 1 to 6): UL, MCA Tag Symbol and MCA Tag Name, and that channels of these tables reference only a soundfield group of Table 3 they belong to. Not checked: the labels this standard takes from ST 428-12, which imferno does not have.
 
 ### W3C IMSC1: TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020) \{#w3cimsc1}
 
@@ -302,7 +302,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1643 found). The
+- **Tests** are the test functions of the workspace (1645 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -317,7 +317,7 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 668 in all. 613
+- **Rules** are the checks in the rule catalogue: 669 in all. 614
   have at least one positive test. The other 55 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).

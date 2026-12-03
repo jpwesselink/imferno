@@ -421,7 +421,7 @@
             {
               "category": "Security",
               "code": "ST429-6:2006:7.3/ContextLinkUnknown",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "An encrypted triplet's Cryptographic Context Link names no Cryptographic Context of the Track File (§7.3)."
             },
             {
@@ -439,7 +439,7 @@
             {
               "category": "Security",
               "code": "ST429-6:2006:7.5/SourceKeyNotEssenceElement",
-              "defaultSeverity": "error",
+              "defaultSeverity": "warn",
               "description": "An encrypted triplet's Source Key is not the key of an essence element of the Generic Container the File Descriptor names (§7.5)."
             },
             {
@@ -8785,6 +8785,12 @@
               "code": "IMFERNO:Mxf/EssenceContainerNotRecognised",
               "defaultSeverity": "warn",
               "description": "An essence container label in the header partition pack of an MXF file is neither an MXF Generic Container label (060e2b34.0401010x.0d010301.02..., ST 379-2 Table 4) nor an essence container label that an IMF plug-in specification prescribes for its Generic Container mapping (ST 2067-202 ISXD), nor another container kind under the SMPTE essence container node. Whether the essence of the file is wrapped in the MXF Generic Container (ST 2067-5 §5.1.2) was therefore not checked, and the report is not fully validated (is_fully_validated = false)."
+            },
+            {
+              "category": "Security",
+              "code": "IMFERNO:Mxf/EncryptionNotFullyValidated",
+              "defaultSeverity": "warn",
+              "description": "An MXF Track File holds encrypted triplets, but its header metadata as imferno converted it shows no Cryptographic Context and no Descriptive Metadata segment (DMSegment / DescriptiveMarker) or Cryptographic Framework at all, so the chain that carries the Cryptographic Context may not have been converted. Whether the Cryptographic Context is present (ST 429-6 §5), its cipher and MIC algorithms (§6.5, §6.6) and the Cryptographic Context Links of the triplets (§7.3, §8.1) were therefore not checked. When the Descriptive Metadata is present and holds no Cryptographic Context, ST429-6/CryptographicContextMissing is reported instead. The report is not fully validated (is_fully_validated = false)."
             },
             {
               "category": "Container",

@@ -80,8 +80,8 @@ Per edition: requirements covered of those that can be checked from the files. A
 | [ST 429-8](/imferno/pr-162/reference/requirements/st429-8) | D-Cinema Packaging — Packing List | [200725 / 26 +4 n/m*](/imferno/pr-162/reference/requirements/st429-8#2007) |
 | [ST 430-2](/imferno/pr-162/reference/standards#st430-2) | D-Cinema Operations — Digital Certificate | 2006, 2017 | Partial |
 | [ST 429-6](/imferno/pr-162/reference/standards#st429-6) | D-Cinema Packaging — MXF Track File Essence Encryption | 2006 | Partial |
-| [ST 382](/imferno/pr-162/reference/standards#st382) | Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | — | Partial |
-| [ST 2067-8](/imferno/pr-162/reference/standards#st2067-8) | Common Audio Labels | — | Partial |
+| [ST 382](/imferno/pr-162/reference/standards#st382) | Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | 2007 | Partial |
+| [ST 2067-8](/imferno/pr-162/reference/standards#st2067-8) | Common Audio Labels | 2013 | Partial |
 | [W3C IMSC1](/imferno/pr-162/reference/standards#w3cimsc1) | TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020) | — | Partial |
 | [ST 377-1](/imferno/pr-162/reference/standards#st377-1) | Material Exchange Format (MXF) — File Format Specification | 2011, 2019 | Partial |
 | [ST 377-4](/imferno/pr-162/reference/standards#st377-4) | MXF Multichannel Audio Labeling Framework | 2012, 2021 | Partial |

@@ -97,10 +97,6 @@
     {
       "label": "#187 feat/batch-mxf",
       "path": "/pr-187/"
-    },
-    {
-      "label": "#185 feat/finding-location",
-      "path": "/pr-185/"
     }
   ],
   "latest": "/v3.0.1/"

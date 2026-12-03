@@ -203,7 +203,8 @@ pub struct CplRecipe {
 ///   `header_status`, `body_status`, `footer_status` (`open-incomplete`,
 ///   `closed-incomplete`, `open-complete`, `closed-complete`),
 ///   `operational_pattern` (a UL), `essence_containers` (ULs separated by
-///   commas, or empty), `run_in` (`hex:<bytes>`), or
+///   commas, or empty), `run_in` (`hex:<bytes>`), `file_name` (the
+///   file's path in the package, `/` between folders), or
 ///   `item/<Set>/<Element>` with value `remove`, `u8:`, `u16:`, `u32:`,
 ///   `u64:`, `i64:<n>`, `rational:<n>/<d>` or `hex:<bytes>` (`<Set>`
 ///   `descriptor` is the File Descriptor, whatever its class; other names
@@ -218,7 +219,8 @@ pub struct CplRecipe {
 /// - `cpl/<n>/<Element>`, `pkl/<Element>` or `assetmap/<Element>`
 ///   (`<Element>#<k>` for the k-th, from 0): value `remove`, `duplicate`,
 ///   `text:<s>`,
-///   `insert-after:<xml>` or `insert-before:<xml>`.
+///   `insert-after:<xml>`, `insert-before:<xml>` or `attr:<name>=<value>`
+///   (element `?xml` is the XML declaration).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MutationSpec {
@@ -649,6 +651,7 @@ enum Change {
     OperationalPattern(Ul),
     EssenceContainers(Vec<Ul>),
     RunIn(Vec<u8>),
+    FileName(String),
     Klv(KlvChange),
     Kag(u32),
     Index(Option<IndexPlacement>),
@@ -733,9 +736,14 @@ fn parse_xml_mutation(m: &MutationSpec, r: &Recipe) -> Result<Option<XmlEdit>, R
         XmlOp::InsertBefore(t.to_string())
     } else if v == "duplicate" {
         XmlOp::Duplicate
+    } else if let Some(t) = v.strip_prefix("attr:") {
+        let (name, value) = t
+            .split_once('=')
+            .ok_or_else(|| bad("attr:<name>=<value>"))?;
+        XmlOp::Attr(name.to_string(), value.to_string())
     } else {
         return Err(bad(
-            "value is remove, duplicate, text:, insert-after: or insert-before:",
+            "value is remove, duplicate, text:, insert-after:, insert-before: or attr:",
         ));
     };
     Ok(Some(XmlEdit {
@@ -797,6 +805,7 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                 .map(|s| Ul::parse_urn(s).ok_or_else(|| bad("not a UL")))
                 .collect::<Result<_, _>>()?,
         ),
+        "file_name" if !v.is_empty() => Change::FileName(v.to_string()),
         "run_in" => Change::RunIn(
             v.strip_prefix("hex:")
                 .and_then(hex)
@@ -934,6 +943,7 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
         Change::OperationalPattern(ul) => model.operational_pattern = ul,
         Change::EssenceContainers(uls) => model.essence_containers = uls,
         Change::RunIn(b) => model.run_in = b,
+        Change::FileName(n) => tf.file_name = n,
         Change::Klv(k) => {
             let sel = |s: &str| match s {
                 "primer" => Selector::Primer,

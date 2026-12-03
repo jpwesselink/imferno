@@ -39,68 +39,78 @@ export default function Homepage() {
       {/* Hero */}
       <section className="hero-section">
         <h1 className="hero-title">imferno</h1>
-        <p className="hero-subtitle">IMF validation, edition&nbsp;by&nbsp;edition.</p>
+        <p className="hero-subtitle"><a href="https://www.smpte.org/standards/st2067" className="hero-link">SMPTE ST-2067</a><br />for Rust and JavaScript.</p>
         <p className="hero-desc">
-          Parse, validate, and inspect IMF packages against{' '}
-          <a href="https://www.smpte.org/standards/st2067" className="hero-link">SMPTE&nbsp;ST&nbsp;2067</a>.
-          <br />
-          Runs locally in your browser.
-          <span className="hint" tabIndex={0} role="note" aria-label="Your files never leave your device: the package is read and checked in your browser, nothing is uploaded.">
-            ?
-            <span className="hint-text" aria-hidden="true">Your files never leave your device: the package is read and checked in your browser, nothing is uploaded.</span>
-          </span>
-        </p>
-        <p className="hero-forms">Rust · CLI · Node.js · WebAssembly</p>
-        <p className="hero-actions">
-          <a className="hero-button primary" href="#playground">Validate an IMF package →</a>
-          <a className="hero-button" href="#integrate">Integrate imferno →</a>
+          Parse, validate, and inspect IMF packages with native Node.js bindings
+          and a WebAssembly target for the browser.
         </p>
       </section>
 
-      {/* Check a package */}
+      {/* Feature cards */}
+      <section className="section">
+        <div className="card-grid four">
+          <a className="feat-card" href={`${base}reference/standards`}>
+            <h3>IMF core + applications</h3>
+            <p>Parse AssetMaps, PKLs, and CPLs per SMPTE ST 2067-2, ST 2067-3, and Application profiles including ST 2067-21 and ST 2067-201 (through the 2026 IAB revision).</p>
+          </a>
+          <a className="feat-card" href={`${base}guide/config`}>
+            <h3>Flexible strictness</h3>
+            <p>Over 650 validation rules across the SMPTE IMF standards, per edition. Tune each rule individually: set any code to <code className="icode">off</code>, <code className="icode">info</code>, <code className="icode">warn</code>, <code className="icode">error</code>, or <code className="icode">critical</code> to match your workflow.</p>
+          </a>
+          <a className="feat-card" href={`${base}guide/quick-start`}>
+            <h3>Rust, Node.js &amp; WASM</h3>
+            <p>Use the native Rust library or CLI directly, <code className="icode">@imferno/node</code> bindings for server-side pipelines, or the WebAssembly build for the browser.</p>
+          </a>
+          <a className="feat-card" href={`${base}guide/testing`}>
+            <h3>Tested on real packages</h3>
+            <p>Checked against public sample packages, and against packages imferno builds with one known fault each.</p>
+          </a>
+        </div>
+      </section>
+
+      {/* Get started */}
+      <section className="section">
+        <div className="card-grid two">
+          <a className="get-started-card" href={`${base}reference/cli`}>
+            <div className="gs-header"><span className="gs-icon">$</span><span className="gs-label">npx</span></div>
+            <p className="gs-desc">No global install needed. Run the latest version directly.</p>
+            <div className="codeblock">
+              <code>npx imferno@latest validate ./my-package</code>
+            </div>
+          </a>
+          <a className="get-started-card" href={`${base}reference/rust`}>
+            <div className="gs-header"><span className="gs-icon">🦀</span><span className="gs-label">Rust</span></div>
+            <p className="gs-desc">Install the native Rust binary. Offline, no runtime.</p>
+            <div className="codeblock">
+              <code>cargo install imferno</code>
+              <code className="dim">imferno validate ./my-package</code>
+            </div>
+          </a>
+          <a className="get-started-card" href={`${base}reference/node`}>
+            <div className="gs-header"><span className="gs-icon">📦</span><span className="gs-label">Node.js</span></div>
+            <p className="gs-desc">Native bindings for server-side pipelines and automation.</p>
+            <div className="codeblock">
+              <code>npm install @imferno/node</code>
+            </div>
+          </a>
+          <a className="get-started-card" href={`${base}reference/wasm`}>
+            <div className="gs-header"><span className="gs-icon">🌐</span><span className="gs-label">WASM</span></div>
+            <p className="gs-desc">ESM module powered by WebAssembly. Use it in any browser or bundler.</p>
+            <div className="codeblock">
+              <code>npm install @imferno/wasm</code>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      {/* IMF Playground */}
       <section id="playground" className="section">
         <ImfPlayground />
       </section>
 
-      {/* Integrate */}
-      <section id="integrate" className="section">
-        <h2 className="section-title">Integrate imferno</h2>
-        <p className="section-subtitle">Bring IMF validation into your pipeline, application, or tooling. Choose how you want to use it.</p>
-        <div className="card-grid three">
-          <div className="route-card">
-            <h3>CLI</h3>
-            <p>Validate IMF packages in scripts, CI and media workflows. Hashes are verified by default; JSON output is the full report for your automation.</p>
-            <pre className="route-code"><code>npx imferno@latest validate ./my-package --format json</code></pre>
-            <a href={`${base}reference/cli`}>CLI documentation →</a>
-          </div>
-          <div className="route-card">
-            <h3>Rust</h3>
-            <p>Use the parsing and validation directly in your Rust application.</p>
-            <pre className="route-code"><code>{`cargo add imferno-core
-
-let result = validate(read_dir("./my-package")?,
-                      &ValidationOptions::default());`}</code></pre>
-            <a href={`${base}reference/rust`}>Rust API documentation →</a>
-          </div>
-          <div className="route-card">
-            <h3>JavaScript / TypeScript</h3>
-            <p>Use it from Node.js tooling, or in the browser with the WebAssembly package.</p>
-            <pre className="route-code"><code>{`npm install @imferno/node
-
-const result = validatePath('./my-package');`}</code></pre>
-            <a href={`${base}reference/node`}>Node.js documentation →</a>{' · '}
-            <a href={`${base}reference/wasm`}>WebAssembly →</a>
-          </div>
-        </div>
-        <p className="route-more">
-          Every rule can be set per edition to off, info, warn, error or critical, and saved as a profile.{' '}
-          <a href={`${base}guide/config`}>Configure validation →</a>
-        </p>
-      </section>
-
       {/* Standards coverage */}
       <section className="section">
-        <h2 className="section-title">What it checks</h2>
+        <h2 className="section-title">Standards coverage</h2>
         <p className="section-subtitle">
           Requirements covered per standard and edition. The{' '}
           <a href={`${base}reference/standards`}>standards pages</a> list what is and is not checked.

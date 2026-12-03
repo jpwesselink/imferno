@@ -2,14 +2,38 @@
 
 # imferno
 
-IMF validation, edition by edition.
+[SMPTE ST-2067](https://www.smpte.org/standards/st2067)
+for Rust and JavaScript.
 
-Parse, validate, and inspect IMF packages against [SMPTE ST 2067](https://www.smpte.org/standards/st2067).
-Runs locally in your browser.?Your files never leave your device: the package is read and checked in your browser, nothing is uploaded.
+Parse, validate, and inspect IMF packages with native Node.js bindings and a WebAssembly target for the browser.
 
-Rust · CLI · Node.js · WebAssembly
+[### IMF core + applications
 
-[Validate an IMF package →](#playground)[Integrate imferno →](#integrate)
+Parse AssetMaps, PKLs, and CPLs per SMPTE ST 2067-2, ST 2067-3, and Application profiles including ST 2067-21 and ST 2067-201 (through the 2026 IAB revision).
+
+](/imferno/beta/reference/standards)[### Flexible strictness
+
+Over 650 validation rules across the SMPTE IMF standards, per edition. Tune each rule individually: set any code to `off`, `info`, `warn`, `error`, or `critical` to match your workflow.
+
+](/imferno/beta/guide/config)[### Rust, Node.js & WASM
+
+Use the native Rust library or CLI directly, `@imferno/node` bindings for server-side pipelines, or the WebAssembly build for the browser.
+
+](/imferno/beta/guide/quick-start)[### Tested on real packages
+
+Checked against public sample packages, and against packages imferno builds with one known fault each.
+
+](/imferno/beta/guide/testing)
+
+[$npxNo global install needed. Run the latest version directly.
+
+`npx imferno@latest validate ./my-package`](/imferno/beta/reference/cli)[🦀RustInstall the native Rust binary. Offline, no runtime.
+
+`cargo install imferno``imferno validate ./my-package`](/imferno/beta/reference/rust)[📦Node.jsNative bindings for server-side pipelines and automation.
+
+`npm install @imferno/node`](/imferno/beta/reference/node)[🌐WASMESM module powered by WebAssembly. Use it in any browser or bundler.
+
+`npm install @imferno/wasm`](/imferno/beta/reference/wasm)
 
 Loading the checker…
 
@@ -37,51 +61,7 @@ Choose XML filesif your device cannot pick a folder
 
 Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. Max 2 MB per file.
 
-## Integrate imferno
-
-Bring IMF validation into your pipeline, application, or tooling. Choose how you want to use it.
-
-### CLI
-
-Validate IMF packages in scripts, CI and media workflows. Hashes are verified by default; JSON output is the full report for your automation.
-
-
-````
-npx imferno@latest validate ./my-package --format json
-````
-
-[CLI documentation →](/imferno/beta/reference/cli)
-
-### Rust
-
-Use the parsing and validation directly in your Rust application.
-
-
-````
-cargo add imferno-core
-
-let result = validate(read_dir("./my-package")?,
-                      &ValidationOptions::default());
-````
-
-[Rust API documentation →](/imferno/beta/reference/rust)
-
-### JavaScript / TypeScript
-
-Use it from Node.js tooling, or in the browser with the WebAssembly package.
-
-
-````
-npm install @imferno/node
-
-const result = validatePath('./my-package');
-````
-
-[Node.js documentation →](/imferno/beta/reference/node) · [WebAssembly →](/imferno/beta/reference/wasm)
-
-Every rule can be set per edition to off, info, warn, error or critical, and saved as a profile. [Configure validation →](/imferno/beta/guide/config)
-
-## What it checks
+## Standards coverage
 
 Requirements covered per standard and edition. The [standards pages](/imferno/beta/reference/standards) list what is and is not checked.
 

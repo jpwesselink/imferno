@@ -1461,6 +1461,7 @@ ST2067-202/ISXDVirtualTrackMissing | 2023 | ST2067-202:2023:6/ISXDVirtualTrackMi
 ST2067-202/DataEssenceCodingMissing | 2023 | ST2067-202:2023:9.3/DataEssenceCodingMissing | Error | shall | verified
 ST2067-202/DataEssenceCodingInvalid | 2023 | ST2067-202:2023:9.3/DataEssenceCodingInvalid | Error | shall | verified
 ST2067-202/EssenceContainerInvalid | 2023 | ST2067-202:2023:9.1/EssenceContainerInvalid | Error | shall | verified
+ST2067-202/ContainerConstraintsSubDescriptorMissing | 2023 | ST2067-202:2023:7.1/ContainerConstraintsSubDescriptorMissing | Error | shall | verified
 ST2067-202/DataElementKeyInvalid | 2023 | ST2067-202:2023:8.1/DataElementKeyInvalid | Error | shall | verified
 ST2067-202/DataItemNotSingleElement | 2023 | ST2067-202:2023:7.4/DataItemNotSingleElement | Error | shall | verified
 ST2067-202/DocumentNotXml | 2023 | ST2067-202:2023:5.3/DocumentNotXml | Error | shall | verified

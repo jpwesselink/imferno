@@ -590,6 +590,7 @@ export declare const codes: {
     readonly DataEssenceCodingMissing: "ST2067-202/DataEssenceCodingMissing";
     readonly DataEssenceCodingInvalid: "ST2067-202/DataEssenceCodingInvalid";
     readonly EssenceContainerInvalid: "ST2067-202/EssenceContainerInvalid";
+    readonly ContainerConstraintsSubDescriptorMissing: "ST2067-202/ContainerConstraintsSubDescriptorMissing";
     readonly DataElementKeyInvalid: "ST2067-202/DataElementKeyInvalid";
     readonly DataItemNotSingleElement: "ST2067-202/DataItemNotSingleElement";
     readonly DocumentNotXml: "ST2067-202/DocumentNotXml";

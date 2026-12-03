@@ -3,11 +3,11 @@
     "checkedRequirements": 955,
     "checkedRequirementsEditionExplicit": 359,
     "checkedRequirementsWithTests": 827,
-    "rules": 679,
+    "rules": 680,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 628,
+    "rulesWithTests": 629,
     "rulesWithoutTests": 51,
-    "testFunctions": 1712
+    "testFunctions": 1713
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -32015,9 +32015,10 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the essence container label (Frame Wrapped ISXD Container) and the key of each element are checked; that each element is the content of one edit unit is not",
+      "reason": "the essence container label (Frame Wrapped ISXD Container), the ContainerConstraintsSubDescriptor ST 379-2 requires and the key of each element are checked; that each element is the content of one edit unit is not",
       "rules": [
-        "ST2067-202:2023:9.1/EssenceContainerInvalid"
+        "ST2067-202:2023:9.1/EssenceContainerInvalid",
+        "ST2067-202:2023:7.1/ContainerConstraintsSubDescriptorMissing"
       ],
       "spec": "ST 2067-202",
       "status": "Not covered",
@@ -32026,6 +32027,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/corpus-tests/tests/app2e_isxd.rs:isxd_descriptor_with_another_essence_container_ul",
+        "crates/imferno-core/src/mxf/isxd.rs:missing_container_constraints_sub_descriptor_fires",
         "crates/imferno-core/src/mxf/isxd.rs:preface_without_the_descriptor_ul_fires",
         "crates/imferno-core/src/mxf/isxd.rs:wrong_descriptor_ul_listed_in_the_preface_is_only_the_value",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
@@ -32056,7 +32058,7 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the essence container label (Frame Wrapped ISXD Container) and the key of each element are checked; that each element is the content of one edit unit is not",
+      "reason": "the essence container label (Frame Wrapped ISXD Container), the ContainerConstraintsSubDescriptor ST 379-2 requires and the key of each element are checked; that each element is the content of one edit unit is not",
       "rules": [
         "ST2067-202:2023:9.1/EssenceContainerInvalid"
       ],
@@ -32079,7 +32081,7 @@
       "edition": "2023",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the essence container label (Frame Wrapped ISXD Container) and the key of each element are checked; that each element is the content of one edit unit is not",
+      "reason": "the essence container label (Frame Wrapped ISXD Container), the ContainerConstraintsSubDescriptor ST 379-2 requires and the key of each element are checked; that each element is the content of one edit unit is not",
       "rules": [
         "ST2067-202:2023:9.1/EssenceContainerInvalid"
       ],
@@ -41309,6 +41311,13 @@
         "crates/imferno-core/src/mxf/isxd.rs:wrong_descriptor_ul_listed_in_the_preface_is_only_the_value",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul"
+      ]
+    },
+    {
+      "id": "ST2067-202/ContainerConstraintsSubDescriptorMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/isxd.rs:missing_container_constraints_sub_descriptor_fires"
       ]
     },
     {

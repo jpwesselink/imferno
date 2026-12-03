@@ -82,6 +82,26 @@ pub fn check_isxd_track_file(
     }
 
     for descriptor in extract_all_fields(regxml, "ISXDDataEssenceDescriptor") {
+        // §7.1: frame wrapping "as specified in SMPTE ST 379-2"; ST 379-2:2010
+        // §7: encoders "shall add a ContainerConstraintSubDescriptor" to the
+        // top-most File Descriptor.
+        if !descriptor.contains("ContainerConstraintsSubDescriptor") {
+            issues.push(on_file(
+                ValidationIssue::from_rule(
+                    &st2067_202::ContainerConstraintsSubDescriptorMissing,
+                    St2067_202Edition::V2023,
+                    "This ISXD track file has no container constraints sub-descriptor.",
+                )
+                .with_detail(format!(
+                    "MXF {} ISXD Track File: the SubDescriptors of the \
+                     ISXDDataEssenceDescriptor hold no ContainerConstraintsSubDescriptor; \
+                     ST 2067-202:2023 §7.1 (frame wrapping as specified in ST 379-2) and \
+                     ST 379-2:2010 §7: encoders \"shall add a ContainerConstraintSubDescriptor\".",
+                    path.display(),
+                )),
+                path,
+            ));
+        }
         match extract_field(&descriptor, "ContainerFormat")
             .map(|ul| ul.trim().to_string())
             .filter(|ul| !ul.is_empty())
@@ -152,12 +172,21 @@ mod tests {
     use super::*;
 
     fn regxml(descriptor_ul: Option<&str>, preface_ul: &str) -> String {
+        regxml_with(descriptor_ul, preface_ul, true)
+    }
+
+    fn regxml_with(descriptor_ul: Option<&str>, preface_ul: &str, constraints: bool) -> String {
+        let subs = if constraints {
+            "<ns2:SubDescriptors><ns4:ContainerConstraintsSubDescriptor/></ns2:SubDescriptors>"
+        } else {
+            ""
+        };
         let cf = descriptor_ul
             .map(|u| format!("<ns2:ContainerFormat>{u}</ns2:ContainerFormat>"))
             .unwrap_or_default();
         format!(
             r#"<ns1:Preface><ns1:SourcePackage><ns2:EssenceDescription>
-            <ns4:ISXDDataEssenceDescriptor>{cf}
+            <ns4:ISXDDataEssenceDescriptor>{cf}{subs}
               <ns2:DataEssenceCoding>urn:smpte:ul:060e2b34.04010105.0e090606.00000000</ns2:DataEssenceCoding>
             </ns4:ISXDDataEssenceDescriptor></ns2:EssenceDescription></ns1:SourcePackage>
             <ns2:EssenceContainers>
@@ -225,6 +254,20 @@ mod tests {
         assert_eq!(
             codes(&issues),
             ["ST377-1:2011:F.2/FileDescriptorEssenceContainerMissing"]
+        );
+    }
+
+    #[test]
+    fn missing_container_constraints_sub_descriptor_fires() {
+        let ok = FRAME_WRAPPED_ISXD_CONTAINER;
+        let issues = check_isxd_track_file(
+            &regxml_with(Some(ok), ok, false),
+            Path::new("/isxd.mxf"),
+            ED,
+        );
+        assert_eq!(
+            codes(&issues),
+            ["ST2067-202:2023:7.1/ContainerConstraintsSubDescriptorMissing"]
         );
     }
 

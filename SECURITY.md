@@ -23,5 +23,5 @@ Only the latest release receives security fixes.
 
 ## Scope
 
-See [Untrusted packages](https://github.com/jpwesselink/imferno/blob/main/docs/docs/guide/validation.md#untrusted-packages)
+See [Security](https://github.com/jpwesselink/imferno/blob/main/docs/docs/guide/security.md)
 for what imferno does to contain a package and the risk that remains.

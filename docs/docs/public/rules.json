@@ -7779,6 +7779,12 @@
             },
             {
               "category": "Data",
+              "code": "ST2067-202:2023:7.1/ContainerConstraintsSubDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "The ISXD Track File shall use frame wrapping as specified in ST 379-2 (§7.1); encoders that conform to ST 379-2:2010 shall add a ContainerConstraintsSubDescriptor to the SubDescriptors of the top-most File Descriptor (ST 379-2:2010 §7): the ISXD Data Essence Descriptor has none."
+            },
+            {
+              "category": "Data",
               "code": "ST2067-202:2023:8.1/DataElementKeyInvalid",
               "defaultSeverity": "error",
               "description": "Each data frame of an ISXD Track File shall be KLV-wrapped with the Frame Wrapped ISXD Data key, urn:smpte:ul:060e2b34.01020105.0e090502.01kk01nn (§8.1 Table 2), and only Data Elements are carried: an element in the essence has another key."

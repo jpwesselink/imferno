@@ -590,6 +590,7 @@ export const codes = {
     DataEssenceCodingMissing: "ST2067-202/DataEssenceCodingMissing",
     DataEssenceCodingInvalid: "ST2067-202/DataEssenceCodingInvalid",
     EssenceContainerInvalid: "ST2067-202/EssenceContainerInvalid",
+    ContainerConstraintsSubDescriptorMissing: "ST2067-202/ContainerConstraintsSubDescriptorMissing",
     DataElementKeyInvalid: "ST2067-202/DataElementKeyInvalid",
     DataItemNotSingleElement: "ST2067-202/DataItemNotSingleElement",
     DocumentNotXml: "ST2067-202/DocumentNotXml",

@@ -5,7 +5,7 @@ use super::{c, na, nc, part, sum, Entry, Uncounted};
 use super::{DEF, READERS};
 
 const STATIC: &str = "the Static XML Documents (text-based metadata of RP 2057 in Generic Stream Partitions) and their Descriptive Metadata are not read";
-const LAYOUT: &str = "the essence container label (Frame Wrapped ISXD Container) and the key of each element are checked; that each element is the content of one edit unit is not";
+const LAYOUT: &str = "the essence container label (Frame Wrapped ISXD Container), the ContainerConstraintsSubDescriptor ST 379-2 requires and the key of each element are checked; that each element is the content of one edit unit is not";
 const CONSTRAINED: &str = "well-formedness is checked; validity against the schema of the application's data model and the constraints of ST 429-17 are not";
 
 pub(crate) static ENTRIES: &[Entry] = &[
@@ -30,7 +30,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6"], Shall, "The ISXD Track Files of a Virtual Track have the same NamespaceURI", &["NamespaceUriMismatch"]),
     c(&["6"], Shall, "That namespace is given by the NamespaceURI of the ISXDDataEssenceDescriptor", &["NamespaceUriMissing"]),
     // 7 Mapping to the MXF Generic Container
-    part(&["7.1"], Shall, "The ISXD Track File is frame-wrapped (ST 379-2)", LAYOUT, &["EssenceContainerInvalid"]),
+    part(&["7.1"], Shall, "The ISXD Track File is frame-wrapped (ST 379-2)", LAYOUT, &["EssenceContainerInvalid", "ContainerConstraintsSubDescriptorMissing"]),
     c(&["7.1"], Shall, "Each data frame is KLV-wrapped with a Generic Container Data Element Key", &["DataElementKeyInvalid"]),
     part(&["7.2"], ShallNot, "Clip wrapping is not used", LAYOUT, &["EssenceContainerInvalid"]),
     part(&["7.3"], ShallNot, "Custom wrapping is not used", LAYOUT, &["EssenceContainerInvalid"]),

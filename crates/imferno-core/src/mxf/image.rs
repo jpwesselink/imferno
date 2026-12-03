@@ -38,6 +38,88 @@ const HMAC_SHA1_UL: [u8; 16] = [
     0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x07, 0x02, 0x09, 0x02, 0x02, 0x01, 0x00, 0x00, 0x00,
 ];
 
+/// Whether the Image Track File whose RegXML is `regxml` uses ST 429-6 for
+/// frame integrity under `spec_ed` (2016, 2020 §5.2.4): its
+/// CryptographicContext names no cipher or the fixed Cryptographic Key ID.
+pub fn uses_frame_integrity(regxml: &str, spec_ed: St2067_2Edition) -> bool {
+    if !st2067_2::FrameIntegrityMicMissing.in_edition(spec_ed) || !is_image(regxml) {
+        return false;
+    }
+    let key_id = extract_field(regxml, "CryptographicKeyID").map(|v| {
+        let v = v.trim().to_ascii_lowercase();
+        v.strip_prefix("urn:uuid:").unwrap_or(&v).to_string()
+    });
+    let no_cipher = extract_field(regxml, "CipherAlgorithm")
+        .as_deref()
+        .and_then(parse_ul_bytes)
+        .is_some_and(|b| b == [0u8; 16]);
+    no_cipher || key_id.as_deref() == Some(FRAME_INTEGRITY_KEY_ID)
+}
+
+/// §5.2.4 (2016, 2020) on the encrypted triplets of an Image Track File
+/// that uses ST 429-6 for frame integrity (see [`uses_frame_integrity`]):
+/// the MIC item is present and the Plaintext Offset equals the Source
+/// Length. One finding per rule, naming the first triplet that breaks it.
+pub fn check_frame_integrity_triplets(
+    triplets: &[crate::mxf::partitions::EncryptedTriplet],
+    path: &Path,
+    spec_ed: St2067_2Edition,
+) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+    let on_file =
+        |issue: ValidationIssue| issue.with_location(Location::new().with_file(path.to_path_buf()));
+    let n = triplets.len();
+    let no_mic: Vec<_> = triplets
+        .iter()
+        .filter(|t| t.mic_len.is_none_or(|l| l == 0))
+        .collect();
+    if let Some(t) = no_mic.first() {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st2067_2::FrameIntegrityMicMissing,
+                spec_ed,
+                "The frames of this image track file carry no integrity check value (MIC).",
+            )
+            .with_detail(format!(
+                "MXF {}: {} of the first {n} encrypted triplets have no MIC item; the first \
+                 at byte {} {}",
+                path.display(),
+                no_mic.len(),
+                t.at,
+                if t.mic_len.is_some() {
+                    "has an empty MIC"
+                } else {
+                    "ends before its MIC item"
+                }
+            )),
+        ));
+    }
+    let offset: Vec<_> = triplets
+        .iter()
+        .filter(|t| t.plaintext_offset != t.source_length)
+        .collect();
+    if let Some(t) = offset.first() {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st2067_2::FrameIntegrityPlaintextOffset,
+                spec_ed,
+                "Part of the frames of this image track file is encrypted, where frame integrity needs them in plaintext.",
+            )
+            .with_detail(format!(
+                "MXF {}: {} of the first {n} encrypted triplets have a Plaintext Offset other \
+                 than their Source Length; the first, at byte {}, has Plaintext Offset {} and \
+                 Source Length {}",
+                path.display(),
+                offset.len(),
+                t.at,
+                t.plaintext_offset,
+                t.source_length
+            )),
+        ));
+    }
+    issues
+}
+
 /// Apply the image rules to the RegXML of a Track File. Empty when the file
 /// carries no picture descriptor.
 pub fn check_image(regxml: &str, path: &Path, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
@@ -177,6 +259,7 @@ pub fn check_image(regxml: &str, path: &Path, spec_ed: St2067_2Edition) -> Vec<V
 mod tests {
     use super::*;
     use crate::diagnostics::Edition;
+    use crate::mxf::partitions::EncryptedTriplet;
 
     fn rgba(items: &str) -> String {
         format!(
@@ -282,6 +365,63 @@ mod tests {
             );
         }
         assert!(codes(&cipher, St2067_2Edition::V2013).is_empty());
+    }
+
+    fn triplet(
+        plaintext_offset: u64,
+        source_length: u64,
+        mic_len: Option<u64>,
+    ) -> EncryptedTriplet {
+        EncryptedTriplet {
+            at: 1024,
+            plaintext_offset,
+            source_length,
+            mic_len,
+        }
+    }
+
+    fn triplet_codes(t: &[EncryptedTriplet], ed: St2067_2Edition) -> Vec<String> {
+        check_frame_integrity_triplets(t, Path::new("/v.mxf"), ed)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    }
+
+    #[test]
+    fn frame_integrity_triplets_are_checked_from_2016() {
+        let good = [triplet(100, 100, Some(20)), triplet(80, 80, Some(20))];
+        let no_mic = [triplet(100, 100, Some(20)), triplet(80, 80, None)];
+        let empty_mic = [triplet(100, 100, Some(0))];
+        let encrypted = [triplet(0, 100, Some(20))];
+        for ed in [St2067_2Edition::V2016, St2067_2Edition::V2020] {
+            assert!(triplet_codes(&good, ed).is_empty());
+        }
+        assert_eq!(
+            triplet_codes(&no_mic, St2067_2Edition::V2016),
+            ["ST2067-2:2016:5.2.4/FrameIntegrityMicMissing"]
+        );
+        assert_eq!(
+            triplet_codes(&empty_mic, St2067_2Edition::V2020),
+            ["ST2067-2:2020:5.2.4/FrameIntegrityMicMissing"]
+        );
+        assert_eq!(
+            triplet_codes(&encrypted, St2067_2Edition::V2016),
+            ["ST2067-2:2016:5.2.4/FrameIntegrityPlaintextOffset"]
+        );
+        assert_eq!(
+            triplet_codes(&encrypted, St2067_2Edition::V2020),
+            ["ST2067-2:2020:5.2.4/FrameIntegrityPlaintextOffset"]
+        );
+    }
+
+    #[test]
+    fn frame_integrity_is_recognised_from_the_context() {
+        let good = rgba(&context(NONE, HMAC, KEY));
+        let protected = rgba(&context(AES, HMAC, OTHER_KEY));
+        assert!(uses_frame_integrity(&good, St2067_2Edition::V2016));
+        assert!(uses_frame_integrity(&good, St2067_2Edition::V2020));
+        assert!(!uses_frame_integrity(&good, St2067_2Edition::V2013));
+        assert!(!uses_frame_integrity(&protected, St2067_2Edition::V2020));
     }
 
     #[test]

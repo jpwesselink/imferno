@@ -417,6 +417,135 @@ pub fn first_essence_element<R: Read + Seek>(r: &mut R) -> Option<Vec<u8>> {
     None
 }
 
+/// What the first items of an encrypted triplet (ST 429-6) hold, as
+/// [`first_encrypted_triplets`] reads them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EncryptedTriplet {
+    /// Absolute offset of the triplet's key.
+    pub at: u64,
+    /// The Plaintext Offset item.
+    pub plaintext_offset: u64,
+    /// The Source Length item.
+    pub source_length: u64,
+    /// Length of the MIC item: `None` when the triplet ends before it
+    /// (after the Encrypted Source, the Track File ID or the Sequence
+    /// Number).
+    pub mic_len: Option<u64>,
+}
+
+/// Most encrypted triplets [`first_encrypted_triplets`] reads.
+pub const MAX_TRIPLETS_READ: usize = 8;
+
+/// One BER-length-prefixed item of a triplet value at `pos`, within `end`:
+/// its length and where its value starts. `None` when it runs past `end`.
+fn triplet_item<R: Read + Seek>(r: &mut R, pos: u64, end: u64) -> Option<(u64, u64)> {
+    r.seek(SeekFrom::Start(pos)).ok()?;
+    let (n, size) = read_ber(r)?;
+    let value_at = pos.checked_add(size)?;
+    (value_at.checked_add(n)? <= end).then_some((n, value_at))
+}
+
+/// A fixed-size big-endian item of `len` bytes (at most 8) at `at`.
+fn read_be<R: Read + Seek>(r: &mut R, at: u64, len: u64) -> Option<u64> {
+    if len == 0 || len > 8 {
+        return None;
+    }
+    r.seek(SeekFrom::Start(at)).ok()?;
+    let mut v = [0u8; 8];
+    r.read_exact(&mut v[8 - len as usize..]).ok()?;
+    Some(u64::from_be_bytes(v))
+}
+
+/// The items of the encrypted triplet whose value is `at..end`: the
+/// Cryptographic Context Link, Plaintext Offset, Source Key, Source
+/// Length, Encrypted Source, then the optional Track File ID, Sequence
+/// Number and MIC (ST 429-6), each BER-length prefixed. `None` when the
+/// first five cannot be read.
+fn triplet_fields<R: Read + Seek>(r: &mut R, at: u64, end: u64) -> Option<(u64, u64, Option<u64>)> {
+    let (n, v) = triplet_item(r, at, end)?;
+    if n != 16 {
+        return None;
+    }
+    let (n, v) = triplet_item(r, v + n, end)?;
+    let plaintext_offset = read_be(r, v, n)?;
+    let (n, v) = triplet_item(r, v + n, end)?;
+    if n != 16 {
+        return None;
+    }
+    let (n, v) = triplet_item(r, v + n, end)?;
+    let source_length = read_be(r, v, n)?;
+    let (n, v) = triplet_item(r, v + n, end)?;
+    // Track File ID, Sequence Number, MIC.
+    let mut pos = v.checked_add(n)?;
+    for _ in 0..2 {
+        if pos >= end {
+            return Some((plaintext_offset, source_length, None));
+        }
+        let (n, v) = triplet_item(r, pos, end)?;
+        pos = v.checked_add(n)?;
+    }
+    if pos >= end {
+        return Some((plaintext_offset, source_length, None));
+    }
+    let (n, _) = triplet_item(r, pos, end)?;
+    Some((plaintext_offset, source_length, Some(n)))
+}
+
+/// The first encrypted triplets (ST 429-6) of the essence partitions, at
+/// most [`MAX_TRIPLETS_READ`], in file order. Only the BER lengths and the
+/// fixed-size items are read; the Encrypted Source is skipped. A triplet
+/// whose first items cannot be read is left out. `None` when the
+/// partitions cannot be found.
+pub fn first_encrypted_triplets<R: Read + Seek>(r: &mut R) -> Option<Vec<EncryptedTriplet>> {
+    let header_at = smpte_mxf::seek_header_partition(r).ok()?;
+    let file_len = r.seek(SeekFrom::End(0)).ok()?;
+    let packs = partitions(r, header_at, file_len)?;
+    let mut out = Vec::new();
+    let mut items = 0usize;
+    for (i, p) in packs.iter().enumerate() {
+        if !p.has_essence() {
+            continue;
+        }
+        let end = packs.get(i + 1).map_or(file_len, |n| n.at);
+        let mut pos = p
+            .end
+            .checked_add(p.header_byte_count)?
+            .checked_add(p.index_byte_count)?;
+        while klv_fits(pos, end) && out.len() < MAX_TRIPLETS_READ {
+            items += 1;
+            if items > MAX_ESSENCE_KLVS {
+                return Some(out);
+            }
+            r.seek(SeekFrom::Start(pos)).ok()?;
+            let mut key = [0u8; 16];
+            r.read_exact(&mut key).ok()?;
+            let (len, len_size) = read_ber(r)?;
+            let value_at = pos.checked_add(16 + len_size)?;
+            let next = value_at.checked_add(len)?;
+            if next > end {
+                break;
+            }
+            if is_encrypted_triplet_key(&key) {
+                if let Some((plaintext_offset, source_length, mic_len)) =
+                    triplet_fields(r, value_at, next)
+                {
+                    out.push(EncryptedTriplet {
+                        at: pos,
+                        plaintext_offset,
+                        source_length,
+                        mic_len,
+                    });
+                }
+            }
+            pos = next;
+        }
+        if out.len() >= MAX_TRIPLETS_READ {
+            break;
+        }
+    }
+    Some(out)
+}
+
 /// What the index table segments of a Track File say, for the plug-in
 /// rules on the index (ST 2067-201 §5.7, ST 2067-203 §5.2).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -2723,6 +2852,95 @@ mod tests {
         ];
         klv(&mut out, &key, &v);
         out
+    }
+
+    /// An encrypted triplet (ST 429-6) with the given Plaintext Offset and
+    /// Source Length, and the items after the Encrypted Source: none, the
+    /// Track File ID and Sequence Number, or those and a MIC of `mic`
+    /// bytes.
+    fn triplet(plaintext_offset: u64, source_len: u64, tail: usize, mic: usize) -> Vec<u8> {
+        let mut v = Vec::new();
+        let mut items: Vec<Vec<u8>> = vec![
+            vec![7u8; 16],
+            plaintext_offset.to_be_bytes().to_vec(),
+            element_key(0x05).to_vec(),
+            source_len.to_be_bytes().to_vec(),
+            vec![0u8; 48],
+        ];
+        if tail >= 2 {
+            items.push(vec![9u8; 16]);
+            items.push(1u64.to_be_bytes().to_vec());
+        }
+        if tail >= 3 {
+            items.push(vec![5u8; mic]);
+        }
+        for item in items {
+            v.push(0x83);
+            v.extend_from_slice(&(item.len() as u32).to_be_bytes()[1..]);
+            v.extend_from_slice(&item);
+        }
+        let mut out = Vec::new();
+        let key = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x04, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x7e,
+            0x01, 0x00,
+        ];
+        klv(&mut out, &key, &v);
+        out
+    }
+
+    #[test]
+    fn the_first_encrypted_triplets_are_read() {
+        let mut essence = Vec::new();
+        essence.extend(triplet(48, 48, 3, 20));
+        essence.extend(triplet(0, 48, 3, 20));
+        essence.extend(triplet(48, 48, 0, 0));
+        essence.extend(triplet(48, 48, 2, 0));
+        essence.extend(triplet(48, 48, 3, 0));
+        // Not a triplet: left out.
+        klv(&mut essence, &element_key(0x05), &[1, 2, 3]);
+        for _ in 0..10 {
+            essence.extend(triplet(48, 48, 3, 20));
+        }
+        let bytes = file(&[
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], essence),
+            part(0x04, 0, 0, vec![], vec![]),
+        ]);
+        let t = first_encrypted_triplets(&mut Cursor::new(bytes)).unwrap();
+        assert_eq!(t.len(), MAX_TRIPLETS_READ);
+        let got: Vec<(u64, u64, Option<u64>)> = t
+            .iter()
+            .take(5)
+            .map(|t| (t.plaintext_offset, t.source_length, t.mic_len))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                (48, 48, Some(20)),
+                (0, 48, Some(20)),
+                (48, 48, None),
+                (48, 48, None),
+                (48, 48, Some(0)),
+            ]
+        );
+        assert!(t.windows(2).all(|w| w[0].at < w[1].at));
+    }
+
+    #[test]
+    fn a_triplet_whose_items_run_past_its_end_is_left_out() {
+        let mut bad = triplet(48, 48, 3, 20);
+        // The Encrypted Source claims more bytes than the triplet holds.
+        let at = 16 + 4 + (4 + 16) + (4 + 8) + (4 + 16) + (4 + 8);
+        bad[at + 1] = 0xff;
+        let bytes = file(&[
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], bad),
+            part(0x04, 0, 0, vec![], vec![]),
+        ]);
+        assert_eq!(
+            first_encrypted_triplets(&mut Cursor::new(bytes)),
+            Some(vec![])
+        );
     }
 
     /// §5.1.8 and §5.1.1 item 5: the sizes compared with EditUnitByteCount

@@ -348,7 +348,7 @@ pub static EssenceDescriptorContainerFormatMissing: Rule<E> = Rule {
     ],
 };
 
-const DESCRIPTOR_DIFFERS_READ: &str = "Checked for MGA S-ADM Track Files (ST 2067-203) in the package, against the EssenceDescriptor their Resource's SourceEncoding references. Compared with the File Descriptor the top-level File Package references (a Multiple Descriptor together with its File Descriptors, in order): the kind of File Descriptor, AudioSampleRate, ChannelCount, QuantizationBits, the kinds and number of SubDescriptors, and for each MGA Soundfield Group Label SubDescriptor (matched by MCALinkID) its MCATagSymbol, MCATagName, MCATitle, MCATitleVersion, MCAContent, MCAUseClass and ADMAudioProgrammeID. Values are compared as text after trimming whitespace. RegXML names items only: a name the SMPTE registers imferno embeds define stands for its UL; an item the CPL may carry under a name those registers do not define (another register version's) is not compared and not reported as a difference.";
+const DESCRIPTOR_DIFFERS_READ: &str = "Checked for MGA S-ADM Track Files (ST 2067-203) in the package, against the EssenceDescriptor their Resource's SourceEncoding references. Compared with the File Descriptor the top-level File Package references (a Multiple Descriptor together with its File Descriptors, in order): the kind of File Descriptor, AudioSampleRate, ChannelCount, QuantizationBits, the kinds and number of SubDescriptors, and for each MGA Soundfield Group Label SubDescriptor (matched by MCALinkID) its MCATagSymbol, MCATagName, MCATitle, MCATitleVersion, MCAContent, MCAUseClass and ADMAudioProgrammeID. Values are compared as text after trimming whitespace. RegXML names items only: a name the SMPTE registers imferno embeds define stands for its UL; an item the CPL may carry under a name those registers do not define (another register version's) is not compared and not reported as a difference. Also checked for the Track Files in the package that MainImageSequence, MainAudioSequence and timed text Resources reference: the kind of File Descriptor and its items SampleRate, ContainerFormat, StoredWidth, StoredHeight, FrameLayout, DisplayWidth, DisplayHeight, AspectRatio, PictureCompression, ColorPrimaries, TransferCharacteristic, CodingEquations, ComponentDepth, HorizontalSubsampling, VerticalSubsampling, ComponentMaxRef, ComponentMinRef, AudioSampleRate, ChannelCount, QuantizationBits, ChannelAssignment, ResourceID, UCSEncoding and NamespaceURI, compared without whitespace and case, a UL without its byte 8 (registry version); a SubDescriptor of the Track File that the CPL lacks is a difference, while one the CPL has that the Track File's header metadata does not show is not compared, as the file may carry it under a key the conversion to RegXML does not name.";
 
 /// A CPL EssenceDescriptor does not carry the File Descriptor of the Track File it describes (§6.8).
 pub static EssenceDescriptorDiffersFromTrackFile: Rule<E> = Rule {
@@ -727,11 +727,13 @@ pub static AudioEssenceNotHomogeneous: Rule<E> = Rule {
     description: "Within a Composition, the audio Quantization and Sampling Rate (Table 11) shall remain constant across the Audio Track Files (§6.2.1).",
     example: Some("One MainAudioSequence references a 48000/1 track file, another a 96000/1 one"),
     editions: &[
-        checked(E::V2013, "6.2.1", Shall),
-        checked(E::V2016, "6.2.1", Shall),
-        checked(E::V2020, "6.2.1", Shall),
+        checked(E::V2013, "6.2.1", Shall).interpret(AUDIO_HOMOGENEOUS_READ, None),
+        checked(E::V2016, "6.2.1", Shall).interpret(AUDIO_HOMOGENEOUS_READ, None),
+        checked(E::V2020, "6.2.1", Shall).interpret(AUDIO_HOMOGENEOUS_READ, None),
     ],
 };
+
+const AUDIO_HOMOGENEOUS_READ: &str = "Read from the Wave Audio Essence Descriptors of the Audio Track Files of the Composition that are in the package (AudioSampleRate, QuantizationBits). When none of its Audio Track Files was read, the WAVEPCMDescriptors of the CPL's EssenceDescriptorList that the MainAudioSequence Resources reference are compared instead: they carry the File Descriptors of those Track Files (§6.8).";
 
 /// Audio Track Files of one Virtual Track shall have identical sets of MCA label sub-descriptors (§6.3.2).
 pub static AudioVirtualTrackLabelsDiffer: Rule<E> = Rule {
@@ -1657,6 +1659,107 @@ pub static SignatureIssuerName: Rule<E> = Rule {
     ],
 };
 
+const KIND_READ: &str = "Read for each Resource of the Sequence that names a Track File (TrackFileId) in the package whose header metadata can be read. The kind of the Track File is read from the File Descriptors in its header metadata: a picture descriptor (RGBA, CDCI or Generic Picture Essence Descriptor, MPEG or other picture subclasses), a sound descriptor (Wave Audio, AES3 or Generic Sound Essence Descriptor, MGA or IAB), or a data descriptor (Timed Text, ANC or VBI Data, ISXD). A Track File whose descriptors give none of these is not reported. Conformance of the Track File to the clauses of Section 5 is checked by the rules of those clauses.";
+
+/// A MainImageSequence Resource references a Track File that is not an Image Track File (§6.3.1).
+pub static MainImageResourceNotImageTrackFile: Rule<E> = Rule {
+    name: "MainImageResourceNotImageTrackFile",
+    category: Category::Reference,
+    description: "If the image essence is monoscopic, all MainImageSequence elements shall contain Resource elements of type TrackFileResourceType that reference a Track File that conforms to Section 5.2 (§6.3.1): the Track File a Resource references carries sound or data essence, not image essence.",
+    example: Some("A MainImageSequence Resource whose TrackFileId names an Audio Track File"),
+    editions: &[
+        checked(E::V2013, "6.3.1", Shall).interpret(KIND_READ, None),
+        checked(E::V2016, "6.3.1", Shall).interpret(KIND_READ, None),
+        checked(E::V2020, "6.3.1", Shall).interpret(KIND_READ, None),
+    ],
+};
+
+/// A MainAudioSequence Resource references a Track File that is not an Audio Track File (§6.3.2).
+pub static AudioResourceNotAudioTrackFile: Rule<E> = Rule {
+    name: "AudioResourceNotAudioTrackFile",
+    category: Category::Reference,
+    description: "Each MainAudioSequence element shall contain Resource elements of type TrackFileResourceType that reference an Audio Track File conforming to Section 5.3 (§6.3.2): the Track File a Resource references carries image or data essence, not sound essence.",
+    example: Some("A MainAudioSequence Resource whose TrackFileId names an Image Track File"),
+    editions: &[
+        checked(E::V2013, "6.3.2", Shall).interpret(KIND_READ, None),
+        checked(E::V2016, "6.3.2", Shall).interpret(KIND_READ, None),
+        checked(E::V2020, "6.3.2", Shall).interpret(KIND_READ, None),
+    ],
+};
+
+const TT_KIND_READ: &str = "Read for each Resource of a Table 14 sequence that names a Track File (TrackFileId) in the package whose header metadata can be read: the Track File is reported when it carries no Timed Text Descriptor (ST 429-5) and does carry a picture, sound or other data descriptor. Conformance of the Track File to the clauses of Section 5.4 is checked by the rules of those clauses.";
+
+/// A timed text Resource references a Track File that is not a Timed Text Track File (§6.3.3).
+pub static TimedTextResourceNotTimedTextTrackFile: Rule<E> = Rule {
+    name: "TimedTextResourceNotTimedTextTrackFile",
+    category: Category::Subtitle,
+    description: "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall reference a Track File that conforms to Section 5.4 (§6.3.3): the Track File a Resource references carries no Timed Text Descriptor.",
+    example: Some("A SubtitlesSequence Resource whose TrackFileId names an Image Track File"),
+    editions: &[
+        checked(E::V2013, "6.3.3", Shall).interpret(TT_KIND_READ, None),
+        checked(E::V2016, "6.3.3", Shall).interpret(TT_KIND_READ, None),
+        checked(E::V2020, "6.3.3", Shall).interpret(TT_KIND_READ, None),
+    ],
+};
+
+const TT_DURATION_READ: &str = "The native duration is the Resource's IntrinsicDuration in Resource edit units (ST 2067-3), taken as seconds at the Resource EditRate (else the Composition's). The time after which no element is active is read from the timed text document in the essence of the Track File, following the TTML timing model for parallel time containers: each element's begin, end and dur, offset from its parent's begin and cut off at its parent's end, in clock-time (with frames at ttp:frameRate times ttp:frameRateMultiplier) or offset-time (h, m, s, ms, f, t at ttp:tickRate). Only what the document fixes is used: an element with an end that is not given (implicit, or 'indefinite') counts from its begin only. Times are compared to the millisecond, the resolution of most timed text documents. Not checked when the document uses a seq time container, a timeBase other than media, a time expression imferno cannot read, more than 100 000 elements or more than 64 levels.";
+
+/// A timed text Resource's IntrinsicDuration ends before the last element of its document (§6.3.3).
+pub static TimedTextResourceDurationShort: Rule<E> = Rule {
+    name: "TimedTextResourceDurationShort",
+    category: Category::Subtitle,
+    description: "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall have a native duration equal to or larger than the time coordinate after which no element will be active in the timeline of the underlying Track File (§6.3.3): an element of the timed text document is active after the IntrinsicDuration of the Resource.",
+    example: Some("A SubtitlesSequence Resource with IntrinsicDuration 240 at 24/1 (10 s) whose document has <p begin=\"9s\" end=\"12s\">"),
+    editions: &[
+        checked(E::V2013, "6.3.3", Shall).interpret(TT_DURATION_READ, None),
+        checked(E::V2016, "6.3.3", Shall).interpret(TT_DURATION_READ, None),
+        checked(E::V2020, "6.3.3", Shall).interpret(TT_DURATION_READ, None),
+    ],
+};
+
+const TRIPLET_READ: &str = "Read from the first encrypted triplets (ST 429-6) of the essence partitions, at most 8, of an Image Track File that uses ST 429-6 for frame integrity (no cipher, or the fixed Cryptographic Key ID of §5.2.4). The items of a triplet are read in order as BER-length-prefixed values: Cryptographic Context Link, Plaintext Offset, Source Key, Source Length, Encrypted Source, then Track File ID, Sequence Number and MIC. Only lengths and these fixed-size values are read; the essence is not decrypted and the MIC is not verified.";
+
+/// An encrypted triplet of a frame-integrity Image Track File has no MIC item (2016, 2020 §5.2.4).
+pub static FrameIntegrityMicMissing: Rule<E> = Rule {
+    name: "FrameIntegrityMicMissing",
+    category: Category::Security,
+    description: "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the MIC item shall be present (2016, 2020 §5.2.4): an encrypted triplet ends before its MIC item, or the MIC is empty.",
+    example: Some("A frame-integrity triplet that ends after its Encrypted Source item"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 has no frame integrity clause.", None),
+        checked(E::V2016, "5.2.4", Shall).interpret(TRIPLET_READ, None),
+        checked(E::V2020, "5.2.4", Shall).interpret(TRIPLET_READ, None),
+    ],
+};
+
+/// An encrypted triplet of a frame-integrity Image Track File has a Plaintext Offset other than its Source Length (2016, 2020 §5.2.4).
+pub static FrameIntegrityPlaintextOffset: Rule<E> = Rule {
+    name: "FrameIntegrityPlaintextOffset",
+    category: Category::Security,
+    description: "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, Plaintext Offset shall be equal to Source Length (2016, 2020 §5.2.4): the whole frame is left in plaintext.",
+    example: Some("A frame-integrity triplet with Plaintext Offset 0 and Source Length 1048576"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 has no frame integrity clause.", None),
+        checked(E::V2016, "5.2.4", Shall).interpret(TRIPLET_READ, None),
+        checked(E::V2020, "5.2.4", Shall).interpret(TRIPLET_READ, None),
+    ],
+};
+
+const SAMPLE_RATE_READ: &str = "A File Descriptor carries its Sample Rate (Req in ST 377-1 Annex F.2), so a complete mapping carries SampleRate. Checked on the EssenceDescriptors that MainImageSequence, MainAudioSequence and timed text Resources reference through SourceEncoding, read from the CPL source XML; a descriptor of a Multiple Descriptor is not checked.";
+
+/// A CPL EssenceDescriptor of an image, audio or timed text Resource has no SampleRate (§6.8).
+pub static EssenceDescriptorSampleRateMissing: Rule<E> = Rule {
+    name: "EssenceDescriptorSampleRateMissing",
+    category: Category::Data,
+    description: "An EssenceDescriptor lacks SampleRate: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Sample Rate is a Required File Descriptor item (ST 377-1).",
+    example: Some("<WAVEPCMDescriptor>  <!-- no <SampleRate> --> </WAVEPCMDescriptor>"),
+    editions: &[
+        checked(E::V2013, "6.8", Shall).interpret(SAMPLE_RATE_READ, None),
+        checked(E::V2016, "6.8", Shall).interpret(SAMPLE_RATE_READ, None),
+        checked(E::V2020, "6.8", Shall).interpret(SAMPLE_RATE_READ, None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &SignatureKeyInfoMissing,
@@ -1775,4 +1878,11 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimedTextFontResourceMissing,
     &TimedTextImageUriDuplicate,
     &AssetIdDocumentIdMismatch,
+    &MainImageResourceNotImageTrackFile,
+    &AudioResourceNotAudioTrackFile,
+    &TimedTextResourceNotTimedTextTrackFile,
+    &TimedTextResourceDurationShort,
+    &FrameIntegrityMicMissing,
+    &FrameIntegrityPlaintextOffset,
+    &EssenceDescriptorSampleRateMissing,
 ];

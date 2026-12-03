@@ -54,6 +54,8 @@ ST377-4/MCATagSymbolSyntax | 2012 | ST377-4:2012:6.3.3/MCATagSymbolSyntax | Erro
 ST377-4/MCATagSymbolSyntax | 2021 | ST377-4:2021:6.3.3/MCATagSymbolSyntax | Error | shall | verified
 ST377-4/SoundfieldGroupUnreferenced | 2012 | ST377-4:2012:5.1.2/SoundfieldGroupUnreferenced | Error | shall | verified
 ST377-4/SoundfieldGroupUnreferenced | 2021 | ST377-4:2021:5.1.2.1/SoundfieldGroupUnreferenced | Error | shall | verified
+ST377-4/RFC5646SpokenLanguageSyntax | 2012 | ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax | Error | shall | verified
+ST377-4/RFC5646SpokenLanguageSyntax | 2021 | ST377-4:2021:6.3.6/RFC5646SpokenLanguageSyntax | Warning | may | verified
 ST429-8/SignatureDigestMismatch | 2007 | ST429-8:2007:5.10/SignatureDigestMismatch | Error | shall | verified
 ST429-8/SignatureValueInvalid | 2007 | ST429-8:2007:5.10/SignatureValueInvalid | Error | shall | verified
 ST429-8/SignatureChainIncomplete | 2007 | ST429-8:2007:5.10/SignatureChainIncomplete | Error | shall | verified
@@ -482,6 +484,27 @@ ST2067-2/TimedTextImageUriDuplicate | 2020 | absent
 ST2067-2/AssetIdDocumentIdMismatch | 2013 | absent
 ST2067-2/AssetIdDocumentIdMismatch | 2016 | ST2067-2:2016:7.3.1/AssetIdDocumentIdMismatch | Error | shall | verified
 ST2067-2/AssetIdDocumentIdMismatch | 2020 | ST2067-2:2020:7.3.1/AssetIdDocumentIdMismatch | Error | shall | verified
+ST2067-2/MainImageResourceNotImageTrackFile | 2013 | ST2067-2:2013:6.3.1/MainImageResourceNotImageTrackFile | Error | shall | verified
+ST2067-2/MainImageResourceNotImageTrackFile | 2016 | ST2067-2:2016:6.3.1/MainImageResourceNotImageTrackFile | Error | shall | verified
+ST2067-2/MainImageResourceNotImageTrackFile | 2020 | ST2067-2:2020:6.3.1/MainImageResourceNotImageTrackFile | Error | shall | verified
+ST2067-2/AudioResourceNotAudioTrackFile | 2013 | ST2067-2:2013:6.3.2/AudioResourceNotAudioTrackFile | Error | shall | verified
+ST2067-2/AudioResourceNotAudioTrackFile | 2016 | ST2067-2:2016:6.3.2/AudioResourceNotAudioTrackFile | Error | shall | verified
+ST2067-2/AudioResourceNotAudioTrackFile | 2020 | ST2067-2:2020:6.3.2/AudioResourceNotAudioTrackFile | Error | shall | verified
+ST2067-2/TimedTextResourceNotTimedTextTrackFile | 2013 | ST2067-2:2013:6.3.3/TimedTextResourceNotTimedTextTrackFile | Error | shall | verified
+ST2067-2/TimedTextResourceNotTimedTextTrackFile | 2016 | ST2067-2:2016:6.3.3/TimedTextResourceNotTimedTextTrackFile | Error | shall | verified
+ST2067-2/TimedTextResourceNotTimedTextTrackFile | 2020 | ST2067-2:2020:6.3.3/TimedTextResourceNotTimedTextTrackFile | Error | shall | verified
+ST2067-2/TimedTextResourceDurationShort | 2013 | ST2067-2:2013:6.3.3/TimedTextResourceDurationShort | Error | shall | verified
+ST2067-2/TimedTextResourceDurationShort | 2016 | ST2067-2:2016:6.3.3/TimedTextResourceDurationShort | Error | shall | verified
+ST2067-2/TimedTextResourceDurationShort | 2020 | ST2067-2:2020:6.3.3/TimedTextResourceDurationShort | Error | shall | verified
+ST2067-2/FrameIntegrityMicMissing | 2013 | absent
+ST2067-2/FrameIntegrityMicMissing | 2016 | ST2067-2:2016:5.2.4/FrameIntegrityMicMissing | Error | shall | verified
+ST2067-2/FrameIntegrityMicMissing | 2020 | ST2067-2:2020:5.2.4/FrameIntegrityMicMissing | Error | shall | verified
+ST2067-2/FrameIntegrityPlaintextOffset | 2013 | absent
+ST2067-2/FrameIntegrityPlaintextOffset | 2016 | ST2067-2:2016:5.2.4/FrameIntegrityPlaintextOffset | Error | shall | verified
+ST2067-2/FrameIntegrityPlaintextOffset | 2020 | ST2067-2:2020:5.2.4/FrameIntegrityPlaintextOffset | Error | shall | verified
+ST2067-2/EssenceDescriptorSampleRateMissing | 2013 | ST2067-2:2013:6.8/EssenceDescriptorSampleRateMissing | Error | shall | verified
+ST2067-2/EssenceDescriptorSampleRateMissing | 2016 | ST2067-2:2016:6.8/EssenceDescriptorSampleRateMissing | Error | shall | verified
+ST2067-2/EssenceDescriptorSampleRateMissing | 2020 | ST2067-2:2020:6.8/EssenceDescriptorSampleRateMissing | Error | shall | verified
 ST2067-3/SignatureDigestMismatch | 2013 | ST2067-3:2013:6.1.18/SignatureDigestMismatch | Error | shall | verified
 ST2067-3/SignatureDigestMismatch | 2016 | ST2067-3:2016:6.1.18/SignatureDigestMismatch | Error | shall | verified
 ST2067-3/SignatureDigestMismatch | 2020 | ST2067-3:2020:6.1.18/SignatureDigestMismatch | Error | shall | verified

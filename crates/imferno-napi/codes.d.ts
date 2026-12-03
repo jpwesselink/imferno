@@ -32,6 +32,7 @@ export declare const codes: {
     readonly MCALinkIDNotUnique: "ST377-4/MCALinkIDNotUnique";
     readonly MCATagSymbolSyntax: "ST377-4/MCATagSymbolSyntax";
     readonly SoundfieldGroupUnreferenced: "ST377-4/SoundfieldGroupUnreferenced";
+    readonly RFC5646SpokenLanguageSyntax: "ST377-4/RFC5646SpokenLanguageSyntax";
   };
   readonly ST429_8: {
     readonly SignatureDigestMismatch: "ST429-8/SignatureDigestMismatch";
@@ -220,6 +221,13 @@ export declare const codes: {
     readonly TimedTextFontResourceMissing: "ST2067-2/TimedTextFontResourceMissing";
     readonly TimedTextImageUriDuplicate: "ST2067-2/TimedTextImageUriDuplicate";
     readonly AssetIdDocumentIdMismatch: "ST2067-2/AssetIdDocumentIdMismatch";
+    readonly MainImageResourceNotImageTrackFile: "ST2067-2/MainImageResourceNotImageTrackFile";
+    readonly AudioResourceNotAudioTrackFile: "ST2067-2/AudioResourceNotAudioTrackFile";
+    readonly TimedTextResourceNotTimedTextTrackFile: "ST2067-2/TimedTextResourceNotTimedTextTrackFile";
+    readonly TimedTextResourceDurationShort: "ST2067-2/TimedTextResourceDurationShort";
+    readonly FrameIntegrityMicMissing: "ST2067-2/FrameIntegrityMicMissing";
+    readonly FrameIntegrityPlaintextOffset: "ST2067-2/FrameIntegrityPlaintextOffset";
+    readonly EssenceDescriptorSampleRateMissing: "ST2067-2/EssenceDescriptorSampleRateMissing";
   };
   readonly ST2067_3: {
     readonly SignatureDigestMismatch: "ST2067-3/SignatureDigestMismatch";

@@ -6,12 +6,8 @@ use super::{c, inc, na, nc, nm, nm_part, part, sum, x, Entry, Uncounted};
 use super::{DEF, ESSENCE, MEANING, PROCESS, READERS, SPECS};
 use crate::diagnostics::rule::Spec;
 
-const REFERENCED_KIND: &str =
-    "whether each Resource references a Track File of that kind is not checked";
 const PRIMARY_LANGUAGE: &str =
     "which language is primary is the author's choice and is not recorded in the files";
-const TRIPLET: &str = "set in each encrypted triplet of the essence, which is not read";
-const TTML_TIMING: &str = "needs the TTML timing model of the document (begin, end and dur across the element tree), which imferno does not evaluate";
 const HTTP_URI: &str = "concerns the delivery channel, not the files";
 const ANC_PACKETS: &str =
     "needs the ANC packets in the essence of the Track File to be read, which imferno does not do";
@@ -43,8 +39,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     sum(&["5.2.1", "5.2.1", "5.2.1"], Shall, "An Image Track File conforms to 5.1 and 5.2", &["5.1", "5.2"]),
     c(&["", "5.2.4", "5.2.4"], Shall, "With ST 429-6 frame integrity: Cipher Algorithm ID is 'no cipher'", &["FrameIntegrityCipherAlgorithm"]),
     c(&["", "5.2.4", "5.2.4"], Shall, "With ST 429-6 frame integrity: MIC Algorithm ID is HMAC-SHA1", &["FrameIntegrityMicAlgorithm"]),
-    nc(&["", "5.2.4", "5.2.4"], Shall, "With ST 429-6 frame integrity: the MIC item is present", TRIPLET),
-    nc(&["", "5.2.4", "5.2.4"], Shall, "With ST 429-6 frame integrity: Plaintext Offset equals Source Length", TRIPLET),
+    c(&["", "5.2.4", "5.2.4"], Shall, "With ST 429-6 frame integrity: the MIC item is present", &["FrameIntegrityMicMissing"]),
+    c(&["", "5.2.4", "5.2.4"], Shall, "With ST 429-6 frame integrity: Plaintext Offset equals Source Length", &["FrameIntegrityPlaintextOffset"]),
     c(&["", "5.2.4", "5.2.4"], Shall, "With ST 429-6 frame integrity: the Cryptographic Key ID is the fixed value", &["FrameIntegrityKeyId"]),
     nc(&["", "5.2.4", "5.2.4"], Shall, "With ST 429-6 frame integrity: the Cipher Key is the fixed value", "the key itself is not in the file; verifying the MIC of each frame with the fixed key would show it, which needs the essence to be read"),
     // 5.3 Audio Track Files
@@ -120,21 +116,21 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.3.1", "6.3.1", "6.3.1"], Shall, "A Composition has exactly one Main Image Virtual Track", &["MainImageVirtualTrackCount"]),
     c(&["6.3.1", "6.3.1", "6.3.1"], Shall, "The Main Image Virtual Track consists of MainImageSequence elements", &["ST2067-3/VirtualTrackSequenceKind"]),
     nc(&["6.3.1", "6.3.1", "6.3.1"], Shall, "Stereoscopic images use StereoImageTrackFileResourceType Resources", "whether a Track File referenced by a plain Resource holds stereoscopic images is not recorded in its header metadata"),
-    nc(&["6.3.1", "6.3.1", "6.3.1"], Shall, "Monoscopic MainImageSequence Resources reference Image Track Files of 5.2", REFERENCED_KIND).of(&["5.1", "5.2"]),
+    c(&["6.3.1", "6.3.1", "6.3.1"], Shall, "Monoscopic MainImageSequence Resources reference Image Track Files of 5.2", &["MainImageResourceNotImageTrackFile"]).of(&["5.1", "5.2"]),
     c(&["6.3.1", "6.3.1", "6.3.1"], Shall, "Main Image Resource Edit Rate equals the image essence rate (the descriptor Sample Rate in 2020)", &["MainImageEditRateMismatch"]),
     c(&["6.3.2", "6.3.2", ""], Shall, "A Composition has at least one Audio Virtual Track", &["AudioVirtualTrackMissing"]),
     na(&["", "", "6.3.2"], Shall, "A Composition has zero or more Audio Virtual Tracks", ANY_NUMBER),
     c(&["6.3.2", "6.3.2", "6.3.2"], Shall, "An Audio Virtual Track consists of MainAudioSequence elements", &["ST2067-3/VirtualTrackSequenceKind"]),
     c(&["6.3.2", "6.3.2", "6.3.2"], Shall, "All Audio Track Files of a Virtual Track have the same label sets", &["AudioVirtualTrackLabelsDiffer"]),
-    nc(&["6.3.2", "6.3.2", "6.3.2"], Shall, "MainAudioSequence Resources reference Audio Track Files of 5.3", REFERENCED_KIND).of(&["5.1", "5.3"]),
+    c(&["6.3.2", "6.3.2", "6.3.2"], Shall, "MainAudioSequence Resources reference Audio Track Files of 5.3", &["AudioResourceNotAudioTrackFile"]).of(&["5.1", "5.3"]),
     c(&["6.3.2", "6.3.2", "6.3.2"], Shall, "Audio Resource Edit Rate equals the audio sampling rate", &["AudioEditRateMismatch"]),
     na(&["6.3.3", "6.3.3", "6.3.3"], Shall, "A Composition has zero or more timed text Virtual Tracks", ANY_NUMBER),
     c(&["6.3.3", "6.3.3", "6.3.3"], Shall, "A timed text Virtual Track consists of one kind of Table 14 sequence", &["ST2067-3/VirtualTrackSequenceKind"]),
     nm(&["6.3.3", "6.3.3", ""], Should, "Each Table 14 sequence carries the kind of data essence of Table 15", "the kind of data essence (subtitles, captions, commentary) is what the text is for, which no software can tell from the files"),
     c(&["6.3.3", "6.3.3", "6.3.3"], Shall, "Timed text Resources are of TrackFileResourceType", &["TimedTextResourceNotTrackFile"]),
-    nc(&["6.3.3", "6.3.3", "6.3.3"], Shall, "Timed text Resources reference Track Files of 5.4", REFERENCED_KIND).of(&["5.1", "5.4"]),
-    nc(&["6.3.3", "6.3.3", "6.3.3"], Shall, "A timed text Resource's native start point is time 0 of the document", TTML_TIMING),
-    nc(&["6.3.3", "6.3.3", "6.3.3"], Shall, "A timed text Resource's native duration covers every active element", TTML_TIMING),
+    c(&["6.3.3", "6.3.3", "6.3.3"], Shall, "Timed text Resources reference Track Files of 5.4", &["TimedTextResourceNotTimedTextTrackFile"]).of(&["5.1", "5.4"]),
+    nc(&["6.3.3", "6.3.3", "6.3.3"], Shall, "A timed text Resource's native start point is time 0 of the document", "the native start point of a Resource is written in no file (ST 2067-3 §6.11.5 leaves it to the defining specification, and this sentence is that definition for timed text), so there is nothing in the files to compare it with"),
+    part(&["6.3.3", "6.3.3", "6.3.3"], Shall, "A timed text Resource's native duration covers every active element", "the IntrinsicDuration is checked against the times the document fixes (begin, end and dur in parallel time containers); an element whose end is implicit or indefinite counts from its begin only, and a document with a seq time container or a time base other than media is not evaluated", &["TimedTextResourceDurationShort"]),
     na(&["6.3.4", "6.3.4", "6.3.4"], Shall, "A Composition has zero or more Ancillary Data Virtual Tracks", ANY_NUMBER),
     c(&["6.3.4", "6.3.4", "6.3.4"], Shall, "An Ancillary Data Virtual Track consists of one kind of Table 16 sequence", &["ST2067-3/VirtualTrackSequenceKind"]),
     c(&["6.3.4", "6.3.4", "6.3.4"], Shall, "AncillaryDataSequence Resources reference Ancillary Data Track Files of 5.5", &["AncillaryResourceNotAncillaryTrackFile"]).of(&["5.1", "5.5"]),
@@ -149,7 +145,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["6.5", "6.5", "6.5"], Shall, "TrackFileId and the Package UID are treated as equivalent", DEF),
     c(&["6.6", "6.6", "6.6"], Shall, "A Segment lasts at least one image frame", &["SegmentShorterThanOneFrame"]),
     c(&["6.7", "6.7", ""], Shall, "A CPL holds at least one ContentVersion", &["ContentVersionMissing"]),
-    c(&["6.8", "6.8", "6.8"], Shall, "The whole File Descriptor of each referenced Track File is mapped to one EssenceDescriptor", &["EssenceDescriptorList", "EssenceDescriptorContainerFormatMissing", "EssenceDescriptorDiffersFromTrackFile"]),
+    c(&["6.8", "6.8", "6.8"], Shall, "The whole File Descriptor of each referenced Track File is mapped to one EssenceDescriptor", &["EssenceDescriptorList", "EssenceDescriptorContainerFormatMissing", "EssenceDescriptorSampleRateMissing", "EssenceDescriptorDiffersFromTrackFile"]),
     c(&["6.8", "6.8", "6.8"], Shall, "The listed audio, label, ancillary and timed text descriptors are among those mapped", &["EssenceDescriptorDiffersFromTrackFile"]),
     c(&["6.9", "6.9", "6.9"], Shall, "CPL signature: KeyInfo is present and holds the whole certificate chain", &["SignatureKeyInfoMissing", "SignatureChainIncomplete"]),
     c(&["6.9", "6.9", "6.9"], Shall, "CPL signature: no Object element; the Reference URI is empty (enveloped)", &["SignatureNotEnveloped"]),
@@ -184,7 +180,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["", "D", "C"], Shall, "A stereoscopic Resource and its LeftEye and RightEye share SourceDuration and EditRate", &["StereoResourceTiming"]),
     c(&["", "D", "C"], Shall, "RepeatCount of LeftEye and RightEye is 1", &["StereoResourceTiming"]),
     // Sparse timed text (2013, 2016 Annex E; 2020 Annex D)
-    nc(&["E", "E", "D"], Should, "A Segment without timed text holds one Resource conveying empty essence", "whether a timed text document is empty for the time of a Segment needs the TTML timing model of the document"),
+    nc(&["E", "E", "D"], Should, "A Segment without timed text holds one Resource conveying empty essence", "whether a timed text document conveys nothing over the playable region of each Resource needs the active intervals of its elements; imferno's reading of the TTML timing model gives only the time after which no element is active"),
     // Additional sound descriptor items (2013, 2016 Annex F; 2020 Annex E)
     na(&["F.1", "F.1.1", "E.1"], Shall, "The annex specifies items of the Generic Sound Essence Descriptor", DEF),
     nm(&["F.2", "F.1.2", "E.2"], Shall, "Reference Image Edit Rate is the edit rate of the picture the audio syncs to", MEANING),

@@ -4,9 +4,9 @@
 
 #![allow(non_upper_case_globals)]
 
-use crate::diagnostics::rule::Strength::Shall;
+use crate::diagnostics::rule::Strength::{May, Shall};
 use crate::diagnostics::rule::{checked, AnyRule, Rule, Spec};
-use crate::diagnostics::Category;
+use crate::diagnostics::{Category, Severity};
 
 crate::diagnostics::rule::editions! {
     /// Editions of SMPTE ST 377-4 (MXF Multichannel Audio Labeling) imferno knows.
@@ -81,6 +81,18 @@ pub static SoundfieldGroupUnreferenced: Rule<E> = Rule {
     ],
 };
 
+/// The RFC 5646 Spoken Language of an MCA label is not an RFC 5646 language tag (2012 §6.3.6; 2021 §6.3.6).
+pub static RFC5646SpokenLanguageSyntax: Rule<E> = Rule {
+    name: "RFC5646SpokenLanguageSyntax",
+    category: Category::Audio,
+    description: "The RFC 5646 Spoken Language item value shall be a hyphen-separated ISO-8 string conforming to RFC 5646 (2012 §6.3.6); it is an ISO7 string conforming to RFC 5646 (2021 §6.3.6): the value of an MCA label sub-descriptor is not a well-formed RFC 5646 language tag.",
+    example: Some("<RFC5646SpokenLanguage>en_US</RFC5646SpokenLanguage>  <!-- \"en-US\" -->"),
+    editions: &[
+        checked(E::V2012, "6.3.6", Shall).interpret("The value is checked against the RFC 5646 Language-Tag syntax (well-formedness: language, extlang, script, region, variant, extension and private-use subtags, and the grandfathered tags); whether the subtags are in the IANA registry is not checked. ST 2067-2:2013 and :2016 cite \"ST 377-4:2011\", which never existed (ST 377-4 was approved on 14 March 2012); the citation is read as this edition.", None),
+        checked(E::V2021, "6.3.6", May).severity(Severity::Warning).reason("2021 §6.3.6 states that the value is an ISO7 string conforming to RFC 5646, without a shall; a value that is not such a tag does not carry what the item is defined to carry, which is reported as a warning, not failed.").interpret("The value is checked against the RFC 5646 Language-Tag syntax (well-formedness); whether the subtags are in the IANA registry is not checked.", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &MCALinkIDMissing,
@@ -88,4 +100,5 @@ pub static ALL: &[&dyn AnyRule] = &[
     &MCALinkIDNotUnique,
     &MCATagSymbolSyntax,
     &SoundfieldGroupUnreferenced,
+    &RFC5646SpokenLanguageSyntax,
 ];

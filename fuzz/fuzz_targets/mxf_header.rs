@@ -8,7 +8,8 @@
 //! Target Frame walkers (TIFF directories, PNG chunks).
 //! The ST 377-1 header metadata structure checks (Primer Pack first, the
 //! local sets of the header and footer partitions) and the partition pack
-//! offset checks read the same fields without the RegXML.
+//! offset checks read the same fields without the RegXML, and so does the
+//! reader of the first encrypted triplets (ST 2067-2 §5.2.4).
 //! The header metadata checks of ST 2067-5 (descriptive metadata frameworks
 //! and schemes among them) get the bytes as RegXML. The bytes also go
 //! through the RegXML conversion of the header metadata, as package
@@ -32,7 +33,8 @@ use imferno_core::mxf::metadata::{
 };
 use imferno_core::mxf::partitions::{
     check_essence_component, check_partition_packs, check_partitions, essence_klvs,
-    first_essence_element, first_essence_keys, generic_streams, index_summary, indexed_edit_units,
+    first_encrypted_triplets, first_essence_element, first_essence_keys, generic_streams,
+    index_summary, indexed_edit_units,
 };
 use libfuzzer_sys::fuzz_target;
 use regxml::{MxfFragmentOptions, PartitionTarget, RootMode};
@@ -69,6 +71,7 @@ fuzz_target!(|data: &[u8]| {
     let _ = check_partition_packs(&mut reader, Path::new("fuzz.mxf"), St377_1Edition::V2019);
     let _ = check_header_sets(&mut reader, Path::new("fuzz.mxf"), St377_1Edition::V2019);
     let _ = first_essence_element(&mut reader);
+    let _ = first_encrypted_triplets(&mut reader);
     let _ = index_summary(&mut reader);
     let _ = essence_klvs(&mut reader);
     let _ = check_isxd_essence(&mut reader, ISXD, Path::new("fuzz.mxf"));

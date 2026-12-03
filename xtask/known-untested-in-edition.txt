@@ -7,7 +7,6 @@ ST2067-2:2013:5.1.4/IndexPartitionNotFollowing
 ST2067-2:2013:5.3.6.2/MCAChannelIDConflict
 ST2067-2:2013:5.4.5/TimedTextResourceMIMETypeUnsupported
 ST2067-2:2013:5.4.6/TimedTextFontResourceMissing
-ST2067-2:2013:6.2.1/AudioEssenceNotHomogeneous
 ST2067-2:2013:6.3.2/AudioVirtualTrackLabelsDiffer
 ST2067-2:2013:6.8/EssenceDescriptorContainerFormatMissing
 ST2067-2:2013:H/ActiveAreaOffsetNegative
@@ -17,7 +16,6 @@ ST2067-2:2016:6.3.2/AudioVirtualTrackLabelsDiffer
 ST2067-2:2016:6.8/EssenceDescriptorContainerFormatMissing
 ST2067-2:2020:5.1.3/BodyPartitionSpacing
 ST2067-2:2020:5.4.5/TimedTextResourceMIMETypeUnsupported
-ST2067-2:2020:6.2.1/AudioEssenceNotHomogeneous
 ST2067-2:2020:G/ActiveAreaOffsetNegative
 ST2067-20:2013:6.1.2.1.1/DisplayF2Offset
 ST2067-20:2016:6.1.2.1.5/TransferCharacteristic

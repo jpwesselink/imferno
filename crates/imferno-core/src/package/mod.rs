@@ -4454,6 +4454,18 @@ impl Imferno {
             }
             refs
         };
+        // The Track Files the MainImageSequence, MainAudioSequence and
+        // timed text Resources reference, and those of them read, for the
+        // ST 2067-2 §6.3.1 to §6.3.3 and §6.8 checks.
+        #[cfg(not(target_arch = "wasm32"))]
+        let core_ref_ids: std::collections::HashSet<String> = self
+            .composition_playlists
+            .values()
+            .flat_map(|cpl| crate::validation::core_cpl::core_track_file_refs(cpl, spec_ed))
+            .map(|r| r.track_file_id)
+            .collect();
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut core_files: HashMap<String, crate::mxf::core_track_file::CoreFile> = HashMap::new();
         // The ACES Image Track Files whose file was read, for the
         // Application #5 coverage notice.
         #[cfg(not(target_arch = "wasm32"))]
@@ -4734,6 +4746,22 @@ impl Imferno {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
+                            // §5.2.4: the encrypted triplets of a frame
+                            // integrity Image Track File.
+                            if crate::mxf::image::uses_frame_integrity(&regxml, file_ed) {
+                                let triplets = reader().ok().and_then(|mut r| {
+                                    crate::mxf::partitions::first_encrypted_triplets(&mut r)
+                                });
+                                for issue in triplets.iter().flat_map(|t| {
+                                    crate::mxf::image::check_frame_integrity_triplets(
+                                        t, path, file_ed,
+                                    )
+                                }) {
+                                    let issue =
+                                        issue.with_context("asset_uuid", asset.id.to_string());
+                                    report.add(issue);
+                                }
+                            }
                             // ST 2067-2 §5.5 Ancillary Data Track Files and the
                             // Track Files of AncillaryDataSequence (§6.3.4) and
                             // CDPSequence (§6.3.5) Resources.
@@ -4755,9 +4783,20 @@ impl Imferno {
                             }
                             // ST 2067-2 §4.3, §5.4.3, §5.4.5, §5.4.6: the
                             // timed text document in the essence.
+                            let mut last_active = None;
                             if crate::mxf::timed_text::is_timed_text(&regxml) {
                                 let document = reader().ok().and_then(|mut r| {
                                     crate::mxf::partitions::first_essence_element(&mut r)
+                                });
+                                last_active = document.as_deref().map(|doc| {
+                                    std::str::from_utf8(doc)
+                                        .map_err(|_| "the document is not UTF-8".to_string())
+                                        .and_then(|d| {
+                                            crate::mxf::ttml_timing::last_active_time(
+                                                d.trim_start_matches('\u{feff}'),
+                                            )
+                                            .map_err(|e| e.to_string())
+                                        })
                                 });
                                 let found = crate::mxf::ttml::check_ancillary_resource_ids(
                                     &regxml, path, file_ed,
@@ -4772,6 +4811,21 @@ impl Imferno {
                                     let issue =
                                         issue.with_context("asset_uuid", asset.id.to_string());
                                     report.add(issue);
+                                }
+                            }
+                            let core_key = crate::mxf::core_track_file::key(&asset.id);
+                            if core_ref_ids.contains(&core_key) {
+                                if let Some(header) =
+                                    crate::mxf::sadm_track_file::read_header(&regxml)
+                                {
+                                    core_files.insert(
+                                        core_key,
+                                        crate::mxf::core_track_file::CoreFile {
+                                            path: path.clone(),
+                                            header,
+                                            last_active,
+                                        },
+                                    );
                                 }
                             }
                             // ST 377-1 Annex B.8 / B.9 (Duration on the
@@ -5137,6 +5191,33 @@ impl Imferno {
                     .map(|c| c.edition)
                     .unwrap_or(spec_ed);
                 for issue in crate::mxf::audio_mca::check_composition_audio(cpl, &audio_files, ed) {
+                    report.add(issue);
+                }
+            }
+        }
+
+        // ST 2067-2 §6.3.1 to §6.3.3, §6.8 and (without the Audio Track
+        // Files) §6.2.1 on the core Resources of each Composition.
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let audio_read: std::collections::HashSet<String> = audio_files
+                .keys()
+                .map(crate::mxf::core_track_file::key)
+                .collect();
+            let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
+            cpls.sort_by_key(|c| c.id.to_string());
+            for cpl in cpls {
+                let ed = crate::validation::cpl_core_edition_with(cpl, &pins)
+                    .map(|c| c.edition)
+                    .unwrap_or(spec_ed);
+                let refs = crate::validation::core_cpl::core_track_file_refs(cpl, ed);
+                for issue in crate::mxf::core_track_file::check_composition(
+                    cpl,
+                    &refs,
+                    &core_files,
+                    &|id| audio_read.contains(id),
+                    ed,
+                ) {
                     report.add(issue);
                 }
             }
@@ -6560,6 +6641,13 @@ mod tests {
         // ST 2067-20:2016 Table 7 (applied by ST 2067-21:2016 §4.1) requires.
         rules.set_raw(
             "ST2067-20/DisplayF2Offset".to_string(),
+            crate::diagnostics::rules::RuleSeverity::Off,
+        );
+        // With its MXF files present: its image EssenceDescriptor lists a
+        // PHDRMetadataTrackSubDescriptor that the image Track File does not
+        // carry (ST 2067-2 §6.8).
+        rules.set_raw(
+            "ST2067-2/EssenceDescriptorDiffersFromTrackFile".to_string(),
             crate::diagnostics::rules::RuleSeverity::Off,
         );
         ValidationOptions {

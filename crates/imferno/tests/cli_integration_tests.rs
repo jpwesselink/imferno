@@ -108,9 +108,11 @@ fn test_cli_validate_success() {
     // value (Table 3 lists lowercase "test"; ST 2067-3 §6.1.8 match is
     // exact). Its App #2E 2016 image descriptor also has no DisplayF2Offset,
     // which ST 2067-20:2016 Table 7 (applied by ST 2067-21:2016 §4.1)
-    // requires. Suppress those rules via `--rule` so the test verifies
-    // the end-to-end CLI flow rather than re-litigating the sample's known
-    // findings.
+    // requires. With its MXF files present, its image EssenceDescriptor
+    // lists a PHDRMetadataTrackSubDescriptor that the image Track File does
+    // not carry (ST 2067-2 §6.8). Suppress those rules via `--rule` so the
+    // test verifies the end-to-end CLI flow rather than re-litigating the
+    // sample's known findings.
     let (success, stdout, stderr) = run_cli_command(&[
         "validate",
         TEST_PACKAGE,
@@ -118,6 +120,8 @@ fn test_cli_validate_success() {
         "ContentKindUnknown=off",
         "--rule",
         "ST2067-20/DisplayF2Offset=off",
+        "--rule",
+        "ST2067-2/EssenceDescriptorDiffersFromTrackFile=off",
     ]);
 
     assert!(success, "CLI validate failed: {}", stderr);
@@ -207,6 +211,8 @@ fn test_cli_performance() {
                 "ContentKindUnknown=off",
                 "--rule",
                 "ST2067-20/DisplayF2Offset=off",
+                "--rule",
+                "ST2067-2/EssenceDescriptorDiffersFromTrackFile=off",
             ]);
         }
         let (success, _stdout, _stderr) = run_cli_command(&args);

@@ -394,7 +394,7 @@ mod tests {
 
     /// The most rules `known-untested.txt` may list. Lower it when the
     /// list shrinks; never raise it.
-    pub const CEILING: usize = 60;
+    pub const CEILING: usize = 55;
 
     /// Every rule has a test that asserts it fires, or is listed in
     /// known-untested.txt; a listed rule that has such a test now must
@@ -425,7 +425,7 @@ mod tests {
     const KNOWN_UNTESTED_IN_EDITION: &str = include_str!("../known-untested-in-edition.txt");
 
     /// The most codes `known-untested-in-edition.txt` may list.
-    const EDITION_CEILING: usize = 60;
+    const EDITION_CEILING: usize = 55;
 
     /// The rules of a checked requirement have a test that asserts they
     /// fire in that edition (naming the edition or no edition), unless

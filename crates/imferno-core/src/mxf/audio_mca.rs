@@ -836,6 +836,37 @@ fn check_st377_4_label_items(
             }
             Some(link) => seen.push(link),
         }
+        // ST 377-4 §6.3.6: the spoken language is an RFC 5646 tag.
+        if let Some(lang) = label.field("RFC5646SpokenLanguage") {
+            if !crate::cpl::validate::is_well_formed_language_tag(lang.trim()) {
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st377_4::RFC5646SpokenLanguageSyntax,
+                        st377_4,
+                        format!(
+                            "The spoken language '{}' of an audio label in this track file is not a language tag.",
+                            lang.trim()
+                        ),
+                    )
+                    .with_detail(format!(
+                        "MXF {} carries {} whose RFC5646SpokenLanguage '{}' is not a \
+                         well-formed RFC 5646 language tag (ST 377-4 §6.3.6).{}",
+                        path.display(),
+                        label.kind.element(),
+                        lang.trim(),
+                        match label.kind {
+                            McaLabelKind::AudioChannel | McaLabelKind::GroupOfSoundfieldGroups => {
+                                " ST 2067-2 Table 7 tells readers to ignore this item on this \
+                                 kind of label; that is an instruction to readers, not an \
+                                 exemption for writers, so the value is still checked."
+                            }
+                            _ => "",
+                        },
+                    ))
+                    .with_location(loc()),
+                );
+            }
+        }
         if let Some(sym) = label.field("MCATagSymbol") {
             if !is_well_formed_tag_symbol(&sym) {
                 issues.push(
@@ -2351,6 +2382,119 @@ mod tests {
             assert!(
                 !has(&issues, "MCATagSymbolSyntax"),
                 "'{good}' is well-formed: {:#?}",
+                codes(&issues)
+            );
+        }
+    }
+
+    /// ST 377-4 §6.3.6: the spoken language of a label is an RFC 5646
+    /// tag; a malformed one is an Error under 2012 and a Warning under
+    /// 2021, which states it without a shall.
+    #[test]
+    fn flags_malformed_spoken_language() {
+        let xml = |lang: &str| {
+            wave(
+                2,
+                &[
+                    chan(CH1, 1, "chL"),
+                    chan(CH2, 2, "chR"),
+                    sg(SG, &[("RFC5646SpokenLanguage", lang)]),
+                ],
+            )
+        };
+        for bad in ["en_US", "e", "en--US", "toolongtag-x"] {
+            let issues =
+                check_audio_mca(&xml(bad), Path::new("/synth.mxf"), St2067_2Edition::V2016);
+            let hit = issues
+                .iter()
+                .find(|i| i.code == "ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax");
+            assert!(hit.is_some(), "'{bad}' must fire: {:#?}", codes(&issues));
+            assert_eq!(hit.unwrap().severity, Severity::Error);
+            let issues = super::check_audio_mca(
+                &xml(bad),
+                Path::new("/synth.mxf"),
+                St2067_2Edition::V2020,
+                St377_4Edition::V2021,
+            );
+            let hit = issues
+                .iter()
+                .find(|i| i.code == "ST377-4:2021:6.3.6/RFC5646SpokenLanguageSyntax");
+            assert!(hit.is_some(), "'{bad}' must fire: {:#?}", codes(&issues));
+            assert_eq!(hit.unwrap().severity, Severity::Warning);
+        }
+        for good in ["en", "en-US", "de-CH-1996", "zh-Hant-TW", "x-private"] {
+            let issues =
+                check_audio_mca(&xml(good), Path::new("/synth.mxf"), St2067_2Edition::V2016);
+            assert!(
+                !has(&issues, "RFC5646SpokenLanguageSyntax"),
+                "'{good}' is well-formed: {:#?}",
+                codes(&issues)
+            );
+        }
+    }
+
+    /// §5.3.4.2: the Channel Assignment item shall be present.
+    #[test]
+    fn flags_missing_channel_assignment() {
+        let xml = wave(2, &[chan(CH1, 1, "chL"), chan(CH2, 2, "chR"), sg(SG, &[])]).replace(
+            "<ns2:ChannelAssignment>urn:smpte:ul:060e2b34.0401010d.04020210.04010000</ns2:ChannelAssignment>",
+            "",
+        );
+        for (ed, code) in [
+            (
+                St2067_2Edition::V2013,
+                "ST2067-2:2013:5.3.4.2/ChannelAssignmentMissing",
+            ),
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.3.4.2/ChannelAssignmentMissing",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.3.4.2/ChannelAssignmentMissing",
+            ),
+        ] {
+            let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), ed);
+            assert!(
+                issues.iter().any(|i| i.code == code),
+                "{code}: {:#?}",
+                codes(&issues)
+            );
+        }
+    }
+
+    /// §5.3.6.5 Table 7: every channel label carries a
+    /// SoundfieldGroupLinkID.
+    #[test]
+    fn flags_channel_label_without_soundfield_group_link() {
+        let unlinked = label(
+            "AudioChannelLabelSubDescriptor",
+            &[
+                ("MCALinkID", CH2),
+                ("MCATagSymbol", "chR"),
+                ("MCATagName", "chR"),
+                ("MCAChannelID", "2"),
+            ],
+        );
+        let xml = wave(2, &[chan(CH1, 1, "chL"), unlinked, sg(SG, &[])]);
+        for (ed, code) in [
+            (
+                St2067_2Edition::V2013,
+                "ST2067-2:2013:5.3.6.5/SoundfieldGroupLinkIDMissing",
+            ),
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.3.6.5/SoundfieldGroupLinkIDMissing",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.3.6.5/SoundfieldGroupLinkIDMissing",
+            ),
+        ] {
+            let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), ed);
+            assert!(
+                issues.iter().any(|i| i.code == code),
+                "{code}: {:#?}",
                 codes(&issues)
             );
         }

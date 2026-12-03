@@ -97,10 +97,6 @@
     {
       "label": "#183 feat/rule-status",
       "path": "/pr-183/"
-    },
-    {
-      "label": "#173 feat/playground-examples",
-      "path": "/pr-173/"
     }
   ],
   "latest": "/v3.0.1/"

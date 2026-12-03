@@ -1,3 +1,4 @@
+mod build_case;
 mod build_wasm;
 mod generate_codes_ts;
 mod generate_docs;
@@ -10,6 +11,7 @@ mod traceability;
 fn main() {
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
+        Some("build-case") => build_case::run(args),
         Some("build-wasm") => build_wasm::run(),
         Some("generate-docs") => generate_docs::run(),
         Some("generate-schema") => generate_schema::run(),
@@ -50,6 +52,7 @@ fn usage() {
     eprintln!("usage: cargo xtask <command>");
     eprintln!();
     eprintln!("commands:");
+    eprintln!("  build-case         write test packages from builder recipes to test-data/generated/ (--list, --all, --validate)");
     eprintln!(
         "  build-wasm         build imferno-wasm with wasm-pack and sync to docs/docs/public/wasm/"
     );

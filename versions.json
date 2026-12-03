@@ -93,6 +93,10 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
+    },
+    {
+      "label": "#181 fix/duplicate-id-messages",
+      "path": "/pr-181/"
     }
   ],
   "latest": "/v3.0.1/"

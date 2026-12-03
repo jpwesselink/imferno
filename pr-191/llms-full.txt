@@ -1527,10 +1527,14 @@ url: /imferno/pr-191/index.md
 
 # imferno
 
-[SMPTE ST 2067](https://www.smpte.org/standards/st2067)
-Modern Interoperable Master Format validation.
+IMF validation, edition by edition.
 
-Validate IMF packages in your browser. Your files never leave your device.
+Parse, validate, and inspect IMF packages against [SMPTE ST 2067](https://www.smpte.org/standards/st2067).
+Runs locally in your browser.?Your files never leave your device: the package is read and checked in your browser, nothing is uploaded.
+
+Rust · CLI · Node.js · WebAssembly
+
+[Validate an IMF package →](#playground)[Integrate imferno →](#integrate)
 
 Loading the checker…
 
@@ -1558,18 +1562,49 @@ Choose XML filesif your device cannot pick a folder
 
 Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. Max 2 MB per file.
 
-## Use it in your pipeline
+## Integrate imferno
 
-CLINode.jsWASMRust
+Bring IMF validation into your pipeline, application, or tooling. Choose how you want to use it.
+
+### CLI
+
+Validate IMF packages in scripts, CI and media workflows. Hashes are verified by default; JSON output is the full report for your automation.
+
 
 ````
-npx imferno@latest validate ./my-package
+npx imferno@latest validate ./my-package --format json
 ````
 
-- Each finding names the rule, the spec edition and the clause, for example `ST2067-3:2016:7.2/SegmentDuration`. See [validation](/imferno/pr-191/guide/validation).
-- Strict by default. Every rule can be set per edition to off, info, warn, error or critical. See [rule settings](/imferno/pr-191/guide/config).
-- Typed output for Rust and TypeScript, plus JSON Schema and SARIF.
-- The site has no analytics, cookies or trackers. See [privacy](/imferno/pr-191/guide/privacy).
+[CLI documentation →](/imferno/pr-191/reference/cli)
+
+### Rust
+
+Use the parsing and validation directly in your Rust application.
+
+
+````
+cargo add imferno-core
+
+let result = validate(read_dir("./my-package")?,
+                      &ValidationOptions::default());
+````
+
+[Rust API documentation →](/imferno/pr-191/reference/rust)
+
+### JavaScript / TypeScript
+
+Use it from Node.js tooling, or in the browser with the WebAssembly package.
+
+
+````
+npm install @imferno/node
+
+const result = validatePath('./my-package');
+````
+
+[Node.js documentation →](/imferno/pr-191/reference/node) · [WebAssembly →](/imferno/pr-191/reference/wasm)
+
+Every rule can be set per edition to off, info, warn, error or critical, and saved as a profile. [Configure validation →](/imferno/pr-191/guide/config)
 
 ## What it checks
 

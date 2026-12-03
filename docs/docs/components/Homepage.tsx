@@ -108,7 +108,11 @@ export default function Homepage() {
           Parse, validate, and inspect IMF packages against{' '}
           <a href="https://www.smpte.org/standards/st2067" className="hero-link">SMPTE&nbsp;ST&nbsp;2067</a>.
           <br />
-          Runs locally in your browser. Your files never leave your device.
+          Runs locally in your browser.
+          <span className="hint" tabIndex={0} role="note" aria-label="Your files never leave your device: the package is read and checked in your browser, nothing is uploaded.">
+            ?
+            <span className="hint-text" aria-hidden="true">Your files never leave your device: the package is read and checked in your browser, nothing is uploaded.</span>
+          </span>
         </p>
         <p className="hero-forms">Rust · CLI · Node.js · WebAssembly</p>
         <p className="hero-actions">

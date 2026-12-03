@@ -227,13 +227,34 @@ fn footer_out_of_converter_reach<R: Read + Seek>(reader: &mut R) -> bool {
     if reader.seek(std::io::SeekFrom::Start(header_at)).is_err() {
         return false;
     }
-    header_at != 0
-        || smpte_klv::KlvStream::new(&mut *reader)
-            .read_triplet()
-            .ok()
-            .flatten()
-            .and_then(|t| smpte_mxf::PartitionPack::from_triplet(&t).ok().flatten())
-            .is_some_and(|p| p.footer_partition == 0)
+    header_at != 0 || header_footer_partition(reader) == Some(0)
+}
+
+/// The FooterPartition item of the partition pack `reader` is at (ST 377-1
+/// §7.1 Table 5: value bytes 24 to 31), read without parsing the rest of
+/// the pack: its batch may declare more entries than the file holds.
+fn header_footer_partition<R: Read>(reader: &mut R) -> Option<u64> {
+    let mut key = [0u8; 16];
+    reader.read_exact(&mut key).ok()?;
+    let mut first = [0u8; 1];
+    reader.read_exact(&mut first).ok()?;
+    let len = if first[0] < 0x80 {
+        u64::from(first[0])
+    } else {
+        let n = usize::from(first[0] & 0x7f);
+        if n == 0 || n > 8 {
+            return None;
+        }
+        let mut b = [0u8; 8];
+        reader.read_exact(&mut b[8 - n..]).ok()?;
+        u64::from_be_bytes(b)
+    };
+    if len < 32 {
+        return None;
+    }
+    let mut head = [0u8; 32];
+    reader.read_exact(&mut head).ok()?;
+    Some(u64::from_be_bytes(head[24..32].try_into().ok()?))
 }
 
 /// True when the underlying error suggests the requested partition

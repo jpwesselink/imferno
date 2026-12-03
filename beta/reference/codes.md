@@ -1,12 +1,6 @@
 > For AI agents: the complete documentation index is available at /imferno/beta/llms.txt, the full documentation bundle is available at /imferno/beta/llms-full.txt.
 
-# 
-
-***
-
-title: Rule Codes
-description: Look up a rule code from a finding: its standard, severity and what it reports.
---------------------------------------------------------------------------------------------
+# All rule codes
 
 Every finding names the rule it reports and the edition of the spec that was
 applied, as a code like `ST2067-3:2016:7.2/SegmentDuration`. Find the code

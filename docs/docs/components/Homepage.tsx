@@ -173,11 +173,14 @@ export default function Homepage() {
           </strong>
         </p>
         <p className="hero-links">
-          <a href={`${base}reference/standards`}>Explore the standards and editions →</a>
-          <a href={`${base}guide/config#profiles-in-the-playground`}>Configure validation to your needs →</a>
+          <a href={`${base}reference/standards`}>Explore the standards →</a>
+          <span aria-hidden="true"> · </span>
+          <a href={`${base}guide/config#profiles-in-the-playground`}>Configure validation →</a>
         </p>
-        <CodeTabs />
         <p className="hero-desc">Runs locally in your browser. <strong>Your files never leave your device.</strong></p>
+        <p className="hero-try">
+          Try it instantly: <code className="icode">npx imferno</code>
+        </p>
         <p className="hero-desc">
           Also available as a <a href={`${base}reference/cli`}>CLI</a>, <a href={`${base}reference/rust`}>Rust crate</a>, and{' '}
           <a href={`${base}reference/node`}>Node.js</a>/<a href={`${base}reference/wasm`}>WASM package</a>.
@@ -199,22 +202,7 @@ export default function Homepage() {
       {/* Use it in your pipeline */}
       <section className="section">
         <h2 className="section-title">Use it in your pipeline</h2>
-        <div className="card-grid two">
-          <div className="get-started-card">
-            <div className="gs-header"><a className="gs-label" href={`${base}reference/cli`}>Command line</a></div>
-            <div className="codeblock">
-              <code>npx imferno@latest validate ./my-package</code>
-              <code className="dim">cargo install imferno</code>
-            </div>
-          </div>
-          <div className="get-started-card">
-            <div className="gs-header"><a className="gs-label" href={`${base}reference/node`}>Libraries</a></div>
-            <div className="codeblock">
-              <code>npm install @imferno/node</code>
-              <code>npm install @imferno/wasm</code>
-            </div>
-          </div>
-        </div>
+        <CodeTabs />
         <ul className="facts">
           <li>Each finding names the rule, the spec edition and the clause, for example <code className="icode">ST2067-3:2016:7.2/SegmentDuration</code>. See <a href={`${base}guide/validation`}>validation</a>.</li>
           <li>Strict by default. Every rule can be set per edition to off, info, warn, error or critical. See <a href={`${base}guide/config`}>rule settings</a>.</li>

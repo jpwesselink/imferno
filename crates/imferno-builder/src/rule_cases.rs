@@ -583,6 +583,51 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         E,
         &[("trackfile/picture/item/descriptor/ComponentMaxRef", "u32:4095")],
     ),
+    // ── ST 2067-3:2020 (CPL), second batch ──
+    m(
+        "ST2067-3:2020:6.11.1/UniqueResourceId",
+        E,
+        &[("cpl/0/Id#7", "text:urn:uuid:11111111-1111-4111-8111-111111111111"), ("cpl/0/Id#9", "text:urn:uuid:11111111-1111-4111-8111-111111111111")],
+    ),
+    m(
+        "ST2067-3:2020:6.10.1/UniqueSequenceId",
+        E,
+        &[("cpl/0/Id#6", "text:urn:uuid:11111111-1111-4111-8111-111111111111"), ("cpl/0/Id#8", "text:urn:uuid:11111111-1111-4111-8111-111111111111")],
+    ),
+    m(
+        "ST2067-3:2020:6.8.1/ContentVersionIdInvalid",
+        E,
+        &[("cpl/0/Id#1", "text:")],
+    ),
+    m(
+        "ST2067-3:2020:7.3/SegmentDurationIntegerEditUnits",
+        E,
+        &[("cpl/0/SourceDuration#1", "text:5999")],
+    ),
+    m(
+        "ST2067-3:2020:6.12.5/HashAlgorithmWithoutHash",
+        E,
+        &[("cpl/0/TrackFileId#2", "insert-after:<HashAlgorithm Algorithm=\"http://www.w3.org/2000/09/xmldsig#sha1\"/>")],
+    ),
+    m(
+        "ST2067-3:2020:6.13/MarkerOffsetOutOfRange",
+        E,
+        &[("cpl/0/MainImageSequence", "insert-before:<MarkerSequence><Id>urn:uuid:11111111-1111-4111-8111-111111111111</Id><TrackId>urn:uuid:22222222-2222-4222-8222-222222222222</TrackId><ResourceList><Resource xsi:type=\"MarkerResourceType\"><Id>urn:uuid:33333333-3333-4333-8333-333333333333</Id><EditRate>24 1</EditRate><IntrinsicDuration>3</IntrinsicDuration><Marker><Label>FFOC</Label><Offset>4</Offset></Marker></Resource></ResourceList></MarkerSequence>")],
+    ),
+    m(
+        "ST2067-3:2020:6.14.1.2/MarkerLabelUnknown",
+        E,
+        &[("cpl/0/MainImageSequence", "insert-before:<MarkerSequence><Id>urn:uuid:11111111-1111-4111-8111-111111111111</Id><TrackId>urn:uuid:22222222-2222-4222-8222-222222222222</TrackId><ResourceList><Resource xsi:type=\"MarkerResourceType\"><Id>urn:uuid:33333333-3333-4333-8333-333333333333</Id><EditRate>24 1</EditRate><IntrinsicDuration>3</IntrinsicDuration><Marker><Label>WIBL</Label><Offset>0</Offset></Marker></Resource></ResourceList></MarkerSequence>")],
+    ),
+    m(
+        "ST2067-3:2020:6.1.10.1/DanglingEssenceDescriptor",
+        E,
+        &[("cpl/0/EssenceDescriptor#2", "duplicate"), ("cpl/0/Id#5", "text:urn:uuid:11111111-1111-4111-8111-111111111111")],
+    ),
+    // ── ST 2067-2:2020, second batch ──
+    m("ST2067-2:2020:6.3.2/AudioEditRateMismatch", E, &[("cpl/0/EditRate#2", "text:96000 1"), ("cpl/0/IntrinsicDuration#1", "text:12000"), ("cpl/0/SourceDuration#1", "text:12000")]),
+    m("ST2067-2:2020:6.4/CompositionEditRateMismatch", E, &[("cpl/0/EditRate#0", "text:48 1")]),
+    m("ST2067-2:2020:5.3.4.1/SampleRateNotAudioSampleRate", E, &[("trackfile/audio/item/descriptor/SampleRate", "rational:96000/1")]),
 ];
 
 #[cfg(test)]

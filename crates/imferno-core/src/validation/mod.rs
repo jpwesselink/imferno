@@ -241,7 +241,7 @@ pub trait ValidatorRegistry {
 /// URI is an application profile (plug-in URIs such as IAB or ISXD only),
 /// a validator emitting `IMFERNO:Package/ApplicationProfileNotValidated`
 /// is added, so a CPL whose application profile was not checked is not
-/// reported as if it passed (https://github.com/Netflix/photon/issues/407).
+/// reported as if it passed.
 /// Plug-in validators still run.
 fn push_application_validators(
     cpl: &CompositionPlaylist,
@@ -1741,7 +1741,6 @@ fn report_extension_sequences_not_validated(
 /// by Id resolves to the wrong composition. Runs only for CPLs loaded
 /// through a package (`assetmap_asset_id` set); the code carries the clause
 /// of the edition being validated against.
-/// https://github.com/Netflix/photon/issues/265
 fn validate_cpl_id_matches_assetmap(
     cpl: &CompositionPlaylist,
     spec_ed: St2067_2Edition,
@@ -1946,19 +1945,25 @@ fn validate_uuid_uniqueness<'c>(
     let cpl_loc = Location::new().with_cpl(cpl.id);
 
     // Segment ID uniqueness
-    let mut segment_ids = HashSet::new();
+    let mut segment_ids: HashMap<String, usize> = HashMap::new();
     for (i, segment) in cpl.segment_list.segments.iter().enumerate() {
         let id_str = segment.id.to_string();
-        if !segment_ids.insert(id_str.clone()) {
+        if let Some(&first) = segment_ids.get(&id_str) {
             issues.push(
                 ValidationIssue::from_rule(
                     &st2067_3::UniqueSegmentId,
                     cpl_ed,
-                    format!("Segment {} has the same Id as an earlier segment.", i + 1),
+                    format!(
+                        "Segment {} has the same Id as segment {}.",
+                        i + 1,
+                        first + 1
+                    ),
                 )
                 .with_detail(format!("Segment Id {id_str}"))
                 .with_location(cpl_loc.clone().with_segment(i)),
             );
+        } else {
+            segment_ids.insert(id_str, i);
         }
     }
 
@@ -2028,19 +2033,25 @@ fn validate_uuid_uniqueness<'c>(
     // EssenceDescriptor ID uniqueness
     // (empty EDL is reported by st2067-3::validate_cpl_constraints as 6.4.2/EssenceDescriptorListEmpty)
     if let Some(ref edl) = cpl.essence_descriptor_list {
-        let mut ed_ids = HashSet::new();
-        for ed in &edl.essence_descriptors {
+        let mut ed_ids: HashMap<String, usize> = HashMap::new();
+        for (i, ed) in edl.essence_descriptors.iter().enumerate() {
             let id_str = ed.id.to_string();
-            if !ed_ids.insert(id_str.clone()) {
+            if let Some(&first) = ed_ids.get(&id_str) {
                 issues.push(
                     ValidationIssue::from_rule(
                         &st2067_3::UniqueEssenceDescriptorId,
                         cpl_ed,
-                        "Two EssenceDescriptors have the same Id.",
+                        format!(
+                            "EssenceDescriptor {} has the same Id as EssenceDescriptor {}.",
+                            i + 1,
+                            first + 1
+                        ),
                     )
                     .with_detail(format!("EssenceDescriptor Id {id_str}"))
                     .with_location(cpl_loc.clone()),
                 );
+            } else {
+                ed_ids.insert(id_str, i);
             }
         }
     }
@@ -2059,27 +2070,33 @@ fn validate_uuid_uniqueness<'c>(
         Some(forms) => forms.get(&normalise_uuid(id)).is_some_and(|f| f.len() == 1),
         None => a == b,
     };
-    let mut resource_ids: HashMap<String, &crate::cpl::Resource> = HashMap::new();
+    let mut resource_ids: HashMap<String, (&crate::cpl::Resource, usize, String)> = HashMap::new();
     for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
         let mut check_resources = |resources: &'c [crate::cpl::Resource], track_type: &str| {
             for resource in resources {
                 let id_str = resource.id.to_string();
-                let duplicate = match resource_ids.get(&id_str) {
+                let first_seen = match resource_ids.get(&id_str) {
                     None => {
-                        resource_ids.insert(id_str.clone(), resource);
-                        false
+                        resource_ids
+                            .insert(id_str.clone(), (resource, seg_idx, track_type.to_string()));
+                        None
                     }
-                    Some(first) => !(identical_allowed && identical(&id_str, first, resource)),
+                    Some((first, first_seg, first_track)) => (!(identical_allowed
+                        && identical(&id_str, first, resource)))
+                    .then_some((*first_seg, first_track.clone())),
                 };
-                if duplicate {
+                if let Some((first_seg, first_track)) = first_seen {
                     issues.push(
                         ValidationIssue::from_rule(
                             &st2067_3::UniqueResourceId,
                             cpl_ed,
                             format!(
-                                "Two Resources have the same Id ({} track, segment {}).",
+                                "A Resource in the {} track of segment {} has the same Id as \
+                                 one in the {} track of segment {}.",
                                 track_type,
                                 seg_idx + 1,
+                                first_track,
+                                first_seg + 1,
                             ),
                         )
                         .with_detail(format!("Resource Id {id_str}"))
@@ -2503,7 +2520,7 @@ fn validate_essence_edit_rates(
                     };
                     let Some(sr) = sample_rate else { continue };
                     // ST 377-1 G.2.2: SeparateFields essence may carry the
-                    // field rate (working-group resolution, photon#143).
+                    // field rate (working-group resolution).
                     let field_rate = EditRate {
                         numerator: er.numerator.saturating_mul(2),
                         denominator: er.denominator,
@@ -4271,7 +4288,7 @@ mod tests {
         );
     }
 
-    /// https://github.com/Netflix/photon/issues/407: a CPL whose application
+    /// A CPL whose application
     /// profile was not validated must say so instead of passing silently.
     #[test]
     fn missing_application_identification_is_reported() {
@@ -4415,7 +4432,7 @@ mod tests {
         });
 
         let validators = registry.resolve_for_cpl(&cpl);
-        assert_eq!(validators.len(), 2); // + no-AppId notice (photon#407)
+        assert_eq!(validators.len(), 2); // + no-AppId notice
         assert_eq!(
             validators[1].spec_id(),
             "imferno application-profile dispatch"
@@ -4471,10 +4488,7 @@ mod tests {
         let ids: Vec<&str> = validators.iter().map(|v| v.spec_id()).collect();
         assert_eq!(
             ids,
-            [
-                "ST 2067-2:2020",
-                "imferno application-profile dispatch" // photon#407
-            ]
+            ["ST 2067-2:2020", "imferno application-profile dispatch"]
         );
         let notices = edition_notices(&validators[0].validate_cpl(&cpl));
         // ST 2067-2 and ST 2067-3 both share the 2016 namespace with 2020.
@@ -4586,7 +4600,7 @@ mod tests {
         let mut cpl = minimal_cpl();
         cpl.namespace = CplNamespace::Smpte2067_3_2013;
         let validators = get_validators_for_cpl(&cpl);
-        assert_eq!(validators.len(), 2); // + no-AppId notice (photon#407)
+        assert_eq!(validators.len(), 2); // + no-AppId notice
         assert_eq!(
             validators[1].spec_id(),
             "imferno application-profile dispatch"
@@ -4688,7 +4702,7 @@ mod tests {
             ..Default::default()
         });
         let validators = registry.resolve_for_cpl(&cpl);
-        assert_eq!(validators.len(), 2); // + no-AppId notice (photon#407)
+        assert_eq!(validators.len(), 2); // + no-AppId notice
         assert_eq!(
             validators[1].spec_id(),
             "imferno application-profile dispatch"
@@ -6015,7 +6029,7 @@ mod tests {
 
     /// Segment duration is the Sequence duration: per resource SourceDuration
     /// (default IntrinsicDuration - EntryPoint) x RepeatCount, summed
-    /// (https://github.com/Netflix/photon/issues/160, /209).
+    /// over the Segment's resources.
     fn segment_issues_for_resource(
         intrinsic: u64,
         entry_point: Option<u64>,
@@ -8919,7 +8933,7 @@ mod tests {
     /// typically either the rate of fields or frames"; with SeparateFields
     /// the Stored Rectangle is one field (ST 2067-21 §6.2.1 Table 9), and
     /// §5.2.2 makes the field rate twice the frame rate. Working group #33
-    /// (photon#143) / regression R20: no rate error. The frame rate checked
+    /// resolution, regression R20: no rate error. The frame rate checked
     /// against the Table 3 (2026: Table 2) interlaced column is then half
     /// the SampleRate.
     #[test]
@@ -10385,7 +10399,7 @@ mod tests {
                 .any(|i| i.code.ends_with("/HomogeneousImageEssence"))
         };
 
-        // Identical apart from InstanceID: homogeneous (photon#216).
+        // Identical apart from InstanceID: homogeneous.
         assert!(clean(&two(&|c| c.instance_id = Some("x".into()))));
 
         type Mutation = Box<dyn Fn(&mut CDCIDescriptor)>;

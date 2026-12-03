@@ -702,7 +702,7 @@ fn reduce_rate(rate: &EditRate) -> Option<(u32, u32)> {
 /// rate of fields or frames"; with SeparateFields a Stored Rectangle is one
 /// field (ST 2067-21 §6.2.1 Table 9), and the field rate is twice the frame
 /// rate (2020/2023 §5.2.2 "Frame Rate", 2026 §6.2.3.5). Working group #33
-/// (photon#143): either value is accepted.
+/// resolution: either value is accepted.
 fn half_rate((n, d): (u32, u32)) -> Option<(u32, u32)> {
     reduce_rate(&EditRate::new(n, d.checked_mul(2)?))
 }
@@ -2825,7 +2825,7 @@ impl App2E {
     /// value is not compared. Interlaced frame rates compare equal when
     /// one SampleRate is the field rate of the other (working group #33).
     /// InstanceID, J2K default items and aspect-ratio spelling are not
-    /// compared (working group #38, photon#216). The CPL model keeps the
+    /// compared (working group #38). The CPL model keeps the
     /// profile of a Picture Essence Coding label but not its level, so
     /// levels of one profile are not told apart.
     fn validate_homogeneous_image_essence(
@@ -2983,8 +2983,7 @@ impl App2E {
             / (asr_den as f64 * edit_rate.numerator as f64);
 
         // Constraint applies: each segment's duration (in edit units) must be divisible by 5.
-        // The rule is about the Segment, not individual resources
-        // (https://github.com/Netflix/photon/issues/160, /209). ST 2067-3:
+        // The rule is about the Segment, not individual resources. ST 2067-3:
         // all Sequences of a Segment have the Segment's duration, and a
         // Sequence lasts the sum over its resources of SourceDuration
         // (default IntrinsicDuration - EntryPoint) x RepeatCount (default 1).

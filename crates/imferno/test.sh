@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BIN="$ROOT/target/release/imferno"
-TEST_DATA="$ROOT/test-data/MERIDIAN_Netflix_Photon_161006"
+TEST_DATA="$ROOT/test-data/MERIDIAN_161006"
 
 echo "Building imferno CLI..."
 cargo build --release -p imferno

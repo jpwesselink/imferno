@@ -30,7 +30,7 @@ so the notice is intact.
 | `st430-3-2012.xsd` | ST 430-3:2012 — ETM | (see file) | `4fac3824…` |
 | `st2067-202a-2023.xsd` | ST 2067-202:2023 — ISXD Plug-in (canonical publication copy, pub.smpte.org zip) | `http://www.smpte-ra.org/ns/2067-202/2022` | `04cedb3a…` |
 | `st2067-203a-2023.xsd` | ST 2067-203:2023 — S-ADM Plug-in (canonical publication copy, pub.smpte.org zip) | `http://www.smpte-ra.org/ns/2067-203/2022` | `fed8b9e6…` |
-| `st429-9-2014.xsd` | ST 429-9:2014 §11 — Asset Map and Volume Index schema, transcribed from the standard's text (identical to Photon's `assetMap_schema.xsd`) | `http://www.smpte-ra.org/schemas/429-9/2007/AM` | `6462f709…` |
+| `st429-9-2014.xsd` | ST 429-9:2014 §11 — Asset Map and Volume Index schema, transcribed from the standard's text | `http://www.smpte-ra.org/schemas/429-9/2007/AM` | `dd792ae8…` |
 | `xmldsig-core-schema.xsd` | W3C XML Signature Syntax and Processing (2nd ed.) schema, rev. 1.2, unmodified from <https://www.w3.org/TR/xmldsig-core/xmldsig-core-schema.xsd> (W3C Software License, notice in the file). Imported by every CPL/PKL/SCM/OPL schema. | `http://www.w3.org/2000/09/xmldsig#` | `d102ad3d…` |
 
 Verify with: `cd specs && shasum -a 256 -c CHECKSUMS` (the
@@ -53,7 +53,7 @@ mirrors.
 | ~~ST 429-9:2014 — Volume Index~~ | Resolved: transcribed from §11 of the standard as `st429-9-2014.xsd`. |
 | ST 2067-9:2018 — SCM | `/schemas/2067-9` returns 404. |
 | ST 2067-201:2019/2021 — IAB | `/schemas/2067-201` returns 404. |
-| ~~ST 2067-202 — ISXD~~ | Resolved: canonical `st2067-202a-2023.xsd` and `st2067-203a-2023.xsd` are vendored from the pub.smpte.org publication zips (namespace-only imports; the earlier Photon-sourced copies carried bundle-relative `schemaLocation` hints). |
+| ~~ST 2067-202 — ISXD~~ | Resolved: canonical `st2067-202a-2023.xsd` and `st2067-203a-2023.xsd` are vendored from the pub.smpte.org publication zips (namespace-only imports; the earlier third-party copies carried bundle-relative `schemaLocation` hints). |
 | ST 2067-21:2020/2023/2026 — newer App #2E editions | Only the 2016 edition is published under `/schemas/2067-21`. |
 
 For runtime XSD validation to work end-to-end on a CPL we also need

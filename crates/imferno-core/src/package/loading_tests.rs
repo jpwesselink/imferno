@@ -359,7 +359,7 @@ fn scm_fixture_with_cpl_using_sidecar(cpl_id: &str) -> ValidationReport {
     let dir = copy_package(SCM_IMP);
     let mut package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
     let meridian = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-data/MERIDIAN_Netflix_Photon_161006")
+        .join("../../test-data/MERIDIAN_161006")
         .join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
     let mut cpl = crate::cpl::parse_cpl(&std::fs::read_to_string(meridian).unwrap()).unwrap();
     let id = ImfUuid::parse(cpl_id).unwrap();
@@ -430,7 +430,7 @@ fn scm_fixture_with_extension_sequence_using_sidecar(how: SidecarExtension) -> V
     let dir = copy_package(SCM_IMP);
     let mut package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
     let meridian = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-data/MERIDIAN_Netflix_Photon_161006")
+        .join("../../test-data/MERIDIAN_161006")
         .join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
     let sidecar = ImfUuid::parse("urn:uuid:a0000000-0000-4000-8000-000000000005").unwrap();
     let mut xml = std::fs::read_to_string(meridian).unwrap();
@@ -852,7 +852,7 @@ fn cpl_listed_with_wrong_media_type_is_reported() {
 /// application/octet-stream.
 #[test]
 fn track_file_listed_with_wrong_media_type_is_reported() {
-    let dir = copy_package("MERIDIAN_Netflix_Photon_161006");
+    let dir = copy_package("MERIDIAN_161006");
     edit(
         &dir,
         "PKL_f5e93462-aed2-44ad-a4ba-2adb65823e7c.xml",
@@ -874,7 +874,7 @@ fn track_file_listed_with_wrong_media_type_is_reported() {
         .full_text()
         .contains("61d91654-2650-4abf-abbc-ad2c7f640bf8"));
     // The fixture as delivered has the right media types.
-    let dir = copy_package("MERIDIAN_Netflix_Photon_161006");
+    let dir = copy_package("MERIDIAN_161006");
     let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
     let report = package.validate(&ValidationOptions {
         skip_disk_checks: true,
@@ -1002,7 +1002,7 @@ fn cpl_id_mismatch_needs_the_packing_list() {
             .filter(|i| i.is(&st2067_2::CplIdAssetMapMismatch))
             .count()
     };
-    let dir = copy_package("MERIDIAN_Netflix_Photon_161006_ID_MISMATCH");
+    let dir = copy_package("MERIDIAN_161006_ID_MISMATCH");
     assert_eq!(mismatches(&dir), 1);
     std::fs::remove_file(
         dir.path()
@@ -1822,7 +1822,7 @@ fn documents_in_utf16_are_read_and_reported() {
     assert_eq!(found.len(), 1, "{:?}", codes(&report));
     assert!(found[0].detail.as_deref().unwrap_or("").contains("UTF-16"));
 
-    let dir = copy_package("MERIDIAN_Netflix_Photon_161006");
+    let dir = copy_package("MERIDIAN_161006");
     let path = dir
         .path()
         .join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
@@ -1846,7 +1846,7 @@ fn documents_in_utf16_are_read_and_reported() {
 /// bytes replaced) and reported.
 #[test]
 fn cpl_whose_bytes_are_not_utf8_is_read_and_reported() {
-    let dir = copy_package("MERIDIAN_Netflix_Photon_161006");
+    let dir = copy_package("MERIDIAN_161006");
     let cpl = "CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml";
     let path = dir.path().join(cpl);
     let xml = std::fs::read_to_string(&path).unwrap();

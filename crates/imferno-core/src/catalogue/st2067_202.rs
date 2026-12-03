@@ -99,7 +99,7 @@ pub static DataEssenceCodingInvalid: Rule<E> = Rule {
     description: "ISXDDataEssenceDescriptor: DataEssenceCoding shall be the UTF-8 Text Data Essence Coding UL (§9.3 Table 6).",
     example: Some("<DataEssenceCoding>urn:smpte:ul:060e2b34.04010105.0e090607.01010103</DataEssenceCoding>  <!-- container UL instead of 0e090606 coding UL -->"),
     editions: &[
-        checked(E::V2023, "9.3", Shall).interpret("The UL is compared ignoring its version byte (byte 8).", Some("https://github.com/Netflix/photon/issues/408")),
+        checked(E::V2023, "9.3", Shall).interpret("The UL is compared ignoring its version byte (byte 8).", None),
     ],
 };
 
@@ -110,7 +110,7 @@ pub static EssenceContainerInvalid: Rule<E> = Rule {
     description: "The Essence Container UL of an ISXD Track File, as carried in its Essence Descriptor (ContainerFormat), shall be the Frame Wrapped ISXD Container UL, urn:smpte:ul:060e2b34.04010105.0e090607.01010103 (§9.1 Table 3).",
     example: Some("<ContainerFormat>urn:smpte:ul:060e2b34.0401010d.0d010301.02060200</ContainerFormat>  <!-- clip-wrapped WAV container on an ISXDDataEssenceDescriptor -->"),
     editions: &[
-        checked(E::V2023, "9.1", Shall).interpret("Checked on the ISXDDataEssenceDescriptor in the CPL and in the Track File; the UL is compared ignoring its version byte (byte 8). Its presence, and its inclusion in the Preface and Partition Pack batches, are ST 377-1 (Annex F.2, Annex A.2, §7.1) and ST 2067-2 §6.8 rules.", Some("https://github.com/Netflix/photon/issues/408")),
+        checked(E::V2023, "9.1", Shall).interpret("Checked on the ISXDDataEssenceDescriptor in the CPL and in the Track File; the UL is compared ignoring its version byte (byte 8). Its presence, and its inclusion in the Preface and Partition Pack batches, are ST 377-1 (Annex F.2, Annex A.2, §7.1) and ST 2067-2 §6.8 rules.", None),
     ],
 };
 
@@ -172,6 +172,15 @@ pub static DocumentNamespaceMismatch: Rule<E> = Rule {
 const KEYS: &str = "Checked on the keys of the KLV packets in the essence partitions of the Track File, fill items aside; the version byte and the kk and nn bytes are not compared. Not checked when the partitions cannot be read.";
 const DOCUMENTS: &str = "Checked on the value of every ISXD data element of the essence partitions of the Track File, read as XML (well-formedness, the root element and the namespace declarations in scope on it). Validity against the schema of the application's data model, and the constraints of ST 429-17, are not checked. Not checked when the partitions cannot be read or a value exceeds 64 MiB.";
 
+/// No ContainerConstraintsSubDescriptor on the ISXD Data Essence Descriptor (§7.1 → ST 379-2).
+pub static ContainerConstraintsSubDescriptorMissing: Rule<E> = Rule {
+    name: "ContainerConstraintsSubDescriptorMissing",
+    category: Category::Data,
+    description: "The ISXD Track File shall use frame wrapping as specified in ST 379-2 (§7.1); encoders that conform to ST 379-2:2010 shall add a ContainerConstraintsSubDescriptor to the SubDescriptors of the top-most File Descriptor (ST 379-2:2010 §7): the ISXD Data Essence Descriptor has none.",
+    example: Some("An ISXDDataEssenceDescriptor whose SubDescriptors hold no ContainerConstraintsSubDescriptor."),
+    editions: &[checked(E::V2023, "7.1", Shall).interpret("ST 2067-202:2023 dates ST 379-2:2010. Checked on each ISXDDataEssenceDescriptor in the Track File header metadata, the top-most File Descriptor of an OP1a ISXD Track File.", None)],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NamespaceUriMissing,
@@ -183,6 +192,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &DataEssenceCodingMissing,
     &DataEssenceCodingInvalid,
     &EssenceContainerInvalid,
+    &ContainerConstraintsSubDescriptorMissing,
     &DataElementKeyInvalid,
     &DataItemNotSingleElement,
     &DocumentNotXml,

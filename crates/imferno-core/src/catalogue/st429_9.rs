@@ -135,7 +135,7 @@ pub static PklIdNotInAssetMap: Rule<E> = Rule {
     ),
     editions: &[checked(E::V2014, "6.3", Shall).interpret(
         "The AssetMap entry whose Id equals the PKL document Id must carry PackingList true.",
-        Some("https://github.com/Netflix/photon/issues/265"),
+        None,
     )],
 };
 

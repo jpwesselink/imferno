@@ -127,7 +127,7 @@ describe("hand-written option types match what the shared option parser accepts"
     const target = s.$ref ? ajv.getSchema(`api${s.$ref}`).schema : s;
     return target.enum;
   };
-  const meridian = join(testData, "MERIDIAN_Netflix_Photon_161006");
+  const meridian = join(testData, "MERIDIAN_161006");
 
   it("every declared coreSpec / cplSpec / app2eSpec literal is accepted by the engine", () => {
     const core = literals("ValidateOptions", "coreSpec");
@@ -163,7 +163,7 @@ describe("report timestamp", () => {
   // RFC 3339 UTC, `+00:00` offset (never `Z`), fraction absent or 3/6/9
   // digits: the shape chrono's to_rfc3339() produced, kept after jiff.
   it("is RFC 3339 UTC in the pinned shape", () => {
-    const r = api.validatePath(join(testData, "MERIDIAN_Netflix_Photon_161006"));
+    const r = api.validatePath(join(testData, "MERIDIAN_161006"));
     expect(r.validation.timestamp).toMatch(
       /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3}|\.\d{6}|\.\d{9})?\+00:00$/,
     );
@@ -224,7 +224,7 @@ describe("runtime outputs conform to their declared types", () => {
   });
 
   it("suppressed findings (rules: off) keep the declared shape", () => {
-    const dir = join(testData, "MERIDIAN_Netflix_Photon_161006");
+    const dir = join(testData, "MERIDIAN_161006");
     const all = api.validatePath(dir).validation;
     const first = [...all.critical, ...all.errors, ...all.warnings, ...all.info][0];
     expect(first, "fixture should produce at least one finding").toBeDefined();
@@ -291,7 +291,7 @@ describe("runtime outputs conform to their declared types", () => {
   });
 
   it("unknown rules keys come back as rule_warnings", () => {
-    const r = api.validatePath(join(testData, "MERIDIAN_Netflix_Photon_161006"), {
+    const r = api.validatePath(join(testData, "MERIDIAN_161006"), {
       rules: { BogusKey: "off", "ST2067-3/SegmentDuration": "warn" },
     });
     check("ValidationResult", r, "validatePath(rule warnings)");
@@ -299,7 +299,7 @@ describe("runtime outputs conform to their declared types", () => {
   });
 
   it("coreSpec pins the ST 2067-3 edition it cites unless cplSpec pins it", () => {
-    const dir = join(testData, "MERIDIAN_Netflix_Photon_161006");
+    const dir = join(testData, "MERIDIAN_161006");
     const findings = (r) =>
       ["critical", "errors", "warnings", "info"].flatMap((k) => r.validation[k] ?? []);
     const pinned = findings(api.validatePath(dir, { coreSpec: "v2016", skipDiskChecks: true }));
@@ -314,7 +314,7 @@ describe("runtime outputs conform to their declared types", () => {
   });
 
   it("every pinned edition is announced (EditionPinned), naming the option neutrally", () => {
-    const dir = join(testData, "MERIDIAN_Netflix_Photon_161006");
+    const dir = join(testData, "MERIDIAN_161006");
     const pinned = (opts) =>
       ["critical", "errors", "warnings", "info"]
         .flatMap((k) => api.validatePath(dir, { skipDiskChecks: true, ...opts }).validation[k] ?? [])
@@ -330,7 +330,7 @@ describe("runtime outputs conform to their declared types", () => {
   });
 
   it("toSarif → a SARIF 2.1.0 log of the findings", () => {
-    const r = api.validatePath(join(testData, "MERIDIAN_Netflix_Photon_161006"));
+    const r = api.validatePath(join(testData, "MERIDIAN_161006"));
     const log = api.toSarif(r);
     expect(log.version).toBe("2.1.0");
     const results = log.runs[0].results;

@@ -6,7 +6,7 @@ use std::hint::black_box;
 const TEST_FILES: &[(&str, &str)] = &[
     (
         "small",
-        "../test-data/MERIDIAN_Netflix_Photon_161006/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml",
+        "../test-data/MERIDIAN_161006/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml",
     ),
     ("medium", "../test-data/ISXD/CPL_ISXD_TEST_1.xml"),
     ("complex", "../test-data/IAB/CPL_IAB_TEST_1.xml"),

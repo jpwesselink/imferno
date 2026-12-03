@@ -6,9 +6,7 @@
 
   SMPTE-RA does not publish this schema as a file (see README.md, Known
   gaps). Transcribed from the standard's text; the xs:pattern of am:UUID
-  is printed across two lines there and is joined here. The declarations
-  are identical to the copy Netflix Photon ships as
-  org/smpte_ra/schemas/st0429_9_2007/AM/assetMap_schema.xsd.
+  is printed across two lines there and is joined here.
 -->
 <xs:schema targetNamespace="http://www.smpte-ra.org/schemas/429-9/2007/AM"
    xmlns:am="http://www.smpte-ra.org/schemas/429-9/2007/AM"

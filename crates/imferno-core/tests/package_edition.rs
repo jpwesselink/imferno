@@ -223,7 +223,7 @@ fn core_constraints_namespace_on_a_pkl_names_no_edition() {
 /// naming both editions and the evidence; EditionAssumed is not used for it.
 #[test]
 fn namespace_vs_evidence_is_an_edition_conflict_warning() {
-    let pkg = package("MERIDIAN_Netflix_Photon_161006");
+    let pkg = package("MERIDIAN_161006");
     let report = pkg.validate(&ValidationOptions {
         skip_disk_checks: true,
         ..Default::default()
@@ -258,8 +258,7 @@ fn namespace_vs_evidence_is_an_edition_conflict_warning() {
 /// Rules-config keys that select nothing come back with the result.
 #[test]
 fn unknown_rules_keys_are_reported_with_the_result() {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-data/MERIDIAN_Netflix_Photon_161006");
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-data/MERIDIAN_161006");
     let mut rules = imferno_core::diagnostics::RulesConfig::default();
     rules.set_raw(
         "BogusKey".into(),
@@ -283,7 +282,7 @@ fn unknown_rules_keys_are_reported_with_the_result() {
 #[test]
 fn core_pin_carries_the_editions_that_follow_from_it() {
     use imferno_core::validation::CplSpecTarget;
-    let pkg = package("MERIDIAN_Netflix_Photon_161006");
+    let pkg = package("MERIDIAN_161006");
     let report = pkg.validate(&ValidationOptions {
         core_spec: Some(CoreSpecTarget::St2067_2_2016),
         skip_disk_checks: true,
@@ -337,7 +336,7 @@ fn core_pin_carries_the_editions_that_follow_from_it() {
 #[test]
 fn every_pinned_edition_is_announced() {
     use imferno_core::validation::CplSpecTarget;
-    let pkg = package("MERIDIAN_Netflix_Photon_161006");
+    let pkg = package("MERIDIAN_161006");
     let pinned = |options: ValidationOptions| -> Vec<ValidationIssue> {
         all(&pkg.validate(&options))
             .into_iter()
@@ -469,7 +468,7 @@ fn every_pinned_edition_is_announced() {
 /// against the pin, are in the EditionPinned message (no EditionConflict).
 #[test]
 fn pinned_notices_name_the_conflict_and_the_evidence_they_override() {
-    let pkg = package("MERIDIAN_Netflix_Photon_161006");
+    let pkg = package("MERIDIAN_161006");
     let report = pkg.validate(&ValidationOptions {
         core_spec: Some(CoreSpecTarget::St2067_2_2016),
         skip_disk_checks: true,
@@ -536,7 +535,7 @@ fn validate_with(
 #[test]
 fn core_namespace_uri_is_a_full_pin() {
     use imferno_core::validation::ValidatorSelection;
-    let pkg = package("MERIDIAN_Netflix_Photon_161006");
+    let pkg = package("MERIDIAN_161006");
     let issues = validate_with(
         &pkg,
         ValidatorSelection {
@@ -601,7 +600,7 @@ fn core_namespace_uri_is_a_full_pin() {
 #[test]
 fn a_core_namespace_uri_that_is_not_applied_is_reported() {
     use imferno_core::validation::ValidatorSelection;
-    let pkg = package("MERIDIAN_Netflix_Photon_161006");
+    let pkg = package("MERIDIAN_161006");
     let issues = validate_with(
         &pkg,
         ValidatorSelection {
@@ -670,7 +669,7 @@ fn pin_not_applied_is_reported_once_per_package() {
     let issues = validate_with(&multi, selection(), true);
     assert_eq!(count(&issues), 1, "{issues:#?}");
 
-    let mut empty = package("MERIDIAN_Netflix_Photon_161006");
+    let mut empty = package("MERIDIAN_161006");
     empty.composition_playlists.clear();
     let issues = validate_with(&empty, selection(), true);
     assert_eq!(count(&issues), 1, "{issues:#?}");
@@ -757,7 +756,7 @@ fn first_sentence(message: &str) -> &str {
 #[test]
 fn notices_lead_with_one_short_plain_sentence() {
     use imferno_core::validation::CplSpecTarget;
-    let pkg = package("MERIDIAN_Netflix_Photon_161006");
+    let pkg = package("MERIDIAN_161006");
     let report = pkg.validate(&ValidationOptions {
         skip_disk_checks: true,
         ..Default::default()
@@ -1030,7 +1029,7 @@ fn cpl_findings_are_of(issues: &[&ValidationIssue], edition: &str) {
 /// and switching the rule off changes no edition and keeps that notice.
 #[test]
 fn application_cpl_mismatch_does_not_change_the_cpl_edition() {
-    let pkg = package("MERIDIAN_Netflix_Photon_161006");
+    let pkg = package("MERIDIAN_161006");
     for off in [false, true] {
         let mut options = ValidationOptions {
             skip_disk_checks: true,

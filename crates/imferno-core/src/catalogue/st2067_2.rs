@@ -376,9 +376,9 @@ pub static CplIdAssetMapMismatch: Rule<E> = Rule {
     description: "An AssetMap asset points at a CPL file whose Id differs from the asset Id.",
     example: Some("AssetMap `<Id>urn:uuid:aaa…</Id>` with `<Path>CPL.xml</Path>`, but CPL.xml carries `<Id>urn:uuid:bbb…</Id>`"),
     editions: &[
-        checked(E::V2013, "7.2", Shall).interpret("The Packing List Asset Id of a CPL (the Id the AssetMap locates the CPL file under, when a Packing List lists it) must equal the CPL Id (Table 18). An Id only the AssetMap carries is not checked here.", Some("https://github.com/Netflix/photon/issues/265")),
-        checked(E::V2016, "7.3.1", Shall).interpret("The Packing List Asset Id of a CPL (the Id the AssetMap locates the CPL file under, when a Packing List lists it) must equal the CPL Id (Table 19). An Id only the AssetMap carries is not checked here.", Some("https://github.com/Netflix/photon/issues/265")),
-        checked(E::V2020, "7.3.1", Shall).interpret("The Packing List Asset Id of a CPL (the Id the AssetMap locates the CPL file under, when a Packing List lists it) must equal the CPL Id (Table 19). An Id only the AssetMap carries is not checked here.", Some("https://github.com/Netflix/photon/issues/265")),
+        checked(E::V2013, "7.2", Shall).interpret("The Packing List Asset Id of a CPL (the Id the AssetMap locates the CPL file under, when a Packing List lists it) must equal the CPL Id (Table 18). An Id only the AssetMap carries is not checked here.", None),
+        checked(E::V2016, "7.3.1", Shall).interpret("The Packing List Asset Id of a CPL (the Id the AssetMap locates the CPL file under, when a Packing List lists it) must equal the CPL Id (Table 19). An Id only the AssetMap carries is not checked here.", None),
+        checked(E::V2020, "7.3.1", Shall).interpret("The Packing List Asset Id of a CPL (the Id the AssetMap locates the CPL file under, when a Packing List lists it) must equal the CPL Id (Table 19). An Id only the AssetMap carries is not checked here.", None),
     ],
 };
 
@@ -441,18 +441,9 @@ pub static QuantizationBitsNot24: Rule<E> = Rule {
     description: "QuantizationBits must be 24.",
     example: Some("<QuantizationBits>16</QuantizationBits>"),
     editions: &[
-        checked(E::V2013, "5.3.2.3", Shall).interpret(
-            "24-bit samples are required.",
-            Some("https://github.com/Netflix/photon/issues/343"),
-        ),
-        checked(E::V2016, "5.3.2.3", Shall).interpret(
-            "24-bit samples are required.",
-            Some("https://github.com/Netflix/photon/issues/343"),
-        ),
-        checked(E::V2020, "5.3.2.3", Shall).interpret(
-            "24-bit samples are required.",
-            Some("https://github.com/Netflix/photon/issues/343"),
-        ),
+        checked(E::V2013, "5.3.2.3", Shall).interpret("24-bit samples are required.", None),
+        checked(E::V2016, "5.3.2.3", Shall).interpret("24-bit samples are required.", None),
+        checked(E::V2020, "5.3.2.3", Shall).interpret("24-bit samples are required.", None),
     ],
 };
 
@@ -577,15 +568,15 @@ pub static SoundfieldGroupMissingMCATitle: Rule<E> = Rule {
     editions: &[
         checked(E::V2013, "5.3.6.5", Shall).interpret(
             "Table 7: required on the SoundfieldGroupLabelSubDescriptor.",
-            Some("https://github.com/Netflix/photon/issues/138"),
+            None,
         ),
         checked(E::V2016, "5.3.6.5", Shall).interpret(
             "Table 7: required on the SoundfieldGroupLabelSubDescriptor.",
-            Some("https://github.com/Netflix/photon/issues/138"),
+            None,
         ),
         checked(E::V2020, "5.3.6.5", Shall).interpret(
             "Table 7: required on the SoundfieldGroupLabelSubDescriptor.",
-            Some("https://github.com/Netflix/photon/issues/138"),
+            None,
         ),
     ],
 };
@@ -600,15 +591,15 @@ pub static SoundfieldGroupMissingMCATitleVersion: Rule<E> = Rule {
     editions: &[
         checked(E::V2013, "5.3.6.5", Shall).interpret(
             "Table 7: required on the SoundfieldGroupLabelSubDescriptor.",
-            Some("https://github.com/Netflix/photon/issues/138"),
+            None,
         ),
         checked(E::V2016, "5.3.6.5", Shall).interpret(
             "Table 7: required on the SoundfieldGroupLabelSubDescriptor.",
-            Some("https://github.com/Netflix/photon/issues/138"),
+            None,
         ),
         checked(E::V2020, "5.3.6.5", Shall).interpret(
             "Table 7: required on the SoundfieldGroupLabelSubDescriptor.",
-            Some("https://github.com/Netflix/photon/issues/138"),
+            None,
         ),
     ],
 };
@@ -623,15 +614,15 @@ pub static SoundfieldGroupMissingMCAAudioContentKind: Rule<E> = Rule {
     editions: &[
         checked(E::V2013, "5.3.6.5", Shall).interpret(
             "Table 7: required on the SoundfieldGroupLabelSubDescriptor.",
-            Some("https://github.com/Netflix/photon/issues/138"),
+            None,
         ),
         checked(E::V2016, "5.3.6.5", Shall).interpret(
             "Table 7: required on the SoundfieldGroupLabelSubDescriptor.",
-            Some("https://github.com/Netflix/photon/issues/138"),
+            None,
         ),
         checked(E::V2020, "5.3.6.5", Shall).interpret(
             "Table 7: required on the SoundfieldGroupLabelSubDescriptor.",
-            Some("https://github.com/Netflix/photon/issues/138"),
+            None,
         ),
     ],
 };
@@ -646,15 +637,15 @@ pub static SoundfieldGroupMissingMCAAudioElementKind: Rule<E> = Rule {
     editions: &[
         checked(E::V2013, "5.3.6.5", Shall).interpret(
             "Table 7: required on the SoundfieldGroupLabelSubDescriptor.",
-            Some("https://github.com/Netflix/photon/issues/138"),
+            None,
         ),
         checked(E::V2016, "5.3.6.5", Shall).interpret(
             "Table 7: required on the SoundfieldGroupLabelSubDescriptor.",
-            Some("https://github.com/Netflix/photon/issues/138"),
+            None,
         ),
         checked(E::V2020, "5.3.6.5", Shall).interpret(
             "Table 7: required on the SoundfieldGroupLabelSubDescriptor.",
-            Some("https://github.com/Netflix/photon/issues/138"),
+            None,
         ),
     ],
 };
@@ -881,8 +872,8 @@ pub static AudioVirtualTrackMissing: Rule<E> = Rule {
     description: "A Composition shall contain one or more Audio Virtual Tracks (ST 2067-2:2013 and 2016; 2020 allows zero).",
     example: Some("A CPL whose Segments contain no MainAudioSequence"),
     editions: &[
-        checked(E::V2013, "6.3.2", Shall).interpret("Dropped in 2067-2:2020 (zero or more Audio Virtual Tracks).", Some("https://github.com/Netflix/photon/issues/227")),
-        checked(E::V2016, "6.3.2", Shall).interpret("Dropped in 2067-2:2020 (zero or more Audio Virtual Tracks).", Some("https://github.com/Netflix/photon/issues/227")),
+        checked(E::V2013, "6.3.2", Shall).interpret("Dropped in 2067-2:2020 (zero or more Audio Virtual Tracks).", None),
+        checked(E::V2016, "6.3.2", Shall).interpret("Dropped in 2067-2:2020 (zero or more Audio Virtual Tracks).", None),
         absent(E::V2020).verified(),
     ],
 };
@@ -977,9 +968,9 @@ pub static MainImageEditRateMismatch: Rule<E> = Rule {
     description: "The Edit Rate of the Main Image Resource elements shall be equal to the image frame rate of the underlying essence (2013, 2016) / the Sample Rate item of its Generic Picture Essence Descriptor (2020) (§6.3.1).",
     example: Some("MainImageSequence Resource with <EditRate>30000 1001</EditRate> whose EssenceDescriptor has <SampleRate>60000/1001</SampleRate>"),
     editions: &[
-        checked(E::V2013, "6.3.1", Shall).interpret("The image frame rate is the SampleRate of the EssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's picture descriptor, §6.8). For SeparateFields (interlaced) essence SampleRate may be the field rate (ST 377-1 G.2.2), so twice the frame rate is accepted (working-group resolution, photon#143).", Some("https://github.com/Netflix/photon/issues/143")),
-        checked(E::V2016, "6.3.1", Shall).interpret("The image frame rate is the SampleRate of the EssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's picture descriptor, §6.8). For SeparateFields (interlaced) essence SampleRate may be the field rate (ST 377-1 G.2.2), so twice the frame rate is accepted (working-group resolution, photon#143).", Some("https://github.com/Netflix/photon/issues/143")),
-        checked(E::V2020, "6.3.1", Shall).interpret("Compared with the SampleRate of the EssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's picture descriptor, §6.8). For SeparateFields (interlaced) essence SampleRate may be the field rate (ST 377-1 G.2.2), so twice the Resource EditRate is accepted (working-group resolution, photon#143).", Some("https://github.com/Netflix/photon/issues/143")),
+        checked(E::V2013, "6.3.1", Shall).interpret("The image frame rate is the SampleRate of the EssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's picture descriptor, §6.8). For SeparateFields (interlaced) essence SampleRate may be the field rate (ST 377-1 G.2.2), so twice the frame rate is accepted (working-group resolution).", None),
+        checked(E::V2016, "6.3.1", Shall).interpret("The image frame rate is the SampleRate of the EssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's picture descriptor, §6.8). For SeparateFields (interlaced) essence SampleRate may be the field rate (ST 377-1 G.2.2), so twice the frame rate is accepted (working-group resolution).", None),
+        checked(E::V2020, "6.3.1", Shall).interpret("Compared with the SampleRate of the EssenceDescriptor the Resource's SourceEncoding references (the CPL copy of the Track File's picture descriptor, §6.8). For SeparateFields (interlaced) essence SampleRate may be the field rate (ST 377-1 G.2.2), so twice the Resource EditRate is accepted (working-group resolution).", None),
     ],
 };
 
@@ -1003,8 +994,8 @@ pub static ContentVersionMissing: Rule<E> = Rule {
     description: "A Composition Playlist instance shall contain at least one ContentVersion element (ST 2067-2:2013 and 2016 §6.7; dropped in 2020).",
     example: Some("A CPL without <ContentVersionList>"),
     editions: &[
-        checked(E::V2013, "6.7", Shall).interpret("Dropped in 2067-2:2020.", Some("https://github.com/Netflix/photon/issues/227")),
-        checked(E::V2016, "6.7", Shall).interpret("Dropped in 2067-2:2020.", Some("https://github.com/Netflix/photon/issues/227")),
+        checked(E::V2013, "6.7", Shall).interpret("Dropped in 2067-2:2020.", None),
+        checked(E::V2016, "6.7", Shall).interpret("Dropped in 2067-2:2020.", None),
         absent(E::V2020).verified(),
     ],
 };

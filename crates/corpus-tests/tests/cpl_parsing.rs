@@ -10,15 +10,14 @@ use imferno_core::cpl::{
     ContentKind, CplNamespace, EditRate, LanguageTag, McaTagSymbol, VideoCodec,
 };
 
-// ── MERIDIAN (Netflix reference IMF package, 2013 namespace) ────────────────
+// ── MERIDIAN (reference IMF sample package, 2013 namespace) ───────────────
 
 ///
 /// MERIDIAN is the primary reference package in our test corpus.
 /// Every typed field must deserialise without loss.
 #[test]
 fn meridian_parses_all_fields() {
-    let cpl =
-        read_cpl("MERIDIAN_Netflix_Photon_161006/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
+    let cpl = read_cpl("MERIDIAN_161006/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
 
     assert_eq!(
         cpl.id,
@@ -121,8 +120,7 @@ fn meridian_parses_all_fields() {
 
 #[test]
 fn meridian_namespace_is_2013() {
-    let cpl =
-        read_cpl("MERIDIAN_Netflix_Photon_161006/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
+    let cpl = read_cpl("MERIDIAN_161006/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
     assert_eq!(cpl.namespace, CplNamespace::Smpte2067_3_2013);
 }
 
@@ -186,11 +184,13 @@ fn iab_cpl_parses_all_descriptors() {
     assert_eq!(segment.sequence_list.iab_sequences.len(), 1);
 }
 
-// ── Netflix/Sony Plugfest 2015 (CDCI + timed text, 2016 namespace) ──────────
+// ── Plugfest 2015 (CDCI + timed text, 2016 namespace) ──────────
 
 #[test]
 fn plugfest_cpl_parses_cdci_and_timed_text() {
-    let cpl = read_cpl("Netflix_Sony_Plugfest_2015/CPL_BLACKL_202_HD_REC709_178_ENG_fe8cf2f4-1bcd-4145-8f72-6775af4038c4.xml");
+    let cpl = read_cpl(
+        "Plugfest_2015/CPL_BLACKL_202_HD_REC709_178_ENG_fe8cf2f4-1bcd-4145-8f72-6775af4038c4.xml",
+    );
 
     assert_eq!(cpl.content_kind, ContentKind::Episode);
 

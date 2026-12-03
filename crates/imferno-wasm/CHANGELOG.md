@@ -42,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
-- *(wasm)* photon corpus smoke validation under wasm bundle
+- *(wasm)* sample corpus smoke validation under wasm bundle
 - *(release)* bump imferno-core, imferno-napi, imferno, imferno-wasm to 3.0.0
 - expose aggregateRepeats option
 - migrate ST 2067-2 XSD-line-range codes to structural ids

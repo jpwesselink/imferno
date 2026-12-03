@@ -5,18 +5,12 @@ use std::hint::black_box;
 use std::io::Cursor;
 
 const MXF_TEST_FILES: &[(&str, &str)] = &[
-    (
-        "video",
-        "../test-data/MERIDIAN_Netflix_Photon_161006/MERIDIAN_Netflix_Photon_161006_00.mxf",
-    ),
+    ("video", "../test-data/MERIDIAN_161006/*161006_00.mxf"),
     (
         "audio",
-        "../test-data/MERIDIAN_Netflix_Photon_161006/MERIDIAN_Netflix_Photon_161006_ENG-51_00.mxf",
+        "../test-data/MERIDIAN_161006/*161006_ENG-51_00.mxf",
     ),
-    (
-        "subtitle",
-        "../test-data/MERIDIAN_Netflix_Photon_161006/MERIDIAN_Netflix_Photon_161006_00_tt.mxf",
-    ),
+    ("subtitle", "../test-data/MERIDIAN_161006/*161006_00_tt.mxf"),
 ];
 
 /// Build a minimal valid MXF header partition pack byte stream (105 bytes).
@@ -49,7 +43,7 @@ fn load_mxf_test_data() -> Vec<(String, Vec<u8>)> {
     let mut test_data = Vec::new();
 
     for (name, path) in MXF_TEST_FILES {
-        if let Ok(content) = fs::read(path) {
+        if let Ok(content) = fs::read(resolve(path)) {
             // Only read first 64KB for header parsing benchmarks
             let header_size = std::cmp::min(content.len(), 65536);
             test_data.push((name.to_string(), content[..header_size].to_vec()));
@@ -195,3 +189,18 @@ criterion_group!(
     bench_mxf_concurrent_parsing
 );
 criterion_main!(mxf_benches);
+
+/// `dir/*suffix` names the file in `dir` whose name ends with `suffix`
+/// (the sample track files have long names; the tail identifies them).
+fn resolve(path: &str) -> std::path::PathBuf {
+    match path.split_once("/*") {
+        Some((dir, suffix)) => fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p.to_string_lossy().ends_with(suffix))
+            .unwrap_or_else(|| path.into()),
+        None => path.into(),
+    }
+}

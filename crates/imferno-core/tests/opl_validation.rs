@@ -787,7 +787,7 @@ fn opl_codes(issues: &[ValidationIssue]) -> Vec<&str> {
 /// ST 2067-102 scheme, likewise.
 #[test]
 fn sample_package_opl_has_no_errors_and_is_not_fully_validated() {
-    let issues = package_issues("MERIDIAN_Netflix_Photon_161006");
+    let issues = package_issues("MERIDIAN_161006");
     let opl: Vec<&ValidationIssue> = issues
         .iter()
         .filter(|i| i.code.starts_with("ST2067-10") || i.code.contains("Opl"))

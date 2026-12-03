@@ -353,7 +353,7 @@ fn homogeneity(issues: &[imferno_core::ValidationIssue]) -> Vec<&imferno_core::V
 /// ST 2067-201 §6.2.1: "The following characteristics of the Immersive
 /// Audio Bitstream shall remain constant for all IAB Track Files referenced
 /// by a given IAB Virtual Track: BitDepth, FrameRate, SampleRate". The one
-/// IAB Virtual Track of this Photon fixture references two track files
+/// IAB Virtual Track of this sample fixture references two track files
 /// whose descriptors carry QuantizationBits (BitDepth, §5.9) 36 and 24.
 #[test]
 fn iab_virtual_track_bit_depth_not_homogeneous() {

@@ -4,10 +4,7 @@ use std::fs;
 use std::hint::black_box;
 
 const TEST_FILES: &[(&str, &str)] = &[
-    (
-        "netflix",
-        "../test-data/MERIDIAN_Netflix_Photon_161006/ASSETMAP.xml",
-    ),
+    ("meridian", "../test-data/MERIDIAN_161006/ASSETMAP.xml"),
     ("isxd", "../test-data/ISXD/CompleteIMP/ASSETMAP.xml"),
     ("iab", "../test-data/IAB/CompleteIMP/ASSETMAP.xml"),
 ];

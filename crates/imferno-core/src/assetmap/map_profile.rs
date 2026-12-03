@@ -4,7 +4,7 @@
 //! (direct attached storage). The IMF HTTP Map Profile (ST 2067-2:2016
 //! Annex L, ST 2067-2:2020 Annex K: segments up to 128 characters, Path up
 //! to 1024) applies to HTTP retrieval only; on a filesystem the Annex A
-//! limits apply (https://github.com/Netflix/photon/issues/192).
+//! limits apply.
 //! The delivery method is not known from the package, so the 429-9
 //! Annex A limits are always used.
 //!
@@ -197,7 +197,7 @@ mod tests {
         }
     }
 
-    /// The file name from photon#192 (111 characters) is over the Annex A
+    /// A 111-character file name seen in the field is over the Annex A
     /// limit (it is under the 128 of the HTTP profile, which does not
     /// apply to a filesystem).
     #[test]

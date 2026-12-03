@@ -5,8 +5,10 @@ mod generate_codes_ts;
 mod generate_docs;
 mod generate_schema;
 mod generate_types_ts;
+mod neutral_names;
 mod standards;
 mod test_scan;
+mod testing;
 mod traceability;
 
 fn main() {

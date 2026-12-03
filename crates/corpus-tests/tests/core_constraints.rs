@@ -1,9 +1,5 @@
 //! Core Constraints validation tests against the vendored corpus.
 //!
-//! Ported from:
-//!   - Netflix
-//!   - Netflix
-//!
 //! These tests verify structural and referential integrity rules defined in
 //! SMPTE ST 2067-2. A failure here means the core validator rejected a
 //! condition it should reject (or accepted one it should not).

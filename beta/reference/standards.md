@@ -9,7 +9,7 @@ does not, followed by the list of its requirements.
 A requirement is one "shall" or "shall not" sentence in the standard's
 text. **Covered** means imferno checks it; **Not covered** means software
 could check it from the delivered files, but imferno does not yet;
-**not machine-checkable** (n/m\* on the homepage) means it cannot be decided
+**not machine-checkable** (n/m\*) means it cannot be decided
 from the files at all, so it is not counted. Coverage gives, per edition,
 the requirements covered of those that can be checked. A standard marked —
 has no requirement list yet; its page says what is checked. No standard is
@@ -17,7 +17,7 @@ checked completely.
 
 How requirements are counted is under
 [Requirement coverage](#requirement-coverage); the rules themselves, per
-edition and clause, are under [Rule codes](/imferno/beta/reference/codes.md). The
+edition, are on each standard's page, and [Rule codes](/imferno/beta/reference/codes.md) finds a code. The
 traceability matrix behind the numbers can be downloaded as
 <a href="../traceability.json">JSON</a> or
 <a href="../traceability.csv">CSV</a> (see [How to verify](#how-to-verify)).
@@ -57,20 +57,20 @@ traceability matrix behind the numbers can be downloaded as
 
 For ST 2067-2, ST 2067-3, ST 2067-5, ST 2067-9, ST 2067-20, ST 2067-21, ST 429-8, ST 429-9, ST 2067-201, ST 2067-202, ST 2067-203, ST 2067-204, ST 2067-50 and ST 2065-5 every requirement of every
 edition is listed, so the Coverage column gives a number per edition: the
-"shall" requirements checked (by a rule, or by the XML schema imferno
+"shall" requirements covered (by a rule, or by the XML schema imferno
 validates against) of all the checkable ones, and how many cannot be checked
 by software at all (not machine-checkable). The homepage shows the same
 numbers per edition.
 
 Each requirement has one of these statuses:
 
-- **Covered** (checked): a rule reports it when it is not met, or the XML
-  schema imferno validates against enforces it.
-- **Not covered** (not checked yet): software could check it from the delivered files (if
+- **Covered**: a rule reports it when it is not met. **Covered (schema)**:
+  the XML schema imferno validates against enforces it.
+- **Not covered**: software could check it from the delivered files (if
   need be by decoding the essence or verifying a signature), but imferno
-  does not yet, or only in part. A requirement checked only in part counts
+  does not yet, or only in part. A requirement covered only in part counts
   here.
-- **Not machine-checkable**: no validator can check it from the delivered
+- **Not machine-checkable (n/m\*)**: no validator can check it from the delivered
   files: what free text means, intent or the intended audience, or keys
   that are not delivered with the package. A requirement whose
   checkable part is checked and whose rest is of this kind counts here.
@@ -79,13 +79,13 @@ Each requirement has one of these statuses:
   the files to check. They are not listed on the requirement pages and not
   counted.
 
-_Checkable_ requirements are the checked and the not checked ones. A
+_Checkable_ requirements are the covered and the not covered ones. A
 requirement that only says something conforms to other clauses ("an Image
-Track File conforms to 5.1 and 5.2") is checked only when every requirement
+Track File conforms to 5.1 and 5.2") is covered only when every requirement
 of those clauses is; its status is worked out from theirs, and it still
 counts once. In the same way, a requirement that makes another standard
 apply ("the normative provisions of SMPTE ST 2067-20 shall apply", "all
-provisions of SMPTE ST 2067-2 shall apply") is checked only when every
+provisions of SMPTE ST 2067-2 shall apply") is covered only when every
 requirement of that standard's edition is, leaving out the clauses the
 edition replaces; it counts once, and the requirements it brings in are
 counted under their own standard. The Status column shows their score next
@@ -111,37 +111,37 @@ How requirements are counted:
   sentence refers to counts once, with that sentence.
 - "Shall conform to" another standard counts once.
 - "Should" and "should not" are counted separately.
-- A requirement that is checked only in part counts as not checked (or not
+- A requirement that is covered only in part counts as not covered (or not
   machine-checkable, as above).
 
-| Standard                                                          | Edition | Shall | Checked | By schema | Not checked | Not machine-checkable | Checked of checkable | Should: checked of checkable |
-| ----------------------------------------------------------------- | ------- | ----- | ------- | --------- | ----------- | --------------------- | -------------------- | ---------------------------- |
-| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | 2013    | 105   | 64      | 1         | 30          | 10                    | 65 of 95             | 1 of 2                       |
-| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | 2016    | 133   | 87      | 2         | 34          | 10                    | 89 of 123            | 4 of 5                       |
-| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | 2020    | 131   | 87      | 2         | 32          | 10                    | 89 of 121            | 5 of 6                       |
-| [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | 2013    | 70    | 33      | 5         | 11          | 21                    | 38 of 49             | 0 of 1                       |
-| [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | 2016    | 71    | 35      | 5         | 10          | 21                    | 40 of 50             | 0 of 1                       |
-| [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | 2020    | 73    | 37      | 5         | 9           | 22                    | 42 of 51             | 0 of 1                       |
-| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5.md)     | 2013    | 67    | 43      | 0         | 22          | 2                     | 43 of 65             | 5 of 5                       |
-| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5.md)     | 2020    | 70    | 47      | 0         | 21          | 2                     | 47 of 68             | 5 of 5                       |
-| [ST 2067-9](/imferno/beta/reference/requirements/st2067-9.md)     | 2018    | 19    | 11      | 2         | 1           | 5                     | 13 of 14             | 0 of 0                       |
-| [ST 2067-20](/imferno/beta/reference/requirements/st2067-20.md)   | 2013    | 68    | 43      | 0         | 19          | 6                     | 43 of 62             | 0 of 0                       |
-| [ST 2067-20](/imferno/beta/reference/requirements/st2067-20.md)   | 2016    | 68    | 44      | 0         | 18          | 6                     | 44 of 62             | 0 of 0                       |
-| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21.md)   | 2014    | 6     | 5       | 0         | 1           | 0                     | 5 of 6               | 0 of 0                       |
-| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21.md)   | 2016    | 21    | 10      | 1         | 5           | 5                     | 11 of 16             | 1 of 1                       |
-| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21.md)   | 2020    | 81    | 48      | 1         | 21          | 11                    | 49 of 70             | 1 of 1                       |
-| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21.md)   | 2023    | 102   | 49      | 1         | 41          | 11                    | 50 of 91             | 2 of 2                       |
-| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21.md)   | 2026    | 101   | 48      | 1         | 41          | 11                    | 49 of 90             | 2 of 3                       |
-| [ST 429-8](/imferno/beta/reference/requirements/st429-8.md)       | 2007    | 30    | 19      | 7         | 0           | 4                     | 26 of 26             | 0 of 0                       |
-| [ST 429-9](/imferno/beta/reference/requirements/st429-9.md)       | 2014    | 21    | 18      | 0         | 3           | 0                     | 18 of 21             | 1 of 1                       |
-| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201.md) | 2019    | 40    | 19      | 0         | 18          | 3                     | 19 of 37             | 6 of 6                       |
-| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201.md) | 2021    | 39    | 18      | 0         | 18          | 3                     | 18 of 36             | 6 of 6                       |
-| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201.md) | 2026    | 44    | 19      | 0         | 22          | 3                     | 19 of 41             | 6 of 8                       |
-| [ST 2067-202](/imferno/beta/reference/requirements/st2067-202.md) | 2023    | 31    | 14      | 0         | 17          | 0                     | 14 of 31             | 0 of 0                       |
-| [ST 2067-203](/imferno/beta/reference/requirements/st2067-203.md) | 2023    | 56    | 31      | 0         | 23          | 2                     | 31 of 54             | 6 of 8                       |
-| [ST 2067-204](/imferno/beta/reference/requirements/st2067-204.md) | 2026-05 | 41    | 16      | 0         | 23          | 2                     | 16 of 39             | 0 of 6                       |
-| [ST 2067-50](/imferno/beta/reference/requirements/st2067-50.md)   | 2018    | 54    | 30      | 0         | 17          | 7                     | 30 of 47             | 0 of 0                       |
-| [ST 2065-5](/imferno/beta/reference/requirements/st2065-5.md)     | 2016    | 45    | 31      | 0         | 14          | 0                     | 31 of 45             | 0 of 0                       |
+| Standard                                                          | Edition | Shall | Covered | Covered (schema) | Not covered | Not machine-checkable (n/m\*) | Covered of checkable | Should: covered of checkable |
+| ----------------------------------------------------------------- | ------- | ----- | ------- | ---------------- | ----------- | ----------------------------- | -------------------- | ---------------------------- |
+| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | 2013    | 105   | 64      | 1                | 30          | 10                            | 65 of 95             | 1 of 2                       |
+| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | 2016    | 133   | 87      | 2                | 34          | 10                            | 89 of 123            | 4 of 5                       |
+| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | 2020    | 131   | 87      | 2                | 32          | 10                            | 89 of 121            | 5 of 6                       |
+| [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | 2013    | 70    | 33      | 5                | 11          | 21                            | 38 of 49             | 0 of 1                       |
+| [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | 2016    | 71    | 35      | 5                | 10          | 21                            | 40 of 50             | 0 of 1                       |
+| [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | 2020    | 73    | 37      | 5                | 9           | 22                            | 42 of 51             | 0 of 1                       |
+| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5.md)     | 2013    | 67    | 43      | 0                | 22          | 2                             | 43 of 65             | 5 of 5                       |
+| [ST 2067-5](/imferno/beta/reference/requirements/st2067-5.md)     | 2020    | 70    | 47      | 0                | 21          | 2                             | 47 of 68             | 5 of 5                       |
+| [ST 2067-9](/imferno/beta/reference/requirements/st2067-9.md)     | 2018    | 19    | 11      | 2                | 1           | 5                             | 13 of 14             | 0 of 0                       |
+| [ST 2067-20](/imferno/beta/reference/requirements/st2067-20.md)   | 2013    | 68    | 43      | 0                | 19          | 6                             | 43 of 62             | 0 of 0                       |
+| [ST 2067-20](/imferno/beta/reference/requirements/st2067-20.md)   | 2016    | 68    | 44      | 0                | 18          | 6                             | 44 of 62             | 0 of 0                       |
+| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21.md)   | 2014    | 6     | 5       | 0                | 1           | 0                             | 5 of 6               | 0 of 0                       |
+| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21.md)   | 2016    | 21    | 10      | 1                | 5           | 5                             | 11 of 16             | 1 of 1                       |
+| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21.md)   | 2020    | 81    | 48      | 1                | 21          | 11                            | 49 of 70             | 1 of 1                       |
+| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21.md)   | 2023    | 102   | 49      | 1                | 41          | 11                            | 50 of 91             | 2 of 2                       |
+| [ST 2067-21](/imferno/beta/reference/requirements/st2067-21.md)   | 2026    | 101   | 48      | 1                | 41          | 11                            | 49 of 90             | 2 of 3                       |
+| [ST 429-8](/imferno/beta/reference/requirements/st429-8.md)       | 2007    | 30    | 19      | 7                | 0           | 4                             | 26 of 26             | 0 of 0                       |
+| [ST 429-9](/imferno/beta/reference/requirements/st429-9.md)       | 2014    | 21    | 18      | 0                | 3           | 0                             | 18 of 21             | 1 of 1                       |
+| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201.md) | 2019    | 40    | 19      | 0                | 18          | 3                             | 19 of 37             | 6 of 6                       |
+| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201.md) | 2021    | 39    | 18      | 0                | 18          | 3                             | 18 of 36             | 6 of 6                       |
+| [ST 2067-201](/imferno/beta/reference/requirements/st2067-201.md) | 2026    | 44    | 19      | 0                | 22          | 3                             | 19 of 41             | 6 of 8                       |
+| [ST 2067-202](/imferno/beta/reference/requirements/st2067-202.md) | 2023    | 31    | 14      | 0                | 17          | 0                             | 14 of 31             | 0 of 0                       |
+| [ST 2067-203](/imferno/beta/reference/requirements/st2067-203.md) | 2023    | 56    | 31      | 0                | 23          | 2                             | 31 of 54             | 6 of 8                       |
+| [ST 2067-204](/imferno/beta/reference/requirements/st2067-204.md) | 2026-05 | 41    | 16      | 0                | 23          | 2                             | 16 of 39             | 0 of 6                       |
+| [ST 2067-50](/imferno/beta/reference/requirements/st2067-50.md)   | 2018    | 54    | 30      | 0                | 17          | 7                             | 30 of 47             | 0 of 0                       |
+| [ST 2065-5](/imferno/beta/reference/requirements/st2065-5.md)     | 2016    | 45    | 31      | 0                | 14          | 0                             | 31 of 45             | 0 of 0                       |
 
 ## How to verify
 

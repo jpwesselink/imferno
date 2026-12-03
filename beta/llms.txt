@@ -15,8 +15,9 @@
 - [Getting Started](/imferno/beta/guide/quick-start.md): Parse and validate your first IMF package.
 - [Validation](/imferno/beta/guide/validation.md): How imferno validates IMF packages and what the results mean.
 - [CLI Reference](/imferno/beta/reference/cli.md): imferno CLI — validate IMF packages against SMPTE ST 2067.
-- [Rule Codes](/imferno/beta/reference/codes.md): Every validation rule imferno checks, per spec and per edition.
+- [codes](/imferno/beta/reference/codes.md)
 - [Node.js API](/imferno/beta/reference/node.md): @imferno/node — native Node.js bindings with filesystem access.
+- [imferno checks](/imferno/beta/reference/requirements/imferno-checks.md): The checks imferno reports that come from no SMPTE standard, and the XML schema validation.
 - [ST 2065-5 ACES in MXF](/imferno/beta/reference/requirements/st2065-5.md): What imferno checks of ST 2065-5, and every requirement of each edition.
 - [ST 2067-100 Output Profile List](/imferno/beta/reference/requirements/st2067-100.md): What imferno checks of ST 2067-100.
 - [ST 2067-101 OPL Image Macros](/imferno/beta/reference/requirements/st2067-101.md): What imferno checks of ST 2067-101.

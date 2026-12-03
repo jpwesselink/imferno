@@ -47,7 +47,7 @@ fn findings(result: &ValidationResult) -> Vec<&ValidationIssue> {
 
 fn meridian() -> ValidationResult {
     run(
-        &test_data().join("MERIDIAN_Netflix_Photon_161006"),
+        &test_data().join("MERIDIAN_161006"),
         &ValidationOptions::default(),
     )
 }
@@ -193,7 +193,7 @@ fn text_report_leads_with_the_sentence_and_counts_per_severity() {
     use imferno_core::package::report::{format_validation_result, FormatOptions, ReportFormat};
     // Without the MXF files (not in every checkout).
     let result = run(
-        &test_data().join("MERIDIAN_Netflix_Photon_161006"),
+        &test_data().join("MERIDIAN_161006"),
         &ValidationOptions {
             skip_disk_checks: true,
             ..Default::default()
@@ -375,7 +375,7 @@ fn long_asset_map_paths_are_kept_in_full() {
 fn markdown_report_escapes_xml_in_the_detail() {
     use imferno_core::package::report::{format_validation_result, FormatOptions, ReportFormat};
     let mut result = run(
-        &test_data().join("MERIDIAN_Netflix_Photon_161006"),
+        &test_data().join("MERIDIAN_161006"),
         &ValidationOptions {
             skip_disk_checks: true,
             ..Default::default()

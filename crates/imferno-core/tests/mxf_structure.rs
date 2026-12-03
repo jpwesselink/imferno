@@ -133,8 +133,8 @@ const TT_PACKAGE: &str = "TimedTextImageAndTextProfile";
 const TT_TEXT: &str = "Plugfest_IMSC_text_IMP1_01_en_tt.mxf";
 const TT_IMAGE: &str = "Image-IMP1_01_tt.mxf";
 
-const MERIDIAN: &str = "MERIDIAN_Netflix_Photon_161006";
-const MERIDIAN_TT: &str = "MERIDIAN_Netflix_Photon_161006_00_tt.mxf";
+const MERIDIAN: &str = "MERIDIAN_161006";
+const MERIDIAN_TT: &str = "161006_00_tt.mxf";
 
 /// The RegXML class is DCTimedTextDescriptor: a UCSEncoding other than UTF-8
 /// in a real timed-text track file is reported.
@@ -182,7 +182,7 @@ fn timed_text_namespace_checked_against_the_2016_profiles() {
 #[test]
 fn conformant_track_files_pass() {
     for (package, file) in [
-        (MERIDIAN, MERIDIAN_TT),
+        (MERIDIAN, asset_path(MERIDIAN, MERIDIAN_TT).as_str()),
         (TT_PACKAGE, TT_TEXT),
         (TT_PACKAGE, TT_IMAGE),
     ] {
@@ -367,4 +367,18 @@ fn run_in_is_reported_under_6_2_1() {
         findings(&issues, "NotMxf", TT_IMAGE).is_empty(),
         "{issues:#?}"
     );
+}
+
+/// The Asset Map `<Path>` in `package` that ends with `suffix` (the sample
+/// track files have long names; the tail identifies them).
+fn asset_path(package: &str, suffix: &str) -> String {
+    let map = std::fs::read_to_string(test_data().join(package).join("ASSETMAP.xml"))
+        .expect("ASSETMAP.xml");
+    map.split("<Path>")
+        .skip(1)
+        .filter_map(|s| s.split("</Path>").next())
+        .map(str::trim)
+        .find(|p| p.ends_with(suffix))
+        .unwrap_or_else(|| panic!("no asset ending in {suffix} in {package}"))
+        .to_string()
 }

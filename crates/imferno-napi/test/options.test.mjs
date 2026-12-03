@@ -92,7 +92,7 @@ describe("hash verification (M23)", () => {
 });
 
 describe("malformed options are errors (M24)", () => {
-  const meridian = resolve(here, "../../../test-data/MERIDIAN_Netflix_Photon_161006");
+  const meridian = resolve(here, "../../../test-data/MERIDIAN_161006");
   const files = {};
   for (const f of readdirSync(meridian)) {
     if (f.toLowerCase().endsWith(".xml")) files[f] = readFileSync(join(meridian, f), "utf-8");
@@ -171,7 +171,7 @@ describe("async variants (do not block the event loop)", () => {
     dir = makePackage("hellO");
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
-  const meridian = resolve(here, "../../../test-data/MERIDIAN_Netflix_Photon_161006");
+  const meridian = resolve(here, "../../../test-data/MERIDIAN_161006");
 
   it("return Promises", () => {
     const p = api.validatePathAsync(dir);
@@ -209,7 +209,7 @@ describe("async variants (do not block the event loop)", () => {
 });
 
 describe("buildReport keeps rule warnings (L6)", () => {
-  const meridian = resolve(here, "../../../test-data/MERIDIAN_Netflix_Photon_161006");
+  const meridian = resolve(here, "../../../test-data/MERIDIAN_161006");
   it("returns ruleWarnings for a rules key that matches nothing", () => {
     const r = api.buildReportFromPath(meridian, { skipDiskChecks: true, rules: { SegmentDurations: "off" } });
     expect(r.ruleWarnings?.map((w) => w.key)).toEqual(["SegmentDurations"]);

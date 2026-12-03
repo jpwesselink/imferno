@@ -95,9 +95,8 @@ fn isxd_complete_imp_cpl_dispatches_isxd_plugin() {
 fn plain_app2e_cpl_does_not_dispatch_plugins() {
     // Negative control: a CPL with no IAB/ISXD sequences must not get
     // plug-in validators.
-    let xml = read_fixture(
-        "test-data/MERIDIAN_Netflix_Photon_161006/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml",
-    );
+    let xml =
+        read_fixture("test-data/MERIDIAN_161006/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
     let cpl = parse_cpl(&xml).expect("MERIDIAN CPL should parse");
     let validators = get_validators_for_cpl(&cpl);
     let ids: Vec<&str> = validators.iter().map(|v| v.spec_id()).collect();

@@ -19,7 +19,7 @@ beforeAll(async () => {
     await wasmInit(wasmBuffer);
 });
 
-const app5 = 'Application5/PhotonApp5Test';
+const app5 = 'Application5/App5Test';
 const volindexXml = fixture(`${app5}/VOLINDEX.xml`);
 const assetmapXml = fixture(`${app5}/ASSETMAP.xml`);
 const pklXml = fixture(`${app5}/PKL_f45a2034-317d-40fa-b07f-b9c5f3f15cfa.xml`);
@@ -127,7 +127,7 @@ describe('buildReport', () => {
     });
 
     // MERIDIAN: 2013 namespaces, App #2E 2016 ApplicationIdentification.
-    const meridian = 'MERIDIAN_Netflix_Photon_161006';
+    const meridian = 'MERIDIAN_161006';
     const meridianFiles = Object.fromEntries(
         [
             'ASSETMAP.xml',

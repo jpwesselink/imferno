@@ -19,7 +19,7 @@ use imferno_core::validation::{
 };
 use imferno_core::{Severity, ValidationIssue, ValidationReport};
 
-const MERIDIAN: &str = "MERIDIAN_Netflix_Photon_161006";
+const MERIDIAN: &str = "MERIDIAN_161006";
 const MERIDIAN_CPL: &str = "CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml";
 const IAB_CPL: &str = "IAB/CompleteIMP/CPL_e0265fda-cb35-4e35-a4e4-4f44d82d2a52.xml";
 const ISXD_CPL: &str = "ISXD/CompleteIMP/CPL_ISXD_TEST_1.xml";
@@ -154,7 +154,7 @@ fn image_resource_edit_rate_differing_from_sample_rate_is_reported() {
     assert!(with(&found, &st2067_2::CompositionEditRateMismatch).is_empty());
 }
 
-/// Working-group resolution #33 (photon#143): SeparateFields essence may
+/// Working-group resolution #33: SeparateFields essence may
 /// carry the field rate as SampleRate, twice the frame rate.
 #[test]
 fn interlaced_sample_rate_at_field_rate_is_accepted() {
@@ -415,14 +415,18 @@ fn audio_fixture() -> PathBuf {
 }
 const MERIDIAN_AUDIO_ID: &str = "9fcb24c4-5c57-4082-a694-7470d5168aa4";
 const AUDIO1_MATERIAL: &str = "2d74e41a-1761-41d2-783a-d3e5ce3e3eb0";
-const MERIDIAN_AUDIO_MXF: &str = "MERIDIAN_Netflix_Photon_161006_ENG-51_00.mxf";
+const MERIDIAN_AUDIO_MXF: &str = "161006_ENG-51_00.mxf";
 
 #[test]
 fn track_file_whose_ids_differ_from_its_package_uid_is_reported() {
     // Meridian's XML with the tracked audio1.mxf as its audio track file:
     // PKL, Asset Map and CPL say 9fcb24c4…, the MXF says 2d74e41a….
     let dir = copy_xml(MERIDIAN);
-    std::fs::copy(audio_fixture(), dir.path().join(MERIDIAN_AUDIO_MXF)).unwrap();
+    std::fs::copy(
+        audio_fixture(),
+        dir.path().join(asset_path(MERIDIAN, MERIDIAN_AUDIO_MXF)),
+    )
+    .unwrap();
     let report = validate(dir.path());
     let pkl: Vec<_> = all(&report)
         .into_iter()
@@ -489,7 +493,11 @@ fn track_file_whose_package_uid_is_not_in_imf_form_is_reported() {
         }
     }
     assert!(changed > 0);
-    std::fs::write(dir.path().join(MERIDIAN_AUDIO_MXF), bytes).unwrap();
+    std::fs::write(
+        dir.path().join(asset_path(MERIDIAN, MERIDIAN_AUDIO_MXF)),
+        bytes,
+    )
+    .unwrap();
     let report = validate(dir.path());
     assert_eq!(
         count(&report, &st2067_2::PackageUidForm),
@@ -503,7 +511,11 @@ fn track_file_whose_package_uid_is_not_in_imf_form_is_reported() {
 fn track_file_whose_package_uid_cannot_be_read_is_not_fully_validated() {
     let dir = copy_xml(MERIDIAN);
     // Not MXF at all: no header metadata to read.
-    std::fs::write(dir.path().join(MERIDIAN_AUDIO_MXF), b"not an MXF file").unwrap();
+    std::fs::write(
+        dir.path().join(asset_path(MERIDIAN, MERIDIAN_AUDIO_MXF)),
+        b"not an MXF file",
+    )
+    .unwrap();
     let report = validate(dir.path());
     assert_eq!(
         count(&report, &imferno::TrackFileIdentityNotValidated),
@@ -515,13 +527,13 @@ fn track_file_whose_package_uid_cannot_be_read_is_not_fully_validated() {
     assert_eq!(count(&report, &st2067_2::AssetIdPackageUidMismatch), 0);
 }
 
-/// Real material: Photon's ID_MISMATCH package lists the image track file
+/// Real material: the ID_MISMATCH sample package lists the image track file
 /// under …0bf9, while its Top-level File Package UID ends in …0bf8 (review
 /// H4, B1-4/B3-5). Needs the fetched MXF fixtures.
 #[test]
 fn id_mismatch_package_reports_the_track_file_asset_id() {
-    let pkg = test_data().join("MERIDIAN_Netflix_Photon_161006_ID_MISMATCH");
-    if !pkg.join("MERIDIAN_Netflix_Photon_161006_00.mxf").exists() {
+    let pkg = test_data().join("MERIDIAN_161006_ID_MISMATCH");
+    if !pkg.join(asset_path(MERIDIAN, "161006_00.mxf")).exists() {
         eprintln!("skipping: MXF fixtures not fetched (scripts/fetch-test-data.sh)");
         return;
     }
@@ -648,4 +660,18 @@ fn non_table_19_asset_without_a_type_5_id_is_reported() {
         "{:#?}",
         all(&report)
     );
+}
+
+/// The Asset Map `<Path>` in `package` that ends with `suffix` (the sample
+/// track files have long names; the tail identifies them).
+fn asset_path(package: &str, suffix: &str) -> String {
+    let map = std::fs::read_to_string(test_data().join(package).join("ASSETMAP.xml"))
+        .expect("ASSETMAP.xml");
+    map.split("<Path>")
+        .skip(1)
+        .filter_map(|s| s.split("</Path>").next())
+        .map(str::trim)
+        .find(|p| p.ends_with(suffix))
+        .unwrap_or_else(|| panic!("no asset ending in {suffix} in {package}"))
+        .to_string()
 }

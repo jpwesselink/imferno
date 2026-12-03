@@ -5247,7 +5247,9 @@ mod tests {
     /// Real test corpus: MERIDIAN CPL should detect 2013 namespace.
     #[test]
     fn cpl_meridian_detects_2013_namespace() {
-        let xml = include_str!("../../../../test-data/MERIDIAN_Netflix_Photon_161006/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml");
+        let xml = include_str!(
+            "../../../../test-data/MERIDIAN_161006/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml"
+        );
         let cpl = parse_cpl(xml).expect("MERIDIAN CPL should parse");
         assert_eq!(cpl.namespace, CplNamespace::Smpte2067_3_2013);
     }

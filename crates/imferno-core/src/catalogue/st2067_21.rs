@@ -95,11 +95,11 @@ pub static AppIdMismatch: Rule<E> = Rule {
     description: "ApplicationIdentification in CPL ExtensionProperties does not include the expected App2E URI.",
     example: Some("<ApplicationIdentification>http://example.org/not-app2e</ApplicationIdentification>"),
     editions: &[
-        checked(E::V2014, "7", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an App #2E CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", Some("https://github.com/Netflix/photon/issues/218")),
-        checked(E::V2016, "7.1", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an App #2E CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", Some("https://github.com/Netflix/photon/issues/218")),
-        checked(E::V2020, "7.1", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an App #2E CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", Some("https://github.com/Netflix/photon/issues/218")),
-        checked(E::V2023, "7.1", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an App #2E CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", Some("https://github.com/Netflix/photon/issues/218")),
-        checked(E::V2026, "8.1", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an App #2E CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", Some("https://github.com/Netflix/photon/issues/218")),
+        checked(E::V2014, "7", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an App #2E CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", None),
+        checked(E::V2016, "7.1", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an App #2E CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", None),
+        checked(E::V2020, "7.1", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an App #2E CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", None),
+        checked(E::V2023, "7.1", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an App #2E CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", None),
+        checked(E::V2026, "8.1", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an App #2E CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", None),
     ],
 };
 
@@ -142,9 +142,9 @@ pub static FrameRate: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
-        checked(E::V2020, "5.2", Shall).interpret("For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate (ST 377-1 G.2.2: the rate of Stored Rectangles, here fields); the frame rate checked against the table is then half the SampleRate.", Some("https://github.com/Netflix/photon/issues/143")),
-        checked(E::V2023, "5.2", Shall).interpret("For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate (ST 377-1 G.2.2: the rate of Stored Rectangles, here fields); the frame rate checked against the table is then half the SampleRate.", Some("https://github.com/Netflix/photon/issues/143")),
-        checked(E::V2026, "6.2.1", Shall).interpret("For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate (ST 377-1 G.2.2: the rate of Stored Rectangles, here fields); the frame rate checked against the table is then half the SampleRate.", Some("https://github.com/Netflix/photon/issues/143")),
+        checked(E::V2020, "5.2", Shall).interpret("For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate (ST 377-1 G.2.2: the rate of Stored Rectangles, here fields); the frame rate checked against the table is then half the SampleRate.", None),
+        checked(E::V2023, "5.2", Shall).interpret("For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate (ST 377-1 G.2.2: the rate of Stored Rectangles, here fields); the frame rate checked against the table is then half the SampleRate.", None),
+        checked(E::V2026, "6.2.1", Shall).interpret("For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate (ST 377-1 G.2.2: the rate of Stored Rectangles, here fields); the frame rate checked against the table is then half the SampleRate.", None),
     ],
 };
 
@@ -935,9 +935,9 @@ pub static HomogeneousImageEssence: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
-        checked(E::V2020, "7.2", Shall).interpret("Compared per image descriptor: frame size, colorimetry, pixel bit depth, frame structure, frame rate (an interlaced SampleRate may be the field rate), sampling, colour components, quantization and the JPEG 2000 profile of Picture Essence Coding; the operating level is not, as the CPL model keeps only the profile. InstanceID, J2K defaults and aspect-ratio spelling are not compared.", Some("https://github.com/Netflix/photon/issues/216")),
-        checked(E::V2023, "7.2", Shall).interpret("Compared per image descriptor: frame size, colorimetry, pixel bit depth, frame structure, frame rate (an interlaced SampleRate may be the field rate), sampling, colour components, quantization and the JPEG 2000 profile of Picture Essence Coding; the operating level is not, as the CPL model keeps only the profile. InstanceID, J2K defaults and aspect-ratio spelling are not compared.", Some("https://github.com/Netflix/photon/issues/216")),
-        checked(E::V2026, "8.2", Shall).interpret("Compared per image descriptor: frame size, colorimetry, pixel bit depth, frame structure, frame rate (an interlaced SampleRate may be the field rate), sampling, colour components, quantization and the JPEG 2000 profile of Picture Essence Coding; the operating level is not, as the CPL model keeps only the profile. InstanceID, J2K defaults and aspect-ratio spelling are not compared.", Some("https://github.com/Netflix/photon/issues/216")),
+        checked(E::V2020, "7.2", Shall).interpret("Compared per image descriptor: frame size, colorimetry, pixel bit depth, frame structure, frame rate (an interlaced SampleRate may be the field rate), sampling, colour components, quantization and the JPEG 2000 profile of Picture Essence Coding; the operating level is not, as the CPL model keeps only the profile. InstanceID, J2K defaults and aspect-ratio spelling are not compared.", None),
+        checked(E::V2023, "7.2", Shall).interpret("Compared per image descriptor: frame size, colorimetry, pixel bit depth, frame structure, frame rate (an interlaced SampleRate may be the field rate), sampling, colour components, quantization and the JPEG 2000 profile of Picture Essence Coding; the operating level is not, as the CPL model keeps only the profile. InstanceID, J2K defaults and aspect-ratio spelling are not compared.", None),
+        checked(E::V2026, "8.2", Shall).interpret("Compared per image descriptor: frame size, colorimetry, pixel bit depth, frame structure, frame rate (an interlaced SampleRate may be the field rate), sampling, colour components, quantization and the JPEG 2000 profile of Picture Essence Coding; the operating level is not, as the CPL model keeps only the profile. InstanceID, J2K defaults and aspect-ratio spelling are not compared.", None),
     ],
 };
 
@@ -952,9 +952,9 @@ pub static SegmentDurationMultiple: Rule<E> = Rule {
     editions: &[
         absent(E::V2014).verified(),
         absent(E::V2016).verified(),
-        checked(E::V2020, "7.4", Shall).interpret("Segment duration per resource is (SourceDuration or IntrinsicDuration - EntryPoint) x RepeatCount.", Some("https://github.com/Netflix/photon/issues/160")),
-        checked(E::V2023, "7.4", Shall).interpret("Segment duration per resource is (SourceDuration or IntrinsicDuration - EntryPoint) x RepeatCount.", Some("https://github.com/Netflix/photon/issues/160")),
-        checked(E::V2026, "8.3.2", Shall).interpret("Segment duration per resource is (SourceDuration or IntrinsicDuration - EntryPoint) x RepeatCount.", Some("https://github.com/Netflix/photon/issues/160")),
+        checked(E::V2020, "7.4", Shall).interpret("Segment duration per resource is (SourceDuration or IntrinsicDuration - EntryPoint) x RepeatCount.", None),
+        checked(E::V2023, "7.4", Shall).interpret("Segment duration per resource is (SourceDuration or IntrinsicDuration - EntryPoint) x RepeatCount.", None),
+        checked(E::V2026, "8.3.2", Shall).interpret("Segment duration per resource is (SourceDuration or IntrinsicDuration - EntryPoint) x RepeatCount.", None),
     ],
 };
 

@@ -209,7 +209,7 @@ fn isxd_descriptor_without_essence_container_ul() {
 }
 
 /// The Table 3 UL as delivered, and with another version byte (byte 8,
-/// ignored per ST 377-1 §6.3 and photon#408), pass; so do the other
+/// ignored per ST 377-1 §6.3), pass; so do the other
 /// corpus CPLs.
 #[test]
 fn isxd_frame_wrapped_container_ul_passes() {

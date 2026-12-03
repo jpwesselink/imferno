@@ -1297,7 +1297,7 @@ fn text_cell(s: &str) -> String {
 /// that name other implementations or open questions to third parties:
 /// those stay in the catalogue.
 fn interpretation(text: &str) -> String {
-    const LEAVE_OUT: &[&str] = &["photon", "netflix", "imf ug", "user group"];
+    const LEAVE_OUT: &[&str] = &["other validator", "imf ug", "user group"];
     let mut out: Vec<&str> = Vec::new();
     let mut rest = text;
     while !rest.is_empty() {
@@ -1950,7 +1950,7 @@ mod tests {
     fn pages_leave_out_third_party_names() {
         for (stem, page) in requirement_pages(&crate::test_scan::Scan::default()) {
             let lower = page.to_lowercase();
-            for w in ["photon", "netflix", "imf ug", "user group", "github.com"] {
+            for w in ["imf ug", "user group", "github.com"] {
                 assert!(!lower.contains(w), "{stem}: {w}");
             }
         }

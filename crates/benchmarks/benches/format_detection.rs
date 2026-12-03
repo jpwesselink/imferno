@@ -66,29 +66,23 @@ fn detect_by_content(data: &[u8]) -> &'static str {
 }
 
 const TEST_FILES: &[(&str, &str)] = &[
-    (
-        "assetmap",
-        "../test-data/MERIDIAN_Netflix_Photon_161006/ASSETMAP.xml",
-    ),
+    ("assetmap", "../test-data/MERIDIAN_161006/ASSETMAP.xml"),
     (
         "cpl",
-        "../test-data/MERIDIAN_Netflix_Photon_161006/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml",
+        "../test-data/MERIDIAN_161006/CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml",
     ),
     (
         "pklist",
-        "../test-data/MERIDIAN_Netflix_Photon_161006/PKL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml",
+        "../test-data/MERIDIAN_161006/PKL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml",
     ),
-    (
-        "mxf_video",
-        "../test-data/MERIDIAN_Netflix_Photon_161006/MERIDIAN_Netflix_Photon_161006_00.mxf",
-    ),
+    ("mxf_video", "../test-data/MERIDIAN_161006/*161006_00.mxf"),
     (
         "mxf_audio",
-        "../test-data/MERIDIAN_Netflix_Photon_161006/MERIDIAN_Netflix_Photon_161006_ENG-51_00.mxf",
+        "../test-data/MERIDIAN_161006/*161006_ENG-51_00.mxf",
     ),
     (
         "mxf_subtitle",
-        "../test-data/MERIDIAN_Netflix_Photon_161006/MERIDIAN_Netflix_Photon_161006_00_tt.mxf",
+        "../test-data/MERIDIAN_161006/*161006_00_tt.mxf",
     ),
 ];
 
@@ -96,7 +90,7 @@ fn load_format_test_data() -> Vec<(String, Vec<u8>)> {
     let mut test_data = Vec::new();
 
     for (name, path) in TEST_FILES {
-        if let Ok(content) = fs::read(path) {
+        if let Ok(content) = fs::read(resolve(path)) {
             // Only read first 64KB for header-based detection
             let header_size = std::cmp::min(content.len(), 65536);
             test_data.push((name.to_string(), content[..header_size].to_vec()));
@@ -334,3 +328,18 @@ criterion_group!(
     bench_comprehensive_format_detection
 );
 criterion_main!(format_detection_benches);
+
+/// `dir/*suffix` names the file in `dir` whose name ends with `suffix`
+/// (the sample track files have long names; the tail identifies them).
+fn resolve(path: &str) -> std::path::PathBuf {
+    match path.split_once("/*") {
+        Some((dir, suffix)) => fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p.to_string_lossy().ends_with(suffix))
+            .unwrap_or_else(|| path.into()),
+        None => path.into(),
+    }
+}

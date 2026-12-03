@@ -752,12 +752,17 @@ mod tests {
     /// The vendored corpus MXFs encode Duration everywhere.
     #[test]
     fn corpus_timed_text_mxf_passes() {
-        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-            "../../test-data/MERIDIAN_Netflix_Photon_161006/MERIDIAN_Netflix_Photon_161006_00_tt.mxf",
-        );
-        if !path.exists() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-data/MERIDIAN_161006");
+        let Some(path) = std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p.to_string_lossy().ends_with("161006_00_tt.mxf"))
+        else {
             return;
-        }
+        };
         let xml = crate::mxf::metadata::parse_mxf_to_regxml_with_partition_fallback(
             &path,
             regxml::RootMode::Preface,

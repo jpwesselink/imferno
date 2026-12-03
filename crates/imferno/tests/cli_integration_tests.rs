@@ -8,7 +8,7 @@ use std::process::Command;
 
 const TEST_PACKAGE: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../test-data/MERIDIAN_Netflix_Photon_161006"
+    "/../../test-data/MERIDIAN_161006"
 );
 const INVALID_PACKAGE: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),

@@ -13,7 +13,7 @@ echo ""
 echo "Smoke test..."
 node -e "
 const m = require('.');
-const result = m.validatePath('../../test-data/MERIDIAN_Netflix_Photon_161006');
+const result = m.validatePath('../../test-data/MERIDIAN_161006');
 console.log('imferno-node v' + m.getVersion());
 console.log('Compliant:', result.validation.is_compliant);
 console.log('Errors:', result.validation.errors.length);

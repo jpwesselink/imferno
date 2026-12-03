@@ -97,6 +97,10 @@
     {
       "label": "#190 docs/guide-validation",
       "path": "/pr-190/"
+    },
+    {
+      "label": "#191 docs/hero-v3-style",
+      "path": "/pr-191/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -1102,10 +1102,32 @@ impl Imp {
     }
 }
 
-/// The package of case `id`, from its recipe `<dir>/<id>.toml`, after
-/// checking that the recipe still hashes to `id`.
+/// The recipe file of case `id` under `dir`: `<id>.toml` in `dir` or in
+/// any folder below it (`presets/`, `mutations/<spec>-<edition>/`).
+pub fn find_recipe(id: &str, dir: impl AsRef<Path>) -> Option<std::path::PathBuf> {
+    let name = format!("{id}.toml");
+    let mut stack = vec![dir.as_ref().to_path_buf()];
+    while let Some(d) = stack.pop() {
+        let here = d.join(&name);
+        if here.is_file() {
+            return Some(here);
+        }
+        let mut subdirs: Vec<_> = std::fs::read_dir(&d)
+            .into_iter()
+            .flatten()
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.is_dir())
+            .collect();
+        subdirs.sort();
+        stack.extend(subdirs.into_iter().rev());
+    }
+    None
+}
+
+/// The package of case `id`, from its recipe `<id>.toml` under `dir` (see
+/// [`find_recipe`]), after checking that the recipe still hashes to `id`.
 pub fn build_case(id: &str, dir: impl AsRef<Path>) -> Result<Imp, RecipeError> {
-    let path = dir.as_ref().join(format!("{id}.toml"));
+    let path = find_recipe(id, &dir).unwrap_or_else(|| dir.as_ref().join(format!("{id}.toml")));
     let text = std::fs::read_to_string(&path)
         .map_err(|e| RecipeError::Io(format!("case {id}: {}: {e}", path.display())))?;
     let recipe = Recipe::from_toml(&text)?;

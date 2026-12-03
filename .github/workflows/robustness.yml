@@ -3,7 +3,8 @@ name: Robustness
 # Nightly: the heavy hostile packages of imferno-builder (a CPL of 100 000
 # Segments, 1 000 000-deep XML, a 128 MiB text, a 4 GiB sparse Track File),
 # each validated in a child process with a time and memory limit. The light
-# cases run with every `cargo test`.
+# cases run with every `cargo test`. The cases of known bugs run as a report:
+# they are expected to fail, and do not fail the job.
 
 on:
   schedule:
@@ -29,3 +30,8 @@ jobs:
 
       - name: Hostile packages, heavy cases
         run: cargo test --release -p corpus-tests --test robustness -- --ignored hostile_cases_heavy --nocapture
+
+      - name: Hostile packages, known bugs (expected to fail; report only)
+        if: success() || failure()
+        continue-on-error: true
+        run: cargo test --release -p corpus-tests --test robustness -- --ignored hostile_known_bugs --nocapture

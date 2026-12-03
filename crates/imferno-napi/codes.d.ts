@@ -28,6 +28,8 @@ export declare const codes: {
     readonly IndexEditRateNotTrackEditRate: "ST377-1/IndexEditRateNotTrackEditRate";
     readonly PreviousPartitionOffset: "ST377-1/PreviousPartitionOffset";
     readonly RandomIndexPackOffset: "ST377-1/RandomIndexPackOffset";
+    readonly RandomIndexPackIncomplete: "ST377-1/RandomIndexPackIncomplete";
+    readonly KlvLengthOverrun: "ST377-1/KlvLengthOverrun";
   };
   readonly ST377_4: {
     readonly MCALinkIDMissing: "ST377-4/MCALinkIDMissing";

@@ -3,11 +3,11 @@
     "checkedRequirements": 955,
     "checkedRequirementsEditionExplicit": 359,
     "checkedRequirementsWithTests": 827,
-    "rules": 675,
+    "rules": 679,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 624,
+    "rulesWithTests": 628,
     "rulesWithoutTests": 51,
-    "testFunctions": 1693
+    "testFunctions": 1712
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -36940,6 +36940,7 @@
       "id": "ST377-1/ThisPartitionOffset",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:random_index_pack_offsets_are_partition_packs",
         "crates/imferno-core/src/mxf/partitions.rs:this_partition_is_the_offset_of_the_partition"
       ]
     },
@@ -36956,6 +36957,34 @@
       "tests": [
         "crates/corpus-tests/tests/built_packages.rs:one_change_one_rule",
         "crates/imferno-core/src/mxf/partitions.rs:st377_1_index_edit_rate_follows_the_essence_track"
+      ]
+    },
+    {
+      "id": "ST377-1/PreviousPartitionOffset",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:previous_partition_is_the_partition_before"
+      ]
+    },
+    {
+      "id": "ST377-1/RandomIndexPackOffset",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:random_index_pack_offsets_are_partition_packs"
+      ]
+    },
+    {
+      "id": "ST377-1/RandomIndexPackIncomplete",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_partition_missing_from_the_random_index_pack_is_reported"
+      ]
+    },
+    {
+      "id": "ST377-1/KlvLengthOverrun",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:a_klv_length_past_the_next_partition_is_reported"
       ]
     },
     {

@@ -186,27 +186,57 @@ fn rip_offsets<R: Read + Seek>(r: &mut R, file_len: u64) -> Option<Vec<u64>> {
     )
 }
 
-/// The partition packs the Random Index Pack lists; `None` without a
-/// readable RIP or when an entry is not a partition pack.
-fn rip_packs<R: Read + Seek>(r: &mut R, header_at: u64, file_len: u64) -> Option<Vec<Pack>> {
+/// The Random Index Pack entries (at most [`MAX_PARTITIONS`]) as (offset
+/// relative to the header partition, the partition pack there); `None`
+/// without a readable RIP.
+fn rip_entries<R: Read + Seek>(
+    r: &mut R,
+    header_at: u64,
+    file_len: u64,
+) -> Option<Vec<(u64, Option<Pack>)>> {
     let offsets = rip_offsets(r, file_len)?;
     if offsets.len() > MAX_PARTITIONS {
         return None;
     }
-    offsets
-        .into_iter()
-        .map(|rel| read_pack(r, header_at.checked_add(rel)?, file_len))
-        .collect()
+    Some(
+        offsets
+            .into_iter()
+            .map(|rel| {
+                let pack = header_at
+                    .checked_add(rel)
+                    .and_then(|at| read_pack(r, at, file_len));
+                (rel, pack)
+            })
+            .collect(),
+    )
+}
+
+/// The partition packs the Random Index Pack lists; `None` without a
+/// readable RIP or when an entry is not a partition pack.
+fn rip_packs(entries: Option<&[(u64, Option<Pack>)]>) -> Option<Vec<Pack>> {
+    entries?.iter().map(|(_, p)| p.clone()).collect()
 }
 
 /// Every partition pack of the file, in file order; `None` when they cannot
 /// all be found without walking the essence.
 fn partitions<R: Read + Seek>(r: &mut R, header_at: u64, file_len: u64) -> Option<Vec<Pack>> {
+    let rip = rip_entries(r, header_at, file_len);
+    partitions_with(r, header_at, file_len, rip_packs(rip.as_deref()))
+}
+
+/// [`partitions`], given the packs of the Random Index Pack when every
+/// entry is one.
+fn partitions_with<R: Read + Seek>(
+    r: &mut R,
+    header_at: u64,
+    file_len: u64,
+    rip: Option<Vec<Pack>>,
+) -> Option<Vec<Pack>> {
     let header = read_pack(r, header_at, file_len)?;
     let mut packs: Vec<Pack> = Vec::new();
     // The Random Index Pack, when every entry is a partition pack; else
     // back from the footer along PreviousPartition.
-    if let Some(found) = rip_packs(r, header_at, file_len) {
+    if let Some(found) = rip {
         packs = found;
     } else {
         // Back from the footer along PreviousPartition.
@@ -829,6 +859,45 @@ fn first_body_key<R: Read + Seek>(
     None
 }
 
+/// Most KLV items walked in one file.
+const MAX_ITEMS: usize = 10_000_000;
+
+/// The KLV items, walked from each partition pack to the next one (the end
+/// of the file after the last), whose declared length runs past it: (item
+/// offset, declared length, where the partition ends); at most 8. The walk
+/// of a partition stops at bytes that are no SMPTE key and at a length it
+/// cannot read.
+fn klv_overruns<R: Read + Seek>(r: &mut R, packs: &[Pack], file_len: u64) -> Vec<(u64, u64, u64)> {
+    let mut out = Vec::new();
+    let mut items = 0usize;
+    for (i, p) in packs.iter().enumerate() {
+        let end = packs.get(i + 1).map_or(file_len, |n| n.at).min(file_len);
+        let mut pos = p.end;
+        while klv_fits(pos, end) && items < MAX_ITEMS && out.len() < 8 {
+            items += 1;
+            // Bytes that are no SMPTE key (a gap, zeros after the RIP)
+            // are not walked.
+            let mut key = [0u8; 16];
+            if r.seek(SeekFrom::Start(pos)).is_err()
+                || r.read_exact(&mut key).is_err()
+                || key[..4] != [0x06, 0x0e, 0x2b, 0x34]
+            {
+                break;
+            }
+            let Some((len, len_size)) = read_ber(r) else {
+                break;
+            };
+            let next = (pos + 16 + len_size).checked_add(len);
+            if next.is_none_or(|n| n > end) {
+                out.push((pos, len, end));
+                break;
+            }
+            pos = next.unwrap_or(end);
+        }
+    }
+    out
+}
+
 /// Whether the essence container ULs name a clip-wrapped mapping (see
 /// [`wrapping`]).
 fn clip_wrapped(ecs: &[[u8; 16]]) -> bool {
@@ -883,6 +952,16 @@ fn read_layout<R: Read + Seek>(r: &mut R) -> Option<Layout> {
     let header_at = smpte_mxf::seek_header_partition(r).ok()?;
     let file_len = r.seek(SeekFrom::End(0)).ok()?;
     let packs = partitions(r, header_at, file_len)?;
+    layout_of(r, header_at, file_len, packs)
+}
+
+/// [`read_layout`] on the partition packs found.
+fn layout_of<R: Read + Seek>(
+    r: &mut R,
+    header_at: u64,
+    file_len: u64,
+    packs: Vec<Pack>,
+) -> Option<Layout> {
     let mut segments = Vec::new();
     for p in &packs {
         segments.extend(index_segments(r, p, file_len)?);
@@ -1787,31 +1866,53 @@ pub fn check_partition_packs<R: Read + Seek>(
         );
     };
     let file_len = r.seek(SeekFrom::End(0)).unwrap_or(0);
-    let header_at = smpte_mxf::seek_header_partition(r).ok();
-    if let (Some(header_at), Some(offsets)) = (header_at, rip_offsets(r, file_len)) {
-        let bad: Vec<String> = offsets
-            .iter()
-            .filter(|rel| {
-                header_at
-                    .checked_add(**rel)
-                    .and_then(|at| read_pack(r, at, file_len))
-                    .is_none()
-            })
-            .take(8)
-            .map(u64::to_string)
-            .collect();
-        if !bad.is_empty() {
-            add(
-                &st377_1::RandomIndexPackOffset,
-                "The Random Index Pack of this MXF file gives an offset where no partition pack starts.",
-                format!(
-                    "byte offsets {}; §12.2: each Byte Offset is that of the first byte of a partition pack key",
-                    bad.join(", ")
-                ),
-            );
-        }
+    let Ok(header_at) = smpte_mxf::seek_header_partition(r) else {
+        return issues;
+    };
+    // The Random Index Pack, read once.
+    let rip = rip_entries(r, header_at, file_len);
+    let bad: Vec<String> = rip
+        .iter()
+        .flatten()
+        .filter(|(_, p)| p.is_none())
+        .take(8)
+        .map(|(rel, _)| rel.to_string())
+        .collect();
+    if !bad.is_empty() {
+        add(
+            &st377_1::RandomIndexPackOffset,
+            "The Random Index Pack of this MXF file gives an offset where no partition pack starts.",
+            format!(
+                "byte offsets {}; §12.2: each pair relates the Byte Offset of the first byte of the key of a Partition Pack to its BodySID, and no valid partition pack (key and value) starts there",
+                bad.join(", ")
+            ),
+        );
     }
-    let Some(l) = read_layout(r) else {
+    let indexed = rip_packs(rip.as_deref());
+    let via_rip = indexed.is_some();
+    let Some(packs) = partitions_with(r, header_at, file_len, indexed) else {
+        return issues;
+    };
+    let overrun = klv_overruns(r, &packs, file_len);
+    if !overrun.is_empty() {
+        add(
+            &st377_1::KlvLengthOverrun,
+            "A KLV item of this MXF file declares a length that runs past the next partition or the end of the file.",
+            format!(
+                "{}; §6.3.1: an MXF file is a contiguous sequence of KLV packets",
+                overrun
+                    .iter()
+                    .map(|(at, len, end)| format!(
+                        "item at byte {} declares {len} bytes, past byte {}",
+                        at - header_at,
+                        end - header_at
+                    ))
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            ),
+        );
+    }
+    let Some(l) = layout_of(r, header_at, file_len, packs) else {
         return issues;
     };
     let wrong: Vec<String> = l
@@ -1836,20 +1937,39 @@ pub fn check_partition_packs<R: Read + Seek>(
             ),
         );
     }
-    if rip_packs(r, l.header_at, file_len).is_some() {
-        let wrong: Vec<String> = l
-            .packs
-            .windows(2)
-            .filter(|w| w[1].previous != w[0].at - l.header_at)
-            .map(|w| {
-                format!(
+    if via_rip {
+        // A PreviousPartition that names a partition pack the RIP does not
+        // list: the RIP is what is wrong.
+        let mut unlisted = Vec::new();
+        let mut wrong = Vec::new();
+        for w in l.packs.windows(2) {
+            if w[1].previous == w[0].at - l.header_at {
+                continue;
+            }
+            let named = l.header_at.checked_add(w[1].previous).filter(|at| {
+                *at > w[0].at && *at < w[1].at && read_pack(r, *at, file_len).is_some()
+            });
+            if named.is_some() {
+                unlisted.push(w[1].previous.to_string());
+            } else {
+                wrong.push(format!(
                     "partition at byte {} gives PreviousPartition {}, the partition before it is at byte {}",
                     w[1].at - l.header_at,
                     w[1].previous,
                     w[0].at - l.header_at
-                )
-            })
-            .collect();
+                ));
+            }
+        }
+        if !unlisted.is_empty() {
+            add(
+                &st377_1::RandomIndexPackIncomplete,
+                "The Random Index Pack of this MXF file does not list every partition.",
+                format!(
+                    "partition packs at byte {} are named by PreviousPartition but not in the Random Index Pack; §12.2: every Partition shall be indexed if the Random Index Pack exists",
+                    unlisted.join(", ")
+                ),
+            );
+        }
         if !wrong.is_empty() {
             add(
                 &st377_1::PreviousPartitionOffset,
@@ -2279,6 +2399,64 @@ mod tests {
                 ]
             );
         }
+    }
+
+    /// ST 377-1 §12.2: every Partition shall be indexed if the Random
+    /// Index Pack exists. A body partition left out of the RIP, which the
+    /// next partition names as previous, is the RIP's fault, not the
+    /// PreviousPartition's. Both editions.
+    #[test]
+    fn a_partition_missing_from_the_random_index_pack_is_reported() {
+        let ok = file(&frame_layout(&[1440, 240]));
+        let n = ok.len();
+        let rip_len = u32::from_be_bytes(ok[n - 4..].try_into().unwrap()) as usize;
+        let start = n - rip_len;
+        let entries: Vec<&[u8]> = ok[start + 20..n - 4].chunks(12).collect();
+        // Drop the second body partition (entry 2).
+        let kept: Vec<&[u8]> = entries
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != 2)
+            .map(|(_, e)| *e)
+            .collect();
+        let mut bytes = ok[..start].to_vec();
+        bytes.extend_from_slice(&ok[start..start + 16]);
+        let len = kept.len() * 12 + 4;
+        bytes.push(0x83);
+        bytes.extend_from_slice(&(len as u32).to_be_bytes()[1..]);
+        for e in &kept {
+            bytes.extend_from_slice(e);
+        }
+        bytes.extend_from_slice(&((20 + len) as u32).to_be_bytes());
+        assert_eq!(
+            pack_codes(bytes.clone(), St377_1Edition::V2011),
+            ["ST377-1:2011:12.2/RandomIndexPackIncomplete"]
+        );
+        assert_eq!(
+            pack_codes(bytes, St377_1Edition::V2019),
+            ["ST377-1:2019:12.2/RandomIndexPackIncomplete"]
+        );
+    }
+
+    /// ST 377-1 §6.3.1: an MXF file is a contiguous sequence of KLV
+    /// packets. An essence element whose length runs past the next
+    /// partition pack. Both editions.
+    #[test]
+    fn a_klv_length_past_the_next_partition_is_reported() {
+        let mut bytes = file(&frame_layout(&[1440, 240]));
+        let p = pack_values(&bytes)[1];
+        let pack_len = u32::from_be_bytes([0, bytes[p - 3], bytes[p - 2], bytes[p - 1]]) as usize;
+        let item = p + pack_len;
+        assert_eq!(bytes[item + 16], 0x83);
+        bytes[item + 17..item + 20].copy_from_slice(&[0xff, 0xff, 0xff]);
+        assert_eq!(
+            pack_codes(bytes.clone(), St377_1Edition::V2011),
+            ["ST377-1:2011:6.3.1/KlvLengthOverrun"]
+        );
+        assert_eq!(
+            pack_codes(bytes, St377_1Edition::V2019),
+            ["ST377-1:2019:6.3.1/KlvLengthOverrun"]
+        );
     }
 
     fn klv(out: &mut Vec<u8>, key: &[u8; 16], value: &[u8]) {

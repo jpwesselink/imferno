@@ -2,9 +2,11 @@
 //! the recipe change that breaks exactly that rule in an otherwise valid
 //! package.
 //!
-//! Each entry of [`RULE_MUTATIONS`] becomes a recipe named
-//! `mut-<rule slug>` on the base preset ([`BASE`]), committed as
-//! `corpus/recipes/mut-<rule slug>-<hash>.toml`. The corpus tests check
+//! Each entry of [`RULE_MUTATIONS`] becomes a recipe named after its rule
+//! in kebab-case on the base preset ([`BASE`]), committed as
+//! `corpus/recipes/mutations/<spec>-<edition>/<rule slug>-<hash>.toml`
+//! (e.g. `mutations/st2067-2-2020/application-identification-duplicate-<hash>.toml`).
+//! The corpus tests check
 //! that each adds exactly its rule, with its severity, and nothing else.
 //! The severity is a string (`Error`, `Warning`) so this crate does not
 //! depend on the validator.
@@ -32,20 +34,25 @@ impl RuleMutation {
         format!("{spec}/{name}")
     }
 
-    /// `<spec>-<edition>-<name>` in lowercase, e.g.
-    /// `st2067-5-2020-kagsizenotone`.
+    /// The rule name in kebab-case, e.g. `kag-size-not-one`.
     pub fn slug(&self) -> String {
-        let (head, name) = self.code.rsplit_once('/').expect("code has a name");
-        let mut parts = head.split(':');
-        let spec = parts.next().expect("spec");
-        let edition = parts.next().expect("edition");
-        format!("{spec}-{edition}-{name}").to_ascii_lowercase()
+        let (_, name) = self.code.rsplit_once('/').expect("code has a name");
+        kebab(name)
     }
 
-    /// The base preset with this mutation, named `mut-<slug>`.
+    /// `<spec>-<edition>` in lowercase, e.g. `st2067-5-2020`: the folder
+    /// of the recipe under `corpus/recipes/mutations/`.
+    pub fn spec_edition(&self) -> String {
+        let mut parts = self.code.split(':');
+        let spec = parts.next().expect("spec");
+        let edition = parts.next().expect("edition");
+        format!("{spec}-{edition}").to_ascii_lowercase()
+    }
+
+    /// The base preset with this mutation, named [`Self::slug`].
     pub fn recipe(&self) -> Result<Recipe, RecipeError> {
         let mut r = Recipe::preset(BASE.0, BASE.1)?;
-        r.name = format!("mut-{}", self.slug());
+        r.name = self.slug();
         r.mutations = self
             .mutations
             .iter()
@@ -57,6 +64,27 @@ impl RuleMutation {
         r.normalized()?;
         Ok(r)
     }
+}
+
+/// `ApplicationIdentificationDuplicate` → `application-identification-duplicate`;
+/// an acronym stays one word (`MCATagNameMissing` → `mca-tag-name-missing`,
+/// `J2CLayoutValue` → `j2c-layout-value`).
+pub fn kebab(name: &str) -> String {
+    let c: Vec<char> = name.chars().collect();
+    let mut out = String::new();
+    for (i, &ch) in c.iter().enumerate() {
+        if i > 0 && ch.is_ascii_uppercase() {
+            let prev = c[i - 1];
+            let next_lower = c.get(i + 1).is_some_and(|n| n.is_ascii_lowercase());
+            if prev.is_ascii_lowercase()
+                || (next_lower && (prev.is_ascii_uppercase() || prev.is_ascii_digit()))
+            {
+                out.push('-');
+            }
+        }
+        out.push(ch.to_ascii_lowercase());
+    }
+    out
 }
 
 const fn m(
@@ -546,12 +574,35 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_entry_builds_a_recipe_with_a_unique_name() {
-        let mut names = std::collections::BTreeSet::new();
+    fn every_entry_builds_a_recipe_with_a_unique_place() {
+        let mut places = std::collections::BTreeSet::new();
         for e in RULE_MUTATIONS {
             let r = e.recipe().unwrap_or_else(|err| panic!("{}: {err}", e.code));
-            assert!(names.insert(r.name.clone()), "{} twice", e.code);
+            assert!(
+                places.insert((e.spec_edition(), r.name.clone())),
+                "{} twice",
+                e.code
+            );
             assert!(e.mutations.iter().all(|(t, _)| !t.is_empty()));
+        }
+    }
+
+    #[test]
+    fn rule_names_in_kebab_case() {
+        // Made-up names: a real rule name here would count as a test of
+        // that rule in the traceability scan.
+        for (name, slug) in [
+            ("SomeThingDuplicate", "some-thing-duplicate"),
+            ("MCATagX", "mca-tag-x"),
+            ("GroupMissingMCAAudioKind", "group-missing-mca-audio-kind"),
+            ("J2CLayoutX", "j2c-layout-x"),
+            ("RFC5646TagX", "rfc5646-tag-x"),
+            ("PatternNotOP1A", "pattern-not-op1a"),
+            ("EncodingNotUTF8", "encoding-not-utf8"),
+            ("BitsNot24", "bits-not24"),
+            ("UuidNotRfc9999", "uuid-not-rfc9999"),
+        ] {
+            assert_eq!(kebab(name), slug);
         }
     }
 }

@@ -62,6 +62,21 @@ jobs:
       - name: Run workspace tests
         run: cargo test --workspace
 
+      # The generated reference pages follow the catalogue and the tests:
+      # regenerate them (on the build above) and fail when the committed
+      # copies differ.
+      - name: Generated docs are up to date
+        run: |
+          cargo xtask generate-docs
+          paths="docs/docs/reference/codes.md docs/docs/reference/standards.md docs/docs/reference/requirements docs/docs/components/standards.json docs/docs/components/standards-sidebar.json docs/docs/public/rules.json docs/docs/public/traceability.json docs/docs/public/traceability.csv"
+          git diff --exit-code -- $paths
+          untracked=$(git status --porcelain --untracked-files=all -- $paths)
+          if [ -n "$untracked" ]; then
+            echo "$untracked"
+            echo "Generated docs are out of date: run cargo xtask generate-docs and commit the result."
+            exit 1
+          fi
+
   test-wasm:
     name: Test WASM
     runs-on: ubuntu-latest

@@ -2,17 +2,19 @@
 //! to disk, to open them or drop them into the playground.
 //!
 //! A case is a recipe (`case.toml`) named by its case ID, `<name>-<hash>`.
-//! The committed recipes live in `corpus/recipes/<case ID>.toml`; one per
-//! built-in preset of [`PRESETS`], [`TWO_EDITIONS`], and one per entry of
-//! the rule mutation table (`mut-<rule slug>-<hash>.toml`, see
-//! `imferno_builder::rule_cases`), all written by `--write-recipes`.
+//! The committed recipes live under `corpus/recipes/` as `<case ID>.toml`:
+//! one per built-in preset of [`PRESETS`] and [`TWO_EDITIONS`] in
+//! `presets/`, and one per entry of the rule mutation table in
+//! `mutations/<spec>-<edition>/<rule slug>-<hash>.toml` (see
+//! `imferno_builder::rule_cases`), all written by `--write-recipes`. A case
+//! is found by its ID in any folder.
 //!
 //! `--fuzz-seeds` writes small builder outputs into the corpus directories
 //! of the fuzz targets (`fuzz/corpus/<target>/`, see `fuzz_seeds`).
 
 use std::path::{Path, PathBuf};
 
-use imferno_builder::{build_case, Imp, Recipe};
+use imferno_builder::{build_case, find_recipe, Imp, Recipe};
 use imferno_core::package::{read_dir, Imferno, ValidationOptions};
 
 /// The built-in presets: name, seed, what the package is.
@@ -154,34 +156,47 @@ pub fn recipes_dir() -> PathBuf {
     workspace_root().join("corpus/recipes")
 }
 
-/// Every recipe `--write-recipes` writes: the presets, the examples, then
-/// the rule mutations.
-pub fn generated_recipes() -> Vec<Recipe> {
-    let mut out: Vec<Recipe> = PRESETS
+/// Every recipe `--write-recipes` writes, with its folder under
+/// `corpus/recipes/`: the presets and the example in `presets`, then the
+/// rule mutations in `mutations/<spec>-<edition>`.
+pub fn generated_recipes() -> Vec<(String, Recipe)> {
+    let mut out: Vec<(String, Recipe)> = PRESETS
         .iter()
         .map(|(name, seed, _)| {
-            Recipe::preset(name, *seed).unwrap_or_else(|e| panic!("preset {name}: {e}"))
+            let r = Recipe::preset(name, *seed).unwrap_or_else(|e| panic!("preset {name}: {e}"));
+            ("presets".to_string(), r)
         })
         .collect();
-    out.push(Recipe::from_toml(TWO_EDITIONS).expect("the two-CPL example parses"));
+    out.push((
+        "presets".to_string(),
+        Recipe::from_toml(TWO_EDITIONS).expect("the two-CPL example parses"),
+    ));
     for m in imferno_builder::rule_cases::RULE_MUTATIONS {
-        out.push(
-            m.recipe()
-                .unwrap_or_else(|e| panic!("rule mutation {}: {e}", m.code)),
-        );
+        let r = m
+            .recipe()
+            .unwrap_or_else(|e| panic!("rule mutation {}: {e}", m.code));
+        out.push((format!("mutations/{}", m.spec_edition()), r));
     }
     out
 }
 
-/// The recipes of `dir` (`*.toml`), sorted by file name.
+/// The recipes under `dir` (`*.toml`, in any folder), sorted by path.
 pub fn recipe_files(dir: &Path) -> Vec<PathBuf> {
-    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map(|rd| {
-            rd.filter_map(|e| e.ok().map(|e| e.path()))
-                .filter(|p| p.extension().is_some_and(|x| x == "toml"))
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut files = Vec::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for p in std::fs::read_dir(&d)
+            .into_iter()
+            .flatten()
+            .filter_map(|e| e.ok().map(|e| e.path()))
+        {
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.extension().is_some_and(|x| x == "toml") {
+                files.push(p);
+            }
+        }
+    }
     files.sort();
     files
 }
@@ -256,8 +271,12 @@ pub fn run(args: impl Iterator<Item = String>) {
         return;
     }
     if write {
-        for id in write_recipes(&recipes_dir()) {
-            println!("corpus/recipes/{id}.toml");
+        let dir = recipes_dir();
+        for path in write_recipes(&dir) {
+            println!(
+                "corpus/recipes/{}",
+                path.strip_prefix(&dir).unwrap_or(&path).display()
+            );
         }
         return;
     }
@@ -330,13 +349,13 @@ fn resolve(t: &str, seed: Option<u64>) -> Recipe {
         }
         return r;
     }
-    if recipes_dir().join(format!("{t}.toml")).is_file() {
+    if let Some(path) = find_recipe(t, recipes_dir()) {
         if seed.is_some() {
             fail("a case ID fixes its seed; give the preset name or the recipe file to change it");
         }
         // Checks that the recipe still hashes to its name.
         build_case(t, recipes_dir()).unwrap_or_else(|e| fail(e));
-        let text = std::fs::read_to_string(recipes_dir().join(format!("{t}.toml"))).expect("read");
+        let text = std::fs::read_to_string(path).expect("read");
         return Recipe::from_toml(&text).expect("checked by build_case");
     }
     let seed = seed
@@ -348,7 +367,7 @@ fn resolve(t: &str, seed: Option<u64>) -> Recipe {
 
 /// Every preset, then every committed recipe not among them.
 fn all_cases() -> Vec<Recipe> {
-    let mut cases = generated_recipes();
+    let mut cases: Vec<Recipe> = generated_recipes().into_iter().map(|(_, r)| r).collect();
     let mut ids: Vec<String> = cases.iter().map(|r| r.id().expect("id")).collect();
     for path in recipe_files(&recipes_dir()) {
         let id = path.file_stem().unwrap().to_string_lossy().to_string();
@@ -363,21 +382,30 @@ fn all_cases() -> Vec<Recipe> {
     cases
 }
 
-/// Write every generated recipe to `dir` as `<case ID>.toml` and remove
-/// the other `*.toml` files there; returns the case IDs.
-pub fn write_recipes(dir: &Path) -> Vec<String> {
-    let mut ids = Vec::new();
-    for r in generated_recipes() {
-        ids.push(r.save(dir).unwrap_or_else(|e| fail(e)));
+/// Write every generated recipe under `dir` as `<folder>/<case ID>.toml`
+/// and remove the other `*.toml` files (and the folders left empty) there;
+/// returns the paths written.
+pub fn write_recipes(dir: &Path) -> Vec<PathBuf> {
+    let mut written = Vec::new();
+    for (folder, r) in generated_recipes() {
+        let at = dir.join(folder);
+        let id = r.save(&at).unwrap_or_else(|e| fail(e));
+        written.push(at.join(format!("{id}.toml")));
     }
     for path in recipe_files(dir) {
-        let stem = path.file_stem().unwrap().to_string_lossy().to_string();
-        if !ids.contains(&stem) {
+        if !written.contains(&path) {
             std::fs::remove_file(&path)
                 .unwrap_or_else(|e| fail(format!("{}: {e}", path.display())));
+            let mut d = path.parent();
+            while let Some(p) = d.filter(|p| *p != dir) {
+                if std::fs::remove_dir(p).is_err() {
+                    break;
+                }
+                d = p.parent();
+            }
         }
     }
-    ids
+    written
 }
 
 /// Largest seed written: small seeds keep fuzz runs fast.
@@ -513,6 +541,17 @@ mod tests {
         }
     }
 
+    /// Case IDs are unique across the folders, so an ID names one file.
+    #[test]
+    fn case_ids_are_unique() {
+        let mut ids = std::collections::BTreeSet::new();
+        for path in recipe_files(&recipes_dir()) {
+            let id = path.file_stem().unwrap().to_string_lossy().to_string();
+            assert!(ids.insert(id.clone()), "case ID {id} twice");
+            assert_eq!(find_recipe(&id, recipes_dir()), Some(path));
+        }
+    }
+
     /// `--write-recipes` gives exactly the committed files.
     #[test]
     fn write_recipes_matches_the_committed_files() {
@@ -521,7 +560,7 @@ mod tests {
         let names = |d: &Path| -> Vec<String> {
             recipe_files(d)
                 .iter()
-                .map(|p| p.file_name().unwrap().to_string_lossy().to_string())
+                .map(|p| p.strip_prefix(d).unwrap().to_string_lossy().to_string())
                 .collect()
         };
         assert_eq!(

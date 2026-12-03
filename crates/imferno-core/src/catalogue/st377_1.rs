@@ -340,7 +340,6 @@ const INDEX_RATE_WHY: &str = "Table 26 marks the Index Edit Rate Req and gives i
 
 const INDEX_RATE: &str = "Checked on the distinct Index Edit Rates of all index table segments found, against the EditRate of the Essence Track of the top-level File Package (the Timeline Track the File Descriptor's LinkedTrackID names). Not checked on IAB Track Files, where ST 2067-201 states the same constraint as a shall (IndexEditRateMismatch), nor when the rates cannot be read.";
 
-/// Every rule of this spec.
 /// The PreviousPartition of a body or footer partition pack is not the
 /// offset of the partition before it (§7.1; §7.3.2 and §7.4.2 ask for it
 /// to be correctly completed).
@@ -355,23 +354,53 @@ pub static PreviousPartitionOffset: Rule<E> = Rule {
     ],
 };
 
-const PREVIOUS_PARTITION: &str = "Checked on every partition pack after the first, when the partitions are found through the Random Index Pack: the previous partition is the one before it in file order. When the partitions are found by walking PreviousPartition back from the footer, the chain itself is what is read and is not checked against itself.";
+const PREVIOUS_PARTITION: &str = "Checked on every partition pack after the first, when the partitions are found through the Random Index Pack: the previous partition is the one before it in file order. When the partitions are found by walking PreviousPartition back from the footer, the chain itself is what is read and is not checked against itself. A PreviousPartition that names a partition pack the Random Index Pack does not list is RandomIndexPackIncomplete.";
 
 /// An entry of the Random Index Pack does not give the offset of a
 /// partition pack (§12.2).
 pub static RandomIndexPackOffset: Rule<E> = Rule {
     name: "RandomIndexPackOffset",
     category: Category::Container,
-    description: "Each pair of the Random Index Pack relates the Byte Offset of the first byte of the key of a Partition Pack to the BodySID of that Partition (§12.2): every Byte Offset shall be that of a partition pack.",
-    example: Some("A Random Index Pack whose second entry gives byte offset 1 099 511 627 776, past the end of a 20 KiB file."),
+    description: "The structure of the Random Index Pack value shall be as given in Table 30 (§12.2): each pair relates the Byte Offset of the first byte of the Key of the Partition Pack of a Partition to the BodySID in that Partition, and every Partition shall be indexed if the Random Index Pack exists. A Byte Offset where no valid partition pack starts breaks both.",
+    example: Some("A Random Index Pack whose second entry gives byte offset 7, inside the header partition pack, where no partition pack key starts."),
     editions: &[
         checked(E::V2011, "12.2", Shall).interpret(RIP_OFFSET, None),
         checked(E::V2019, "12.2", Shall).interpret(RIP_OFFSET, None),
     ],
 };
 
-const RIP_OFFSET: &str = "Checked when the Random Index Pack can be read: each Byte Offset, from the first byte of the header partition pack key (after any run-in), shall be where a partition pack key starts. The partitions are then found back from the footer along PreviousPartition, so the other partition checks still run.";
+const RIP_OFFSET: &str = "Checked when the Random Index Pack can be read: at each Byte Offset, counted from the first byte of the header partition pack key (after any run-in), a valid partition pack key and value shall start; an offset past the end of the file or into the middle of an item has none. The partitions are then found back from the footer along PreviousPartition, so the other partition checks still run.";
 
+/// A partition the Random Index Pack does not list (§12.2).
+pub static RandomIndexPackIncomplete: Rule<E> = Rule {
+    name: "RandomIndexPackIncomplete",
+    category: Category::Container,
+    description: "If an MXF file contains N Partitions the RIP Table shall contain N pairs, and every Partition shall be indexed if the Random Index Pack exists (§12.2): a partition pack is missing from the Random Index Pack.",
+    example: Some("A Random Index Pack listing the header and footer partitions of a file with a body partition at byte 9 000 between them."),
+    editions: &[
+        checked(E::V2011, "12.2", Shall).interpret(RIP_INCOMPLETE, None),
+        checked(E::V2019, "12.2", Shall).interpret(RIP_INCOMPLETE, None),
+    ],
+};
+
+const RIP_INCOMPLETE: &str = "Checked when every entry of the Random Index Pack is a partition pack: a partition pack named by the PreviousPartition of a listed partition, between it and the listed partition before it, is a partition the Random Index Pack does not list. Reported instead of PreviousPartitionOffset for that partition. Partitions no PreviousPartition names are not looked for.";
+
+/// A KLV item whose length runs past the next partition or the end of the
+/// file (§6.3.1).
+pub static KlvLengthOverrun: Rule<E> = Rule {
+    name: "KlvLengthOverrun",
+    category: Category::Container,
+    description: "MXF files shall consist of a contiguous sequence of KLV coded data packets; all data within an MXF file (except for the optional Run-In) shall be KLV coded with no gaps (§6.3.1): a KLV item declares a length that runs past the partition pack of the next partition or the end of the file.",
+    example: Some("A Primer Pack whose BER length says 2^63-1 bytes in a 20 KiB file."),
+    editions: &[
+        checked(E::V2011, "6.3.1", Shall).interpret(KLV_OVERRUN, None),
+        checked(E::V2019, "6.3.1", Shall).interpret(KLV_OVERRUN, None),
+    ],
+};
+
+const KLV_OVERRUN: &str = "Checked when the partitions of the file can be found (through the Random Index Pack, else back from the footer along PreviousPartition): the KLV items of each partition are walked by their lengths from the end of the partition pack; an item that ends past the next partition pack (past the end of the file after the last) is reported. The walk of a partition stops at bytes that do not start with an SMPTE key (06.0E.2B.34) and at a length field it cannot read (a BER length over 9 bytes). Items that end short of the next partition, leaving a gap, are not reported.";
+
+/// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &NotMxf,
     &NoEssenceContainers,
@@ -399,4 +428,6 @@ pub static ALL: &[&dyn AnyRule] = &[
     &IndexEditRateNotTrackEditRate,
     &PreviousPartitionOffset,
     &RandomIndexPackOffset,
+    &RandomIndexPackIncomplete,
+    &KlvLengthOverrun,
 ];

@@ -55,7 +55,7 @@ pub mod xml_edit;
 
 pub use edition::{App, App2, App2E, Core};
 pub use imp::{CplSpec, Imp, WrittenImp};
-pub use recipe::{build_case, Recipe, RecipeError, FORMAT};
+pub use recipe::{build_case, find_recipe, Recipe, RecipeError, FORMAT};
 pub use track_file::{EssenceKind, TrackFile};
 
 use sha2::{Digest, Sha256};

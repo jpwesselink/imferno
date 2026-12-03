@@ -171,9 +171,11 @@ impl PartitionField {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Consistency {
     /// Recompute lengths, partition offsets, byte counts and the RIP from
-    /// the triplets; then apply the lies.
+    /// the triplets, with the length fields as wide as the lies will write
+    /// them; then apply the lies.
     Recompute,
-    /// Write everything as read; apply only the lies.
+    /// Write everything as read; apply only the lies. A lie that widens a
+    /// length field moves what follows, and the offsets do not follow.
     Keep,
 }
 
@@ -390,20 +392,27 @@ impl KlvFile {
     pub fn write(&self, mode: Consistency) -> Vec<u8> {
         let mut items = self.items.clone();
         if mode == Consistency::Recompute {
-            recompute(&mut items);
+            recompute(&mut items, &[]);
+            // A length lie may widen the length field: recompute again
+            // with the new widths, so that partition offsets, byte counts
+            // and the RIP count the bytes the lie adds. Only the declared
+            // value is then untrue.
+            let widths: Vec<(usize, usize)> = self
+                .lies
+                .iter()
+                .filter_map(|lie| lie_width(lie, &items))
+                .collect();
+            if widths.iter().any(|(i, w)| items[*i].len_bytes.len() != *w) {
+                items = self.items.clone();
+                recompute(&mut items, &widths);
+            }
         }
         let mut cut: Option<u64> = None;
         for lie in &self.lies {
             match lie {
                 Edit::DeclaredLength(i, n) => {
-                    let width = items[*i].len_bytes.len();
-                    let fits =
-                        (2..=9).contains(&width) && (width == 9 || *n < 1u64 << (8 * (width - 1)));
-                    items[*i].len_bytes = if fits {
-                        ber(*n, BerLength::Fixed(width as u8))
-                    } else {
-                        ber(*n, BerLength::Fixed(9))
-                    };
+                    let width = lie_width(lie, &items).map_or(9, |(_, w)| w);
+                    items[*i].len_bytes = ber(*n, BerLength::Fixed(width as u8));
                 }
                 Edit::LongBer(i, bytes) => {
                     let k = usize::from(*bytes).clamp(2, 128) - 1;
@@ -576,11 +585,30 @@ fn put(pack: &mut [u8], field: PartitionField, value: u64) {
     pack[at..at + width].copy_from_slice(&value.to_be_bytes()[8 - width..]);
 }
 
+/// The width of the length field of the item a length lie names, as the
+/// lie will write it: a [`Edit::DeclaredLength`] keeps the width when the
+/// value fits in it (else 9 bytes), a [`Edit::LongBer`] has its own.
+fn lie_width(lie: &Edit, items: &[KlvItem]) -> Option<(usize, usize)> {
+    match lie {
+        Edit::DeclaredLength(i, n) => {
+            let width = items[*i].len_bytes.len();
+            let fits = (2..=9).contains(&width) && (width == 9 || *n < 1u64 << (8 * (width - 1)));
+            Some((*i, if fits { width } else { 9 }))
+        }
+        Edit::LongBer(i, bytes) => Some((*i, usize::from(*bytes).clamp(2, 128))),
+        _ => None,
+    }
+}
+
 /// Lengths, partition offsets and byte counts, and the RIP, from the
-/// items.
-fn recompute(items: &mut [KlvItem]) {
+/// items; the length fields of `widths` (item, width) take that many bytes
+/// (their bytes are written by the lie afterwards).
+fn recompute(items: &mut [KlvItem], widths: &[(usize, usize)]) {
     for i in items.iter_mut() {
         i.recompute_len();
+    }
+    for &(i, w) in widths {
+        items[i].len_bytes = vec![0; w];
     }
     let mut offsets = Vec::with_capacity(items.len());
     let mut pos = 0u64;
@@ -638,6 +666,9 @@ fn recompute(items: &mut [KlvItem]) {
         v.extend([0; 4]);
         items[rip].value = v;
         items[rip].recompute_len();
+        if let Some(&(_, w)) = widths.iter().find(|(i, _)| *i == rip) {
+            items[rip].len_bytes = vec![0; w];
+        }
         let total = items[rip].encoded_len() as u32;
         let n = items[rip].value.len();
         items[rip].value[n - 4..].copy_from_slice(&total.to_be_bytes());
@@ -745,6 +776,29 @@ mod tests {
         f.edit(Edit::LongBer(set, 12));
         let out = f.write(Consistency::Recompute);
         assert_eq!(out.len(), bytes.len() + 12 - 4);
+        // The wider length field is counted: the partitions and the RIP
+        // are where they say (read back with a 9-byte field, the widest
+        // the parser takes).
+        let mut f = KlvFile::parse(&bytes).unwrap();
+        f.edit(Edit::LongBer(set, 9));
+        let out = f.write(Consistency::Recompute);
+        let read = KlvFile::parse(&out).unwrap();
+        assert_eq!(read.write(Consistency::Recompute), out);
+
+        // A declared length that needs a wider field: the same, with only
+        // the declared value untrue.
+        let mut f = KlvFile::parse(&bytes).unwrap();
+        let e = f.find(ItemKind::Other).unwrap();
+        f.edit(Edit::DeclaredLength(e, 1 << 40));
+        let lying = f.write(Consistency::Recompute);
+        let mut f = KlvFile::parse(&bytes).unwrap();
+        f.edit(Edit::LongBer(e, 9));
+        let honest = f.write(Consistency::Recompute);
+        assert_eq!(lying.len(), honest.len());
+        let start = f.offset(e) as usize + 16;
+        assert_eq!(lying[..start], honest[..start]);
+        assert_eq!(lying[start + 9..], honest[start + 9..]);
+        assert_eq!(lying[start..start + 9], ber(1 << 40, BerLength::Fixed(9)));
 
         let mut f = KlvFile::parse(&bytes).unwrap();
         f.edit(Edit::TruncateInItem(set));

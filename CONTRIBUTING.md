@@ -39,8 +39,14 @@ Track Files, the CPLs and any deliberate fault (a mutation). Its case ID is
 the recipe's name plus the first 8 hex digits of a hash of the recipe, such
 as `app2e2020-base-8b3dd26c`. The same recipe always gives the same ID and
 the same bytes, so a case ID in a failing test is enough to rebuild the
-package. The recipes live in `corpus/recipes/<case ID>.toml`; build one
-with `cargo xtask build-case <case ID>` or by its path. After changing a
+package. The recipes live under `corpus/recipes/`, the file name being the
+case ID: the presets in `presets/<case ID>.toml`, and the requirement
+mutations (one per rule, breaking only that rule) in
+`mutations/<spec>-<edition>/<rule>-<hash>.toml`, the rule name in
+kebab-case, such as
+`mutations/st2067-2-2020/application-identification-duplicate-c2b3efe7.toml`.
+Build one with `cargo xtask build-case <case ID>` (it is found in any
+folder) or by its path. After changing a
 preset or the builder format, run `cargo xtask build-case --write-recipes`;
 `cargo test -p xtask` fails while the committed recipes are out of date.
 

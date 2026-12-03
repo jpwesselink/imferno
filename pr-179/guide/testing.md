@@ -22,7 +22,7 @@ rules that check it, and the tests of those rules.
 - 955 requirements are checked by rules. For 827 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 628 of the 679 rules have such a test. The rest are listed in
+- 629 of the 680 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -79,8 +79,8 @@ thing and must give exactly the findings expected.
 
 **One fault, one rule.** 81 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 81 of the 679
-checks have such a sample package (81 of the 1438 rule codes,
+rule, with its severity, and nothing else. 81 of the 680
+checks have such a sample package (81 of the 1439 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -173,15 +173,15 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1438 rule codes, one per
-rule and edition; 1348 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1439 rule codes, one per
+rule and edition; 1349 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/pr-179/reference/requirements/st2067-2.md#rules).
-791 rule codes carry one. 0 clauses known or suspected to be
+792 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce

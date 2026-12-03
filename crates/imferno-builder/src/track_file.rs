@@ -1,0 +1,1018 @@
+//! Track File presets: JPEG 2000 picture (frame-wrapped, ST 422), PCM audio
+//! (clip-wrapped, ST 382) with MCA labels (ST 377-4), and IMSC1 timed text
+//! (ST 429-5), each an OP1a IMF Essence Component (ST 2067-5) laid out as
+//! ST 2067-2 asks: header partition, essence partition, index partition
+//! following it, footer partition with a copy of the header metadata,
+//! Random Index Pack.
+
+use uuid::Uuid;
+
+use crate::edition::{App, Core};
+use crate::j2k::{coding_style, magb_p, magnitude_bits, quantization, J2kParams};
+use crate::klv::{val, BerLength, LocalSet, Ul};
+use crate::mxf::{Essence, IndexPlacement, IndexTable, PartitionStatus, TrackFileModel, Wrapping};
+use crate::register::register;
+use crate::{derived_uuid, Rate, Timestamp};
+
+/// What a Track File carries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EssenceKind {
+    Picture,
+    Audio,
+    TimedText,
+}
+
+/// A Track File: the MXF model and what a CPL needs to know of it.
+#[derive(Debug, Clone)]
+pub struct TrackFile {
+    pub kind: EssenceKind,
+    /// The seed every identifier, date and payload byte is derived from.
+    pub seed: u64,
+    /// The role path the identifiers are derived under (with the seed).
+    pub role: String,
+    /// UUID of the top-level File Package: the Track File's asset Id.
+    pub id: Uuid,
+    /// Edit rate of the essence track.
+    pub edit_rate: Rate,
+    /// Duration in edit units of the essence track.
+    pub duration: u64,
+    pub model: TrackFileModel,
+    pub file_name: String,
+}
+
+impl TrackFile {
+    /// The MXF bytes.
+    pub fn bytes(&self) -> Vec<u8> {
+        self.model.write()
+    }
+
+    /// A frame-wrapped JPEG 2000 picture Track File for `app`.
+    pub fn picture_j2k(app: App) -> PictureBuilder {
+        PictureBuilder::new(app)
+    }
+
+    /// A clip-wrapped PCM audio Track File, `channels` 2 (stereo) or 6
+    /// (5.1), at `sample_rate` Hz.
+    pub fn audio_pcm(sample_rate: u32, channels: u16) -> AudioBuilder {
+        AudioBuilder::new(sample_rate, channels)
+    }
+
+    /// An IMSC1 text profile timed text Track File.
+    pub fn timed_text() -> TimedTextBuilder {
+        TimedTextBuilder::new()
+    }
+}
+
+/// The ST 2067-2 §5.1.5 Package UID of a Track File: a basic UMID with
+/// the UUID in the material number.
+pub fn umid(id: Uuid) -> Vec<u8> {
+    let mut v = vec![
+        0x06, 0x0a, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x05, 0x01, 0x01, 0x0f, 0x20, 0x13, 0x00, 0x00,
+        0x00,
+    ];
+    v.extend_from_slice(id.as_bytes());
+    v
+}
+
+/// The key of a Generic Container essence element (ST 379-1 §7.1): the
+/// GC element key prefix, then item type, element count, element type and
+/// element number (bytes 13 to 16), which are also the track number.
+pub fn gc_element_key(track_number: u32) -> Ul {
+    let mut k = [
+        0x06, 0x0e, 0x2b, 0x34, 0x01, 0x02, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0, 0, 0, 0,
+    ];
+    k[12..].copy_from_slice(&track_number.to_be_bytes());
+    Ul(k)
+}
+
+/// The header metadata every preset shares, around its descriptor.
+struct Skeleton<'a> {
+    seed: u64,
+    id: Uuid,
+    name: &'a str,
+    edit_rate: Rate,
+    duration: u64,
+    data_definition: &'a str,
+    track_number: u32,
+    essence_container: Ul,
+    /// Descriptor with its own items; the common File Descriptor items are
+    /// added here.
+    descriptor: LocalSet,
+    sub_descriptors: Vec<LocalSet>,
+    timestamp: Timestamp,
+}
+
+const TRACK_ID: u32 = 2;
+
+impl Skeleton<'_> {
+    fn uuid(&self, label: &str) -> Uuid {
+        derived_uuid(self.seed, &format!("{}/{label}", self.id))
+    }
+
+    fn build(self) -> (Vec<LocalSet>, Uuid) {
+        let reg = register();
+        let e = |s: &str| reg.element(s);
+        let generation = self.uuid("generation");
+        let ts = val::timestamp(self.timestamp);
+        let rate = val::rational(self.edit_rate.num, self.edit_rate.den);
+        let data_def = val::ul(reg.label(self.data_definition));
+
+        let set = |symbol: &str, label: &str| {
+            LocalSet::new(reg.set_key(symbol))
+                .with(e("InstanceID"), val::uuid(self.uuid(label)))
+                .with(e("LinkedGenerationID"), val::uuid(generation))
+        };
+        let iid = |label: &str| self.uuid(label);
+
+        let mut sets = Vec::new();
+        let preface = set("Preface", "preface")
+            .with(e("FileLastModified"), ts.clone())
+            .with(e("FormatVersion"), val::u16(0x0103))
+            .with(e("ObjectModelVersion"), val::u32(1))
+            .with(
+                e("OperationalPattern"),
+                val::ul(reg.label("MXFOP1aSingleItemSinglePackageUniTrackStreamInternal")),
+            )
+            .with(e("IdentificationList"), val::uuid_batch(&[iid("ident")]))
+            .with(e("ContentStorageObject"), val::uuid(iid("storage")))
+            .with(e("PrimaryPackage"), val::uuid(iid("file-package")))
+            .with(
+                e("EssenceContainers"),
+                val::ul_batch(&[self.essence_container]),
+            )
+            .with(e("DescriptiveSchemes"), val::ul_batch(&[]));
+        sets.push(preface);
+
+        let ident = LocalSet::new(reg.set_key("Identification"))
+            .with(e("InstanceID"), val::uuid(iid("ident")))
+            .with(e("GenerationID"), val::uuid(generation))
+            .with(e("ApplicationSupplierName"), val::utf16("imferno"))
+            .with(e("ApplicationName"), val::utf16("imferno-builder"))
+            .with(e("ApplicationVersionString"), val::utf16("0.1.0"))
+            .with(
+                e("ApplicationProductID"),
+                val::uuid(derived_uuid(0, "imferno-builder")),
+            )
+            .with(e("FileModificationDate"), ts.clone());
+        sets.push(ident);
+
+        sets.push(
+            set("ContentStorage", "storage")
+                .with(
+                    e("Packages"),
+                    val::uuid_batch(&[iid("material-package"), iid("file-package")]),
+                )
+                .with(
+                    e("EssenceDataObjects"),
+                    val::uuid_batch(&[iid("essence-data")]),
+                ),
+        );
+        sets.push(
+            set("EssenceData", "essence-data")
+                .with(e("LinkedPackageID"), umid(self.id))
+                .with(e("IndexStreamID"), val::u32(2))
+                .with(e("EssenceStreamID"), val::u32(1)),
+        );
+
+        // Material Package: one track, a Source Clip of the file package.
+        let mp_umid = self.uuid("material-package-umid");
+        sets.push(
+            set("MaterialPackage", "material-package")
+                .with(e("PackageID"), umid(mp_umid))
+                .with(e("PackageName"), val::utf16(self.name))
+                .with(e("CreationTime"), ts.clone())
+                .with(e("PackageLastModified"), ts.clone())
+                .with(e("PackageTracks"), val::uuid_batch(&[iid("mp-track")])),
+        );
+        let track = |label: &str, seq: &str, number: u32| {
+            set("TimelineTrack", label)
+                .with(e("TrackID"), val::u32(TRACK_ID))
+                .with(e("TrackName"), val::utf16(self.name))
+                .with(e("EssenceTrackNumber"), val::u32(number))
+                .with(e("EditRate"), rate.clone())
+                .with(e("Origin"), val::i64(0))
+                .with(e("TrackSegment"), val::uuid(iid(seq)))
+        };
+        let sequence = |label: &str, clip: &str| {
+            set("Sequence", label)
+                .with(e("ComponentDataDefinition"), data_def.clone())
+                .with(e("ComponentLength"), val::i64(self.duration as i64))
+                .with(e("ComponentObjects"), val::uuid_batch(&[iid(clip)]))
+        };
+        let clip = |label: &str, package: Option<Uuid>| {
+            set("SourceClip", label)
+                .with(e("ComponentDataDefinition"), data_def.clone())
+                .with(e("ComponentLength"), val::i64(self.duration as i64))
+                .with(e("StartPosition"), val::i64(0))
+                .with(
+                    e("SourcePackageID"),
+                    package.map(umid).unwrap_or_else(|| vec![0u8; 32]),
+                )
+                .with(
+                    e("SourceTrackID"),
+                    val::u32(if package.is_some() { TRACK_ID } else { 0 }),
+                )
+        };
+        sets.push(track("mp-track", "mp-sequence", 0));
+        sets.push(sequence("mp-sequence", "mp-clip"));
+        sets.push(clip("mp-clip", Some(self.id)));
+
+        // Top-level File Package.
+        sets.push(
+            set("SourcePackage", "file-package")
+                .with(e("PackageID"), umid(self.id))
+                .with(e("PackageName"), val::utf16(self.name))
+                .with(e("CreationTime"), ts.clone())
+                .with(e("PackageLastModified"), ts.clone())
+                .with(e("PackageTracks"), val::uuid_batch(&[iid("fp-track")]))
+                .with(e("EssenceDescription"), val::uuid(iid("descriptor"))),
+        );
+        sets.push(track("fp-track", "fp-sequence", self.track_number));
+        sets.push(sequence("fp-sequence", "fp-clip"));
+        sets.push(clip("fp-clip", None));
+
+        let mut d = self.descriptor.clone();
+        let mut common = LocalSet::new(d.key)
+            .with(e("InstanceID"), val::uuid(iid("descriptor")))
+            .with(e("LinkedGenerationID"), val::uuid(generation))
+            .with(e("LinkedTrackID"), val::u32(TRACK_ID))
+            .with(e("SampleRate"), rate.clone())
+            .with(e("EssenceLength"), val::i64(self.duration as i64))
+            .with(e("ContainerFormat"), val::ul(self.essence_container));
+        common.items.append(&mut d.items);
+        if !self.sub_descriptors.is_empty() {
+            let ids: Vec<Uuid> = self
+                .sub_descriptors
+                .iter()
+                .map(|s| {
+                    Uuid::from_slice(s.get(&e("InstanceID")).expect("sub-descriptor InstanceID"))
+                        .expect("16 bytes")
+                })
+                .collect();
+            common.set(e("SubDescriptors"), val::uuid_batch(&ids));
+        }
+        sets.push(common);
+        for mut s in self.sub_descriptors {
+            s.set(e("LinkedGenerationID"), val::uuid(generation));
+            sets.push(s);
+        }
+        (sets, generation)
+    }
+}
+
+fn model(
+    seed: u64,
+    id: Uuid,
+    header_metadata: Vec<LocalSet>,
+    essence_container: Ul,
+    essence: Essence,
+    index: IndexTable,
+    index_edit_rate: Rate,
+) -> TrackFileModel {
+    TrackFileModel {
+        major_version: 1,
+        minor_version: 3,
+        kag_size: 1,
+        operational_pattern: register()
+            .label("MXFOP1aSingleItemSinglePackageUniTrackStreamInternal"),
+        essence_containers: vec![essence_container],
+        header_metadata,
+        header_fill: 8192,
+        header_status: PartitionStatus::ClosedComplete,
+        body_status: PartitionStatus::ClosedComplete,
+        footer_status: PartitionStatus::ClosedComplete,
+        footer_header_metadata: true,
+        body_sid: 1,
+        index_sid: 2,
+        essence,
+        index: Some(index),
+        index_placement: IndexPlacement::FollowEssence,
+        footer_index_copy: false,
+        index_edit_rate: (index_edit_rate.num, index_edit_rate.den),
+        index_instance_id: derived_uuid(seed, &format!("{id}/index")),
+        footer: true,
+        random_index_pack: true,
+        run_in: Vec::new(),
+    }
+}
+
+// ─── Picture ────────────────────────────────────────────────────────────────
+
+/// Colour components and sampling of a picture.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ColorModel {
+    /// RGB 4:4:4 (RGBA Picture Essence Descriptor).
+    Rgb444,
+    /// Y'CbCr 4:2:2 (CDCI Picture Essence Descriptor).
+    YCbCr422,
+}
+
+/// Builder of a JPEG 2000 picture Track File.
+#[derive(Debug, Clone)]
+pub struct PictureBuilder {
+    pub app: App,
+    pub seed: u64,
+    pub frames: u32,
+    pub width: u32,
+    pub height: u32,
+    pub edit_rate: Rate,
+    pub bit_depth: u8,
+    pub color: ColorModel,
+    /// High-throughput JPEG 2000 (ISO/IEC 15444-15), which ST 2067-21
+    /// admits from 2023 on.
+    pub ht: bool,
+    /// Bytes of dummy tile data per frame.
+    pub payload: usize,
+    /// `None`: derived from the seed.
+    pub timestamp: Option<Timestamp>,
+    pub role: String,
+}
+
+impl PictureBuilder {
+    fn new(app: App) -> Self {
+        let color = if app.imf_j2k_profiles() {
+            ColorModel::Rgb444
+        } else {
+            ColorModel::YCbCr422
+        };
+        PictureBuilder {
+            app,
+            seed: 1,
+            frames: 3,
+            width: 1920,
+            height: 1080,
+            edit_rate: Rate::new(24, 1),
+            bit_depth: 10,
+            color,
+            ht: false,
+            payload: 64,
+            timestamp: None,
+            role: "picture".into(),
+        }
+    }
+
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+    /// The role path the identifiers are derived under, e.g.
+    /// `trackfile/0`: Track Files of one seed need distinct roles.
+    pub fn role(mut self, role: impl Into<String>) -> Self {
+        self.role = role.into();
+        self
+    }
+    fn stamp(&self) -> Timestamp {
+        self.timestamp
+            .unwrap_or_else(|| Timestamp::from_seed(self.seed))
+    }
+    pub fn frames(mut self, frames: u32) -> Self {
+        self.frames = frames;
+        self
+    }
+    pub fn width(mut self, width: u32) -> Self {
+        self.width = width;
+        self
+    }
+    pub fn height(mut self, height: u32) -> Self {
+        self.height = height;
+        self
+    }
+    pub fn edit_rate(mut self, num: i32, den: i32) -> Self {
+        self.edit_rate = Rate::new(num, den);
+        self
+    }
+    pub fn bit_depth(mut self, bits: u8) -> Self {
+        self.bit_depth = bits;
+        self
+    }
+    pub fn color(mut self, color: ColorModel) -> Self {
+        self.color = color;
+        self
+    }
+    pub fn ht(mut self, ht: bool) -> Self {
+        self.ht = ht;
+        self
+    }
+
+    /// The JPEG 2000 profile: its PictureCompression label symbol and Rsiz.
+    fn profile(&self) -> (String, u16) {
+        if self.ht {
+            // ISO/IEC 15444-15 A.2: Rsiz bit 14 set.
+            ("HTJ2KPictureCodingSchemeGeneric".into(), 0x4000)
+        } else if self.app.imf_j2k_profiles() {
+            // ISO/IEC 15444-1 IMF profiles: Rsiz 0400h (2K) or 0500h (4K)
+            // with the sub-level in bits 4-7 and the main level in 0-3.
+            let (main, sub) = (6u16, 3u16);
+            let (family, base) = if self.width <= 2048 && self.height <= 1556 {
+                ("2K", 0x0400)
+            } else {
+                ("4K", 0x0500)
+            };
+            (
+                format!("J2K_{family}IMF_SingleTileLossyProfile_M{main}S{sub}"),
+                base | (sub << 4) | main,
+            )
+        } else {
+            // Broadcast Contribution Single Tile profile, level 3.
+            (
+                "JPEG2000BroadcastContributionSingleTileProfileLevel3".into(),
+                0x0103,
+            )
+        }
+    }
+
+    fn levels(&self) -> u8 {
+        if self.width > 2048 {
+            6
+        } else {
+            5
+        }
+    }
+
+    /// The JPEG 2000 coding parameters of the frames.
+    pub fn j2k(&self) -> J2kParams {
+        let s = self.bit_depth - 1;
+        let components = match self.color {
+            ColorModel::Rgb444 => vec![(s, 1, 1); 3],
+            ColorModel::YCbCr422 => vec![(s, 1, 1), (s, 2, 1), (s, 2, 1)],
+        };
+        J2kParams {
+            rsiz: self.profile().1,
+            width: self.width,
+            height: self.height,
+            components,
+            // HT: RPCL (ST 2067-21:2026 Table H.1); otherwise CPRL.
+            coding_style_default: coding_style(
+                if self.ht { 0x02 } else { 0x04 },
+                self.levels(),
+                self.color == ColorModel::Rgb444,
+                if self.ht { 0x40 } else { 0 },
+            ),
+            quantization_default: quantization(self.levels(), self.bit_depth),
+            // Pcap15 only; Ccap15: HTIRV (bit 5) and the MAGB_P whose
+            // parameter B covers the magnitude bits the QCD gives (the bit
+            // depth, within ST 2067-21:2026 Table H.3).
+            capabilities: self.ht.then(|| {
+                let b = magnitude_bits(&quantization(self.levels(), self.bit_depth));
+                (1u32 << 17, vec![0x0020 | magb_p(b)])
+            }),
+        }
+    }
+
+    pub fn build(self) -> TrackFile {
+        let reg = register();
+        let e = |s: &str| reg.element(s);
+        let id = derived_uuid(self.seed, &format!("{}/package", self.role));
+        let name = format!("picture_{id}");
+        let j2k = self.j2k();
+        let max = (1u32 << self.bit_depth) - 1;
+        let layout = |codes: [u8; 3]| {
+            let mut v = Vec::new();
+            for c in codes {
+                v.extend([c, self.bit_depth]);
+            }
+            v.resize(16, 0);
+            v
+        };
+        let gcd = {
+            let (mut a, mut b) = (self.width, self.height);
+            while b != 0 {
+                (a, b) = (b, a % b);
+            }
+            a
+        };
+        let symbol = match self.color {
+            ColorModel::Rgb444 => "RGBADescriptor",
+            ColorModel::YCbCr422 => "CDCIDescriptor",
+        };
+        let mut d = LocalSet::new(reg.set_key(symbol))
+            .with(
+                e("PictureCompression"),
+                val::ul(reg.label(&self.profile().0)),
+            )
+            .with(e("FrameLayout"), val::u8(0))
+            .with(e("StoredWidth"), val::u32(self.width))
+            .with(e("StoredHeight"), val::u32(self.height))
+            .with(e("SampledWidth"), val::u32(self.width))
+            .with(e("SampledHeight"), val::u32(self.height))
+            .with(e("SampledXOffset"), val::i32(0))
+            .with(e("SampledYOffset"), val::i32(0))
+            .with(e("DisplayWidth"), val::u32(self.width))
+            .with(e("DisplayHeight"), val::u32(self.height))
+            .with(e("DisplayXOffset"), val::i32(0))
+            .with(e("DisplayYOffset"), val::i32(0))
+            .with(
+                e("ImageAspectRatio"),
+                val::rational((self.width / gcd) as i32, (self.height / gcd) as i32),
+            )
+            .with(
+                e("VideoLineMap"),
+                val::batch(&[val::i32(42), val::i32(0)], 4),
+            )
+            .with(
+                e("ColorPrimaries"),
+                val::ul(reg.label("ColorPrimaries_ITU709")),
+            )
+            .with(
+                e("TransferCharacteristic"),
+                val::ul(reg.label("TransferCharacteristic_ITU709")),
+            );
+        // ST 2067-20 §6.1.2.1.1 and ST 2067-21:2020 §6.2.1 list
+        // DisplayF2Offset among the items of every image descriptor;
+        // ST 2067-21:2023 and 2026 ask progressive images not to carry it.
+        if !matches!(
+            self.app,
+            App::App2E(crate::App2E::V2023 | crate::App2E::V2026)
+        ) {
+            d.set(e("DisplayF2Offset"), val::i32(0));
+        }
+        let j2c_layout = match self.color {
+            ColorModel::Rgb444 => {
+                d.set(e("PixelLayout"), layout(*b"RGB"));
+                d.set(e("ComponentMaxRef"), val::u32(max));
+                d.set(e("ComponentMinRef"), val::u32(0));
+                d.set(e("ScanningDirection"), val::u8(0));
+                layout(*b"RGB")
+            }
+            ColorModel::YCbCr422 => {
+                let black = 16u32 << (self.bit_depth - 8);
+                let white = 235u32 << (self.bit_depth - 8);
+                let chroma = 240u32 << (self.bit_depth - 8);
+                d.set(
+                    e("CodingEquations"),
+                    val::ul(reg.label("CodingEquations_ITU709")),
+                );
+                d.set(e("ComponentDepth"), val::u32(u32::from(self.bit_depth)));
+                d.set(e("HorizontalSubsampling"), val::u32(2));
+                d.set(e("VerticalSubsampling"), val::u32(1));
+                d.set(e("ColorSiting"), val::u8(0));
+                d.set(e("BlackRefLevel"), val::u32(black));
+                d.set(e("WhiteRefLevel"), val::u32(white));
+                d.set(e("ColorRange"), val::u32(chroma - black + 1));
+                layout(*b"YUV")
+            }
+        };
+        let skeleton_uuid = |label: &str| derived_uuid(self.seed, &format!("{id}/{label}"));
+        let sub = LocalSet::new(reg.set_key("JPEG2000SubDescriptor"))
+            .with(e("InstanceID"), val::uuid(skeleton_uuid("j2k-sub")))
+            .with(e("Rsiz"), val::u16(j2k.rsiz))
+            .with(e("Xsiz"), val::u32(self.width))
+            .with(e("Ysiz"), val::u32(self.height))
+            .with(e("XOsiz"), val::u32(0))
+            .with(e("YOsiz"), val::u32(0))
+            .with(e("XTsiz"), val::u32(self.width))
+            .with(e("YTsiz"), val::u32(self.height))
+            .with(e("XTOsiz"), val::u32(0))
+            .with(e("YTOsiz"), val::u32(0))
+            .with(e("Csiz"), val::u16(j2k.components.len() as u16))
+            .with(e("PictureComponentSizing"), j2k.component_sizing())
+            .with(e("CodingStyleDefault"), j2k.coding_style_default.clone())
+            .with(e("QuantizationDefault"), j2k.quantization_default.clone())
+            .with(e("J2CLayout"), j2c_layout);
+        let mut sub = sub;
+        if let Some(caps) = j2k.extended_capabilities() {
+            sub.set(e("J2KExtendedCapabilities"), caps);
+        }
+
+        // ST 422 frame-wrapped picture element: item 15h, element 08h.
+        let track_number = 0x1501_0801;
+        let container = reg.label("MXFGCP1FrameWrappedPictureElement");
+        let (sets, _) = Skeleton {
+            seed: self.seed,
+            id,
+            name: &name,
+            edit_rate: self.edit_rate,
+            duration: u64::from(self.frames),
+            data_definition: "PictureEssenceTrack",
+            track_number,
+            essence_container: container,
+            descriptor: d,
+            sub_descriptors: vec![sub],
+            timestamp: self.stamp(),
+        }
+        .build();
+        let frames = (0..self.frames)
+            .map(|i| {
+                let salt = derived_uuid(self.seed, &format!("{}/frame/{i}", self.role));
+                j2k.codestream(self.payload, salt.as_bytes()[0])
+            })
+            .collect();
+        let essence = Essence {
+            key: gc_element_key(track_number),
+            wrapping: Wrapping::Frame,
+            elements: frames,
+            length: BerLength::Fixed(4),
+        };
+        TrackFile {
+            seed: self.seed,
+            role: self.role.clone(),
+            kind: EssenceKind::Picture,
+            id,
+            edit_rate: self.edit_rate,
+            duration: u64::from(self.frames),
+            model: model(
+                self.seed,
+                id,
+                sets,
+                container,
+                essence,
+                IndexTable::Vbr {
+                    flags: 0x80,
+                    delta_entry: true,
+                },
+                self.edit_rate,
+            ),
+            file_name: format!("{name}.mxf"),
+        }
+    }
+}
+
+// ─── Audio ──────────────────────────────────────────────────────────────────
+
+/// Builder of a PCM audio Track File.
+#[derive(Debug, Clone)]
+pub struct AudioBuilder {
+    pub seed: u64,
+    pub sample_rate: u32,
+    pub channels: u16,
+    pub bits: u16,
+    /// Duration in samples.
+    pub samples: u64,
+    pub language: String,
+    /// The edit rate of the picture the audio syncs to: the Reference Image
+    /// Edit Rate item (ST 2067-2:2013 and 2016 Annex F, 2020 Annex E).
+    pub reference_image_edit_rate: Rate,
+    /// The Reference Audio Alignment Level item, dBFS (same annexes).
+    pub reference_audio_alignment_level: i8,
+    /// `None`: derived from the seed.
+    pub timestamp: Option<Timestamp>,
+    pub role: String,
+}
+
+impl AudioBuilder {
+    fn new(sample_rate: u32, channels: u16) -> Self {
+        AudioBuilder {
+            seed: 1,
+            sample_rate,
+            channels,
+            bits: 24,
+            samples: u64::from(sample_rate) / 8,
+            language: "en".into(),
+            reference_image_edit_rate: Rate::new(24, 1),
+            reference_audio_alignment_level: -20,
+            timestamp: None,
+            role: "audio".into(),
+        }
+    }
+
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+    /// The role path the identifiers are derived under, e.g.
+    /// `trackfile/0`: Track Files of one seed need distinct roles.
+    pub fn role(mut self, role: impl Into<String>) -> Self {
+        self.role = role.into();
+        self
+    }
+    fn stamp(&self) -> Timestamp {
+        self.timestamp
+            .unwrap_or_else(|| Timestamp::from_seed(self.seed))
+    }
+    pub fn samples(mut self, samples: u64) -> Self {
+        self.samples = samples;
+        self
+    }
+    /// The duration of `frames` frames at 24 fps.
+    pub fn frames(self, frames: u64) -> Self {
+        self.frames_at(frames, Rate::new(24, 1))
+    }
+    /// The duration of `frames` frames at `rate`.
+    pub fn frames_at(mut self, frames: u64, rate: Rate) -> Self {
+        self.reference_image_edit_rate = rate;
+        self.samples = frames * u64::from(self.sample_rate) * rate.den as u64 / rate.num as u64;
+        self
+    }
+    pub fn bits(mut self, bits: u16) -> Self {
+        self.bits = bits;
+        self
+    }
+    pub fn language(mut self, tag: &str) -> Self {
+        self.language = tag.into();
+        self
+    }
+    pub fn build(self) -> TrackFile {
+        let reg = register();
+        let e = |s: &str| reg.element(s);
+        let id = derived_uuid(self.seed, &format!("{}/package", self.role));
+        let name = format!("audio_{id}");
+        let block_align = self.channels * self.bits.div_ceil(8);
+        let rate = Rate::new(self.sample_rate as i32, 1);
+        let mut d = LocalSet::new(reg.set_key("WAVEPCMDescriptor"))
+            .with(e("AudioSampleRate"), val::rational(rate.num, 1))
+            .with(e("Locked"), val::bool(true))
+            .with(e("ChannelCount"), val::u32(u32::from(self.channels)))
+            .with(e("QuantizationBits"), val::u32(u32::from(self.bits)))
+            .with(e("BlockAlign"), val::u16(block_align))
+            .with(
+                e("AverageBytesPerSecond"),
+                val::u32(self.sample_rate * u32::from(block_align)),
+            )
+            .with(
+                e("ChannelAssignment"),
+                val::ul(reg.label("SMPTEST20672ApplicationOfTheMXFMultichannelAudioFramework")),
+            );
+        // ST 2067-2 §5.3.5 Table 6, every edition: 2013 has the Reference
+        // Image Edit Rate present and equal to the Composition Edit Rate,
+        // 2016 and 2020 have both items "should be present".
+        let r = self.reference_image_edit_rate;
+        d.set(e("ReferenceImageEditRate"), val::rational(r.num, r.den));
+        d.set(
+            e("ReferenceAudioAlignmentLevel"),
+            vec![self.reference_audio_alignment_level as u8],
+        );
+
+        let (group, group_symbol, group_name, channels): (
+            &str,
+            &str,
+            &str,
+            Vec<(&str, &str, &str)>,
+        ) = match self.channels {
+            2 => (
+                "SMPTEST20678StandardStereo",
+                "sgST",
+                "Standard Stereo",
+                vec![
+                    ("LeftAudioChannel", "chL", "Left"),
+                    ("RightAudioChannel", "chR", "Right"),
+                ],
+            ),
+            6 => (
+                "_51SoundfieldGroup",
+                "sg51",
+                "5.1",
+                vec![
+                    ("LeftAudioChannel", "chL", "Left"),
+                    ("RightAudioChannel", "chR", "Right"),
+                    ("CenterAudioChannel", "chC", "Center"),
+                    ("LFEAudioChannel", "chLFE", "LFE"),
+                    ("LeftSurroundAudioChannel", "chLs", "Left Surround"),
+                    ("RightSurroundAudioChannel", "chRs", "Right Surround"),
+                ],
+            ),
+            n => panic!("audio_pcm: {n} channels; 2 (stereo) and 6 (5.1) are written"),
+        };
+        let u = |label: &str| derived_uuid(self.seed, &format!("{id}/{label}"));
+        let group_link = u("sg-link");
+        let sg = LocalSet::new(reg.set_key("SoundfieldGroupLabelSubDescriptor"))
+            .with(e("InstanceID"), val::uuid(u("sg")))
+            .with(e("MCALabelDictionaryID"), val::ul(reg.label(group)))
+            .with(e("MCALinkID"), val::uuid(group_link))
+            .with(e("MCATagSymbol"), val::utf16(group_symbol))
+            .with(e("MCATagName"), val::utf16(group_name))
+            .with(
+                e("RFC5646SpokenLanguage"),
+                self.language.as_bytes().to_vec(),
+            )
+            // ST 2067-2 §5.3.6.5 Table 7.
+            .with(e("MCATitle"), val::utf16("imferno-builder"))
+            .with(e("MCATitleVersion"), val::utf16("1"))
+            .with(e("MCAAudioContentKind"), val::utf16("PRM"))
+            .with(e("MCAAudioElementKind"), val::utf16("FCMP"));
+        let mut subs = Vec::new();
+        for (i, (label, symbol, tag_name)) in channels.iter().enumerate() {
+            subs.push(
+                LocalSet::new(reg.set_key("AudioChannelLabelSubDescriptor"))
+                    .with(e("InstanceID"), val::uuid(u(&format!("ch{i}"))))
+                    .with(e("MCALabelDictionaryID"), val::ul(reg.label(label)))
+                    .with(e("MCALinkID"), val::uuid(u(&format!("ch{i}-link"))))
+                    .with(e("MCATagSymbol"), val::utf16(symbol))
+                    .with(e("MCATagName"), val::utf16(tag_name))
+                    .with(e("MCAChannelID"), val::u32(i as u32 + 1))
+                    .with(e("SoundfieldGroupLinkID"), val::uuid(group_link)),
+            );
+        }
+        subs.push(sg);
+
+        // ST 382 clip-wrapped BWF element: item 16h, element 02h.
+        let track_number = 0x1601_0201;
+        let container = reg.label("MXFGCClipWrappedBroadcastWaveAudioData");
+        let (sets, _) = Skeleton {
+            seed: self.seed,
+            id,
+            name: &name,
+            edit_rate: rate,
+            duration: self.samples,
+            data_definition: "SoundEssenceTrack",
+            track_number,
+            essence_container: container,
+            descriptor: d,
+            sub_descriptors: subs,
+            timestamp: self.stamp(),
+        }
+        .build();
+        let essence = Essence {
+            key: gc_element_key(track_number),
+            wrapping: Wrapping::Clip,
+            elements: vec![vec![0u8; (self.samples * u64::from(block_align)) as usize]],
+            // ST 382 §6.5.5: the length of a clip-wrapped wave element is
+            // 8-byte BER long form.
+            length: BerLength::Fixed(8),
+        };
+        TrackFile {
+            seed: self.seed,
+            role: self.role.clone(),
+            kind: EssenceKind::Audio,
+            id,
+            edit_rate: rate,
+            duration: self.samples,
+            model: model(
+                self.seed,
+                id,
+                sets,
+                container,
+                essence,
+                IndexTable::Cbr {
+                    edit_unit_byte_count: u32::from(block_align),
+                },
+                rate,
+            ),
+            file_name: format!("{name}.mxf"),
+        }
+    }
+}
+
+// ─── Timed text ─────────────────────────────────────────────────────────────
+
+/// The IMSC1 text profile designator (ST 2067-2 §5.4).
+pub const IMSC1_TEXT: &str = "http://www.w3.org/ns/ttml/profile/imsc1/text";
+
+/// Builder of an IMSC1 timed text Track File.
+#[derive(Debug, Clone)]
+pub struct TimedTextBuilder {
+    pub seed: u64,
+    pub frames: u64,
+    pub edit_rate: Rate,
+    pub language: String,
+    /// The TTML document; `None` writes a one-subtitle document that ends
+    /// within the duration.
+    pub document: Option<String>,
+    pub core: Core,
+    /// `None`: derived from the seed.
+    pub timestamp: Option<Timestamp>,
+    pub role: String,
+}
+
+impl TimedTextBuilder {
+    fn new() -> Self {
+        TimedTextBuilder {
+            seed: 1,
+            frames: 3,
+            edit_rate: Rate::new(24, 1),
+            language: "en".into(),
+            document: None,
+            core: Core::V2020,
+            timestamp: None,
+            role: "timed-text".into(),
+        }
+    }
+
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+    /// The role path the identifiers are derived under, e.g.
+    /// `trackfile/0`: Track Files of one seed need distinct roles.
+    pub fn role(mut self, role: impl Into<String>) -> Self {
+        self.role = role.into();
+        self
+    }
+    fn stamp(&self) -> Timestamp {
+        self.timestamp
+            .unwrap_or_else(|| Timestamp::from_seed(self.seed))
+    }
+    pub fn frames(mut self, frames: u64) -> Self {
+        self.frames = frames;
+        self
+    }
+    pub fn edit_rate(mut self, num: i32, den: i32) -> Self {
+        self.edit_rate = Rate::new(num, den);
+        self
+    }
+    /// The Core Constraints edition the document is written for.
+    pub fn core(mut self, core: Core) -> Self {
+        self.core = core;
+        self
+    }
+    /// The Core Constraints edition of `app`.
+    pub fn for_app(self, app: App) -> Self {
+        self.core(app.core())
+    }
+    /// The ResourceID of the descriptor.
+    pub fn resource_id(&self) -> Uuid {
+        derived_uuid(self.seed, &format!("{}/resource", self.id()))
+    }
+    fn id(&self) -> Uuid {
+        derived_uuid(self.seed, &format!("{}/package", self.role))
+    }
+    pub fn document(mut self, ttml: impl Into<String>) -> Self {
+        self.document = Some(ttml.into());
+        self
+    }
+
+    /// The default document: one paragraph from 0 to the last frame. For
+    /// ST 2067-2:2013 its head carries the TimedTextResourceID (§5.4.3).
+    pub fn default_document(&self) -> String {
+        let head = if self.core == Core::V2013 {
+            format!(
+                "<head><metadata><TimedTextResourceID xmlns=\"{}\">urn:uuid:{}</TimedTextResourceID></metadata></head>",
+                Core::V2013.namespace(),
+                self.resource_id()
+            )
+        } else {
+            "<head/>".to_string()
+        };
+        format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+<tt xmlns=\"http://www.w3.org/ns/ttml\" xmlns:ttp=\"http://www.w3.org/ns/ttml#parameter\" \
+xmlns:tts=\"http://www.w3.org/ns/ttml#styling\" \
+ttp:profile=\"{IMSC1_TEXT}\" ttp:timeBase=\"media\" ttp:frameRate=\"{fr}\" {mult}xml:lang=\"{lang}\">\n\
+{head}\n<body><div><p begin=\"0f\" end=\"{end}f\">imferno</p></div></body>\n</tt>\n",
+            fr = (self.edit_rate.num + self.edit_rate.den - 1) / self.edit_rate.den,
+            mult = if self.edit_rate.den == 1 {
+                String::new()
+            } else {
+                "ttp:frameRateMultiplier=\"1000 1001\" ".to_string()
+            },
+            lang = self.language,
+            end = self.frames,
+        )
+    }
+
+    pub fn build(self) -> TrackFile {
+        let reg = register();
+        let e = |s: &str| reg.element(s);
+        let id = self.id();
+        let name = format!("timed_text_{id}");
+        let doc = self
+            .document
+            .clone()
+            .unwrap_or_else(|| self.default_document());
+        let d = LocalSet::new(reg.set_key("DCTimedTextDescriptor"))
+            .with(e("ResourceID"), val::uuid(self.resource_id()))
+            .with(e("UCSEncoding"), val::utf16("UTF-8"))
+            .with(e("NamespaceURI"), val::utf16(IMSC1_TEXT))
+            .with(e("RFC5646LanguageTagList"), val::utf16(&self.language));
+        // ST 429-5 clip-wrapped timed text element: item 17h, element 0Bh.
+        let track_number = 0x1701_0b01;
+        let container = reg.label("MXFGCDCinemaTimedTextStream");
+        let (sets, _) = Skeleton {
+            seed: self.seed,
+            id,
+            name: &name,
+            edit_rate: self.edit_rate,
+            duration: self.frames,
+            data_definition: "DataEssenceTrack",
+            track_number,
+            essence_container: container,
+            descriptor: d,
+            sub_descriptors: Vec::new(),
+            timestamp: self.stamp(),
+        }
+        .build();
+        let essence = Essence {
+            key: gc_element_key(track_number),
+            wrapping: Wrapping::Clip,
+            elements: vec![doc.into_bytes()],
+            length: BerLength::Fixed(4),
+        };
+        // ST 429-5 §7.2: one index entry, an empty DeltaEntryArray; §11.6:
+        // the Index Table Segment in the Footer Partition. ST 2067-5 §5.1.5
+        // has each partition hold one kind of data, so this footer carries
+        // the index copy and no copy of the header metadata.
+        let mut model = model(
+            self.seed,
+            id,
+            sets,
+            container,
+            essence,
+            IndexTable::Vbr {
+                flags: 0x80,
+                delta_entry: false,
+            },
+            self.edit_rate,
+        );
+        model.footer_index_copy = true;
+        model.footer_header_metadata = false;
+        TrackFile {
+            seed: self.seed,
+            role: self.role.clone(),
+            kind: EssenceKind::TimedText,
+            id,
+            edit_rate: self.edit_rate,
+            duration: self.frames,
+            model,
+            file_name: format!("{name}.mxf"),
+        }
+    }
+}

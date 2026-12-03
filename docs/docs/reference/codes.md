@@ -56,6 +56,7 @@ Unmarked rows are carried over from earlier catalogues and not yet checked.
 | `ST377-1/TrackSequenceMissing` | A Track shall carry its Sequence, the strong reference to its Sequence set (Annex B.6, Req). | Container | B.6✓ error | B.6✓ error |
 | `ST377-1/ThisPartitionOffset` | ThisPartition shall specify the byte offset of the start of the partition relative to the start of the Header Partition; in the Header Partition it shall be zero (§7.1). | Container | 7.1✓ error | 7.1✓ error |
 | `ST377-1/HeaderPreviousPartitionNotZero` | The value of the PreviousPartition property of the Header Partition Pack shall be zero (§7.2.2). | Container | 7.2.2✓ error | 7.2.2✓ error |
+| `ST377-1/IndexEditRateNotTrackEditRate` | The Index Edit Rate of an Index Table Segment is the Edit Rate copied from the Essence Tracks of the Essence Container (§11.2.3 Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package. | Container | 11.2.3✓ warning | 11.2.3✓ warning |
 
 ## SMPTE ST 377-4 — MXF Multichannel Audio Labeling
 

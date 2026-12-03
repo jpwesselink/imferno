@@ -25,6 +25,7 @@ export declare const codes: {
     readonly TrackSequenceMissing: "ST377-1/TrackSequenceMissing";
     readonly ThisPartitionOffset: "ST377-1/ThisPartitionOffset";
     readonly HeaderPreviousPartitionNotZero: "ST377-1/HeaderPreviousPartitionNotZero";
+    readonly IndexEditRateNotTrackEditRate: "ST377-1/IndexEditRateNotTrackEditRate";
   };
   readonly ST377_4: {
     readonly MCALinkIDMissing: "ST377-4/MCALinkIDMissing";

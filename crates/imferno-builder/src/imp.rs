@@ -1,0 +1,513 @@
+//! An IMF package: Composition Playlist (ST 2067-3), Packing List (ST 429-8
+//! or the ST 2067-2:2016 form), Asset Map and Volume Index (ST 429-9).
+//!
+//! The CPL EssenceDescriptor of each Track File is its File Descriptor
+//! converted to RegXML from the written MXF, with the converter and
+//! registers imferno reads Track Files with.
+
+use std::io::Cursor;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use base64::Engine;
+use sha1::{Digest, Sha1};
+use uuid::Uuid;
+
+use crate::edition::App;
+use crate::track_file::{EssenceKind, TrackFile};
+use crate::{derived_uuid, Rate, Timestamp};
+
+/// The documents of a package before the Packing List and Asset Map are
+/// computed: a test may edit any of them, and the PKL hashes and sizes and
+/// the Asset Map lengths then follow the edited bytes.
+#[derive(Debug, Clone)]
+pub struct Documents {
+    /// File name and contents of each CPL.
+    pub cpls: Vec<(String, String)>,
+    /// File name and bytes of each Track File.
+    pub track_files: Vec<(String, Vec<u8>)>,
+}
+
+/// A written package.
+#[derive(Debug, Clone)]
+pub struct WrittenImp {
+    pub dir: PathBuf,
+    /// The Id of the first CPL.
+    pub cpl_id: Uuid,
+    pub cpl_ids: Vec<Uuid>,
+    pub pkl_id: Uuid,
+    /// File name and size of every file written.
+    pub files: Vec<(String, u64)>,
+}
+
+/// One CPL of a package: its Application and the Track Files (by role) it
+/// plays, in one Segment. Several CPLs may share a Track File.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CplSpec {
+    pub app: App,
+    pub track_files: Vec<String>,
+}
+
+/// Builder of an IMF package: Track Files and one or more CPLs of one
+/// Segment each.
+#[derive(Debug, Clone)]
+pub struct Imp {
+    /// The Application of the default CPL (when `cpls` is empty).
+    pub app: App,
+    /// The Core Constraints edition of the Packing List; `None`: that of
+    /// the first CPL.
+    pub core: Option<crate::Core>,
+    pub seed: u64,
+    pub title: String,
+    /// `None`: derived from the seed.
+    pub issue_date: Option<Timestamp>,
+    /// The case ID this package was built from: it names the output
+    /// directory and goes, with the builder format, into the CPL
+    /// Annotation.
+    pub case_id: Option<String>,
+    pub track_files: Vec<TrackFile>,
+    /// The CPLs; empty: one CPL of `app` playing every Track File.
+    pub cpls: Vec<CplSpec>,
+    /// Write a Hash on each CPL Resource.
+    pub resource_hashes: bool,
+    /// A hash of the spec of each CPL (by index), added to the labels its
+    /// identifiers are derived under, so that two packages of one seed
+    /// whose CPLs differ get different CPL Ids: one Id never names two
+    /// different documents. Empty or missing: the seed alone.
+    pub cpl_salts: Vec<String>,
+    /// The same for the Packing List and Asset Map, which list every file.
+    pub package_salt: Option<String>,
+}
+
+const AM_NS: &str = "http://www.smpte-ra.org/schemas/429-9/2007/AM";
+const XSI_NS: &str = "http://www.w3.org/2001/XMLSchema-instance";
+const SHA1_URI: &str = "http://www.w3.org/2000/09/xmldsig#sha1";
+
+fn urn(u: Uuid) -> String {
+    format!("urn:uuid:{u}")
+}
+
+fn sha1_b64(bytes: &[u8]) -> String {
+    base64::engine::general_purpose::STANDARD.encode(Sha1::digest(bytes))
+}
+
+fn esc(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+/// The metadictionary of the SMPTE registers imferno embeds.
+fn dictionaries() -> &'static regxml_dict::MetaDictionary {
+    static CELL: OnceLock<regxml_dict::MetaDictionary> = OnceLock::new();
+    CELL.get_or_init(|| {
+        regxml_dict::importer::import_registers(&[
+            include_bytes!("../../imferno-core/resources/registers/Elements.xml"),
+            include_bytes!("../../imferno-core/resources/registers/Groups.xml"),
+            include_bytes!("../../imferno-core/resources/registers/Types.xml"),
+        ])
+        .expect("the SMPTE registers load")
+    })
+}
+
+/// The File Descriptor of an MXF file in RegXML, without the XML
+/// declaration: the content of a CPL EssenceDescriptor after its Id.
+pub fn essence_descriptor_regxml(mxf: &[u8]) -> String {
+    let mut out = Vec::new();
+    regxml::MxfFragmentBuilder::from_reader(
+        &mut Cursor::new(mxf),
+        &mut out,
+        dictionaries(),
+        regxml::MxfFragmentOptions {
+            partition: regxml::PartitionTarget::Header,
+            // The whole Preface: the converter's descriptor-only mode does
+            // not find every descriptor class (DCTimedTextDescriptor).
+            root_mode: regxml::RootMode::Preface,
+            ..Default::default()
+        },
+    )
+    .expect("RegXML of the written header metadata");
+    let xml = String::from_utf8(out).expect("UTF-8 RegXML");
+    // The content of the top-level File Package's EssenceDescription item;
+    // every element of the converter's output declares its own prefixes.
+    let open = xml
+        .find(":EssenceDescription ")
+        .or_else(|| xml.find(":EssenceDescription>"))
+        .expect("an EssenceDescription item");
+    let start = open + xml[open..].find('>').expect("tag end") + 1;
+    let close = xml.rfind(":EssenceDescription>").expect("closing tag");
+    let end = xml[..close].rfind("</").expect("closing tag start");
+    xml[start..end].trim().to_string()
+}
+
+impl Imp {
+    pub fn new(app: App) -> Self {
+        Imp {
+            app,
+            core: None,
+            seed: 1,
+            title: "imferno-builder".into(),
+            issue_date: None,
+            case_id: None,
+            track_files: Vec::new(),
+            cpls: Vec::new(),
+            resource_hashes: false,
+            cpl_salts: Vec::new(),
+            package_salt: None,
+        }
+    }
+
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+
+    pub fn add_track_file(mut self, tf: TrackFile) -> Self {
+        self.track_files.push(tf);
+        self
+    }
+
+    /// Add a CPL of `app` playing the Track Files of `roles`.
+    pub fn add_cpl(mut self, app: App, roles: &[&str]) -> Self {
+        self.cpls.push(CplSpec {
+            app,
+            track_files: roles.iter().map(|r| r.to_string()).collect(),
+        });
+        self
+    }
+
+    /// The CPLs to write.
+    pub fn cpl_specs(&self) -> Vec<CplSpec> {
+        if self.cpls.is_empty() {
+            vec![CplSpec {
+                app: self.app,
+                track_files: self.track_files.iter().map(|t| t.role.clone()).collect(),
+            }]
+        } else {
+            self.cpls.clone()
+        }
+    }
+
+    /// The Core Constraints edition of the Packing List.
+    pub fn pkl_core(&self) -> crate::Core {
+        self.core.unwrap_or_else(|| self.cpl_specs()[0].app.core())
+    }
+
+    /// The issue date of the documents.
+    pub fn date(&self) -> Timestamp {
+        self.issue_date
+            .unwrap_or_else(|| Timestamp::from_seed(self.seed))
+    }
+
+    /// The CPL Annotation: the case and builder format when built from a
+    /// case, the title otherwise.
+    pub fn annotation(&self) -> String {
+        match &self.case_id {
+            Some(id) => crate::recipe::annotation(id),
+            None => self.title.clone(),
+        }
+    }
+
+    fn id(&self, label: &str) -> Uuid {
+        derived_uuid(self.seed, &format!("imp/{label}"))
+    }
+
+    /// The Id of the Packing List or Asset Map (`what`).
+    fn package_id(&self, what: &str) -> Uuid {
+        match &self.package_salt {
+            Some(salt) => self.id(&format!("{what}/{salt}")),
+            None => self.id(what),
+        }
+    }
+
+    fn cpl_salt(&self, n: usize) -> Option<&str> {
+        self.cpl_salts
+            .get(n)
+            .map(String::as_str)
+            .filter(|s| !s.is_empty())
+    }
+
+    /// The Id of an identifier `label` of CPL `n` (`""`: the CPL Id).
+    fn cpl_part_id(&self, n: usize, label: &str) -> Uuid {
+        let base = if n == 0 {
+            "cpl".to_string()
+        } else {
+            format!("cpl/{n}")
+        };
+        match (self.cpl_salt(n), label) {
+            (Some(salt), "") => self.id(&format!("{base}/{salt}")),
+            (Some(salt), l) => self.id(&format!("{base}/{salt}/{l}")),
+            (None, "") => self.id(&base),
+            (None, l) if n == 0 => self.id(l),
+            (None, l) => self.id(&format!("{base}/{l}")),
+        }
+    }
+
+    /// The Id of CPL `n`.
+    pub fn cpl_id_of(&self, n: usize) -> Uuid {
+        self.cpl_part_id(n, "")
+    }
+
+    /// The Id of the first CPL.
+    pub fn cpl_id(&self) -> Uuid {
+        self.cpl_id_of(0)
+    }
+
+    fn track_file(&self, role: &str) -> (usize, &TrackFile) {
+        self.track_files
+            .iter()
+            .enumerate()
+            .find(|(_, t)| t.role == role)
+            .unwrap_or_else(|| panic!("no Track File of role {role:?}"))
+    }
+
+    /// The edit rate of a composition: that of its first picture or timed
+    /// text Track File, 24/1 without one.
+    fn edit_rate_of(&self, spec: &CplSpec) -> Rate {
+        spec.track_files
+            .iter()
+            .map(|r| self.track_file(r).1)
+            .find(|t| t.kind != EssenceKind::Audio)
+            .map(|t| t.edit_rate)
+            .unwrap_or(Rate::new(24, 1))
+    }
+
+    /// The edit rate of the first CPL.
+    pub fn edit_rate(&self) -> Rate {
+        self.edit_rate_of(&self.cpl_specs()[0])
+    }
+
+    /// CPL `n` of `spec`, for Track Files written as `files` (same order as
+    /// `self.track_files`).
+    pub fn cpl_xml(&self, n: usize, spec: &CplSpec, files: &[(String, Vec<u8>)]) -> String {
+        let core = spec.app.core();
+        let cc = core.namespace();
+        let cid = |label: &str| self.cpl_part_id(n, label);
+        let tracks: Vec<(&TrackFile, &[u8])> = spec
+            .track_files
+            .iter()
+            .map(|r| {
+                let (i, tf) = self.track_file(r);
+                (tf, files[i].1.as_slice())
+            })
+            .collect();
+        let mut x = String::new();
+        x.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+        x.push_str(&format!(
+            "<CompositionPlaylist xmlns=\"{}\" xmlns:cc=\"{cc}\" xmlns:xsi=\"{XSI_NS}\">\n",
+            core.cpl_namespace()
+        ));
+        x.push_str(&format!("  <Id>{}</Id>\n", urn(self.cpl_id_of(n))));
+        x.push_str(&format!(
+            "  <Annotation>{}</Annotation>\n",
+            esc(&self.annotation())
+        ));
+        x.push_str(&format!("  <IssueDate>{}</IssueDate>\n", self.date().xml()));
+        x.push_str("  <Issuer>imferno</Issuer>\n  <Creator>imferno-builder</Creator>\n");
+        x.push_str("  <ContentOriginator>imferno</ContentOriginator>\n");
+        x.push_str(&format!(
+            "  <ContentTitle>{}</ContentTitle>\n",
+            esc(&self.title)
+        ));
+        x.push_str("  <ContentKind>feature</ContentKind>\n");
+        x.push_str(&format!(
+            "  <ContentVersionList>\n    <ContentVersion>\n      <Id>{}</Id>\n      <LabelText>{}</LabelText>\n    </ContentVersion>\n  </ContentVersionList>\n",
+            urn(cid("content-version")),
+            esc(&self.title)
+        ));
+        x.push_str("  <EssenceDescriptorList>\n");
+        for (tf, bytes) in &tracks {
+            x.push_str(&format!(
+                "    <EssenceDescriptor>\n      <Id>{}</Id>\n{}\n    </EssenceDescriptor>\n",
+                urn(cid(&format!("{}/descriptor", tf.role))),
+                essence_descriptor_regxml(bytes)
+            ));
+        }
+        x.push_str("  </EssenceDescriptorList>\n");
+        x.push_str(&format!(
+            "  <EditRate>{}</EditRate>\n",
+            self.edit_rate_of(spec).cpl()
+        ));
+        x.push_str(&format!(
+            "  <ExtensionProperties>\n    <cc:ApplicationIdentification>{}</cc:ApplicationIdentification>\n  </ExtensionProperties>\n",
+            spec.app.application_identification()
+        ));
+        x.push_str(&format!(
+            "  <SegmentList>\n    <Segment>\n      <Id>{}</Id>\n      <SequenceList>\n",
+            urn(cid("segment"))
+        ));
+        for (tf, bytes) in &tracks {
+            let seq = match tf.kind {
+                EssenceKind::Picture => "MainImageSequence",
+                EssenceKind::Audio => "MainAudioSequence",
+                EssenceKind::TimedText => "SubtitlesSequence",
+            };
+            let hash = if self.resource_hashes {
+                let h = format!("              <Hash>{}</Hash>\n", sha1_b64(bytes));
+                if core == crate::Core::V2013 {
+                    h
+                } else {
+                    format!("{h}              <HashAlgorithm Algorithm=\"{SHA1_URI}\"/>\n")
+                }
+            } else {
+                String::new()
+            };
+            x.push_str(&format!(
+                "        <cc:{seq}>\n          <Id>{}</Id>\n          <TrackId>{}</TrackId>\n          <ResourceList>\n            <Resource xsi:type=\"TrackFileResourceType\">\n              <Id>{}</Id>\n              <EditRate>{}</EditRate>\n              <IntrinsicDuration>{}</IntrinsicDuration>\n              <EntryPoint>0</EntryPoint>\n              <SourceDuration>{}</SourceDuration>\n              <SourceEncoding>{}</SourceEncoding>\n              <TrackFileId>{}</TrackFileId>\n{}            </Resource>\n          </ResourceList>\n        </cc:{seq}>\n",
+                urn(cid(&format!("{}/sequence", tf.role))),
+                urn(cid(&format!("{}/track", tf.role))),
+                urn(cid(&format!("{}/resource", tf.role))),
+                tf.edit_rate.cpl(),
+                tf.duration,
+                tf.duration,
+                urn(cid(&format!("{}/descriptor", tf.role))),
+                urn(tf.id),
+                hash,
+            ));
+        }
+        x.push_str(
+            "      </SequenceList>\n    </Segment>\n  </SegmentList>\n</CompositionPlaylist>\n",
+        );
+        x
+    }
+
+    /// The CPLs and Track Files, before the Packing List.
+    pub fn documents(&self) -> Documents {
+        let files: Vec<(String, Vec<u8>)> = self
+            .track_files
+            .iter()
+            .map(|t| (t.file_name.clone(), t.bytes()))
+            .collect();
+        let cpls = self
+            .cpl_specs()
+            .iter()
+            .enumerate()
+            .map(|(n, spec)| {
+                (
+                    format!("CPL_{}.xml", self.cpl_id_of(n)),
+                    self.cpl_xml(n, spec, &files),
+                )
+            })
+            .collect();
+        Documents {
+            cpls,
+            track_files: files,
+        }
+    }
+
+    pub fn write_to_dir(&self, dir: impl AsRef<Path>) -> std::io::Result<WrittenImp> {
+        self.write_to_dir_with(dir, |_| {})
+    }
+
+    /// Write the package into `parent/<case ID>` (or `parent/<CPL Id>`
+    /// when it was not built from a case).
+    pub fn write_to_parent(&self, parent: impl AsRef<Path>) -> std::io::Result<WrittenImp> {
+        let name = match &self.case_id {
+            Some(id) => id.clone(),
+            None => self.cpl_id().to_string(),
+        };
+        self.write_to_dir(parent.as_ref().join(name))
+    }
+
+    /// Write the package after `edit` changed its documents.
+    pub fn write_to_dir_with(
+        &self,
+        dir: impl AsRef<Path>,
+        edit: impl FnOnce(&mut Documents),
+    ) -> std::io::Result<WrittenImp> {
+        let mut docs = self.documents();
+        edit(&mut docs);
+        self.write_documents(dir, &docs)
+    }
+
+    /// Write `docs` with a Packing List, Asset Map and Volume Index.
+    pub fn write_documents(
+        &self,
+        dir: impl AsRef<Path>,
+        docs: &Documents,
+    ) -> std::io::Result<WrittenImp> {
+        let dir = dir.as_ref();
+        std::fs::create_dir_all(dir)?;
+        let core = self.pkl_core();
+        let pkl_id = self.package_id("pkl");
+        let date = self.date().xml();
+
+        // (asset id, file name, bytes, type)
+        let mut assets: Vec<(Uuid, String, &[u8], &str)> = Vec::new();
+        for (tf, (name, bytes)) in self.track_files.iter().zip(&docs.track_files) {
+            assets.push((tf.id, name.clone(), bytes, "application/mxf"));
+        }
+        let cpl_ids: Vec<Uuid> = (0..docs.cpls.len()).map(|n| self.cpl_id_of(n)).collect();
+        for (id, (name, xml)) in cpl_ids.iter().zip(&docs.cpls) {
+            assets.push((*id, name.clone(), xml.as_bytes(), "text/xml"));
+        }
+
+        let mut pkl = format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<PackingList xmlns=\"{}\">\n  <Id>{}</Id>\n  <AnnotationText>{}</AnnotationText>\n  <IssueDate>{date}</IssueDate>\n  <Issuer>imferno</Issuer>\n  <Creator>imferno-builder</Creator>\n  <AssetList>\n",
+            core.pkl_namespace(),
+            urn(pkl_id),
+            esc(&self.title)
+        );
+        for (id, name, bytes, ty) in &assets {
+            let algorithm = if core == crate::Core::V2013 {
+                String::new()
+            } else {
+                format!("      <HashAlgorithm Algorithm=\"{SHA1_URI}\"/>\n")
+            };
+            pkl.push_str(&format!(
+                "    <Asset>\n      <Id>{}</Id>\n      <AnnotationText>{}</AnnotationText>\n      <Hash>{}</Hash>\n      <Size>{}</Size>\n      <Type>{ty}</Type>\n      <OriginalFileName>{}</OriginalFileName>\n{algorithm}    </Asset>\n",
+                urn(*id),
+                esc(name),
+                sha1_b64(bytes),
+                bytes.len(),
+                esc(name),
+            ));
+        }
+        pkl.push_str("  </AssetList>\n</PackingList>\n");
+        let pkl_name = format!("PKL_{pkl_id}.xml");
+
+        let mut am = format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<AssetMap xmlns=\"{AM_NS}\">\n  <Id>{}</Id>\n  <AnnotationText>{}</AnnotationText>\n  <Creator>imferno-builder</Creator>\n  <VolumeCount>1</VolumeCount>\n  <IssueDate>{date}</IssueDate>\n  <Issuer>imferno</Issuer>\n  <AssetList>\n",
+            urn(self.package_id("assetmap")),
+            esc(&self.title)
+        );
+        let mut entries: Vec<(Uuid, String, u64, bool)> = assets
+            .iter()
+            .map(|(id, name, bytes, _)| (*id, name.clone(), bytes.len() as u64, false))
+            .collect();
+        entries.push((pkl_id, pkl_name.clone(), pkl.len() as u64, true));
+        for (id, name, len, is_pkl) in &entries {
+            am.push_str(&format!(
+                "    <Asset>\n      <Id>{}</Id>\n{}      <ChunkList>\n        <Chunk>\n          <Path>{}</Path>\n          <VolumeIndex>1</VolumeIndex>\n          <Offset>0</Offset>\n          <Length>{len}</Length>\n        </Chunk>\n      </ChunkList>\n    </Asset>\n",
+                urn(*id),
+                if *is_pkl { "      <PackingList>true</PackingList>\n" } else { "" },
+                esc(name)
+            ));
+        }
+        am.push_str("  </AssetList>\n</AssetMap>\n");
+        let volindex = format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<VolumeIndex xmlns=\"{AM_NS}\">\n  <Index>1</Index>\n</VolumeIndex>\n"
+        );
+
+        let mut files = Vec::new();
+        let mut put = |name: &str, bytes: &[u8]| -> std::io::Result<()> {
+            std::fs::write(dir.join(name), bytes)?;
+            files.push((name.to_string(), bytes.len() as u64));
+            Ok(())
+        };
+        for (_, name, bytes, _) in &assets {
+            put(name, bytes)?;
+        }
+        put(&pkl_name, pkl.as_bytes())?;
+        put("ASSETMAP.xml", am.as_bytes())?;
+        put("VOLINDEX.xml", volindex.as_bytes())?;
+        Ok(WrittenImp {
+            dir: dir.to_path_buf(),
+            cpl_id: cpl_ids[0],
+            cpl_ids,
+            pkl_id,
+            files,
+        })
+    }
+}

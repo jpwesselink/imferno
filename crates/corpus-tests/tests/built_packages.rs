@@ -1,0 +1,377 @@
+//! Packages written by `imferno-builder`, validated end to end: each preset
+//! gives no Error and is fully validated, and a recipe with one mutation
+//! gives exactly the rule that mutation breaks.
+//!
+//! No package is read from disk: each is described by a recipe and named by
+//! its case ID (`<name>-<hash>`). A failure names the case ID and the
+//! recipe, which is all it takes to rebuild the package byte for byte.
+
+use std::collections::BTreeSet;
+use std::path::Path;
+
+use imferno_builder::recipe::case_id_from_annotation;
+use imferno_builder::{build_case, Imp, Recipe, TrackFile};
+use imferno_core::package::{read_dir, Imferno, ValidationOptions};
+use imferno_core::{Severity, ValidationIssue, ValidationReport};
+use sha2::{Digest, Sha256};
+
+/// Findings every builder package may have, and why they are expected.
+const EXPECTED: &[(&str, &str)] = &[
+    (
+        "IMFERNO:Mxf/EssenceContainersDetected",
+        "Info: lists the essence container of each Track File",
+    ),
+    (
+        "IMFERNO:Package/DeliveryNotChecked",
+        "Info, 2013 packages only: ST 2067-2:2013 defines no delivery rules",
+    ),
+];
+
+fn validate_dir(dir: &Path) -> ValidationReport {
+    Imferno::parse(read_dir(dir).expect("read package"))
+        .expect("package parses")
+        .validate(&ValidationOptions::default())
+}
+
+fn validate(imp: &Imp) -> ValidationReport {
+    let dir = tempfile::tempdir().expect("tempdir");
+    imp.write_to_dir(dir.path()).expect("write package");
+    validate_dir(dir.path())
+}
+
+fn preset(name: &str, seed: u64) -> (String, Imp) {
+    let recipe = Recipe::preset(name, seed).unwrap_or_else(|e| panic!("preset {name}: {e}"));
+    let id = recipe.id().unwrap();
+    let imp = Imp::from_recipe(&recipe).unwrap_or_else(|e| panic!("case {id}: {e}"));
+    (format!("{id} (preset {name}, seed {seed})"), imp)
+}
+
+fn all(report: &ValidationReport) -> Vec<&ValidationIssue> {
+    report
+        .critical
+        .iter()
+        .chain(&report.errors)
+        .chain(&report.warnings)
+        .chain(&report.info)
+        .collect()
+}
+
+fn codes(report: &ValidationReport) -> BTreeSet<String> {
+    all(report).iter().map(|i| i.code.clone()).collect()
+}
+
+fn describe(report: &ValidationReport) -> String {
+    all(report)
+        .iter()
+        .map(|i| {
+            format!(
+                "{:?} {} — {} [{}]",
+                i.severity,
+                i.code,
+                i.message,
+                i.detail.as_deref().unwrap_or("")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// No Error, fully validated, and nothing beyond [`EXPECTED`].
+fn assert_clean(case: &str, report: &ValidationReport) {
+    let unexpected = all(report).into_iter().any(|i| {
+        matches!(i.severity, Severity::Error | Severity::Critical)
+            || !EXPECTED.iter().any(|(c, _)| *c == i.code)
+    });
+    assert!(
+        !unexpected && report.is_fully_validated,
+        "case {case}: fully validated {}; findings:\n{}",
+        report.is_fully_validated,
+        describe(report)
+    );
+}
+
+/// The presets, with arbitrary fixed seeds.
+const PRESETS: &[(&str, u64)] = &[
+    ("app2v2013-base", 1),
+    ("app2v2016-base", 2),
+    ("app2e2014-base", 3),
+    ("app2e2016-rgb-p25", 4),
+    ("app2e2020-base", 5),
+    ("app2e2020-uhd-b12-pcm51", 6),
+    ("app2e2020-ycc-p5994", 7),
+    ("app2e2023-base", 8),
+    ("app2e2023-uhd-ht", 9),
+    ("app2e2026-base", 10),
+    ("app2e2026-b12-ht-nott", 11),
+];
+
+#[test]
+fn presets_validate_without_errors() {
+    for (name, seed) in PRESETS {
+        let (case, imp) = preset(name, *seed);
+        assert_clean(&case, &validate(&imp));
+    }
+}
+
+#[test]
+fn other_seeds_other_ids_still_no_errors() {
+    for seed in [0u64, 42, u64::MAX] {
+        let (case, imp) = preset("app2e2020-uhd-pcm51", seed);
+        assert_clean(&case, &validate(&imp));
+    }
+    let (_, a) = preset("app2e2020-base", 1);
+    let (_, b) = preset("app2e2020-base", 2);
+    assert_ne!(a.cpl_id(), b.cpl_id());
+    for (x, y) in a.track_files.iter().zip(&b.track_files) {
+        assert_ne!(x.id, y.id, "{}", x.role);
+    }
+}
+
+/// Two CPLs of different App #2E editions sharing one image Track File.
+const TWO_EDITIONS: &str = r#"
+format = 1
+name = "app2e-two-editions"
+seed = 7
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+app = "app2e2023"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "audio-51"
+kind = "audio"
+channels = 6
+
+[[cpl]]
+app = "app2e2023"
+track_files = ["picture", "audio"]
+
+[[cpl]]
+app = "app2e2026"
+track_files = ["picture", "audio-51"]
+"#;
+
+#[test]
+fn two_cpls_of_two_editions_share_a_track_file() {
+    let recipe = Recipe::from_toml(TWO_EDITIONS).unwrap();
+    let id = recipe.id().unwrap();
+    let imp = Imp::from_recipe(&recipe).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let written = imp.write_to_parent(dir.path()).unwrap();
+    assert_eq!(written.cpl_ids.len(), 2);
+    let report = validate_dir(&written.dir);
+    assert_clean(&id, &report);
+    let mxf = written
+        .files
+        .iter()
+        .filter(|(n, _)| n.ends_with(".mxf"))
+        .count();
+    assert_eq!(mxf, 3, "the picture Track File is written once");
+}
+
+/// The SHA-256 of the names and contents of the files of `dir`.
+fn tree_hash(dir: &Path) -> String {
+    let mut names: Vec<_> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    names.sort();
+    let mut h = Sha256::new();
+    for n in names {
+        h.update(n.as_encoded_bytes());
+        h.update(std::fs::read(dir.join(&n)).unwrap());
+    }
+    h.finalize().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+#[test]
+fn recipe_to_id_to_identical_bytes() {
+    let recipes = tempfile::tempdir().unwrap();
+    let recipe = Recipe::preset("app2e2020-uhd-pcm51", 42).unwrap();
+    let id = recipe.save(recipes.path()).unwrap();
+    let one = tempfile::tempdir().unwrap();
+    let two = tempfile::tempdir().unwrap();
+    Imp::from_recipe(&recipe)
+        .unwrap()
+        .write_to_parent(one.path())
+        .unwrap();
+    build_case(&id, recipes.path())
+        .unwrap()
+        .write_to_parent(two.path())
+        .unwrap();
+    // The case ID names the package directory.
+    let (a, b) = (one.path().join(&id), two.path().join(&id));
+    assert_eq!(tree_hash(&a), tree_hash(&b), "case {id}");
+    // The bytes are fixed by the recipe and the builder format: when this
+    // changes, raise imferno_builder::FORMAT and update it.
+    assert_eq!(imferno_builder::FORMAT, 1);
+    assert_eq!(
+        (id.as_str(), tree_hash(&a).as_str()),
+        (
+            "app2e2020-uhd-pcm51-ce168f8b",
+            "0e4bf5692a712cbcdf895725a41d6cee776465b1aa248d8afcca13a227288300"
+        ),
+        "case {id}"
+    );
+}
+
+#[test]
+fn package_names_its_case() {
+    let (_, imp) = preset("app2e2023-uhd-ht-nott", 9);
+    let dir = tempfile::tempdir().unwrap();
+    let written = imp.write_to_parent(dir.path()).unwrap();
+    let cpl = written.dir.join(format!("CPL_{}.xml", written.cpl_id));
+    let cpl = std::fs::read_to_string(cpl).unwrap();
+    let start = cpl.find("<Annotation>").unwrap() + "<Annotation>".len();
+    let end = cpl.find("</Annotation>").unwrap();
+    let id = case_id_from_annotation(&cpl[start..end]).unwrap();
+    assert_eq!(Some(&id), imp.case_id.as_ref());
+    assert!(written.dir.ends_with(&id));
+}
+
+#[test]
+fn derived_ids_are_version_4() {
+    let (_, imp) = preset("app2e2020-pcm51", 5);
+    let mut ids = vec![imp.cpl_id()];
+    ids.extend(imp.track_files.iter().map(|t| t.id));
+    for id in ids {
+        assert_eq!(id.get_version_num(), 4, "{id}");
+        assert_eq!(id.get_variant(), uuid::Variant::RFC4122, "{id}");
+    }
+}
+
+#[test]
+fn track_files_are_small() {
+    let (_, imp) = preset("app2e2020-base", 1);
+    for (tf, max) in imp
+        .track_files
+        .iter()
+        .zip([24 * 1024, 64 * 1024, 16 * 1024])
+    {
+        let n = tf.bytes().len();
+        assert!(n <= max, "{}: {n} bytes", tf.role);
+    }
+}
+
+#[test]
+fn track_files_built_one_by_one() {
+    let app = imferno_builder::App::App2E(imferno_builder::App2E::V2020);
+    let imp = Imp::new(app)
+        .seed(11)
+        .add_track_file(TrackFile::picture_j2k(app).seed(11).build())
+        .add_track_file(TrackFile::audio_pcm(48_000, 2).seed(11).frames(3).build());
+    assert_clean("App #2E 2020 picture and audio, seed 11", &validate(&imp));
+}
+
+// ─── One change, one rule ───────────────────────────────────────────────────
+
+/// Each mutation preset and exactly the codes, with their severity, it adds
+/// to the base preset.
+const MUTATIONS: &[(&str, &[(&str, Severity)])] = &[
+    (
+        "kag512",
+        &[("ST2067-5:2020:5.2.5/KagSizeNotOne", Severity::Error)],
+    ),
+    (
+        "idx-missing",
+        &[("ST2067-5:2020:5.1.1/IndexTablesIncomplete", Severity::Error)],
+    ),
+    (
+        "idx-lead",
+        &[(
+            "ST2067-2:2020:5.1.4/IndexPartitionNotFollowing",
+            Severity::Error,
+        )],
+    ),
+    (
+        "idx-footer",
+        &[("ST2067-5:2020:5.1.5/PartitionMixedContent", Severity::Error)],
+    ),
+    (
+        "rip-missing",
+        &[(
+            "ST2067-5:2020:5.1.5/RandomIndexPackMissing",
+            Severity::Error,
+        )],
+    ),
+    // An open header closed by a closed, complete footer is allowed.
+    ("header-open", &[]),
+    (
+        "rate-mismatch",
+        &[(
+            "ST2067-2:2020:6.3.1/MainImageEditRateMismatch",
+            Severity::Error,
+        )],
+    ),
+    (
+        "index-rate-mismatch",
+        &[(
+            "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
+            Severity::Warning,
+        )],
+    ),
+    (
+        "mcatitle-missing",
+        &[(
+            "ST2067-2:2020:5.3.6.5/SoundfieldGroupMissingMCATitle",
+            Severity::Error,
+        )],
+    ),
+];
+
+#[test]
+fn one_change_one_rule() {
+    let (base, imp) = preset("app2e2020-base", 5);
+    let before_report = validate(&imp);
+    let before = codes(&before_report);
+    for (mutation, expected) in MUTATIONS {
+        let (case, imp) = preset(&format!("app2e2020-{mutation}"), 5);
+        let report = validate(&imp);
+        let after = codes(&report);
+        let gained: BTreeSet<String> = after.difference(&before).cloned().collect();
+        let lost: BTreeSet<String> = before.difference(&after).cloned().collect();
+        let want: BTreeSet<String> = expected.iter().map(|(c, _)| c.to_string()).collect();
+        assert_eq!(gained, want, "case {case} against {base}");
+        assert!(lost.is_empty(), "case {case} lost {lost:?} against {base}");
+        for (code, severity) in *expected {
+            let found: Vec<Severity> = all(&report)
+                .iter()
+                .filter(|i| i.code == *code)
+                .map(|i| i.severity)
+                .collect();
+            assert!(
+                found.iter().all(|s| s == severity),
+                "case {case}: {code} as {found:?}, expected {severity:?}"
+            );
+        }
+        assert_eq!(
+            report.is_fully_validated, before_report.is_fully_validated,
+            "case {case}: fully validated changed against {base}"
+        );
+    }
+}
+
+/// A picture Track File of more frames than one index table segment holds:
+/// its index is split into segments that imferno reads as one.
+#[test]
+fn long_index_reads_as_one() {
+    use imferno_builder::{App, App2E};
+    let frames = 6000;
+    let tf = TrackFile::picture_j2k(App::App2E(App2E::V2020))
+        .frames(frames)
+        .build();
+    let mut r = std::io::Cursor::new(tf.bytes());
+    let summary = imferno_core::mxf::partitions::index_summary(&mut r).unwrap();
+    assert_eq!(summary.segments, 2);
+    assert_eq!(summary.entries, frames as usize);
+    assert_eq!(summary.rates, [(24, 1)]);
+    assert_eq!(
+        imferno_core::mxf::partitions::indexed_edit_units(&mut r),
+        Some((i64::from(frames), (24, 1)))
+    );
+}

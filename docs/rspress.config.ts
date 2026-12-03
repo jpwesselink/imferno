@@ -51,6 +51,7 @@ export default defineConfig({
         { text: "Configuration", link: "/guide/config" },
         { text: "Examples", link: "/guide/examples" },
         { text: "How imferno is tested", link: "/guide/testing" },
+        { text: "Privacy", link: "/guide/privacy" },
       ],
       "/reference/": [
         {

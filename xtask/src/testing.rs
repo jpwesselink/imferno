@@ -127,6 +127,38 @@ fn schema_files(root: &Path) -> usize {
         .count()
 }
 
+/// Sample packages and their CPLs: the directories under `test-data/`
+/// (outside `test-data/generated/`) that hold an Asset Map, and the CPL
+/// files in them, as tracked by git.
+fn sample_packages(root: &std::path::Path) -> (usize, usize) {
+    let out = std::process::Command::new("git")
+        .args(["ls-files", "test-data"])
+        .current_dir(root)
+        .output()
+        .expect("git ls-files");
+    let files = String::from_utf8_lossy(&out.stdout);
+    let mut dirs = BTreeSet::new();
+    let mut cpls = 0;
+    for f in files
+        .lines()
+        .filter(|f| !f.starts_with("test-data/generated/"))
+    {
+        let name = f.rsplit('/').next().unwrap_or(f);
+        let upper = name.to_ascii_uppercase();
+        if upper.starts_with("ASSETMAP") {
+            dirs.insert(
+                f.rsplit_once('/')
+                    .map(|(d, _)| d.to_string())
+                    .unwrap_or_default(),
+            );
+        }
+        if upper.starts_with("CPL") && upper.ends_with(".XML") {
+            cpls += 1;
+        }
+    }
+    (dirs.len(), cpls)
+}
+
 /// Every number on the page and the homepage.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Numbers {
@@ -136,6 +168,11 @@ pub struct Numbers {
     pub catalogue_rules: usize,
     /// Rules with a sample package for at least one of their editions.
     pub catalogue_rules_with_package: usize,
+    /// Public sample IMF packages in `test-data/` (a directory with an
+    /// Asset Map), not counting the generated ones.
+    pub sample_packages: usize,
+    /// CPLs in those sample packages.
+    pub sample_cpls: usize,
     pub rule_cases: usize,
     pub presets_clean: usize,
     pub presets_fault: usize,
@@ -210,6 +247,8 @@ pub fn numbers(scan: &Scan) -> Numbers {
         rule_codes_with_package: with_package,
         catalogue_rules,
         catalogue_rules_with_package,
+        sample_packages: sample_packages(root).0,
+        sample_cpls: sample_packages(root).1,
         rule_cases: RULE_MUTATIONS.len(),
         presets_clean: PRESETS.len() - fault,
         presets_fault: fault,
@@ -241,6 +280,9 @@ pub fn json(n: &Numbers) -> String {
         "ruleCodes": n.rule_codes,
         "ruleCodesWithPackage": n.rule_codes_with_package,
         "rules": n.catalogue_rules,
+        "samplePackages": n.sample_packages,
+        "sampleCpls": n.sample_cpls,
+        "generatedPackages": n.recipe_files,
         "rulesWithPackage": n.catalogue_rules_with_package,
         "hostilePackages": n.hostile,
         "requirementRows": n.requirement_rows,

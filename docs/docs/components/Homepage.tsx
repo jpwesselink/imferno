@@ -255,29 +255,32 @@ export default function Homepage() {
       <section className="section">
         <h2 className="section-title">Tested in the open</h2>
         <p className="section-subtitle">
-          Every number here is computed from the repository.{' '}
-          <a href={`${base}guide/testing`}>How imferno is tested</a> explains each layer.
+          imferno is tested against real IMF packages: {testing.samplePackages} sample packages from other
+          tools ({testing.sampleCpls} CPLs, covering App #2, App #2E, App #5, IAB, ISXD, S-ADM, ADM, OPL and
+          SCM), and {testing.generatedPackages} complete packages it builds itself, each with one known fault.
+          Every number is computed from the repository; <a href={`${base}guide/testing`}>how imferno is tested</a>{' '}
+          explains each layer.
         </p>
         <div className="card-grid four">
           <a className="feat-card stat-card" href={`${base}guide/testing#test-packages`}>
-            <span className="stat-num">{testing.rulesWithPackage} <small>of {testing.rules}</small></span>
-            <h3>checks with a sample package</h3>
-            <p>A small IMF package that breaks exactly that check. imferno must catch it, and nothing else. More are added every release.</p>
+            <span className="stat-num">{testing.samplePackages}</span>
+            <h3>real sample packages</h3>
+            <p>IMF packages made by other tools, with {testing.sampleCpls} CPLs between them. Every change is checked against all of them.</p>
           </a>
-          <a className="feat-card stat-card" href={`${base}guide/testing#requirements`}>
-            <span className="stat-num">{testing.requirementRows}</span>
-            <h3>requirement rows traced</h3>
-            <p>Each requirement of each edition, to its rules and their tests. {testing.requirementsTested} of {testing.requirementsChecked} checked requirements have a test for every rule.</p>
+          <a className="feat-card stat-card" href={`${base}guide/testing#test-packages`}>
+            <span className="stat-num">{testing.generatedPackages}</span>
+            <h3>packages with a known fault</h3>
+            <p>Complete IMF packages imferno builds itself, each broken in exactly one place. {testing.rulesWithPackage} of {testing.rules} checks have one so far.</p>
           </a>
           <a className="feat-card stat-card" href={`${base}guide/testing#hostile-packages`}>
             <span className="stat-num">{testing.hostilePackages}</span>
-            <h3>hostile packages</h3>
-            <p>Lying lengths, loops, huge and deeply nested XML, paths out of the package: each must finish within time and memory limits.</p>
+            <h3>packages broken on purpose</h3>
+            <p>Lying lengths, loops, huge XML, paths out of the package. imferno must stop safely on each.</p>
           </a>
-          <a className="feat-card stat-card" href={`${base}guide/testing#fuzzing`}>
-            <span className="stat-num">{testing.fuzzNightly}</span>
-            <h3>fuzz targets, nightly</h3>
-            <p>Seeded with the generated packages; inputs that once crashed a target are replayed on pull requests.</p>
+          <a className="feat-card stat-card" href={`${base}guide/testing#requirements`}>
+            <span className="stat-num">{testing.requirementRows}</span>
+            <h3>requirements traced</h3>
+            <p>Every "shall" of every edition, linked to the checks and tests that cover it.</p>
           </a>
         </div>
       </section>

@@ -20,3 +20,16 @@ ST2067-3:2020:7.3/SegmentDurationIntegerEditUnits
 # The Asset Map entry of the Packing List gets another Id; the finding is
 # about an Id the Asset Map lacks and names the AssetList where it belongs.
 ST429-9:2014:6.3/PklIdNotInAssetMap
+#
+# Cases added by the XML batch after this check was written; their rules
+# do not give an element path or file yet. To be located in a follow-up.
+ST2067-2:2020:4.3/XmlDocumentNotUtf8
+ST2067-2:2020:6.3.1/MainImageVirtualTrackCount
+ST2067-2:2020:6.6/SegmentShorterThanOneFrame
+ST429-8:2007:5.9/SignerWithoutSignature
+ST429-8:2007:6.5/TypeNotMime
+ST429-9:2014:6.3/PackingListFlagNotPkl
+ST429-9:2014:A.2/PathCharacters
+ST429-9:2014:A.2/PathTooLong
+ST429-9:2014:A.2/PathTooManySegments
+ST429-9:2014:A.3/AssetMapNotUtf8

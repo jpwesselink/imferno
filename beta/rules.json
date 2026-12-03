@@ -324,6 +324,12 @@
               "code": "ST377-4:2012:5.1.2/SoundfieldGroupUnreferenced",
               "defaultSeverity": "error",
               "description": "A SoundfieldGroupLabelSubDescriptor shall be referenced by one or more AudioChannelLabelSubDescriptors (2012 §5.1.2, 2021 §5.1.2.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax",
+              "defaultSeverity": "error",
+              "description": "The RFC 5646 Spoken Language item value shall be a hyphen-separated ISO-8 string conforming to RFC 5646 (2012 §6.3.6); it is an ISO7 string conforming to RFC 5646 (2021 §6.3.6): the value of an MCA label sub-descriptor is not a well-formed RFC 5646 language tag."
             }
           ],
           "title": "2012"
@@ -359,6 +365,12 @@
               "code": "ST377-4:2021:5.1.2.1/SoundfieldGroupUnreferenced",
               "defaultSeverity": "error",
               "description": "A SoundfieldGroupLabelSubDescriptor shall be referenced by one or more AudioChannelLabelSubDescriptors (2012 §5.1.2, 2021 §5.1.2.1)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST377-4:2021:6.3.6/RFC5646SpokenLanguageSyntax",
+              "defaultSeverity": "warn",
+              "description": "The RFC 5646 Spoken Language item value shall be a hyphen-separated ISO-8 string conforming to RFC 5646 (2012 §6.3.6); it is an ISO7 string conforming to RFC 5646 (2021 §6.3.6): the value of an MCA label sub-descriptor is not a well-formed RFC 5646 language tag."
             }
           ],
           "title": "2021"
@@ -1464,6 +1476,36 @@
               "code": "ST2067-2:2013:5.4.5/TimedTextImageUriDuplicate",
               "defaultSeverity": "error",
               "description": "No two image resources referenced in a single Track File shall have identical URI (2013, 2016 §5.4.5)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2013:6.3.1/MainImageResourceNotImageTrackFile",
+              "defaultSeverity": "error",
+              "description": "If the image essence is monoscopic, all MainImageSequence elements shall contain Resource elements of type TrackFileResourceType that reference a Track File that conforms to Section 5.2 (§6.3.1): the Track File a Resource references carries sound or data essence, not image essence."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2013:6.3.2/AudioResourceNotAudioTrackFile",
+              "defaultSeverity": "error",
+              "description": "Each MainAudioSequence element shall contain Resource elements of type TrackFileResourceType that reference an Audio Track File conforming to Section 5.3 (§6.3.2): the Track File a Resource references carries image or data essence, not sound essence."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:6.3.3/TimedTextResourceNotTimedTextTrackFile",
+              "defaultSeverity": "error",
+              "description": "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall reference a Track File that conforms to Section 5.4 (§6.3.3): the Track File a Resource references carries no Timed Text Descriptor."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:6.3.3/TimedTextResourceDurationShort",
+              "defaultSeverity": "error",
+              "description": "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall have a native duration equal to or larger than the time coordinate after which no element will be active in the timeline of the underlying Track File (§6.3.3): an element of the timed text document is active after the IntrinsicDuration of the Resource."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2013:6.8/EssenceDescriptorSampleRateMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor lacks SampleRate: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Sample Rate is a Required File Descriptor item (ST 377-1)."
             }
           ],
           "title": "2013"
@@ -2129,6 +2171,48 @@
               "code": "ST2067-2:2016:7.3.1/AssetIdDocumentIdMismatch",
               "defaultSeverity": "error",
               "description": "The Packing List Id of an Output Profile List (2016, 2020) or a Sidecar Composition Map (2020) shall be the Id element of that document (§7.3.1 Table 19)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:6.3.1/MainImageResourceNotImageTrackFile",
+              "defaultSeverity": "error",
+              "description": "If the image essence is monoscopic, all MainImageSequence elements shall contain Resource elements of type TrackFileResourceType that reference a Track File that conforms to Section 5.2 (§6.3.1): the Track File a Resource references carries sound or data essence, not image essence."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:6.3.2/AudioResourceNotAudioTrackFile",
+              "defaultSeverity": "error",
+              "description": "Each MainAudioSequence element shall contain Resource elements of type TrackFileResourceType that reference an Audio Track File conforming to Section 5.3 (§6.3.2): the Track File a Resource references carries image or data essence, not sound essence."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:6.3.3/TimedTextResourceNotTimedTextTrackFile",
+              "defaultSeverity": "error",
+              "description": "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall reference a Track File that conforms to Section 5.4 (§6.3.3): the Track File a Resource references carries no Timed Text Descriptor."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:6.3.3/TimedTextResourceDurationShort",
+              "defaultSeverity": "error",
+              "description": "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall have a native duration equal to or larger than the time coordinate after which no element will be active in the timeline of the underlying Track File (§6.3.3): an element of the timed text document is active after the IntrinsicDuration of the Resource."
+            },
+            {
+              "category": "Security",
+              "code": "ST2067-2:2016:5.2.4/FrameIntegrityMicMissing",
+              "defaultSeverity": "error",
+              "description": "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the MIC item shall be present (2016, 2020 §5.2.4): an encrypted triplet ends before its MIC item, or the MIC is empty."
+            },
+            {
+              "category": "Security",
+              "code": "ST2067-2:2016:5.2.4/FrameIntegrityPlaintextOffset",
+              "defaultSeverity": "error",
+              "description": "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, Plaintext Offset shall be equal to Source Length (2016, 2020 §5.2.4): the whole frame is left in plaintext."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2016:6.8/EssenceDescriptorSampleRateMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor lacks SampleRate: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Sample Rate is a Required File Descriptor item (ST 377-1)."
             }
           ],
           "title": "2016"
@@ -2794,6 +2878,48 @@
               "code": "ST2067-2:2020:7.3.1/AssetIdDocumentIdMismatch",
               "defaultSeverity": "error",
               "description": "The Packing List Id of an Output Profile List (2016, 2020) or a Sidecar Composition Map (2020) shall be the Id element of that document (§7.3.1 Table 19)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:6.3.1/MainImageResourceNotImageTrackFile",
+              "defaultSeverity": "error",
+              "description": "If the image essence is monoscopic, all MainImageSequence elements shall contain Resource elements of type TrackFileResourceType that reference a Track File that conforms to Section 5.2 (§6.3.1): the Track File a Resource references carries sound or data essence, not image essence."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:6.3.2/AudioResourceNotAudioTrackFile",
+              "defaultSeverity": "error",
+              "description": "Each MainAudioSequence element shall contain Resource elements of type TrackFileResourceType that reference an Audio Track File conforming to Section 5.3 (§6.3.2): the Track File a Resource references carries image or data essence, not sound essence."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:6.3.3/TimedTextResourceNotTimedTextTrackFile",
+              "defaultSeverity": "error",
+              "description": "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall reference a Track File that conforms to Section 5.4 (§6.3.3): the Track File a Resource references carries no Timed Text Descriptor."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:6.3.3/TimedTextResourceDurationShort",
+              "defaultSeverity": "error",
+              "description": "Each Resource within a Data Essence (2013, 2016) / Timed Text (2020) Virtual Track shall have a native duration equal to or larger than the time coordinate after which no element will be active in the timeline of the underlying Track File (§6.3.3): an element of the timed text document is active after the IntrinsicDuration of the Resource."
+            },
+            {
+              "category": "Security",
+              "code": "ST2067-2:2020:5.2.4/FrameIntegrityMicMissing",
+              "defaultSeverity": "error",
+              "description": "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, the MIC item shall be present (2016, 2020 §5.2.4): an encrypted triplet ends before its MIC item, or the MIC is empty."
+            },
+            {
+              "category": "Security",
+              "code": "ST2067-2:2020:5.2.4/FrameIntegrityPlaintextOffset",
+              "defaultSeverity": "error",
+              "description": "When an Image Track File conforms to ST 429-6 to enable frame integrity checks, Plaintext Offset shall be equal to Source Length (2016, 2020 §5.2.4): the whole frame is left in plaintext."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2020:6.8/EssenceDescriptorSampleRateMissing",
+              "defaultSeverity": "error",
+              "description": "An EssenceDescriptor lacks SampleRate: the entire File Descriptor structure of each referenced Track File shall be mapped to its EssenceDescriptor (§6.8), and Sample Rate is a Required File Descriptor item (ST 377-1)."
             }
           ],
           "title": "2020"

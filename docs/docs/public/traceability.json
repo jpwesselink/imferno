@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 946,
-    "checkedRequirementsEditionExplicit": 347,
-    "checkedRequirementsWithTests": 813,
-    "rules": 643,
+    "checkedRequirements": 948,
+    "checkedRequirementsEditionExplicit": 349,
+    "checkedRequirementsWithTests": 815,
+    "rules": 669,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 588,
+    "rulesWithTests": 614,
     "rulesWithoutTests": 55,
-    "testFunctions": 1621
+    "testFunctions": 1645
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -425,9 +425,11 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the clip wrapping is checked; the sample packing is not",
+      "reason": "the clip wrapping, the 8-byte length of the clip-wrapped element (ST 382 §6.5.5) and the coding the descriptor declares (ST 382 §7.2.1) are checked; the packing of the samples is not: the samples are not read, and AES31-2 is not available to imferno",
       "rules": [
-        "ST2067-2:2013:5.3.3/AudioNotClipWrapped"
+        "ST2067-2:2013:5.3.3/AudioNotClipWrapped",
+        "ST2067-2:2013:5.3.3/WaveClipLengthNotEightBytes",
+        "ST2067-2:2013:5.3.3/SoundEssenceCodingNotPcm"
       ],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -435,7 +437,9 @@
       "summary": "Audio is clip-wrapped as a Wave clip-wrapped element and packed as AES31-2",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_not_clip_wrapped"
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_not_clip_wrapped",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st382_sound_essence_coding_is_checked",
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_have_an_8_byte_length"
       ]
     },
     {
@@ -446,7 +450,9 @@
       "n": 1,
       "rules": [
         "ST2067-2:2013:5.3.4.1/SoundDescriptorNotWAVEPCM",
-        "ST2067-2:2013:5.3.4.1/ChannelCount"
+        "ST2067-2:2013:5.3.4.1/ChannelCount",
+        "ST2067-2:2013:5.3.4.1/WaveBlockAlign",
+        "ST2067-2:2013:5.3.4.1/WaveAverageBytesPerSecond"
       ],
       "spec": "ST 2067-2",
       "status": "Checked",
@@ -455,6 +461,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:sound_descriptor_that_is_not_wave_pcm_is_reported",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st382_block_align_and_data_rate_are_checked",
         "crates/imferno-core/src/validation/mod.rs:audio_flags_missing_channel_count"
       ]
     },
@@ -795,14 +802,20 @@
       "clause": "5.3.6.6",
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the ST 2067-8 label register (UL, symbol and name of each label), which imferno does not carry",
-      "rules": [],
+      "reason": "checked for the labels ST 2067-8:2013 lists in its own tables; the channels and soundfield groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno",
+      "rules": [
+        "ST2067-2:2013:5.3.6.6/MCALabelNotPerTable8"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Label Dictionary ID, Tag Symbol and Tag Name follow Table 8",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st2067_8_labels_follow_table_8"
+      ]
     },
     {
       "clause": "5.3.6.6",
@@ -810,9 +823,10 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 3,
-      "reason": "the channel count is checked against the soundfield group; which channels belong to it needs the ST 2067-8 label register, which imferno does not carry",
+      "reason": "the channel count is checked against the soundfield group, and the membership of channels and groups ST 2067-8:2013 lists in its own tables (Table 3); channels and groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno",
       "rules": [
-        "ST2067-2:2013:5.3.6.6/SoundfieldChannelCount"
+        "ST2067-2:2013:5.3.6.6/SoundfieldChannelCount",
+        "ST2067-2:2013:5.3.6.6/SoundfieldGroupChannelNotMember"
       ],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -820,6 +834,7 @@
       "summary": "Only labels of channels of a soundfield group reference that group",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st2067_8_channels_reference_only_their_soundfield_group",
         "crates/imferno-core/src/validation/mod.rs:audio_flags_channel_count_exceeding_soundfield"
       ]
     },
@@ -2742,8 +2757,7 @@
       "edition": "2016",
       "n": 1,
       "openClauses": [
-        "5.1.2",
-        "5.2.4"
+        "5.1.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [],
@@ -2841,14 +2855,19 @@
       "clause": "5.2.4",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "the key itself is not in the file; verifying the MIC of each frame with the fixed key would show it, which needs the essence to be read",
-      "rules": [],
+      "rules": [
+        "ST2067-2:2016:5.2.4/FrameIntegrityCipherKey"
+      ],
       "spec": "ST 2067-2",
-      "status": "Not checked",
+      "status": "Checked",
       "strength": "shall",
       "summary": "With ST 429-6 frame integrity: the Cipher Key is the fixed value",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:frame_integrity_mics_are_verified_with_the_fixed_key"
+      ]
     },
     {
       "clause": "5.3.1",
@@ -2949,9 +2968,11 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the clip wrapping is checked; the sample packing is not",
+      "reason": "the clip wrapping, the 8-byte length of the clip-wrapped element (ST 382 §6.5.5) and the coding the descriptor declares (ST 382 §7.2.1) are checked; the packing of the samples is not: the samples are not read, and AES31-2 is not available to imferno",
       "rules": [
-        "ST2067-2:2016:5.3.3/AudioNotClipWrapped"
+        "ST2067-2:2016:5.3.3/AudioNotClipWrapped",
+        "ST2067-2:2016:5.3.3/WaveClipLengthNotEightBytes",
+        "ST2067-2:2016:5.3.3/SoundEssenceCodingNotPcm"
       ],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -2959,7 +2980,9 @@
       "summary": "Audio is clip-wrapped as a Wave clip-wrapped element and packed as AES31-2",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_not_clip_wrapped"
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_not_clip_wrapped",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st382_sound_essence_coding_is_checked",
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_have_an_8_byte_length"
       ]
     },
     {
@@ -2970,7 +2993,9 @@
       "n": 1,
       "rules": [
         "ST2067-2:2016:5.3.4.1/SoundDescriptorNotWAVEPCM",
-        "ST2067-2:2016:5.3.4.1/ChannelCount"
+        "ST2067-2:2016:5.3.4.1/ChannelCount",
+        "ST2067-2:2016:5.3.4.1/WaveBlockAlign",
+        "ST2067-2:2016:5.3.4.1/WaveAverageBytesPerSecond"
       ],
       "spec": "ST 2067-2",
       "status": "Checked",
@@ -2979,6 +3004,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:sound_descriptor_that_is_not_wave_pcm_is_reported",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st382_block_align_and_data_rate_are_checked",
         "crates/imferno-core/src/validation/mod.rs:audio_flags_missing_channel_count"
       ]
     },
@@ -3323,14 +3349,20 @@
       "clause": "5.3.6.6",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the ST 2067-8 label register (UL, symbol and name of each label), which imferno does not carry",
-      "rules": [],
+      "reason": "checked for the labels ST 2067-8:2013 lists in its own tables; the channels and soundfield groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno",
+      "rules": [
+        "ST2067-2:2016:5.3.6.6/MCALabelNotPerTable8"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Label Dictionary ID, Tag Symbol and Tag Name follow Table 8",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st2067_8_labels_follow_table_8"
+      ]
     },
     {
       "clause": "5.3.6.6",
@@ -3338,9 +3370,10 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 3,
-      "reason": "the channel count is checked against the soundfield group; which channels belong to it needs the ST 2067-8 label register, which imferno does not carry",
+      "reason": "the channel count is checked against the soundfield group, and the membership of channels and groups ST 2067-8:2013 lists in its own tables (Table 3); channels and groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno",
       "rules": [
-        "ST2067-2:2016:5.3.6.6/SoundfieldChannelCount"
+        "ST2067-2:2016:5.3.6.6/SoundfieldChannelCount",
+        "ST2067-2:2016:5.3.6.6/SoundfieldGroupChannelNotMember"
       ],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -3348,6 +3381,7 @@
       "summary": "Only labels of channels of a soundfield group reference that group",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st2067_8_channels_reference_only_their_soundfield_group",
         "crates/imferno-core/src/validation/mod.rs:audio_flags_channel_count_exceeding_soundfield"
       ]
     },
@@ -3401,14 +3435,23 @@
       "clause": "5.4.2",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs an IMSC profile validator, which imferno does not include",
-      "rules": [],
+      "reason": "the parameters both profiles prohibit (clock, drop and marker mode, pixel aspect ratio, sub-frame rate, a time base other than media), the frame rate, tick rate and root extent the document needs, and the absence of text under an Image Profile designator are checked; the other features and their values, the layout and the Hypothetical Render Model need a full IMSC validator, which imferno does not include",
+      "rules": [
+        "ST2067-2:2016:5.4.2/TimedTextImscProhibitedParameter",
+        "ST2067-2:2016:5.4.2/TimedTextImscParameterMissing",
+        "ST2067-2:2016:5.4.2/TimedTextImscImageProfileText"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "The resource is one document of the IMSC Text or Image profile (IMSC 1.0 in 2016, 1.1 in 2020)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text",
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
+      ]
     },
     {
       "clause": "5.4.2",
@@ -3416,9 +3459,10 @@
       "edition": "2016",
       "editionExplicit": true,
       "n": 3,
-      "reason": "the value is checked to be an IMSC profile designator; which profile the document conforms to needs an IMSC profile validator, which imferno does not include",
+      "reason": "the value is checked to be an IMSC profile designator, and a document under an Image Profile designator to hold no text; full conformance to the profile needs a full IMSC validator, which imferno does not include",
       "rules": [
-        "ST2067-2:2016:5.4.2/TimedTextNamespaceNotIMSC"
+        "ST2067-2:2016:5.4.2/TimedTextNamespaceNotIMSC",
+        "ST2067-2:2016:5.4.2/TimedTextImscImageProfileText"
       ],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -3429,6 +3473,7 @@
         "crates/imferno-core/src/mxf/timed_text.rs:flags_non_imsc_namespace",
         "crates/imferno-core/src/mxf/timed_text.rs:namespace_2020_accepts_superset_designators",
         "crates/imferno-core/src/mxf/timed_text.rs:namespace_imsc11_is_2020_only",
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text",
         "crates/imferno-core/tests/mxf_structure.rs:timed_text_namespace_checked_against_the_2016_profiles"
       ]
     },
@@ -3842,8 +3887,7 @@
       "editionExplicit": false,
       "n": 4,
       "openClauses": [
-        "5.1.2",
-        "5.2.4"
+        "5.1.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
@@ -5777,8 +5821,7 @@
       "edition": "2020",
       "n": 1,
       "openClauses": [
-        "5.1.2",
-        "5.2.4"
+        "5.1.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [],
@@ -5876,14 +5919,19 @@
       "clause": "5.2.4",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 6,
-      "reason": "the key itself is not in the file; verifying the MIC of each frame with the fixed key would show it, which needs the essence to be read",
-      "rules": [],
+      "rules": [
+        "ST2067-2:2020:5.2.4/FrameIntegrityCipherKey"
+      ],
       "spec": "ST 2067-2",
-      "status": "Not checked",
+      "status": "Checked",
       "strength": "shall",
       "summary": "With ST 429-6 frame integrity: the Cipher Key is the fixed value",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:frame_integrity_mics_are_verified_with_the_fixed_key"
+      ]
     },
     {
       "clause": "5.3.1",
@@ -5986,9 +6034,11 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the clip wrapping is checked; the sample packing is not",
+      "reason": "the clip wrapping, the 8-byte length of the clip-wrapped element (ST 382 §6.5.5) and the coding the descriptor declares (ST 382 §7.2.1) are checked; the packing of the samples is not: the samples are not read, and AES31-2 is not available to imferno",
       "rules": [
-        "ST2067-2:2020:5.3.3/AudioNotClipWrapped"
+        "ST2067-2:2020:5.3.3/AudioNotClipWrapped",
+        "ST2067-2:2020:5.3.3/WaveClipLengthNotEightBytes",
+        "ST2067-2:2020:5.3.3/SoundEssenceCodingNotPcm"
       ],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -5996,7 +6046,9 @@
       "summary": "Audio is clip-wrapped as a Wave clip-wrapped element and packed as AES31-2",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_not_clip_wrapped"
+        "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_not_clip_wrapped",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st382_sound_essence_coding_is_checked",
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_have_an_8_byte_length"
       ]
     },
     {
@@ -6007,7 +6059,9 @@
       "n": 1,
       "rules": [
         "ST2067-2:2020:5.3.4.1/SoundDescriptorNotWAVEPCM",
-        "ST2067-2:2020:5.3.4.1/ChannelCount"
+        "ST2067-2:2020:5.3.4.1/ChannelCount",
+        "ST2067-2:2020:5.3.4.1/WaveBlockAlign",
+        "ST2067-2:2020:5.3.4.1/WaveAverageBytesPerSecond"
       ],
       "spec": "ST 2067-2",
       "status": "Checked",
@@ -6016,6 +6070,7 @@
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:sound_descriptor_that_is_not_wave_pcm_is_reported",
+        "crates/imferno-core/src/mxf/audio_mca.rs:st382_block_align_and_data_rate_are_checked",
         "crates/imferno-core/src/validation/mod.rs:audio_flags_missing_channel_count"
       ]
     },
@@ -6379,14 +6434,20 @@
       "clause": "5.3.6.6",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the ST 2067-8 label register (UL, symbol and name of each label), which imferno does not carry",
-      "rules": [],
+      "reason": "checked for the labels ST 2067-8:2013 lists in its own tables; the channels and soundfield groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno",
+      "rules": [
+        "ST2067-2:2020:5.3.6.6/MCALabelNotPerTable8"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "Label Dictionary ID, Tag Symbol and Tag Name follow Table 8",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st2067_8_labels_follow_table_8"
+      ]
     },
     {
       "clause": "5.3.6.6",
@@ -6394,9 +6455,10 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 3,
-      "reason": "the channel count is checked against the soundfield group; which channels belong to it needs the ST 2067-8 label register, which imferno does not carry",
+      "reason": "the channel count is checked against the soundfield group, and the membership of channels and groups ST 2067-8:2013 lists in its own tables (Table 3); channels and groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno",
       "rules": [
-        "ST2067-2:2020:5.3.6.6/SoundfieldChannelCount"
+        "ST2067-2:2020:5.3.6.6/SoundfieldChannelCount",
+        "ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember"
       ],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -6404,6 +6466,7 @@
       "summary": "Only labels of channels of a soundfield group reference that group",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st2067_8_channels_reference_only_their_soundfield_group",
         "crates/imferno-core/src/validation/mod.rs:audio_flags_channel_count_exceeding_soundfield"
       ]
     },
@@ -6474,14 +6537,23 @@
       "clause": "5.4.2",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs an IMSC profile validator, which imferno does not include",
-      "rules": [],
+      "reason": "the parameters both profiles prohibit (clock, drop and marker mode, pixel aspect ratio, sub-frame rate, a time base other than media), the frame rate, tick rate and root extent the document needs, and the absence of text under an Image Profile designator are checked; the other features and their values, the layout and the Hypothetical Render Model need a full IMSC validator, which imferno does not include",
+      "rules": [
+        "ST2067-2:2020:5.4.2/TimedTextImscProhibitedParameter",
+        "ST2067-2:2020:5.4.2/TimedTextImscParameterMissing",
+        "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText"
+      ],
       "spec": "ST 2067-2",
       "status": "Not checked",
       "strength": "shall",
       "summary": "The resource is one document of the IMSC Text or Image profile (IMSC 1.0 in 2016, 1.1 in 2020)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text",
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
+      ]
     },
     {
       "clause": "5.4.2",
@@ -6489,9 +6561,10 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 3,
-      "reason": "the value is checked to be an IMSC profile designator; which profile the document conforms to needs an IMSC profile validator, which imferno does not include",
+      "reason": "the value is checked to be an IMSC profile designator, and a document under an Image Profile designator to hold no text; full conformance to the profile needs a full IMSC validator, which imferno does not include",
       "rules": [
-        "ST2067-2:2020:5.4.2/TimedTextNamespaceNotIMSC"
+        "ST2067-2:2020:5.4.2/TimedTextNamespaceNotIMSC",
+        "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText"
       ],
       "spec": "ST 2067-2",
       "status": "Not checked",
@@ -6499,7 +6572,8 @@
       "summary": "The descriptor's namespace item is the designator of a profile the document conforms to",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/timed_text.rs:namespace_2020_accepts_superset_designators"
+        "crates/imferno-core/src/mxf/timed_text.rs:namespace_2020_accepts_superset_designators",
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text"
       ]
     },
     {
@@ -6907,8 +6981,7 @@
       "editionExplicit": false,
       "n": 4,
       "openClauses": [
-        "5.1.2",
-        "5.2.4"
+        "5.1.2"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
@@ -19667,7 +19740,6 @@
         "4.2",
         "5.1.1",
         "5.1.2",
-        "5.2.4",
         "5.3.2.1",
         "5.3.3",
         "5.3.6.1",
@@ -21687,7 +21759,6 @@
         "4.2",
         "5.1.1",
         "5.1.2",
-        "5.2.4",
         "5.3.2.1",
         "5.3.3",
         "5.3.6.1",
@@ -23380,7 +23451,6 @@
         "4.2",
         "5.1.1",
         "5.1.2",
-        "5.2.4",
         "5.3.2.1",
         "5.3.3",
         "5.3.6.1",
@@ -25518,7 +25588,6 @@
         "4.2",
         "5.1.1",
         "5.1.2",
-        "5.2.4",
         "5.3.2.1",
         "5.3.3",
         "5.3.6.1",
@@ -34488,7 +34557,6 @@
         "4.2",
         "5.1.1",
         "5.1.2",
-        "5.2.4",
         "5.3.2.1",
         "5.3.3",
         "5.3.6.1",
@@ -36871,6 +36939,105 @@
       ]
     },
     {
+      "id": "ST429-6/EncryptedContainerLabelMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/FileDescriptorContainerEncrypted",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/CryptographicFrameworkLabelMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/CryptographicContextMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_context_without_dm_structure_is_not_fully_validated",
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_header_labels_and_context_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/CipherAlgorithmNotListed",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_algorithms_of_tables_7_and_8_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/MicAlgorithmNotListed",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_algorithms_of_tables_7_and_8_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/ContextLinkUnknown",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_context_links_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/TripletContextsDiffer",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_context_links_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/PlaintextOffsetBeyondSourceLength",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_plaintext_offset_and_source_key_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/SourceKeyNotEssenceElement",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_plaintext_offset_and_source_key_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/TripletOptionalItems",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_integrity_items_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/TrackFileIdNotConstant",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_integrity_items_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/SequenceNumberNotIncrementing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_sequence_numbers_are_checked"
+      ]
+    },
+    {
+      "id": "ST429-6/SequenceNumberFirstNotOne",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_sequence_numbers_are_checked"
+      ]
+    },
+    {
       "id": "ST429-8/SignatureDigestMismatch",
       "negativeTests": [],
       "tests": [
@@ -38387,6 +38554,83 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_without_sample_rate_is_reported"
+      ]
+    },
+    {
+      "id": "ST2067-2/WaveBlockAlign",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st382_block_align_and_data_rate_are_checked"
+      ]
+    },
+    {
+      "id": "ST2067-2/WaveAverageBytesPerSecond",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st382_block_align_and_data_rate_are_checked"
+      ]
+    },
+    {
+      "id": "ST2067-2/WaveClipLengthNotEightBytes",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_have_an_8_byte_length"
+      ]
+    },
+    {
+      "id": "ST2067-2/SoundEssenceCodingNotPcm",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st382_sound_essence_coding_is_checked"
+      ]
+    },
+    {
+      "id": "ST2067-2/SoundEssenceCodingPresent",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st382_sound_essence_coding_is_checked"
+      ]
+    },
+    {
+      "id": "ST2067-2/MCALabelNotPerTable8",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st2067_8_labels_follow_table_8"
+      ]
+    },
+    {
+      "id": "ST2067-2/SoundfieldGroupChannelNotMember",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st2067_8_channels_reference_only_their_soundfield_group"
+      ]
+    },
+    {
+      "id": "ST2067-2/FrameIntegrityCipherKey",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:frame_integrity_mics_are_verified_with_the_fixed_key"
+      ]
+    },
+    {
+      "id": "ST2067-2/TimedTextImscProhibitedParameter",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
+      ]
+    },
+    {
+      "id": "ST2067-2/TimedTextImscParameterMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_parameters_are_checked_from_2016"
+      ]
+    },
+    {
+      "id": "ST2067-2/TimedTextImscImageProfileText",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:imsc_image_profile_documents_hold_no_text"
       ]
     },
     {
@@ -41802,6 +42046,13 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:unknown_essence_container_label_is_not_validated"
+      ]
+    },
+    {
+      "id": "IMFERNO/EncryptionNotFullyValidated",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/encryption.rs:st429_6_context_without_dm_structure_is_not_fully_validated"
       ]
     },
     {

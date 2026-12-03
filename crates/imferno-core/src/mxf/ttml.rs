@@ -27,6 +27,61 @@ use crate::mxf::audio_mca::{extract_all_fields, extract_field};
 const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
 const TTS_NS: &str = "http://www.w3.org/ns/ttml#styling";
 const SMPTE_TT_NS: &str = "http://www.smpte-ra.org/schemas/2052-1/2010/smpte";
+const TT_NS: &str = "http://www.w3.org/ns/ttml";
+const TTP_NS: &str = "http://www.w3.org/ns/ttml#parameter";
+
+/// The ttp attributes of the features both IMSC profiles prohibit (IMSC
+/// 1.0 §6.11; IMSC 1.1 §6 by not listing them): #clockMode, #dropMode,
+/// #markerMode, #pixelAspectRatio, #subFrameRate. ttp:timeBase is read on
+/// its own (only "media" is permitted).
+const IMSC_PROHIBITED_PARAMETERS: [&str; 5] = [
+    "clockMode",
+    "dropMode",
+    "markerMode",
+    "pixelAspectRatio",
+    "subFrameRate",
+];
+
+/// The IMSC Image Profile designator of the IMSC edition `spec_ed`
+/// references (§5.4.2): IMSC 1.0 for 2016, IMSC 1.1 for 2020.
+fn imsc_image_designator(spec_ed: St2067_2Edition) -> Option<&'static str> {
+    match spec_ed {
+        St2067_2Edition::V2013 => None,
+        St2067_2Edition::V2016 => Some("http://www.w3.org/ns/ttml/profile/imsc1/image"),
+        St2067_2Edition::V2020 => Some("http://www.w3.org/ns/ttml/profile/imsc1.1/image"),
+    }
+}
+
+/// The metric of a TTML time expression (TTML1 and TTML2 §10.3.1): `f`
+/// for a clock time with a frames term or an offset time in frames, `t`
+/// for an offset time in ticks, `None` otherwise.
+fn time_metric(value: &str) -> Option<char> {
+    let v = value.trim();
+    if v.matches(':').count() == 3 {
+        return Some('f');
+    }
+    let number_end = v
+        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .unwrap_or(v.len());
+    if number_end == 0 {
+        return None;
+    }
+    match &v[number_end..] {
+        "f" => Some('f'),
+        "t" => Some('t'),
+        _ => None,
+    }
+}
+
+/// Whether a styling attribute value holds a length in px.
+fn has_px(value: &str) -> bool {
+    value.split_whitespace().any(|t| {
+        t.strip_suffix("px").is_some_and(|n| {
+            let n = n.trim_start_matches(['+', '-']);
+            !n.is_empty() && n.chars().all(|c| c.is_ascii_digit() || c == '.')
+        })
+    })
+}
 
 /// RFC 4122 NameSpace_URL.
 const NAMESPACE_URL: [u8; 16] = [
@@ -121,6 +176,18 @@ struct Document {
     resource_ids: Vec<String>,
     images: BTreeSet<String>,
     fonts: BTreeSet<String>,
+    /// Prohibited IMSC parameters found, as `ttp:name="value"`.
+    prohibited: BTreeSet<String>,
+    /// Time expressions use frames, ticks; lengths use px.
+    frames: bool,
+    ticks: bool,
+    px: bool,
+    /// ttp:frameRate, ttp:tickRate and tts:extent on the tt element.
+    root_frame_rate: bool,
+    root_tick_rate: bool,
+    root_extent: bool,
+    /// p, span and br elements of the TTML namespace.
+    text_elements: usize,
 }
 
 fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
@@ -133,7 +200,8 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
     let mut in_resource_id = false;
     let mut text = String::new();
     loop {
-        let (_, event) = reader.read_resolved_event().ok()?;
+        let (element_ns, event) = reader.read_resolved_event().ok()?;
+        let in_tt = matches!(&element_ns, ResolveResult::Bound(n) if n.as_ref() == TT_NS);
         match event {
             Event::Decl(d) => {
                 if let Some(Ok(enc)) = d.encoding() {
@@ -142,6 +210,10 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
             }
             Event::Start(ref e) | Event::Empty(ref e) => {
                 let local = e.local_name().as_ref().to_string();
+                if in_tt && matches!(local.as_str(), "p" | "span" | "br") {
+                    out.text_elements += 1;
+                }
+                let root = path.is_empty();
                 for a in e.attributes().flatten() {
                     let (ns, alocal) = reader.resolver().resolve_attribute(a.key);
                     let ns = match ns {
@@ -153,6 +225,21 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                         continue;
                     };
                     match (ns.as_str(), alocal.as_str()) {
+                        (TTP_NS, name) if IMSC_PROHIBITED_PARAMETERS.contains(&name) => {
+                            out.prohibited
+                                .insert(format!("ttp:{name}=\"{}\"", value.trim()));
+                        }
+                        (TTP_NS, "timeBase") if value.trim() != "media" => {
+                            out.prohibited
+                                .insert(format!("ttp:timeBase=\"{}\"", value.trim()));
+                        }
+                        (TTP_NS, "frameRate") if root => out.root_frame_rate = true,
+                        (TTP_NS, "tickRate") if root => out.root_tick_rate = true,
+                        ("", "begin" | "end" | "dur") => match time_metric(&value) {
+                            Some('f') => out.frames = true,
+                            Some('t') => out.ticks = true,
+                            _ => {}
+                        },
                         (XML_NS, "lang") if path.is_empty() => {
                             out.root_lang = Some(value.trim().to_string());
                         }
@@ -165,6 +252,14 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                         }
                         (TTS_NS, "fontFamily") => {
                             out.fonts.extend(named_families(&value, spec_ed));
+                        }
+                        (TTS_NS, name) => {
+                            if root && name == "extent" {
+                                out.root_extent = true;
+                            }
+                            if has_px(&value) {
+                                out.px = true;
+                            }
                         }
                         _ => {}
                     }
@@ -298,6 +393,67 @@ pub fn check_timed_text_document(
                 )),
             ));
         }
+    }
+
+    // §5.4.2 (2016, 2020): what IMSC prohibits or requires, as far as the
+    // attributes and elements of the document show it.
+    if st2067_2::TimedTextImscProhibitedParameter.in_edition(spec_ed) && !d.prohibited.is_empty() {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st2067_2::TimedTextImscProhibitedParameter,
+                spec_ed,
+                "The timed text document uses timing parameters the IMSC profiles do not allow.",
+            )
+            .with_detail({
+                let total = d.prohibited.len();
+                let shown: Vec<&str> = d.prohibited.iter().take(5).map(String::as_str).collect();
+                let more = if total > shown.len() {
+                    format!(" (and {} more; {total} in all)", total - shown.len())
+                } else {
+                    String::new()
+                };
+                format!("MXF {file}: {}{more}", shown.join(", "))
+            }),
+        ));
+    }
+    if st2067_2::TimedTextImscParameterMissing.in_edition(spec_ed) {
+        let mut missing: Vec<&str> = Vec::new();
+        if d.frames && !d.root_frame_rate {
+            missing.push("a time expression uses frames, but tt has no ttp:frameRate");
+        }
+        if d.ticks && !d.root_tick_rate {
+            missing.push("a time expression uses ticks, but tt has no ttp:tickRate");
+        }
+        if d.px && !d.root_extent {
+            missing.push("a length uses px, but tt has no tts:extent");
+        }
+        if !missing.is_empty() {
+            issues.push(on_file(
+                ValidationIssue::from_rule(
+                    &st2067_2::TimedTextImscParameterMissing,
+                    spec_ed,
+                    "The timed text document uses frames, ticks or pixels without the rate or size IMSC requires.",
+                )
+                .with_detail(format!("MXF {file}: {}", missing.join("; "))),
+            ));
+        }
+    }
+    let image_profile = imsc_image_designator(spec_ed).is_some_and(|image| {
+        extract_field(regxml, "NamespaceURI").is_some_and(|v| v.trim() == image)
+    });
+    if image_profile && d.text_elements > 0 {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st2067_2::TimedTextImscImageProfileText,
+                spec_ed,
+                "The timed text document holds text, but its descriptor says it is an image subtitle document.",
+            )
+            .with_detail(format!(
+                "MXF {file}: {} p, span or br element(s); NamespaceURI {}",
+                d.text_elements,
+                imsc_image_designator(spec_ed).unwrap_or_default()
+            )),
+        ));
     }
 
     // §5.4.5 / §5.4.6: referenced images and fonts are carried as Ancillary
@@ -648,5 +804,109 @@ mod tests {
             ),
             ["ST2067-2:2020:5.4.3/TimedTextRootLanguage"]
         );
+    }
+
+    // ── §5.4.2: IMSC (1.0 in 2016, 1.1 in 2020) ──────────────────────────
+
+    /// A document with `tt_attrs` on its tt element and `body`.
+    fn imsc(tt_attrs: &str, body: &str) -> String {
+        format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttp="http://www.w3.org/ns/ttml#parameter" xmlns:tts="http://www.w3.org/ns/ttml#styling" xml:lang="en" {tt_attrs}>
+<head><metadata><TimedTextResourceID xmlns="http://www.smpte-ra.org/schemas/2067-2/2013">urn:uuid:{RID}</TimedTextResourceID></metadata></head><body>{body}</body></tt>"#
+        )
+    }
+
+    fn imsc_codes(d: &str, x: &str, ed: St2067_2Edition) -> Vec<String> {
+        codes(d, x, ed)
+            .into_iter()
+            .filter(|c| c.contains("Imsc"))
+            .collect()
+    }
+
+    #[test]
+    fn imsc_parameters_are_checked_from_2016() {
+        let x = regxml("en", &[]);
+        let good = imsc(
+            r#"ttp:timeBase="media" ttp:frameRate="24" ttp:tickRate="10000000" tts:extent="1920px 1080px""#,
+            r#"<div><p begin="00:00:01:12" end="20000000t" tts:origin="10px 10px">x</p></div>"#,
+        );
+        let prohibited = imsc(
+            r#"ttp:timeBase="smpte" ttp:dropMode="dropNTSC" ttp:frameRate="30""#,
+            r#"<p begin="00:00:01:12">x</p>"#,
+        );
+        let missing = imsc(
+            "",
+            r#"<p begin="12f" end="40t" tts:origin="10px 10px">x</p>"#,
+        );
+        for (ed, not_allowed, needed) in [
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.4.2/TimedTextImscProhibitedParameter",
+                "ST2067-2:2016:5.4.2/TimedTextImscParameterMissing",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.4.2/TimedTextImscProhibitedParameter",
+                "ST2067-2:2020:5.4.2/TimedTextImscParameterMissing",
+            ),
+        ] {
+            assert!(imsc_codes(&good, &x, ed).is_empty(), "{ed:?}");
+            assert_eq!(imsc_codes(&prohibited, &x, ed), [not_allowed]);
+            assert_eq!(imsc_codes(&missing, &x, ed), [needed]);
+        }
+    }
+
+    /// 2013 requires SMPTE-TT, not IMSC.
+    #[test]
+    fn imsc_is_not_applied_in_2013() {
+        let x = regxml("en", &[]);
+        let prohibited = imsc(r#"ttp:timeBase="smpte""#, r#"<p begin="12f">x</p>"#);
+        assert!(imsc_codes(&prohibited, &x, St2067_2Edition::V2013).is_empty());
+    }
+
+    #[test]
+    fn imsc_image_profile_documents_hold_no_text() {
+        let image = |designator: &str| {
+            regxml("en", &[]).replace(
+                "<ns2:RFC5646LanguageTagList>",
+                &format!(
+                    "<ns2:NamespaceURI>{designator}</ns2:NamespaceURI><ns2:RFC5646LanguageTagList>"
+                ),
+            )
+        };
+        let text = imsc("", "<div><p>x<br/></p></div>");
+        let images = imsc("", "<div/>");
+        for (ed, designator, code) in [
+            (
+                St2067_2Edition::V2016,
+                "http://www.w3.org/ns/ttml/profile/imsc1/image",
+                "ST2067-2:2016:5.4.2/TimedTextImscImageProfileText",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "http://www.w3.org/ns/ttml/profile/imsc1.1/image",
+                "ST2067-2:2020:5.4.2/TimedTextImscImageProfileText",
+            ),
+        ] {
+            assert_eq!(imsc_codes(&text, &image(designator), ed), [code]);
+            assert!(imsc_codes(&images, &image(designator), ed).is_empty());
+            let text_profile = designator.replace("image", "text");
+            assert!(imsc_codes(&text, &image(&text_profile), ed).is_empty());
+        }
+    }
+
+    #[test]
+    fn time_metrics_and_pixel_lengths_are_recognised() {
+        assert_eq!(time_metric("00:00:01:12"), Some('f'));
+        assert_eq!(time_metric("00:00:01:12.1"), Some('f'));
+        assert_eq!(time_metric("12.5f"), Some('f'));
+        assert_eq!(time_metric("40t"), Some('t'));
+        assert_eq!(time_metric("00:00:01.500"), None);
+        assert_eq!(time_metric("1.5s"), None);
+        assert_eq!(time_metric("t"), None);
+        assert!(has_px("10px -2.5px"));
+        assert!(!has_px("10% 80%"));
+        assert!(!has_px("px"));
     }
 }

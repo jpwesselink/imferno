@@ -53,6 +53,9 @@ pub enum Spec {
     /// SMPTE ST 377-4 — MXF Multichannel Audio Labeling.
     #[serde(rename = "ST377-4")]
     St377_4,
+    /// SMPTE ST 429-6 — MXF Track File Essence Encryption.
+    #[serde(rename = "ST429-6")]
+    St429_6,
     /// SMPTE ST 429-8 — Packing List.
     #[serde(rename = "ST429-8")]
     St429_8,
@@ -126,6 +129,7 @@ impl Spec {
     pub const ALL: &'static [Spec] = &[
         Spec::St377_1,
         Spec::St377_4,
+        Spec::St429_6,
         Spec::St429_8,
         Spec::St429_9,
         Spec::St430_2,
@@ -154,6 +158,7 @@ impl Spec {
         match self {
             Spec::St377_1 => "ST377-1",
             Spec::St377_4 => "ST377-4",
+            Spec::St429_6 => "ST429-6",
             Spec::St429_8 => "ST429-8",
             Spec::St429_9 => "ST429-9",
             Spec::St430_2 => "ST430-2",
@@ -183,6 +188,7 @@ impl Spec {
         match self {
             Spec::St377_1 => "SMPTE ST 377-1 — MXF File Format",
             Spec::St377_4 => "SMPTE ST 377-4 — MXF Multichannel Audio Labeling",
+            Spec::St429_6 => "SMPTE ST 429-6 — MXF Track File Essence Encryption",
             Spec::St429_8 => "SMPTE ST 429-8 — Packing List",
             Spec::St429_9 => "SMPTE ST 429-9 — Asset Mapping and File Segmentation",
             Spec::St430_2 => "SMPTE ST 430-2 — Digital Certificate",

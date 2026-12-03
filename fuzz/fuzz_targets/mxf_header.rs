@@ -9,7 +9,10 @@
 //! The ST 377-1 header metadata structure checks (Primer Pack first, the
 //! local sets of the header and footer partitions) and the partition pack
 //! offset checks read the same fields without the RegXML, and so does the
-//! reader of the first encrypted triplets (ST 2067-2 §5.2.4).
+//! reader of the first encrypted triplets (ST 2067-2 §5.2.4), with the
+//! ST 429-6 checks on those triplets and on the partition packs, the
+//! frame integrity MIC (which hashes the triplet bytes the lengths point
+//! to) and the length field check of Wave Clip-Wrapped elements.
 //! The header metadata checks of ST 2067-5 (descriptive metadata frameworks
 //! and schemes among them) get the bytes as RegXML. The bytes also go
 //! through the RegXML conversion of the header metadata, as package
@@ -23,7 +26,11 @@ use std::path::Path;
 use imferno_core::catalogue::st2067_2::St2067_2Edition;
 use imferno_core::catalogue::st2067_5::St2067_5Edition;
 use imferno_core::catalogue::st377_1::St377_1Edition;
+use imferno_core::catalogue::st429_6::St429_6Edition;
 use imferno_core::mxf::aces::check_aces_track_file;
+use imferno_core::mxf::encryption::{
+    check_encrypted_header, check_encrypted_triplets, check_frame_integrity_key,
+};
 use imferno_core::mxf::essence_component::{
     check_durations, check_header_metadata, check_header_sets, raw_sets,
 };
@@ -32,9 +39,10 @@ use imferno_core::mxf::metadata::{
     parse_mxf_to_regxml_from_reader, parse_mxf_to_regxml_with_partition_fallback_from_reader,
 };
 use imferno_core::mxf::partitions::{
-    check_essence_component, check_partition_packs, check_partitions, essence_klvs,
-    first_encrypted_triplets, first_essence_element, first_essence_keys, generic_streams,
-    index_summary, indexed_edit_units,
+    check_essence_component, check_partition_packs, check_partitions, check_wave_clip_lengths,
+    essence_klvs, first_encrypted_triplets, first_essence_element, first_essence_keys,
+    generic_streams, index_summary, indexed_edit_units, partition_essence_containers,
+    starts_with_encrypted_triplet,
 };
 use libfuzzer_sys::fuzz_target;
 use regxml::{MxfFragmentOptions, PartitionTarget, RootMode};
@@ -71,7 +79,16 @@ fuzz_target!(|data: &[u8]| {
     let _ = check_partition_packs(&mut reader, Path::new("fuzz.mxf"), St377_1Edition::V2019);
     let _ = check_header_sets(&mut reader, Path::new("fuzz.mxf"), St377_1Edition::V2019);
     let _ = first_essence_element(&mut reader);
-    let _ = first_encrypted_triplets(&mut reader);
+    let triplets = first_encrypted_triplets(&mut reader).unwrap_or_default();
+    let _ = check_frame_integrity_key(
+        &mut reader,
+        &triplets,
+        Path::new("fuzz.mxf"),
+        St2067_2Edition::V2020,
+    );
+    let packs = partition_essence_containers(&mut reader).unwrap_or_default();
+    let _ = starts_with_encrypted_triplet(&mut reader);
+    let _ = check_wave_clip_lengths(&mut reader, Path::new("fuzz.mxf"), St2067_2Edition::V2020);
     let _ = index_summary(&mut reader);
     let _ = essence_klvs(&mut reader);
     let _ = check_isxd_essence(&mut reader, ISXD, Path::new("fuzz.mxf"));
@@ -82,6 +99,18 @@ fuzz_target!(|data: &[u8]| {
     let indexed = indexed_edit_units(&mut reader);
     let regxml = String::from_utf8_lossy(data);
     let raw = raw_sets(&mut reader);
+    let _ = check_encrypted_header(
+        &regxml,
+        &packs,
+        Path::new("fuzz.mxf"),
+        St429_6Edition::V2006,
+    );
+    let _ = check_encrypted_triplets(
+        &regxml,
+        &triplets,
+        Path::new("fuzz.mxf"),
+        St429_6Edition::V2006,
+    );
     let _ = check_header_metadata(
         &regxml,
         raw.as_ref(),

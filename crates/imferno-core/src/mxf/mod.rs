@@ -44,6 +44,11 @@ pub mod ancillary;
 /// Composition reference. Native-only.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod core_track_file;
+/// ST 429-6 on encrypted Track Files and the ST 2067-2 §5.2.4 frame
+/// integrity key, from the header metadata and the encrypted triplets.
+/// Native-only.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod encryption;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod iab_labeling;
 /// ST 2067-201 IAB Track File rules on the header metadata, index and

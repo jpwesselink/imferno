@@ -377,6 +377,7 @@ mod tests {
             plaintext_offset,
             source_length,
             mic_len,
+            ..Default::default()
         }
     }
 

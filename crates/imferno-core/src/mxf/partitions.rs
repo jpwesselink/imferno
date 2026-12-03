@@ -417,20 +417,43 @@ pub fn first_essence_element<R: Read + Seek>(r: &mut R) -> Option<Vec<u8>> {
     None
 }
 
-/// What the first items of an encrypted triplet (ST 429-6) hold, as
-/// [`first_encrypted_triplets`] reads them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What the items of an encrypted triplet (ST 429-6) hold, as
+/// [`first_encrypted_triplets`] reads them. The Encrypted Source Value
+/// itself is not read, only where it is.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct EncryptedTriplet {
     /// Absolute offset of the triplet's key.
     pub at: u64,
+    /// The Cryptographic Context Link item.
+    pub context_link: [u8; 16],
     /// The Plaintext Offset item.
     pub plaintext_offset: u64,
+    /// The Source Key item: the key of the plaintext triplet.
+    pub source_key: [u8; 16],
     /// The Source Length item.
     pub source_length: u64,
+    /// Absolute offset of the value of the Encrypted Source Value item.
+    pub source_value_at: u64,
+    /// Length of the Encrypted Source Value item.
+    pub source_value_len: u64,
+    /// Length of the TrackFile ID item: `None` when the triplet ends
+    /// before it.
+    pub track_file_id_len: Option<u64>,
+    /// The TrackFile ID, when its item is 16 bytes long.
+    pub track_file_id: Option<[u8; 16]>,
+    /// Length of the Sequence Number item: `None` when the triplet ends
+    /// before it.
+    pub sequence_number_len: Option<u64>,
+    /// The Sequence Number, when its item is 1 to 8 bytes long.
+    pub sequence_number: Option<u64>,
     /// Length of the MIC item: `None` when the triplet ends before it
     /// (after the Encrypted Source, the Track File ID or the Sequence
     /// Number).
     pub mic_len: Option<u64>,
+    /// Absolute offset of the value of the MIC item, when there is one.
+    pub mic_at: Option<u64>,
+    /// The MIC, when its item is 20 bytes long.
+    pub mic: Option<[u8; 20]>,
 }
 
 /// Most encrypted triplets [`first_encrypted_triplets`] reads.
@@ -456,39 +479,80 @@ fn read_be<R: Read + Seek>(r: &mut R, at: u64, len: u64) -> Option<u64> {
     Some(u64::from_be_bytes(v))
 }
 
-/// The items of the encrypted triplet whose value is `at..end`: the
-/// Cryptographic Context Link, Plaintext Offset, Source Key, Source
-/// Length, Encrypted Source, then the optional Track File ID, Sequence
-/// Number and MIC (ST 429-6), each BER-length prefixed. `None` when the
-/// first five cannot be read.
-fn triplet_fields<R: Read + Seek>(r: &mut R, at: u64, end: u64) -> Option<(u64, u64, Option<u64>)> {
+/// A fixed-size item of `N` bytes at `at`.
+fn read_array<R: Read + Seek, const N: usize>(r: &mut R, at: u64) -> Option<[u8; N]> {
+    r.seek(SeekFrom::Start(at)).ok()?;
+    let mut v = [0u8; N];
+    r.read_exact(&mut v).ok()?;
+    Some(v)
+}
+
+/// The items of the encrypted triplet whose key is at `key_at` and whose
+/// value is `at..end`: the Cryptographic Context Link, Plaintext Offset,
+/// Source Key, Source Length, Encrypted Source Value, then the Track File
+/// ID, Sequence Number and MIC (ST 429-6 Table 9), each BER-length
+/// prefixed. `None` when the first five cannot be read.
+fn triplet_fields<R: Read + Seek>(
+    r: &mut R,
+    key_at: u64,
+    at: u64,
+    end: u64,
+) -> Option<EncryptedTriplet> {
+    let mut t = EncryptedTriplet {
+        at: key_at,
+        ..Default::default()
+    };
     let (n, v) = triplet_item(r, at, end)?;
     if n != 16 {
         return None;
     }
+    t.context_link = read_array(r, v)?;
     let (n, v) = triplet_item(r, v + n, end)?;
-    let plaintext_offset = read_be(r, v, n)?;
+    t.plaintext_offset = read_be(r, v, n)?;
     let (n, v) = triplet_item(r, v + n, end)?;
     if n != 16 {
         return None;
     }
+    t.source_key = read_array(r, v)?;
     let (n, v) = triplet_item(r, v + n, end)?;
-    let source_length = read_be(r, v, n)?;
+    t.source_length = read_be(r, v, n)?;
     let (n, v) = triplet_item(r, v + n, end)?;
-    // Track File ID, Sequence Number, MIC.
+    t.source_value_at = v;
+    t.source_value_len = n;
     let mut pos = v.checked_add(n)?;
-    for _ in 0..2 {
-        if pos >= end {
-            return Some((plaintext_offset, source_length, None));
-        }
-        let (n, v) = triplet_item(r, pos, end)?;
-        pos = v.checked_add(n)?;
-    }
+    // Track File ID.
     if pos >= end {
-        return Some((plaintext_offset, source_length, None));
+        return Some(t);
     }
-    let (n, _) = triplet_item(r, pos, end)?;
-    Some((plaintext_offset, source_length, Some(n)))
+    let (n, v) = triplet_item(r, pos, end)?;
+    t.track_file_id_len = Some(n);
+    if n == 16 {
+        t.track_file_id = Some(read_array(r, v)?);
+    }
+    pos = v.checked_add(n)?;
+    // Sequence Number.
+    if pos >= end {
+        return Some(t);
+    }
+    let (n, v) = triplet_item(r, pos, end)?;
+    t.sequence_number_len = Some(n);
+    if (1..=8).contains(&n) {
+        t.sequence_number = Some(read_be(r, v, n)?);
+    }
+    pos = v.checked_add(n)?;
+    // MIC.
+    if pos >= end {
+        return Some(t);
+    }
+    let (n, v) = triplet_item(r, pos, end)?;
+    t.mic_len = Some(n);
+    if n > 0 {
+        t.mic_at = Some(v);
+    }
+    if n == 20 {
+        t.mic = Some(read_array(r, v)?);
+    }
+    Some(t)
 }
 
 /// The first encrypted triplets (ST 429-6) of the essence partitions, at
@@ -526,15 +590,8 @@ pub fn first_encrypted_triplets<R: Read + Seek>(r: &mut R) -> Option<Vec<Encrypt
                 break;
             }
             if is_encrypted_triplet_key(&key) {
-                if let Some((plaintext_offset, source_length, mic_len)) =
-                    triplet_fields(r, value_at, next)
-                {
-                    out.push(EncryptedTriplet {
-                        at: pos,
-                        plaintext_offset,
-                        source_length,
-                        mic_len,
-                    });
+                if let Some(t) = triplet_fields(r, pos, value_at, next) {
+                    out.push(t);
                 }
             }
             pos = next;
@@ -544,6 +601,15 @@ pub fn first_encrypted_triplets<R: Read + Seek>(r: &mut R) -> Option<Vec<Encrypt
         }
     }
     Some(out)
+}
+
+/// The Essence Containers batch of every partition pack of the Track File
+/// `r` reads, in file order. `None` when the partitions cannot be found.
+pub fn partition_essence_containers<R: Read + Seek>(r: &mut R) -> Option<Vec<Vec<[u8; 16]>>> {
+    let header_at = smpte_mxf::seek_header_partition(r).ok()?;
+    let file_len = r.seek(SeekFrom::End(0)).ok()?;
+    let packs = partitions(r, header_at, file_len)?;
+    Some(packs.into_iter().map(|p| p.essence_containers).collect())
 }
 
 /// What the index table segments of a Track File say, for the plug-in
@@ -662,6 +728,46 @@ pub fn essence_klvs<R: Read + Seek>(r: &mut R) -> Option<Vec<EssenceKlv>> {
         }
     }
     Some(out)
+}
+
+/// ST 2067-2 §5.3.3 with ST 382:2007 §6.5.5: the length field of every
+/// Wave Clip-Wrapped element (key byte 13 16h, byte 15 02h) of the
+/// essence partitions is 8 bytes BER long form (87h and 7 bytes). One
+/// finding naming the first element that is not.
+pub fn check_wave_clip_lengths<R: Read + Seek>(
+    r: &mut R,
+    path: &Path,
+    spec_ed: St2067_2Edition,
+) -> Vec<ValidationIssue> {
+    let Some(klvs) = essence_klvs(r) else {
+        return Vec::new();
+    };
+    let wave_clip = |k: &[u8; 16]| {
+        k[..5] == [0x06, 0x0e, 0x2b, 0x34, 0x01]
+            && k[8..12] == [0x0d, 0x01, 0x03, 0x01]
+            && k[12] == 0x16
+            && k[14] == 0x02
+    };
+    let bad: Vec<&EssenceKlv> = klvs
+        .iter()
+        .filter(|k| wave_clip(&k.key) && k.kl != 16 + 8)
+        .collect();
+    let Some(first) = bad.first() else {
+        return Vec::new();
+    };
+    vec![ValidationIssue::from_rule(
+        &st2067_2::WaveClipLengthNotEightBytes,
+        spec_ed,
+        "The audio element of this track file does not use the 8-byte length field clip wrapping requires.",
+    )
+    .with_detail(format!(
+        "MXF {}: {} Wave Clip-Wrapped element(s) with a {}-byte length field; the first at byte {}",
+        path.display(),
+        bad.len(),
+        first.kl - 16,
+        first.value_at - first.kl
+    ))
+    .with_location(Location::new().with_file(path.to_path_buf()))]
 }
 
 /// The value of `klv`, when it is at most `max` bytes.
@@ -805,6 +911,13 @@ pub fn first_essence_keys<R: Read + Seek>(
         .filter_map(|(p, k)| Some((p.at - l.header_at, (*k)?)))
         .collect();
     Some((labels, keys))
+}
+
+/// Whether the first item of an essence partition of the Track File `r`
+/// reads is an encrypted triplet (ST 429-6).
+pub fn starts_with_encrypted_triplet<R: Read + Seek>(r: &mut R) -> bool {
+    first_essence_keys(r)
+        .is_some_and(|(_, keys)| keys.iter().any(|(_, k)| is_encrypted_triplet_key(k)))
 }
 
 /// The resource of a Generic Stream partition (ST 410): where its value
@@ -2924,6 +3037,80 @@ mod tests {
             ]
         );
         assert!(t.windows(2).all(|w| w[0].at < w[1].at));
+    }
+
+    #[test]
+    fn st382_wave_clip_elements_have_an_8_byte_length() {
+        let mut key = element_key(0x16);
+        key[14] = 0x02;
+        let with = |long: bool| {
+            let mut essence = Vec::new();
+            if long {
+                essence.extend_from_slice(&key);
+                essence.push(0x87);
+                essence.extend_from_slice(&6u64.to_be_bytes()[1..]);
+                essence.extend_from_slice(&[0u8; 6]);
+            } else {
+                klv(&mut essence, &key, &[0u8; 6]);
+            }
+            file(&[
+                part(0x02, 0, 0, vec![], vec![]),
+                part(0x03, 1, 0, vec![], essence),
+                part(0x04, 0, 0, vec![], vec![]),
+            ])
+        };
+        for (ed, code) in [
+            (
+                St2067_2Edition::V2013,
+                "ST2067-2:2013:5.3.3/WaveClipLengthNotEightBytes",
+            ),
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.3.3/WaveClipLengthNotEightBytes",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.3.3/WaveClipLengthNotEightBytes",
+            ),
+        ] {
+            let found = |long| -> Vec<String> {
+                check_wave_clip_lengths(&mut Cursor::new(with(long)), Path::new("/a.mxf"), ed)
+                    .into_iter()
+                    .map(|i| i.code)
+                    .collect()
+            };
+            assert!(found(true).is_empty());
+            assert_eq!(found(false), [code]);
+        }
+    }
+
+    #[test]
+    fn every_item_of_an_encrypted_triplet_is_read() {
+        let bytes = file(&[
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], triplet(40, 48, 3, 20)),
+            part(0x04, 0, 0, vec![], vec![]),
+        ]);
+        let t = first_encrypted_triplets(&mut Cursor::new(bytes)).unwrap()[0];
+        assert_eq!(t.context_link, [7; 16]);
+        assert_eq!(t.source_key, element_key(0x05));
+        assert_eq!((t.plaintext_offset, t.source_length), (40, 48));
+        assert_eq!(t.source_value_len, 48);
+        assert_eq!(t.track_file_id, Some([9; 16]));
+        assert_eq!(t.sequence_number, Some(1));
+        assert_eq!(t.mic, Some([5; 20]));
+        // The MIC is computed up to the MIC value: the Track File ID,
+        // Sequence Number and MIC items follow the Encrypted Source Value,
+        // each with a 4-byte length.
+        assert_eq!(
+            t.mic_at.unwrap() - t.source_value_at,
+            48 + (4 + 16) + (4 + 8) + 4
+        );
+        assert!(starts_with_encrypted_triplet(&mut Cursor::new(file(&[
+            part(0x02, 0, 0, vec![], vec![]),
+            part(0x03, 1, 0, vec![], triplet(40, 48, 3, 20)),
+            part(0x04, 0, 0, vec![], vec![]),
+        ]))));
     }
 
     #[test]

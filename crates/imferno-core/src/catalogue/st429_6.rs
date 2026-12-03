@@ -1,0 +1,287 @@
+//! Rule table: SMPTE ST 429-6 (D-Cinema Packaging — MXF Track File Essence
+//! Encryption), the encryption of IMF Track Files.
+//!
+//! ST 2067-2:2016 and 2020 reference ST 429-6:2006 (§5.2.4: Image Track
+//! Files may conform to it to let the integrity of each frame be checked).
+//! ST 2067-2:2013 references no edition of ST 429-6, so these rules are not
+//! applied to Track Files checked against it.
+//!
+//! What the files show without the cryptographic key is checked: the
+//! essence container labels (§4), the Cryptographic Framework label and the
+//! Cryptographic Context in the header metadata (§5, §6), and the items of
+//! the first encrypted triplets of the essence (§7, §8.1). Not checked: the
+//! structure of the Cryptographic Framework DM Track (§8.2), the index
+//! tables of encrypted essence (§8.3), the padding and the Check Value
+//! (encrypted, so readable only with the key), and that the IV is random.
+//! Every row checked against the text of the 2006 edition.
+
+#![allow(non_upper_case_globals)]
+
+use crate::diagnostics::rule::Strength::{May, Shall, Should};
+use crate::diagnostics::rule::{checked, AnyRule, Rule, Spec};
+use crate::diagnostics::{Category, Severity};
+
+crate::diagnostics::rule::editions! {
+    /// Editions of SMPTE ST 429-6 (MXF Track File Essence Encryption) imferno knows.
+    pub enum St429_6Edition for Spec::St429_6 {
+        V2006 => "2006",
+    }
+}
+
+type E = St429_6Edition;
+
+/// The scope note every row ends with.
+macro_rules! scope {
+    () => {
+        " Applied to the Track Files of a package checked against ST 2067-2:2016 or 2020, which reference this standard's 2006 edition, when they hold encrypted triplets."
+    };
+}
+
+/// The triplets that are read.
+macro_rules! first {
+    () => {
+        " Read from the first 8 encrypted triplets of the essence partitions."
+    };
+}
+
+/// The Preface or a partition pack of a Track File with encrypted triplets does not list the Encrypted Essence Container label (§4).
+pub static EncryptedContainerLabelMissing: Rule<E> = Rule {
+    name: "EncryptedContainerLabelMissing",
+    category: Category::Security,
+    description: "A Track File holds encrypted triplets, but its Preface or a partition pack does not list the Encrypted Essence Container label 060e2b34.04010107.0d010301.020b0100 (§4).",
+    example: Some("Preface EssenceContainers: only the plaintext JPEG 2000 label"),
+    editions: &[checked(E::V2006, "4", Shall).interpret(
+        concat!(
+            "§4: the Essence Container Label of a track with Encrypted Triplets shall be replaced by the Encrypted Essence Container Label, in the Preface set and in the Partition Pack. Checked in the Preface EssenceContainers and in every partition pack whose Essence Containers batch is not empty. Byte 8 (registry version) is not compared.",
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// The File Descriptor of a Track File with encrypted triplets names the Encrypted Essence Container label (§4).
+pub static FileDescriptorContainerEncrypted: Rule<E> = Rule {
+    name: "FileDescriptorContainerEncrypted",
+    category: Category::Security,
+    description: "The File Descriptor of an encrypted Track File names the Encrypted Essence Container label, where it shall keep the label of the plaintext essence (§4).",
+    example: Some("<ContainerFormat>urn:smpte:ul:060e2b34.04010107.0d010301.020b0100</ContainerFormat>"),
+    editions: &[checked(E::V2006, "4", Shall).interpret(
+        concat!(
+            "§4: the Essence Container Label in the File Descriptor shall remain unchanged to identify the underlying plaintext essence. Checked on the ContainerFormat of every File Descriptor.",
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// The Preface of a Track File with encrypted triplets does not list the Cryptographic Framework label among its DM schemes (§5).
+pub static CryptographicFrameworkLabelMissing: Rule<E> = Rule {
+    name: "CryptographicFrameworkLabelMissing",
+    category: Category::Security,
+    description: "An encrypted Track File's Preface does not list the Cryptographic Framework label 060e2b34.04010107.0d010401.02010100 among its DM schemes (§5).",
+    example: Some("Preface DescriptiveSchemes: empty"),
+    editions: &[checked(E::V2006, "5", Shall).interpret(
+        concat!(
+            "§5: the Cryptographic Framework Label of Table 2 shall be included in the Preface set as the identifier of the Cryptographic DM Scheme. Checked in the Preface DescriptiveSchemes. Byte 8 (registry version) is not compared.",
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// A Track File with encrypted triplets carries no Cryptographic Context (§5).
+pub static CryptographicContextMissing: Rule<E> = Rule {
+    name: "CryptographicContextMissing",
+    category: Category::Security,
+    description: "A Track File holds encrypted triplets but its header metadata carries no Cryptographic Context (§5).",
+    example: Some("Encrypted triplets in the essence; no CryptographicContext set in the header metadata"),
+    editions: &[checked(E::V2006, "5", Shall).interpret(
+        concat!(
+            "§5: the Cryptographic Context shall be carried in encrypted Track Files as an MXF Descriptive Metadata Framework. Checked as a CryptographicContext set anywhere in the header metadata; the DM Track that holds it (§8.2) is not checked. Reported only when the header metadata shows a DM Segment (DescriptiveMarker) or a Cryptographic Framework, so that the absence is in the file; when it shows neither, the chain may not have been converted and IMFERNO:Mxf/EncryptionNotFullyValidated is reported instead.",
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// The Cipher Algorithm of a Cryptographic Context is not one of Table 7 (§6.5).
+pub static CipherAlgorithmNotListed: Rule<E> = Rule {
+    name: "CipherAlgorithmNotListed",
+    category: Category::Security,
+    description: "A Cryptographic Context names a cipher algorithm other than 'no cipher' or AES-CBC with a 128-bit key (§6.5 Table 7).",
+    example: Some("<CipherAlgorithm>urn:smpte:ul:060e2b34.04010107.02090201.02000000</CipherAlgorithm>"),
+    editions: &[checked(E::V2006, "6.5", Shall).interpret(
+        concat!(
+            "§6.5: the Cipher Algorithm ID shall contain one of the values of Table 7: all zero (no cipher) or 060e2b34.04010107.02090201.01000000 (AES-CBC, 128-bit key). An absent item is reported too (Table 5: required). Byte 8 (registry version) is not compared.",
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// The MIC Algorithm of a Cryptographic Context is not one of Table 8 (§6.6).
+pub static MicAlgorithmNotListed: Rule<E> = Rule {
+    name: "MicAlgorithmNotListed",
+    category: Category::Security,
+    description: "A Cryptographic Context names a MIC algorithm other than 'no MIC' or HMAC-SHA1 with a 128-bit key (§6.6 Table 8).",
+    example: Some("<MICAlgorithm>urn:smpte:ul:060e2b34.04010107.02090202.02000000</MICAlgorithm>"),
+    editions: &[checked(E::V2006, "6.6", Shall).interpret(
+        concat!(
+            "§6.6: the MIC Algorithm ID shall contain one of the values of Table 8: all zero (no MIC) or 060e2b34.04010107.02090202.01000000 (HMAC-SHA1, 128-bit key). An absent item is reported too (Table 5: required). Byte 8 (registry version) is not compared.",
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// An encrypted triplet links to no Cryptographic Context of the file (§7.3).
+pub static ContextLinkUnknown: Rule<E> = Rule {
+    name: "ContextLinkUnknown",
+    category: Category::Security,
+    description: "An encrypted triplet's Cryptographic Context Link names no Cryptographic Context of the Track File (§7.3).",
+    example: Some("Cryptographic Context Link 7f…; the only context has Context ID 12… and InstanceID 34…"),
+    editions: &[checked(E::V2006, "7.3", May)
+        .severity(Severity::Warning)
+        .reason("§7.3 states, with no shall, that the Cryptographic Context Link contains the InstanceID of the target Cryptographic Context; with Table 9 marking the item Req, a link that names no context of the file is reported as a Warning, not an Error.")
+        .interpret(
+        concat!(
+            "A Warning: §7.3 has no shall here. It says descriptively that the item contains a UUID, which is the InstanceID of the target Cryptographic Context, and Table 9 marks the item Req; that the link names a context of the file rests on that text. §6.3, Table 5 and Figure 2 say triplets refer to the Context ID instead. Both are accepted; a link that is neither is reported. Only when the header metadata carries a Cryptographic Context.",
+            first!(),
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// The encrypted triplets of a Track File refer to different Cryptographic Contexts (§8.1).
+pub static TripletContextsDiffer: Rule<E> = Rule {
+    name: "TripletContextsDiffer",
+    category: Category::Security,
+    description: "The encrypted triplets of one Track File refer to different Cryptographic Contexts; one key, and so one context, shall be used for an essence track (§8.1).",
+    example: Some("triplet 1 links to context 12…, triplet 2 to context 56…"),
+    editions: &[checked(E::V2006, "8.1", Shall).interpret(
+        concat!(
+            "§8.1: all Encrypted Triplets of an encrypted track shall refer to the same Cryptographic Context. IMF Track Files carry one essence track, so the triplets of the file are compared.",
+            first!(),
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// The Plaintext Offset of an encrypted triplet exceeds its Source Length (§7.4).
+pub static PlaintextOffsetBeyondSourceLength: Rule<E> = Rule {
+    name: "PlaintextOffsetBeyondSourceLength",
+    category: Category::Security,
+    description:
+        "An encrypted triplet's Plaintext Offset is greater than its Source Length (§7.4).",
+    example: Some("Plaintext Offset 4096, Source Length 1024"),
+    editions: &[checked(E::V2006, "7.4", Shall).interpret(
+        concat!(
+            "§7.4: the Plaintext Offset value shall be less than or equal to the Source Length.",
+            first!(),
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// The Source Key of an encrypted triplet is not the key of an essence element of the plaintext Generic Container (§7.5).
+pub static SourceKeyNotEssenceElement: Rule<E> = Rule {
+    name: "SourceKeyNotEssenceElement",
+    category: Category::Security,
+    description: "An encrypted triplet's Source Key is not the key of an essence element of the Generic Container the File Descriptor names (§7.5).",
+    example: Some("Source Key 060e2b34.02040101.0d010301.027e0100 (the key of an encrypted triplet)"),
+    editions: &[checked(E::V2006, "7.5", May)
+        .severity(Severity::Warning)
+        .reason("§7.5 states, with no shall, that the Source Key contains the unmodified Key of the source plaintext triplet; with Table 9 marking the item Req, a Source Key that is not an essence element key is reported as a Warning, not an Error.")
+        .interpret(
+        concat!(
+            "A Warning: §7.5 has no shall here. It says descriptively that the Source Key contains the unmodified Key of the source plaintext triplet, and Table 9 marks the item Req; the check rests on that text. §7.5: the Source Key contains the unmodified key of the source plaintext triplet, whose essence container the File Descriptor names (§4). When that container is an MXF Generic Container (label bytes 9 to 12 0d010301), the Source Key is checked to be the key of a Generic Container essence element (bytes 1 to 5 060e2b3401, bytes 9 to 12 0d010301). Which element of the container it is, is not checked.",
+            first!(),
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// An encrypted triplet lacks one of its last items, or carries the Track File ID and Sequence Number without a MIC or the other way round (§7.8).
+pub static TripletOptionalItems: Rule<E> = Rule {
+    name: "TripletOptionalItems",
+    category: Category::Security,
+    description: "An encrypted triplet ends before its Track File ID, Sequence Number or MIC item, carries a MIC without the Track File ID and Sequence Number or those without a MIC, or one of them has the wrong length (§7.8).",
+    example: Some("a triplet whose value ends after the Encrypted Source Value"),
+    editions: &[checked(E::V2006, "7.8", Shall).interpret(
+        concat!(
+            "§7: all items of the pack are required; an optional item that has no value has length zero. §7.8 and §7.9: the Track File ID and the Sequence Number are present if and only if the MIC is; §7.10: if the MIC is present, both shall be too. Table 9: the Track File ID is a 16-byte UUID, the Sequence Number an 8-byte UInt64, the MIC 20 bytes.",
+            first!(),
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// The encrypted triplets of a Track File carry different Track File IDs (§7.8).
+pub static TrackFileIdNotConstant: Rule<E> = Rule {
+    name: "TrackFileIdNotConstant",
+    category: Category::Security,
+    description: "The encrypted triplets of one Track File carry different Track File IDs (§7.8).",
+    example: Some("triplet 1: Track File ID 9a…; triplet 2: Track File ID 3c…"),
+    editions: &[checked(E::V2006, "7.8", Shall).interpret(
+        concat!(
+            "§7.8: the Track File ID shall have the same value for all Encrypted Triplets of a Track File. Compared among the triplets that carry one.",
+            first!(),
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// The Sequence Numbers of successive encrypted triplets do not increase by one (§7.9).
+pub static SequenceNumberNotIncrementing: Rule<E> = Rule {
+    name: "SequenceNumberNotIncrementing",
+    category: Category::Security,
+    description: "The Sequence Numbers of successive encrypted triplets of a Track File do not increase by one (§7.9).",
+    example: Some("Sequence Numbers 1, 2, 4"),
+    editions: &[checked(E::V2006, "7.9", Shall).interpret(
+        concat!(
+            "§7.9: the Sequence Number increments by one for each successive Encrypted Triplet of an essence track. Compared between successive triplets that both carry one.",
+            first!(),
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// The first encrypted triplet of a Track File does not have Sequence Number 1 (§7.9).
+pub static SequenceNumberFirstNotOne: Rule<E> = Rule {
+    name: "SequenceNumberFirstNotOne",
+    category: Category::Security,
+    description: "The first encrypted triplet of a Track File does not have Sequence Number 1 (§7.9, should).",
+    example: Some("first triplet: Sequence Number 0"),
+    editions: &[checked(E::V2006, "7.9", Should).interpret(
+        concat!(
+            "§7.9: the Sequence Number of the first Encrypted Triplet of an essence track should be 1. Checked on the first triplet of the essence when it carries one.",
+            scope!()
+        ),
+        None,
+    )],
+};
+
+/// Every rule of this spec.
+pub static ALL: &[&dyn AnyRule] = &[
+    &EncryptedContainerLabelMissing,
+    &FileDescriptorContainerEncrypted,
+    &CryptographicFrameworkLabelMissing,
+    &CryptographicContextMissing,
+    &CipherAlgorithmNotListed,
+    &MicAlgorithmNotListed,
+    &ContextLinkUnknown,
+    &TripletContextsDiffer,
+    &PlaintextOffsetBeyondSourceLength,
+    &SourceKeyNotEssenceElement,
+    &TripletOptionalItems,
+    &TrackFileIdNotConstant,
+    &SequenceNumberNotIncrementing,
+    &SequenceNumberFirstNotOne,
+];

@@ -1,0 +1,31 @@
+name: Robustness
+
+# Nightly: the heavy hostile packages of imferno-builder (a CPL of 100 000
+# Segments, 1 000 000-deep XML, a 128 MiB text, a 4 GiB sparse Track File),
+# each validated in a child process with a time and memory limit. The light
+# cases run with every `cargo test`.
+
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  heavy:
+    name: Heavy hostile packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+
+      - name: Hostile packages, heavy cases
+        run: cargo test --release -p corpus-tests --test robustness -- --ignored hostile_cases_heavy --nocapture

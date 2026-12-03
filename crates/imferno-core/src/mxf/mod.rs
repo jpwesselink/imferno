@@ -49,6 +49,10 @@ pub mod core_track_file;
 /// Native-only.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod encryption;
+/// ST 377-1 Annex F.2 and A.2: the File Descriptor's Essence Container and
+/// the Preface batch of every Track File, against RegXML. Native-only.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod essence_container_items;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod iab_labeling;
 /// ST 2067-201 IAB Track File rules on the header metadata, index and

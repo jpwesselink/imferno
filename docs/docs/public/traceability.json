@@ -2,12 +2,12 @@
   "counts": {
     "checkedRequirements": 955,
     "checkedRequirementsEditionExplicit": 359,
-    "checkedRequirementsWithTests": 827,
-    "rules": 680,
+    "checkedRequirementsWithTests": 828,
+    "rules": 679,
     "rulesNegativeOnly": 0,
     "rulesWithTests": 629,
-    "rulesWithoutTests": 51,
-    "testFunctions": 1719
+    "rulesWithoutTests": 50,
+    "testFunctions": 1721
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -1982,14 +1982,13 @@
       "rules": [
         "ST2067-2:2013:7.1/NoPackingList",
         "ST2067-2:2013:7.1/FileNotFound",
-        "ST2067-2:2013:7.1/PklMalformedXml",
         "ST2067-2:2013:7.1/PklUnknownNamespace"
       ],
       "spec": "ST 2067-2",
       "status": "Covered",
       "strength": "shall",
       "summary": "An IMP is one Packing List and all the assets it references",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/diagnostics/mod.rs:aggregate_collapses_repeat_codes_within_a_bucket",
         "crates/imferno-core/src/diagnostics/mod.rs:aggregate_is_idempotent_and_shows_count",
@@ -5202,7 +5201,6 @@
       "n": 1,
       "reason": "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); the rest of ST 429-8 as its own row says",
       "rules": [
-        "ST2067-2:2016:K/PklMalformedXml",
         "ST2067-2:2016:K/SizeMismatch",
         "ST2067-2:2016:K/ChecksumMismatch"
       ],
@@ -5210,7 +5208,7 @@
       "status": "Not covered",
       "strength": "shall",
       "summary": "The IMF Packing List is an ST 429-8 Packing List with this annex's changes",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/diagnostics/mod.rs:aggregate_collapses_repeat_codes_within_a_bucket",
         "crates/imferno-core/src/diagnostics/rules.rs:level3_name_in_any_spec",
@@ -8269,7 +8267,6 @@
       "n": 1,
       "reason": "the document is checked against the schema, the asset sizes and hashes against the files, and its Signer and Signature as ST 429-8 requires them (reported under ST 429-8); the rest of ST 429-8 as its own row says",
       "rules": [
-        "ST2067-2:2020:J/PklMalformedXml",
         "ST2067-2:2020:J/SizeMismatch",
         "ST2067-2:2020:J/ChecksumMismatch"
       ],
@@ -8277,7 +8274,7 @@
       "status": "Not covered",
       "strength": "shall",
       "summary": "The IMF Packing List is an ST 429-8 Packing List with this annex's changes",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/diagnostics/mod.rs:aggregate_collapses_repeat_codes_within_a_bucket",
         "crates/imferno-core/src/diagnostics/rules.rs:level3_name_in_any_spec",
@@ -32035,7 +32032,6 @@
       "tests": [
         "crates/corpus-tests/tests/app2e_isxd.rs:isxd_descriptor_with_another_essence_container_ul",
         "crates/imferno-core/src/mxf/isxd.rs:missing_container_constraints_sub_descriptor_fires",
-        "crates/imferno-core/src/mxf/isxd.rs:preface_without_the_descriptor_ul_fires",
         "crates/imferno-core/src/mxf/isxd.rs:wrong_descriptor_ul_listed_in_the_preface_is_only_the_value",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul"
@@ -32076,7 +32072,6 @@
       "testedInEdition": true,
       "tests": [
         "crates/corpus-tests/tests/app2e_isxd.rs:isxd_descriptor_with_another_essence_container_ul",
-        "crates/imferno-core/src/mxf/isxd.rs:preface_without_the_descriptor_ul_fires",
         "crates/imferno-core/src/mxf/isxd.rs:wrong_descriptor_ul_listed_in_the_preface_is_only_the_value",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul"
@@ -32099,7 +32094,6 @@
       "testedInEdition": true,
       "tests": [
         "crates/corpus-tests/tests/app2e_isxd.rs:isxd_descriptor_with_another_essence_container_ul",
-        "crates/imferno-core/src/mxf/isxd.rs:preface_without_the_descriptor_ul_fires",
         "crates/imferno-core/src/mxf/isxd.rs:wrong_descriptor_ul_listed_in_the_preface_is_only_the_value",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul"
@@ -32240,7 +32234,6 @@
       "testedInEdition": true,
       "tests": [
         "crates/corpus-tests/tests/app2e_isxd.rs:isxd_descriptor_with_another_essence_container_ul",
-        "crates/imferno-core/src/mxf/isxd.rs:preface_without_the_descriptor_ul_fires",
         "crates/imferno-core/src/mxf/isxd.rs:wrong_descriptor_ul_listed_in_the_preface_is_only_the_value",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul"
@@ -36812,7 +36805,7 @@
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_frame_wrapped_container_passes"
       ],
       "tests": [
-        "crates/imferno-core/src/mxf/isxd.rs:missing_descriptor_ul_fires",
+        "crates/imferno-core/src/mxf/essence_container_items.rs:missing_descriptor_ul_fires",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_batches_missing_the_descriptor_ul"
@@ -36824,7 +36817,7 @@
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_frame_wrapped_container_passes"
       ],
       "tests": [
-        "crates/imferno-core/src/mxf/isxd.rs:preface_without_the_descriptor_ul_fires",
+        "crates/imferno-core/src/mxf/essence_container_items.rs:preface_without_the_descriptor_ul_fires",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_batches_missing_the_descriptor_ul"
@@ -37772,11 +37765,6 @@
         "crates/corpus-tests/tests/cpl_unparseable.rs:non_adjacent_second_application_identification_is_a_duplicate",
         "crates/corpus-tests/tests/cpl_unparseable.rs:two_application_identifications_are_reported_not_dropped"
       ]
-    },
-    {
-      "id": "ST2067-2/PklMalformedXml",
-      "negativeTests": [],
-      "tests": []
     },
     {
       "id": "ST2067-2/NoPackingList",
@@ -41321,7 +41309,6 @@
       "negativeTests": [],
       "tests": [
         "crates/corpus-tests/tests/app2e_isxd.rs:isxd_descriptor_with_another_essence_container_ul",
-        "crates/imferno-core/src/mxf/isxd.rs:preface_without_the_descriptor_ul_fires",
         "crates/imferno-core/src/mxf/isxd.rs:wrong_descriptor_ul_listed_in_the_preface_is_only_the_value",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_descriptor_ul",
         "crates/imferno-core/tests/plugin_track_files.rs:isxd_track_file_with_another_essence_container_ul"
@@ -42466,7 +42453,6 @@
     "ST430-2/CertificateNotVersion3",
     "ST430-2/CertificateValidityEncoding",
     "ST430-2/CertificateCaCrlSign",
-    "ST2067-2/PklMalformedXml",
     "ST2067-2/SoundfieldGroupMissingMCAAudioContentKind",
     "ST2067-2/SoundfieldGroupMissingMCAAudioElementKind",
     "ST2067-2/GroupOfSoundfieldGroupsMissingMCATitle",

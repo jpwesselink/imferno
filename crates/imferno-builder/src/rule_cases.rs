@@ -117,6 +117,7 @@ const fn m(
 
 const E: &str = "Error";
 const W: &str = "Warning";
+const I: &str = "Info";
 
 /// The table. Targets are spelled out in full so each line reads alone.
 pub const RULE_MUTATIONS: &[RuleMutation] = &[
@@ -643,6 +644,73 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-3:2020:6.9.3/VirtualTrackContinuity", E, &[("cpl/0/Segment", "duplicate"), ("cpl/0/Id#12", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("cpl/0/Id#13", "text:urn:uuid:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"), ("cpl/0/Id#14", "text:urn:uuid:cccccccc-cccc-4ccc-8ccc-cccccccccccc"), ("cpl/0/Id#15", "text:urn:uuid:dddddddd-dddd-4ddd-8ddd-dddddddddddd"), ("cpl/0/Id#16", "text:urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"), ("cpl/0/Id#17", "text:urn:uuid:ffffffff-ffff-4fff-8fff-ffffffffffff"), ("cpl/0/Id#18", "text:urn:uuid:99999999-9999-4999-8999-999999999999"), ("cpl/0/SubtitlesSequence#1", "remove")]),
     m("ST2067-3:2020:6.9.3/VirtualTrackSequenceKind", E, &[("cpl/0/TrackId#0", "text:urn:uuid:11111111-1111-4111-8111-111111111111"), ("cpl/0/TrackId#1", "text:urn:uuid:22222222-2222-4222-8222-222222222222"), ("cpl/0/TrackId#2", "text:urn:uuid:33333333-3333-4333-8333-333333333333"), ("cpl/0/Segment", "duplicate"), ("cpl/0/Id#12", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("cpl/0/Id#13", "text:urn:uuid:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"), ("cpl/0/Id#14", "text:urn:uuid:cccccccc-cccc-4ccc-8ccc-cccccccccccc"), ("cpl/0/Id#15", "text:urn:uuid:dddddddd-dddd-4ddd-8ddd-dddddddddddd"), ("cpl/0/Id#16", "text:urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"), ("cpl/0/Id#17", "text:urn:uuid:ffffffff-ffff-4fff-8fff-ffffffffffff"), ("cpl/0/Id#18", "text:urn:uuid:99999999-9999-4999-8999-999999999999"), ("cpl/0/TrackId#4", "text:urn:uuid:33333333-3333-4333-8333-333333333333"), ("cpl/0/TrackId#5", "text:urn:uuid:22222222-2222-4222-8222-222222222222")]),
     m("ST2067-3:2020:6.9.3.1/MarkerSequenceResourceType", E, &[("cpl/0/Id#4", "text:urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"), ("cpl/0/SourceEncoding#2", "text:urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"), ("cpl/0/MainImageSequence", "insert-before:<MarkerSequence><Id>urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa</Id><TrackId>urn:uuid:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb</TrackId><ResourceList><Resource xsi:type=\"TrackFileResourceType\"><Id>urn:uuid:cccccccc-cccc-4ccc-8ccc-cccccccccccc</Id><EditRate>24 1</EditRate><IntrinsicDuration>3</IntrinsicDuration><EntryPoint>0</EntryPoint><SourceDuration>3</SourceDuration><SourceEncoding>urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee</SourceEncoding><TrackFileId>urn:uuid:707b2d02-9d59-463f-97a2-cb98b2e2f7f5</TrackFileId></Resource></ResourceList></MarkerSequence>")]),
+    // ── MXF items and structure, third batch ──
+    m("ST2067-21:2020:6.2.1/StoredF2Offset", E, &[("trackfile/picture/item/descriptor/StoredF2Offset", "u32:1")]),
+    m("ST2067-21:2020:6.2.1/SampledWidth", E, &[("trackfile/picture/item/descriptor/SampledWidth", "u32:1000")]),
+    m("ST2067-21:2020:6.2.1/SampledHeight", E, &[("trackfile/picture/item/descriptor/SampledHeight", "u32:1000")]),
+    m("ST2067-21:2020:6.2.1/SampledXOffset", E, &[("trackfile/picture/item/descriptor/SampledXOffset", "u32:1")]),
+    m("ST2067-21:2020:6.2.1/SampledYOffset", E, &[("trackfile/picture/item/descriptor/SampledYOffset", "u32:1")]),
+    m("ST2067-21:2020:6.2.1/ImageStartOffset", E, &[("trackfile/picture/item/descriptor/ImageStartOffset", "u32:1")]),
+    m("ST2067-21:2020:6.2.1/ImageEndOffset", E, &[("trackfile/picture/item/descriptor/ImageEndOffset", "u32:1")]),
+    m("ST2067-21:2020:6.2.1/DisplayF2Offset", E, &[("trackfile/picture/item/descriptor/DisplayF2Offset", "remove")]),
+    m("ST2067-21:2020:6.2.1/FieldDominance", E, &[("trackfile/picture/item/descriptor/FieldDominance", "u8:1")]),
+    m("ST2067-21:2020:6.2.1.3/FrameLayout", E, &[("trackfile/picture/item/descriptor/FrameLayout", "u8:2")]),
+    m("ST2067-21:2020:5.2/FrameLayoutInterlaced", E, &[("trackfile/picture/item/descriptor/FrameLayout", "u8:1"), ("trackfile/picture/item/descriptor/FieldDominance", "u8:1")]),
+    m("ST2067-21:2020:6.2.1.1/StoredSize", E, &[("trackfile/picture/item/descriptor/StoredWidth", "u32:1000"), ("trackfile/picture/item/descriptor/SampledWidth", "remove"), ("trackfile/picture/item/descriptor/DisplayWidth", "u32:1000")]),
+    m("ST2067-21:2020:6.3.1/ComponentMaxRef", E, &[("trackfile/picture/item/descriptor/ComponentMaxRef", "remove")]),
+    m("ST2067-21:2020:6.3.1/ComponentMinRef", E, &[("trackfile/picture/item/descriptor/ComponentMinRef", "remove")]),
+    m("ST2067-21:2020:6.3.2/ComponentRefValues", E, &[("trackfile/picture/item/descriptor/ComponentMaxRef", "u32:1000")]),
+    m("ST2067-21:2020:6.3.1/AlphaMaxRef", E, &[("trackfile/picture/item/descriptor/AlphaMaxRef", "u32:1")]),
+    m("ST2067-21:2020:6.3.1/AlphaMinRef", E, &[("trackfile/picture/item/descriptor/AlphaMinRef", "u32:1")]),
+    m("ST2067-21:2020:6.3.1/ScanningDirection", E, &[("trackfile/picture/item/descriptor/ScanningDirection", "u8:1")]),
+    m("ST2067-21:2020:6.3.1/Palette", E, &[("trackfile/picture/item/descriptor/Palette", "hex:00000000")]),
+    m("ST2067-21:2020:6.3.1/PaletteLayout", E, &[("trackfile/picture/item/descriptor/PaletteLayout", "hex:0000000000000000")]),
+    // DCI P3 primaries with the BT.709 transfer: no COLOR system.
+    m("ST2067-21:2020:6.2/ColorSystem", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b34040101060401010103050000")]),
+    m("ST2067-21:2020:6.2.4/ColorPrimariesUnknown", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b340401010604010101037f0000")]),
+    // COLOR.6 (P3 D65, PQ) without MaxCLL and MaxFALL in the CPL.
+    m("ST2067-21:2020:7.5/MaxCLLMaxFALL", I, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b340401010d0401010103060000"), ("trackfile/picture/item/descriptor/TransferCharacteristic", "hex:060e2b340401010d04010101010a0000")]),
+    m("ST2067-21:2020:6.2.7/MasteringDisplayNotAllowed", E, &[("trackfile/picture/item/descriptor/MasteringDisplayPrimaries", "hex:8a4839d63a989c401d4c0fa0")]),
+    m("ST2067-21:2020:6.2.7/MasteringDisplayAllOrNone", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b340401010d0401010103060000"), ("trackfile/picture/item/descriptor/TransferCharacteristic", "hex:060e2b340401010d04010101010a0000"), ("trackfile/picture/item/descriptor/MasteringDisplayMaximumLuminance", "u32:1000"), ("cpl/0/ApplicationIdentification", "insert-after:<MaxCLL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">1000</MaxCLL><MaxFALL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">400</MaxFALL>")]),
+    // Green first: the largest x is not the first primary.
+    m("ST2067-21:2020:B.2/MasteringDisplayPrimariesOrder", W, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b340401010d0401010103060000"), ("trackfile/picture/item/descriptor/TransferCharacteristic", "hex:060e2b340401010d04010101010a0000"), ("trackfile/picture/item/descriptor/MasteringDisplayMaximumLuminance", "u32:1000"), ("trackfile/picture/item/descriptor/MasteringDisplayMinimumLuminance", "u32:1"), ("trackfile/picture/item/descriptor/MasteringDisplayWhitePointChromaticity", "hex:3d1340a4"), ("trackfile/picture/item/descriptor/MasteringDisplayPrimaries", "hex:3a989c408a4839d61d4c0fa0"), ("cpl/0/ApplicationIdentification", "insert-after:<MaxCLL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">1000</MaxCLL><MaxFALL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">400</MaxFALL>")]),
+    // Two ColorPrimary values instead of three: the third is absent.
+    m("ST2067-21:2020:B.2/ColorPrimaryValue", E, &[("trackfile/picture/item/descriptor/ColorPrimaries", "hex:060e2b340401010d0401010103060000"), ("trackfile/picture/item/descriptor/TransferCharacteristic", "hex:060e2b340401010d04010101010a0000"), ("trackfile/picture/item/descriptor/MasteringDisplayMaximumLuminance", "u32:1000"), ("trackfile/picture/item/descriptor/MasteringDisplayMinimumLuminance", "u32:1"), ("trackfile/picture/item/descriptor/MasteringDisplayWhitePointChromaticity", "hex:3d1340a4"), ("trackfile/picture/item/descriptor/MasteringDisplayPrimaries", "hex:8a4839d63a989c40"), ("cpl/0/ApplicationIdentification", "insert-after:<MaxCLL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">1000</MaxCLL><MaxFALL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">400</MaxFALL>")]),
+    m("ST2067-2:2020:5.1.5/PackageUidForm", E, &[("trackfile/picture/item/SourcePackage/PackageID", "patch:14:01"), ("trackfile/picture/item/EssenceData/LinkedPackageID", "patch:14:01"), ("trackfile/picture/item/SourceClip#0/SourcePackageID", "patch:14:01")]),
+    m("ST2067-2:2020:5.3.3/WaveClipLengthNotEightBytes", E, &[("trackfile/audio/element_length", "4")]),
+    m("ST2067-2:2020:5.3.4.1/ChannelCount", E, &[("trackfile/audio/item/descriptor/ChannelCount", "remove")]),
+    // The Uncompressed Sound Coding label, which ST 382 says should be absent.
+    m("ST2067-2:2020:5.3.3/SoundEssenceCodingPresent", W, &[("trackfile/audio/item/descriptor/SoundCompression", "hex:060e2b340401010a040202017f000000")]),
+    m("ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13", E, &[("trackfile/timed-text/item/descriptor/ContainerFormat", "hex:060e2b340401010a0d01030102140101"), ("trackfile/timed-text/essence_containers", "urn:smpte:ul:060e2b34.0401010a.0d010301.02140101"), ("trackfile/timed-text/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010a0d01030102140101")]),
+    m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/ImageAspectRatio", "text:4/3")]),
+    m("ST377-4:2012:6.3/MCALinkIDMissing", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCALinkID", "remove")]),
+    m("ST377-4:2012:6.3.2/MCALinkIDNotUnique", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor/MCALinkID", "hex:00112233445566778899aabbccddeeff")]),
+    m("ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/SoundfieldGroupLinkID", "hex:00112233445566778899aabbccddeeff")]),
+    // UTF-16 "1x": starts with a digit.
+    m("ST377-4:2012:6.3.3/MCATagSymbolSyntax", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCATagSymbol", "hex:00310078")]),
+    // "!!" is no RFC 5646 tag.
+    m("ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax", E, &[("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/RFC5646SpokenLanguage", "hex:2121")]),
+    m("ST377-1:2011:B.9/SequenceDurationMismatch", E, &[("trackfile/picture/item/Sequence#0/ComponentLength", "i64:2")]),
+    m("ST377-1:2011:F.2/FileDescriptorEssenceContainerMissing", E, &[("trackfile/picture/item/descriptor/ContainerFormat", "remove")]),
+    m("ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete", E, &[("trackfile/picture/item/Preface/EssenceContainers", "hex:0000000100000010060e2b34040101010d01030102060200")]),
+    m("ST377-1:2011:6.2.7/FooterPartitionMissing", E, &[("trackfile/picture/footer", "false")]),
+    m("ST377-1:2011:6.2.1/RunInPresent", E, &[("trackfile/picture/run_in", "hex:0000000000")]),
+    // No Content Storage set: the Preface's reference resolves to nothing.
+    m("ST377-1:2011:A.2/ContentStorageMissing", E, &[("trackfile/picture/klv/remove", "ContentStorage")]),
+    // Identification, Primer Pack, Preface: a set before the Primer Pack.
+    m("ST377-1:2011:9.1/PrimerPackNotFirst", E, &[("trackfile/picture/klv/move-after", "primer after Identification"), ("trackfile/picture/klv/move-after", "Preface after primer")]),
+    m("ST377-1:2011:6.2.4/HeaderPartitionOpen", W, &[("trackfile/picture/header_status", "open-complete"), ("trackfile/picture/footer_header_metadata", "false")]),
+    m("ST2067-5:2020:5.3/MaterialPackageDurationMismatch", E, &[("trackfile/picture/item/SourceClip#0/ComponentLength", "i64:2"), ("trackfile/picture/item/Sequence#0/ComponentLength", "i64:2")]),
+    m("ST2067-5:2020:5.3/MaterialPackageSourceClipNotSingle", E, &[("trackfile/picture/item/Sequence#0/ComponentObjects", "refs:SourceClip#0,SourceClip#0"), ("trackfile/picture/item/Sequence#0/ComponentLength", "i64:6")]),
+    m("ST2067-5:2020:5.3/DurationNotAccurate", E, &[("trackfile/picture/item/SourceClip/ComponentLength", "i64:2"), ("trackfile/picture/item/Sequence/ComponentLength", "i64:2")]),
+    m("ST2067-5:2020:5.3/DurationUnknown", E, &[("trackfile/picture/item/SourceClip#1/ComponentLength", "i64:-1"), ("trackfile/picture/item/Sequence#1/ComponentLength", "i64:-1")]),
+    m("ST2067-5:2020:5.3/EssenceContainerDataNotSingle", E, &[("trackfile/picture/item/ContentStorage/EssenceDataObjects", "refs:")]),
+    m("ST2067-5:2020:5.3/EssenceContainerDataStreamIds", E, &[("trackfile/picture/item/EssenceData/IndexStreamID", "u32:1")]),
+    // The File Package track's sequence holds timecode, not picture.
+    m("ST2067-5:2020:5.1.3/EssenceTrackNotSingle", E, &[("trackfile/picture/item/Sequence#1/ComponentDataDefinition", "hex:060e2b34040101010103020101000000")]),
+    m("ST2067-5:2020:5.3.1/GenerationIdNotResolved", E, &[("trackfile/picture/item/Identification/GenerationID", "hex:00112233445566778899aabbccddeeff")]),
+    m("ST2067-5:2020:5.1.7/PictureNotFrameWrapped", E, &[("trackfile/picture/item/descriptor/ContainerFormat", "hex:060e2b340401010d0d010301020c0200"), ("trackfile/picture/essence_containers", "urn:smpte:ul:060e2b34.0401010d.0d010301.020c0200"), ("trackfile/picture/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010d0d010301020c0200")]),
+    m("ST2067-5:2020:5.3/TrackEditRate", E, &[("trackfile/picture/item/TimelineTrack#0/EditRate", "rational:25/1")]),
 ];
 
 #[cfg(test)]

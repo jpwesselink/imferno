@@ -131,6 +131,13 @@ fn dictionaries() -> &'static regxml_dict::MetaDictionary {
 /// The File Descriptor of an MXF file in RegXML, without the XML
 /// declaration: the content of a CPL EssenceDescriptor after its Id.
 pub fn essence_descriptor_regxml(mxf: &[u8]) -> String {
+    try_essence_descriptor_regxml(mxf)
+        .expect("RegXML of the File Descriptor of the header metadata")
+}
+
+/// [`essence_descriptor_regxml`], or `None` when the header metadata
+/// cannot be read or has no EssenceDescription (a KLV edit broke it).
+pub fn try_essence_descriptor_regxml(mxf: &[u8]) -> Option<String> {
     let mut out = Vec::new();
     regxml::MxfFragmentBuilder::from_reader(
         &mut Cursor::new(mxf),
@@ -144,18 +151,17 @@ pub fn essence_descriptor_regxml(mxf: &[u8]) -> String {
             ..Default::default()
         },
     )
-    .expect("RegXML of the written header metadata");
-    let xml = String::from_utf8(out).expect("UTF-8 RegXML");
+    .ok()?;
+    let xml = String::from_utf8(out).ok()?;
     // The content of the top-level File Package's EssenceDescription item;
     // every element of the converter's output declares its own prefixes.
     let open = xml
         .find(":EssenceDescription ")
-        .or_else(|| xml.find(":EssenceDescription>"))
-        .expect("an EssenceDescription item");
-    let start = open + xml[open..].find('>').expect("tag end") + 1;
-    let close = xml.rfind(":EssenceDescription>").expect("closing tag");
-    let end = xml[..close].rfind("</").expect("closing tag start");
-    xml[start..end].trim().to_string()
+        .or_else(|| xml.find(":EssenceDescription>"))?;
+    let start = open + xml[open..].find('>')? + 1;
+    let close = xml.rfind(":EssenceDescription>")?;
+    let end = xml[..close].rfind("</")?;
+    Some(xml[start..end].trim().to_string())
 }
 
 impl Imp {
@@ -339,7 +345,10 @@ impl Imp {
             x.push_str(&format!(
                 "    <EssenceDescriptor>\n      <Id>{}</Id>\n{}\n    </EssenceDescriptor>\n",
                 urn(cid(&format!("{}/descriptor", tf.role))),
-                essence_descriptor_regxml(bytes)
+                // A KLV edit that breaks the header metadata leaves the CPL
+                // with the descriptor the file was written with.
+                try_essence_descriptor_regxml(bytes)
+                    .unwrap_or_else(|| essence_descriptor_regxml(&tf.model.write()))
             ));
         }
         x.push_str("  </EssenceDescriptorList>\n");

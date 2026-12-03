@@ -187,16 +187,53 @@ pub fn parse_mxf_to_regxml_with_partition_fallback_from_reader<R: Read + Seek>(
     };
     match parse_mxf_to_regxml_from_reader(reader, footer_opts) {
         Ok(xml) => Ok(xml),
-        Err(footer_err) if partition_error_indicates_missing_metadata(&footer_err) => {
+        // No footer, or a Run-In in front (both reported by their own
+        // rules): the header partition still carries the header metadata.
+        // A footer the partition packs point at wrongly stays a conversion
+        // failure.
+        Err(footer_err)
+            if partition_error_indicates_missing_metadata(&footer_err)
+                || footer_out_of_converter_reach(reader) =>
+        {
             let header_opts = MxfFragmentOptions {
                 partition: regxml::PartitionTarget::Header,
                 root_mode,
                 ..Default::default()
             };
-            parse_mxf_to_regxml_from_reader(reader, header_opts)
+            match parse_mxf_to_regxml_from_reader(reader, header_opts) {
+                Ok(xml) => Ok(xml),
+                Err(header_err) if partition_error_indicates_missing_metadata(&footer_err) => {
+                    Err(header_err)
+                }
+                Err(_) => Err(footer_err),
+            }
         }
         Err(other) => Err(other),
     }
+}
+
+/// Whether the footer partition is out of the converter's reach while the
+/// header partition is fine: the header partition pack names no footer
+/// (FooterPartition 0), or a Run-In precedes the header partition (the
+/// converter seeks the footer offset from the start of the file, not from
+/// the header partition, ST 377-1 §7.1).
+fn footer_out_of_converter_reach<R: Read + Seek>(reader: &mut R) -> bool {
+    if reader.seek(std::io::SeekFrom::Start(0)).is_err() {
+        return false;
+    }
+    let Ok(header_at) = smpte_mxf::seek_header_partition(reader) else {
+        return false;
+    };
+    if reader.seek(std::io::SeekFrom::Start(header_at)).is_err() {
+        return false;
+    }
+    header_at != 0
+        || smpte_klv::KlvStream::new(&mut *reader)
+            .read_triplet()
+            .ok()
+            .flatten()
+            .and_then(|t| smpte_mxf::PartitionPack::from_triplet(&t).ok().flatten())
+            .is_some_and(|p| p.footer_partition == 0)
 }
 
 /// True when the underlying error suggests the requested partition

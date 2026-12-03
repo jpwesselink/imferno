@@ -49,7 +49,7 @@ use sha2::{Digest, Sha256};
 use crate::edit::{KlvOp, PartitionField, Selector};
 use crate::edition::{App, App2, App2E, Core};
 use crate::imp::{CplSpec, Imp};
-use crate::klv::{val, Ul};
+use crate::klv::{val, BerLength, Ul};
 use crate::mxf::{IndexPlacement, PartitionStatus, TrackFileModel};
 use crate::register::register;
 use crate::track_file::{ColorModel, TrackFile};
@@ -199,16 +199,22 @@ pub struct CplRecipe {
 ///
 /// - `trackfile/<role>/<field>`, with field `kag_size`, `index`
 ///   (`missing`, `lead`, `follow`, `footer`), `index_edit_rate`
-///   (`<n>/<d>`), `random_index_pack`, `footer` (`true`/`false`),
+///   (`<n>/<d>`), `random_index_pack`, `footer`, `footer_header_metadata`
+///   (`true`/`false`),
 ///   `header_status`, `body_status`, `footer_status` (`open-incomplete`,
 ///   `closed-incomplete`, `open-complete`, `closed-complete`),
 ///   `operational_pattern` (a UL), `essence_containers` (ULs separated by
-///   commas, or empty), `run_in` (`hex:<bytes>`), `file_name` (the
+///   commas, or empty), `run_in` (`hex:<bytes>`), `element_length` (the
+///   BER length of the essence elements: `shortest` or `<n>` bytes),
+///   `elements` (the essence bytes cut into `<n>` elements), `file_name` (the
 ///   file's path in the package, `/` between folders), or
 ///   `item/<Set>/<Element>` with value `remove`, `u8:`, `u16:`, `u32:`,
-///   `u64:`, `i64:<n>`, `rational:<n>/<d>` or `hex:<bytes>` (`<Set>`
+///   `u64:`, `i64:<n>`, `rational:<n>/<d>`, `hex:<bytes>`,
+///   `patch:<offset>:<hex>` (bytes written over the value) or
+///   `refs:<Set>#<k>,...` (a batch of those sets' InstanceIDs) (`<Set>`
 ///   `descriptor` is the File Descriptor, whatever its class; other names
-///   are SMPTE register symbols);
+///   are SMPTE register symbols; `<Set>#<k>` changes only the k-th set of
+///   that class, from 0, in header metadata order);
 /// - `trackfile/<role>/klv/<op>`: an edit of the written triplets, lengths
 ///   and offsets recomputed: `remove` or `duplicate` (value: a set symbol,
 ///   `descriptor` or `primer`), `move-after` (value `<A> after <B>`), or
@@ -651,6 +657,8 @@ enum Change {
     OperationalPattern(Ul),
     EssenceContainers(Vec<Ul>),
     RunIn(Vec<u8>),
+    ElementLength(BerLength),
+    Elements(usize),
     FileName(String),
     Klv(KlvChange),
     Kag(u32),
@@ -658,12 +666,25 @@ enum Change {
     IndexEditRate(Rate),
     Rip(bool),
     Footer(bool),
+    FooterHeaderMetadata(bool),
     Header(PartitionStatus),
     Item {
         set: String,
+        /// `None`: every set of that class.
+        instance: Option<usize>,
         element: String,
-        value: Option<Vec<u8>>,
+        value: ItemValue,
     },
+}
+
+/// The new value of a local set item.
+enum ItemValue {
+    Remove,
+    Bytes(Vec<u8>),
+    /// These bytes written over the item's value from this offset.
+    Patch(usize, Vec<u8>),
+    /// A batch of the InstanceIDs of these sets (`<Set>#<k>`).
+    Refs(Vec<(String, usize)>),
 }
 
 #[derive(Clone, Copy)]
@@ -785,6 +806,7 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
         "index_edit_rate" => Change::IndexEditRate(rate(v).map_err(|_| bad("not <n>/<d>"))?),
         "random_index_pack" => Change::Rip(boolean(v)?),
         "footer" => Change::Footer(boolean(v)?),
+        "footer_header_metadata" => Change::FooterHeaderMetadata(boolean(v)?),
         "header_status" => {
             Change::Header(status(v).ok_or_else(|| bad("unknown partition status"))?)
         }
@@ -810,6 +832,21 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             v.strip_prefix("hex:")
                 .and_then(hex)
                 .ok_or_else(|| bad("hex:<bytes>"))?,
+        ),
+        "element_length" => Change::ElementLength(match v {
+            "shortest" => BerLength::Shortest,
+            n => BerLength::Fixed(
+                n.parse()
+                    .ok()
+                    .filter(|n| (1..=9).contains(n))
+                    .ok_or_else(|| bad("shortest or 1 to 9 bytes"))?,
+            ),
+        }),
+        "elements" => Change::Elements(
+            v.parse()
+                .ok()
+                .filter(|n| *n > 0)
+                .ok_or_else(|| bad("a number of elements"))?,
         ),
         f if f.starts_with("klv/") => {
             let op = &f["klv/".len()..];
@@ -863,6 +900,10 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             let (set, element) = f["item/".len()..]
                 .split_once('/')
                 .ok_or_else(|| bad("item/<Set>/<Element>"))?;
+            let (set, instance) = match set.split_once('#') {
+                Some((s, k)) => (s, Some(k.parse().map_err(|_| bad("#<k> is not a number"))?)),
+                None => (set, None),
+            };
             let reg = register();
             if set != "descriptor" && !reg.has_group(set) {
                 return Err(bad(&format!(
@@ -874,44 +915,50 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                     "{element} is not an element of the SMPTE Elements register"
                 )));
             }
-            let value = if v == "remove" {
-                None
-            } else if let Some(n) = v.strip_prefix("u32:") {
-                Some(val::u32(n.parse().map_err(|_| bad("not a u32"))?))
-            } else if let Some(n) = v.strip_prefix("u8:") {
-                Some(val::u8(n.parse().map_err(|_| bad("not a u8"))?))
-            } else if let Some(n) = v.strip_prefix("u16:") {
-                Some(val::u16(n.parse().map_err(|_| bad("not a u16"))?))
-            } else if let Some(n) = v.strip_prefix("u64:") {
-                Some(val::u64(n.parse().map_err(|_| bad("not a u64"))?))
-            } else if let Some(n) = v.strip_prefix("i64:") {
-                Some(val::i64(n.parse().map_err(|_| bad("not an i64"))?))
-            } else if let Some(q) = v.strip_prefix("rational:") {
-                let q = rate(q).map_err(|_| bad("not <n>/<d>"))?;
-                Some(val::rational(q.num, q.den))
-            } else if let Some(h) = v.strip_prefix("hex:") {
-                if h.len() % 2 != 0 {
+            let hex_bytes = |h: &str| {
+                if !h.len().is_multiple_of(2) {
                     return Err(bad("odd number of hex digits"));
                 }
-                Some(
-                    (0..h.len() / 2)
-                        .map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16))
-                        .collect::<Result<Vec<u8>, _>>()
-                        .map_err(|_| bad("not hex"))?,
+                (0..h.len() / 2)
+                    .map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16))
+                    .collect::<Result<Vec<u8>, _>>()
+                    .map_err(|_| bad("not hex"))
+            };
+            let value = if let Some(p) = v.strip_prefix("patch:") {
+                let (at, h) = p
+                    .split_once(':')
+                    .ok_or_else(|| bad("patch:<offset>:<hex>"))?;
+                let at = at
+                    .parse()
+                    .map_err(|_| bad("patch offset is not a number"))?;
+                ItemValue::Patch(at, hex_bytes(h)?)
+            } else if let Some(list) = v.strip_prefix("refs:") {
+                ItemValue::Refs(
+                    list.split(',')
+                        .filter(|s| !s.trim().is_empty())
+                        .map(|s| {
+                            let (s, k) = s.trim().split_once('#').unwrap_or((s.trim(), "0"));
+                            if !reg.has_group(s) {
+                                return Err(bad(&format!("{s} is not a set symbol")));
+                            }
+                            Ok((s.to_string(), k.parse().map_err(|_| bad("#<k>"))?))
+                        })
+                        .collect::<Result<_, _>>()?,
                 )
             } else {
-                return Err(bad(
-                    "value is remove, u8:, u16:, u32:, u64:, i64:, rational: or hex:",
-                ));
+                match plain_item_value(v, &bad)? {
+                    Some(b) => ItemValue::Bytes(b),
+                    None => ItemValue::Remove,
+                }
             };
-            if value
-                .as_ref()
-                .is_some_and(|v| v.len() > usize::from(u16::MAX))
-            {
-                return Err(bad("a local set item holds at most 65535 bytes"));
+            if let ItemValue::Bytes(b) | ItemValue::Patch(_, b) = &value {
+                if b.len() > usize::from(u16::MAX) {
+                    return Err(bad("a local set item holds at most 65535 bytes"));
+                }
             }
             Change::Item {
                 set: set.to_string(),
+                instance,
                 element: element.to_string(),
                 value,
             }
@@ -919,6 +966,44 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
         _ => return Err(bad("unknown field")),
     };
     Ok(Mutation::Track(role.to_string(), change))
+}
+
+/// `remove` (None) or the bytes of a `u8:` … `hex:` value.
+fn plain_item_value(
+    v: &str,
+    bad: &dyn Fn(&str) -> RecipeError,
+) -> Result<Option<Vec<u8>>, RecipeError> {
+    let value = if v == "remove" {
+        None
+    } else if let Some(n) = v.strip_prefix("u32:") {
+        Some(val::u32(n.parse().map_err(|_| bad("not a u32"))?))
+    } else if let Some(n) = v.strip_prefix("u8:") {
+        Some(val::u8(n.parse().map_err(|_| bad("not a u8"))?))
+    } else if let Some(n) = v.strip_prefix("u16:") {
+        Some(val::u16(n.parse().map_err(|_| bad("not a u16"))?))
+    } else if let Some(n) = v.strip_prefix("u64:") {
+        Some(val::u64(n.parse().map_err(|_| bad("not a u64"))?))
+    } else if let Some(n) = v.strip_prefix("i64:") {
+        Some(val::i64(n.parse().map_err(|_| bad("not an i64"))?))
+    } else if let Some(q) = v.strip_prefix("rational:") {
+        let q = rate(q).map_err(|_| bad("not <n>/<d>"))?;
+        Some(val::rational(q.num, q.den))
+    } else if let Some(h) = v.strip_prefix("hex:") {
+        if h.len() % 2 != 0 {
+            return Err(bad("odd number of hex digits"));
+        }
+        Some(
+            (0..h.len() / 2)
+                .map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16))
+                .collect::<Result<Vec<u8>, _>>()
+                .map_err(|_| bad("not hex"))?,
+        )
+    } else {
+        return Err(bad(
+            "value is remove, u8:, u16:, u32:, u64:, i64:, rational: or hex:",
+        ));
+    };
+    Ok(value)
 }
 
 /// The class of the File Descriptor of `model`.
@@ -943,6 +1028,13 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
         Change::OperationalPattern(ul) => model.operational_pattern = ul,
         Change::EssenceContainers(uls) => model.essence_containers = uls,
         Change::RunIn(b) => model.run_in = b,
+        Change::ElementLength(l) => model.essence.length = l,
+        Change::Elements(n) => {
+            // The same bytes, cut into `n` elements of (nearly) equal size.
+            let bytes: Vec<u8> = model.essence.elements.concat();
+            let size = bytes.len().div_ceil(n).max(1);
+            model.essence.elements = bytes.chunks(size).map(<[u8]>::to_vec).collect();
+        }
         Change::FileName(n) => tf.file_name = n,
         Change::Klv(k) => {
             let sel = |s: &str| match s {
@@ -969,9 +1061,11 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
         Change::IndexEditRate(q) => model.index_edit_rate = (q.num, q.den),
         Change::Rip(b) => model.random_index_pack = b,
         Change::Footer(b) => model.footer = b,
+        Change::FooterHeaderMetadata(b) => model.footer_header_metadata = b,
         Change::Header(s) => model.header_status = s,
         Change::Item {
             set,
+            instance,
             element,
             value,
         } => {
@@ -985,13 +1079,59 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             }
             let ul = reg.element(&element);
             let key = reg.set_key(&set);
-            for s in model.header_metadata.iter_mut().filter(|s| s.key == key) {
+            if instance.is_some_and(|k| model.sets(&set).nth(k).is_none()) {
+                return Err(invalid(format!(
+                    "the Track File has no {set} set #{instance:?}"
+                )));
+            }
+            let refs = match &value {
+                ItemValue::Refs(list) => {
+                    let mut ids = Vec::new();
+                    for (symbol, k) in list {
+                        let id = model
+                            .sets(symbol)
+                            .nth(*k)
+                            .and_then(|s| s.get(&reg.element("InstanceID")))
+                            .and_then(|b| uuid::Uuid::from_slice(b).ok())
+                            .ok_or_else(|| {
+                                invalid(format!("the Track File has no {symbol} set #{k}"))
+                            })?;
+                        ids.push(id);
+                    }
+                    Some(val::uuid_batch(&ids))
+                }
+                _ => None,
+            };
+            for (_, s) in model
+                .header_metadata
+                .iter_mut()
+                .filter(|s| s.key == key)
+                .enumerate()
+                .filter(|(i, _)| instance.is_none_or(|k| k == *i))
+            {
                 match &value {
-                    Some(v) => {
+                    ItemValue::Bytes(v) => {
                         s.set(ul, v.clone());
                     }
-                    None => {
+                    ItemValue::Remove => {
                         s.remove(&ul);
+                    }
+                    ItemValue::Refs(_) => {
+                        s.set(ul, refs.clone().expect("refs resolved"));
+                    }
+                    ItemValue::Patch(at, bytes) => {
+                        let mut v = s
+                            .get(&ul)
+                            .ok_or_else(|| invalid(format!("the {set} set has no {element}")))?
+                            .to_vec();
+                        if at + bytes.len() > v.len() {
+                            return Err(invalid(format!(
+                                "the patch runs past the {} bytes of {element}",
+                                v.len()
+                            )));
+                        }
+                        v[*at..at + bytes.len()].copy_from_slice(bytes);
+                        s.set(ul, v);
                     }
                 }
             }

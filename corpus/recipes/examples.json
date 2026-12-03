@@ -783,6 +783,342 @@
       "recipe": "format = 1\nname = \"marker-sequence-resource-type\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/Id#4\"\nvalue = \"text:urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceEncoding#2\"\nvalue = \"text:urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee\"\n\n[[mutation]]\ntarget = \"cpl/0/MainImageSequence\"\nvalue = 'insert-before:<MarkerSequence><Id>urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa</Id><TrackId>urn:uuid:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb</TrackId><ResourceList><Resource xsi:type=\"TrackFileResourceType\"><Id>urn:uuid:cccccccc-cccc-4ccc-8ccc-cccccccccccc</Id><EditRate>24 1</EditRate><IntrinsicDuration>3</IntrinsicDuration><EntryPoint>0</EntryPoint><SourceDuration>3</SourceDuration><SourceEncoding>urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee</SourceEncoding><TrackFileId>urn:uuid:707b2d02-9d59-463f-97a2-cb98b2e2f7f5</TrackFileId></Resource></ResourceList></MarkerSequence>'\n",
       "standard": "ST 2067-3:2020",
       "title": "Marker sequence resource type"
+    },
+    {
+      "description": "StoredF2Offset must be zero.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1/StoredF2Offset",
+        "severity": "Error"
+      },
+      "id": "stored-f2-offset-46dd769f",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"stored-f2-offset\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/StoredF2Offset\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Stored f2 offset"
+    },
+    {
+      "description": "SampledWidth must equal StoredWidth.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1/SampledWidth",
+        "severity": "Error"
+      },
+      "id": "sampled-width-1d5a4850",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sampled-width\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampledWidth\"\nvalue = \"u32:1000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Sampled width"
+    },
+    {
+      "description": "SampledHeight must equal StoredHeight.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1/SampledHeight",
+        "severity": "Error"
+      },
+      "id": "sampled-height-b3cb70aa",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sampled-height\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampledHeight\"\nvalue = \"u32:1000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Sampled height"
+    },
+    {
+      "description": "SampledXOffset must be zero.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1/SampledXOffset",
+        "severity": "Error"
+      },
+      "id": "sampled-x-offset-6ba20ee7",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sampled-x-offset\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampledXOffset\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Sampled x offset"
+    },
+    {
+      "description": "SampledYOffset must be zero.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1/SampledYOffset",
+        "severity": "Error"
+      },
+      "id": "sampled-y-offset-0c8054bc",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sampled-y-offset\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampledYOffset\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Sampled y offset"
+    },
+    {
+      "description": "ImageStartOffset must be zero.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1/ImageStartOffset",
+        "severity": "Error"
+      },
+      "id": "image-start-offset-96dd70f7",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"image-start-offset\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ImageStartOffset\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Image start offset"
+    },
+    {
+      "description": "ImageEndOffset must be zero.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1/ImageEndOffset",
+        "severity": "Error"
+      },
+      "id": "image-end-offset-c4d7e3e8",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"image-end-offset\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ImageEndOffset\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Image end offset"
+    },
+    {
+      "description": "DisplayF2Offset is absent where the edition requires it (2020: always; 2023 and 2026: interlaced structure).",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1/DisplayF2Offset",
+        "severity": "Error"
+      },
+      "id": "display-f2-offset-0a2d2eff",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"display-f2-offset\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/DisplayF2Offset\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Display f2 offset"
+    },
+    {
+      "description": "FieldDominance value is not permitted for the declared FrameLayout.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1/FieldDominance",
+        "severity": "Error"
+      },
+      "id": "field-dominance-c996cf6e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"field-dominance\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/FieldDominance\"\nvalue = \"u8:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Field dominance"
+    },
+    {
+      "description": "FrameLayout value is not in the permitted set for App2E.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1.3/FrameLayout",
+        "severity": "Error"
+      },
+      "id": "frame-layout-da79a3bb",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"frame-layout\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/FrameLayout\"\nvalue = \"u8:2\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Frame layout"
+    },
+    {
+      "description": "Image frame structure (progressive or interlaced) does not fit the closest permitted column of the edition's image-characteristics table.",
+      "expected": {
+        "code": "ST2067-21:2020:5.2/FrameLayoutInterlaced",
+        "severity": "Error"
+      },
+      "id": "frame-layout-interlaced-a1842920",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"frame-layout-interlaced\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/FrameLayout\"\nvalue = \"u8:1\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/FieldDominance\"\nvalue = \"u8:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Frame layout interlaced"
+    },
+    {
+      "description": "StoredWidth or StoredHeight is not the image size the JPEG 2000 sub-descriptor gives (Xsiz - XOsiz, Ysiz - YOsiz): the frame size for progressive images, the field size for interlaced ones.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1.1/StoredSize",
+        "severity": "Error"
+      },
+      "id": "stored-size-51ab0540",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"stored-size\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/StoredWidth\"\nvalue = \"u32:1000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampledWidth\"\nvalue = \"remove\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/DisplayWidth\"\nvalue = \"u32:1000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Stored size"
+    },
+    {
+      "description": "ComponentMaxRef value is not in the permitted range.",
+      "expected": {
+        "code": "ST2067-21:2020:6.3.1/ComponentMaxRef",
+        "severity": "Error"
+      },
+      "id": "component-max-ref-0c84ae76",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"component-max-ref\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ComponentMaxRef\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Component max ref"
+    },
+    {
+      "description": "ComponentMinRef value is not in the permitted range.",
+      "expected": {
+        "code": "ST2067-21:2020:6.3.1/ComponentMinRef",
+        "severity": "Error"
+      },
+      "id": "component-min-ref-6f506ccc",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"component-min-ref\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ComponentMinRef\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Component min ref"
+    },
+    {
+      "description": "Component max/min reference values are inconsistent with bit depth.",
+      "expected": {
+        "code": "ST2067-21:2020:6.3.2/ComponentRefValues",
+        "severity": "Error"
+      },
+      "id": "component-ref-values-77d4a414",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"component-ref-values\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ComponentMaxRef\"\nvalue = \"u32:1000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Component ref values"
+    },
+    {
+      "description": "AlphaMaxRef value is not permitted.",
+      "expected": {
+        "code": "ST2067-21:2020:6.3.1/AlphaMaxRef",
+        "severity": "Error"
+      },
+      "id": "alpha-max-ref-6692e970",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"alpha-max-ref\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/AlphaMaxRef\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Alpha max ref"
+    },
+    {
+      "description": "AlphaMinRef value is not permitted.",
+      "expected": {
+        "code": "ST2067-21:2020:6.3.1/AlphaMinRef",
+        "severity": "Error"
+      },
+      "id": "alpha-min-ref-39c125ab",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"alpha-min-ref\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/AlphaMinRef\"\nvalue = \"u32:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Alpha min ref"
+    },
+    {
+      "description": "ScanningDirection value is not in the permitted set.",
+      "expected": {
+        "code": "ST2067-21:2020:6.3.1/ScanningDirection",
+        "severity": "Error"
+      },
+      "id": "scanning-direction-ea172789",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"scanning-direction\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ScanningDirection\"\nvalue = \"u8:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Scanning direction"
+    },
+    {
+      "description": "Palette is present; palette images are not permitted in App2E.",
+      "expected": {
+        "code": "ST2067-21:2020:6.3.1/Palette",
+        "severity": "Error"
+      },
+      "id": "palette-417ec1be",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"palette\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/Palette\"\nvalue = \"hex:00000000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Palette"
+    },
+    {
+      "description": "PaletteLayout is present; palette layout is not permitted in App2E.",
+      "expected": {
+        "code": "ST2067-21:2020:6.3.1/PaletteLayout",
+        "severity": "Error"
+      },
+      "id": "palette-layout-8a045963",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"palette-layout\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/PaletteLayout\"\nvalue = \"hex:0000000000000000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Palette layout"
+    },
+    {
+      "description": "Color system designator is not in the permitted set.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2/ColorSystem",
+        "severity": "Error"
+      },
+      "id": "color-system-bf7c54df",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"color-system\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorPrimaries\"\nvalue = \"hex:060e2b34040101060401010103050000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Color system"
+    },
+    {
+      "description": "ColorPrimaries UL is present but not a recognized value.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.4/ColorPrimariesUnknown",
+        "severity": "Error"
+      },
+      "id": "color-primaries-unknown-c60a979b",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"color-primaries-unknown\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorPrimaries\"\nvalue = \"hex:060e2b340401010604010101037f0000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Color primaries unknown"
+    },
+    {
+      "description": "MaxCLL / MaxFALL HDR metadata is absent; recommended for HDR content.",
+      "expected": {
+        "code": "ST2067-21:2020:7.5/MaxCLLMaxFALL",
+        "severity": "Info"
+      },
+      "id": "max-cll-max-fall-c5684f48",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"max-cll-max-fall\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorPrimaries\"\nvalue = \"hex:060e2b340401010d0401010103060000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/TransferCharacteristic\"\nvalue = \"hex:060e2b340401010d04010101010a0000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Max CLL max FALL"
+    },
+    {
+      "description": "The image descriptor has a mastering display item, but its COLOR system is not one with which the edition allows them.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.7/MasteringDisplayNotAllowed",
+        "severity": "Error"
+      },
+      "id": "mastering-display-not-allowed-c303b853",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"mastering-display-not-allowed\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayPrimaries\"\nvalue = \"hex:8a4839d63a989c401d4c0fa0\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Mastering display not allowed"
+    },
+    {
+      "description": "The image descriptor has some but not all of the four mastering display items (primaries, white point, maximum and minimum luminance).",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.7/MasteringDisplayAllOrNone",
+        "severity": "Error"
+      },
+      "id": "mastering-display-all-or-none-60eb91e4",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"mastering-display-all-or-none\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorPrimaries\"\nvalue = \"hex:060e2b340401010d0401010103060000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/TransferCharacteristic\"\nvalue = \"hex:060e2b340401010d04010101010a0000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayMaximumLuminance\"\nvalue = \"u32:1000\"\n\n[[mutation]]\ntarget = \"cpl/0/ApplicationIdentification\"\nvalue = 'insert-after:<MaxCLL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">1000</MaxCLL><MaxFALL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">400</MaxFALL>'\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Mastering display all or none"
+    },
+    {
+      "description": "The three mastering display primaries are not ordered largest x first, largest y second, the other third.",
+      "expected": {
+        "code": "ST2067-21:2020:B.2/MasteringDisplayPrimariesOrder",
+        "severity": "Warning"
+      },
+      "id": "mastering-display-primaries-order-4c47a612",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"mastering-display-primaries-order\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorPrimaries\"\nvalue = \"hex:060e2b340401010d0401010103060000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/TransferCharacteristic\"\nvalue = \"hex:060e2b340401010d04010101010a0000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayMaximumLuminance\"\nvalue = \"u32:1000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayMinimumLuminance\"\nvalue = \"u32:1\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayWhitePointChromaticity\"\nvalue = \"hex:3d1340a4\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayPrimaries\"\nvalue = \"hex:3a989c408a4839d61d4c0fa0\"\n\n[[mutation]]\ntarget = \"cpl/0/ApplicationIdentification\"\nvalue = 'insert-after:<MaxCLL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">1000</MaxCLL><MaxFALL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">400</MaxFALL>'\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Mastering display primaries order"
+    },
+    {
+      "description": "A ColorPrimary of the mastering display primaries or white point does not have an X and a Y that are integers from 0 to 65535 (UInt16).",
+      "expected": {
+        "code": "ST2067-21:2020:B.2/ColorPrimaryValue",
+        "severity": "Error"
+      },
+      "id": "color-primary-value-b666299d",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"color-primary-value\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ColorPrimaries\"\nvalue = \"hex:060e2b340401010d0401010103060000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/TransferCharacteristic\"\nvalue = \"hex:060e2b340401010d04010101010a0000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayMaximumLuminance\"\nvalue = \"u32:1000\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayMinimumLuminance\"\nvalue = \"u32:1\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayWhitePointChromaticity\"\nvalue = \"hex:3d1340a4\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/MasteringDisplayPrimaries\"\nvalue = \"hex:8a4839d63a989c40\"\n\n[[mutation]]\ntarget = \"cpl/0/ApplicationIdentification\"\nvalue = 'insert-after:<MaxCLL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">1000</MaxCLL><MaxFALL xmlns=\"http://www.smpte-ra.org/schemas/2067-21/2016\">400</MaxFALL>'\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Color primary value"
+    },
+    {
+      "description": "WAVEPCMDescriptor ChannelCount is missing.",
+      "expected": {
+        "code": "ST2067-2:2020:5.3.4.1/ChannelCount",
+        "severity": "Error"
+      },
+      "id": "channel-count-49b5311e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"channel-count\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/audio/item/descriptor/ChannelCount\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Channel count"
     }
   ],
   "format": 1

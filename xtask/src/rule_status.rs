@@ -547,7 +547,7 @@ mod tests {
 
     /// The most rules `known-open-rules.txt` may list. Lower it when the
     /// list shrinks; never raise it.
-    pub const CEILING: usize = 502;
+    pub const CEILING: usize = 436;
 
     fn open() -> BTreeSet<String> {
         all()

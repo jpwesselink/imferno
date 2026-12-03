@@ -138,8 +138,137 @@ reason = "Open — needs ancillary data Track Files in the builder; CDP Resource
 kind = "needs-builder:stereo"
 reason = "Open — needs stereoscopic image Track Files in the builder."
 
-["ST2067-2/PklMalformedXml"]
-kind = "xml"
+["ST2067-2/AudioNotClipWrapped"]
+kind = "never-alone"
+reason = "A frame-wrapped PCM label also breaks ST 2067-5 §5.1.8, so PcmAudioNotClipWrapped fires with it."
+
+["ST2067-2/AudioSampleRate"]
+kind = "never-alone"
+reason = "It fires only when both AudioSampleRate and SampleRate are absent, and a descriptor without SampleRate also fires EssenceDescriptorSampleRateMissing."
+
+["ST2067-2/MCAChannelIDConflict"]
+kind = "never-alone"
+reason = "Two labels on one channel leave another channel without a label (MCAChannelIDMissing), or make more labels than channels (ChannelLabelCountMismatch)."
+
+["ST2067-2/SoundfieldGroup"]
+kind = "never-alone"
+reason = "Without a Soundfield Group label there are zero instead of one (SoundFieldGroupLabelCount), and the channel labels point at a group that is not there (SoundfieldGroupLinkIDMismatch)."
+
+["ST2067-2/SoundFieldGroupLabelCount"]
+kind = "needs-builder:mca"
+reason = "Open — a second Soundfield Group label needs a new local set in the builder; with none, SoundfieldGroup fires too."
+
+["ST2067-2/SoundDescriptorNotWAVEPCM"]
+kind = "needs-builder:mxf-sets"
+reason = "Open — needs an audio Track File with another descriptor class in the builder."
+
+["ST2067-2/TopLevelFilePackageFiller"]
+kind = "needs-builder:mxf-sets"
+reason = "Open — needs a Filler component set in the builder."
+
+# ── ST 2067-5 ──
+
+["ST2067-5/PcmAudioNotClipWrapped"]
+kind = "never-alone"
+reason = "A frame-wrapped PCM label also breaks ST 2067-2 §5.3.3, so AudioNotClipWrapped fires with it."
+
+["ST2067-5/NotClosedComplete"]
+kind = "never-alone"
+reason = "It needs a footer that is not closed and complete either, which fires FooterNotClosedComplete, or no footer, which fires FooterPartitionMissing."
+
+["ST2067-5/FooterPartitionMissing"]
+kind = "never-alone"
+reason = "It applies only to specialized operational patterns, so a file it fires for is not OP1a and OperationalPatternNotOP1A fires too."
+
+["ST2067-5/StaticTrackMetadata"]
+kind = "needs-builder:mxf-sets"
+reason = "Open — needs a Static Track in the builder."
+
+["ST2067-5/LocatorPresent"]
+kind = "needs-builder:mxf-sets"
+reason = "Open — needs a Locator set in the builder."
+
+["ST2067-5/DescriptiveSchemeNotListed"]
+kind = "needs-builder:mxf-sets"
+reason = "Open — needs descriptive metadata sets in the builder."
+
+["ST2067-5/MultipleDescriptorNotAllowed"]
+kind = "needs-builder:mxf-sets"
+reason = "Open — needs a Multiple Descriptor in the builder."
+
+["ST2067-5/WaveDescriptorMissing"]
+kind = "needs-builder:mxf-sets"
+reason = "Open — needs a PCM Track File with another descriptor class in the builder."
+
+# ── ST 2067-21 (MXF descriptor) ──
+
+["ST2067-21/ColorPrimariesMissing"]
+kind = "never-alone"
+reason = "A descriptor without ColorPrimaries also lacks a required item, so RequiredColorPrimaries fires with it."
+
+["ST2067-21/TransferCharacteristicMissing"]
+kind = "never-alone"
+reason = "A descriptor without TransferCharacteristic also lacks a required item, so RequiredTransferCharacteristic fires with it."
+
+["ST2067-21/CodingEquationsMissing"]
+kind = "needs-builder:ycc-base"
+reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
+
+["ST2067-21/CodingEquationsUnknown"]
+kind = "needs-builder:ycc-base"
+reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
+
+["ST2067-21/BlackRefLevel"]
+kind = "needs-builder:ycc-base"
+reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
+
+["ST2067-21/WhiteRefLevel"]
+kind = "needs-builder:ycc-base"
+reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
+
+["ST2067-21/ColorRange"]
+kind = "needs-builder:ycc-base"
+reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
+
+["ST2067-21/RefLevelMissing"]
+kind = "needs-builder:ycc-base"
+reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
+
+["ST2067-21/ColorSiting"]
+kind = "needs-builder:ycc-base"
+reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
+
+["ST2067-21/ComponentDepth"]
+kind = "needs-builder:ycc-base"
+reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
+
+["ST2067-21/HorizontalSubsampling"]
+kind = "needs-builder:ycc-base"
+reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
+
+["ST2067-21/VerticalSubsampling"]
+kind = "needs-builder:ycc-base"
+reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
+
+["ST2067-21/PaddingBits"]
+kind = "needs-builder:ycc-base"
+reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
+
+["ST2067-21/ReversedByteOrder"]
+kind = "needs-builder:ycc-base"
+reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
+
+["ST2067-21/AlphaSampleDepth"]
+kind = "needs-builder:ycc-base"
+reason = "Open — a CDCI (Y'C'BC'R) rule; the rule cases start from an RGB base package."
+
+["ST2067-21/Resolution"]
+kind = "needs-builder:picture-size"
+reason = "Open — needs a codestream larger than the descriptor allows; a larger descriptor alone also fires StoredSize and the J2K resolution rules."
+
+["ST2067-21/FrameRate"]
+kind = "needs-builder:frame-rate"
+reason = "Open — the base package's timed text runs longer than three frames at a rate the table does not list (TimedTextResourceDurationShort)."
 
 # ── ST 2067-3 (second part) ──
 

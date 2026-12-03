@@ -1,15 +1,15 @@
 {
   "fuzzNightly": 3,
   "fuzzTargets": 4,
-  "generatedPackages": 119,
+  "generatedPackages": 175,
   "hostilePackages": 44,
   "requirementRows": 2177,
   "requirementsChecked": 955,
-  "requirementsTested": 827,
-  "ruleCodes": 1439,
-  "ruleCodesWithPackage": 98,
-  "rules": 680,
-  "rulesWithPackage": 98,
+  "requirementsTested": 828,
+  "ruleCodes": 1436,
+  "ruleCodesWithPackage": 154,
+  "rules": 679,
+  "rulesWithPackage": 154,
   "sampleCpls": 129,
   "samplePackages": 40
 }

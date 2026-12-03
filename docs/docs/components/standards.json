@@ -62,29 +62,29 @@
   {
     "coverage": [
       {
-        "checkable": 47,
-        "checked": 36,
+        "checkable": 49,
+        "checked": 38,
         "edition": "2013",
         "link": "reference/requirements/st2067-3#2013",
-        "notApplicable": 60,
+        "notApplicable": 58,
         "notChecked": 11,
         "notMachineCheckable": 21
       },
       {
-        "checkable": 48,
-        "checked": 38,
+        "checkable": 50,
+        "checked": 40,
         "edition": "2016",
         "link": "reference/requirements/st2067-3#2016",
-        "notApplicable": 58,
+        "notApplicable": 56,
         "notChecked": 10,
         "notMachineCheckable": 21
       },
       {
-        "checkable": 49,
-        "checked": 40,
+        "checkable": 51,
+        "checked": 42,
         "edition": "2020",
         "link": "reference/requirements/st2067-3#2020",
-        "notApplicable": 60,
+        "notApplicable": 58,
         "notChecked": 9,
         "notMachineCheckable": 22
       }
@@ -449,11 +449,11 @@
     "coverage": [
       {
         "checkable": 26,
-        "checked": 25,
+        "checked": 26,
         "edition": "2007",
         "link": "reference/requirements/st429-8#2007",
         "notApplicable": 12,
-        "notChecked": 1,
+        "notChecked": 0,
         "notMachineCheckable": 4
       }
     ],

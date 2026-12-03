@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 948,
-    "checkedRequirementsEditionExplicit": 349,
-    "checkedRequirementsWithTests": 815,
-    "rules": 669,
+    "checkedRequirements": 955,
+    "checkedRequirementsEditionExplicit": 357,
+    "checkedRequirementsWithTests": 827,
+    "rules": 674,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 614,
-    "rulesWithoutTests": 55,
-    "testFunctions": 1645
+    "rulesWithTests": 623,
+    "rulesWithoutTests": 51,
+    "testFunctions": 1657
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -4704,6 +4704,7 @@
       "tests": [
         "crates/imferno-core/src/package/loading_tests.rs:cpl_id_mismatch_needs_the_packing_list",
         "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_must_be_the_opl_id",
+        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id",
         "crates/imferno-core/src/validation/mod.rs:cpl_id_assetmap_mismatch_code_is_edition_exact",
         "crates/imferno-core/tests/editrate_identity.rs:id_mismatch_package_reports_the_track_file_asset_id",
         "crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported"
@@ -7766,6 +7767,7 @@
       "tests": [
         "crates/imferno-core/src/package/loading_tests.rs:cpl_id_mismatch_needs_the_packing_list",
         "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_must_be_the_opl_id",
+        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id",
         "crates/imferno-core/src/validation/mod.rs:cpl_id_assetmap_mismatch_code_is_edition_exact",
         "crates/imferno-core/tests/editrate_identity.rs:id_mismatch_package_reports_the_track_file_asset_id",
         "crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported"
@@ -8571,11 +8573,12 @@
       "status": "Schema",
       "strength": "shall",
       "summary": "A CPL conforms to the schema of this standard",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_content_version_list",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_source_encoding",
+        "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_track_file_id",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_zero_repeat_count",
         "crates/imferno-core/src/validation/mod.rs:empty_resource_list_is_flagged_in_2013_and_2016"
       ]
@@ -9006,14 +9009,19 @@
       "clause": "6.1.12",
       "document": "https://pub.smpte.org/doc/st2067-3/20130221-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "defines a term, a value's meaning, a default or a calculation; nothing in the files to check",
-      "rules": [],
+      "rules": [
+        "ST2067-3:2013:6.1.12/CompositionEditRateZero"
+      ],
       "spec": "ST 2067-3",
-      "status": "Not applicable",
+      "status": "Checked",
       "strength": "shall",
       "summary": "A Composition Edit Unit lasts 1 / Composition Edit Rate",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:a_composition_edit_rate_of_zero_is_flagged"
+      ]
     },
     {
       "clause": "6.1.13",
@@ -9224,7 +9232,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "imferno assumes the timecode runs at the Composition Edit Rate, as Clause 8 implies (reported as a Warning); not checked above 60 or when the Edit Rate is halfway between two integers",
+      "reason": "imferno assumes the timecode runs at the Composition Edit Rate, as Clause 8 implies (reported as a Warning); above a TimecodeRate of 60 Clause 8 defines no timecode, so there is no rate to compare with; an Edit Rate exactly halfway between two integers has no nearest integer",
       "rules": [
         "ST2067-3:2013:6.2.1.2/TimecodeRateMismatch"
       ],
@@ -9256,7 +9264,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the range 0 to 23 is taken from the ST 12-1 timecode of Clause 8",
+      "reason": "the range 0 to 23 is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there",
       "rules": [
         "ST2067-3:2013:8/TimecodeStartAddressOutOfRange"
       ],
@@ -9299,7 +9307,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; not checked above a TimecodeRate of 60, and the drop-frame addresses ST 12-1 skips are not checked",
+      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; which addresses a drop-frame timecode skips is defined only in ST 12-1, which is not in the spec texts imferno is built from",
       "rules": [
         "ST2067-3:2013:8/TimecodeStartAddressOutOfRange"
       ],
@@ -9820,14 +9828,19 @@
       "clause": "6.11.3",
       "document": "https://pub.smpte.org/doc/st2067-3/20130221-pub/",
       "edition": "2013",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "defines a term, a value's meaning, a default or a calculation; nothing in the files to check",
-      "rules": [],
+      "rules": [
+        "ST2067-3:2013:6.11.3/ResourceEditRateZero"
+      ],
       "spec": "ST 2067-3",
-      "status": "Not applicable",
+      "status": "Checked",
       "strength": "shall",
       "summary": "A Resource Edit Unit lasts 1 / Resource Edit Rate",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:a_resource_edit_rate_of_zero_is_flagged"
+      ]
     },
     {
       "clause": "6.11.3",
@@ -9847,7 +9860,7 @@
       "document": "https://pub.smpte.org/doc/st2067-3/20130221-pub/",
       "edition": "2013",
       "n": 1,
-      "reason": "the native duration of an MXF Track File is left to the Track File's specification, and ST 2067-2 does not define it, so there is no value to compare with",
+      "reason": "§6.12 leaves the native duration of a Track File to the Track File's specification; none of ST 2067-2, ST 2067-5 and ST 377-1 defines it for an MXF Track File (ST 2067-2 bounds it only for timed text, checked there), so there is no value in the Track File to compare with",
       "rules": [],
       "spec": "ST 2067-3",
       "status": "Not checked",
@@ -9860,7 +9873,7 @@
       "document": "https://pub.smpte.org/doc/st2067-3/20130221-pub/",
       "edition": "2013",
       "n": 2,
-      "reason": "the native duration of an MXF Track File is left to the Track File's specification, and ST 2067-2 does not define it, so there is no value to compare with",
+      "reason": "§6.12 leaves the native duration of a Track File to the Track File's specification; none of ST 2067-2, ST 2067-5 and ST 377-1 defines it for an MXF Track File (ST 2067-2 bounds it only for timed text, checked there), so there is no value in the Track File to compare with",
       "rules": [],
       "spec": "ST 2067-3",
       "status": "Not checked",
@@ -10020,8 +10033,9 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "SourceEncoding references one EssenceDescriptor by its Id",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:source_encoding_without_essence_descriptor_list_is_flagged",
         "crates/imferno-core/src/validation/mod.rs:core_flags_unresolved_source_encoding_ref"
       ]
     },
@@ -10094,7 +10108,7 @@
       "document": "https://pub.smpte.org/doc/st2067-3/20130221-pub/",
       "edition": "2013",
       "n": 1,
-      "reason": "the text names SHA-256 but a 160-bit result, so which digest the Hash should equal is not decided; the value is not compared with the Track File",
+      "reason": "the text names SHA-256 but a 160-bit result (SHA-1's length), so which digest the Hash should equal is not decided (see the contradictions noted for this edition); a value that matches none of the readings could be reported, but that needs a SHA-256 digest of the Track File, and the hash check follows the SHA-1 of the ST 429-8 Packing List of a 2013 package",
       "rules": [],
       "spec": "ST 2067-3",
       "status": "Not checked",
@@ -10108,7 +10122,7 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 2,
-      "reason": "the text names SHA-256 but a 160-bit result: a Hash of neither 160 nor 256 bits is wrong under both readings and reported; the value is not compared with the Track File",
+      "reason": "the text names SHA-256 but a 160-bit result: a Hash of neither 160 nor 256 bits is wrong under both readings and reported; the value is not compared with the Track File (see 6.12.4 #1)",
       "rules": [
         "ST2067-3:2013:6.12.4/ResourceHashLength"
       ],
@@ -10598,11 +10612,12 @@
       "status": "Schema",
       "strength": "shall",
       "summary": "A CPL conforms to the schema of this standard",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_content_version_list",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_source_encoding",
+        "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_track_file_id",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_zero_repeat_count",
         "crates/imferno-core/src/validation/mod.rs:empty_resource_list_is_flagged_in_2013_and_2016"
       ]
@@ -11021,14 +11036,19 @@
       "clause": "6.1.12",
       "document": "https://pub.smpte.org/doc/st2067-3/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "defines a term, a value's meaning, a default or a calculation; nothing in the files to check",
-      "rules": [],
+      "rules": [
+        "ST2067-3:2016:6.1.12/CompositionEditRateZero"
+      ],
       "spec": "ST 2067-3",
-      "status": "Not applicable",
+      "status": "Checked",
       "strength": "shall",
       "summary": "A Composition Edit Unit lasts 1 / Composition Edit Rate",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:a_composition_edit_rate_of_zero_is_flagged"
+      ]
     },
     {
       "clause": "6.1.13",
@@ -11239,7 +11259,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "imferno assumes the timecode runs at the Composition Edit Rate, as Clause 8 implies (reported as a Warning); not checked above 60 or when the Edit Rate is halfway between two integers",
+      "reason": "imferno assumes the timecode runs at the Composition Edit Rate, as Clause 8 implies (reported as a Warning); above a TimecodeRate of 60 Clause 8 defines no timecode, so there is no rate to compare with; an Edit Rate exactly halfway between two integers has no nearest integer",
       "rules": [
         "ST2067-3:2016:6.2.1.2/TimecodeRateMismatch"
       ],
@@ -11271,7 +11291,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the range 0 to 23 is taken from the ST 12-1 timecode of Clause 8",
+      "reason": "the range 0 to 23 is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there",
       "rules": [
         "ST2067-3:2016:8/TimecodeStartAddressOutOfRange"
       ],
@@ -11314,7 +11334,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; not checked above a TimecodeRate of 60, and the drop-frame addresses ST 12-1 skips are not checked",
+      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; which addresses a drop-frame timecode skips is defined only in ST 12-1, which is not in the spec texts imferno is built from",
       "rules": [
         "ST2067-3:2016:8/TimecodeStartAddressOutOfRange"
       ],
@@ -11836,14 +11856,19 @@
       "clause": "6.11.3",
       "document": "https://pub.smpte.org/doc/st2067-3/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "defines a term, a value's meaning, a default or a calculation; nothing in the files to check",
-      "rules": [],
+      "rules": [
+        "ST2067-3:2016:6.11.3/ResourceEditRateZero"
+      ],
       "spec": "ST 2067-3",
-      "status": "Not applicable",
+      "status": "Checked",
       "strength": "shall",
       "summary": "A Resource Edit Unit lasts 1 / Resource Edit Rate",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:a_resource_edit_rate_of_zero_is_flagged"
+      ]
     },
     {
       "clause": "6.11.3",
@@ -11863,7 +11888,7 @@
       "document": "https://pub.smpte.org/doc/st2067-3/20160518-pub/",
       "edition": "2016",
       "n": 1,
-      "reason": "the native duration of an MXF Track File is left to the Track File's specification, and ST 2067-2 does not define it, so there is no value to compare with",
+      "reason": "§6.12 leaves the native duration of a Track File to the Track File's specification; none of ST 2067-2, ST 2067-5 and ST 377-1 defines it for an MXF Track File (ST 2067-2 bounds it only for timed text, checked there), so there is no value in the Track File to compare with",
       "rules": [],
       "spec": "ST 2067-3",
       "status": "Not checked",
@@ -11876,7 +11901,7 @@
       "document": "https://pub.smpte.org/doc/st2067-3/20160518-pub/",
       "edition": "2016",
       "n": 2,
-      "reason": "the native duration of an MXF Track File is left to the Track File's specification, and ST 2067-2 does not define it, so there is no value to compare with",
+      "reason": "§6.12 leaves the native duration of a Track File to the Track File's specification; none of ST 2067-2, ST 2067-5 and ST 377-1 defines it for an MXF Track File (ST 2067-2 bounds it only for timed text, checked there), so there is no value in the Track File to compare with",
       "rules": [],
       "spec": "ST 2067-3",
       "status": "Not checked",
@@ -12036,8 +12061,9 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "SourceEncoding references one EssenceDescriptor by its Id",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:source_encoding_without_essence_descriptor_list_is_flagged",
         "crates/imferno-core/src/validation/mod.rs:core_flags_unresolved_source_encoding_ref"
       ]
     },
@@ -12639,6 +12665,7 @@
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_content_version_list",
         "crates/imferno-core/src/validation/mod.rs:core_flags_empty_essence_descriptor_list",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_source_encoding",
+        "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_track_file_id",
         "crates/imferno-core/src/validation/mod.rs:core_rejects_zero_repeat_count",
         "crates/imferno-core/tests/xsd_runtime.rs:stereo_eye_without_source_encoding_is_reported"
       ]
@@ -13067,14 +13094,19 @@
       "clause": "6.1.12",
       "document": "https://pub.smpte.org/doc/st2067-3/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "defines a term, a value's meaning, a default or a calculation; nothing in the files to check",
-      "rules": [],
+      "rules": [
+        "ST2067-3:2020:6.1.12/CompositionEditRateZero"
+      ],
       "spec": "ST 2067-3",
-      "status": "Not applicable",
+      "status": "Checked",
       "strength": "shall",
       "summary": "A Composition Edit Unit lasts 1 / Composition Edit Rate",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:a_composition_edit_rate_of_zero_is_flagged"
+      ]
     },
     {
       "clause": "6.1.13",
@@ -13285,7 +13317,7 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "imferno assumes the timecode runs at the Composition Edit Rate, as Clause 8 implies (reported as a Warning); not checked above 60 or when the Edit Rate is halfway between two integers",
+      "reason": "imferno assumes the timecode runs at the Composition Edit Rate, as Clause 8 implies (reported as a Warning); above a TimecodeRate of 60 Clause 8 defines no timecode, so there is no rate to compare with; an Edit Rate exactly halfway between two integers has no nearest integer",
       "rules": [
         "ST2067-3:2020:6.2.1.2/TimecodeRateMismatch"
       ],
@@ -13317,7 +13349,7 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the range 0 to 23 is taken from the ST 12-1 timecode of Clause 8",
+      "reason": "the range 0 to 23 is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there",
       "rules": [
         "ST2067-3:2020:8/TimecodeStartAddressOutOfRange"
       ],
@@ -13360,7 +13392,7 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 4,
-      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; not checked above a TimecodeRate of 60, and the drop-frame addresses ST 12-1 skips are not checked",
+      "reason": "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; which addresses a drop-frame timecode skips is defined only in ST 12-1, which is not in the spec texts imferno is built from",
       "rules": [
         "ST2067-3:2020:8/TimecodeStartAddressOutOfRange"
       ],
@@ -13896,14 +13928,19 @@
       "clause": "6.11.3",
       "document": "https://pub.smpte.org/doc/st2067-3/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "defines a term, a value's meaning, a default or a calculation; nothing in the files to check",
-      "rules": [],
+      "rules": [
+        "ST2067-3:2020:6.11.3/ResourceEditRateZero"
+      ],
       "spec": "ST 2067-3",
-      "status": "Not applicable",
+      "status": "Checked",
       "strength": "shall",
       "summary": "A Resource Edit Unit lasts 1 / Resource Edit Rate",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:a_resource_edit_rate_of_zero_is_flagged"
+      ]
     },
     {
       "clause": "6.11.3",
@@ -13923,7 +13960,7 @@
       "document": "https://pub.smpte.org/doc/st2067-3/20200407-pub/",
       "edition": "2020",
       "n": 1,
-      "reason": "the native duration of an MXF Track File is left to the Track File's specification, and ST 2067-2 does not define it, so there is no value to compare with",
+      "reason": "§6.12 leaves the native duration of a Track File to the Track File's specification; none of ST 2067-2, ST 2067-5 and ST 377-1 defines it for an MXF Track File (ST 2067-2 bounds it only for timed text, checked there), so there is no value in the Track File to compare with",
       "rules": [],
       "spec": "ST 2067-3",
       "status": "Not checked",
@@ -13936,7 +13973,7 @@
       "document": "https://pub.smpte.org/doc/st2067-3/20200407-pub/",
       "edition": "2020",
       "n": 2,
-      "reason": "the native duration of an MXF Track File is left to the Track File's specification, and ST 2067-2 does not define it, so there is no value to compare with",
+      "reason": "§6.12 leaves the native duration of a Track File to the Track File's specification; none of ST 2067-2, ST 2067-5 and ST 377-1 defines it for an MXF Track File (ST 2067-2 bounds it only for timed text, checked there), so there is no value in the Track File to compare with",
       "rules": [],
       "spec": "ST 2067-3",
       "status": "Not checked",
@@ -14096,8 +14133,9 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "SourceEncoding references one EssenceDescriptor by its Id",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:source_encoding_without_essence_descriptor_list_is_flagged",
         "crates/imferno-core/src/validation/mod.rs:core_flags_unresolved_source_encoding_ref"
       ]
     },
@@ -28313,18 +28351,19 @@
       "edition": "2007",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the syntax is checked by the schema; taking the Id from the asset is checked under ST 2067-2 for CPLs and Track Files only",
       "rules": [
         "ST2067-2/AssetIdPackageUidMismatch",
-        "ST2067-2/CplIdAssetMapMismatch"
+        "ST2067-2/CplIdAssetMapMismatch",
+        "ST429-8:2007:6.1/AssetIdNotFromAsset"
       ],
       "spec": "ST 429-8",
-      "status": "Not checked",
+      "status": "Checked",
       "strength": "shall",
       "summary": "The asset Id is a urn:uuid taken from the asset where possible",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/package/loading_tests.rs:cpl_id_mismatch_needs_the_packing_list",
+        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id",
         "crates/imferno-core/src/package/mod.rs:cpl_id_differing_from_assetmap_id_is_reported",
         "crates/imferno-core/src/package/mod.rs:test_package_with_id_mismatch",
         "crates/imferno-core/src/validation/mod.rs:cpl_id_assetmap_mismatch_code_is_edition_exact",
@@ -28466,8 +28505,9 @@
       "status": "Checked",
       "strength": "shall not",
       "summary": "An Asset Map maps every asset of a package it maps; a package does not span Asset Maps",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/package/loading_tests.rs:a_packing_list_listed_under_another_id_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:scm_sidecar_asset_in_pkl_but_not_in_assetmap_is_not_sidecar_error",
         "crates/imferno-core/src/package/mod.rs:cpl_track_file_in_pkl_but_not_assetmap_gets_no_info",
         "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_not_in_assetmap",
@@ -28480,7 +28520,7 @@
       "edition": "2014",
       "editionExplicit": true,
       "n": 2,
-      "reason": "only the folders that hold the assets the Asset Map references are searched; other folders below it (another package, a backup, hidden and system folders) are not",
+      "reason": "only the folders that hold the assets the Asset Map references are searched: whether an Asset Map in another folder below belongs to this Mapped File Set or to another package, copy or system folder kept next to it is not recorded in the files",
       "rules": [
         "ST429-9:2014:5/MultipleAssetMaps"
       ],
@@ -28567,7 +28607,7 @@
       "clause": "6.3",
       "document": "https://pub.smpte.org/doc/st429-9/20141124-pub/",
       "edition": "2014",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST429-9:2014:6.3/PackingListFlagNotPkl",
@@ -28577,8 +28617,9 @@
       "status": "Checked",
       "strength": "shall",
       "summary": "PackingList is true for a Packing List asset and absent or false otherwise",
-      "testedInEdition": false,
+      "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/package/loading_tests.rs:an_asset_map_that_flags_no_packing_list_is_reported",
         "crates/imferno-core/src/package/loading_tests.rs:no_st429_9_2014_findings_for_a_2013_package",
         "crates/imferno-core/src/package/loading_tests.rs:packing_list_flag_on_non_pkl_asset_is_reported",
         "crates/imferno-core/src/package/mod.rs:malformed_pkl_produces_parse_issue",
@@ -28955,14 +28996,20 @@
       "clause": "A.4",
       "document": "https://pub.smpte.org/doc/st429-9/20141124-pub/",
       "edition": "2014",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "imferno is given a package folder; the layout of the delivery medium around it is not known",
-      "rules": [],
+      "reason": "checked for a package read from a local folder on Unix; not on Windows or for a package given in memory",
+      "rules": [
+        "ST429-9:2014:A.4/AssetMapFolderNameTooLong"
+      ],
       "spec": "ST 429-9",
       "status": "Not checked",
       "strength": "shall",
       "summary": "The folder holding an Asset Map has a name of at most 100 characters",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/package/loading_tests.rs:an_asset_map_folder_name_over_100_characters_is_reported"
+      ]
     },
     {
       "clause": "A.4",
@@ -37038,6 +37085,15 @@
       ]
     },
     {
+      "id": "ST429-8/AssetIdNotFromAsset",
+      "negativeTests": [
+        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id"
+      ],
+      "tests": [
+        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id"
+      ]
+    },
+    {
       "id": "ST429-8/SignatureDigestMismatch",
       "negativeTests": [],
       "tests": [
@@ -37179,6 +37235,15 @@
       ]
     },
     {
+      "id": "ST429-9/AssetMapFolderNameTooLong",
+      "negativeTests": [
+        "crates/imferno-core/src/package/loading_tests.rs:an_asset_map_folder_name_over_100_characters_is_reported"
+      ],
+      "tests": [
+        "crates/imferno-core/src/package/loading_tests.rs:an_asset_map_folder_name_over_100_characters_is_reported"
+      ]
+    },
+    {
       "id": "ST429-9/AssetListEmpty",
       "negativeTests": [],
       "tests": [
@@ -37253,13 +37318,21 @@
     },
     {
       "id": "ST429-9/AssetMapHasNoPackingList",
-      "negativeTests": [],
-      "tests": []
+      "negativeTests": [
+        "crates/imferno-core/src/package/loading_tests.rs:an_asset_map_that_flags_no_packing_list_is_reported"
+      ],
+      "tests": [
+        "crates/imferno-core/src/package/loading_tests.rs:an_asset_map_that_flags_no_packing_list_is_reported"
+      ]
     },
     {
       "id": "ST429-9/PklIdNotInAssetMap",
-      "negativeTests": [],
-      "tests": []
+      "negativeTests": [
+        "crates/imferno-core/src/package/loading_tests.rs:a_packing_list_listed_under_another_id_is_reported"
+      ],
+      "tests": [
+        "crates/imferno-core/src/package/loading_tests.rs:a_packing_list_listed_under_another_id_is_reported"
+      ]
     },
     {
       "id": "ST429-9/AssetMapMalformedXml",
@@ -37645,6 +37718,7 @@
       "id": "ST2067-2/NoCpls",
       "negativeTests": [],
       "tests": [
+        "crates/imferno-core/src/package/loading_tests.rs:a_package_without_a_cpl_is_noted",
         "crates/imferno-core/src/package/mod.rs:no_cpls_is_info_not_critical"
       ]
     },
@@ -38498,9 +38572,12 @@
     },
     {
       "id": "ST2067-2/AssetIdDocumentIdMismatch",
-      "negativeTests": [],
+      "negativeTests": [
+        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id"
+      ],
       "tests": [
-        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_must_be_the_opl_id"
+        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_must_be_the_opl_id",
+        "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id"
       ]
     },
     {
@@ -38696,7 +38773,9 @@
     {
       "id": "ST2067-3/SourceEncodingNoEssenceDescriptorList",
       "negativeTests": [],
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:source_encoding_without_essence_descriptor_list_is_flagged"
+      ]
     },
     {
       "id": "ST2067-3/SourceEncodingUnresolved",
@@ -38877,7 +38956,9 @@
     {
       "id": "ST2067-3/TrackFileId",
       "negativeTests": [],
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/validation/mod.rs:core_rejects_missing_track_file_id"
+      ]
     },
     {
       "id": "ST2067-3/SourceEncodingMissing",
@@ -39105,6 +39186,24 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/cpl/validate.rs:encrypted_track_file_needs_a_key_id"
+      ]
+    },
+    {
+      "id": "ST2067-3/CompositionEditRateZero",
+      "negativeTests": [
+        "crates/imferno-core/src/cpl/validate.rs:edit_rates_above_zero_are_accepted"
+      ],
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:a_composition_edit_rate_of_zero_is_flagged"
+      ]
+    },
+    {
+      "id": "ST2067-3/ResourceEditRateZero",
+      "negativeTests": [
+        "crates/imferno-core/src/cpl/validate.rs:edit_rates_above_zero_are_accepted"
+      ],
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:a_resource_edit_rate_of_zero_is_flagged"
       ]
     },
     {
@@ -41749,9 +41848,12 @@
     },
     {
       "id": "XSD/PatternInvalid",
-      "negativeTests": [],
+      "negativeTests": [
+        "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema"
+      ],
       "tests": [
         "crates/corpus-tests/tests/cpl_unparseable.rs:cpl_with_malformed_id_fails_the_package",
+        "crates/imferno-core/src/xsd/mod.rs:an_edit_rate_with_a_zero_denominator_breaks_the_schema",
         "crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v1",
         "crates/imferno-core/src/xsd/mod.rs:classifier_pins_pattern_invalid_shape_v2",
         "crates/imferno-core/src/xsd/mod.rs:pattern_violation_classifies_as_pattern_invalid_end_to_end",
@@ -41841,6 +41943,15 @@
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_type_violation_reported_by_the_xsd_pass_is_not_reported_twice",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:unrecoverable_reference_is_explained_in_the_dangling_message",
         "crates/imferno-core/tests/sadm_track_files.rs:the_compliant_package_has_no_errors_and_a_narrowed_notice"
+      ]
+    },
+    {
+      "id": "IMFERNO/MarkerLabelScopeNotValidated",
+      "negativeTests": [
+        "crates/imferno-core/src/cpl/validate.rs:known_scopes_and_2013_raise_no_scope_notice"
+      ],
+      "tests": [
+        "crates/imferno-core/src/cpl/validate.rs:a_marker_label_of_an_unknown_scope_is_reported_as_not_checked"
       ]
     },
     {
@@ -42243,8 +42354,6 @@
     }
   ],
   "untestedRules": [
-    "ST429-9/AssetMapHasNoPackingList",
-    "ST429-9/PklIdNotInAssetMap",
     "ST430-2/CertificateNotVersion3",
     "ST430-2/CertificateValidityEncoding",
     "ST430-2/CertificateCaCrlSign",
@@ -42262,8 +42371,6 @@
     "ST2067-2/FrameIntegrityKeyId",
     "ST2067-2/TimedTextResourceIdMismatch",
     "ST2067-2/TimedTextImageResourceMissing",
-    "ST2067-3/SourceEncodingNoEssenceDescriptorList",
-    "ST2067-3/TrackFileId",
     "ST2067-20/ApplicationIdentification",
     "ST2067-20/FrameLayout",
     "ST2067-20/CodingStyle",

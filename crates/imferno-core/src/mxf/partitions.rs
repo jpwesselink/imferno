@@ -186,18 +186,28 @@ fn rip_offsets<R: Read + Seek>(r: &mut R, file_len: u64) -> Option<Vec<u64>> {
     )
 }
 
+/// The partition packs the Random Index Pack lists; `None` without a
+/// readable RIP or when an entry is not a partition pack.
+fn rip_packs<R: Read + Seek>(r: &mut R, header_at: u64, file_len: u64) -> Option<Vec<Pack>> {
+    let offsets = rip_offsets(r, file_len)?;
+    if offsets.len() > MAX_PARTITIONS {
+        return None;
+    }
+    offsets
+        .into_iter()
+        .map(|rel| read_pack(r, header_at.checked_add(rel)?, file_len))
+        .collect()
+}
+
 /// Every partition pack of the file, in file order; `None` when they cannot
 /// all be found without walking the essence.
 fn partitions<R: Read + Seek>(r: &mut R, header_at: u64, file_len: u64) -> Option<Vec<Pack>> {
     let header = read_pack(r, header_at, file_len)?;
     let mut packs: Vec<Pack> = Vec::new();
-    if let Some(offsets) = rip_offsets(r, file_len) {
-        if offsets.len() > MAX_PARTITIONS {
-            return None;
-        }
-        for rel in offsets {
-            packs.push(read_pack(r, header_at.checked_add(rel)?, file_len)?);
-        }
+    // The Random Index Pack, when every entry is a partition pack; else
+    // back from the footer along PreviousPartition.
+    if let Some(found) = rip_packs(r, header_at, file_len) {
+        packs = found;
     } else {
         // Back from the footer along PreviousPartition.
         if header.footer == 0 {
@@ -1767,9 +1777,6 @@ pub fn check_partition_packs<R: Read + Seek>(
     ed: St377_1Edition,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
-    let Some(l) = read_layout(r) else {
-        return issues;
-    };
     let mut add = |rule: &'static crate::diagnostics::rule::Rule<St377_1Edition>,
                    message: &str,
                    detail: String| {
@@ -1778,6 +1785,34 @@ pub fn check_partition_packs<R: Read + Seek>(
                 .with_detail(format!("MXF {}: {detail}", path.display()))
                 .with_location(Location::new().with_file(path.to_path_buf())),
         );
+    };
+    let file_len = r.seek(SeekFrom::End(0)).unwrap_or(0);
+    let header_at = smpte_mxf::seek_header_partition(r).ok();
+    if let (Some(header_at), Some(offsets)) = (header_at, rip_offsets(r, file_len)) {
+        let bad: Vec<String> = offsets
+            .iter()
+            .filter(|rel| {
+                header_at
+                    .checked_add(**rel)
+                    .and_then(|at| read_pack(r, at, file_len))
+                    .is_none()
+            })
+            .take(8)
+            .map(u64::to_string)
+            .collect();
+        if !bad.is_empty() {
+            add(
+                &st377_1::RandomIndexPackOffset,
+                "The Random Index Pack of this MXF file gives an offset where no partition pack starts.",
+                format!(
+                    "byte offsets {}; §12.2: each Byte Offset is that of the first byte of a partition pack key",
+                    bad.join(", ")
+                ),
+            );
+        }
+    }
+    let Some(l) = read_layout(r) else {
+        return issues;
     };
     let wrong: Vec<String> = l
         .packs
@@ -1800,6 +1835,31 @@ pub fn check_partition_packs<R: Read + Seek>(
                 wrong.join("; ")
             ),
         );
+    }
+    if rip_packs(r, l.header_at, file_len).is_some() {
+        let wrong: Vec<String> = l
+            .packs
+            .windows(2)
+            .filter(|w| w[1].previous != w[0].at - l.header_at)
+            .map(|w| {
+                format!(
+                    "partition at byte {} gives PreviousPartition {}, the partition before it is at byte {}",
+                    w[1].at - l.header_at,
+                    w[1].previous,
+                    w[0].at - l.header_at
+                )
+            })
+            .collect();
+        if !wrong.is_empty() {
+            add(
+                &st377_1::PreviousPartitionOffset,
+                "A partition pack of this MXF file gives a wrong offset for the partition before it.",
+                format!(
+                    "{}; §7.1: PreviousPartition is the byte offset of the previous partition from the start of the header partition",
+                    wrong.join("; ")
+                ),
+            );
+        }
     }
     if let Some(h) = l
         .packs
@@ -2160,6 +2220,63 @@ mod tests {
             assert_eq!(
                 pack_codes(bytes, St377_1Edition::V2019),
                 ["ST377-1:2019:7.1/ThisPartitionOffset"]
+            );
+        }
+    }
+
+    /// ST 377-1 §7.1, §7.3.2, §7.4.2: the PreviousPartition of a body or
+    /// footer partition pack is the offset of the partition before it.
+    /// A footer naming itself, a body naming the footer. Both editions.
+    #[test]
+    fn previous_partition_is_the_partition_before() {
+        let ok = file(&frame_layout(&[1440, 240]));
+        let packs = pack_values(&ok);
+        let offset = |at: usize| (at - 20) as u64;
+        let footer = *packs.last().unwrap();
+        for (at, value) in [(footer, offset(footer)), (packs[1], offset(footer))] {
+            let mut bytes = ok.clone();
+            bytes[at + 16..at + 24].copy_from_slice(&value.to_be_bytes());
+            assert_eq!(
+                pack_codes(bytes.clone(), St377_1Edition::V2011),
+                ["ST377-1:2011:7.1/PreviousPartitionOffset"]
+            );
+            assert_eq!(
+                pack_codes(bytes, St377_1Edition::V2019),
+                ["ST377-1:2019:7.1/PreviousPartitionOffset"]
+            );
+        }
+    }
+
+    /// ST 377-1 §12.2: every Byte Offset of the Random Index Pack is that
+    /// of a partition pack. Past the end, or inside a partition. The other
+    /// partition checks still run (from the footer back).
+    #[test]
+    fn random_index_pack_offsets_are_partition_packs() {
+        let ok = file(&frame_layout(&[1440, 240]));
+        let n = ok.len();
+        let rip_len = u32::from_be_bytes(ok[n - 4..].try_into().unwrap()) as usize;
+        let first = n - rip_len + 20;
+        for value in [u64::MAX - 1, 7] {
+            let mut bytes = ok.clone();
+            let at = first + 12 + 4;
+            bytes[at..at + 8].copy_from_slice(&value.to_be_bytes());
+            assert_eq!(
+                pack_codes(bytes.clone(), St377_1Edition::V2011),
+                ["ST377-1:2011:12.2/RandomIndexPackOffset"]
+            );
+            // With a FooterPartition to walk back from, a wrong
+            // ThisPartition is still found.
+            let packs = pack_values(&bytes);
+            let footer = (*packs.last().unwrap() - 20) as u64;
+            bytes[packs[0] + 24..packs[0] + 32].copy_from_slice(&footer.to_be_bytes());
+            let h = packs[3];
+            bytes[h + 8..h + 16].copy_from_slice(&9u64.to_be_bytes());
+            assert_eq!(
+                pack_codes(bytes, St377_1Edition::V2019),
+                [
+                    "ST377-1:2019:12.2/RandomIndexPackOffset",
+                    "ST377-1:2019:7.1/ThisPartitionOffset"
+                ]
             );
         }
     }

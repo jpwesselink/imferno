@@ -341,6 +341,37 @@ const INDEX_RATE_WHY: &str = "Table 26 marks the Index Edit Rate Req and gives i
 const INDEX_RATE: &str = "Checked on the distinct Index Edit Rates of all index table segments found, against the EditRate of the Essence Track of the top-level File Package (the Timeline Track the File Descriptor's LinkedTrackID names). Not checked on IAB Track Files, where ST 2067-201 states the same constraint as a shall (IndexEditRateMismatch), nor when the rates cannot be read.";
 
 /// Every rule of this spec.
+/// The PreviousPartition of a body or footer partition pack is not the
+/// offset of the partition before it (§7.1; §7.3.2 and §7.4.2 ask for it
+/// to be correctly completed).
+pub static PreviousPartitionOffset: Rule<E> = Rule {
+    name: "PreviousPartitionOffset",
+    category: Category::Container,
+    description: "PreviousPartition shall specify the byte offset of the start of the previous Partition relative to the start of the Header Partition (§7.1); Body and Footer Partition Packs shall give it correctly.",
+    example: Some("A footer partition pack at byte 18 000 whose PreviousPartition is 18 000 (itself) instead of the body partition at byte 9 000."),
+    editions: &[
+        checked(E::V2011, "7.1", Shall).interpret(PREVIOUS_PARTITION, None),
+        checked(E::V2019, "7.1", Shall).interpret(PREVIOUS_PARTITION, None),
+    ],
+};
+
+const PREVIOUS_PARTITION: &str = "Checked on every partition pack after the first, when the partitions are found through the Random Index Pack: the previous partition is the one before it in file order. When the partitions are found by walking PreviousPartition back from the footer, the chain itself is what is read and is not checked against itself.";
+
+/// An entry of the Random Index Pack does not give the offset of a
+/// partition pack (§12.2).
+pub static RandomIndexPackOffset: Rule<E> = Rule {
+    name: "RandomIndexPackOffset",
+    category: Category::Container,
+    description: "Each pair of the Random Index Pack relates the Byte Offset of the first byte of the key of a Partition Pack to the BodySID of that Partition (§12.2): every Byte Offset shall be that of a partition pack.",
+    example: Some("A Random Index Pack whose second entry gives byte offset 1 099 511 627 776, past the end of a 20 KiB file."),
+    editions: &[
+        checked(E::V2011, "12.2", Shall).interpret(RIP_OFFSET, None),
+        checked(E::V2019, "12.2", Shall).interpret(RIP_OFFSET, None),
+    ],
+};
+
+const RIP_OFFSET: &str = "Checked when the Random Index Pack can be read: each Byte Offset, from the first byte of the header partition pack key (after any run-in), shall be where a partition pack key starts. The partitions are then found back from the footer along PreviousPartition, so the other partition checks still run.";
+
 pub static ALL: &[&dyn AnyRule] = &[
     &NotMxf,
     &NoEssenceContainers,
@@ -366,4 +397,6 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ThisPartitionOffset,
     &HeaderPreviousPartitionNotZero,
     &IndexEditRateNotTrackEditRate,
+    &PreviousPartitionOffset,
+    &RandomIndexPackOffset,
 ];

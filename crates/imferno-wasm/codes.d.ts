@@ -26,6 +26,8 @@ export declare const codes: {
     readonly ThisPartitionOffset: "ST377-1/ThisPartitionOffset";
     readonly HeaderPreviousPartitionNotZero: "ST377-1/HeaderPreviousPartitionNotZero";
     readonly IndexEditRateNotTrackEditRate: "ST377-1/IndexEditRateNotTrackEditRate";
+    readonly PreviousPartitionOffset: "ST377-1/PreviousPartitionOffset";
+    readonly RandomIndexPackOffset: "ST377-1/RandomIndexPackOffset";
   };
   readonly ST377_4: {
     readonly MCALinkIDMissing: "ST377-4/MCALinkIDMissing";

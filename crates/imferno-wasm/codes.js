@@ -26,6 +26,8 @@ export const codes = {
     ThisPartitionOffset: "ST377-1/ThisPartitionOffset",
     HeaderPreviousPartitionNotZero: "ST377-1/HeaderPreviousPartitionNotZero",
     IndexEditRateNotTrackEditRate: "ST377-1/IndexEditRateNotTrackEditRate",
+    PreviousPartitionOffset: "ST377-1/PreviousPartitionOffset",
+    RandomIndexPackOffset: "ST377-1/RandomIndexPackOffset",
   },
   ST377_4: {
     MCALinkIDMissing: "ST377-4/MCALinkIDMissing",

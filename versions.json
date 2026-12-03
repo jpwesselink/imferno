@@ -97,6 +97,10 @@
     {
       "label": "#164 feat/imp-builder",
       "path": "/pr-164/"
+    },
+    {
+      "label": "#165 docs/dropzone-wording",
+      "path": "/pr-165/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -69,8 +69,8 @@ only, and the report says that its Application was not validated.
     **Not covered** means software could check it from the delivered files,
     but imferno does not yet; **not machine-checkable** (n/m\*) means it
     cannot be decided from the files at all, so it is not counted as
-    checkable. A standard marked — has no requirement list yet; its page says
-    what is checked. No standard is checked completely. How requirements are
+    checkable. A standard shown as Partial or Not checked instead of numbers
+    has no requirement list yet; its page says what is checked. No standard is checked completely. How requirements are
     counted is under [Requirement coverage](#requirement-coverage); the rules
     themselves, per edition, are on each standard's page, and
     [Rule codes](/imferno/pr-192/reference/codes.md) finds a code. The traceability matrix

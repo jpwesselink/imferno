@@ -25,7 +25,8 @@ Each rule has a stable **rule id** `SPEC/Name` (e.g. `ST2067-3/SegmentDuration`)
 that does not change when a clause is corrected. Below, one row per code: the
 severity is the default of that edition.
 
-## [#](#smpte-st-377-1--mxf-file-format)SMPTE ST 377-1 — MXF File Format
+
+## SMPTE ST 377-1 — MXF File Format
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -86,7 +87,8 @@ severity is the default of that edition.
 | [`ST377-1:2011:6.3.1/KlvLengthOverrun`](/imferno/pr-192/reference/requirements/st377-1#ST377-1:2011:6.3.1/KlvLengthOverrun) | error |  |
 | [`ST377-1:2019:6.3.1/KlvLengthOverrun`](/imferno/pr-192/reference/requirements/st377-1#ST377-1:2019:6.3.1/KlvLengthOverrun) | error |  |
 
-## [#](#smpte-st-377-4--mxf-multichannel-audio-labeling)SMPTE ST 377-4 — MXF Multichannel Audio Labeling
+
+## SMPTE ST 377-4 — MXF Multichannel Audio Labeling
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -103,7 +105,8 @@ severity is the default of that edition.
 | [`ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax`](/imferno/pr-192/reference/requirements/st377-4#ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax) | error |  |
 | [`ST377-4:2021:6.3.6/RFC5646SpokenLanguageSyntax`](/imferno/pr-192/reference/requirements/st377-4#ST377-4:2021:6.3.6/RFC5646SpokenLanguageSyntax) | warning |  |
 
-## [#](#smpte-st-429-6--mxf-track-file-essence-encryption)SMPTE ST 429-6 — MXF Track File Essence Encryption
+
+## SMPTE ST 429-6 — MXF Track File Essence Encryption
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -122,7 +125,8 @@ severity is the default of that edition.
 | [`ST429-6:2006:7.9/SequenceNumberNotIncrementing`](/imferno/pr-192/reference/requirements/st429-6#ST429-6:2006:7.9/SequenceNumberNotIncrementing) | error |  |
 | [`ST429-6:2006:7.9/SequenceNumberFirstNotOne`](/imferno/pr-192/reference/requirements/st429-6#ST429-6:2006:7.9/SequenceNumberFirstNotOne) | warning |  |
 
-## [#](#smpte-st-429-8--packing-list)SMPTE ST 429-8 — Packing List
+
+## SMPTE ST 429-8 — Packing List
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -147,7 +151,8 @@ severity is the default of that edition.
 | [`ST429-8:2007:5.10/SignatureX509Data`](/imferno/pr-192/reference/requirements/st429-8#ST429-8:2007:5.10/SignatureX509Data) | error |  |
 | [`ST429-8:2007:6.5/TypeNotMime`](/imferno/pr-192/reference/requirements/st429-8#ST429-8:2007:6.5/TypeNotMime) | error |  |
 
-## [#](#smpte-st-429-9--asset-mapping-and-file-segmentation)SMPTE ST 429-9 — Asset Mapping and File Segmentation
+
+## SMPTE ST 429-9 — Asset Mapping and File Segmentation
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -176,7 +181,8 @@ severity is the default of that edition.
 | [`ST429-9:2014:A.2/PathCase`](/imferno/pr-192/reference/requirements/st429-9#ST429-9:2014:A.2/PathCase) | error |  |
 | [`ST429-9:2014:A.3/AssetMapNotUtf8`](/imferno/pr-192/reference/requirements/st429-9#ST429-9:2014:A.3/AssetMapNotUtf8) | error |  |
 
-## [#](#smpte-st-430-2--digital-certificate)SMPTE ST 430-2 — Digital Certificate
+
+## SMPTE ST 430-2 — Digital Certificate
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -217,14 +223,16 @@ severity is the default of that edition.
 | [`ST430-2:2006:5.2/CertificateNotUnique`](/imferno/pr-192/reference/requirements/st430-2#ST430-2:2006:5.2/CertificateNotUnique) | warning |  |
 | [`ST430-2:2017:5.2/CertificateNotUnique`](/imferno/pr-192/reference/requirements/st430-2#ST430-2:2017:5.2/CertificateNotUnique) | warning |  |
 
-## [#](#smpte-st-2065-5--aces-in-the-mxf-generic-container)SMPTE ST 2065-5 — ACES in the MXF Generic Container
+
+## SMPTE ST 2065-5 — ACES in the MXF Generic Container
 
 | Code | Severity | Reports |
 | --- | --- | --- |
 | [`ST2065-5:2016:7.1/PictureElementKey`](/imferno/pr-192/reference/requirements/st2065-5#ST2065-5:2016:7.1/PictureElementKey) | error |  |
 | [`ST2065-5:2016:6/ImageSizeNotConstant`](/imferno/pr-192/reference/requirements/st2065-5#ST2065-5:2016:6/ImageSizeNotConstant) | error |  |
 
-## [#](#smpte-st-2067-2--core-constraints)SMPTE ST 2067-2 — Core Constraints
+
+## SMPTE ST 2067-2 — Core Constraints
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -589,7 +597,8 @@ severity is the default of that edition.
 | [`ST2067-2:2016:5.4.2/TimedTextImscImageProfileText`](/imferno/pr-192/reference/requirements/st2067-2#ST2067-2:2016:5.4.2/TimedTextImscImageProfileText) | error |  |
 | [`ST2067-2:2020:5.4.2/TimedTextImscImageProfileText`](/imferno/pr-192/reference/requirements/st2067-2#ST2067-2:2020:5.4.2/TimedTextImscImageProfileText) | error |  |
 
-## [#](#smpte-st-2067-3--composition-playlist)SMPTE ST 2067-3 — Composition Playlist
+
+## SMPTE ST 2067-3 — Composition Playlist
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -738,7 +747,8 @@ severity is the default of that edition.
 | [`ST2067-3:2016:6.11.3/ResourceEditRateZero`](/imferno/pr-192/reference/requirements/st2067-3#ST2067-3:2016:6.11.3/ResourceEditRateZero) | error |  |
 | [`ST2067-3:2020:6.11.3/ResourceEditRateZero`](/imferno/pr-192/reference/requirements/st2067-3#ST2067-3:2020:6.11.3/ResourceEditRateZero) | error |  |
 
-## [#](#smpte-st-2067-5--essence-component)SMPTE ST 2067-5 — Essence Component
+
+## SMPTE ST 2067-5 — Essence Component
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -833,7 +843,8 @@ severity is the default of that edition.
 | [`ST2067-5:2013:5.3/EssenceDescriptorMissing`](/imferno/pr-192/reference/requirements/st2067-5#ST2067-5:2013:5.3/EssenceDescriptorMissing) | error |  |
 | [`ST2067-5:2020:5.3/EssenceDescriptorMissing`](/imferno/pr-192/reference/requirements/st2067-5#ST2067-5:2020:5.3/EssenceDescriptorMissing) | error |  |
 
-## [#](#smpte-st-2067-9--sidecar-composition-map)SMPTE ST 2067-9 — Sidecar Composition Map
+
+## SMPTE ST 2067-9 — Sidecar Composition Map
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -849,7 +860,8 @@ severity is the default of that edition.
 | [`ST2067-9:2018:7.3.1.1/CplNotFound`](/imferno/pr-192/reference/requirements/st2067-9#ST2067-9:2018:7.3.1.1/CplNotFound) | warning |  |
 | [`ST2067-9:2018:7.3.1.1/DuplicateCplId`](/imferno/pr-192/reference/requirements/st2067-9#ST2067-9:2018:7.3.1.1/DuplicateCplId) | error |  |
 
-## [#](#smpte-st-2067-20--application-2)SMPTE ST 2067-20 — Application #2
+
+## SMPTE ST 2067-20 — Application #2
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -953,7 +965,8 @@ severity is the default of that edition.
 | [`ST2067-20:2013:6.1.2.1.2/StoredSize`](/imferno/pr-192/reference/requirements/st2067-20#ST2067-20:2013:6.1.2.1.2/StoredSize) | error |  |
 | [`ST2067-20:2016:6.1.2.1.2/StoredSize`](/imferno/pr-192/reference/requirements/st2067-20#ST2067-20:2016:6.1.2.1.2/StoredSize) | error |  |
 
-## [#](#smpte-st-2067-21--application-2e)SMPTE ST 2067-21 — Application #2E
+
+## SMPTE ST 2067-21 — Application #2E
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -1199,7 +1212,8 @@ severity is the default of that edition.
 | [`ST2067-21:2023:B.2/MasteringDisplayPrimariesOrder`](/imferno/pr-192/reference/requirements/st2067-21#ST2067-21:2023:B.2/MasteringDisplayPrimariesOrder) | warning |  |
 | [`ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder`](/imferno/pr-192/reference/requirements/st2067-21#ST2067-21:2026:B.2/MasteringDisplayPrimariesOrder) | warning |  |
 
-## [#](#smpte-st-2067-50--application-5-aces)SMPTE ST 2067-50 — Application #5 ACES
+
+## SMPTE ST 2067-50 — Application #5 ACES
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -1234,7 +1248,8 @@ severity is the default of that edition.
 | [`ST2067-50:2018:C.1/TargetFrameTiffHeader`](/imferno/pr-192/reference/requirements/st2067-50#ST2067-50:2018:C.1/TargetFrameTiffHeader) | error |  |
 | [`ST2067-50:2018:C.2/TargetFrameTiffFields`](/imferno/pr-192/reference/requirements/st2067-50#ST2067-50:2018:C.2/TargetFrameTiffFields) | error |  |
 
-## [#](#smpte-st-2067-201--iab-level-0-plug-in)SMPTE ST 2067-201 — IAB Level 0 Plug-in
+
+## SMPTE ST 2067-201 — IAB Level 0 Plug-in
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -1346,7 +1361,8 @@ severity is the default of that edition.
 | [`ST2067-201:2026:5.10.3/MCAContentInvalid`](/imferno/pr-192/reference/requirements/st2067-201#ST2067-201:2026:5.10.3/MCAContentInvalid) | error |  |
 | [`ST2067-201:2026:5.10.3/MCAUseClassInvalid`](/imferno/pr-192/reference/requirements/st2067-201#ST2067-201:2026:5.10.3/MCAUseClassInvalid) | error |  |
 
-## [#](#smpte-st-2067-202--isxd-plug-in)SMPTE ST 2067-202 — ISXD Plug-in
+
+## SMPTE ST 2067-202 — ISXD Plug-in
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -1366,7 +1382,8 @@ severity is the default of that edition.
 | [`ST2067-202:2023:5.3/DocumentRootNotIdentical`](/imferno/pr-192/reference/requirements/st2067-202#ST2067-202:2023:5.3/DocumentRootNotIdentical) | error |  |
 | [`ST2067-202:2023:8.3/DocumentNamespaceMismatch`](/imferno/pr-192/reference/requirements/st2067-202#ST2067-202:2023:8.3/DocumentNamespaceMismatch) | error |  |
 
-## [#](#smpte-st-2067-203--mga-s-adm-audio-plug-in)SMPTE ST 2067-203 — MGA S-ADM Audio Plug-in
+
+## SMPTE ST 2067-203 — MGA S-ADM Audio Plug-in
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -1409,7 +1426,8 @@ severity is the default of that edition.
 | [`ST2067-203:2023:6.3.5.3/SoundfieldGroupLinkIdNotInTrackFile`](/imferno/pr-192/reference/requirements/st2067-203#ST2067-203:2023:6.3.5.3/SoundfieldGroupLinkIdNotInTrackFile) | error |  |
 | [`ST2067-203:2023:7.2.2/OperationalModeALabelItems`](/imferno/pr-192/reference/requirements/st2067-203#ST2067-203:2023:7.2.2/OperationalModeALabelItems) | error |  |
 
-## [#](#smpte-st-2067-204--audio-with-adm-metadata-plug-in)SMPTE ST 2067-204 — Audio with ADM Metadata Plug-in
+
+## SMPTE ST 2067-204 — Audio with ADM Metadata Plug-in
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -1431,7 +1449,8 @@ severity is the default of that edition.
 | [`ST2067-204:2026-05:6.3.2/ResourceEditRateNotTrackFile`](/imferno/pr-192/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.2/ResourceEditRateNotTrackFile) | error |  |
 | [`ST2067-204:2026-05:6.3.3/AudioSampleRateNotHomogeneous`](/imferno/pr-192/reference/requirements/st2067-204#ST2067-204:2026-05:6.3.3/AudioSampleRateNotHomogeneous) | error |  |
 
-## [#](#smpte-st-2067-100--output-profile-list)SMPTE ST 2067-100 — Output Profile List
+
+## SMPTE ST 2067-100 — Output Profile List
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -1444,7 +1463,8 @@ severity is the default of that edition.
 | [`ST2067-100:2014:8.2/HandleUnresolved`](/imferno/pr-192/reference/requirements/st2067-100#ST2067-100:2014:8.2/HandleUnresolved) | error |  |
 | [`ST2067-100:2014:B/PresetNotAlone`](/imferno/pr-192/reference/requirements/st2067-100#ST2067-100:2014:B/PresetNotAlone) | error |  |
 
-## [#](#smpte-st-2067-101--opl-common-image-definitions-and-macros)SMPTE ST 2067-101 — OPL Common Image Definitions and Macros
+
+## SMPTE ST 2067-101 — OPL Common Image Definitions and Macros
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -1461,7 +1481,8 @@ severity is the default of that edition.
 | [`ST2067-101:2014:9.2.4.3/FillColorUnknown`](/imferno/pr-192/reference/requirements/st2067-101#ST2067-101:2014:9.2.4.3/FillColorUnknown) | error |  |
 | [`ST2067-101:2018:9.2.4.3/FillColorUnknown`](/imferno/pr-192/reference/requirements/st2067-101#ST2067-101:2018:9.2.4.3/FillColorUnknown) | error |  |
 
-## [#](#smpte-st-2067-102--common-image-pixel-color-schemes)SMPTE ST 2067-102 — Common Image Pixel Color Schemes
+
+## SMPTE ST 2067-102 — Common Image Pixel Color Schemes
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -1470,7 +1491,8 @@ severity is the default of that edition.
 | [`ST2067-102:2022:4.2/PixelValueOutOfRange`](/imferno/pr-192/reference/requirements/st2067-102#ST2067-102:2022:4.2/PixelValueOutOfRange) | error |  |
 | [`ST2067-102:2022:10/DeprecatedColorScheme`](/imferno/pr-192/reference/requirements/st2067-102#ST2067-102:2022:10/DeprecatedColorScheme) | warning |  |
 
-## [#](#smpte-st-2067-103--opl-common-audio-definition-and-macros)SMPTE ST 2067-103 — OPL Common Audio Definition and Macros
+
+## SMPTE ST 2067-103 — OPL Common Audio Definition and Macros
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -1481,7 +1503,8 @@ severity is the default of that edition.
 | [`ST2067-103:2014:6.3.3/DuplicateInputEntityHandle`](/imferno/pr-192/reference/requirements/st2067-103#ST2067-103:2014:6.3.3/DuplicateInputEntityHandle) | error |  |
 | [`ST2067-103:2021:6.3.3/DuplicateInputEntityHandle`](/imferno/pr-192/reference/requirements/st2067-103#ST2067-103:2021:6.3.3/DuplicateInputEntityHandle) | error |  |
 
-## [#](#xml-schema-validation)XML Schema validation
+
+## XML Schema validation
 
 | Code | Severity | Reports |
 | --- | --- | --- |
@@ -1541,7 +1564,8 @@ severity is the default of that edition.
 | [`XSD:custom/ValidationAborted`](/imferno/pr-192/reference/requirements/imferno-checks#XSD:custom/ValidationAborted) | critical |  |
 | [`XSD:NoSchema/NotValidated`](/imferno/pr-192/reference/requirements/imferno-checks#XSD:NoSchema/NotValidated) | info |  |
 
-## [#](#imferno-engine)imferno engine
+
+## imferno engine
 
 | Code | Severity | Reports |
 | --- | --- | --- |

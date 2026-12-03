@@ -130,8 +130,8 @@ fn rules_json() -> serde_json::Value {
 }
 
 const INTRO: &str = r#"---
-title: Rule Codes
-description: Look up a rule code from a finding: its standard, severity and what it reports.
+title: All rule codes
+description: Look up a rule code from a finding, with its standard, severity and what it reports.
 ---
 
 Every finding names the rule it reports and the edition of the spec that was
@@ -221,6 +221,18 @@ mod tests {
 
     /// Every code of the catalogue is on the Rule Codes page once, linked
     /// to the page of its standard.
+    #[test]
+    fn codes_page_frontmatter_is_plain_yaml() {
+        // An unquoted ": " inside a value breaks the YAML, and the page then
+        // shows the frontmatter as text.
+        let page = codes_page();
+        let front = page.split("---").nth(1).expect("frontmatter");
+        for line in front.lines().filter(|l| !l.trim().is_empty()) {
+            let (_, value) = line.split_once(": ").expect("key: value");
+            assert!(!value.contains(": "), "unquoted colon in frontmatter: {line}");
+        }
+    }
+
     #[test]
     fn codes_page_lists_every_code_once() {
         let page = codes_page();

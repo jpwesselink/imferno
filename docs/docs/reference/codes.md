@@ -1,6 +1,6 @@
 ---
-title: Rule Codes
-description: Look up a rule code from a finding: its standard, severity and what it reports.
+title: All rule codes
+description: Look up a rule code from a finding, with its standard, severity and what it reports.
 ---
 
 Every finding names the rule it reports and the edition of the spec that was

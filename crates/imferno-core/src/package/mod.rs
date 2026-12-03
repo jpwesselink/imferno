@@ -401,6 +401,36 @@ fn pkg_or_pkl_issue(
 /// [`Imferno::package_edition`]).
 pub type PackageEdition = crate::validation::EditionChoice<St2067_2Edition>;
 
+/// The name of the package folder `root` when it is longer than 100
+/// characters and `root` is not the root of a mounted file system (its
+/// device differs from its parent's), for ST 429-9:2014 A.4. `None` for an
+/// in-memory package and off Unix.
+fn long_asset_map_folder_name(root: &Path) -> Option<String> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if root.as_os_str().is_empty() {
+            return None;
+        }
+        let dir = root.canonicalize().ok()?;
+        let name = dir.file_name()?.to_str()?.to_string();
+        if name.chars().count() <= 100 {
+            return None;
+        }
+        let parent = dir.parent()?;
+        let (own, up) = (
+            std::fs::metadata(&dir).ok()?,
+            std::fs::metadata(parent).ok()?,
+        );
+        (own.dev() == up.dev()).then_some(name)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = root;
+        None
+    }
+}
+
 /// The ST 2067-2 delivery rules of ST 429-9:2014 (Annex A Basic Map Profile
 /// v2, the VOLINDEX of the deprecated profile, the Asset Map document):
 /// ST 2067-2:2016/2020 §8 apply them to IMP delivery; ST 2067-2:2013
@@ -414,6 +444,7 @@ fn is_delivery_rule(issue: &ValidationIssue) -> bool {
         &st429_9::MalformedXml,
         &st429_9::AssetMapMalformedXml,
         &st429_9::AssetMapFileName,
+        &st429_9::AssetMapFolderNameTooLong,
         &st429_9::PackingListFlagNotPkl,
         &st429_9::PathNotRelative,
         &st429_9::PathCharacters,
@@ -1079,6 +1110,47 @@ fn path_case_mismatch(
     None
 }
 
+/// The package root of a file map whose keys are absolute paths (as
+/// `read_dir` produces): the folder of the Asset Map, the file named
+/// ASSETMAP.xml (any case) nearest the top. Without one in the map (an Asset
+/// Map that is not UTF-8 is left out), the deepest folder that holds every
+/// file of the map. Empty when no key is an absolute path.
+fn package_root(files: &HashMap<String, String>) -> PathBuf {
+    let parents: Vec<&Path> = files
+        .keys()
+        .map(|k| Path::new(k.as_str()))
+        .filter(|p| p.is_absolute())
+        .filter_map(Path::parent)
+        .collect();
+    let asset_map_dir = files
+        .keys()
+        .map(|k| Path::new(k.as_str()))
+        .filter(|p| p.is_absolute())
+        .filter(|p| {
+            p.file_name()
+                .and_then(|f| f.to_str())
+                .is_some_and(|f| f.eq_ignore_ascii_case("ASSETMAP.xml"))
+        })
+        .filter_map(Path::parent)
+        .min_by_key(|dir| (dir.components().count(), dir.to_path_buf()));
+    if let Some(dir) = asset_map_dir {
+        return dir.to_path_buf();
+    }
+    let mut common: Option<PathBuf> = None;
+    for dir in parents {
+        common = Some(match common {
+            None => dir.to_path_buf(),
+            Some(c) => c
+                .components()
+                .zip(dir.components())
+                .take_while(|(a, b)| a == b)
+                .map(|(a, _)| a)
+                .collect(),
+        });
+    }
+    common.unwrap_or_default()
+}
+
 /// Read all files from a directory into a `HashMap<String, String>`.
 ///
 /// XML files are read as strings. Binary files (e.g. MXF) that fail UTF-8
@@ -1481,26 +1553,13 @@ impl Imferno {
     ///
     /// Intended for WASM and test contexts where no filesystem is available.
     /// File hashes and existence checks are skipped unless keys are absolute paths
-    /// (as produced by `read_dir`), in which case `root_path` is derived from
-    /// the common parent directory.
+    /// (as produced by `read_dir`), in which case `root_path` is the folder
+    /// of the Asset Map (see [`package_root`]).
     ///
     /// Lookup is case-insensitive on the file basename, so both
     /// `"ASSETMAP.xml"` and `"assetmap.xml"` resolve correctly.
     fn from_file_map(files: &HashMap<String, String>) -> Result<Self> {
-        // Derive root_path from the keys if they are absolute paths.
-        // `read_dir` produces absolute paths as keys; WASM callers use plain basenames.
-        let root_path: PathBuf = files
-            .keys()
-            .filter_map(|k| {
-                let p = std::path::Path::new(k.as_str());
-                if p.is_absolute() {
-                    p.parent().map(|par| par.to_path_buf())
-                } else {
-                    None
-                }
-            })
-            .next()
-            .unwrap_or_default();
+        let root_path = package_root(files);
 
         // Case-insensitive basename lookup helper.
         let find = |name: &str| -> Option<&str> {
@@ -1774,6 +1833,19 @@ impl Imferno {
                     "{extra}: a Mapped File Set holds exactly one Asset Map"
                 ))
                 .with_file(extra),
+            );
+        }
+
+        // ST 429-9 A.4: the folder holding the Asset Map has a name of at
+        // most 100 characters, unless it is the root of a file system.
+        if let Some(name) = long_asset_map_folder_name(&root_path) {
+            parse_issues.push(
+                ValidationIssue::from_rule(
+                    &st429_9::AssetMapFolderNameTooLong,
+                    St429_9Edition::V2014,
+                    "The name of the folder that holds the Asset Map is longer than 100 characters.",
+                )
+                .with_detail(format!("'{name}' has {} characters", name.chars().count())),
             );
         }
 
@@ -3215,32 +3287,60 @@ impl Imferno {
     /// ST 2067-2:2016 and 2020 §7.3.1 Table 19: the asset Id of an Output
     /// Profile List (and, 2020, a Sidecar Composition Map) is the Id element
     /// of the document.
+    /// Under 2013 neither is in Table 18 and §7.2 sets no rule for other
+    /// assets, so the same mismatch of a document a Packing List lists is
+    /// reported under ST 429-8:2007 §6.1 (the Id is taken from the asset
+    /// where possible). Under 2016 a Sidecar Composition Map is not in
+    /// Table 19, so §7.3.1 gives it a Type 5 Id made from its SHA-1 hash
+    /// (checked by `asset_id_version_issues`); that rule overrides "where
+    /// possible", and its own Id is not compared.
     fn document_asset_id_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
-        let mut docs: Vec<(&str, ImfUuid, ImfUuid)> = self
+        // (kind, asset Id, document Id, checked by ST 2067-2 in this edition)
+        let v2013 = spec_ed == St2067_2Edition::V2013;
+        let mut docs: Vec<(&str, ImfUuid, ImfUuid, bool)> = self
             .output_profile_lists
             .iter()
-            .map(|(asset, opl)| ("output profile list", *asset, opl.id))
+            .map(|(asset, opl)| ("an output profile list", *asset, opl.id, !v2013))
             .collect();
-        if spec_ed == St2067_2Edition::V2020 {
+        if spec_ed != St2067_2Edition::V2016 {
             docs.extend(
                 self.sidecar_composition_maps
                     .iter()
-                    .map(|(asset, scm)| ("sidecar composition map", *asset, scm.id)),
+                    .map(|(asset, scm)| ("a sidecar composition map", *asset, scm.id, !v2013)),
             );
         }
-        docs.sort_by_key(|(_, asset, _)| asset.to_string());
+        let in_pkl = |id: &ImfUuid| {
+            self.packing_lists
+                .values()
+                .any(|pkl| pkl.asset_list.assets.iter().any(|a| a.id == *id))
+        };
+        docs.sort_by_key(|(_, asset, _, _)| asset.to_string());
         docs.into_iter()
-            .filter(|(_, asset, id)| asset != id)
-            .filter_map(|(what, asset, id)| {
-                pkg_issue(
-                    &st2067_2::AssetIdDocumentIdMismatch,
-                    spec_ed,
-                    format!("The asset Id of a {what} is not the Id inside it."),
+            .filter(|(_, asset, id, _)| asset != id)
+            .filter_map(|(what, asset, id, by_2067_2)| {
+                let issue = if by_2067_2 {
+                    pkg_issue(
+                        &st2067_2::AssetIdDocumentIdMismatch,
+                        spec_ed,
+                        format!("The asset Id of {what} is not the Id inside it."),
+                    )?
+                } else if in_pkl(&asset) {
+                    ValidationIssue::from_rule(
+                        &st429_8::AssetIdNotFromAsset,
+                        St429_8Edition::V2007,
+                        format!(
+                            "The Packing List Id of {what} is not the Id inside it, \
+                             though it can be taken from the document."
+                        ),
+                    )
+                } else {
+                    return None;
+                };
+                Some(
+                    issue
+                        .with_detail(format!("Asset Id {asset}; document Id {id}"))
+                        .with_context("asset_uuid", asset.to_string()),
                 )
-                .map(|i| {
-                    i.with_detail(format!("Asset Id {asset}; document Id {id}"))
-                        .with_context("asset_uuid", asset.to_string())
-                })
             })
             .collect()
     }
@@ -3482,9 +3582,8 @@ impl Imferno {
     /// Id; 2013 sets no such rule, so there every asset Id has Version 4.
     /// A CPL's Id is checked by the CPL validator, not here. An XML asset
     /// that was not read as a CPL, OPL or SCM (missing, or unparseable: its
-    /// kind is unknown) is skipped. Under 2016 an SCM is skipped too: 2016
-    /// Table 19 does not list it, while ST 2067-9 identifies it by its own
-    /// Id (an open question, not guessed).
+    /// kind is unknown) is skipped. Under 2016 an SCM is not in Table 19,
+    /// so it is one of the other assets and has a Type 5 Id.
     fn asset_id_version_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
         let mut pkls: Vec<_> = self.packing_lists.values().collect();
         pkls.sort_by_key(|pkl| pkl.id.to_string());
@@ -3513,9 +3612,7 @@ impl Imferno {
                 let listed = asset.mime_type.is_mxf()
                     || self.output_profile_lists.contains_key(&asset.id)
                     || (scm && spec_ed == St2067_2Edition::V2020);
-                if (scm && spec_ed == St2067_2Edition::V2016)
-                    || (!listed && !scm && asset.mime_type.is_xml())
-                {
+                if !listed && !scm && asset.mime_type.is_xml() {
                     continue;
                 }
                 if listed || spec_ed == St2067_2Edition::V2013 {
@@ -3781,6 +3878,45 @@ impl Imferno {
                 .map(|i| {
                     i.with_detail(
                         "No asset of the Asset Map carries <PackingList>true</PackingList>.",
+                    )
+                }),
+            );
+        }
+
+        // ST 2067-2:2016 §7.2.1 / 2020 §7.2: an IMP may hold no
+        // Composition (a Partial IMP); noted, not an error. Only when every
+        // XML asset of the Packing Lists was read as another document (an
+        // Output Profile List or a Sidecar Composition Map): an XML asset
+        // that is missing, unlocated or unreadable may be a CPL.
+        let cpl_unread = !self.unread_non_imf_cpls.is_empty()
+            || self
+                .parse_issues
+                .iter()
+                .any(|i| i.is(&imferno::CplUnparseable) || i.is(&imferno::XmlAssetParseError));
+        let xml_assets_known = self
+            .packing_lists
+            .values()
+            .flat_map(|pkl| &pkl.asset_list.assets)
+            .filter(|a| a.mime_type.to_string().to_ascii_lowercase().contains("xml"))
+            .all(|a| {
+                self.output_profile_lists.contains_key(&a.id)
+                    || self.sidecar_composition_maps.contains_key(&a.id)
+            });
+        if self.composition_playlists.is_empty()
+            && !cpl_unread
+            && xml_assets_known
+            && !self.packing_lists.is_empty()
+        {
+            report.extend(
+                pkg_issue(
+                    &st2067_2::NoCpls,
+                    spec_ed,
+                    "The package holds no Composition Playlist.",
+                )
+                .map(|i| {
+                    i.with_detail(
+                        "Its Packing Lists list no CPL; an IMP may hold only assets for \
+                         compositions delivered elsewhere.",
                     )
                 }),
             );

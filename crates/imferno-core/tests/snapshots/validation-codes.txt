@@ -70,6 +70,7 @@ ST429-6/TripletOptionalItems | 2006 | ST429-6:2006:7.8/TripletOptionalItems | Er
 ST429-6/TrackFileIdNotConstant | 2006 | ST429-6:2006:7.8/TrackFileIdNotConstant | Error | shall | verified
 ST429-6/SequenceNumberNotIncrementing | 2006 | ST429-6:2006:7.9/SequenceNumberNotIncrementing | Error | shall | verified
 ST429-6/SequenceNumberFirstNotOne | 2006 | ST429-6:2006:7.9/SequenceNumberFirstNotOne | Warning | should | verified
+ST429-8/AssetIdNotFromAsset | 2007 | ST429-8:2007:6.1/AssetIdNotFromAsset | Error | shall | verified
 ST429-8/SignatureDigestMismatch | 2007 | ST429-8:2007:5.10/SignatureDigestMismatch | Error | shall | verified
 ST429-8/SignatureValueInvalid | 2007 | ST429-8:2007:5.10/SignatureValueInvalid | Error | shall | verified
 ST429-8/SignatureChainIncomplete | 2007 | ST429-8:2007:5.10/SignatureChainIncomplete | Error | shall | verified
@@ -89,6 +90,7 @@ ST429-8/SignatureCanonicalizationMethod | 2007 | ST429-8:2007:5.10/SignatureCano
 ST429-8/SignatureMethod | 2007 | ST429-8:2007:5.10/SignatureMethod | Error | shall | verified
 ST429-8/SignatureX509Data | 2007 | ST429-8:2007:5.10/SignatureX509Data | Error | shall | verified
 ST429-8/TypeNotMime | 2007 | ST429-8:2007:6.5/TypeNotMime | Error | shall | verified
+ST429-9/AssetMapFolderNameTooLong | 2014 | ST429-9:2014:A.4/AssetMapFolderNameTooLong | Error | shall | verified
 ST429-9/AssetListEmpty | 2014 | ST429-9:2014:11/AssetListEmpty | Critical | shall | verified
 ST429-9/VolindexMissing | 2014 | ST429-9:2014:8/VolindexMissing | Info | deprecated | verified
 ST429-9/MalformedXml | 2014 | ST429-9:2014:8/MalformedXml | Warning | deprecated | verified
@@ -199,8 +201,8 @@ ST2067-2/NoPackingList | 2013 | ST2067-2:2013:7.1/NoPackingList | Critical | sha
 ST2067-2/NoPackingList | 2016 | absent
 ST2067-2/NoPackingList | 2020 | absent
 ST2067-2/NoCpls | 2013 | absent
-ST2067-2/NoCpls | 2016 | ST2067-2:2016:7.2.1/NoCpls | Info | may | verified
-ST2067-2/NoCpls | 2020 | ST2067-2:2020:7.2/NoCpls | Info | may | verified
+ST2067-2/NoCpls | 2016 | ST2067-2:2016:7.2.1/NoCpls | Info | shall | verified
+ST2067-2/NoCpls | 2020 | ST2067-2:2020:7.2/NoCpls | Info | shall | verified
 ST2067-2/SizeMismatch | 2013 | absent
 ST2067-2/SizeMismatch | 2016 | ST2067-2:2016:K/SizeMismatch | Error | shall | verified
 ST2067-2/SizeMismatch | 2020 | ST2067-2:2020:J/SizeMismatch | Error | shall | verified
@@ -696,6 +698,12 @@ ST2067-3/TimecodeStartAddressOutOfRange | 2020 | ST2067-3:2020:8/TimecodeStartAd
 ST2067-3/KeyIdMissing | 2013 | ST2067-3:2013:6.12.3/KeyIdMissing | Error | shall | verified
 ST2067-3/KeyIdMissing | 2016 | ST2067-3:2016:6.12.3/KeyIdMissing | Error | shall | verified
 ST2067-3/KeyIdMissing | 2020 | ST2067-3:2020:6.12.3/KeyIdMissing | Error | shall | verified
+ST2067-3/CompositionEditRateZero | 2013 | ST2067-3:2013:6.1.12/CompositionEditRateZero | Error | shall | verified
+ST2067-3/CompositionEditRateZero | 2016 | ST2067-3:2016:6.1.12/CompositionEditRateZero | Error | shall | verified
+ST2067-3/CompositionEditRateZero | 2020 | ST2067-3:2020:6.1.12/CompositionEditRateZero | Error | shall | verified
+ST2067-3/ResourceEditRateZero | 2013 | ST2067-3:2013:6.11.3/ResourceEditRateZero | Error | shall | verified
+ST2067-3/ResourceEditRateZero | 2016 | ST2067-3:2016:6.11.3/ResourceEditRateZero | Error | shall | verified
+ST2067-3/ResourceEditRateZero | 2020 | ST2067-3:2020:6.11.3/ResourceEditRateZero | Error | shall | verified
 ST2067-5/OperationalPatternQualifier | 2013 | ST2067-5:2013:5.2.1/OperationalPatternQualifier | Error | shall | verified
 ST2067-5/OperationalPatternQualifier | 2020 | ST2067-5:2020:5.2.1/OperationalPatternQualifier | Error | shall | verified
 ST2067-5/KagSizeNotOne | 2013 | ST2067-5:2013:5.2.5/KagSizeNotOne | Error | shall | verified
@@ -1606,6 +1614,7 @@ XSD/NotValidated | AM-2014 | absent
 XSD/NotValidated | custom | absent
 XSD/NotValidated | NoSchema | XSD:NoSchema/NotValidated | Info | may | unverified
 IMFERNO/ExtensionSequenceNotValidated | - | IMFERNO:Cpl/ExtensionSequenceNotValidated | Warning | should | unverified
+IMFERNO/MarkerLabelScopeNotValidated | - | IMFERNO:Cpl/MarkerLabelScopeNotValidated | Warning | should | unverified
 IMFERNO/OplNotFullyValidated | - | IMFERNO:Package/OplNotFullyValidated | Warning | should | unverified
 IMFERNO/SequenceListUnreadable | - | IMFERNO:Cpl/SequenceListUnreadable | Warning | should | unverified
 IMFERNO/TrackFileIdentityNotValidated | - | IMFERNO:Mxf/TrackFileIdentityNotValidated | Warning | should | unverified

@@ -433,12 +433,24 @@ pub static SignatureNotValidated: Rule<E> = Rule {
     )],
 };
 
+/// A Marker Label uses a scope whose permitted values imferno does not know.
+pub static MarkerLabelScopeNotValidated: Rule<E> = Rule {
+    name: "MarkerLabelScopeNotValidated",
+    category: Category::Metadata,
+    description: "A Marker Label has a scope attribute that is not one of the standard-marker scopes of the applied ST 2067-3 edition (2016, 2020). Under those editions the scope determines the permitted Label values (§6.14.1.2), and imferno does not know the values of other scopes, so the Label was not checked. Under 2013 a Label of another scope is outside that edition (§6.14.2) and nothing is reported. The report is not fully validated; is_compliant is unaffected because nothing is known to be wrong.",
+    example: Some("Skipped checking 1 Marker Label of this CPL: its scope http://example.com/markers is not one imferno knows."),
+    editions: &[row(E::Current, "Cpl", Severity::Warning).reason(
+        "A requirement went unchecked, so a clean report must not read as fully validated; it is not an Error because no requirement is known to be violated.",
+    )],
+};
+
 /// Rules whose findings mean part of the input was not validated: any of
 /// them in a report, also suppressed or demoted by the rules, clears
 /// `ValidationReport::is_fully_validated`. A package or document that
 /// failed to parse was not validated either.
 pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
+    &MarkerLabelScopeNotValidated,
     &OplNotFullyValidated,
     &ApplicationNotFullyValidated,
     &SignatureNotValidated,
@@ -457,6 +469,7 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
+    &MarkerLabelScopeNotValidated,
     &OplNotFullyValidated,
     &SequenceListUnreadable,
     &TrackFileIdentityNotValidated,

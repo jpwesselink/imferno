@@ -51,6 +51,7 @@ export const codes = {
     SequenceNumberFirstNotOne: "ST429-6/SequenceNumberFirstNotOne",
   },
   ST429_8: {
+    AssetIdNotFromAsset: "ST429-8/AssetIdNotFromAsset",
     SignatureDigestMismatch: "ST429-8/SignatureDigestMismatch",
     SignatureValueInvalid: "ST429-8/SignatureValueInvalid",
     SignatureChainIncomplete: "ST429-8/SignatureChainIncomplete",
@@ -72,6 +73,7 @@ export const codes = {
     TypeNotMime: "ST429-8/TypeNotMime",
   },
   ST429_9: {
+    AssetMapFolderNameTooLong: "ST429-9/AssetMapFolderNameTooLong",
     AssetListEmpty: "ST429-9/AssetListEmpty",
     VolindexMissing: "ST429-9/VolindexMissing",
     MalformedXml: "ST429-9/MalformedXml",
@@ -305,6 +307,8 @@ export const codes = {
     TimecodeRateMismatch: "ST2067-3/TimecodeRateMismatch",
     TimecodeStartAddressOutOfRange: "ST2067-3/TimecodeStartAddressOutOfRange",
     KeyIdMissing: "ST2067-3/KeyIdMissing",
+    CompositionEditRateZero: "ST2067-3/CompositionEditRateZero",
+    ResourceEditRateZero: "ST2067-3/ResourceEditRateZero",
   },
   ST2067_5: {
     OperationalPatternQualifier: "ST2067-5/OperationalPatternQualifier",
@@ -684,6 +688,7 @@ export const codes = {
   },
   IMFERNO: {
     ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated",
+    MarkerLabelScopeNotValidated: "IMFERNO/MarkerLabelScopeNotValidated",
     OplNotFullyValidated: "IMFERNO/OplNotFullyValidated",
     SequenceListUnreadable: "IMFERNO/SequenceListUnreadable",
     TrackFileIdentityNotValidated: "IMFERNO/TrackFileIdentityNotValidated",

@@ -2091,3 +2091,311 @@ fn a_folder_without_an_asset_map_is_not_loaded() {
         "{err}"
     );
 }
+
+/// ST 429-8:2007 §6.1: the Packing List Id is taken from the asset where
+/// possible. A 2013 package (Table 18 of ST 2067-2:2013 names only the CPL
+/// and Track Files) has the Id of its Output Profile List checked here; a
+/// 2016 package reports the same once, under ST 2067-2 §7.3.1.
+#[test]
+fn opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id() {
+    const OPL_ID: &str = "8cf83c32-4949-4f00-b081-01e12b18932f";
+    const OTHER: &str = "33333333-3333-4333-8333-333333333333";
+    let opl = std::fs::read(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-data/OPL/OPL_8cf83c32-4949-4f00-b081-01e12b18932f_simple.xml"),
+    )
+    .unwrap();
+    let report_for = |ns: &str, asset_id: &str| {
+        let dir = package_dir();
+        write(&dir, "opl.xml", &opl);
+        write(
+            &dir,
+            "PKL.xml",
+            pkl_xml(
+                ns,
+                PKL1,
+                &[PklEntry {
+                    id: asset_id,
+                    bytes: &opl,
+                    mime: "text/xml",
+                    sha256: false,
+                }],
+            ),
+        );
+        write(
+            &dir,
+            "ASSETMAP.xml",
+            assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am(asset_id, "opl.xml")]),
+        );
+        validate_dir(&dir)
+    };
+    let report = report_for(PKL_NS_429_8, OTHER);
+    let found: Vec<_> = all(&report)
+        .into_iter()
+        .filter(|i| i.code == "ST429-8:2007:6.1/AssetIdNotFromAsset")
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", codes(&report));
+    assert!(!has(&report, "/AssetIdDocumentIdMismatch"));
+    assert!(!has(
+        &report_for(PKL_NS_429_8, OPL_ID),
+        "/AssetIdNotFromAsset"
+    ));
+    let report = report_for(PKL_NS_2016, OTHER);
+    assert!(
+        !has(&report, "/AssetIdNotFromAsset"),
+        "{:?}",
+        codes(&report)
+    );
+    assert!(has(&report, "/AssetIdDocumentIdMismatch"));
+}
+
+/// ST 429-9 A.4: the folder that holds the Asset Map has a name of at most
+/// 100 characters.
+#[test]
+fn an_asset_map_folder_name_over_100_characters_is_reported() {
+    let report_for = |len: usize| {
+        let outer = tempfile::TempDir::new().unwrap();
+        let src = one_pkl_package(PKL_NS_2016, "PKL.xml");
+        let dir = outer.path().join("p".repeat(len));
+        std::fs::create_dir(&dir).unwrap();
+        for f in ["VOLINDEX.xml", "ASSETMAP.xml", "PKL.xml", "a.bin"] {
+            std::fs::copy(src.path().join(f), dir.join(f)).unwrap();
+        }
+        let package = Imferno::parse(read_dir(&dir).unwrap()).expect("parse");
+        package.validate(&ValidationOptions::default())
+    };
+    let report = report_for(101);
+    let found: Vec<_> = all(&report)
+        .into_iter()
+        .filter(|i| i.code == "ST429-9:2014:A.4/AssetMapFolderNameTooLong")
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", codes(&report));
+    assert!(!has(&report_for(100), "/AssetMapFolderNameTooLong"));
+}
+
+/// A package whose Asset Map lists `PKL.xml` under `listed_id` (with the
+/// PackingList flag when `flag`), while the Packing List's own Id is PKL1.
+fn package_with_listed_pkl(listed_id: &str, flag: bool) -> ValidationReport {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    let pkl = if flag {
+        am_pkl(listed_id, "PKL.xml")
+    } else {
+        am(listed_id, "PKL.xml")
+    };
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[pkl, am(A_BIN, "a.bin")]),
+    );
+    validate_dir(&dir)
+}
+
+/// ST 429-9 §6.3: the Asset Map flags its Packing List with
+/// PackingList true; an Asset Map that flags none is reported.
+#[test]
+fn an_asset_map_that_flags_no_packing_list_is_reported() {
+    let report = package_with_listed_pkl(PKL1, false);
+    let found: Vec<_> = all(&report)
+        .into_iter()
+        .filter(|i| i.code == "ST429-9:2014:6.3/AssetMapHasNoPackingList")
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", codes(&report));
+    assert!(!has(
+        &package_with_listed_pkl(PKL1, true),
+        "/AssetMapHasNoPackingList"
+    ));
+}
+
+/// ST 429-9 §6.3: the Asset Map lists the Packing List under the Id the
+/// Packing List carries; listed under another Id, the Packing List's own
+/// Id is not a Packing List asset of the Asset Map.
+#[test]
+fn a_packing_list_listed_under_another_id_is_reported() {
+    let report = package_with_listed_pkl(PKL2, true);
+    let found: Vec<_> = all(&report)
+        .into_iter()
+        .filter(|i| i.code == "ST429-9:2014:6.3/PklIdNotInAssetMap")
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", codes(&report));
+    assert!(!has(
+        &package_with_listed_pkl(PKL1, true),
+        "/PklIdNotInAssetMap"
+    ));
+}
+
+/// ST 2067-2:2016 §7.2.1 / 2020 §7.2: an IMP may hold no Composition; a
+/// package without a CPL is noted (Info), not an error.
+#[test]
+fn a_package_without_a_cpl_is_noted() {
+    let report = validate_dir(&one_pkl_package(PKL_NS_2016, "PKL.xml"));
+    let found: Vec<_> = report
+        .info
+        .iter()
+        .filter(|i| i.code.ends_with(":7.2/NoCpls") || i.code.ends_with(":7.2.1/NoCpls"))
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", codes(&report));
+}
+
+fn validate_dir_as(
+    dir: &tempfile::TempDir,
+    core_spec: crate::validation::CoreSpecTarget,
+) -> ValidationReport {
+    let package = Imferno::parse(read_dir(dir.path()).unwrap()).expect("parse");
+    package.validate(&ValidationOptions {
+        core_spec: Some(core_spec),
+        ..ValidationOptions::default()
+    })
+}
+
+/// A package whose Packing List (namespace `ns`) lists the Sidecar
+/// Composition Map of the SCM fixture (Id `SCM_ID`) under `asset_id`.
+fn scm_package(ns: &str, asset_id: &str) -> tempfile::TempDir {
+    let scm = std::fs::read(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-data")
+            .join(SCM_IMP)
+            .join("SCM_a0000000-0000-4000-8000-000000000004.xml"),
+    )
+    .unwrap();
+    let dir = package_dir();
+    write(&dir, "scm.xml", &scm);
+    write(
+        &dir,
+        "PKL.xml",
+        pkl_xml(
+            ns,
+            PKL1,
+            &[PklEntry {
+                id: asset_id,
+                bytes: &scm,
+                mime: "text/xml",
+                sha256: false,
+            }],
+        ),
+    );
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am_pkl(PKL1, "PKL.xml"), am(asset_id, "scm.xml")]),
+    );
+    dir
+}
+
+const SCM_ID: &str = "a0000000-0000-4000-8000-000000000004";
+const OTHER_V4: &str = "33333333-3333-4333-8333-333333333333";
+const SCM_TYPE5: &str = "55555555-5555-5555-8555-555555555555";
+
+/// ST 429-8:2007 §6.1 under ST 2067-2:2013: Table 18 lists no Sidecar
+/// Composition Map, so its Packing List Id is taken from the document.
+#[test]
+fn scm_asset_id_of_a_2013_package_must_be_the_scm_id() {
+    let report = validate_dir(&scm_package(PKL_NS_429_8, OTHER_V4));
+    let found: Vec<_> = all(&report)
+        .into_iter()
+        .filter(|i| i.code == "ST429-8:2007:6.1/AssetIdNotFromAsset")
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", codes(&report));
+    let report = validate_dir(&scm_package(PKL_NS_429_8, SCM_ID));
+    assert!(
+        !has(&report, "/AssetIdNotFromAsset"),
+        "{:?}",
+        codes(&report)
+    );
+}
+
+/// ST 2067-2:2016 §7.3.1: Table 19 lists no Sidecar Composition Map, so its
+/// Packing List Id is a Type 5 UUID; that overrides ST 429-8 §6.1 "where
+/// possible", so a Type 5 Id is no finding and the SCM's own (version 4)
+/// Id is not a Type 5 Id.
+#[test]
+fn scm_asset_id_of_a_2016_package_is_a_type_5_uuid() {
+    use crate::validation::CoreSpecTarget::St2067_2_2016;
+    let report = validate_dir_as(&scm_package(PKL_NS_2016, SCM_TYPE5), St2067_2_2016);
+    assert!(
+        !has(&report, "/AssetIdNotFromAsset") && !has(&report, "/AssetIdNotType5"),
+        "{:?}",
+        codes(&report)
+    );
+    for id in [OTHER_V4, SCM_ID] {
+        let report = validate_dir_as(&scm_package(PKL_NS_2016, id), St2067_2_2016);
+        let found: Vec<_> = all(&report)
+            .into_iter()
+            .filter(|i| i.code == "ST2067-2:2016:7.3.1/AssetIdNotType5")
+            .collect();
+        assert_eq!(found.len(), 1, "{:?}", codes(&report));
+        assert!(!has(&report, "/AssetIdNotFromAsset"));
+    }
+}
+
+/// ST 2067-2:2020 §7.3.1 Table 19 lists the Sidecar Composition Map: its
+/// Id is checked under ST 2067-2, not under ST 429-8.
+#[test]
+fn scm_asset_id_of_a_2020_package_is_checked_under_2067_2() {
+    use crate::validation::CoreSpecTarget::St2067_2_2020;
+    let report = validate_dir_as(&scm_package(PKL_NS_2016, OTHER_V4), St2067_2_2020);
+    assert!(
+        has(&report, "/AssetIdDocumentIdMismatch") && !has(&report, "/AssetIdNotFromAsset"),
+        "{:?}",
+        codes(&report)
+    );
+    let report = validate_dir_as(&scm_package(PKL_NS_2016, SCM_ID), St2067_2_2020);
+    assert!(
+        !has(&report, "/AssetIdDocumentIdMismatch") && !has(&report, "/AssetIdNotType5"),
+        "{:?}",
+        codes(&report)
+    );
+}
+
+/// ST 2067-2:2020 §7.2: an IMP is one Packing List and the assets it
+/// references; a package without a CPL is noted (Info).
+#[test]
+fn a_2020_package_without_a_cpl_is_noted() {
+    let report = validate_dir_as(
+        &one_pkl_package(PKL_NS_2016, "PKL.xml"),
+        crate::validation::CoreSpecTarget::St2067_2_2020,
+    );
+    let found: Vec<_> = report
+        .info
+        .iter()
+        .filter(|i| i.code == "ST2067-2:2020:7.2/NoCpls")
+        .collect();
+    assert_eq!(found.len(), 1, "{:?}", codes(&report));
+}
+
+/// ST 2067-2:2013 defines no Asset Map: a Packing List listed under
+/// another Id is not reported under ST 429-9 §6.3.
+#[test]
+fn a_2013_packing_list_listed_under_another_id_is_not_a_429_9_finding() {
+    let dir = one_pkl_package(PKL_NS_429_8, "PKL.xml");
+    write(
+        &dir,
+        "ASSETMAP.xml",
+        assetmap_xml(&[am_pkl(PKL2, "PKL.xml"), am(A_BIN, "a.bin")]),
+    );
+    let report = validate_dir(&dir);
+    assert!(!has(&report, "/PklIdNotInAssetMap"), "{:?}", codes(&report));
+}
+
+/// The package root of a file map is the folder of its Asset Map, whatever
+/// the order of the keys; without one, the folder that holds every file.
+#[test]
+fn package_root_is_the_folder_of_the_asset_map() {
+    let files: HashMap<String, String> = [
+        "/p/imp/sub/deeper/CPL.xml",
+        "/p/imp/sub/PKL.xml",
+        "/p/imp/ASSETMAP.xml",
+        "/p/imp/a/b/c/OPL.xml",
+        "/p/imp/sub/nested/ASSETMAP.xml",
+    ]
+    .iter()
+    .map(|k| (k.to_string(), String::new()))
+    .collect();
+    assert_eq!(package_root(&files), PathBuf::from("/p/imp"));
+    let files: HashMap<String, String> = ["/p/imp/sub/PKL.xml", "/p/imp/CPL.xml", "/p/imp/x/y.xml"]
+        .iter()
+        .map(|k| (k.to_string(), String::new()))
+        .collect();
+    assert_eq!(package_root(&files), PathBuf::from("/p/imp"));
+    let files: HashMap<String, String> = [("ASSETMAP.xml".to_string(), String::new())].into();
+    assert_eq!(package_root(&files), PathBuf::new());
+}

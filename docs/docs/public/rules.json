@@ -477,6 +477,12 @@
         {
           "rules": [
             {
+              "category": "Reference",
+              "code": "ST429-8:2007:6.1/AssetIdNotFromAsset",
+              "defaultSeverity": "error",
+              "description": "The Packing List Id of an Output Profile List or a Sidecar Composition Map is not the Id element of that document, although the Id can be taken from it (§6.1)."
+            },
+            {
               "category": "Security",
               "code": "ST429-8:2007:5.10/SignatureDigestMismatch",
               "defaultSeverity": "error",
@@ -600,6 +606,12 @@
       "groups": [
         {
           "rules": [
+            {
+              "category": "Structure",
+              "code": "ST429-9:2014:A.4/AssetMapFolderNameTooLong",
+              "defaultSeverity": "error",
+              "description": "The name of the folder that holds the Asset Map is longer than 100 characters (Annex A.4)."
+            },
             {
               "category": "Structure",
               "code": "ST429-9:2014:11/AssetListEmpty",
@@ -1742,7 +1754,7 @@
               "category": "Structure",
               "code": "ST2067-2:2016:7.2.1/NoCpls",
               "defaultSeverity": "info",
-              "description": "No CPL assets found in the AssetMap."
+              "description": "The package holds no Composition Playlist: an IMP consists of one Packing List and the assets it references, which need not include one."
             },
             {
               "category": "Asset",
@@ -2515,7 +2527,7 @@
               "category": "Structure",
               "code": "ST2067-2:2020:7.2/NoCpls",
               "defaultSeverity": "info",
-              "description": "No CPL assets found in the AssetMap."
+              "description": "The package holds no Composition Playlist: an IMP consists of one Packing List and the assets it references, which need not include one."
             },
             {
               "category": "Asset",
@@ -3468,6 +3480,18 @@
               "code": "ST2067-3:2013:6.12.3/KeyIdMissing",
               "defaultSeverity": "error",
               "description": "The header of a Track File lists the encrypted essence container (MXF-GC Frame-wrapped Encrypted Data), but a Resource that uses it has no KeyId (§6.12.3)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2013:6.1.12/CompositionEditRateZero",
+              "defaultSeverity": "error",
+              "description": "The Composition Edit Rate is zero: a Composition Edit Unit lasts 1 / Composition Edit Rate (§6.1.12), and zero has no inverse."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2013:6.11.3/ResourceEditRateZero",
+              "defaultSeverity": "error",
+              "description": "The EditRate of a Resource is zero: a Resource Edit Unit lasts 1 / Resource Edit Rate (§6.11.3), and zero has no inverse."
             }
           ],
           "title": "2013"
@@ -3749,6 +3773,18 @@
               "code": "ST2067-3:2016:6.12.3/KeyIdMissing",
               "defaultSeverity": "error",
               "description": "The header of a Track File lists the encrypted essence container (MXF-GC Frame-wrapped Encrypted Data), but a Resource that uses it has no KeyId (§6.12.3)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2016:6.1.12/CompositionEditRateZero",
+              "defaultSeverity": "error",
+              "description": "The Composition Edit Rate is zero: a Composition Edit Unit lasts 1 / Composition Edit Rate (§6.1.12), and zero has no inverse."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2016:6.11.3/ResourceEditRateZero",
+              "defaultSeverity": "error",
+              "description": "The EditRate of a Resource is zero: a Resource Edit Unit lasts 1 / Resource Edit Rate (§6.11.3), and zero has no inverse."
             }
           ],
           "title": "2016"
@@ -4036,6 +4072,18 @@
               "code": "ST2067-3:2020:6.12.3/KeyIdMissing",
               "defaultSeverity": "error",
               "description": "The header of a Track File lists the encrypted essence container (MXF-GC Frame-wrapped Encrypted Data), but a Resource that uses it has no KeyId (§6.12.3)."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2020:6.1.12/CompositionEditRateZero",
+              "defaultSeverity": "error",
+              "description": "The Composition Edit Rate is zero: a Composition Edit Unit lasts 1 / Composition Edit Rate (§6.1.12), and zero has no inverse."
+            },
+            {
+              "category": "Timing",
+              "code": "ST2067-3:2020:6.11.3/ResourceEditRateZero",
+              "defaultSeverity": "error",
+              "description": "The EditRate of a Resource is zero: a Resource Edit Unit lasts 1 / Resource Edit Rate (§6.11.3), and zero has no inverse."
             }
           ],
           "title": "2020"
@@ -8689,6 +8737,12 @@
               "code": "IMFERNO:Cpl/ExtensionSequenceNotValidated",
               "defaultSeverity": "warn",
               "description": "The CPL contains Sequences of a kind imferno does not validate (Extension Sequences, e.g. ST 2067-203 MGASADMSignalSequence or ST 2067-2 CommentarySequence). Their EssenceDescriptor and Track File references are counted, but their essence, their Track Files and the constraints of the specification that defines them were not checked. For ST 2067-203 MGASADMSignalSequence and ST 2067-204 ADMAudioSequence, whose CPL-level constraints imferno checks, the notice says so and names what was still not validated (the Track Files and the audio metadata). The report is therefore not fully validated (is_fully_validated = false); is_compliant is unaffected because nothing is known to be wrong."
+            },
+            {
+              "category": "Metadata",
+              "code": "IMFERNO:Cpl/MarkerLabelScopeNotValidated",
+              "defaultSeverity": "warn",
+              "description": "A Marker Label has a scope attribute that is not one of the standard-marker scopes of the applied ST 2067-3 edition (2016, 2020). Under those editions the scope determines the permitted Label values (§6.14.1.2), and imferno does not know the values of other scopes, so the Label was not checked. Under 2013 a Label of another scope is outside that edition (§6.14.2) and nothing is reported. The report is not fully validated; is_compliant is unaffected because nothing is known to be wrong."
             },
             {
               "category": "Structure",

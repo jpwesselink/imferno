@@ -71,8 +71,69 @@ pub fn validate_cpl_for(
     validate_content_title(cpl, spec_ed, &mut issues);
     validate_resource_lists_non_empty(cpl, spec_ed, &mut issues);
     validate_resource_types(cpl, spec_ed, &mut issues);
+    validate_edit_rates_not_zero(cpl, spec_ed, &mut issues);
 
     issues
+}
+
+// ─── §6.1.12 / §6.11.3 Edit Rate not zero ────────────────────────────────────
+
+/// ST 2067-3 §6.1.12 and §6.11.3: an Edit Unit lasts the multiplicative
+/// inverse of its Edit Rate, so a rate of zero (a zero numerator; the schema
+/// rejects a zero denominator) gives Edit Units no duration.
+fn validate_edit_rates_not_zero(
+    cpl: &CompositionPlaylist,
+    spec_ed: St2067_3Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let cpl_id = cpl.id;
+    if let Some(er) = cpl.edit_rate.filter(|e| e.numerator == 0) {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_3::CompositionEditRateZero,
+                spec_ed,
+                "The Composition Edit Rate is zero, so its Edit Units have no duration.",
+            )
+            .with_detail(format!("EditRate {} {}", er.numerator, er.denominator))
+            .with_location(Location::new().with_cpl(cpl_id)),
+        );
+    }
+    for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
+        let sl = &segment.sequence_list;
+        let mut seqs = sl.all_sequences_typed();
+        for m in &sl.marker_sequences {
+            seqs.push((m, "Marker"));
+        }
+        for e in &sl.extension_sequences {
+            seqs.push((e, "Extension"));
+        }
+        for (seq, track_type) in seqs {
+            for (res_idx, resource) in seq.resource_list().resources.iter().enumerate() {
+                let Some(er) = resource.edit_rate.filter(|e| e.numerator == 0) else {
+                    continue;
+                };
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_3::ResourceEditRateZero,
+                        spec_ed,
+                        format!(
+                            "A Resource of the {track_type} Sequence has an Edit Rate of zero, so its Edit Units have no duration."
+                        ),
+                    )
+                    .with_detail(format!(
+                        "Resource {}: EditRate {} {}",
+                        resource.id, er.numerator, er.denominator
+                    ))
+                    .with_location(
+                        Location::new()
+                            .with_cpl(cpl_id)
+                            .with_segment(seg_idx)
+                            .with_resource(res_idx),
+                    ),
+                );
+            }
+        }
+    }
 }
 
 // ─── §6.10 / §6.9.3.1 Resource types ────────────────────────────────────────
@@ -1393,6 +1454,7 @@ fn validate_marker_labels(
     let cpl_id = cpl.id;
     let check_2016_scope = spec_ed != St2067_3Edition::V2013;
     let check_2020_scope = spec_ed == St2067_3Edition::V2020;
+    let mut unknown_scopes = std::collections::BTreeSet::new();
 
     for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
         for seq in &segment.sequence_list.marker_sequences {
@@ -1408,6 +1470,12 @@ fn validate_marker_labels(
                     {
                         (STANDARD_MARKER_LABELS_2020, "SMPTE 2020 standard marker")
                     } else {
+                        // 2016 and 2020: the scope determines the permitted
+                        // values, which imferno does not know for this one.
+                        // 2013: another scope is outside the edition.
+                        if spec_ed != St2067_3Edition::V2013 {
+                            unknown_scopes.insert(scope.to_string());
+                        }
                         continue;
                     };
                     let label = marker.label.label.to_string();
@@ -1430,6 +1498,22 @@ fn validate_marker_labels(
                 }
             }
         }
+    }
+    if !unknown_scopes.is_empty() {
+        let list: Vec<String> = unknown_scopes.into_iter().collect();
+        issues.push(
+            ValidationIssue::from_rule(
+                &crate::catalogue::imferno::MarkerLabelScopeNotValidated,
+                crate::catalogue::imferno::ImfernoEdition::Current,
+                "Skipped checking Marker Labels of this CPL: their scope is not one imferno knows.",
+            )
+            .with_detail(format!(
+                "Scope {}; under ST 2067-3:{} the scope determines the permitted Label values",
+                list.join(", "),
+                crate::diagnostics::Edition::label(spec_ed)
+            ))
+            .with_location(Location::new().with_cpl(cpl_id)),
+        );
     }
 }
 
@@ -2823,5 +2907,164 @@ mod tests {
         assert!(codes(&with_key, &encrypted).is_empty());
         let other = ImfUuid::parse("urn:uuid:00000000-0000-0000-0000-000000000023").unwrap();
         assert!(key_id_missing(&cpl, St2067_3Edition::V2020, other, &encrypted).is_empty());
+    }
+
+    // ── §6.1.12 / §6.11.3 Edit Rate of zero ──────────────────────────────────
+
+    #[test]
+    fn a_composition_edit_rate_of_zero_is_flagged() {
+        let mut cpl = xml_cpl("2016", "", "", "");
+        cpl.edit_rate = Some(crate::cpl::EditRate {
+            numerator: 0,
+            denominator: 1,
+        });
+        for (ed, code) in [
+            (
+                St2067_3Edition::V2013,
+                "ST2067-3:2013:6.1.12/CompositionEditRateZero",
+            ),
+            (
+                St2067_3Edition::V2016,
+                "ST2067-3:2016:6.1.12/CompositionEditRateZero",
+            ),
+            (
+                St2067_3Edition::V2020,
+                "ST2067-3:2020:6.1.12/CompositionEditRateZero",
+            ),
+        ] {
+            assert_eq!(codes_for(&cpl, ed, "CompositionEditRateZero"), [code]);
+        }
+    }
+
+    #[test]
+    fn a_resource_edit_rate_of_zero_is_flagged() {
+        let cpl = xml_cpl("2016", "", "\n<EditRate>0 1001</EditRate>", "");
+        for (ed, code) in [
+            (
+                St2067_3Edition::V2013,
+                "ST2067-3:2013:6.11.3/ResourceEditRateZero",
+            ),
+            (
+                St2067_3Edition::V2016,
+                "ST2067-3:2016:6.11.3/ResourceEditRateZero",
+            ),
+            (
+                St2067_3Edition::V2020,
+                "ST2067-3:2020:6.11.3/ResourceEditRateZero",
+            ),
+        ] {
+            assert_eq!(codes_for(&cpl, ed, "ResourceEditRateZero"), [code]);
+        }
+    }
+
+    #[test]
+    fn a_resource_edit_rate_of_zero_in_an_extension_sequence_is_flagged() {
+        let xml = r#"<CompositionPlaylist xmlns="http://www.smpte-ra.org/schemas/2067-3/2016" xmlns:x="urn:example:ext" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+            <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
+            <IssueDate>2024-01-01T00:00:00Z</IssueDate>
+            <ContentTitle>T</ContentTitle>
+            <EditRate>24 1</EditRate>
+            <SegmentList><Segment>
+                <Id>urn:uuid:00000000-0000-0000-0000-000000000002</Id>
+                <SequenceList><x:DataSequence>
+                    <Id>urn:uuid:00000000-0000-0000-0000-000000000010</Id>
+                    <TrackId>urn:uuid:00000000-0000-0000-0000-000000000011</TrackId>
+                    <ResourceList><Resource xsi:type="TrackFileResourceType">
+                        <Id>urn:uuid:00000000-0000-0000-0000-000000000020</Id>
+                        <EditRate>0 1</EditRate>
+                        <IntrinsicDuration>24</IntrinsicDuration>
+                        <SourceEncoding>urn:uuid:00000000-0000-0000-0000-000000000021</SourceEncoding>
+                        <TrackFileId>urn:uuid:00000000-0000-0000-0000-000000000022</TrackFileId>
+                    </Resource></ResourceList>
+                </x:DataSequence></SequenceList>
+            </Segment></SegmentList>
+        </CompositionPlaylist>"#;
+        let cpl = crate::cpl::parse_cpl(xml).expect("test CPL parses");
+        assert_eq!(
+            cpl.segment_list.segments[0]
+                .sequence_list
+                .extension_sequences
+                .len(),
+            1
+        );
+        for ed in ALL_EDITIONS {
+            assert_eq!(codes_for(&cpl, ed, "ResourceEditRateZero").len(), 1);
+        }
+    }
+
+    #[test]
+    fn edit_rates_above_zero_are_accepted() {
+        let cpl = xml_cpl("2016", "", "\n<EditRate>24000 1001</EditRate>", "");
+        for ed in ALL_EDITIONS {
+            assert!(codes_for(&cpl, ed, "CompositionEditRateZero").is_empty());
+            assert!(codes_for(&cpl, ed, "ResourceEditRateZero").is_empty());
+        }
+    }
+
+    // ── Marker Label of an unknown scope ─────────────────────────────────────
+
+    fn scope_notices(cpl: &CompositionPlaylist, ed: St2067_3Edition) -> Vec<String> {
+        validate_cpl_for(cpl, ed)
+            .into_iter()
+            .map(|i| i.code)
+            .filter(|c| c.ends_with("/MarkerLabelScopeNotValidated"))
+            .collect()
+    }
+
+    /// 2016 and 2020: the scope determines the permitted values, unknown to
+    /// imferno for this scope, so the Label is reported as not checked.
+    #[test]
+    fn a_marker_label_of_an_unknown_scope_is_reported_as_not_checked() {
+        let cpl = cpl_with_marker(NS_2016, Some("http://example.com/markers"), "SCENE");
+        for ed in [St2067_3Edition::V2016, St2067_3Edition::V2020] {
+            assert_eq!(
+                scope_notices(&cpl, ed),
+                ["IMFERNO:Cpl/MarkerLabelScopeNotValidated"],
+                "{ed:?}"
+            );
+        }
+    }
+
+    /// 2013 §6.14.2: a Label of another scope is outside the edition; a
+    /// standard-marker scope the edition knows is checked, not skipped.
+    #[test]
+    fn known_scopes_and_2013_raise_no_scope_notice() {
+        let cpl = cpl_with_marker(NS_2016, Some("http://example.com/markers"), "SCENE");
+        assert!(scope_notices(&cpl, St2067_3Edition::V2013).is_empty());
+        let cpl = cpl_with_marker(NS_2016, Some(SCOPE_2016), "FFDC");
+        for ed in [St2067_3Edition::V2016, St2067_3Edition::V2020] {
+            assert!(scope_notices(&cpl, ed).is_empty());
+        }
+        let cpl = cpl_with_marker(NS_2016, None, "FFOC");
+        for ed in ALL_EDITIONS {
+            assert!(scope_notices(&cpl, ed).is_empty());
+        }
+    }
+
+    // ── §6.12.1 SourceEncoding without an EssenceDescriptorList ──────────────
+
+    #[test]
+    fn source_encoding_without_essence_descriptor_list_is_flagged() {
+        // The test CPL has a SourceEncoding and no EssenceDescriptorList.
+        let cpl = xml_cpl("2016", "", "", "");
+        for (ed, code) in [
+            (
+                St2067_3Edition::V2013,
+                "ST2067-3:2013:6.12.1/SourceEncodingNoEssenceDescriptorList",
+            ),
+            (
+                St2067_3Edition::V2016,
+                "ST2067-3:2016:6.12.1/SourceEncodingNoEssenceDescriptorList",
+            ),
+            (
+                St2067_3Edition::V2020,
+                "ST2067-3:2020:6.12.1/SourceEncodingNoEssenceDescriptorList",
+            ),
+        ] {
+            assert_eq!(
+                codes_for(&cpl, ed, "SourceEncodingNoEssenceDescriptorList"),
+                [code]
+            );
+        }
     }
 }

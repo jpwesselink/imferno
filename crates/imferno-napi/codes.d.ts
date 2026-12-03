@@ -51,6 +51,7 @@ export declare const codes: {
     readonly SequenceNumberFirstNotOne: "ST429-6/SequenceNumberFirstNotOne";
   };
   readonly ST429_8: {
+    readonly AssetIdNotFromAsset: "ST429-8/AssetIdNotFromAsset";
     readonly SignatureDigestMismatch: "ST429-8/SignatureDigestMismatch";
     readonly SignatureValueInvalid: "ST429-8/SignatureValueInvalid";
     readonly SignatureChainIncomplete: "ST429-8/SignatureChainIncomplete";
@@ -72,6 +73,7 @@ export declare const codes: {
     readonly TypeNotMime: "ST429-8/TypeNotMime";
   };
   readonly ST429_9: {
+    readonly AssetMapFolderNameTooLong: "ST429-9/AssetMapFolderNameTooLong";
     readonly AssetListEmpty: "ST429-9/AssetListEmpty";
     readonly VolindexMissing: "ST429-9/VolindexMissing";
     readonly MalformedXml: "ST429-9/MalformedXml";
@@ -305,6 +307,8 @@ export declare const codes: {
     readonly TimecodeRateMismatch: "ST2067-3/TimecodeRateMismatch";
     readonly TimecodeStartAddressOutOfRange: "ST2067-3/TimecodeStartAddressOutOfRange";
     readonly KeyIdMissing: "ST2067-3/KeyIdMissing";
+    readonly CompositionEditRateZero: "ST2067-3/CompositionEditRateZero";
+    readonly ResourceEditRateZero: "ST2067-3/ResourceEditRateZero";
   };
   readonly ST2067_5: {
     readonly OperationalPatternQualifier: "ST2067-5/OperationalPatternQualifier";
@@ -684,6 +688,7 @@ export declare const codes: {
   };
   readonly IMFERNO: {
     readonly ExtensionSequenceNotValidated: "IMFERNO/ExtensionSequenceNotValidated";
+    readonly MarkerLabelScopeNotValidated: "IMFERNO/MarkerLabelScopeNotValidated";
     readonly OplNotFullyValidated: "IMFERNO/OplNotFullyValidated";
     readonly SequenceListUnreadable: "IMFERNO/SequenceListUnreadable";
     readonly TrackFileIdentityNotValidated: "IMFERNO/TrackFileIdentityNotValidated";

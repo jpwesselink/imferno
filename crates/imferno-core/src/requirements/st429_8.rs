@@ -1,7 +1,7 @@
 //! Requirements of SMPTE ST 429-8:2007 (Packing List).
 
 use super::ReqStrength::{Shall, ShallNot, Should};
-use super::{c, na, nm, part, x, Entry, Uncounted};
+use super::{c, na, nm, x, Entry, Uncounted};
 use super::{DEF, FREE_TEXT, READERS, SPECS};
 
 /// Why the GroupId recommendations do not apply to an IMF package.
@@ -46,7 +46,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["5.10"], Shall, "With X.509, KeyInfo carries the whole chain as X509Data elements", &["SignatureX509Data", "SignatureChainIncomplete"]),
     c(&["5.10"], Shall, "Each X509Data holds one certificate, with X509IssuerSerial and X509Certificate", &["SignatureX509Data", "SignatureIssuerSerialMismatch"]),
     na(&["6"], Shall, "Each asset is described by an Asset element", DEF),
-    part(&["6.1"], Shall, "The asset Id is a urn:uuid taken from the asset where possible", "the syntax is checked by the schema; taking the Id from the asset is checked under ST 2067-2 for CPLs and Track Files only", &["ST2067-2/AssetIdPackageUidMismatch", "ST2067-2/CplIdAssetMapMismatch"]),
+    c(&["6.1"], Shall, "The asset Id is a urn:uuid taken from the asset where possible", &["ST2067-2/AssetIdPackageUidMismatch", "ST2067-2/CplIdAssetMapMismatch", "AssetIdNotFromAsset"]),
     nm(&["6.2"], Shall, "Asset AnnotationText is a human-readable description", FREE_TEXT),
     na(&["6.2"], Shall, "Without a language attribute, the language is en", DEF),
     c(&["6.3"], Shall, "Hash is the Base64 SHA-1 digest of the asset", &["ChecksumMismatch"]),

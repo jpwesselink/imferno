@@ -941,8 +941,10 @@ pub fn translate(
     if let Some(path) = element_path(&err) {
         loc = loc.with_path(path);
     }
-    // Until `Location` grows line/column fields, the line goes into the
-    // message and the position into the detail.
+    if let Some(line) = err.line {
+        loc = loc.with_line(line, err.column);
+    }
+    // The line also goes into the message, the position into the detail.
     let (message, detail) = match (err.line, err.column) {
         (Some(line), Some(col)) => (
             schema_error_message(kind, Some(line)),

@@ -103,6 +103,7 @@ const EXPECTED: &[(&str, &[&str])] = &[
     ("mxf-not-mxf", &["NotMxf", "PartitionPackParseFailed"]),
     ("cpl-deep-10k", &["ValidationAborted"]),
     ("cpl-deep-1m", &["ValidationAborted"]),
+    ("cpl-32k-duplicate-resources", &["UniqueResourceId"]),
     ("assetmap-deep-10k", &["ValidationAborted"]),
     ("cpl-huge-text", &["SchemaConstraintFailed"]),
     (
@@ -429,22 +430,31 @@ fn known_bug(case: &HostileCase) -> bool {
     KNOWN_BUGS.iter().any(|(n, _)| *n == case.name)
 }
 
+/// Whether `IMFERNO_HOSTILE_ONLY` (case names separated by commas), when
+/// set, names `case`.
+fn selected(case: &HostileCase) -> bool {
+    std::env::var("IMFERNO_HOSTILE_ONLY")
+        .ok()
+        .is_none_or(|o| o.split(',').any(|n| n == case.name))
+}
+
 #[test]
 fn hostile_cases() {
-    let only = std::env::var("IMFERNO_HOSTILE_ONLY").ok();
-    run_all(CASES.iter().filter(|c| {
-        !c.heavy
-            && !known_bug(c)
-            && only
-                .as_deref()
-                .is_none_or(|o| o.split(',').any(|n| n == c.name))
-    }));
+    run_all(
+        CASES
+            .iter()
+            .filter(|c| !c.heavy && !known_bug(c) && selected(c)),
+    );
 }
 
 #[test]
 #[ignore = "heavy: large files and long debug-build runs; run nightly"]
 fn hostile_cases_heavy() {
-    run_all(CASES.iter().filter(|c| c.heavy && !known_bug(c)));
+    run_all(
+        CASES
+            .iter()
+            .filter(|c| c.heavy && !known_bug(c) && selected(c)),
+    );
 }
 
 #[test]

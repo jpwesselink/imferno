@@ -516,7 +516,13 @@ fn track_file_editions_follow_the_referencing_cpls() {
     let issues = run(&pkg, ValidationOptions::default());
     let file_notices: Vec<&ValidationIssue> = issues
         .iter()
-        .filter(|i| i.is(&imferno::EditionAssumed) && i.location.file.is_some())
+        .filter(|i| {
+            i.is(&imferno::EditionAssumed)
+                && i.location
+                    .file
+                    .as_deref()
+                    .is_some_and(|f| f.extension().is_some_and(|e| e == "mxf"))
+        })
         .collect();
     let core: Vec<_> = file_notices
         .iter()

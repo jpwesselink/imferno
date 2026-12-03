@@ -806,7 +806,13 @@ fn validate<E: Edition>(
     let Some(sets) = parameter_sets(xml, names) else {
         return;
     };
-    let path = |i: usize| format!("ExtensionProperties/{}[{}]", names.parameter_set, i + 1);
+    let path = |i: usize| {
+        format!(
+            "CompositionPlaylist/ExtensionProperties/{}[{}]",
+            names.parameter_set,
+            i + 1
+        )
+    };
 
     // §6.3.4.1 Table 6 / §6.3.5.1 Table 7: structure. Only well-formed
     // sets take part in the cross-reference checks.

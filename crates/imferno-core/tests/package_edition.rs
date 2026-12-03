@@ -425,7 +425,11 @@ fn every_pinned_edition_is_announced() {
         ..Default::default()
     });
     assert!(
-        !notices.iter().any(|n| n.location.file.is_some()),
+        !notices.iter().any(|n| n
+            .location
+            .file
+            .as_deref()
+            .is_some_and(|f| f.extension().is_some_and(|e| e == "mxf"))),
         "{notices:#?}"
     );
     // The IAB file of IAB/CompleteIMP is ST 2067-201:2019 on its own
@@ -437,7 +441,13 @@ fn every_pinned_edition_is_announced() {
         ..Default::default()
     }))
     .into_iter()
-    .filter(|i| i.is(&imferno::EditionPinned) && i.location.file.is_some())
+    .filter(|i| {
+        i.is(&imferno::EditionPinned)
+            && i.location
+                .file
+                .as_deref()
+                .is_some_and(|f| f.extension().is_some_and(|e| e == "mxf"))
+    })
     .cloned()
     .collect();
     // ST 2067-201:2021 cites ST 2067-2:2020, so the CPL, and each of its
@@ -722,7 +732,13 @@ fn core_pin_on_an_iab_package() {
     );
     let mxf: Vec<_> = n
         .iter()
-        .filter(|i| i.is(&imferno::EditionPinned) && i.location.file.is_some())
+        .filter(|i| {
+            i.is(&imferno::EditionPinned)
+                && i.location
+                    .file
+                    .as_deref()
+                    .is_some_and(|f| f.extension().is_some_and(|e| e == "mxf"))
+        })
         .collect();
     assert_eq!(mxf.len(), 1, "the IAB file only: {n:#?}");
     // The IAB edition is assumed (the CPL says so), not set by the pin.
@@ -743,7 +759,11 @@ fn core_pin_on_an_iab_package() {
     // ST 2067-2:2016: the same editions as without pins, so no MXF notice.
     assert!(!notices(CoreSpecTarget::St2067_2_2016)
         .iter()
-        .any(|i| i.is(&imferno::EditionPinned) && i.location.file.is_some()));
+        .any(|i| i.is(&imferno::EditionPinned)
+            && i.location
+                .file
+                .as_deref()
+                .is_some_and(|f| f.extension().is_some_and(|e| e == "mxf"))));
 }
 
 /// The first sentence of a message (up to the first ". ").

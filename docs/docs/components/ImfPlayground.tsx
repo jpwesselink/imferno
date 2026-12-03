@@ -332,6 +332,7 @@ function mapValidateResult(result: any): any {
                 suggestion: issue.suggestion ?? null,
                 detail: issue.detail ?? null,
                 cplId: issue.location?.cplId ?? issue.location?.cpl_id ?? undefined,
+                location: issue.location ?? null,
             })),
         },
     };

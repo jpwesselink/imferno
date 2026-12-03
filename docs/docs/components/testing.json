@@ -2,7 +2,7 @@
   "fuzzNightly": 3,
   "fuzzTargets": 4,
   "generatedPackages": 119,
-  "hostilePackages": 44,
+  "hostilePackages": 45,
   "requirementRows": 2177,
   "requirementsChecked": 955,
   "requirementsTested": 827,

@@ -130,9 +130,10 @@ fn validate_iab_channel_sub_descriptor_recommendation(
             .map(|sd| sd.iab_channel_sub_descriptors.len())
             .unwrap_or(0);
         if n == 0 {
-            let ed_loc = Location::new()
-                .with_cpl(cpl.id)
-                .with_path(format!("EssenceDescriptor/{}", ed.id));
+            let ed_loc = Location::new().with_cpl(cpl.id).with_path(format!(
+                "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]",
+                ed.id
+            ));
             issues.push(
                 ValidationIssue::from_rule(
                     &st2067_201::IabChannelSubDescriptorRecommended,
@@ -228,9 +229,10 @@ fn validate_iab_descriptors(
             None => continue,
         };
 
-        let ed_loc = Location::new()
-            .with_cpl(cpl.id)
-            .with_path(format!("EssenceDescriptor/{}", ed.id));
+        let ed_loc = Location::new().with_cpl(cpl.id).with_path(format!(
+            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]",
+            ed.id
+        ));
 
         // §5.9: Codec item shall NOT be present.
         if iab.codec.is_some() {
@@ -475,7 +477,7 @@ fn validate_iab_descriptors(
 
         let sf = soundfield.unwrap();
         let sub_loc = Location::new().with_cpl(cpl.id).with_path(format!(
-            "EssenceDescriptor/{}/IABSoundfieldLabelSubDescriptor",
+            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/IABSoundfieldLabelSubDescriptor",
             ed.id
         ));
 
@@ -642,9 +644,10 @@ fn validate_iab_sequences(
         }
 
         for iab_seq in &sl.iab_sequences {
-            let seq_loc = Location::new()
-                .with_cpl(cpl.id)
-                .with_path(format!("Segment/{}/IABSequence/{}", segment.id, iab_seq.id));
+            let seq_loc = Location::new().with_cpl(cpl.id).with_path(format!(
+                "CompositionPlaylist/SegmentList/Segment[Id={}]/SequenceList/IABSequence[Id={}]",
+                segment.id, iab_seq.id
+            ));
 
             // §6.2: IABSequence shall contain at least one Resource.
             if iab_seq.resource_list.resources.is_empty() {

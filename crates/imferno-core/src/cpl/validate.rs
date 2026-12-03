@@ -24,7 +24,7 @@
 //! structure validator, which handles edit-rate normalisation across all
 //! track types and runs on every CPL regardless of application profile.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::diagnostics::{Location, ValidationIssue};
 
@@ -95,7 +95,7 @@ fn validate_edit_rates_not_zero(
                 "The Composition Edit Rate is zero, so its Edit Units have no duration.",
             )
             .with_detail(format!("EditRate {} {}", er.numerator, er.denominator))
-            .with_location(Location::new().with_cpl(cpl_id)),
+            .with_location(Location::cpl_element(cpl_id, "EditRate")),
         );
     }
     for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
@@ -128,6 +128,7 @@ fn validate_edit_rates_not_zero(
                         Location::new()
                             .with_cpl(cpl_id)
                             .with_segment(seg_idx)
+                            .with_sequence(seq.id().to_string())
                             .with_resource(res_idx),
                     ),
                 );
@@ -476,7 +477,7 @@ fn validate_content_kind_vocabulary(
             ""
         };
         let mut issue = ValidationIssue::from_rule(&st2067_3::ContentKindUnknown, spec_ed, "")
-            .with_location(Location::new().with_cpl(cpl.id));
+            .with_location(Location::cpl_element(cpl.id, "ContentKind"));
         // The clause of the edition applied, from the rule table.
         issue.message = format!(
             "ContentKind {value:?} is not a value ST 2067-3:{} allows{folded}.",
@@ -500,7 +501,6 @@ fn validate_source_encoding_refs(
     issues: &mut Vec<ValidationIssue>,
 ) {
     let cpl_id = cpl.id;
-    let loc = Location::new().with_cpl(cpl_id);
 
     let ed_ids: HashSet<String> = cpl
         .essence_descriptor_list
@@ -527,6 +527,7 @@ fn validate_source_encoding_refs(
                     let res_loc = Location::new()
                         .with_cpl(cpl_id)
                         .with_segment(seg_idx)
+                        .with_sequence(seq.id().to_string())
                         .with_resource(res_idx);
 
                     if !has_edl {
@@ -576,7 +577,7 @@ fn validate_source_encoding_refs(
                     spec_ed,
                     "The EssenceDescriptorList is empty.",
                 )
-                .with_location(loc),
+                .with_location(Location::cpl_element(cpl_id, "EssenceDescriptorList")),
             );
         }
     }
@@ -590,12 +591,11 @@ fn validate_content_versions(
     spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
-    let loc = Location::new().with_cpl(cpl.id);
-
     let cvl = match &cpl.content_version_list {
         Some(cvl) => cvl,
         None => return,
     };
+    let at = |path: String| Location::cpl_element(cpl.id, format!("ContentVersionList{path}"));
 
     if cvl.content_versions.is_empty() {
         issues.push(
@@ -604,7 +604,7 @@ fn validate_content_versions(
                 spec_ed,
                 "The ContentVersionList is empty; it needs at least one ContentVersion.",
             )
-            .with_location(loc.clone()),
+            .with_location(at(String::new())),
         );
         return;
     }
@@ -620,7 +620,7 @@ fn validate_content_versions(
                         i + 1
                     ),
                 )
-                .with_location(loc.clone()),
+                .with_location(at(format!("/ContentVersion[{}]/Id", i + 1))),
             );
         }
         if cv.label_text.is_none() {
@@ -631,7 +631,7 @@ fn validate_content_versions(
                     format!("ContentVersion {} has no LabelText.", i + 1),
                 )
                 .with_detail(format!("ContentVersion Id {}", cv.id))
-                .with_location(loc.clone()),
+                .with_location(at(format!("/ContentVersion[{}]", i + 1))),
             );
         }
     }
@@ -646,8 +646,6 @@ fn validate_locale_language_tags(
     spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
-    let loc = Location::new().with_cpl(cpl.id);
-
     let ll = match &cpl.locale_list {
         Some(ll) => ll,
         None => return,
@@ -655,20 +653,27 @@ fn validate_locale_language_tags(
 
     for (i, locale) in ll.locales.iter().enumerate() {
         if let Some(ref lang_list) = locale.language_list {
-            for tag in &lang_list.languages {
+            for (k, tag) in lang_list.languages.iter().enumerate() {
                 let s = tag.as_str();
                 if !is_well_formed_language_tag(s) {
                     issues.push(
                         ValidationIssue::from_rule(
                             &st2067_3::LocaleLanguageTagInvalid,
                             spec_ed,
-                            format!("Locale language '{s}' is not a valid language tag."),
+                            format!(
+                                "Locale {} has language '{s}', which is not a valid language tag.",
+                                i + 1
+                            ),
                         )
-                        .with_detail(format!(
-                            "Locale {}: not a well-formed RFC 5646 Language-Tag",
-                            i + 1
-                        ))
-                        .with_location(loc.clone()),
+                        .with_detail("Not a well-formed RFC 5646 Language-Tag")
+                        .with_location(Location::cpl_element(
+                            cpl.id,
+                            format!(
+                                "LocaleList/Locale[{}]/LanguageList/Language[{}]",
+                                i + 1,
+                                k + 1
+                            ),
+                        )),
                     );
                 }
             }
@@ -792,19 +797,22 @@ fn validate_locale_regions(
         let Some(rl) = &locale.region_list else {
             continue;
         };
-        for region in &rl.regions {
+        for (k, region) in rl.regions.iter().enumerate() {
             if !is_region_subtag(region) {
                 issues.push(
                     ValidationIssue::from_rule(
                         &st2067_3::LocaleRegionInvalid,
                         spec_ed,
-                        format!("Locale region '{region}' is not a valid region code."),
+                        format!(
+                            "Locale {} has region '{region}', which is not a valid region code.",
+                            i + 1
+                        ),
                     )
-                    .with_detail(format!(
-                        "Locale {}: a region subtag is two letters or three digits (RFC 5646)",
-                        i + 1
-                    ))
-                    .with_location(Location::new().with_cpl(cpl.id)),
+                    .with_detail("A region subtag is two letters or three digits (RFC 5646)")
+                    .with_location(Location::cpl_element(
+                        cpl.id,
+                        format!("LocaleList/Locale[{}]/RegionList/Region[{}]", i + 1, k + 1),
+                    )),
                 );
             }
         }
@@ -827,7 +835,7 @@ fn validate_content_maturity_agencies(
             continue;
         };
         let mut seen = HashSet::new();
-        for rating in &list.ratings {
+        for (k, rating) in list.ratings.iter().enumerate() {
             // xs:anyURI collapses whitespace.
             let agency = rating
                 .agency
@@ -839,10 +847,20 @@ fn validate_content_maturity_agencies(
                     ValidationIssue::from_rule(
                         &st2067_3::ContentMaturityRatingAgencyDuplicate,
                         spec_ed,
-                        "A Locale has two ContentMaturityRatings from the same agency.",
+                        format!(
+                            "Locale {} has two ContentMaturityRatings from the same agency.",
+                            i + 1
+                        ),
                     )
-                    .with_detail(format!("Locale {}: Agency {agency}", i + 1))
-                    .with_location(Location::new().with_cpl(cpl.id)),
+                    .with_detail(format!("Agency {agency}"))
+                    .with_location(Location::cpl_element(
+                        cpl.id,
+                        format!(
+                            "LocaleList/Locale[{}]/ContentMaturityRatingList/ContentMaturityRating[{}]",
+                            i + 1,
+                            k + 1
+                        ),
+                    )),
                 );
             }
         }
@@ -859,7 +877,6 @@ fn validate_signer_signature(
     spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
-    let loc = Location::new().with_cpl(cpl.id);
     if cpl.has_signer && !cpl.has_signature {
         issues.push(
             ValidationIssue::from_rule(
@@ -867,7 +884,7 @@ fn validate_signer_signature(
                 spec_ed,
                 "The CPL has a Signer but no Signature.",
             )
-            .with_location(loc.clone()),
+            .with_location(Location::cpl_element(cpl.id, "Signer")),
         );
     }
     if cpl.has_signature && !cpl.has_signer {
@@ -877,7 +894,7 @@ fn validate_signer_signature(
                 spec_ed,
                 "The CPL has a Signature but no Signer.",
             )
-            .with_location(loc),
+            .with_location(Location::cpl_element(cpl.id, "Signature")),
         );
     }
 }
@@ -1013,7 +1030,7 @@ fn validate_hash_algorithm_presence(
         issues.push(
             ValidationIssue::from_rule(rule, spec_ed, what)
                 .with_detail(format!("Resource {}", r.id))
-                .with_location(Location::new().with_cpl(cpl.id)),
+                .with_location(Location::new().with_cpl(cpl.id).with_resource_id(&r.id)),
         );
     }
 }
@@ -1055,7 +1072,7 @@ fn validate_hash_length_2013(
                 r.id,
                 bytes.len() * 8
             ))
-            .with_location(Location::new().with_cpl(cpl.id)),
+            .with_location(Location::new().with_cpl(cpl.id).with_resource_id(&r.id)),
         );
     }
 }
@@ -1142,7 +1159,7 @@ fn validate_signer_x509(
                 .map(|x| x.issuer_serials)
                 .sum::<usize>()
         ))
-        .with_location(Location::new().with_cpl(cpl.id)),
+        .with_location(Location::cpl_element(cpl.id, "Signer")),
     );
 }
 
@@ -1162,7 +1179,7 @@ fn validate_composition_timecode(
     let Some(rate) = tc.timecode_rate.filter(|r| (1..=60).contains(r)) else {
         return;
     };
-    let loc = Location::new().with_cpl(cpl.id);
+    let at = |el: &str| Location::cpl_element(cpl.id, format!("CompositionTimecode/{el}"));
     if let Some(er) = cpl.edit_rate.filter(|e| e.denominator != 0) {
         let (n, d) = (u64::from(er.numerator), u64::from(er.denominator));
         // Nearest integer of n/d, unless exactly halfway.
@@ -1183,7 +1200,7 @@ fn validate_composition_timecode(
                     "TimecodeRate {rate}; the Composition Edit Rate {}/{} rounds to {nearest}",
                     er.numerator, er.denominator
                 ))
-                .with_location(loc.clone()),
+                .with_location(at("TimecodeRate")),
             );
         }
     }
@@ -1217,7 +1234,7 @@ fn validate_composition_timecode(
                 "TimecodeStartAddress {address} at TimecodeRate {rate}: {}",
                 wrong.join(", ")
             ))
-            .with_location(loc),
+            .with_location(at("TimecodeStartAddress")),
         );
     }
 }
@@ -1266,7 +1283,11 @@ pub(crate) fn key_id_missing(
                              encrypted essence container",
                             r.id
                         ))
-                        .with_location(Location::new().with_cpl(cpl.id))
+                        .with_location(
+                            Location::new()
+                                .with_cpl(cpl.id)
+                                .with_resource_id(r.id.to_string()),
+                        )
                         .with_context("asset_uuid", track_file.to_string()),
                     );
                 }
@@ -1292,7 +1313,7 @@ fn validate_content_title(
                 spec_ed,
                 "The CPL ContentTitle is empty; it needs a human-readable title.",
             )
-            .with_location(Location::new().with_cpl(cpl.id)),
+            .with_location(Location::cpl_element(cpl.id, "ContentTitle")),
         );
     }
 }
@@ -1324,7 +1345,12 @@ fn validate_resource_lists_non_empty(
                             seg_idx + 1
                         ),
                     )
-                    .with_location(Location::new().with_cpl(cpl.id).with_segment(seg_idx)),
+                    .with_location(
+                        Location::new()
+                            .with_cpl(cpl.id)
+                            .with_segment(seg_idx)
+                            .with_sequence(seq.id().to_string()),
+                    ),
                 );
             }
         }
@@ -1351,8 +1377,15 @@ fn validate_track_id_uniqueness(
             all_seqs.push((s, "MarkerSequence"));
         }
 
+        // How many Sequences of each Id came so far: the path names the
+        // n-th of an Id (a duplicated Sequence has its Id too).
+        let mut ids: HashMap<String, usize> = HashMap::new();
         for (seq, track_type) in all_seqs {
             let id = seq.track_id().to_string();
+            let seq_id = seq.id().to_string();
+            let nth = ids.entry(seq_id.clone()).or_default();
+            *nth += 1;
+            let nth = *nth;
             if !seen.insert(id.clone()) {
                 issues.push(
                     ValidationIssue::from_rule(
@@ -1364,7 +1397,13 @@ fn validate_track_id_uniqueness(
                         ),
                     )
                     .with_detail(format!("TrackId {id} ({track_type})"))
-                    .with_location(Location::new().with_cpl(cpl_id).with_segment(seg_idx)),
+                    .with_location(Location::cpl_element(
+                        cpl_id,
+                        format!(
+                            "SegmentList/Segment[{}]/SequenceList/*[Id={seq_id}#{nth}]",
+                            seg_idx + 1
+                        ),
+                    )),
                 );
             }
         }
@@ -1408,6 +1447,7 @@ fn validate_marker_offsets(
                                 Location::new()
                                     .with_cpl(cpl_id)
                                     .with_segment(seg_idx)
+                                    .with_sequence(seq.id.to_string())
                                     .with_resource(res_idx),
                             ),
                         );
@@ -1491,6 +1531,7 @@ fn validate_marker_labels(
                                 Location::new()
                                     .with_cpl(cpl_id)
                                     .with_segment(seg_idx)
+                                    .with_sequence(seq.id.to_string())
                                     .with_resource(res_idx),
                             ),
                         );
@@ -1525,7 +1566,6 @@ fn validate_content_version_uniqueness(
     spec_ed: St2067_3Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
-    let loc = Location::new().with_cpl(cpl.id);
     let cvl = match &cpl.content_version_list {
         Some(cvl) => cvl,
         None => return,
@@ -1547,7 +1587,10 @@ fn validate_content_version_uniqueness(
                     ),
                 )
                 .with_detail(format!("ContentVersion Id {id}"))
-                .with_location(loc.clone()),
+                .with_location(Location::cpl_element(
+                    cpl.id,
+                    format!("ContentVersionList/ContentVersion[{}]/Id", i + 1),
+                )),
             );
         }
     }
@@ -1648,7 +1691,12 @@ fn validate_sequence_duration_integer_edit_units(
                     .with_detail(format!(
                         "Duration {sum_num}/{sum_den} Composition Edit Units"
                     ))
-                    .with_location(Location::new().with_cpl(cpl_id).with_segment(seg_idx)),
+                    .with_location(
+                        Location::new()
+                            .with_cpl(cpl_id)
+                            .with_segment(seg_idx)
+                            .with_sequence(seq.id().to_string()),
+                    ),
                 );
             }
         }

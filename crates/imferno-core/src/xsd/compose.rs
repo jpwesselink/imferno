@@ -660,7 +660,7 @@ fn position_issue(
     schema: XsdSchema,
 ) -> ValidationIssue {
     let (line, column) = lines.position(doc.node_range(node).map_or(0, |r| r.start));
-    let mut loc = cpl_location(cpl_id);
+    let mut loc = cpl_location(cpl_id).with_line(line, Some(column));
     if let Some(e) = doc.element(node) {
         loc = loc.with_path(e.name.local_name.to_string());
     }

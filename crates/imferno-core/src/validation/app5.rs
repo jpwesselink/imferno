@@ -297,9 +297,10 @@ impl App5 {
                 ),
                 None => ("descriptor", None, None),
             };
-            let loc = Location::new()
-                .with_cpl(cpl.id)
-                .with_path(format!("EssenceDescriptor[{}]/{kind}", ed.id));
+            let loc = Location::new().with_cpl(cpl.id).with_path(format!(
+                "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/{kind}",
+                ed.id
+            ));
             issues.push(
                 self.issue(
                     &st2067_50::ImageDescriptorNotRgba,
@@ -324,9 +325,10 @@ impl App5 {
             }
             return;
         };
-        let loc = Location::new()
-            .with_cpl(cpl.id)
-            .with_path(format!("EssenceDescriptor[{}]/RGBADescriptor", ed.id));
+        let loc = Location::new().with_cpl(cpl.id).with_path(format!(
+            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/RGBADescriptor",
+            ed.id
+        ));
         self.check_container(rgba.container_format.as_deref(), &loc, issues);
         self.check_coding(rgba.picture_compression.as_ref(), &loc, issues);
         self.check_colorimetry(
@@ -934,7 +936,7 @@ impl App5 {
                     .with_location(
                         Location::new()
                             .with_cpl(cpl.id)
-                            .with_path(format!("EssenceDescriptor[{}]/RGBADescriptor", ed.id)),
+                            .with_path(format!("CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/RGBADescriptor", ed.id)),
                     ),
                 );
             }

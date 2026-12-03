@@ -142,9 +142,10 @@ impl App2 {
             } else {
                 continue;
             };
-            let loc = Location::new()
-                .with_cpl(cpl.id)
-                .with_path(format!("EssenceDescriptor[{}]/{}", ed.id, kind));
+            let loc = Location::new().with_cpl(cpl.id).with_path(format!(
+                "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/{}",
+                ed.id, kind
+            ));
             let mut push = |rule, message: String, detail: String| {
                 issues.push(
                     ValidationIssue::from_rule(rule, self.edition, message)

@@ -1068,7 +1068,7 @@ impl App2E {
             if let Some(ref rgba) = ed.rgba_descriptor {
                 let loc = Location::new()
                     .with_cpl(cpl.id)
-                    .with_path(format!("EssenceDescriptor[{}]/RGBADescriptor", ed.id));
+                    .with_path(format!("CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/RGBADescriptor", ed.id));
                 self.check_component_ref_values(
                     rgba.component_min_ref,
                     rgba.component_max_ref,
@@ -1092,9 +1092,10 @@ impl App2E {
             } else {
                 continue;
             };
-            let loc = Location::new()
-                .with_cpl(cpl.id)
-                .with_path(format!("EssenceDescriptor[{}]/{}", ed.id, kind));
+            let loc = Location::new().with_cpl(cpl.id).with_path(format!(
+                "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/{}",
+                ed.id, kind
+            ));
             self.check_hdr_metadata(tc, cpl, &loc, issues);
         }
     }
@@ -1315,9 +1316,10 @@ impl App2E {
         cpl: &CompositionPlaylist,
         issues: &mut Vec<ValidationIssue>,
     ) {
-        let loc = Location::new()
-            .with_cpl(cpl.id)
-            .with_path(format!("EssenceDescriptor[{}]/RGBADescriptor", ed_id));
+        let loc = Location::new().with_cpl(cpl.id).with_path(format!(
+            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/RGBADescriptor",
+            ed_id
+        ));
 
         // ── Table 8: Generic Picture Essence Descriptor ──────────────────────
 
@@ -1711,9 +1713,10 @@ impl App2E {
         cpl: &CompositionPlaylist,
         issues: &mut Vec<ValidationIssue>,
     ) {
-        let loc = Location::new()
-            .with_cpl(cpl.id)
-            .with_path(format!("EssenceDescriptor[{}]/CDCIDescriptor", ed_id));
+        let loc = Location::new().with_cpl(cpl.id).with_path(format!(
+            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/CDCIDescriptor",
+            ed_id
+        ));
 
         // ── Table 8: Generic Picture Essence Descriptor ──────────────────────
 
@@ -3048,9 +3051,10 @@ impl App2E {
         };
 
         for ed in &edl.essence_descriptors {
-            let ed_loc = Location::new()
-                .with_cpl(cpl.id)
-                .with_path(format!("EssenceDescriptor/{}", ed.id));
+            let ed_loc = Location::new().with_cpl(cpl.id).with_path(format!(
+                "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]",
+                ed.id
+            ));
 
             // Image descriptor required fields
             if let Some(ref rgba) = ed.rgba_descriptor {
@@ -3209,9 +3213,10 @@ impl App2E {
                 continue;
             };
             let column = &columns[closest];
-            let loc = Location::new()
-                .with_cpl(cpl.id)
-                .with_path(format!("EssenceDescriptor/{}", ed.id));
+            let loc = Location::new().with_cpl(cpl.id).with_path(format!(
+                "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]",
+                ed.id
+            ));
 
             let mut found: Vec<(&'static Rule<App2EEdition>, String)> = Vec::new();
             for difference in differences {
@@ -3394,9 +3399,10 @@ impl App2E {
                 Some(VideoCodec::Jpeg2000HtNode) => "HT-J2K node label (04010202.03010800)",
                 _ => continue,
             };
-            let loc = Location::new()
-                .with_cpl(cpl.id)
-                .with_path(format!("EssenceDescriptor[{}]/{}", ed.id, kind));
+            let loc = Location::new().with_cpl(cpl.id).with_path(format!(
+                "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/{}",
+                ed.id, kind
+            ));
             issues.extend(
                 self.issue(
                     &st2067_21::PictureEssenceCoding,
@@ -3444,9 +3450,10 @@ impl App2E {
             } else {
                 continue;
             };
-            let loc = Location::new()
-                .with_cpl(cpl.id)
-                .with_path(format!("EssenceDescriptor[{}]/{}", ed.id, kind));
+            let loc = Location::new().with_cpl(cpl.id).with_path(format!(
+                "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/{}",
+                ed.id, kind
+            ));
 
             let used: Vec<&EditionColorSystem> = systems
                 .iter()

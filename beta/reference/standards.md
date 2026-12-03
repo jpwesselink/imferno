@@ -155,7 +155,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1665 found). The
+- **Tests** are the test functions of the workspace (1693 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -170,14 +170,14 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 674 in all. 623
+- **Rules** are the checks in the rule catalogue: 675 in all. 624
   have at least one positive test. The other 51 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
 - **Requirements**: of the 955 requirements checked by rules,
   827 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
-  rule. In 358 of them each rule's test names the edition:
+  rule. In 359 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one
   edition only.
 

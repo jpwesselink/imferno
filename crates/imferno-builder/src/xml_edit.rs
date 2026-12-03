@@ -25,6 +25,32 @@ pub enum XmlOp {
     InsertBefore(String),
     /// Insert a copy of the element right after it.
     Duplicate,
+    /// Set an attribute of the element's start tag (added when absent).
+    /// Element `?xml` is the XML declaration.
+    Attr(String, String),
+}
+
+/// `tag` (a start tag or the XML declaration) with attribute `name` set
+/// to `value`.
+fn set_attr(tag: &str, name: &str, value: &str) -> String {
+    let key = format!("{name}=\"");
+    let found = tag
+        .match_indices(&key)
+        .find(|(i, _)| tag[..*i].ends_with(char::is_whitespace));
+    if let Some((i, _)) = found {
+        let v = i + key.len();
+        let close = v + tag[v..].find('"').unwrap_or(0);
+        return format!("{}{value}{}", &tag[..v], &tag[close..]);
+    }
+    let end = ["?>", "/>", ">"]
+        .iter()
+        .find_map(|e| tag.strip_suffix(e).map(|t| t.trim_end().len()))
+        .unwrap_or(tag.len());
+    format!(
+        "{} {name}=\"{value}\"{}",
+        &tag[..end],
+        tag[end..].trim_start()
+    )
 }
 
 /// One edit: the `occurrence`-th (from 0) element named `element`.
@@ -98,6 +124,17 @@ fn element_range(xml: &str, at: usize, element: &str) -> Option<(usize, usize, u
 /// `xml` with `op` applied to the `occurrence`-th `element`; `None` when
 /// there is no such element.
 pub fn apply(xml: &str, element: &str, occurrence: usize, op: &XmlOp) -> Option<String> {
+    if let XmlOp::Attr(name, value) = op {
+        let (start, end) = if element == "?xml" {
+            let s = xml.find("<?xml")?;
+            (s, s + xml[s..].find("?>")? + 2)
+        } else {
+            let s = find_open(xml, element, occurrence)?;
+            (s, s + xml[s..].find('>')? + 1)
+        };
+        let tag = set_attr(&xml[start..end], name, value);
+        return Some(format!("{}{tag}{}", &xml[..start], &xml[end..]));
+    }
     let at = find_open(xml, element, occurrence)?;
     let (start, content_start, content_end, end) = element_range(xml, at, element)?;
     let mut out = String::with_capacity(xml.len());
@@ -155,6 +192,7 @@ pub fn apply(xml: &str, element: &str, occurrence: usize, op: &XmlOp) -> Option<
             out.push_str(f);
             out.push_str(&xml[start..]);
         }
+        XmlOp::Attr(..) => unreachable!("handled above"),
     }
     Some(out)
 }
@@ -173,6 +211,18 @@ pub fn apply_all(xml: &str, doc: Doc, edits: &[XmlEdit]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn attr_sets_or_adds_an_attribute() {
+        let x = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<A xmlns=\"u\">\n  <C/>\n</A>\n";
+        let set =
+            |e: &str, n: &str, v: &str| apply(x, e, 0, &XmlOp::Attr(n.into(), v.into())).unwrap();
+        assert!(set("?xml", "encoding", "ISO-8859-1")
+            .starts_with("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"));
+        assert!(set("A", "xmlns", "v").contains("<A xmlns=\"v\">"));
+        assert!(set("C", "x", "1").contains("<C x=\"1\"/>"));
+        assert!(set("A", "b", "2").contains("<A xmlns=\"u\" b=\"2\">"));
+    }
 
     const X: &str =
         "<A>\n  <Id>1</Id>\n  <cc:B x=\"1\">\n    <Id>2</Id>\n  </cc:B>\n  <C/>\n</A>\n";

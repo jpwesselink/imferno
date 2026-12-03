@@ -461,7 +461,11 @@ impl Imp {
         let package = self.package_files(docs);
         let mut files = Vec::new();
         for (name, bytes) in &package.files {
-            std::fs::write(dir.join(name), bytes)?;
+            let path = dir.join(name);
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::write(path, bytes)?;
             files.push((name.clone(), bytes.len() as u64));
         }
         Ok(WrittenImp {

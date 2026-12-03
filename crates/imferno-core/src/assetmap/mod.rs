@@ -646,7 +646,7 @@ mod raw {
 
     #[derive(Deserialize)]
     pub struct AssetList {
-        #[serde(rename = "Asset")]
+        #[serde(rename = "Asset", default)]
         pub assets: Vec<Asset>,
     }
 

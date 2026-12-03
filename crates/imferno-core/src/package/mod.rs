@@ -236,6 +236,9 @@ pub enum FileValidationError {
     /// so no PKL document is declared. ST 429-9 §6.3 requires the
     /// AssetMap to identify which assets are PKLs.
     AssetMapHasNoPackingList,
+    /// The AssetMap lists no assets at all. ST 429-9 §11: AssetList has
+    /// one or more Asset elements.
+    AssetListEmpty,
     /// A PKL document was parsed but its Id does not appear as a
     /// `PackingList`-flagged asset in the AssetMap. ST 429-9 §6.3
     /// requires every PKL to be declared in the AssetMap.
@@ -257,7 +260,7 @@ impl FileValidationError {
             // no document is involved at all.
             Self::UnknownPklNamespace { pkl_id, .. } => pkl_id,
             Self::PklIdNotInAssetMap { pkl_id } => pkl_id,
-            Self::AssetMapHasNoPackingList => "—",
+            Self::AssetMapHasNoPackingList | Self::AssetListEmpty => "—",
         }
     }
 }
@@ -335,6 +338,7 @@ impl std::fmt::Display for FileValidationError {
                     pkl_id, namespace
                 )
             }
+            Self::AssetListEmpty => write!(f, "AssetMap lists no assets"),
             Self::AssetMapHasNoPackingList => {
                 write!(
                     f,
@@ -587,11 +591,17 @@ impl FileValidationError {
             // ST 429-9): a 2013 package without a Packing List is reported
             // as st2067_2::NoPackingList instead.
             FileValidationError::AssetMapHasNoPackingList
+            | FileValidationError::AssetListEmpty
             | FileValidationError::PklIdNotInAssetMap { .. }
                 if spec_ed == St2067_2Edition::V2013 =>
             {
                 return None
             }
+            FileValidationError::AssetListEmpty => ValidationIssue::from_rule(
+                &st429_9::AssetListEmpty,
+                St429_9Edition::V2014,
+                "The Asset Map lists no assets.",
+            ),
             FileValidationError::AssetMapHasNoPackingList => ValidationIssue::from_rule(
                 &st429_9::AssetMapHasNoPackingList,
                 St429_9Edition::V2014,
@@ -3204,6 +3214,9 @@ impl Imferno {
         // has no such flag — this is true regardless of whether any
         // PKL files happen to be present on disk (the AssetMap is
         // authoritative on what the package is supposed to contain).
+        if self.asset_map.asset_list.assets.is_empty() {
+            errors.push(FileValidationError::AssetListEmpty);
+        }
         if assetmap_pkl_ids.is_empty() {
             errors.push(FileValidationError::AssetMapHasNoPackingList);
         }
@@ -6330,26 +6343,6 @@ impl Imferno {
         spec_ed: St2067_2Edition,
         deps: &[std::sync::Arc<Imferno>],
     ) {
-        if self.asset_map.asset_list.assets.is_empty() {
-            // ST 429-9 §11: AssetList has one or more Asset elements. The
-            // Asset Map namespace (`.../429-9/2007/AM`) is shared by the
-            // 2007 and 2014 editions; the current edition is applied, under
-            // the 2016/2020 delivery only. ST 2067-2:2013 references no
-            // edition of ST 429-9; a 2013 package with an empty AssetList
-            // is reported as st2067_2::NoPackingList (§7.1).
-            if spec_ed != St2067_2Edition::V2013 {
-                report.add(
-                    ValidationIssue::from_rule(
-                        &st429_9::AssetListEmpty,
-                        St429_9Edition::V2014,
-                        "The Asset Map lists no assets.",
-                    )
-                    .with_location(Location::new().with_cpl(cpl.id)),
-                );
-            }
-            return;
-        }
-
         let cpl_id = cpl.id;
         let mut unresolved: Vec<ImfUuid> = Vec::new();
         let mut asset_map_only: Vec<ImfUuid> = Vec::new();

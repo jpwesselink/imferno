@@ -15,7 +15,7 @@ node -e "
 const m = require('.');
 const result = m.validatePath('../../test-data/MERIDIAN_161006');
 console.log('imferno-node v' + m.getVersion());
-console.log('Compliant:', result.validation.is_compliant);
+console.log('Compliant:', result.validation.isCompliant);
 console.log('Errors:', result.validation.errors.length);
 console.log('Warnings:', result.validation.warnings.length);
 console.log('CPLs:', Object.keys(result.package.compositionPlaylists).length);

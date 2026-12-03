@@ -27,7 +27,7 @@ import { validatePath } from "@imferno/node";
 
 const { package: pkg, validation } = validatePath("./my-imp");
 
-console.log("Compliant:", validation.is_compliant);
+console.log("Compliant:", validation.isCompliant);
 console.log("Errors:", validation.errors.length);
 for (const issue of validation.errors) {
   console.log(issue.severity, issue.code, issue.message, issue.location.file);
@@ -148,7 +148,7 @@ console.log(getVersion()); // e.g. "2.0.0"
 | `iabSpec` | `"auto" \| "v2019" \| "v2021" \| "v2026"` | IAB plug-in (ST 2067-201) edition; wins over the one `coreSpec` implies |
 | `app2eSpec` | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | Application spec version |
 | `rules` | `Record<string, "off" \| "info" \| "warn" \| "error" \| "critical">` | ESLint-style per-rule severity overrides |
-| `aggregateRepeats` | `boolean` | Collapse repeated identical findings into one issue with `additional_instances` |
+| `aggregateRepeats` | `boolean` | Collapse repeated identical findings into one issue with `additionalInstances` |
 | `skipDiskChecks` | `boolean` | Skip every disk read: asset existence, size and hash checks and MXF checks (path / URI functions only; in-memory input never touches disk) |
 | `skipHashes` | `boolean` | Skip hashing the assets; existence and size are still checked (path / URI functions only). Hashes are verified by default, like the CLI |
 | `with` | `Array<string \| Record<string, string>>` | Packages this one depends on (the original of a supplemental package): package directories or file maps. Track files its CPLs use are looked up there too |
@@ -179,10 +179,11 @@ import type {
 } from "@imferno/node";
 ```
 
-Field casing follows the serialised output: the validation report uses
-snake_case (`is_compliant`, `cpl_id`), the parsed package uses camelCase at the
-top level (`compositionPlaylists`) and the SMPTE element names inside CPLs
-(`ContentTitle`, `SegmentList`).
+Every field name is camelCase: the validation report (`isCompliant`,
+`ruleWarnings`, `location.cplId`) and the parsed package
+(`compositionPlaylists`, `contentTitle`, `segmentList`). Map keys, rule codes
+and enum values keep their spelling. The CLI's `--format json` keeps the Rust
+field names (`is_compliant`).
 
 ### Return types
 
@@ -192,8 +193,9 @@ top level (`compositionPlaylists`) and the SMPTE element names inside CPLs
 {
   "package": { /* full parsed Imferno struct */ },
   "validation": {
-    "is_compliant": true,
-    "is_playable": true,
+    "isCompliant": true,
+    "isPlayable": true,
+    "isFullyValidated": true,
     "profile": "SMPTE",
     "timestamp": "2026-01-01T12:00:00.000000+00:00",
     "critical": [],

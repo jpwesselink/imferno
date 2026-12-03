@@ -61,12 +61,13 @@ pub struct ValidationResult {
 
 impl ValidationResult {
     /// Rebuild a `ValidationResult` from its own JSON serialisation (e.g. the
-    /// object a JS binding's `validate()` returned).
+    /// object a JS binding's `validate()` returned). Takes the Rust field
+    /// names and the JS (camelCase) ones alike; see [`crate::js_keys`].
     ///
     /// Use this rather than `serde_json::from_value` directly: some CPL fields
     /// deserialise from their XML form by default.
     pub fn from_json(value: serde_json::Value) -> serde_json::Result<Self> {
-        crate::cpl::de_helpers::json_mode(|| serde_json::from_value(value))
+        crate::cpl::de_helpers::json_mode(|| crate::js_keys::from_js_json(value))
     }
 
     /// The result for a package that could not be read or parsed: an empty

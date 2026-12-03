@@ -1292,8 +1292,7 @@ impl schemars::JsonSchema for LanguageString {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct LocaleList {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Locale", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "locales", alias = "Locale", default))]
+    #[serde(rename = "Locale", default)]
     pub locales: Vec<Locale>,
 }
 
@@ -1302,32 +1301,13 @@ pub struct LocaleList {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct Locale {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "LanguageList", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "languageList", alias = "LanguageList", default)
-    )]
+    #[serde(rename = "LanguageList", default)]
     pub language_list: Option<LanguageList>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "RegionList", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "regionList", alias = "RegionList", default)
-    )]
+    #[serde(rename = "RegionList", default)]
     pub region_list: Option<RegionList>,
 
-    #[cfg_attr(
-        not(feature = "wasm"),
-        serde(rename = "ContentMaturityRatingList", default)
-    )]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "contentMaturityRatingList",
-            alias = "ContentMaturityRatingList",
-            default
-        )
-    )]
+    #[serde(rename = "ContentMaturityRatingList", default)]
     pub content_maturity_rating_list: Option<ContentMaturityRatingList>,
 }
 
@@ -1336,11 +1316,7 @@ pub struct Locale {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct ContentMaturityRatingList {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "ContentMaturityRating"))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "contentMaturityRatings", alias = "ContentMaturityRating")
-    )]
+    #[serde(rename = "ContentMaturityRating")]
     pub ratings: Vec<ContentMaturityRating>,
 }
 
@@ -1350,19 +1326,13 @@ pub struct ContentMaturityRatingList {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct ContentMaturityRating {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Agency"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "agency", alias = "Agency"))]
+    #[serde(rename = "Agency")]
     pub agency: String,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Rating", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "rating", alias = "Rating", default))]
+    #[serde(rename = "Rating", default)]
     pub rating: Option<String>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Audience", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "audience", alias = "Audience", default)
-    )]
+    #[serde(rename = "Audience", default)]
     pub audience: Option<AudienceElement>,
 }
 
@@ -1384,8 +1354,7 @@ pub struct AudienceElement {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct LanguageList {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Language"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "languages", alias = "Language"))]
+    #[serde(rename = "Language")]
     pub languages: Vec<LanguageTag>, // RFC 5646 language tags
 }
 
@@ -1394,8 +1363,7 @@ pub struct LanguageList {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct RegionList {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Region"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "regions", alias = "Region"))]
+    #[serde(rename = "Region")]
     pub regions: Vec<String>, // ISO 3166-1 country codes
 }
 
@@ -1419,19 +1387,13 @@ pub struct RegionList {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct ExtensionProperties {
-    #[cfg_attr(
-        not(feature = "wasm"),
-        serde(rename = "ApplicationIdentification", default)
-    )]
-    #[cfg_attr(feature = "wasm", serde(rename = "applicationIdentification", default))]
+    #[serde(rename = "ApplicationIdentification", default)]
     pub application_identification: Option<String>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "MaxCLL", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "maxCLL", default))]
+    #[serde(rename = "MaxCLL", default)]
     pub max_cll: Option<u32>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "MaxFALL", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "maxFALL", default))]
+    #[serde(rename = "MaxFALL", default)]
     pub max_fall: Option<u32>,
 }
 
@@ -1446,7 +1408,7 @@ pub struct ExtensionProperties {
 ///   is still an error (it is not silently dropped).
 /// - Any other child is skipped, as `xs:any` allows.
 ///
-/// Accepts the XML names and both JSON spellings (PascalCase and the WASM
+/// Accepts the XML names and both JSON spellings (PascalCase and the JS
 /// camelCase).
 impl<'de> Deserialize<'de> for ExtensionProperties {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -1510,11 +1472,7 @@ impl<'de> Deserialize<'de> for ExtensionProperties {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct EssenceDescriptorList {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "EssenceDescriptor"))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "essenceDescriptors", alias = "EssenceDescriptor")
-    )]
+    #[serde(rename = "EssenceDescriptor")]
     pub essence_descriptors: Vec<EssenceDescriptor>,
 }
 
@@ -1523,68 +1481,25 @@ pub struct EssenceDescriptorList {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct EssenceDescriptor {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Id"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id"))]
+    #[serde(rename = "Id")]
     pub id: ImfUuid,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "RGBADescriptor", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "rgbaDescriptor", alias = "RGBADescriptor", default)
-    )]
+    #[serde(rename = "RGBADescriptor", default)]
     pub rgba_descriptor: Option<RGBADescriptor>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "CDCIDescriptor", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "cdciDescriptor", alias = "CDCIDescriptor", default)
-    )]
+    #[serde(rename = "CDCIDescriptor", default)]
     pub cdci_descriptor: Option<CDCIDescriptor>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "WAVEPCMDescriptor", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "wavePCMDescriptor", alias = "WAVEPCMDescriptor", default)
-    )]
+    #[serde(rename = "WAVEPCMDescriptor", default)]
     pub wave_pcm_descriptor: Option<WAVEPCMDescriptor>,
 
-    #[cfg_attr(
-        not(feature = "wasm"),
-        serde(rename = "DCTimedTextDescriptor", default)
-    )]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "dcTimedTextDescriptor",
-            alias = "DCTimedTextDescriptor",
-            default
-        )
-    )]
+    #[serde(rename = "DCTimedTextDescriptor", default)]
     pub dc_timed_text_descriptor: Option<DCTimedTextDescriptor>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "IABEssenceDescriptor", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "iabEssenceDescriptor",
-            alias = "IABEssenceDescriptor",
-            default
-        )
-    )]
+    #[serde(rename = "IABEssenceDescriptor", default)]
     pub iab_essence_descriptor: Option<IABEssenceDescriptor>,
 
-    #[cfg_attr(
-        not(feature = "wasm"),
-        serde(rename = "ISXDDataEssenceDescriptor", default)
-    )]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "isxdDataEssenceDescriptor",
-            alias = "ISXDDataEssenceDescriptor",
-            default
-        )
-    )]
+    #[serde(rename = "ISXDDataEssenceDescriptor", default)]
     pub isxd_data_essence_descriptor: Option<ISXDDataEssenceDescriptor>,
 }
 
@@ -2595,47 +2510,19 @@ pub struct ISXDDataEssenceDescriptor {
 
 /// Root CPL structure — defines a complete IMF composition.
 ///
-/// # Spec-required vs `Option<T>` policy (FIX-7 audit)
+/// The parser is lenient: a CPL parses as long as it has `<Id>`,
+/// `<IssueDate>`, `<ContentTitle>` and `<SegmentList>` (ST 2067-3 §6.1,
+/// §6.3, §6.7, §6.17). Every other element is optional here, including
+/// those the specification requires (`<ContentKind>`, which takes a default
+/// when absent, `<ContentVersionList>`, `<EssenceDescriptorList>` per
+/// ST 2067-2 §6.1.5, `<EditRate>` and `<LocaleList>`): the validator reports
+/// a missing required element as a finding, so a non-conformant CPL can
+/// still be inspected.
 ///
-/// The parser is intentionally lenient: every spec-required element that
-/// isn't strictly necessary to **construct** a valid `CompositionPlaylist`
-/// is exposed as `Option<T>` (or via a `default = "…"` serde attribute).
-/// Missing-required-field violations are surfaced as catalogue diagnostics
-/// by the validator (`validate_cpl`) rather than as parse errors, so a
-/// caller can still inspect the parsed structure of a non-conformant CPL.
-///
-/// Field-by-field map against ST 2067-3 §6 / §7 (2013 / 2016 — the 2020
-/// edition reuses the 2016 schema verbatim):
-///
-/// | Field                     | Type             | Spec status                               |
-/// |---------------------------|------------------|-------------------------------------------|
-/// | `id`                      | `ImfUuid`        | required §6.1 — parse error if missing    |
-/// | `annotation`              | `Option<…>`      | optional §6.2                             |
-/// | `issue_date`              | `String`         | required §6.3 — parse error if missing    |
-/// | `issuer`                  | `Option<…>`      | optional §6.4                             |
-/// | `creator`                 | `Option<…>`      | optional §6.5                             |
-/// | `content_originator`      | `Option<…>`      | optional §6.6                             |
-/// | `content_title`           | `LanguageString` | required §6.7 — parse error if missing    |
-/// | `content_kind`            | concrete (default) | required §6.8 — `default_content_kind`  |
-/// | `content_version_list`    | `Option<…>`      | optional §6.10                            |
-/// | `essence_descriptor_list` | `Option<…>`      | **required** per ST 2067-2 §6.1.5 —       |
-/// |                           |                  | parser-lenient; absence is reported by    |
-/// |                           |                  | `validate_cpl` as Error                   |
-/// | `edit_rate`               | `Option<…>`      | required §6.13 — parser-lenient; absence  |
-/// |                           |                  | reported by `validate_cpl`                |
-/// | `total_running_time`      | `Option<String>` | optional §6.14                            |
-/// | `locale_list`             | `Option<…>`      | optional §6.15                            |
-/// | `extension_properties`    | `Option<…>`      | optional §6.16                            |
-/// | `composition_timecode`    | `Option<…>`      | optional §6.9                             |
-/// | `segment_list`            | `SegmentList`    | required §6.17 — parse error if missing   |
-/// | `has_signer`/`has_signature` | `bool`        | reflect presence in raw XML (§8 signatures unparsed) |
-/// | `source_xml`              | `Option<String>` | retained when parsed from XML; absent for JSON-deserialised |
-///
-/// Five fields are spec-required but stored as `Option<T>` (with `default`
-/// on the serde side) to support the parser-lenient model:
-/// `content_kind` (defaults via `default_content_kind`), `content_version_list`,
-/// `essence_descriptor_list`, `edit_rate`, `locale_list`. The validator
-/// surfaces missing-required findings against the ST 2067-3 prose.
+/// Fields carry the names of the CPL's XML elements (`ContentTitle`, one
+/// `Segment` per entry of `SegmentList`), as the CLI's JSON output shows
+/// them. The JavaScript packages name them in camelCase, with repeated
+/// elements as plural lists (`contentTitle`, `segmentList.segments`).
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "typescript", derive(TS))]
@@ -2646,140 +2533,67 @@ pub struct CompositionPlaylist {
     #[serde(skip)]
     pub namespace: CplNamespace,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Id"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id"))]
+    #[serde(rename = "Id")]
     #[cfg_attr(feature = "typescript", ts(rename = "id"))]
     pub id: ImfUuid,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Annotation", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "annotation", alias = "Annotation", default)
-    )]
+    #[serde(rename = "Annotation", default)]
     #[cfg_attr(feature = "typescript", ts(rename = "annotation"))]
     pub annotation: Option<LanguageString>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "IssueDate"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "issueDate", alias = "IssueDate"))]
+    #[serde(rename = "IssueDate")]
     #[cfg_attr(feature = "typescript", ts(rename = "issueDate"))]
     pub issue_date: String, // ISO 8601 datetime
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Issuer", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "issuer", alias = "Issuer", default))]
+    #[serde(rename = "Issuer", default)]
     #[cfg_attr(feature = "typescript", ts(rename = "issuer"))]
     pub issuer: Option<LanguageString>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Creator", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "creator", alias = "Creator", default)
-    )]
+    #[serde(rename = "Creator", default)]
     #[cfg_attr(feature = "typescript", ts(rename = "creator"))]
     pub creator: Option<LanguageString>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "ContentOriginator", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "contentOriginator", alias = "ContentOriginator", default)
-    )]
+    #[serde(rename = "ContentOriginator", default)]
     #[cfg_attr(feature = "typescript", ts(rename = "contentOriginator"))]
     pub content_originator: Option<LanguageString>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "ContentTitle"))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "contentTitle", alias = "ContentTitle")
-    )]
+    #[serde(rename = "ContentTitle")]
     #[cfg_attr(feature = "typescript", ts(rename = "contentTitle"))]
     pub content_title: LanguageString,
 
-    #[cfg_attr(
-        not(feature = "wasm"),
-        serde(rename = "ContentKind", default = "default_content_kind")
-    )]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "contentKind",
-            alias = "ContentKind",
-            default = "default_content_kind"
-        )
-    )]
+    #[serde(rename = "ContentKind", default = "default_content_kind")]
     #[cfg_attr(feature = "typescript", ts(rename = "contentKind"))]
     pub content_kind: ContentKindElement,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "ContentVersionList", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "contentVersionList", alias = "ContentVersionList", default)
-    )]
+    #[serde(rename = "ContentVersionList", default)]
     #[cfg_attr(feature = "typescript", ts(rename = "contentVersionList"))]
     pub content_version_list: Option<ContentVersionList>,
 
-    #[cfg_attr(
-        not(feature = "wasm"),
-        serde(rename = "EssenceDescriptorList", default)
-    )]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "essenceDescriptorList",
-            alias = "EssenceDescriptorList",
-            default
-        )
-    )]
+    #[serde(rename = "EssenceDescriptorList", default)]
     #[cfg_attr(feature = "typescript", ts(rename = "essenceDescriptorList"))]
     pub essence_descriptor_list: Option<EssenceDescriptorList>,
 
-    #[cfg_attr(
-        not(feature = "wasm"),
-        serde(
-            rename = "EditRate",
-            default,
-            deserialize_with = "de_helpers::de_optional_edit_rate"
-        )
-    )]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "editRate",
-            alias = "EditRate",
-            default,
-            deserialize_with = "de_helpers::de_optional_edit_rate"
-        )
+    #[serde(
+        rename = "EditRate",
+        default,
+        deserialize_with = "de_helpers::de_optional_edit_rate"
     )]
     #[cfg_attr(feature = "typescript", ts(rename = "editRate"))]
     pub edit_rate: Option<EditRate>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "TotalRunningTime", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "totalRunningTime", alias = "TotalRunningTime", default)
-    )]
+    #[serde(rename = "TotalRunningTime", default)]
     #[cfg_attr(feature = "typescript", ts(rename = "totalRunningTime"))]
     pub total_running_time: Option<String>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "LocaleList", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "localeList", alias = "LocaleList", default)
-    )]
+    #[serde(rename = "LocaleList", default)]
     #[cfg_attr(feature = "typescript", ts(rename = "localeList"))]
     pub locale_list: Option<LocaleList>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "ExtensionProperties", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "extensionProperties", alias = "ExtensionProperties", default)
-    )]
+    #[serde(rename = "ExtensionProperties", default)]
     #[cfg_attr(feature = "typescript", ts(rename = "extensionProperties"))]
     pub extension_properties: Option<ExtensionProperties>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "CompositionTimecode", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "compositionTimecode", alias = "CompositionTimecode", default)
-    )]
+    #[serde(rename = "CompositionTimecode", default)]
     #[cfg_attr(feature = "typescript", ts(rename = "compositionTimecode"))]
     pub composition_timecode: Option<CompositionTimecode>,
 
@@ -2826,8 +2640,7 @@ pub struct CompositionPlaylist {
     #[serde(skip)]
     pub utf16: bool,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "SegmentList"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "segmentList", alias = "SegmentList"))]
+    #[serde(rename = "SegmentList")]
     #[cfg_attr(feature = "typescript", ts(rename = "segmentList"))]
     pub segment_list: SegmentList,
 }
@@ -2838,30 +2651,17 @@ pub struct CompositionPlaylist {
 
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[cfg_attr(not(feature = "wasm"), serde(rename_all = "PascalCase"))]
-#[cfg_attr(feature = "wasm", serde(rename_all = "camelCase"))]
+#[serde(rename_all = "PascalCase")]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct CompositionTimecode {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "TimecodeDropFrame"))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "timecodeDropFrame", alias = "TimecodeDropFrame")
-    )]
+    #[serde(rename = "TimecodeDropFrame")]
     pub timecode_drop_frame: Option<bool>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "TimecodeRate"))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "timecodeRate", alias = "TimecodeRate")
-    )]
+    #[serde(rename = "TimecodeRate")]
     pub timecode_rate: Option<u32>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "TimecodeStartAddress"))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "timecodeStartAddress", alias = "TimecodeStartAddress")
-    )]
+    #[serde(rename = "TimecodeStartAddress")]
     pub timecode_start_address: Option<String>,
 }
 
@@ -2874,11 +2674,7 @@ pub struct CompositionTimecode {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct ContentVersionList {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "ContentVersion"))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "contentVersions", alias = "ContentVersion")
-    )]
+    #[serde(rename = "ContentVersion")]
     pub content_versions: Vec<ContentVersion>,
 }
 
@@ -2887,15 +2683,10 @@ pub struct ContentVersionList {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct ContentVersion {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Id"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id"))]
+    #[serde(rename = "Id")]
     pub id: String,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "LabelText", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "labelText", alias = "LabelText", default)
-    )]
+    #[serde(rename = "LabelText", default)]
     pub label_text: Option<LanguageString>,
 }
 
@@ -2908,11 +2699,7 @@ pub struct ContentVersion {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct SegmentList {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Segment", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "segments", alias = "Segment", default)
-    )]
+    #[serde(rename = "Segment", default)]
     pub segments: Vec<Segment>,
 }
 
@@ -2921,15 +2708,10 @@ pub struct SegmentList {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct Segment {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Id"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id"))]
+    #[serde(rename = "Id")]
     pub id: ImfUuid,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "SequenceList"))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "sequenceList", alias = "SequenceList")
-    )]
+    #[serde(rename = "SequenceList")]
     pub sequence_list: SequenceList,
 }
 
@@ -2938,82 +2720,28 @@ pub struct Segment {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct SequenceList {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "MarkerSequence", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "markerSequences", alias = "MarkerSequence", default)
-    )]
+    #[serde(rename = "MarkerSequence", default)]
     pub marker_sequences: Vec<MarkerSequence>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "MainImageSequence", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "mainImageSequences", alias = "MainImageSequence", default)
-    )]
+    #[serde(rename = "MainImageSequence", default)]
     pub main_image_sequences: Vec<MainImageSequence>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "MainAudioSequence", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "mainAudioSequences", alias = "MainAudioSequence", default)
-    )]
+    #[serde(rename = "MainAudioSequence", default)]
     pub main_audio_sequences: Vec<MainAudioSequence>,
 
-    #[cfg_attr(
-        not(feature = "wasm"),
-        serde(rename = "SubtitlesSequence", alias = "MainSubtitleSequence", default)
-    )]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "subtitlesSequences",
-            alias = "SubtitlesSequence",
-            alias = "MainSubtitleSequence",
-            default
-        )
-    )]
+    #[serde(rename = "SubtitlesSequence", alias = "MainSubtitleSequence", default)]
     pub subtitles_sequences: Vec<SubtitlesSequence>,
 
-    #[cfg_attr(
-        not(feature = "wasm"),
-        serde(rename = "HearingImpairedCaptionsSequence", default)
-    )]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "hearingImpairedCaptionsSequences",
-            alias = "HearingImpairedCaptionsSequence",
-            default
-        )
-    )]
+    #[serde(rename = "HearingImpairedCaptionsSequence", default)]
     pub hearing_impaired_captions_sequences: Vec<HearingImpairedCaptionsSequence>,
 
-    #[cfg_attr(
-        not(feature = "wasm"),
-        serde(rename = "ForcedNarrativeSequence", default)
-    )]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "forcedNarrativeSequences",
-            alias = "ForcedNarrativeSequence",
-            default
-        )
-    )]
+    #[serde(rename = "ForcedNarrativeSequence", default)]
     pub forced_narrative_sequences: Vec<ForcedNarrativeSequence>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "IABSequence", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "iabSequences", alias = "IABSequence", default)
-    )]
+    #[serde(rename = "IABSequence", default)]
     pub iab_sequences: Vec<IABSequence>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "ISXDSequence", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "isxdSequences", alias = "ISXDSequence", default)
-    )]
+    #[serde(rename = "ISXDSequence", default)]
     pub isxd_sequences: Vec<ISXDSequence>,
 
     /// Sequences whose element imferno does not model (ST 2067-3 §6.9.3
@@ -3021,8 +2749,7 @@ pub struct SequenceList {
     /// ST 2067-2 `CommentarySequence`), in document order. Filled by
     /// [`parse_cpl`] from the source XML so their EssenceDescriptor and
     /// Track File references resolve; no other rules are applied to them.
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "ExtensionSequence", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "extensionSequences", default))]
+    #[serde(rename = "ExtensionSequence", default)]
     pub extension_sequences: Vec<ExtensionSequence>,
 
     /// Sequences imferno does not model that it could not read into the
@@ -3197,19 +2924,13 @@ macro_rules! define_sequence_type {
         #[cfg_attr(feature = "typescript", derive(TS))]
         #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
         pub struct $name {
-            #[cfg_attr(not(feature = "wasm"), serde(rename = "Id"))]
-            #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id"))]
+            #[serde(rename = "Id")]
             pub id: ImfUuid,
 
-            #[cfg_attr(not(feature = "wasm"), serde(rename = "TrackId"))]
-            #[cfg_attr(feature = "wasm", serde(rename = "trackId", alias = "TrackId"))]
+            #[serde(rename = "TrackId")]
             pub track_id: ImfUuid,
 
-            #[cfg_attr(not(feature = "wasm"), serde(rename = "ResourceList"))]
-            #[cfg_attr(
-                feature = "wasm",
-                serde(rename = "resourceList", alias = "ResourceList")
-            )]
+            #[serde(rename = "ResourceList")]
             pub resource_list: ResourceList,
         }
 
@@ -3245,27 +2966,19 @@ define_sequence_type!(ISXDSequence);
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct ExtensionSequence {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Name", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "name", default))]
+    #[serde(rename = "Name", default)]
     pub name: String,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Namespace", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "namespace", default))]
+    #[serde(rename = "Namespace", default)]
     pub namespace: Option<String>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Id"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id"))]
+    #[serde(rename = "Id")]
     pub id: ImfUuid,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "TrackId"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "trackId", alias = "TrackId"))]
+    #[serde(rename = "TrackId")]
     pub track_id: ImfUuid,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "ResourceList"))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "resourceList", alias = "ResourceList")
-    )]
+    #[serde(rename = "ResourceList")]
     pub resource_list: ResourceList,
 }
 
@@ -3770,11 +3483,7 @@ fn recover_references(fragment: &str) -> (Vec<ImfUuid>, Vec<ImfUuid>, usize) {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct ResourceList {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Resource", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "resources", alias = "Resource", default)
-    )]
+    #[serde(rename = "Resource", default)]
     pub resources: Vec<Resource>,
 }
 
@@ -3783,123 +3492,55 @@ pub struct ResourceList {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct Resource {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Id"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id"))]
+    #[serde(rename = "Id")]
     pub id: ImfUuid,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Annotation", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "annotation", alias = "Annotation", default)
-    )]
+    #[serde(rename = "Annotation", default)]
     pub annotation: Option<LanguageString>,
 
-    #[cfg_attr(
-        not(feature = "wasm"),
-        serde(
-            rename = "EditRate",
-            default,
-            deserialize_with = "de_helpers::de_optional_edit_rate"
-        )
-    )]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "editRate",
-            alias = "EditRate",
-            default,
-            deserialize_with = "de_helpers::de_optional_edit_rate"
-        )
+    #[serde(
+        rename = "EditRate",
+        default,
+        deserialize_with = "de_helpers::de_optional_edit_rate"
     )]
     pub edit_rate: Option<EditRate>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "IntrinsicDuration"))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "intrinsicDuration", alias = "IntrinsicDuration")
-    )]
+    #[serde(rename = "IntrinsicDuration")]
     pub intrinsic_duration: u64,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "EntryPoint", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "entryPoint", alias = "EntryPoint", default)
-    )]
+    #[serde(rename = "EntryPoint", default)]
     pub entry_point: Option<u64>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "SourceDuration", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "sourceDuration", alias = "SourceDuration", default)
-    )]
+    #[serde(rename = "SourceDuration", default)]
     pub source_duration: Option<u64>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "SourceEncoding", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "sourceEncoding", alias = "SourceEncoding", default)
-    )]
+    #[serde(rename = "SourceEncoding", default)]
     pub source_encoding: Option<ImfUuid>, // UUID reference to EssenceDescriptor
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "TrackFileId", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "trackFileId", alias = "TrackFileId", default)
-    )]
+    #[serde(rename = "TrackFileId", default)]
     pub track_file_id: Option<ImfUuid>, // UUID reference to MXF file in AssetMap
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "RepeatCount", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "repeatCount", alias = "RepeatCount", default)
-    )]
+    #[serde(rename = "RepeatCount", default)]
     pub repeat_count: Option<u64>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "KeyId", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "keyId", alias = "KeyId", default))]
+    #[serde(rename = "KeyId", default)]
     pub key_id: Option<ImfUuid>, // UUID reference to encryption key
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Hash", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "hash", alias = "Hash", default))]
+    #[serde(rename = "Hash", default)]
     pub hash: Option<String>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Marker", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "markers", alias = "Marker", default))]
+    #[serde(rename = "Marker", default)]
     pub markers: Vec<MarkerInfo>,
 
     /// `LeftEye` of a `cc:StereoImageTrackFileResourceType` resource
     /// (ST 2067-2:2013, :2016 and :2020). A stereo resource carries its
     /// SourceEncoding and TrackFileId per eye, not on the resource itself.
-    #[cfg_attr(
-        not(feature = "wasm"),
-        serde(rename = "LeftEye", default, skip_serializing_if = "Option::is_none")
-    )]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "leftEye",
-            alias = "LeftEye",
-            default,
-            skip_serializing_if = "Option::is_none"
-        )
-    )]
+    #[serde(rename = "LeftEye", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "typescript", ts(optional))]
     pub left_eye: Option<StereoEye>,
 
     /// `RightEye` of a `cc:StereoImageTrackFileResourceType` resource.
-    #[cfg_attr(
-        not(feature = "wasm"),
-        serde(rename = "RightEye", default, skip_serializing_if = "Option::is_none")
-    )]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(
-            rename = "rightEye",
-            alias = "RightEye",
-            default,
-            skip_serializing_if = "Option::is_none"
-        )
-    )]
+    #[serde(rename = "RightEye", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "typescript", ts(optional))]
     pub right_eye: Option<StereoEye>,
 }
@@ -3922,30 +3563,19 @@ impl Resource {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct StereoEye {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Id", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "id", alias = "Id", default))]
+    #[serde(rename = "Id", default)]
     pub id: Option<ImfUuid>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "SourceEncoding", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "sourceEncoding", alias = "SourceEncoding", default)
-    )]
+    #[serde(rename = "SourceEncoding", default)]
     pub source_encoding: Option<ImfUuid>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "TrackFileId", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "trackFileId", alias = "TrackFileId", default)
-    )]
+    #[serde(rename = "TrackFileId", default)]
     pub track_file_id: Option<ImfUuid>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "KeyId", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "keyId", alias = "KeyId", default))]
+    #[serde(rename = "KeyId", default)]
     pub key_id: Option<ImfUuid>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Hash", default))]
-    #[cfg_attr(feature = "wasm", serde(rename = "hash", alias = "Hash", default))]
+    #[serde(rename = "Hash", default)]
     pub hash: Option<String>,
 }
 
@@ -3954,19 +3584,13 @@ pub struct StereoEye {
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct MarkerInfo {
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Annotation", default))]
-    #[cfg_attr(
-        feature = "wasm",
-        serde(rename = "annotation", alias = "Annotation", default)
-    )]
+    #[serde(rename = "Annotation", default)]
     pub annotation: Option<String>,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Label"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "label", alias = "Label"))]
+    #[serde(rename = "Label")]
     pub label: MarkerLabelElement,
 
-    #[cfg_attr(not(feature = "wasm"), serde(rename = "Offset"))]
-    #[cfg_attr(feature = "wasm", serde(rename = "offset", alias = "Offset"))]
+    #[serde(rename = "Offset")]
     pub offset: u64,
 }
 

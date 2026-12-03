@@ -2,13 +2,12 @@
 //! the JS boundary in the NAPI / WASM bindings. Used by
 //! `cargo xtask generate-types-ts` to generate each package's `types.d.ts`.
 //!
-//! Run once per binding feature set, because the `wasm` feature changes the
-//! serialised field names of some types (e.g. CPL fields are camelCase under
-//! `wasm`, PascalCase otherwise):
+//! The field names in the schema are the serialised Rust ones (as the CLI
+//! prints them); `schema-to-dts.mjs` renames them as `imferno_core::js_keys`
+//! does at runtime.
 //!
 //! ```sh
-//! cargo run -p imferno-core --example bindings_schema --features jsonschema        # NAPI
-//! cargo run -p imferno-core --example bindings_schema --features jsonschema,wasm   # WASM
+//! cargo run -p imferno-core --example bindings_schema --features jsonschema
 //! ```
 #![allow(deprecated)] // ImfReport is deprecated but still returned by buildReport*.
 

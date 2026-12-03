@@ -30,7 +30,7 @@ const result = await validate({
 console.log(await formatReport(result));
 
 // Check compliance programmatically
-if (!result.validation.is_compliant) {
+if (!result.validation.isCompliant) {
     for (const err of result.validation.errors) {
         console.error(err.code, err.message);
     }
@@ -109,8 +109,9 @@ All exports are **async** (WASM must be initialized before use).
         }
     ],
     "validation": {
-        "is_compliant": true,
-        "is_playable": true,
+        "isCompliant": true,
+        "isPlayable": true,
+        "isFullyValidated": true,
         "critical": [],
         "errors": [],
         "warnings": [],
@@ -118,6 +119,11 @@ All exports are **async** (WASM must be initialized before use).
     }
 }
 ```
+
+Every field name is camelCase (`isCompliant`, `ruleWarnings`,
+`location.cplId`, `contentTitle`). Map keys, rule codes and enum values keep
+their spelling. The CLI's `--format json` keeps the Rust field names
+(`is_compliant`).
 
 ### Options
 

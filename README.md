@@ -74,7 +74,7 @@ imferno validate ./my-imp --rule SegmentDuration=off
 import { validatePath, formatReport } from '@imferno/node';
 
 const result = validatePath('./my-imp');
-console.log(result.validation.is_compliant);
+console.log(result.validation.isCompliant);
 console.log(formatReport(result));
 ```
 
@@ -89,7 +89,7 @@ const result = await validate({
   'CPL_def.xml': cplXml,
 });
 
-console.log(result.validation.is_compliant);
+console.log(result.validation.isCompliant);
 console.log(await formatReport(result));
 ```
 

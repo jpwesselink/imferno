@@ -49,7 +49,7 @@ pub fn get_version() -> String {
 /// the display codes are all usable as `rules` keys.
 #[napi(js_name = "listRules", ts_return_type = "RuleInfo[]")]
 pub fn list_rules_js() -> serde_json::Value {
-    serde_json::to_value(imferno_core::catalogue::rule_infos()).unwrap_or_default()
+    imferno_core::js_keys::to_js_json(&imferno_core::catalogue::rule_infos()).unwrap_or_default()
 }
 
 // =============================================================================
@@ -84,8 +84,7 @@ pub fn build_report_js(
     let report =
         build_report(&package, &validation_options, None).map_err(napi::Error::from_reason)?;
 
-    serde_json::to_value(&report)
-        .map_err(|e| napi::Error::from_reason(format!("Serialization error: {}", e)))
+    to_json(&report)
 }
 
 // =============================================================================
@@ -186,8 +185,7 @@ pub fn parse_package(files: HashMap<String, String>) -> napi::Result<serde_json:
     let package = Imferno::parse(files)
         .map_err(|e| napi::Error::from_reason(format!("Failed to parse IMF package: {}", e)))?;
 
-    serde_json::to_value(&package)
-        .map_err(|e| napi::Error::from_reason(format!("Serialization error: {}", e)))
+    to_json(&package)
 }
 
 /// Parse an IMF package directory on disk, returning the full parsed package
@@ -205,8 +203,7 @@ pub fn parse_package_from_path(path: String) -> napi::Result<serde_json::Value> 
     let package = Imferno::parse(files)
         .map_err(|e| napi::Error::from_reason(format!("Failed to parse IMF package: {}", e)))?;
 
-    serde_json::to_value(&package)
-        .map_err(|e| napi::Error::from_reason(format!("Serialization error: {}", e)))
+    to_json(&package)
 }
 
 // =============================================================================
@@ -236,8 +233,7 @@ pub fn validate_js(
     let validation_options = options_for(options.as_ref(), OptionScope::InMemory)?;
 
     let result = validate_package(files, &validation_options);
-    serde_json::to_value(&result)
-        .map_err(|e| napi::Error::from_reason(format!("Serialization error: {}", e)))
+    to_json(&result)
 }
 
 /// Parse and validate an IMF package directory on disk.
@@ -493,8 +489,9 @@ fn runtime() -> napi::Result<&'static tokio::runtime::Runtime> {
         .map_err(|e| napi::Error::from_reason(format!("Failed to start the hash runtime: {e}")))
 }
 
+/// `value` with the JS field names (camelCase; see `imferno_core::js_keys`).
 fn to_json<T: serde::Serialize>(value: &T) -> napi::Result<serde_json::Value> {
-    serde_json::to_value(value)
+    imferno_core::js_keys::to_js_json(value)
         .map_err(|e| napi::Error::from_reason(format!("Serialization error: {}", e)))
 }
 

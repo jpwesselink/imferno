@@ -579,7 +579,7 @@ fn aki_problem(cert: &Cert, issuer: &Cert) -> Option<String> {
 /// The ST 2067-2 edition a profile finding of a Packing List or SCM was
 /// made for, as context: those are read before the package's edition is
 /// known, so one is made per edition and the package keeps its own.
-pub(crate) const FOR_EDITION: &str = "st2067_2_edition";
+pub(crate) const FOR_EDITION: &str = "core_constraints_edition";
 
 /// The ST 2067-2 clause that requires ST 430-2 of what `scope` covers in
 /// ST 2067-2 edition `imf`, and the ST 430-2 edition it references.

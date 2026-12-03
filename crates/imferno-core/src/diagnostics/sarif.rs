@@ -453,8 +453,8 @@ pub fn sarif_from_json(value: serde_json::Value) -> Result<serde_json::Value, St
         Some(v) if v.is_object() => v.clone(),
         _ => value,
     };
-    let report: ValidationReport =
-        serde_json::from_value(report).map_err(|e| format!("Invalid validation report: {e}"))?;
+    let report: ValidationReport = crate::js_keys::from_js_json(report)
+        .map_err(|e| format!("Invalid validation report: {e}"))?;
     serde_json::to_value(to_sarif_with_root(&report, root.as_deref()))
         .map_err(|e| format!("SARIF serialisation failed: {e}"))
 }

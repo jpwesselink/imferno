@@ -2,12 +2,11 @@
 //! (`crates/imferno-wasm`) packages from the Rust types' JSON Schema.
 //!
 //! Single source of truth: the `schemars::JsonSchema` derives on the
-//! serialised Rust types (imferno-core's `jsonschema` feature). For each
-//! package this runs imferno-core's `bindings_schema` example with that
-//! package's feature set — the `wasm` feature renames some serialised fields,
-//! so the two packages can differ — writes the combined schema to
-//! `target/`, and hands it to `crates/imferno-napi/scripts/schema-to-dts.mjs`
-//! (json-schema-to-typescript), which emits the package's `types.d.ts`.
+//! serialised Rust types (imferno-core's `jsonschema` feature). This runs
+//! imferno-core's `bindings_schema` example once, writes the combined schema
+//! to `target/`, and hands it to `crates/imferno-napi/scripts/schema-to-dts.mjs`
+//! (json-schema-to-typescript) per package, which renames the fields to their JS (camelCase) names and
+//! emits the package's `types.d.ts`.
 //!
 //! Requires `npm install` in `crates/imferno-napi` first (for the converter).
 
@@ -34,39 +33,38 @@ pub fn run() {
     let target = workspace_root.join("target");
     fs::create_dir_all(&target).expect("create target dir");
 
+    let output = Command::new(env!("CARGO"))
+        .current_dir(workspace_root)
+        .args([
+            "run",
+            "--quiet",
+            "-p",
+            "imferno-core",
+            "--example",
+            "bindings_schema",
+            "--features",
+            "jsonschema",
+        ])
+        .output()
+        .expect("failed to run cargo");
+    if !output.status.success() {
+        eprintln!("{}", String::from_utf8_lossy(&output.stderr));
+        eprintln!("error: bindings_schema example failed");
+        std::process::exit(1);
+    }
+    let schema_path = target.join("imferno-types.schema.json");
+    fs::write(&schema_path, &output.stdout).expect("write combined schema");
+    eprintln!("  wrote {}", schema_path.display());
+
     let packages = [
-        ("napi", "jsonschema", napi_dir.join("types.d.ts")),
+        ("napi", napi_dir.join("types.d.ts")),
         (
             "wasm",
-            "jsonschema,wasm",
             workspace_root.join("crates/imferno-wasm/types.d.ts"),
         ),
     ];
 
-    for (name, features, out) in packages {
-        let output = Command::new(env!("CARGO"))
-            .current_dir(workspace_root)
-            .args([
-                "run",
-                "--quiet",
-                "-p",
-                "imferno-core",
-                "--example",
-                "bindings_schema",
-                "--features",
-                features,
-            ])
-            .output()
-            .expect("failed to run cargo");
-        if !output.status.success() {
-            eprintln!("{}", String::from_utf8_lossy(&output.stderr));
-            eprintln!("error: bindings_schema example failed for {name}");
-            std::process::exit(1);
-        }
-        let schema_path = target.join(format!("imferno-types-{name}.schema.json"));
-        fs::write(&schema_path, &output.stdout).expect("write combined schema");
-        eprintln!("  wrote {}", schema_path.display());
-
+    for (name, out) in packages {
         let status = Command::new("node")
             .arg(&script)
             .arg(&schema_path)

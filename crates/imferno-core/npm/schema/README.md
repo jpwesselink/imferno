@@ -1,6 +1,8 @@
 # @imferno/schema
 
-JSON Schema definitions for SMPTE ST 2067 (IMF) types. Use these schemas to validate the JSON output from [`imferno`](https://www.npmjs.com/package/imferno), [`@imferno/wasm`](https://www.npmjs.com/package/@imferno/wasm), or [`@imferno/node`](https://www.npmjs.com/package/@imferno/node).
+JSON Schema definitions for SMPTE ST 2067 (IMF) types. Use these schemas to validate the JSON output of the [`imferno`](https://www.npmjs.com/package/imferno) CLI (`--format json`), which uses the Rust field names (`is_compliant`, `rule_warnings`) and, for the parsed CPL, its XML element names (`ContentTitle`, `SegmentList`).
+
+The JavaScript packages [`@imferno/wasm`](https://www.npmjs.com/package/@imferno/wasm) and [`@imferno/node`](https://www.npmjs.com/package/@imferno/node) return the same values with camelCase field names (`isCompliant`, `ruleWarnings`); they ship TypeScript declarations (`types.d.ts`) for them instead.
 
 ## Install
 
@@ -29,8 +31,8 @@ if (validate(data)) {
 
 | Export | Description |
 |--------|-------------|
-| `validationResult` | `{ package, validation }` as returned by `validate()` in `@imferno/node` |
-| `imfernoPackage` | Full parsed package as returned by `parsePackage()` in `@imferno/node` |
+| `validationResult` | `{ package, validation }`, as `imferno validate --format json` prints it |
+| `imfernoPackage` | Full parsed package |
 | `imfReport` | Full IMF package report (metadata + validation + CPL analysis) |
 | `validationReport` | Validation issues and diagnostics |
 | `compositionPlaylist` | SMPTE ST 2067-3 Composition Playlist |

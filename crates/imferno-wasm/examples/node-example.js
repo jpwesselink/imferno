@@ -31,4 +31,4 @@ for (const cpl of Object.values(result.package.compositionPlaylists)) {
     console.log(`CPL ${cpl.id}: ${title}`);
 }
 
-process.exitCode = result.validation.is_compliant ? 0 : 1;
+process.exitCode = result.validation.isCompliant ? 0 : 1;

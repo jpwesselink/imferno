@@ -100,72 +100,36 @@ function makeUid() {
 
 // ─── map validate() result → IMFPackageViewer data ───────────────────────────
 //
-// validate() returns { package: Imferno, validation: ValidationReport }
-// In WASM builds, CPL fields are camelCase (feature = "wasm" serde rename).
-// Imferno top-level fields are camelCase (serde rename_all = "camelCase").
+// validate() returns { package: Imferno, validation: ValidationReport }, with
+// camelCase field names throughout (see types.d.ts in @imferno/wasm).
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-// Helper: try both PascalCase (actual JSON) and camelCase (fallback) keys
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function pick(obj: any, ...keys: string[]): any {
-    if (!obj) return null;
-    for (const k of keys) {
-        if (obj[k] != null) return obj[k];
-    }
-    return null;
-}
-
 function langFromDescriptor(ed: any): string | null {
-    const wave = pick(ed, 'wavePCMDescriptor', 'wavePcmDescriptor');
-    const waveSubs = pick(wave, 'SubDescriptors', 'subDescriptors');
-    const sf = pick(waveSubs, 'SoundfieldGroupLabelSubDescriptor', 'soundfieldGroupLabelSubDescriptor');
-    const sfLang = pick(sf, 'RFC5646SpokenLanguage', 'rfc5646SpokenLanguage');
+    const sfLang = ed?.wavePCMDescriptor?.subDescriptors?.soundfieldGroupLabelSubDescriptor?.rfc5646SpokenLanguage;
     if (sfLang) return String(sfLang);
-    const tt = ed?.dcTimedTextDescriptor;
-    const ttLangs = pick(tt, 'RFC5646LanguageTagList', 'rfc5646LanguageTagList');
+    const ttLangs = ed?.dcTimedTextDescriptor?.rfc5646LanguageTagList;
     if (Array.isArray(ttLangs) && ttLangs.length > 0) return String(ttLangs[0]);
-    const iab = ed?.iabEssenceDescriptor;
-    const iabSubs = pick(iab, 'SubDescriptors', 'subDescriptors');
-    const iabSf = pick(iabSubs, 'IABSoundfieldLabelSubDescriptor', 'iabSoundfieldLabelSubDescriptor');
-    const iabLang = pick(iabSf, 'RFC5646SpokenLanguage', 'rfc5646SpokenLanguage');
+    const iabLang = ed?.iabEssenceDescriptor?.subDescriptors?.iabSoundfieldLabelSubDescriptor?.rfc5646SpokenLanguage;
     if (iabLang) return String(iabLang);
     return null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function channelsFromDescriptor(ed: any): number | null {
-    const wave = pick(ed, 'wavePCMDescriptor', 'wavePcmDescriptor');
-    const waveCh = pick(wave, 'ChannelCount', 'channelCount');
-    if (waveCh != null) return Number(waveCh);
-    const iabCh = pick(ed?.iabEssenceDescriptor, 'ChannelCount', 'channelCount');
-    if (iabCh != null) return Number(iabCh);
-    return null;
+    const ch = ed?.wavePCMDescriptor?.channelCount ?? ed?.iabEssenceDescriptor?.channelCount;
+    return ch != null ? Number(ch) : null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function soundfieldFromDescriptor(ed: any): string | null {
-    const wave = pick(ed, 'wavePCMDescriptor', 'wavePcmDescriptor');
-    const waveSubs = pick(wave, 'SubDescriptors', 'subDescriptors');
-    const sf = pick(waveSubs, 'SoundfieldGroupLabelSubDescriptor', 'soundfieldGroupLabelSubDescriptor');
-    const sym = pick(sf, 'MCATagSymbol', 'mcaTagSymbol');
-    if (sym) return String(sym);
-    const name = pick(sf, 'MCATagName', 'mcaTagName');
-    if (name) return String(name);
+    const sf = ed?.wavePCMDescriptor?.subDescriptors?.soundfieldGroupLabelSubDescriptor;
+    const label = sf?.mcaTagSymbol ?? sf?.mcaTagName;
+    if (label) return String(label);
     if (ed?.iabEssenceDescriptor) return 'Atmos';
     return null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-// Helper: get a field trying camelCase, snake_case, and PascalCase
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function g(obj: any, ...keys: string[]): any {
-    if (!obj) return undefined;
-    for (const k of keys) {
-        if (obj[k] !== undefined) return obj[k];
-    }
-    return undefined;
-}
-
 function mapValidateResult(result: any): any {
     const pkg = result.package;
     const v = result.validation;
@@ -184,10 +148,8 @@ function mapValidateResult(result: any): any {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     function descriptorMap(cpl: any): Record<string, any> {
         const m: Record<string, any> = {}; // eslint-disable-line @typescript-eslint/no-explicit-any
-        const edl = g(cpl, 'essenceDescriptorList', 'EssenceDescriptorList');
-        for (const ed of g(edl, 'essenceDescriptors', 'essenceDescriptor', 'EssenceDescriptor') ?? []) {
-            const id = g(ed, 'id', 'Id');
-            if (id) m[id] = ed;
+        for (const ed of cpl.essenceDescriptorList?.essenceDescriptors ?? []) {
+            if (ed.id) m[ed.id] = ed;
         }
         return m;
     }
@@ -196,21 +158,20 @@ function mapValidateResult(result: any): any {
 
     return {
         package: {
-            assetMapId: g(g(pkg, 'assetMap', 'asset_map'), 'id') ?? '',
-            volumeIndex: g(g(pkg, 'volumeIndex', 'volume_index'), 'index', 'Index') ?? 1,
-            assetCount: g(g(g(pkg, 'assetMap', 'asset_map'), 'assetList', 'asset_list'), 'assets')?.length ?? 0,
+            assetMapId: pkg?.assetMap?.id ?? '',
+            volumeIndex: pkg?.volumeIndex?.index ?? 1,
+            assetCount: pkg?.assetMap?.assetList?.assets?.length ?? 0,
             cplCount: cplEntries.length,
-            pklCount: Object.keys(g(pkg, 'packingLists', 'packing_lists') ?? {}).length,
+            pklCount: Object.keys(pkg?.packingLists ?? {}).length,
         },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         cpls: cplEntries.map(([, cpl]: [string, any]) => {
             const er = cpl.editRate;
             const editRate = er ? `${er.numerator} ${er.denominator}` : null;
             const descs = descriptorMap(cpl);
-            const rawTitle = cpl.contentTitle ?? cpl.ContentTitle;
+            const rawTitle = cpl.contentTitle;
             const title = typeof rawTitle === 'string' ? rawTitle : rawTitle?.['$text'] ?? rawTitle?.text ?? '';
-            const rawSegList = cpl.segmentList ?? cpl.SegmentList;
-            const segments = rawSegList?.segments ?? rawSegList?.Segments ?? rawSegList?.segment ?? rawSegList?.Segment ?? [];
+            const segments = cpl.segmentList?.segments ?? [];
             if (!Array.isArray(segments)) return null; // skip malformed CPLs
             const contentKind = typeof cpl.contentKind === 'string' ? cpl.contentKind : cpl.contentKind?.value ?? null;
 
@@ -288,14 +249,7 @@ function mapValidateResult(result: any): any {
             return {
                 id: cpl.id ?? '',
                 title,
-                applicationProfile: (() => {
-                    for (const ext of cpl.extensionProperties?.extensionProperties ?? []) {
-                        const appId = ext.applicationIdentification;
-                        if (Array.isArray(appId) && appId.length > 0) return appId[0];
-                        if (typeof appId === 'string') return appId;
-                    }
-                    return null;
-                })(),
+                applicationProfile: cpl.extensionProperties?.applicationIdentification ?? null,
                 segmentCount: segments.length,
                 timecodeStart: cpl.compositionTimecode?.timecodeStartAddress ?? null,
                 isSupplemental: false,
@@ -335,7 +289,7 @@ function mapValidateResult(result: any): any {
                 message: String(issue.message ?? ''),
                 suggestion: issue.suggestion ?? null,
                 detail: issue.detail ?? null,
-                cplId: issue.location?.cplId ?? issue.location?.cpl_id ?? undefined,
+                cplId: issue.location?.cplId ?? undefined,
                 location: issue.location ?? null,
             })),
         },

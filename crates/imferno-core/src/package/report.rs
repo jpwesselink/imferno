@@ -691,7 +691,8 @@ pub fn format_json_report(mut value: serde_json::Value) -> Result<String, String
     integralize_numbers(&mut value);
     if value.get("cpls").is_some() {
         let report: ImfReport =
-            serde_json::from_value(value).map_err(|e| format!("Invalid ImfReport: {e}"))?;
+            crate::cpl::de_helpers::json_mode(|| crate::js_keys::from_js_json(value))
+                .map_err(|e| format!("Invalid ImfReport: {e}"))?;
         Ok(format_report(&report, false))
     } else {
         let result = ValidationResult::from_json(value)

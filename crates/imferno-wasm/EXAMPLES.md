@@ -13,7 +13,7 @@ const report = await buildReport({
     'CPL_def.xml': cplXml,
 });
 
-console.log('Compliant:', report.validation.is_compliant);
+console.log('Compliant:', report.validation.isCompliant);
 console.log('Errors:', report.validation.errors);
 console.log('Warnings:', report.validation.warnings);
 console.log('CPLs:', report.cpls);

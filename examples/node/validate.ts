@@ -14,7 +14,7 @@ const report = buildReportFromPath(impPath, {
   },
 });
 
-console.log("Compliant:", report.validation.is_compliant);
+console.log("Compliant:", report.validation.isCompliant);
 console.log("Errors:", report.validation.errors.length);
 console.log("Warnings:", report.validation.warnings.length);
 console.log("Info:", report.validation.info.length);
@@ -36,4 +36,4 @@ if (report.validation.warnings.length > 0) {
 console.log("\nFormatted report:");
 console.log(formatReport(report));
 
-process.exit(report.validation.is_compliant ? 0 : 1);
+process.exit(report.validation.isCompliant ? 0 : 1);

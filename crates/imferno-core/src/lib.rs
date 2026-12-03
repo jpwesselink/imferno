@@ -5,6 +5,7 @@ pub mod catalogue;
 pub mod cpl;
 pub mod diagnostics;
 pub(crate) mod dsig;
+pub mod js_keys;
 #[doc(hidden)]
 pub use dsig::fuzz as fuzz_signature;
 pub mod mxf;

@@ -93,6 +93,10 @@
     {
       "label": "#148 docs/samples-guide-dropzone",
       "path": "/pr-148/"
+    },
+    {
+      "label": "#169 feat/corpus-generator",
+      "path": "/pr-169/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -82,9 +82,13 @@ thing and must give exactly the findings expected.
 
 **One fault, one rule.** 73 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 73 of the 1438 rule
-codes have such a test package; the Rules section of each standard's page
-links it, for example [`alpha-transparency-5787a3e0`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-21-2020/alpha-transparency-5787a3e0.toml).
+rule, with its severity, and nothing else. 73 of the 679
+checks have such a sample package (73 of the 1438 rule codes,
+counting each edition of a check separately). More are added with every
+release: first the checks on CPL, Packing List and Asset Map XML, then the
+MXF header metadata items, then the package kinds the builder cannot make yet.
+The Rules section of each standard's page links the package, for example
+[`alpha-transparency-5787a3e0`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-21-2020/alpha-transparency-5787a3e0.toml).
 
 | Standard | Rules (per edition) | With a test package |
 |---|---|---|

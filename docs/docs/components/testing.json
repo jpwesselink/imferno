@@ -6,5 +6,7 @@
   "requirementsChecked": 955,
   "requirementsTested": 827,
   "ruleCodes": 1438,
-  "ruleCodesWithPackage": 73
+  "ruleCodesWithPackage": 73,
+  "rules": 679,
+  "rulesWithPackage": 73
 }

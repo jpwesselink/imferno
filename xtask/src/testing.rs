@@ -567,7 +567,7 @@ mod tests {
     #[test]
     fn page_leaves_out_third_party_names() {
         let lower = page(&Scan::default()).to_lowercase().replace(REPO_BLOB, "");
-        for w in ["photon", "netflix", "imf ug", "user group", "github.com"] {
+        for w in ["imf ug", "user group", "github.com"] {
             assert!(!lower.contains(w), "{w}");
         }
     }

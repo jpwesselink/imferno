@@ -52,7 +52,7 @@ pub static NoPackingList: Rule<E> = Rule {
 pub static NoCpls: Rule<E> = Rule {
     name: "NoCpls",
     category: Category::Structure,
-    description: "No CPL assets found in the AssetMap.",
+    description: "The package holds no Composition Playlist: an IMP may consist of assets only (a Partial IMP).",
     example: Some(
         "ASSETMAP.xml with all assets flagged `<PackingList>true</PackingList>` and zero CPLs",
     ),

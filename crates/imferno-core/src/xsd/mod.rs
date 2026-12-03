@@ -623,9 +623,10 @@ fn inline_dcml_types(xsd_src: &str) -> std::borrow::Cow<'_, str> {
   <xs:simpleType name="ImfernoDcmlRationalType">
     <xs:restriction>
       <xs:simpleType>
-        <xs:list itemType="xs:integer"/>
+        <xs:list itemType="xs:long"/>
       </xs:simpleType>
       <xs:length value="2"/>
+      <xs:pattern value="[-+]?[0-9]+ 0*[1-9][0-9]*"/>
     </xs:restriction>
   </xs:simpleType>
 "#;
@@ -1311,5 +1312,63 @@ mod tests {
             !issues.iter().any(|i| i.code == "XSD:NoSchema/NotValidated"),
             "known namespace must not emit the skip notice: {issues:#?}"
         );
+    }
+
+    /// ST 433:2008 §5.3: RationalType is two xs:long values whose second
+    /// (the denominator) is not zero. Each CPL schema checks EditRate
+    /// against that pattern.
+    #[test]
+    fn an_edit_rate_with_a_zero_denominator_breaks_the_schema() {
+        use crate::catalogue::st2067_3::St2067_3Edition;
+        use crate::cpl::CplNamespace;
+        let cpl = |ns: &str, rate: &str| {
+            format!(
+                r#"<?xml version="1.0" encoding="UTF-8"?>
+<CompositionPlaylist xmlns="{ns}">
+    <Id>urn:uuid:00000000-0000-0000-0000-000000000001</Id>
+    <IssueDate>2024-01-01T00:00:00Z</IssueDate>
+    <ContentTitle>T</ContentTitle>
+    <EditRate>{rate}</EditRate>
+    <SegmentList><Segment>
+        <Id>urn:uuid:00000000-0000-0000-0000-000000000002</Id>
+        <SequenceList/>
+    </Segment></SegmentList>
+</CompositionPlaylist>"#
+            )
+        };
+        for (ns, namespace, edition, code) in [
+            (
+                "http://www.smpte-ra.org/schemas/2067-3/2013",
+                CplNamespace::Smpte2067_3_2013,
+                None,
+                "XSD:CPL-2013:5.1/PatternInvalid",
+            ),
+            (
+                "http://www.smpte-ra.org/schemas/2067-3/2016",
+                CplNamespace::Smpte2067_3_2016,
+                None,
+                "XSD:CPL-2016:5.1/PatternInvalid",
+            ),
+            (
+                "http://www.smpte-ra.org/schemas/2067-3/2016",
+                CplNamespace::Smpte2067_3_2016,
+                Some(St2067_3Edition::V2020),
+                "XSD:CPL-2020:5.1/PatternInvalid",
+            ),
+        ] {
+            let bad = validate_cpl_text_as(&cpl(ns, "24 0"), &namespace, None, edition);
+            assert!(bad.iter().any(|i| i.code == code), "{code}: {bad:#?}");
+            // Three numbers: not a RationalType either (length 2).
+            let three = validate_cpl_text_as(&cpl(ns, "24 1 1"), &namespace, None, edition);
+            assert!(
+                three.iter().any(|i| i.code.starts_with("XSD:")),
+                "{three:#?}"
+            );
+            let good = validate_cpl_text_as(&cpl(ns, "24000 1001"), &namespace, None, edition);
+            assert!(
+                !good.iter().any(|i| i.code.ends_with("/PatternInvalid")),
+                "{good:#?}"
+            );
+        }
     }
 }

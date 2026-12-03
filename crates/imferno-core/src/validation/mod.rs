@@ -6846,7 +6846,7 @@ mod tests {
             });
         let issues = CoreConstraints2020.validate_cpl(&cpl);
         assert!(
-            issues.iter().any(|i| mentions(i, "TrackFileId")),
+            issues.iter().any(|i| i.is(&st2067_3::TrackFileId)),
             "Missing TrackFileId should be flagged: {:#?}",
             issues,
         );

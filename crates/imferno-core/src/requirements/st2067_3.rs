@@ -7,6 +7,7 @@ use super::{DEF, ESSENCE, FREE_TEXT, MEANING, PROCESS, READERS, SPECS};
 
 const TIMECODE: &str =
     "the timecode a player or encoder derives from the CPL; nothing in the files to check";
+const NATIVE_DURATION: &str = "§6.12 leaves the native duration of a Track File to the Track File's specification; none of ST 2067-2, ST 2067-5 and ST 377-1 defines it for an MXF Track File (ST 2067-2 bounds it only for timed text, checked there), so there is no value in the Track File to compare with";
 const TIMELINE: &str = "describes how the timeline is built; the durations it implies are checked where the text requires them";
 
 pub(crate) static ENTRIES: &[Entry] = &[
@@ -54,7 +55,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["6.1.10.1", "6.1.10.1", "6.1.10.1"], Shall, "The Track File's specification defines its EssenceDescriptor content", SPECS),
     na(&["6.1.10.1", "6.1.10.1", "6.1.10.1"], Shall, "That specification names the elements that replace the placeholder", SPECS),
     na(&["6.1.12", "6.1.12", "6.1.12"], Shall, "EditRate defines the Composition Edit Rate", DEF),
-    na(&["6.1.12", "6.1.12", "6.1.12"], Shall, "A Composition Edit Unit lasts 1 / Composition Edit Rate", DEF),
+    c(&["6.1.12", "6.1.12", "6.1.12"], Shall, "A Composition Edit Unit lasts 1 / Composition Edit Rate", &["CompositionEditRateZero"]),
     nm(&["6.1.13", "6.1.13", "6.1.13"], Shall, "TotalRunningTime gives the approximate running time", "'approximate' sets no tolerance, and the text allows a known or canonical value regardless of the exact duration, so no difference from the computed duration is wrong; its syntax is checked by the schema"),
     na(&["6.1.13", "6.1.13", "6.1.13"], ShouldNot, "Implementations do not rely on TotalRunningTime", READERS),
     na(&["6.1.13", "6.1.13", "6.1.13"], Shall, "The exact running time is the computed duration and takes precedence", DEF),
@@ -69,12 +70,12 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.1.18", "6.1.18", "6.1.18"], Shall, "The signature is enveloped and covers the whole CPL", &["SignatureDigestMismatch", "ST2067-2/SignatureNotEnveloped", "ST2067-2/SignatureTransform"]),
     // 6.2, 6.3 Composition timecode
     na(&["6.2.1.1", "6.2.1.1", "6.2.1.1"], Shall, "TimecodeDropFrame says whether the timecode is drop-frame", DEF),
-    part(&["6.2.1.2", "6.2.1.2", "6.2.1.2"], Shall, "TimecodeRate is the nearest integer frame rate of the timecode", "imferno assumes the timecode runs at the Composition Edit Rate, as Clause 8 implies (reported as a Warning); not checked above 60 or when the Edit Rate is halfway between two integers", &["TimecodeRateMismatch"]),
+    part(&["6.2.1.2", "6.2.1.2", "6.2.1.2"], Shall, "TimecodeRate is the nearest integer frame rate of the timecode", "imferno assumes the timecode runs at the Composition Edit Rate, as Clause 8 implies (reported as a Warning); above a TimecodeRate of 60 Clause 8 defines no timecode, so there is no rate to compare with; an Edit Rate exactly halfway between two integers has no nearest integer", &["TimecodeRateMismatch"]),
     na(&["6.2.1.3", "6.2.1.3", "6.2.1.3"], Shall, "TimecodeStartAddress is the timecode at the start of the Composition", DEF),
-    part(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the first field is hours", "the range 0 to 23 is taken from the ST 12-1 timecode of Clause 8", &["TimecodeStartAddressOutOfRange"]),
+    part(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the first field is hours", "the range 0 to 23 is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there", &["TimecodeStartAddressOutOfRange"]),
     x(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the second field is minutes"),
     x(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the third field is seconds"),
-    part(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the fourth field is frames", "the range is taken from the ST 12-1 timecode of Clause 8; not checked above a TimecodeRate of 60, and the drop-frame addresses ST 12-1 skips are not checked", &["TimecodeStartAddressOutOfRange"]),
+    part(&["6.3", "6.3", "6.3"], Shall, "Timecode address: the fourth field is frames", "the range is taken from the ST 12-1 timecode of Clause 8; above a TimecodeRate of 60 Clause 8 defines no timecode, so the text sets no range there; which addresses a drop-frame timecode skips is defined only in ST 12-1, which is not in the spec texts imferno is built from", &["TimecodeStartAddressOutOfRange"]),
     // 6.5, 6.6 Locale
     nm(&["6.5.1", "6.5.1", "6.5.1"], Shall, "Locale Annotation is a human-readable description", FREE_TEXT),
     c(&["6.5.2", "6.5.2", "6.5.2"], Shall, "Each Language is an RFC 5646 language tag of the audience", &["LocaleLanguageTagInvalid"]),
@@ -115,10 +116,10 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["", "", "6.11.1"], ShallNot, "No two different Resources share an Id", &["UniqueResourceId"]),
     nm(&["6.11.2", "6.11.2", "6.11.2"], Shall, "Resource Annotation is a human-readable description", FREE_TEXT),
     na(&["6.11.3", "6.11.3", "6.11.3"], Shall, "EditRate defines the Resource Edit Rate", DEF),
-    na(&["6.11.3", "6.11.3", "6.11.3"], Shall, "A Resource Edit Unit lasts 1 / Resource Edit Rate", DEF),
+    c(&["6.11.3", "6.11.3", "6.11.3"], Shall, "A Resource Edit Unit lasts 1 / Resource Edit Rate", &["ResourceEditRateZero"]),
     na(&["6.11.3", "6.11.3", "6.11.3"], Shall, "Without EditRate, the Resource Edit Rate is the Composition Edit Rate", DEF),
-    nc(&["6.11.4", "6.11.4", "6.11.4"], Shall, "IntrinsicDuration is the native duration of the asset", "the native duration of an MXF Track File is left to the Track File's specification, and ST 2067-2 does not define it, so there is no value to compare with"),
-    nc(&["6.11.4", "6.11.4", "6.11.4"], ShallNot, "IntrinsicDuration ignores EntryPoint and SourceDuration", "the native duration of an MXF Track File is left to the Track File's specification, and ST 2067-2 does not define it, so there is no value to compare with"),
+    nc(&["6.11.4", "6.11.4", "6.11.4"], Shall, "IntrinsicDuration is the native duration of the asset", NATIVE_DURATION),
+    nc(&["6.11.4", "6.11.4", "6.11.4"], ShallNot, "IntrinsicDuration ignores EntryPoint and SourceDuration", NATIVE_DURATION),
     na(&["6.11.4", "6.11.4", "6.11.4"], Shall, "Resource type specifications define the native duration", SPECS),
     na(&["6.11.5", "6.11.5", "6.11.5"], Shall, "EntryPoint is the start of the playable region", DEF),
     na(&["6.11.5", "6.11.5", "6.11.5"], Shall, "Without EntryPoint, the entry point is 0", DEF),
@@ -140,8 +141,8 @@ pub(crate) static ENTRIES: &[Entry] = &[
     nm(&["", "", "6.12.3"], ShallNot, "No two different keys share an Id", "the keys are not delivered with the package, so a validator of the package cannot compare them (a holder of the keys, for example through a KDM, could)"),
     c(&["", "6.12.4", "6.12.4"], Shall, "Hash is the message digest of the Track File", &["ResourceHashMismatch"]),
     Entry { rules: &["ResourceHashMismatch", "HashAlgorithmMissing"], ..c(&["", "6.12.4", "6.12.4"], Shall, "Hash is computed with HashAlgorithm over the whole Track File, in Base64", &[]) },
-    nc(&["6.12.4", "", ""], Shall, "Hash is the message digest of the Track File", "the text names SHA-256 but a 160-bit result, so which digest the Hash should equal is not decided; the value is not compared with the Track File"),
-    part(&["6.12.4", "", ""], Shall, "Hash is computed over the whole Track File and Base64 encoded", "the text names SHA-256 but a 160-bit result: a Hash of neither 160 nor 256 bits is wrong under both readings and reported; the value is not compared with the Track File", &["ResourceHashLength"]),
+    nc(&["6.12.4", "", ""], Shall, "Hash is the message digest of the Track File", "the text names SHA-256 but a 160-bit result (SHA-1's length), so which digest the Hash should equal is not decided (see the contradictions noted for this edition); a value that matches none of the readings could be reported, but that needs a SHA-256 digest of the Track File, and the hash check follows the SHA-1 of the ST 429-8 Packing List of a 2013 package"),
+    part(&["6.12.4", "", ""], Shall, "Hash is computed over the whole Track File and Base64 encoded", "the text names SHA-256 but a 160-bit result: a Hash of neither 160 nor 256 bits is wrong under both readings and reported; the value is not compared with the Track File (see 6.12.4 #1)", &["ResourceHashLength"]),
     na(&["", "6.12.5", "6.12.5"], Shall, "Implementations support the hash algorithms of the table", READERS),
     part(&["", "6.12.5", ""], Shall, "HashAlgorithm is present when the Hash is present, absent otherwise", "the text conditions it on 'the Hash algorithm', not the Hash element; a Hash without HashAlgorithm is reported under 6.12.4, a HashAlgorithm without Hash is not reported", &["HashAlgorithmMissing"]),
     c(&["", "", "6.12.5"], Shall, "HashAlgorithm is present when Hash is present, absent otherwise", &["HashAlgorithmMissing", "HashAlgorithmWithoutHash"]),

@@ -251,7 +251,20 @@ pub static AssetMapNotUtf8: Rule<E> = Rule {
 };
 
 /// Every rule of this spec.
+/// The folder that holds the Asset Map has a name longer than 100 characters.
+pub static AssetMapFolderNameTooLong: Rule<E> = Rule {
+    name: "AssetMapFolderNameTooLong",
+    category: Category::Structure,
+    description: "The name of the folder that holds the Asset Map is longer than 100 characters (Annex A.4).",
+    example: Some("an Asset Map in a top-level folder named with 120 characters"),
+    editions: &[checked(E::V2014, "A.4", Shall).interpret(
+        "The package folder imferno is given is taken to hold the Asset Map. Its name counts when it is not the root of a mounted file system (on Unix, when it is on the same device as its parent folder): an Asset Map in the root of a file system has no folder name to limit. Characters are counted as Unicode scalar values. Applied under the ST 2067-2:2016/2020 delivery (§8), not to an ST 2067-2:2013 package. Checked on a package read from a local folder on Unix.",
+        None,
+    )],
+};
+
 pub static ALL: &[&dyn AnyRule] = &[
+    &AssetMapFolderNameTooLong,
     &AssetListEmpty,
     &VolindexMissing,
     &MalformedXml,

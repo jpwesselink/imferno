@@ -37,7 +37,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
         &["5"],
         Shall,
         "A Mapped File Set holds exactly one Asset Map",
-        "only the folders that hold the assets the Asset Map references are searched; other folders below it (another package, a backup, hidden and system folders) are not",
+        "only the folders that hold the assets the Asset Map references are searched: whether an Asset Map in another folder below belongs to this Mapped File Set or to another package, copy or system folder kept next to it is not recorded in the files",
         &["MultipleAssetMaps"],
     ),
     na(
@@ -203,11 +203,12 @@ pub(crate) static ENTRIES: &[Entry] = &[
         "Asset Maps are in the root folder of the file system or in top-level folders, not both",
         MEDIUM,
     ),
-    nc(
+    part(
         &["A.4"],
         Shall,
         "The folder holding an Asset Map has a name of at most 100 characters",
-        MEDIUM,
+        "checked for a package read from a local folder on Unix; not on Windows or for a package given in memory",
+        &["AssetMapFolderNameTooLong"],
     ),
     c(
         &["A.4"],

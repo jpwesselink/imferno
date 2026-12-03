@@ -401,6 +401,36 @@ fn pkg_or_pkl_issue(
 /// [`Imferno::package_edition`]).
 pub type PackageEdition = crate::validation::EditionChoice<St2067_2Edition>;
 
+/// The name of the package folder `root` when it is longer than 100
+/// characters and `root` is not the root of a mounted file system (its
+/// device differs from its parent's), for ST 429-9:2014 A.4. `None` for an
+/// in-memory package and off Unix.
+fn long_asset_map_folder_name(root: &Path) -> Option<String> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if root.as_os_str().is_empty() {
+            return None;
+        }
+        let dir = root.canonicalize().ok()?;
+        let name = dir.file_name()?.to_str()?.to_string();
+        if name.chars().count() <= 100 {
+            return None;
+        }
+        let parent = dir.parent()?;
+        let (own, up) = (
+            std::fs::metadata(&dir).ok()?,
+            std::fs::metadata(parent).ok()?,
+        );
+        (own.dev() == up.dev()).then_some(name)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = root;
+        None
+    }
+}
+
 /// The ST 2067-2 delivery rules of ST 429-9:2014 (Annex A Basic Map Profile
 /// v2, the VOLINDEX of the deprecated profile, the Asset Map document):
 /// ST 2067-2:2016/2020 §8 apply them to IMP delivery; ST 2067-2:2013
@@ -414,6 +444,7 @@ fn is_delivery_rule(issue: &ValidationIssue) -> bool {
         &st429_9::MalformedXml,
         &st429_9::AssetMapMalformedXml,
         &st429_9::AssetMapFileName,
+        &st429_9::AssetMapFolderNameTooLong,
         &st429_9::PackingListFlagNotPkl,
         &st429_9::PathNotRelative,
         &st429_9::PathCharacters,
@@ -1774,6 +1805,19 @@ impl Imferno {
                     "{extra}: a Mapped File Set holds exactly one Asset Map"
                 ))
                 .with_file(extra),
+            );
+        }
+
+        // ST 429-9 A.4: the folder holding the Asset Map has a name of at
+        // most 100 characters, unless it is the root of a file system.
+        if let Some(name) = long_asset_map_folder_name(&root_path) {
+            parse_issues.push(
+                ValidationIssue::from_rule(
+                    &st429_9::AssetMapFolderNameTooLong,
+                    St429_9Edition::V2014,
+                    "The name of the folder that holds the Asset Map is longer than 100 characters.",
+                )
+                .with_detail(format!("'{name}' has {} characters", name.chars().count())),
             );
         }
 
@@ -3215,32 +3259,64 @@ impl Imferno {
     /// ST 2067-2:2016 and 2020 §7.3.1 Table 19: the asset Id of an Output
     /// Profile List (and, 2020, a Sidecar Composition Map) is the Id element
     /// of the document.
+    /// Where the applied edition does not require it for a kind of
+    /// document (2013: neither; 2016: no Sidecar Composition Map), the same
+    /// mismatch of a document a Packing List lists is reported under
+    /// ST 429-8:2007 §6.1 (the Id is taken from the asset where possible).
     fn document_asset_id_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
-        let mut docs: Vec<(&str, ImfUuid, ImfUuid)> = self
+        // (kind, asset Id, document Id, checked by ST 2067-2 in this edition)
+        let mut docs: Vec<(&str, ImfUuid, ImfUuid, bool)> = self
             .output_profile_lists
             .iter()
-            .map(|(asset, opl)| ("output profile list", *asset, opl.id))
-            .collect();
-        if spec_ed == St2067_2Edition::V2020 {
-            docs.extend(
-                self.sidecar_composition_maps
-                    .iter()
-                    .map(|(asset, scm)| ("sidecar composition map", *asset, scm.id)),
-            );
-        }
-        docs.sort_by_key(|(_, asset, _)| asset.to_string());
-        docs.into_iter()
-            .filter(|(_, asset, id)| asset != id)
-            .filter_map(|(what, asset, id)| {
-                pkg_issue(
-                    &st2067_2::AssetIdDocumentIdMismatch,
-                    spec_ed,
-                    format!("The asset Id of a {what} is not the Id inside it."),
+            .map(|(asset, opl)| {
+                (
+                    "an output profile list",
+                    *asset,
+                    opl.id,
+                    spec_ed != St2067_2Edition::V2013,
                 )
-                .map(|i| {
-                    i.with_detail(format!("Asset Id {asset}; document Id {id}"))
-                        .with_context("asset_uuid", asset.to_string())
-                })
+            })
+            .collect();
+        docs.extend(self.sidecar_composition_maps.iter().map(|(asset, scm)| {
+            (
+                "a sidecar composition map",
+                *asset,
+                scm.id,
+                spec_ed == St2067_2Edition::V2020,
+            )
+        }));
+        let in_pkl = |id: &ImfUuid| {
+            self.packing_lists
+                .values()
+                .any(|pkl| pkl.asset_list.assets.iter().any(|a| a.id == *id))
+        };
+        docs.sort_by_key(|(_, asset, _, _)| asset.to_string());
+        docs.into_iter()
+            .filter(|(_, asset, id, _)| asset != id)
+            .filter_map(|(what, asset, id, by_2067_2)| {
+                let issue = if by_2067_2 {
+                    pkg_issue(
+                        &st2067_2::AssetIdDocumentIdMismatch,
+                        spec_ed,
+                        format!("The asset Id of {what} is not the Id inside it."),
+                    )?
+                } else if in_pkl(&asset) {
+                    ValidationIssue::from_rule(
+                        &st429_8::AssetIdNotFromAsset,
+                        St429_8Edition::V2007,
+                        format!(
+                            "The Packing List Id of {what} is not the Id inside it, \
+                             though it can be taken from the document."
+                        ),
+                    )
+                } else {
+                    return None;
+                };
+                Some(
+                    issue
+                        .with_detail(format!("Asset Id {asset}; document Id {id}"))
+                        .with_context("asset_uuid", asset.to_string()),
+                )
             })
             .collect()
     }
@@ -3781,6 +3857,45 @@ impl Imferno {
                 .map(|i| {
                     i.with_detail(
                         "No asset of the Asset Map carries <PackingList>true</PackingList>.",
+                    )
+                }),
+            );
+        }
+
+        // ST 2067-2:2016 §7.2.1 / 2020 §7.2: an IMP may hold no
+        // Composition (a Partial IMP); noted, not an error. Only when every
+        // XML asset of the Packing Lists was read as another document (an
+        // Output Profile List or a Sidecar Composition Map): an XML asset
+        // that is missing, unlocated or unreadable may be a CPL.
+        let cpl_unread = !self.unread_non_imf_cpls.is_empty()
+            || self
+                .parse_issues
+                .iter()
+                .any(|i| i.is(&imferno::CplUnparseable) || i.is(&imferno::XmlAssetParseError));
+        let xml_assets_known = self
+            .packing_lists
+            .values()
+            .flat_map(|pkl| &pkl.asset_list.assets)
+            .filter(|a| a.mime_type.to_string().to_ascii_lowercase().contains("xml"))
+            .all(|a| {
+                self.output_profile_lists.contains_key(&a.id)
+                    || self.sidecar_composition_maps.contains_key(&a.id)
+            });
+        if self.composition_playlists.is_empty()
+            && !cpl_unread
+            && xml_assets_known
+            && !self.packing_lists.is_empty()
+        {
+            report.extend(
+                pkg_issue(
+                    &st2067_2::NoCpls,
+                    spec_ed,
+                    "The package holds no Composition Playlist.",
+                )
+                .map(|i| {
+                    i.with_detail(
+                        "Its Packing Lists list no CPL; an IMP may hold only assets for \
+                         compositions delivered elsewhere.",
                     )
                 }),
             );

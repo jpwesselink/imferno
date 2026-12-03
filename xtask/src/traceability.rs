@@ -395,7 +395,7 @@ mod tests {
 
     /// The most rules `known-untested.txt` may list. Lower it when the
     /// list shrinks; never raise it.
-    pub const CEILING: usize = 55;
+    pub const CEILING: usize = 51;
 
     /// Every rule has a test that asserts it fires, or is listed in
     /// known-untested.txt; a listed rule that has such a test now must

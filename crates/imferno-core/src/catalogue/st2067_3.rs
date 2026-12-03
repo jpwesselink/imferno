@@ -617,7 +617,7 @@ pub static TimecodeStartAddressOutOfRange: Rule<E> = Rule {
     ],
 };
 
-const TC_ADDRESS: &str = "Clause 8 says the starting timecode value shall be TimecodeStartAddress and the timecode is one specified in ST 12-1, so the fields take the ranges of an ST 12-1 timecode (§6.3 only names the fields): hours 0 to 23; frames 0 to TimecodeRate - 1 up to a rate of 30, and 0 to half the rate (rounded up) - 1 above 30 up to 60, where the timecode counts frame pairs. The schema pattern already limits minutes and seconds to 59. Not checked above a TimecodeRate of 60 (Clause 8 defines no timecode there); drop-frame addresses that ST 12-1 skips are not checked.";
+const TC_ADDRESS: &str = "Clause 8 says the starting timecode value shall be TimecodeStartAddress and the timecode is one specified in ST 12-1, so the fields take the ranges of an ST 12-1 timecode (§6.3 only names the fields): hours 0 to 23; frames 0 to TimecodeRate - 1 up to a rate of 30, and 0 to half the rate (rounded up) - 1 above 30 up to 60, where the timecode counts frame pairs. The schema pattern already limits minutes and seconds to 59. Not checked above a TimecodeRate of 60 (Clause 8 defines no timecode there); drop-frame addresses that ST 12-1 skips are not checked: which they are is defined only in ST 12-1, which is not among the texts imferno is built from.";
 
 /// An encrypted Track File's Resource has no KeyId.
 pub static KeyIdMissing: Rule<E> = Rule {
@@ -674,6 +674,34 @@ pub static SignerNotSigningCertificate: Rule<E> = Rule {
 };
 
 /// Every rule of this spec.
+/// The Composition Edit Rate is zero, so a Composition Edit Unit has no duration.
+pub static CompositionEditRateZero: Rule<E> = Rule {
+    name: "CompositionEditRateZero",
+    category: Category::Timing,
+    description: "The Composition Edit Rate is zero: a Composition Edit Unit lasts 1 / Composition Edit Rate (§6.1.12), and zero has no inverse.",
+    example: Some("<EditRate>0 1</EditRate>"),
+    editions: &[
+        checked(E::V2013, "6.1.12", Shall).interpret(RATE_ZERO, None),
+        checked(E::V2016, "6.1.12", Shall).interpret(RATE_ZERO, None),
+        checked(E::V2020, "6.1.12", Shall).interpret(RATE_ZERO, None),
+    ],
+};
+
+/// A Resource Edit Rate is zero, so its Edit Unit has no duration.
+pub static ResourceEditRateZero: Rule<E> = Rule {
+    name: "ResourceEditRateZero",
+    category: Category::Timing,
+    description: "The EditRate of a Resource is zero: a Resource Edit Unit lasts 1 / Resource Edit Rate (§6.11.3), and zero has no inverse.",
+    example: Some("<Resource>…<EditRate>0 1001</EditRate>…</Resource>"),
+    editions: &[
+        checked(E::V2013, "6.11.3", Shall).interpret(RATE_ZERO, None),
+        checked(E::V2016, "6.11.3", Shall).interpret(RATE_ZERO, None),
+        checked(E::V2020, "6.11.3", Shall).interpret(RATE_ZERO, None),
+    ],
+};
+
+const RATE_ZERO: &str = "The text sets the duration of an Edit Unit to the multiplicative inverse of the Edit Rate, which does not exist for a rate of zero. The schema type (ST 433 RationalType) already rejects a zero denominator and allows a zero numerator, so only a zero numerator is reported here. A Resource without EditRate takes the Composition Edit Rate (§6.11.3) and is reported only through the Composition Edit Rate.";
+
 pub static ALL: &[&dyn AnyRule] = &[
     &SignatureDigestMismatch,
     &SignatureValueInvalid,
@@ -723,4 +751,6 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimecodeRateMismatch,
     &TimecodeStartAddressOutOfRange,
     &KeyIdMissing,
+    &CompositionEditRateZero,
+    &ResourceEditRateZero,
 ];

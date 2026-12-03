@@ -2,15 +2,14 @@
 
 # imferno
 
-**IMF package validation against [SMPTE ST 2067](https://www.smpte.org/standards/st2067) — edition by edition.**
+IMF validation, edition by edition.
 
-[Explore the standards →](/imferno/beta/reference/standards) · [Configure validation →](/imferno/beta/guide/config#profiles-in-the-playground)
+Parse, validate, and inspect IMF packages against [SMPTE ST 2067](https://www.smpte.org/standards/st2067).
+Runs locally in your browser.?Your files never leave your device: the package is read and checked in your browser, nothing is uploaded.
 
-Runs locally in your browser. **Your files never leave your device.**
+Rust · CLI · Node.js · WebAssembly
 
-Try it instantly: `npx imferno`
-
-Also available as a [CLI](/imferno/beta/reference/cli), [Rust crate](/imferno/beta/reference/rust), and [Node.js](/imferno/beta/reference/node)/[WASM package](/imferno/beta/reference/wasm).
+[Validate an IMF package →](#playground)[Integrate imferno →](#integrate)
 
 Loading the checker…
 
@@ -22,7 +21,7 @@ Sol Levante2020UHD · 24 fps · Dolby Vision · 2× JA audioCheck →Meridian201
 
 XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via [Netflix Open Content](https://opencontent.netflix.com/).
 
-Or build a small test package
+More examples: packages built with one known fault
 
 Choose one of 97 examples…App #2 2013: HD picture, stereo PCM, timed textApp #2 2016: HD picture, stereo PCM, timed textApp #2E 2014: HD picture, stereo PCM, timed textApp #2E 2016: RGB picture at 25 fpsApp #2E 2020: HD picture, stereo PCM, timed textApp #2E 2020: UHD 12-bit picture, 5.1 PCMApp #2E 2020: YCbCr picture at 59.94 fpsApp #2E 2023: HD picture, stereo PCM, timed textApp #2E 2023: UHD HTJ2K pictureApp #2E 2026: HD picture, stereo PCM, timed textApp #2E 2026: 12-bit HTJ2K picture, no timed textMain image edit rate mismatchReference audio alignment level missingReference image edit rate missingTimed text empty language tagApplication identification duplicateUUID not RFC4122Track file media typeDuplicate UUIDPacking list group id presentAudio edit rate mismatchComposition edit rate mismatchSample rate not audio sample rateXml document not utf8Main image virtual track countSegment shorter than one frameChannel countContent kind unknownContent title emptyContent version id duplicateUnique segment idUnique essence descriptor idTrack id not uniqueSegment durationResource durationLocale language tag invalidLocale region invalidContent maturity rating agency duplicateTimecode rate mismatchTimecode start address out of rangeHash algorithm missingSigner without signatureCPL media typeUnique resource idUnique sequence idContent version id invalidSegment duration integer edit unitsHash algorithm without hashMarker offset out of rangeMarker label unknownDangling essence descriptorVirtual track continuityVirtual track sequence kindMarker sequence resource typeVolume count not oneChunk offset not zeroChunk volume index not oneChunk length mismatchPKL id not in asset mapChunk count not onePacking list flag not PKLPath charactersPath too longPath too many segmentsAsset map not utf8Alpha transparencyTransfer characteristic unknownJ2C layout valueStored f2 offsetSampled widthSampled heightSampled x offsetSampled y offsetImage start offsetImage end offsetDisplay f2 offsetField dominanceFrame layoutFrame layout interlacedStored sizeComponent max refComponent min refComponent ref valuesAlpha max refAlpha min refScanning directionPalettePalette layoutColor systemColor primaries unknownMax CLL max FALLMastering display not allowedMastering display all or noneMastering display primaries orderColor primary valueSigner without signatureType not mime
 
@@ -38,20 +37,49 @@ Choose XML filesif your device cannot pick a folder
 
 Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. Max 2 MB per file.
 
-`npx imferno@latest validate ./my-package`[Rust](/imferno/beta/reference/rust) · [Node](/imferno/beta/reference/node) · [WASM](/imferno/beta/reference/wasm) · [CLI](/imferno/beta/reference/cli)
+## Integrate imferno
 
-## Use it in your pipeline
+Bring IMF validation into your pipeline, application, or tooling. Choose how you want to use it.
 
-CLINode.jsWASMRust
+### CLI
+
+Validate IMF packages in scripts, CI and media workflows. Hashes are verified by default; JSON output is the full report for your automation.
+
 
 ````
-npx imferno@latest validate ./my-package
+npx imferno@latest validate ./my-package --format json
 ````
 
-- Each finding names the rule, the spec edition and the clause, for example `ST2067-3:2016:7.2/SegmentDuration`. See [validation](/imferno/beta/guide/validation).
-- Strict by default. Every rule can be set per edition to off, info, warn, error or critical. See [rule settings](/imferno/beta/guide/config).
-- Typed output for Rust and TypeScript, plus JSON Schema and SARIF.
-- The site has no analytics, cookies or trackers. See [privacy](/imferno/beta/guide/privacy).
+[CLI documentation →](/imferno/beta/reference/cli)
+
+### Rust
+
+Use the parsing and validation directly in your Rust application.
+
+
+````
+cargo add imferno-core
+
+let result = validate(read_dir("./my-package")?,
+                      &ValidationOptions::default());
+````
+
+[Rust API documentation →](/imferno/beta/reference/rust)
+
+### JavaScript / TypeScript
+
+Use it from Node.js tooling, or in the browser with the WebAssembly package.
+
+
+````
+npm install @imferno/node
+
+const result = validatePath('./my-package');
+````
+
+[Node.js documentation →](/imferno/beta/reference/node) · [WebAssembly →](/imferno/beta/reference/wasm)
+
+Every rule can be set per edition to off, info, warn, error or critical, and saved as a profile. [Configure validation →](/imferno/beta/guide/config)
 
 ## What it checks
 

@@ -17,7 +17,7 @@ traceability matrix behind the numbers can be downloaded as
 
 | Standard                                                          | Editions                                                                                                                                                                                                                                                                                                                                       | Coverage                                        |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | [2013](/imferno/beta/reference/requirements/st2067-2.md#2013)<br />[2016](/imferno/beta/reference/requirements/st2067-2.md#2016)<br />[2020](/imferno/beta/reference/requirements/st2067-2.md#2020)                                                                                                                                            | 65/95<br />88/123<br />88/121                   |
+| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | [2013](/imferno/beta/reference/requirements/st2067-2.md#2013)<br />[2016](/imferno/beta/reference/requirements/st2067-2.md#2016)<br />[2020](/imferno/beta/reference/requirements/st2067-2.md#2020)                                                                                                                                            | 65/95<br />89/123<br />89/121                   |
 | [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | [2013](/imferno/beta/reference/requirements/st2067-3.md#2013)<br />[2016](/imferno/beta/reference/requirements/st2067-3.md#2016)<br />[2020](/imferno/beta/reference/requirements/st2067-3.md#2020)                                                                                                                                            | 36/47<br />38/48<br />40/49                     |
 | [ST 2067-5](/imferno/beta/reference/requirements/st2067-5.md)     | [2013](/imferno/beta/reference/requirements/st2067-5.md#2013)<br />[2020](/imferno/beta/reference/requirements/st2067-5.md#2020)                                                                                                                                                                                                               | 43/65<br />47/68                                |
 | [ST 2067-9](/imferno/beta/reference/requirements/st2067-9.md)     | [2018](/imferno/beta/reference/requirements/st2067-9.md#2018)                                                                                                                                                                                                                                                                                  | 13/14                                           |
@@ -35,6 +35,10 @@ traceability matrix behind the numbers can be downloaded as
 | [ST 429-9](/imferno/beta/reference/requirements/st429-9.md)       | [2014](/imferno/beta/reference/requirements/st429-9.md#2014)                                                                                                                                                                                                                                                                                   | 18/21                                           |
 | [ST 429-8](/imferno/beta/reference/requirements/st429-8.md)       | [2007](/imferno/beta/reference/requirements/st429-8.md#2007)                                                                                                                                                                                                                                                                                   | 25/26                                           |
 | [ST 430-2](#st430-2)                                              | 2006, 2017                                                                                                                                                                                                                                                                                                                                     | Partial                                         |
+| [ST 429-6](#st429-6)                                              | 2006                                                                                                                                                                                                                                                                                                                                           | Partial                                         |
+| [ST 382](#st382)                                                  | 2007                                                                                                                                                                                                                                                                                                                                           | Partial                                         |
+| [ST 2067-8](#st2067-8)                                            | 2013                                                                                                                                                                                                                                                                                                                                           | Partial                                         |
+| [W3C IMSC1](#w3cimsc1)                                            | —                                                                                                                                                                                                                                                                                                                                              | Partial                                         |
 | [ST 377-1](#st377-1)                                              | 2011, 2019                                                                                                                                                                                                                                                                                                                                     | Partial                                         |
 | [ST 377-4](#st377-4)                                              | 2012, 2021                                                                                                                                                                                                                                                                                                                                     | Partial                                         |
 | [ST 377-41](#st377-41)                                            | —                                                                                                                                                                                                                                                                                                                                              | Not checked                                     |
@@ -47,10 +51,10 @@ traceability matrix behind the numbers can be downloaded as
 ### ST 2067-2: Core Constraints \{#st2067-2}
 
 - [2013](/imferno/beta/reference/requirements/st2067-2.md#2013): 65 of 95 checkable covered · 10 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 43 of 65)
-- [2016](/imferno/beta/reference/requirements/st2067-2.md#2016): 88 of 123 checkable covered · 10 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 43 of 65)
-- [2020](/imferno/beta/reference/requirements/st2067-2.md#2020): 88 of 121 checkable covered · 10 not machine-checkable (+ ST 2067-5:2020 via §5.1.1: 47 of 68)
+- [2016](/imferno/beta/reference/requirements/st2067-2.md#2016): 89 of 123 checkable covered · 10 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 43 of 65)
+- [2020](/imferno/beta/reference/requirements/st2067-2.md#2020): 89 of 121 checkable covered · 10 not machine-checkable (+ ST 2067-5:2020 via §5.1.1: 47 of 68)
 
-Checked: UUIDs and XML character encoding (§4); Track Files: operational pattern, Package UID, body partition spacing and index placement, image frame integrity, audio, timed text and ancillary data descriptors and labels, the timed text document (§5.1–§5.5); Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). The CPL signature is verified (§6.9): its form, the certificate chain in KeyInfo and each X509IssuerSerial; the signer's certificates are checked against the ST 430-2 profile (§6.10, §7.3). A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted. Not checked: the remaining shim parameters (§5.1.2), the ANC packets of Ancillary Data and CDP Track Files (§5.5, §5.6). Not machine-checkable: the parts of ST 430-2 that need more than the certificates in KeyInfo (§6.10, §7.3: trusted roots, revocation, uniqueness). Clause numbers of the 2020 edition. [All requirements](/imferno/beta/reference/requirements/st2067-2.md).
+Checked: UUIDs and XML character encoding (§4); Track Files: operational pattern, Package UID, body partition spacing and index placement, image frame integrity (its MIC verified with the fixed key), audio (the ST 382 descriptor items and the ST 2067-8 labels), timed text and ancillary data descriptors and labels, the timed text document with the IMSC parameters (§5.1–§5.5); encrypted Track Files against ST 429-6; Composition constraints (§6.1–§6.5, §6.7, §6.8); packaging, Packing List and ingest (§7, §8.3, the IMF Packing List annex), a supplemental package together with the package holding its Track Files (--with). The CPL signature is verified (§6.9): its form, the certificate chain in KeyInfo and each X509IssuerSerial; the signer's certificates are checked against the ST 430-2 profile (§6.10, §7.3). A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted. Not checked: the remaining shim parameters (§5.1.2), the ANC packets of Ancillary Data and CDP Track Files (§5.5, §5.6). Not machine-checkable: the parts of ST 430-2 that need more than the certificates in KeyInfo (§6.10, §7.3: trusted roots, revocation, uniqueness). Clause numbers of the 2020 edition. [All requirements](/imferno/beta/reference/requirements/st2067-2.md).
 
 ### ST 2067-3: Composition Playlist \{#st2067-3}
 
@@ -76,7 +80,7 @@ Checked: the SCM document against its schema, UTF-8, unique Ids, Signer and Sign
 ### ST 2067-20: Application #2 \{#st2067-20}
 
 - [2013](/imferno/beta/reference/requirements/st2067-20.md#2013): 43 of 62 checkable covered · 6 not machine-checkable (+ ST 2067-2:2013 via §4.1: 65 of 95)
-- [2016](/imferno/beta/reference/requirements/st2067-20.md#2016): 44 of 62 checkable covered · 6 not machine-checkable (+ ST 2067-2:2016 via §4.1: 88 of 123)
+- [2016](/imferno/beta/reference/requirements/st2067-20.md#2016): 44 of 62 checkable covered · 6 not machine-checkable (+ ST 2067-2:2016 via §4.1: 89 of 123)
 
 Checked, on the image descriptor of the CPL: ApplicationIdentification (§7.1); the image characteristics of Table 2, stereoscopy included (§5.1.2); the descriptor items of Tables 7 and 9 to 13 and their values (§6.1.2); StoredWidth and StoredHeight against the image size of the JPEG 2000 sub-descriptor (§6.1.2.1.2); homogeneous image essence (§7.2.1); Segment duration (§7.4). Not checked: the JPEG 2000 codestream in the Image Track Files (one codestream per frame or field, component order, profile and level, sampling), the ST 422 wrapping and essence container, and the Generic Container. ST 2067-2 applies through §4.1. [All requirements](/imferno/beta/reference/requirements/st2067-20.md).
 
@@ -84,15 +88,15 @@ Checked, on the image descriptor of the CPL: ApplicationIdentification (§7.1); 
 
 - [2014](/imferno/beta/reference/requirements/st2067-21.md#2014): 5 of 6 checkable covered (+ ST 2067-20:2013 via §4.1: 42 of 61)
 - [2016](/imferno/beta/reference/requirements/st2067-21.md#2016): 11 of 16 checkable covered · 5 not machine-checkable (+ ST 2067-20:2016 via §4.1: 42 of 59)
-- [2020](/imferno/beta/reference/requirements/st2067-21.md#2020): 49 of 70 checkable covered · 11 not machine-checkable (+ ST 2067-2:2020 via §4.1: 88 of 121)
-- [2023](/imferno/beta/reference/requirements/st2067-21.md#2023): 50 of 91 checkable covered · 11 not machine-checkable (+ ST 2067-2:2020 via §4.1: 88 of 121)
-- [2026](/imferno/beta/reference/requirements/st2067-21.md#2026): 49 of 90 checkable covered · 11 not machine-checkable (+ ST 2067-2:2020 via §5.1: 88 of 121)
+- [2020](/imferno/beta/reference/requirements/st2067-21.md#2020): 49 of 70 checkable covered · 11 not machine-checkable (+ ST 2067-2:2020 via §4.1: 89 of 121)
+- [2023](/imferno/beta/reference/requirements/st2067-21.md#2023): 50 of 91 checkable covered · 11 not machine-checkable (+ ST 2067-2:2020 via §4.1: 89 of 121)
+- [2026](/imferno/beta/reference/requirements/st2067-21.md#2026): 49 of 90 checkable covered · 11 not machine-checkable (+ ST 2067-2:2020 via §5.1: 89 of 121)
 
 Checked, on the image descriptor of the CPL: ApplicationIdentification; the image characteristics table, stereoscopy included (for 2014 and 2016, whose tables only list what implementations shall support: ST 2067-20 Table 2, through §4.1, and a frame that fits the edition's own table is not reported); the descriptor items and their values, StoredWidth and StoredHeight against the JPEG 2000 sub-descriptor, the mastering display items (all or none, only with the COLOR systems that allow them, three primaries of two UInt16 values, their order); the JPEG 2000 sub-descriptor items, and the HT-J2K constraints as far as the sub-descriptor carries them; homogeneous image essence, Segment duration, MaxCLL and MaxFALL. For 2014 and 2016, the ST 2067-20 edition they make apply (§4.1). Not checked: the JPEG 2000 codestream in the Image Track Files (codestream parameters only as the sub-descriptor carries them), the ST 422 wrapping and essence container, and how MaxCLL and MaxFALL were calculated. The 2020 row includes Amendment 1:2020; 2026 is the 2026-07 edition. [All requirements](/imferno/beta/reference/requirements/st2067-21.md).
 
 ### ST 2067-50: Application #5 ACES \{#st2067-50}
 
-- [2018](/imferno/beta/reference/requirements/st2067-50.md#2018): 30 of 47 checkable covered · 7 not machine-checkable (+ ST 2067-2:2016 via §5.1: 88 of 123) (+ ST 2065-5:2016 via §5.2: 31 of 45)
+- [2018](/imferno/beta/reference/requirements/st2067-50.md#2018): 30 of 47 checkable covered · 7 not machine-checkable (+ ST 2067-2:2016 via §5.1: 89 of 123) (+ ST 2065-5:2016 via §5.2: 31 of 45)
 
 Checked, on the CPL: ApplicationIdentification (§9.1); the image descriptor of the Main Image Resources is RGBA and frame-wrapped ACES (§8.2.1); frame rate (§6.3.3); ACES Picture SubDescriptor mastering display items all or none (§8.2.4.1); Target Frame SubDescriptors: count, required items, version 5 Ancillary Resource ID, media type, index within the essence, ACES Picture SubDescriptor reference, viewing environment (§8.2.1, §8.2.5); homogeneous image essence (§9.2); Segment duration (§9.4). On the Track File: each Target Frame in a Generic Stream partition of its own, one SubDescriptor per Target Frame, TIFF or PNG of the Media Type, the PNG chunks of Annex B and the TIFF header and fields of Annex C. ST 2067-2:2016 and ST 2065-5:2016 apply through §5.1 and §5.2. Not checked: the ACES images (ST 2065-4), the ST 429-5 wrapping of the Target Frames, the set keys of the SubDescriptors, and the Track File header metadata against the CPL; an Application #5 CPL is therefore reported as not fully validated (ApplicationNotFullyValidated). [All requirements](/imferno/beta/reference/requirements/st2067-50.md).
 
@@ -153,6 +157,22 @@ Packing Lists in the ST 429-8 namespace, as ST 2067-2:2013 uses them. Checked: t
 ### ST 430-2: Digital Certificate \{#st430-2}
 
 Editions: 2006, 2017. **Partial.** The certificate profile ST 2067-2 requires of the certificates that sign a CPL, a Sidecar Composition Map (2020) and a Packing List (§6.10, §7.3): 2006 for ST 2067-2:2013 and 2016, 2017 for 2020. Checked, from the certificates in KeyInfo: X.509 version 3, sha256WithRSAEncryption, 2048-bit RSA keys with exponent 65537, serial numbers of at most 64 bits, the encoding of validity dates (§5.2), the required extensions, BasicConstraints and KeyUsage for each certificate's role (§5.2), the names: dnQualifier as the key's thumbprint, OrganizationName, OrganizationUnitName and CommonName with roles, no CountryName (§5.3), unknown critical extensions, the AuthorityKeyIdentifier naming the issuer and each validity period within the issuer's (§6.2). Not machine-checkable: whether the root is trusted, whether a certificate or key was revoked, validity at a given time and uniqueness of serial numbers and names, which the files do not show. A verified signature shows that the document is unchanged and its certificates are consistent; it does not show that the signer is trusted.
+
+### ST 429-6: MXF Track File Essence Encryption \{#st429-6}
+
+Editions: 2006. **Partial.** The 2006 edition, which ST 2067-2:2016 and 2020 reference; ST 2067-2:2013 references none, so Track Files checked against it are not checked here. Checked without the key, on Track Files with encrypted triplets: the Encrypted Essence Container label in the Preface and partition packs and the plaintext label in the File Descriptor (§4), the Cryptographic Framework label and a Cryptographic Context in the header metadata (§5), its cipher and MIC algorithms (§6.5, §6.6), and in the first 8 encrypted triplets: the context link, one context per track, Plaintext Offset at most Source Length, a Source Key of a Generic Container element, the Track File ID, Sequence Number and MIC items (§7.3 to §7.10, §8.1). The MIC of each triplet is verified only for frame integrity under ST 2067-2 §5.2.4, whose key is fixed. Not checked: the Cryptographic Framework DM Track (§8.2), index tables of encrypted essence, padding, the Check Value and the IV, which need the key or the plaintext.
+
+### ST 382: Material Exchange Format — Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container \{#st382}
+
+Editions: 2007. **Partial.** As ST 2067-2 §5.3.3 and §5.3.4.1 require it for Audio Track Files (the 2007 edition; for ST 2067-2:2013 with its amendments 1 and 2, which do not change these clauses), reported under ST 2067-2: clip wrapping and the 8-byte length of the clip-wrapped element (§6.5.5), Block Align and Average Bytes Per Second against the channel count, quantization and sampling rate (§7.2), and Sound Essence Coding (§7.2.1). Not checked: the audio samples, and their packing as AES31-2 specifies, which imferno does not have.
+
+### ST 2067-8: Common Audio Labels \{#st2067-8}
+
+Editions: 2013. **Partial.** The 2013 edition, as ST 2067-2 §5.3.6.6 (Table 8) requires it, reported under ST 2067-2: the labels whose UL is in this standard's own range (Tables 1 to 6): UL, MCA Tag Symbol and MCA Tag Name, and that channels of these tables reference only a soundfield group of Table 3 they belong to. Not checked: the labels this standard takes from ST 428-12, which imferno does not have.
+
+### W3C IMSC1: TTML Profiles for Internet Media Subtitles and Captions (1.0 for ST 2067-2:2016, 1.1 for 2020) \{#w3cimsc1}
+
+**Partial.** As ST 2067-2 §5.4.2 requires it, reported under ST 2067-2: the parameter attributes these profiles prohibit (clock mode, drop mode, marker mode, pixel aspect ratio, sub-frame rate, a time base other than media), ttp:frameRate, ttp:tickRate and the root tts:extent where the document needs them, and no text in a document whose descriptor names an Image Profile. Not checked: the other features and their values, the layout and the Hypothetical Render Model, which need a full IMSC validator.
 
 ### ST 377-1: Material Exchange Format (MXF) — File Format Specification \{#st377-1}
 
@@ -244,8 +264,8 @@ How requirements are counted:
 | Standard                                                          | Edition | Shall | Checked | By schema | Not checked | Not machine-checkable | Checked of checkable | Should: checked of checkable |
 | ----------------------------------------------------------------- | ------- | ----- | ------- | --------- | ----------- | --------------------- | -------------------- | ---------------------------- |
 | [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | 2013    | 105   | 64      | 1         | 30          | 10                    | 65 of 95             | 1 of 2                       |
-| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | 2016    | 133   | 86      | 2         | 35          | 10                    | 88 of 123            | 4 of 5                       |
-| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | 2020    | 131   | 86      | 2         | 33          | 10                    | 88 of 121            | 5 of 6                       |
+| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | 2016    | 133   | 87      | 2         | 34          | 10                    | 89 of 123            | 4 of 5                       |
+| [ST 2067-2](/imferno/beta/reference/requirements/st2067-2.md)     | 2020    | 131   | 87      | 2         | 32          | 10                    | 89 of 121            | 5 of 6                       |
 | [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | 2013    | 68    | 31      | 5         | 11          | 21                    | 36 of 47             | 0 of 1                       |
 | [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | 2016    | 69    | 33      | 5         | 10          | 21                    | 38 of 48             | 0 of 1                       |
 | [ST 2067-3](/imferno/beta/reference/requirements/st2067-3.md)     | 2020    | 71    | 35      | 5         | 9           | 22                    | 40 of 49             | 0 of 1                       |
@@ -282,7 +302,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1621 found). The
+- **Tests** are the test functions of the workspace (1645 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -297,14 +317,14 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 643 in all. 588
+- **Rules** are the checks in the rule catalogue: 669 in all. 614
   have at least one positive test. The other 55 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
-- **Requirements**: of the 946 requirements checked by rules,
-  813 have a positive test for each of their rules. A test
+- **Requirements**: of the 948 requirements checked by rules,
+  815 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
-  rule. In 347 of them each rule's test names the edition:
+  rule. In 349 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one
   edition only.
 

@@ -97,10 +97,6 @@
     {
       "label": "#164 feat/imp-builder",
       "path": "/pr-164/"
-    },
-    {
-      "label": "#166 docs/standards-section",
-      "path": "/pr-166/"
     }
   ],
   "latest": "/v3.0.1/"

@@ -675,7 +675,12 @@ export default function ImfPlayground() {
                         XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via{' '}
                         <a href="https://opencontent.netflix.com/" target="_blank" rel="noreferrer" className="underline decoration-zinc-300 dark:decoration-zinc-600 hover:text-amber-600">Netflix Open Content</a>.
                     </p>
-                    <ExamplePicker disabled={busy} current={example} result={rawResult} onBuilt={loadExample} />
+                    <details className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                        <summary className="cursor-pointer select-none hover:text-amber-600">More examples: packages built with one known fault</summary>
+                        <div className="mt-2">
+                            <ExamplePicker disabled={busy} current={example} result={rawResult} onBuilt={loadExample} />
+                        </div>
+                    </details>
                 </div>
 
                 <div className={card} onDrop={onDrop} onDragOver={onDragOver} onDragLeave={onDragLeave}>

@@ -123,9 +123,6 @@ export default function ExamplePicker({
 
     return (
         <div className="mb-4">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-2">
-                Or build a small test package
-            </div>
             <div className="flex flex-wrap items-center gap-2">
                 <select
                     aria-label="Example package"

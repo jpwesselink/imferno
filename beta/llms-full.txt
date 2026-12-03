@@ -362,7 +362,7 @@ severities; when several keys match a finding, the most specific wins:
 
 No other wildcards are supported. Keys that select nothing (typos, an edition
 the rule does not have) are reported: as a warning on stderr by the CLI, and
-in `rule_warnings` of the `validate*` result. A package is compliant when no finding has
+in `ruleWarnings` of the `validate*` result (`rule_warnings` in Rust and the CLI's JSON). A package is compliant when no finding has
 an effective severity of `error` or above, so lowering a rule to `warn` makes
 validation looser on purpose.
 
@@ -682,7 +682,7 @@ const result = validatePath(impPath, {
   },
 });
 
-console.log("Compliant:", result.validation.is_compliant);
+console.log("Compliant:", result.validation.isCompliant);
 console.log("Errors:", result.validation.errors.length);
 console.log("Warnings:", result.validation.warnings.length);
 
@@ -693,7 +693,7 @@ for (const issue of result.validation.errors) {
 // Access the full parsed package
 console.log("CPLs:", Object.keys(result.package.compositionPlaylists).length);
 
-process.exit(result.validation.is_compliant ? 0 : 1);
+process.exit(result.validation.isCompliant ? 0 : 1);
 ```
 
 ### What's happening
@@ -702,7 +702,7 @@ process.exit(result.validation.is_compliant ? 0 : 1);
 
 2. **`codes`** gives you typed constants for every validation rule - autocomplete in your editor, no typos.
 
-3. **`result.validation`** contains `is_compliant`, `errors`, `warnings`, `info`, and `critical` arrays. Each issue has a `code`, `message`, `severity`, and `location`.
+3. **`result.validation`** contains `isCompliant`, `errors`, `warnings`, `info`, and `critical` arrays. Each issue has a `code`, `message`, `severity`, and `location`.
 
 4. **`result.package`** is the full parsed `Imferno` struct with composition playlists, packing lists, asset map, and all essence descriptors.
 
@@ -926,7 +926,7 @@ Each sequence contains **resources** — references to ranges within MXF track f
 
 A title can have multiple CPLs sharing the same essence. A supplemental package (a _version file_) adds a new version, say a Dutch dub, without repeating the video: its CPL points to the video track file of the original package (the _original version_) by its UUID. ST 2067-2 allows this: an IMP need not contain complete compositions. The 2013 edition defines it as a Partial IMP (§7.6) and says that a Packing List may reference assets which are referenced by other Packing Lists (§7.1). The 2016 edition defines a Partial IMP in §7.2.3; the 2020 edition has no Partial IMP definition. Both say in their informative overview (§7.1, Overview (Informative)) that an IMP can contain any combination of assets and that an asset can be present in several IMPs.
 
-Validated on its own, such a package is not wrong, but imferno cannot check what depends on the track files it does not contain. Each one is reported as `ST2067-2/TrackFileNotInPackage` (info), and each CPL that uses them gets one `IMFERNO:Package/SupplementalTrackFilesNotValidated` notice naming them: the report is then not fully validated (`is_fully_validated: false`, exit 4 with `--require-full-validation`).
+Validated on its own, such a package is not wrong, but imferno cannot check what depends on the track files it does not contain. Each one is reported as `ST2067-2/TrackFileNotInPackage` (info), and each CPL that uses them gets one `IMFERNO:Package/SupplementalTrackFilesNotValidated` notice naming them: the report is then not fully validated (`isFullyValidated: false` in JavaScript, `is_fully_validated` in the CLI's JSON; exit 4 with `--require-full-validation`).
 
 Validate it together with the original package to check them:
 
@@ -1100,7 +1100,7 @@ console.log(result.package.compositionPlaylists);
 console.log(formatReport(result));
 
 // Check programmatically
-if (!result.validation.is_compliant) {
+if (!result.validation.isCompliant) {
     for (const err of result.validation.errors) {
         console.error(err.code, err.message);
     }
@@ -1133,7 +1133,7 @@ console.log(result.package.compositionPlaylists);
 console.log(formatReport(result));
 
 // Check programmatically
-if (!result.validation.is_compliant) {
+if (!result.validation.isCompliant) {
     for (const err of result.validation.errors) {
         console.error(err.code, err.message);
     }
@@ -1434,20 +1434,22 @@ Each finding has a severity:
 
 Start with the critical findings and errors, at the location each one gives. If the package is not fully validated, look for the notice that says which part was skipped. You can change the severity of a rule, or switch it off, in the [configuration](/imferno/beta/guide/config.md).
 
-In the API the verdict is three flags on the report: `is_compliant` (`false` when `critical` or `errors` is non-empty), `is_playable` (`false` when `critical` is non-empty) and `is_fully_validated`. `is_fully_validated` is `false` when, for example, an ST 2067-203 S-ADM Extension Sequence was not validated (`IMFERNO:Cpl/ExtensionSequenceNotValidated`), a package or document failed to parse (`ParseError`, `PklParseError`, `XmlAssetParseError`), or a CPL could not be read (`IMFERNO:Package/CplUnparseable`). SARIF carries it as `isFullyValidated`. Switching such a finding `off` with a rule override hides the message but keeps the flag `false`.
+In the API the verdict is three flags on the report: `isCompliant` (`false` when `critical` or `errors` is non-empty), `isPlayable` (`false` when `critical` is non-empty) and `isFullyValidated`. These are the JavaScript names; Rust and the CLI's JSON spell them `is_compliant`, `is_playable` and `is_fully_validated`. `isFullyValidated` is `false` when, for example, an ST 2067-203 S-ADM Extension Sequence was not validated (`IMFERNO:Cpl/ExtensionSequenceNotValidated`), a package or document failed to parse (`ParseError`, `PklParseError`, `XmlAssetParseError`), or a CPL could not be read (`IMFERNO:Package/CplUnparseable`). SARIF carries it as `isFullyValidated`. Switching such a finding `off` with a rule override hides the message but keeps the flag `false`.
 
 ## Where a finding is
 
 The `location` of a finding says where it is, as precisely as imferno knows:
 
-| Field                                   | Meaning                                                                                                                                                                 |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `file`                                  | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file.                                              |
-| `line`, `column`                        | Line and column (1-based) of the element's start tag in an XML file.                                                                                                    |
-| `path`                                  | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. |
-| `offset`                                | Byte offset in an MXF file.                                                                                                                                             |
-| `cpl_id`, `cpl_filename`, `cpl_title`   | The CPL the finding is about.                                                                                                                                           |
-| `segment`, `sequence_id`, `resource_id` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id).                                                           |
+| Field                                 | Meaning                                                                                                                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`                                | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file.                                              |
+| `line`, `column`                      | Line and column (1-based) of the element's start tag in an XML file.                                                                                                    |
+| `path`                                | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. |
+| `offset`                              | Byte offset in an MXF file.                                                                                                                                             |
+| `cplId`, `cplFilename`, `cplTitle`    | The CPL the finding is about.                                                                                                                                           |
+| `segment`, `sequenceId`, `resourceId` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id).                                                           |
+
+These are the JavaScript names; Rust and the CLI's JSON spell them in snake_case (`cpl_id`, `sequence_id`).
 
 The CLI and the playground print it as one line under the message:
 
@@ -1498,7 +1500,7 @@ Node.js ([Node.js reference](/imferno/beta/reference/node.md)):
 import { validatePath } from '@imferno/node';
 
 const result = validatePath('./my-imp');
-console.log(result.validation.is_compliant);
+console.log(result.validation.isCompliant);
 ```
 
 The browser, XML only ([WASM reference](/imferno/beta/reference/wasm.md)):
@@ -1507,7 +1509,7 @@ The browser, XML only ([WASM reference](/imferno/beta/reference/wasm.md)):
 import { validate } from '@imferno/wasm';
 
 const result = await validate({ 'ASSETMAP.xml': assetmapXml, 'PKL.xml': pklXml, 'CPL.xml': cplXml });
-console.log(result.validation.is_compliant);
+console.log(result.validation.isCompliant);
 ```
 
 Rust ([Rust reference](/imferno/beta/reference/rust.md)):
@@ -1752,6 +1754,16 @@ imferno validate ./my-imp --rules-config rules.json
 # S3 input — uses the default AWS credential chain
 imferno validate s3://my-bucket/path/to/imp/
 ```
+
+### JSON field names
+
+`--format json` uses three spellings, one per layer of the output:
+
+- **The package** (`package`, and its Asset Map and Packing Lists): camelCase, such as `rootPath`, `assetMap`, `packingLists`, `compositionPlaylists`, `assetList`.
+- **The report** (`validation` and each issue): snake_case, such as `is_compliant`, `is_fully_validated`, `rule_warnings`, and context keys such as `asset_uuid`.
+- **The parsed CPL**: the CPL's own XML element names, such as `ContentTitle`, `EditRate` and `SegmentList`, with one `Segment` entry per element.
+
+The JavaScript packages return the same values with camelCase field names throughout (`isCompliant`, `ruleWarnings`, `contentTitle`, `segmentList.segments`): see [Node.js](/imferno/beta/reference/node.md) and [WASM](/imferno/beta/reference/wasm.md). Rule codes, file names, UUIDs, severities and other values are the same in both.
 
 ### S3 support
 
@@ -3499,7 +3511,7 @@ const result2 = validateUri('s3://my-bucket/path/to/imp/');
 console.log(result.package.compositionPlaylists);
 
 // Validation results
-if (!result.validation.is_compliant) {
+if (!result.validation.isCompliant) {
   for (const err of result.validation.errors) {
     console.error(err.code, err.message);
   }
@@ -3711,6 +3723,8 @@ See [Configuration](/imferno/beta/guide/config.md) for how to use `codes` with r
 
 ## `ValidationResult`
 
+Every field name is camelCase: `isCompliant`, `isFullyValidated`, `ruleWarnings`, an issue's `location.cplId` and `context.assetUuid`, and the parsed package (`contentTitle`, `segmentList`, `activeWidth`). Map keys (file names, UUIDs, rule codes in `rules`), rule codes and enum values (`"Error"`, `"matches_nothing"`) keep their spelling. The CLI's `--format json` keeps the Rust field names (`is_compliant`); see [JSON field names](/imferno/beta/reference/cli.md#json-field-names). `formatReport` and `toSarif` take the result as returned.
+
 `validate()` and `validatePath()` return this structure:
 
 ```typescript
@@ -3721,9 +3735,9 @@ interface ValidationResult {
     errors: ValidationIssue[];
     warnings: ValidationIssue[];
     info: ValidationIssue[];
-    is_playable: boolean;
-    is_compliant: boolean;
-    is_fully_validated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isPlayable: boolean;
+    isCompliant: boolean;
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
     profile: string;
     timestamp: string;
   };
@@ -3770,9 +3784,9 @@ interface ImfReport {
     errors: ValidationIssue[];
     warnings: ValidationIssue[];
     info: ValidationIssue[];
-    is_playable: boolean;
-    is_compliant: boolean;
-    is_fully_validated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isPlayable: boolean;
+    isCompliant: boolean;
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
     profile: string;
     timestamp: string;
   };
@@ -10356,7 +10370,7 @@ shall |  | Not machine-checkable (n/m*) |  |
 | 6.14.1.2 #2
 shall |  | Covered | Tests: [5 tests, edition not named](#tests-per-rule) |
 | 7.2 #3
-shall |  | Covered | Tests: [10 tests](#tests-per-rule) |
+shall |  | Covered | Tests: [12 tests](#tests-per-rule) |
 | 7.3 #3
 shall |  | Covered | Tests: [3 tests, edition not named](#tests-per-rule) |
 | 7.4 #5
@@ -10888,7 +10902,7 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/validation/sequence_coverage_tests.rs:mixed_resource_type_list_is_capped`
 `crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_mixing_resource_types_is_reported`
 
-[`ST2067-3/SegmentDuration`](#ST2067-3/SegmentDuration): 10 tests
+[`ST2067-3/SegmentDuration`](#ST2067-3/SegmentDuration): 12 tests
 
 `crates/imferno-core/src/diagnostics/mod.rs:from_rule_reads_severity_category_and_clause_from_the_table`
 `crates/imferno-core/src/diagnostics/rules.rs:level1_accepts_the_full_display_code`
@@ -10900,6 +10914,8 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_round_trips`
 `crates/imferno-core/src/diagnostics/rules.rs:set_helpers_write_level_1_and_2_keys`
 `crates/imferno-core/src/diagnostics/rules.rs:validate_flags_unknown_keys`
+`crates/imferno-core/src/js_keys.rs:reads_both_spellings_back`
+`crates/imferno-core/src/js_keys.rs:renames_fields_but_not_map_keys_or_variants`
 
 [`ST2067-3/SegmentDurationIntegerEditUnits`](#ST2067-3/SegmentDurationIntegerEditUnits): 3 tests
 
@@ -13448,7 +13464,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1731 found). The
+- **Tests** are the test functions of the workspace (1738 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -13536,7 +13552,7 @@ const result = await validate({
 console.log(result.package.compositionPlaylists);
 
 // Validation results
-if (!result.validation.is_compliant) {
+if (!result.validation.isCompliant) {
   for (const err of result.validation.errors) {
     console.error(err.code, err.message);
   }
@@ -13652,6 +13668,8 @@ console.log(await getVersion()); // "2.0.0"
 
 ## `ValidationResult`
 
+Every field name is camelCase: `isCompliant`, `isFullyValidated`, `ruleWarnings`, an issue's `location.cplId` and `context.assetUuid`, and the parsed package (`contentTitle`, `segmentList`, `activeWidth`). Map keys (file names, UUIDs, rule codes in `rules`), rule codes and enum values (`"Error"`, `"matches_nothing"`) keep their spelling. The CLI's `--format json` keeps the Rust field names (`is_compliant`); see [JSON field names](/imferno/beta/reference/cli.md#json-field-names). `formatReport` and `toSarif` take the result as returned.
+
 `validate()` returns this structure:
 
 ```typescript
@@ -13662,9 +13680,9 @@ interface ValidationResult {
     errors: ValidationIssue[];
     warnings: ValidationIssue[];
     info: ValidationIssue[];
-    is_playable: boolean;
-    is_compliant: boolean;
-    is_fully_validated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isPlayable: boolean;
+    isCompliant: boolean;
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
     profile: string;
     timestamp: string;
   };
@@ -13711,9 +13729,9 @@ interface ImfReport {
     errors: ValidationIssue[];
     warnings: ValidationIssue[];
     info: ValidationIssue[];
-    is_playable: boolean;
-    is_compliant: boolean;
-    is_fully_validated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isPlayable: boolean;
+    isCompliant: boolean;
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
     profile: string;
     timestamp: string;
   };

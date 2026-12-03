@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 629,
     "rulesWithoutTests": 50,
-    "testFunctions": 1731
+    "testFunctions": 1738
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -12427,7 +12427,9 @@
         "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_errors_are_readable",
         "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_round_trips",
         "crates/imferno-core/src/diagnostics/rules.rs:set_helpers_write_level_1_and_2_keys",
-        "crates/imferno-core/src/diagnostics/rules.rs:validate_flags_unknown_keys"
+        "crates/imferno-core/src/diagnostics/rules.rs:validate_flags_unknown_keys",
+        "crates/imferno-core/src/js_keys.rs:reads_both_spellings_back",
+        "crates/imferno-core/src/js_keys.rs:renames_fields_but_not_map_keys_or_variants"
       ]
     },
     {
@@ -38957,7 +38959,9 @@
         "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_errors_are_readable",
         "crates/imferno-core/src/diagnostics/rules.rs:rules_config_file_round_trips",
         "crates/imferno-core/src/diagnostics/rules.rs:set_helpers_write_level_1_and_2_keys",
-        "crates/imferno-core/src/diagnostics/rules.rs:validate_flags_unknown_keys"
+        "crates/imferno-core/src/diagnostics/rules.rs:validate_flags_unknown_keys",
+        "crates/imferno-core/src/js_keys.rs:reads_both_spellings_back",
+        "crates/imferno-core/src/js_keys.rs:renames_fields_but_not_map_keys_or_variants"
       ]
     },
     {

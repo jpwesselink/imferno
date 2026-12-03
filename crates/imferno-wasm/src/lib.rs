@@ -190,11 +190,12 @@ pub fn validate_js(
 // Internal helpers
 // =============================================================================
 
-/// Serialize a value to a plain JS object (not a Map).
+/// Serialize a value to a plain JS object (not a Map), with the JS field
+/// names (camelCase; see `imferno_core::js_keys`).
 fn to_js_value<T: Serialize>(value: &T) -> Result<JsValue, JsValue> {
     let serializer = serde_wasm_bindgen::Serializer::new().serialize_maps_as_objects(true);
     value
-        .serialize(&serializer)
+        .serialize(imferno_core::js_keys::JsKeys::new(&serializer))
         .map_err(|e| JsValue::from_str(&format!("Serialization error: {}", e)))
 }
 

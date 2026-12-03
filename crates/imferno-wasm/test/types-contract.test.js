@@ -128,8 +128,8 @@ describe('WASM outputs conform to types.d.ts', () => {
         expect(result.validation.warnings.map((i) => i.code)).toContain(
             'IMFERNO:Cpl/ExtensionSequenceNotValidated',
         );
-        expect(result.validation.is_compliant).toBe(true);
-        expect(result.validation.is_fully_validated).toBe(false);
+        expect(result.validation.isCompliant).toBe(true);
+        expect(result.validation.isFullyValidated).toBe(false);
     });
 
     it('degenerate inputs still return a ValidationResult', () => {

@@ -96,6 +96,10 @@ imferno validate ./my-imp --rules-config rules.json
 imferno validate s3://my-bucket/path/to/imp/
 ```
 
+### JSON field names
+
+`--format json` prints the field names of the Rust types: the report's in snake_case (`is_compliant`, `is_fully_validated`, `rule_warnings`, `cpl_id`) and the parsed CPL's as its XML element names (`ContentTitle`, `SegmentList`). The JavaScript packages return the same values with camelCase field names throughout (`isCompliant`, `isFullyValidated`, `ruleWarnings`, `cplId`, `contentTitle`, `segmentList`): see [Node.js](/reference/node) and [WASM](/reference/wasm). Rule codes, severities and other values are the same in both.
+
 ### S3 support
 
 The prebuilt CLI binaries (`npm install -g imferno` and the GitHub Release

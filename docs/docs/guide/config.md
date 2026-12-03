@@ -32,7 +32,7 @@ severities; when several keys match a finding, the most specific wins:
 
 No other wildcards are supported. Keys that select nothing (typos, an edition
 the rule does not have) are reported: as a warning on stderr by the CLI, and
-in `rule_warnings` of the `validate*` result. A package is compliant when no finding has
+in `ruleWarnings` of the `validate*` result (`rule_warnings` in Rust and the CLI's JSON). A package is compliant when no finding has
 an effective severity of `error` or above, so lowering a rule to `warn` makes
 validation looser on purpose.
 

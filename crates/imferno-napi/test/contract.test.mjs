@@ -245,11 +245,11 @@ describe("runtime outputs conform to their declared types", () => {
     const r = api.validatePath(join(testData, "SADM/ST2067-203_audio_track_file__compliant"));
     check("ValidationResult", r, "validatePath(SADM)");
     const [cpl] = Object.values(r.package.compositionPlaylists);
-    const ext = cpl.SegmentList.Segment[0].SequenceList.ExtensionSequence;
+    const ext = cpl.segmentList.segments[0].sequenceList.extensionSequences;
     expect(ext).toHaveLength(1);
-    expect(ext[0].Name).toBe("MGASADMSignalSequence");
-    expect(ext[0].Namespace).toBe("http://www.smpte-ra.org/ns/2067-203/2022");
-    expect(ext[0].ResourceList.Resource[0].SourceEncoding).toBe("27487f12-11ac-48a6-b415-8a4322456bc6");
+    expect(ext[0].name).toBe("MGASADMSignalSequence");
+    expect(ext[0].namespace).toBe("http://www.smpte-ra.org/ns/2067-203/2022");
+    expect(ext[0].resourceList.resources[0].sourceEncoding).toBe("27487f12-11ac-48a6-b415-8a4322456bc6");
     expect(r.validation.errors.map((i) => i.code)).not.toContain(
       "ST2067-3:2020:6.1.10.1/DanglingEssenceDescriptor",
     );
@@ -266,7 +266,7 @@ describe("runtime outputs conform to their declared types", () => {
         .filter((c) => c !== "ST2067-2:2020:7.2/FileNotFound"),
     ).toEqual([]);
     expect(r.validation.critical).toEqual([]);
-    expect(r.validation.is_fully_validated).toBe(false);
+    expect(r.validation.isFullyValidated).toBe(false);
   });
 
   it("listRules → RuleInfo[]", () => {
@@ -290,12 +290,12 @@ describe("runtime outputs conform to their declared types", () => {
     }
   });
 
-  it("unknown rules keys come back as rule_warnings", () => {
+  it("unknown rules keys come back as ruleWarnings", () => {
     const r = api.validatePath(join(testData, "MERIDIAN_161006"), {
       rules: { BogusKey: "off", "ST2067-3/SegmentDuration": "warn" },
     });
     check("ValidationResult", r, "validatePath(rule warnings)");
-    expect(r.rule_warnings).toEqual([{ key: "BogusKey", reason: { kind: "matches_nothing" } }]);
+    expect(r.ruleWarnings).toEqual([{ key: "BogusKey", reason: { kind: "matches_nothing" } }]);
   });
 
   it("coreSpec pins the ST 2067-3 edition it cites unless cplSpec pins it", () => {
@@ -349,7 +349,7 @@ describe("the guard itself", () => {
   it("rejects a value with an undeclared field or a wrong-typed field", () => {
     const r = api.validate({});
     expect(validators.ValidationResult({ ...r, extra: 1 })).toBe(false);
-    expect(validators.ValidationResult({ ...r, validation: { ...r.validation, is_compliant: "yes" } })).toBe(false);
+    expect(validators.ValidationResult({ ...r, validation: { ...r.validation, isCompliant: "yes" } })).toBe(false);
   });
 
   it("test data is present", () => {

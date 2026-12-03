@@ -6,8 +6,9 @@ name: Fuzz
 #   only when it brings back a known crash (or breaks a seed), never because
 #   random fuzzing happened to hit an older, unrelated bug.
 # - Nightly: 10 minutes of real fuzzing per target against a cached corpus
-#   that grows run over run. A crash opens (or updates) a GitHub issue, so a
-#   red nightly can't go unnoticed. Once fixed, the minimised crash input is
+#   that grows run over run, seeded with imferno-builder outputs
+#   (`cargo xtask build-case --fuzz-seeds`). A crash opens (or updates) a
+#   GitHub issue, so a red nightly can't go unnoticed. Once fixed, the minimised crash input is
 #   added to fuzz/seeds/<target>/ so every PR replays it from then on.
 #
 # Release builds use `panic = "abort"`: a parser panic kills the host
@@ -72,6 +73,15 @@ jobs:
             -runs=0 \
             -timeout=10 \
             -rss_limit_mb=1024
+
+      # Nightly: small builder outputs (Track Files, CPL/PKL/Asset Map XML,
+      # whole packages, hostile variants) as extra seeds, generated here
+      # rather than committed.
+      - name: Generate builder seeds
+        if: github.event_name != 'pull_request'
+        run: |
+          rustup toolchain install stable --profile minimal
+          cargo +stable run -p xtask -- build-case --fuzz-seeds --out fuzz/corpus
 
       # Nightly: seeds (incl. minimised crash reproducers) always reach the
       # corpus; accumulated entries are kept.

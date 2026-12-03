@@ -1,0 +1,23 @@
+format = 1
+name = "mut-st2067-5-2020-operationalpatternqualifier"
+seed = 5
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/operational_pattern"
+value = "urn:smpte:ul:060e2b34.04010101.0d010201.01010900"

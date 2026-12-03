@@ -1,0 +1,557 @@
+//! Requirement-targeted mutations: for a catalogue rule of one edition,
+//! the recipe change that breaks exactly that rule in an otherwise valid
+//! package.
+//!
+//! Each entry of [`RULE_MUTATIONS`] becomes a recipe named
+//! `mut-<rule slug>` on the base preset ([`BASE`]), committed as
+//! `corpus/recipes/mut-<rule slug>-<hash>.toml`. The corpus tests check
+//! that each adds exactly its rule, with its severity, and nothing else.
+//! The severity is a string (`Error`, `Warning`) so this crate does not
+//! depend on the validator.
+
+use crate::recipe::{MutationSpec, Recipe, RecipeError};
+
+/// The preset every mutation starts from, and its seed.
+pub const BASE: (&str, u64) = ("app2e2020-base", 5);
+
+/// One rule and the change that breaks it.
+#[derive(Debug, Clone, Copy)]
+pub struct RuleMutation {
+    /// The finding code: `<SPEC>:<edition>:<clause>/<Name>`.
+    pub code: &'static str,
+    pub severity: &'static str,
+    /// `(target, value)` mutations, see [`MutationSpec`].
+    pub mutations: &'static [(&'static str, &'static str)],
+}
+
+impl RuleMutation {
+    /// The catalogue rule id, `<SPEC>/<Name>`.
+    pub fn rule_id(&self) -> String {
+        let (head, name) = self.code.rsplit_once('/').expect("code has a name");
+        let spec = head.split(':').next().expect("code has a spec");
+        format!("{spec}/{name}")
+    }
+
+    /// `<spec>-<edition>-<name>` in lowercase, e.g.
+    /// `st2067-5-2020-kagsizenotone`.
+    pub fn slug(&self) -> String {
+        let (head, name) = self.code.rsplit_once('/').expect("code has a name");
+        let mut parts = head.split(':');
+        let spec = parts.next().expect("spec");
+        let edition = parts.next().expect("edition");
+        format!("{spec}-{edition}-{name}").to_ascii_lowercase()
+    }
+
+    /// The base preset with this mutation, named `mut-<slug>`.
+    pub fn recipe(&self) -> Result<Recipe, RecipeError> {
+        let mut r = Recipe::preset(BASE.0, BASE.1)?;
+        r.name = format!("mut-{}", self.slug());
+        r.mutations = self
+            .mutations
+            .iter()
+            .map(|(t, v)| MutationSpec {
+                target: t.to_string(),
+                value: v.to_string(),
+            })
+            .collect();
+        r.normalized()?;
+        Ok(r)
+    }
+}
+
+const fn m(
+    code: &'static str,
+    severity: &'static str,
+    mutations: &'static [(&'static str, &'static str)],
+) -> RuleMutation {
+    RuleMutation {
+        code,
+        severity,
+        mutations,
+    }
+}
+
+const E: &str = "Error";
+const W: &str = "Warning";
+
+/// The table. Targets are spelled out in full so each line reads alone.
+pub const RULE_MUTATIONS: &[RuleMutation] = &[
+    // ── ST 2067-5:2020 (Essence Component) ──
+    m(
+        "ST2067-5:2020:5.2.1/OperationalPatternQualifier",
+        E,
+        &[(
+            "trackfile/picture/operational_pattern",
+            "urn:smpte:ul:060e2b34.04010101.0d010201.01010900",
+        )],
+    ),
+    m(
+        "ST2067-5:2020:5.2.5/KagSizeNotOne",
+        E,
+        &[("trackfile/picture/kag_size", "512")],
+    ),
+    m(
+        "ST2067-5:2020:5.2.2/EssenceContainerLabelNotSingle",
+        E,
+        &[("trackfile/picture/essence_containers", "")],
+    ),
+    m(
+        "ST2067-5:2020:5.1.5/RandomIndexPackMissing",
+        E,
+        &[("trackfile/picture/random_index_pack", "false")],
+    ),
+    m(
+        "ST2067-5:2020:5.1.5/PartitionMixedContent",
+        E,
+        &[("trackfile/picture/index", "footer")],
+    ),
+    m(
+        "ST2067-5:2020:5.1.1/IndexTablesIncomplete",
+        E,
+        &[("trackfile/picture/index", "missing")],
+    ),
+    m(
+        "ST2067-5:2020:5.3/FooterNotClosedComplete",
+        E,
+        &[("trackfile/picture/footer_status", "closed-incomplete")],
+    ),
+    m(
+        "ST2067-5:2020:5.3.1/GenerationIdMissing",
+        W,
+        &[("trackfile/picture/item/ContentStorage/LinkedGenerationID", "remove")],
+    ),
+    m(
+        "ST2067-5:2020:5.1.1/PrimaryPackageNotFilePackage",
+        E,
+        &[("trackfile/picture/item/Preface/PrimaryPackage", "remove")],
+    ),
+    // ── ST 377-1:2011 (MXF) ──
+    m(
+        "ST377-1:2011:8.3.3/OperationalPatternMarkerBit",
+        E,
+        &[(
+            "trackfile/picture/operational_pattern",
+            "urn:smpte:ul:060e2b34.04010101.0d010201.01010000",
+        )],
+    ),
+    m(
+        "ST377-1:2011:B.8/StructuralComponentDurationMissing",
+        E,
+        &[("trackfile/picture/item/SourceClip/ComponentLength", "remove")],
+    ),
+    m(
+        "ST377-1:2011:9.5.1/PrefaceNotRoot",
+        E,
+        &[("trackfile/picture/klv/move-after", "Preface after Identification")],
+    ),
+    m(
+        "ST377-1:2011:9.5.1/ContentStorageNotSingle",
+        E,
+        &[("trackfile/picture/klv/duplicate", "ContentStorage")],
+    ),
+    m(
+        "ST377-1:2011:7.1/ThisPartitionOffset",
+        E,
+        &[("trackfile/picture/klv/partition/1/this", "u64:12345")],
+    ),
+    m(
+        "ST377-1:2011:7.2.2/HeaderPreviousPartitionNotZero",
+        E,
+        &[("trackfile/picture/klv/partition/0/previous", "u64:1")],
+    ),
+    m(
+        "ST377-1:2011:7.1/PreviousPartitionOffset",
+        E,
+        &[("trackfile/picture/klv/partition/2/previous", "u64:7")],
+    ),
+    m(
+        "ST377-1:2011:12.2/RandomIndexPackOffset",
+        E,
+        &[("trackfile/picture/klv/rip/1", "u64:7")],
+    ),
+    m(
+        "ST377-1:2011:6.1.1/MissingHeaderMetadata",
+        E,
+        &[("trackfile/picture/klv/partition/0/header_byte_count", "u64:0")],
+    ),
+    m(
+        "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
+        W,
+        &[("trackfile/picture/index_edit_rate", "25/1")],
+    ),
+    // ── ST 2067-2:2020 (Core Constraints), Track Files ──
+    m(
+        "ST2067-2:2020:5.1.1/OperationalPatternNotOP1A",
+        E,
+        &[(
+            "trackfile/picture/operational_pattern",
+            "urn:smpte:ul:060e2b34.04010101.0d010201.01020100",
+        )],
+    ),
+    m(
+        "ST2067-2:2020:5.1.4/IndexPartitionNotFollowing",
+        E,
+        &[("trackfile/picture/index", "lead")],
+    ),
+    m(
+        "ST2067-2:2020:5.1.7/TopLevelFilePackageOriginNotZero",
+        E,
+        &[("trackfile/picture/item/TimelineTrack/Origin", "i64:1")],
+    ),
+    m(
+        "ST2067-2:2020:6.3.1/MainImageEditRateMismatch",
+        E,
+        &[
+            ("trackfile/picture/item/TimelineTrack/EditRate", "rational:25/1"),
+            ("trackfile/picture/item/descriptor/SampleRate", "rational:25/1"),
+            ("trackfile/picture/index_edit_rate", "25/1"),
+        ],
+    ),
+    m(
+        "ST2067-2:2020:G/ActiveAreaOutsideDisplay",
+        E,
+        &[("trackfile/picture/item/descriptor/ActiveWidth", "u32:4000")],
+    ),
+    m(
+        "ST2067-2:2020:5.3.2.3/QuantizationBitsNot24",
+        E,
+        &[
+            ("trackfile/audio/item/descriptor/QuantizationBits", "u32:16"),
+            ("trackfile/audio/item/descriptor/BlockAlign", "u16:4"),
+            ("trackfile/audio/item/descriptor/AverageBytesPerSecond", "u32:192000"),
+        ],
+    ),
+    m(
+        "ST2067-2:2020:5.3.4.1/WaveBlockAlign",
+        E,
+        &[
+            ("trackfile/audio/item/descriptor/BlockAlign", "u16:7"),
+            ("trackfile/audio/item/descriptor/AverageBytesPerSecond", "u32:336000"),
+        ],
+    ),
+    m(
+        "ST2067-2:2020:5.3.4.1/WaveAverageBytesPerSecond",
+        E,
+        &[("trackfile/audio/item/descriptor/AverageBytesPerSecond", "u32:1")],
+    ),
+    m(
+        "ST2067-2:2020:5.3.3/SoundEssenceCodingNotPcm",
+        E,
+        &[(
+            "trackfile/audio/item/descriptor/SoundCompression",
+            "hex:060e2b34040101010402020201000000",
+        )],
+    ),
+    m(
+        "ST2067-2:2020:5.3.4.2/ChannelAssignmentMissing",
+        E,
+        &[("trackfile/audio/item/descriptor/ChannelAssignment", "remove")],
+    ),
+    m(
+        "ST2067-2:2020:5.3.4.2/ChannelAssignmentNotMCA",
+        E,
+        &[(
+            "trackfile/audio/item/descriptor/ChannelAssignment",
+            "hex:060e2b340401010d0402021003010000",
+        )],
+    ),
+    m(
+        "ST2067-2:2020:5.3.5/ReferenceAudioAlignmentLevelMissing",
+        W,
+        &[(
+            "trackfile/audio/item/descriptor/ReferenceAudioAlignmentLevel",
+            "remove",
+        )],
+    ),
+    m(
+        "ST2067-2:2020:5.3.5/ReferenceImageEditRateMissing",
+        W,
+        &[("trackfile/audio/item/descriptor/ReferenceImageEditRate", "remove")],
+    ),
+    m(
+        "ST2067-2:2020:5.3.6.5/SoundfieldGroupMissingMCATitle",
+        E,
+        &[(
+            "trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCATitle",
+            "remove",
+        )],
+    ),
+    m(
+        "ST2067-2:2020:5.3.6.5/SoundfieldGroupMissingMCATitleVersion",
+        E,
+        &[(
+            "trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCATitleVersion",
+            "remove",
+        )],
+    ),
+    m(
+        "ST2067-2:2020:5.3.6.5/SoundfieldGroupMissingMCAAudioContentKind",
+        E,
+        &[(
+            "trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCAAudioContentKind",
+            "remove",
+        )],
+    ),
+    m(
+        "ST2067-2:2020:5.3.6.5/SoundfieldGroupMissingMCAAudioElementKind",
+        E,
+        &[(
+            "trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCAAudioElementKind",
+            "remove",
+        )],
+    ),
+    m(
+        "ST2067-2:2020:5.3.6.5/RFC5646SpokenLanguageMissing",
+        W,
+        &[(
+            "trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/RFC5646SpokenLanguage",
+            "remove",
+        )],
+    ),
+    m(
+        "ST2067-2:2020:5.3.6.5/MCATagNameMissing",
+        E,
+        &[(
+            "trackfile/audio/item/AudioChannelLabelSubDescriptor/MCATagName",
+            "remove",
+        )],
+    ),
+    m(
+        "ST2067-2:2020:5.3.6.6/MCALabelNotPerTable8",
+        E,
+        &[(
+            "trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCATagSymbol",
+            // UTF-16 "sgXX"
+            "hex:0073006700580058",
+        )],
+    ),
+    m(
+        "ST2067-2:2020:4.3/TimedTextUCSEncodingNotUTF8",
+        E,
+        &[(
+            "trackfile/timed-text/item/descriptor/UCSEncoding",
+            // UTF-16 "UTF-16"
+            "hex:005500540046002d00310036",
+        )],
+    ),
+    m(
+        "ST2067-2:2020:H/TimedTextEmptyLanguageTag",
+        E,
+        &[("trackfile/timed-text/item/descriptor/RFC5646LanguageTagList", "hex:")],
+    ),
+    m(
+        "ST2067-2:2020:5.4.1/TimedTextDataEssenceCodingPresent",
+        E,
+        &[(
+            "trackfile/timed-text/item/descriptor/DataEssenceCoding",
+            "hex:060e2b34040101010402020201000000",
+        )],
+    ),
+    // ── ST 2067-2:2020, CPL and Packing List ──
+    m(
+        "ST2067-2:2020:6.1/ApplicationIdentificationDuplicate",
+        E,
+        &[("cpl/0/ApplicationIdentification", "duplicate")],
+    ),
+    m(
+        "ST2067-2:2020:4.2/UuidNotRfc4122",
+        E,
+        &[("cpl/0/Id#7", "text:urn:uuid:6f1c2a52-5b0e-4c55-1f43-3a1d2b8e7c01")],
+    ),
+    m(
+        "ST2067-2:2020:5.1.6/TrackFileMediaType",
+        E,
+        &[("pkl/Type", "text:text/xml")],
+    ),
+    m(
+        "ST2067-2:2020:J/ChecksumMismatch",
+        E,
+        &[("pkl/Hash", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAA=")],
+    ),
+    m(
+        "ST2067-2:2020:7.3.1/DuplicateUuid",
+        E,
+        &[("pkl/Asset", "duplicate")],
+    ),
+    m(
+        "ST2067-2:2020:7.3.3/PackingListGroupIdPresent",
+        W,
+        &[(
+            "pkl/Creator",
+            "insert-after:<GroupId>urn:uuid:00000000-0000-4000-8000-000000000000</GroupId>",
+        )],
+    ),
+    // ── ST 2067-3:2020 (CPL) ──
+    m(
+        "ST2067-3:2020:6.1.8/ContentKindUnknown",
+        E,
+        &[("cpl/0/ContentKind", "text:wibble")],
+    ),
+    m(
+        "ST2067-3:2020:6.1.7/ContentTitleEmpty",
+        E,
+        &[("cpl/0/ContentTitle", "text:")],
+    ),
+    m(
+        "ST2067-3:2020:6.1.9/ContentVersionIdDuplicate",
+        E,
+        &[("cpl/0/ContentVersion", "duplicate")],
+    ),
+    m(
+        "ST2067-3:2020:6.9.1/UniqueSegmentId",
+        E,
+        &[("cpl/0/Segment", "duplicate")],
+    ),
+    m(
+        "ST2067-3:2020:6.7.1/UniqueEssenceDescriptorId",
+        E,
+        &[("cpl/0/EssenceDescriptor", "duplicate")],
+    ),
+    m(
+        "ST2067-3:2020:6.9.3/TrackIdNotUnique",
+        E,
+        &[("cpl/0/MainAudioSequence", "duplicate")],
+    ),
+    m(
+        "ST2067-3:2020:7.2/SegmentDuration",
+        E,
+        &[("cpl/0/SourceDuration", "text:2")],
+    ),
+    m(
+        "ST2067-3:2020:6.11.6/ResourceDuration",
+        E,
+        &[("cpl/0/IntrinsicDuration", "text:0")],
+    ),
+    m(
+        "ST2067-3:2020:6.5.2/LocaleLanguageTagInvalid",
+        E,
+        &[(
+            "cpl/0/ExtensionProperties",
+            "insert-before:<LocaleList><Locale><LanguageList><Language>!!</Language></LanguageList></Locale></LocaleList>",
+        )],
+    ),
+    m(
+        "ST2067-3:2020:6.5.3/LocaleRegionInvalid",
+        E,
+        &[(
+            "cpl/0/ExtensionProperties",
+            "insert-before:<LocaleList><Locale><RegionList><Region>!!</Region></RegionList></Locale></LocaleList>",
+        )],
+    ),
+    m(
+        "ST2067-3:2020:6.5.4/ContentMaturityRatingAgencyDuplicate",
+        E,
+        &[(
+            "cpl/0/ExtensionProperties",
+            "insert-before:<LocaleList><Locale><ContentMaturityRatingList><ContentMaturityRating><Agency>http://www.mpaa.org/2003-ratings</Agency><Rating>R</Rating></ContentMaturityRating><ContentMaturityRating><Agency>http://www.mpaa.org/2003-ratings</Agency><Rating>PG</Rating></ContentMaturityRating></ContentMaturityRatingList></Locale></LocaleList>",
+        )],
+    ),
+    m(
+        "ST2067-3:2020:6.2.1.2/TimecodeRateMismatch",
+        W,
+        &[(
+            "cpl/0/EssenceDescriptorList",
+            "insert-after:<CompositionTimecode><TimecodeDropFrame>false</TimecodeDropFrame><TimecodeRate>25</TimecodeRate><TimecodeStartAddress>00:00:00:00</TimecodeStartAddress></CompositionTimecode>",
+        )],
+    ),
+    m(
+        "ST2067-3:2020:8/TimecodeStartAddressOutOfRange",
+        E,
+        &[(
+            "cpl/0/EssenceDescriptorList",
+            "insert-after:<CompositionTimecode><TimecodeDropFrame>false</TimecodeDropFrame><TimecodeRate>24</TimecodeRate><TimecodeStartAddress>00:00:00:30</TimecodeStartAddress></CompositionTimecode>",
+        )],
+    ),
+    m(
+        "ST2067-3:2020:6.12.5/HashAlgorithmMissing",
+        E,
+        &[(
+            "cpl/0/TrackFileId",
+            "insert-after:<Hash>AAAAAAAAAAAAAAAAAAAAAAAAAAA=</Hash>",
+        )],
+    ),
+    m(
+        "ST2067-3:2020:6.12.4/ResourceHashMismatch",
+        E,
+        &[(
+            "cpl/0/TrackFileId",
+            "insert-after:<Hash>AAAA</Hash><HashAlgorithm Algorithm=\"http://www.w3.org/2000/09/xmldsig#sha1\"/>",
+        )],
+    ),
+    m(
+        "ST2067-3:2020:6.1.17/SignerWithoutSignature",
+        E,
+        &[(
+            "cpl/0/SegmentList",
+            "insert-after:<Signer><dsig:X509Data xmlns:dsig=\"http://www.w3.org/2000/09/xmldsig#\"><dsig:X509IssuerSerial><dsig:X509IssuerName>CN=x</dsig:X509IssuerName><dsig:X509SerialNumber>1</dsig:X509SerialNumber></dsig:X509IssuerSerial><dsig:X509SubjectName>CN=x</dsig:X509SubjectName></dsig:X509Data></Signer>",
+        )],
+    ),
+    m(
+        "ST2067-3:2020:5.3/CplMediaType",
+        E,
+        &[("pkl/Type#3", "text:application/octet-stream")],
+    ),
+    // ── ST 429-9:2014 (Asset Map) ──
+    m(
+        "ST429-9:2014:5.4/VolumeCountNotOne",
+        E,
+        &[("assetmap/VolumeCount", "text:2")],
+    ),
+    m(
+        "ST429-9:2014:7.3/ChunkOffsetNotZero",
+        E,
+        &[("assetmap/Offset", "text:1")],
+    ),
+    m(
+        "ST429-9:2014:7.2/ChunkVolumeIndexNotOne",
+        E,
+        &[("assetmap/VolumeIndex", "text:2")],
+    ),
+    m(
+        "ST429-9:2014:7.4/ChunkLengthMismatch",
+        E,
+        &[("assetmap/Length", "text:1")],
+    ),
+    m(
+        "ST429-9:2014:6.3/PklIdNotInAssetMap",
+        E,
+        &[(
+            "assetmap/Id#5",
+            "text:urn:uuid:6f1c2a52-5b0e-4c55-9f43-3a1d2b8e7c01",
+        )],
+    ),
+    // ── ST 2067-21:2020 (App #2E), picture descriptor ──
+    m(
+        "ST2067-21:2020:6.2.1/AlphaTransparency",
+        E,
+        &[("trackfile/picture/item/descriptor/AlphaTransparency", "u8:1")],
+    ),
+    m(
+        "ST2067-21:2020:6.2.2/TransferCharacteristicUnknown",
+        E,
+        &[(
+            "trackfile/picture/item/descriptor/TransferCharacteristic",
+            "hex:060e2b34040101060401010101010000",
+        )],
+    ),
+    m(
+        "ST2067-21:2020:6.5.2/J2CLayoutValue",
+        E,
+        &[("trackfile/picture/item/descriptor/ComponentMaxRef", "u32:4095")],
+    ),
+];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_entry_builds_a_recipe_with_a_unique_name() {
+        let mut names = std::collections::BTreeSet::new();
+        for e in RULE_MUTATIONS {
+            let r = e.recipe().unwrap_or_else(|err| panic!("{}: {err}", e.code));
+            assert!(names.insert(r.name.clone()), "{} twice", e.code);
+            assert!(e.mutations.iter().all(|(t, _)| !t.is_empty()));
+        }
+    }
+}

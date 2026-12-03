@@ -1,0 +1,23 @@
+format = 1
+name = "mut-st2067-2-2020-packinglistgroupidpresent"
+seed = 5
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "pkl/Creator"
+value = "insert-after:<GroupId>urn:uuid:00000000-0000-4000-8000-000000000000</GroupId>"

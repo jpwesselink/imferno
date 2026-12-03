@@ -375,3 +375,64 @@ fn long_index_reads_as_one() {
         Some((i64::from(frames), (24, 1)))
     );
 }
+
+// ─── Requirement-targeted mutations ─────────────────────────────────────────
+
+/// Each entry of the rule table adds exactly its rule, with its severity,
+/// to the base preset: nothing else appears or disappears, and whether the
+/// package is fully validated does not change.
+#[test]
+fn rule_mutations_add_exactly_their_rule() {
+    use imferno_builder::rule_cases::{BASE, RULE_MUTATIONS};
+    let (base, imp) = preset(BASE.0, BASE.1);
+    let before_report = validate(&imp);
+    let before = codes(&before_report);
+    let mut failures = Vec::new();
+    for entry in RULE_MUTATIONS {
+        let recipe = entry.recipe().unwrap();
+        let case = recipe.id().unwrap();
+        let report = validate(&Imp::from_recipe(&recipe).unwrap());
+        let after = codes(&report);
+        let gained: BTreeSet<String> = after.difference(&before).cloned().collect();
+        let lost: BTreeSet<String> = before.difference(&after).cloned().collect();
+        let severities: BTreeSet<String> = all(&report)
+            .iter()
+            .filter(|i| i.code == entry.code)
+            .map(|i| format!("{:?}", i.severity))
+            .collect();
+        let ok = gained == BTreeSet::from([entry.code.to_string()])
+            && lost.is_empty()
+            && severities == BTreeSet::from([entry.severity.to_string()])
+            && report.is_fully_validated == before_report.is_fully_validated;
+        if !ok {
+            failures.push(format!(
+                "case {case} ({}) against {base}: gained {gained:?}, lost {lost:?}, \
+                 severity {severities:?}, fully validated {}",
+                entry.code, report.is_fully_validated
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Every rule of the table is a catalogue rule, once; and how many
+/// catalogue rules have a mutation case.
+#[test]
+fn rule_mutation_coverage() {
+    use imferno_builder::rule_cases::RULE_MUTATIONS;
+    let mut ids = BTreeSet::new();
+    for e in RULE_MUTATIONS {
+        let id = e.rule_id();
+        assert!(
+            imferno_core::catalogue::find(&id).is_some(),
+            "{}: {id} is not a catalogue rule",
+            e.code
+        );
+        assert!(ids.insert(id.clone()), "{id} twice in the table");
+    }
+    let total = imferno_core::catalogue::all().count();
+    println!(
+        "rule mutation coverage: {} of {total} catalogue rules have a mutation case",
+        ids.len()
+    );
+}

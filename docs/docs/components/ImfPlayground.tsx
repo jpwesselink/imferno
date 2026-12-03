@@ -1,11 +1,12 @@
-import { useState, useRef, useCallback, useEffect, type CSSProperties } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 
 // ─── configurable rules ───────────────────────────────────────────────────────
 
 import { AdvancedRules, SeverityControl, rulesNamed, useCatalogue, type RuleSeverity } from './RuleSettings';
 
-// Playground defaults: the bundled samples (and most drops) have no MXF
-// essence, so a missing asset file is informational here.
+// Playground defaults: strict, except that a missing asset file is
+// informational here, since the browser only reads the XML files and never
+// sees the MXF files.
 const DEFAULT_RULES: Record<string, RuleSeverity> = {
     FileNotFound: 'info',
 };
@@ -20,6 +21,9 @@ import IMFPackageViewer from './IMFPackageViewer';
 import RuleProfiles from './RuleProfiles';
 import PackageFileBrowser, { type BrowserFile } from './PackageFileBrowser';
 import ExamplePicker, { type BuiltExample } from './ExamplePicker';
+import Findings from './Findings';
+import { type FileFocus } from './PackageFileBrowser';
+import { loadWasm } from './wasmLoader';
 import { base } from './base';
 import { filesFromDataTransfer, filesFromList, selectPackageFiles, type PickedFile, type Selection } from './collectFiles';
 
@@ -338,13 +342,47 @@ function mapValidateResult(result: any): any {
     };
 }
 
+// ─── what was picked: a one-line summary ─────────────────────────────────────
+
+type RootKind = 'cpl' | 'pkl' | 'assetmap' | 'volindex' | 'opl' | 'other';
+
+/** The kind of IMF document, from its root element. */
+function rootKind(text: string): RootKind {
+    const head = text.slice(0, 8000).replace(/<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<![^>]*>/g, '');
+    const m = head.match(/<(?:[A-Za-z_][\w.-]*:)?([A-Za-z_][\w.-]*)/);
+    switch (m?.[1]) {
+        case 'CompositionPlaylist': return 'cpl';
+        case 'PackingList': return 'pkl';
+        case 'AssetMap': return 'assetmap';
+        case 'VolumeIndex': return 'volindex';
+        case 'OutputProfileList': return 'opl';
+        default: return 'other';
+    }
+}
+
+function selectionSummary(xmlMap: Record<string, string>): { text: string; missing: boolean } {
+    const kinds = Object.values(xmlMap).map(rootKind);
+    const count = (k: RootKind) => kinds.filter((x) => x === k).length;
+    const n = kinds.length;
+    const cpl = count('cpl');
+    const pkl = count('pkl');
+    const hasMap = count('assetmap') > 0;
+    const parts = [
+        `${n} XML file${n === 1 ? '' : 's'}`,
+        `${cpl} CPL${cpl === 1 ? '' : 's'}`,
+        `${pkl} Packing List${pkl === 1 ? '' : 's'}`,
+        hasMap ? 'ASSETMAP.xml found' : 'no ASSETMAP.xml',
+    ];
+    return { text: parts.join(' · '), missing: !hasMap || pkl === 0 || cpl === 0 };
+}
+
 // ─── notice: files a drop or pick did not read ───────────────────────────────
 
 function LeftOutNotice({ skipped, tooLarge, duplicates, empty }: Omit<Selection, 'xml'> & { empty: boolean }) {
     const lines: string[] = [];
-    if (empty) lines.push('No XML files found. Drop the package folder, or its ASSETMAP.xml with the PKL and CPL files.');
+    if (empty) lines.push('No XML files found. Choose the package folder, or its ASSETMAP.xml with the Packing List and CPL files.');
     if (skipped > 0) {
-        lines.push(`Ignored ${skipped} non-XML file${skipped === 1 ? '' : 's'} (MXF essence is not needed for validation; only manifest XMLs are read).`);
+        lines.push(`Skipped ${skipped} MXF or other non-XML file${skipped === 1 ? '' : 's'}: the browser only checks the XML files.`);
     }
     if (tooLarge.length > 0) {
         lines.push(`Not read, over 2 MB: ${tooLarge.map((p) => p.path).join(', ')}.`);
@@ -357,33 +395,18 @@ function LeftOutNotice({ skipped, tooLarge, duplicates, empty }: Omit<Selection,
     }
     if (lines.length === 0) return null;
     return (
-        <div style={{
-            marginBottom: '12px',
-            padding: '8px 12px',
-            borderRadius: '8px',
-            background: 'rgba(148,163,184,0.1)',
-            border: '1px solid rgba(148,163,184,0.2)',
-            fontSize: '12px',
-            color: '#94a3b8',
-            wordBreak: 'break-word',
-        }}>
-            {lines.map((l) => <div key={l}>{l}</div>)}
+        <div className="mb-1 text-xs text-zinc-500 dark:text-zinc-400 break-words">
+            {lines.map((l) => <p key={l} className="m-0">{l}</p>)}
         </div>
     );
 }
 
 // ─── main component ───────────────────────────────────────────────────────────
 
-const linkButtonStyle: CSSProperties = {
-    background: 'none',
-    border: 'none',
-    padding: 0,
-    font: 'inherit',
-    color: 'var(--sl-color-accent, #f97316)',
-    textDecoration: 'underline',
-    textUnderlineOffset: '2px',
-    cursor: 'pointer',
-};
+const card = 'min-w-0 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900';
+const cardTitle = 'm-0 mb-1 text-base font-semibold text-zinc-900 dark:text-zinc-100';
+const secondaryButton =
+    'px-3 py-2 text-xs font-medium rounded-lg border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:border-amber-600/60 hover:text-amber-600 cursor-pointer disabled:cursor-default disabled:opacity-50 transition-colors';
 
 export default function ImfPlayground() {
     const [files, setFiles] = useState<UploadedFile[]>([]);
@@ -395,6 +418,8 @@ export default function ImfPlayground() {
     const [parseError, setParseError] = useState<string | null>(null);
     // What a drop or pick left out: non-XML, oversized and duplicate names.
     const [leftOut, setLeftOut] = useState<Omit<Selection, 'xml'> & { empty: boolean } | null>(null);
+    const [summary, setSummary] = useState<{ text: string; missing: boolean } | null>(null);
+    const [sourceName, setSourceName] = useState('your package');
     const [rulesConfig, setRulesConfig] = useState<Record<string, RuleSeverity>>(DEFAULT_RULES);
     const { sections: catalogue, error: catalogueError } = useCatalogue();
     const [showAdvanced, setShowAdvanced] = useState(false);
@@ -414,6 +439,7 @@ export default function ImfPlayground() {
     const [showRules, setShowRules] = useState(false);
     const xmlMapRef = useRef<Record<string, string>>({});
     const [browserFiles, setBrowserFiles] = useState<BrowserFile[]>([]);
+    const [focus, setFocus] = useState<FileFocus | null>(null);
     const [sample, setSample] = useState<SampleIndex | null>(null);
     const [loadingSample, setLoadingSample] = useState<string | null>(null);
     const [example, setExample] = useState<BuiltExample | null>(null);
@@ -422,18 +448,24 @@ export default function ImfPlayground() {
     const inputRef = useRef<HTMLInputElement>(null);
     const folderInputRef = useRef<HTMLInputElement>(null);
 
-    // Sync with the WASM module loaded by the is:inline script in index.astro.
+    // Follow the WASM module loaded by wasmLoader (started by the homepage).
     useEffect(() => {
         function check() {
             if (window.__imfWasm) {
                 setWasmReady(true);
+                setWasmError(null);
             } else if (window.__imfWasmError) {
                 setWasmError(window.__imfWasmError);
             }
         }
         check();
-        window.addEventListener('imf-wasm-ready', check, { once: true });
+        window.addEventListener('imf-wasm-ready', check);
         return () => window.removeEventListener('imf-wasm-ready', check);
+    }, []);
+
+    const retryWasm = useCallback(() => {
+        setWasmError(null);
+        loadWasm();
     }, []);
 
     // Re-validate whenever rules change (if files have already been parsed).
@@ -450,33 +482,36 @@ export default function ImfPlayground() {
         }
     }, [rulesConfig]);
 
+    // A new sample, example or upload replaces everything from the last one.
+    const clearResults = useCallback(() => {
+        xmlMapRef.current = {};
+        setFiles([]);
+        setBrowserFiles([]);
+        setPackageData(null);
+        setRawResult(null);
+        setParseError(null);
+        setLeftOut(null);
+        setSummary(null);
+        setFocus(null);
+    }, []);
+
     const processFiles = useCallback(async (picked: PickedFile[]) => {
+        clearResults();
         const { xml, ...rest } = selectPackageFiles(picked, MAX_BYTES);
         setLeftOut({ ...rest, empty: xml.length === 0 && picked.length > 0 });
         const list = xml.map((p) => p.file);
         if (list.length === 0) return;
 
-        const entries: UploadedFile[] = list.map((f) => ({
-            uid: makeUid(),
-            name: f.name,
-            size: f.size,
-            kind: detectKind(f.name),
-        }));
-        setFiles(entries);
-        setPackageData(null);
-        setRawResult(null);
-        setParseError(null);
+        setFiles(list.map((f) => ({ uid: makeUid(), name: f.name, size: f.size, kind: detectKind(f.name) })));
 
         // Read all XML files
         const xmlMap: Record<string, string> = {};
         for (const f of list) {
-            const kind = detectKind(f.name);
-            if (kind !== 'unknown') {
-                xmlMap[f.name] = await f.text();
-            }
+            if (detectKind(f.name) !== 'unknown') xmlMap[f.name] = await f.text();
         }
         xmlMapRef.current = xmlMap;
         setBrowserFiles(Object.entries(xmlMap).map(([name, text]) => ({ name, text })));
+        setSummary(selectionSummary(xmlMap));
 
         // Build report from all files at once
         const mod = getWasmModule();
@@ -490,24 +525,36 @@ export default function ImfPlayground() {
                 setParseError(String(e));
             }
         }
-    }, []);
+    }, [clearResults]);
+
+    // The name of a dropped or picked folder (or "your package").
+    const nameFrom = (picked: PickedFile[]) => {
+        const top = picked[0]?.path.split('/');
+        return top && top.length > 1 ? top[0] : 'your package';
+    };
 
     const onDrop = useCallback((e: React.DragEvent) => {
         e.preventDefault();
         setDragging(false);
+        if (!wasmReady) return;
         setSample(null);
         setExample(null);
         // Entries must be taken now, before the drop event ends.
         filesFromDataTransfer(e.dataTransfer)
-            .then(processFiles)
+            .then((picked) => {
+                setSourceName(nameFrom(picked));
+                return processFiles(picked);
+            })
             .catch((err) => setParseError(`Could not read the dropped files: ${err}`));
-    }, [processFiles]);
+    }, [processFiles, wasmReady]);
 
     // Fetch a bundled sample package and run it through the same path as
     // dropped files.
     const loadSample = useCallback(async (id: string) => {
         setLoadingSample(id);
-        setParseError(null);
+        clearResults();
+        setSample(null);
+        setExample(null);
         try {
             const dir = `${base}samples/${id}/`;
             const indexRes = await fetch(`${dir}index.json`);
@@ -521,20 +568,21 @@ export default function ImfPlayground() {
                 }),
             );
             setSample(index);
-            setExample(null);
+            setSourceName(index.title);
             await processFiles(filesFromList(fetched));
         } catch (e) {
             setParseError(`Could not load sample package: ${e}`);
         } finally {
             setLoadingSample(null);
         }
-    }, [processFiles]);
+    }, [processFiles, clearResults]);
 
     // An example package built in the browser: its XML documents go the
     // same way as dropped files; the MXF files only into the download.
     const loadExample = useCallback(async (built: BuiltExample) => {
         setSample(null);
         setExample(built);
+        setSourceName(built.example.id);
         const xml = built.files
             .filter((f) => f.name.toLowerCase().endsWith('.xml'))
             .map((f) => new File([f.data], f.name, { type: 'application/xml' }));
@@ -551,211 +599,170 @@ export default function ImfPlayground() {
     const onInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         setSample(null);
         setExample(null);
-        if (e.target.files) processFiles(filesFromList(e.target.files));
+        if (e.target.files && e.target.files.length > 0) {
+            const picked = filesFromList(e.target.files);
+            setSourceName(nameFrom(picked));
+            processFiles(picked);
+        }
         e.target.value = '';
     }, [processFiles]);
 
+    const chooseFolder = () => wasmReady && folderInputRef.current?.click();
+    const chooseFiles = () => wasmReady && inputRef.current?.click();
+
+    const issues = packageData?.validation?.issues ?? [];
+    const fileNames = new Set(browserFiles.map((f) => f.name));
+    const busy = !wasmReady || loadingSample !== null;
+
     return (
         <section className="not-content" style={{ paddingBottom: 0 }}>
-            <div style={{ marginBottom: '24px' }}>
-                <h2 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--sl-color-text, #dfdfd6)', margin: '0 0 8px' }}>
-                    Try it in your browser
-                </h2>
-                <p style={{ fontSize: '14px', color: 'var(--sl-color-gray-3, #98989f)', margin: 0 }}>
-                    Validate an IMF package's XML right here — the validator runs entirely in WebAssembly. Nothing leaves your browser.
+            {wasmError && (
+                <div role="alert" className="mb-4 px-4 py-3 rounded-lg border border-red-500/30 bg-red-500/10 text-sm text-red-700 dark:text-red-400">
+                    <div className="flex items-center gap-3 flex-wrap">
+                        <span>The checker could not be loaded in this browser.</span>
+                        <button type="button" onClick={retryWasm} className={secondaryButton}>
+                            Retry
+                        </button>
+                    </div>
+                    <details className="mt-1 text-[11px]">
+                        <summary className="cursor-pointer">Details</summary>
+                        <code className="break-all">{wasmError}</code>
+                    </details>
+                </div>
+            )}
+            {!wasmReady && !wasmError && (
+                <p className="m-0 mb-3 text-xs text-zinc-500 dark:text-zinc-400" role="status">
+                    Loading the checker…
                 </p>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                {/* Samples first: the quickest way to see what a check looks like. */}
+                <div className={card}>
+                    <h2 className={cardTitle}>Try a sample package</h2>
+                    <p className="m-0 mb-3 text-xs text-zinc-500 dark:text-zinc-400">See what a check looks like, with nothing to upload.</p>
+                    <div className="flex flex-col gap-2">
+                        {SAMPLES.map(({ id, label, year, tags }) => {
+                            const isLoading = loadingSample === id;
+                            const isLoaded = sample?.id === id && !isLoading;
+                            return (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => loadSample(id)}
+                                    className={`group flex items-center gap-3 px-3 py-2.5 text-left rounded-lg border bg-white dark:bg-zinc-900 transition-all cursor-pointer disabled:cursor-default disabled:opacity-60 ${
+                                        isLoaded
+                                            ? 'border-amber-600/60 ring-1 ring-amber-600/20'
+                                            : 'border-zinc-200 dark:border-zinc-700 hover:border-amber-600/60'
+                                    }`}
+                                >
+                                    <span className="flex-1 min-w-0">
+                                        <span className="flex items-baseline gap-1.5">
+                                            <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{label}</span>
+                                            <span className="text-[11px] text-zinc-400 dark:text-zinc-500">{year}</span>
+                                        </span>
+                                        <span className="block mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">{tags.join(' · ')}</span>
+                                    </span>
+                                    <span className={`flex-shrink-0 text-xs font-medium ${isLoaded ? 'text-amber-600' : 'text-zinc-500 dark:text-zinc-400 group-hover:text-amber-600'}`}>
+                                        {isLoading ? 'Loading…' : isLoaded ? 'Checked' : 'Check →'}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                    <p className="mt-2 mb-3 text-[11px] text-zinc-400 dark:text-zinc-500">
+                        XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via{' '}
+                        <a href="https://opencontent.netflix.com/" target="_blank" rel="noreferrer" className="underline decoration-zinc-300 dark:decoration-zinc-600 hover:text-amber-600">Netflix Open Content</a>.
+                    </p>
+                    <ExamplePicker disabled={busy} current={example} result={rawResult} onBuilt={loadExample} />
+                </div>
+
+                <div className={card} onDrop={onDrop} onDragOver={onDragOver} onDragLeave={onDragLeave}>
+                    <h2 className={cardTitle}>Check your own package</h2>
+                    <p className="m-0 mb-3 text-xs text-zinc-500 dark:text-zinc-400">
+                        Checks the package's XML files in your browser. MXF files and hashes are not checked here; use the{' '}
+                        <a href={`${base}reference/cli`} className="underline underline-offset-2 hover:text-amber-600">command line tool</a> for a full check.
+                    </p>
+                    <input
+                        ref={inputRef}
+                        type="file"
+                        accept=".xml"
+                        multiple
+                        onChange={onInputChange}
+                        className="hidden"
+                        disabled={!wasmReady}
+                    />
+                    <input
+                        ref={folderInputRef}
+                        type="file"
+                        // Folder picker; not in React's typings, rendered as plain attributes.
+                        {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
+                        onChange={onInputChange}
+                        className="hidden"
+                        disabled={!wasmReady}
+                    />
+                    <div
+                        role="button"
+                        tabIndex={wasmReady ? 0 : -1}
+                        aria-disabled={!wasmReady}
+                        aria-label="Choose package folder, or drop it here"
+                        onClick={chooseFolder}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                chooseFolder();
+                            }
+                        }}
+                        className={`flex flex-col items-center gap-2 px-4 py-6 rounded-lg border-2 border-dashed text-center select-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 ${
+                            dragging
+                                ? 'border-amber-600 bg-amber-600/5'
+                                : 'border-zinc-300 dark:border-zinc-600 hover:border-amber-600/60'
+                        } ${wasmReady ? 'cursor-pointer' : 'cursor-default opacity-60'}`}
+                    >
+                        <span className="inline-block px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold">
+                            Choose package folder
+                        </span>
+                        <span className="text-xs text-zinc-500 dark:text-zinc-400">or drop the folder here</span>
+                    </div>
+                    <div className="mt-3 flex items-center gap-2 flex-wrap">
+                        <button type="button" onClick={chooseFiles} disabled={!wasmReady} className={secondaryButton}>
+                            Choose XML files
+                        </button>
+                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500">if your device cannot pick a folder</span>
+                    </div>
+                    <p className="mt-3 mb-0 text-[11px] text-zinc-400 dark:text-zinc-500">
+                        Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. Max 2 MB per file.
+                    </p>
+                </div>
             </div>
 
-            {wasmError && (
-                <div style={{
-                    marginBottom: '16px',
-                    padding: '10px 14px',
-                    borderRadius: '8px',
-                    background: 'rgba(248,113,113,0.1)',
-                    border: '1px solid rgba(248,113,113,0.3)',
-                    fontSize: '13px',
-                    color: '#f87171',
-                    fontFamily: 'monospace',
-                }}>
-                    Failed to load WASM: {wasmError}
+            {(summary || leftOut) && (
+                <div className="mb-3">
+                    {summary && (
+                        <p className={`m-0 mb-1 text-sm ${summary.missing ? 'text-amber-700 dark:text-amber-500' : 'text-zinc-700 dark:text-zinc-300'}`} role="status">
+                            {summary.text}
+                        </p>
+                    )}
+                    {leftOut && <LeftOutNotice {...leftOut} />}
                 </div>
             )}
 
-            <div
-                onClick={() => wasmReady && inputRef.current?.click()}
-                onDrop={onDrop}
-                onDragOver={onDragOver}
-                onDragLeave={onDragLeave}
-                style={{
-                    marginBottom: '16px',
-                    padding: '36px 24px',
-                    borderRadius: '12px',
-                    border: `2px dashed ${dragging ? 'var(--sl-color-accent, #f97316)' : 'var(--sl-color-gray-5, #3c3f44)'}`,
-                    background: dragging ? 'rgba(249,115,22,0.05)' : 'var(--hp-card-bg, #202127)',
-                    cursor: wasmReady ? 'pointer' : 'default',
-                    textAlign: 'center',
-                    transition: 'border-color 0.2s, background 0.2s',
-                    userSelect: 'none',
-                }}
-            >
-                <input
-                    ref={inputRef}
-                    type="file"
-                    accept=".xml"
-                    multiple
-                    onChange={onInputChange}
-                    style={{ display: 'none' }}
-                    disabled={!wasmReady}
-                />
-                <input
-                    ref={folderInputRef}
-                    type="file"
-                    // Folder picker; not in React's typings, rendered as plain attributes.
-                    {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
-                    onChange={onInputChange}
-                    style={{ display: 'none' }}
-                    disabled={!wasmReady}
-                />
-
-                {!wasmReady && !wasmError && (
-                    <p style={{ fontSize: '13px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: 0 }}>
-                        Loading WebAssembly module…
-                    </p>
-                )}
-
-                {wasmReady && (
-                    <>
-                        <div style={{ fontSize: '28px', marginBottom: '10px', opacity: dragging ? 1 : 0.35, transition: 'opacity 0.2s' }}>
-                            ⬆
-                        </div>
-                        <p style={{ fontSize: '14px', color: 'var(--sl-color-text, #dfdfd6)', margin: '0 0 4px', fontWeight: 500 }}>
-                            Drop an IMF package folder here
-                        </p>
-                        <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: 0 }}>
-                            or{' '}
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (wasmReady) inputRef.current?.click();
-                                }}
-                                style={linkButtonStyle}
-                            >
-                                click to choose files
-                            </button>{' '}
-                            or{' '}
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (wasmReady) folderInputRef.current?.click();
-                                }}
-                                style={linkButtonStyle}
-                            >
-                                folder
-                            </button>
-                        </p>
-                        <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: '4px 0 0' }}>
-                            Needed: ASSETMAP.xml, the Packing List(s) and the CPLs they list, with their original names. VOLINDEX.xml, OPLs and SCMs are optional.
-                        </p>
-                        <p style={{ fontSize: '12px', color: 'var(--sl-color-gray-4, #6a6a71)', margin: '2px 0 0' }}>
-                            Only the XML is checked, in your browser; MXF files are skipped. Max 2 MB per file.
-                        </p>
-                    </>
-                )}
-            </div>
-
-            <ExamplePicker disabled={!wasmReady} current={example} result={rawResult} onBuilt={loadExample} />
-
-            {/* Sample packages */}
-            <div className="mb-4">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-2">
-                    Or try a public package
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {SAMPLES.map(({ id, label, year, tags, specs }) => {
-                        const isLoading = loadingSample === id;
-                        const isLoaded = sample?.id === id && !isLoading;
-                        return (
-                            <button
-                                key={id}
-                                type="button"
-                                disabled={!wasmReady || loadingSample !== null}
-                                onClick={() => loadSample(id)}
-                                className={`group flex items-center gap-3 px-4 py-3 text-left rounded-xl border bg-white dark:bg-zinc-900 transition-all cursor-pointer disabled:cursor-default ${
-                                    isLoaded
-                                        ? 'border-amber-600/60 ring-1 ring-amber-600/20'
-                                        : 'border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600'
-                                }`}
-                            >
-                                <span className="w-8 h-8 flex-shrink-0 rounded-lg bg-amber-600/10 text-amber-600 flex items-center justify-center">
-                                    <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                        <rect width="18" height="18" x="3" y="3" rx="2" /><path d="M7 3v18" /><path d="M3 7.5h4" /><path d="M3 12h18" /><path d="M3 16.5h4" /><path d="M17 3v18" /><path d="M17 7.5h4" /><path d="M17 16.5h4" />
-                                    </svg>
-                                </span>
-                                <span className="flex-1 min-w-0">
-                                    <span className="flex items-baseline gap-1.5">
-                                        <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{label}</span>
-                                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500">{year}</span>
-                                    </span>
-                                    <span className="mt-1 flex flex-wrap gap-1">
-                                        {tags.map(t => (
-                                            <span key={t} className="inline-flex items-center px-1.5 rounded-md text-[10px] font-medium leading-[18px] bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">{t}</span>
-                                        ))}
-                                    </span>
-                                    <span className="mt-1 flex flex-wrap gap-1" aria-label="Standards this package declares">
-                                        {specs.map(t => (
-                                            <span key={t} className="inline-flex items-center px-1.5 rounded-md text-[10px] font-medium leading-[18px] border border-amber-600/30 text-amber-700 dark:text-amber-500">{t}</span>
-                                        ))}
-                                    </span>
-                                </span>
-                                <span className={`flex-shrink-0 text-[11px] font-medium transition-colors ${isLoaded ? 'text-amber-600' : 'text-zinc-400 dark:text-zinc-500 group-hover:text-amber-600'}`}>
-                                    {isLoading ? 'Loading…' : isLoaded ? 'Loaded' : 'Load →'}
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
-                <p className="mt-2 mb-0 text-[11px] text-zinc-400 dark:text-zinc-500">
-                    XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via{' '}
-                    <a href="https://opencontent.netflix.com/" target="_blank" rel="noreferrer" className="underline decoration-zinc-300 dark:decoration-zinc-600 hover:text-amber-600">Netflix Open Content</a>.
-                </p>
-            </div>
-
-            {/* Rules config panel */}
+            {/* Rules: the profile picker, with the per-rule settings folded away */}
             {wasmReady && (
-                <div style={{ marginBottom: '16px' }}>
-                    <button
-                        onClick={() => setShowRules(s => !s)}
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            background: 'none',
-                            border: 'none',
-                            cursor: 'pointer',
-                            color: showRules ? 'var(--sl-color-accent, #f97316)' : 'var(--sl-color-gray-4, #6a6a71)',
-                            fontSize: '12px',
-                            fontWeight: 500,
-                            padding: '4px 0',
-                            transition: 'color 0.15s',
-                        }}
-                    >
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
-                            <circle cx="12" cy="12" r="3"/>
-                        </svg>
-                        Validation rules
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
-                            style={{ transform: showRules ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 0.15s' }}>
-                            <path d="m6 9 6 6 6-6"/>
-                        </svg>
-                    </button>
-
-                    <RuleProfiles rules={rulesConfig} setRules={setRulesConfig} defaults={DEFAULT_RULES} visible={showRules} />
-
+                <div className="mb-4">
+                    <RuleProfiles
+                        rules={rulesConfig}
+                        setRules={setRulesConfig}
+                        defaults={DEFAULT_RULES}
+                        customizing={showRules}
+                        onToggleCustomize={() => setShowRules(s => !s)}
+                    />
                     {showRules && (
                         <div className="mt-2 border border-zinc-200 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-900 divide-y divide-zinc-100 dark:divide-zinc-800">
+                            <p className="m-0 px-4 py-2.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                                Strict follows the standards as written. Here, a missing asset file is info, since the browser does not read MXF files.
+                            </p>
                             {QUICK_RULES.map(quick => {
                                 const editions = catalogue ? rulesNamed(catalogue, quick.name) : [];
                                 return (
@@ -767,7 +774,7 @@ export default function ImfPlayground() {
                                         )}
                                         {editions.map(rule => (
                                             <div key={rule.code} className="flex items-center gap-3 flex-wrap mt-2">
-                                                <code className="flex-1 min-w-[200px] text-[11px] font-mono text-zinc-600 dark:text-zinc-400">{rule.code}</code>
+                                                <code className="flex-1 min-w-0 basis-48 text-[11px] font-mono text-zinc-600 dark:text-zinc-400 break-all">{rule.code}</code>
                                                 <SeverityControl
                                                     label={`Severity for ${rule.code}`}
                                                     value={rulesConfig[rule.code] ?? rulesConfig[quick.name] ?? rule.defaultSeverity}
@@ -807,37 +814,26 @@ export default function ImfPlayground() {
                 </div>
             )}
 
-            {leftOut && <LeftOutNotice {...leftOut} />}
+            {parseError && (
+                <div role="alert" className="mb-4 px-4 py-3 rounded-lg border border-red-500/30 bg-red-500/10 text-xs text-red-700 dark:text-red-400 font-mono whitespace-pre-wrap break-all">
+                    {parseError}
+                </div>
+            )}
 
-            {files.length > 0 && (
+            {files.length > 0 && packageData && (
                 <>
-                    {/* Parse error */}
-                    {parseError && (
-                        <div style={{
-                            marginBottom: '16px',
-                            padding: '10px 14px',
-                            borderRadius: '8px',
-                            background: 'rgba(248,113,113,0.1)',
-                            border: '1px solid rgba(248,113,113,0.3)',
-                            fontSize: '12px',
-                            color: '#f87171',
-                            fontFamily: 'monospace',
-                            whiteSpace: 'pre-wrap',
-                            wordBreak: 'break-all',
-                        }}>
-                            {parseError}
-                        </div>
-                    )}
-
-                    {/* Package view */}
-                    {packageData && (
-                        <div style={{ marginBottom: '20px' }}>
-                            <IMFPackageViewer data={packageData}>
-                                {/* Raw manifests, as a section of the package card */}
-                                <PackageFileBrowser files={browserFiles} />
-                            </IMFPackageViewer>
-                        </div>
-                    )}
+                    <Findings
+                        title={sourceName}
+                        issues={issues}
+                        canOpen={(f) => fileNames.has(f)}
+                        onOpen={(file, line) => setFocus((prev) => ({ file, line, seq: (prev?.seq ?? 0) + 1 }))}
+                    />
+                    <div style={{ marginBottom: '20px' }}>
+                        <IMFPackageViewer data={packageData}>
+                            {/* Raw manifests, as a section of the package card */}
+                            <PackageFileBrowser files={browserFiles} focus={focus} />
+                        </IMFPackageViewer>
+                    </div>
                 </>
             )}
         </section>

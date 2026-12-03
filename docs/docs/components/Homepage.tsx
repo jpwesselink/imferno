@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import ImfPlayground from './ImfPlayground';
+import { loadWasm } from './wasmLoader';
 import { base } from './base';
 import standards from './standards.json';
 import './Homepage.css';
@@ -68,32 +69,73 @@ function CoverageLine({ c }: { c: EditionCoverage }) {
   );
 }
 
-declare global {
-  interface Window {
-    __imfWasm?: any;
-    __imfWasmError?: string;
-  }
+const SNIPPETS: { id: string; label: string; code: string }[] = [
+    {
+        id: 'cli',
+        label: 'CLI',
+        code: `npx imferno@latest validate ./my-package`,
+    },
+    {
+        id: 'node',
+        label: 'Node.js',
+        code: `npm install @imferno/node
+
+import { validatePath } from '@imferno/node';
+
+const result = validatePath('./my-package');
+console.log(result.validation.is_compliant);`,
+    },
+    {
+        id: 'wasm',
+        label: 'WASM',
+        code: `npm install @imferno/wasm
+
+import { validate } from '@imferno/wasm';
+
+// file name -> XML text
+const result = await validate({ 'ASSETMAP.xml': assetMap, 'PKL.xml': pkl, 'CPL.xml': cpl });
+console.log(result.validation.is_compliant);`,
+    },
+    {
+        id: 'rust',
+        label: 'Rust',
+        code: `cargo add imferno-core
+
+use imferno_core::package::{read_dir, validate, ValidationOptions};
+
+let result = validate(read_dir("./my-package")?, &ValidationOptions::default());
+println!("{}", result.validation.is_compliant);`,
+    },
+];
+
+function CodeTabs() {
+    const [active, setActive] = useState(SNIPPETS[0].id);
+    const current = SNIPPETS.find((s) => s.id === active) ?? SNIPPETS[0];
+    return (
+        <div className="code-tabs">
+            <div className="code-tabs-bar" role="tablist" aria-label="Ways to use imferno">
+                {SNIPPETS.map((s) => (
+                    <button
+                        key={s.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={s.id === active}
+                        className={s.id === active ? 'code-tab active' : 'code-tab'}
+                        onClick={() => setActive(s.id)}
+                    >
+                        {s.label}
+                    </button>
+                ))}
+            </div>
+            <pre className="code-tabs-body" role="tabpanel"><code>{current.code}</code></pre>
+        </div>
+    );
 }
 
-
 export default function Homepage() {
-  // Load WASM module on mount (browser only — skip during SSR)
+  // Load the validator on mount (browser only, skipped during SSR).
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return;
-    if (window.__imfWasm) return;
-    const script = document.createElement('script');
-    script.type = 'module';
-    script.textContent = `
-      try {
-        const mod = await import('${base}wasm/imferno_wasm.js?v=${Date.now()}');
-        await mod.default('${base}wasm/imferno_wasm_bg.wasm?v=${Date.now()}');
-        window.__imfWasm = mod;
-      } catch (e) {
-        window.__imfWasmError = String(e);
-      }
-      window.dispatchEvent(new CustomEvent('imf-wasm-ready'));
-    `;
-    document.head.appendChild(script);
+    loadWasm();
   }, []);
 
   // Rspress's nav uses client-side routing — navigating to `/#playground`
@@ -124,81 +166,57 @@ export default function Homepage() {
       {/* Hero */}
       <section className="hero-section">
         <h1 className="hero-title">imferno</h1>
-        <p className="hero-subtitle"><a href="https://www.smpte.org/standards/st2067" className="hero-link">SMPTE ST 2067</a><br />for Rust and JavaScript.</p>
+        <p className="hero-subtitle">
+          <strong>
+            IMF package validation against{' '}
+            <a href="https://www.smpte.org/standards/st2067" className="hero-link">SMPTE ST 2067</a> — edition by edition.
+          </strong>
+        </p>
+        <p className="hero-links">
+          <a href={`${base}reference/standards`}>Explore the standards →</a>
+          <span aria-hidden="true"> · </span>
+          <a href={`${base}guide/config#profiles-in-the-playground`}>Configure validation →</a>
+        </p>
+        <p className="hero-desc">Runs locally in your browser. <strong>Your files never leave your device.</strong></p>
+        <p className="hero-try">
+          Try it instantly: <code className="icode">npx imferno</code>
+        </p>
         <p className="hero-desc">
-          Parse and validate IMF packages.
-          CLI, Rust, Node.js, and WebAssembly for the browser.
+          Also available as a <a href={`${base}reference/cli`}>CLI</a>, <a href={`${base}reference/rust`}>Rust crate</a>, and{' '}
+          <a href={`${base}reference/node`}>Node.js</a>/<a href={`${base}reference/wasm`}>WASM package</a>.
         </p>
       </section>
 
-      {/* Feature cards */}
-      <section className="section">
-        <div className="card-grid four">
-          <a className="feat-card" href={`${base}guide/privacy`}>
-            <h3>Validates locally</h3>
-            <p>The playground validates entirely in your browser. Nothing is uploaded, and the site has no analytics, cookies or trackers.</p>
-          </a>
-          <a className="feat-card" href={`${base}guide/config`}>
-            <h3>Strict, and yours to tune</h3>
-            <p>Strict to the SMPTE text by default. Requirements differ per company, so every rule can be set per spec edition to <code className="icode">off</code>, <code className="icode">info</code>, <code className="icode">warn</code>, <code className="icode">error</code> or <code className="icode">critical</code>.</p>
-          </a>
-          <a className="feat-card" href={`${base}reference/node`}>
-            <h3>Typed output</h3>
-            <p>Every result is typed — Rust, TypeScript, JSON Schema and SARIF. Build your own checks on top of the output without depending on imferno.</p>
-          </a>
-          <a className="feat-card" href={`${base}guide/validation`}>
-            <h3>Findings you can act on</h3>
-            <p>Each finding names the rule, the spec edition and the clause it was checked against — <code className="icode">ST2067-3:2016:7.2/SegmentDuration</code> — so you know exactly what to fix.</p>
-          </a>
-        </div>
-      </section>
-
-      {/* Get started */}
-      <section className="section">
-        <div className="card-grid two">
-          <a className="get-started-card" href={`${base}reference/cli`}>
-            <div className="gs-header"><span className="gs-icon">$</span><span className="gs-label">npx</span></div>
-            <p className="gs-desc">No global install needed. Run the latest version directly.</p>
-            <div className="codeblock">
-              <code>npx imferno@latest validate ./my-package</code>
-            </div>
-          </a>
-          <a className="get-started-card" href={`${base}reference/rust`}>
-            <div className="gs-header"><span className="gs-icon">🦀</span><span className="gs-label">Rust</span></div>
-            <p className="gs-desc">Install the native Rust binary. Offline, no runtime.</p>
-            <div className="codeblock">
-              <code>cargo install imferno</code>
-              <code className="dim">imferno validate ./my-package</code>
-            </div>
-          </a>
-          <a className="get-started-card" href={`${base}reference/node`}>
-            <div className="gs-header"><span className="gs-icon">📦</span><span className="gs-label">Node.js</span></div>
-            <p className="gs-desc">Native bindings for server-side pipelines and automation.</p>
-            <div className="codeblock">
-              <code>npm install @imferno/node</code>
-            </div>
-          </a>
-          <a className="get-started-card" href={`${base}reference/wasm`}>
-            <div className="gs-header"><span className="gs-icon">🌐</span><span className="gs-label">WASM</span></div>
-            <p className="gs-desc">ESM module powered by WebAssembly. Use it in any browser or bundler.</p>
-            <div className="codeblock">
-              <code>npm install @imferno/wasm</code>
-            </div>
-          </a>
-        </div>
-      </section>
-
-      {/* IMF Playground */}
+      {/* Check a package */}
       <section id="playground" className="section">
         <ImfPlayground />
+        <p className="eng-line">
+          <code className="icode">npx imferno@latest validate ./my-package</code>
+          <span className="eng-links">
+            <a href={`${base}reference/rust`}>Rust</a> · <a href={`${base}reference/node`}>Node</a> ·{' '}
+            <a href={`${base}reference/wasm`}>WASM</a> · <a href={`${base}reference/cli`}>CLI</a>
+          </span>
+        </p>
+      </section>
+
+      {/* Use it in your pipeline */}
+      <section className="section">
+        <h2 className="section-title">Use it in your pipeline</h2>
+        <CodeTabs />
+        <ul className="facts">
+          <li>Each finding names the rule, the spec edition and the clause, for example <code className="icode">ST2067-3:2016:7.2/SegmentDuration</code>. See <a href={`${base}guide/validation`}>validation</a>.</li>
+          <li>Strict by default. Every rule can be set per edition to off, info, warn, error or critical. See <a href={`${base}guide/config`}>rule settings</a>.</li>
+          <li>Typed output for Rust and TypeScript, plus JSON Schema and SARIF.</li>
+          <li>The site has no analytics, cookies or trackers. See <a href={`${base}guide/privacy`}>privacy</a>.</li>
+        </ul>
       </section>
 
       {/* Standards coverage */}
       <section className="section">
-        <h2 className="section-title">Standards coverage</h2>
+        <h2 className="section-title">What it checks</h2>
         <p className="section-subtitle">
-          What imferno checks, per standard. The{' '}
-          <a href={`${base}reference/standards`}>Standards</a> pages say what is and is not checked.
+          Requirements covered per standard and edition. The{' '}
+          <a href={`${base}reference/standards`}>standards pages</a> list what is and is not checked.
         </p>
         <p className="std-legend">
           Per edition: requirements covered of those that can be checked from the files. A line

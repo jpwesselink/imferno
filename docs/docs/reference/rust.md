@@ -76,13 +76,17 @@ let package = Imferno::parse(files)?;
 S3 (requires the `aws-s3` Cargo feature):
 
 ```rust
-use imferno_core::package::read;
+use imferno_core::package::{read, Imferno, ValidationOptions};
 use imferno_core::storage::{s3::S3Storage, StorageUri};
 
 let uri = StorageUri::parse("s3://my-bucket/path/to/imp/")?;
 let storage = S3Storage::from_default()?;  // default AWS credential chain
 let files = read(&uri, &storage)?;
+let report = Imferno::parse_and_validate(files, &ValidationOptions::default());
 ```
+
+Only the XML manifest files are fetched over the network; MXF essence files
+are not downloaded, so the disk checks do not run (see below).
 
 The trait abstracts package I/O. Built-in implementations:
 
@@ -201,6 +205,13 @@ pub struct ValidationOptions {
 }
 ```
 
+Presence and size only, without hashing:
+
+```rust
+let pkg = Imferno::parse(read_dir("/path/to/your.imp")?)?;
+let report = pkg.validate(&ValidationOptions { skip_hashes: true, ..Default::default() });
+```
+
 A supplemental package with its original:
 
 ```rust
@@ -246,6 +257,11 @@ impl ValidationReport {
 }
 ```
 
+```rust
+println!("{}", report.summary());
+// "Validation Report: 0 critical, 1 errors, 2 warnings, 0 info"
+```
+
 ---
 
 ## `ValidationIssue`
@@ -254,7 +270,11 @@ impl ValidationReport {
 pub struct ValidationIssue {
     pub severity:   Severity,                 // Critical | Error | Warning | Info
     pub category:   Category,                 // Structure | Asset | Reference | Timing | ...
-    pub location:   Location,
+    pub rule:       RuleId,                   // edition-free rule id, e.g. "ST2067-2/FileNotFound"
+    pub spec:       Spec,                     // the spec the rule belongs to
+    pub edition:    String,                   // edition applied, e.g. "2020"
+    pub clause:     String,                   // clause of that edition, e.g. "7.2"
+    pub location:   Location,                 // where the finding is
     pub code:       String,                   // e.g. "ST2067-2:2020:7.2/FileNotFound" (edition applied)
     pub message:    String,                   // what is wrong: one short plain sentence
     pub suggestion: Option<String>,           // what to do about it
@@ -266,6 +286,7 @@ pub struct ValidationIssue {
 Show `message` first, then `suggestion`, then `detail` and `code`.
 `full_text()` joins message, suggestion and detail, for searching.
 
+What the `location` fields mean is in [Where a finding is](/guide/validation#where-a-finding-is).
 For the full list of codes see the [Rule codes](/reference/codes) reference.
 
 ---

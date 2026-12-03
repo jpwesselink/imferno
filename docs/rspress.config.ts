@@ -48,6 +48,7 @@ export default defineConfig({
         { text: "Quick Start", link: "/guide/quick-start" },
         { text: "IMF Packages", link: "/guide/packages" },
         { text: "Validation", link: "/guide/validation" },
+        { text: "Security", link: "/guide/security" },
         { text: "Configuration", link: "/guide/config" },
         { text: "Examples", link: "/guide/examples" },
         { text: "How imferno is tested", link: "/guide/testing" },

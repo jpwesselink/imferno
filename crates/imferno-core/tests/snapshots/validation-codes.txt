@@ -204,9 +204,6 @@ ST2067-2/ApplicationIdentificationMissing | 2020 | ST2067-2:2020:6.1/Application
 ST2067-2/ApplicationIdentificationDuplicate | 2013 | ST2067-2:2013:6.1/ApplicationIdentificationDuplicate | Error | shall | verified
 ST2067-2/ApplicationIdentificationDuplicate | 2016 | ST2067-2:2016:6.1/ApplicationIdentificationDuplicate | Error | shall | verified
 ST2067-2/ApplicationIdentificationDuplicate | 2020 | ST2067-2:2020:6.1/ApplicationIdentificationDuplicate | Error | shall | verified
-ST2067-2/PklMalformedXml | 2013 | ST2067-2:2013:7.1/PklMalformedXml | Error | shall | verified
-ST2067-2/PklMalformedXml | 2016 | ST2067-2:2016:K/PklMalformedXml | Error | shall | verified
-ST2067-2/PklMalformedXml | 2020 | ST2067-2:2020:J/PklMalformedXml | Error | shall | verified
 ST2067-2/NoPackingList | 2013 | ST2067-2:2013:7.1/NoPackingList | Critical | shall | verified
 ST2067-2/NoPackingList | 2016 | absent
 ST2067-2/NoPackingList | 2020 | absent

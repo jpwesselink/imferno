@@ -142,7 +142,6 @@ const codes = {
     ApplicationCplMismatch: "ST2067-2/ApplicationCplMismatch",
     ApplicationIdentificationMissing: "ST2067-2/ApplicationIdentificationMissing",
     ApplicationIdentificationDuplicate: "ST2067-2/ApplicationIdentificationDuplicate",
-    PklMalformedXml: "ST2067-2/PklMalformedXml",
     NoPackingList: "ST2067-2/NoPackingList",
     NoCpls: "ST2067-2/NoCpls",
     SizeMismatch: "ST2067-2/SizeMismatch",

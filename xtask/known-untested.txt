@@ -18,7 +18,6 @@ ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioContentKind
 ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioElementKind
 ST2067-2/GroupOfSoundfieldGroupsMissingMCATitle
 ST2067-2/GroupOfSoundfieldGroupsMissingMCATitleVersion
-ST2067-2/PklMalformedXml
 ST2067-2/SoundfieldGroupMissingMCAAudioContentKind
 ST2067-2/SoundfieldGroupMissingMCAAudioElementKind
 ST2067-2/TimedTextImageResourceMissing

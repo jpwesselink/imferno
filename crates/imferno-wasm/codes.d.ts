@@ -142,7 +142,6 @@ export declare const codes: {
     readonly ApplicationCplMismatch: "ST2067-2/ApplicationCplMismatch";
     readonly ApplicationIdentificationMissing: "ST2067-2/ApplicationIdentificationMissing";
     readonly ApplicationIdentificationDuplicate: "ST2067-2/ApplicationIdentificationDuplicate";
-    readonly PklMalformedXml: "ST2067-2/PklMalformedXml";
     readonly NoPackingList: "ST2067-2/NoPackingList";
     readonly NoCpls: "ST2067-2/NoCpls";
     readonly SizeMismatch: "ST2067-2/SizeMismatch";

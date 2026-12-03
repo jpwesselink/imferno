@@ -19,19 +19,6 @@ crate::diagnostics::rule::editions! {
 
 type E = St2067_2Edition;
 
-/// A Packing List document is not well-formed XML.
-pub static PklMalformedXml: Rule<E> = Rule {
-    name: "PklMalformedXml",
-    category: Category::Structure,
-    description: "A Packing List document is not well-formed XML.",
-    example: Some("PKL.xml with mismatched tag: `<PackingList>…</packinglist>`"),
-    editions: &[
-        checked(E::V2013, "7.1", Shall),
-        checked(E::V2016, "K", Shall),
-        checked(E::V2020, "J", Shall),
-    ],
-};
-
 /// The package has no Packing List.
 pub static NoPackingList: Rule<E> = Rule {
     name: "NoPackingList",
@@ -1928,7 +1915,6 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ApplicationCplMismatch,
     &ApplicationIdentificationMissing,
     &ApplicationIdentificationDuplicate,
-    &PklMalformedXml,
     &NoPackingList,
     &NoCpls,
     &SizeMismatch,

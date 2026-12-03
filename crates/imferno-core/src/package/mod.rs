@@ -5311,13 +5311,18 @@ impl Imferno {
                                     report.add(issue);
                                 }
                             }
-                            // The Essence Container UL of an ISXD Track
-                            // File: its value in the descriptor (ST 2067-202
-                            // §9.1), its presence (ST 377-1 Annex F.2) and
-                            // the Preface batch (ST 377-1 Annex A.2).
-                            for issue in crate::mxf::isxd::check_isxd_track_file(
-                                &regxml, path, c1.edition,
-                            ) {
+                            // The Essence Container UL: its presence in the
+                            // File Descriptor (ST 377-1 Annex F.2) and the
+                            // Preface batch (ST 377-1 Annex A.2) of every
+                            // Track File, and its value in an ISXD
+                            // descriptor (ST 2067-202 §9.1).
+                            for issue in
+                                crate::mxf::essence_container_items::check_essence_container_items(
+                                    &regxml, path, c1.edition,
+                                )
+                                .into_iter()
+                                .chain(crate::mxf::isxd::check_isxd_track_file(&regxml, path))
+                            {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }

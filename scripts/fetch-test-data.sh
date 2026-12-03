@@ -40,12 +40,23 @@ is_subsequence() { # $1 within $2
     [ "$i" -eq "${#a}" ]
 }
 
+# macOS AppleDouble files (._*) in the archive are metadata, not fixtures.
+find "$EXTRACT" -type f -name '._*' -delete
+
+# Archive directories missing from the checkout, listed before anything is
+# moved (moving creates directories, which must not change the answer).
+MISSING=$'\n'
+while IFS= read -r -d '' d; do
+    rel="${d#"$EXTRACT"/}"
+    [ -d "$ROOT/$rel" ] || MISSING="$MISSING$rel"$'\n'
+done < <(find "$EXTRACT" -mindepth 1 -type d -print0)
+
 while IFS= read -r -d '' f; do
     rel="${f#"$EXTRACT"/}"
     dir="$(dirname "$rel")"
     base="$(basename "$rel")"
     dest="$dir"
-    if [ ! -d "$ROOT/$dir" ]; then
+    if [[ "$MISSING" == *$'\n'"$dir"$'\n'* ]]; then
         parent="$(dirname "$dir")"
         old="$(basename "$dir")"
         best=""
@@ -58,8 +69,6 @@ while IFS= read -r -d '' f; do
         done
         if [ -n "$best" ]; then
             dest="$parent/$best"
-        else
-            echo "warning: no package directory for $rel; kept at its archive path" >&2
         fi
     fi
     mkdir -p "$ROOT/$dest"

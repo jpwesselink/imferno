@@ -608,6 +608,10 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         E,
         &[("cpl/0/EssenceDescriptor#2", "duplicate"), ("cpl/0/Id#5", "text:urn:uuid:11111111-1111-4111-8111-111111111111")],
     ),
+    // ── ST 2067-2:2020, second batch ──
+    m("ST2067-2:2020:6.3.2/AudioEditRateMismatch", E, &[("cpl/0/EditRate#2", "text:96000 1"), ("cpl/0/IntrinsicDuration#1", "text:12000"), ("cpl/0/SourceDuration#1", "text:12000")]),
+    m("ST2067-2:2020:6.4/CompositionEditRateMismatch", E, &[("cpl/0/EditRate#0", "text:48 1")]),
+    m("ST2067-2:2020:5.3.4.1/SampleRateNotAudioSampleRate", E, &[("trackfile/audio/item/descriptor/SampleRate", "rational:96000/1")]),
 ];
 
 #[cfg(test)]

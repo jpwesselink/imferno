@@ -355,27 +355,14 @@ fn parse_rule_severity(s: &str) -> Result<imferno_core::diagnostics::rules::Rule
     }
 }
 
-/// Why a rules-config key was flagged by `RulesConfig::validate`.
-fn describe_rule_warning(
-    reason: &imferno_core::diagnostics::rules::RuleValidationReason,
-) -> String {
-    use imferno_core::diagnostics::rules::RuleValidationReason as R;
-    match reason {
-        R::UnknownSource { variant } => format!(
-            "names unknown source `{variant}` (use XsdLayer, ProseRule or EngineInternal); ignored"
-        ),
-        R::MatchesNothing => "matches no rule, edition or spec; ignored".to_string(),
-        R::UnsupportedPattern { hint } => format!("is not supported ({hint}); ignored"),
-    }
-}
-
 fn parse_rules(path: Option<&std::path::Path>, inline: &[String]) -> Result<RulesConfig> {
     let mut rules: RulesConfig = match path {
         Some(p) => {
             let json = std::fs::read_to_string(p)
                 .with_context(|| format!("Cannot read rules config: {}", p.display()))?;
-            serde_json::from_str(&json)
-                .with_context(|| format!("Invalid rules config JSON: {}", p.display()))?
+            // The parser the playground uses for its profiles.
+            RulesConfig::from_json(&json)
+                .map_err(|e| anyhow::anyhow!("Invalid rules config {}: {e}", p.display()))?
         }
         None => Default::default(),
     };
@@ -466,11 +453,7 @@ async fn cmd_validate(
     }
     let rules = parse_rules(rules_config_path, inline_rules)?;
     for w in rules.validate() {
-        eprintln!(
-            "warning: rules key `{}` {}",
-            w.key,
-            describe_rule_warning(&w.reason)
-        );
+        eprintln!("warning: rules key `{}` {}; ignored", w.key, w.reason);
     }
     let mut options = make_options(
         core_spec,

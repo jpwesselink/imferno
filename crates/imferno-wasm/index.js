@@ -66,6 +66,17 @@ export async function listRules() {
     return wasm.listRules();
 }
 
+// Rules config file (the CLI's --rules-config): parse it, or write one
+export async function parseRulesConfig(text) {
+    await ensureInit();
+    return wasm.parseRulesConfig(text);
+}
+
+export async function formatRulesConfig(rules) {
+    await ensureInit();
+    return wasm.formatRulesConfig(rules);
+}
+
 // Utility
 export async function getVersion() {
     await ensureInit();

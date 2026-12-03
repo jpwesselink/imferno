@@ -375,3 +375,31 @@ describe('an unloaded package is not fully validated', () => {
         }
     });
 });
+
+describe('rules config file (playground profiles)', () => {
+    it('round-trips through the CLI file format', () => {
+        const rules = { 'ST2067-3/SegmentDuration': 'off', FileNotFound: 'info' };
+        const text = wasm.formatRulesConfig(rules);
+        expect(text).toBe('{\n  "FileNotFound": "info",\n  "ST2067-3/SegmentDuration": "off"\n}\n');
+        expect(wasm.parseRulesConfig(text)).toEqual(rules);
+    });
+
+    it('writes the file the CLI test loads with --rules-config', () => {
+        // crates/imferno/tests/cli_settings.rs runs the CLI on this file.
+        const file = fixture('RulesConfig/playground-profile.imferno.json');
+        const rules = { 'ST2067-2:2020/FileNotFound': 'info', ChecksumMismatch: 'warn' };
+        expect(wasm.formatRulesConfig(rules)).toBe(file);
+        expect(wasm.parseRulesConfig(file)).toEqual(rules);
+    });
+
+    it('rejects bad files with a message naming the key', () => {
+        expect(() => wasm.parseRulesConfig('{"FileNotFound": "fatal"}')).toThrow(
+            /`FileNotFound`: unknown severity `fatal`/,
+        );
+        expect(() => wasm.parseRulesConfig('{"SegmentDurations": "off"}')).toThrow(
+            /`SegmentDurations` matches no rule, edition or spec/,
+        );
+        expect(() => wasm.parseRulesConfig('not json')).toThrow(/not valid JSON/);
+        expect(() => wasm.formatRulesConfig({ FileNotFound: 3 })).toThrow(/severity must be a string/);
+    });
+});

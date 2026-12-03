@@ -11,6 +11,7 @@ import type {
     ImfReport,
     Imferno,
     RuleInfo,
+    RulesConfig,
     ValidateOptions,
     ValidationReport,
     ValidationResult,
@@ -72,6 +73,19 @@ export function toSarif(report: ValidationResult | ValidationReport): Promise<Sa
 
 /** The rule catalogue: one entry per rule, with its per-edition table. */
 export function listRules(): Promise<RuleInfo[]>;
+
+/**
+ * Read a rules config file (the JSON `imferno validate --rules-config` takes)
+ * with the CLI's parser. Every key must select a rule, edition or spec.
+ * Rejects with a message naming each bad key or severity.
+ */
+export function parseRulesConfig(text: string): Promise<RulesConfig>;
+
+/**
+ * Write rules as a rules config file: sorted, pretty-printed JSON that
+ * `imferno validate --rules-config <file>` reads back unchanged.
+ */
+export function formatRulesConfig(rules: RulesConfig): Promise<string>;
 
 /** Get the library version */
 export function getVersion(): Promise<string>;

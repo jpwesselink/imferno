@@ -1384,7 +1384,7 @@ fn validate_application_identification_count(
                 .is_some_and(|e| e.application_identification.is_some()),
         ),
     };
-    let loc = Location::new().with_cpl(cpl.id);
+    let loc = Location::cpl_element(cpl.id, "ExtensionProperties");
     match count {
         1 => {}
         0 => issues.push(
@@ -1406,7 +1406,10 @@ fn validate_application_identification_count(
                 spec_ed,
                 format!("The CPL has {n} ApplicationIdentification elements instead of one."),
             )
-            .with_location(loc),
+            .with_location(Location::cpl_element(
+                cpl.id,
+                "ExtensionProperties/ApplicationIdentification[2]",
+            )),
         ),
     }
 }
@@ -2005,11 +2008,15 @@ fn validate_uuid_uniqueness<'c>(
     };
     let identical_allowed = cpl_ed == St2067_3Edition::V2020;
     let mut sequence_forms: HashMap<&str, &str> = HashMap::new();
+    let mut occurrences: HashMap<&str, usize> = HashMap::new();
     for (id, form) in &sequences {
         // A Sequence without an Id is a schema error, not a duplicate.
         if id.is_empty() {
             continue;
         }
+        let nth = occurrences.entry(id.as_str()).or_default();
+        *nth += 1;
+        let nth = *nth;
         let duplicate = match sequence_forms.get(id.as_str()) {
             None => {
                 sequence_forms.insert(id, form);
@@ -2025,7 +2032,7 @@ fn validate_uuid_uniqueness<'c>(
                     "Two Sequences have the same Id.",
                 )
                 .with_detail(format!("Sequence Id urn:uuid:{id}"))
-                .with_location(cpl_loc.clone()),
+                .with_location(Location::cpl_element(cpl.id, format!("//*[Id={id}#{nth}]"))),
             );
         }
     }
@@ -2048,7 +2055,10 @@ fn validate_uuid_uniqueness<'c>(
                         ),
                     )
                     .with_detail(format!("EssenceDescriptor Id {id_str}"))
-                    .with_location(cpl_loc.clone()),
+                    .with_location(Location::cpl_element(
+                        cpl.id,
+                        format!("EssenceDescriptorList/EssenceDescriptor[{}]", i + 1),
+                    )),
                 );
             } else {
                 ed_ids.insert(id_str, i);
@@ -2071,10 +2081,14 @@ fn validate_uuid_uniqueness<'c>(
         None => a == b,
     };
     let mut resource_ids: HashMap<String, (&crate::cpl::Resource, usize, String)> = HashMap::new();
+    let mut occurrences: HashMap<String, usize> = HashMap::new();
     for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
         let mut check_resources = |resources: &'c [crate::cpl::Resource], track_type: &str| {
             for resource in resources {
                 let id_str = resource.id.to_string();
+                let nth = occurrences.entry(id_str.clone()).or_default();
+                *nth += 1;
+                let nth = *nth;
                 let first_seen = match resource_ids.get(&id_str) {
                     None => {
                         resource_ids
@@ -2100,7 +2114,12 @@ fn validate_uuid_uniqueness<'c>(
                             ),
                         )
                         .with_detail(format!("Resource Id {id_str}"))
-                        .with_location(cpl_loc.clone().with_segment(seg_idx)),
+                        .with_location(
+                            cpl_loc
+                                .clone()
+                                .with_segment(seg_idx)
+                                .with_path(format!("//Resource[Id={id_str}#{nth}]")),
+                        ),
                     );
                 }
             }
@@ -2542,7 +2561,9 @@ fn validate_essence_edit_rates(
                                 "Resource {}; EssenceDescriptor {se}",
                                 resource.id
                             ))
-                            .with_location(loc(seg_idx)),
+                            .with_location(loc(seg_idx).with_path(format!(
+                                "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={se}]"
+                            ))),
                         );
                     }
                 }
@@ -2576,7 +2597,7 @@ fn validate_essence_edit_rates(
                                 "Resource {}; EssenceDescriptor {se}",
                                 resource.id
                             ))
-                            .with_location(loc(seg_idx)),
+                            .with_location(loc(seg_idx).with_resource_id(resource.id.to_string())),
                         );
                     }
                 }
@@ -2606,7 +2627,9 @@ fn validate_essence_edit_rates(
                                 what,
                             )
                             .with_detail(format!("EssenceDescriptor {se}; §5.3.5 Table 6"))
-                            .with_location(loc(seg_idx)),
+                            .with_location(loc(seg_idx).with_path(format!(
+                                "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={se}]"
+                            ))),
                         )
                     }
                     Some(rier) => {
@@ -2677,6 +2700,15 @@ pub(crate) fn rfc4122_form_problem(id: &uuid::Uuid) -> Option<String> {
         .then(|| format!("its version field is {version}, not one of the RFC 4122 versions 1 to 5"))
 }
 
+/// The element that holds an identifier named `what` (`Resource Id` →
+/// `Id`, `TrackFileId` → `TrackFileId`).
+fn id_element(what: &str) -> &str {
+    match what.rsplit(' ').next().unwrap_or(what) {
+        w @ ("TrackId" | "TrackFileId" | "KeyId" | "SourceEncoding") => w,
+        _ => "Id",
+    }
+}
+
 /// ST 2067-2 §4.2: the UUIDs of the CPL are generated as RFC 4122
 /// specifies; their variant and version fields are what can be seen.
 fn validate_cpl_uuid_form(
@@ -2714,7 +2746,10 @@ fn validate_cpl_uuid_form(
                     format!("The {what} is not an RFC 4122 UUID: {problem}."),
                 )
                 .with_detail(format!("{what} {id}"))
-                .with_location(Location::new().with_cpl(cpl.id)),
+                .with_location(Location::cpl_element(
+                    cpl.id,
+                    format!("//{}[.={id}]", id_element(what)),
+                )),
             );
         }
     }
@@ -2738,7 +2773,10 @@ fn validate_cpl_uuid_versions(
                     format!("The {what} is a version {version} UUID; it must be version 4."),
                 )
                 .with_detail(format!("{what} {id}"))
-                .with_location(Location::new().with_cpl(cpl.id)),
+                .with_location(Location::cpl_element(
+                    cpl.id,
+                    format!("//{}[.={id}]", id_element(&what)),
+                )),
             );
         }
     };
@@ -2801,9 +2839,10 @@ fn validate_timed_text_extended(
             None => continue,
         };
 
-        let ed_loc = Location::new()
-            .with_cpl(cpl.id)
-            .with_path(format!("EssenceDescriptor/{}", ed.id));
+        let ed_loc = Location::new().with_cpl(cpl.id).with_path(format!(
+            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]",
+            ed.id
+        ));
 
         // SampleRate should be present for timed text
         if tt.sample_rate.is_none() {
@@ -2900,9 +2939,10 @@ fn validate_audio_mca_labels(
             continue;
         };
 
-        let ed_loc = Location::new()
-            .with_cpl(cpl.id)
-            .with_path(format!("EssenceDescriptor/{}", ed.id));
+        let ed_loc = Location::new().with_cpl(cpl.id).with_path(format!(
+            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]",
+            ed.id
+        ));
 
         // Audio sample rate should be present
         if wave.audio_sample_rate.is_none() && wave.sample_rate.is_none() {
@@ -3302,7 +3342,10 @@ fn validate_dangling_essence_descriptors(
                     "EssenceDescriptor {id} is in EssenceDescriptorList but no Resource's \
                      SourceEncoding references it{note}"
                 ))
-                .with_location(Location::new().with_cpl(cpl.id)),
+                .with_location(Location::cpl_element(
+                    cpl.id,
+                    format!("EssenceDescriptorList/EssenceDescriptor[Id={id}]"),
+                )),
             );
         }
     }
@@ -6778,7 +6821,9 @@ mod tests {
         });
         let issues = CoreConstraints2016.validate_cpl(&cpl);
         assert!(
-            !issues.iter().any(|i| mentions(i, "EssenceDescriptorList")),
+            !issues
+                .iter()
+                .any(|i| i.code.contains("EssenceDescriptorList")),
             "Present non-empty EDL should not be flagged: {:#?}",
             issues,
         );

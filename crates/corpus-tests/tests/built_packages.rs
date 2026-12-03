@@ -447,3 +447,101 @@ fn rule_mutation_coverage() {
         ids.len()
     );
 }
+
+/// Each entry of the rule table raises its rule at the place it changed:
+/// the finding names the file the mutation edits (the CPL, Packing List or
+/// Asset Map, or the Track File of the mutated role) and, for an XML
+/// document, the line and element path. A Track File's descriptor is also
+/// in the CPL (its EssenceDescriptor): a finding on that copy, with its
+/// line and path, points at the place too. The cases that do not yet are
+/// listed in `known-unlocated.txt`, which may only shrink.
+#[test]
+fn rule_mutations_point_at_their_place() {
+    use imferno_builder::rule_cases::RULE_MUTATIONS;
+    let listed_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("known-unlocated.txt");
+    let listed_text = std::fs::read_to_string(&listed_path).unwrap_or_default();
+    let listed: BTreeSet<&str> = listed_text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .collect();
+    let mut unlocated = BTreeSet::new();
+    let mut seen = Vec::new();
+    for entry in RULE_MUTATIONS {
+        let recipe = entry.recipe().unwrap();
+        let imp = Imp::from_recipe(&recipe).unwrap();
+        let target = entry.mutations[0].0;
+        let (doc, rest) = target.split_once('/').unwrap();
+        let first = rest.split('/').next().unwrap();
+        // The file the mutation edits, and whether it is an XML document.
+        let (expected, xml) = match doc {
+            "cpl" => (
+                format!("CPL_{}.xml", imp.cpl_id_of(first.parse().unwrap())),
+                true,
+            ),
+            "pkl" => ("PKL_".to_string(), true),
+            "assetmap" => ("ASSETMAP.xml".to_string(), true),
+            "trackfile" => (
+                imp.track_files
+                    .iter()
+                    .find(|t| t.role == first)
+                    .unwrap_or_else(|| panic!("{}: no track file {first}", entry.code))
+                    .file_name
+                    .clone(),
+                false,
+            ),
+            other => panic!("{}: unknown target document {other}", entry.code),
+        };
+        let names_file = |f: &str| match doc {
+            "pkl" => f.starts_with(&expected),
+            _ => f == expected,
+        };
+        let report = validate(&imp);
+        let raised: Vec<_> = all(&report)
+            .into_iter()
+            .filter(|i| i.code == entry.code)
+            .collect();
+        let located = raised.iter().any(|i| {
+            let loc = &i.location;
+            let file = loc
+                .file
+                .as_deref()
+                .and_then(|f| f.file_name())
+                .and_then(|f| f.to_str());
+            let in_xml = loc.line.is_some() && loc.path.is_some();
+            let in_cpl_descriptor = doc == "trackfile"
+                && file.is_some_and(|f| f.starts_with("CPL_"))
+                && in_xml
+                && loc.path.as_deref().is_some_and(|p| {
+                    p.starts_with("CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor")
+                });
+            (file.is_some_and(names_file) && (!xml || in_xml)) || in_cpl_descriptor
+        });
+        if !located {
+            unlocated.insert(entry.code);
+            for i in &raised {
+                seen.push(format!(
+                    "{} expects {expected}: {}",
+                    entry.code,
+                    i.location.where_text().unwrap_or_default()
+                ));
+            }
+        }
+    }
+    let regressed: Vec<_> = unlocated.difference(&listed).collect();
+    let fixed: Vec<_> = listed.difference(&unlocated).collect();
+    println!(
+        "finding locations: {} of {} mutation cases name their file \
+         (and, in XML, the line and element path)",
+        RULE_MUTATIONS.len() - unlocated.len(),
+        RULE_MUTATIONS.len(),
+    );
+    assert!(
+        regressed.is_empty() && fixed.is_empty(),
+        "known-unlocated.txt is out of date.\nNo longer located (fix the rule, \
+         do not list it): {regressed:#?}\nLocated now (remove them from the list): \
+         {fixed:#?}\nCases not located now:\n{}\nWhere they point:\n{}",
+        unlocated.iter().copied().collect::<Vec<_>>().join("\n"),
+        seen.join("\n")
+    );
+}

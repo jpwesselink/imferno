@@ -55,17 +55,55 @@ function summarizeFindings(issues: any[]) {
   return { counts, label: parts.join(" \u00b7 "), highest, sorted };
 }
 
+/**
+ * Where a finding is, as the CLI prints it: the file with its line and
+ * column (`CPL_x.xml:41:7`) or byte offset (`video.mxf @ byte 4096`), then
+ * the element path, or else the place in the composition
+ * (`Segment 2 \u203a Sequence 1a2b3c4d \u203a Resource 3`). Null when nothing is known.
+ */
+function whereText(loc: any): { file: string | null; place: string | null } | null {
+  if (!loc) return null;
+  const v = (snake: string, camel: string) => loc[snake] ?? loc[camel] ?? null;
+  const cplId = v("cpl_id", "cplId");
+  let file: string | null = loc.file ?? v("cpl_filename", "cplFilename") ?? (cplId ? `CPL ${cplId}` : null);
+  if (file) {
+    if (loc.line != null) file += `:${loc.line}${loc.column != null ? `:${loc.column}` : ""}`;
+    else if (loc.offset != null) file += ` @ byte ${loc.offset}`;
+  }
+  let place: string | null = loc.path ?? null;
+  if (!place) {
+    const parts: string[] = [];
+    const seg = v("segment", "segment");
+    if (seg != null) parts.push(`Segment ${Number(seg) + 1}`);
+    const seq = v("sequence_id", "sequenceId");
+    if (seq) parts.push(`Sequence ${String(seq).replace(/^urn:uuid:/, "").substring(0, 8)}`);
+    const res = v("resource_id", "resourceId");
+    if (res != null) parts.push(/^\d+$/.test(String(res)) ? `Resource ${Number(res) + 1}` : `Resource ${res}`);
+    if (parts.length) place = parts.join(" \u203a ");
+  }
+  return file || place ? { file, place } : null;
+}
+
 function FindingItem({ issue }: { issue: any }) {
   const sev = sevKey(issue.severity);
   const st = SEV_STYLE[sev];
   const cplShort = issue.cplId ? issue.cplId.substring(0, 8) : null;
   const hasTech = Boolean(issue.detail || issue.code);
+  const where = whereText(issue.location);
   return (
     <div className={`border-l-2 rounded-r-md px-3 py-2 text-xs leading-relaxed ${st.item}`}>
       <div className="flex items-start gap-2">
         <span className={`flex-shrink-0 font-semibold uppercase tracking-wide text-[10px] mt-[2px] ${st.text}`}>{sev}</span>
         <span className="text-zinc-800 dark:text-zinc-100">{issue.message}</span>
       </div>
+      {where && (
+        <div className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400 break-all">
+          <span className="font-semibold">Where</span>{" "}
+          {where.file && <span className="font-mono text-zinc-700 dark:text-zinc-200">{where.file}</span>}
+          {where.file && where.place && " \u00b7 "}
+          {where.place && <span className="font-mono">{where.place}</span>}
+        </div>
+      )}
       {issue.suggestion && <div className="mt-1 text-zinc-600 dark:text-zinc-300">{"\u2192"} {issue.suggestion}</div>}
       {hasTech && (
         <details className="mt-1 group">

@@ -272,9 +272,10 @@ fn validate_wave_descriptor_items(
         let Some(wave) = &ed.wave_pcm_descriptor else {
             continue;
         };
-        let loc = Location::new()
-            .with_cpl(cpl.id)
-            .with_path(format!("EssenceDescriptor/{}", ed.id));
+        let loc = Location::new().with_cpl(cpl.id).with_path(format!(
+            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]",
+            ed.id
+        ));
         if st2067_2::SampleRateNotAudioSampleRate.in_edition(spec_ed) {
             if let (Some(sr), Some(asr)) = (wave.sample_rate, wave.audio_sample_rate) {
                 if !sr.same_rate(asr) {

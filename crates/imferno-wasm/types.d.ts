@@ -444,9 +444,17 @@ export interface ValidationIssue {
   suggestion?: string | null;
 }
 /**
- * Location where the issue was found
+ * Where a finding is, as precisely as imferno knows.
+ *
+ * - `file`: the file in the package (relative to the package root once the package has been validated): the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF Track File the finding is about. - `line` and `column` (1-based): the start tag of the element in an XML file, filled in from `path` after validation. - `path`: the element path in an XML file, by local names, with `[n]` (1-based) for the n-th of several siblings of one name, e.g. `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. A rule may also name an element by its Id (`EssenceDescriptor[Id=urn:uuid:…]`) or anywhere in the file (`//Resource[Id=…]`, see `xml_where`); after validation such a path is rewritten by position. - `offset`: the byte offset in an MXF file. - `cpl_id`, `segment` (0-based), `sequence_id`, `resource_id`: the place in a composition; `resource_id` is either the 0-based index of the Resource in its Sequence or the Resource's Id.
+ *
+ * `Location::where_text` says all of it in one line for a person.
  */
 export interface Location {
+  /**
+   * Column (1-based, in bytes) of the element's start tag in the XML file
+   */
+  column?: number | null;
   /**
    * CPL filename if applicable
    */
@@ -464,11 +472,15 @@ export interface Location {
    */
   file?: string | null;
   /**
-   * Line number in XML file
+   * Line (1-based) of the element in the XML file
    */
   line?: number | null;
   /**
-   * XPath or field path
+   * Byte offset in the file (MXF)
+   */
+  offset?: number | null;
+  /**
+   * Element path in the XML file (see `Location`)
    */
   path?: string | null;
   /**

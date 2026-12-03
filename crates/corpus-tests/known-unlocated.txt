@@ -1,0 +1,10 @@
+# Mutation cases (crates/imferno-builder/src/rule_cases.rs) whose finding
+# does not yet point at the place the mutation changes: the file it edits
+# and, in an XML document, the line and element path.
+# The list may only shrink: `rule_mutations_point_at_their_place` in
+# tests/built_packages.rs fails when a case is missing here or listed but
+# located.
+#
+# The Packing List Hash is changed; the finding names the Track File whose
+# hash does not match, not the Hash element of the Packing List.
+ST2067-2:2020:J/ChecksumMismatch

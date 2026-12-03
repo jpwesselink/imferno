@@ -227,9 +227,10 @@ impl App2E {
         } else {
             return;
         };
-        let loc = Location::new()
-            .with_cpl(cpl.id)
-            .with_path(format!("EssenceDescriptor[{}]/{}", ed.id, kind));
+        let loc = Location::new().with_cpl(cpl.id).with_path(format!(
+            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/{}",
+            ed.id, kind
+        ));
 
         let j2k = subs.and_then(|s| s.jpeg2000_sub_descriptor.as_ref());
         let size = j2k.and_then(|j| {
@@ -320,9 +321,10 @@ impl App2E {
             } else {
                 continue;
             };
-            let loc = Location::new()
-                .with_cpl(cpl.id)
-                .with_path(format!("EssenceDescriptor[{}]/{}", ed.id, kind));
+            let loc = Location::new().with_cpl(cpl.id).with_path(format!(
+                "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/{}",
+                ed.id, kind
+            ));
             let present: Vec<&str> = ITEMS
                 .iter()
                 .zip(md.present)

@@ -6901,7 +6901,7 @@ mod tests {
 
     #[test]
     fn test_parse_sample_package() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
 
         match Imferno::parse(read_dir(test_path).unwrap()) {
             Ok(package) => {
@@ -6930,7 +6930,7 @@ mod tests {
 
     #[test]
     fn test_get_cpl_details_api() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -6954,7 +6954,7 @@ mod tests {
 
     #[test]
     fn test_analyze_tracks_api() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -6968,7 +6968,7 @@ mod tests {
 
     #[test]
     fn test_list_cpl_uuids_api() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -6980,7 +6980,7 @@ mod tests {
 
     #[test]
     fn test_validation_api() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -6994,7 +6994,7 @@ mod tests {
 
     #[test]
     fn test_validate_package_structure_with_cpl_validator_injects_issues() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -7037,7 +7037,7 @@ mod tests {
             validate_cpl_with_registry, ConfigurableValidatorRegistry, ValidatorSelection,
         };
 
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -7085,11 +7085,11 @@ mod tests {
 
     #[test]
     fn test_package_with_id_mismatch() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006_ID_MISMATCH");
+        let test_path = test_data("MERIDIAN_161006_ID_MISMATCH");
 
         let package = Imferno::parse(read_dir(test_path).unwrap()).unwrap();
         assert!(!package.composition_playlists.is_empty());
-        // Photon's ID_MISMATCH fixture: the AssetMap lists the CPL under
+        // The ID_MISMATCH sample package: the AssetMap lists the CPL under
         // ...dca85, the CPL document says ...dca84.
         let report = package.validate(&skip_disk_options());
         assert!(
@@ -7106,7 +7106,7 @@ mod tests {
 
     #[test]
     fn test_lenient_parsing() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
 
         let package = Imferno::parse(read_dir(&test_path).unwrap_or_default())
             .expect("Failed to parse package");
@@ -7125,7 +7125,7 @@ mod tests {
 
     #[test]
     fn test_get_asset_path() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -7140,7 +7140,7 @@ mod tests {
 
     #[test]
     fn test_validation_errors() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -7154,7 +7154,7 @@ mod tests {
 
     #[test]
     fn test_get_cpl_with_invalid_uuid() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -7202,7 +7202,7 @@ mod tests {
 
     #[test]
     fn test_cpl_edge_cases() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -7234,7 +7234,7 @@ mod tests {
 
     #[test]
     fn test_serialization() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -7248,7 +7248,7 @@ mod tests {
         use std::sync::Arc;
         use std::thread;
 
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package = Arc::new(
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package"),
         );
@@ -7302,7 +7302,7 @@ mod tests {
 
     #[test]
     fn test_validation_with_complex_structure() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -7376,7 +7376,7 @@ mod tests {
 
     #[test]
     fn test_asset_path_resolution() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -7401,7 +7401,7 @@ mod tests {
 
     #[test]
     fn test_boundary_conditions() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -7416,7 +7416,7 @@ mod tests {
 
     #[test]
     fn test_large_package_handling() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -7429,7 +7429,7 @@ mod tests {
 
     #[test]
     fn test_validate_file_manifest_detects_mxf_files() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package =
             Imferno::parse(read_dir(test_path).unwrap()).expect("Failed to parse package");
 
@@ -7572,7 +7572,7 @@ mod tests {
     /// SMPTE ST 2067-2 §7: CPL TrackFileId references must resolve in AssetMap.
     #[test]
     fn test_cpl_asset_reference_validation_on_sample_package() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package = Imferno::parse(read_dir(test_path).unwrap()).expect("parse");
 
         // MERIDIAN package should have valid cross-references
@@ -7759,7 +7759,7 @@ mod tests {
     /// SMPTE ST 2067-2 §9: PKL constraints validation passes on well-formed MERIDIAN.
     #[test]
     fn test_pkl_constraints_pass_on_meridian() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package = Imferno::parse(read_dir(test_path).unwrap()).expect("parse");
 
         let errors = package.validate_pkl_constraints();
@@ -7775,7 +7775,7 @@ mod tests {
     /// validate_package_structure produces a clean report for MERIDIAN.
     #[test]
     fn test_validate_package_structure_of_sample_package() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package = Imferno::parse(read_dir(test_path).unwrap()).expect("parse");
 
         let report = package.validate(&meridian_test_options());
@@ -7796,11 +7796,10 @@ mod tests {
     /// package referring to the OV) is reported as info, not an error.
     #[test]
     fn cpl_track_file_outside_package_is_info_not_error() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let package = Imferno::parse(read_dir(test_path).unwrap()).expect("parse");
         let cpl_xml = std::fs::read_to_string(
-            test_data("MERIDIAN_Netflix_Photon_161006")
-                .join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml"),
+            test_data("MERIDIAN_161006").join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml"),
         )
         .unwrap();
         let mut cpl = crate::cpl::parse_cpl(&cpl_xml).expect("CPL");
@@ -7833,11 +7832,10 @@ mod tests {
     /// from the PKL check), so no TrackFileNotInPackage INFO is added.
     #[test]
     fn cpl_track_file_in_pkl_but_not_assetmap_gets_no_info() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let mut package = Imferno::parse(read_dir(test_path).unwrap()).expect("parse");
         let cpl_xml = std::fs::read_to_string(
-            test_data("MERIDIAN_Netflix_Photon_161006")
-                .join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml"),
+            test_data("MERIDIAN_161006").join("CPL_0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85.xml"),
         )
         .unwrap();
         let cpl = crate::cpl::parse_cpl(&cpl_xml).expect("CPL");
@@ -8907,7 +8905,7 @@ mod tests {
 
     #[test]
     fn path_traversal_produces_parse_issue() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let files = read_dir(test_path).unwrap();
         let package = Imferno::parse(files).expect("parse should succeed");
 
@@ -8925,7 +8923,7 @@ mod tests {
     #[allow(deprecated)]
     #[test]
     fn sequence_language_extracted_from_descriptors() {
-        let test_path = test_data("MERIDIAN_Netflix_Photon_161006");
+        let test_path = test_data("MERIDIAN_161006");
         let files = read_dir(test_path).unwrap();
         let package = Imferno::parse(files).unwrap();
         let report =
@@ -8982,7 +8980,7 @@ mod tests {
     /// https://github.com/jpwesselink/imferno/issues/82
     #[test]
     fn dangling_essence_descriptor_reported_with_skip_disk_checks() {
-        let dir = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
+        let dir = copy_xml_package("MERIDIAN_161006");
         let cpl_path = dir.path().join(MERIDIAN_CPL);
         let xml = std::fs::read_to_string(&cpl_path).unwrap().replacen(
             "</EssenceDescriptorList>",
@@ -9019,7 +9017,7 @@ mod tests {
             .code(St429_9Edition::V2014)
             .unwrap();
 
-        let clean = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
+        let clean = copy_xml_package("MERIDIAN_161006");
         let package = Imferno::parse(read_dir(clean.path()).unwrap()).unwrap();
         let report = package.validate(&skip_disk_options());
         assert!(
@@ -9028,7 +9026,7 @@ mod tests {
             report.errors
         );
 
-        let dir = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
+        let dir = copy_xml_package("MERIDIAN_161006");
         std::fs::rename(
             dir.path().join("ASSETMAP.xml"),
             dir.path().join("assetmap.xml"),
@@ -9063,7 +9061,7 @@ mod tests {
         let code = imferno::UnlistedEssence
             .code(ImfernoEdition::Current)
             .unwrap();
-        let dir = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
+        let dir = copy_xml_package("MERIDIAN_161006");
         std::fs::write(dir.path().join("CPL_copy.xml"), "<x/>").unwrap();
         let package = Imferno::parse(read_dir(dir.path()).unwrap()).unwrap();
         let report = package.validate(&skip_disk_options());
@@ -9091,12 +9089,11 @@ mod tests {
     /// ST 2067-2:2013 code (§7.2, Table 18) fires; the per-edition codes are
     /// tested in the validation module.
     /// https://github.com/jpwesselink/imferno/issues/81
-    /// https://github.com/Netflix/photon/issues/265
     #[test]
     fn cpl_id_differing_from_assetmap_id_is_reported() {
         let code = "ST2067-2:2013:7.2/CplIdAssetMapMismatch";
 
-        let clean = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
+        let clean = copy_xml_package("MERIDIAN_161006");
         let package = Imferno::parse(read_dir(clean.path()).unwrap()).unwrap();
         let report = package.validate(&skip_disk_options());
         assert!(
@@ -9105,7 +9102,7 @@ mod tests {
             report.errors
         );
 
-        let dir = copy_xml_package("MERIDIAN_Netflix_Photon_161006");
+        let dir = copy_xml_package("MERIDIAN_161006");
         let cpl_path = dir.path().join(MERIDIAN_CPL);
         let xml = std::fs::read_to_string(&cpl_path).unwrap().replacen(
             "<Id>urn:uuid:0eb3d1b9-b77b-4d3f-bbe5-7c69b15dca85</Id>",

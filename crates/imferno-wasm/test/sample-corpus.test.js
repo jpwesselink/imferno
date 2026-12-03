@@ -1,7 +1,7 @@
 /**
- * Photon corpus smoke validation under wasm.
+ * Sample corpus smoke validation under wasm.
  *
- * Walks `test-data/` (the vendored Photon-derived IMF corpus), gathers
+ * Walks `test-data/` (the vendored sample IMF corpus), gathers
  * every XML asset inside each package directory (ASSETMAP / PKL / CPL /
  * OPL / SCM / VOLINDEX), and feeds the file map straight into the wasm
  * `validate()` entry point. MXFs are deliberately skipped — those are
@@ -96,13 +96,13 @@ function readPackageXmls(dir) {
     return files;
 }
 
-describe('Photon corpus — wasm validation smoke tests', () => {
+describe('Sample corpus — wasm validation smoke tests', () => {
     const packageDirs = findPackageDirs(TEST_DATA_ROOT);
 
     // Sanity: we expect to find at least a dozen packages once the
     // corpus is in place. If this drops to 0 the test file is doing
     // nothing useful and the contract should fail loudly.
-    it('discovers at least 10 Photon packages with XML assets', () => {
+    it('discovers at least 10 sample packages with XML assets', () => {
         expect(packageDirs.length).toBeGreaterThanOrEqual(10);
     });
 

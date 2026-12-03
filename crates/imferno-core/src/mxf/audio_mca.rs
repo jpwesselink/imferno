@@ -2550,10 +2550,18 @@ mod tests {
             .collect()
     }
 
+    /// `rel` is a path under test-data; `dir/*suffix` picks the file in
+    /// `dir` whose name ends with `suffix`.
     fn real_regxml(rel: &str) -> Option<(String, PathBuf)> {
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-data")
-            .join(rel);
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-data");
+        let path = match rel.split_once("/*") {
+            Some((dir, suffix)) => std::fs::read_dir(root.join(dir))
+                .ok()?
+                .flatten()
+                .map(|e| e.path())
+                .find(|p| p.to_string_lossy().ends_with(suffix))?,
+            None => root.join(rel),
+        };
         if !path.exists() {
             // Corpus MXFs come from scripts/fetch-test-data.sh.
             return None;
@@ -2584,9 +2592,7 @@ mod tests {
     /// channel references.
     #[test]
     fn meridian_audio_has_no_link_id_mismatch() {
-        let Some((xml, path)) = real_regxml(
-            "MERIDIAN_Netflix_Photon_161006/MERIDIAN_Netflix_Photon_161006_ENG-51_00.mxf",
-        ) else {
+        let Some((xml, path)) = real_regxml("MERIDIAN_161006/*161006_ENG-51_00.mxf") else {
             return;
         };
         let issues = check_audio_mca(&xml, &path, St2067_2Edition::V2016);
@@ -3098,9 +3104,7 @@ mod tests {
         let (Some(cpl), Some(stereo), Some(surround)) = (
             ht_cpl_with_second_audio_resource(OTHER_AUDIO),
             summary_of("HT/IMP/AUDIO_b285d8f3-0294-4207-8ea8-4f0b72314213.mxf"),
-            summary_of(
-                "MERIDIAN_Netflix_Photon_161006/MERIDIAN_Netflix_Photon_161006_ENG-51_00.mxf",
-            ),
+            summary_of("MERIDIAN_161006/*161006_ENG-51_00.mxf"),
         ) else {
             return;
         };

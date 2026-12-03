@@ -1,7 +1,7 @@
 // Validate an IMF package directory with @imferno/wasm from Node.js.
 //
 // Build first (./build.sh), then:
-//   node examples/node-example.js ../../test-data/MERIDIAN_Netflix_Photon_161006
+//   node examples/node-example.js ../../test-data/MERIDIAN_161006
 
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';

@@ -54,7 +54,7 @@ pub(crate) const FRAME_WRAPPED_ISXD_CONTAINER: &str =
 
 /// UL comparison ignoring byte 8, the version byte (ST 377-1 §6.3,
 /// ST 336 §5.2.3), as in the CPL enum and IAB checks. Agreed for this
-/// UL at the IMF UG plugfest: https://github.com/Netflix/photon/issues/408
+/// UL at a plugfest.
 pub(crate) fn ul_is(ul: &str, canonical: &str) -> bool {
     // Only the version byte is ignored. The value must still be the
     // canonical URN form (`urn:smpte:ul:` and four dot-separated groups of
@@ -387,7 +387,7 @@ mod tests {
         assert!(coding_issues(CANONICAL).is_empty());
     }
 
-    /// https://github.com/Netflix/photon/issues/408: a different version
+    /// A different version
     /// byte (byte 8) is the same UL.
     #[test]
     fn version_byte_variant_passes() {

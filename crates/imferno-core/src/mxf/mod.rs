@@ -604,13 +604,16 @@ mod tests {
     #[test]
     #[ignore = "requires test-data MXF files (large)"]
     fn real_meridian_mxf_parses() {
-        let path = std::path::Path::new(
-            "../../test-data/MERIDIAN_Netflix_Photon_161006/MERIDIAN_Netflix_Photon_161006_00.mxf",
-        );
-        if !path.exists() {
+        let Some(path) = std::fs::read_dir("../../test-data/MERIDIAN_161006")
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p.to_string_lossy().ends_with("161006_00.mxf"))
+        else {
             return; // skip if test data not present
-        }
-        let info = parse_mxf_header_info(path).unwrap();
+        };
+        let info = parse_mxf_header_info(&path).unwrap();
         assert!(!info.operational_pattern.is_empty());
         println!("OP: {}", info.operational_pattern);
         for ec in &info.essence_containers {

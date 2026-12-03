@@ -658,7 +658,7 @@ export default function ImfPlayground() {
                                 <span className="flex-1 min-w-0">
                                     <span className="flex items-baseline gap-1.5">
                                         <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{label}</span>
-                                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500">Netflix · {year}</span>
+                                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500">{year}</span>
                                     </span>
                                     <span className="mt-1 flex flex-wrap gap-1">
                                         {tags.map(t => (

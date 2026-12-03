@@ -1774,7 +1774,7 @@ mod tests {
             <Hash>fL7SnTeNskm71I4otXqr/T0D5LQ=</Hash>
             <Size>79486353</Size>
             <Type>application/mxf</Type>
-            <OriginalFileName>MERIDIAN_Netflix_Photon_161006_00.mxf</OriginalFileName>
+            <OriginalFileName>MERIDIAN_161006_00.mxf</OriginalFileName>
         </Asset>
     </AssetList>
 </PackingList>"#;

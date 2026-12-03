@@ -181,7 +181,7 @@ fn opl_with_empty_macro_list_is_an_xsd_error() {
 /// never as "xsi:type not found" errors.
 #[test]
 fn opl_macros_of_unvendored_namespaces_are_not_validated_not_failed() {
-    let all = issues(files_of("MERIDIAN_Netflix_Photon_161006"));
+    let all = issues(files_of("MERIDIAN_161006"));
     let found = xsd(&all);
     assert!(
         found.iter().all(|i| i.code == "XSD:NoSchema/NotValidated"),

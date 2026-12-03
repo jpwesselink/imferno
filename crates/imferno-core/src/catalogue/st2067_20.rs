@@ -47,8 +47,8 @@ pub static AppIdMismatch: Rule<E> = Rule {
     description: "ApplicationIdentification does not include the Application #2 value of the edition.",
     example: Some("<ApplicationIdentification>http://example.org/not-app2</ApplicationIdentification>"),
     editions: &[
-        checked(E::V2013, "7.1", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an Application #2 CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", Some("https://github.com/Netflix/photon/issues/218")),
-        checked(E::V2016, "7.1", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an Application #2 CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", Some("https://github.com/Netflix/photon/issues/218")),
+        checked(E::V2013, "7.1", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an Application #2 CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", None),
+        checked(E::V2016, "7.1", Shall).severity(Severity::Warning).reason("Reported when an edition is validated that the CPL does not declare; the CPL is then simply not an Application #2 CPL of that edition.").interpret("ApplicationIdentification is a list; the edition value only has to be among its items.", None),
     ],
 };
 
@@ -59,8 +59,8 @@ pub static ImageCharacteristics: Rule<E> = Rule {
     description: "The image frame fits no combination of characteristics of Table 2 (frame size, bit depth, structure, frame rate, sampling, quantization, colour components, colorimetry).",
     example: Some("<StoredWidth>3840</StoredWidth>  <!-- Table 2 allows 1..1920 -->"),
     editions: &[
-        checked(E::V2013, "5.1.2", Shall).interpret("Also applies to App #2E 2014 CPLs (ST 2067-21 §4.1), which do not replace this clause; for them a frame that fits ST 2067-21:2014 §5.1 Table 2 (what implementations shall support) is not reported either, since read literally this clause would forbid the very images that table lists. Stereoscopic means used by the LeftEye or RightEye of a stereoscopic Resource. For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate.", Some("https://github.com/Netflix/photon/issues/143")),
-        checked(E::V2016, "5.1.2", Shall).interpret("Also applies to App #2E 2016 CPLs (ST 2067-21 §4.1), which do not replace this clause; for them a frame that fits ST 2067-21:2016 §5.1 Table 3 (what implementations shall support) is not reported either, since read literally this clause would forbid the very images that table lists. Stereoscopic means used by the LeftEye or RightEye of a stereoscopic Resource. For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate.", Some("https://github.com/Netflix/photon/issues/143")),
+        checked(E::V2013, "5.1.2", Shall).interpret("Also applies to App #2E 2014 CPLs (ST 2067-21 §4.1), which do not replace this clause; for them a frame that fits ST 2067-21:2014 §5.1 Table 2 (what implementations shall support) is not reported either, since read literally this clause would forbid the very images that table lists. Stereoscopic means used by the LeftEye or RightEye of a stereoscopic Resource. For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate.", None),
+        checked(E::V2016, "5.1.2", Shall).interpret("Also applies to App #2E 2016 CPLs (ST 2067-21 §4.1), which do not replace this clause; for them a frame that fits ST 2067-21:2016 §5.1 Table 3 (what implementations shall support) is not reported either, since read literally this clause would forbid the very images that table lists. Stereoscopic means used by the LeftEye or RightEye of a stereoscopic Resource. For interlaced (SeparateFields) content SampleRate may be the frame rate or the field rate.", None),
     ],
 };
 
@@ -457,8 +457,8 @@ pub static HomogeneousImageEssence: Rule<E> = Rule {
     description: "Image essence characteristics or the JPEG 2000 profile differ between the image descriptors of one composition.",
     example: Some("Composition mixes 1920x1080 and 1280x720 image track files"),
     editions: &[
-        checked(E::V2013, "7.2.1", Shall).interpret("Compared per image descriptor: frame size, colorimetry, pixel bit depth, frame structure, frame rate (an interlaced SampleRate may be the field rate), sampling, colour components, quantization and the JPEG 2000 profile of Picture Essence Coding; the operating level is not, as the CPL model keeps only the profile.", Some("https://github.com/Netflix/photon/issues/216")),
-        checked(E::V2016, "7.2.1", Shall).interpret("Compared per image descriptor: frame size, colorimetry, pixel bit depth, frame structure, frame rate (an interlaced SampleRate may be the field rate), sampling, colour components, quantization and the JPEG 2000 profile of Picture Essence Coding; the operating level is not, as the CPL model keeps only the profile.", Some("https://github.com/Netflix/photon/issues/216")),
+        checked(E::V2013, "7.2.1", Shall).interpret("Compared per image descriptor: frame size, colorimetry, pixel bit depth, frame structure, frame rate (an interlaced SampleRate may be the field rate), sampling, colour components, quantization and the JPEG 2000 profile of Picture Essence Coding; the operating level is not, as the CPL model keeps only the profile.", None),
+        checked(E::V2016, "7.2.1", Shall).interpret("Compared per image descriptor: frame size, colorimetry, pixel bit depth, frame structure, frame rate (an interlaced SampleRate may be the field rate), sampling, colour components, quantization and the JPEG 2000 profile of Picture Essence Coding; the operating level is not, as the CPL model keeps only the profile.", None),
     ],
 };
 
@@ -469,8 +469,8 @@ pub static SegmentDurationMultiple: Rule<E> = Rule {
     description: "Segment duration must be an integer multiple of 5 edit units when the audio samples per Composition Edit Unit are not an integer.",
     example: Some("<EditRate>30000 1001</EditRate>  <!-- 48 kHz audio, 7148-frame segment -->"),
     editions: &[
-        checked(E::V2013, "7.4", Shall).interpret("Segment duration per resource is (SourceDuration or IntrinsicDuration - EntryPoint) x RepeatCount.", Some("https://github.com/Netflix/photon/issues/160")),
-        checked(E::V2016, "7.4", Shall).interpret("Segment duration per resource is (SourceDuration or IntrinsicDuration - EntryPoint) x RepeatCount.", Some("https://github.com/Netflix/photon/issues/160")),
+        checked(E::V2013, "7.4", Shall).interpret("Segment duration per resource is (SourceDuration or IntrinsicDuration - EntryPoint) x RepeatCount.", None),
+        checked(E::V2016, "7.4", Shall).interpret("Segment duration per resource is (SourceDuration or IntrinsicDuration - EntryPoint) x RepeatCount.", None),
     ],
 };
 

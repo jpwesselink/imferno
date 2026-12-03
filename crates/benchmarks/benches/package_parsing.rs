@@ -7,7 +7,7 @@ use std::hint::black_box;
 use std::path::Path;
 
 const TEST_PACKAGE_DIRS: &[(&str, &str)] = &[
-    ("netflix", "../test-data/MERIDIAN_Netflix_Photon_161006"),
+    ("meridian", "../test-data/MERIDIAN_161006"),
     ("isxd", "../test-data/ISXD/CompleteIMP"),
     ("iab", "../test-data/IAB/CompleteIMP"),
 ];

@@ -58,7 +58,7 @@ fn levels(log: &serde_json::Value) -> Vec<String> {
 
 #[test]
 fn valid_package_sarif_validates_against_the_schema() {
-    // The Photon MERIDIAN package is valid apart from its ContentKind
+    // The MERIDIAN sample package is valid apart from its ContentKind
     // "Test" (Table 3 has lowercase "test") and the DisplayF2Offset its
     // App #2E 2016 image descriptor lacks (ST 2067-20:2016 Table 7, applied
     // by ST 2067-21:2016 §4.1) and, with its MXF files present, the
@@ -73,7 +73,7 @@ fn valid_package_sarif_validates_against_the_schema() {
         RuleSeverity::Off,
     );
     let log = sarif_for(
-        "MERIDIAN_Netflix_Photon_161006",
+        "MERIDIAN_161006",
         &ValidationOptions {
             rules,
             ..ValidationOptions::default()
@@ -109,10 +109,7 @@ fn valid_package_sarif_validates_against_the_schema() {
 
 #[test]
 fn invalid_package_sarif_validates_against_the_schema() {
-    let log = sarif_for(
-        "MERIDIAN_Netflix_Photon_161006_ID_MISMATCH",
-        &ValidationOptions::default(),
-    );
+    let log = sarif_for("MERIDIAN_161006_ID_MISMATCH", &ValidationOptions::default());
     assert_valid(&log);
     assert!(levels(&log).iter().any(|l| l == "error"), "{log:#}");
     assert_eq!(log["runs"][0]["properties"]["isCompliant"], false);

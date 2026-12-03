@@ -86,7 +86,7 @@ const NO_APP: &str = "IMFERNO:Package/ApplicationProfileNotValidated";
 
 #[test]
 fn app5_test_package() {
-    let r = package("PhotonApp5Test");
+    let r = package("App5Test");
     expect(
         &r,
         &[
@@ -116,7 +116,7 @@ fn app5_test_package() {
 
 #[test]
 fn app5_discontinuity_and_video_line_map_package() {
-    let r = package("PhotonApp5TestDiscontinuityAndVideoLineMapError");
+    let r = package("App5TestDiscontinuityAndVideoLineMapError");
     expect(
         &r,
         &[
@@ -140,7 +140,7 @@ fn app5_discontinuity_and_video_line_map_package() {
 
 #[test]
 fn app5_no_container_constraints_sub_descriptor_package() {
-    let r = package("PhotonApp5TestNoContainerConstraintsSubDescriptor");
+    let r = package("App5TestNoContainerConstraintsSubDescriptor");
     expect(
         &r,
         &[

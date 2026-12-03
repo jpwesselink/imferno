@@ -366,7 +366,8 @@ impl ValidationReport {
     /// Apply ESLint-style per-rule severity overrides.
     ///
     /// Issues whose most specific matching key is [`RuleSeverity::Off`] move
-    /// to the `suppressed` bucket (annotated with `context["suppressed_by"]`).
+    /// to the `suppressed` bucket, with the matching key in their context
+    /// under `suppressed_by` (`suppressedBy` in the JavaScript packages).
     /// All other matching issues have their severity remapped and re-bucketed.
     /// `is_playable` and `is_compliant` are recomputed from the updated
     /// buckets: a package is compliant when no finding has an effective

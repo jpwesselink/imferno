@@ -10,9 +10,6 @@ readme = "README.md"
 
 [features]
 default = []
-# Name the CPL model's fields for JavaScript (camelCase, plural lists) in
-# @imferno/node and @imferno/wasm (imferno-napi and imferno-wasm enable it).
-js         = []
 typescript = ["dep:ts-rs"]
 xmlsec1    = ["dep:tempfile"]
 jsonschema = ["dep:schemars"]

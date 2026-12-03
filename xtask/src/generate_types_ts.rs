@@ -2,11 +2,10 @@
 //! (`crates/imferno-wasm`) packages from the Rust types' JSON Schema.
 //!
 //! Single source of truth: the `schemars::JsonSchema` derives on the
-//! serialised Rust types (imferno-core's `jsonschema` feature, with the `js`
-//! feature both bindings enable). This runs imferno-core's `bindings_schema`
-//! example once, writes the combined schema to `target/`, and hands it to
-//! `crates/imferno-napi/scripts/schema-to-dts.mjs` (json-schema-to-typescript)
-//! per package, which renames the fields to their JS (camelCase) names and
+//! serialised Rust types (imferno-core's `jsonschema` feature). This runs
+//! imferno-core's `bindings_schema` example once, writes the combined schema
+//! to `target/`, and hands it to `crates/imferno-napi/scripts/schema-to-dts.mjs`
+//! (json-schema-to-typescript) per package, which renames the fields to their JS (camelCase) names and
 //! emits the package's `types.d.ts`.
 //!
 //! Requires `npm install` in `crates/imferno-napi` first (for the converter).
@@ -44,7 +43,7 @@ pub fn run() {
             "--example",
             "bindings_schema",
             "--features",
-            "jsonschema,js",
+            "jsonschema",
         ])
         .output()
         .expect("failed to run cargo");

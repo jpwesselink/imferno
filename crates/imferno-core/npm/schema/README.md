@@ -1,6 +1,6 @@
 # @imferno/schema
 
-JSON Schema definitions for SMPTE ST 2067 (IMF) types. Use these schemas to validate the JSON output of the [`imferno`](https://www.npmjs.com/package/imferno) CLI (`--format json`), which uses the Rust field names (`is_compliant`, `rule_warnings`).
+JSON Schema definitions for SMPTE ST 2067 (IMF) types. Use these schemas to validate the JSON output of the [`imferno`](https://www.npmjs.com/package/imferno) CLI (`--format json`), which uses the Rust field names (`is_compliant`, `rule_warnings`) and, for the parsed CPL, its XML element names (`ContentTitle`, `SegmentList`).
 
 The JavaScript packages [`@imferno/wasm`](https://www.npmjs.com/package/@imferno/wasm) and [`@imferno/node`](https://www.npmjs.com/package/@imferno/node) return the same values with camelCase field names (`isCompliant`, `ruleWarnings`); they ship TypeScript declarations (`types.d.ts`) for them instead.
 

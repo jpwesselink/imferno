@@ -379,7 +379,7 @@ export interface ValidationReport {
   isPlayable: boolean;
   profile: ValidationProfile;
   /**
-   * Issues that were suppressed by a `RuleSeverity::Off` override. These are not counted toward `isPlayable`/`isCompliant` or surfaced by `has_errors`/`summary` — they exist so operators can debug their `RulesConfig` (`--show-suppressed`) without re-running validation. Each carries a `context["suppressed_by"]` annotation naming the rule key that matched.
+   * Issues that were suppressed by a `RuleSeverity::Off` override. They do not count toward `isPlayable` or `isCompliant`, nor toward the error count and summary; they exist so operators can debug their `RulesConfig` (`--show-suppressed`) without re-running validation. Each names the rule key that matched in its context, under `suppressed_by` (`suppressedBy` in the JavaScript packages).
    *
    * Skipped during serialisation when empty so reports without suppressed rules keep the previous on-wire shape.
    */
@@ -610,15 +610,9 @@ export interface Chunk {
 /**
  * Root CPL structure — defines a complete IMF composition.
  *
- * # Spec-required vs `Option<T>` policy (FIX-7 audit)
+ * The parser is lenient: a CPL parses as long as it has `<Id>`, `<IssueDate>`, `<ContentTitle>` and `<SegmentList>` (ST 2067-3 §6.1, §6.3, §6.7, §6.17). Every other element is optional here, including those the specification requires (`<ContentKind>`, which takes a default when absent, `<ContentVersionList>`, `<EssenceDescriptorList>` per ST 2067-2 §6.1.5, `<EditRate>` and `<LocaleList>`): the validator reports a missing required element as a finding, so a non-conformant CPL can still be inspected.
  *
- * The parser is intentionally lenient: every spec-required element that isn't strictly necessary to **construct** a valid `CompositionPlaylist` is exposed as `Option<T>` (or via a `default = "…"` serde attribute). Missing-required-field violations are surfaced as catalogue diagnostics by the validator (`validate_cpl`) rather than as parse errors, so a caller can still inspect the parsed structure of a non-conformant CPL.
- *
- * Field-by-field map against ST 2067-3 §6 / §7 (2013 / 2016 — the 2020 edition reuses the 2016 schema verbatim):
- *
- * | Field                     | Type             | Spec status                               | |---------------------------|------------------|-------------------------------------------| | `id`                      | `ImfUuid`        | required §6.1 — parse error if missing    | | `annotation`              | `Option<…>`      | optional §6.2                             | | `issue_date`              | `String`         | required §6.3 — parse error if missing    | | `issuer`                  | `Option<…>`      | optional §6.4                             | | `creator`                 | `Option<…>`      | optional §6.5                             | | `content_originator`      | `Option<…>`      | optional §6.6                             | | `content_title`           | `LanguageString` | required §6.7 — parse error if missing    | | `content_kind`            | concrete (default) | required §6.8 — `default_content_kind`  | | `content_version_list`    | `Option<…>`      | optional §6.10                            | | `essence_descriptor_list` | `Option<…>`      | **required** per ST 2067-2 §6.1.5 —       | |                           |                  | parser-lenient; absence is reported by    | |                           |                  | `validate_cpl` as Error                   | | `edit_rate`               | `Option<…>`      | required §6.13 — parser-lenient; absence  | |                           |                  | reported by `validate_cpl`                | | `total_running_time`      | `Option<String>` | optional §6.14                            | | `locale_list`             | `Option<…>`      | optional §6.15                            | | `extension_properties`    | `Option<…>`      | optional §6.16                            | | `composition_timecode`    | `Option<…>`      | optional §6.9                             | | `segment_list`            | `SegmentList`    | required §6.17 — parse error if missing   | | `has_signer`/`has_signature` | `bool`        | reflect presence in raw XML (§8 signatures unparsed) | | `source_xml`              | `Option<String>` | retained when parsed from XML; absent for JSON-deserialised |
- *
- * Five fields are spec-required but stored as `Option<T>` (with `default` on the serde side) to support the parser-lenient model: `content_kind` (defaults via `default_content_kind`), `content_version_list`, `essence_descriptor_list`, `edit_rate`, `locale_list`. The validator surfaces missing-required findings against the ST 2067-3 prose.
+ * Fields carry the names of the CPL's XML elements (`ContentTitle`, one `Segment` per entry of `SegmentList`), as the CLI's JSON output shows them. The JavaScript packages name them in camelCase, with repeated elements as plural lists (`contentTitle`, `segmentList.segments`).
  */
 export interface CompositionPlaylist {
   annotation?: LanguageString | null;
@@ -666,8 +660,8 @@ export interface EssenceDescriptor {
   cdciDescriptor?: CDCIDescriptor | null;
   dcTimedTextDescriptor?: DCTimedTextDescriptor | null;
   iabEssenceDescriptor?: IABEssenceDescriptor | null;
-  id: ImfUuid;
   isxdDataEssenceDescriptor?: ISXDDataEssenceDescriptor | null;
+  id: ImfUuid;
   rgbaDescriptor?: RGBADescriptor | null;
   wavePCMDescriptor?: WAVEPCMDescriptor | null;
 }

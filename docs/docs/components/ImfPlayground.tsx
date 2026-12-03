@@ -249,14 +249,7 @@ function mapValidateResult(result: any): any {
             return {
                 id: cpl.id ?? '',
                 title,
-                applicationProfile: (() => {
-                    for (const ext of cpl.extensionProperties?.extensionProperties ?? []) {
-                        const appId = ext.applicationIdentification;
-                        if (Array.isArray(appId) && appId.length > 0) return appId[0];
-                        if (typeof appId === 'string') return appId;
-                    }
-                    return null;
-                })(),
+                applicationProfile: cpl.extensionProperties?.applicationIdentification ?? null,
                 segmentCount: segments.length,
                 timecodeStart: cpl.compositionTimecode?.timecodeStartAddress ?? null,
                 isSupplemental: false,

@@ -1,6 +1,8 @@
-// The JS API uses camelCase field names: no snake_case key anywhere in what
-// the module returns. Map keys (file names, rule codes) are data and keep
-// their spelling, but none of them is a snake_case identifier.
+// The JS API uses camelCase field names: no snake_case or PascalCase key
+// anywhere in what the module returns. Map keys (file names, rule codes,
+// UUIDs) are data and keep their spelling, but none of them is a snake_case
+// or PascalCase identifier; the PascalCase keys that do occur are the enum
+// variant names in PASCAL_ALLOWED.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync, readdirSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -16,14 +18,17 @@ beforeAll(async () => {
 });
 
 const SNAKE = /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/;
+const PASCAL = /^[A-Z][a-z][A-Za-z0-9]*$/;
+// Enum variant names that serde writes as an object key ({ Variant: payload }).
+const PASCAL_ALLOWED = new Set(['Other', 'Unknown']);
 
-/** Every snake_case key in `value`, with its path. */
-function snakeKeys(value, at = '', out = []) {
-    if (Array.isArray(value)) value.forEach((v, i) => snakeKeys(v, `${at}[${i}]`, out));
+/** Every snake_case or PascalCase field name in `value`, with its path. */
+function badKeys(value, at = '', out = []) {
+    if (Array.isArray(value)) value.forEach((v, i) => badKeys(v, `${at}[${i}]`, out));
     else if (value && typeof value === 'object') {
         for (const [k, v] of Object.entries(value)) {
-            if (SNAKE.test(k)) out.push(`${at}.${k}`);
-            snakeKeys(v, `${at}.${k}`, out);
+            if (SNAKE.test(k) || (PASCAL.test(k) && !PASCAL_ALLOWED.has(k))) out.push(`${at}.${k}`);
+            badKeys(v, `${at}.${k}`, out);
         }
     }
     return out;
@@ -51,10 +56,10 @@ const meridian = readXmlFiles(path.join(testData, 'MERIDIAN_161006'));
 
 describe('camelCase keys', () => {
     it.each(findPackages(testData).map((p) => [p.slice(testData.length + 1), p]))(
-        'validate(%s) has no snake_case key',
+        'validate(%s) has no snake_case or PascalCase key',
         (_, dir) => {
             const result = wasm.validate(readXmlFiles(dir), { aggregateRepeats: true });
-            expect(snakeKeys(result)).toEqual([]);
+            expect(badKeys(result)).toEqual([]);
         },
     );
 
@@ -68,7 +73,7 @@ describe('camelCase keys', () => {
             ['parsePackage', wasm.parsePackage(meridian)],
             ['listRules', wasm.listRules()],
         ]) {
-            expect(snakeKeys(value), name).toEqual([]);
+            expect(badKeys(value), name).toEqual([]);
         }
     });
 });

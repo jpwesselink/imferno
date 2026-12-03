@@ -98,7 +98,13 @@ imferno validate s3://my-bucket/path/to/imp/
 
 ### JSON field names
 
-`--format json` prints the field names of the Rust types: the report's in snake_case (`is_compliant`, `is_fully_validated`, `rule_warnings`, `cpl_id`) and the parsed CPL's as its XML element names (`ContentTitle`, `SegmentList`). The JavaScript packages return the same values with camelCase field names throughout (`isCompliant`, `isFullyValidated`, `ruleWarnings`, `cplId`, `contentTitle`, `segmentList`): see [Node.js](/reference/node) and [WASM](/reference/wasm). Rule codes, severities and other values are the same in both.
+`--format json` uses three spellings, one per layer of the output:
+
+- **The package** (`package`, and its Asset Map and Packing Lists): camelCase, such as `rootPath`, `assetMap`, `packingLists`, `compositionPlaylists`, `assetList`.
+- **The report** (`validation` and each issue): snake_case, such as `is_compliant`, `is_fully_validated`, `rule_warnings`, and context keys such as `asset_uuid`.
+- **The parsed CPL**: the CPL's own XML element names, such as `ContentTitle`, `EditRate` and `SegmentList`, with one `Segment` entry per element.
+
+The JavaScript packages return the same values with camelCase field names throughout (`isCompliant`, `ruleWarnings`, `contentTitle`, `segmentList.segments`): see [Node.js](/reference/node) and [WASM](/reference/wasm). Rule codes, file names, UUIDs, severities and other values are the same in both.
 
 ### S3 support
 

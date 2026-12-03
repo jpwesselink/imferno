@@ -687,11 +687,11 @@ pub struct ValidationReport {
     /// Informational issues
     pub info: Vec<ValidationIssue>,
     /// Issues that were suppressed by a `RuleSeverity::Off` override.
-    /// These are not counted toward `is_playable`/`is_compliant` or
-    /// surfaced by `has_errors`/`summary` — they exist so operators can
-    /// debug their `RulesConfig` (`--show-suppressed`) without re-running
-    /// validation. Each carries a `context["suppressed_by"]` annotation
-    /// naming the rule key that matched.
+    /// They do not count toward `is_playable` or `is_compliant`, nor toward
+    /// the error count and summary; they exist so operators can debug their
+    /// `RulesConfig` (`--show-suppressed`) without re-running validation.
+    /// Each names the rule key that matched in its context, under
+    /// `suppressed_by` (`suppressedBy` in the JavaScript packages).
     ///
     /// Skipped during serialisation when empty so reports without
     /// suppressed rules keep the previous on-wire shape.

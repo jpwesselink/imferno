@@ -43,6 +43,28 @@ function collapseRefWrappers(node) {
   for (const k of keys) out[k] = collapseRefWrappers(node[k]);
   return out;
 }
+// The CPL model's lists, plural (as `JS_NAMES` in js_keys.rs).
+const JS_NAMES = {
+  Locale: "locales",
+  Language: "languages",
+  Region: "regions",
+  ContentMaturityRating: "contentMaturityRatings",
+  EssenceDescriptor: "essenceDescriptors",
+  WAVEPCMDescriptor: "wavePCMDescriptor",
+  ContentVersion: "contentVersions",
+  Segment: "segments",
+  MarkerSequence: "markerSequences",
+  MainImageSequence: "mainImageSequences",
+  MainAudioSequence: "mainAudioSequences",
+  SubtitlesSequence: "subtitlesSequences",
+  HearingImpairedCaptionsSequence: "hearingImpairedCaptionsSequences",
+  ForcedNarrativeSequence: "forcedNarrativeSequences",
+  IABSequence: "iabSequences",
+  ISXDSequence: "isxdSequences",
+  ExtensionSequence: "extensionSequences",
+  Resource: "resources",
+  Marker: "markers",
+};
 // Every snake_case field name of the schema (for the doc comments below).
 const fieldNames = new Set();
 (function collect(node) {
@@ -63,6 +85,7 @@ const normalised = cleanDocs(collapseRefWrappers(schema));
 // their spelling; schemars writes an externally tagged variant as a
 // one-property object (`{ Unknown: string }`) in a `oneOf`/`anyOf`.
 function jsKey(name) {
+  if (Object.hasOwn(JS_NAMES, name)) return JS_NAMES[name];
   if (name.startsWith("_")) return name;
   const [first, ...rest] = name.split("_");
   return lowerLeadingCapitals(first) + rest.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join("");

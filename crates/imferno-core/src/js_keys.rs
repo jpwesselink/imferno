@@ -7,7 +7,12 @@
 //! through [`JsKeys`] instead, which renames struct fields with [`js_key`]
 //! (`is_compliant` → `isCompliant`, `ActiveWidth` → `activeWidth`) and
 //! leaves everything else alone: map keys (rule codes, file names, UUIDs),
-//! enum values and variant names are data, not field names.
+//! enum values and variant names are data, not field names. The CPL model's
+//! repeated elements become plural lists (`Segment` → `segments`).
+//!
+//! The renaming happens here, at the JS boundary, and nowhere else: no Cargo
+//! feature changes a type's serde names, so the CLI prints the same JSON
+//! whichever crates are built with it.
 //!
 //! One map is renamed too: an issue's `context`, whose keys are names
 //! (`asset_uuid` → `assetUuid`), not data.
@@ -27,7 +32,40 @@ use serde::de::{self, DeserializeOwned, IntoDeserializer, Visitor};
 use serde::ser::{self, Serialize, Serializer};
 use serde_json::{Map, Value};
 
+/// Fields whose JS name is not the mechanical one: the CPL model's repeated
+/// XML elements (one `<Segment>` per entry) are lists, named in the plural
+/// (`Segment` → `segments`), and `WAVEPCMDescriptor` keeps its JS spelling
+/// `wavePCMDescriptor`. Each name occurs once in the CPL model (a test
+/// checks that the table stays one-to-one).
+const JS_NAMES: &[(&str, &str)] = &[
+    ("Locale", "locales"),
+    ("Language", "languages"),
+    ("Region", "regions"),
+    ("ContentMaturityRating", "contentMaturityRatings"),
+    ("EssenceDescriptor", "essenceDescriptors"),
+    ("WAVEPCMDescriptor", "wavePCMDescriptor"),
+    ("ContentVersion", "contentVersions"),
+    ("Segment", "segments"),
+    ("MarkerSequence", "markerSequences"),
+    ("MainImageSequence", "mainImageSequences"),
+    ("MainAudioSequence", "mainAudioSequences"),
+    ("SubtitlesSequence", "subtitlesSequences"),
+    (
+        "HearingImpairedCaptionsSequence",
+        "hearingImpairedCaptionsSequences",
+    ),
+    ("ForcedNarrativeSequence", "forcedNarrativeSequences"),
+    ("IABSequence", "iabSequences"),
+    ("ISXDSequence", "isxdSequences"),
+    ("ExtensionSequence", "extensionSequences"),
+    ("Resource", "resources"),
+    ("Marker", "markers"),
+];
+
 /// The JS name of a struct field.
+///
+/// The CPL model's lists take their plural name from a fixed table (see
+/// `JS_NAMES`); otherwise:
 ///
 /// - `snake_case` → `camelCase` (`rule_warnings` → `ruleWarnings`);
 /// - a leading capital or acronym is lowercased (`ActiveWidth` →
@@ -35,6 +73,9 @@ use serde_json::{Map, Value};
 ///   → `jpeg2000SubDescriptor`, `InstanceUID` → `instanceUID`);
 /// - anything else is kept (`isCompliant`, `$text`, `@language`, `_x`).
 pub fn js_key(name: &str) -> Cow<'_, str> {
+    if let Some(&(_, js)) = JS_NAMES.iter().find(|(rust, _)| *rust == name) {
+        return Cow::Borrowed(js);
+    }
     if name.starts_with('_') {
         return Cow::Borrowed(name);
     }
@@ -96,6 +137,8 @@ fn js_key_static(name: &'static str) -> &'static str {
 const NAME_MAPS: &[&str] = &["context"];
 
 /// `asset_uuid` back from `assetUuid` (for the keys of a [`NAME_MAPS`] map).
+/// Exact for snake_case names whose words start with a letter: a test checks
+/// every context key in the crate.
 fn rust_key(name: &str) -> String {
     let mut out = String::with_capacity(name.len() + 4);
     for c in name.chars() {
@@ -369,10 +412,13 @@ impl<'de> de::Deserializer<'de> for NamesIn {
     type Error = serde_json::Error;
     fn deserialize_any<V: Visitor<'de>>(self, visitor: V) -> serde_json::Result<V::Value> {
         match self.0 {
-            Value::Object(map) => JsIn(Value::Object(
-                map.into_iter().map(|(k, v)| (rust_key(&k), v)).collect(),
-            ))
-            .deserialize_any(visitor),
+            // Renamed as they are read: collecting them into a new map would
+            // sort it (serde_json's map is a BTreeMap), which costs the WASM
+            // build a sort instantiation of its own.
+            Value::Object(map) => visitor.visit_map(MapIn {
+                rust_keys: true,
+                ..MapIn::new(map, &[])
+            }),
             other => JsIn(other).deserialize_any(visitor),
         }
     }
@@ -390,7 +436,22 @@ impl<'de> de::Deserializer<'de> for JsIn {
         match self.0 {
             Value::Object(map) => visitor.visit_map(MapIn::new(map, &[])),
             Value::Array(items) => visitor.visit_seq(SeqIn(items.into_iter())),
-            other => de::Deserializer::deserialize_any(other, visitor),
+            // Scalars are visited here rather than handed to `Value`'s own
+            // Deserializer: that one would instantiate every visitor a second
+            // time (for its map and sequence types), which doubles the
+            // deserialisation code in the WASM build.
+            Value::Null => visitor.visit_unit(),
+            Value::Bool(b) => visitor.visit_bool(b),
+            Value::Number(n) => {
+                if let Some(u) = n.as_u64() {
+                    visitor.visit_u64(u)
+                } else if let Some(i) = n.as_i64() {
+                    visitor.visit_i64(i)
+                } else {
+                    visitor.visit_f64(n.as_f64().unwrap_or(f64::NAN))
+                }
+            }
+            Value::String(s) => visitor.visit_string(s),
         }
     }
 
@@ -439,7 +500,10 @@ impl<'de> de::Deserializer<'de> for JsIn {
                     value: Some(value),
                 })
             }
-            other => de::Deserializer::deserialize_enum(other, name, variants, visitor),
+            other => Err(de::Error::invalid_type(
+                unexpected(&other),
+                &format!("an enum {name} (one of {variants:?})").as_str(),
+            )),
         }
     }
 
@@ -447,6 +511,17 @@ impl<'de> de::Deserializer<'de> for JsIn {
         bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
         bytes byte_buf unit unit_struct seq tuple tuple_struct map identifier
         ignored_any
+    }
+}
+
+fn unexpected(value: &Value) -> de::Unexpected<'_> {
+    match value {
+        Value::Null => de::Unexpected::Unit,
+        Value::Bool(b) => de::Unexpected::Bool(*b),
+        Value::Number(_) => de::Unexpected::Other("a number"),
+        Value::String(s) => de::Unexpected::Str(s),
+        Value::Array(_) => de::Unexpected::Seq,
+        Value::Object(_) => de::Unexpected::Map,
     }
 }
 
@@ -473,6 +548,8 @@ struct MapIn {
     value: Option<Value>,
     /// The pending value is a [`NAME_MAPS`] map.
     names: bool,
+    /// This is a [`NAME_MAPS`] map: its keys go back to their Rust names.
+    rust_keys: bool,
 }
 
 impl MapIn {
@@ -482,6 +559,7 @@ impl MapIn {
             fields,
             value: None,
             names: false,
+            rust_keys: false,
         }
     }
 }
@@ -496,7 +574,9 @@ impl<'de> de::MapAccess<'de> for MapIn {
             return Ok(None);
         };
         self.value = Some(value);
-        let key = if self.fields.contains(&key.as_str()) {
+        let key = if self.rust_keys {
+            rust_key(&key)
+        } else if self.fields.contains(&key.as_str()) {
             key
         } else {
             match self.fields.iter().find(|f| js_key(f) == key) {
@@ -762,5 +842,64 @@ mod tests {
         assert_eq!(from_js_json::<Outer>(js).unwrap(), sample());
         let rust = serde_json::to_value(sample()).unwrap();
         assert_eq!(from_js_json::<Outer>(rust).unwrap(), sample());
+    }
+
+    /// Every `context` key the crate writes comes back from its JS spelling
+    /// unchanged (a word starting with a digit, as in `st2067_2_edition`,
+    /// would lose its underscore). The keys are collected from the source:
+    /// string literals passed to `with_context` or `context.insert`, plus
+    /// the named constants used there.
+    #[test]
+    fn context_keys_round_trip() {
+        fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(dir).expect("read src dir") {
+                let path = entry.expect("dir entry").path();
+                if path.is_dir() {
+                    walk(&path, out);
+                } else if path.extension().is_some_and(|e| e == "rs") {
+                    out.push(path);
+                }
+            }
+        }
+        let mut files = Vec::new();
+        walk(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+            &mut files,
+        );
+        let call = regex::Regex::new(r#"(?:with_context|context\.insert)\(\s*([^,)]+)"#).unwrap();
+        let mut keys = std::collections::BTreeSet::new();
+        let mut unknown = Vec::new();
+        for file in &files {
+            let text = std::fs::read_to_string(file).expect("read source");
+            for cap in call.captures_iter(&text) {
+                let arg = cap[1].trim();
+                if let Some(lit) = arg.strip_prefix('"') {
+                    keys.insert(lit.split('"').next().unwrap_or_default().to_string());
+                } else if arg.ends_with("FOR_EDITION") {
+                    keys.insert(crate::dsig::profile::FOR_EDITION.to_string());
+                } else if !matches!(arg, "mut self" | "key.into()" | "key.into(") {
+                    unknown.push(format!("{}: {arg}", file.display()));
+                }
+            }
+        }
+        assert!(
+            unknown.is_empty(),
+            "context keys this test cannot read: {unknown:?}"
+        );
+        assert!(keys.len() > 10, "too few context keys found: {keys:?}");
+        for key in &keys {
+            assert_eq!(&rust_key(&js_key(key)), key, "context key {key}");
+        }
+    }
+
+    #[test]
+    fn js_names_are_one_to_one() {
+        for (i, (rust, js)) in JS_NAMES.iter().enumerate() {
+            for (other_rust, other_js) in &JS_NAMES[i + 1..] {
+                assert_ne!(rust, other_rust);
+                assert_ne!(js, other_js);
+            }
+            assert_eq!(js_key(rust), *js);
+        }
     }
 }

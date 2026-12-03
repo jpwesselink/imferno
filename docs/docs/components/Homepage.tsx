@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import ImfPlayground from './ImfPlayground';
 import { loadWasm } from './wasmLoader';
 import { base } from './base';
@@ -69,69 +69,6 @@ function CoverageLine({ c }: { c: EditionCoverage }) {
   );
 }
 
-const SNIPPETS: { id: string; label: string; code: string }[] = [
-    {
-        id: 'cli',
-        label: 'CLI',
-        code: `npx imferno@latest validate ./my-package`,
-    },
-    {
-        id: 'node',
-        label: 'Node.js',
-        code: `npm install @imferno/node
-
-import { validatePath } from '@imferno/node';
-
-const result = validatePath('./my-package');
-console.log(result.validation.is_compliant);`,
-    },
-    {
-        id: 'wasm',
-        label: 'WASM',
-        code: `npm install @imferno/wasm
-
-import { validate } from '@imferno/wasm';
-
-// file name -> XML text
-const result = await validate({ 'ASSETMAP.xml': assetMap, 'PKL.xml': pkl, 'CPL.xml': cpl });
-console.log(result.validation.is_compliant);`,
-    },
-    {
-        id: 'rust',
-        label: 'Rust',
-        code: `cargo add imferno-core
-
-use imferno_core::package::{read_dir, validate, ValidationOptions};
-
-let result = validate(read_dir("./my-package")?, &ValidationOptions::default());
-println!("{}", result.validation.is_compliant);`,
-    },
-];
-
-function CodeTabs() {
-    const [active, setActive] = useState(SNIPPETS[0].id);
-    const current = SNIPPETS.find((s) => s.id === active) ?? SNIPPETS[0];
-    return (
-        <div className="code-tabs">
-            <div className="code-tabs-bar" role="tablist" aria-label="Ways to use imferno">
-                {SNIPPETS.map((s) => (
-                    <button
-                        key={s.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={s.id === active}
-                        className={s.id === active ? 'code-tab active' : 'code-tab'}
-                        onClick={() => setActive(s.id)}
-                    >
-                        {s.label}
-                    </button>
-                ))}
-            </div>
-            <pre className="code-tabs-body" role="tabpanel"><code>{current.code}</code></pre>
-        </div>
-    );
-}
-
 export default function Homepage() {
   // Load the validator on mount (browser only, skipped during SSR).
   useEffect(() => {
@@ -166,13 +103,17 @@ export default function Homepage() {
       {/* Hero */}
       <section className="hero-section">
         <h1 className="hero-title">imferno</h1>
-        <p className="hero-subtitle">
-          <a href="https://www.smpte.org/standards/st2067" className="hero-link">SMPTE ST 2067</a>
-          <br />
-          Modern Interoperable Master Format validation.
-        </p>
+        <p className="hero-subtitle">IMF validation, edition&nbsp;by&nbsp;edition.</p>
         <p className="hero-desc">
-          Validate IMF packages in your browser. Your files never leave your device.
+          Parse, validate, and inspect IMF packages against{' '}
+          <a href="https://www.smpte.org/standards/st2067" className="hero-link">SMPTE&nbsp;ST&nbsp;2067</a>.
+          <br />
+          Runs locally in your browser. Your files never leave your device.
+        </p>
+        <p className="hero-forms">Rust · CLI · Node.js · WebAssembly</p>
+        <p className="hero-actions">
+          <a className="hero-button primary" href="#playground">Validate an IMF package →</a>
+          <a className="hero-button" href="#integrate">Integrate imferno →</a>
         </p>
       </section>
 
@@ -181,16 +122,40 @@ export default function Homepage() {
         <ImfPlayground />
       </section>
 
-      {/* Use it in your pipeline */}
-      <section className="section">
-        <h2 className="section-title">Use it in your pipeline</h2>
-        <CodeTabs />
-        <ul className="facts">
-          <li>Each finding names the rule, the spec edition and the clause, for example <code className="icode">ST2067-3:2016:7.2/SegmentDuration</code>. See <a href={`${base}guide/validation`}>validation</a>.</li>
-          <li>Strict by default. Every rule can be set per edition to off, info, warn, error or critical. See <a href={`${base}guide/config`}>rule settings</a>.</li>
-          <li>Typed output for Rust and TypeScript, plus JSON Schema and SARIF.</li>
-          <li>The site has no analytics, cookies or trackers. See <a href={`${base}guide/privacy`}>privacy</a>.</li>
-        </ul>
+      {/* Integrate */}
+      <section id="integrate" className="section">
+        <h2 className="section-title">Integrate imferno</h2>
+        <p className="section-subtitle">Bring IMF validation into your pipeline, application, or tooling. Choose how you want to use it.</p>
+        <div className="card-grid three">
+          <div className="route-card">
+            <h3>CLI</h3>
+            <p>Validate IMF packages in scripts, CI and media workflows. Hashes are verified by default; JSON output is the full report for your automation.</p>
+            <pre className="route-code"><code>npx imferno@latest validate ./my-package --format json</code></pre>
+            <a href={`${base}reference/cli`}>CLI documentation →</a>
+          </div>
+          <div className="route-card">
+            <h3>Rust</h3>
+            <p>Use the parsing and validation directly in your Rust application.</p>
+            <pre className="route-code"><code>{`cargo add imferno-core
+
+let result = validate(read_dir("./my-package")?,
+                      &ValidationOptions::default());`}</code></pre>
+            <a href={`${base}reference/rust`}>Rust API documentation →</a>
+          </div>
+          <div className="route-card">
+            <h3>JavaScript / TypeScript</h3>
+            <p>Use it from Node.js tooling, or in the browser with the WebAssembly package.</p>
+            <pre className="route-code"><code>{`npm install @imferno/node
+
+const result = validatePath('./my-package');`}</code></pre>
+            <a href={`${base}reference/node`}>Node.js documentation →</a>{' · '}
+            <a href={`${base}reference/wasm`}>WebAssembly →</a>
+          </div>
+        </div>
+        <p className="route-more">
+          Every rule can be set per edition to off, info, warn, error or critical, and saved as a profile.{' '}
+          <a href={`${base}guide/config`}>Configure validation →</a>
+        </p>
       </section>
 
       {/* Standards coverage */}

@@ -56,6 +56,20 @@ ST377-4/SoundfieldGroupUnreferenced | 2012 | ST377-4:2012:5.1.2/SoundfieldGroupU
 ST377-4/SoundfieldGroupUnreferenced | 2021 | ST377-4:2021:5.1.2.1/SoundfieldGroupUnreferenced | Error | shall | verified
 ST377-4/RFC5646SpokenLanguageSyntax | 2012 | ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax | Error | shall | verified
 ST377-4/RFC5646SpokenLanguageSyntax | 2021 | ST377-4:2021:6.3.6/RFC5646SpokenLanguageSyntax | Warning | may | verified
+ST429-6/EncryptedContainerLabelMissing | 2006 | ST429-6:2006:4/EncryptedContainerLabelMissing | Error | shall | verified
+ST429-6/FileDescriptorContainerEncrypted | 2006 | ST429-6:2006:4/FileDescriptorContainerEncrypted | Error | shall | verified
+ST429-6/CryptographicFrameworkLabelMissing | 2006 | ST429-6:2006:5/CryptographicFrameworkLabelMissing | Error | shall | verified
+ST429-6/CryptographicContextMissing | 2006 | ST429-6:2006:5/CryptographicContextMissing | Error | shall | verified
+ST429-6/CipherAlgorithmNotListed | 2006 | ST429-6:2006:6.5/CipherAlgorithmNotListed | Error | shall | verified
+ST429-6/MicAlgorithmNotListed | 2006 | ST429-6:2006:6.6/MicAlgorithmNotListed | Error | shall | verified
+ST429-6/ContextLinkUnknown | 2006 | ST429-6:2006:7.3/ContextLinkUnknown | Error | shall | verified
+ST429-6/TripletContextsDiffer | 2006 | ST429-6:2006:8.1/TripletContextsDiffer | Error | shall | verified
+ST429-6/PlaintextOffsetBeyondSourceLength | 2006 | ST429-6:2006:7.4/PlaintextOffsetBeyondSourceLength | Error | shall | verified
+ST429-6/SourceKeyNotEssenceElement | 2006 | ST429-6:2006:7.5/SourceKeyNotEssenceElement | Error | shall | verified
+ST429-6/TripletOptionalItems | 2006 | ST429-6:2006:7.8/TripletOptionalItems | Error | shall | verified
+ST429-6/TrackFileIdNotConstant | 2006 | ST429-6:2006:7.8/TrackFileIdNotConstant | Error | shall | verified
+ST429-6/SequenceNumberNotIncrementing | 2006 | ST429-6:2006:7.9/SequenceNumberNotIncrementing | Error | shall | verified
+ST429-6/SequenceNumberFirstNotOne | 2006 | ST429-6:2006:7.9/SequenceNumberFirstNotOne | Warning | should | verified
 ST429-8/SignatureDigestMismatch | 2007 | ST429-8:2007:5.10/SignatureDigestMismatch | Error | shall | verified
 ST429-8/SignatureValueInvalid | 2007 | ST429-8:2007:5.10/SignatureValueInvalid | Error | shall | verified
 ST429-8/SignatureChainIncomplete | 2007 | ST429-8:2007:5.10/SignatureChainIncomplete | Error | shall | verified
@@ -505,6 +519,39 @@ ST2067-2/FrameIntegrityPlaintextOffset | 2020 | ST2067-2:2020:5.2.4/FrameIntegri
 ST2067-2/EssenceDescriptorSampleRateMissing | 2013 | ST2067-2:2013:6.8/EssenceDescriptorSampleRateMissing | Error | shall | verified
 ST2067-2/EssenceDescriptorSampleRateMissing | 2016 | ST2067-2:2016:6.8/EssenceDescriptorSampleRateMissing | Error | shall | verified
 ST2067-2/EssenceDescriptorSampleRateMissing | 2020 | ST2067-2:2020:6.8/EssenceDescriptorSampleRateMissing | Error | shall | verified
+ST2067-2/WaveBlockAlign | 2013 | ST2067-2:2013:5.3.4.1/WaveBlockAlign | Error | shall | verified
+ST2067-2/WaveBlockAlign | 2016 | ST2067-2:2016:5.3.4.1/WaveBlockAlign | Error | shall | verified
+ST2067-2/WaveBlockAlign | 2020 | ST2067-2:2020:5.3.4.1/WaveBlockAlign | Error | shall | verified
+ST2067-2/WaveAverageBytesPerSecond | 2013 | ST2067-2:2013:5.3.4.1/WaveAverageBytesPerSecond | Error | shall | verified
+ST2067-2/WaveAverageBytesPerSecond | 2016 | ST2067-2:2016:5.3.4.1/WaveAverageBytesPerSecond | Error | shall | verified
+ST2067-2/WaveAverageBytesPerSecond | 2020 | ST2067-2:2020:5.3.4.1/WaveAverageBytesPerSecond | Error | shall | verified
+ST2067-2/WaveClipLengthNotEightBytes | 2013 | ST2067-2:2013:5.3.3/WaveClipLengthNotEightBytes | Error | shall | verified
+ST2067-2/WaveClipLengthNotEightBytes | 2016 | ST2067-2:2016:5.3.3/WaveClipLengthNotEightBytes | Error | shall | verified
+ST2067-2/WaveClipLengthNotEightBytes | 2020 | ST2067-2:2020:5.3.3/WaveClipLengthNotEightBytes | Error | shall | verified
+ST2067-2/SoundEssenceCodingNotPcm | 2013 | ST2067-2:2013:5.3.3/SoundEssenceCodingNotPcm | Error | shall | verified
+ST2067-2/SoundEssenceCodingNotPcm | 2016 | ST2067-2:2016:5.3.3/SoundEssenceCodingNotPcm | Error | shall | verified
+ST2067-2/SoundEssenceCodingNotPcm | 2020 | ST2067-2:2020:5.3.3/SoundEssenceCodingNotPcm | Error | shall | verified
+ST2067-2/SoundEssenceCodingPresent | 2013 | ST2067-2:2013:5.3.3/SoundEssenceCodingPresent | Warning | should | verified
+ST2067-2/SoundEssenceCodingPresent | 2016 | ST2067-2:2016:5.3.3/SoundEssenceCodingPresent | Warning | should | verified
+ST2067-2/SoundEssenceCodingPresent | 2020 | ST2067-2:2020:5.3.3/SoundEssenceCodingPresent | Warning | should | verified
+ST2067-2/MCALabelNotPerTable8 | 2013 | ST2067-2:2013:5.3.6.6/MCALabelNotPerTable8 | Error | shall | verified
+ST2067-2/MCALabelNotPerTable8 | 2016 | ST2067-2:2016:5.3.6.6/MCALabelNotPerTable8 | Error | shall | verified
+ST2067-2/MCALabelNotPerTable8 | 2020 | ST2067-2:2020:5.3.6.6/MCALabelNotPerTable8 | Error | shall | verified
+ST2067-2/SoundfieldGroupChannelNotMember | 2013 | ST2067-2:2013:5.3.6.6/SoundfieldGroupChannelNotMember | Error | shall | verified
+ST2067-2/SoundfieldGroupChannelNotMember | 2016 | ST2067-2:2016:5.3.6.6/SoundfieldGroupChannelNotMember | Error | shall | verified
+ST2067-2/SoundfieldGroupChannelNotMember | 2020 | ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember | Error | shall | verified
+ST2067-2/FrameIntegrityCipherKey | 2013 | absent
+ST2067-2/FrameIntegrityCipherKey | 2016 | ST2067-2:2016:5.2.4/FrameIntegrityCipherKey | Error | shall | verified
+ST2067-2/FrameIntegrityCipherKey | 2020 | ST2067-2:2020:5.2.4/FrameIntegrityCipherKey | Error | shall | verified
+ST2067-2/TimedTextImscProhibitedParameter | 2013 | absent
+ST2067-2/TimedTextImscProhibitedParameter | 2016 | ST2067-2:2016:5.4.2/TimedTextImscProhibitedParameter | Error | shall | verified
+ST2067-2/TimedTextImscProhibitedParameter | 2020 | ST2067-2:2020:5.4.2/TimedTextImscProhibitedParameter | Error | shall | verified
+ST2067-2/TimedTextImscParameterMissing | 2013 | absent
+ST2067-2/TimedTextImscParameterMissing | 2016 | ST2067-2:2016:5.4.2/TimedTextImscParameterMissing | Error | shall | verified
+ST2067-2/TimedTextImscParameterMissing | 2020 | ST2067-2:2020:5.4.2/TimedTextImscParameterMissing | Error | shall | verified
+ST2067-2/TimedTextImscImageProfileText | 2013 | absent
+ST2067-2/TimedTextImscImageProfileText | 2016 | ST2067-2:2016:5.4.2/TimedTextImscImageProfileText | Error | shall | verified
+ST2067-2/TimedTextImscImageProfileText | 2020 | ST2067-2:2020:5.4.2/TimedTextImscImageProfileText | Error | shall | verified
 ST2067-3/SignatureDigestMismatch | 2013 | ST2067-3:2013:6.1.18/SignatureDigestMismatch | Error | shall | verified
 ST2067-3/SignatureDigestMismatch | 2016 | ST2067-3:2016:6.1.18/SignatureDigestMismatch | Error | shall | verified
 ST2067-3/SignatureDigestMismatch | 2020 | ST2067-3:2020:6.1.18/SignatureDigestMismatch | Error | shall | verified

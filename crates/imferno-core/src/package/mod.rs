@@ -4723,6 +4723,17 @@ impl Imferno {
                                 crate::mxf::audio_mca::audio_essence_summary(&regxml)
                             {
                                 audio_files.insert(asset.id, audio);
+                                // §5.3.3: the length field of the Wave
+                                // Clip-Wrapped element (ST 382 §6.5.5).
+                                if let Ok(mut r) = reader() {
+                                    for issue in crate::mxf::partitions::check_wave_clip_lengths(
+                                        &mut r, path, file_ed,
+                                    ) {
+                                        let issue =
+                                            issue.with_context("asset_uuid", asset.id.to_string());
+                                        report.add(issue);
+                                    }
+                                }
                             }
                             if sadm_refs.contains(&asset.id) {
                                 if let Some(mut h) =
@@ -4747,16 +4758,64 @@ impl Imferno {
                                 report.add(issue);
                             }
                             // §5.2.4: the encrypted triplets of a frame
-                            // integrity Image Track File.
-                            if crate::mxf::image::uses_frame_integrity(&regxml, file_ed) {
-                                let triplets = reader().ok().and_then(|mut r| {
-                                    crate::mxf::partitions::first_encrypted_triplets(&mut r)
+                            // integrity Image Track File, and ST 429-6 on
+                            // Track Files with encrypted triplets (the
+                            // editions of ST 2067-2 that reference it).
+                            let frame_integrity =
+                                crate::mxf::image::uses_frame_integrity(&regxml, file_ed);
+                            // Only a file that says it is encrypted, or
+                            // whose essence starts with an encrypted
+                            // triplet, is read for its triplets.
+                            let st429_6 = crate::mxf::encryption::st429_6_edition(file_ed)
+                                .filter(|_| {
+                                    regxml.contains(":CryptographicContext")
+                                        || reader().ok().is_some_and(|mut r| {
+                                            crate::mxf::partitions::starts_with_encrypted_triplet(
+                                                &mut r,
+                                            )
+                                        })
                                 });
-                                for issue in triplets.iter().flat_map(|t| {
-                                    crate::mxf::image::check_frame_integrity_triplets(
-                                        t, path, file_ed,
-                                    )
-                                }) {
+                            if frame_integrity || st429_6.is_some() {
+                                let triplets = reader()
+                                    .ok()
+                                    .and_then(|mut r| {
+                                        crate::mxf::partitions::first_encrypted_triplets(&mut r)
+                                    })
+                                    .unwrap_or_default();
+                                let mut found = Vec::new();
+                                if frame_integrity {
+                                    found.extend(
+                                        crate::mxf::image::check_frame_integrity_triplets(
+                                            &triplets, path, file_ed,
+                                        ),
+                                    );
+                                    if let Ok(mut r) = reader() {
+                                        found.extend(
+                                            crate::mxf::encryption::check_frame_integrity_key(
+                                                &mut r, &triplets, path, file_ed,
+                                            ),
+                                        );
+                                    }
+                                }
+                                if let (Some(ed), false) = (st429_6, triplets.is_empty()) {
+                                    let packs = reader()
+                                        .ok()
+                                        .and_then(|mut r| {
+                                            crate::mxf::partitions::partition_essence_containers(
+                                                &mut r,
+                                            )
+                                        })
+                                        .unwrap_or_default();
+                                    found.extend(crate::mxf::encryption::check_encrypted_header(
+                                        &regxml, &packs, path, ed,
+                                    ));
+                                    found.extend(
+                                        crate::mxf::encryption::check_encrypted_triplets(
+                                            &regxml, &triplets, path, ed,
+                                        ),
+                                    );
+                                }
+                                for issue in found {
                                     let issue =
                                         issue.with_context("asset_uuid", asset.id.to_string());
                                     report.add(issue);

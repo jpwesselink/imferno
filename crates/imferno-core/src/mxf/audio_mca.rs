@@ -146,6 +146,9 @@ pub fn check_audio_mca(
         }
     }
 
+    // §5.3.4.1 and §5.3.3: the ST 382 items of the descriptor.
+    check_wave_descriptor_items(regxml, path, spec_ed, &mut issues);
+
     // ST 2067-204 (ADM audio) carve-out — AUDIT-8.
     //
     // ST 2067-2 §5.3.6.2/.3 are unconditional for WAVE PCM audio: one
@@ -523,6 +526,12 @@ pub fn check_audio_mca(
     // columns. Each label set is checked on its own items (AUDIT-11 made
     // the SoundfieldGroup items Errors).
     check_table7_items(&plain, path, spec_ed, &mut issues);
+
+    // §5.3.6.6 Table 8 and Table 3 membership, for the labels of ST
+    // 2067-8's own tables. Skipped for ADM (ST 2067-204) tracks.
+    if !is_adm_audio {
+        check_table8(&plain, path, spec_ed, &mut issues);
+    }
 
     issues
 }
@@ -972,6 +981,348 @@ fn check_table7_items(
                 );
             }
         }
+    }
+}
+
+/// A sampling rate written as RegXML writes a rational (`48000/1`), when it
+/// is a whole number of samples per second.
+fn whole_rate(text: &str) -> Option<u64> {
+    let mut parts = text.trim().split('/');
+    let num = parts.next()?.trim().parse::<u64>().ok()?;
+    let den = match parts.next() {
+        Some(d) => d.trim().parse::<u64>().ok()?,
+        None => 1,
+    };
+    (den != 0 && parts.next().is_none() && num % den == 0).then(|| num / den)
+}
+
+/// §5.3.4.1 and §5.3.3 on the items of a Wave Audio Essence Descriptor
+/// that ST 382:2007 §7.2 and §7.2.1 define: Block Align and Average Bytes
+/// Per Second of uncompressed PCM, and Sound Essence Coding.
+fn check_wave_descriptor_items(
+    regxml: &str,
+    path: &Path,
+    spec_ed: St2067_2Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let loc = || Location::new().with_file(path.to_path_buf());
+    let file = path.display();
+    let num = |name: &str| extract_field(regxml, name).and_then(|v| v.trim().parse::<u64>().ok());
+    let block_align = num("BlockAlign");
+    if let (Some(cc), Some(qb), Some(ba)) =
+        (num("ChannelCount"), num("QuantizationBits"), block_align)
+    {
+        if let Some(expected) = cc
+            .checked_mul(qb.saturating_add(7) / 8)
+            .filter(|e| *e != ba)
+        {
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_2::WaveBlockAlign,
+                    spec_ed,
+                    "The block alignment of this audio track file does not fit its channels and bit depth.",
+                )
+                .with_detail(format!(
+                    "MXF {file}: BlockAlign {ba}; ChannelCount {cc} × {} bytes per sample \
+                     (QuantizationBits {qb}) is {expected}",
+                    qb.saturating_add(7) / 8
+                ))
+                .with_location(loc()),
+            );
+        }
+    }
+    let rate = extract_field(regxml, "AudioSampleRate").and_then(|r| whole_rate(&r));
+    if let (Some(rate), Some(ba), Some(avg)) = (rate, block_align, num("AverageBytesPerSecond")) {
+        if let Some(expected) = rate.checked_mul(ba).filter(|e| *e != avg) {
+            issues.push(
+                ValidationIssue::from_rule(
+                    &st2067_2::WaveAverageBytesPerSecond,
+                    spec_ed,
+                    "The data rate this audio track file declares does not match its sample rate and block alignment.",
+                )
+                .with_detail(format!(
+                    "MXF {file}: AverageBytesPerSecond {avg}; AudioSampleRate {rate} × BlockAlign \
+                     {ba} is {expected}"
+                ))
+                .with_location(loc()),
+            );
+        }
+    }
+    if let Some(coding) = extract_field(regxml, "SoundCompression") {
+        // ST 382 §7.2.1: the item names another coding than uncompressed
+        // PCM packed as AES31-2 (04.02.02.01.01.00.00.00, what decoders
+        // assume when it is absent) when it is a compressed coding
+        // (04.02.02.02) or the big-endian AIFF one (04.02.02.01.7e). Other
+        // uncompressed labels (the node 04.02.02.01.00, 'undefined' 7f) name
+        // no other packing; the item should then still be left out.
+        let other = parse_ul_bytes(&coding)
+            .is_none_or(|b| b[8..11] != [0x04, 0x02, 0x02] || b[11] != 0x01 || b[12] == 0x7e);
+        let (rule, message) = if !other {
+            (
+                &st2067_2::SoundEssenceCodingPresent,
+                "This audio track file carries a sound coding item, which should be left out for PCM audio.",
+            )
+        } else {
+            (
+                &st2067_2::SoundEssenceCodingNotPcm,
+                "This audio track file declares a sound coding other than the uncompressed PCM IMF requires.",
+            )
+        };
+        issues.push(
+            ValidationIssue::from_rule(rule, spec_ed, message)
+                .with_detail(format!("MXF {file}: SoundCompression {}", coding.trim()))
+                .with_location(loc()),
+        );
+    }
+}
+
+/// ST 2067-8:2013 Table 1: the audio channels of its own UL range, by UL
+/// byte 13, with their Name and Symbol (08h, the Numbered Source Channel,
+/// takes its number from byte 14).
+const ST2067_8_CHANNELS: [(u8, &str, &str); 7] = [
+    (0x01, "Mono One", "M1"),
+    (0x02, "Mono Two", "M2"),
+    (0x03, "Left Total", "Lt"),
+    (0x04, "Right Total", "Rt"),
+    (0x05, "Left Surround Total", "Lst"),
+    (0x06, "Right Surround Total", "Rst"),
+    (0x07, "Surround", "S"),
+];
+
+/// ST 2067-8:2013 Table 3: the soundfield groups, by UL byte 13, with
+/// their Name, Symbol and Audio Channels (Discrete Numbered Sources: the
+/// Numbered Source Channels, listed empty).
+const ST2067_8_GROUPS: [(u8, &str, &str, &[&str]); 12] = [
+    (0x01, "Standard Stereo", "ST", &["L", "R"]),
+    (0x02, "Dual Mono", "DM", &["M1", "M2"]),
+    (0x03, "Discrete Numbered Sources", "DNS", &[]),
+    (0x04, "3.0", "30", &["L", "C", "R"]),
+    (0x05, "4.0", "40", &["L", "C", "R", "S"]),
+    (0x06, "5.0", "50", &["L", "C", "R", "Ls", "Rs"]),
+    (0x07, "6.0", "60", &["L", "C", "R", "Ls", "Rs", "Cs"]),
+    (
+        0x08,
+        "7.0DS",
+        "70",
+        &["L", "C", "R", "Lss", "Rss", "Rls", "Rrs"],
+    ),
+    (0x09, "Lt-Rt", "LtRt", &["Lt", "Rt"]),
+    (0x0a, "5.1EX", "51EX", &["L", "C", "R", "Lst", "Rst", "LFE"]),
+    (0x0b, "Hearing Accessibility", "HA", &["HI"]),
+    (0x0c, "Visual Accessibility", "VA", &["VIN"]),
+];
+
+/// ST 2067-8:2013 Table 5: the groups of soundfield groups, by UL byte 13,
+/// with their Name and Symbol.
+const ST2067_8_GROUPS_OF_GROUPS: [(u8, &str, &str); 3] = [
+    (0x01, "Main Program", "MPg"),
+    (0x02, "Descriptive Video Service", "DVS"),
+    (0x03, "Dialog Centric Mix", "Dcm"),
+];
+
+/// What ST 2067-8:2013 says of a label UL in its own range (Tables 2, 4
+/// and 6: 060e2b34.0401010x.0302ff20, ff the essence facet).
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum St2067_8Label {
+    /// Not in ST 2067-8's own range (an ST 428-12 label, or any other).
+    Outside,
+    /// In the range but listed in no table, or of another kind of label.
+    NotListed(String),
+    /// A listed label: its kind, Name and Symbol (without the prefix) and,
+    /// for a soundfield group, its Audio Channels.
+    Listed {
+        kind: McaLabelKind,
+        name: String,
+        symbol: String,
+        channels: Option<&'static [&'static str]>,
+    },
+}
+
+fn st2067_8_label(ul: &[u8; 16]) -> St2067_8Label {
+    if ul[..7] != [0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01]
+        || ul[8..10] != [0x03, 0x02]
+        || ul[11] != 0x20
+    {
+        return St2067_8Label::Outside;
+    }
+    let (b13, b14, rest) = (ul[12], ul[13], &ul[14..]);
+    let not_listed = |what: &str| St2067_8Label::NotListed(format!("no {what} of ST 2067-8"));
+    match ul[10] {
+        0x01 => {
+            if rest != [0, 0] {
+                return not_listed("audio channel");
+            }
+            if b13 == 0x08 && (1..=127).contains(&b14) {
+                return St2067_8Label::Listed {
+                    kind: McaLabelKind::AudioChannel,
+                    name: format!("Numbered Source Channel {b14:03}"),
+                    symbol: format!("NSC{b14:03}"),
+                    channels: None,
+                };
+            }
+            match ST2067_8_CHANNELS.iter().find(|(b, _, _)| *b == b13) {
+                Some((_, name, symbol)) if b14 == 0 => St2067_8Label::Listed {
+                    kind: McaLabelKind::AudioChannel,
+                    name: (*name).to_string(),
+                    symbol: (*symbol).to_string(),
+                    channels: None,
+                },
+                _ => not_listed("audio channel"),
+            }
+        }
+        0x02 => match ST2067_8_GROUPS.iter().find(|(b, ..)| *b == b13) {
+            Some((_, name, symbol, channels)) if b14 == 0 && rest == [0, 0] => {
+                St2067_8Label::Listed {
+                    kind: McaLabelKind::SoundfieldGroup,
+                    name: (*name).to_string(),
+                    symbol: (*symbol).to_string(),
+                    channels: Some(channels),
+                }
+            }
+            _ => not_listed("soundfield group"),
+        },
+        0x03 => match ST2067_8_GROUPS_OF_GROUPS.iter().find(|(b, ..)| *b == b13) {
+            Some((_, name, symbol)) if b14 == 0 && rest == [0, 0] => St2067_8Label::Listed {
+                kind: McaLabelKind::GroupOfSoundfieldGroups,
+                name: (*name).to_string(),
+                symbol: (*symbol).to_string(),
+                channels: None,
+            },
+            _ => not_listed("group of soundfield groups"),
+        },
+        _ => not_listed("label"),
+    }
+}
+
+/// The Table 8 prefix of the MCA Tag Symbol of a label kind.
+fn symbol_prefix(kind: McaLabelKind) -> &'static str {
+    match kind {
+        McaLabelKind::AudioChannel => "ch",
+        McaLabelKind::SoundfieldGroup => "sg",
+        McaLabelKind::GroupOfSoundfieldGroups => "gg",
+        McaLabelKind::IabSoundfield => "",
+    }
+}
+
+/// ST 2067-2 §5.3.6.6 on the labels ST 2067-8:2013 lists itself: Table 8
+/// (UL, MCA Tag Symbol, MCA Tag Name) and that a channel label references
+/// only a soundfield group the channel belongs to (Table 3).
+fn check_table8(
+    labels: &[&McaLabel],
+    path: &Path,
+    spec_ed: St2067_2Edition,
+    issues: &mut Vec<ValidationIssue>,
+) {
+    let loc = || Location::new().with_file(path.to_path_buf());
+    let entry = |l: &McaLabel| {
+        l.field("MCALabelDictionaryID")
+            .as_deref()
+            .and_then(parse_ul_bytes)
+            .map_or(St2067_8Label::Outside, |ul| st2067_8_label(&ul))
+    };
+    let mut problems: Vec<String> = Vec::new();
+    for l in labels {
+        let ul = l.field("MCALabelDictionaryID").unwrap_or_default();
+        match entry(l) {
+            St2067_8Label::Outside => {}
+            St2067_8Label::NotListed(why) => {
+                problems.push(format!("{}: {ul} is {why}", l.describe()));
+            }
+            St2067_8Label::Listed {
+                kind, name, symbol, ..
+            } => {
+                if kind != l.kind {
+                    problems.push(format!(
+                        "{}: {ul} is the ST 2067-8 label of a {}",
+                        l.describe(),
+                        kind.element()
+                    ));
+                    continue;
+                }
+                let want = format!("{}{symbol}", symbol_prefix(kind));
+                let sym = l.field("MCATagSymbol");
+                if sym.as_deref() != Some(want.as_str()) {
+                    problems.push(format!(
+                        "{}: MCATagSymbol {} for {ul}; Table 8 gives '{want}'",
+                        l.describe(),
+                        sym.map_or("absent".to_string(), |s| format!("'{s}'"))
+                    ));
+                }
+                let tag_name = l.field("MCATagName");
+                if tag_name.as_deref().is_some_and(|n| n != name) {
+                    problems.push(format!(
+                        "{}: MCATagName '{}' for {ul}; Table 8 gives '{name}'",
+                        l.describe(),
+                        tag_name.unwrap_or_default()
+                    ));
+                }
+            }
+        }
+    }
+    if !problems.is_empty() {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::MCALabelNotPerTable8,
+                spec_ed,
+                "Audio labels of this track file do not use the identifiers, symbols or names ST 2067-8 gives them.",
+            )
+            .with_detail(format!("MXF {}: {}", path.display(), problems.join("; ")))
+            .with_location(loc()),
+        );
+    }
+
+    // Channels of a soundfield group, both of ST 2067-8's own tables.
+    let mut strays: Vec<String> = Vec::new();
+    for ch in labels
+        .iter()
+        .filter(|l| l.kind == McaLabelKind::AudioChannel)
+    {
+        let St2067_8Label::Listed { symbol, .. } = entry(ch) else {
+            continue;
+        };
+        let Some(link) = ch.field("SoundfieldGroupLinkID") else {
+            continue;
+        };
+        let group = labels.iter().find(|g| {
+            g.kind == McaLabelKind::SoundfieldGroup
+                && g.field("MCALinkID").as_deref() == Some(&link)
+        });
+        let Some(group) = group else {
+            continue;
+        };
+        let St2067_8Label::Listed {
+            symbol: group_symbol,
+            channels: Some(members),
+            ..
+        } = entry(group)
+        else {
+            continue;
+        };
+        let belongs = if members.is_empty() {
+            symbol.starts_with("NSC")
+        } else {
+            members.contains(&symbol.as_str())
+        };
+        if !belongs {
+            strays.push(format!(
+                "channel {symbol} references soundfield group {group_symbol}"
+            ));
+        }
+    }
+    if !strays.is_empty() {
+        issues.push(
+            ValidationIssue::from_rule(
+                &st2067_2::SoundfieldGroupChannelNotMember,
+                spec_ed,
+                "A channel of this audio track file is labelled as part of a soundfield group it does not belong to.",
+            )
+            .with_detail(format!(
+                "MXF {}: {} (ST 2067-8 Table 3)",
+                path.display(),
+                strays.join("; ")
+            ))
+            .with_location(loc()),
+        );
     }
 }
 
@@ -2870,5 +3221,215 @@ mod tests {
         assert_eq!(labels[0].field("MCALinkID"), None);
         assert_eq!(labels[1].field("MCALinkID").as_deref(), Some(CH2));
         assert_eq!(labels[2].kind, McaLabelKind::SoundfieldGroup);
+    }
+
+    // ── ST 382 descriptor items and ST 2067-8 labels (§5.3.3, §5.3.4.1,
+    // §5.3.6.6) ─────────────────────────────────────────────────────────
+
+    /// A one-channel WAVEPCMDescriptor with `items` and an ST 2067-8 Mono
+    /// One channel in a Dual Mono soundfield group.
+    fn wave_items(items: &str) -> String {
+        let ch = label(
+            "AudioChannelLabelSubDescriptor",
+            &[
+                ("MCALinkID", CH1),
+                (
+                    "MCALabelDictionaryID",
+                    "urn:smpte:ul:060e2b34.0401010d.03020120.01000000",
+                ),
+                ("MCATagSymbol", "chM1"),
+                ("MCATagName", "Mono One"),
+                ("SoundfieldGroupLinkID", SG),
+            ],
+        );
+        let group = sg(
+            SG,
+            &[(
+                "MCALabelDictionaryID",
+                "urn:smpte:ul:060e2b34.0401010d.03020220.02000000",
+            )],
+        )
+        .replace("sgST", "sgDM")
+        .replace("Standard Stereo", "Dual Mono");
+        wave(1, &[ch, group]).replace(
+            "<ns2:QuantizationBits>",
+            &format!("{items}<ns2:QuantizationBits>"),
+        )
+    }
+
+    fn new_codes(xml: &str, ed: St2067_2Edition) -> Vec<String> {
+        codes_of(xml, ed)
+            .into_iter()
+            .filter(|c| {
+                ["Wave", "EssenceCoding", "Table8", "NotMember"]
+                    .iter()
+                    .any(|n| c.contains(n))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn st382_block_align_and_data_rate_are_checked() {
+        let good = wave_items(
+            "<ns2:BlockAlign>3</ns2:BlockAlign><ns2:AverageBytesPerSecond>144000</ns2:AverageBytesPerSecond>",
+        );
+        let bad = wave_items(
+            "<ns2:BlockAlign>4</ns2:BlockAlign><ns2:AverageBytesPerSecond>144000</ns2:AverageBytesPerSecond>",
+        );
+        // 4 is not 1 × 3 bytes; 144000 is not 48000 × 4.
+        for (ed, expected) in [
+            (
+                St2067_2Edition::V2013,
+                [
+                    "ST2067-2:2013:5.3.4.1/WaveBlockAlign",
+                    "ST2067-2:2013:5.3.4.1/WaveAverageBytesPerSecond",
+                ],
+            ),
+            (
+                St2067_2Edition::V2016,
+                [
+                    "ST2067-2:2016:5.3.4.1/WaveBlockAlign",
+                    "ST2067-2:2016:5.3.4.1/WaveAverageBytesPerSecond",
+                ],
+            ),
+            (
+                St2067_2Edition::V2020,
+                [
+                    "ST2067-2:2020:5.3.4.1/WaveBlockAlign",
+                    "ST2067-2:2020:5.3.4.1/WaveAverageBytesPerSecond",
+                ],
+            ),
+        ] {
+            assert!(
+                new_codes(&good, ed).is_empty(),
+                "{:?}",
+                new_codes(&good, ed)
+            );
+            assert_eq!(new_codes(&bad, ed), expected);
+        }
+    }
+
+    #[test]
+    fn st382_sound_essence_coding_is_checked() {
+        let pcm = wave_items(
+            "<ns2:SoundCompression>urn:smpte:ul:060e2b34.0401010a.04020201.01000000</ns2:SoundCompression>",
+        );
+        let other = wave_items(
+            "<ns2:SoundCompression>urn:smpte:ul:060e2b34.04010101.04020202.03010100</ns2:SoundCompression>",
+        );
+        for (ed, present, not_pcm) in [
+            (
+                St2067_2Edition::V2013,
+                "ST2067-2:2013:5.3.3/SoundEssenceCodingPresent",
+                "ST2067-2:2013:5.3.3/SoundEssenceCodingNotPcm",
+            ),
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.3.3/SoundEssenceCodingPresent",
+                "ST2067-2:2016:5.3.3/SoundEssenceCodingNotPcm",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.3.3/SoundEssenceCodingPresent",
+                "ST2067-2:2020:5.3.3/SoundEssenceCodingNotPcm",
+            ),
+        ] {
+            assert_eq!(new_codes(&pcm, ed), [present]);
+            assert_eq!(new_codes(&other, ed), [not_pcm]);
+        }
+        let warning = check_audio_mca(&pcm, Path::new("/a.mxf"), St2067_2Edition::V2020)
+            .into_iter()
+            .find(|i| i.code.ends_with("SoundEssenceCodingPresent"))
+            .unwrap();
+        assert_eq!(warning.severity, crate::diagnostics::Severity::Warning);
+    }
+
+    #[test]
+    fn st2067_8_labels_follow_table_8() {
+        // The labels of `wave_items` follow Table 8.
+        let good = wave_items("");
+        let symbol = good.replace(">chM1<", ">M1<");
+        let name = good.replace(">Dual Mono<", ">Dual mono<");
+        let unlisted = good.replace("03020120.01000000", "03020120.09000000");
+        let nsc = good
+            .replace("03020120.01000000", "03020120.08070000")
+            .replace(">chM1<", ">chNSC007<")
+            .replace(">Mono One<", ">Numbered Source Channel 007<")
+            .replace("03020220.02000000", "03020220.03000000")
+            .replace(">sgDM<", ">sgDNS<")
+            .replace(">Dual Mono<", ">Discrete Numbered Sources<");
+        for (ed, code) in [
+            (
+                St2067_2Edition::V2013,
+                "ST2067-2:2013:5.3.6.6/MCALabelNotPerTable8",
+            ),
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.3.6.6/MCALabelNotPerTable8",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.3.6.6/MCALabelNotPerTable8",
+            ),
+        ] {
+            assert!(
+                new_codes(&good, ed).is_empty(),
+                "{:?}",
+                new_codes(&good, ed)
+            );
+            assert!(new_codes(&nsc, ed).is_empty(), "{:?}", new_codes(&nsc, ed));
+            assert_eq!(new_codes(&symbol, ed), [code]);
+            assert_eq!(new_codes(&name, ed), [code]);
+            assert_eq!(new_codes(&unlisted, ed), [code]);
+        }
+    }
+
+    #[test]
+    fn st2067_8_channels_reference_only_their_soundfield_group() {
+        // Mono One in a Lt-Rt group: not one of its channels (Table 3).
+        let stray = wave_items("")
+            .replace("03020220.02000000", "03020220.09000000")
+            .replace(">sgDM<", ">sgLtRt<")
+            .replace(">Dual Mono<", ">Lt-Rt<");
+        // A channel of ST 428-12 is not checked.
+        let other = stray.replace("03020120.01000000", "03020101.00000000");
+        for (ed, code) in [
+            (
+                St2067_2Edition::V2013,
+                "ST2067-2:2013:5.3.6.6/SoundfieldGroupChannelNotMember",
+            ),
+            (
+                St2067_2Edition::V2016,
+                "ST2067-2:2016:5.3.6.6/SoundfieldGroupChannelNotMember",
+            ),
+            (
+                St2067_2Edition::V2020,
+                "ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember",
+            ),
+        ] {
+            assert_eq!(new_codes(&stray, ed), [code]);
+            assert!(
+                new_codes(&other, ed).is_empty(),
+                "{:?}",
+                new_codes(&other, ed)
+            );
+        }
+    }
+
+    #[test]
+    fn st2067_8_ranges_are_read_from_the_ul() {
+        let ul = |s: &str| parse_ul_bytes(s).unwrap();
+        assert_eq!(
+            st2067_8_label(&ul("urn:smpte:ul:060e2b34.0401010d.03020101.00000000")),
+            St2067_8Label::Outside
+        );
+        assert!(matches!(
+            st2067_8_label(&ul("urn:smpte:ul:060e2b34.0401010d.03020120.08000000")),
+            St2067_8Label::NotListed(_)
+        ));
+        assert!(matches!(
+            st2067_8_label(&ul("urn:smpte:ul:060e2b34.0401010d.03020320.03000000")),
+            St2067_8Label::Listed { ref symbol, .. } if symbol == "Dcm"
+        ));
     }
 }

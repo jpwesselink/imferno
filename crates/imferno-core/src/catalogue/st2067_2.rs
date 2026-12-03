@@ -1760,6 +1760,161 @@ pub static EssenceDescriptorSampleRateMissing: Rule<E> = Rule {
     ],
 };
 
+/// The Block Align of a Wave Audio Essence Descriptor is not the channel count times the bytes per sample (§5.3.4.1, ST 382 §7.2).
+pub static WaveBlockAlign: Rule<E> = Rule {
+    name: "WaveBlockAlign",
+    category: Category::Audio,
+    description: "The Block Align of the Wave Audio Essence Descriptor is not Channel Count × floor((Quantization Bits + 7) / 8), as ST 382 §7.2 gives it for uncompressed PCM (§5.3.4.1).",
+    example: Some("ChannelCount 6, QuantizationBits 24, BlockAlign 12 (expected 18)"),
+    editions: &[
+        checked(E::V2013, "5.3.4.1", Shall).interpret("§5.3.4.1: the Top-Level File Package shall reference a Wave Audio Essence Descriptor as specified in ST 382, whose §7.2 gives Block Align for uncompressed PCM as ChannelCount × floor((QuantizationBits + 7) / 8). Checked when the three items are present. ST 2067-2:2013 references ST 382:2007 with Amendments 1 and 2, which do not change this clause.", None),
+        checked(E::V2016, "5.3.4.1", Shall).interpret("§5.3.4.1: the Top-Level File Package shall reference a Wave Audio Essence Descriptor as specified in ST 382, whose §7.2 gives Block Align for uncompressed PCM as ChannelCount × floor((QuantizationBits + 7) / 8). Checked when the three items are present. ST 2067-2:2016 references ST 382:2007.", None),
+        checked(E::V2020, "5.3.4.1", Shall).interpret("§5.3.4.1: the Top-Level File Package shall reference a Wave Audio Essence Descriptor as specified in ST 382, whose §7.2 gives Block Align for uncompressed PCM as ChannelCount × floor((QuantizationBits + 7) / 8). Checked when the three items are present. ST 2067-2:2020 references ST 382:2007.", None),
+    ],
+};
+
+/// The Average Bytes Per Second of a Wave Audio Essence Descriptor is not the sampling rate times the Block Align (§5.3.4.1, ST 382 §7.2).
+pub static WaveAverageBytesPerSecond: Rule<E> = Rule {
+    name: "WaveAverageBytesPerSecond",
+    category: Category::Audio,
+    description: "The Average Bytes Per Second of the Wave Audio Essence Descriptor is not the data rate of its uncompressed PCM audio, Audio Sampling Rate × Block Align (§5.3.4.1, ST 382 §7.2).",
+    example: Some("AudioSampleRate 48000/1, BlockAlign 6, AverageBytesPerSecond 144000 (expected 288000)"),
+    editions: &[
+        checked(E::V2013, "5.3.4.1", Shall).interpret("§5.3.4.1: a Wave Audio Essence Descriptor as specified in ST 382, whose §7.2 makes Average Bytes Per Second (nAvgBytesPerSec) the average data rate; for uncompressed PCM, which ST 2067-2 §5.3.3 requires, that is the Audio Sampling Rate times the Block Align. Checked when the three items are present and the rate is a whole number of samples per second. ST 2067-2:2013 references ST 382:2007 with Amendments 1 and 2, which do not change this clause.", None),
+        checked(E::V2016, "5.3.4.1", Shall).interpret("§5.3.4.1: a Wave Audio Essence Descriptor as specified in ST 382, whose §7.2 makes Average Bytes Per Second (nAvgBytesPerSec) the average data rate; for uncompressed PCM, which ST 2067-2 §5.3.3 requires, that is the Audio Sampling Rate times the Block Align. Checked when the three items are present and the rate is a whole number of samples per second. ST 2067-2:2016 references ST 382:2007.", None),
+        checked(E::V2020, "5.3.4.1", Shall).interpret("§5.3.4.1: a Wave Audio Essence Descriptor as specified in ST 382, whose §7.2 makes Average Bytes Per Second (nAvgBytesPerSec) the average data rate; for uncompressed PCM, which ST 2067-2 §5.3.3 requires, that is the Audio Sampling Rate times the Block Align. Checked when the three items are present and the rate is a whole number of samples per second. ST 2067-2:2020 references ST 382:2007.", None),
+    ],
+};
+
+/// A clip-wrapped Wave element does not have an 8-byte BER length (§5.3.3, ST 382 §6.5.5).
+pub static WaveClipLengthNotEightBytes: Rule<E> = Rule {
+    name: "WaveClipLengthNotEightBytes",
+    category: Category::Container,
+    description: "The length field of a clip-wrapped Wave audio element is not 8 bytes, BER long form (87h followed by 7 bytes), as ST 382 §6.5.5 requires (§5.3.3).",
+    example: Some("Wave clip-wrapped element with the 4-byte length 83h xx yy zz"),
+    editions: &[
+        checked(E::V2013, "5.3.3", Shall).interpret("§5.3.3: audio is clip-wrapped as a Wave Clip-Wrapped Element as specified in ST 382, whose §6.5.5 requires the length field of a clip-wrapped element to be 8 bytes BER long form (87h.aa…gg). Checked on the Wave Clip-Wrapped elements (key byte 13 16h, byte 15 02h) of the essence partitions; an encrypted element is not checked (its length is that of the triplet). ST 2067-2:2013 references ST 382:2007 with Amendments 1 and 2, which do not change this clause.", None),
+        checked(E::V2016, "5.3.3", Shall).interpret("§5.3.3: audio is clip-wrapped as a Wave Clip-Wrapped Element as specified in ST 382, whose §6.5.5 requires the length field of a clip-wrapped element to be 8 bytes BER long form (87h.aa…gg). Checked on the Wave Clip-Wrapped elements (key byte 13 16h, byte 15 02h) of the essence partitions; an encrypted element is not checked (its length is that of the triplet). ST 2067-2:2016 references ST 382:2007.", None),
+        checked(E::V2020, "5.3.3", Shall).interpret("§5.3.3: audio is clip-wrapped as a Wave Clip-Wrapped Element as specified in ST 382, whose §6.5.5 requires the length field of a clip-wrapped element to be 8 bytes BER long form (87h.aa…gg). Checked on the Wave Clip-Wrapped elements (key byte 13 16h, byte 15 02h) of the essence partitions; an encrypted element is not checked (its length is that of the triplet). ST 2067-2:2020 references ST 382:2007.", None),
+    ],
+};
+
+/// The Sound Essence Coding of an Audio Track File names a coding other than uncompressed PCM (§5.3.3, ST 382 §7.2.1).
+pub static SoundEssenceCodingNotPcm: Rule<E> = Rule {
+    name: "SoundEssenceCodingNotPcm",
+    category: Category::Audio,
+    description: "The Sound Essence Coding of the Wave Audio Essence Descriptor names a coding other than uncompressed PCM packed as AES31-2 (§5.3.3, ST 382 §7.2.1).",
+    example: Some("<SoundCompression>urn:smpte:ul:060e2b34.04010101.04020202.03010100</SoundCompression>"),
+    editions: &[
+        checked(E::V2013, "5.3.3", Shall).interpret("§5.3.3: audio is packed bit by bit as AES31-2 specifies, as in §7.2.1 of ST 382, where Sound Essence Coding names the coding: absent, or 04.02.02.01.01.00.00.00 (what decoders shall assume when it is absent), is uncompressed PCM packed as AES31-2; any other label is another coding. Reported when the item names a compressed coding (04.02.02.02) or the big-endian AIFF one (04.02.02.01.7e); other labels of uncompressed coding (the node 04.02.02.01.00, 'undefined' 04.02.02.01.7f) name no other packing and are SoundEssenceCodingPresent. Bytes 1 to 8 are not compared. AES31-2 is not available to imferno, and the samples are not read. ST 2067-2:2013 references ST 382:2007 with Amendments 1 and 2, which do not change this clause.", None),
+        checked(E::V2016, "5.3.3", Shall).interpret("§5.3.3: audio is packed bit by bit as AES31-2 specifies, as in §7.2.1 of ST 382, where Sound Essence Coding names the coding: absent, or 04.02.02.01.01.00.00.00 (what decoders shall assume when it is absent), is uncompressed PCM packed as AES31-2; any other label is another coding. Reported when the item names a compressed coding (04.02.02.02) or the big-endian AIFF one (04.02.02.01.7e); other labels of uncompressed coding (the node 04.02.02.01.00, 'undefined' 04.02.02.01.7f) name no other packing and are SoundEssenceCodingPresent. Bytes 1 to 8 are not compared. AES31-2 is not available to imferno, and the samples are not read. ST 2067-2:2016 references ST 382:2007.", None),
+        checked(E::V2020, "5.3.3", Shall).interpret("§5.3.3: audio is packed bit by bit as AES31-2 specifies, as in §7.2.1 of ST 382:2007, where Sound Essence Coding names the coding: absent, or 04.02.02.01.01.00.00.00 (what decoders shall assume when it is absent), is uncompressed PCM packed as AES31-2; any other label is another coding. Reported when the item names a compressed coding (04.02.02.02) or the big-endian AIFF one (04.02.02.01.7e); other labels of uncompressed coding (the node 04.02.02.01.00, 'undefined' 04.02.02.01.7f) name no other packing and are SoundEssenceCodingPresent. Bytes 1 to 8 are not compared. AES31-2 is not available to imferno, and the samples are not read.", None),
+    ],
+};
+
+/// An Audio Track File of uncompressed PCM carries a Sound Essence Coding item (§5.3.3, ST 382 §7.2.1).
+pub static SoundEssenceCodingPresent: Rule<E> = Rule {
+    name: "SoundEssenceCodingPresent",
+    category: Category::Audio,
+    description: "The Wave Audio Essence Descriptor of uncompressed PCM audio carries a Sound Essence Coding item, which ST 382 §7.2.1 says should be absent (§5.3.3).",
+    example: Some("<SoundCompression>urn:smpte:ul:060e2b34.04010101.04020201.01000000</SoundCompression>"),
+    editions: &[
+        checked(E::V2013, "5.3.3", Should).interpret("§5.3.3 packs audio as in §7.2.1 of ST 382, which says the optional item should be absent for uncompressed PCM packed as AES31-2. Reported when the item is present and names no other coding: 04.02.02.01.01 (what decoders assume when it is absent), or another label of uncompressed coding (the node 04.02.02.01.00, 'undefined' 7f); a compressed or AIFF coding is SoundEssenceCodingNotPcm. ST 2067-2:2013 references ST 382:2007 with Amendments 1 and 2, which do not change this clause.", None),
+        checked(E::V2016, "5.3.3", Should).interpret("§5.3.3 packs audio as in §7.2.1 of ST 382, which says the optional item should be absent for uncompressed PCM packed as AES31-2. Reported when the item is present and names no other coding: 04.02.02.01.01 (what decoders assume when it is absent), or another label of uncompressed coding (the node 04.02.02.01.00, 'undefined' 7f); a compressed or AIFF coding is SoundEssenceCodingNotPcm. ST 2067-2:2016 references ST 382:2007.", None),
+        checked(E::V2020, "5.3.3", Should).interpret("§5.3.3 packs audio as in §7.2.1 of ST 382:2007, which says the optional item should be absent for uncompressed PCM packed as AES31-2. Reported when the item is present and names no other coding: 04.02.02.01.01 (what decoders assume when it is absent), or another label of uncompressed coding (the node 04.02.02.01.00, 'undefined' 7f); a compressed or AIFF coding is SoundEssenceCodingNotPcm.", None),
+    ],
+};
+
+const TABLE8: &str = "§5.3.6.6 Table 8: the MCA Label Dictionary ID is the UL of the ST 2067-8 parameter, the MCA Tag Symbol its Symbol prefixed with 'ch' (channels), 'sg' (soundfield groups) or 'gg' (groups of soundfield groups), and the MCA Tag Name its Name. Checked for the labels whose UL is in ST 2067-8:2013's own range (Tables 2, 4 and 6: 060e2b34.0401010x.0302{01,02,03}20, byte 8 not compared): the UL is one of Tables 1, 3 or 5 (bytes 15 and 16 zero; channel byte 14 zero, or 1 to 127 for a Numbered Source Channel; group bytes 14 to 16 zero), and the symbol and name are those of that row (a Numbered Source Channel: NSC and Numbered Source Channel followed by the three-digit number). The channels and soundfield groups ST 2067-8 takes from ST 428-12 are not checked: imferno does not have ST 428-12. ST 2067-2 references ST 2067-8:2013.";
+
+/// An MCA label with an ST 2067-8 UL does not follow Table 8 (§5.3.6.6).
+pub static MCALabelNotPerTable8: Rule<E> = Rule {
+    name: "MCALabelNotPerTable8",
+    category: Category::Audio,
+    description: "An MCA label whose UL is an ST 2067-8 label has a UL that ST 2067-8 does not list, or an MCA Tag Symbol or MCA Tag Name other than ST 2067-8 gives it (§5.3.6.6 Table 8).",
+    example: Some("MCALabelDictionaryID 060e2b34.0401010d.03020120.01000000 (Mono One) with MCATagSymbol 'M1' (expected 'chM1')"),
+    editions: &[
+        checked(E::V2013, "5.3.6.6", Shall).interpret(TABLE8, None),
+        checked(E::V2016, "5.3.6.6", Shall).interpret(TABLE8, None),
+        checked(E::V2020, "5.3.6.6", Shall).interpret(TABLE8, None),
+    ],
+};
+
+const MEMBERS: &str = "§5.3.6.6: only channel labels of channels that belong to a soundfield group shall reference that group's label. Checked when the channel and the soundfield group are both identified by an ST 2067-8:2013 UL of their own (Tables 1 and 3): the channel's symbol is among the Audio Channels Table 3 lists for the group. Channels and groups ST 2067-8 takes from ST 428-12 are not checked: imferno does not have ST 428-12.";
+
+/// A channel label references a soundfield group the channel does not belong to (§5.3.6.6).
+pub static SoundfieldGroupChannelNotMember: Rule<E> = Rule {
+    name: "SoundfieldGroupChannelNotMember",
+    category: Category::Audio,
+    description: "A channel label references a soundfield group label whose soundfield group does not contain that channel, as ST 2067-8 Table 3 lists them (§5.3.6.6).",
+    example: Some("a Mono One channel (chM1) referencing a Lt-Rt group (sgLtRt: Lt, Rt)"),
+    editions: &[
+        checked(E::V2013, "5.3.6.6", Shall).interpret(MEMBERS, None),
+        checked(E::V2016, "5.3.6.6", Shall).interpret(MEMBERS, None),
+        checked(E::V2020, "5.3.6.6", Shall).interpret(MEMBERS, None),
+    ],
+};
+
+const CIPHER_KEY: &str = "The key itself is not in the file. The MIC of each of the first 8 encrypted triplets with a 20-byte MIC is recomputed with the MIC key that ST 429-6:2006 §7.10 derives from the fixed Cipher Key (FIPS 186-2 Appendix 3.1 with G of Appendix 3.3, XSEED 0, no mod q, x1), over the bytes from the start of the Encrypted Source Value to the MIC item's length field. The text leaves two details open: the width b of XKEY for a 128-bit key, where FIPS 186-2 requires at least 160 bits, and whether the 160-bit x1 or its first 128 bits key HMAC-SHA1 'with 128-bit key'. A MIC that verifies under any of these readings is accepted.";
+
+/// The frames of a frame integrity Image Track File do not verify with the fixed Cipher Key (§5.2.4).
+pub static FrameIntegrityCipherKey: Rule<E> = Rule {
+    name: "FrameIntegrityCipherKey",
+    category: Category::Security,
+    description: "The MIC of a frame of an Image Track File that uses ST 429-6 for frame integrity does not verify with the fixed Cipher Key 0xcdea9b5a9bf00a0d564dd5ff0c19757d: another key was used, or the frame is damaged (2016, 2020 §5.2.4).",
+    example: Some("the HMAC-SHA1 of the first triplet, keyed with the MIC key derived from the fixed Cipher Key, differs from its MIC item"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 has no frame integrity clause.", None),
+        checked(E::V2016, "5.2.4", Shall).interpret(CIPHER_KEY, None),
+        checked(E::V2020, "5.2.4", Shall).interpret(CIPHER_KEY, None),
+    ],
+};
+
+const IMSC_PARAMS_2016: &str = "§5.4.2: the document conforms to the Text or Image Profile of IMSC 1.0 (W3C Recommendation of 21 April 2016), whose §6.11 prohibits #clockMode, #dropMode, #markerMode, #pixelAspectRatio, #subFrameRate, #timeBase-clock and #timeBase-smpte in both profiles (§4: a conforming document shall not include their vocabulary). Checked: the attributes ttp:clockMode, ttp:dropMode, ttp:markerMode, ttp:pixelAspectRatio and ttp:subFrameRate, and a ttp:timeBase other than media, anywhere in the document. Not checked: the other features and their values, the layout constraints and the Hypothetical Render Model, which need a full IMSC validator.";
+const IMSC_PARAMS_2020: &str = "§5.4.2: the document conforms to the Text or Image Profile of IMSC 1.1 (W3C Recommendation of 8 November 2018), whose §6 prohibits every TTML2 feature it does not list; it does not list #clockMode, #dropMode, #markerMode, #pixelAspectRatio, #subFrameRate, #timeBase-clock or #timeBase-smpte (§4: a conforming document shall not include their vocabulary). Checked: the attributes ttp:clockMode, ttp:dropMode, ttp:markerMode, ttp:pixelAspectRatio and ttp:subFrameRate, and a ttp:timeBase other than media, anywhere in the document. Not checked: the other features and their values, the layout constraints and the Hypothetical Render Model, which need a full IMSC validator.";
+
+/// The timed text document uses a parameter attribute IMSC prohibits (§5.4.2).
+pub static TimedTextImscProhibitedParameter: Rule<E> = Rule {
+    name: "TimedTextImscProhibitedParameter",
+    category: Category::Subtitle,
+    description: "The timed text document uses a parameter the IMSC profiles prohibit: ttp:clockMode, ttp:dropMode, ttp:markerMode, ttp:pixelAspectRatio, ttp:subFrameRate or a ttp:timeBase other than media (2016, 2020 §5.4.2).",
+    example: Some("<tt ttp:timeBase=\"smpte\" ttp:dropMode=\"dropNTSC\" …>"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 §5.4.2 requires SMPTE-TT (ST 2052-1:2010), not IMSC.", None),
+        checked(E::V2016, "5.4.2", Shall).interpret(IMSC_PARAMS_2016, None),
+        checked(E::V2020, "5.4.2", Shall).interpret(IMSC_PARAMS_2020, None),
+    ],
+};
+
+const IMSC_REQUIRED_2016: &str = "§5.4.2: the document conforms to IMSC 1.0 (W3C Recommendation of 21 April 2016), whose §6.11 requires ttp:frameRate on the tt element when a time expression uses frames (a clock time with a frames term, or the f metric; #frameRate), ttp:tickRate on the tt element when one uses the t metric (#tickRate), and tts:extent on the tt element when a length uses px (#extent-root). Time expressions are read from begin, end and dur; lengths from the attributes in the TTML styling namespace.";
+const IMSC_REQUIRED_2020: &str = "§5.4.2: the document conforms to IMSC 1.1 (W3C Recommendation of 8 November 2018), whose §7.12.7, §7.12.10 and §7.12.6 require ttp:frameRate on the tt element when a time expression uses frames (a clock time with a frames term, or the f metric), ttp:tickRate on the tt element when one uses the t metric, and tts:extent on the tt element when a length uses px. Time expressions are read from begin, end and dur; lengths from the attributes in the TTML styling namespace.";
+
+/// The timed text document lacks a parameter IMSC requires for what it uses (§5.4.2).
+pub static TimedTextImscParameterMissing: Rule<E> = Rule {
+    name: "TimedTextImscParameterMissing",
+    category: Category::Subtitle,
+    description: "The timed text document uses frames, ticks or pixel lengths without ttp:frameRate, ttp:tickRate or tts:extent on its tt element, as IMSC requires (2016, 2020 §5.4.2).",
+    example: Some("<p begin=\"00:00:01:12\"> with no ttp:frameRate on tt"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 §5.4.2 requires SMPTE-TT (ST 2052-1:2010), not IMSC.", None),
+        checked(E::V2016, "5.4.2", Shall).interpret(IMSC_REQUIRED_2016, None),
+        checked(E::V2020, "5.4.2", Shall).interpret(IMSC_REQUIRED_2020, None),
+    ],
+};
+
+/// A timed text document whose descriptor names an IMSC Image Profile holds text (§5.4.2).
+pub static TimedTextImscImageProfileText: Rule<E> = Rule {
+    name: "TimedTextImscImageProfileText",
+    category: Category::Subtitle,
+    description: "The Timed Text Descriptor names an IMSC Image Profile, but the document holds p, span or br elements, which that profile prohibits (2016, 2020 §5.4.2).",
+    example: Some("NamespaceURI http://www.w3.org/ns/ttml/profile/imsc1/image; <p>Hello</p> in the body"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 §5.4.2 requires SMPTE-TT, not IMSC.", None),
+        checked(E::V2016, "5.4.2", Shall).interpret("§5.4.2: the NamespaceURI item shall be the designator of a profile the document conforms to. With the IMSC 1.0 Image Profile designator (http://www.w3.org/ns/ttml/profile/imsc1/image), the document shall not hold p, span or br elements (IMSC 1.0 §8.4, #content).", None),
+        checked(E::V2020, "5.4.2", Shall).interpret("§5.4.2: the NamespaceURI item shall be the designator of a profile the document conforms to. With the IMSC 1.1 Image Profile designator (http://www.w3.org/ns/ttml/profile/imsc1.1/image), the document shall not hold p, span or br elements (IMSC 1.1 §9.4.1). The NamespaceURI may also name superset profiles (2020 Note); those are not checked.", None),
+    ],
+};
+
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
     &SignatureKeyInfoMissing,
@@ -1885,4 +2040,15 @@ pub static ALL: &[&dyn AnyRule] = &[
     &FrameIntegrityMicMissing,
     &FrameIntegrityPlaintextOffset,
     &EssenceDescriptorSampleRateMissing,
+    &WaveBlockAlign,
+    &WaveAverageBytesPerSecond,
+    &WaveClipLengthNotEightBytes,
+    &SoundEssenceCodingNotPcm,
+    &SoundEssenceCodingPresent,
+    &MCALabelNotPerTable8,
+    &SoundfieldGroupChannelNotMember,
+    &FrameIntegrityCipherKey,
+    &TimedTextImscProhibitedParameter,
+    &TimedTextImscParameterMissing,
+    &TimedTextImscImageProfileText,
 ];

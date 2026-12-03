@@ -12,6 +12,7 @@
 - [Examples](/imferno/beta/guide/examples.md): Working examples showing how to use imferno in your projects.
 - [Introduction](/imferno/beta/guide/index.md): What imferno is, what IMF is, and why this exists.
 - [IMF Packages](/imferno/beta/guide/packages.md): Understanding the structure of an IMP directory.
+- [Privacy](/imferno/beta/guide/privacy.md): What this site and the playground do and don't collect.
 - [Getting Started](/imferno/beta/guide/quick-start.md): Parse and validate your first IMF package.
 - [How imferno is tested](/imferno/beta/guide/testing.md): The layers of tests behind imferno, from the requirements of each standard to packages built to break it.
 - [Validation](/imferno/beta/guide/validation.md): How imferno validates IMF packages and what the results mean.

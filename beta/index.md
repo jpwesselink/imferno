@@ -9,9 +9,9 @@ Parse and validate IMF packages. CLI, Rust, Node.js, and WebAssembly for the bro
 
 [### Validates locally
 
-The WebAssembly build validates entirely in the browser. Nothing is uploaded: there is no server and no log of anyone's titles.
+The playground validates entirely in your browser. Nothing is uploaded, and the site has no analytics, cookies or trackers.
 
-](/imferno/beta/reference/wasm)[### Strict, and yours to tune
+](/imferno/beta/guide/privacy)[### Strict, and yours to tune
 
 Strict to the SMPTE text by default. Requirements differ per company, so every rule can be set per spec edition to `off`, `info`, `warn`, `error` or `critical`.
 

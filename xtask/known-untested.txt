@@ -50,11 +50,7 @@ ST2067-21/J2K2KResolution
 ST2067-21/J2K4KResolution
 ST2067-21/J2KBcpResolution
 ST2067-21/J2KRequired
-ST2067-3/SourceEncodingNoEssenceDescriptorList
-ST2067-3/TrackFileId
 ST2067-50/FrameRate
-ST429-9/AssetMapHasNoPackingList
-ST429-9/PklIdNotInAssetMap
 ST430-2/CertificateCaCrlSign
 ST430-2/CertificateNotVersion3
 ST430-2/CertificateValidityEncoding

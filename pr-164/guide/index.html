@@ -6,12 +6,12 @@
 <script src="/imferno/pr-164/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-164/static/css/styles.b154c03131.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-164/static/js/async/route-f507d3f43b22.4a32023f50.js" as="script">
+<link rel="preload" href="/imferno/pr-164/static/js/async/route-f507d3f43b22.a307b17721.js" as="script">
 <script defer src="/imferno/pr-164/static/js/styles.ea723ecd82.js"></script>
 <script defer src="/imferno/pr-164/static/js/lib-react.365a600316.js"></script>
 <script defer src="/imferno/pr-164/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/pr-164/static/js/f.317beb52da.js"></script>
-<script defer src="/imferno/pr-164/static/js/index.e0e74fc491.js"></script>
+<script defer src="/imferno/pr-164/static/js/index.30b96f37a4.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.6">
 <link rel="alternate" type="text/markdown" href="/imferno/pr-164/guide/index.md">
@@ -47,7 +47,7 @@
 <li>Output Profile Lists (ST 2067-100, with the macros of ST 2067-101, -102 and -103) and Sidecar Composition Maps (ST 2067-9)</li>
 <li>the MXF header metadata of track files (ST 377-1, ST 377-4)</li>
 </ul>
-<p><a href="/imferno/pr-164/reference/standards" class="rp-link">Standards Coverage</a> shows, per standard and edition, how many of its requirements imferno checks, which it does not check yet, and which no software can check from the files; each standard with a requirement list links to it.</p>
+<p><a href="/imferno/pr-164/reference/standards" class="rp-link">Standards</a> shows, per standard and edition, how many of its requirements imferno checks, which it does not check yet, and which no software can check from the files; each standard links to its own page, with its requirement list where there is one.</p>
 </li>
 <li>
 <p>Inspects track composition, language tags and Applications</p>
@@ -93,7 +93,7 @@ bundlers, sandboxed serverless platforms.</p>
 <p><code>@imferno/schema</code> describes the JSON these all emit, so consumers can
 validate <code>imferno</code>&#x27;s output without depending on any of them.</p>
 <h2 class="rp-toc-include" id="standards-coverage"><a href="#standards-coverage" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Standards coverage</h2>
-<p>The standards imferno checks, the editions it knows and what it does not check are listed in one table: <a href="/imferno/pr-164/reference/standards" class="rp-link">Standards Coverage</a>.</p>
+<p>The standards imferno checks, the editions it knows and what it does not check are listed in one table: <a href="/imferno/pr-164/reference/standards" class="rp-link">Standards</a>.</p>
 <h2 class="rp-toc-include" id="why-rust"><a href="#why-rust" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Why Rust?</h2>
 <p>Four reasons Rust fits this particular problem.</p>
 <p><strong>Type safety.</strong> IMF entities — CPL, AssetMap, PKL, sidecar maps — translate

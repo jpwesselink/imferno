@@ -141,6 +141,12 @@
               "code": "ST377-1:2011:7.2.2/HeaderPreviousPartitionNotZero",
               "defaultSeverity": "error",
               "description": "The value of the PreviousPartition property of the Header Partition Pack shall be zero (§7.2.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
+              "defaultSeverity": "warn",
+              "description": "The Index Edit Rate of an Index Table Segment is the Edit Rate copied from the Essence Tracks of the Essence Container (§11.2.3 Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package."
             }
           ],
           "title": "2011"
@@ -284,6 +290,12 @@
               "code": "ST377-1:2019:7.2.2/HeaderPreviousPartitionNotZero",
               "defaultSeverity": "error",
               "description": "The value of the PreviousPartition property of the Header Partition Pack shall be zero (§7.2.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:11.2.3/IndexEditRateNotTrackEditRate",
+              "defaultSeverity": "warn",
+              "description": "The Index Edit Rate of an Index Table Segment is the Edit Rate copied from the Essence Tracks of the Essence Container (§11.2.3 Table 26): a segment of the file gives another rate than the Essence Track of the top-level File Package."
             }
           ],
           "title": "2019"

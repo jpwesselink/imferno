@@ -12,7 +12,7 @@ Validation returns a `ValidationReport` — a structured result with issues sort
 
 **MXF track files** — the header metadata of each track file (ST 377-1, ST 377-4, ST 2067-2, ST 2067-5): partitions, operational pattern, essence descriptors and audio labels, and whether they match the CPL. Essence is not decoded.
 
-**Applications and plug-ins** — Application #2 (ST 2067-20), Application #2E (ST 2067-21), Application #5 ACES (ST 2067-50 with ST 2065-5, on the CPL and header metadata only), IAB (ST 2067-201), ISXD (ST 2067-202), and in part the S-ADM (ST 2067-203) and ADM (ST 2067-204) audio plug-ins. How much of each standard is checked, per edition, is on [Standards Coverage](/imferno/pr-164/reference/standards.md).
+**Applications and plug-ins** — Application #2 (ST 2067-20), Application #2E (ST 2067-21), Application #5 ACES (ST 2067-50 with ST 2065-5, on the CPL and header metadata only), IAB (ST 2067-201), ISXD (ST 2067-202), and in part the S-ADM (ST 2067-203) and ADM (ST 2067-204) audio plug-ins. How much of each standard is checked, per edition, is on [Standards](/imferno/pr-164/reference/standards.md).
 
 **Signatures** — the XML signatures of Packing Lists, CPLs and Sidecar Composition Maps are verified (the digest of the document, the RSA signature value, the Signer, the certificate chain in KeyInfo), and the signer's certificates are checked against the ST 430-2 certificate profile. A verified signature shows that the document has not changed since it was signed and that its certificates are consistent with each other. It does not show that the signer is trusted: whether the root certificate is one you trust, and whether a certificate was revoked, cannot be seen in the files and are not checked.
 
@@ -20,7 +20,7 @@ Validation returns a `ValidationReport` — a structured result with issues sort
 
 Presence, size, hash and MXF header checks need the package's files on local disk. For S3 input (`s3://`) only the XML is read, and for in-memory XML (the Rust API with plain file names) there are no files: the checks do not run, and the report says so with an `IMFERNO:Package/DiskChecksNotRun` info notice, unless the disk checks were turned off on request. The in-memory JS entry points (`validate` / `buildReport` in `@imferno/node` and `@imferno/wasm`) have no disk by definition: their disk checks are always off and they report no notice.
 
-What each standard's checks cover, and what they do not, is listed in [Standards Coverage](/imferno/pr-164/reference/standards.md).
+What each standard's checks cover, and what they do not, is listed in [Standards](/imferno/pr-164/reference/standards.md).
 
 ## Untrusted packages
 

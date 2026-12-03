@@ -158,7 +158,19 @@
               "category": "Container",
               "code": "ST377-1:2011:12.2/RandomIndexPackOffset",
               "defaultSeverity": "error",
-              "description": "Each pair of the Random Index Pack relates the Byte Offset of the first byte of the key of a Partition Pack to the BodySID of that Partition (§12.2): every Byte Offset shall be that of a partition pack."
+              "description": "The structure of the Random Index Pack value shall be as given in Table 30 (§12.2): each pair relates the Byte Offset of the first byte of the Key of the Partition Pack of a Partition to the BodySID in that Partition, and every Partition shall be indexed if the Random Index Pack exists. A Byte Offset where no valid partition pack starts breaks both."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:12.2/RandomIndexPackIncomplete",
+              "defaultSeverity": "error",
+              "description": "If an MXF file contains N Partitions the RIP Table shall contain N pairs, and every Partition shall be indexed if the Random Index Pack exists (§12.2): a partition pack is missing from the Random Index Pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:6.3.1/KlvLengthOverrun",
+              "defaultSeverity": "error",
+              "description": "MXF files shall consist of a contiguous sequence of KLV coded data packets; all data within an MXF file (except for the optional Run-In) shall be KLV coded with no gaps (§6.3.1): a KLV item declares a length that runs past the partition pack of the next partition or the end of the file."
             }
           ],
           "title": "2011"
@@ -319,7 +331,19 @@
               "category": "Container",
               "code": "ST377-1:2019:12.2/RandomIndexPackOffset",
               "defaultSeverity": "error",
-              "description": "Each pair of the Random Index Pack relates the Byte Offset of the first byte of the key of a Partition Pack to the BodySID of that Partition (§12.2): every Byte Offset shall be that of a partition pack."
+              "description": "The structure of the Random Index Pack value shall be as given in Table 30 (§12.2): each pair relates the Byte Offset of the first byte of the Key of the Partition Pack of a Partition to the BodySID in that Partition, and every Partition shall be indexed if the Random Index Pack exists. A Byte Offset where no valid partition pack starts breaks both."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:12.2/RandomIndexPackIncomplete",
+              "defaultSeverity": "error",
+              "description": "If an MXF file contains N Partitions the RIP Table shall contain N pairs, and every Partition shall be indexed if the Random Index Pack exists (§12.2): a partition pack is missing from the Random Index Pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:6.3.1/KlvLengthOverrun",
+              "defaultSeverity": "error",
+              "description": "MXF files shall consist of a contiguous sequence of KLV coded data packets; all data within an MXF file (except for the optional Run-In) shall be KLV coded with no gaps (§6.3.1): a KLV item declares a length that runs past the partition pack of the next partition or the end of the file."
             }
           ],
           "title": "2019"

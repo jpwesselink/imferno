@@ -4,15 +4,11 @@
 
 **IMF package validation against [SMPTE ST 2067](https://www.smpte.org/standards/st2067) — edition by edition.**
 
-[Explore the standards and editions →](/imferno/pr-188/reference/standards)[Configure validation to your needs →](/imferno/pr-188/guide/config#profiles-in-the-playground)
-
-CLINode.jsWASMRust
-
-````
-npx imferno@latest validate ./my-package
-````
+[Explore the standards →](/imferno/pr-188/reference/standards) · [Configure validation →](/imferno/pr-188/guide/config#profiles-in-the-playground)
 
 Runs locally in your browser. **Your files never leave your device.**
+
+Try it instantly: `npx imferno`
 
 Also available as a [CLI](/imferno/pr-188/reference/cli), [Rust crate](/imferno/pr-188/reference/rust), and [Node.js](/imferno/pr-188/reference/node)/[WASM package](/imferno/pr-188/reference/wasm).
 
@@ -46,13 +42,11 @@ Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. Ma
 
 ## Use it in your pipeline
 
-[Command line](/imferno/pr-188/reference/cli)
+CLINode.jsWASMRust
 
-`npx imferno@latest validate ./my-package``cargo install imferno`
-
-[Libraries](/imferno/pr-188/reference/node)
-
-`npm install @imferno/node``npm install @imferno/wasm`
+````
+npx imferno@latest validate ./my-package
+````
 
 - Each finding names the rule, the spec edition and the clause, for example `ST2067-3:2016:7.2/SegmentDuration`. See [validation](/imferno/pr-188/guide/validation).
 - Strict by default. Every rule can be set per edition to off, info, warn, error or critical. See [rule settings](/imferno/pr-188/guide/config).

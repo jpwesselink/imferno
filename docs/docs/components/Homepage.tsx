@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import ImfPlayground from './ImfPlayground';
 import { loadWasm } from './wasmLoader';
 import { base } from './base';
@@ -69,6 +69,69 @@ function CoverageLine({ c }: { c: EditionCoverage }) {
   );
 }
 
+const SNIPPETS: { id: string; label: string; code: string }[] = [
+    {
+        id: 'cli',
+        label: 'CLI',
+        code: `npx imferno@latest validate ./my-package`,
+    },
+    {
+        id: 'node',
+        label: 'Node.js',
+        code: `npm install @imferno/node
+
+import { validatePath } from '@imferno/node';
+
+const result = validatePath('./my-package');
+console.log(result.validation.is_compliant);`,
+    },
+    {
+        id: 'wasm',
+        label: 'WASM',
+        code: `npm install @imferno/wasm
+
+import { validate } from '@imferno/wasm';
+
+// file name -> XML text
+const result = await validate({ 'ASSETMAP.xml': assetMap, 'PKL.xml': pkl, 'CPL.xml': cpl });
+console.log(result.validation.is_compliant);`,
+    },
+    {
+        id: 'rust',
+        label: 'Rust',
+        code: `cargo add imferno-core
+
+use imferno_core::package::{read_dir, validate, ValidationOptions};
+
+let result = validate(read_dir("./my-package")?, &ValidationOptions::default());
+println!("{}", result.validation.is_compliant);`,
+    },
+];
+
+function CodeTabs() {
+    const [active, setActive] = useState(SNIPPETS[0].id);
+    const current = SNIPPETS.find((s) => s.id === active) ?? SNIPPETS[0];
+    return (
+        <div className="code-tabs">
+            <div className="code-tabs-bar" role="tablist" aria-label="Ways to use imferno">
+                {SNIPPETS.map((s) => (
+                    <button
+                        key={s.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={s.id === active}
+                        className={s.id === active ? 'code-tab active' : 'code-tab'}
+                        onClick={() => setActive(s.id)}
+                    >
+                        {s.label}
+                    </button>
+                ))}
+            </div>
+            <pre className="code-tabs-body" role="tabpanel"><code>{current.code}</code></pre>
+        </div>
+    );
+}
+
 export default function Homepage() {
   // Load the validator on mount (browser only, skipped during SSR).
   useEffect(() => {
@@ -113,9 +176,7 @@ export default function Homepage() {
           <a href={`${base}reference/standards`}>Explore the standards and editions →</a>
           <a href={`${base}guide/config#profiles-in-the-playground`}>Configure validation to your needs →</a>
         </p>
-        <p className="hero-try">
-          Try it instantly: <code className="icode">npx imferno</code>
-        </p>
+        <CodeTabs />
         <p className="hero-desc">Runs locally in your browser. <strong>Your files never leave your device.</strong></p>
         <p className="hero-desc">
           Also available as a <a href={`${base}reference/cli`}>CLI</a>, <a href={`${base}reference/rust`}>Rust crate</a>, and{' '}

@@ -1,0 +1,105 @@
+# Why a rule has no sample package, for the rules where that does not
+# follow from the rule itself (see xtask/src/rule_status.rs, and
+# `cargo xtask rule-status`).
+#
+# One table per rule id:
+#   kind   = how a package would break it: xml, mxf-item, mxf-structure,
+#            package, other-edition, needs-builder:<what>, essence-content,
+#            never-alone, schema, imferno-internal
+#   reason = one short sentence, shown on the standard's docs page.
+#            Leave it out to set only the kind; the rule then stays open.
+#
+# A reason says what was tried and what else fires, or what is missing.
+# A rule with a sample package cannot have a never-alone or schema entry.
+
+# ── ST 2067-3 ──
+
+["ST2067-3/RepeatCount"]
+kind = "never-alone"
+reason = "The CPL schema reports the same fault, so a package always carries a schema finding too."
+
+["ST2067-3/TrackFileId"]
+kind = "never-alone"
+reason = "The CPL schema reports the same fault, so a package always carries a schema finding too."
+
+["ST2067-3/ContentVersionLabelTextMissing"]
+kind = "never-alone"
+reason = "The CPL schema reports the same fault, so a package always carries a schema finding too."
+
+["ST2067-3/EntryPoint"]
+kind = "never-alone"
+reason = "A wrong EntryPoint also breaks the segment duration, so SegmentDuration fires with it."
+
+["ST2067-3/ResourceEditRateZero"]
+kind = "never-alone"
+reason = "A zero Resource EditRate also breaks the segment duration, so SegmentDuration fires with it."
+
+["ST2067-3/ResourceListEmpty"]
+kind = "never-alone"
+reason = "An empty ResourceList also breaks the segment duration, so SegmentDuration fires with it."
+
+["ST2067-3/CompositionEditRateZero"]
+kind = "never-alone"
+reason = "A zero Composition EditRate also fails the ST 2067-2 Composition edit rate check."
+
+["ST2067-3/SourceEncodingMissing"]
+kind = "never-alone"
+reason = "Without its SourceEncoding the image EssenceDescriptor is unreferenced, so DanglingEssenceDescriptor fires with it."
+
+["ST2067-3/SourceEncodingUnresolved"]
+kind = "never-alone"
+reason = "An unresolved SourceEncoding leaves the image EssenceDescriptor unreferenced, so DanglingEssenceDescriptor fires with it."
+
+["ST2067-3/ContentVersionListEmpty"]
+kind = "never-alone"
+reason = "An empty ContentVersionList makes the CPL unparseable, so imferno reports that instead."
+
+# ── ST 2067-2 ──
+
+["ST2067-2/SizeMismatch"]
+kind = "never-alone"
+reason = "A wrong Packing List Size also disagrees with the Asset Map chunk Length, so ST 429-9 ChunkLengthMismatch fires with it."
+
+["ST2067-2/ApplicationIdentificationMissing"]
+kind = "never-alone"
+reason = "Removing ApplicationIdentification also fails the CPL schema check and leaves the application profile unvalidated."
+
+["ST2067-2/MainMarkerVirtualTrackCount"]
+kind = "never-alone"
+reason = "The CPL schema allows one MarkerSequence per Segment, so a second Main Marker track breaks the schema too."
+
+["ST2067-2/MCATagSymbol"]
+kind = "never-alone"
+reason = "Without MCATagSymbol the soundfield group label is not one of Table 8, so MCALabelNotPerTable8 fires with it."
+
+["ST2067-2/SoundfieldGroupLinkIDMissing"]
+kind = "never-alone"
+reason = "Without the link the soundfield group is unreferenced, so ST 377-4 SoundfieldGroupUnreferenced fires with it."
+
+["ST2067-2/MCAChannelIDMissing"]
+kind = "never-alone"
+reason = "Removing MCAChannelID from a channel label also makes MCAChannelIDConflict fire."
+
+["ST2067-2/AudioSampleRateUnsupported"]
+kind = "never-alone"
+reason = "Another AudioSampleRate also breaks the WAVE SampleRate, the average bytes per second and the audio edit rates."
+
+["ST2067-2/ChannelCountZero"]
+kind = "never-alone"
+reason = "ChannelCount 0 also breaks BlockAlign and the channel label count (WaveBlockAlign, ChannelLabelCountMismatch)."
+
+["ST2067-2/ChannelLabelCountMismatch"]
+kind = "never-alone"
+reason = "Changing ChannelCount also breaks BlockAlign and the soundfield channel count (WaveBlockAlign, SoundfieldChannelCount)."
+
+["ST2067-2/EssenceDescriptorSampleRateMissing"]
+kind = "never-alone"
+reason = "Without SampleRate the CPL descriptor also differs from its Track File (EssenceDescriptorDiffersFromTrackFile)."
+
+["ST2067-2/ActiveAreaOffsetNegative"]
+kind = "mxf-item"
+reason = "ActiveXOffset and ActiveYOffset are UInt32 (ST 2067-2:2020 Annex G), so a negative value cannot occur in the file."
+
+["ST2067-2/EssenceDescriptorContainerFormatMissing"]
+kind = "needs-builder:isxd"
+reason = "For image and audio, EssenceDescriptorDiffersFromTrackFile reports the same fault; the rule itself is for ISXD."

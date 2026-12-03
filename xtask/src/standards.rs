@@ -1426,7 +1426,13 @@ fn rules_tables(spec: Spec, covers: &BTreeMap<String, Vec<Cover>>, heading: &str
             let own = covers.get(&id).map(Vec::as_slice).unwrap_or_default();
             let package = match packages.get(&code) {
                 Some(p) => format!("[`{}`]({})", p.id, p.url()),
-                None => "—".to_string(),
+                None => match crate::rule_status::reason(&id) {
+                    Some(why) => format!(
+                        "—<br/><span className=\"rule-note\">{}</span>",
+                        text_cell(why)
+                    ),
+                    None => "—".to_string(),
+                },
             };
             rows.push_str(&format!(
                 "| {anchors}`{code}`{mark} | {} | {what} | {} | {package} |\n",
@@ -1454,7 +1460,7 @@ const RULES_INTRO: &str = "Every rule imferno reports for this standard, per edi
      the severity it has unless [configured](/guide/config) otherwise, what it reports, and \
      the requirements above that it checks (or of the other standards that name it), and \
      its test package: the recipe of a generated package with exactly that fault (see \
-     [How imferno is tested](/guide/testing#test-packages)). `✓` marks a rule checked against that edition's text; `†` a clause known or suspected \
+     [How imferno is tested](/guide/testing#test-packages)), or why it has none. `✓` marks a rule checked against that edition's text; `†` a clause known or suspected \
      to be wrong. [Rule Codes](/reference/codes) lists every code of every standard.\n";
 
 /// The Rules section of a standard's page.

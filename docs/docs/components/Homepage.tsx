@@ -134,9 +134,9 @@ export default function Homepage() {
       {/* Feature cards */}
       <section className="section">
         <div className="card-grid four">
-          <a className="feat-card" href={`${base}reference/wasm`}>
+          <a className="feat-card" href={`${base}guide/privacy`}>
             <h3>Validates locally</h3>
-            <p>The WebAssembly build validates entirely in the browser. Nothing is uploaded: there is no server and no log of anyone's titles.</p>
+            <p>The playground validates entirely in your browser. Nothing is uploaded, and the site has no analytics, cookies or trackers.</p>
           </a>
           <a className="feat-card" href={`${base}guide/config`}>
             <h3>Strict, and yours to tune</h3>

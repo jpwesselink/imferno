@@ -95,12 +95,12 @@
       "path": "/pr-148/"
     },
     {
-      "label": "#169 feat/corpus-generator",
-      "path": "/pr-169/"
-    },
-    {
       "label": "#170 chore/neutral-interpretations",
       "path": "/pr-170/"
+    },
+    {
+      "label": "#169 feat/corpus-generator",
+      "path": "/pr-169/"
     }
   ],
   "latest": "/v3.0.1/"

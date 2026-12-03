@@ -260,9 +260,9 @@ export default function Homepage() {
         </p>
         <div className="card-grid four">
           <a className="feat-card stat-card" href={`${base}guide/testing#test-packages`}>
-            <span className="stat-num">{testing.ruleCodesWithPackage}</span>
-            <h3>rules with a test package</h3>
-            <p>Of {testing.ruleCodes} rule codes: a generated package with exactly that fault, which must raise exactly that rule.</p>
+            <span className="stat-num">{testing.rulesWithPackage} <small>of {testing.rules}</small></span>
+            <h3>checks with a sample package</h3>
+            <p>A small IMF package that breaks exactly that check. imferno must catch it, and nothing else. More are added every release.</p>
           </a>
           <a className="feat-card stat-card" href={`${base}guide/testing#requirements`}>
             <span className="stat-num">{testing.requirementRows}</span>

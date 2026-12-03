@@ -132,6 +132,10 @@ fn schema_files(root: &Path) -> usize {
 pub struct Numbers {
     pub rule_codes: usize,
     pub rule_codes_with_package: usize,
+    /// Rules in the catalogue (a rule counts once, whatever its editions).
+    pub catalogue_rules: usize,
+    /// Rules with a sample package for at least one of their editions.
+    pub catalogue_rules_with_package: usize,
     pub rule_cases: usize,
     pub presets_clean: usize,
     pub presets_fault: usize,
@@ -167,11 +171,17 @@ pub fn numbers(scan: &Scan) -> Numbers {
     let mut interpreted = 0;
     let mut suspect = 0;
     let mut schemas = BTreeSet::new();
+    let mut catalogue_rules = 0;
+    let mut catalogue_rules_with_package = 0;
     for r in catalogue::all() {
+        catalogue_rules += 1;
+        let mut has_package = false;
         for e in r.edition_rows() {
             let Some(code) = e.code else { continue };
             rule_codes += 1;
-            with_package += usize::from(packages.contains_key(&code));
+            let p = packages.contains_key(&code);
+            has_package |= p;
+            with_package += usize::from(p);
             verified += usize::from(e.verified);
             suspect += usize::from(e.suspect);
             interpreted += usize::from(e.interpretation.is_some());
@@ -184,6 +194,7 @@ pub fn numbers(scan: &Scan) -> Numbers {
                 }
             }
         }
+        catalogue_rules_with_package += usize::from(has_package);
     }
     let (fuzz_targets, fuzz_nightly) = fuzz_targets(root);
     let editions: usize = requirements::SPECS_COVERED
@@ -197,6 +208,8 @@ pub fn numbers(scan: &Scan) -> Numbers {
     Numbers {
         rule_codes,
         rule_codes_with_package: with_package,
+        catalogue_rules,
+        catalogue_rules_with_package,
         rule_cases: RULE_MUTATIONS.len(),
         presets_clean: PRESETS.len() - fault,
         presets_fault: fault,
@@ -227,6 +240,8 @@ pub fn json(n: &Numbers) -> String {
     let v = serde_json::json!({
         "ruleCodes": n.rule_codes,
         "ruleCodesWithPackage": n.rule_codes_with_package,
+        "rules": n.catalogue_rules,
+        "rulesWithPackage": n.catalogue_rules_with_package,
         "hostilePackages": n.hostile,
         "requirementRows": n.requirement_rows,
         "requirementsChecked": n.requirements_checked,
@@ -370,9 +385,13 @@ thing and must give exactly the findings expected.
 {presets_table}
 **One fault, one rule.** {rule_cases} rule cases each start from the
 `{base}` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. {with_package} of the {codes} rule
-codes have such a test package; the Rules section of each standard's page
-links it, for example [`{example_id}`]({example_url}).
+rule, with its severity, and nothing else. {pkg_rules} of the {all_rules}
+checks have such a sample package ({with_package} of the {codes} rule codes,
+counting each edition of a check separately). More are added with every
+release: first the checks on CPL, Packing List and Asset Map XML, then the
+MXF header metadata items, then the package kinds the builder cannot make yet.
+The Rules section of each standard's page links the package, for example
+[`{example_id}`]({example_url}).
 
 {packages_table}
 ## Hostile packages
@@ -445,6 +464,8 @@ cargo xtask generate-docs                      # regenerate this page and the re
         base = BASE.0,
         with_package = n.rule_codes_with_package,
         codes = n.rule_codes,
+        pkg_rules = n.catalogue_rules_with_package,
+        all_rules = n.catalogue_rules,
         example_id = example.id,
         example_url = example.url(),
         packages_table = packages_table(&packages),

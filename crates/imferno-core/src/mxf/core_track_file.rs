@@ -237,6 +237,36 @@ const ITEMS: &[&str] = &[
     "NamespaceURI",
 ];
 
+/// Where the CPL EssenceDescriptor `se` differs from the Track File: its
+/// first compared item that the CPL has with another value, else the
+/// descriptor.
+fn descriptor_location(
+    cpl: &CompositionPlaylist,
+    se: &str,
+    cpl_d: &Node,
+    file_d: &Node,
+) -> Location {
+    let descriptor = format!(
+        "EssenceDescriptorList/EssenceDescriptor[Id={se}]/{}",
+        cpl_d.name
+    );
+    let item = (cpl_d.name == file_d.name)
+        .then(|| {
+            ITEMS.iter().find(|item| {
+                let a = cpl_d.value(item);
+                a.is_some() && !same_value(item, a, file_d.value(item))
+            })
+        })
+        .flatten();
+    Location::cpl_element(
+        cpl.id,
+        match item {
+            Some(item) => format!("{descriptor}/{item}"),
+            None => descriptor,
+        },
+    )
+}
+
 /// §6.8: the differences between the CPL EssenceDescriptor `cpl_d` and the
 /// File Descriptor `file_d`, and what was not compared.
 fn differences(cpl_d: &Node, file_d: &Node) -> (Vec<String>, Vec<String>) {
@@ -395,7 +425,7 @@ pub(crate) fn check_composition(
                 file_name(&f.path),
                 diffs.join("; ")
             ))
-            .with_location(loc(cpl, r)),
+            .with_location(descriptor_location(cpl, se, d, &f.header.top)),
         );
     }
     // §6.2.1 from the CPL, when no Audio Track File of it was read.

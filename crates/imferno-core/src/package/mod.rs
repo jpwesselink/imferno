@@ -464,6 +464,13 @@ fn is_delivery_rule(issue: &ValidationIssue) -> bool {
     .any(|r| issue.is(*r))
 }
 
+/// The path of item `element` (`Hash`, `Size`) of the Packing List entry of
+/// asset `uuid`: the value a file does not match. `enrich_locations` finds
+/// the Packing List that lists the asset.
+fn pkl_entry(uuid: &str, element: &str) -> String {
+    format!("PackingList/AssetList/Asset[Id={uuid}]/{element}")
+}
+
 impl FileValidationError {
     /// The finding for this error, for a package of ST 2067-2 edition
     /// `spec_ed`; `None` when that edition does not contain the rule.
@@ -527,7 +534,7 @@ impl FileValidationError {
                 ),
             )?
             .with_detail(format!("Asset Id {uuid}; file {}", path.display()))
-            .with_location(Location::new().with_file(path.clone()))
+            .with_location(Location::new().with_path(pkl_entry(uuid, "Size")))
             .with_context("asset_uuid", uuid.clone())
             .with_context("expected_size", expected.to_string())
             .with_context("actual_size", actual.to_string()),
@@ -549,7 +556,7 @@ impl FileValidationError {
                 "Asset Id {uuid}; file {}; Packing List hash {expected}, computed {actual}",
                 path.display()
             ))
-            .with_location(Location::new().with_file(path.clone()))
+            .with_location(Location::new().with_path(pkl_entry(uuid, "Hash")))
             .with_context("asset_uuid", uuid.clone())
             .with_suggestion("Re-deliver the asset or re-generate the PKL hash"),
             FileValidationError::Io {
@@ -1629,7 +1636,20 @@ impl Imferno {
             match &loc.file {
                 Some(f) => loc.file = Some(relative(f)),
                 None => {
-                    let id = loc.cpl_id.or_else(|| {
+                    // A Packing List element of an asset: the Packing List
+                    // that lists it.
+                    let listing_pkl = loc
+                        .path
+                        .as_deref()
+                        .filter(|p| p.starts_with("PackingList/"))
+                        .and_then(|_| ImfUuid::parse(issue.context.get("asset_uuid")?).ok())
+                        .and_then(|a| {
+                            self.packing_lists
+                                .values()
+                                .find(|pkl| pkl.asset_list.assets.iter().any(|x| x.id == a))
+                        })
+                        .map(|pkl| pkl.id);
+                    let id = listing_pkl.or(loc.cpl_id).or_else(|| {
                         [
                             "pkl_id",
                             "scm_id",
@@ -1842,7 +1862,12 @@ impl Imferno {
                 .with_detail(format!(
                     "Its XML declaration names the encoding '{encoding}'"
                 ))
-                .with_file("ASSETMAP.xml"),
+                // The XML declaration, on the first line.
+                .with_location(
+                    Location::new()
+                        .with_file("ASSETMAP.xml".into())
+                        .with_line(1, Some(1)),
+                ),
             );
         }
         xml_texts.insert(
@@ -2041,7 +2066,10 @@ impl Imferno {
                         ),
                     )
                     .with_detail(format!("Asset Id {}: {why}", asset.id))
-                    .with_file(&chunk.path)
+                    // The flag, in the Asset Map entry of the asset.
+                    .with_location(Location::new().with_file("ASSETMAP.xml".into()).with_path(
+                        format!("AssetMap/AssetList/Asset[Id={}]/PackingList", asset.id),
+                    ))
                     .with_context("asset_uuid", asset.id.to_string())
                 };
                 let xml = match document(asset, chunk) {
@@ -3581,6 +3609,12 @@ impl Imferno {
                 continue;
             };
             let name = crate::diagnostics::short_name(&path.to_string_lossy()).to_string();
+            // A declaration of another encoding: the XML declaration, on
+            // the first line.
+            let mut location = Location::new().with_file(path.clone());
+            if crate::assetmap::declares_other_than_utf8(&decode_lossy(&bytes).text).is_some() {
+                location = location.with_line(1, Some(1));
+            }
             issues.push(
                 ValidationIssue::from_rule(
                     &st2067_2::XmlDocumentNotUtf8,
@@ -3588,7 +3622,7 @@ impl Imferno {
                     format!("The {kind} '{name}' is not encoded in UTF-8."),
                 )
                 .with_detail(format!("Asset Id {id}: {detail}"))
-                .with_file(path.clone())
+                .with_location(location)
                 .with_context("asset_uuid", id.to_string()),
             );
         }
@@ -3624,6 +3658,8 @@ impl Imferno {
             .with_detail(format!(
                 "Packing List {id}: XML declaration encoding=\"{enc}\""
             ))
+            // The XML declaration, on the first line.
+            .with_location(Location::new().with_line(1, Some(1)))
             .with_context("pkl_id", id.to_string())
         });
         encoding_issues

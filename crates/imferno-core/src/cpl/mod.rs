@@ -1693,8 +1693,14 @@ pub struct RGBADescriptor {
     #[serde(rename = "AlphaTransparency", default)]
     pub alpha_transparency: Option<String>,
 
-    /// Table 8: ImageAlignmentOffset — shall not be present
-    #[serde(rename = "ImageAlignmentOffset", default)]
+    /// Table 8: ImageAlignmentOffset — shall not be present. In RegXML the
+    /// element is the register symbol, `ImageAlignmentFactor` (ST 377-1
+    /// "Image Alignment Offset", UL 06.0E.2B.34.01.01.01.02.04.18.01.01).
+    #[serde(
+        rename = "ImageAlignmentOffset",
+        alias = "ImageAlignmentFactor",
+        default
+    )]
     pub image_alignment_offset: Option<u32>,
 
     /// Table 8: ImageStartOffset — shall not be present
@@ -1894,8 +1900,14 @@ pub struct CDCIDescriptor {
     #[serde(rename = "AlphaTransparency", default)]
     pub alpha_transparency: Option<String>,
 
-    /// Table 8: ImageAlignmentOffset — shall not be present
-    #[serde(rename = "ImageAlignmentOffset", default)]
+    /// Table 8: ImageAlignmentOffset — shall not be present. In RegXML the
+    /// element is the register symbol, `ImageAlignmentFactor` (ST 377-1
+    /// "Image Alignment Offset", UL 06.0E.2B.34.01.01.01.02.04.18.01.01).
+    #[serde(
+        rename = "ImageAlignmentOffset",
+        alias = "ImageAlignmentFactor",
+        default
+    )]
     pub image_alignment_offset: Option<u32>,
 
     /// Table 8: ImageStartOffset — shall not be present

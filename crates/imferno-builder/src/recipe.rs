@@ -1141,6 +1141,18 @@ pub fn build_case(id: &str, dir: impl AsRef<Path>) -> Result<Imp, RecipeError> {
     Imp::from_recipe(&recipe)
 }
 
+/// A file of a package: its name and bytes.
+pub type PackageFile = (String, Vec<u8>);
+
+/// The package of a recipe (`case.toml` text), in memory: its case ID and
+/// the file names and bytes [`Imp::write_to_dir`] would write. Needs no
+/// file system, so it runs in a browser too.
+pub fn build_case_in_memory(toml: &str) -> Result<(String, Vec<PackageFile>), RecipeError> {
+    let recipe = Recipe::from_toml(toml)?;
+    let id = recipe.id()?;
+    Ok((id, Imp::from_recipe(&recipe)?.write_to_memory()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

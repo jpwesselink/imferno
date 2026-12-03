@@ -31,6 +31,9 @@ crates/imferno-wasm/imferno_wasm.d.ts
 crates/imferno-wasm/imferno_wasm_bg.wasm
 crates/imferno-wasm/imferno_wasm_bg.wasm.d.ts
 bindings/
+# Playground examples module (cargo xtask build-wasm)
+crates/imferno-examples-wasm/pkg/
+docs/docs/public/wasm-examples/
 
 # Native binaries in npm platform packages (placed by CI)
 crates/imferno/npm/imferno-*/imferno

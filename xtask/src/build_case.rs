@@ -9,6 +9,9 @@
 //! `imferno_builder::rule_cases`), all written by `--write-recipes`. A case
 //! is found by its ID in any folder.
 //!
+//! `--write-recipes` also writes the playground examples
+//! (`corpus/recipes/examples.json`, see `crate::examples`).
+//!
 //! `--fuzz-seeds` writes small builder outputs into the corpus directories
 //! of the fuzz targets (`fuzz/corpus/<target>/`, see `fuzz_seeds`).
 
@@ -272,7 +275,10 @@ pub fn run(args: impl Iterator<Item = String>) {
     }
     if write {
         let dir = recipes_dir();
-        for path in write_recipes(&dir) {
+        for path in write_recipes(&dir)
+            .into_iter()
+            .chain([crate::examples::write_examples()])
+        {
             println!(
                 "corpus/recipes/{}",
                 path.strip_prefix(&dir).unwrap_or(&path).display()
@@ -523,6 +529,29 @@ mod tests {
             let imp = build_case(&id, recipes_dir()).unwrap_or_else(|e| panic!("{e}"));
             imp.write_to_parent(out.path())
                 .unwrap_or_else(|e| panic!("case {id}: {e}"));
+        }
+    }
+
+    /// The in-memory package of every committed recipe has the names and
+    /// bytes written to disk.
+    #[test]
+    fn in_memory_packages_match_the_written_ones() {
+        let out = tempfile::tempdir().unwrap();
+        for path in recipe_files(&recipes_dir()) {
+            let text = std::fs::read_to_string(&path).unwrap();
+            let (id, files) = imferno_builder::build_case_in_memory(&text)
+                .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            let written = build_case(&id, recipes_dir())
+                .unwrap()
+                .write_to_parent(out.path())
+                .unwrap();
+            let names: Vec<&str> = written.files.iter().map(|(n, _)| n.as_str()).collect();
+            let in_memory: Vec<&str> = files.iter().map(|(n, _)| n.as_str()).collect();
+            assert_eq!(in_memory, names, "case {id}");
+            for (name, bytes) in &files {
+                let on_disk = std::fs::read(written.dir.join(name)).unwrap();
+                assert!(on_disk == *bytes, "case {id}: {name} differs");
+            }
         }
     }
 

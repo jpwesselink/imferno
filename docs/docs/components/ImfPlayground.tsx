@@ -19,6 +19,7 @@ const QUICK_RULES: Array<{ name: string; hint: string }> = [
 import IMFPackageViewer from './IMFPackageViewer';
 import RuleProfiles from './RuleProfiles';
 import PackageFileBrowser, { type BrowserFile } from './PackageFileBrowser';
+import ExamplePicker, { type BuiltExample } from './ExamplePicker';
 import { base } from './base';
 import { filesFromDataTransfer, filesFromList, selectPackageFiles, type PickedFile, type Selection } from './collectFiles';
 
@@ -414,6 +415,9 @@ export default function ImfPlayground() {
     const [browserFiles, setBrowserFiles] = useState<BrowserFile[]>([]);
     const [sample, setSample] = useState<SampleIndex | null>(null);
     const [loadingSample, setLoadingSample] = useState<string | null>(null);
+    const [example, setExample] = useState<BuiltExample | null>(null);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const [rawResult, setRawResult] = useState<any | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const folderInputRef = useRef<HTMLInputElement>(null);
 
@@ -437,6 +441,7 @@ export default function ImfPlayground() {
         if (!mod || Object.keys(xmlMapRef.current).length === 0) return;
         try {
             const result = mod.validate(xmlMapRef.current, { rules: rulesConfig });
+            setRawResult(result);
             setPackageData(mapValidateResult(result));
             setParseError(null);
         } catch (e) {
@@ -458,6 +463,7 @@ export default function ImfPlayground() {
         }));
         setFiles(entries);
         setPackageData(null);
+        setRawResult(null);
         setParseError(null);
 
         // Read all XML files
@@ -476,6 +482,7 @@ export default function ImfPlayground() {
         if (mod && Object.keys(xmlMap).length > 0) {
             try {
                 const result = mod.validate(xmlMap, { rules: rulesConfigRef.current });
+                setRawResult(result);
                 setPackageData(mapValidateResult(result));
             } catch (e) {
                 console.error('[imf] validate error:', e);
@@ -488,6 +495,7 @@ export default function ImfPlayground() {
         e.preventDefault();
         setDragging(false);
         setSample(null);
+        setExample(null);
         // Entries must be taken now, before the drop event ends.
         filesFromDataTransfer(e.dataTransfer)
             .then(processFiles)
@@ -512,12 +520,24 @@ export default function ImfPlayground() {
                 }),
             );
             setSample(index);
+            setExample(null);
             await processFiles(filesFromList(fetched));
         } catch (e) {
             setParseError(`Could not load sample package: ${e}`);
         } finally {
             setLoadingSample(null);
         }
+    }, [processFiles]);
+
+    // An example package built in the browser: its XML documents go the
+    // same way as dropped files; the MXF files only into the download.
+    const loadExample = useCallback(async (built: BuiltExample) => {
+        setSample(null);
+        setExample(built);
+        const xml = built.files
+            .filter((f) => f.name.toLowerCase().endsWith('.xml'))
+            .map((f) => new File([f.data], f.name, { type: 'application/xml' }));
+        await processFiles(filesFromList(xml));
     }, [processFiles]);
 
     const onDragOver = useCallback((e: React.DragEvent) => {
@@ -529,6 +549,7 @@ export default function ImfPlayground() {
 
     const onInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         setSample(null);
+        setExample(null);
         if (e.target.files) processFiles(filesFromList(e.target.files));
         e.target.value = '';
     }, [processFiles]);
@@ -642,6 +663,8 @@ export default function ImfPlayground() {
                     </>
                 )}
             </div>
+
+            <ExamplePicker disabled={!wasmReady} current={example} result={rawResult} onBuilt={loadExample} />
 
             {/* Sample packages */}
             <div className="mb-4">

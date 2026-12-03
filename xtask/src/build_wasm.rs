@@ -58,4 +58,27 @@ pub fn run() {
     }
 
     println!("  copied {copied} files to {}", docs_wasm.display());
+
+    // ── 3. The playground examples module, loaded on demand ─────────────────
+    let examples_crate = workspace_root.join("crates/imferno-examples-wasm");
+    let docs_examples = workspace_root.join("docs/docs/public/wasm-examples");
+    println!("building imferno-examples-wasm with wasm-pack…");
+    let status = Command::new("wasm-pack")
+        .args(["build", "--target", "web", "--out-dir"])
+        .arg(&docs_examples)
+        .current_dir(&examples_crate)
+        .env("RUSTFLAGS", "--cfg getrandom_js")
+        .status()
+        .unwrap_or_else(|e| {
+            eprintln!("failed to run wasm-pack: {e}");
+            std::process::exit(1);
+        });
+    if !status.success() {
+        eprintln!("wasm-pack failed with exit code {:?}", status.code());
+        std::process::exit(status.code().unwrap_or(1));
+    }
+    for name in ["package.json", ".gitignore", "README.md"] {
+        let _ = fs::remove_file(docs_examples.join(name));
+    }
+    println!("  built {}", docs_examples.display());
 }

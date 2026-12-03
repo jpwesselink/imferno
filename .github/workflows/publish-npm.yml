@@ -83,6 +83,11 @@ jobs:
           chmod +x build.sh
           ./build.sh
 
+      - name: Build examples WASM
+        # The playground examples module; test/examples.test.js loads it.
+        working-directory: crates/imferno-examples-wasm
+        run: RUSTFLAGS="--cfg getrandom_js" wasm-pack build --target web
+
       - name: Generate JSON schemas
         run: cargo xtask generate-schema
 

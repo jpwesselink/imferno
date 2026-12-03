@@ -1,5 +1,6 @@
 mod build_case;
 mod build_wasm;
+mod examples;
 mod generate_codes_ts;
 mod generate_docs;
 mod generate_schema;

@@ -44,6 +44,15 @@ pub struct WrittenImp {
     pub files: Vec<(String, u64)>,
 }
 
+/// The files of a package, in memory.
+#[derive(Debug, Clone)]
+pub struct PackageFiles {
+    /// File name and bytes, in write order.
+    pub files: Vec<(String, Vec<u8>)>,
+    pub cpl_ids: Vec<Uuid>,
+    pub pkl_id: Uuid,
+}
+
 /// One CPL of a package: its Application and the Track Files (by role) it
 /// plays, in one Segment. Several CPLs may share a Track File.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -435,6 +444,12 @@ impl Imp {
         self.write_documents(dir, &docs)
     }
 
+    /// The files of the package, in memory: the same names and bytes
+    /// [`Imp::write_to_dir`] writes, in the same order.
+    pub fn write_to_memory(&self) -> Vec<(String, Vec<u8>)> {
+        self.package_files(&self.documents()).files
+    }
+
     /// Write `docs` with a Packing List, Asset Map and Volume Index.
     pub fn write_documents(
         &self,
@@ -443,6 +458,25 @@ impl Imp {
     ) -> std::io::Result<WrittenImp> {
         let dir = dir.as_ref();
         std::fs::create_dir_all(dir)?;
+        let package = self.package_files(docs);
+        let mut files = Vec::new();
+        for (name, bytes) in &package.files {
+            std::fs::write(dir.join(name), bytes)?;
+            files.push((name.clone(), bytes.len() as u64));
+        }
+        Ok(WrittenImp {
+            dir: dir.to_path_buf(),
+            cpl_id: package.cpl_ids[0],
+            cpl_ids: package.cpl_ids,
+            pkl_id: package.pkl_id,
+            files,
+        })
+    }
+
+    /// `docs` with a Packing List, Asset Map and Volume Index, as file
+    /// names and bytes: the assets, then the PKL, `ASSETMAP.xml` and
+    /// `VOLINDEX.xml`.
+    pub fn package_files(&self, docs: &Documents) -> PackageFiles {
         let core = self.pkl_core();
         let pkl_id = self.package_id("pkl");
         let date = self.date().xml();
@@ -509,24 +543,17 @@ impl Imp {
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<VolumeIndex xmlns=\"{AM_NS}\">\n  <Index>1</Index>\n</VolumeIndex>\n"
         );
 
-        let mut files = Vec::new();
-        let mut put = |name: &str, bytes: &[u8]| -> std::io::Result<()> {
-            std::fs::write(dir.join(name), bytes)?;
-            files.push((name.to_string(), bytes.len() as u64));
-            Ok(())
-        };
-        for (_, name, bytes, _) in &assets {
-            put(name, bytes)?;
-        }
-        put(&pkl_name, pkl.as_bytes())?;
-        put("ASSETMAP.xml", am.as_bytes())?;
-        put("VOLINDEX.xml", volindex.as_bytes())?;
-        Ok(WrittenImp {
-            dir: dir.to_path_buf(),
-            cpl_id: cpl_ids[0],
+        let mut files: Vec<(String, Vec<u8>)> = assets
+            .iter()
+            .map(|(_, name, bytes, _)| (name.clone(), bytes.to_vec()))
+            .collect();
+        files.push((pkl_name, pkl.into_bytes()));
+        files.push(("ASSETMAP.xml".to_string(), am.into_bytes()));
+        files.push(("VOLINDEX.xml".to_string(), volindex.into_bytes()));
+        PackageFiles {
+            files,
             cpl_ids,
             pkl_id,
-            files,
-        })
+        }
     }
 }

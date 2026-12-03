@@ -1,0 +1,621 @@
+{
+  "examples": [
+    {
+      "expected": null,
+      "id": "app2v2013-base-616b9c30",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2v2013-base\"\nseed = 1\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2013\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2 2013",
+      "title": "HD picture, stereo PCM, timed text"
+    },
+    {
+      "expected": null,
+      "id": "app2v2016-base-343133e8",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2v2016-base\"\nseed = 2\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2 2016",
+      "title": "HD picture, stereo PCM, timed text"
+    },
+    {
+      "expected": null,
+      "id": "app2e2014-base-5027a756",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2014-base\"\nseed = 3\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2014\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2014",
+      "title": "HD picture, stereo PCM, timed text"
+    },
+    {
+      "expected": null,
+      "id": "app2e2016-rgb-p25-8d2520f8",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2016-rgb-p25\"\nseed = 4\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"rgb\"\nrate = \"25/1\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"25/1\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"25/1\"\n\n[[cpl]]\napp = \"app2e2016\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2016",
+      "title": "RGB picture at 25 fps"
+    },
+    {
+      "expected": null,
+      "id": "app2e2020-base-8b3dd26c",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2020-base\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2020",
+      "title": "HD picture, stereo PCM, timed text"
+    },
+    {
+      "expected": null,
+      "id": "app2e2020-uhd-b12-pcm51-ffddc180",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2020-uhd-b12-pcm51\"\nseed = 6\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\nwidth = 3840\nheight = 2160\nbits = 12\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nchannels = 6\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2020",
+      "title": "UHD 12-bit picture, 5.1 PCM"
+    },
+    {
+      "expected": null,
+      "id": "app2e2020-ycc-p5994-8d99c284",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2020-ycc-p5994\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2020",
+      "title": "YCbCr picture at 59.94 fps"
+    },
+    {
+      "expected": null,
+      "id": "app2e2023-base-54a7f0f6",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2023-base\"\nseed = 8\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2023\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2023",
+      "title": "HD picture, stereo PCM, timed text"
+    },
+    {
+      "expected": null,
+      "id": "app2e2023-uhd-ht-ae9f5238",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2023-uhd-ht\"\nseed = 9\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\nwidth = 3840\nheight = 2160\nht = true\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2023\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2023",
+      "title": "UHD HTJ2K picture"
+    },
+    {
+      "expected": null,
+      "id": "app2e2026-base-9215b8bd",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2026-base\"\nseed = 10\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2026",
+      "title": "HD picture, stereo PCM, timed text"
+    },
+    {
+      "expected": null,
+      "id": "app2e2026-b12-ht-nott-2490187f",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2026-b12-ht-nott\"\nseed = 11\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\nbits = 12\nht = true\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\"]\n",
+      "standard": "App #2E 2026",
+      "title": "12-bit HTJ2K picture, no timed text"
+    },
+    {
+      "description": "The Edit Rate of the Main Image Resource elements shall be equal to the image frame rate of the underlying essence (2013, 2016) / the Sample Rate item of its Generic Picture Essence Descriptor (2020) (§6.3.1).",
+      "expected": {
+        "code": "ST2067-2:2020:6.3.1/MainImageEditRateMismatch",
+        "severity": "Error"
+      },
+      "id": "main-image-edit-rate-mismatch-55838604",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"main-image-edit-rate-mismatch\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/TimelineTrack/EditRate\"\nvalue = \"rational:25/1\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/SampleRate\"\nvalue = \"rational:25/1\"\n\n[[mutation]]\ntarget = \"trackfile/picture/index_edit_rate\"\nvalue = \"25/1\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Main image edit rate mismatch"
+    },
+    {
+      "description": "The Reference Audio Alignment Level item of the sound essence descriptor should be present (§5.3.5 Table 6).",
+      "expected": {
+        "code": "ST2067-2:2020:5.3.5/ReferenceAudioAlignmentLevelMissing",
+        "severity": "Warning"
+      },
+      "id": "reference-audio-alignment-level-missing-9c1c9aba",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"reference-audio-alignment-level-missing\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/audio/item/descriptor/ReferenceAudioAlignmentLevel\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Reference audio alignment level missing"
+    },
+    {
+      "description": "The Reference Image Edit Rate item of the sound essence descriptor is absent: it shall be present (2013) / should be present (2016, 2020) (§5.3.5 Table 6).",
+      "expected": {
+        "code": "ST2067-2:2020:5.3.5/ReferenceImageEditRateMissing",
+        "severity": "Warning"
+      },
+      "id": "reference-image-edit-rate-missing-c3d9b6d4",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"reference-image-edit-rate-missing\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/audio/item/descriptor/ReferenceImageEditRate\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Reference image edit rate missing"
+    },
+    {
+      "description": "The RFC 5646 Language Tag List item shall contain a list of one or more Language Tags, RFC5646LanguageTagList = Language-Tag *( \",\" Language-Tag ); an empty list or an empty item does not follow that syntax (2013, 2016 Annex I; 2020 Annex H).",
+      "expected": {
+        "code": "ST2067-2:2020:H/TimedTextEmptyLanguageTag",
+        "severity": "Error"
+      },
+      "id": "timed-text-empty-language-tag-d8726b08",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"timed-text-empty-language-tag\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/timed-text/item/descriptor/RFC5646LanguageTagList\"\nvalue = \"hex:\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Timed text empty language tag"
+    },
+    {
+      "description": "The ExtensionProperties element of the CPL shall include a single instance of the ApplicationIdentification element; it has more than one.",
+      "expected": {
+        "code": "ST2067-2:2020:6.1/ApplicationIdentificationDuplicate",
+        "severity": "Error"
+      },
+      "id": "application-identification-duplicate-c2b3efe7",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"application-identification-duplicate\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/ApplicationIdentification\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Application identification duplicate"
+    },
+    {
+      "description": "UUID values used by this specification shall be generated as specified in IETF RFC 4122 (§4.2): the variant field is 10xx and the version field is 1 to 5.",
+      "expected": {
+        "code": "ST2067-2:2020:4.2/UuidNotRfc4122",
+        "severity": "Error"
+      },
+      "id": "uuid-not-rfc4122-aac39cf3",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"uuid-not-rfc4122\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/Id#7\"\nvalue = \"text:urn:uuid:6f1c2a52-5b0e-4c55-1f43-3a1d2b8e7c01\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "UUID not RFC4122"
+    },
+    {
+      "description": "The Packing List Type of a Track File is not application/mxf (§5.1.6).",
+      "expected": {
+        "code": "ST2067-2:2020:5.1.6/TrackFileMediaType",
+        "severity": "Error"
+      },
+      "id": "track-file-media-type-69eb26fa",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"track-file-media-type\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/Type\"\nvalue = \"text:text/xml\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Track file media type"
+    },
+    {
+      "description": "Two or more assets within the package share the same UUID.",
+      "expected": {
+        "code": "ST2067-2:2020:7.3.1/DuplicateUuid",
+        "severity": "Error"
+      },
+      "id": "duplicate-uuid-7211cfbc",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"duplicate-uuid\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/Asset\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Duplicate UUID"
+    },
+    {
+      "description": "The GroupId element should not be present in the Packing List (2016, 2020 §7.3.3).",
+      "expected": {
+        "code": "ST2067-2:2020:7.3.3/PackingListGroupIdPresent",
+        "severity": "Warning"
+      },
+      "id": "packing-list-group-id-present-b4bc7a43",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"packing-list-group-id-present\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/Creator\"\nvalue = \"insert-after:<GroupId>urn:uuid:00000000-0000-4000-8000-000000000000</GroupId>\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Packing list group id present"
+    },
+    {
+      "description": "ContentKind uses an unrecognized value under the SMPTE scope.",
+      "expected": {
+        "code": "ST2067-3:2020:6.1.8/ContentKindUnknown",
+        "severity": "Error"
+      },
+      "id": "content-kind-unknown-72471931",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"content-kind-unknown\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/ContentKind\"\nvalue = \"text:wibble\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Content kind unknown"
+    },
+    {
+      "description": "ContentTitle is empty; it shall contain a human-readable title.",
+      "expected": {
+        "code": "ST2067-3:2020:6.1.7/ContentTitleEmpty",
+        "severity": "Error"
+      },
+      "id": "content-title-empty-8b60e88d",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"content-title-empty\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/ContentTitle\"\nvalue = \"text:\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Content title empty"
+    },
+    {
+      "description": "No two ContentVersion elements shall have identical Id values.",
+      "expected": {
+        "code": "ST2067-3:2020:6.1.9/ContentVersionIdDuplicate",
+        "severity": "Error"
+      },
+      "id": "content-version-id-duplicate-11b417f6",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"content-version-id-duplicate\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/ContentVersion\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Content version id duplicate"
+    },
+    {
+      "description": "Duplicate Segment Id within the CPL.",
+      "expected": {
+        "code": "ST2067-3:2020:6.9.1/UniqueSegmentId",
+        "severity": "Error"
+      },
+      "id": "unique-segment-id-66e9ca03",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"unique-segment-id\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/Segment\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Unique segment id"
+    },
+    {
+      "description": "Duplicate EssenceDescriptor Id within the CPL.",
+      "expected": {
+        "code": "ST2067-3:2020:6.7.1/UniqueEssenceDescriptorId",
+        "severity": "Error"
+      },
+      "id": "unique-essence-descriptor-id-b420f735",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"unique-essence-descriptor-id\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/EssenceDescriptor\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Unique essence descriptor id"
+    },
+    {
+      "description": "TrackId is not unique within a segment.",
+      "expected": {
+        "code": "ST2067-3:2020:6.9.3/TrackIdNotUnique",
+        "severity": "Error"
+      },
+      "id": "track-id-not-unique-617dc6fe",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"track-id-not-unique\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/MainAudioSequence\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Track id not unique"
+    },
+    {
+      "description": "All virtual tracks in a segment must span the same number of edit units.",
+      "expected": {
+        "code": "ST2067-3:2020:7.2/SegmentDuration",
+        "severity": "Error"
+      },
+      "id": "segment-duration-644ec21d",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"segment-duration\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration\"\nvalue = \"text:2\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Segment duration"
+    },
+    {
+      "description": "EntryPoint + SourceDuration exceeds IntrinsicDuration.",
+      "expected": {
+        "code": "ST2067-3:2020:6.11.6/ResourceDuration",
+        "severity": "Error"
+      },
+      "id": "resource-duration-7b32d8bc",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"resource-duration\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/IntrinsicDuration\"\nvalue = \"text:0\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Resource duration"
+    },
+    {
+      "description": "Locale language tag does not conform to RFC 5646.",
+      "expected": {
+        "code": "ST2067-3:2020:6.5.2/LocaleLanguageTagInvalid",
+        "severity": "Error"
+      },
+      "id": "locale-language-tag-invalid-f57430a4",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"locale-language-tag-invalid\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/ExtensionProperties\"\nvalue = \"insert-before:<LocaleList><Locale><LanguageList><Language>!!</Language></LanguageList></Locale></LocaleList>\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Locale language tag invalid"
+    },
+    {
+      "description": "Locale Region is not a region subtag (RFC 5646: 2ALPHA or 3DIGIT).",
+      "expected": {
+        "code": "ST2067-3:2020:6.5.3/LocaleRegionInvalid",
+        "severity": "Error"
+      },
+      "id": "locale-region-invalid-573b40b6",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"locale-region-invalid\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/ExtensionProperties\"\nvalue = \"insert-before:<LocaleList><Locale><RegionList><Region>!!</Region></RegionList></Locale></LocaleList>\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Locale region invalid"
+    },
+    {
+      "description": "Two ContentMaturityRating elements of one ContentMaturityRatingList have the same Agency.",
+      "expected": {
+        "code": "ST2067-3:2020:6.5.4/ContentMaturityRatingAgencyDuplicate",
+        "severity": "Error"
+      },
+      "id": "content-maturity-rating-agency-duplicate-a702adef",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"content-maturity-rating-agency-duplicate\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/ExtensionProperties\"\nvalue = \"insert-before:<LocaleList><Locale><ContentMaturityRatingList><ContentMaturityRating><Agency>http://www.mpaa.org/2003-ratings</Agency><Rating>R</Rating></ContentMaturityRating><ContentMaturityRating><Agency>http://www.mpaa.org/2003-ratings</Agency><Rating>PG</Rating></ContentMaturityRating></ContentMaturityRatingList></Locale></LocaleList>\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Content maturity rating agency duplicate"
+    },
+    {
+      "description": "TimecodeRate is not the nearest integer to the Composition Edit Rate, the frame rate the canonical synthetic timecode of Clause 8 counts (§6.2.1.2, Clause 8).",
+      "expected": {
+        "code": "ST2067-3:2020:6.2.1.2/TimecodeRateMismatch",
+        "severity": "Warning"
+      },
+      "id": "timecode-rate-mismatch-04193cc3",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"timecode-rate-mismatch\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/EssenceDescriptorList\"\nvalue = \"insert-after:<CompositionTimecode><TimecodeDropFrame>false</TimecodeDropFrame><TimecodeRate>25</TimecodeRate><TimecodeStartAddress>00:00:00:00</TimecodeStartAddress></CompositionTimecode>\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Timecode rate mismatch"
+    },
+    {
+      "description": "The hours field of TimecodeStartAddress is above 23, or its frames field is not below the number of frame counts per second of the timecode: the starting value of the canonical synthetic timecode, an ST 12-1 timecode, is out of range (Clause 8).",
+      "expected": {
+        "code": "ST2067-3:2020:8/TimecodeStartAddressOutOfRange",
+        "severity": "Error"
+      },
+      "id": "timecode-start-address-out-of-range-337d2e1b",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"timecode-start-address-out-of-range\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/EssenceDescriptorList\"\nvalue = \"insert-after:<CompositionTimecode><TimecodeDropFrame>false</TimecodeDropFrame><TimecodeRate>24</TimecodeRate><TimecodeStartAddress>00:00:00:30</TimecodeStartAddress></CompositionTimecode>\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Timecode start address out of range"
+    },
+    {
+      "description": "A Resource has a Hash element but no HashAlgorithm element.",
+      "expected": {
+        "code": "ST2067-3:2020:6.12.5/HashAlgorithmMissing",
+        "severity": "Error"
+      },
+      "id": "hash-algorithm-missing-0158a65a",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"hash-algorithm-missing\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/TrackFileId\"\nvalue = \"insert-after:<Hash>AAAAAAAAAAAAAAAAAAAAAAAAAAA=</Hash>\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Hash algorithm missing"
+    },
+    {
+      "description": "The CPL has a Signer element but no Signature element.",
+      "expected": {
+        "code": "ST2067-3:2020:6.1.17/SignerWithoutSignature",
+        "severity": "Error"
+      },
+      "id": "signer-without-signature-379e34cb",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signer-without-signature\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/SegmentList\"\nvalue = 'insert-after:<Signer><dsig:X509Data xmlns:dsig=\"http://www.w3.org/2000/09/xmldsig#\"><dsig:X509IssuerSerial><dsig:X509IssuerName>CN=x</dsig:X509IssuerName><dsig:X509SerialNumber>1</dsig:X509SerialNumber></dsig:X509IssuerSerial><dsig:X509SubjectName>CN=x</dsig:X509SubjectName></dsig:X509Data></Signer>'\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Signer without signature"
+    },
+    {
+      "description": "The Packing List Type of a Composition Playlist is not text/xml (§5.3).",
+      "expected": {
+        "code": "ST2067-3:2020:5.3/CplMediaType",
+        "severity": "Error"
+      },
+      "id": "cpl-media-type-a93fefc5",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"cpl-media-type\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/Type#3\"\nvalue = \"text:application/octet-stream\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "CPL media type"
+    },
+    {
+      "description": "The Asset Map VolumeCount element is not 1 (§5.4).",
+      "expected": {
+        "code": "ST429-9:2014:5.4/VolumeCountNotOne",
+        "severity": "Error"
+      },
+      "id": "volume-count-not-one-b8b8ffd7",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"volume-count-not-one\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"assetmap/VolumeCount\"\nvalue = \"text:2\"\n",
+      "standard": "ST 429-9:2014",
+      "title": "Volume count not one"
+    },
+    {
+      "description": "A Chunk Offset element is present and not 0 (§7.3).",
+      "expected": {
+        "code": "ST429-9:2014:7.3/ChunkOffsetNotZero",
+        "severity": "Error"
+      },
+      "id": "chunk-offset-not-zero-0c6272ec",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"chunk-offset-not-zero\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"assetmap/Offset\"\nvalue = \"text:1\"\n",
+      "standard": "ST 429-9:2014",
+      "title": "Chunk offset not zero"
+    },
+    {
+      "description": "A Chunk VolumeIndex element is present and not 1 (§7.2).",
+      "expected": {
+        "code": "ST429-9:2014:7.2/ChunkVolumeIndexNotOne",
+        "severity": "Error"
+      },
+      "id": "chunk-volume-index-not-one-aa2e6ca9",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"chunk-volume-index-not-one\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"assetmap/VolumeIndex\"\nvalue = \"text:2\"\n",
+      "standard": "ST 429-9:2014",
+      "title": "Chunk volume index not one"
+    },
+    {
+      "description": "A Chunk Length element is present and not the length in bytes of the asset (§7.4).",
+      "expected": {
+        "code": "ST429-9:2014:7.4/ChunkLengthMismatch",
+        "severity": "Error"
+      },
+      "id": "chunk-length-mismatch-60f0dfd8",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"chunk-length-mismatch\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"assetmap/Length\"\nvalue = \"text:1\"\n",
+      "standard": "ST 429-9:2014",
+      "title": "Chunk length mismatch"
+    },
+    {
+      "description": "PKL document Id is not declared as a PackingList asset in the AssetMap.",
+      "expected": {
+        "code": "ST429-9:2014:6.3/PklIdNotInAssetMap",
+        "severity": "Error"
+      },
+      "id": "pkl-id-not-in-asset-map-9355f557",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"pkl-id-not-in-asset-map\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"assetmap/Id#5\"\nvalue = \"text:urn:uuid:6f1c2a52-5b0e-4c55-9f43-3a1d2b8e7c01\"\n",
+      "standard": "ST 429-9:2014",
+      "title": "PKL id not in asset map"
+    },
+    {
+      "description": "Alpha transparency mode is not permitted in App2E.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.1/AlphaTransparency",
+        "severity": "Error"
+      },
+      "id": "alpha-transparency-5787a3e0",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"alpha-transparency\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/AlphaTransparency\"\nvalue = \"u8:1\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Alpha transparency"
+    },
+    {
+      "description": "TransferCharacteristic UL is present but not a recognized value.",
+      "expected": {
+        "code": "ST2067-21:2020:6.2.2/TransferCharacteristicUnknown",
+        "severity": "Error"
+      },
+      "id": "transfer-characteristic-unknown-1d28b89b",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"transfer-characteristic-unknown\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/TransferCharacteristic\"\nvalue = \"hex:060e2b34040101060401010101010000\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Transfer characteristic unknown"
+    },
+    {
+      "description": "J2CLayout is not { 'R', x, 'G', x, 'B', x, 0, ... } (R'G'B') or { 'Y', x, 'U', x, 'V', x, 0, ... } (Y'C'BC'R), where x is the pixel bit depth.",
+      "expected": {
+        "code": "ST2067-21:2020:6.5.2/J2CLayoutValue",
+        "severity": "Error"
+      },
+      "id": "j2c-layout-value-ae94e737",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"j2c-layout-value\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/ComponentMaxRef\"\nvalue = \"u32:4095\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "J2C layout value"
+    },
+    {
+      "description": "Duplicate Resource Id within the CPL.",
+      "expected": {
+        "code": "ST2067-3:2020:6.11.1/UniqueResourceId",
+        "severity": "Error"
+      },
+      "id": "unique-resource-id-7f7bf1cf",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"unique-resource-id\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/Id#7\"\nvalue = \"text:urn:uuid:11111111-1111-4111-8111-111111111111\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#9\"\nvalue = \"text:urn:uuid:11111111-1111-4111-8111-111111111111\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Unique resource id"
+    },
+    {
+      "description": "Two Sequences share an Id; the Id shall uniquely identify the Sequence.",
+      "expected": {
+        "code": "ST2067-3:2020:6.10.1/UniqueSequenceId",
+        "severity": "Error"
+      },
+      "id": "unique-sequence-id-b73979a3",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"unique-sequence-id\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/Id#6\"\nvalue = \"text:urn:uuid:11111111-1111-4111-8111-111111111111\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#8\"\nvalue = \"text:urn:uuid:11111111-1111-4111-8111-111111111111\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Unique sequence id"
+    },
+    {
+      "description": "ContentVersion/Id is empty (shall be a URI).",
+      "expected": {
+        "code": "ST2067-3:2020:6.8.1/ContentVersionIdInvalid",
+        "severity": "Error"
+      },
+      "id": "content-version-id-invalid-c9a305ac",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"content-version-id-invalid\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/Id#1\"\nvalue = \"text:\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Content version id invalid"
+    },
+    {
+      "description": "Sequence duration shall be an integer number of Composition Edit Units.",
+      "expected": {
+        "code": "ST2067-3:2020:7.3/SegmentDurationIntegerEditUnits",
+        "severity": "Error"
+      },
+      "id": "segment-duration-integer-edit-units-3c0c006f",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"segment-duration-integer-edit-units\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#1\"\nvalue = \"text:5999\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Segment duration integer edit units"
+    },
+    {
+      "description": "A Resource has a HashAlgorithm element but no Hash element.",
+      "expected": {
+        "code": "ST2067-3:2020:6.12.5/HashAlgorithmWithoutHash",
+        "severity": "Error"
+      },
+      "id": "hash-algorithm-without-hash-199e51c4",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"hash-algorithm-without-hash\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/TrackFileId#2\"\nvalue = 'insert-after:<HashAlgorithm Algorithm=\"http://www.w3.org/2000/09/xmldsig#sha1\"/>'\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Hash algorithm without hash"
+    },
+    {
+      "description": "Marker offset exceeds the resource IntrinsicDuration.",
+      "expected": {
+        "code": "ST2067-3:2020:6.13/MarkerOffsetOutOfRange",
+        "severity": "Error"
+      },
+      "id": "marker-offset-out-of-range-cee13c17",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"marker-offset-out-of-range\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/MainImageSequence\"\nvalue = 'insert-before:<MarkerSequence><Id>urn:uuid:11111111-1111-4111-8111-111111111111</Id><TrackId>urn:uuid:22222222-2222-4222-8222-222222222222</TrackId><ResourceList><Resource xsi:type=\"MarkerResourceType\"><Id>urn:uuid:33333333-3333-4333-8333-333333333333</Id><EditRate>24 1</EditRate><IntrinsicDuration>3</IntrinsicDuration><Marker><Label>FFOC</Label><Offset>4</Offset></Marker></Resource></ResourceList></MarkerSequence>'\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Marker offset out of range"
+    },
+    {
+      "description": "Marker label is not a recognized SMPTE standard value.",
+      "expected": {
+        "code": "ST2067-3:2020:6.14.1.2/MarkerLabelUnknown",
+        "severity": "Error"
+      },
+      "id": "marker-label-unknown-e9524739",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"marker-label-unknown\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/MainImageSequence\"\nvalue = 'insert-before:<MarkerSequence><Id>urn:uuid:11111111-1111-4111-8111-111111111111</Id><TrackId>urn:uuid:22222222-2222-4222-8222-222222222222</TrackId><ResourceList><Resource xsi:type=\"MarkerResourceType\"><Id>urn:uuid:33333333-3333-4333-8333-333333333333</Id><EditRate>24 1</EditRate><IntrinsicDuration>3</IntrinsicDuration><Marker><Label>WIBL</Label><Offset>0</Offset></Marker></Resource></ResourceList></MarkerSequence>'\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Marker label unknown"
+    },
+    {
+      "description": "EssenceDescriptor present in EssenceDescriptorList but not referenced by any Resource.",
+      "expected": {
+        "code": "ST2067-3:2020:6.1.10.1/DanglingEssenceDescriptor",
+        "severity": "Error"
+      },
+      "id": "dangling-essence-descriptor-25a77cf5",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"dangling-essence-descriptor\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/EssenceDescriptor#2\"\nvalue = \"duplicate\"\n\n[[mutation]]\ntarget = \"cpl/0/Id#5\"\nvalue = \"text:urn:uuid:11111111-1111-4111-8111-111111111111\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Dangling essence descriptor"
+    },
+    {
+      "description": "The Edit Rate of the MainAudioSequence Resource elements shall be equal to the audio sampling rate of the underlying essence (§6.3.2).",
+      "expected": {
+        "code": "ST2067-2:2020:6.3.2/AudioEditRateMismatch",
+        "severity": "Error"
+      },
+      "id": "audio-edit-rate-mismatch-0adeeb45",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"audio-edit-rate-mismatch\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/EditRate#2\"\nvalue = \"text:96000 1\"\n\n[[mutation]]\ntarget = \"cpl/0/IntrinsicDuration#1\"\nvalue = \"text:12000\"\n\n[[mutation]]\ntarget = \"cpl/0/SourceDuration#1\"\nvalue = \"text:12000\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Audio edit rate mismatch"
+    },
+    {
+      "description": "The Composition Edit Rate shall be equal to the edit rate of the image essence referenced by the Main Image Virtual Track (§6.4).",
+      "expected": {
+        "code": "ST2067-2:2020:6.4/CompositionEditRateMismatch",
+        "severity": "Error"
+      },
+      "id": "composition-edit-rate-mismatch-7839899b",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"composition-edit-rate-mismatch\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/EditRate#0\"\nvalue = \"text:48 1\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Composition edit rate mismatch"
+    },
+    {
+      "description": "The Sample Rate item of the Wave Audio Essence Descriptor shall be the same as its Audio Sampling Rate (ST 2067-2:2020 §5.3.4.1 Table 4).",
+      "expected": {
+        "code": "ST2067-2:2020:5.3.4.1/SampleRateNotAudioSampleRate",
+        "severity": "Error"
+      },
+      "id": "sample-rate-not-audio-sample-rate-41c0439e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"sample-rate-not-audio-sample-rate\"\nseed = 5\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/audio/item/descriptor/SampleRate\"\nvalue = \"rational:96000/1\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Sample rate not audio sample rate"
+    }
+  ],
+  "format": 1
+}

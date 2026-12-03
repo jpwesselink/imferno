@@ -6,11 +6,12 @@
 //! when it has none, the reason why.
 //!
 //! A rule without a package needs a reason. Some reasons follow from the
-//! rule itself: an XML schema code, imferno's own reports, a standard the
-//! builder cannot write yet, an edition the rule cases have no base for.
-//! The rest are kept in `corpus/rule-reasons.toml`. A rule with neither a
-//! package nor a reason is open; `xtask/known-open-rules.txt` lists them
-//! and may only shrink (see the tests).
+//! rule itself (an XML schema code, imferno's own reports); the rest are
+//! kept in `corpus/rule-reasons.toml` (a rule that never fires alone, a
+//! fault the file format cannot hold). A rule with neither is open;
+//! `xtask/known-open-rules.txt` lists them and may only shrink (see the
+//! tests). A rule that waits for a builder extension or for a base preset
+//! of another edition is open too, and shows what it waits for.
 //!
 //! Every rule also has a kind: how a package breaks it (see the plan's
 //! kinds of rules). For a rule with a package it comes from its mutation,
@@ -49,6 +50,10 @@ pub const KINDS: &[&str] = &[
 /// Kinds whose reason says a package would add nothing; a rule with a
 /// package cannot have one of these.
 const NO_PACKAGE_KINDS: &[&str] = &["never-alone", "schema"];
+
+/// Kinds that say what a package needs, not why it adds nothing: a rule
+/// of one of these kinds stays open (plan §3a).
+const OPEN_KINDS: &[&str] = &["needs-builder", "other-edition"];
 
 /// The committed reasons, `corpus/rule-reasons.toml`.
 const REASONS: &str = include_str!("../../corpus/rule-reasons.toml");
@@ -138,6 +143,9 @@ pub struct RuleStatus {
     pub kind_source: &'static str,
     /// Why there is no sample package (only for a rule without one).
     pub reason: Option<String>,
+    /// What an open rule waits for: a builder extension or another base
+    /// preset (kinds in [`OPEN_KINDS`]).
+    pub blocker: Option<String>,
 }
 
 impl RuleStatus {
@@ -192,7 +200,8 @@ fn guess_kind(r: &dyn AnyRule) -> &'static str {
     }
 }
 
-/// The kind and reason that follow from the rule itself, if any.
+/// The kind that follows from the rule itself, if any, with its reason,
+/// or for a kind in [`OPEN_KINDS`] what the rule waits for.
 fn derived(r: &dyn AnyRule) -> Option<(String, String)> {
     let spec = r.spec();
     if spec == Spec::Xsd {
@@ -222,13 +231,13 @@ fn derived(r: &dyn AnyRule) -> Option<(String, String)> {
     if let Some((what, label)) = builder {
         return Some((
             format!("needs-builder:{what}"),
-            format!("Waits on the builder: it cannot write {label} yet."),
+            format!("Open — needs {label} in the builder."),
         ));
     }
     if spec == Spec::St2067_20 {
         return Some((
             "other-edition".into(),
-            "An App #2 rule; the rule cases build on an App #2E 2020 base preset only.".into(),
+            "Open — needs an App #2 base package.".into(),
         ));
     }
     if let Some((_, base)) = BASE_EDITIONS.iter().find(|(s, _)| *s == spec) {
@@ -241,10 +250,7 @@ fn derived(r: &dyn AnyRule) -> Option<(String, String)> {
         if !editions.iter().any(|e| e == base) {
             return Some((
                 "other-edition".into(),
-                format!(
-                    "Only in the {} edition; the rule cases build on a {base} base preset only.",
-                    editions.join(", ")
-                ),
+                format!("Open — needs a {} base package.", editions.join(" or ")),
             ));
         }
     }
@@ -298,6 +304,12 @@ pub fn statuses(scan: &Scan) -> Vec<RuleStatus> {
         } else {
             (guess_kind(r).to_string(), "guess", None)
         };
+        let family = kind.split(':').next().unwrap_or("");
+        let (reason, blocker) = if OPEN_KINDS.contains(&family) {
+            (None, reason)
+        } else {
+            (reason, None)
+        };
         out.push(RuleStatus {
             id,
             spec: r.spec(),
@@ -305,6 +317,7 @@ pub fn statuses(scan: &Scan) -> Vec<RuleStatus> {
             kind,
             kind_source,
             reason,
+            blocker,
         });
     }
     out
@@ -316,12 +329,12 @@ pub fn all() -> &'static [RuleStatus] {
     ALL.get_or_init(|| statuses(&crate::test_scan::scan()))
 }
 
-/// The reason a rule has no sample package, for the docs.
+/// For the docs: why a rule has no sample package, or what it waits for.
 pub fn reason(id: &str) -> Option<&'static str> {
     all()
         .iter()
         .find(|s| s.id == id && !s.has_package())
-        .and_then(|s| s.reason.as_deref())
+        .and_then(|s| s.reason.as_deref().or(s.blocker.as_deref()))
 }
 
 /// `ST2067-3`, `st2067-3` and `2067-3` all name ST 2067-3.
@@ -402,6 +415,7 @@ fn json(xs: &[&RuleStatus]) -> String {
                 "kind": s.kind,
                 "kindSource": s.kind_source,
                 "reason": s.reason,
+                "blocker": s.blocker,
                 "editions": s.editions.iter().map(|e| serde_json::json!({
                     "edition": e.edition,
                     "code": e.code,
@@ -457,7 +471,7 @@ fn table(xs: &[&RuleStatus]) -> String {
                 &editions_where(eds, |e| e.tested),
                 &pkg,
                 &kind,
-                r.reason.as_deref().unwrap_or(""),
+                r.reason.as_deref().or(r.blocker.as_deref()).unwrap_or(""),
             ],
         );
         // One row per edition where the editions differ.
@@ -533,7 +547,7 @@ mod tests {
 
     /// The most rules `known-open-rules.txt` may list. Lower it when the
     /// list shrinks; never raise it.
-    pub const CEILING: usize = 233;
+    pub const CEILING: usize = 533;
 
     fn open() -> BTreeSet<String> {
         all()

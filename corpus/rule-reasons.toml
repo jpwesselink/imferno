@@ -8,6 +8,8 @@
 #            never-alone, schema, imferno-internal
 #   reason = one short sentence, shown on the standard's docs page.
 #            Leave it out to set only the kind; the rule then stays open.
+#            A needs-builder or other-edition rule stays open whatever
+#            its text says: the text says what it waits for.
 #
 # A reason says what was tried and what else fires, or what is missing.
 # A rule with a sample package cannot have a never-alone or schema entry.
@@ -102,4 +104,4 @@ reason = "ActiveXOffset and ActiveYOffset are UInt32 (ST 2067-2:2020 Annex G), s
 
 ["ST2067-2/EssenceDescriptorContainerFormatMissing"]
 kind = "needs-builder:isxd"
-reason = "For image and audio, EssenceDescriptorDiffersFromTrackFile reports the same fault; the rule itself is for ISXD."
+reason = "Open — needs ISXD Track Files in the builder; for image and audio, EssenceDescriptorDiffersFromTrackFile reports the same fault."

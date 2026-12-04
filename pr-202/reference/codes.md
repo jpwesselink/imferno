@@ -119,6 +119,7 @@ severity is the default of that edition.
 | [`ST429-6:2006:7.3/ContextLinkUnknown`](/imferno/pr-202/reference/requirements/st429-6#ST429-6:2006:7.3/ContextLinkUnknown) | warning |  |
 | [`ST429-6:2006:8.1/TripletContextsDiffer`](/imferno/pr-202/reference/requirements/st429-6#ST429-6:2006:8.1/TripletContextsDiffer) | error |  |
 | [`ST429-6:2006:7.4/PlaintextOffsetBeyondSourceLength`](/imferno/pr-202/reference/requirements/st429-6#ST429-6:2006:7.4/PlaintextOffsetBeyondSourceLength) | error |  |
+| [`ST429-6:2006:7.7/EncryptedSourceValueLength`](/imferno/pr-202/reference/requirements/st429-6#ST429-6:2006:7.7/EncryptedSourceValueLength) | error |  |
 | [`ST429-6:2006:7.5/SourceKeyNotEssenceElement`](/imferno/pr-202/reference/requirements/st429-6#ST429-6:2006:7.5/SourceKeyNotEssenceElement) | warning |  |
 | [`ST429-6:2006:7.8/TripletOptionalItems`](/imferno/pr-202/reference/requirements/st429-6#ST429-6:2006:7.8/TripletOptionalItems) | error |  |
 | [`ST429-6:2006:7.8/TrackFileIdNotConstant`](/imferno/pr-202/reference/requirements/st429-6#ST429-6:2006:7.8/TrackFileIdNotConstant) | error |  |

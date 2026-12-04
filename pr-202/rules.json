@@ -498,6 +498,12 @@
             },
             {
               "category": "Security",
+              "code": "ST429-6:2006:7.7/EncryptedSourceValueLength",
+              "defaultSeverity": "error",
+              "description": "An encrypted triplet's Encrypted Source Value is not 32 + Plaintext Offset + (Source Length - Plaintext Offset + Padding Length) bytes long, with 1 to 16 bytes of padding (§7.7)."
+            },
+            {
+              "category": "Security",
               "code": "ST429-6:2006:7.5/SourceKeyNotEssenceElement",
               "defaultSeverity": "warn",
               "description": "An encrypted triplet's Source Key is not the key of an essence element of the Generic Container the File Descriptor names (§7.5)."

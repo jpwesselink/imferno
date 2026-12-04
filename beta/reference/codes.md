@@ -72,6 +72,10 @@ severity is the default of that edition.
 | [`ST377-1:2019:9.5.1/ContentStorageNotSingle`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:9.5.1/ContentStorageNotSingle) | error |  |
 | [`ST377-1:2011:B.6/TrackSequenceMissing`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:B.6/TrackSequenceMissing) | error |  |
 | [`ST377-1:2019:B.6/TrackSequenceMissing`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:B.6/TrackSequenceMissing) | error |  |
+| [`ST377-1:2011:9.5.4/SourcePackageDescriptorMissing`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:9.5.4/SourcePackageDescriptorMissing) | error |  |
+| [`ST377-1:2019:9.5.4/SourcePackageDescriptorMissing`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:9.5.4/SourcePackageDescriptorMissing) | error |  |
+| [`ST377-1:2011:4.1/StrongReferenceTargetMissing`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:4.1/StrongReferenceTargetMissing) | error |  |
+| [`ST377-1:2019:4.1/StrongReferenceTargetMissing`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:4.1/StrongReferenceTargetMissing) | error |  |
 | [`ST377-1:2011:7.1/ThisPartitionOffset`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:7.1/ThisPartitionOffset) | error |  |
 | [`ST377-1:2019:7.1/ThisPartitionOffset`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:7.1/ThisPartitionOffset) | error |  |
 | [`ST377-1:2011:7.2.2/HeaderPreviousPartitionNotZero`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:7.2.2/HeaderPreviousPartitionNotZero) | error |  |
@@ -84,6 +88,8 @@ severity is the default of that edition.
 | [`ST377-1:2019:12.2/RandomIndexPackOffset`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:12.2/RandomIndexPackOffset) | error |  |
 | [`ST377-1:2011:12.2/RandomIndexPackIncomplete`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:12.2/RandomIndexPackIncomplete) | error |  |
 | [`ST377-1:2019:12.2/RandomIndexPackIncomplete`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:12.2/RandomIndexPackIncomplete) | error |  |
+| [`ST377-1:2011:12.2/RandomIndexPackBodySid`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:12.2/RandomIndexPackBodySid) | error |  |
+| [`ST377-1:2019:12.2/RandomIndexPackBodySid`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:12.2/RandomIndexPackBodySid) | error |  |
 | [`ST377-1:2011:6.3.1/KlvLengthOverrun`](/imferno/beta/reference/requirements/st377-1#ST377-1:2011:6.3.1/KlvLengthOverrun) | error |  |
 | [`ST377-1:2019:6.3.1/KlvLengthOverrun`](/imferno/beta/reference/requirements/st377-1#ST377-1:2019:6.3.1/KlvLengthOverrun) | error |  |
 
@@ -428,6 +434,12 @@ severity is the default of that edition.
 | [`ST2067-2:2013:5.4.2/TimedTextMappingKindNot0x13`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:5.4.2/TimedTextMappingKindNot0x13) | error |  |
 | [`ST2067-2:2016:5.4.2/TimedTextMappingKindNot0x13`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:5.4.2/TimedTextMappingKindNot0x13) | error |  |
 | [`ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13) | error |  |
+| [`ST2067-2:2013:5.4.2/TimedTextNotSingleElement`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:5.4.2/TimedTextNotSingleElement) | error |  |
+| [`ST2067-2:2016:5.4.2/TimedTextNotSingleElement`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:5.4.2/TimedTextNotSingleElement) | error |  |
+| [`ST2067-2:2020:5.4.2/TimedTextNotSingleElement`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.4.2/TimedTextNotSingleElement) | error |  |
+| [`ST2067-2:2013:5.4.2/TimedTextIndexNotSingleEntry`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:5.4.2/TimedTextIndexNotSingleEntry) | error |  |
+| [`ST2067-2:2016:5.4.2/TimedTextIndexNotSingleEntry`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:5.4.2/TimedTextIndexNotSingleEntry) | error |  |
+| [`ST2067-2:2020:5.4.2/TimedTextIndexNotSingleEntry`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.4.2/TimedTextIndexNotSingleEntry) | error |  |
 | [`ST2067-2:2020:5.4.1/TimedTextDataEssenceCodingPresent`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.4.1/TimedTextDataEssenceCodingPresent) | error |  |
 | [`ST2067-2:2016:5.1.7/TopLevelFilePackageOriginNotZero`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:5.1.7/TopLevelFilePackageOriginNotZero) | error |  |
 | [`ST2067-2:2020:5.1.7/TopLevelFilePackageOriginNotZero`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.1.7/TopLevelFilePackageOriginNotZero) | error |  |
@@ -793,6 +805,8 @@ severity is the default of that edition.
 | [`ST2067-5:2020:5.3/NotClosedComplete`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2020:5.3/NotClosedComplete) | error |  |
 | [`ST2067-5:2013:5.1.2/EssenceContainerNotGenericContainer`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2013:5.1.2/EssenceContainerNotGenericContainer) | error |  |
 | [`ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer) | error |  |
+| [`ST2067-5:2013:5.2.2/EssenceContainerLabelMismatch`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2013:5.2.2/EssenceContainerLabelMismatch) | error |  |
+| [`ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch) | error |  |
 | [`ST2067-5:2013:5.1.3/EssenceTrackNotSingle`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2013:5.1.3/EssenceTrackNotSingle) | error |  |
 | [`ST2067-5:2020:5.1.3/EssenceTrackNotSingle`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2020:5.1.3/EssenceTrackNotSingle) | error |  |
 | [`ST2067-5:2013:5.1.5/PartitionMixedContent`](/imferno/beta/reference/requirements/st2067-5#ST2067-5:2013:5.1.5/PartitionMixedContent) | error |  |

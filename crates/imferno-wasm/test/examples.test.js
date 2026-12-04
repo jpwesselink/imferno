@@ -1,6 +1,8 @@
 // The playground examples: each package, built in memory by
 // imferno-examples-wasm, validated by imferno-wasm as the playground does
-// (XML documents only), gives the outcome its index entry names.
+// (validatePackageFiles over every file of the package, as for a dropped
+// folder, with the hashes verified), gives the outcome its index entry
+// names.
 //
 // Needs crates/imferno-examples-wasm/pkg (wasm-pack build --target web).
 
@@ -25,13 +27,17 @@ beforeAll(async () => {
     await examples.default(readFileSync(path.join(examplesPkg, 'imferno_examples_wasm_bg.wasm')));
 });
 
-function validateFiles(files) {
+/** The built package of example `id`, validated as the playground validates it. */
+function validateFiles(id, files) {
     const xml = {};
+    const map = {};
     const decoder = new TextDecoder();
     for (const f of files) {
-        if (f.name.toLowerCase().endsWith('.xml')) xml[f.name] = decoder.decode(f.data);
+        const key = `${id}/${f.name}`;
+        if (!f.name.includes('/') && f.name.toLowerCase().endsWith('.xml')) xml[key] = decoder.decode(f.data);
+        map[key] = { size: f.data.length, read: (offset, length) => f.data.subarray(offset, offset + length) };
     }
-    return wasm.validate(xml, { rules: { FileNotFound: 'info' } }).validation;
+    return wasm.validatePackageFiles(xml, map, { rules: {}, skipHashes: false });
 }
 
 function findings(v) {
@@ -55,7 +61,11 @@ describe('playground examples', () => {
             const names = files.map((f) => f.name);
             expect(names).toContain('ASSETMAP.xml');
             expect(names.some((n) => n.endsWith('.mxf'))).toBe(true);
-            const v = validateFiles(files);
+            const result = validateFiles(e.id, files);
+            const v = result.validation;
+            // The MXF files the checks read have their outline, as the
+            // file browser shows it.
+            expect(Object.keys(result.mxf).length, e.id).toBeGreaterThan(0);
             if (e.expected === null) {
                 expect([...v.critical, ...v.errors], e.id).toEqual([]);
             } else {
@@ -64,8 +74,8 @@ describe('playground examples', () => {
                 for (const h of hits) expect(h.severity, e.id).toBe(e.expected.severity);
             }
         }
-        // Each of the ~250 examples is built and validated in turn.
-    }, 60_000);
+        // Each of the 570 examples is built and validated in turn.
+    }, 300_000);
 
     it('rejects an unknown case', () => {
         expect(() => examples.buildExample('no-such-case-00000000')).toThrow();

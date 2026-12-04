@@ -1,23 +1,19 @@
 // "Try an example": pick a case and the browser builds the IMF package
 // itself, with imferno-builder compiled to WebAssembly (a module of its own,
-// loaded on the first pick), then validates it like a dropped package.
+// loaded in a worker on the first pick), then validates it like a dropped
+// package.
 //
 // The list is corpus/recipes/examples.json (cargo xtask build-case
-// --write-recipes): each case's recipe and the outcome the corpus tests
-// assert for it.
+// --write-recipes): every committed recipe, with the outcome the corpus
+// tests assert for it.
 
 import { useMemo, useState } from 'react';
 import index from '../../../corpus/recipes/examples.json';
 import { base } from './base';
 import { zip } from './zip';
+import { groupExamples, optionText, type Example } from './exampleList';
 
-export interface Example {
-    id: string;
-    title: string;
-    kind: 'preset' | 'mutation';
-    standard: string;
-    expected: { code: string; severity: string } | null;
-}
+export type { Example };
 
 export interface BuiltFile {
     name: string;
@@ -31,22 +27,60 @@ export interface BuiltExample {
 
 const EXAMPLES = (index as { examples: Example[] }).examples;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let modulePromise: Promise<any> | null = null;
-
-/** The examples module, loaded once (outside the bundler, like imferno-wasm). */
-function examplesModule() {
-    if (!modulePromise) {
-        const dir = new URL(`${base}wasm-examples/`, window.location.href).href;
-        modulePromise = import(/* webpackIgnore: true */ `${dir}imferno_examples_wasm.js`).then(async (m) => {
-            await m.default(`${dir}imferno_examples_wasm_bg.wasm`);
-            return m;
-        });
-        modulePromise.catch(() => {
-            modulePromise = null;
-        });
+// The worker that builds the packages: a signed package takes up to a second
+// or so to make its RSA keys, which must not hold up the page. It loads the
+// examples module once (outside the bundler, like imferno-wasm) and posts
+// back each package's files.
+const WORKER = `
+let mod = null;
+self.onmessage = async (e) => {
+    const { dir, id, seq } = e.data;
+    try {
+        if (!mod) {
+            mod = await import(dir + 'imferno_examples_wasm.js');
+            await mod.default(dir + 'imferno_examples_wasm_bg.wasm');
+        }
+        const files = mod.buildExample(id);
+        self.postMessage({ seq, files }, files.map((f) => f.data.buffer));
+    } catch (err) {
+        mod = null;
+        self.postMessage({ seq, error: String(err && err.message ? err.message : err) });
     }
-    return modulePromise;
+};
+`;
+
+let worker: Worker | null = null;
+let seq = 0;
+const waiting = new Map<number, { resolve: (f: BuiltFile[]) => void; reject: (e: Error) => void }>();
+
+function failAll(error: Error) {
+    for (const w of waiting.values()) w.reject(error);
+    waiting.clear();
+    worker?.terminate();
+    worker = null;
+}
+
+/** Build the package of example `id` in the worker. */
+function buildInWorker(id: string): Promise<BuiltFile[]> {
+    if (!worker) {
+        const url = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }));
+        worker = new Worker(url, { type: 'module' });
+        URL.revokeObjectURL(url);
+        worker.onmessage = (e) => {
+            const w = waiting.get(e.data.seq);
+            if (!w) return;
+            waiting.delete(e.data.seq);
+            if (e.data.error) w.reject(new Error(e.data.error));
+            else w.resolve(e.data.files);
+        };
+        worker.onerror = (e) => failAll(new Error(e.message || 'the example worker failed'));
+    }
+    const dir = new URL(`${base}wasm-examples/`, window.location.href).href;
+    const n = ++seq;
+    return new Promise((resolve, reject) => {
+        waiting.set(n, { resolve, reject });
+        worker!.postMessage({ dir, id, seq: n });
+    });
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -90,18 +124,7 @@ export default function ExamplePicker({
     const [building, setBuilding] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const groups = useMemo(() => {
-        const out: Array<{ label: string; items: Example[] }> = [
-            { label: 'Valid packages', items: EXAMPLES.filter((e) => e.kind === 'preset') },
-        ];
-        for (const e of EXAMPLES.filter((e) => e.kind === 'mutation')) {
-            const label = `One fault per rule · ${e.standard}`;
-            let g = out.find((g) => g.label === label);
-            if (!g) out.push((g = { label, items: [] }));
-            g.items.push(e);
-        }
-        return out;
-    }, []);
+    const groups = useMemo(() => groupExamples(EXAMPLES), []);
 
     async function pick(id: string) {
         const example = EXAMPLES.find((e) => e.id === id);
@@ -109,8 +132,7 @@ export default function ExamplePicker({
         setBuilding(true);
         setError(null);
         try {
-            const mod = await examplesModule();
-            const files: BuiltFile[] = mod.buildExample(id);
+            const files = await buildInWorker(id);
             onBuilt({ example, files });
         } catch (e) {
             setError(`Could not build ${id}: ${e}`);
@@ -135,8 +157,8 @@ export default function ExamplePicker({
                     {groups.map((g) => (
                         <optgroup key={g.label} label={g.label}>
                             {g.items.map((e) => (
-                                <option key={e.id} value={e.id}>
-                                    {e.kind === 'preset' ? `${e.standard}: ${e.title}` : e.title}
+                                <option key={e.id} value={e.id} title={e.description}>
+                                    {optionText(e)}
                                 </option>
                             ))}
                         </optgroup>
@@ -172,9 +194,9 @@ export default function ExamplePicker({
                 </p>
             )}
             <p className="mt-2 mb-0 text-[11px] text-zinc-400 dark:text-zinc-500">
-                Built in your browser from a recipe: valid packages, and packages with one fault each. Checked here with
-                their MXF files, as the command line tool checks a package folder, except that hashes are only
-                verified when you turn on "Verify hashes".
+                Built in your browser from a recipe: valid packages, and packages with one fault each, grouped by the
+                standard of the rule. Checked with their MXF files and hashes, as the command line tool checks a
+                package folder.
             </p>
         </div>
     );

@@ -358,67 +358,16 @@ fn track_files_built_one_by_one() {
 
 // ─── One change, one rule ───────────────────────────────────────────────────
 
-/// Each mutation preset and exactly the codes, with their severity, it adds
-/// to the base preset.
-const MUTATIONS: &[(&str, &[(&str, Severity)])] = &[
-    (
-        "kag512",
-        &[("ST2067-5:2020:5.2.5/KagSizeNotOne", Severity::Error)],
-    ),
-    (
-        "idx-missing",
-        &[("ST2067-5:2020:5.1.1/IndexTablesIncomplete", Severity::Error)],
-    ),
-    (
-        "idx-lead",
-        &[(
-            "ST2067-2:2020:5.1.4/IndexPartitionNotFollowing",
-            Severity::Error,
-        )],
-    ),
-    (
-        "idx-footer",
-        &[("ST2067-5:2020:5.1.5/PartitionMixedContent", Severity::Error)],
-    ),
-    (
-        "rip-missing",
-        &[(
-            "ST2067-5:2020:5.1.5/RandomIndexPackMissing",
-            Severity::Error,
-        )],
-    ),
-    // An open header closed by a closed, complete footer is allowed.
-    ("header-open", &[]),
-    (
-        "rate-mismatch",
-        &[(
-            "ST2067-2:2020:6.3.1/MainImageEditRateMismatch",
-            Severity::Error,
-        )],
-    ),
-    (
-        "index-rate-mismatch",
-        &[(
-            "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
-            Severity::Warning,
-        )],
-    ),
-    (
-        "mcatitle-missing",
-        &[(
-            "ST2067-2:2020:5.3.6.5/SoundfieldGroupMissingMCATitle",
-            Severity::Error,
-        )],
-    ),
-];
-
+/// Each preset of `PRESET_FAULTS` adds exactly its finding, with its
+/// severity, to the base preset (or nothing).
 #[test]
 fn one_change_one_rule() {
+    use imferno_builder::rule_cases::PRESET_FAULTS;
     let (base, imp) = preset("app2e2020-base", 5);
     let before_report = validate(&imp);
     let before = codes(&before_report);
-    for (mutation, expected) in MUTATIONS {
-        let (case, imp) = preset(&format!("app2e2020-{mutation}"), 5);
+    for (name, seed, expected) in PRESET_FAULTS {
+        let (case, imp) = preset(name, *seed);
         let report = validate(&imp);
         let after = codes(&report);
         let gained: BTreeSet<String> = after.difference(&before).cloned().collect();
@@ -426,15 +375,15 @@ fn one_change_one_rule() {
         let want: BTreeSet<String> = expected.iter().map(|(c, _)| c.to_string()).collect();
         assert_eq!(gained, want, "case {case} against {base}");
         assert!(lost.is_empty(), "case {case} lost {lost:?} against {base}");
-        for (code, severity) in *expected {
-            let found: Vec<Severity> = all(&report)
+        if let Some((code, severity)) = expected {
+            let found: Vec<String> = all(&report)
                 .iter()
                 .filter(|i| i.code == *code)
-                .map(|i| i.severity)
+                .map(|i| format!("{:?}", i.severity))
                 .collect();
             assert!(
                 found.iter().all(|s| s == severity),
-                "case {case}: {code} as {found:?}, expected {severity:?}"
+                "case {case}: {code} as {found:?}, expected {severity}"
             );
         }
         assert_eq!(

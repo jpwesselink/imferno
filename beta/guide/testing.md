@@ -47,7 +47,7 @@ The builder (`crates/imferno-builder`) writes small, complete IMF packages:
 Asset Map, Packing List, CPL and MXF Track Files. Each package comes from a
 recipe, a short TOML file. The same recipe gives the same bytes every time,
 and the recipe's hash is part of its case ID (`app2e2020-base-8b3dd26c`), so any case can be
-rebuilt from its ID alone. The 291 recipes are committed under
+rebuilt from its ID alone. The 294 recipes are committed under
 `corpus/recipes/`; a test checks that they match what the builder writes.
 
 **Presets.** 14 presets, one or more per application edition,
@@ -81,9 +81,9 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 267 rule cases each start from the
+**One fault, one rule.** 270 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 267 of the 680
+rule, with its severity, and nothing else. 266 of the 680
 checks have such a sample package (267 of the 1437 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
@@ -97,11 +97,11 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 377-4 — MXF Multichannel Audio Labeling](/imferno/beta/reference/requirements/st377-4#rules) | 12 | 5 |
 | [SMPTE ST 429-8 — Packing List](/imferno/beta/reference/requirements/st429-8#rules) | 20 | 4 |
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/beta/reference/requirements/st429-9#rules) | 24 | 11 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 360 | 54 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 360 | 55 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/beta/reference/requirements/st2067-3#rules) | 144 | 29 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5#rules) | 90 | 19 |
 | [SMPTE ST 2067-20 — Application #2](/imferno/beta/reference/requirements/st2067-20#rules) | 99 | 46 |
-| [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21#rules) | 241 | 62 |
+| [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21#rules) | 241 | 61 |
 | [SMPTE ST 2067-100 — Output Profile List](/imferno/beta/reference/requirements/st2067-100#rules) | 8 | 8 |
 | [SMPTE ST 2067-101 — OPL Common Image Definitions and Macros](/imferno/beta/reference/requirements/st2067-101#rules) | 12 | 6 |
 | [SMPTE ST 2067-102 — Common Image Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102#rules) | 4 | 2 |
@@ -110,7 +110,7 @@ The Rules section of each standard's page links the package, for example
 
 ## Hostile packages
 
-45 packages are built to hurt a validator: lengths that point past the
+46 packages are built to hurt a validator: lengths that point past the
 end of a file, partition chains that loop, very large or deeply nested XML,
 entity expansion, paths that climb out of the package, empty and very large
 files. Each is validated in a separate process with a limit on CPU time and
@@ -119,7 +119,7 @@ error or say that it could not validate everything: never a clean pass.
 2 of them are valid packages that are hostile only by their
 size; those must pass cleanly.
 
-34 run with every `cargo test`. 5 heavy ones run
+34 run with every `cargo test`. 6 heavy ones run
 every night in a release build. 6 cases that still fail are
 listed in the test with the reason; they run every night as a report until
 they are fixed.
@@ -171,6 +171,7 @@ they are fixed.
 | `zero-byte-asset` |  |  |
 | `declared-4gib` |  |  |
 | `sparse-4gib` |  |  |
+| `descriptor-20k-sub-descriptors` |  |  |
 
 
 ## Fuzzing

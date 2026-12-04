@@ -55,6 +55,8 @@ pub mod isxd;
 /// ST 2067-202 rules on the essence of an ISXD Track File (§5.3, §7.4,
 /// §8.1, §8.3).
 pub mod isxd_essence;
+/// The symbols of the SMPTE Labels register, generated from it.
+mod label_symbols;
 /// MXF header-metadata extraction via `regxml` — converts the full
 /// Preface tree (MaterialPackage, descriptors, MCA sub-descriptors)
 /// to RegXML for typed essence-rule application.

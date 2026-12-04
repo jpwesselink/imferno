@@ -1,0 +1,33 @@
+format = 3
+name = "container-constraints-sub-descriptor-missing"
+seed = 15
+description = 'The App #2E 2020 "app2e2020-isxd" package with these changes: in the ISXD Track File, the ContainerConstraintsSubDescriptor set is removed; the SubDescriptors of the File Descriptor is removed. This breaks ST 2067-202:2023 §7.1 (container constraints sub descriptor missing), reported as an error.'
+expect = "ST2067-202:2023:7.1/ContainerConstraintsSubDescriptorMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "isxd"
+kind = "isxd"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "isxd"]
+
+[[mutation]]
+target = "trackfile/isxd/klv/remove"
+value = "ContainerConstraintsSubDescriptor"
+
+[[mutation]]
+target = "trackfile/isxd/item/descriptor/SubDescriptors"
+value = "remove"

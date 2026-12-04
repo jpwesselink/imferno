@@ -1,0 +1,29 @@
+format = 3
+name = "timed-text-resource-id-missing"
+seed = 1
+description = 'The App #2 2013 base package with these changes: in the timed text Track File, in the essence, "<metadata><TimedTextResourceID" is replaced with "<metadata><TimedTextResourceIDx"; in the essence, "</TimedTextResourceID>" is replaced with "</TimedTextResourceIDx>". This breaks ST 2067-2:2013 §5.4.3 (timed text resource Id missing), reported as an error.'
+expect = "ST2067-2:2013:5.4.3/TimedTextResourceIdMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = "replace:<metadata><TimedTextResourceID=><metadata><TimedTextResourceIDx"
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = "replace:</TimedTextResourceID>=></TimedTextResourceIDx>"

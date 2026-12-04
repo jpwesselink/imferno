@@ -1,0 +1,31 @@
+format = 3
+name = "signer-without-signature"
+seed = 12
+description = 'The App #2E 2020 "app2e2020-opl" package with one change: the MacroList of the Output Profile List gets a Signer element with KeyName "imferno" after it. This breaks ST 2067-100:2014 §5.2.11 (signer without signature), reported as an error.'
+expect = "ST2067-100:2014:5.2.11/SignerWithoutSignature Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[opl]]
+cpl = 0
+macros = []
+
+[[mutation]]
+target = "opl/0/MacroList"
+value = """
+insert-after:
+  <Signer><ds:KeyName xmlns:ds="http://www.w3.org/2000/09/xmldsig#">imferno</ds:KeyName></Signer>"""

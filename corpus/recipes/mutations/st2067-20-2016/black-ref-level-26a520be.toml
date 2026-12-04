@@ -1,0 +1,25 @@
+format = 3
+name = "black-ref-level"
+seed = 2
+description = "The App #2 2016 base package with one change: in the picture Track File, the BlackRefLevel of the File Descriptor is set to 0. This breaks ST 2067-20:2016 §6.1.2.3.3 (black ref level), reported as an error."
+expect = "ST2067-20:2016:6.1.2.3.3/BlackRefLevel Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/BlackRefLevel"
+value = "u32:0"

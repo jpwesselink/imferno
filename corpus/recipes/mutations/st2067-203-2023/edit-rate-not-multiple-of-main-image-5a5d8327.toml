@@ -1,0 +1,33 @@
+format = 3
+name = "edit-rate-not-multiple-of-main-image"
+seed = 18
+description = 'The App #2E 2020 "app2e2020-sadm" package with these changes: in the S-ADM Track File, the edit rate is set to 16/1; the Track File holds 2 frames. This breaks ST 2067-203:2023 §6.3.2 (edit rate not multiple of main image), reported as an error.'
+expect = "ST2067-203:2023:6.3.2/EditRateNotMultipleOfMainImage Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "sadm"
+kind = "sadm"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "sadm"]
+
+[[mutation]]
+target = "trackfile/sadm/rate"
+value = "16/1"
+
+[[mutation]]
+target = "trackfile/sadm/frames"
+value = "2"

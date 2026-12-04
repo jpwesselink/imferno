@@ -1,0 +1,30 @@
+format = 3
+name = "operational-mode-not-recognized"
+seed = 19
+description = 'The App #2E 2026 "app2e2026-adm" package with one change: the ADMOperationalMode of the ADMAudioVirtualTrackParameterSet of the ExtensionProperties in the CPL is set to "urn:imferno:operational-mode-x". This goes against the recommendation of ST 2067-204:2026-05 §7.1 (operational mode not recognized); imferno reports it as a warning.'
+expect = "ST2067-204:2026-05:7.1/OperationalModeNotRecognized Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "adm"
+kind = "adm"
+channels = 2
+
+[[cpl]]
+app = "app2e2026"
+track_files = ["picture", "audio", "timed-text", "adm"]
+
+[[mutation]]
+target = "cpl/0/ADMOperationalMode"
+value = "text:urn:imferno:operational-mode-x"

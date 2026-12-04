@@ -279,7 +279,7 @@ pub fn committed_preset(name: &str) -> Option<u64> {
 /// The committed recipe of two CPLs, of App #2E 2023 and 2026, sharing
 /// one picture Track File.
 pub const TWO_EDITIONS: &str = r#"
-format = 2
+format = 3
 name = "app2e-two-editions"
 seed = 7
 description = "Two CPLs, one of App #2E 2023 and one of App #2E 2026, that share one HD picture Track File. The first plays stereo audio, the second 5.1 audio."

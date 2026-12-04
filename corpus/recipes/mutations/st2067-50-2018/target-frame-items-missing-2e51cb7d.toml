@@ -1,0 +1,25 @@
+format = 3
+name = "target-frame-items-missing"
+seed = 20
+description = "The App #5 (ACES) base package with one change: in the picture Track File, the TargetFrameComponentMinRef of the TargetFrameSubDescriptor is removed. This breaks ST 2067-50:2018 §8.2.5.3 (target frame items missing), reported as an error."
+expect = "ST2067-50:2018:8.2.5.3/TargetFrameItemsMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "aces"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app5v2018"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/TargetFrameSubDescriptor/TargetFrameComponentMinRef"
+value = "remove"

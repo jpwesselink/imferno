@@ -1,0 +1,26 @@
+format = 3
+name = "mic-algorithm-not-listed"
+seed = 28
+description = 'The App #2E 2020 "app2e2020-encrypted" package with one change: in the picture Track File, the MICAlgorithm of the CryptographicContext is set to the UL 060e2b34.04010107.02090202.02000000. This breaks ST 429-6:2006 §6.6 (MIC algorithm not listed), reported as an error.'
+expect = "ST429-6:2006:6.6/MicAlgorithmNotListed Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+encryption = "aes"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/CryptographicContext/MICAlgorithm"
+value = "hex:060e2b34040101070209020202000000"

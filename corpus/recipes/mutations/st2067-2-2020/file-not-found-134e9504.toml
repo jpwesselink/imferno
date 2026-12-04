@@ -1,0 +1,25 @@
+format = 3
+name = "file-not-found"
+seed = 5
+description = "The App #2E 2020 base package with one change: the file of the timed text Track File is not written. This breaks ST 2067-2:2020 §7.2 (file not found), reported as an error."
+expect = "ST2067-2:2020:7.2/FileNotFound Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/omit"
+value = "file"

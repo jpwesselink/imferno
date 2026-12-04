@@ -1,0 +1,21 @@
+format = 3
+name = "app2v2013-base"
+seed = 1
+description = "A valid App #2 package under the 2013 editions: HD picture, stereo PCM audio and timed text, in one CPL."
+expect = "valid"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]

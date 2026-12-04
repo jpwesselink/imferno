@@ -1,0 +1,33 @@
+format = 3
+name = "audio-edit-rate-mismatch"
+seed = 5
+description = 'The App #2E 2020 base package with these changes: the EditRate of the Resource of the MainAudioSequence in the CPL is set to "96000 1"; the IntrinsicDuration of the Resource of the MainAudioSequence in the CPL is set to "12000"; the SourceDuration of the Resource of the MainAudioSequence in the CPL is set to "12000". This breaks ST 2067-2:2020 §6.3.2 (audio edit rate mismatch), reported as an error.'
+expect = "ST2067-2:2020:6.3.2/AudioEditRateMismatch Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "cpl/0/EditRate#2"
+value = "text:96000 1"
+
+[[mutation]]
+target = "cpl/0/IntrinsicDuration#1"
+value = "text:12000"
+
+[[mutation]]
+target = "cpl/0/SourceDuration#1"
+value = "text:12000"

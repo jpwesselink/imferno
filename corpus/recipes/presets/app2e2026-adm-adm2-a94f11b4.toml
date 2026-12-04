@@ -1,0 +1,33 @@
+format = 3
+name = "app2e2026-adm-adm2"
+seed = 22
+description = "A valid App #2E 2026 package whose ADM audio Virtual Track plays two ADM audio Track Files one after the other."
+expect = "valid"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "adm"
+kind = "adm"
+frames = 2
+channels = 2
+
+[[track_file]]
+role = "adm2"
+kind = "adm"
+frames = 1
+channels = 2
+
+[[cpl]]
+app = "app2e2026"
+track_files = ["picture", "audio", "timed-text", "adm+adm2"]

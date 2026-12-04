@@ -1,0 +1,30 @@
+format = 3
+name = "operational-mode-unknown"
+seed = 19
+description = 'The App #2E 2026 "app2e2026-adm" package with one change: the ADMOperationalMode of the ADMAudioVirtualTrackParameterSet of the ExtensionProperties in the CPL is set to "http://www.smpte-ra.org/ns/2067-204/2022#Operational-Mode-B". This breaks ST 2067-204:2026-05 §6.3.4.4 (operational mode unknown), reported as an error.'
+expect = "ST2067-204:2026-05:6.3.4.4/OperationalModeUnknown Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "adm"
+kind = "adm"
+channels = 2
+
+[[cpl]]
+app = "app2e2026"
+track_files = ["picture", "audio", "timed-text", "adm"]
+
+[[mutation]]
+target = "cpl/0/ADMOperationalMode"
+value = "text:http://www.smpte-ra.org/ns/2067-204/2022#Operational-Mode-B"

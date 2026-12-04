@@ -1,0 +1,33 @@
+format = 3
+name = "stored-size"
+seed = 2
+description = "The App #2 2016 base package with these changes: in the picture Track File, the StoredWidth and DisplayWidth of the File Descriptor are both set to 1000; the SampledWidth of the File Descriptor is removed. This breaks ST 2067-20:2016 §6.1.2.1.2 (stored size), reported as an error."
+expect = "ST2067-20:2016:6.1.2.1.2/StoredSize Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/StoredWidth"
+value = "u32:1000"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/SampledWidth"
+value = "remove"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/DisplayWidth"
+value = "u32:1000"

@@ -1,0 +1,25 @@
+format = 3
+name = "footer-not-closed-complete"
+seed = 5
+description = "The App #2E 2020 base package with one change: in the picture Track File, the footer partition is marked closed and incomplete. This breaks ST 2067-5:2020 §5.3 (footer not closed complete), reported as an error."
+expect = "ST2067-5:2020:5.3/FooterNotClosedComplete Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/footer_status"
+value = "closed-incomplete"

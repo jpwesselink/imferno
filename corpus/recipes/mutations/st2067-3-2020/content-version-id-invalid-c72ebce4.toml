@@ -1,0 +1,25 @@
+format = 3
+name = "content-version-id-invalid"
+seed = 5
+description = "The App #2E 2020 base package with one change: the Id of the ContentVersion in the CPL is emptied. This breaks ST 2067-3:2020 §6.8.1 (content version Id invalid), reported as an error."
+expect = "ST2067-3:2020:6.8.1/ContentVersionIdInvalid Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "cpl/0/Id#1"
+value = "text:"

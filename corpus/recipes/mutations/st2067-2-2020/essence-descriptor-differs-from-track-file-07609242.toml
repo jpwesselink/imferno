@@ -1,0 +1,25 @@
+format = 3
+name = "essence-descriptor-differs-from-track-file"
+seed = 5
+description = 'The App #2E 2020 base package with one change: the ImageAspectRatio of the RGBADescriptor of EssenceDescriptor 1 in the CPL is set to "4/3". This breaks ST 2067-2:2020 §6.8 (essence descriptor differs from track file), reported as an error.'
+expect = "ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "cpl/0/ImageAspectRatio"
+value = "text:4/3"

@@ -1,0 +1,30 @@
+format = 3
+name = "track-file-channel-assignment"
+seed = 19
+description = 'The App #2E 2026 "app2e2026-adm" package with one change: in the ADM Track File, the ChannelAssignment of the File Descriptor is set to the UL 060e2b34.0401010d.04020210.05020000. This breaks ST 2067-204:2026-05 §5.1 (track file channel assignment), reported as an error.'
+expect = "ST2067-204:2026-05:5.1/TrackFileChannelAssignment Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "adm"
+kind = "adm"
+channels = 2
+
+[[cpl]]
+app = "app2e2026"
+track_files = ["picture", "audio", "timed-text", "adm"]
+
+[[mutation]]
+target = "trackfile/adm/item/descriptor/ChannelAssignment"
+value = "hex:060e2b340401010d0402021005020000"

@@ -1,0 +1,33 @@
+format = 3
+name = "timed-text-mapping-kind-not0x13"
+seed = 5
+description = "The App #2E 2020 base package with these changes: in the timed text Track File, the ContainerFormat of the File Descriptor is set to the UL 060e2b34.0401010a.0d010301.02140101; the essence containers are set to the UL 060e2b34.0401010a.0d010301.02140101; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.0401010a.0d010301.02140101. This breaks ST 2067-2:2020 §5.4.2 (timed text mapping kind not0x13), reported as an error."
+expect = "ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13 Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/item/descriptor/ContainerFormat"
+value = "hex:060e2b340401010a0d01030102140101"
+
+[[mutation]]
+target = "trackfile/timed-text/essence_containers"
+value = "urn:smpte:ul:060e2b34.0401010a.0d010301.02140101"
+
+[[mutation]]
+target = "trackfile/timed-text/item/Preface/EssenceContainers"
+value = "hex:0000000100000010060e2b340401010a0d01030102140101"

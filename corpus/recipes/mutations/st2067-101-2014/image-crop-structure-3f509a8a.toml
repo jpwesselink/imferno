@@ -1,0 +1,29 @@
+format = 3
+name = "image-crop-structure"
+seed = 12
+description = 'The App #2E 2020 "app2e2020-opl" package with one change: the ReferenceRectangle of the InputImageSequence of Macro 2 in the Output Profile List is set to "Diagonal". This breaks ST 2067-101:2014 §9.1 (image crop structure), reported as an error.'
+expect = "ST2067-101:2014:9.1/ImageCropStructure Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[opl]]
+cpl = 0
+macros = []
+
+[[mutation]]
+target = "opl/0/ReferenceRectangle"
+value = "text:Diagonal"

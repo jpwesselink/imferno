@@ -14,7 +14,7 @@
 //! ([`Recipe::preset`]) are named recipe constructors.
 //!
 //! ```toml
-//! format = 2
+//! format = 3
 //! name = "app2e-two-editions"
 //! seed = 7
 //! description = "Two CPLs, App #2E 2023 and 2026, that share one picture Track File."
@@ -79,7 +79,7 @@ pub const MAX_FRAMES: u64 = 20_000;
 /// Version of the mapping from recipes to bytes. Raise it whenever the
 /// same recipe would give different bytes; recipes of another format are
 /// refused rather than silently built differently.
-pub const FORMAT: u32 = 2;
+pub const FORMAT: u32 = 3;
 
 /// The CPL Annotation of a package built from the case `id`.
 pub fn annotation(id: &str) -> String {
@@ -2431,7 +2431,7 @@ mod tests {
     use super::*;
 
     const TWO: &str = r#"
-format = 2
+format = 3
 name = "two-editions"
 seed = 7
 
@@ -2512,7 +2512,7 @@ track_files = ["picture", "audio"]
     fn bad_recipes_say_what_is_wrong() {
         let err = |t: &str| Recipe::from_toml(t).unwrap_err().to_string();
         assert!(err(&TWO.replace("seed = 7", "seed = 7\ncolour = 1")).contains("colour"));
-        assert!(err(&TWO.replace("format = 2", "format = 3")).contains("format 3"));
+        assert!(err(&TWO.replace("format = 3", "format = 2")).contains("format 2"));
         assert!(err(&TWO.replace("\"app2e2026\"", "\"app9\"")).contains("app9"));
         assert!(
             err(&TWO.replace("kind = \"audio\"", "kind = \"audio\"\nwidth = 3"))

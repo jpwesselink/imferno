@@ -215,7 +215,8 @@ pub struct SidecarRecipe {
 pub struct TrackSpec {
     /// Name CPLs refer to it by; also its role path (`trackfile/<role>`).
     pub role: String,
-    /// `picture`, `audio` or `timed-text`.
+    /// `picture`, `audio`, `timed-text`, `isxd` (ST 2067-202 data) or
+    /// `iab` (ST 2067-201 immersive audio).
     pub kind: String,
     /// Picture: the Application whose descriptor it is written for;
     /// default: that of the first CPL playing it.
@@ -264,13 +265,20 @@ pub struct CplRecipe {
 ///   `operational_pattern` (a UL), `essence_containers` (ULs separated by
 ///   commas, or empty), `run_in` (`hex:<bytes>`), `element_length` (the
 ///   BER length of the essence elements: `shortest` or `<n>` bytes),
+///   `add_sub_descriptor` (`<Set> from <Set>`: a new sub-descriptor of the
+///   first class with the items of the second, its own InstanceID and
+///   MCALinkID, referenced by the File Descriptor),
 ///   `elements` (the essence bytes cut into `<n>` elements), `essence`
-///   (`replace:<old>=><new>`: the first `<old>` in the text of a
-///   clip-wrapped essence, such as the timed text document, replaced by
-///   `<new>`), `omit` (`true`: the Track File is left out of the package
+///   (`replace:<old>=><new>`: the first `<old>` in the text of the essence
+///   elements, such as the timed text document or an ISXD document,
+///   replaced by `<new>`), `essence_key` (a UL: the key of the essence
+///   elements), `index_offsets` (`shift:<n>`: `<n>` added to every Stream
+///   Offset of an index of the edit units of a clip, IAB),
+///   `omit` (`true`: the Track File is left out of the package
 ///   and its CPLs), `file_name` (the
 ///   file's path in the package, `/` between folders), or
-///   `item/<Set>/<Element>` with value `remove`, `u8:`, `u16:`, `u32:`,
+///   `item/<Set>/<Element>` (`<Element>` a register symbol, or a UL in
+///   dotted hex) with value `remove`, `u8:`, `u16:`, `u32:`,
 ///   `u64:`, `i64:<n>`, `rational:<n>/<d>`, `hex:<bytes>`,
 ///   `patch:<offset>:<hex>` (bytes written over the value) or
 ///   `refs:<Set>#<k>,...` (a batch of those sets' InstanceIDs) (`<Set>`
@@ -288,8 +296,9 @@ pub struct CplRecipe {
 ///   `opl/<n>/<Element>` or `scm/<n>/<Element>`
 ///   (`<Element>#<k>` for the k-th, from 0): value `remove`, `duplicate`,
 ///   `text:<s>`,
-///   `insert-after:<xml>`, `insert-before:<xml>` or `attr:<name>=<value>`
-///   (element `?xml` is the XML declaration).
+///   `insert-after:<xml>`, `insert-before:<xml>`, `attr:<name>=<value>`
+///   (element `?xml` is the XML declaration) or `rename:<qname>`.
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MutationSpec {
@@ -520,7 +529,7 @@ impl Recipe {
                     t.color = Some(color);
                     t.ht = Some(t.ht.unwrap_or(false));
                 }
-                "audio" | "timed-text" => {
+                "audio" | "timed-text" | "isxd" | "iab" => {
                     for (f, set) in [
                         ("app", t.app.is_some()),
                         ("width", t.width.is_some()),
@@ -546,7 +555,8 @@ impl Recipe {
                 }
                 other => {
                     return Err(invalid(format!(
-                        "Track File {:?}: kind {other:?}; known: picture, audio, timed-text",
+                        "Track File {:?}: kind {other:?}; known: picture, audio, timed-text, \
+                         isxd, iab",
                         t.role
                     )))
                 }
@@ -646,10 +656,11 @@ impl Recipe {
     /// `idx-lead`, `idx-footer`, `rip-missing`, `header-open`,
     /// `rate-mismatch` (the picture's edit rate, sample rate and index edit
     /// rate 25/1 under a 24/1 CPL), `index-rate-mismatch` (the index edit
-    /// rate alone), `mcatitle-missing`; and `opl` (an Output Profile List
+    /// rate alone), `mcatitle-missing`; `opl` (an Output Profile List
     /// of the CPL with every macro but `preset`) and `scm` (a Sidecar
-    /// Composition Map with one sidecar asset, `notes`). The name is the
-    /// preset.
+    /// Composition Map with one sidecar asset, `notes`); and `isxd` and
+    /// `iab` (an ISXD or IAB Track File, role `isxd` or `iab`, after the
+    /// others). The name is the preset.
     pub fn preset(preset: &str, seed: u64) -> Result<Recipe, RecipeError> {
         let parts: Vec<&str> = preset.split('-').collect();
         let a = app(parts[0])?;
@@ -672,6 +683,7 @@ impl Recipe {
             ..picture.clone()
         };
         let mut tt = true;
+        let mut extra = Vec::new();
         let mut mutations = Vec::new();
         let mut opls = Vec::new();
         let mut scms = Vec::new();
@@ -716,6 +728,7 @@ impl Recipe {
                 "ht" => picture.ht = Some(true),
                 "pcm51" => audio.channels = Some(6),
                 "nott" => tt = false,
+                k @ ("isxd" | "iab") => extra.push(k.to_string()),
                 "opl" => opls.push(OplRecipe {
                     cpl: 0,
                     macros: Vec::new(),
@@ -762,6 +775,16 @@ impl Recipe {
             });
             track_files[2].channels = None;
         }
+        for kind in extra {
+            track_files.push(TrackSpec {
+                role: kind.clone(),
+                kind,
+                rate: track_files[0].rate.clone(),
+                channels: None,
+                ..track_files[1].clone()
+            });
+        }
+
         let recipe = Recipe {
             format: FORMAT,
             name: preset.to_string(),
@@ -797,6 +820,12 @@ enum Change {
     ElementLength(BerLength),
     Elements(usize),
     Essence(String, String),
+    EssenceKey(Ul),
+    IndexShift(i64),
+    /// A new sub-descriptor of class `.0` with the items of the first
+    /// `.1` set, its own InstanceID (and MCALinkID), added to the File
+    /// Descriptor's SubDescriptors.
+    AddSubDescriptor(String, String),
     Omit,
     FileName(String),
     Klv(KlvChange),
@@ -919,9 +948,15 @@ fn parse_xml_mutation(m: &MutationSpec, r: &Recipe) -> Result<Option<XmlEdit>, R
             .split_once('=')
             .ok_or_else(|| bad("attr:<name>=<value>"))?;
         XmlOp::Attr(name.to_string(), value.to_string())
+    } else if let Some(t) = v
+        .strip_prefix("rename:")
+        .filter(|t| !t.is_empty() && !t.contains(['/', '<', '>', ' ']))
+    {
+        XmlOp::Rename(t.to_string())
     } else {
         return Err(bad(
-            "value is remove, duplicate, text:, insert-after:, insert-before: or attr:",
+            "value is remove, duplicate, text:, insert-after:, insert-before:, attr: or \
+             rename:",
         ));
     };
     Ok(Some(XmlEdit {
@@ -1008,6 +1043,26 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                 .ok_or_else(|| bad("replace:<old>=><new>"))?;
             Change::Essence(old.to_string(), new.to_string())
         }
+        "essence_key" => Change::EssenceKey(Ul::parse_urn(v).ok_or_else(|| bad("not a UL"))?),
+        "add_sub_descriptor" => {
+            let (class, from) = v
+                .split_once(" from ")
+                .ok_or_else(|| bad("<Set> from <Set>"))?;
+            let (class, from) = (class.trim(), from.trim());
+            for s in [class, from] {
+                if !register().has_group(s) {
+                    return Err(bad(&format!(
+                        "{s} is not a set of the SMPTE Groups register"
+                    )));
+                }
+            }
+            Change::AddSubDescriptor(class.to_string(), from.to_string())
+        }
+        "index_offsets" => Change::IndexShift(
+            v.strip_prefix("shift:")
+                .and_then(|n| n.parse().ok())
+                .ok_or_else(|| bad("shift:<n>"))?,
+        ),
         "elements" => Change::Elements(
             v.parse()
                 .ok()
@@ -1076,7 +1131,7 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                     "{set} is not a set of the SMPTE Groups register"
                 )));
             }
-            if !reg.has_element(element) {
+            if element_ul(element).is_none() {
                 return Err(bad(&format!(
                     "{element} is not an element of the SMPTE Elements register"
                 )));
@@ -1173,12 +1228,28 @@ fn plain_item_value(
 }
 
 /// The class of the File Descriptor of `model`.
+/// The UL of an item: an element symbol of the SMPTE Elements register,
+/// or a UL in dotted hex (for an element whose symbol names another
+/// element first, such as the ISXD NamespaceURI).
+fn element_ul(element: &str) -> Option<Ul> {
+    let reg = register();
+    if reg.has_element(element) {
+        Some(reg.element(element))
+    } else if element.contains('.') {
+        Ul::parse_urn(element)
+    } else {
+        None
+    }
+}
+
 fn descriptor_symbol(model: &TrackFileModel) -> &'static str {
     [
         "RGBADescriptor",
         "CDCIDescriptor",
         "WAVEPCMDescriptor",
         "DCTimedTextDescriptor",
+        "ISXDDataEssenceDescriptor",
+        "IABEssenceDescriptor",
     ]
     .into_iter()
     .find(|s| model.sets(s).next().is_some())
@@ -1202,13 +1273,73 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             model.essence.elements = bytes.chunks(size).map(<[u8]>::to_vec).collect();
         }
         Change::Essence(old, new) => {
-            let text = String::from_utf8(model.essence.elements.concat())
-                .map_err(|_| invalid("essence: the essence is not text"))?;
-            if !text.contains(&old) {
-                return Err(invalid(format!("essence: no {old:?} in the essence")));
-            }
-            model.essence.elements = vec![text.replacen(&old, &new, 1).into_bytes()];
+            // The first element whose text holds `old`; the others as
+            // they are (frame-wrapped essence keeps its elements).
+            let (k, text) = model
+                .essence
+                .elements
+                .iter()
+                .enumerate()
+                .find_map(|(k, e)| {
+                    let t = std::str::from_utf8(e).ok()?;
+                    t.contains(&old).then(|| (k, t.to_string()))
+                })
+                .ok_or_else(|| invalid(format!("essence: no {old:?} in the essence text")))?;
+            model.essence.elements[k] = text.replacen(&old, &new, 1).into_bytes();
         }
+        Change::EssenceKey(key) => model.essence.key = key,
+        Change::AddSubDescriptor(class, from) => {
+            let e = |s: &str| reg.element(s);
+            let mut set = model
+                .sets(&from)
+                .next()
+                .ok_or_else(|| invalid(format!("the Track File has no {from} set")))?
+                .clone();
+            set.key = reg.set_key(&class);
+            let fresh = |label: &str| {
+                crate::derived_uuid(tf.seed, &format!("{}/added/{class}/{label}", tf.id))
+            };
+            let id = fresh("instance");
+            set.set(e("InstanceID"), val::uuid(id));
+            if set.get(&e("MCALinkID")).is_some() {
+                set.set(e("MCALinkID"), val::uuid(fresh("link")));
+            }
+            let dkey = reg.set_key(descriptor_symbol(model));
+            let d = model
+                .header_metadata
+                .iter_mut()
+                .find(|s| s.key == dkey)
+                .expect("a File Descriptor");
+            let mut ids: Vec<uuid::Uuid> = d
+                .get(&e("SubDescriptors"))
+                .map(|b| {
+                    b.get(8..)
+                        .unwrap_or_default()
+                        .as_chunks::<16>()
+                        .0
+                        .iter()
+                        .map(|c| uuid::Uuid::from_bytes(*c))
+                        .collect()
+                })
+                .unwrap_or_default();
+            ids.push(id);
+            d.set(e("SubDescriptors"), val::uuid_batch(&ids));
+            model.header_metadata.push(set);
+        }
+        Change::IndexShift(n) => match &mut model.index {
+            Some(crate::mxf::IndexTable::VbrUnits { offsets, .. }) => {
+                for o in offsets {
+                    *o = o.checked_add_signed(n).ok_or_else(|| {
+                        invalid("index_offsets: an offset out of range".to_string())
+                    })?;
+                }
+            }
+            _ => {
+                return Err(invalid(
+                    "index_offsets: the Track File has no per-unit index of a clip",
+                ))
+            }
+        },
         Change::Omit => unreachable!("applied to the package"),
         Change::FileName(n) => tf.file_name = n,
         Change::Klv(k) => {
@@ -1252,7 +1383,7 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             if model.sets(&set).next().is_none() {
                 return Err(invalid(format!("the Track File has no {set} set")));
             }
-            let ul = reg.element(&element);
+            let ul = element_ul(&element).expect("checked when parsed");
             let key = reg.set_key(&set);
             if instance.is_some_and(|k| model.sets(&set).nth(k).is_none()) {
                 return Err(invalid(format!(
@@ -1381,6 +1512,19 @@ impl Imp {
                     .seed(seed)
                     .role(role)
                     .frames_at(frames, q)
+                    .build(),
+                "isxd" => TrackFile::isxd()
+                    .seed(seed)
+                    .role(role)
+                    .edit_rate(q.num, q.den)
+                    .frames(frames)
+                    .build(),
+                "iab" => TrackFile::iab()
+                    .seed(seed)
+                    .role(role)
+                    .for_app(player)
+                    .edit_rate(q.num, q.den)
+                    .frames(frames)
                     .build(),
                 _ => TrackFile::timed_text()
                     .seed(seed)

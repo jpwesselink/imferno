@@ -1,6 +1,8 @@
 //! Track File presets: JPEG 2000 picture (frame-wrapped, ST 422), PCM audio
-//! (clip-wrapped, ST 382) with MCA labels (ST 377-4), and IMSC1 timed text
-//! (ST 429-5), each an OP1a IMF Essence Component (ST 2067-5) laid out as
+//! (clip-wrapped, ST 382) with MCA labels (ST 377-4), IMSC1 timed text
+//! (ST 429-5), ISXD data (frame-wrapped, ST 2067-202) and IAB immersive
+//! audio (clip-wrapped, ST 2067-201), each an OP1a IMF Essence Component
+//! (ST 2067-5) laid out as
 //! ST 2067-2 asks: header partition, essence partition, index partition
 //! following it, footer partition with a copy of the header metadata,
 //! Random Index Pack.
@@ -20,6 +22,10 @@ pub enum EssenceKind {
     Picture,
     Audio,
     TimedText,
+    /// ISXD data (ST 2067-202).
+    Isxd,
+    /// IAB immersive audio (ST 2067-201).
+    Iab,
 }
 
 /// A Track File: the MXF model and what a CPL needs to know of it.
@@ -1021,6 +1027,370 @@ ttp:profile=\"{IMSC1_TEXT}\" ttp:timeBase=\"media\" ttp:frameRate=\"{fr}\" {mult
             edit_rate: self.edit_rate,
             duration: self.frames,
             model,
+            file_name: format!("{name}.mxf"),
+            klv_ops: Vec::new(),
+        }
+    }
+}
+
+// ─── ISXD ───────────────────────────────────────────────────────────────────
+
+/// The NamespaceURI the ISXD documents of the builder use.
+pub const ISXD_NAMESPACE: &str = "urn:imferno:isxd";
+
+/// The ST 2067-202 Frame Wrapped ISXD Data key (Table 2) of a single data
+/// element: element count `kk` 01, element number `nn` 01.
+pub fn isxd_element_key() -> Ul {
+    Ul([
+        0x06, 0x0e, 0x2b, 0x34, 0x01, 0x02, 0x01, 0x05, 0x0e, 0x09, 0x05, 0x02, 0x01, 0x01, 0x01,
+        0x01,
+    ])
+}
+
+/// The ST 2067-202 §9.2 NamespaceURI item of the ISXDDataEssenceDescriptor
+/// (Table 4). Not the register's first `NamespaceURI` symbol, which is the
+/// ST 335 namespace prefix item.
+pub fn isxd_namespace_uri_item() -> Ul {
+    Ul([
+        0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x05, 0x0e, 0x09, 0x04, 0x00, 0x00, 0x00, 0x00,
+        0x00,
+    ])
+}
+
+/// Builder of an ISXD Track File (ST 2067-202:2023): one UTF-8 XML document
+/// per edit unit, frame-wrapped (§7.1), each with the same root element in
+/// the descriptor's NamespaceURI as its default namespace (§5.3, §8.3).
+#[derive(Debug, Clone)]
+pub struct IsxdBuilder {
+    pub seed: u64,
+    pub frames: u64,
+    pub edit_rate: Rate,
+    pub namespace: String,
+    /// `None`: derived from the seed.
+    pub timestamp: Option<Timestamp>,
+    pub role: String,
+}
+
+impl TrackFile {
+    /// A frame-wrapped ISXD Track File.
+    pub fn isxd() -> IsxdBuilder {
+        IsxdBuilder {
+            seed: 1,
+            frames: 3,
+            edit_rate: Rate::new(24, 1),
+            namespace: ISXD_NAMESPACE.into(),
+            timestamp: None,
+            role: "isxd".into(),
+        }
+    }
+
+    /// A clip-wrapped IAB Track File.
+    pub fn iab() -> IabBuilder {
+        IabBuilder {
+            seed: 1,
+            frames: 3,
+            edit_rate: Rate::new(24, 1),
+            index_with_kl: true,
+            language: "en".into(),
+            timestamp: None,
+            role: "iab".into(),
+        }
+    }
+}
+
+impl IsxdBuilder {
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+    pub fn role(mut self, role: impl Into<String>) -> Self {
+        self.role = role.into();
+        self
+    }
+    pub fn frames(mut self, frames: u64) -> Self {
+        self.frames = frames;
+        self
+    }
+    pub fn edit_rate(mut self, num: i32, den: i32) -> Self {
+        self.edit_rate = Rate::new(num, den);
+        self
+    }
+
+    /// The document of edit unit `i`.
+    pub fn document(&self, i: u64) -> String {
+        format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Frame xmlns=\"{}\"><Index>{i}</Index></Frame>\n",
+            self.namespace
+        )
+    }
+
+    pub fn build(self) -> TrackFile {
+        let reg = register();
+        let e = |s: &str| reg.element(s);
+        let id = derived_uuid(self.seed, &format!("{}/package", self.role));
+        let name = format!("isxd_{id}");
+        let d = LocalSet::new(reg.set_key("ISXDDataEssenceDescriptor"))
+            .with(
+                e("DataEssenceCoding"),
+                val::ul(reg.label("UTF8TextDataEssenceCoding")),
+            )
+            // §9.2 Table 5: UTF8String.
+            .with(
+                isxd_namespace_uri_item(),
+                self.namespace.as_bytes().to_vec(),
+            );
+        // ST 379-2 §7 (§7.1): the ContainerConstraintsSubDescriptor.
+        let constraints = LocalSet::new(reg.set_key("ContainerConstraintsSubDescriptor")).with(
+            e("InstanceID"),
+            val::uuid(derived_uuid(self.seed, &format!("{id}/constraints"))),
+        );
+        let key = isxd_element_key();
+        let track_number = u32::from_be_bytes(key.0[12..].try_into().expect("4 bytes"));
+        let container = reg.label("FrameWrappedISXDContainer");
+        let stamp = self
+            .timestamp
+            .unwrap_or_else(|| Timestamp::from_seed(self.seed));
+        let (sets, _) = Skeleton {
+            seed: self.seed,
+            id,
+            name: &name,
+            edit_rate: self.edit_rate,
+            duration: self.frames,
+            data_definition: "DataEssenceTrack",
+            track_number,
+            essence_container: container,
+            descriptor: d,
+            sub_descriptors: vec![constraints],
+            timestamp: stamp,
+        }
+        .build();
+        let essence = Essence {
+            key,
+            wrapping: Wrapping::Frame,
+            elements: (0..self.frames)
+                .map(|i| self.document(i).into_bytes())
+                .collect(),
+            length: BerLength::Fixed(4),
+        };
+        TrackFile {
+            seed: self.seed,
+            role: self.role.clone(),
+            kind: EssenceKind::Isxd,
+            id,
+            edit_rate: self.edit_rate,
+            duration: self.frames,
+            model: model(
+                self.seed,
+                id,
+                sets,
+                container,
+                essence,
+                IndexTable::Vbr {
+                    flags: 0x80,
+                    delta_entry: true,
+                },
+                self.edit_rate,
+            ),
+            file_name: format!("{name}.mxf"),
+            klv_ops: Vec::new(),
+        }
+    }
+}
+
+// ─── IAB ────────────────────────────────────────────────────────────────────
+
+/// Builder of an IAB Track File (ST 2067-201): one Immersive Audio
+/// Bitstream, clip-wrapped in a single Sound Element (§5.5), one IA frame
+/// per edit unit (§5.4), indexed frame by frame.
+///
+/// The frames are minimal: an empty Preamble and an IAFrame element with no
+/// sub-elements, coded 48 kHz, 24 bits and the edit rate (ST 2098-2 §8,
+/// §9.3); imferno does not decode the bitstream.
+#[derive(Debug, Clone)]
+pub struct IabBuilder {
+    pub seed: u64,
+    pub frames: u64,
+    pub edit_rate: Rate,
+    /// The Stream Offset of each edit unit counts the key and length of the
+    /// essence element (ST 2067-201:2026 §5.7.2); otherwise it does not
+    /// (ST 377-1 §11.1.4, the 2019 and 2021 editions).
+    pub index_with_kl: bool,
+    pub language: String,
+    /// `None`: derived from the seed.
+    pub timestamp: Option<Timestamp>,
+    pub role: String,
+}
+
+/// The BER length form of the IAB essence element.
+const IAB_LENGTH: BerLength = BerLength::Fixed(8);
+
+impl IabBuilder {
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+    pub fn role(mut self, role: impl Into<String>) -> Self {
+        self.role = role.into();
+        self
+    }
+    pub fn frames(mut self, frames: u64) -> Self {
+        self.frames = frames;
+        self
+    }
+    pub fn edit_rate(mut self, num: i32, den: i32) -> Self {
+        self.edit_rate = Rate::new(num, den);
+        self
+    }
+    pub fn index_with_kl(mut self, with_kl: bool) -> Self {
+        self.index_with_kl = with_kl;
+        self
+    }
+    /// The index of the ST 2067-201 edition imferno applies under the Core
+    /// Constraints edition of `app`: 2026, with the KL, under
+    /// ST 2067-2:2020; 2019 under earlier ones.
+    pub fn for_app(self, app: App) -> Self {
+        let with_kl = app.core() == Core::V2020;
+        self.index_with_kl(with_kl)
+    }
+
+    /// IA frame `i`: Preamble tag 01h, length 0; IAFrame tag 02h, its
+    /// length, then the IAFrame element (ElementID 08h, ElementSize,
+    /// Version 1, SampleRate 0 (48 kHz) / BitDepth 1 (24 bits) / FrameRate,
+    /// MaxRendered 0, SubElementCount 0) and one byte of frame number.
+    fn frame(&self, i: u64) -> Vec<u8> {
+        let rate_code = match (self.edit_rate.num, self.edit_rate.den) {
+            (24, 1) => 0,
+            (25, 1) => 1,
+            (30, 1) => 2,
+            (48, 1) => 3,
+            (50, 1) => 4,
+            (60, 1) => 5,
+            (24000, 1001) => 9,
+            _ => 0x0f,
+        };
+        let element = [
+            0x08,
+            6,
+            0x01,
+            0x10 | rate_code,
+            0x00,
+            0x00,
+            (i & 0xff) as u8,
+        ];
+        let mut f = vec![0x01, 0, 0, 0, 0, 0x02];
+        f.extend((element.len() as u32).to_be_bytes());
+        f.extend(element);
+        f
+    }
+
+    pub fn build(self) -> TrackFile {
+        let reg = register();
+        let e = |s: &str| reg.element(s);
+        let id = derived_uuid(self.seed, &format!("{}/package", self.role));
+        let name = format!("iab_{id}");
+        let r = self.edit_rate;
+        let d = LocalSet::new(reg.set_key("IABEssenceDescriptor"))
+            .with(e("AudioSampleRate"), val::rational(48_000, 1))
+            .with(e("Locked"), val::bool(false))
+            // ST 2067-201 §5.9: the distinguished value 0.
+            .with(e("ChannelCount"), val::u32(0))
+            .with(e("QuantizationBits"), val::u32(24))
+            .with(
+                e("SoundCompression"),
+                val::ul(reg.label("ImmersiveAudioCoding")),
+            )
+            .with(e("ReferenceImageEditRate"), val::rational(r.num, r.den))
+            .with(e("ReferenceAudioAlignmentLevel"), vec![-20i8 as u8]);
+        let u = |label: &str| derived_uuid(self.seed, &format!("{id}/{label}"));
+        // §5.10: the one IAB Soundfield Label SubDescriptor, with the items
+        // §5.10.3 recommends in 2019 and 2021 (Audio Content and Element
+        // Kind) and in 2026 (Content and Use Class).
+        let label = LocalSet::new(reg.set_key("IABSoundfieldLabelSubDescriptor"))
+            .with(e("InstanceID"), val::uuid(u("soundfield")))
+            .with(
+                e("MCALabelDictionaryID"),
+                val::ul(reg.label("IABSoundfield")),
+            )
+            .with(e("MCALinkID"), val::uuid(u("soundfield-link")))
+            .with(e("MCATagSymbol"), val::utf16("IAB"))
+            .with(e("MCATagName"), val::utf16("IAB"))
+            .with(
+                e("RFC5646SpokenLanguage"),
+                self.language.as_bytes().to_vec(),
+            )
+            .with(e("MCATitle"), val::utf16("imferno-builder"))
+            .with(e("MCATitleVersion"), val::utf16("1"))
+            .with(e("MCAAudioContentKind"), val::utf16("PRM"))
+            .with(e("MCAAudioElementKind"), val::utf16("FCMP"))
+            .with(e("MCAContent"), val::utf16("PRM"))
+            .with(e("MCAUseClass"), val::utf16("FCMP"));
+        // §5.5 Table 2: IMF IAB Essence Clip-Wrapped Element, item 16h,
+        // element 0Dh.
+        let track_number = 0x1601_0d01;
+        let container = reg.label("IMF_IABEssenceClipWrappedContainer");
+        let stamp = self
+            .timestamp
+            .unwrap_or_else(|| Timestamp::from_seed(self.seed));
+        let (mut sets, _) = Skeleton {
+            seed: self.seed,
+            id,
+            name: &name,
+            edit_rate: r,
+            duration: self.frames,
+            data_definition: "SoundEssenceTrack",
+            track_number,
+            essence_container: container,
+            descriptor: d,
+            sub_descriptors: vec![label],
+            timestamp: stamp,
+        }
+        .build();
+        // §5.2: ConformsToSpecifications with the IMF IAB Track File
+        // Level 0 label.
+        let preface = reg.set_key("Preface");
+        for s in sets.iter_mut().filter(|s| s.key == preface) {
+            s.set(
+                e("ConformsToSpecifications"),
+                val::ul_batch(&[reg.label("IMF_IABTrackFileLevel0")]),
+            );
+        }
+        let frames: Vec<Vec<u8>> = (0..self.frames).map(|i| self.frame(i)).collect();
+        let kl = if self.index_with_kl {
+            16 + crate::klv::ber(0, IAB_LENGTH).len() as u64
+        } else {
+            0
+        };
+        let mut offsets = Vec::with_capacity(frames.len());
+        let mut at = kl;
+        for f in &frames {
+            offsets.push(at);
+            at += f.len() as u64;
+        }
+        let essence = Essence {
+            key: gc_element_key(track_number),
+            wrapping: Wrapping::Clip,
+            elements: vec![frames.concat()],
+            length: IAB_LENGTH,
+        };
+        TrackFile {
+            seed: self.seed,
+            role: self.role.clone(),
+            kind: EssenceKind::Iab,
+            id,
+            edit_rate: r,
+            duration: self.frames,
+            model: model(
+                self.seed,
+                id,
+                sets,
+                container,
+                essence,
+                IndexTable::VbrUnits {
+                    flags: 0x80,
+                    offsets,
+                },
+                r,
+            ),
             file_name: format!("{name}.mxf"),
             klv_ops: Vec::new(),
         }

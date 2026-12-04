@@ -1,0 +1,27 @@
+format = 1
+name = "asset-id-not-from-asset"
+seed = 14
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[opl]]
+cpl = 0
+macros = []
+
+[[mutation]]
+target = "opl/0/Id"
+value = "text:urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73"

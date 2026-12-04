@@ -32,6 +32,8 @@ pub enum XmlOp {
     /// Set an attribute of the element's start tag (added when absent).
     /// Element `?xml` is the XML declaration.
     Attr(String, String),
+    /// Give the element (start and end tag) another qualified name.
+    Rename(String),
 }
 
 /// `tag` (a start tag or the XML declaration) with attribute `name` set
@@ -143,6 +145,22 @@ pub fn apply(xml: &str, element: &str, occurrence: usize, op: &XmlOp) -> Option<
     let (start, content_start, content_end, end) = element_range(xml, at, element)?;
     let mut out = String::with_capacity(xml.len());
     match op {
+        XmlOp::Rename(name) => {
+            // `<old` → `<name`, and `</old>` → `</name>` unless empty.
+            let old_end = start
+                + 1
+                + xml[start + 1..].find(|c: char| c.is_whitespace() || c == '>' || c == '/')?;
+            out.push_str(&xml[..start + 1]);
+            out.push_str(name);
+            if content_start == end {
+                out.push_str(&xml[old_end..]);
+            } else {
+                out.push_str(&xml[old_end..content_end]);
+                out.push_str(&format!("</{name}>"));
+                out.push_str(&xml[end..]);
+            }
+        }
+
         XmlOp::Remove => {
             let line_start = xml[..start].rfind('\n').map_or(0, |n| n + 1);
             let cut = if xml[line_start..start].trim().is_empty() && xml[end..].starts_with('\n') {

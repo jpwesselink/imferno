@@ -16,7 +16,7 @@ use std::collections::{HashMap, HashSet};
 use crate::assetmap::SmpteUl;
 use crate::catalogue::st2067_202::{self, St2067_202Edition};
 use crate::cpl::CompositionPlaylist;
-use crate::diagnostics::ValidationIssue;
+use crate::diagnostics::{Location, ValidationIssue};
 use crate::validation::ConstraintsValidator;
 
 // ── Public API ───────────────────────────────────────────────────────────────
@@ -112,6 +112,17 @@ fn validate_isxd_descriptors(
             Some(d) => d,
             None => continue,
         };
+        // The descriptor, and one of its items.
+        let desc_at = format!(
+            "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/ISXDDataEssenceDescriptor",
+            ed.id
+        );
+        let desc_loc = || Location::new().with_cpl(cpl.id).with_path(desc_at.clone());
+        let item_loc = |item: &str| {
+            Location::new()
+                .with_cpl(cpl.id)
+                .with_path(format!("{desc_at}/{item}"))
+        };
 
         if isxd.namespace_uri.is_none() {
             issues.push(
@@ -126,7 +137,8 @@ fn validate_isxd_descriptors(
                     "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) is missing NamespaceURI \
                  (ST 2067-202 §9.2 Table 5, Req).",
                     ed.id
-                )),
+                ))
+                .with_location(desc_loc()),
             );
         }
 
@@ -146,7 +158,8 @@ fn validate_isxd_descriptors(
                          `{ul}` is not the Frame Wrapped ISXD Container UL \
                          {FRAME_WRAPPED_ISXD_CONTAINER} (ST 2067-202 §9.1 Table 3).",
                         ed.id
-                    )));
+                    ))
+                    .with_location(item_loc("ContainerFormat")));
             }
             _ => {}
         }
@@ -167,7 +180,8 @@ fn validate_isxd_descriptors(
                         "ISXDDataEssenceDescriptor (EssenceDescriptor Id={}) is missing \
                          DataEssenceCoding (ST 2067-202 §9.3).",
                         ed.id
-                    )),
+                    ))
+                    .with_location(desc_loc()),
                 );
             }
             Some(ul) if !is_utf8_text_data_essence_coding(ul) => {
@@ -182,7 +196,8 @@ fn validate_isxd_descriptors(
                          `{ul}` is not the UTF-8 Text Data Essence Coding UL \
                          {UTF8_TEXT_DATA_ESSENCE_CODING} (ST 2067-202 §9.3 Table 6).",
                         ed.id
-                    )),
+                    ))
+                    .with_location(item_loc("DataEssenceCoding")),
                 );
             }
             _ => {}
@@ -245,17 +260,28 @@ fn validate_isxd_sequences(
 
         for isxd_seq in &sl.isxd_sequences {
             let resources = &isxd_seq.resource_list.resources;
+            let seq_at = format!(
+                "CompositionPlaylist/SegmentList/Segment[Id={}]/SequenceList/ISXDSequence[Id={}]",
+                segment.id, isxd_seq.id
+            );
 
             if resources.is_empty() {
-                issues.push(ValidationIssue::from_rule(
-                    &st2067_202::ISXDSequenceNoResources,
-                    spec_ed,
-                    "An ISXDSequence has no Resources.",
-                ));
+                issues.push(
+                    ValidationIssue::from_rule(
+                        &st2067_202::ISXDSequenceNoResources,
+                        spec_ed,
+                        "An ISXDSequence has no Resources.",
+                    )
+                    .with_location(Location::new().with_cpl(cpl.id).with_path(seq_at)),
+                );
                 continue;
             }
 
             for resource in resources {
+                let res_loc = Location::new().with_cpl(cpl.id).with_path(format!(
+                    "{seq_at}/ResourceList/Resource[Id={}]",
+                    resource.id
+                ));
                 if let (Some(main_er), Some(isxd_er)) =
                     (main_image_edit_rate, resource.edit_rate.or(cpl.edit_rate))
                 {
@@ -274,7 +300,8 @@ fn validate_isxd_sequences(
                                 isxd_er.denominator,
                                 main_er.numerator,
                                 main_er.denominator,
-                            )));
+                            ))
+                            .with_location(res_loc.clone()));
                     }
                 }
 
@@ -301,7 +328,8 @@ fn validate_isxd_sequences(
                                 "ISXDSequence (Id={}) Resource (Id={}) SourceEncoding={} does not \
                                  reference an ISXDDataEssenceDescriptor.",
                                 isxd_seq.id, resource.id, se_uuid
-                            )));
+                            ))
+                            .with_location(res_loc.clone()));
                     }
                 }
             }
@@ -319,15 +347,23 @@ fn validate_isxd_sequences(
         .iter()
         .any(|seg| !seg.sequence_list.isxd_sequences.is_empty());
     if !has_isxd_sequence && !isxd_descriptor_map.is_empty() {
+        // Any Sequence, also one imferno does not model (an Extension
+        // Sequence, such as one in another ISXD namespace).
         let references_isxd = cpl.segment_list.segments.iter().any(|seg| {
-            seg.sequence_list.all_sequences().iter().any(|seq| {
-                seq.resource_list().resources.iter().any(|r| {
+            let sl = &seg.sequence_list;
+            let extension = sl.extension_sequences.iter().map(|s| &s.resource_list);
+            sl.all_sequences()
+                .iter()
+                .map(|seq| seq.resource_list())
+                .chain(extension)
+                .flat_map(|list| &list.resources)
+                .any(|r| {
                     r.source_encoding
                         .as_ref()
                         .is_some_and(|se| isxd_descriptor_map.contains_key(&se.to_string()))
                 })
-            })
         });
+
         if references_isxd {
             issues.push(ValidationIssue::from_rule(
                 &st2067_202::ISXDVirtualTrackMissing,

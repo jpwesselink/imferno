@@ -3582,29 +3582,32 @@ impl Imferno {
     /// (checked by `asset_id_version_issues`); that rule overrides "where
     /// possible", and its own Id is not compared.
     fn document_asset_id_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
-        // (kind, asset Id, document Id, checked by ST 2067-2 in this edition)
+        // (kind, root element, asset Id, document Id, checked by ST 2067-2
+        // in this edition)
         let v2013 = spec_ed == St2067_2Edition::V2013;
-        let mut docs: Vec<(&str, ImfUuid, ImfUuid, bool)> = self
+        let mut docs: Vec<(&str, &str, ImfUuid, ImfUuid, bool)> = self
             .output_profile_lists
             .iter()
-            .map(|(asset, opl)| ("an output profile list", *asset, opl.id, !v2013))
+            .map(|(asset, opl)| {
+                let what = "an output profile list";
+                (what, "OutputProfileList", *asset, opl.id, !v2013)
+            })
             .collect();
         if spec_ed != St2067_2Edition::V2016 {
-            docs.extend(
-                self.sidecar_composition_maps
-                    .iter()
-                    .map(|(asset, scm)| ("a sidecar composition map", *asset, scm.id, !v2013)),
-            );
+            docs.extend(self.sidecar_composition_maps.iter().map(|(asset, scm)| {
+                let what = "a sidecar composition map";
+                (what, "SidecarCompositionMap", *asset, scm.id, !v2013)
+            }));
         }
         let in_pkl = |id: &ImfUuid| {
             self.packing_lists
                 .values()
                 .any(|pkl| pkl.asset_list.assets.iter().any(|a| a.id == *id))
         };
-        docs.sort_by_key(|(_, asset, _, _)| asset.to_string());
+        docs.sort_by_key(|(_, _, asset, _, _)| asset.to_string());
         docs.into_iter()
-            .filter(|(_, asset, id, _)| asset != id)
-            .filter_map(|(what, asset, id, by_2067_2)| {
+            .filter(|(_, _, asset, id, _)| asset != id)
+            .filter_map(|(what, root, asset, id, by_2067_2)| {
                 let issue = if by_2067_2 {
                     pkg_issue(
                         &st2067_2::AssetIdDocumentIdMismatch,
@@ -3623,11 +3626,14 @@ impl Imferno {
                 } else {
                     return None;
                 };
-                Some(
-                    issue
-                        .with_detail(format!("Asset Id {asset}; document Id {id}"))
-                        .with_context("asset_uuid", asset.to_string()),
-                )
+                let issue = issue
+                    .with_detail(format!("Asset Id {asset}; document Id {id}"))
+                    .with_context("asset_uuid", asset.to_string())
+                    .with_path(format!("{root}/Id"));
+                Some(match self.asset_paths.get(&asset) {
+                    Some(f) => issue.with_file(f.clone()),
+                    None => issue,
+                })
             })
             .collect()
     }
@@ -4548,11 +4554,20 @@ impl Imferno {
             })
             .collect();
 
-        for (scm_asset_id, scm) in &self.sidecar_composition_maps {
+        let mut scms: Vec<_> = self.sidecar_composition_maps.iter().collect();
+        scms.sort_by_key(|(asset, _)| asset.to_string());
+        for (scm_asset_id, scm) in scms {
             let asset_ids = imp_asset_ids(scm_asset_id);
+            // The SCM document and element of each finding.
+            let file = self.asset_paths.get(scm_asset_id).cloned();
+            let at = |issue: ValidationIssue, path: String| match &file {
+                Some(f) => issue.with_file(f.clone()).with_path(path),
+                None => issue.with_path(path),
+            };
+            const ROOT: &str = "SidecarCompositionMap";
             // §7.2.4: Signer present → Signature must be present.
             if scm.has_signer && !scm.has_signature {
-                report.add(
+                report.add(at(
                     ValidationIssue::from_rule(
                         &st2067_9::SignerWithoutSignature,
                         St2067_9Edition::V2018,
@@ -4560,7 +4575,8 @@ impl Imferno {
                     )
                     .with_detail(format!("Sidecar Composition Map {}", scm.id))
                     .with_context("scm_id", scm.id.to_string()),
-                );
+                    format!("{ROOT}/Signer"),
+                ));
             }
 
             // §7.2.5: Signature present → Signer must be present.
@@ -4577,10 +4593,11 @@ impl Imferno {
             }
 
             let mut seen_asset_ids = HashSet::new();
-            for sidecar_asset in &scm.sidecar_assets {
+            for (k, sidecar_asset) in scm.sidecar_assets.iter().enumerate() {
+                let asset_at = format!("{ROOT}/SidecarAssetList/SidecarAsset[{}]", k + 1);
                 // §7.2.3: Duplicate SidecarAsset Id within SidecarAssetList.
                 if !seen_asset_ids.insert(sidecar_asset.id) {
-                    report.add(
+                    report.add(at(
                         ValidationIssue::from_rule(
                             &st2067_9::DuplicateAssetId,
                             St2067_9Edition::V2018,
@@ -4592,14 +4609,15 @@ impl Imferno {
                         ))
                         .with_context("scm_id", scm.id.to_string())
                         .with_context("asset_id", sidecar_asset.id.to_string()),
-                    );
+                        format!("{asset_at}/Id"),
+                    ));
                 }
 
                 // §7.3.1, §8: SidecarAsset Id is an asset of the IMP's
                 // Packing List. (An asset the Asset Map lacks is the
                 // ST 2067-2 §8.3 UnresolvedUuid, reported for the PKL.)
                 if !self.packing_lists.is_empty() && !asset_ids.contains(&sidecar_asset.id) {
-                    report.add(
+                    report.add(at(
                         ValidationIssue::from_rule(
                             &st2067_9::SidecarAssetNotFound,
                             St2067_9Edition::V2018,
@@ -4611,20 +4629,21 @@ impl Imferno {
                         ))
                         .with_context("scm_id", scm.id.to_string())
                         .with_context("asset_id", sidecar_asset.id.to_string()),
-                    );
+                        format!("{asset_at}/Id"),
+                    ));
                 }
 
                 // §5: "no Virtual Track of the associated Compositions
                 // shall reference the Asset". Compositions the asset is not
                 // associated with are not constrained.
                 let mut associated = HashSet::new();
-                for cpl_id in &sidecar_asset.cpl_ids {
+                for (j, cpl_id) in sidecar_asset.cpl_ids.iter().enumerate() {
                     if associated.insert(cpl_id)
                         && virtual_track_file_ids
                             .get(cpl_id)
                             .is_some_and(|ids| ids.contains(&sidecar_asset.id))
                     {
-                        report.add(
+                        report.add(at(
                             ValidationIssue::from_rule(
                                 &st2067_9::SidecarAssetReferencedByVirtualTrack,
                                 St2067_9Edition::V2018,
@@ -4637,16 +4656,18 @@ impl Imferno {
                             .with_context("scm_id", scm.id.to_string())
                             .with_context("asset_id", sidecar_asset.id.to_string())
                             .with_context("cpl_id", cpl_id.to_string()),
-                        );
+                            format!("{asset_at}/AssociatedCPLList/CPLId[{}]", j + 1),
+                        ));
                     }
                 }
 
                 // §7.3.1.1: CPL Ids within AssociatedCPLList.
                 let mut seen_cpl_ids = HashSet::new();
-                for cpl_id in &sidecar_asset.cpl_ids {
+                for (j, cpl_id) in sidecar_asset.cpl_ids.iter().enumerate() {
+                    let cpl_at = format!("{asset_at}/AssociatedCPLList/CPLId[{}]", j + 1);
                     // No duplicate CPLIds within one AssociatedCPLList.
                     if !seen_cpl_ids.insert(*cpl_id) {
-                        report.add(
+                        report.add(at(
                             ValidationIssue::from_rule(
                                 &st2067_9::DuplicateCplId,
                                 St2067_9Edition::V2018,
@@ -4659,22 +4680,29 @@ impl Imferno {
                             .with_context("scm_id", scm.id.to_string())
                             .with_context("asset_id", sidecar_asset.id.to_string())
                             .with_context("cpl_id", cpl_id.to_string()),
-                        );
+                            cpl_at.clone(),
+                        ));
                     }
 
                     // Flag a CPLId that is not in this package. ST 2067-9
                     // §8 (Note): the referenced composition need not be in
                     // the same IMP, so this is a warning.
                     if !self.composition_playlists.contains_key(cpl_id) {
-                        report.add(ValidationIssue::from_rule(&st2067_9::CplNotFound, St2067_9Edition::V2018,
-                            "A sidecar asset is associated with a CPL that is not in this package.",
-                        ).with_detail(format!(
-                            "CPL {}; SidecarAsset Id {}; Sidecar Composition Map {}",
-                            cpl_id, sidecar_asset.id, scm.id
-                        ))
-                         .with_context("scm_id", scm.id.to_string())
-                         .with_context("asset_id", sidecar_asset.id.to_string())
-                         .with_context("cpl_id", cpl_id.to_string()));
+                        report.add(at(
+                            ValidationIssue::from_rule(
+                                &st2067_9::CplNotFound,
+                                St2067_9Edition::V2018,
+                                "A sidecar asset is associated with a CPL that is not in this package.",
+                            )
+                            .with_detail(format!(
+                                "CPL {}; SidecarAsset Id {}; Sidecar Composition Map {}",
+                                cpl_id, sidecar_asset.id, scm.id
+                            ))
+                            .with_context("scm_id", scm.id.to_string())
+                            .with_context("asset_id", sidecar_asset.id.to_string())
+                            .with_context("cpl_id", cpl_id.to_string()),
+                            cpl_at,
+                        ));
                     }
                 }
             }

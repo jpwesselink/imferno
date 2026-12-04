@@ -132,6 +132,32 @@ fn opl_presets_validate_without_errors() {
     }
 }
 
+/// The presets with an IAB Track File: no Error, fully validated, and
+/// beyond [`EXPECTED`] only the two notices of every IAB package (see
+/// `IAB_PRESETS`).
+#[test]
+fn iab_presets_validate_without_errors() {
+    const IAB_NOTICES: &[&str] = &[
+        "IMFERNO:Package/EditionAssumed",
+        "ST2067-201:2026:5.10.2/IabChannelSubDescriptorRecommended",
+    ];
+    for (name, seed) in imferno_builder::rule_cases::IAB_PRESETS {
+        let (case, imp) = preset(name, *seed);
+        let report = validate(&imp);
+        let unexpected = all(&report).into_iter().any(|i| {
+            matches!(i.severity, Severity::Error | Severity::Critical)
+                || !(EXPECTED.iter().any(|(c, _)| *c == i.code)
+                    || IAB_NOTICES.contains(&i.code.as_str()))
+        });
+        assert!(
+            !unexpected && report.is_fully_validated,
+            "case {case}: fully validated {}; findings:\n{}",
+            report.is_fully_validated,
+            describe(&report)
+        );
+    }
+}
+
 #[test]
 fn other_seeds_other_ids_still_no_errors() {
     for seed in [0u64, 42, u64::MAX] {
@@ -392,6 +418,33 @@ fn long_index_reads_as_one() {
     assert_eq!(
         imferno_core::mxf::partitions::indexed_edit_units(&mut r),
         Some((i64::from(frames), (24, 1)))
+    );
+}
+
+/// ST 2067-202 §6: an ISXD Track File the CPL plays outside an ISXD
+/// Virtual Track (here in a Sequence imferno does not model) gives
+/// ISXDVirtualTrackMissing, with the notice that the Sequence was not
+/// checked: the rule never fires alone, so this set is what it fires with.
+#[test]
+fn isxd_track_file_outside_an_isxd_virtual_track() {
+    let (_, base) = preset("app2e2020-isxd", 15);
+    let mut recipe = Recipe::preset("app2e2020-isxd", 15).unwrap();
+    recipe.name = "isxd-virtual-track-missing".into();
+    recipe
+        .mutations
+        .push(imferno_builder::recipe::MutationSpec {
+            target: "cpl/0/ISXDSequence".into(),
+            value: "rename:isxd:DataSequence".into(),
+        });
+    let before = codes(&validate(&base));
+    let after = codes(&validate(&Imp::from_recipe(&recipe).unwrap()));
+    let gained: BTreeSet<_> = after.difference(&before).map(String::as_str).collect();
+    assert_eq!(
+        gained,
+        BTreeSet::from([
+            "IMFERNO:Cpl/ExtensionSequenceNotValidated",
+            "ST2067-202:2023:6/ISXDVirtualTrackMissing",
+        ])
     );
 }
 

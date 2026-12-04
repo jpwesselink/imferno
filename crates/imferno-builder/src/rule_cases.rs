@@ -34,6 +34,14 @@ pub const APP2E_2020_OPL: (&str, u64) = ("app2e2020-opl", 12);
 pub const APP2E_2020_SCM: (&str, u64) = ("app2e2020-scm", 13);
 /// App #2 2013 with an Output Profile List.
 pub const APP2_2013_OPL: (&str, u64) = ("app2v2013-opl", 14);
+/// App #2E 2020 with an ISXD Track File (ST 2067-202:2023).
+pub const APP2E_2020_ISXD: (&str, u64) = ("app2e2020-isxd", 15);
+/// App #2E 2020 with an IAB Track File, checked against ST 2067-201:2026
+/// (the newest edition citing ST 2067-2:2020).
+pub const APP2E_2020_IAB: (&str, u64) = ("app2e2020-iab", 16);
+/// App #2E 2016 with an IAB Track File, checked against ST 2067-201:2019
+/// (the edition citing ST 2067-2:2016).
+pub const APP2E_2016_IAB: (&str, u64) = ("app2e2016-iab", 17);
 
 /// The presets that give a valid package, with their seeds: the corpus
 /// tests check each validates without errors.
@@ -50,7 +58,16 @@ pub const CLEAN_PRESETS: &[(&str, u64)] = &[
     ("app2e2026-base", 10),
     ("app2e2026-b12-ht-nott", 11),
     APP2E_2020_SCM,
+    APP2E_2020_ISXD,
 ];
+
+/// The presets with an IAB Track File, with their seeds: valid packages,
+/// with two Info notices imferno gives every IAB package: the CPL names no
+/// ST 2067-201 edition, so one is assumed; and under 2026 the IAB Channel
+/// SubDescriptors it recommends per bed channel are absent, which it cannot
+/// judge without decoding the bitstream. The corpus tests check each
+/// validates without errors.
+pub const IAB_PRESETS: &[(&str, u64)] = &[APP2E_2020_IAB, APP2E_2016_IAB];
 
 /// The presets with an Output Profile List, with their seeds: valid
 /// packages, but not fully validated, as imferno says: it does not check
@@ -907,6 +924,101 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_OPL, "ST2067-103:2021:6.2/AudioRoutingStructure", E, &[("opl/0/Gain", "text:99")]),
     on(APP2E_2020_OPL, "ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle", E, &[("opl/0/OutputAudioChannel", "duplicate")]),
     on(APP2E_2020_OPL, "ST2067-103:2021:6.3.3/DuplicateInputEntityHandle", E, &[("opl/0/InputEntity", "duplicate")]),
+    // ── ST 2067-9:2018 (Sidecar Composition Map) ──
+    // A second sidecar asset: the picture Track File, which the CPL plays.
+    on(APP2E_2020_SCM, "ST2067-9:2018:5/SidecarAssetReferencedByVirtualTrack", E, &[
+        ("scm/0/SidecarAsset", "duplicate"),
+        ("scm/0/Id#2", "text:urn:uuid:f8dc3d52-0066-459b-8100-cfae2b8219a0"),
+    ]),
+    on(APP2E_2020_SCM, "ST2067-9:2018:7.2.3/DuplicateAssetId", E, &[("scm/0/SidecarAsset", "duplicate")]),
+    on(APP2E_2020_SCM, "ST2067-9:2018:7.2.4/SignerWithoutSignature", E, &[("scm/0/SidecarAssetList", "insert-after:\n  <Signer><ds:KeyName xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\">imferno</ds:KeyName></Signer>")]),
+    on(APP2E_2020_SCM, "ST2067-9:2018:8/SidecarAssetNotFound", E, &[
+        ("scm/0/SidecarAsset", "duplicate"),
+        ("scm/0/Id#2", "text:urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73"),
+    ]),
+    on(APP2E_2020_SCM, "ST2067-9:2018:7.3.1.1/CplNotFound", W, &[("scm/0/CPLId", "text:urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73")]),
+    on(APP2E_2020_SCM, "ST2067-9:2018:7.3.1.1/DuplicateCplId", E, &[("scm/0/CPLId", "duplicate")]),
+    // ── ST 429-8:2007 (2013 Packing List) ──
+    // The OPL's own Id is not the Id the Packing List lists it under.
+    on(APP2_2013_OPL, "ST429-8:2007:6.1/AssetIdNotFromAsset", E, &[("opl/0/Id", "text:urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73")]),
+    // ── ST 2067-202:2023 (ISXD) ──
+    on(APP2E_2020_ISXD, "ST2067-202:2023:9.2/NamespaceUriMissing", E, &[("trackfile/isxd/item/descriptor/060e2b34.01010105.0e090400.00000000", "remove")]),
+    on(APP2E_2020_ISXD, "ST2067-202:2023:9.3/DataEssenceCodingMissing", E, &[("trackfile/isxd/item/descriptor/DataEssenceCoding", "remove")]),
+    on(APP2E_2020_ISXD, "ST2067-202:2023:9.3/DataEssenceCodingInvalid", E, &[("trackfile/isxd/item/descriptor/DataEssenceCoding", "hex:060e2b340401010d0403030100000000")]),
+    on(APP2E_2020_ISXD, "ST2067-202:2023:9.1/EssenceContainerInvalid", E, &[("cpl/0/ContainerFormat#3", "text:urn:smpte:ul:060e2b34.0401010a.0d010301.02130101")]),
+    on(APP2E_2020_ISXD, "ST2067-202:2023:7.1/ContainerConstraintsSubDescriptorMissing", E, &[
+        ("trackfile/isxd/klv/remove", "ContainerConstraintsSubDescriptor"),
+        ("trackfile/isxd/item/descriptor/SubDescriptors", "remove"),
+    ]),
+    on(APP2E_2020_ISXD, "ST2067-202:2023:8.1/DataElementKeyInvalid", E, &[("trackfile/isxd/essence_key", "060e2b34.01020101.0d010301.17010b01")]),
+    on(APP2E_2020_ISXD, "ST2067-202:2023:7.4/DataItemNotSingleElement", E, &[("trackfile/isxd/essence_key", "060e2b34.01020105.0e090502.01020101")]),
+    on(APP2E_2020_ISXD, "ST2067-202:2023:5.3/DocumentNotXml", E, &[("trackfile/isxd/essence", "replace:</Frame>=>")]),
+    on(APP2E_2020_ISXD, "ST2067-202:2023:5.3/DocumentRootNotIdentical", E, &[
+        ("trackfile/isxd/essence", "replace:<Frame =><Other "),
+        ("trackfile/isxd/essence", "replace:</Frame>=></Other>"),
+    ]),
+    on(APP2E_2020_ISXD, "ST2067-202:2023:8.3/DocumentNamespaceMismatch", E, &[("trackfile/isxd/item/descriptor/060e2b34.01010105.0e090400.00000000", "hex:75726e3a696d6665726e6f3a6f74686572")]),
+    on(APP2E_2020_ISXD, "ST2067-202:2023:6/EditRateMismatch", E, &[
+        ("cpl/0/EditRate#4", "text:48 1"),
+        ("cpl/0/IntrinsicDuration#3", "text:6"),
+        ("cpl/0/SourceDuration#3", "text:6"),
+    ]),
+    on(APP2E_2020_ISXD, "ST2067-2:2020:6.8/EssenceDescriptorContainerFormatMissing", E, &[("cpl/0/ContainerFormat#3", "remove")]),
+    // ── ST 2067-201 (IAB): 2026 under ST 2067-2:2020, 2019 under 2016 ──
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/CodecForbidden", E, &[("trackfile/iab/item/descriptor/Codec", "hex:060e2b340401010d0403030100000000")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/ElectrospatialFormulationInvalid", E, &[("trackfile/iab/item/descriptor/ElectrospatialFormulation", "u8:1")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/QuantizationBitsMissing", E, &[("trackfile/iab/item/descriptor/QuantizationBits", "remove")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/QuantizationBitsInvalid", E, &[("trackfile/iab/item/descriptor/QuantizationBits", "u32:16")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/ContainerFormatMissing", E, &[("cpl/0/ContainerFormat#3", "remove")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/EssenceContainerInvalid", E, &[("cpl/0/ContainerFormat#3", "text:urn:smpte:ul:060e2b34.0401010a.0d010301.02130101")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/AudioSamplingRateMissing", E, &[("trackfile/iab/item/descriptor/AudioSampleRate", "remove")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/AudioSamplingRateInvalid", E, &[("trackfile/iab/item/descriptor/AudioSampleRate", "rational:44100/1")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/SoundCompressionMissing", E, &[("trackfile/iab/item/descriptor/SoundCompression", "remove")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/SoundCompressionInvalid", E, &[("trackfile/iab/item/descriptor/SoundCompression", "hex:060e2b340401010d0403030100000000")]),
+    on(APP2E_2016_IAB, "ST2067-201:2019:5.9/ChannelCountNotZero", E, &[("trackfile/iab/item/descriptor/ChannelCount", "u32:2")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.2/SubDescriptorMissing", E, &[
+        ("trackfile/iab/klv/remove", "IABSoundfieldLabelSubDescriptor"),
+        ("trackfile/iab/item/descriptor/SubDescriptors", "remove"),
+    ]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.4/MCATagSymbolMissing", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATagSymbol", "remove")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.4/MCATagSymbolInvalid", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATagSymbol", "hex:004900410058")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/MCATagNameMissing", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATagName", "remove")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.4/MCATagNameInvalid", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATagName", "hex:004900410058")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.4/MCALabelDictionaryIDMissing", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCALabelDictionaryID", "remove")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.4/MCALabelDictionaryIDInvalid", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCALabelDictionaryID", "hex:060e2b340401010d0302010100000000")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.2/SubDescriptorDuplicate", E, &[("trackfile/iab/add_sub_descriptor", "IABSoundfieldLabelSubDescriptor from IABSoundfieldLabelSubDescriptor")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.2/ForbiddenMCASubDescriptor", E, &[("trackfile/iab/add_sub_descriptor", "AudioChannelLabelSubDescriptor from IABSoundfieldLabelSubDescriptor")]),
+    // An IAB Track File at 16 fps, two of its frames played: as long as
+    // the three frames of picture at 24 fps, but not a multiple of 24.
+    on(APP2E_2020_IAB, "ST2067-201:2026:6.2.1/EditRateNotIntegerMultiple", E, &[
+        ("cpl/0/EditRate#4", "text:16 1"),
+        ("cpl/0/SourceDuration#3", "text:2"),
+        ("trackfile/iab/item/TimelineTrack/EditRate", "rational:16/1"),
+        ("trackfile/iab/item/descriptor/SampleRate", "rational:16/1"),
+        ("trackfile/iab/index_edit_rate", "16/1"),
+    ]),
+
+    on(APP2E_2020_IAB, "ST2067-201:2026:C.2/MCAChannelIDForbidden", E,
+ &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAChannelID", "u32:1")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.2/ConformsToSpecificationsMissing", E, &[("trackfile/iab/item/Preface/ConformsToSpecifications", "remove")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.2/ConformsToSpecificationsInvalid", E, &[("trackfile/iab/item/Preface/ConformsToSpecifications", "hex:0000000200000010060e2b340401010d0101020102000000060e2b340401010d0101020102000000")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.4/EssenceTrackNotSound", E, &[("trackfile/iab/item/Sequence/ComponentDataDefinition", "hex:060e2b34040101010103020203000000")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.4/EssenceTrackEditRateNotSampleRate", E, &[
+        ("trackfile/iab/item/TimelineTrack/EditRate", "rational:48/1"),
+        ("trackfile/iab/index_edit_rate", "48/1"),
+    ]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.5/EssenceElementInvalid", E, &[("trackfile/iab/essence_key", "060e2b34.01020101.0d010301.16010101")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.7.1/IndexEditRateMismatch", E, &[("trackfile/iab/index_edit_rate", "25/1")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.7.2/IndexStreamOffsetWithoutKL", E, &[("trackfile/iab/index_offsets", "shift:-24")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.9/ReferenceItemMissing", W, &[("trackfile/iab/item/descriptor/ReferenceImageEditRate", "remove")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/SoundfieldLabelItemMissing", W, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAContent", "remove")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/MCAContentInvalid", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAContent", "hex:005100510051")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:5.10.3/MCAUseClassInvalid", E, &[("trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCAUseClass", "hex:0051005100510051")]),
+    on(APP2E_2020_IAB, "ST2067-201:2026:6.2.1/ResourceEditRateNotSampleRate", E, &[
+        ("cpl/0/EditRate#4", "text:48 1"),
+        ("cpl/0/IntrinsicDuration#3", "text:6"),
+        ("cpl/0/SourceDuration#3", "text:6"),
+    ]),
 ];
 
 #[cfg(test)]

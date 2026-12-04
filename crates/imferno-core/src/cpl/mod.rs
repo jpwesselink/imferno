@@ -587,6 +587,20 @@ pub(crate) mod de_helpers {
         JSON_MODE.with(|m| m.get())
     }
 
+    /// The first of one or more repeats of an element the model holds once:
+    /// a repeat is read, not refused for the whole CPL (the Track File
+    /// check reports it, ST 2067-201 SubDescriptorDuplicate).
+    pub fn de_first_of<'de, D, T>(d: D) -> Result<Option<T>, D::Error>
+    where
+        D: Deserializer<'de>,
+        T: Deserialize<'de>,
+    {
+        if in_json_mode() {
+            return Option::deserialize(d);
+        }
+        Ok(Vec::<T>::deserialize(d)?.into_iter().next())
+    }
+
     /// A FieldNumber (FieldDominance): RegXML writes the enumeration
     /// symbol (`FieldOne`, `FieldTwo`, `UnspecifiedField`, SMPTE Types
     /// register), older writers the number.
@@ -1111,6 +1125,141 @@ impl schemars::JsonSchema for MarkerLabelElement {
         }
         .into()
     }
+}
+
+/// `xml` with the children of each `SequenceList` grouped by element name,
+/// in document order within a name: ST 2067-3 §6.9 sets no order on the
+/// Sequences, and the model reads the Sequences of one kind only when they
+/// are next to each other. A linear scan of the (namespace-stripped) text,
+/// with a plain depth count, so a deeply nested child costs no more than
+/// its length.
+fn group_sequence_lists(xml: &str) -> std::borrow::Cow<'_, str> {
+    // The end of the markup at `i` (a tag, comment, PI or CDATA section),
+    // and whether it opens (+1), closes (-1) or is complete (0).
+    fn markup(s: &str, i: usize) -> Option<(usize, i32)> {
+        let rest = &s[i..];
+        for (open, close) in [
+            ("<!--", "-->"),
+            ("<![CDATA[", "]]>"),
+            ("<?", "?>"),
+            ("<!", ">"),
+        ] {
+            if rest.starts_with(open) {
+                return Some((i + rest.find(close)? + close.len(), 0));
+            }
+        }
+        let mut quote = None;
+        for (k, c) in rest.char_indices().skip(1) {
+            match (quote, c) {
+                (Some(q), c) if c == q => quote = None,
+                (Some(_), _) => {}
+                (None, '"' | '\'') => quote = Some(c),
+                (None, '>') => {
+                    let kind = if rest.starts_with("</") {
+                        -1
+                    } else if rest[..k].ends_with('/') {
+                        0
+                    } else {
+                        1
+                    };
+                    return Some((i + k + 1, kind));
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+    let name = |tag: &str| -> String {
+        tag[1..]
+            .split(|c: char| c.is_whitespace() || c == '>' || c == '/')
+            .next()
+            .unwrap_or_default()
+            .to_string()
+    };
+    let mut out = String::new();
+    let mut done = 0;
+    let mut from = 0;
+    while let Some(off) = xml[from..].find("<SequenceList") {
+        let open = from + off;
+        let Some((body, 1)) = markup(xml, open) else {
+            from = open + 1;
+            continue;
+        };
+        if name(&xml[open..body]) != "SequenceList" {
+            from = body;
+            continue;
+        }
+        // Each child: its name and its text with the space before it.
+        let mut children: Vec<(String, usize, usize)> = Vec::new();
+        let mut i = body;
+        let mut start = body;
+        let mut end_of_list = None;
+        while let Some(lt) = xml[i..].find('<').map(|o| i + o) {
+            let Some((after, kind)) = markup(xml, lt) else {
+                break;
+            };
+            match kind {
+                -1 => {
+                    end_of_list = Some(lt);
+                    break;
+                }
+                0 => i = after,
+                _ => {
+                    let mut depth = 1usize;
+                    let mut j = after;
+                    while depth > 0 {
+                        let Some(next) = xml[j..].find('<').map(|o| j + o) else {
+                            break;
+                        };
+                        let Some((a, k)) = markup(xml, next) else {
+                            break;
+                        };
+                        match k {
+                            1 => depth += 1,
+                            -1 => depth -= 1,
+                            _ => {}
+                        }
+                        j = a;
+                    }
+                    if depth > 0 {
+                        break;
+                    }
+                    children.push((name(&xml[lt..after]), start, j));
+                    start = j;
+                    i = j;
+                }
+            }
+        }
+        let Some(close) = end_of_list else {
+            break;
+        };
+        let mut order: Vec<&str> = Vec::new();
+        for (n, ..) in &children {
+            if !order.contains(&n.as_str()) {
+                order.push(n);
+            }
+        }
+        let grouped = children.windows(2).all(|w| {
+            w[0].0 == w[1].0
+                || order.iter().position(|n| *n == w[0].0) < order.iter().position(|n| *n == w[1].0)
+        });
+        if !grouped {
+            out.push_str(&xml[done..body]);
+            for n in &order {
+                for (_, s, e) in children.iter().filter(|(c, ..)| c == n) {
+                    out.push_str(&xml[*s..*e]);
+                }
+            }
+            out.push_str(&xml[start..close]);
+            done = close;
+        }
+        from = close;
+    }
+    if done == 0 {
+        return std::borrow::Cow::Borrowed(xml);
+    }
+    out.push_str(&xml[done..]);
+    std::borrow::Cow::Owned(out)
 }
 
 // =============================================================================
@@ -2383,7 +2532,11 @@ const ELECTROSPATIAL_FORMULATION_SYMBOLS: &[(&str, u32)] = &[
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct IABSubDescriptors {
-    #[serde(rename = "IABSoundfieldLabelSubDescriptor", default)]
+    #[serde(
+        rename = "IABSoundfieldLabelSubDescriptor",
+        default,
+        deserialize_with = "de_helpers::de_first_of"
+    )]
     pub iab_soundfield_label_sub_descriptor: Option<IABSoundfieldLabelSubDescriptor>,
 
     /// ST 2067-201:2026 Annex E — IAB Channel SubDescriptor entries.
@@ -3865,6 +4018,7 @@ pub fn parse_cpl_with_options(
         std::sync::LazyLock::new(|| regex::Regex::new(r"<(/?)ExtensionSequence([\s/>])").unwrap());
     let stripped = EXT_FIELD_RE.replace_all(&stripped, "<${1}ExtensionSequence.unmodelled${2}");
 
+    let stripped = group_sequence_lists(&stripped);
     let mut cpl: CompositionPlaylist = quick_xml::de::from_str(&stripped)?;
 
     // Extension Sequences are not fields of the model; keep them so their
@@ -4855,6 +5009,46 @@ mod tests {
 </SegmentList>
 </CompositionPlaylist>"#
         )
+    }
+
+    /// ST 2067-3 §6.9 sets no order on the Sequences of a SequenceList:
+    /// Sequences of one kind need not be next to each other (two audio
+    /// tracks around a subtitles track), and the CPL is read whole.
+    #[test]
+    fn sequences_of_one_kind_need_not_be_adjacent() {
+        let seq = |kind: &str, n: u32| {
+            format!(
+                "<cc:{kind}><Id>urn:uuid:00000000-0000-0000-0000-0000000000{n:02}</Id>\
+                 <TrackId>urn:uuid:00000000-0000-0000-0001-0000000000{n:02}</TrackId>\
+                 <ResourceList><Resource xsi:type=\"TrackFileResourceType\">\
+                 <Id>urn:uuid:00000000-0000-0000-0002-0000000000{n:02}</Id>\
+                 <IntrinsicDuration>24</IntrinsicDuration>\
+                 <TrackFileId>urn:uuid:00000000-0000-0000-0003-0000000000{n:02}</TrackFileId>\
+                 </Resource></ResourceList></cc:{kind}>"
+            )
+        };
+        let list = [
+            seq("MainImageSequence", 1),
+            seq("MainAudioSequence", 2),
+            seq("SubtitlesSequence", 3),
+            seq("MainAudioSequence", 4),
+        ]
+        .concat();
+        let xml = minimal_cpl_with_ns("http://www.smpte-ra.org/schemas/2067-3/2016")
+            .replace(
+                "<CompositionPlaylist xmlns=",
+                "<CompositionPlaylist xmlns:cc=\"http://www.smpte-ra.org/schemas/2067-2/2016\" \
+                 xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns=",
+            )
+            .replace(
+                "<SequenceList></SequenceList>",
+                &format!("<SequenceList>{list}</SequenceList>"),
+            );
+        let cpl = parse_cpl(&xml).expect("non-adjacent Sequences of one kind should parse");
+        let sl = &cpl.segment_list.segments[0].sequence_list;
+        assert_eq!(sl.main_audio_sequences.len(), 2);
+        assert_eq!(sl.subtitles_sequences.len(), 1);
+        assert_eq!(sl.main_image_sequences.len(), 1);
     }
 
     /// SMPTE ST 2067-3:2013 namespace (original).

@@ -562,11 +562,19 @@ fn push_sequence_presence_plugins(
         .segments
         .iter()
         .any(|s| !s.sequence_list.iab_sequences.is_empty());
+    // ISXD also when an EssenceDescriptor is an ISXD one: ST 2067-202 §6
+    // asks a CPL that references an ISXD Track File for an ISXD Virtual
+    // Track, which only the plug-in can report missing.
     let has_isxd = cpl
         .segment_list
         .segments
         .iter()
-        .any(|s| !s.sequence_list.isxd_sequences.is_empty());
+        .any(|s| !s.sequence_list.isxd_sequences.is_empty())
+        || cpl.essence_descriptor_list.as_ref().is_some_and(|l| {
+            l.essence_descriptors
+                .iter()
+                .any(|d| d.isxd_data_essence_descriptor.is_some())
+        });
 
     let already = |needle: &str, validators: &[Box<dyn ConstraintsValidator>]| {
         validators.iter().any(|v| v.spec_id().contains(needle))
@@ -3517,7 +3525,11 @@ impl ConstraintsValidator for CoreConstraints {
                         ed.id,
                         self.edition.label()
                     ))
-                    .with_location(Location::new().with_cpl(cpl.id)),
+                    .with_location(Location::new().with_cpl(cpl.id).with_path(format!(
+                        "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor[Id={}]/ISXDDataEssenceDescriptor",
+                        ed.id
+                    ))),
+
                 );
             }
         }

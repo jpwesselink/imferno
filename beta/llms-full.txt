@@ -1496,14 +1496,14 @@ In the API the verdict is three flags on the report: `isCompliant` (`false` when
 
 The `location` of a finding says where it is, as precisely as imferno knows:
 
-| Field                                 | Meaning                                                                                                                                                                 |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `file`                                | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file.                                              |
-| `line`, `column`                      | Line and column (1-based) of the element's start tag in an XML file.                                                                                                    |
-| `path`                                | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. |
-| `offset`                              | Byte offset in an MXF file.                                                                                                                                             |
-| `cplId`, `cplFilename`, `cplTitle`    | The CPL the finding is about.                                                                                                                                           |
-| `segment`, `sequenceId`, `resourceId` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id).                                                           |
+| Field                                 | Meaning                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`                                | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file.                                                                                                                                                                                 |
+| `line`, `column`                      | Line and column (1-based) of the element's start tag in an XML file.                                                                                                                                                                                                                                       |
+| `path`                                | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. In an MXF file, the header metadata set the finding is about, by its class: `CDCIDescriptor`, `AudioChannelLabelSubDescriptor[2]`. |
+| `offset`                              | Byte offset in an MXF file of what the finding is about: the key of the header metadata set, partition pack, index table segment, essence item or Random Index Pack. When the set cannot be found in the file, the start of the header metadata.                                                           |
+| `cplId`, `cplFilename`, `cplTitle`    | The CPL the finding is about.                                                                                                                                                                                                                                                                              |
+| `segment`, `sequenceId`, `resourceId` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id).                                                                                                                                                                                              |
 
 These are the JavaScript names; Rust and the CLI's JSON spell them in snake_case (`cpl_id`, `sequence_id`).
 
@@ -1513,6 +1513,15 @@ The CLI and the playground print it as one line under the message:
 error   Locale 1 has region '!!', which is not a valid region code.
         at CPL_41a2a2c7-7a6b-4d09-b42a-1be5c2bd8ce5.xml:227:35 · CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]
 ```
+
+A finding in an MXF file names the byte, and the set when it is about one:
+
+```
+error   This audio track file is 16-bit; IMF requires 24-bit audio.
+        at audio.mxf @ byte 52100 · WAVEPCMDescriptor
+```
+
+In the playground, that place opens the file in the file browser with the part of its outline that holds the byte. SARIF gives the offset as the `byteOffset` of the result's `region`.
 
 ## What gets checked
 
@@ -4532,7 +4541,7 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 Shall and shall not: 89 of 121 checkable requirements covered (87 by rules, 2 by the schema), 32 not covered, 10 not machine-checkable.
 Should and should not: 5 of 6 checkable covered, 1 not covered, 2 not machine-checkable.
-Tests: 77 of 92 requirements checked by rules have a test that asserts each of their rules fires; in 23 of them the tests name this edition. The document: [ST 2067-2:2020 on pub.smpte.org](https://pub.smpte.org/doc/st2067-2/20200407-pub/).
+Tests: 77 of 92 requirements checked by rules have a test that asserts each of their rules fires; in 24 of them the tests name this edition. The document: [ST 2067-2:2020 on pub.smpte.org](https://pub.smpte.org/doc/st2067-2/20200407-pub/).
 
 | Clause | Requirement | Status | Rules or reason |
 | --- | --- | --- | --- |
@@ -4587,7 +4596,7 @@ shall |  | Not covered | Tests: [1 test](#tests-per-rule) |
 | 5.3.2.2 #1
 shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.3.2.3 #1
-shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.3.3 #1
 shall |  | Not covered | Tests: [3 tests, edition not named](#tests-per-rule) |
 | 5.3.4.1 #1
@@ -6073,8 +6082,9 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/package/loading_tests.rs:core_constraints_namespace_on_pkl_is_reported`
 `crates/imferno-core/src/package/loading_tests.rs:pkl_namespace_must_fit_the_pinned_edition`
 
-[`ST2067-2/QuantizationBitsNot24`](#ST2067-2/QuantizationBitsNot24): 1 test
+[`ST2067-2/QuantizationBitsNot24`](#ST2067-2/QuantizationBitsNot24): 2 tests
 
+`crates/corpus-tests/tests/mxf_outline.rs:a_finding_offset_is_where_the_outline_shows_its_set_or_partition`
 `crates/imferno-core/src/mxf/audio_mca.rs:flags_quantization_other_than_24`
 
 [`ST2067-2/RFC5646SpokenLanguageMissing`](#ST2067-2/RFC5646SpokenLanguageMissing): 2 tests
@@ -13569,7 +13579,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1834 found). The
+- **Tests** are the test functions of the workspace (1841 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -13591,7 +13601,7 @@ What is measured, and what is not:
 - **Requirements**: of the 955 requirements checked by rules,
   828 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
-  rule. In 358 of them each rule's test names the edition:
+  rule. In 359 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one
   edition only.
 

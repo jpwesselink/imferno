@@ -1,13 +1,13 @@
 {
   "counts": {
     "checkedRequirements": 955,
-    "checkedRequirementsEditionExplicit": 358,
+    "checkedRequirementsEditionExplicit": 359,
     "checkedRequirementsWithTests": 828,
     "rules": 686,
     "rulesNegativeOnly": 0,
     "rulesWithTests": 636,
     "rulesWithoutTests": 50,
-    "testFunctions": 1834
+    "testFunctions": 1841
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -6038,7 +6038,7 @@
       "clause": "5.3.2.3",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST2067-2:2020:5.3.2.3/QuantizationBitsNot24"
@@ -6049,6 +6049,7 @@
       "summary": "Audio samples are 24-bit signed integers",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/mxf_outline.rs:a_finding_offset_is_where_the_outline_shows_its_set_or_partition",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_quantization_other_than_24"
       ]
     },
@@ -36998,6 +36999,7 @@
       "id": "ST377-1/ThisPartitionOffset",
       "negativeTests": [],
       "tests": [
+        "crates/corpus-tests/tests/mxf_outline.rs:a_finding_offset_is_where_the_outline_shows_its_set_or_partition",
         "crates/imferno-core/src/mxf/partitions.rs:random_index_pack_offsets_are_partition_packs",
         "crates/imferno-core/src/mxf/partitions.rs:this_partition_is_the_offset_of_the_partition"
       ]
@@ -38124,6 +38126,7 @@
       "id": "ST2067-2/QuantizationBitsNot24",
       "negativeTests": [],
       "tests": [
+        "crates/corpus-tests/tests/mxf_outline.rs:a_finding_offset_is_where_the_outline_shows_its_set_or_partition",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_quantization_other_than_24"
       ]
     },

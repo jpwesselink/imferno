@@ -83,8 +83,9 @@ struct Macro<'a> {
     el: &'a Element,
     name: String,
     kind: Kind,
-    /// Input Handles, for the macros imferno knows.
-    inputs: Vec<String>,
+    /// Input Handles, for the macros imferno knows, with the element path
+    /// of each.
+    inputs: Vec<(String, String)>,
     /// Output Handles in the context of the macro; `None` when unknown.
     outputs: Option<Vec<String>>,
 }
@@ -250,7 +251,7 @@ impl Ctx<'_> {
     /// Check one Handle used as input (or alias target): its form
     /// (ST 2067-100 §8.1) and what it names (§8.2); returns the macro it
     /// comes from.
-    fn check_handle(&mut self, handle: &str, used_by: &str) -> Option<usize> {
+    fn check_handle(&mut self, handle: &str, used_by: &str, at: &str) -> Option<usize> {
         if !is_relative_path(handle) {
             self.add(
                 ValidationIssue::from_rule(
@@ -258,7 +259,8 @@ impl Ctx<'_> {
                     V100,
                     "A Handle in this OPL is not a relative path.",
                 )
-                .with_detail(format!("Handle '{handle}' ({used_by})")),
+                .with_detail(format!("Handle '{handle}' ({used_by})"))
+                .with_path(at),
             );
             return None;
         }
@@ -271,7 +273,8 @@ impl Ctx<'_> {
                         V100,
                         "A Handle in this OPL points to nothing.",
                     )
-                    .with_detail(format!("Handle '{handle}' ({used_by}): {why}")),
+                    .with_detail(format!("Handle '{handle}' ({used_by}): {why}"))
+                    .with_path(at),
                 );
                 None
             }
@@ -350,21 +353,52 @@ fn is_gain(s: &str) -> bool {
 }
 
 /// The one child `name` of `el`; a problem when there is none or several.
+/// What is wrong with the structure of a macro, and the element path of
+/// the first fault (the element with a wrong value, or the one that lacks
+/// a child or has too many).
+#[derive(Default)]
+struct Problems {
+    list: Vec<String>,
+    at: Option<String>,
+}
+
+impl Problems {
+    fn push(&mut self, at: &Element, what: String) {
+        if self.at.is_none() {
+            self.at = Some(at.path());
+        }
+        self.list.push(what);
+    }
+
+    fn is_empty(&self) -> bool {
+        self.list.is_empty()
+    }
+
+    /// `issue` with the problems as detail, at the first one.
+    fn into_issue(self, issue: ValidationIssue) -> ValidationIssue {
+        let issue = issue.with_detail(self.list.join("; "));
+        match self.at {
+            Some(at) => issue.with_path(at),
+            None => issue,
+        }
+    }
+}
+
 fn one<'a>(
     el: &'a Element,
     ns: &'a str,
     name: &'a str,
-    problems: &mut Vec<String>,
+    problems: &mut Problems,
 ) -> Option<&'a Element> {
     let v: Vec<&Element> = el.all(ns, name).collect();
     match v.len() {
         0 => {
-            problems.push(format!("{} has no {name}", el.name));
+            problems.push(el, format!("{} has no {name}", el.name));
             None
         }
         1 => Some(v[0]),
         n => {
-            problems.push(format!("{} has {n} {name} elements", el.name));
+            problems.push(el, format!("{} has {n} {name} elements", el.name));
             Some(v[0])
         }
     }
@@ -375,11 +409,11 @@ fn optional<'a>(
     el: &'a Element,
     ns: &'a str,
     name: &'a str,
-    problems: &mut Vec<String>,
+    problems: &mut Problems,
 ) -> Option<&'a Element> {
     let v: Vec<&Element> = el.all(ns, name).collect();
     if v.len() > 1 {
-        problems.push(format!("{} has {} {name} elements", el.name, v.len()));
+        problems.push(el, format!("{} has {} {name} elements", el.name, v.len()));
     }
     v.first().copied()
 }
@@ -388,19 +422,24 @@ fn optional<'a>(
 fn input_handle(
     seq: Option<&Element>,
     ns: &str,
-    problems: &mut Vec<String>,
-    inputs: &mut Vec<String>,
+    problems: &mut Problems,
+    inputs: &mut Vec<(String, String)>,
 ) {
     if let Some(h) = seq.and_then(|s| one(s, ns, "Handle", problems)) {
-        inputs.push(h.text.trim().to_string());
+        inputs.push((h.text.trim().to_string(), h.path()));
     }
 }
 
 /// Check the elements of an ST 2067-101 macro (its Table); returns its
 /// input Handles.
-fn image_macro(ctx: &mut Ctx, m: &Macro, kind: Image, ed: St2067_101Edition) -> Vec<String> {
+fn image_macro(
+    ctx: &mut Ctx,
+    m: &Macro,
+    kind: Image,
+    ed: St2067_101Edition,
+) -> Vec<(String, String)> {
     let el = m.el;
-    let mut problems = Vec::new();
+    let mut problems = Problems::default();
     let mut inputs = Vec::new();
     match kind {
         Image::Decoder => {
@@ -415,7 +454,7 @@ fn image_macro(ctx: &mut Ctx, m: &Macro, kind: Image, ed: St2067_101Edition) -> 
             input_handle(input, &ns, &mut problems, &mut inputs);
             let out = one(el, &ns, "OutputImageSequence", &mut problems);
             if let Some(enc) = out.and_then(|o| one(o, &ns, "ColorEncoding", &mut problems)) {
-                color_encoding(ctx, m, ed, enc.text.trim());
+                color_encoding(ctx, m, ed, enc);
             }
         }
         Image::Crop => {
@@ -426,9 +465,12 @@ fn image_macro(ctx: &mut Ctx, m: &Macro, kind: Image, ed: St2067_101Edition) -> 
                 if let Some(r) = one(input, &ns, "ReferenceRectangle", &mut problems) {
                     let v = r.text.trim();
                     if !["Stored", "Sampled", "Display", "Active"].contains(&v) {
-                        problems.push(format!(
-                            "ReferenceRectangle '{v}' is not Stored, Sampled, Display or Active"
-                        ));
+                        problems.push(
+                            r,
+                            format!(
+                                "ReferenceRectangle '{v}' is not Stored, Sampled, Display or Active"
+                            ),
+                        );
                     }
                 }
                 if let Some(inset) = one(input, &ns, "Inset", &mut problems) {
@@ -459,32 +501,37 @@ fn image_macro(ctx: &mut Ctx, m: &Macro, kind: Image, ed: St2067_101Edition) -> 
                 for dim in ["Height", "Width"] {
                     if let Some(d) = one(out, &ns, dim, &mut problems) {
                         if !is_integer(&d.text, true) {
-                            problems.push(format!(
-                                "{dim} '{}' is not a positive integer",
-                                d.text.trim()
-                            ));
+                            problems.push(
+                                d,
+                                format!("{dim} '{}' is not a positive integer", d.text.trim()),
+                            );
                         }
                     }
                 }
                 if let Some(b) = one(out, &ns, "BoundaryCondition", &mut problems) {
                     if b.text != "null" && b.text != "mirror" {
-                        problems.push(format!(
-                            "BoundaryCondition '{}' is not null or mirror",
-                            b.text
-                        ));
+                        problems.push(
+                            b,
+                            format!("BoundaryCondition '{}' is not null or mirror", b.text),
+                        );
                     }
                 }
                 if let Some(a) = one(out, &ns, "Algorithm", &mut problems) {
                     let lanczos = ns101(ed, "lanczos");
                     match &a.xsi_type {
-                        None => problems
-                            .push("Algorithm has no xsi:type naming a scaling algorithm".into()),
+                        None => problems.push(
+                            a,
+                            "Algorithm has no xsi:type naming a scaling algorithm".into(),
+                        ),
                         Some((ns, local)) if *ns == lanczos && local == "LanczosType" => {
                             if let Some(p) = a.attr("parameterA") {
                                 if !is_integer(p, true) {
-                                    problems.push(format!(
-                                        "Lanczos parameterA '{p}' is not a positive integer"
-                                    ));
+                                    problems.push(
+                                        a,
+                                        format!(
+                                            "Lanczos parameterA '{p}' is not a positive integer"
+                                        ),
+                                    );
                                 }
                             }
                         }
@@ -510,21 +557,24 @@ fn image_macro(ctx: &mut Ctx, m: &Macro, kind: Image, ed: St2067_101Edition) -> 
             kind.label(),
             m.name
         );
-        ctx.add(ValidationIssue::from_rule(rule, ed, message).with_detail(problems.join("; ")));
+        ctx.add(problems.into_issue(ValidationIssue::from_rule(rule, ed, message)));
     }
     inputs
 }
 
 /// The Left, Right, Top and Bottom of an Inset or Padding (Table 4).
-fn padding(el: &Element, ns: &str, problems: &mut Vec<String>) {
+fn padding(el: &Element, ns: &str, problems: &mut Problems) {
     for side in ["Left", "Right", "Top", "Bottom"] {
         if let Some(v) = optional(el, ns, side, problems) {
             if !is_integer(&v.text, false) {
-                problems.push(format!(
-                    "{} {side} '{}' is not a non-negative integer",
-                    el.name,
-                    v.text.trim()
-                ));
+                problems.push(
+                    v,
+                    format!(
+                        "{} {side} '{}' is not a non-negative integer",
+                        el.name,
+                        v.text.trim()
+                    ),
+                );
             }
         }
     }
@@ -560,7 +610,7 @@ fn fill_ed102(ns: &str, ed101: St2067_101Edition) -> Option<Result<St2067_102Edi
     }
 }
 
-fn deprecated(ctx: &mut Ctx, ed: St2067_102Edition, scheme: &str, m: &Macro) {
+fn deprecated(ctx: &mut Ctx, ed: St2067_102Edition, scheme: &str, m: &Macro, at: &Element) {
     if ed == St2067_102Edition::V2022 && schemes::DEPRECATED_2022.contains(&scheme) {
         ctx.add(
             ValidationIssue::from_rule(
@@ -570,7 +620,8 @@ fn deprecated(ctx: &mut Ctx, ed: St2067_102Edition, scheme: &str, m: &Macro) {
             )
             .with_detail(format!(
                 "{scheme}; ST 2067-102:2022 recommends its VideoDataRange variant"
-            )),
+            ))
+            .with_path(at.path()),
         );
     }
 }
@@ -587,7 +638,8 @@ fn fill_color(ctx: &mut Ctx, m: &Macro, ed: St2067_101Edition, fill: &Element) {
                     m.name
                 ),
             )
-            .with_detail(why),
+            .with_detail(why)
+            .with_path(fill.path()),
         );
     };
     let Some((ns, local)) = &fill.xsi_type else {
@@ -652,10 +704,11 @@ fn fill_color(ctx: &mut Ctx, m: &Macro, ed: St2067_101Edition, fill: &Element) {
                 "FillColor '{}' of type {raw}: three integers from 0 to {} expected",
                 fill.text.trim(),
                 levels - 1
-            )),
+            ))
+            .with_path(fill.path()),
         );
     }
-    deprecated(ctx, e102, scheme, m);
+    deprecated(ctx, e102, scheme, m, fill);
 }
 
 fn e102_label(e: St2067_102Edition) -> &'static str {
@@ -669,7 +722,8 @@ fn e101_label(e: St2067_101Edition) -> &'static str {
 }
 
 /// ST 2067-101 §8.1.2.2: the ColorEncoding of a pixel encoder.
-fn color_encoding(ctx: &mut Ctx, m: &Macro, ed: St2067_101Edition, uri: &str) {
+fn color_encoding(ctx: &mut Ctx, m: &Macro, ed: St2067_101Edition, at: &Element) {
+    let uri = at.text.trim();
     let found = [schemes::NS_2014, schemes::NS_2017]
         .into_iter()
         .find_map(|ns| {
@@ -698,28 +752,30 @@ fn color_encoding(ctx: &mut Ctx, m: &Macro, ed: St2067_101Edition, uri: &str) {
             .with_detail(format!(
                 "ColorEncoding '{uri}': ST 2067-102:{} defines no scheme '{scheme}'",
                 e102_label(e102)
-            )),
+            ))
+            .with_path(at.path()),
         );
         return;
     }
-    deprecated(ctx, e102, scheme, m);
+    deprecated(ctx, e102, scheme, m, at);
 }
 
 /// Check an ST 2067-103 Audio Routing and Mixing Macro (Tables 2-4,
 /// §6.2.1, §6.3.3); returns its input Handles and its outputs.
-fn audio_macro(ctx: &mut Ctx, m: &Macro) -> (Vec<String>, Vec<String>) {
+fn audio_macro(ctx: &mut Ctx, m: &Macro) -> (Vec<(String, String)>, Vec<String>) {
     let ed = ctx.ed103;
-    let mut problems = Vec::new();
+    let mut problems = Problems::default();
     let mut inputs = Vec::new();
     let mut outputs: Vec<String> = Vec::new();
+    let mut output_els: Vec<&Element> = Vec::new();
     if let Some(list) = one(m.el, ARM_NS, "OutputEntityList", &mut problems) {
         let channels: Vec<&Element> = list.all(ARM_NS, "OutputAudioChannel").collect();
         if channels.is_empty() {
-            problems.push("OutputEntityList has no OutputAudioChannel".into());
+            problems.push(list, "OutputEntityList has no OutputAudioChannel".into());
         }
         for ch in channels {
-            if let Some(h) = one(ch, ARM_NS, "Handle", &mut problems) {
-                let h = h.text.trim().to_string();
+            if let Some(el) = one(ch, ARM_NS, "Handle", &mut problems) {
+                let h = el.text.trim().to_string();
                 if outputs.contains(&h) {
                     ctx.add(
                         ValidationIssue::from_rule(
@@ -730,10 +786,12 @@ fn audio_macro(ctx: &mut Ctx, m: &Macro) -> (Vec<String>, Vec<String>) {
                                 m.name
                             ),
                         )
-                        .with_detail(format!("Handle '{h}'")),
+                        .with_detail(format!("Handle '{h}'"))
+                        .with_path(el.path()),
                     );
                 } else {
                     outputs.push(h);
+                    output_els.push(el);
                 }
             }
             let Some(list) = one(ch, ARM_NS, "InputEntityList", &mut problems) else {
@@ -741,12 +799,12 @@ fn audio_macro(ctx: &mut Ctx, m: &Macro) -> (Vec<String>, Vec<String>) {
             };
             let entities: Vec<&Element> = list.all(ARM_NS, "InputEntity").collect();
             if entities.is_empty() {
-                problems.push("InputEntityList has no InputEntity".into());
+                problems.push(list, "InputEntityList has no InputEntity".into());
             }
             let mut seen: Vec<String> = Vec::new();
             for e in entities {
-                if let Some(h) = one(e, ARM_NS, "Handle", &mut problems) {
-                    let h = h.text.trim().to_string();
+                if let Some(el) = one(e, ARM_NS, "Handle", &mut problems) {
+                    let h = el.text.trim().to_string();
                     if seen.contains(&h) {
                         ctx.add(
                             ValidationIssue::from_rule(
@@ -757,41 +815,42 @@ fn audio_macro(ctx: &mut Ctx, m: &Macro) -> (Vec<String>, Vec<String>) {
                                     m.name
                                 ),
                             )
-                            .with_detail(format!("Handle '{h}'")),
+                            .with_detail(format!("Handle '{h}'"))
+                            .with_path(el.path()),
                         );
                     } else {
                         seen.push(h.clone());
-                        inputs.push(h);
+                        inputs.push((h, el.path()));
                     }
                 }
                 if let Some(g) = optional(e, ARM_NS, "Gain", &mut problems) {
                     if !is_gain(&g.text) {
-                        problems.push(format!(
-                            "Gain '{}' is not a decimal from -20 to 20 with at most one fraction digit",
-                            g.text.trim()
-                        ));
+                        problems.push(
+                            g,
+                            format!(
+                                "Gain '{}' is not a decimal from -20 to 20 with at most one fraction digit",
+                                g.text.trim()
+                            ),
+                        );
                     }
                 }
             }
         }
     }
-    for h in &outputs {
+    for (h, el) in outputs.iter().zip(&output_els) {
         if !is_relative_path(h) {
-            problems.push(format!("output Handle '{h}' is not a relative path"));
+            problems.push(el, format!("output Handle '{h}' is not a relative path"));
         }
     }
     if !problems.is_empty() {
-        ctx.add(
-            ValidationIssue::from_rule(
-                &s103::AudioRoutingStructure,
-                ed,
-                format!(
-                    "The audio routing macro '{}' is not built as its standard requires.",
-                    m.name
-                ),
-            )
-            .with_detail(problems.join("; ")),
-        );
+        ctx.add(problems.into_issue(ValidationIssue::from_rule(
+            &s103::AudioRoutingStructure,
+            ed,
+            format!(
+                "The audio routing macro '{}' is not built as its standard requires.",
+                m.name
+            ),
+        )));
     }
     (inputs, outputs)
 }
@@ -912,24 +971,31 @@ pub fn validate_opl(
     };
 
     // §5.2.11, §5.2.12: Signer and Signature together.
-    let signer = root.first(OPL_NS, "Signer").is_some();
-    let signature = root.first(DS_NS, "Signature").is_some();
-    if signer && !signature {
-        ctx.add(ValidationIssue::from_rule(
-            &s100::SignerWithoutSignature,
-            V100,
-            "The OPL has a Signer but no Signature.",
-        ));
-    }
-    if signature && !signer {
-        ctx.add(ValidationIssue::from_rule(
-            &s100::SignatureWithoutSigner,
-            V100,
-            "The OPL has a Signature but no Signer.",
-        ));
+    let signer = root.first(OPL_NS, "Signer");
+    let signature = root.first(DS_NS, "Signature");
+    match (signer, signature) {
+        (Some(s), None) => ctx.add(
+            ValidationIssue::from_rule(
+                &s100::SignerWithoutSignature,
+                V100,
+                "The OPL has a Signer but no Signature.",
+            )
+            .with_path(s.path()),
+        ),
+        (None, Some(s)) => ctx.add(
+            ValidationIssue::from_rule(
+                &s100::SignatureWithoutSigner,
+                V100,
+                "The OPL has a Signature but no Signer.",
+            )
+            .with_path(s.path()),
+        ),
+        _ => {}
     }
 
     // §5.2.9: aliases, no two with the same value.
+    // The element path of each alias.
+    let mut alias_at: Vec<String> = Vec::new();
     if let Some(list) = root.first(OPL_NS, "AliasList") {
         for a in list.all(OPL_NS, "Alias") {
             let pair = (
@@ -937,6 +1003,7 @@ pub fn validate_opl(
                 a.text.trim().to_string(),
             );
             ctx.aliases.push(pair);
+            alias_at.push(a.path());
         }
     }
     let mut counts: HashMap<&str, usize> = HashMap::new();
@@ -950,14 +1017,24 @@ pub fn validate_opl(
         .collect();
     dup_aliases.sort();
     for (v, n) in dup_aliases {
-        ctx.add(
-            ValidationIssue::from_rule(
-                &s100::DuplicateAlias,
-                V100,
-                "Two aliases in this OPL have the same name.",
-            )
-            .with_detail(format!("Alias '{v}' appears {n} times")),
-        );
+        // At the second alias of that name.
+        let second = ctx
+            .aliases
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, value))| *value == v)
+            .nth(1)
+            .map(|(i, _)| alias_at[i].clone());
+        let issue = ValidationIssue::from_rule(
+            &s100::DuplicateAlias,
+            V100,
+            "Two aliases in this OPL have the same name.",
+        )
+        .with_detail(format!("Alias '{v}' appears {n} times"));
+        ctx.add(match second {
+            Some(at) => issue.with_path(at),
+            None => issue,
+        });
     }
 
     // §5.2.10: macros, no two with the same Name.
@@ -968,8 +1045,8 @@ pub fn validate_opl(
     let mut names: Vec<String> = Vec::new();
     let mut reported: HashSet<String> = HashSet::new();
     for el in macro_els {
-        let name = el
-            .first(OPL_NS, "Name")
+        let name_el = el.first(OPL_NS, "Name");
+        let name = name_el
             .map(|n| n.text.trim().to_string())
             .unwrap_or_default();
         if names.contains(&name) && !name.is_empty() && reported.insert(name.clone()) {
@@ -979,7 +1056,8 @@ pub fn validate_opl(
                     V100,
                     "Two macros in this OPL have the same name.",
                 )
-                .with_detail(format!("Macro name '{name}'")),
+                .with_detail(format!("Macro name '{name}'"))
+                .with_path(name_el.map_or_else(|| el.path(), |n| n.path())),
             );
         }
         names.push(name.clone());
@@ -1002,14 +1080,16 @@ pub fn validate_opl(
     }
 
     // Annex B: a Preset Macro is the only macro.
-    if ctx.macros.len() > 1 && ctx.macros.iter().any(|m| m.kind == Kind::Preset) {
+    let preset = ctx.macros.iter().find(|m| m.kind == Kind::Preset);
+    if let Some(at) = preset.filter(|_| ctx.macros.len() > 1).map(|m| m.el.path()) {
         ctx.add(
             ValidationIssue::from_rule(
                 &s100::PresetNotAlone,
                 V100,
                 "An OPL with a preset macro has other macros too.",
             )
-            .with_detail(format!("{} macros in the MacroList", ctx.macros.len())),
+            .with_detail(format!("{} macros in the MacroList", ctx.macros.len()))
+            .with_path(at),
         );
     }
 
@@ -1039,7 +1119,7 @@ pub fn validate_opl(
     }
 
     // §8: alias targets.
-    for (handle, value) in ctx.aliases.clone() {
+    for ((handle, value), at) in ctx.aliases.clone().into_iter().zip(alias_at) {
         let used_by = format!("Alias '{value}'");
         let alias_handle = format!("alias/{value}");
         if !is_relative_path(&alias_handle) {
@@ -1049,21 +1129,22 @@ pub fn validate_opl(
                     V100,
                     "A Handle in this OPL is not a relative path.",
                 )
-                .with_detail(format!("Handle '{alias_handle}' (the Alias value)")),
+                .with_detail(format!("Handle '{alias_handle}' (the Alias value)"))
+                .with_path(&at),
             );
         }
         // A missing handle attribute is a schema error (XSD pass).
         if !handle.is_empty() {
-            ctx.check_handle(&handle, &used_by);
+            ctx.check_handle(&handle, &used_by, &at);
         }
     }
 
     // §7, §8: macro inputs resolve to something listed before the macro.
     for i in 0..ctx.macros.len() {
         let name = ctx.macros[i].name.clone();
-        for h in ctx.macros[i].inputs.clone() {
+        for (h, at) in ctx.macros[i].inputs.clone() {
             let used_by = format!("input of macro '{name}'");
-            if let Some(j) = ctx.check_handle(&h, &used_by) {
+            if let Some(j) = ctx.check_handle(&h, &used_by, &at) {
                 if j >= i {
                     ctx.add(
                         ValidationIssue::from_rule(
@@ -1076,7 +1157,8 @@ pub fn validate_opl(
                             ctx.macros[j].name,
                             j + 1,
                             i + 1
-                        )),
+                        ))
+                        .with_path(&at),
                     );
                 }
             }

@@ -47,6 +47,7 @@ pub mod imp;
 pub mod j2k;
 pub mod klv;
 pub mod mxf;
+pub mod opl_scm;
 pub mod recipe;
 pub mod register;
 pub mod rule_cases;

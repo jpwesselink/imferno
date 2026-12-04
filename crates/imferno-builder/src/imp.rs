@@ -1,5 +1,7 @@
 //! An IMF package: Composition Playlist (ST 2067-3), Packing List (ST 429-8
-//! or the ST 2067-2:2016 form), Asset Map and Volume Index (ST 429-9).
+//! or the ST 2067-2:2016 form), Asset Map and Volume Index (ST 429-9), and
+//! any Output Profile Lists and Sidecar Composition Maps
+//! ([`crate::opl_scm`]).
 //!
 //! The CPL EssenceDescriptor of each Track File is its File Descriptor
 //! converted to RegXML from the written MXF, with the converter and
@@ -94,6 +96,10 @@ pub struct Imp {
     /// before the Packing List hashes them, Packing List edits before the
     /// Asset Map gives its length.
     pub xml_edits: Vec<crate::xml_edit::XmlEdit>,
+    /// Output Profile Lists (see [`crate::opl_scm`]).
+    pub opls: Vec<crate::opl_scm::OplSpec>,
+    /// Sidecar Composition Maps and their sidecar assets.
+    pub scms: Vec<crate::opl_scm::ScmSpec>,
 }
 
 const AM_NS: &str = "http://www.smpte-ra.org/schemas/429-9/2007/AM";
@@ -179,6 +185,8 @@ impl Imp {
             cpl_salts: Vec::new(),
             package_salt: None,
             xml_edits: Vec::new(),
+            opls: Vec::new(),
+            scms: Vec::new(),
         }
     }
 
@@ -238,7 +246,7 @@ impl Imp {
     }
 
     /// The Id of the Packing List or Asset Map (`what`).
-    fn package_id(&self, what: &str) -> Uuid {
+    pub(crate) fn package_id(&self, what: &str) -> Uuid {
         match &self.package_salt {
             Some(salt) => self.id(&format!("{what}/{salt}")),
             None => self.id(what),
@@ -253,7 +261,7 @@ impl Imp {
     }
 
     /// The Id of an identifier `label` of CPL `n` (`""`: the CPL Id).
-    fn cpl_part_id(&self, n: usize, label: &str) -> Uuid {
+    pub(crate) fn cpl_part_id(&self, n: usize, label: &str) -> Uuid {
         let base = if n == 0 {
             "cpl".to_string()
         } else {
@@ -424,7 +432,7 @@ impl Imp {
         Documents {
             cpls,
             track_files: files,
-            other_assets: Vec::new(),
+            other_assets: self.opl_scm_assets(),
         }
     }
 

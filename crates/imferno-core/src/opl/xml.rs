@@ -1,6 +1,9 @@
 //! A small namespace-aware element tree of an OPL document: enough to read
 //! the macros, their `xsi:type` and the QNames in it.
 
+use std::collections::HashMap;
+use std::rc::Rc;
+
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 
@@ -19,6 +22,18 @@ pub(crate) struct Element {
     pub xsi_type_raw: Option<String>,
     pub children: Vec<Element>,
     pub text: String,
+    /// Where it is in the document (see [`Element::path`]).
+    step: Option<Rc<Step>>,
+}
+
+/// One step of an element path: the local name, which child of that name
+/// of its parent it is (from 1), and the parent's step. Shared, so that a
+/// path costs one step per element however deep it is.
+#[derive(Debug)]
+struct Step {
+    parent: Option<Rc<Step>>,
+    name: String,
+    n: usize,
 }
 
 impl Element {
@@ -32,6 +47,24 @@ impl Element {
     /// The first child named `name` in namespace `ns`.
     pub fn first<'a>(&'a self, ns: &'a str, name: &'a str) -> Option<&'a Element> {
         self.all(ns, name).next()
+    }
+
+    /// Its element path in the document, as findings name it: local names,
+    /// `Name[n]` for the n-th child of that name after the first
+    /// (`OutputProfileList/MacroList/Macro[2]/Name`).
+    pub fn path(&self) -> String {
+        let mut steps = Vec::new();
+        let mut at = self.step.as_deref();
+        while let Some(s) = at {
+            steps.push(if s.n == 1 {
+                s.name.clone()
+            } else {
+                format!("{}[{}]", s.name, s.n)
+            });
+            at = s.parent.as_deref();
+        }
+        steps.reverse();
+        steps.join("/")
     }
 
     /// The attribute without namespace named `name`.
@@ -117,6 +150,24 @@ pub(crate) enum ParseError {
     TooDeep,
 }
 
+/// Set the place of `el`: a child of `parent`, of whose children `seen`
+/// counts those read so far by name, or the root.
+fn place(el: &mut Element, parent: Option<(&Element, &mut HashMap<String, usize>)>) {
+    let (parent, n) = match parent {
+        None => (None, 1),
+        Some((p, seen)) => {
+            let n = seen.entry(el.name.clone()).or_insert(0);
+            *n += 1;
+            (p.step.clone(), *n)
+        }
+    };
+    el.step = Some(Rc::new(Step {
+        parent,
+        name: el.name.clone(),
+        n,
+    }));
+}
+
 /// Parse `xml` into its root element.
 pub(crate) fn parse(xml: &str) -> Result<Element, ParseError> {
     let mut too_deep = false;
@@ -131,6 +182,8 @@ fn parse_inner(xml: &str, too_deep: &mut bool) -> Option<Element> {
     let mut reader = Reader::from_str(xml);
     let mut scopes: Vec<Vec<(String, String)>> = Vec::new();
     let mut stack: Vec<Element> = Vec::new();
+    // Per open element, its children read so far by name.
+    let mut seen: Vec<HashMap<String, usize>> = Vec::new();
     loop {
         match reader.read_event().ok()? {
             Event::Start(e) => {
@@ -138,10 +191,14 @@ fn parse_inner(xml: &str, too_deep: &mut bool) -> Option<Element> {
                     *too_deep = true;
                     return None;
                 }
-                stack.push(open(&e, &mut scopes)?);
+                let mut el = open(&e, &mut scopes)?;
+                place(&mut el, stack.last().zip(seen.last_mut()));
+                stack.push(el);
+                seen.push(HashMap::new());
             }
             Event::Empty(e) => {
-                let el = open(&e, &mut scopes)?;
+                let mut el = open(&e, &mut scopes)?;
+                place(&mut el, stack.last().zip(seen.last_mut()));
                 scopes.pop();
                 match stack.last_mut() {
                     Some(parent) => parent.children.push(el),
@@ -150,6 +207,7 @@ fn parse_inner(xml: &str, too_deep: &mut bool) -> Option<Element> {
             }
             Event::End(_) => {
                 scopes.pop();
+                seen.pop();
                 let el = stack.pop()?;
                 match stack.last_mut() {
                     Some(parent) => parent.children.push(el),
@@ -206,6 +264,14 @@ mod tests {
         assert_eq!(c.xsi_type, Some(("urn:b".into(), "T".into())));
         let d = root.first("urn:a", "d").unwrap();
         assert_eq!(d.xsi_type, Some(("urn:a".into(), "U".into())));
+    }
+
+    #[test]
+    fn element_paths_count_siblings_of_one_name() {
+        let root = parse("<a><b/><c><d/></c><b><d/><d/></b></a>").unwrap();
+        let paths: Vec<String> = root.children.iter().map(|c| c.path()).collect();
+        assert_eq!(paths, ["a/b", "a/c", "a/b[2]"]);
+        assert_eq!(root.children[2].children[1].path(), "a/b[2]/d[2]");
     }
 
     #[test]

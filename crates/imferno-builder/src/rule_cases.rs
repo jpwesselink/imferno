@@ -28,6 +28,12 @@ pub const APP2E_2023: (&str, u64) = ("app2e2023-base", 8);
 pub const APP2E_2023_HT: (&str, u64) = ("app2e2023-uhd-ht", 9);
 pub const APP2E_2026: (&str, u64) = ("app2e2026-base", 10);
 pub const APP2E_2026_HT: (&str, u64) = ("app2e2026-b12-ht-nott", 11);
+/// App #2E 2020 with an Output Profile List.
+pub const APP2E_2020_OPL: (&str, u64) = ("app2e2020-opl", 12);
+/// App #2E 2020 with a Sidecar Composition Map.
+pub const APP2E_2020_SCM: (&str, u64) = ("app2e2020-scm", 13);
+/// App #2 2013 with an Output Profile List.
+pub const APP2_2013_OPL: (&str, u64) = ("app2v2013-opl", 14);
 
 /// The presets that give a valid package, with their seeds: the corpus
 /// tests check each validates without errors.
@@ -43,7 +49,16 @@ pub const CLEAN_PRESETS: &[(&str, u64)] = &[
     ("app2e2023-uhd-ht", 9),
     ("app2e2026-base", 10),
     ("app2e2026-b12-ht-nott", 11),
+    APP2E_2020_SCM,
 ];
+
+/// The presets with an Output Profile List, with their seeds: valid
+/// packages, but not fully validated, as imferno says: it does not check
+/// whether the macros fit the essence they apply to, nor the audio
+/// channels MCA Handles select, and has no schemas for the macros of
+/// ST 2067-101 and ST 2067-103. The corpus tests check each validates
+/// without errors.
+pub const OPL_PRESETS: &[(&str, u64)] = &[APP2E_2020_OPL, APP2_2013_OPL];
 
 /// One rule and the change that breaks it.
 #[derive(Debug, Clone, Copy)]
@@ -853,6 +868,38 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_YCC, "ST2067-21:2020:6.4.1/PaddingBits", E, &[("trackfile/picture/item/descriptor/PaddingBits", "u16:1")]),
     on(APP2E_2020_YCC, "ST2067-21:2020:6.4.1/ReversedByteOrder", E, &[("trackfile/picture/item/descriptor/ReversedByteOrder", "u8:1")]),
     on(APP2E_2020_YCC, "ST2067-21:2020:6.4.1/AlphaSampleDepth", E, &[("trackfile/picture/item/descriptor/AlphaSampleDepth", "u32:8")]),
+    // ── ST 2067-100:2014 (Output Profile List) ──
+    on(APP2E_2020_OPL, "ST2067-100:2014:5.2.9/DuplicateAlias", E, &[("opl/0/Alias", "duplicate")]),
+    // The audio macro takes the name of the scale macro: no Handle names it.
+    on(APP2E_2020_OPL, "ST2067-100:2014:5.2.10/DuplicateMacroName", E, &[("opl/0/Name#4", "text:scale")]),
+    on(APP2E_2020_OPL, "ST2067-100:2014:5.2.11/SignerWithoutSignature", E, &[("opl/0/MacroList", "insert-after:\n  <Signer><ds:KeyName xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\">imferno</ds:KeyName></Signer>")]),
+    on(APP2E_2020_OPL, "ST2067-100:2014:5.2.12/SignatureWithoutSigner", E, &[("opl/0/MacroList", "insert-after:\n  <ds:Signature xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"\"><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>AAAA</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>AAAA</ds:SignatureValue></ds:Signature>")]),
+    // The crop takes the output of the encoder, listed after it.
+    on(APP2E_2020_OPL, "ST2067-100:2014:7/MacroOrder", E, &[("opl/0/Handle#1", "text:macros/encode/outputs/images")]),
+    on(APP2E_2020_OPL, "ST2067-100:2014:8.1/HandleNotRelativePath", E, &[("opl/0/Handle#0", "text:urn:imferno:picture")]),
+    on(APP2E_2020_OPL, "ST2067-100:2014:8.2/HandleUnresolved", E, &[("opl/0/Handle#0", "text:macros/missing/outputs/images")]),
+    on(APP2E_2020_OPL, "ST2067-100:2014:B/PresetNotAlone", E, &[("opl/0/Macro#4", "insert-after:\n    <Macro xsi:type=\"PresetMacroType\">\n      <Name>preset</Name>\n      <Preset>urn:imferno:preset:preset</Preset>\n    </Macro>")]),
+    // ── ST 2067-101:2014 (image macros) ──
+    on(APP2E_2020_OPL, "ST2067-101:2014:7.1/PixelDecoderStructure", E, &[("opl/0/InputImageSequence", "remove")]),
+    on(APP2E_2020_OPL, "ST2067-101:2014:8.1/PixelEncoderStructure", E, &[("opl/0/ColorEncoding", "remove")]),
+    on(APP2E_2020_OPL, "ST2067-101:2014:9.1/ImageCropStructure", E, &[("opl/0/ReferenceRectangle", "text:Diagonal")]),
+    on(APP2E_2020_OPL, "ST2067-101:2014:10.1/ImageScaleStructure", E, &[("opl/0/Width", "text:0")]),
+    on(APP2E_2020_OPL, "ST2067-101:2014:8.1.2.2/ColorEncodingUnknown", E, &[("opl/0/ColorEncoding", "text:http://www.smpte-ra.org/schemas/2067-102/2014#REC709-RGB-11")]),
+    on(APP2E_2020_OPL, "ST2067-101:2014:9.2.4.3/FillColorUnknown", E, &[("opl/0/FillColor", "attr:xsi:type=cs:REC709-RGB-11-ColorEncodingType")]),
+    // ── ST 2067-102 (pixel color schemes) ──
+    on(APP2E_2020_OPL, "ST2067-102:2014:4.2/PixelValueOutOfRange", E, &[("opl/0/FillColor", "text:0 0 1024")]),
+    // The crop follows ST 2067-101:2018, so its FillColor type of the 2017
+    // namespace is one of ST 2067-102:2022, where xvYCC is deprecated.
+    on(APP2E_2020_OPL, "ST2067-102:2022:10/DeprecatedColorScheme", W, &[
+        ("opl/0/Macro#1", "attr:xmlns:crop=http://www.smpte-ra.org/ns/2067-101/2018/crop-macro"),
+        ("opl/0/Macro#1", "attr:xmlns:cs=http://www.smpte-ra.org/schemas/2067-102/2017"),
+        ("opl/0/FillColor", "attr:xsi:type=cs:xvYCC-YCbCr-10-ColorEncodingType"),
+    ]),
+    // ── ST 2067-103:2021 (audio routing; the MCA Tag Symbol Handles leave the
+    // edition open, and the newest is applied) ──
+    on(APP2E_2020_OPL, "ST2067-103:2021:6.2/AudioRoutingStructure", E, &[("opl/0/Gain", "text:99")]),
+    on(APP2E_2020_OPL, "ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle", E, &[("opl/0/OutputAudioChannel", "duplicate")]),
+    on(APP2E_2020_OPL, "ST2067-103:2021:6.3.3/DuplicateInputEntityHandle", E, &[("opl/0/InputEntity", "duplicate")]),
 ];
 
 #[cfg(test)]

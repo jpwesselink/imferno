@@ -329,7 +329,14 @@ pub fn rule_words(name: &str) -> String {
         } else if acronym {
             original.to_ascii_uppercase()
         } else {
-            original.to_ascii_lowercase()
+            // `type5` → `type 5`, `version4` → `version 4`.
+            let w = original.to_ascii_lowercase();
+            match w.find(|c: char| c.is_ascii_digit()) {
+                Some(at) if at > 0 && w[at..].chars().all(|c| c.is_ascii_digit()) => {
+                    format!("{} {}", &w[..at], &w[at..])
+                }
+                _ => w,
+            }
         });
     }
     out.join(" ")

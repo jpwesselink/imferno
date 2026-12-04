@@ -770,12 +770,12 @@
     },
     {
       "base": "app2e2020-base-db05dcec",
-      "description": "The App #2E 2020 base package with these changes: in the audio Track File, the QuantizationBits item of the File Descriptor is set to \"16\"; in the audio Track File, the BlockAlign item of the File Descriptor is set to \"4\"; in the audio Track File, the AverageBytesPerSecond item of the File Descriptor is set to \"192000\". This breaks ST 2067-2:2020 §5.3.2.3 (quantization bits not24), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: in the audio Track File, the QuantizationBits item of the File Descriptor is set to \"16\"; in the audio Track File, the BlockAlign item of the File Descriptor is set to \"4\"; in the audio Track File, the AverageBytesPerSecond item of the File Descriptor is set to \"192000\". This breaks ST 2067-2:2020 §5.3.2.3 (quantization bits not 24), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:5.3.2.3/QuantizationBitsNot24",
         "severity": "Error"
       },
-      "id": "quantization-bits-not24-03d7806d",
+      "id": "quantization-bits-not24-eb11aa3b",
       "kind": "mutation",
       "rule": "QuantizationBits must be 24.",
       "standard": "ST 2067-2:2020",
@@ -965,12 +965,12 @@
     },
     {
       "base": "app2e2020-base-db05dcec",
-      "description": "The App #2E 2020 base package with one change: in the audio Track File, the MCATagSymbol item of the SoundfieldGroupLabelSubDescriptor is set to \"hex:0073006700580058\". This breaks ST 2067-2:2020 §5.3.6.6 (MCA label not per table8), reported as an error.",
+      "description": "The App #2E 2020 base package with one change: in the audio Track File, the MCATagSymbol item of the SoundfieldGroupLabelSubDescriptor is set to \"hex:0073006700580058\". This breaks ST 2067-2:2020 §5.3.6.6 (MCA label not per table 8), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:5.3.6.6/MCALabelNotPerTable8",
         "severity": "Error"
       },
-      "id": "mca-label-not-per-table8-1ac3f7ae",
+      "id": "mca-label-not-per-table8-0fe76782",
       "kind": "mutation",
       "rule": "An MCA label whose UL is an ST 2067-8 label has a UL that ST 2067-8 does not list, or an MCA Tag Symbol or MCA Tag Name other than ST 2067-8 gives it (§5.3.6.6 Table 8).",
       "standard": "ST 2067-2:2020",
@@ -1654,12 +1654,12 @@
     },
     {
       "base": "app2e2020-base-db05dcec",
-      "description": "The App #2E 2020 base package with one change: the XML declaration of the Asset Map gets the attribute \"encoding=ISO-8859-1\". This breaks ST 429-9:2014 Annex A.3 (asset map not utf8), reported as an error.",
+      "description": "The App #2E 2020 base package with one change: the XML declaration of the Asset Map gets the attribute \"encoding=ISO-8859-1\". This breaks ST 429-9:2014 Annex A.3 (asset map not utf 8), reported as an error.",
       "expected": {
         "code": "ST429-9:2014:A.3/AssetMapNotUtf8",
         "severity": "Error"
       },
-      "id": "asset-map-not-utf8-cf446780",
+      "id": "asset-map-not-utf8-02772c34",
       "kind": "mutation",
       "rule": "The Asset Map is not encoded in UTF-8: its bytes are not UTF-8 text, or its XML declaration names another encoding (Annex A.3).",
       "standard": "ST 429-9:2014",
@@ -1667,12 +1667,12 @@
     },
     {
       "base": "app2e2020-base-db05dcec",
-      "description": "The App #2E 2020 base package with one change: the XML declaration of the Packing List gets the attribute \"encoding=ISO-8859-1\". This breaks ST 2067-2:2020 §4.3 (XML document not utf8), reported as an error.",
+      "description": "The App #2E 2020 base package with one change: the XML declaration of the Packing List gets the attribute \"encoding=ISO-8859-1\". This breaks ST 2067-2:2020 §4.3 (XML document not utf 8), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:4.3/XmlDocumentNotUtf8",
         "severity": "Error"
       },
-      "id": "xml-document-not-utf8-1b60c945",
+      "id": "xml-document-not-utf8-dd284ea1",
       "kind": "mutation",
       "rule": "XML documents shall use UTF-8 encoding (§4.3).",
       "standard": "ST 2067-2:2020",
@@ -1745,12 +1745,12 @@
     },
     {
       "base": "app2e2020-base-db05dcec",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the StoredF2Offset item of the File Descriptor is set to \"1\". This breaks ST 2067-21:2020 §6.2.1 (stored f2 offset), reported as an error.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the StoredF2Offset item of the File Descriptor is set to \"1\". This breaks ST 2067-21:2020 §6.2.1 (stored f 2 offset), reported as an error.",
       "expected": {
         "code": "ST2067-21:2020:6.2.1/StoredF2Offset",
         "severity": "Error"
       },
-      "id": "stored-f2-offset-910f0576",
+      "id": "stored-f2-offset-6db3a5e9",
       "kind": "mutation",
       "rule": "StoredF2Offset must be zero.",
       "standard": "ST 2067-21:2020",
@@ -1836,12 +1836,12 @@
     },
     {
       "base": "app2e2020-base-db05dcec",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the DisplayF2Offset item of the File Descriptor is removed. This breaks ST 2067-21:2020 §6.2.1 (display f2 offset), reported as an error.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the DisplayF2Offset item of the File Descriptor is removed. This breaks ST 2067-21:2020 §6.2.1 (display f 2 offset), reported as an error.",
       "expected": {
         "code": "ST2067-21:2020:6.2.1/DisplayF2Offset",
         "severity": "Error"
       },
-      "id": "display-f2-offset-dc8684e2",
+      "id": "display-f2-offset-cd9d2a2c",
       "kind": "mutation",
       "rule": "DisplayF2Offset is absent where the edition requires it (2020: always; 2023 and 2026: interlaced structure).",
       "standard": "ST 2067-21:2020",
@@ -2733,12 +2733,12 @@
     },
     {
       "base": "app2v2016-base-8b53f763",
-      "description": "The App #2 2016 base package with one change: in the picture Track File, the StoredF2Offset item of the File Descriptor is set to \"1\". This breaks ST 2067-20:2016 §6.1.2.1.1 (stored f2 offset), reported as an error.",
+      "description": "The App #2 2016 base package with one change: in the picture Track File, the StoredF2Offset item of the File Descriptor is set to \"1\". This breaks ST 2067-20:2016 §6.1.2.1.1 (stored f 2 offset), reported as an error.",
       "expected": {
         "code": "ST2067-20:2016:6.1.2.1.1/StoredF2Offset",
         "severity": "Error"
       },
-      "id": "stored-f2-offset-accbe01d",
+      "id": "stored-f2-offset-6fa7bc5a",
       "kind": "mutation",
       "rule": "StoredF2Offset is present; Table 7 says it shall not be.",
       "standard": "ST 2067-20:2016",
@@ -2837,12 +2837,12 @@
     },
     {
       "base": "app2v2016-base-8b53f763",
-      "description": "The App #2 2016 base package with one change: in the picture Track File, the DisplayF2Offset item of the File Descriptor is removed. This breaks ST 2067-20:2016 §6.1.2.1.1 (display f2 offset), reported as an error.",
+      "description": "The App #2 2016 base package with one change: in the picture Track File, the DisplayF2Offset item of the File Descriptor is removed. This breaks ST 2067-20:2016 §6.1.2.1.1 (display f 2 offset), reported as an error.",
       "expected": {
         "code": "ST2067-20:2016:6.1.2.1.1/DisplayF2Offset",
         "severity": "Error"
       },
-      "id": "display-f2-offset-b6e52225",
+      "id": "display-f2-offset-f12bc472",
       "kind": "mutation",
       "rule": "DisplayF2Offset is absent; Table 7 says it shall be present.",
       "standard": "ST 2067-20:2016",
@@ -3201,12 +3201,12 @@
     },
     {
       "base": "app2v2016-base-8b53f763",
-      "description": "The App #2 2016 base package with one change: in the picture Track File, the SubDescriptors item of the File Descriptor is set to \"refs:\". This breaks ST 2067-20:2016 §6.1.2.4.1 (jpeg2000 sub descriptor), reported as a warning.",
+      "description": "The App #2 2016 base package with one change: in the picture Track File, the SubDescriptors item of the File Descriptor is set to \"refs:\". This breaks ST 2067-20:2016 §6.1.2.4.1 (jpeg 2000 sub descriptor), reported as a warning.",
       "expected": {
         "code": "ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor",
         "severity": "Warning"
       },
-      "id": "jpeg2000-sub-descriptor-39601c54",
+      "id": "jpeg2000-sub-descriptor-ee784610",
       "kind": "mutation",
       "rule": "The image descriptor has no JPEG 2000 Picture Sub Descriptor.",
       "standard": "ST 2067-20:2016",
@@ -3487,12 +3487,12 @@
     },
     {
       "base": "app2e2020-base-db05dcec",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the SubDescriptors item of the File Descriptor is set to \"refs:\". This breaks ST 2067-21:2020 §6.5.1 (jpeg2000 sub descriptor), reported as a warning.",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the SubDescriptors item of the File Descriptor is set to \"refs:\". This breaks ST 2067-21:2020 §6.5.1 (jpeg 2000 sub descriptor), reported as a warning.",
       "expected": {
         "code": "ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor",
         "severity": "Warning"
       },
-      "id": "jpeg2000-sub-descriptor-cbf61097",
+      "id": "jpeg2000-sub-descriptor-f60d852d",
       "kind": "mutation",
       "rule": "JPEG2000SubDescriptor is absent or incomplete.",
       "standard": "ST 2067-21:2020",
@@ -3500,12 +3500,12 @@
     },
     {
       "base": "app2e2023-base-5372f310",
-      "description": "The App #2E 2023 base package with one change: in the picture Track File, the DisplayF2Offset item of the File Descriptor is set to \"hex:00000000\". This breaks ST 2067-21:2023 §6.2.1 (display f2 offset progressive), reported as a warning.",
+      "description": "The App #2E 2023 base package with one change: in the picture Track File, the DisplayF2Offset item of the File Descriptor is set to \"hex:00000000\". This breaks ST 2067-21:2023 §6.2.1 (display f 2 offset progressive), reported as a warning.",
       "expected": {
         "code": "ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive",
         "severity": "Warning"
       },
-      "id": "display-f2-offset-progressive-1319e007",
+      "id": "display-f2-offset-progressive-0e4191c1",
       "kind": "mutation",
       "rule": "DisplayF2Offset is present for a progressive image; the 2023 and 2026 descriptor tables say it should not be.",
       "standard": "ST 2067-21:2023",
@@ -5398,12 +5398,12 @@
     },
     {
       "base": "app2e2020-signed-cpl-e8509279",
-      "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with one change: the second X509IssuerSerial element of the CPL is removed. This breaks ST 2067-2:2020 §6.9 (signature x509 data), reported as an error.",
+      "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with one change: the second X509IssuerSerial element of the CPL is removed. This breaks ST 2067-2:2020 §6.9 (signature x 509 data), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:6.9/SignatureX509Data",
         "severity": "Error"
       },
-      "id": "signature-x509-data-7cd5d61c",
+      "id": "signature-x509-data-1addf34e",
       "kind": "mutation",
       "rule": "X.509 certificates are used, but the KeyInfo of the CPL Signature holds no X509Data element, or an X509Data element without exactly one X509IssuerSerial and one X509Certificate (§6.9).",
       "standard": "ST 2067-2:2020",
@@ -5502,12 +5502,12 @@
     },
     {
       "base": "app2e2020-signed-cpl-e8509279",
-      "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with one change: the X509IssuerSerial element of the CPL is duplicated. This breaks ST 2067-3:2020 §6.1.17 (signer x509 data), reported as an error.",
+      "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with one change: the X509IssuerSerial element of the CPL is duplicated. This breaks ST 2067-3:2020 §6.1.17 (signer x 509 data), reported as an error.",
       "expected": {
         "code": "ST2067-3:2020:6.1.17/SignerX509Data",
         "severity": "Error"
       },
-      "id": "signer-x509-data-4e229f89",
+      "id": "signer-x509-data-705e50a9",
       "kind": "mutation",
       "rule": "X.509 certificates are used, but the Signer of the CPL does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§6.1.17).",
       "standard": "ST 2067-3:2020",
@@ -5580,12 +5580,12 @@
     },
     {
       "base": "app2e2020-signed-pkl-b197f889",
-      "description": "The App #2E 2020 \"app2e2020-signed-pkl\" package with one change: the second X509IssuerSerial element of the Packing List is removed. This breaks ST 429-8:2007 §5.10 (signature x509 data), reported as an error.",
+      "description": "The App #2E 2020 \"app2e2020-signed-pkl\" package with one change: the second X509IssuerSerial element of the Packing List is removed. This breaks ST 429-8:2007 §5.10 (signature x 509 data), reported as an error.",
       "expected": {
         "code": "ST429-8:2007:5.10/SignatureX509Data",
         "severity": "Error"
       },
-      "id": "signature-x509-data-62699750",
+      "id": "signature-x509-data-25083456",
       "kind": "mutation",
       "rule": "X.509 certificates are used, but the KeyInfo of the Packing List Signature holds no X509Data element, or an X509Data element without exactly one X509IssuerSerial and one X509Certificate (§5.10).",
       "standard": "ST 429-8:2007",
@@ -5671,12 +5671,12 @@
     },
     {
       "base": "app2e2020-signed-pkl-b197f889",
-      "description": "The App #2E 2020 \"app2e2020-signed-pkl\" package with one change: the X509IssuerSerial element of the Packing List is duplicated. This breaks ST 429-8:2007 §5.9 (signer x509 data), reported as an error.",
+      "description": "The App #2E 2020 \"app2e2020-signed-pkl\" package with one change: the X509IssuerSerial element of the Packing List is duplicated. This breaks ST 429-8:2007 §5.9 (signer x 509 data), reported as an error.",
       "expected": {
         "code": "ST429-8:2007:5.9/SignerX509Data",
         "severity": "Error"
       },
-      "id": "signer-x509-data-d97cdab9",
+      "id": "signer-x509-data-a7a067bd",
       "kind": "mutation",
       "rule": "X.509 certificates are used, but the Signer of the Packing List does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§5.9).",
       "standard": "ST 429-8:2007",
@@ -5736,12 +5736,12 @@
     },
     {
       "base": "app2e2020-signed-cpl-e8509279",
-      "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with one change: the signer certificate the CPL is signed with gets version \"u8:1\". This breaks ST 430-2:2017 §5.2 (certificate not version3), reported as an error.",
+      "description": "The App #2E 2020 \"app2e2020-signed-cpl\" package with one change: the signer certificate the CPL is signed with gets version \"u8:1\". This breaks ST 430-2:2017 §5.2 (certificate not version 3), reported as an error.",
       "expected": {
         "code": "ST430-2:2017:5.2/CertificateNotVersion3",
         "severity": "Error"
       },
-      "id": "certificate-not-version3-45b88c05",
+      "id": "certificate-not-version3-1bcbd5d9",
       "kind": "mutation",
       "rule": "A certificate of the signer is not an X.509 version 3 certificate (§5.2).",
       "standard": "ST 430-2:2017",
@@ -6750,12 +6750,12 @@
     },
     {
       "base": "app2e2020-base-db05dcec",
-      "description": "The App #2E 2020 base package with these changes: the Id element of the CPL is set to \"urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa\"; the fifth Id element of the Packing List is set to \"urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa\"; the fifth Id element of the Asset Map is set to \"urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa\". This breaks ST 2067-2:2020 §4.2 (UUID not version4), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: the Id element of the CPL is set to \"urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa\"; the fifth Id element of the Packing List is set to \"urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa\"; the fifth Id element of the Asset Map is set to \"urn:uuid:aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaaaa\". This breaks ST 2067-2:2020 §4.2 (UUID not version 4), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:4.2/UuidNotVersion4",
         "severity": "Error"
       },
-      "id": "uuid-not-version4-e697565b",
+      "id": "uuid-not-version4-e0341567",
       "kind": "mutation",
       "rule": "UUID values that identify assets or cryptographic information shall be generated from a (pseudo-)random number source and have a Version field value of 4 (§4.2).",
       "standard": "ST 2067-2:2020",
@@ -6763,12 +6763,12 @@
     },
     {
       "base": "app2e2020-scm-619980cb",
-      "description": "The App #2E 2020 \"app2e2020-scm\" package with these changes: the sixth Id element of the Packing List is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"; the sixth Id element of the Asset Map is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"; the second Id element of the Sidecar Composition Map is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\". This breaks ST 2067-2:2020 §7.3.1 (asset Id not type5), reported as an error.",
+      "description": "The App #2E 2020 \"app2e2020-scm\" package with these changes: the sixth Id element of the Packing List is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"; the sixth Id element of the Asset Map is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"; the second Id element of the Sidecar Composition Map is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\". This breaks ST 2067-2:2020 §7.3.1 (asset Id not type 5), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:7.3.1/AssetIdNotType5",
         "severity": "Error"
       },
-      "id": "asset-id-not-type5-0c1c1a67",
+      "id": "asset-id-not-type5-fcd37412",
       "kind": "mutation",
       "rule": "For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1).",
       "standard": "ST 2067-2:2020",
@@ -6776,12 +6776,12 @@
     },
     {
       "base": "app2e2020-base-db05dcec",
-      "description": "The App #2E 2020 base package with these changes: the sixth Id element of the Packing List is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"; Id element number 7 of the Asset Map is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\". This breaks ST 2067-2:2020 §7.3.1 (asset Id not type5), reported as an error.",
+      "description": "The App #2E 2020 base package with these changes: the sixth Id element of the Packing List is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"; Id element number 7 of the Asset Map is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\". This breaks ST 2067-2:2020 §7.3.1 (asset Id not type 5), reported as an error.",
       "expected": {
         "code": "ST2067-2:2020:7.3.1/AssetIdNotType5",
         "severity": "Error"
       },
-      "id": "asset-id-not-type5-9c6e1502",
+      "id": "asset-id-not-type5-3232780a",
       "kind": "mutation",
       "rule": "For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1).",
       "standard": "ST 2067-2:2020",
@@ -6789,12 +6789,12 @@
     },
     {
       "base": "app2v2016-base-8b53f763",
-      "description": "The App #2 2016 base package with these changes: the sixth Id element of the Packing List is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"; Id element number 7 of the Asset Map is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\". This breaks ST 2067-2:2016 §7.3.1 (asset Id not type5), reported as an error.",
+      "description": "The App #2 2016 base package with these changes: the sixth Id element of the Packing List is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"; Id element number 7 of the Asset Map is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\". This breaks ST 2067-2:2016 §7.3.1 (asset Id not type 5), reported as an error.",
       "expected": {
         "code": "ST2067-2:2016:7.3.1/AssetIdNotType5",
         "severity": "Error"
       },
-      "id": "asset-id-not-type5-71aa921b",
+      "id": "asset-id-not-type5-4ff63c2b",
       "kind": "mutation",
       "rule": "For assets not listed in Table 19, the Packing List Asset Id shall be a Type 5 UUID made from the SHA-1 hash of the entire asset (§7.3.1).",
       "standard": "ST 2067-2:2016",

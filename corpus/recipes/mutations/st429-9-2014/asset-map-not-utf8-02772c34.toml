@@ -1,7 +1,7 @@
 format = 2
 name = "asset-map-not-utf8"
 seed = 5
-description = 'The App #2E 2020 base package with one change: the XML declaration of the Asset Map gets the attribute "encoding=ISO-8859-1". This breaks ST 429-9:2014 Annex A.3 (asset map not utf8), reported as an error.'
+description = 'The App #2E 2020 base package with one change: the XML declaration of the Asset Map gets the attribute "encoding=ISO-8859-1". This breaks ST 429-9:2014 Annex A.3 (asset map not utf 8), reported as an error.'
 expect = "ST429-9:2014:A.3/AssetMapNotUtf8 Error"
 
 [[track_file]]

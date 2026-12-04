@@ -1,7 +1,7 @@
 format = 2
 name = "stored-f2-offset"
 seed = 2
-description = 'The App #2 2016 base package with one change: in the picture Track File, the StoredF2Offset item of the File Descriptor is set to "1". This breaks ST 2067-20:2016 §6.1.2.1.1 (stored f2 offset), reported as an error.'
+description = 'The App #2 2016 base package with one change: in the picture Track File, the StoredF2Offset item of the File Descriptor is set to "1". This breaks ST 2067-20:2016 §6.1.2.1.1 (stored f 2 offset), reported as an error.'
 expect = "ST2067-20:2016:6.1.2.1.1/StoredF2Offset Error"
 
 [[track_file]]

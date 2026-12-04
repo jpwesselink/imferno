@@ -1,7 +1,7 @@
 format = 2
 name = "quantization-bits-not24"
 seed = 5
-description = 'The App #2E 2020 base package with these changes: in the audio Track File, the QuantizationBits item of the File Descriptor is set to "16"; in the audio Track File, the BlockAlign item of the File Descriptor is set to "4"; in the audio Track File, the AverageBytesPerSecond item of the File Descriptor is set to "192000". This breaks ST 2067-2:2020 §5.3.2.3 (quantization bits not24), reported as an error.'
+description = 'The App #2E 2020 base package with these changes: in the audio Track File, the QuantizationBits item of the File Descriptor is set to "16"; in the audio Track File, the BlockAlign item of the File Descriptor is set to "4"; in the audio Track File, the AverageBytesPerSecond item of the File Descriptor is set to "192000". This breaks ST 2067-2:2020 §5.3.2.3 (quantization bits not 24), reported as an error.'
 expect = "ST2067-2:2020:5.3.2.3/QuantizationBitsNot24 Error"
 
 [[track_file]]

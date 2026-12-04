@@ -1,7 +1,7 @@
 format = 2
 name = "certificate-not-version3"
 seed = 24
-description = 'The App #2E 2020 "app2e2020-signed-cpl" package with one change: the signer certificate the CPL is signed with gets version "u8:1". This breaks ST 430-2:2017 §5.2 (certificate not version3), reported as an error.'
+description = 'The App #2E 2020 "app2e2020-signed-cpl" package with one change: the signer certificate the CPL is signed with gets version "u8:1". This breaks ST 430-2:2017 §5.2 (certificate not version 3), reported as an error.'
 expect = "ST430-2:2017:5.2/CertificateNotVersion3 Error"
 signed = ["cpl"]
 

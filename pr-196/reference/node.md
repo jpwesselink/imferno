@@ -33,7 +33,7 @@ const result2 = validateUri('s3://my-bucket/path/to/imp/');
 console.log(result.package.compositionPlaylists);
 
 // Validation results
-if (!result.validation.is_compliant) {
+if (!result.validation.isCompliant) {
   for (const err of result.validation.errors) {
     console.error(err.code, err.message);
   }
@@ -245,6 +245,8 @@ See [Configuration](/imferno/pr-196/guide/config.md) for how to use `codes` with
 
 ## `ValidationResult`
 
+Every field name is camelCase: `isCompliant`, `isFullyValidated`, `ruleWarnings`, an issue's `location.cplId` and `context.assetUuid`, and the parsed package (`contentTitle`, `segmentList`, `activeWidth`). Map keys (file names, UUIDs, rule codes in `rules`), rule codes and enum values (`"Error"`, `"matches_nothing"`) keep their spelling. The CLI's `--format json` keeps the Rust field names (`is_compliant`); see [JSON field names](/imferno/pr-196/reference/cli.md#json-field-names). `formatReport` and `toSarif` take the result as returned.
+
 `validate()` and `validatePath()` return this structure:
 
 ```typescript
@@ -255,9 +257,9 @@ interface ValidationResult {
     errors: ValidationIssue[];
     warnings: ValidationIssue[];
     info: ValidationIssue[];
-    is_playable: boolean;
-    is_compliant: boolean;
-    is_fully_validated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isPlayable: boolean;
+    isCompliant: boolean;
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
     profile: string;
     timestamp: string;
   };
@@ -304,9 +306,9 @@ interface ImfReport {
     errors: ValidationIssue[];
     warnings: ValidationIssue[];
     info: ValidationIssue[];
-    is_playable: boolean;
-    is_compliant: boolean;
-    is_fully_validated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isPlayable: boolean;
+    isCompliant: boolean;
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
     profile: string;
     timestamp: string;
   };

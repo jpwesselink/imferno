@@ -101,7 +101,7 @@ console.log(result.package.compositionPlaylists);
 console.log(formatReport(result));
 
 // Check programmatically
-if (!result.validation.is_compliant) {
+if (!result.validation.isCompliant) {
     for (const err of result.validation.errors) {
         console.error(err.code, err.message);
     }
@@ -134,7 +134,7 @@ console.log(result.package.compositionPlaylists);
 console.log(formatReport(result));
 
 // Check programmatically
-if (!result.validation.is_compliant) {
+if (!result.validation.isCompliant) {
     for (const err of result.validation.errors) {
         console.error(err.code, err.message);
     }

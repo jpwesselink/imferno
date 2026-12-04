@@ -29,7 +29,7 @@ const result = validatePath(impPath, {
   },
 });
 
-console.log("Compliant:", result.validation.is_compliant);
+console.log("Compliant:", result.validation.isCompliant);
 console.log("Errors:", result.validation.errors.length);
 console.log("Warnings:", result.validation.warnings.length);
 
@@ -40,7 +40,7 @@ for (const issue of result.validation.errors) {
 // Access the full parsed package
 console.log("CPLs:", Object.keys(result.package.compositionPlaylists).length);
 
-process.exit(result.validation.is_compliant ? 0 : 1);
+process.exit(result.validation.isCompliant ? 0 : 1);
 ```
 
 ### What's happening
@@ -49,7 +49,7 @@ process.exit(result.validation.is_compliant ? 0 : 1);
 
 2. **`codes`** gives you typed constants for every validation rule - autocomplete in your editor, no typos.
 
-3. **`result.validation`** contains `is_compliant`, `errors`, `warnings`, `info`, and `critical` arrays. Each issue has a `code`, `message`, `severity`, and `location`.
+3. **`result.validation`** contains `isCompliant`, `errors`, `warnings`, `info`, and `critical` arrays. Each issue has a `code`, `message`, `severity`, and `location`.
 
 4. **`result.package`** is the full parsed `Imferno` struct with composition playlists, packing lists, asset map, and all essence descriptors.
 

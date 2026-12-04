@@ -23,20 +23,22 @@ Each finding has a severity:
 
 Start with the critical findings and errors, at the location each one gives. If the package is not fully validated, look for the notice that says which part was skipped. You can change the severity of a rule, or switch it off, in the [configuration](/imferno/pr-196/guide/config.md).
 
-In the API the verdict is three flags on the report: `is_compliant` (`false` when `critical` or `errors` is non-empty), `is_playable` (`false` when `critical` is non-empty) and `is_fully_validated`. `is_fully_validated` is `false` when, for example, an ST 2067-203 S-ADM Extension Sequence was not validated (`IMFERNO:Cpl/ExtensionSequenceNotValidated`), a package or document failed to parse (`ParseError`, `PklParseError`, `XmlAssetParseError`), or a CPL could not be read (`IMFERNO:Package/CplUnparseable`). SARIF carries it as `isFullyValidated`. Switching such a finding `off` with a rule override hides the message but keeps the flag `false`.
+In the API the verdict is three flags on the report: `isCompliant` (`false` when `critical` or `errors` is non-empty), `isPlayable` (`false` when `critical` is non-empty) and `isFullyValidated`. These are the JavaScript names; Rust and the CLI's JSON spell them `is_compliant`, `is_playable` and `is_fully_validated`. `isFullyValidated` is `false` when, for example, an ST 2067-203 S-ADM Extension Sequence was not validated (`IMFERNO:Cpl/ExtensionSequenceNotValidated`), a package or document failed to parse (`ParseError`, `PklParseError`, `XmlAssetParseError`), or a CPL could not be read (`IMFERNO:Package/CplUnparseable`). SARIF carries it as `isFullyValidated`. Switching such a finding `off` with a rule override hides the message but keeps the flag `false`.
 
 ## Where a finding is
 
 The `location` of a finding says where it is, as precisely as imferno knows:
 
-| Field                                   | Meaning                                                                                                                                                                 |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `file`                                  | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file.                                              |
-| `line`, `column`                        | Line and column (1-based) of the element's start tag in an XML file.                                                                                                    |
-| `path`                                  | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. |
-| `offset`                                | Byte offset in an MXF file.                                                                                                                                             |
-| `cpl_id`, `cpl_filename`, `cpl_title`   | The CPL the finding is about.                                                                                                                                           |
-| `segment`, `sequence_id`, `resource_id` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id).                                                           |
+| Field                                 | Meaning                                                                                                                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`                                | The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file.                                              |
+| `line`, `column`                      | Line and column (1-based) of the element's start tag in an XML file.                                                                                                    |
+| `path`                                | Element path in the XML file, by local names, with `[n]` for the n-th of several elements of one name: `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. |
+| `offset`                              | Byte offset in an MXF file.                                                                                                                                             |
+| `cplId`, `cplFilename`, `cplTitle`    | The CPL the finding is about.                                                                                                                                           |
+| `segment`, `sequenceId`, `resourceId` | The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id).                                                           |
+
+These are the JavaScript names; Rust and the CLI's JSON spell them in snake_case (`cpl_id`, `sequence_id`).
 
 The CLI and the playground print it as one line under the message:
 
@@ -87,7 +89,7 @@ Node.js ([Node.js reference](/imferno/pr-196/reference/node.md)):
 import { validatePath } from '@imferno/node';
 
 const result = validatePath('./my-imp');
-console.log(result.validation.is_compliant);
+console.log(result.validation.isCompliant);
 ```
 
 The browser, XML only ([WASM reference](/imferno/pr-196/reference/wasm.md)):
@@ -96,7 +98,7 @@ The browser, XML only ([WASM reference](/imferno/pr-196/reference/wasm.md)):
 import { validate } from '@imferno/wasm';
 
 const result = await validate({ 'ASSETMAP.xml': assetmapXml, 'PKL.xml': pklXml, 'CPL.xml': cplXml });
-console.log(result.validation.is_compliant);
+console.log(result.validation.isCompliant);
 ```
 
 Rust ([Rust reference](/imferno/pr-196/reference/rust.md)):

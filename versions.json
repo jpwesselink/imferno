@@ -101,10 +101,6 @@
     {
       "label": "#211 docs/citation",
       "path": "/pr-211/"
-    },
-    {
-      "label": "#213 feat/package-readme",
-      "path": "/pr-213/"
     }
   ],
   "latest": "/v3.0.1/"

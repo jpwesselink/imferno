@@ -101,6 +101,10 @@
     {
       "label": "#215 feat/multi-volume",
       "path": "/pr-215/"
+    },
+    {
+      "label": "#223 fix/iab-2026-partitions",
+      "path": "/pr-223/"
     }
   ],
   "latest": "/v3.0.1/"

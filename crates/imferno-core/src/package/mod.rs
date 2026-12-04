@@ -5813,7 +5813,14 @@ impl Imferno {
                     cpl,
                     &refs,
                     &core_files,
-                    &|id| audio_read.contains(id),
+                    // The CPL's copies of the audio descriptors are
+                    // compared only for Track Files outside the package: a
+                    // Track File of the package that was not read (past its
+                    // read limits) is announced as not checked instead.
+                    &|id| {
+                        audio_read.contains(id)
+                            || ImfUuid::parse(id).is_ok_and(|u| self.lists_asset(&u))
+                    },
                     ed,
                 ) {
                     report.add(issue);

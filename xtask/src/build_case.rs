@@ -363,6 +363,9 @@ pub struct Listed {
     /// `None`: a valid package; else the rule code and severity it adds.
     pub fault: Option<(String, String)>,
     pub description: String,
+    /// A package on several volumes (`volumes/`): its outcome is several
+    /// findings, and it is not a playground example.
+    pub volumes: bool,
 }
 
 impl Listed {
@@ -384,6 +387,7 @@ impl Listed {
 /// one fault by standard and edition of the rule, in number order.
 pub fn listed_cases() -> Vec<(String, Vec<Listed>)> {
     let mut valid = Vec::new();
+    let mut volumes = Vec::new();
     let mut faults: std::collections::BTreeMap<Vec<u32>, (String, Vec<Listed>)> =
         std::collections::BTreeMap::new();
     for path in recipe_files(&recipes_dir()) {
@@ -400,10 +404,20 @@ pub fn listed_cases() -> Vec<(String, Vec<Listed>)> {
             .as_deref()
             .and_then(|e| e.split_once(' '))
             .map(|(c, s)| (c.to_string(), s.to_string()));
+        if r.volumes.is_some() {
+            volumes.push(Listed {
+                id,
+                fault: None,
+                description: r.description,
+                volumes: true,
+            });
+            continue;
+        }
         let l = Listed {
             id,
             fault,
             description: r.description,
+            volumes: false,
         };
         match l.standard() {
             None => valid.push(l),
@@ -422,6 +436,7 @@ pub fn listed_cases() -> Vec<(String, Vec<Listed>)> {
     }
     let mut out = vec![("Valid packages".to_string(), valid)];
     out.extend(faults.into_values());
+    out.push(("Several volumes".to_string(), volumes));
     out
 }
 
@@ -449,7 +464,9 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
 /// package, `mutation` for a package with one fault (a rule mutation or a
 /// preset of `PRESET_FAULTS`).
 fn kind(c: &Listed) -> &'static str {
-    if c.fault.is_some() {
+    if c.volumes {
+        "volumes"
+    } else if c.fault.is_some() {
         "mutation"
     } else {
         "preset"
@@ -847,7 +864,7 @@ mod tests {
             assert_eq!(r.id().unwrap(), *id);
         }
         for (_, cases) in &groups[1..] {
-            assert!(cases.iter().all(|c| c.fault.is_some()));
+            assert!(cases.iter().all(|c| c.fault.is_some() || c.volumes));
         }
         // The header line of a case is never cut; a description is
         // wrapped between words, within the width.
@@ -856,7 +873,7 @@ mod tests {
         for (_, cases) in &groups {
             for c in cases {
                 let head = match &c.fault {
-                    None => format!("  {}  preset\n", c.id),
+                    None => format!("  {}  {}\n", c.id, kind(c)),
                     Some((code, sev)) => format!("  {}  mutation {sev} {code}\n", c.id),
                 };
                 assert!(text.contains(&head), "{head}");
@@ -903,6 +920,10 @@ mod tests {
         for g in list_json().as_array().unwrap() {
             for c in g["cases"].as_array().unwrap() {
                 let id = c["id"].as_str().unwrap();
+                // Not playground examples.
+                if c["kind"] == "volumes" {
+                    continue;
+                }
                 assert_eq!(
                     Some(c["kind"].as_str().unwrap()),
                     kinds.get(id).map(String::as_str),

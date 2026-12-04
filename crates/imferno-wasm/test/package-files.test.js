@@ -41,10 +41,21 @@ function packageOf(dir) {
     const xml = {};
     const files = {};
     const read = {};
-    for (const rel of walk(dir)) {
+    const all = walk(dir);
+    // A package on several volumes: no Asset Map here, but folders that
+    // each hold one and a VOLINDEX.xml (vol1/, vol2/); their XML is read,
+    // as the playground does.
+    const volumes = all.some((r) => r.toLowerCase() === 'assetmap.xml')
+        ? []
+        : all
+              .filter((r) => /^[^/]+\/assetmap\.xml$/i.test(r))
+              .map((r) => r.split('/')[0])
+              .filter((d) => all.some((r) => r.toLowerCase() === `${d}/volindex.xml`.toLowerCase()));
+    const xmlDir = (rel) => !rel.includes('/') || (volumes.length >= 2 && volumes.includes(rel.split('/')[0]) && rel.split('/').length === 2);
+    for (const rel of all) {
         const abs = path.join(dir, rel);
         const key = `${name}/${rel}`;
-        if (!rel.includes('/') && rel.toLowerCase().endsWith('.xml')) {
+        if (xmlDir(rel) && rel.toLowerCase().endsWith('.xml')) {
             xml[key] = readFileSync(abs, 'utf-8');
         }
         read[key] = 0;

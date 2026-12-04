@@ -760,7 +760,6 @@ fn assetmap_value_constraints_of_429_9_2014() {
         &st429_9::ChunkCountNotOne,
         &st429_9::ChunkVolumeIndexNotOne,
         &st429_9::ChunkOffsetNotZero,
-        &st429_9::ChunkLengthMismatch,
     ] {
         assert_eq!(
             report.errors.iter().filter(|i| i.is(rule)).count(),
@@ -770,6 +769,106 @@ fn assetmap_value_constraints_of_429_9_2014() {
             all(&report)
         );
     }
+    // The Length of a chunk of an asset in two chunks is that of the
+    // chunk: the asset is reported once, as ChunkCountNotOne. Its chunk on
+    // volume 2, which was not given, is reported once as such, not as a
+    // missing file.
+    assert!(!report
+        .errors
+        .iter()
+        .any(|i| i.is(&st429_9::ChunkLengthMismatch)));
+    assert!(report.info.iter().any(|i| i.is(&imferno::VolumesNotGiven)));
+    assert!(!report.is_fully_validated);
+}
+
+/// With several volumes, chunks that do not join are reported once, and
+/// the asset is not read (no missing-file or size finding).
+#[test]
+fn chunks_that_do_not_join_are_not_read() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        "<VolumeCount>1</VolumeCount>",
+        "<VolumeCount>2</VolumeCount>",
+    );
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        "<Path>a.bin</Path></Chunk>",
+        "<Path>a.bin</Path><Offset>0</Offset><Length>4</Length></Chunk>\
+         <Chunk><Path>b.bin</Path><Offset>2</Offset><Length>4</Length></Chunk>",
+    );
+    let report = validate_dir(&dir);
+    assert_eq!(
+        report
+            .warnings
+            .iter()
+            .filter(|i| i.is(&imferno::ChunksNotJoined))
+            .count(),
+        1,
+        "{:#?}",
+        all(&report)
+    );
+    assert!(!report.is_fully_validated);
+    assert!(!report
+        .errors
+        .iter()
+        .any(|i| i.is(&st2067_2::FileNotFound) || i.is(&st2067_2::SizeMismatch)));
+}
+
+/// With several volumes, a chunk on a volume outside the set is reported
+/// once.
+#[test]
+fn chunk_volume_outside_the_set() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        "<VolumeCount>1</VolumeCount>",
+        "<VolumeCount>2</VolumeCount>",
+    );
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        "<Path>a.bin</Path></Chunk>",
+        "<Path>a.bin</Path><VolumeIndex>3</VolumeIndex></Chunk>",
+    );
+    let report = validate_dir(&dir);
+    assert_eq!(
+        report
+            .warnings
+            .iter()
+            .filter(|i| i.is(&imferno::VolumeSetInconsistent))
+            .count(),
+        1,
+        "{:#?}",
+        all(&report)
+    );
+    assert!(!report.is_fully_validated);
+}
+
+/// A Length that is not the asset's size, on its one chunk.
+#[test]
+fn assetmap_chunk_length_of_one_chunk() {
+    let dir = one_pkl_package(PKL_NS_2016, "PKL.xml");
+    edit(
+        &dir,
+        "ASSETMAP.xml",
+        "<Path>a.bin</Path></Chunk>",
+        "<Path>a.bin</Path><Length>99</Length></Chunk>",
+    );
+    let report = validate_dir(&dir);
+    assert_eq!(
+        report
+            .errors
+            .iter()
+            .filter(|i| i.is(&st429_9::ChunkLengthMismatch))
+            .count(),
+        1,
+        "{:#?}",
+        all(&report)
+    );
 }
 
 /// Length equal to the asset's size, VolumeIndex 1 and Offset 0 conform.

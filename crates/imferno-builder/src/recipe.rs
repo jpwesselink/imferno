@@ -2602,6 +2602,15 @@ track_files = ["picture", "audio"]
             "{TWO}\n[[mutation]]\ntarget = \"trackfile/picture/kag\"\nvalue = \"1\"\n"
         ))
         .contains("unknown field"));
+        let volumes = |v: &str| err(&format!("{TWO}\n[volumes]\n{v}\n"));
+        assert!(volumes("count = 1").contains("count 1"));
+        assert!(volumes("count = 2\nplace = { sound = 2 }").contains("sound"));
+        assert!(volumes("count = 2\nplace = { audio = 3 }").contains("volume 3"));
+        assert!(volumes("count = 2\nsplit = { picture = [1] }").contains("fewer than 2"));
+        assert!(
+            volumes("count = 2\nplace = { picture = 2 }\nsplit = { picture = [1, 2] }")
+                .contains("both placed and split")
+        );
         assert!(Recipe::preset("app2e2020-hdr", 1)
             .unwrap_err()
             .to_string()

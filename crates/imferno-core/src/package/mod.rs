@@ -1909,18 +1909,20 @@ impl Imferno {
         // A folder of volumes (vol1/, vol2/): the package is read from the
         // volume of Index 1, its other volumes by their Index.
         let layout = volumes::detect(all_files);
-        let own_files: Option<HashMap<String, String>> = layout.as_ref().map(|l| {
+        let root_path = match &layout {
+            Some(l) => l.root.clone(),
+            None => package_root(all_files),
+        };
+        // The documents of this volume, not those of the others, which are
+        // looked up by their path only.
+        let own_files: Option<HashMap<String, String>> = layout.as_ref().map(|_| {
             all_files
                 .iter()
-                .filter(|(k, _)| Path::new(k.as_str()).starts_with(&l.root))
+                .filter(|(k, _)| Path::new(k.as_str()).starts_with(&root_path))
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect()
         });
         let files = own_files.as_ref().unwrap_or(all_files);
-        let root_path = match &layout {
-            Some(l) => l.root.clone(),
-            None => package_root(files),
-        };
 
         // Case-insensitive basename lookup helper.
         let find = |name: &str| -> Option<&str> {

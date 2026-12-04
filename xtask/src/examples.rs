@@ -432,8 +432,11 @@ mod tests {
             .map(|e| e["id"].as_str().unwrap().to_string())
             .collect();
         ids.sort();
+        // Every recipe but the packages on several volumes, which the
+        // playground does not offer as examples.
         let mut recipes: Vec<String> = crate::build_case::recipe_files(&recipes_dir())
             .iter()
+            .filter(|p| !p.starts_with(recipes_dir().join("volumes")))
             .map(|p| p.file_stem().unwrap().to_string_lossy().to_string())
             .collect();
         recipes.sort();

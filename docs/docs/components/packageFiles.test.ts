@@ -61,3 +61,40 @@ test('selectPackage needs an Asset Map', () => {
     ];
     assert.equal(selectPackage(picked), null);
 });
+
+test('selectPackage reads the volume folders of a package on two volumes', () => {
+    const picked: PickedFile[] = [
+        { file: file('ASSETMAP.xml'), path: 'PKG/vol1/ASSETMAP.xml' },
+        { file: file('VOLINDEX.xml'), path: 'PKG/vol1/VOLINDEX.xml' },
+        { file: file('PKL_1.xml'), path: 'PKG/vol1/PKL_1.xml' },
+        { file: file('README.md'), path: 'PKG/vol1/README.md' },
+        { file: file('video.mxf.aa'), path: 'PKG/vol1/video.mxf.aa' },
+        { file: file('ASSETMAP.xml'), path: 'PKG/vol2/ASSETMAP.xml' },
+        { file: file('VOLINDEX.xml'), path: 'PKG/vol2/VOLINDEX.xml' },
+        { file: file('video.mxf.ab'), path: 'PKG/vol2/video.mxf.ab' },
+    ];
+    const s = selectPackage(picked);
+    assert.ok(s);
+    assert.equal(s.root, 'PKG/');
+    assert.equal(s.files.length, 8);
+    assert.deepEqual(s.xml.map((p) => p.path).sort(), [
+        'PKG/vol1/ASSETMAP.xml',
+        'PKG/vol1/PKL_1.xml',
+        'PKG/vol1/VOLINDEX.xml',
+        'PKG/vol2/ASSETMAP.xml',
+        'PKG/vol2/VOLINDEX.xml',
+    ]);
+    assert.deepEqual(s.text.map((p) => p.path), ['PKG/vol1/README.md']);
+});
+
+test('selectPackage takes one volume folder as the package', () => {
+    const picked: PickedFile[] = [
+        { file: file('ASSETMAP.xml'), path: 'vol1/ASSETMAP.xml' },
+        { file: file('VOLINDEX.xml'), path: 'vol1/VOLINDEX.xml' },
+        { file: file('PKL_1.xml'), path: 'vol1/PKL_1.xml' },
+    ];
+    const s = selectPackage(picked);
+    assert.ok(s);
+    assert.equal(s.root, 'vol1/');
+    assert.equal(s.xml.length, 3);
+});

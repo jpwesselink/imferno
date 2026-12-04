@@ -70,6 +70,15 @@ In the playground, that place opens the file in the file browser with the part o
 
 How much of each standard is checked, per edition, is on [Standards](/reference/standards).
 
+### Packages on more than one volume
+
+ST 429-9:2007 lets a package span several volumes: each volume is a folder with the same `ASSETMAP.xml` and a `VOLINDEX.xml` that gives its number, and a large file can be split into chunks across them. Give imferno the folder that holds the volume folders (`vol1/`, `vol2/`); it reads each chunk from its volume, joins the split files, and checks their size, hash and MXF headers as one file. A volume is known by its `VOLINDEX.xml`, not by its folder name. What the edition says:
+
+- **ST 2067-2:2016 and 2020** deliver under ST 429-9:2014, which allows one volume only. A package on two volumes gets the ST 429-9:2014 errors for its Asset Map (`VolumeCountNotOne`, `ChunkCountNotOne`, `ChunkVolumeIndexNotOne`, `ChunkOffsetNotZero`), one for each place in the Asset Map, and no missing-file, size or hash errors for the chunks.
+- **ST 2067-2:2013** refers to no edition of ST 429-9, so more than one volume is not an error. The package is checked in full.
+
+Given one volume alone, imferno says once that the package spans more volumes than it was given (`IMFERNO:Package/VolumesNotGiven`), checks what is on that volume, and the report is not fully validated. Volume folders that contradict each other (two with the same number, a number past the volume count, chunks that do not fit together) are reported as `VolumeSetInconsistent` or `ChunksNotJoined`, and what they hold is not checked. The CLI and the playground both take the folder of volumes.
+
 ## What is not checked
 
 - **The browser playground reads parts of the MXF files.** Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file (at most 64 MiB of a file). The scans of the essence item by item are left out for an MXF file over 64 MiB, and the report says so with an `IMFERNO:Mxf/EssenceChecksNotRun` notice. Hashes are verified only with "Verify hashes", which reads every file whole. Given XML files without an Asset Map, or a bundled sample, only the XML is checked and the report is not fully validated (`IMFERNO:Package/DiskChecksNotRun`).

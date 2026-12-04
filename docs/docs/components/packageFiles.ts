@@ -48,22 +48,34 @@ export function selectPackage(picked: PickedFile[]): PackageSelection | null {
         .filter((p) => p.file.name.toLowerCase() === 'assetmap.xml')
         .sort((a, b) => a.path.split('/').length - b.path.split('/').length || (a.path < b.path ? -1 : 1));
     if (maps.length === 0) return null;
-    const root = maps[0].path.slice(0, maps[0].path.length - maps[0].file.name.length);
+    const dirOf = (p: PickedFile) => p.path.slice(0, p.path.length - p.file.name.length);
+    // A package on several volumes (ST 429-9:2007): folders side by side
+    // (`vol1/`, `vol2/`), each with an Asset Map and a VOLINDEX.xml. Their
+    // parent is the package folder, and the XML of each volume folder is
+    // read; the validator tells from the Asset Maps whether they are one
+    // package, as the command line tool does for such a folder.
+    const depth = maps[0].path.split('/').length;
+    const parentOf = (dir: string) => dir.slice(0, dir.slice(0, -1).lastIndexOf('/') + 1);
+    const volumes = maps
+        .filter((m) => m.path.split('/').length === depth)
+        .map(dirOf)
+        .filter((dir) => visible.some((p) => p.path === `${dir}${p.file.name}` && p.file.name.toLowerCase() === 'volindex.xml'));
+    const asVolumes =
+        volumes.length >= 2 && depth > 1 && volumes.every((dir) => parentOf(dir) === parentOf(volumes[0]));
+    const root = asVolumes ? parentOf(volumes[0]) : dirOf(maps[0]);
+    const xmlDirs = asVolumes ? volumes : [root];
     const files = [...new Map(picked.filter((p) => p.path.startsWith(root)).map((p) => [p.path, p])).values()];
     const mxf = files.filter((p) => p.file.name.toLowerCase().endsWith('.mxf')).length;
+    const inXmlDir = (p: PickedFile) => xmlDirs.includes(dirOf(p));
     const xml = files.filter(
         (p) =>
             !isHidden(p.file.name) &&
             p.file.name.toLowerCase().endsWith('.xml') &&
-            !p.path.slice(root.length).includes('/') &&
+            inXmlDir(p) &&
             p.file.size <= MAX_XML_BYTES,
     );
     const text = files.filter(
-        (p) =>
-            !isHidden(p.file.name) &&
-            isText(p.file.name) &&
-            !p.path.slice(root.length).includes('/') &&
-            p.file.size <= MAX_TEXT_BYTES,
+        (p) => !isHidden(p.file.name) && isText(p.file.name) && inXmlDir(p) && p.file.size <= MAX_TEXT_BYTES,
     );
     return { root, xml, text, files, mxf };
 }

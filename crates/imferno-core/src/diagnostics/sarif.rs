@@ -10,7 +10,9 @@
 //!   (Critical/Error → error, Warning → warning, Info → note), `taxa`
 //!   pointing at the applied edition's clause, `message`, `locations`
 //!   (artifact URI relative to the package root, `uriBaseId` `PKGROOT`;
-//!   a `region` with the `byteOffset` of a place in an MXF file). Findings
+//!   a `region` with the `byteOffset` of a place in an MXF file), and
+//!   logical locations: the CPL (kind `cpl`), the XML element (kind
+//!   `element`) or the MXF header metadata set (kind `object`). Findings
 //!   suppressed by a rules config are
 //!   included with an external suppression, at their original level
 //!   (property `originalSeverity`).
@@ -167,9 +169,17 @@ fn sarif_location(loc: &Location, root: Option<&std::path::Path>) -> Option<Sari
         );
     }
     if let Some(path) = &loc.path {
+        // In an MXF file the path names a header metadata set: a data
+        // object, not an XML element.
+        let mxf = loc.offset.is_some()
+            || loc
+                .file
+                .as_deref()
+                .and_then(|f| f.extension())
+                .is_some_and(|e| e.eq_ignore_ascii_case("mxf"));
         logical.push(
             LogicalLocation::builder()
-                .kind("element")
+                .kind(if mxf { "object" } else { "element" })
                 .fully_qualified_name(path.clone())
                 .build(),
         );

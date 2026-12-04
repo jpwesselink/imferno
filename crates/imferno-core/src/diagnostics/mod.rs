@@ -140,8 +140,9 @@ impl fmt::Display for IssueSource {
 ///   may also name an element by its Id (`EssenceDescriptor[Id=urn:uuid:…]`)
 ///   or anywhere in the file (`//Resource[Id=…]`, see
 ///   [`xml_where`]); after validation such a path is rewritten by position.
-///   In an MXF file, `path` names the header metadata set the finding is
-///   about, by its class (see [`Location::mxf_set`]).
+///   In an MXF file, `path` is the header metadata set the finding is
+///   about, by its class: `Class`, `Class[n]` (the n-th, from 1) or
+///   `Class[InstanceID=urn:uuid:…]`.
 /// - `offset`: the byte offset in an MXF file of what the finding is
 ///   about: the key of the header metadata set, partition pack, index
 ///   table segment, essence item or Random Index Pack.
@@ -179,7 +180,7 @@ pub struct Location {
     /// Column (1-based, in bytes) of the element's start tag in the XML file
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub column: Option<usize>,
-    /// Byte offset in an MXF file of what the finding is about (see [`Location`])
+    /// Byte offset in an MXF file of what the finding is about
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offset: Option<u64>,
     /// Element path in the XML file (see [`Location`])

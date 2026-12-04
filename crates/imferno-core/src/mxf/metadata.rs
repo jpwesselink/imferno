@@ -249,13 +249,31 @@ pub fn parse_mxf_to_regxml_with_partition_fallback_from_reader<R: Read + Seek>(
     reader: &mut R,
     root_mode: regxml::RootMode,
 ) -> Result<String, MxfFragmentError> {
+    regxml_with_partition_fallback(reader, root_mode).0
+}
+
+/// The partition whose header metadata a conversion read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MetadataPartition {
+    /// The header partition.
+    Header,
+    /// The footer partition (its copy of the header metadata).
+    Footer,
+}
+
+/// [`parse_mxf_to_regxml_with_partition_fallback_from_reader`], with the
+/// partition the RegXML (or the error given) comes from.
+pub fn regxml_with_partition_fallback<R: Read + Seek>(
+    reader: &mut R,
+    root_mode: regxml::RootMode,
+) -> (Result<String, MxfFragmentError>, MetadataPartition) {
     let footer_opts = MxfFragmentOptions {
         partition: regxml::PartitionTarget::Footer,
         root_mode,
         ..Default::default()
     };
     match parse_mxf_to_regxml_from_reader(reader, footer_opts) {
-        Ok(xml) => Ok(xml),
+        Ok(xml) => (Ok(xml), MetadataPartition::Footer),
         // No footer, or a Run-In in front (both reported by their own
         // rules): the header partition still carries the header metadata.
         // A footer the partition packs point at wrongly stays a conversion
@@ -270,14 +288,14 @@ pub fn parse_mxf_to_regxml_with_partition_fallback_from_reader<R: Read + Seek>(
                 ..Default::default()
             };
             match parse_mxf_to_regxml_from_reader(reader, header_opts) {
-                Ok(xml) => Ok(xml),
+                Ok(xml) => (Ok(xml), MetadataPartition::Header),
                 Err(header_err) if partition_error_indicates_missing_metadata(&footer_err) => {
-                    Err(header_err)
+                    (Err(header_err), MetadataPartition::Header)
                 }
-                Err(_) => Err(footer_err),
+                Err(_) => (Err(footer_err), MetadataPartition::Footer),
             }
         }
-        Err(other) => Err(other),
+        Err(other) => (Err(other), MetadataPartition::Footer),
     }
 }
 

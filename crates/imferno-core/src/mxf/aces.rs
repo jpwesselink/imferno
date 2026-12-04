@@ -108,25 +108,26 @@ fn image_sizes(
         return Vec::new();
     }
     let mut sizes: Vec<(u64, usize)> = Vec::new();
+    // The first picture element of another size than the first: where
+    // the finding is.
+    let mut other_at = None;
     for k in klvs.iter().filter(|k| {
         k.key[..4] == [0x06, 0x0e, 0x2b, 0x34] && k.key[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x15]
     }) {
         match sizes.iter_mut().find(|(len, _)| *len == k.len) {
             Some((_, n)) => *n += 1,
-            None => sizes.push((k.len, 1)),
+            None => {
+                if !sizes.is_empty() && other_at.is_none() {
+                    other_at = Some(k.value_at.saturating_sub(k.kl));
+                }
+                sizes.push((k.len, 1));
+            }
         }
     }
-    if sizes.len() < 2 {
+    // Two sizes or more.
+    let Some(first) = other_at else {
         return Vec::new();
-    }
-    // The first picture element of another size than the first.
-    let first = klvs
-        .iter()
-        .filter(|k| {
-            k.key[..4] == [0x06, 0x0e, 0x2b, 0x34] && k.key[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x15]
-        })
-        .find(|k| k.len != sizes[0].0)
-        .map_or(0, |k| k.value_at.saturating_sub(k.kl));
+    };
     let n = sizes.len();
     vec![issue(
         &st2065_5::ImageSizeNotConstant,

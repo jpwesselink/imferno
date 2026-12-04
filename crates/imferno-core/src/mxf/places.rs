@@ -5,10 +5,10 @@
 //! (the RegXML element name), in the `path` of its location (see
 //! [`Location::mxf_set`]). After the checks of a file, [`Places::locate`]
 //! turns that name into the byte offset of the set's key, found by its
-//! InstanceUID in the partition the header metadata was read from (the
-//! footer partition when it carries a copy, else the header partition, as
-//! the RegXML conversion reads it). A set that cannot be found gives the
-//! start of that header metadata.
+//! InstanceUID in the partition the RegXML conversion read the header
+//! metadata from (the footer partition, or the header partition when the
+//! footer one has none). A set that cannot be found gives the start of
+//! that header metadata.
 //!
 //! Rules on partitions, index table segments, essence items and the Random
 //! Index Pack know their offset and set it themselves.
@@ -21,6 +21,7 @@ use std::io::{Read, Seek, SeekFrom};
 
 use crate::diagnostics::Location;
 
+use super::metadata::MetadataPartition;
 use super::partitions as parts;
 
 /// The header metadata sets of one MXF file and where they are.
@@ -30,17 +31,21 @@ pub(crate) struct Places {
     header_partition: Option<u64>,
     /// Start of the header metadata the RegXML was converted from.
     header_metadata: Option<u64>,
-    /// Class and InstanceID (lowercase `urn:uuid:…`) of each set, in the
-    /// order of the RegXML.
-    sets: Vec<(String, String)>,
+    /// The InstanceIDs (lowercase `urn:uuid:…`) of the sets of each class,
+    /// in the order of the RegXML.
+    sets: HashMap<String, Vec<String>>,
     /// Offset and length of each set by its InstanceID.
     located: HashMap<String, (u64, u64)>,
 }
 
 impl Places {
     /// The places of the MXF file `r` reads, its header metadata converted
-    /// to `regxml` (`None` when it could not be).
-    pub(crate) fn read<R: Read + Seek>(r: &mut R, regxml: Option<&str>) -> Self {
+    /// to `regxml` (`None` when it could not be) from the partition `used`.
+    pub(crate) fn read<R: Read + Seek>(
+        r: &mut R,
+        regxml: Option<&str>,
+        used: MetadataPartition,
+    ) -> Self {
         let mut out = Places::default();
         let Ok(file_size) = r.seek(SeekFrom::End(0)) else {
             return out;
@@ -57,14 +62,14 @@ impl Places {
         let Some(header) = parts::read_pack(r, header_at, file_size) else {
             return out;
         };
-        let source = super::outline::metadata_source(r, header_at, &header, &[], file_size);
+        let source = super::outline::used_footer(r, &header, used, &[], file_size);
         let source = source.as_ref().unwrap_or(&header);
         if source.header_byte_count == 0 {
             return out;
         }
         out.header_metadata = Some(source.end);
         if let Some(xml) = regxml {
-            out.sets = sets_of(xml);
+            out.sets = by_class(sets_of(xml));
             out.located = super::outline::locate_sets(
                 r,
                 source.end,
@@ -94,20 +99,16 @@ impl Places {
             Some((c, rest)) => (c, Some(rest.strip_suffix(']')?)),
             None => (path, None),
         };
+        let of_class = || self.sets.get(class);
         let instance = match which {
             Some(w) if w.starts_with("InstanceID=") => {
                 w["InstanceID=".len()..].to_ascii_lowercase()
             }
             Some(n) => {
                 let n: usize = n.parse().ok()?;
-                self.sets
-                    .iter()
-                    .filter(|(c, _)| c == class)
-                    .nth(n.checked_sub(1)?)?
-                    .1
-                    .clone()
+                of_class()?.get(n.checked_sub(1)?)?.clone()
             }
-            None => self.sets.iter().find(|(c, _)| c == class)?.1.clone(),
+            None => of_class()?.first()?.clone(),
         };
         self.located.get(&instance).map(|(at, _)| *at)
     }
@@ -156,6 +157,15 @@ pub(crate) fn file_descriptor(regxml: &str) -> String {
             Ok(_) => {}
         }
     }
+}
+
+/// The InstanceIDs of the sets of each class, in the order given.
+fn by_class(sets: Vec<(String, String)>) -> HashMap<String, Vec<String>> {
+    let mut out: HashMap<String, Vec<String>> = HashMap::new();
+    for (class, instance) in sets {
+        out.entry(class).or_default().push(instance);
+    }
+    out
 }
 
 /// Class and InstanceID of each set of a RegXML document (Preface root),
@@ -225,7 +235,7 @@ mod tests {
         Places {
             header_partition: Some(0),
             header_metadata: Some(1000),
-            sets: sets_of(XML),
+            sets: by_class(sets_of(XML)),
             located: (1..=6)
                 .map(|n| (ids(n), (1000 + 100 * u64::from(n), 50)))
                 .collect(),
@@ -278,5 +288,51 @@ mod tests {
         let mut loc = Location::new().with_file("a.mxf".into());
         p.locate(&mut loc);
         assert_eq!(loc.offset, None);
+    }
+
+    /// A footer partition whose header metadata has no Primer Pack: the
+    /// conversion reads the header partition, and the sets are found there,
+    /// not in the footer partition's copy.
+    #[test]
+    fn sets_are_found_in_the_partition_the_conversion_read() {
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/mxf/audio1.mxf");
+        let mut bytes = std::fs::read(path).unwrap();
+        let size = bytes.len() as u64;
+        let header = parts::read_pack(&mut std::io::Cursor::new(&bytes), 0, size).unwrap();
+        let footer =
+            parts::read_pack(&mut std::io::Cursor::new(&bytes), header.footer, size).unwrap();
+        assert!(
+            footer.header_byte_count > 0,
+            "the fixture has a footer copy"
+        );
+        // The footer's Primer Pack becomes a fill item.
+        const PRIMER: [u8; 13] = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01,
+        ];
+        let start = usize::try_from(footer.end).unwrap();
+        let at = start
+            + bytes[start..]
+                .windows(16)
+                .position(|w| w[..13] == PRIMER && w[13] == 0x05)
+                .unwrap();
+        bytes[at..at + 16].copy_from_slice(&[
+            0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x02, 0x03, 0x01, 0x02, 0x10, 0x01, 0x00,
+            0x00, 0x00,
+        ]);
+        let mut r = std::io::Cursor::new(&bytes);
+        let (xml, used) =
+            crate::mxf::metadata::regxml_with_partition_fallback(&mut r, regxml::RootMode::Preface);
+        let xml = xml.expect("the header partition converts");
+        assert_eq!(used, MetadataPartition::Header);
+        let p = Places::read(&mut r, Some(&xml), used);
+        assert_eq!(p.header_metadata(), Some(header.end));
+        let mut loc = Location::mxf_set("a.mxf", "Preface");
+        p.locate(&mut loc);
+        let preface = loc.offset.unwrap();
+        assert!(
+            preface > header.end && preface < header.end + header.header_byte_count,
+            "Preface at {preface}, in the header partition's header metadata"
+        );
     }
 }

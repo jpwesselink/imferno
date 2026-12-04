@@ -587,7 +587,10 @@ fn rule_mutation_coverage() {
 /// EssenceDescriptor): a finding on that copy, with its line and path,
 /// points at the place too, and so does a finding on a Resource of the CPL
 /// that plays the Track File. The cases that do not yet are listed in
-/// `known-unlocated.txt`, which may only shrink.
+/// `known-unlocated.txt`, which may only shrink. The cases that change a
+/// Track File and are located only through the CPL (no finding at a byte
+/// offset in what they change) are listed in `known-mxf-offsetless.txt`,
+/// which may only shrink too.
 #[test]
 fn rule_mutations_point_at_their_place() {
     use imferno_builder::rule_cases::RULE_MUTATIONS;
@@ -601,8 +604,18 @@ fn rule_mutations_point_at_their_place() {
     let mut unlocated = BTreeSet::new();
     let mut seen = Vec::new();
     // Cases that change a Track File, and of them those whose finding on
-    // the file has a byte offset in what they change.
-    let (mut mxf_cases, mut mxf_at_offset) = (0, 0);
+    // the file has no byte offset in what they change (located, if at
+    // all, only through the CPL).
+    let offsetless_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("known-mxf-offsetless.txt");
+    let offsetless_text = std::fs::read_to_string(&offsetless_path).unwrap_or_default();
+    let offsetless_listed: BTreeSet<&str> = offsetless_text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .collect();
+    let mut offsetless = BTreeSet::new();
+    let mut offsetless_seen = Vec::new();
+    let mut mxf_cases = 0;
     for entry in RULE_MUTATIONS {
         let recipe = entry.recipe().unwrap();
         let imp = Imp::from_recipe(&recipe).unwrap();
@@ -774,8 +787,18 @@ fn rule_mutations_point_at_their_place() {
                         .is_some_and(|r| r.iter().any(|r| r.contains(&o)))
                 })
             };
-            if raised.iter().any(|i| offset_in(&i)) {
-                mxf_at_offset += 1;
+            if !raised.iter().any(|i| offset_in(&i)) {
+                offsetless.insert(entry.code);
+                offsetless_seen.push(format!(
+                    "{} expects {expected} {field} at {:?}: {}",
+                    entry.code,
+                    mxf_ranges.as_deref().unwrap_or_default(),
+                    raised
+                        .iter()
+                        .map(|i| i.location.where_text().unwrap_or_default())
+                        .collect::<Vec<_>>()
+                        .join(" | ")
+                ));
             }
         }
         if raised.is_empty() || !raised.iter().all(at_place) {
@@ -803,8 +826,9 @@ fn rule_mutations_point_at_their_place() {
         RULE_MUTATIONS.len(),
     );
     println!(
-        "MXF finding offsets: {mxf_at_offset} of {mxf_cases} cases that change a Track File \
-         raise a finding at a byte of what they change"
+        "MXF finding offsets: {} of {mxf_cases} cases that change a Track File \
+         raise a finding at a byte of what they change",
+        mxf_cases - offsetless.len()
     );
     assert!(
         regressed.is_empty() && fixed.is_empty(),
@@ -813,6 +837,17 @@ fn rule_mutations_point_at_their_place() {
          {fixed:#?}\nCases not located now:\n{}\nWhere they point:\n{}",
         unlocated.iter().copied().collect::<Vec<_>>().join("\n"),
         seen.join("\n")
+    );
+    let regressed: Vec<_> = offsetless.difference(&offsetless_listed).collect();
+    let fixed: Vec<_> = offsetless_listed.difference(&offsetless).collect();
+    assert!(
+        regressed.is_empty() && fixed.is_empty(),
+        "known-mxf-offsetless.txt is out of date.\nNo offset in what they change any \
+         more (fix the rule, do not list it): {regressed:#?}\nAt an offset now (remove \
+         them from the list): {fixed:#?}\nCases without an offset now:\n{}\n\
+         Where they point:\n{}",
+        offsetless.iter().copied().collect::<Vec<_>>().join("\n"),
+        offsetless_seen.join("\n")
     );
 }
 

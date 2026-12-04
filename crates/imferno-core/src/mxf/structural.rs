@@ -58,6 +58,7 @@ const TEXT_ELEMENTS: &[&str] = &[
     "SourcePackageID",
     "ContainerFormat",
     "OperationalPattern",
+    "InstanceID",
 ];
 
 #[derive(Default)]
@@ -84,15 +85,30 @@ struct Open {
     /// File Descriptors: `ContainerFormat` and whether `Locators` is set.
     container: Option<String>,
     has_locators: bool,
+    /// A set: its InstanceID child.
+    instance: Option<String>,
+}
+
+impl Open {
+    /// This set, for a location (see `Location::mxf_set`).
+    fn set(&self) -> String {
+        match &self.instance {
+            Some(id) => format!("{}[InstanceID={id}]", self.name),
+            None => self.name.clone(),
+        }
+    }
 }
 
 /// Facts about one Source Package.
 #[derive(Debug, Default, Clone)]
 struct SourcePackage {
     id: Option<String>,
-    /// (TrackID, Origin) of the tracks with a non-zero Origin.
-    nonzero_origins: Vec<(String, String)>,
+    /// (TrackID, Origin, the track set) of the tracks with a non-zero
+    /// Origin.
+    nonzero_origins: Vec<(String, String, String)>,
     fillers: usize,
+    /// The first Filler set.
+    filler: Option<String>,
     /// ContainerFormat of the descriptors without Locators.
     containers: Vec<String>,
 }
@@ -100,16 +116,18 @@ struct SourcePackage {
 /// What the walk found in the header metadata.
 #[derive(Debug, Default)]
 pub struct Structure {
-    /// Timeline-track components without Duration (element names).
-    missing_duration: Vec<String>,
+    /// Timeline-track components without Duration (element names, and the
+    /// sets for a location).
+    missing_duration: Vec<(String, String)>,
     /// Components strongly referenced from a Static Track with a Duration
-    /// (element names).
-    static_duration: Vec<String>,
+    /// (element names and sets).
+    static_duration: Vec<(String, String)>,
     /// DM Segments and DM Source Clips inside a Static Track's Sequence with
-    /// a Duration (element names).
-    static_dm_duration: Vec<String>,
-    /// Timeline-track Sequences whose Duration is not the sum: (Duration, sum).
-    sequence_mismatch: Vec<(i128, i128)>,
+    /// a Duration (element names and sets).
+    static_dm_duration: Vec<(String, String)>,
+    /// Timeline-track Sequences whose Duration is not the sum: (Duration,
+    /// sum, the Sequence set).
+    sequence_mismatch: Vec<(i128, i128, String)>,
     source_packages: Vec<SourcePackage>,
     /// SourcePackageID values of the Material Package's Source Clips.
     referenced: Vec<String>,
@@ -182,14 +200,18 @@ pub fn analyse(regxml: &str) -> Structure {
                 "Origin" => parent.origin = Some(el.text.trim().to_string()),
                 "ContainerFormat" => parent.container = Some(el.text.trim().to_string()),
                 "Locators" => parent.has_locators = true,
+                "InstanceID" => parent.instance = Some(el.text.trim().to_ascii_lowercase()),
                 _ => {}
             }
         }
         if el.name.ends_with("Track") {
             if let (Some(p), Some(origin)) = (package.as_mut(), &el.origin) {
                 if origin.parse::<i128>().is_ok_and(|o| o != 0) {
-                    p.nonzero_origins
-                        .push((el.track_id.clone().unwrap_or_default(), origin.clone()));
+                    p.nonzero_origins.push((
+                        el.track_id.clone().unwrap_or_default(),
+                        origin.clone(),
+                        el.set(),
+                    ));
                 }
             }
         }
@@ -200,18 +222,19 @@ pub fn analyse(regxml: &str) -> Structure {
         }
         if el.is_component {
             if el.in_timeline_track && el.duration.is_none() {
-                out.missing_duration.push(el.name.clone());
+                out.missing_duration.push((el.name.clone(), el.set()));
             }
             if el.in_static_track && el.duration.is_some() {
                 if el.is_track_segment {
-                    out.static_duration.push(el.name.clone());
+                    out.static_duration.push((el.name.clone(), el.set()));
                 } else if matches!(el.name.as_str(), "DescriptiveMarker" | "DescriptiveClip") {
-                    out.static_dm_duration.push(el.name.clone());
+                    out.static_dm_duration.push((el.name.clone(), el.set()));
                 }
             }
             if el.name == "Filler" && !el.is_track_segment {
                 if let Some(p) = package.as_mut() {
                     p.fillers += 1;
+                    p.filler.get_or_insert_with(|| el.set());
                 }
             }
             // A component of a Sequence: add its Duration to the Sequence.
@@ -226,7 +249,7 @@ pub fn analyse(regxml: &str) -> Structure {
         if el.name == "Sequence" && el.in_timeline_track && !el.component_unknown {
             if let Some(d) = parse_duration(el.duration.as_deref()) {
                 if d != el.component_sum {
-                    out.sequence_mismatch.push((d, el.component_sum));
+                    out.sequence_mismatch.push((d, el.component_sum, el.set()));
                 }
             }
         }
@@ -284,8 +307,9 @@ impl Structure {
     }
 }
 
-fn on_file(issue: ValidationIssue, path: &Path) -> ValidationIssue {
-    issue.with_location(Location::new().with_file(path.to_path_buf()))
+/// `issue` about the header metadata set `set` (see `Location::mxf_set`).
+fn on_file(issue: ValidationIssue, path: &Path, set: &str) -> ValidationIssue {
+    issue.with_location(Location::mxf_set(path, set))
 }
 
 /// ST 377-1 Annex B.8, B.9 and B.27 on the Structural Components.
@@ -296,7 +320,7 @@ pub fn check_structural_components(
     st377_1: St377_1Edition,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
-    for component in &structure.missing_duration {
+    for (component, set) in &structure.missing_duration {
         issues.push(on_file(
             ValidationIssue::from_rule(
                 &st377_1::StructuralComponentDurationMissing,
@@ -310,9 +334,10 @@ pub fn check_structural_components(
                 path.display(),
             )),
             path,
+            set,
         ));
     }
-    for component in &structure.static_duration {
+    for (component, set) in &structure.static_duration {
         issues.push(on_file(
             ValidationIssue::from_rule(
                 &st377_1::StaticTrackComponentDuration,
@@ -327,9 +352,10 @@ pub fn check_structural_components(
                 path.display(),
             )),
             path,
+            set,
         ));
     }
-    for component in &structure.static_dm_duration {
+    for (component, set) in &structure.static_dm_duration {
         let kind = if component == "DescriptiveClip" {
             "DM Source Clip"
         } else {
@@ -351,9 +377,10 @@ pub fn check_structural_components(
                 path.display(),
             )),
             path,
+            set,
         ));
     }
-    for (duration, sum) in &structure.sequence_mismatch {
+    for (duration, sum, set) in &structure.sequence_mismatch {
         issues.push(on_file(
             ValidationIssue::from_rule(
                 &st377_1::SequenceDurationMismatch,
@@ -368,6 +395,7 @@ pub fn check_structural_components(
                 path.display(),
             )),
             path,
+            set,
         ));
     }
     issues
@@ -398,6 +426,7 @@ pub fn check_preface_operational_pattern(
             path.display(),
         )),
         path,
+        "Preface",
     ))
 }
 
@@ -414,7 +443,7 @@ pub fn check_top_level_file_package(
     let filler_rule = st2067_2::TopLevelFilePackageFiller.in_edition(spec_ed);
     for package in structure.top_level() {
         if origin_rule {
-            for (track, origin) in &package.nonzero_origins {
+            for (track, origin, set) in &package.nonzero_origins {
                 issues.push(on_file(
                     ValidationIssue::from_rule(
                         &st2067_2::TopLevelFilePackageOriginNotZero,
@@ -431,6 +460,7 @@ pub fn check_top_level_file_package(
                         spec_ed.label(),
                     )),
                     path,
+                    set,
                 ));
             }
         }
@@ -449,6 +479,7 @@ pub fn check_top_level_file_package(
                     spec_ed.label(),
                 )),
                 path,
+                package.filler.as_deref().unwrap_or("Filler"),
             ));
         }
     }

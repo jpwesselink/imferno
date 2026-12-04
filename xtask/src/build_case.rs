@@ -33,6 +33,11 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
         "App #2 2016: HD picture, stereo PCM, timed text",
     ),
     (
+        "app2v2016-rgb",
+        2,
+        "App #2 2016: RGB picture",
+    ),
+    (
         "app2e2014-base",
         3,
         "App #2E 2014: HD picture, stereo PCM, timed text",
@@ -251,7 +256,7 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
     (
         "app2e2020-header-open",
         5,
-        "mutation: picture header partition open and incomplete",
+        "mutation: picture header partition open and incomplete, footer closed and complete (allowed)",
     ),
     (
         "app2e2020-rate-mismatch",
@@ -271,33 +276,7 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
 ];
 
 /// Two CPLs of App #2E 2023 and 2026 sharing one picture Track File.
-pub const TWO_EDITIONS: &str = r#"
-format = 1
-name = "app2e-two-editions"
-seed = 7
-
-[[track_file]]
-role = "picture"
-kind = "picture"
-app = "app2e2023"
-
-[[track_file]]
-role = "audio"
-kind = "audio"
-
-[[track_file]]
-role = "audio-51"
-kind = "audio"
-channels = 6
-
-[[cpl]]
-app = "app2e2023"
-track_files = ["picture", "audio"]
-
-[[cpl]]
-app = "app2e2026"
-track_files = ["picture", "audio-51"]
-"#;
+pub use imferno_builder::rule_cases::TWO_EDITIONS;
 
 pub fn workspace_root() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -359,11 +338,169 @@ fn fail(msg: impl std::fmt::Display) -> ! {
     std::process::exit(2);
 }
 
+/// Width of `--list` lines: the terminal's (`COLUMNS`), else 100.
+fn list_width() -> usize {
+    std::env::var("COLUMNS")
+        .ok()
+        .and_then(|c| c.trim().parse::<usize>().ok())
+        .filter(|w| *w >= 40)
+        .unwrap_or(100)
+}
+
+/// A committed case, as `--list` shows it.
+#[derive(Debug, Clone)]
+pub struct Listed {
+    pub id: String,
+    /// `None`: a valid package; else the rule code and severity it adds.
+    pub fault: Option<(String, String)>,
+    pub description: String,
+}
+
+impl Listed {
+    /// `ST 2067-2:2020` for a fault; `None` for a valid package.
+    fn standard(&self) -> Option<String> {
+        let (code, _) = self.fault.as_ref()?;
+        let mut parts = code.split(':');
+        let spec = parts.next()?;
+        let edition = parts.next()?;
+        let spec = spec
+            .strip_prefix("ST")
+            .map_or(spec.to_string(), |n| format!("ST {n}"));
+        Some(format!("{spec}:{edition}"))
+    }
+}
+
+/// Every committed case (`corpus/recipes/**/<case ID>.toml`), grouped as
+/// the playground groups them: the valid packages, then the packages with
+/// one fault by standard and edition of the rule, in number order.
+pub fn listed_cases() -> Vec<(String, Vec<Listed>)> {
+    let mut valid = Vec::new();
+    let mut faults: std::collections::BTreeMap<Vec<u32>, (String, Vec<Listed>)> =
+        std::collections::BTreeMap::new();
+    for path in recipe_files(&recipes_dir()) {
+        let id = path
+            .file_stem()
+            .expect("a recipe file")
+            .to_string_lossy()
+            .to_string();
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| fail(format!("{}: {e}", path.display())));
+        let r = Recipe::from_toml(&text).unwrap_or_else(|e| fail(format!("case {id}: {e}")));
+        let fault = r
+            .expect
+            .as_deref()
+            .and_then(|e| e.split_once(' '))
+            .map(|(c, s)| (c.to_string(), s.to_string()));
+        let l = Listed {
+            id,
+            fault,
+            description: r.description,
+        };
+        match l.standard() {
+            None => valid.push(l),
+            Some(std) => {
+                let key: Vec<u32> = std
+                    .split(|c: char| !c.is_ascii_digit())
+                    .filter_map(|n| n.parse().ok())
+                    .collect();
+                faults
+                    .entry(key)
+                    .or_insert_with(|| (format!("One fault · {std}"), Vec::new()))
+                    .1
+                    .push(l);
+            }
+        }
+    }
+    let mut out = vec![("Valid packages".to_string(), valid)];
+    out.extend(faults.into_values());
+    out
+}
+
+/// `text` in lines of at most `width` characters, broken between words
+/// (a longer word gets a line of its own).
+fn wrap(text: &str, width: usize) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut line = String::new();
+    for word in text.split_whitespace() {
+        if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > width {
+            lines.push(std::mem::take(&mut line));
+        }
+        if !line.is_empty() {
+            line.push(' ');
+        }
+        line.push_str(word);
+    }
+    if !line.is_empty() {
+        lines.push(line);
+    }
+    lines
+}
+
+/// The kind of a case, as `examples.json` names it: `preset` for a valid
+/// package, `mutation` for a package with one fault (a rule mutation or a
+/// preset of `PRESET_FAULTS`).
+fn kind(c: &Listed) -> &'static str {
+    if c.fault.is_some() {
+        "mutation"
+    } else {
+        "preset"
+    }
+}
+
+/// `--list`: each case ID with its kind and, for a fault, the severity and
+/// rule code of its finding, in full; the description below it, wrapped
+/// to `width`.
+pub fn list_text(width: usize) -> String {
+    const INDENT: &str = "      ";
+    let mut t = String::new();
+    for (label, cases) in listed_cases() {
+        t.push_str(&format!("{label} ({})\n", cases.len()));
+        for c in cases {
+            match &c.fault {
+                None => t.push_str(&format!("  {}  {}\n", c.id, kind(&c))),
+                Some((code, severity)) => {
+                    t.push_str(&format!("  {}  {} {severity} {code}\n", c.id, kind(&c)))
+                }
+            }
+            for line in wrap(&c.description, width.saturating_sub(INDENT.len()).max(20)) {
+                t.push_str(INDENT);
+                t.push_str(&line);
+                t.push('\n');
+            }
+        }
+        t.push('\n');
+    }
+    t
+}
+
+/// `--list --format json`.
+pub fn list_json() -> serde_json::Value {
+    let groups: Vec<serde_json::Value> = listed_cases()
+        .into_iter()
+        .map(|(label, cases)| {
+            let cases: Vec<serde_json::Value> = cases
+                .into_iter()
+                .map(|c| {
+                    serde_json::json!({
+                        "id": c.id,
+                        "kind": kind(&c),
+                        "code": c.fault.as_ref().map(|f| f.0.clone()),
+                        "severity": c.fault.as_ref().map(|f| f.1.clone()),
+                        "description": c.description,
+                    })
+                })
+                .collect();
+            serde_json::json!({ "group": label, "cases": cases })
+        })
+        .collect();
+    serde_json::Value::Array(groups)
+}
+
 fn usage() {
     eprintln!(
         "usage: cargo xtask build-case <preset | path/to/case.toml | case-id> [--seed N] [--out DIR] [--validate]
        cargo xtask build-case --all [--out DIR] [--validate]
-       cargo xtask build-case --list
+       cargo xtask build-case --list [--format json]
        cargo xtask build-case --write-recipes
        cargo xtask build-case --fuzz-seeds [--out DIR]
 
@@ -378,11 +515,23 @@ pub fn run(args: impl Iterator<Item = String>) {
     let mut out = None;
     let (mut all, mut list, mut write, mut validate) = (false, false, false, false);
     let mut fuzz = false;
+    let mut json = false;
+    let mut format = false;
     let mut args = args.peekable();
     while let Some(a) = args.next() {
         match a.as_str() {
             "--all" => all = true,
             "--list" => list = true,
+            "--format" => match {
+                format = true;
+                args.next()
+            }
+            .as_deref()
+            {
+                Some("json") => json = true,
+                Some("text") => json = false,
+                _ => fail("--format needs text or json"),
+            },
             "--write-recipes" => write = true,
             "--validate" => validate = true,
             "--fuzz-seeds" => fuzz = true,
@@ -413,14 +562,17 @@ pub fn run(args: impl Iterator<Item = String>) {
             }
         }
     }
+    if format && !list {
+        usage();
+        fail("--format applies to --list");
+    }
     if list {
-        for (name, seed, what) in PRESETS {
-            println!("{name:<32} seed {seed:<3} {what}");
+        if json {
+            let text = serde_json::to_string_pretty(&list_json()).expect("JSON");
+            println!("{text}");
+        } else {
+            print!("{}", list_text(list_width()));
         }
-        println!(
-            "{:<32} seed 7   two CPLs (2023, 2026) sharing one picture Track File",
-            "app2e-two-editions"
-        );
         return;
     }
     if write {
@@ -667,6 +819,89 @@ fn human(n: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `--list` shows every committed case once, valid packages first, and
+    /// each ID it lists is one `build-case <ID>` finds, with a recipe that
+    /// still hashes to it.
+    #[test]
+    fn list_shows_every_case_by_its_id() {
+        let groups = listed_cases();
+        assert_eq!(groups[0].0, "Valid packages");
+        let ids: Vec<&str> = groups
+            .iter()
+            .flat_map(|(_, c)| c.iter().map(|c| c.id.as_str()))
+            .collect();
+        assert_eq!(ids.len(), recipe_files(&recipes_dir()).len());
+        for id in &ids {
+            let path = find_recipe(id, recipes_dir()).unwrap_or_else(|| panic!("{id}: no recipe"));
+            let r = Recipe::from_toml(&std::fs::read_to_string(path).unwrap()).unwrap();
+            assert_eq!(r.id().unwrap(), *id);
+        }
+        for (_, cases) in &groups[1..] {
+            assert!(cases.iter().all(|c| c.fault.is_some()));
+        }
+        // The header line of a case is never cut; a description is
+        // wrapped between words, within the width.
+        let width = 60;
+        let text = list_text(width);
+        for (_, cases) in &groups {
+            for c in cases {
+                let head = match &c.fault {
+                    None => format!("  {}  preset\n", c.id),
+                    Some((code, sev)) => format!("  {}  mutation {sev} {code}\n", c.id),
+                };
+                assert!(text.contains(&head), "{head}");
+                let words: Vec<&str> = c.description.split_whitespace().collect();
+                let at = text.find(&head).unwrap() + head.len();
+                let shown: Vec<&str> = text[at..]
+                    .lines()
+                    .take_while(|l| l.starts_with("      "))
+                    .flat_map(str::split_whitespace)
+                    .collect();
+                assert_eq!(shown, words, "{}", c.id);
+            }
+        }
+        assert!(text
+            .lines()
+            .filter(|l| l.starts_with("      "))
+            .all(|l| l.chars().count() <= width || !l.trim().contains(' ')));
+        assert!(text.contains("  asset-id-not-type5-"));
+    }
+
+    #[test]
+    fn wrap_breaks_between_words() {
+        assert_eq!(wrap("aa bb cc dd", 5), ["aa bb", "cc dd"]);
+        assert_eq!(wrap("aaaaaaa b", 3), ["aaaaaaa", "b"]);
+        assert!(wrap("", 10).is_empty());
+    }
+
+    /// The JSON kinds are those of examples.json.
+    #[test]
+    fn list_json_kinds_are_those_of_the_examples() {
+        let text = std::fs::read_to_string(crate::examples::examples_path()).unwrap();
+        let examples: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let kinds: std::collections::HashMap<String, String> = examples["examples"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| {
+                (
+                    e["id"].as_str().unwrap().to_string(),
+                    e["kind"].as_str().unwrap().to_string(),
+                )
+            })
+            .collect();
+        for g in list_json().as_array().unwrap() {
+            for c in g["cases"].as_array().unwrap() {
+                let id = c["id"].as_str().unwrap();
+                assert_eq!(
+                    Some(c["kind"].as_str().unwrap()),
+                    kinds.get(id).map(String::as_str),
+                    "{id}"
+                );
+            }
+        }
+    }
 
     /// Every committed recipe hashes to its file name and builds.
     #[test]

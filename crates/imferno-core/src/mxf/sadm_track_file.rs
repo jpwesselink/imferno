@@ -69,6 +69,14 @@ pub struct Node {
 }
 
 impl Node {
+    /// This set, for a location (see `Location::mxf_set`).
+    pub(crate) fn set(&self) -> String {
+        match self.value("InstanceID") {
+            Some(id) => format!("{}[InstanceID={id}]", self.name),
+            None => self.name.clone(),
+        }
+    }
+
     pub(crate) fn child(&self, name: &str) -> Option<&Node> {
         self.children.iter().find(|c| c.name == name)
     }
@@ -195,6 +203,10 @@ pub struct TrackFileHeader {
     /// The Data Definition of that track's Sequence (or of its single
     /// segment when that is not a Sequence).
     pub data_definition: Option<String>,
+    /// That track, and its Sequence (or single segment), for a location
+    /// (see `Location::mxf_set`).
+    pub track_set: Option<String>,
+    pub segment_set: Option<String>,
     /// What the index table segments of the file say; `None` when they
     /// were not read.
     pub index: Option<crate::mxf::partitions::IndexSummary>,
@@ -248,12 +260,15 @@ pub fn read_header(regxml: &str) -> Option<TrackFileHeader> {
         None if tracks.len() == 1 => tracks.first(),
         None => None,
     };
-    let data_definition = track
+    let segment = track
         .and_then(|t| t.child("TrackSegment"))
-        .and_then(|s| s.children.first())
+        .and_then(|s| s.children.first());
+    let data_definition = segment
         .and_then(|seq| seq.value("ComponentDataDefinition"))
         .map(str::to_string);
     Some(TrackFileHeader {
+        track_set: track.map(|t| t.set()),
+        segment_set: segment.map(Node::set),
         edit_rate: track.and_then(|t| t.value("EditRate")).map(str::to_string),
         data_definition,
         index: None,
@@ -333,10 +348,12 @@ fn file_name(path: &Path) -> String {
         .unwrap_or_else(|| path.display().to_string())
 }
 
+/// `at`: the set (or index table segment) of the Track File the finding is
+/// about.
 fn issue<E: Edition>(
     rule: &'static Rule<E>,
     ed: E,
-    path: &Path,
+    at: Location,
     message: String,
     suggestion: &str,
     detail: String,
@@ -344,7 +361,7 @@ fn issue<E: Edition>(
     ValidationIssue::from_rule(rule, ed, message)
         .with_suggestion(suggestion)
         .with_detail(detail)
-        .with_location(Location::new().with_file(path.to_path_buf()))
+        .with_location(at)
 }
 
 // ── ST 2067-203: the MGA S-ADM Track File on its own ────────────────────────
@@ -356,16 +373,22 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     let d = &h.descriptor;
     let name = file_name(path);
     let push = |out: &mut Vec<ValidationIssue>,
+                at: Location,
                 rule: &'static Rule<St2067_203Edition>,
                 message: String,
                 suggestion: &str,
                 detail: String| {
-        out.push(issue(rule, ed, path, message, suggestion, detail));
+        out.push(issue(rule, ed, at, message, suggestion, detail));
     };
+    // The descriptor, the top-most File Descriptor, and a set of them.
+    let desc = || Location::mxf_set(path, d.set());
+    let top = || Location::mxf_set(path, h.top.set());
+    let set_at = |n: Option<&Node>| n.map_or_else(desc, |n| Location::mxf_set(path, n.set()));
 
     if !sadm_checks_ran(h) {
         push(
             &mut out,
+            top(),
             &st2067_203::TrackFileNotMGA,
             "An S-ADM audio track references a track file that is not MGA audio.".into(),
             "Reference MGA S-ADM track files (ST 2127-10) from the S-ADM audio track.",
@@ -386,6 +409,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     if !rate_ok {
         push(
             &mut out,
+            desc(),
             &st2067_203::TrackFileAudioSampleRate,
             format!(
                 "This S-ADM track file has a sample rate of {}; 48 kHz or 96 kHz is required.",
@@ -403,6 +427,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     if bits != Some("24") {
         push(
             &mut out,
+            desc(),
             &st2067_203::TrackFileQuantizationBits,
             match bits {
                 Some(b) => format!("This S-ADM track file is {b}-bit; 24-bit audio is required."),
@@ -422,6 +447,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     if !coding.is_some_and(|c| same_ul(c, MGA_UNCOMPRESSED_UL)) {
         push(
             &mut out,
+            desc(),
             &st2067_203::TrackFileSoundCompression,
             "This S-ADM track file does not declare uncompressed MGA audio coding.".into(),
             "Set SoundCompression to MGAAudioEssenceUncompressedSoundCoding.",
@@ -440,6 +466,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     if !missing_ref.is_empty() {
         push(
             &mut out,
+            desc(),
             &st2067_203::TrackFileReferenceItemMissing,
             format!(
                 "This S-ADM track file has no {}, which it should have.",
@@ -459,6 +486,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
         if esf != "15" && esf != "ElectroSpatialFormulation_MultiChannelMode" {
             push(
                 &mut out,
+                desc(),
                 &st2067_203::TrackFileElectrospatialFormulation,
                 format!("This S-ADM track file's electro-spatial formulation is {esf}, not multi-channel mode (15)."),
                 "Set ElectrospatialFormulation to 15 (multi-channel mode default), or leave it out.",
@@ -473,24 +501,35 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     // §5.2: the index table is present and every Edit Unit is a random
     // access point.
     if let Some(index) = &h.index {
+        // The problem, and the index table segment that has it.
         let problem = if index.segments == 0 {
-            Some("has no index table".to_string())
+            Some(("has no index table".to_string(), None))
         } else if index.without_entries > 0 {
-            Some(format!(
-                "has {} index table segment(s) without an Index Entry Array",
-                index.without_entries
+            Some((
+                format!(
+                    "has {} index table segment(s) without an Index Entry Array",
+                    index.without_entries
+                ),
+                index.without_entries_at,
             ))
         } else if index.not_random_access > 0 {
-            Some(format!(
-                "has {} of {} Index Entries without the Random Access flag",
-                index.not_random_access, index.entries
+            Some((
+                format!(
+                    "has {} of {} Index Entries without the Random Access flag",
+                    index.not_random_access, index.entries
+                ),
+                index.not_random_access_at,
             ))
         } else {
             None
         };
-        if let Some(problem) = problem {
+        if let Some((problem, at)) = problem {
             push(
                 &mut out,
+                match at {
+                    Some(at) => Location::at_offset(path, at),
+                    None => desc(),
+                },
                 &st2067_203::IndexTableRandomAccess,
                 format!("This S-ADM track file {problem}."),
                 "Index every Edit Unit and set the Random Access flag (bit 7 of Flags) of each Index Entry.",
@@ -508,6 +547,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     if !container.is_some_and(|c| same_ul(c, CLIP_WRAPPED_MGA_UL)) {
         push(
             &mut out,
+            desc(),
             &st2067_203::TrackFileNotClipWrapped,
             "This S-ADM track file is not clip-wrapped MGA audio.".into(),
             "Clip-wrap the MGA S-ADM signal.",
@@ -528,6 +568,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     {
         push(
             &mut out,
+            top(),
             &st2067_203::ContainerConstraintsSubDescriptorMissing,
             "This S-ADM track file has no container constraints sub-descriptor.".into(),
             "Add a ContainerConstraintsSubDescriptor to the MGA Sound Essence Descriptor.",
@@ -561,6 +602,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
             if identifier != Some("2") {
                 push(
                     &mut out,
+                    set_at(Some(s)),
                     &st2067_203::SADMSectionIdentifier,
                     "The S-ADM metadata section of this track file is not an audio metadata payload section.".into(),
                     "Carry the S-ADM metadata with identifier 0x02 (Audio Metadata Payload).",
@@ -576,6 +618,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
             if index != Some("1") {
                 push(
                     &mut out,
+                    set_at(Some(s)),
                     &st2067_203::SADMSectionNotFirst,
                     "The S-ADM metadata section of this track file is not the first metadata section.".into(),
                     "Put the S-ADM metadata section right after the audio essence section (index 1).",
@@ -590,6 +633,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
         }
         other => push(
             &mut out,
+            set_at(other.get(1).copied()),
             &st2067_203::SADMSectionCount,
             format!(
                 "This S-ADM track file has {} S-ADM metadata sections instead of one.",
@@ -605,13 +649,15 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
             ),
         ),
     }
-    let packs = sections
+    let pack_sections: Vec<&&Node> = sections
         .iter()
         .filter(|s| s.value("MGAAudioMetadataIdentifier") == Some("1"))
-        .count();
+        .collect();
+    let packs = pack_sections.len();
     if packs > 0 {
         push(
             &mut out,
+            set_at(pack_sections.first().map(|s| **s)),
             &st2067_203::AudioMetadataPackUsed,
             format!("This S-ADM track file has {packs} audio metadata pack sections, which are not allowed."),
             "Carry audio metadata as payloads (identifier 0x02), not packs (0x01).",
@@ -631,13 +677,14 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
         .filter_map(|s| s.value("MGALinkID"))
         .map(norm_uuid)
         .collect();
-    let unlinked = sadm_subs
+    let unlinked_subs: Vec<&&Node> = sadm_subs
         .iter()
         .filter(|s| {
             !s.value("SADMMetadataSectionLinkID")
                 .is_some_and(|l| sadm_links.contains(&norm_uuid(l)))
         })
-        .count();
+        .collect();
+    let unlinked = unlinked_subs.len();
     if sadm_subs.len() != ul_count || unlinked > 0 {
         let message = if sadm_subs.len() != ul_count {
             format!(
@@ -649,6 +696,12 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
         };
         push(
             &mut out,
+            set_at(
+                unlinked_subs
+                    .first()
+                    .map(|s| **s)
+                    .or(sadm_subs.get(ul_count).copied()),
+            ),
             &st2067_203::SADMSubDescriptorMismatch,
             message,
             "Give each S-ADM metadata payload one S-ADM Audio Metadata SubDescriptor linked to its section.",
@@ -663,13 +716,15 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
             ),
         );
     }
-    let no_batch = sadm_subs
+    let no_batch_subs: Vec<&&Node> = sadm_subs
         .iter()
         .filter(|s| s.child("SADMProfileLevelULBatch").is_none())
-        .count();
+        .collect();
+    let no_batch = no_batch_subs.len();
     if no_batch > 0 {
         push(
             &mut out,
+            set_at(no_batch_subs.first().map(|s| **s)),
             &st2067_203::SADMProfileLevelULBatchMissing,
             "This S-ADM track file does not say which S-ADM profile and level it uses.".into(),
             "Add SADMProfileLevelULBatch to the S-ADM Audio Metadata SubDescriptor.",
@@ -692,6 +747,11 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
         if n > 0 {
             push(
                 &mut out,
+                set_at(
+                    d.subs_named(forbidden)
+                        .chain(h.top.subs_named(forbidden))
+                        .next(),
+                ),
                 &st2067_203::ForbiddenMCASubDescriptor,
                 format!("This S-ADM track file has {n} {forbidden} labels, which are not allowed."),
                 "Label S-ADM audio only with MGA Soundfield Group Label SubDescriptors.",
@@ -719,7 +779,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
             ))
         })
         .collect();
-    let supplemental = labels
+    let supplemental_labels: Vec<&&Node> = labels
         .iter()
         .filter(|l| {
             l.value("MGAMetadataSectionLinkID")
@@ -727,10 +787,12 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
                 .and_then(|i| i.parse::<u32>().ok())
                 .is_some_and(|i| i >= 2)
         })
-        .count();
+        .collect();
+    let supplemental = supplemental_labels.len();
     if supplemental > 0 {
         push(
             &mut out,
+            set_at(supplemental_labels.first().map(|l| **l)),
             &st2067_203::SoundfieldGroupLabelForSupplementalSection,
             format!(
                 "{} of this S-ADM track file describe a supplemental metadata section.",
@@ -751,12 +813,17 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     let mut channel_id = 0;
     let mut should_missing: Vec<&str> = Vec::new();
     let mut should_count = 0;
+    // The first label with each problem.
+    let (mut bad_at, mut no_dictionary_at, mut no_name_at, mut channel_id_at, mut should_at) =
+        (None, None, None, None, None);
     for l in &labels {
+        let l: &Node = l;
         let symbol = l.value("MCATagSymbol");
         let tag_name = l.value("MCATagName");
         let ok = match l.value("MCALabelDictionaryID") {
             // Without it, which values apply cannot be told.
             None => {
+                no_dictionary_at.get_or_insert(l);
                 no_dictionary.push(l.value("MCALinkID").unwrap_or("(absent)"));
                 true
             }
@@ -766,6 +833,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
             Some(_) => symbol.is_some_and(|s| s.starts_with("sg")),
         };
         if !ok {
+            bad_at.get_or_insert(l);
             bad_values.push(format!(
                 "MCALinkID {} (MCALabelDictionaryID {}, MCATagSymbol '{}', MCATagName '{}')",
                 l.value("MCALinkID").unwrap_or("(absent)"),
@@ -775,9 +843,11 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
             ));
         }
         if tag_name.is_none() {
+            no_name_at.get_or_insert(l);
             no_name += 1;
         }
         if l.child("MCAChannelID").is_some() {
+            channel_id_at.get_or_insert(l);
             channel_id += 1;
         }
         let missing: Vec<&str> = ["MCAContent", "MCAUseClass", "MCATitle", "MCATitleVersion"]
@@ -785,6 +855,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
             .filter(|i| l.child(i).is_none())
             .collect();
         if !missing.is_empty() {
+            should_at.get_or_insert(l);
             should_count += 1;
             for m in missing {
                 if !should_missing.contains(&m) {
@@ -796,6 +867,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     if !bad_values.is_empty() {
         push(
             &mut out,
+            set_at(bad_at),
             &st2067_203::SoundfieldGroupLabelValue,
             format!(
                 "{} of this S-ADM track file are not labelled as MGA soundfields.",
@@ -814,6 +886,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     if !no_dictionary.is_empty() {
         push(
             &mut out,
+            set_at(no_dictionary_at),
             &st2067_203::SoundfieldGroupLabelValue,
             format!(
                 "{} of this S-ADM track file have no label dictionary ID.",
@@ -833,6 +906,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     if no_name > 0 {
         push(
             &mut out,
+            set_at(no_name_at),
             &st2067_203::MCATagNameMissing,
             format!(
                 "{} of this S-ADM track file have no tag name.",
@@ -848,6 +922,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     if channel_id > 0 {
         push(
             &mut out,
+            set_at(channel_id_at),
             &st2067_203::MCAChannelIDPresent,
             format!(
                 "{} of this S-ADM track file have a channel ID, which is not allowed.",
@@ -864,6 +939,7 @@ pub fn check_sadm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<Validation
     if should_count > 0 {
         push(
             &mut out,
+            set_at(should_at),
             &st2067_203::SoundfieldGroupLabelItemMissing,
             format!(
                 "{} of this S-ADM track file have no {}, which they should have.",
@@ -896,6 +972,12 @@ fn check_sadm_mode_a(h: &TrackFileHeader, path: &Path) -> Option<ValidationIssue
         .iter()
         .filter(|l| l.child("ADMAudioContentID").is_some() || l.child("ADMAudioObjectID").is_some())
         .count();
+    // The first label that breaks it.
+    let first = labels.iter().find(|l| {
+        l.child("ADMAudioProgrammeID").is_none()
+            || l.child("ADMAudioContentID").is_some()
+            || l.child("ADMAudioObjectID").is_some()
+    });
     if no_programme + extra == 0 {
         return None;
     }
@@ -914,7 +996,7 @@ fn check_sadm_mode_a(h: &TrackFileHeader, path: &Path) -> Option<ValidationIssue
     Some(issue(
         &st2067_203::OperationalModeALabelItems,
         St2067_203Edition::V2023,
-        path,
+        Location::mxf_set(path, first.map_or_else(|| h.descriptor.set(), |l| l.set())),
         message,
         "Give each label an ADMAudioProgrammeID and no ADMAudioContentID or ADMAudioObjectID.",
         format!(
@@ -939,7 +1021,7 @@ pub fn check_adm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<ValidationI
         return vec![issue(
             &st2067_204::TrackFileNotWAVEPCM,
             ed,
-            path,
+            Location::mxf_set(path, h.top.set()),
             "An ADM audio track references a track file that is not WAVE PCM audio.".into(),
             "Reference ADM Audio Track Files (WAVE PCM with ST 2131 ADM metadata) from the ADM audio track.",
             format!(
@@ -956,7 +1038,7 @@ pub fn check_adm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<ValidationI
         out.push(issue(
             &st2067_204::TrackFileChannelAssignment,
             ed,
-            path,
+            Location::mxf_set(path, d.set()),
             "This ADM audio track file does not declare the ADM labeling framework.".into(),
             "Set ChannelAssignment to the ST 2131 AudioLabelingFrameworkADMContent label.",
             format!(
@@ -970,11 +1052,11 @@ pub fn check_adm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<ValidationI
     }
     for forbidden in FORBIDDEN_LABELS {
         let n = d.subs_named(forbidden).count();
-        if n > 0 {
+        if let Some(first) = d.subs_named(forbidden).next() {
             out.push(issue(
                 &st2067_204::ForbiddenMCASubDescriptor,
                 ed,
-                path,
+                Location::mxf_set(path, first.set()),
                 format!(
                     "This ADM audio track file has {n} {forbidden} labels, which are not allowed."
                 ),

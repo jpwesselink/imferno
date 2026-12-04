@@ -108,6 +108,10 @@ pub struct Imp {
     /// Roles of the Track Files listed in the Packing List, Asset Map and
     /// CPLs whose file is not written (a missing asset).
     pub unwritten: Vec<String>,
+    /// The text of the package's `README.md` (see [`crate::readme`]),
+    /// listed in the Packing List and Asset Map after every other asset;
+    /// `None`: no README.
+    pub readme: Option<String>,
 }
 
 const AM_NS: &str = "http://www.smpte-ra.org/schemas/429-9/2007/AM";
@@ -214,6 +218,7 @@ impl Imp {
             signed: Vec::new(),
             cert_edits: Vec::new(),
             unwritten: Vec::new(),
+            readme: None,
         }
     }
 
@@ -615,10 +620,31 @@ impl Imp {
                 )
             })
             .collect();
+        let mut other_assets = self.opl_scm_assets();
+        if let Some(text) = &self.readme {
+            let bytes = text.as_bytes().to_vec();
+            other_assets.push((
+                self.readme_id(&bytes),
+                crate::readme::FILE_NAME.to_string(),
+                bytes,
+                crate::readme::MEDIA_TYPE.to_string(),
+            ));
+        }
         Documents {
             cpls,
             track_files: files,
-            other_assets: self.opl_scm_assets(),
+            other_assets,
+        }
+    }
+
+    /// The asset Id of the README of `bytes`. ST 2067-2:2016 and 2020
+    /// §7.3.1: an asset Table 19 does not list has the Type 5 UUID of its
+    /// SHA-1 hash. ST 2067-2:2013 has no such rule, and its §4.2 gives every
+    /// asset Id Version 4: there it is derived from the seed.
+    pub fn readme_id(&self, bytes: &[u8]) -> Uuid {
+        match self.pkl_core() {
+            crate::Core::V2013 => self.package_id("readme"),
+            crate::Core::V2016 | crate::Core::V2020 => crate::opl_scm::type5_asset_id(bytes),
         }
     }
 
@@ -731,11 +757,19 @@ impl Imp {
             urn(self.package_id("assetmap")),
             esc(&self.title)
         );
+        // The README last, after the Packing List: the other entries keep
+        // their places (a recipe mutation may pick one by its number).
+        let is_readme = |name: &str| self.readme.is_some() && name == crate::readme::FILE_NAME;
+        let entry = |(id, name, bytes, _): &(Uuid, String, &[u8], &str)| {
+            (*id, name.clone(), bytes.len() as u64, false)
+        };
         let mut entries: Vec<(Uuid, String, u64, bool)> = assets
             .iter()
-            .map(|(id, name, bytes, _)| (*id, name.clone(), bytes.len() as u64, false))
+            .filter(|a| !is_readme(&a.1))
+            .map(entry)
             .collect();
         entries.push((pkl_id, pkl_name.clone(), pkl.len() as u64, true));
+        entries.extend(assets.iter().filter(|a| is_readme(&a.1)).map(entry));
         for (id, name, len, is_pkl) in &entries {
             am.push_str(&format!(
                 "    <Asset>\n      <Id>{}</Id>\n{}      <ChunkList>\n        <Chunk>\n          <Path>{}</Path>\n          <VolumeIndex>1</VolumeIndex>\n          <Offset>0</Offset>\n          <Length>{len}</Length>\n        </Chunk>\n      </ChunkList>\n    </Asset>\n",

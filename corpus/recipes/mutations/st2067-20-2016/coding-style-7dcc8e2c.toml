@@ -1,0 +1,25 @@
+format = 2
+name = "coding-style"
+seed = 2
+description = "The App #2 2016 base package with one change: in the picture Track File, the CodingStyleDefault of the JPEG2000SubDescriptor is removed. This breaks ST 2067-20:2016 §6.1.2.4.1 (coding style), reported as an error."
+expect = "ST2067-20:2016:6.1.2.4.1/CodingStyle Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault"
+value = "remove"

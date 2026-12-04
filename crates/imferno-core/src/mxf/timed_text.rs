@@ -40,8 +40,18 @@ pub fn check_timed_text(
     if !is_timed_text(regxml) {
         return issues;
     }
+    // The File Descriptor (a DCTimedTextDescriptor), what these rules are
+    // about unless they say otherwise.
+    let descriptor = crate::mxf::places::file_descriptor(regxml);
     let on_file =
-        |issue: ValidationIssue| issue.with_location(Location::new().with_file(path.to_path_buf()));
+        |issue: ValidationIssue| issue.with_location(Location::mxf_set(path, descriptor.as_str()));
+    // The `k`-th (from 0) DCTimedTextResourceSubDescriptor.
+    let resource = |k: usize, issue: ValidationIssue| {
+        issue.with_location(Location::mxf_set(
+            path,
+            format!("DCTimedTextResourceSubDescriptor[{}]", k + 1),
+        ))
+    };
 
     // 2020 §5.4.1: "The DataEssenceCoding items shall not be present in a
     // Timed Text Track File."
@@ -163,10 +173,14 @@ pub fn check_timed_text(
     } else {
         &["image/png", "application/x-font-opentype"]
     };
-    for mime in extract_all_fields(regxml, "MIMEType") {
+    for (k, mime) in extract_all_fields(regxml, "MIMEType")
+        .into_iter()
+        .enumerate()
+    {
         let mime = mime.trim();
         if !acceptable.contains(&mime) {
-            issues.push(on_file(
+            issues.push(resource(
+                k,
                 ValidationIssue::from_rule(
                     &st2067_2::TimedTextResourceMIMETypeUnsupported,
                     spec_ed,
@@ -184,7 +198,8 @@ pub fn check_timed_text(
         } else if mime == "application/x-font-opentype"
             && st2067_2::FontMediaTypeLegacy.in_edition(spec_ed)
         {
-            issues.push(on_file(
+            issues.push(resource(
+                k,
                 ValidationIssue::from_rule(
                     &st2067_2::FontMediaTypeLegacy,
                     spec_ed,

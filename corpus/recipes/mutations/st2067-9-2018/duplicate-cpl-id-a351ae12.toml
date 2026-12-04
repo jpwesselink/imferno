@@ -1,0 +1,31 @@
+format = 2
+name = "duplicate-cpl-id"
+seed = 13
+description = 'The App #2E 2020 "app2e2020-scm" package with one change: the CPLId of the SidecarAsset in the Sidecar Composition Map is duplicated. This breaks ST 2067-9:2018 §7.3.1.1 (duplicate CPL Id), reported as an error.'
+expect = "ST2067-9:2018:7.3.1.1/DuplicateCplId Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[scm]]
+
+[[scm.sidecar]]
+role = "notes"
+cpls = []
+
+[[mutation]]
+target = "scm/0/CPLId"
+value = "duplicate"

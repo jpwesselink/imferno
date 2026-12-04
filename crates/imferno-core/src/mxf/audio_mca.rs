@@ -46,6 +46,17 @@ pub fn check_audio_mca(
     st377_4: St377_4Edition,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
+    // The File Descriptor, for a finding about the sound descriptor.
+    let desc = || Location::mxf_set(path, crate::mxf::places::file_descriptor(regxml));
+    let labels = mca_labels(regxml);
+    // The `n`-th (from 0) label of a kind, else the File Descriptor.
+    let nth_label = |kind: McaLabelKind, n: usize| {
+        labels
+            .iter()
+            .filter(|l| l.kind == kind)
+            .nth(n)
+            .map_or_else(desc, |l| Location::mxf_set(path, l.set()))
+    };
 
     // ST 2067-203:2023 (S-ADM) audio is wrapped as MGA (Multichannel
     // Group Audio) per §6 and carries an `MGASoundEssenceDescriptor`
@@ -73,7 +84,6 @@ pub fn check_audio_mca(
     if regxml.contains("MGASoundEssenceDescriptor") {
         return issues;
     }
-    let labels = mca_labels(regxml);
     if regxml.contains("IABEssenceDescriptor") {
         // ST 2067-201 Annex C: the IAB Soundfield Label SubDescriptor is a
         // subclass of the ST 377-4 MCALabelSubDescriptor and carries "all
@@ -107,7 +117,7 @@ pub fn check_audio_mca(
                     "MXF {} carries audio essence but its descriptor is neither a WAVEPCMDescriptor nor its subclass AES3PCMDescriptor — ST 2067-2 §5.3.4.1 requires a Wave Audio Essence Descriptor (ST 382)",
                     path.display()
                 ))
-            .with_location(Location::new().with_file(path.to_path_buf())),
+            .with_location(desc()),
         );
     }
 
@@ -128,7 +138,7 @@ pub fn check_audio_mca(
                         path.display(),
                         rate
                     ))
-                .with_location(Location::new().with_file(path.to_path_buf())),
+                .with_location(desc()),
             );
         }
     }
@@ -144,7 +154,7 @@ pub fn check_audio_mca(
                         path.display(),
                         qb
                     ))
-                .with_location(Location::new().with_file(path.to_path_buf())),
+                .with_location(desc()),
             );
         }
     }
@@ -200,7 +210,7 @@ pub fn check_audio_mca(
                             cc,
                             channel_labels,
                         ))
-                    .with_location(Location::new().with_file(path.to_path_buf())),
+                    .with_location(desc()),
                 );
             }
         }
@@ -215,7 +225,7 @@ pub fn check_audio_mca(
                         path.display(),
                         soundfield_count,
                     ))
-                .with_location(Location::new().with_file(path.to_path_buf())),
+                .with_location(nth_label(McaLabelKind::SoundfieldGroup, 1)),
             );
         }
 
@@ -234,23 +244,30 @@ pub fn check_audio_mca(
                     "MXF {} carries {groups} GroupOfSoundfieldGroupsLabelSubDescriptors",
                     path.display()
                 ))
-                .with_location(Location::new().with_file(path.to_path_buf())),
+                .with_location(nth_label(McaLabelKind::GroupOfSoundfieldGroups, 1)),
             );
         }
 
         // §5.3.6.2 — each channel label names one channel (MCA Channel ID,
         // absent = 1 per Table 7) and no two labels name the same channel.
-        let ids: Vec<Option<u64>> = labels
+        let ids: Vec<(Option<u64>, &McaLabel)> = labels
             .iter()
             .filter(|l| l.kind == McaLabelKind::AudioChannel)
-            .map(|l| match l.field("MCAChannelID") {
-                Some(v) => v.trim().parse::<u64>().ok(),
-                None => Some(1),
+            .map(|l| {
+                let id = match l.field("MCAChannelID") {
+                    Some(v) => v.trim().parse::<u64>().ok(),
+                    None => Some(1),
+                };
+                (id, l)
             })
             .collect();
         let mut seen: Vec<u64> = Vec::new();
         let mut problems: Vec<String> = Vec::new();
-        for id in ids.iter().flatten() {
+        let mut first: Option<&McaLabel> = None;
+        for (id, label) in ids.iter().filter_map(|(id, l)| Some((id.as_ref()?, *l))) {
+            if problems.is_empty() {
+                first = Some(label);
+            }
             if *id == 0 || channel_count.is_some_and(|cc| *id > u64::from(cc)) {
                 problems.push(format!("MCAChannelID {id} is not a channel of the file"));
             } else if seen.contains(id) {
@@ -267,7 +284,7 @@ pub fn check_audio_mca(
                     "The channel labels of this audio track file do not name each channel once.",
                 )
                 .with_detail(format!("MXF {}: {}", path.display(), problems.join("; ")))
-                .with_location(Location::new().with_file(path.to_path_buf())),
+                .with_location(first.map_or_else(desc, |l| Location::mxf_set(path, l.set()))),
             );
         }
     }
@@ -307,7 +324,15 @@ pub fn check_audio_mca(
                 sf_link_count,
                 channel_labels,
             ))
-            .with_location(Location::new().with_file(path.to_path_buf())),
+            .with_location(
+                labels
+                    .iter()
+                    .find(|l| {
+                        l.kind == McaLabelKind::AudioChannel
+                            && l.field("SoundfieldGroupLinkID").is_none()
+                    })
+                    .map_or_else(desc, |l| Location::mxf_set(path, l.set())),
+            ),
         );
     }
 
@@ -356,7 +381,7 @@ pub fn check_audio_mca(
                             path.display(),
                             channel.describe(),
                         ))
-                    .with_location(Location::new().with_file(path.to_path_buf())),
+                    .with_location(Location::mxf_set(path, channel.set())),
                 );
             }
         }
@@ -374,7 +399,15 @@ pub fn check_audio_mca(
                              referenced by one or more AudioChannelLabelSubDescriptors.",
                             path.display(),
                         ))
-                    .with_location(Location::new().with_file(path.to_path_buf())),
+                    .with_location(
+                        plain
+                            .iter()
+                            .find(|l| {
+                                l.kind == McaLabelKind::SoundfieldGroup
+                                    && l.field("MCALinkID").as_ref() == Some(group)
+                            })
+                            .map_or_else(desc, |l| Location::mxf_set(path, l.set())),
+                    ),
                 );
             }
         }
@@ -417,7 +450,7 @@ pub fn check_audio_mca(
                                 cc,
                                 expected,
                             ))
-                        .with_location(Location::new().with_file(path.to_path_buf())),
+                        .with_location(desc()),
                     );
                 }
             }
@@ -445,7 +478,7 @@ pub fn check_audio_mca(
                          §5.3.4.2 requires the item to be present.",
                     path.display(),
                 ))
-                .with_location(Location::new().with_file(path.to_path_buf())),
+                .with_location(desc()),
             );
         }
         Some(ca) if !is_adm_audio => {
@@ -466,7 +499,7 @@ pub fn check_audio_mca(
                              (060e2b34.0401010d.04020210.04010000, byte 13 = 04h).",
                             path.display(),
                         ))
-                    .with_location(Location::new().with_file(path.to_path_buf())),
+                    .with_location(desc()),
                 );
             }
         }
@@ -496,7 +529,7 @@ pub fn check_audio_mca(
                         bytes[14],
                         cf.trim(),
                     ))
-                    .with_location(Location::new().with_file(path.to_path_buf())),
+                    .with_location(desc()),
                 );
             }
         }
@@ -520,7 +553,7 @@ pub fn check_audio_mca(
                      §5.3 recommends declaring the spoken-language BCP-47 tag.",
                 path.display(),
             ))
-            .with_location(Location::new().with_file(path.to_path_buf())),
+            .with_location(nth_label(McaLabelKind::SoundfieldGroup, 0)),
         );
     }
 
@@ -833,7 +866,7 @@ fn check_st377_4_label_items(
     st377_4: St377_4Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
-    let loc = || Location::new().with_file(path.to_path_buf());
+    let loc = |l: &McaLabel| Location::mxf_set(path, l.set());
     let mut seen: Vec<String> = Vec::new();
     let mut reported: Vec<String> = Vec::new();
     for label in labels {
@@ -850,7 +883,7 @@ fn check_st377_4_label_items(
                     path.display(),
                     label.describe(),
                 ))
-                .with_location(loc()),
+                .with_location(loc(label)),
             ),
             Some(link) if seen.contains(&link) => {
                 if !reported.contains(&link) {
@@ -867,7 +900,7 @@ fn check_st377_4_label_items(
                             path.display(),
                             label.describe(),
                         ))
-                        .with_location(loc()),
+                        .with_location(loc(label)),
                     );
                     reported.push(link);
                 }
@@ -901,7 +934,7 @@ fn check_st377_4_label_items(
                             _ => "",
                         },
                     ))
-                    .with_location(loc()),
+                    .with_location(loc(label)),
                 );
             }
         }
@@ -919,7 +952,7 @@ fn check_st377_4_label_items(
                             path.display(),
                             label.kind.element(),
                         ))
-                    .with_location(loc()),
+                    .with_location(loc(label)),
                 );
             }
         }
@@ -968,7 +1001,7 @@ fn check_table7_items(
             &st2067_2::GroupOfSoundfieldGroupsMissingMCAAudioElementKind,
         ),
     ];
-    let loc = || Location::new().with_file(path.to_path_buf());
+    let loc = |l: &McaLabel| Location::mxf_set(path, l.set());
     for label in labels {
         if label.field("MCATagName").is_none() {
             issues.push(
@@ -983,7 +1016,7 @@ fn check_table7_items(
                     path.display(),
                     label.describe(),
                 ))
-                .with_location(loc()),
+                .with_location(loc(label)),
             );
         }
         let items: &Items = match label.kind {
@@ -1006,7 +1039,7 @@ fn check_table7_items(
                         label.describe(),
                         label.kind.element(),
                     ))
-                    .with_location(loc()),
+                    .with_location(loc(label)),
                 );
             }
         }
@@ -1034,7 +1067,7 @@ fn check_wave_descriptor_items(
     spec_ed: St2067_2Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
-    let loc = || Location::new().with_file(path.to_path_buf());
+    let loc = || Location::mxf_set(path, crate::mxf::places::file_descriptor(regxml));
     let file = path.display();
     let num = |name: &str| extract_field(regxml, name).and_then(|v| v.trim().parse::<u64>().ok());
     let block_align = num("BlockAlign");
@@ -1242,7 +1275,7 @@ fn check_table8(
     spec_ed: St2067_2Edition,
     issues: &mut Vec<ValidationIssue>,
 ) {
-    let loc = || Location::new().with_file(path.to_path_buf());
+    let loc = |l: &McaLabel| Location::mxf_set(path, l.set());
     let entry = |l: &McaLabel| {
         l.field("MCALabelDictionaryID")
             .as_deref()
@@ -1250,7 +1283,12 @@ fn check_table8(
             .map_or(St2067_8Label::Outside, |ul| st2067_8_label(&ul))
     };
     let mut problems: Vec<String> = Vec::new();
+    // The first label with a problem.
+    let mut first: Option<&McaLabel> = None;
     for l in labels {
+        if problems.is_empty() {
+            first = Some(l);
+        }
         let ul = l.field("MCALabelDictionaryID").unwrap_or_default();
         match entry(l) {
             St2067_8Label::Outside => {}
@@ -1296,12 +1334,13 @@ fn check_table8(
                 "Audio labels of this track file do not use the identifiers, symbols or names ST 2067-8 gives them.",
             )
             .with_detail(format!("MXF {}: {}", path.display(), problems.join("; ")))
-            .with_location(loc()),
+            .with_location(first.map_or_else(|| Location::new().with_file(path.into()), loc)),
         );
     }
 
     // Channels of a soundfield group, both of ST 2067-8's own tables.
     let mut strays: Vec<String> = Vec::new();
+    let mut stray: Option<&McaLabel> = None;
     for ch in labels
         .iter()
         .filter(|l| l.kind == McaLabelKind::AudioChannel)
@@ -1333,6 +1372,7 @@ fn check_table8(
             members.contains(&symbol.as_str())
         };
         if !belongs {
+            stray.get_or_insert(ch);
             strays.push(format!(
                 "channel {symbol} references soundfield group {group_symbol}"
             ));
@@ -1350,7 +1390,7 @@ fn check_table8(
                 path.display(),
                 strays.join("; ")
             ))
-            .with_location(loc()),
+            .with_location(stray.map_or_else(|| Location::new().with_file(path.into()), loc)),
         );
     }
 }
@@ -1396,6 +1436,14 @@ impl McaLabel {
     /// The trimmed value of item `name` in this set, if present.
     pub(crate) fn field(&self, name: &str) -> Option<String> {
         extract_field(&self.body, name)
+    }
+
+    /// This set, for a location (see `Location::mxf_set`).
+    pub(crate) fn set(&self) -> String {
+        match self.field("InstanceID") {
+            Some(id) => format!("{}[InstanceID={id}]", self.kind.element()),
+            None => self.kind.element().to_string(),
+        }
     }
 
     /// A short name for messages: the kind and, when present, the tag symbol.

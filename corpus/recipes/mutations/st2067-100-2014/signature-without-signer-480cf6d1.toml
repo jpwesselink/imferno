@@ -1,0 +1,31 @@
+format = 2
+name = "signature-without-signer"
+seed = 12
+description = 'The App #2E 2020 "app2e2020-opl" package with one change: the MacroList of the Output Profile List gets a Signature element with DigestValue "AAAA" and SignatureValue "AAAA" after it. This breaks ST 2067-100:2014 §5.2.12 (signature without signer), reported as an error.'
+expect = "ST2067-100:2014:5.2.12/SignatureWithoutSigner Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[opl]]
+cpl = 0
+macros = []
+
+[[mutation]]
+target = "opl/0/MacroList"
+value = """
+insert-after:
+  <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/><ds:Reference URI=""><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue>AAAA</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>AAAA</ds:SignatureValue></ds:Signature>"""

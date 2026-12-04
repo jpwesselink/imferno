@@ -25,16 +25,19 @@ pub fn is_aces(regxml: &str) -> bool {
     regxml.contains(".0d010301.0219")
 }
 
+/// `at`: the set, essence item or Generic Stream resource the finding is
+/// about.
 fn issue<E: Edition>(
     rule: &'static Rule<E>,
     ed: E,
     path: &Path,
+    at: Location,
     message: String,
     detail: String,
 ) -> ValidationIssue {
     ValidationIssue::from_rule(rule, ed, message)
         .with_detail(format!("MXF file at {}: {detail}", path.display()))
-        .with_location(Location::new().with_file(path.to_path_buf()))
+        .with_location(at)
 }
 
 fn hex(k: &[u8]) -> String {
@@ -60,7 +63,7 @@ fn picture_element_keys(
         Some(0x02) => 0x13,
         _ => return Vec::new(),
     };
-    let wrong: Vec<String> = keys
+    let wrong_keys: Vec<&(u64, [u8; 16])> = keys
         .iter()
         .filter(|(_, k)| {
             !(k[..4] == [0x06, 0x0e, 0x2b, 0x34]
@@ -68,16 +71,20 @@ fn picture_element_keys(
                 && k[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x15]
                 && k[14] == expected)
         })
-        .map(|(at, k)| format!("the essence partition at byte {at} starts with {}", hex(k)))
         .collect();
-    if wrong.is_empty() {
+    let Some((first, _)) = wrong_keys.first() else {
         return Vec::new();
-    }
+    };
+    let wrong: Vec<String> = wrong_keys
+        .iter()
+        .map(|(at, k)| format!("the essence at byte {at} starts with {}", hex(k)))
+        .collect();
     let n = wrong.len();
     vec![issue(
         &st2065_5::PictureElementKey,
         St2065_5Edition::V2016,
         path,
+        Location::at_offset(path, *first),
         "The essence of this ACES track file does not have the ACES picture element key.".into(),
         format!(
             "{}{}; ST 2065-5 §7.1 requires 060e2b34.01020101.0d010301.15cc{expected:02x}nn for this wrapping",
@@ -101,22 +108,32 @@ fn image_sizes(
         return Vec::new();
     }
     let mut sizes: Vec<(u64, usize)> = Vec::new();
+    // The first picture element of another size than the first: where
+    // the finding is.
+    let mut other_at = None;
     for k in klvs.iter().filter(|k| {
         k.key[..4] == [0x06, 0x0e, 0x2b, 0x34] && k.key[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x15]
     }) {
         match sizes.iter_mut().find(|(len, _)| *len == k.len) {
             Some((_, n)) => *n += 1,
-            None => sizes.push((k.len, 1)),
+            None => {
+                if !sizes.is_empty() && other_at.is_none() {
+                    other_at = Some(k.value_at.saturating_sub(k.kl));
+                }
+                sizes.push((k.len, 1));
+            }
         }
     }
-    if sizes.len() < 2 {
+    // Two sizes or more.
+    let Some(first) = other_at else {
         return Vec::new();
-    }
+    };
     let n = sizes.len();
     vec![issue(
         &st2065_5::ImageSizeNotConstant,
         St2065_5Edition::V2016,
         path,
+        Location::at_offset(path, first),
         "The ACES images of this track file do not all have the same size.".into(),
         format!(
             "picture elements of {n} sizes: {}{}; ST 2065-5 §6: the size in bytes of all ACES \
@@ -406,6 +423,8 @@ fn check_target_frames(
     let ed = St2067_50Edition::V2018;
     let mut issues = Vec::new();
     let tfs = target_frames(regxml);
+    let descriptor = || Location::mxf_set(path, crate::mxf::places::file_descriptor(regxml));
+    let sub = |i: usize| Location::mxf_set(path, format!("TargetFrameSubDescriptor[{}]", i + 1));
     if tfs.is_empty() && streams.is_empty() {
         return issues;
     }
@@ -414,6 +433,7 @@ fn check_target_frames(
             &st2067_50::TargetFrameSubDescriptorCount,
             ed,
             path,
+            descriptor(),
             format!(
                 "This ACES track file has {} Target Frame resources but {} Target Frame SubDescriptors.",
                 streams.len(),
@@ -442,6 +462,7 @@ fn check_target_frames(
                 &st2067_50::TargetFrameStreamMissing,
                 ed,
                 path,
+                sub(i),
                 format!("Target Frame {} of this ACES track file has no Generic Stream partition of its own.", i + 1),
                 format!(
                     "Target Frame SubDescriptor {} has TargetFrameEssenceStreamID {}{}",
@@ -470,6 +491,7 @@ fn check_target_frames(
                 &st2067_50::TargetFrameFileFormat,
                 ed,
                 path,
+                Location::at_offset(path, stream.value_at),
                 format!("Target Frame {} of this ACES track file is not a {} file.", i + 1, if media.is_empty() { "TIFF or PNG" } else { media }),
                 format!(
                     "the resource in the Generic Stream partition of BodySID {} starts with {}; Media Type {}",
@@ -487,6 +509,7 @@ fn check_target_frames(
                         &st2067_50::TargetFramePng,
                         ed,
                         path,
+                        Location::at_offset(path, stream.value_at),
                         format!("PNG Target Frame {} of this ACES track file does not meet the constraints of Annex B.", i + 1),
                         p.join("; "),
                     ));
@@ -496,6 +519,7 @@ fn check_target_frames(
                 &st2067_50::TargetFrameTiffHeader,
                 ed,
                 path,
+                Location::at_offset(path, stream.value_at),
                 format!(
                     "TIFF Target Frame {} of this ACES track file is little-endian.",
                     i + 1
@@ -509,6 +533,7 @@ fn check_target_frames(
                             &st2067_50::TargetFrameTiffHeader,
                             ed,
                             path,
+                            Location::at_offset(path, stream.value_at),
                             format!("TIFF Target Frame {} of this ACES track file has more than one image file directory.", i + 1),
                             format!("the first Image File Directory links to another at byte {next}; Annex C.1 requires one"),
                         ));
@@ -519,6 +544,7 @@ fn check_target_frames(
                             &st2067_50::TargetFrameTiffFields,
                             ed,
                             path,
+                            Location::at_offset(path, stream.value_at),
                             format!("TIFF Target Frame {} of this ACES track file does not have the fields of Annex C.2.", i + 1),
                             p.join("; "),
                         ));
@@ -528,6 +554,7 @@ fn check_target_frames(
                     &st2067_50::TargetFrameTiffHeader,
                     ed,
                     path,
+                    Location::at_offset(path, stream.value_at),
                     format!(
                         "The image file directory of TIFF Target Frame {} could not be read.",
                         i + 1

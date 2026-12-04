@@ -90,7 +90,10 @@ pub fn check_ancillary(
         path.display(),
         crate::mxf::format_ul(want),
     ))
-    .with_location(Location::new().with_file(path.to_path_buf()))]
+    .with_location(Location::mxf_set(
+        path,
+        crate::mxf::places::file_descriptor(regxml),
+    ))]
 }
 
 /// §6.3.4 (`cdp` false) and 2016, 2020 §6.3.5 (`cdp` true): the Track File

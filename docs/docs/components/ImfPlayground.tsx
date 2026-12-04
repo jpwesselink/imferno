@@ -461,7 +461,8 @@ export default function ImfPlayground() {
     const inputRef = useRef<HTMLInputElement>(null);
     const folderInputRef = useRef<HTMLInputElement>(null);
     // A package with its MXF files: checked in a worker, reading parts of each file.
-    const packageRef = useRef<{ selection: PackageSelection; xml: Record<string, string> } | null>(null);
+    // An example is small, so its hashes are always verified.
+    const packageRef = useRef<{ selection: PackageSelection; xml: Record<string, string>; alwaysHash: boolean } | null>(null);
     const runRef = useRef<PackageRun | null>(null);
     const [verifyHashes, setVerifyHashes] = useState(false);
     const verifyHashesRef = useRef(false);
@@ -495,7 +496,7 @@ export default function ImfPlayground() {
         const pkg = packageRef.current;
         if (!pkg) return;
         runRef.current?.cancel();
-        const hashing = verifyHashesRef.current;
+        const hashing = verifyHashesRef.current || pkg.alwaysHash;
         const sizes = new Map(pkg.selection.files.map((p) => [p.path, p.file.size]));
         const shown = pkg.selection.files
             .filter((p) => hashing || p.file.name.toLowerCase().endsWith('.mxf'))
@@ -569,7 +570,7 @@ export default function ImfPlayground() {
 
     // Re-check a package with MXF files when "Verify hashes" changes.
     useEffect(() => {
-        if (packageRef.current) runPackage();
+        if (packageRef.current && !packageRef.current.alwaysHash) runPackage();
     }, [verifyHashes, runPackage]);
 
     // Re-validate whenever rules change (if files have already been parsed).
@@ -609,8 +610,9 @@ export default function ImfPlayground() {
     }, []);
 
     // `xmlOnly`: check only the XML, also with an Asset Map (the bundled
-    // samples come without their MXF files).
-    const processFiles = useCallback(async (picked: PickedFile[], xmlOnly = false) => {
+    // samples come without their MXF files). `alwaysHash`: verify the
+    // hashes whatever "Verify hashes" says (an example package).
+    const processFiles = useCallback(async (picked: PickedFile[], xmlOnly = false, alwaysHash = false) => {
         clearResults();
         // A package folder (one with an Asset Map): checked like the command
         // line tool checks a folder, reading only parts of the MXF files.
@@ -623,11 +625,12 @@ export default function ImfPlayground() {
             for (const p of selection.xml) byName[p.file.name] = xml[p.path];
             xmlMapRef.current = byName;
             setFiles(selection.xml.map((p) => ({ uid: makeUid(), name: p.file.name, size: p.file.size, kind: detectKind(p.file.name) })));
-            setBrowserFiles(Object.entries(byName).map(([name, text]) => ({ name, text })));
+            const texts = await Promise.all(selection.text.map(async (p) => ({ name: p.file.name, text: await p.file.text(), plain: true })));
+            setBrowserFiles([...Object.entries(byName).map(([name, text]) => ({ name, text })), ...texts]);
             const s = selectionSummary(byName);
             const mxf = selection.mxf === 0 ? 'no MXF files' : `${selection.mxf} MXF file${selection.mxf === 1 ? '' : 's'}`;
             setSummary({ ...s, text: `${s.text} · ${mxf}` });
-            packageRef.current = { selection, xml };
+            packageRef.current = { selection, xml, alwaysHash };
             await runPackage();
             return;
         }
@@ -712,7 +715,7 @@ export default function ImfPlayground() {
     }, [processFiles, clearResults]);
 
     // An example package built in the browser: checked like a dropped
-    // folder, with its MXF files.
+    // folder, with its MXF files and, as it is small, its hashes.
     const loadExample = useCallback(async (built: BuiltExample) => {
         setSample(null);
         setExample(built);
@@ -721,7 +724,7 @@ export default function ImfPlayground() {
             file: new File([f.data as BlobPart], f.name),
             path: `${built.example.id}/${f.name}`,
         }));
-        await processFiles(picked);
+        await processFiles(picked, false, true);
     }, [processFiles]);
 
     const onDragOver = useCallback((e: React.DragEvent) => {
@@ -748,6 +751,8 @@ export default function ImfPlayground() {
     const issues = packageData?.validation?.issues ?? [];
     const fileNames = new Set(browserFiles.map((f) => f.name));
     const busy = !wasmReady || loadingSample !== null;
+    // Whether the hashes of the package shown are verified.
+    const hashing = verifyHashes || example !== null;
 
     return (
         <section className="not-content" style={{ paddingBottom: 0 }}>
@@ -811,7 +816,7 @@ export default function ImfPlayground() {
                         <a href="https://opencontent.netflix.com/" target="_blank" rel="noreferrer" className="underline decoration-zinc-300 dark:decoration-zinc-600 hover:text-amber-600">Netflix Open Content</a>.
                     </p>
                     <details className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                        <summary className="cursor-pointer select-none hover:text-amber-600">More examples: packages built with one known fault</summary>
+                        <summary className="cursor-pointer select-none hover:text-amber-600">More examples: valid packages, and packages with one known fault</summary>
                         <div className="mt-2">
                             <ExamplePicker disabled={busy} current={example} result={rawResult} onBuilt={loadExample} />
                         </div>
@@ -872,10 +877,21 @@ export default function ImfPlayground() {
                         </button>
                         <span className="text-[11px] text-zinc-400 dark:text-zinc-500">if your device cannot pick a folder</span>
                     </div>
-                    <label className="mt-3 flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer select-none">
-                        <input type="checkbox" checked={verifyHashes} onChange={(e) => setVerifyHashes(e.target.checked)} />
+                    <label
+                        className={`mt-3 flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 select-none ${example ? 'cursor-default' : 'cursor-pointer'}`}
+                    >
+                        <input
+                            type="checkbox"
+                            checked={verifyHashes || example !== null}
+                            disabled={example !== null}
+                            onChange={(e) => setVerifyHashes(e.target.checked)}
+                        />
                         Verify hashes
-                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500">reads every file whole; can take a while for a large package</span>
+                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                            {example
+                                ? 'always verified for examples'
+                                : 'reads every file whole; can take a while for a large package'}
+                        </span>
                     </label>
                     <p className="mt-3 mb-0 text-[11px] text-zinc-400 dark:text-zinc-500">
                         Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. XML files up to 2 MiB
@@ -884,7 +900,7 @@ export default function ImfPlayground() {
                 </div>
             </div>
 
-            {progress && <RunProgress progress={progress} hashing={verifyHashes} onCancel={cancelRun} />}
+            {progress && <RunProgress progress={progress} hashing={hashing} onCancel={cancelRun} />}
 
             {(summary || leftOut) && (
                 <div className="mb-3">
@@ -972,16 +988,19 @@ export default function ImfPlayground() {
 
             {files.length > 0 && packageData && (
                 <>
+                    {example?.example.description && (
+                        <p className="mb-3 text-sm text-zinc-700 dark:text-zinc-200 break-words">{example.example.description}</p>
+                    )}
                     <Findings
                         title={sourceName}
                         scope={
                             !readSummary
                                 ? undefined
                                 : packageRef.current?.selection.mxf === 0
-                                  ? verifyHashes
+                                  ? hashing
                                       ? 'The XML and the package files were checked: presence, size and hashes. The folder has no MXF files.'
                                       : 'The XML and the presence and size of the package files were checked; the hashes were not verified. The folder has no MXF files.'
-                                  : verifyHashes
+                                  : hashing
                                     ? 'The XML and the MXF files were checked: the MXF header metadata, partitions and index tables, and the hashes.'
                                     : 'The XML and the MXF header metadata, partitions and index tables were checked; the hashes were not verified.'
                         }

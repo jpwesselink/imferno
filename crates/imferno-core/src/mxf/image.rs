@@ -66,8 +66,9 @@ pub fn check_frame_integrity_triplets(
     spec_ed: St2067_2Edition,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
+    // `at`: the triplet the finding is about.
     let on_file =
-        |issue: ValidationIssue| issue.with_location(Location::new().with_file(path.to_path_buf()));
+        |at: u64, issue: ValidationIssue| issue.with_location(Location::at_offset(path, at));
     let n = triplets.len();
     let no_mic: Vec<_> = triplets
         .iter()
@@ -75,6 +76,7 @@ pub fn check_frame_integrity_triplets(
         .collect();
     if let Some(t) = no_mic.first() {
         issues.push(on_file(
+            t.at,
             ValidationIssue::from_rule(
                 &st2067_2::FrameIntegrityMicMissing,
                 spec_ed,
@@ -100,6 +102,7 @@ pub fn check_frame_integrity_triplets(
         .collect();
     if let Some(t) = offset.first() {
         issues.push(on_file(
+            t.at,
             ValidationIssue::from_rule(
                 &st2067_2::FrameIntegrityPlaintextOffset,
                 spec_ed,
@@ -127,8 +130,10 @@ pub fn check_image(regxml: &str, path: &Path, spec_ed: St2067_2Edition) -> Vec<V
     if !is_image(regxml) {
         return issues;
     }
+    // `set`: the header metadata set the finding is about.
     let on_file =
-        |issue: ValidationIssue| issue.with_location(Location::new().with_file(path.to_path_buf()));
+        |set: &str, issue: ValidationIssue| issue.with_location(Location::mxf_set(path, set));
+    let descriptor = crate::mxf::places::file_descriptor(regxml);
     let num = |name: &str| extract_field(regxml, name).and_then(|v| v.trim().parse::<i64>().ok());
 
     // Active Area Rectangle.
@@ -139,6 +144,7 @@ pub fn check_image(regxml: &str, path: &Path, spec_ed: St2067_2Edition) -> Vec<V
         .collect();
     if !negative.is_empty() {
         issues.push(on_file(
+            &descriptor,
             ValidationIssue::from_rule(
                 &st2067_2::ActiveAreaOffsetNegative,
                 spec_ed,
@@ -172,6 +178,7 @@ pub fn check_image(regxml: &str, path: &Path, spec_ed: St2067_2Edition) -> Vec<V
         }
         if !over.is_empty() {
             issues.push(on_file(
+                &descriptor,
                 ValidationIssue::from_rule(
                     &st2067_2::ActiveAreaOutsideDisplay,
                     spec_ed,
@@ -202,6 +209,7 @@ pub fn check_image(regxml: &str, path: &Path, spec_ed: St2067_2Edition) -> Vec<V
             if fixed_key && !no_cipher {
                 if let Some(c) = &cipher {
                     issues.push(on_file(
+                        "CryptographicContext",
                         ValidationIssue::from_rule(
                             &st2067_2::FrameIntegrityCipherAlgorithm,
                             spec_ed,
@@ -217,6 +225,7 @@ pub fn check_image(regxml: &str, path: &Path, spec_ed: St2067_2Edition) -> Vec<V
             }
             if no_cipher && !fixed_key {
                 issues.push(on_file(
+                    "CryptographicContext",
                     ValidationIssue::from_rule(
                         &st2067_2::FrameIntegrityKeyId,
                         spec_ed,
@@ -238,6 +247,7 @@ pub fn check_image(regxml: &str, path: &Path, spec_ed: St2067_2Edition) -> Vec<V
             });
             if !hmac {
                 issues.push(on_file(
+                    "CryptographicContext",
                     ValidationIssue::from_rule(
                         &st2067_2::FrameIntegrityMicAlgorithm,
                         spec_ed,

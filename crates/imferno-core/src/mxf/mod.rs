@@ -70,6 +70,8 @@ pub mod outline;
 /// ST 2067-2 §5.1.3 / §5.1.4 partition and index table layout of Track
 /// Files, read from the partition packs and index table segments.
 pub mod partitions;
+/// The byte offset of a finding about a header metadata set.
+pub(crate) mod places;
 /// ST 2067-203 / ST 2067-204 Track File rules (MGA S-ADM and ADM audio)
 /// applied against RegXML.
 pub mod sadm_track_file;

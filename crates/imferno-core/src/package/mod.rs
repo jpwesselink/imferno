@@ -2504,6 +2504,13 @@ impl Imferno {
     /// - not a CPL, PKL, SCM, or OPL document
     /// - not referenced by any CPL Virtual Track's `TrackFileId`
     /// - not declared as a sidecar in any SCM
+    /// - not a file that is neither MXF nor XML, listed by a Packing List
+    ///   as neither: ST 2067-2:2016 and 2020 §7.3.1 (and 2013 §7.2) let
+    ///   the Packing List carry assets Table 19 (2013: Table 18) does not
+    ///   list, such as a QC report or a README, which nothing is expected
+    ///   to reference. Whether the file is MXF or XML is decided from the
+    ///   file, not from its listed type ([`Self::is_mxf_or_xml_file`]), so
+    ///   a Track File or CPL listed under another type is still reported.
     ///
     /// These are typically sidecar essences (e.g. Dolby Atmos MXF) delivered
     /// without an accompanying SCM document.
@@ -2537,6 +2544,17 @@ impl Imferno {
             .flat_map(|scm| scm.sidecar_assets.iter().map(|sa| sa.id))
             .collect();
 
+        // Assets a Packing List lists as neither MXF nor XML.
+        let other_media: HashSet<ImfUuid> = self
+            .packing_lists
+            .values()
+            .flat_map(|pkl| pkl.asset_list.assets.iter())
+            .filter(|a| !a.mime_type.is_mxf() && !a.mime_type.is_xml())
+            .map(|a| a.id)
+            .collect();
+        let other_file =
+            |a: &crate::assetmap::Asset| other_media.contains(&a.id) && !self.is_mxf_or_xml_file(a);
+
         self.asset_map
             .asset_list
             .assets
@@ -2546,8 +2564,58 @@ impl Imferno {
                     && !doc_ids.contains(&a.id)
                     && !track_file_ids.contains(&a.id)
                     && !scm_declared.contains(&a.id)
+                    && !other_file(a)
             })
             .collect()
+    }
+
+    /// Whether the file of Asset Map asset `a` is an MXF file or an XML
+    /// document, whatever type a Packing List gives it: by the extension
+    /// of its Path (`.mxf`, `.xml`), by the document text read for it, or
+    /// by its first bytes (an MXF partition pack key, or `<` after an
+    /// optional byte order mark and white space). A file that cannot be
+    /// read is neither.
+    fn is_mxf_or_xml_file(&self, a: &crate::assetmap::Asset) -> bool {
+        use std::io::Read;
+        /// ST 377-1 §7.1: the first 11 bytes of a partition pack key.
+        const PARTITION_KEY: [u8; 11] = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02,
+        ];
+        let Some(chunk) = a.chunk_list.chunks.first() else {
+            return false;
+        };
+        let ext = Path::new(&chunk.path)
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(str::to_ascii_lowercase);
+        if matches!(ext.as_deref(), Some("mxf" | "xml")) || self.xml_texts.contains_key(&chunk.path)
+        {
+            return true;
+        }
+        if crate::storage::package_files::no_files() || self.root_path.as_os_str().is_empty() {
+            return false;
+        }
+        let Some(path) = self.asset_paths.get(&a.id) else {
+            return false;
+        };
+        let Ok(file) = open_in_package(&self.root_path, path) else {
+            return false;
+        };
+        let mut head = Vec::with_capacity(64);
+        if (&file).take(64).read_to_end(&mut head).is_err() {
+            return false;
+        }
+        if head.starts_with(&PARTITION_KEY) {
+            return true;
+        }
+        // UTF-8 or UTF-16 (a zero byte in each ASCII character).
+        let text = [&b"\xef\xbb\xbf"[..], b"\xff\xfe", b"\xfe\xff"]
+            .iter()
+            .find_map(|bom| head.strip_prefix(*bom))
+            .unwrap_or(&head);
+        text.iter()
+            .find(|b| **b != 0 && !b.is_ascii_whitespace())
+            .is_some_and(|b| *b == b'<')
     }
 
     /// The ST 2067-2 edition applied to package-level rules.
@@ -4941,6 +5009,8 @@ impl Imferno {
             ImfUuid,
             (PathBuf, crate::mxf::sadm_track_file::TrackFileHeader),
         > = HashMap::new();
+        // Where the header metadata sets of each file read are.
+        let mut all_places: HashMap<PathBuf, crate::mxf::places::Places> = HashMap::new();
         // Collect MXF asset UUIDs from PKLs
         for pkl in self.packing_lists.values() {
             for asset in &pkl.asset_list.assets {
@@ -5155,6 +5225,22 @@ impl Imferno {
                 // the file when outlines are collected.
                 let outlines = crate::mxf::outline::collecting();
                 let mut outline_regxml: Option<std::result::Result<String, String>> = None;
+                let outline_source: Option<crate::mxf::metadata::MetadataPartition>;
+                // Where the header metadata sets are, for the offset of the
+                // findings that name one (read from what the conversion
+                // read: nothing more is fetched).
+                let places_of = |regxml: Option<&str>, used| {
+                    file.fetched_only()
+                        .map(|mut f| {
+                            crate::mxf::places::Places::read(
+                                &mut std::io::BufReader::with_capacity(capacity, &mut f),
+                                regxml,
+                                used,
+                            )
+                        })
+                        .unwrap_or_default()
+                };
+                let places: crate::mxf::places::Places;
                 // The Essence Container values of the Top-Level File
                 // Packages' File Descriptors, for the partition pack batches
                 // (ST 377-1 §7.1); `None` when the header metadata is
@@ -5180,18 +5266,24 @@ impl Imferno {
                     // partition, while standalone track files (e.g. the
                     // Fraunhofer ST 2067-203/-204 corpus) may only have it
                     // in the header.
-                    match reader()
-                        .map_err(|e| regxml::MxfFragmentError::Io(e.to_string()))
-                        .and_then(|mut r| {
-                            crate::mxf::metadata::parse_mxf_to_regxml_with_partition_fallback_from_reader(
-                                &mut r,
-                                regxml::RootMode::Preface,
-                            )
-                        }) {
+                    // The partition the conversion read (or failed on).
+                    let (converted, used) = match reader() {
+                        Ok(mut r) => crate::mxf::metadata::regxml_with_partition_fallback(
+                            &mut r,
+                            regxml::RootMode::Preface,
+                        ),
+                        Err(e) => (
+                            Err(regxml::MxfFragmentError::Io(e.to_string())),
+                            crate::mxf::metadata::MetadataPartition::Header,
+                        ),
+                    };
+                    outline_source = Some(used);
+                    match converted {
                         Ok(regxml) => {
                             if outlines {
                                 outline_regxml = Some(Ok(regxml.clone()));
                             }
+                            places = places_of(Some(&regxml), used);
                             for issue in self.track_file_identity_issues(
                                 &pkl.id,
                                 asset.id,
@@ -5255,8 +5347,8 @@ impl Imferno {
                             // Only a file that says it is encrypted, or
                             // whose essence starts with an encrypted
                             // triplet, is read for its triplets.
-                            let st429_6 = crate::mxf::encryption::st429_6_edition(file_ed)
-                                .filter(|_| {
+                            let st429_6 =
+                                crate::mxf::encryption::st429_6_edition(file_ed).filter(|_| {
                                     regxml.contains(":CryptographicContext")
                                         || reader().ok().is_some_and(|mut r| {
                                             crate::mxf::partitions::starts_with_encrypted_triplet(
@@ -5298,11 +5390,9 @@ impl Imferno {
                                     found.extend(crate::mxf::encryption::check_encrypted_header(
                                         &regxml, &packs, path, ed,
                                     ));
-                                    found.extend(
-                                        crate::mxf::encryption::check_encrypted_triplets(
-                                            &regxml, &triplets, path, ed,
-                                        ),
-                                    );
+                                    found.extend(crate::mxf::encryption::check_encrypted_triplets(
+                                        &regxml, &triplets, path, ed,
+                                    ));
                                 }
                                 for issue in found {
                                     let issue =
@@ -5324,9 +5414,10 @@ impl Imferno {
                                     )
                                     .map(|i| i.with_location(at.clone()))
                                 });
-                            for issue in crate::mxf::ancillary::check_ancillary(&regxml, path, file_ed)
-                                .into_iter()
-                                .chain(referenced)
+                            for issue in
+                                crate::mxf::ancillary::check_ancillary(&regxml, path, file_ed)
+                                    .into_iter()
+                                    .chain(referenced)
                             {
                                 let issue = issue.with_context("asset_uuid", asset_id.clone());
                                 report.add(issue);
@@ -5335,9 +5426,11 @@ impl Imferno {
                             // timed text document in the essence.
                             let mut last_active = None;
                             if crate::mxf::timed_text::is_timed_text(&regxml) {
-                                let document = reader().ok().and_then(|mut r| {
-                                    crate::mxf::partitions::first_essence_element(&mut r)
+                                let element = reader().ok().and_then(|mut r| {
+                                    crate::mxf::partitions::first_essence_element_at(&mut r)
                                 });
+                                let document_at = element.as_ref().map(|(at, _)| *at);
+                                let document = element.map(|(_, doc)| doc);
                                 last_active = document.as_deref().map(|doc| {
                                     std::str::from_utf8(doc)
                                         .map_err(|_| "the document is not UTF-8".to_string())
@@ -5355,33 +5448,43 @@ impl Imferno {
                                 // encrypted resource (ST 429-5 §8) and a
                                 // partition without a data item are not
                                 // checked.
-                                let streams: Vec<(u32, Vec<u8>)> = if !crate::mxf::ttml::checks_resource_formats(&regxml, file_ed) {
-                                    Vec::new()
-                                } else {
-                                    reader()
-                                    .ok()
-                                    .and_then(|mut r| {
-                                        let gs = crate::mxf::partitions::generic_streams(&mut r)?;
-                                        Some(
-                                            gs.into_iter()
-                                                .filter(|g| g.is_data_element() && g.len > 0)
-                                                .filter_map(|g| {
-                                                    let n = g.len.min(8) as usize;
-                                                    let mut buf = vec![0u8; n];
-                                                    std::io::Seek::seek(
-                                                        &mut r,
-                                                        std::io::SeekFrom::Start(g.value_at),
-                                                    )
-                                                    .ok()?;
-                                                    std::io::Read::read_exact(&mut r, &mut buf)
-                                                        .ok()?;
-                                                    Some((g.body_sid, buf))
-                                                })
-                                                .collect(),
-                                        )
-                                    })
-                                    .unwrap_or_default()
-                                };
+                                let streams: Vec<(u32, u64, Vec<u8>)> =
+                                    if !crate::mxf::ttml::checks_resource_formats(&regxml, file_ed)
+                                    {
+                                        Vec::new()
+                                    } else {
+                                        reader()
+                                            .ok()
+                                            .and_then(|mut r| {
+                                                let gs = crate::mxf::partitions::generic_streams(
+                                                    &mut r,
+                                                )?;
+                                                Some(
+                                                    gs.into_iter()
+                                                        .filter(|g| {
+                                                            g.is_data_element() && g.len > 0
+                                                        })
+                                                        .filter_map(|g| {
+                                                            let n = g.len.min(8) as usize;
+                                                            let mut buf = vec![0u8; n];
+                                                            std::io::Seek::seek(
+                                                                &mut r,
+                                                                std::io::SeekFrom::Start(
+                                                                    g.value_at,
+                                                                ),
+                                                            )
+                                                            .ok()?;
+                                                            std::io::Read::read_exact(
+                                                                &mut r, &mut buf,
+                                                            )
+                                                            .ok()?;
+                                                            Some((g.body_sid, g.value_at, buf))
+                                                        })
+                                                        .collect(),
+                                                )
+                                            })
+                                            .unwrap_or_default()
+                                    };
                                 let found = crate::mxf::ttml::check_ancillary_resource_ids(
                                     &regxml, path, file_ed,
                                 )
@@ -5390,9 +5493,18 @@ impl Imferno {
                                     &regxml, &streams, path, file_ed,
                                 ))
                                 .chain(document.iter().flat_map(|doc| {
+                                    // At the essence element that holds
+                                    // the document.
                                     crate::mxf::ttml::check_timed_text_document(
                                         doc, &regxml, path, file_ed,
                                     )
+                                    .into_iter()
+                                    .map(|mut i| {
+                                        if i.location.path.is_none() {
+                                            i.location.offset = document_at;
+                                        }
+                                        i
+                                    })
                                 }));
                                 for issue in found {
                                     let issue =
@@ -5426,9 +5538,11 @@ impl Imferno {
                             .chain(crate::mxf::structural::check_top_level_file_package(
                                 &structure, path, file_ed,
                             ))
-                            .chain(crate::mxf::structural::check_preface_operational_pattern(
-                                &structure, path, file_ed,
-                            )) {
+                            .chain(
+                                crate::mxf::structural::check_preface_operational_pattern(
+                                    &structure, path, file_ed,
+                                ),
+                            ) {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
@@ -5441,9 +5555,9 @@ impl Imferno {
                             let indexed = reader().ok().and_then(|mut r| {
                                 crate::mxf::partitions::indexed_edit_units(&mut r)
                             });
-                            let raw = reader().ok().and_then(|mut r| {
-                                crate::mxf::essence_component::raw_sets(&mut r)
-                            });
+                            let raw = reader()
+                                .ok()
+                                .and_then(|mut r| crate::mxf::essence_component::raw_sets(&mut r));
                             for issue in crate::mxf::essence_component::check_header_metadata(
                                 &regxml,
                                 raw.as_ref(),
@@ -5451,12 +5565,14 @@ impl Imferno {
                                 st2067_5_ed,
                             )
                             .into_iter()
-                            .chain(crate::mxf::essence_component::check_durations(
-                                &regxml,
-                                indexed,
-                                path,
-                                st2067_5_ed,
-                            )) {
+                            .chain(
+                                crate::mxf::essence_component::check_durations(
+                                    &regxml,
+                                    indexed,
+                                    path,
+                                    st2067_5_ed,
+                                ),
+                            ) {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
                             }
@@ -5491,9 +5607,8 @@ impl Imferno {
                             if carries_iab {
                                 let header = crate::mxf::sadm_track_file::read_header(&regxml);
                                 let mut r = reader().ok();
-                                let index = r
-                                    .as_mut()
-                                    .and_then(crate::mxf::partitions::index_summary);
+                                let index =
+                                    r.as_mut().and_then(crate::mxf::partitions::index_summary);
                                 let klvs =
                                     r.as_mut().and_then(crate::mxf::partitions::essence_klvs);
                                 let found = header
@@ -5506,12 +5621,12 @@ impl Imferno {
                                     .unwrap_or_default()
                                     .into_iter()
                                     .chain(crate::mxf::iab_track_file::check_iab_essence(
-                                    header.as_ref().and_then(|h| h.edit_rate.as_deref()),
-                                    index.as_ref(),
-                                    klvs.as_deref(),
-                                    path,
-                                    iab_ed,
-                                ));
+                                        header.as_ref().and_then(|h| h.edit_rate.as_deref()),
+                                        index.as_ref(),
+                                        klvs.as_deref(),
+                                        path,
+                                        iab_ed,
+                                    ));
                                 for issue in found {
                                     let issue =
                                         issue.with_context("asset_uuid", asset.id.to_string());
@@ -5522,9 +5637,9 @@ impl Imferno {
                             // Edit Rate of the Essence Track (IAB Track
                             // Files: ST 2067-201 §5.7 above).
                             if !carries_iab {
-                                let index = reader()
-                                    .ok()
-                                    .and_then(|mut r| crate::mxf::partitions::index_summary(&mut r));
+                                let index = reader().ok().and_then(|mut r| {
+                                    crate::mxf::partitions::index_summary(&mut r)
+                                });
                                 let edit_rate = crate::mxf::sadm_track_file::read_header(&regxml)
                                     .and_then(|h| h.edit_rate);
                                 for issue in crate::mxf::partitions::check_index_edit_rate(
@@ -5545,7 +5660,9 @@ impl Imferno {
                             // descriptor (ST 2067-202 §9.1).
                             for issue in
                                 crate::mxf::essence_container_items::check_essence_container_items(
-                                    &regxml, path, c1.edition,
+                                    &regxml,
+                                    path,
+                                    c1.edition,
                                     || {
                                         reader().ok().is_some_and(|mut r| {
                                             crate::mxf::partitions::starts_with_encrypted_triplet(
@@ -5578,17 +5695,14 @@ impl Imferno {
                             if outlines {
                                 outline_regxml = Some(Err(e.to_string()));
                             }
-                            report.add(
-                                crate::mxf::metadata::regxml_error_issue(path, &e)
-                                    .with_context("asset_uuid", asset.id.to_string()),
-                            );
+                            places = places_of(None, used);
+                            let mut issue = crate::mxf::metadata::regxml_error_issue(path, &e)
+                                .with_context("asset_uuid", asset.id.to_string());
+                            // At the header metadata that was not converted.
+                            issue.location.offset = places.header_metadata();
+                            report.add(issue);
                             for issue in self.track_file_identity_issues(
-                                &pkl.id,
-                                asset.id,
-                                path,
-                                None,
-                                spec_ed,
-                                &pins,
+                                &pkl.id, asset.id, path, None, spec_ed, &pins,
                             ) {
                                 report.add(issue);
                             }
@@ -5708,7 +5822,12 @@ impl Imferno {
                                         path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(),
                                     ),
                                 )
-                                .with_location(Location::new().with_file(path.clone()))
+                                .with_location({
+                                    // The header partition pack.
+                                    let mut at = Location::new().with_file(path.clone());
+                                    at.offset = places.header_partition();
+                                    at
+                                })
                                 .with_context("asset_uuid", asset.id.to_string()),
                             );
                         }
@@ -5763,11 +5882,17 @@ impl Imferno {
                         let outline = crate::mxf::outline::build(
                             &mut std::io::BufReader::with_capacity(capacity, &mut r),
                             regxml,
+                            outline_source,
                             count_essence,
                         );
                         crate::mxf::outline::record(path, outline);
                     }
                 }
+
+                // The findings of this file that name a header metadata set
+                // get the byte offset of that set, once all are in (the
+                // S-ADM checks run after this loop).
+                all_places.insert(path.clone(), places);
 
                 if file.read_limited() {
                     before.roll_back(report);
@@ -5872,6 +5997,25 @@ impl Imferno {
         // ST 2067-203 / ST 2067-204 Track Files.
         if !sadm_files.is_empty() {
             self.validate_sadm_track_files(report, &sadm_files, &pins, spec_ed);
+        }
+
+        // The findings on a file read that name a header metadata set get
+        // the byte offset of that set (see `mxf::places`).
+        if !all_places.is_empty() {
+            for list in [
+                &mut report.critical,
+                &mut report.errors,
+                &mut report.warnings,
+                &mut report.info,
+            ] {
+                for issue in list.iter_mut() {
+                    if let Some(places) =
+                        issue.location.file.as_ref().and_then(|f| all_places.get(f))
+                    {
+                        places.locate(&mut issue.location);
+                    }
+                }
+            }
         }
 
         // The Application #5 notice says what was read: narrowed for each
@@ -6279,6 +6423,23 @@ impl Imferno {
             Some(TopLevelPackage::One(u)) => u,
         };
         let material = ImfUuid(umid.material_number());
+        // The Top-level File Package, for the location of the findings on
+        // its Package UID.
+        let package = regxml
+            .and_then(|x| crate::mxf::sadm_track_file::subtrees(x, "SourcePackage"))
+            .and_then(|ps| {
+                ps.into_iter().find(|p| {
+                    p.value("PackageID")
+                        .and_then(crate::mxf::identification::Umid::parse)
+                        == Some(umid)
+                })
+            })
+            .map_or_else(|| "SourcePackage".to_string(), |p| p.set());
+        let on_package = |issue: ValidationIssue| {
+            issue
+                .with_location(Location::mxf_set(path, package.as_str()))
+                .with_context("asset_uuid", id.to_string())
+        };
         let mut issues = Vec::new();
         if !umid.has_imf_form() {
             issues.extend(
@@ -6290,7 +6451,7 @@ impl Imferno {
                     ),
                 )
                 .map(|i| {
-                    at(i.with_detail(format!(
+                    on_package(i.with_detail(format!(
                         "Asset Id {id}; Top-level File Package UID {umid}; its first 16 bytes \
                          shall be 060a2b34.01010105.01010f20.13000000"
                     )))
@@ -6307,7 +6468,7 @@ impl Imferno {
                     ),
                 )
                 .map(|i| {
-                    at(i.with_detail(format!(
+                    on_package(i.with_detail(format!(
                         "Packing List {pkl_id} lists it as {id}; the material number of its \
                          Top-level File Package UID {umid} is {material}"
                     )))

@@ -137,3 +137,45 @@ fn a_schema_violation_is_detected() {
     let bad = serde_json::json!({ "version": "2.1.0", "runs": [{ "results": [] }] });
     assert!(!schema().is_valid(&bad));
 }
+
+/// A finding at a byte offset in an MXF file carries it as the
+/// `byteOffset` of its region, and the log still validates.
+#[test]
+fn an_mxf_offset_is_the_region_byte_offset() {
+    use imferno_core::diagnostics::{Location, ValidationIssue, ValidationReport};
+    let mut report = ValidationReport::new(Default::default());
+    report.add(
+        ValidationIssue::from_rule(
+            &imferno_core::catalogue::st377_1::ThisPartitionOffset,
+            imferno_core::catalogue::st377_1::St377_1Edition::V2011,
+            "A partition pack of this MXF file gives a wrong offset for its own partition.",
+        )
+        .with_location(Location::at_offset("VIDEO.mxf", 16729)),
+    );
+    let log = serde_json::to_value(to_sarif_with_root(&report, None)).unwrap();
+    assert_valid(&log);
+    let physical = &log["runs"][0]["results"][0]["locations"][0]["physicalLocation"];
+    assert_eq!(physical["region"]["byteOffset"], 16729);
+    assert_eq!(physical["artifactLocation"]["uri"], "VIDEO.mxf");
+}
+
+/// A header metadata set of an MXF file is a logical location of kind
+/// `object`, not an XML `element`.
+#[test]
+fn an_mxf_set_is_an_object() {
+    use imferno_core::diagnostics::{Location, ValidationIssue, ValidationReport};
+    let mut report = ValidationReport::new(Default::default());
+    report.add(
+        ValidationIssue::from_rule(
+            &imferno_core::catalogue::st377_1::ThisPartitionOffset,
+            imferno_core::catalogue::st377_1::St377_1Edition::V2011,
+            "A finding on a descriptor.",
+        )
+        .with_location(Location::mxf_set("VIDEO.mxf", "CDCIDescriptor").with_offset(1200)),
+    );
+    let log = serde_json::to_value(to_sarif_with_root(&report, None)).unwrap();
+    assert_valid(&log);
+    let logical = &log["runs"][0]["results"][0]["locations"][0]["logicalLocations"][0];
+    assert_eq!(logical["kind"], "object");
+    assert_eq!(logical["fullyQualifiedName"], "CDCIDescriptor");
+}

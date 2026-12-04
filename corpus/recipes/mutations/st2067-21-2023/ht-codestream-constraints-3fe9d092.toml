@@ -1,0 +1,28 @@
+format = 2
+name = "ht-codestream-constraints"
+seed = 9
+description = 'The App #2E 2023 "app2e2023-uhd-ht" package with one change: in the picture Track File, the bytes 3 to 4 of the CodingStyleDefault of the JPEG2000SubDescriptor is set to 0002. This breaks ST 2067-21:2023 Annex I (ht codestream constraints), reported as an error.'
+expect = "ST2067-21:2023:I/HtCodestreamConstraints Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+width = 3840
+height = 2160
+ht = true
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2023"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/JPEG2000SubDescriptor/CodingStyleDefault"
+value = "patch:2:0002"

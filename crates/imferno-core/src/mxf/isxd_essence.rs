@@ -107,6 +107,12 @@ struct Stream {
     first_root: Option<(usize, Root)>,
     other_root: Option<(usize, Root)>,
     namespace_off: Vec<(usize, Root)>,
+    /// The first element with another key, and the first keyed as one of
+    /// several.
+    first_other: Option<usize>,
+    first_not_single: Option<usize>,
+    /// The byte offset of each element's key, when known.
+    offsets: Vec<u64>,
 }
 
 impl Stream {
@@ -114,12 +120,14 @@ impl Stream {
         let i = self.elements;
         self.elements += 1;
         if !is_isxd_key(key) {
+            self.first_other.get_or_insert(i);
             self.other_keys.push(hex_ul(key));
             return;
         }
         // Byte 14 is the element count. A count of 0 is left alone: it
         // does not say the item holds more than one element.
         if key[13] > 0x01 {
+            self.first_not_single.get_or_insert(i);
             self.not_single += 1;
         }
         let Some(root) = value.and_then(read_root) else {
@@ -148,12 +156,21 @@ impl Stream {
         let ed = St2067_202Edition::V2023;
         let file = path.display();
         let mut out = Vec::new();
-        let mut push = |rule: &'static Rule<St2067_202Edition>, message: String, detail: String| {
+        let mut push = |at: Location,
+                        rule: &'static Rule<St2067_202Edition>,
+                        message: String,
+                        detail: String| {
             out.push(
                 ValidationIssue::from_rule(rule, ed, message)
                     .with_detail(detail)
-                    .with_location(Location::new().with_file(path.to_path_buf())),
+                    .with_location(at),
             );
+        };
+        // The element `i` (from 0).
+        let element = |i: Option<usize>| {
+            let mut loc = Location::new().with_file(path.to_path_buf());
+            loc.offset = i.and_then(|i| self.offsets.get(i).copied());
+            loc
         };
         let first = |v: &[usize]| {
             v.iter()
@@ -164,6 +181,7 @@ impl Stream {
         };
         if !self.other_keys.is_empty() {
             push(
+                element(self.first_other),
                 &st2067_202::DataElementKeyInvalid,
                 format!(
                     "{} of the {} elements in this ISXD track file's essence are not ISXD data elements.",
@@ -180,6 +198,7 @@ impl Stream {
         }
         if self.not_single > 0 {
             push(
+                element(self.first_not_single),
                 &st2067_202::DataItemNotSingleElement,
                 format!(
                     "{} ISXD data elements of this track file are keyed as one of several in their item.",
@@ -194,6 +213,7 @@ impl Stream {
         }
         if !self.not_xml.is_empty() {
             push(
+                element(self.not_xml.first().copied()),
                 &st2067_202::DocumentNotXml,
                 format!(
                     "{} frames of this ISXD track file do not hold a well-formed XML document.",
@@ -209,6 +229,7 @@ impl Stream {
         }
         if let (Some((_, a)), Some((j, b))) = (&self.first_root, &self.other_root) {
             push(
+                element(Some(*j)),
                 &st2067_202::DocumentRootNotIdentical,
                 "The XML documents of this ISXD track file do not all have the same root element."
                     .into(),
@@ -226,7 +247,16 @@ impl Stream {
                 .namespace_off
                 .iter()
                 .all(|(_, r)| r.prefixed && r.namespace == ns && r.default_namespace.is_empty());
+            // When no document is in that namespace (not only written with a
+            // prefix), the descriptor is what differs; else the first
+            // document that is not.
+            let at = if n == self.elements && !prefixed {
+                Location::mxf_set(path, "ISXDDataEssenceDescriptor")
+            } else {
+                element(Some(*i))
+            };
             push(
+                at,
                 &st2067_202::DocumentNamespaceMismatch,
                 if prefixed {
                     format!(
@@ -283,6 +313,7 @@ pub fn check_isxd_essence<R: Read + Seek>(
     let ns = namespace_uri(regxml);
     let mut stream = Stream::default();
     for k in klvs.iter().filter(|k| !is_fill_key(&k.key)) {
+        stream.offsets.push(k.value_at.saturating_sub(k.kl));
         let value = if is_isxd_key(&k.key) {
             klv_value(r, k, MAX_DOCUMENT_BYTES)
         } else {

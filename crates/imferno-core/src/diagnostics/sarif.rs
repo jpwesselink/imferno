@@ -10,7 +10,10 @@
 //!   (Critical/Error → error, Warning → warning, Info → note), `taxa`
 //!   pointing at the applied edition's clause, `message`, `locations`
 //!   (artifact URI relative to the package root, `uriBaseId` `PKGROOT`;
-//!   regions follow with D1). Findings suppressed by a rules config are
+//!   a `region` with the `byteOffset` of a place in an MXF file), and
+//!   logical locations: the CPL (kind `cpl`), the XML element (kind
+//!   `element`) or the MXF header metadata set (kind `object`). Findings
+//!   suppressed by a rules config are
 //!   included with an external suppression, at their original level
 //!   (property `originalSeverity`).
 
@@ -19,7 +22,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use serde_json::json;
 use serde_sarif::sarif::{
     ArtifactLocation, Location as SarifLocation, LogicalLocation, Message,
-    MultiformatMessageString, PhysicalLocation, PropertyBag, ReportingDescriptor,
+    MultiformatMessageString, PhysicalLocation, PropertyBag, Region, ReportingDescriptor,
     ReportingDescriptorReference, Result as SarifResult, ResultLevel, Run, Sarif, Suppression,
     Tool, ToolComponent, ToolComponentReference,
 };
@@ -166,9 +169,17 @@ fn sarif_location(loc: &Location, root: Option<&std::path::Path>) -> Option<Sari
         );
     }
     if let Some(path) = &loc.path {
+        // In an MXF file the path names a header metadata set: a data
+        // object, not an XML element.
+        let mxf = loc.offset.is_some()
+            || loc
+                .file
+                .as_deref()
+                .and_then(|f| f.extension())
+                .is_some_and(|e| e.eq_ignore_ascii_case("mxf"));
         logical.push(
             LogicalLocation::builder()
-                .kind("element")
+                .kind(if mxf { "object" } else { "element" })
                 .fully_qualified_name(path.clone())
                 .build(),
         );
@@ -191,11 +202,20 @@ fn sarif_location(loc: &Location, root: Option<&std::path::Path>) -> Option<Sari
     }
     let mut out = SarifLocation::default();
     if let Some(artifact) = uri {
-        out.physical_location = Some(
-            PhysicalLocation::builder()
+        // In an MXF file, the byte offset of what the finding is about.
+        let region = loc
+            .offset
+            .and_then(|o| i64::try_from(o).ok())
+            .map(|o| Region::builder().byte_offset(o).build());
+        out.physical_location = Some(match region {
+            Some(region) => PhysicalLocation::builder()
+                .artifact_location(artifact)
+                .region(region)
+                .build(),
+            None => PhysicalLocation::builder()
                 .artifact_location(artifact)
                 .build(),
-        );
+        });
     }
     if !logical.is_empty() {
         out.logical_locations = Some(logical);

@@ -25,8 +25,9 @@ pub fn is_isxd(regxml: &str) -> bool {
     regxml.contains("ISXDDataEssenceDescriptor")
 }
 
-fn on_file(issue: ValidationIssue, path: &Path) -> ValidationIssue {
-    issue.with_location(Location::new().with_file(path.to_path_buf()))
+/// `issue` about the header metadata set `set` (see `Location::mxf_set`).
+fn on_file(issue: ValidationIssue, path: &Path, set: &str) -> ValidationIssue {
+    issue.with_location(Location::mxf_set(path, set))
 }
 
 /// Check the Essence Descriptor of an ISXD Track File. Returns an empty
@@ -37,7 +38,11 @@ pub fn check_isxd_track_file(regxml: &str, path: &Path) -> Vec<ValidationIssue> 
         return issues;
     }
 
-    for descriptor in extract_all_fields(regxml, "ISXDDataEssenceDescriptor") {
+    for (k, descriptor) in extract_all_fields(regxml, "ISXDDataEssenceDescriptor")
+        .into_iter()
+        .enumerate()
+    {
+        let set = format!("ISXDDataEssenceDescriptor[{}]", k + 1);
         // §7.1: frame wrapping "as specified in SMPTE ST 379-2"; ST 379-2:2010
         // §7: encoders "shall add a ContainerConstraintSubDescriptor" to the
         // top-most File Descriptor.
@@ -56,6 +61,7 @@ pub fn check_isxd_track_file(regxml: &str, path: &Path) -> Vec<ValidationIssue> 
                     path.display(),
                 )),
                 path,
+                &set,
             ));
         }
         match extract_field(&descriptor, "ContainerFormat")
@@ -75,6 +81,7 @@ pub fn check_isxd_track_file(regxml: &str, path: &Path) -> Vec<ValidationIssue> 
                     path.display(),
                 )),
                 path,
+                &set,
             )),
             _ => {}
         }

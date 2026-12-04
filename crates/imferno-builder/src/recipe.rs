@@ -418,7 +418,24 @@ pub struct CplRecipe {
 ///   an audio Track File in a Main Program group of soundfield groups),
 ///   `filler` (`true`: a Filler component in the Sequence of the
 ///   Top-Level File Package), `essence_partitions` (`<n>`: frame-wrapped
-///   essence in that many body partitions, each followed by its index),
+///   essence in that many body partitions, each followed by its index;
+///   `<n>,<n>,...`: in partitions of these edit units each), `index`
+///   `after-first` (with `essence_partitions`: every index table segment
+///   in one partition after the first essence partition),
+///   `essence_key#<k>` (a UL: the key of essence element k, from 0),
+///   `system_item` (`true`: a Generic Container system item before each
+///   essence element), `index_units` (`<n>`: the VBR index of only the
+///   first n elements), `index_table` (`entries`: a constant bit rate
+///   index written as an index entry per edit unit; `cbr:<n>`: the index
+///   written as a constant bit rate index of EditUnitByteCount n),
+///   `locator` (`network <URL>` or `text <name>`: a Network or Text
+///   Locator the File Descriptor references), `multiple_descriptor`
+///   (`true`: the File Descriptor in a Multiple Descriptor),
+///   `material_packages` (`2`: a second Material Package, a copy of the
+///   first), `dm_track` (`static <Set>` or `event <Set>`, `<Set>` a set
+///   symbol or a UL: a Static Track, or an Event Track over the file, in
+///   the Top-Level File Package, whose DM Segment holds a set of that
+///   class with only its InstanceID),
 ///   `elements` (the essence bytes cut into `<n>` elements), `essence`
 ///   (`replace:<old>=><new>`: the first `<old>` in the text of the essence
 ///   elements, such as the timed text document or an ISXD document,
@@ -1024,6 +1041,7 @@ impl Recipe {
             ..picture.clone()
         };
         let mut tt = true;
+        let mut with_audio = true;
         let mut extra = Vec::new();
         let mut split: Vec<String> = Vec::new();
         let mut mutations = Vec::new();
@@ -1076,6 +1094,9 @@ impl Recipe {
                 "encrypted" => picture.encryption = Some("aes".into()),
                 "integrity" => picture.encryption = Some("integrity".into()),
                 "nott" => tt = false,
+                // No audio Track File: with `nott`, a package of picture
+                // alone, small enough to hold minutes of it.
+                "noaudio" => with_audio = false,
                 // A Track File of the kind in a Virtual Track of its own
                 // (`audiob`: a second audio Virtual Track).
                 k @ ("isxd" | "iab" | "sadm" | "adm" | "anc" | "cdp" | "audiob") => {
@@ -1217,6 +1238,10 @@ impl Recipe {
             let g = roles.iter_mut().find(|r| **r == first).expect("listed");
             *g = format!("{first}+{second}");
         }
+        if !with_audio {
+            track_files.retain(|t| t.role != "audio");
+            roles.retain(|r| r != "audio");
+        }
 
         let recipe = Recipe {
             format: FORMAT,
@@ -1311,6 +1336,36 @@ enum Change {
     /// The essence written in this many body partitions, each followed by
     /// its index table partition.
     EssencePartitions(usize),
+    /// The essence written in body partitions of these edit units each.
+    PartitionUnits(Vec<usize>),
+    /// Essence element `.0` (from 0) written with the key `.1`.
+    ElementKey(usize, Ul),
+    /// A Generic Container system item in front of each essence element.
+    SystemItem,
+    /// The VBR index lists only the first `.0` essence elements.
+    IndexUnits(usize),
+    /// A constant bit rate index written with an index entry per edit
+    /// unit (no EditUnitByteCount).
+    IndexEntries,
+    /// The index written as a constant bit rate index of this
+    /// EditUnitByteCount (no index entries).
+    IndexCbr(u32),
+    /// A Locator set (`.0`: NetworkLocator or TextLocator) whose item
+    /// `.1` is the text `.2`, referenced by the File Descriptor's
+    /// Locators.
+    Locator(&'static str, &'static str, String),
+    /// The File Descriptor in a Multiple Descriptor, which the Top-Level
+    /// File Package references instead.
+    MultipleDescriptor,
+    /// A second Material Package, a copy of the first with its own
+    /// identity, tracks, Sequences and Source Clips, in the Content
+    /// Storage.
+    SecondMaterialPackage,
+    /// A descriptive metadata track in the Top-Level File Package: a
+    /// Static Track (`.0` true) or an Event Track over the whole file,
+    /// whose Sequence holds one DM Segment (DescriptiveMarker) of the
+    /// framework set with key `.1`.
+    DmTrack(bool, Ul),
     Omit,
     /// Listed in the Packing List, Asset Map and CPLs, but its file is not
     /// written.
@@ -1562,7 +1617,8 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             "lead" => Some(IndexPlacement::LeadEssence),
             "follow" => Some(IndexPlacement::FollowEssence),
             "footer" => Some(IndexPlacement::Footer),
-            _ => return Err(bad("index is missing, lead, follow or footer")),
+            "after-first" => Some(IndexPlacement::AfterFirstEssence),
+            _ => return Err(bad("index is missing, lead, follow, footer or after-first")),
         }),
         "index_edit_rate" => Change::IndexEditRate(rate(v).map_err(|_| bad("not <n>/<d>"))?),
         "random_index_pack" => Change::Rip(boolean(v)?),
@@ -1734,12 +1790,73 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
         }),
         "group_of_soundfield_groups" if v == "main" => Change::GroupOfGroups,
         "filler" if v == "true" => Change::Filler,
+        "essence_partitions" if v.contains(',') => Change::PartitionUnits(
+            v.split(',')
+                .map(|n| n.trim().parse().ok().filter(|n| *n > 0))
+                .collect::<Option<Vec<usize>>>()
+                .filter(|u| u.len() <= 1000)
+                .ok_or_else(|| bad("<n>,<n>,...: the edit units of each partition"))?,
+        ),
         "essence_partitions" => Change::EssencePartitions(
             v.parse()
                 .ok()
                 .filter(|n| (1..=1000).contains(n))
                 .ok_or_else(|| bad("1 to 1000 partitions"))?,
         ),
+        f if f.starts_with("essence_key#") => Change::ElementKey(
+            f["essence_key#".len()..]
+                .parse()
+                .map_err(|_| bad("essence_key#<k>"))?,
+            Ul::parse_urn(v).ok_or_else(|| bad("not a UL"))?,
+        ),
+        "system_item" if v == "true" => Change::SystemItem,
+        "index_units" => Change::IndexUnits(
+            v.parse()
+                .ok()
+                .filter(|n| *n > 0)
+                .ok_or_else(|| bad("a number of elements"))?,
+        ),
+        "index_table" if v == "entries" => Change::IndexEntries,
+        "index_table" => Change::IndexCbr(
+            v.strip_prefix("cbr:")
+                .and_then(|n| n.parse().ok())
+                .filter(|n| *n > 0)
+                .ok_or_else(|| bad("entries or cbr:<EditUnitByteCount>"))?,
+        ),
+        "locator" => {
+            let (kind, text) = v
+                .split_once(' ')
+                .filter(|(_, t)| !t.trim().is_empty())
+                .ok_or_else(|| bad("network <URL> or text <name>"))?;
+            let (class, item) = match kind {
+                "network" => ("NetworkLocator", "URL"),
+                "text" => ("TextLocator", "LocationName"),
+                _ => return Err(bad("network <URL> or text <name>")),
+            };
+            Change::Locator(class, item, text.trim().to_string())
+        }
+        "multiple_descriptor" if v == "true" => Change::MultipleDescriptor,
+        "material_packages" if v == "2" => Change::SecondMaterialPackage,
+        "dm_track" => {
+            let (kind, framework) = v
+                .split_once(' ')
+                .ok_or_else(|| bad("static <Set> or event <Set>; <Set> may be a UL"))?;
+            let framework = framework.trim();
+            let key = if register().has_group(framework) {
+                register().set_key(framework)
+            } else {
+                Ul::parse_urn(framework).ok_or_else(|| {
+                    bad(&format!(
+                        "{framework} is neither a set of the SMPTE Groups register nor a UL"
+                    ))
+                })?
+            };
+            match kind {
+                "static" => Change::DmTrack(true, key),
+                "event" => Change::DmTrack(false, key),
+                _ => return Err(bad("static <Set> or event <Set>")),
+            }
+        }
         "frames" => Change::Frames(
             v.parse()
                 .ok()
@@ -2234,6 +2351,303 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             model.header_metadata.push(filler);
         }
         Change::EssencePartitions(n) => model.essence_partitions = n,
+        Change::PartitionUnits(units) => {
+            let total: usize = units.iter().sum();
+            if total != model.essence.elements.len() {
+                return Err(invalid(format!(
+                    "essence_partitions: {total} edit units, the essence has {}",
+                    model.essence.elements.len()
+                )));
+            }
+            model.partition_units = units;
+        }
+        Change::ElementKey(k, key) => {
+            if k >= model.essence.elements.len() {
+                return Err(invalid(format!(
+                    "essence_key#{k}: the Track File has no such element"
+                )));
+            }
+            model.element_keys.push((k, key));
+        }
+        Change::SystemItem => model.system_item = true,
+        Change::IndexUnits(n) => {
+            if !matches!(model.index, Some(crate::mxf::IndexTable::Vbr { .. }))
+                || n >= model.essence.elements.len()
+            {
+                return Err(invalid(
+                    "index_units: needs a VBR index and fewer units than essence elements",
+                ));
+            }
+            model.index_units = Some(n);
+        }
+        Change::IndexEntries => {
+            let Some(crate::mxf::IndexTable::Cbr {
+                edit_unit_byte_count,
+            }) = model.index
+            else {
+                return Err(invalid("index_table: the Track File has no CBR index"));
+            };
+            if model.essence.wrapping != crate::mxf::Wrapping::Clip {
+                return Err(invalid("index_table: the essence is not clip-wrapped"));
+            }
+            let units = model.duration();
+            let bytes: usize = model.essence.elements.iter().map(Vec::len).sum();
+            let kl = crate::klv::Klv {
+                key: model.essence.key,
+                length: model.essence.length,
+                value: vec![0u8; bytes],
+            }
+            .encoded_len()
+                - bytes as u64;
+            // Each edit unit at its offset in the essence container,
+            // after the key and length of the clip element.
+            model.index = Some(crate::mxf::IndexTable::VbrUnits {
+                flags: 0x80,
+                offsets: (0..units)
+                    .map(|i| kl + i * u64::from(edit_unit_byte_count))
+                    .collect(),
+            });
+        }
+        Change::IndexCbr(n) => {
+            if model.index.is_none() {
+                return Err(invalid("index_table: the Track File has no index"));
+            }
+            model.index = Some(crate::mxf::IndexTable::Cbr {
+                edit_unit_byte_count: n,
+            });
+        }
+        Change::Locator(class, item, text) => {
+            let e = |s: &str| reg.element(s);
+            let id = crate::derived_uuid(tf.seed, &format!("{}/locator/{class}", tf.id));
+            let dkey = reg.set_key(descriptor_symbol(model));
+            let d = model
+                .header_metadata
+                .iter_mut()
+                .find(|s| s.key == dkey)
+                .expect("a File Descriptor");
+            let mut set =
+                crate::klv::LocalSet::new(reg.set_key(class)).with(e("InstanceID"), val::uuid(id));
+            if let Some(g) = d.get(&e("LinkedGenerationID")) {
+                set.set(e("LinkedGenerationID"), g.to_vec());
+            }
+            set.set(e(item), val::utf16(&text));
+            let mut ids: Vec<uuid::Uuid> = d
+                .get(&e("Locators"))
+                .map(|b| {
+                    b.get(8..)
+                        .unwrap_or_default()
+                        .as_chunks::<16>()
+                        .0
+                        .iter()
+                        .map(|c| uuid::Uuid::from_bytes(*c))
+                        .collect()
+                })
+                .unwrap_or_default();
+            ids.push(id);
+            d.set(e("Locators"), val::uuid_batch(&ids));
+            model.header_metadata.push(set);
+        }
+        Change::MultipleDescriptor => {
+            let e = |s: &str| reg.element(s);
+            let dkey = reg.set_key(descriptor_symbol(model));
+            let at = model
+                .header_metadata
+                .iter()
+                .position(|s| s.key == dkey)
+                .expect("a File Descriptor");
+            let d = &model.header_metadata[at];
+            let inner = d.get(&e("InstanceID")).expect("InstanceID").to_vec();
+            let id = crate::derived_uuid(tf.seed, &format!("{}/multiple-descriptor", tf.id));
+            let mut set = crate::klv::LocalSet::new(reg.set_key("MultipleDescriptor"))
+                .with(e("InstanceID"), val::uuid(id));
+            // The File Descriptor items of the essence it describes.
+            for item in [
+                "LinkedGenerationID",
+                "SampleRate",
+                "EssenceLength",
+                "ContainerFormat",
+            ] {
+                if let Some(v) = d.get(&e(item)) {
+                    set.set(e(item), v.to_vec());
+                }
+            }
+            set.set(
+                e("FileDescriptors"),
+                val::uuid_batch(&[uuid::Uuid::from_slice(&inner).expect("16 bytes")]),
+            );
+            let package = reg.set_key("SourcePackage");
+            for p in model
+                .header_metadata
+                .iter_mut()
+                .filter(|s| s.key == package && s.get(&e("EssenceDescription")) == Some(&inner[..]))
+            {
+                p.set(e("EssenceDescription"), val::uuid(id));
+            }
+            model.header_metadata.insert(at, set);
+        }
+        Change::DmTrack(is_static, framework_key) => {
+            let e = |s: &str| reg.element(s);
+            let fresh =
+                |label: &str| crate::derived_uuid(tf.seed, &format!("{}/dm-track/{label}", tf.id));
+            let (track_id, seq_id, marker_id, framework_id) = (
+                fresh("track"),
+                fresh("sequence"),
+                fresh("marker"),
+                fresh("framework"),
+            );
+            let generation = model.header_metadata[0]
+                .get(&e("LinkedGenerationID"))
+                .map(<[u8]>::to_vec);
+            let package_key = reg.set_key("SourcePackage");
+            let package = model
+                .header_metadata
+                .iter_mut()
+                .find(|s| s.key == package_key)
+                .ok_or_else(|| invalid("dm_track: the Track File has no File Package"))?;
+            let mut tracks: Vec<uuid::Uuid> = package
+                .get(&e("PackageTracks"))
+                .map(|b| {
+                    b.get(8..)
+                        .unwrap_or_default()
+                        .as_chunks::<16>()
+                        .0
+                        .iter()
+                        .map(|c| uuid::Uuid::from_bytes(*c))
+                        .collect()
+                })
+                .unwrap_or_default();
+            tracks.push(track_id);
+            package.set(e("PackageTracks"), val::uuid_batch(&tracks));
+            let rate = model
+                .sets("TimelineTrack")
+                .next()
+                .and_then(|t| t.get(&e("EditRate")))
+                .map(<[u8]>::to_vec)
+                .ok_or_else(|| invalid("dm_track: the Track File has no Timeline Track"))?;
+            let duration = val::i64(tf.duration as i64);
+            let dm = val::ul(reg.label("DescriptiveMetadataTrack"));
+            let mut track = if is_static {
+                crate::klv::LocalSet::new(reg.set_key("StaticTrack"))
+            } else {
+                crate::klv::LocalSet::new(reg.set_key("EventTrack"))
+                    .with(e("EventTrackEditRate"), rate)
+                    .with(e("EventTrackOrigin"), val::i64(0))
+            };
+            track.set(e("InstanceID"), val::uuid(track_id));
+            track.set(e("TrackID"), val::u32(3));
+            track.set(e("TrackName"), val::utf16("Descriptive Metadata"));
+            track.set(e("TrackSegment"), val::uuid(seq_id));
+            let mut sequence = crate::klv::LocalSet::new(reg.set_key("Sequence"))
+                .with(e("InstanceID"), val::uuid(seq_id))
+                .with(e("ComponentDataDefinition"), dm.clone())
+                .with(e("ComponentObjects"), val::uuid_batch(&[marker_id]));
+            let mut marker = crate::klv::LocalSet::new(reg.set_key("DescriptiveMarker"))
+                .with(e("InstanceID"), val::uuid(marker_id))
+                .with(e("ComponentDataDefinition"), dm)
+                .with(e("DescribedTrackIDs"), val::batch(&[val::u32(2)], 4))
+                .with(e("DescriptiveFrameworkObject"), val::uuid(framework_id));
+            if !is_static {
+                sequence.set(e("ComponentLength"), duration.clone());
+                marker.set(e("ComponentLength"), duration);
+                marker.set(e("EventPosition"), val::i64(0));
+            }
+            let framework = crate::klv::LocalSet::new(framework_key)
+                .with(e("InstanceID"), val::uuid(framework_id));
+            for mut s in [track, sequence, marker, framework] {
+                if let Some(g) = &generation {
+                    s.set(e("LinkedGenerationID"), g.clone());
+                }
+                model.header_metadata.push(s);
+            }
+        }
+        Change::SecondMaterialPackage => {
+            let e = |s: &str| reg.element(s);
+            let ids = |b: Option<&[u8]>| -> Vec<uuid::Uuid> {
+                b.map(|b| {
+                    b.get(8..)
+                        .unwrap_or_default()
+                        .as_chunks::<16>()
+                        .0
+                        .iter()
+                        .map(|c| uuid::Uuid::from_bytes(*c))
+                        .collect()
+                })
+                .unwrap_or_default()
+            };
+            let one = |b: Option<&[u8]>| b.and_then(|b| uuid::Uuid::from_slice(b).ok());
+            let fresh = |label: &str| {
+                crate::derived_uuid(tf.seed, &format!("{}/material-package-2/{label}", tf.id))
+            };
+            let by_id = |id: uuid::Uuid| {
+                model
+                    .header_metadata
+                    .iter()
+                    .find(|s| one(s.get(&e("InstanceID"))) == Some(id))
+                    .cloned()
+            };
+            let mut mp = model
+                .sets("MaterialPackage")
+                .next()
+                .cloned()
+                .ok_or_else(|| {
+                    invalid("material_packages: the Track File has no Material Package")
+                })?;
+            let mut added = Vec::new();
+            let mut tracks = Vec::new();
+            for (k, track_id) in ids(mp.get(&e("PackageTracks"))).into_iter().enumerate() {
+                let mut track = by_id(track_id)
+                    .ok_or_else(|| invalid("material_packages: a track is not in the file"))?;
+                let track_new = fresh(&format!("track{k}"));
+                track.set(e("InstanceID"), val::uuid(track_new));
+                if let Some(seq_id) = one(track.get(&e("TrackSegment"))) {
+                    let mut seq = by_id(seq_id).ok_or_else(|| {
+                        invalid("material_packages: a Sequence is not in the file")
+                    })?;
+                    let seq_new = fresh(&format!("track{k}/sequence"));
+                    seq.set(e("InstanceID"), val::uuid(seq_new));
+                    let mut clips = Vec::new();
+                    for (j, clip_id) in ids(seq.get(&e("ComponentObjects"))).into_iter().enumerate()
+                    {
+                        let mut clip = by_id(clip_id).ok_or_else(|| {
+                            invalid("material_packages: a component is not in the file")
+                        })?;
+                        let clip_new = fresh(&format!("track{k}/component{j}"));
+                        clip.set(e("InstanceID"), val::uuid(clip_new));
+                        clips.push(clip_new);
+                        added.push(clip);
+                    }
+                    seq.set(e("ComponentObjects"), val::uuid_batch(&clips));
+                    track.set(e("TrackSegment"), val::uuid(seq_new));
+                    added.push(seq);
+                }
+                tracks.push(track_new);
+                added.push(track);
+            }
+            let mp_new = fresh("instance");
+            mp.set(e("InstanceID"), val::uuid(mp_new));
+            mp.set(e("PackageID"), crate::track_file::umid(fresh("package")));
+            mp.set(e("PackageTracks"), val::uuid_batch(&tracks));
+            let storage = reg.set_key("ContentStorage");
+            let cs = model
+                .header_metadata
+                .iter_mut()
+                .find(|s| s.key == storage)
+                .ok_or_else(|| {
+                    invalid("material_packages: the Track File has no Content Storage")
+                })?;
+            let mut packages = ids(cs.get(&e("Packages")));
+            packages.push(mp_new);
+            cs.set(e("Packages"), val::uuid_batch(&packages));
+            // After the first Material Package's sets.
+            let at = model
+                .header_metadata
+                .iter()
+                .position(|s| s.key == reg.set_key("SourcePackage"))
+                .unwrap_or(model.header_metadata.len());
+            let mut sets = vec![mp];
+            sets.extend(added);
+            model.header_metadata.splice(at..at, sets);
+        }
         Change::Rate(_)
         | Change::SampleRate(_)
         | Change::Frames(_)

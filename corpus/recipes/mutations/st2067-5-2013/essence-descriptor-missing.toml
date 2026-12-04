@@ -1,0 +1,30 @@
+format = 3
+name = "essence-descriptor-missing"
+case = "mutations/st2067-5-2013/essence-descriptor-missing"
+seed = 1
+description = "The App #2 2013 base package with these changes: in the picture Track File, the descriptor set is removed; the footer partition carries no header metadata. This breaks ST 2067-5:2013 §5.3 (essence descriptor missing), reported as an error."
+expect = "ST2067-5:2013:5.3/EssenceDescriptorMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/klv/remove"
+value = "descriptor"
+
+[[mutation]]
+target = "trackfile/picture/footer_header_metadata"
+value = "false"

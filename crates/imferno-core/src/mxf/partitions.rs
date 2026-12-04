@@ -1445,11 +1445,13 @@ pub fn indexed_edit_units<R: Read + Seek>(r: &mut R) -> Option<(i64, (i64, i64))
                 let mut key = [0u8; 16];
                 r.read_exact(&mut key).ok()?;
                 let (len, len_size) = read_ber(r)?;
+                // Every essence element of the partition: the essence is
+                // one clip only when there is one (two or more are
+                // AudioEssenceNotClipWrapped, and not compared here).
                 if key[..5] == [0x06, 0x0e, 0x2b, 0x34, 0x01]
                     && key[8..12] == [0x0d, 0x01, 0x03, 0x01]
                 {
                     lengths.push(len);
-                    break;
                 }
                 pos = pos.checked_add(16 + len_size)?.checked_add(len)?;
             }
@@ -4167,6 +4169,23 @@ mod tests {
         );
         // Not a whole number of edit units: not compared.
         assert_eq!(indexed_edit_units(&mut Cursor::new(clip(47))), None);
+        // The 48 bytes in two elements: not one clip, so there is no
+        // length of "the" element to compare (AudioEssenceNotClipWrapped).
+        let two = {
+            let mut essence = Vec::new();
+            klv(&mut essence, &ESSENCE_KEY, &[0; 24]);
+            klv(&mut essence, &ESSENCE_KEY, &[0; 24]);
+            file_with(
+                &[
+                    part(0x02, 0, 0, vec![], vec![]),
+                    part(0x03, 1, 0, vec![], essence),
+                    part(0x03, 0, 0, cbr.clone(), vec![]),
+                    part(0x04, 0, 0, vec![], vec![]),
+                ],
+                WAV_CLIP,
+            )
+        };
+        assert_eq!(indexed_edit_units(&mut Cursor::new(two)), None);
         // Frame-wrapped constant bit rate essence: one element of
         // EditUnitByteCount bytes per edit unit.
         let frame_cbr =

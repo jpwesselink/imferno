@@ -51,6 +51,14 @@ pub const GENERIC_STREAM_DATA_ELEMENT: Ul = Ul([
     0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x0c, 0x0d, 0x01, 0x05, 0x09, 0x01, 0x00, 0x00, 0x00,
 ]);
 
+/// The key of the first element of a Generic Container system item (ST
+/// 379-2 §9.2.1 Table 2): item type 04h (SDTI-CP compatible system item),
+/// system scheme 01h, element 01h (the first metadata element of the
+/// item, the System Metadata Pack of the SDTI-CP compatible scheme).
+pub const SYSTEM_METADATA_PACK: Ul = Ul([
+    0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x04, 0x01, 0x01, 0x00,
+]);
+
 /// A resource in a Generic Stream partition of its own, such as an ACES
 /// Target Frame (ST 2067-50:2018 §8.2.1).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,6 +122,9 @@ pub enum IndexPlacement {
     LeadEssence,
     /// In the footer partition.
     Footer,
+    /// With the essence in several body partitions: every index table
+    /// segment in one body partition, after the first essence partition.
+    AfterFirstEssence,
 }
 
 /// A complete MXF Track File, before serialization.
@@ -161,6 +172,21 @@ pub struct TrackFileModel {
     /// with a VBR index following it: each partition of essence is
     /// followed by the index table of its edit units); 1: one.
     pub essence_partitions: usize,
+    /// The edit units of each essence partition, in file order, in place
+    /// of an even split into `essence_partitions` (frame-wrapped essence
+    /// with a VBR index); empty: the even split.
+    pub partition_units: Vec<usize>,
+    /// (element, key): essence elements written with another key than
+    /// `essence.key`, elements numbered from 0.
+    pub element_keys: Vec<(usize, Ul)>,
+    /// A Generic Container system item, one System Metadata Pack, in
+    /// front of each essence element: each element a content package that
+    /// starts with its system item (ST 379-2 §6.2), which the index
+    /// entries point at.
+    pub system_item: bool,
+    /// The VBR index lists only the first n essence elements; `None`:
+    /// all of them.
+    pub index_units: Option<usize>,
 }
 
 /// Where each partition of a written file is.
@@ -283,10 +309,24 @@ impl TrackFileModel {
     fn essence_bytes(&self) -> (Vec<u8>, Vec<u64>) {
         let mut out = Vec::new();
         let mut offsets = Vec::new();
-        for e in &self.essence.elements {
+        for (i, e) in self.essence.elements.iter().enumerate() {
             offsets.push(out.len() as u64);
+            if self.system_item {
+                // A System Metadata Pack of 57 bytes, all zero but its
+                // Continuity Count (bytes 5 and 6), the number of the
+                // content package.
+                let mut pack = vec![0u8; 57];
+                pack[5..7].copy_from_slice(&(i as u16).to_be_bytes());
+                Klv::new(SYSTEM_METADATA_PACK, pack).encode_into(&mut out);
+            }
+            let key = self
+                .element_keys
+                .iter()
+                .rev()
+                .find(|(k, _)| *k == i)
+                .map_or(self.essence.key, |(_, key)| *key);
             Klv {
-                key: self.essence.key,
+                key,
                 length: self.essence.length,
                 value: e.clone(),
             }
@@ -403,7 +443,8 @@ impl TrackFileModel {
     /// Serialize the file; also returns where its partitions are.
     pub fn write_with_layout(&self) -> (Vec<u8>, Layout) {
         let (essence, offsets) = self.essence_bytes();
-        let index = self.index_bytes(&offsets);
+        let indexed = &offsets[..self.index_units.unwrap_or(offsets.len()).min(offsets.len())];
+        let index = self.index_bytes(indexed);
         let header = self.header_metadata_bytes(self.header_fill);
 
         let mut parts = vec![Part {
@@ -434,38 +475,54 @@ impl TrackFileModel {
             body_sid: 0,
         };
         let mut footer_index = Vec::new();
-        let split = self.essence_partitions.min(offsets.len());
+        // The edit units of each essence partition: as given, else an even
+        // split into `essence_partitions`.
+        let units: Vec<usize> = if self.partition_units.is_empty() {
+            let split = self.essence_partitions.min(offsets.len()).max(1);
+            let per = offsets.len().div_ceil(split).max(1);
+            offsets.chunks(per).map(<[u64]>::len).collect()
+        } else {
+            self.partition_units.clone()
+        };
+        let split_ok = units.len() > 1
+            && units.iter().sum::<usize>() == offsets.len()
+            && units.iter().all(|n| *n > 0)
+            && self.essence.wrapping == Wrapping::Frame
+            && matches!(self.index, Some(IndexTable::Vbr { .. }))
+            && self.index_units.is_none();
         match self.index_placement {
-            // Frame-wrapped essence in `split` partitions of (nearly) equal
-            // numbers of edit units, each followed by its index.
-            IndexPlacement::FollowEssence
-                if split > 1
-                    && self.essence.wrapping == Wrapping::Frame
-                    && matches!(self.index, Some(IndexTable::Vbr { .. })) =>
-            {
-                let per = offsets.len().div_ceil(split);
+            // Frame-wrapped essence in several partitions, each followed by
+            // its index, or all index table segments after the first.
+            IndexPlacement::FollowEssence | IndexPlacement::AfterFirstEssence if split_ok => {
+                let after_first = self.index_placement == IndexPlacement::AfterFirstEssence;
                 // The number of the next index table segment.
                 let mut segment = 0;
-                for (k, units) in offsets.chunks(per).enumerate() {
-                    let first = k * per;
+                let mut first = 0;
+                for (k, n) in units.iter().enumerate() {
+                    let units = &offsets[first..first + n];
                     let from = units[0] as usize;
                     let to = offsets
-                        .get(first + units.len())
+                        .get(first + n)
                         .map_or(essence_part.essence.len(), |o| *o as usize);
                     parts.push(Part {
                         essence: essence_part.essence[from..to].to_vec(),
                         ..essence_part.clone()
                     });
-                    parts.push(index_part(self.index_bytes_from(
-                        units,
-                        first as u64,
-                        segment,
-                    )));
-                    segment += units.len().div_ceil(INDEX_ENTRIES_PER_SEGMENT);
+                    if !after_first {
+                        parts.push(index_part(self.index_bytes_from(
+                            units,
+                            first as u64,
+                            segment,
+                        )));
+                        segment += units.len().div_ceil(INDEX_ENTRIES_PER_SEGMENT);
+                    } else if k == 0 {
+                        parts.push(index_part(index.clone()));
+                    }
+                    first += n;
                 }
             }
             _ if index.is_empty() => parts.push(essence_part),
-            IndexPlacement::FollowEssence => {
+            IndexPlacement::FollowEssence | IndexPlacement::AfterFirstEssence => {
                 parts.push(essence_part);
                 parts.push(index_part(index.clone()));
             }

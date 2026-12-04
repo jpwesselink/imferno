@@ -1,0 +1,34 @@
+format = 3
+name = "essence-container-not-generic-container"
+case = "mutations/st2067-5-2013/essence-container-not-generic-container"
+seed = 1
+description = "The App #2 2013 base package with these changes: in the picture Track File, the essence containers are set to the UL 060e2b34.0401010a.0d010301.03010000; the ContainerFormat of the File Descriptor is set to the UL 060e2b34.0401010a.0d010301.03010000; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.0401010a.0d010301.03010000. This breaks ST 2067-5:2013 §5.1.2 (essence container not generic container), reported as an error."
+expect = "ST2067-5:2013:5.1.2/EssenceContainerNotGenericContainer Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/essence_containers"
+value = "urn:smpte:ul:060e2b34.0401010a.0d010301.03010000"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/ContainerFormat"
+value = "hex:060e2b340401010a0d01030103010000"
+
+[[mutation]]
+target = "trackfile/picture/item/Preface/EssenceContainers"
+value = "hex:0000000100000010060e2b340401010a0d01030103010000"

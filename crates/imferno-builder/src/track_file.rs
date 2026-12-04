@@ -318,6 +318,10 @@ fn model(
         run_in: Vec::new(),
         generic_streams: Vec::new(),
         essence_partitions: 1,
+        partition_units: Vec::new(),
+        element_keys: Vec::new(),
+        system_item: false,
+        index_units: None,
         key_id: None,
     }
 }

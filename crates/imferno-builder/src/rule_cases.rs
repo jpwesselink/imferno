@@ -99,6 +99,9 @@ pub const APP2E_2020_GOSG: (&str, u64) = ("app2e2020-gosg", 38);
 pub const APP2E_2020_UNPLAYED: (&str, u64) = ("app2e2020-unplayed", 39);
 /// App #2E 2020 whose timed text document uses a font it carries.
 pub const APP2E_2020_TTFONT: (&str, u64) = ("app2e2020-ttfont", 40);
+/// App #2E 2020 with a picture Track File alone: cases with minutes of
+/// picture, whose audio would make the package large.
+pub const APP2E_2020_PICTURE_ONLY: (&str, u64) = ("app2e2020-noaudio-nott", 41);
 /// App #2E 2020 with 5.1 audio.
 pub const APP2E_2020_PCM51: (&str, u64) = ("app2e2020-uhd-b12-pcm51", 6);
 
@@ -133,6 +136,7 @@ pub const CLEAN_PRESETS: &[(&str, u64)] = &[
     APP2E_2020_AUDIOB,
     APP2E_2020_GOSG,
     APP2E_2020_TTFONT,
+    APP2E_2020_PICTURE_ONLY,
 ];
 
 /// The presets with an IAB Track File, with their seeds: valid packages,
@@ -468,6 +472,42 @@ const fn on(
     }
 }
 
+const ECNGC: &[(&str, &str)] = &[
+    (
+        "trackfile/picture/essence_containers",
+        "urn:smpte:ul:060e2b34.0401010a.0d010301.03010000",
+    ),
+    (
+        "trackfile/picture/item/descriptor/ContainerFormat",
+        "hex:060e2b340401010a0d01030103010000",
+    ),
+    (
+        "trackfile/picture/item/Preface/EssenceContainers",
+        "hex:0000000100000010060e2b340401010a0d01030103010000",
+    ),
+];
+const CLIP_PARTITIONS: &[(&str, &str)] = &[
+    ("trackfile/audio/index", "footer"),
+    ("trackfile/audio/footer_header_metadata", "false"),
+];
+const TYPES_MIXED: &[(&str, &str)] = &[(
+    "trackfile/picture/essence_key#1",
+    "urn:smpte:ul:060e2b34.01020101.0d010301.16010101",
+)];
+const DATA_WRAPPING: &[(&str, &str)] = &[
+    ("trackfile/timed-text/elements", "2"),
+    ("trackfile/timed-text/index_units", "1"),
+];
+const DESCRIPTOR_MISSING: &[(&str, &str)] = &[
+    ("trackfile/picture/klv/remove", "descriptor"),
+    ("trackfile/picture/footer_header_metadata", "false"),
+];
+
+const PRIVATE_SCHEME: &[(&str, &str)] = &[(
+    "trackfile/picture/dm_track",
+    "event urn:smpte:ul:060e2b34.02530101.0e7f0101.01020300",
+)];
+
 const E: &str = "Error";
 const W: &str = "Warning";
 const I: &str = "Info";
@@ -525,6 +565,74 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         E,
         &[("trackfile/picture/item/Preface/PrimaryPackage", "remove")],
     ),
+    // The label of a Generic Stream essence mapping (container kind 03h,
+    // EBU STL in a Generic Stream), not one of the Generic Container, in
+    // the partition packs, the Preface and the File Descriptor alike.
+    m("ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer", E, ECNGC),
+    // The index table of the clip-wrapped audio only in the footer, which
+    // carries no header metadata: no body partition with the index table.
+    m("ST2067-5:2020:5.1.5/ClipWrappedPartitions", E, CLIP_PARTITIONS),
+    m("ST2067-5:2020:5.1.8/AudioIndexNotCalculated", E, &[("trackfile/audio/index_table", "entries")]),
+    m("ST2067-5:2020:5.2.3/SystemItemPresent", W, &[("trackfile/picture/system_item", "true")]),
+    m("ST2067-5:2020:5.3/MultipleDescriptorNotAllowed", E, &[("trackfile/picture/multiple_descriptor", "true")]),
+    m("ST2067-5:2020:5.3/LocatorPresent", W, &[("trackfile/picture/locator", "network https://example.com/picture.mxf")]),
+    // The second picture element written with a GC Sound element key.
+    m("ST2067-5:2020:5.1.3/EssenceElementTypesMixed", E, TYPES_MIXED),
+    // The timed text document in two GC Data elements, the index of one.
+    m("ST2067-5:2020:5.1.1/DataNotClipOrFrameWrapped", E, DATA_WRAPPING),
+    m("ST2067-5:2020:5.1.1/AudioEssenceNotClipWrapped", E, &[("trackfile/audio/elements", "2")]),
+    m("ST2067-5:2020:5.3/ContentStoragePackages", E, &[("trackfile/picture/material_packages", "2")]),
+    // The File Descriptor set removed from the header partition, whose
+    // header metadata the footer does not repeat.
+    m("ST2067-5:2020:5.3/EssenceDescriptorMissing", E, DESCRIPTOR_MISSING),
+    // A JPEG 2000 picture described by an MPEG Video Descriptor (a CDCI
+    // subclass), without the MPEG items §5.3 lists.
+    m("ST2067-5:2020:5.3/MpegDescriptorItemMissing", E, &[("trackfile/picture/descriptor_class", "MPEGVideoDescriptor")]),
+    // 2 664 frames at 24/1 in partitions of 56 s, 54 s and 1 s: each but
+    // the last within the 60 +- 6 s of ST 2067-2 §5.1.3, varying by 2 s.
+    on(APP2E_2020_PICTURE_ONLY, "ST2067-5:2020:5.1.5/BodyPartitionsIrregular", E, &[
+        ("trackfile/picture/frames", "2664"),
+        ("trackfile/picture/essence_partitions", "1344,1296,24"),
+    ]),
+    // Two essence partitions (54 s and 1 s) indexed from one partition.
+    on(APP2E_2020_PICTURE_ONLY, "ST2067-5:2020:5.1.6/IndexTablesNotDistributed", E, &[
+        ("trackfile/picture/frames", "1320"),
+        ("trackfile/picture/essence_partitions", "1296,24"),
+        ("trackfile/picture/index", "after-first"),
+    ]),
+    // The second essence partition (partition 3) with BodySID 2.
+    on(APP2E_2020_PICTURE_ONLY, "ST2067-5:2020:5.1.4/InterleavedEssenceContainers", E, &[
+        ("trackfile/picture/frames", "1320"),
+        ("trackfile/picture/essence_partitions", "1296,24"),
+        ("trackfile/picture/klv/partition/3/body_sid", "u64:2"),
+    ]),
+    // A DMS-1 Production Framework on a Static Track of the file package.
+    m("ST2067-5:2020:5.3/StaticTrackMetadata", W, &[("trackfile/picture/dm_track", "static ProductionFramework")]),
+    // A framework set of a private scheme (a key under the private-use
+    // node, byte 9 0Eh, that no register lists) on an Event Track, with
+    // the Preface DescriptiveSchemes left empty.
+    m("ST2067-5:2020:5.4.1/DescriptiveSchemeNotListed", E, PRIVATE_SCHEME),
+    // IAB frames of different sizes, indexed as if each were 2000 bytes.
+    on(APP2E_2020_IAB, "ST2067-5:2020:5.1.8/AudioIndexNotVariable", E, &[("trackfile/iab/index_table", "cbr:2000")]),
+    // ── ST 2067-5:2013, under an App #2 2013 package ──
+    on(APP2_2013, "ST2067-5:2013:5.1.1/PrimaryPackageNotFilePackage", E, &[("trackfile/picture/item/Preface/PrimaryPackage", "remove")]),
+    on(APP2_2013, "ST2067-5:2013:5.3/TrackEditRate", E, &[("trackfile/picture/item/TimelineTrack#0/EditRate", "rational:25/1")]),
+    on(APP2_2013, "ST2067-5:2013:5.1.2/EssenceContainerNotGenericContainer", E, ECNGC),
+    on(APP2_2013, "ST2067-5:2013:5.1.5/ClipWrappedPartitions", E, CLIP_PARTITIONS),
+    on(APP2_2013, "ST2067-5:2013:5.1.8/AudioIndexNotCalculated", E, &[("trackfile/audio/index_table", "entries")]),
+    on(APP2_2013, "ST2067-5:2013:5.2.3/SystemItemPresent", W, &[("trackfile/picture/system_item", "true")]),
+    on(APP2_2013, "ST2067-5:2013:5.3/MultipleDescriptorNotAllowed", E, &[("trackfile/picture/multiple_descriptor", "true")]),
+    on(APP2_2013, "ST2067-5:2013:5.3/LocatorPresent", W, &[("trackfile/picture/locator", "text Vault 7, shelf 3")]),
+    on(APP2_2013, "ST2067-5:2013:5.1.3/EssenceElementTypesMixed", E, TYPES_MIXED),
+    on(APP2_2013, "ST2067-5:2013:5.1.1/DataNotClipOrFrameWrapped", E, DATA_WRAPPING),
+    on(APP2_2013, "ST2067-5:2013:5.1.1/AudioEssenceNotClipWrapped", E, &[("trackfile/audio/elements", "2")]),
+    on(APP2_2013, "ST2067-5:2013:5.3/ContentStoragePackages", E, &[("trackfile/picture/material_packages", "2")]),
+    on(APP2_2013, "ST2067-5:2013:5.3/EssenceDescriptorMissing", E, DESCRIPTOR_MISSING),
+    on(APP2_2013, "ST2067-5:2013:5.3/MpegDescriptorItemMissing", E, &[("trackfile/picture/descriptor_class", "MPEGVideoDescriptor")]),
+    on(APP2_2013, "ST2067-5:2013:5.3/StaticTrackMetadata", W, &[("trackfile/picture/dm_track", "static ProductionFramework")]),
+    on(APP2_2013, "ST2067-5:2013:5.4.1/DescriptiveSchemeNotListed", E, PRIVATE_SCHEME),
+    // App #2E 2016 references ST 2067-5:2013.
+    on(APP2E_2016_IAB, "ST2067-5:2013:5.1.8/AudioIndexNotVariable", E, &[("trackfile/iab/index_table", "cbr:2000")]),
     // ── ST 377-1:2011 (MXF) ──
     m(
         "ST377-1:2011:8.3.3/OperationalPatternMarkerBit",

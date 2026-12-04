@@ -184,25 +184,25 @@ reason = "It needs a footer that is not closed and complete either, which fires 
 kind = "never-alone"
 reason = "It applies only to specialized operational patterns, so a file it fires for is not OP1a and OperationalPatternNotOP1A fires too."
 
-["ST2067-5/StaticTrackMetadata"]
-kind = "needs-builder:mxf-sets"
-reason = "Open — the builder writes a Static Track only for the Cryptographic Framework of an encrypted Track File, which ST 429-6 §8.2 requires to be static and which is therefore not reported; a static track of another framework is not built yet."
-
-["ST2067-5/LocatorPresent"]
-kind = "needs-builder:mxf-sets"
-reason = "Open — needs a Locator set in the builder."
-
-["ST2067-5/DescriptiveSchemeNotListed"]
-kind = "needs-builder:mxf-sets"
-reason = "Open — needs descriptive metadata sets in the builder."
-
-["ST2067-5/MultipleDescriptorNotAllowed"]
-kind = "needs-builder:mxf-sets"
-reason = "Open — needs a Multiple Descriptor in the builder."
-
 ["ST2067-5/WaveDescriptorMissing"]
-kind = "needs-builder:mxf-sets"
-reason = "Open — needs a PCM Track File with another descriptor class in the builder."
+kind = "never-alone"
+reason = "PCM audio without a Wave Audio Essence Descriptor also breaks ST 2067-2 §5.3.4.1, so SoundDescriptorNotWAVEPCM fires with it."
+
+["ST2067-5/HeaderPartitionNotAtStart"]
+kind = "never-alone"
+reason = "It applies only to specialized operational patterns (for OP1a, RunInPresent of ST 377-1 reports the run-in), so a file it fires for is not OP1a and OperationalPatternNotOP1A fires too."
+
+["ST2067-5/IndexPartitionNotAdjacent"]
+kind = "never-alone"
+reason = "An index partition that neither leads nor follows its essence partition does not follow it either, which ST 2067-2 §5.1.4 asks of every Track File; IndexPartitionNotFollowing reports it, and this finding is then left out as the same partition is the cause."
+
+["ST2067-5/AncDescriptorMissing"]
+kind = "never-alone"
+reason = "An ANC component in a package is played as an Ancillary Data Track File: with a VBI Data Descriptor instead, ST 2067-2 §5.5 fires (AncillaryDataContainerLabel); with neither ST 436-1 descriptor, ST 2067-2 §6.3.4 (AncillaryResourceNotAncillaryTrackFile)."
+
+["ST2067-5/VbiDescriptorMissing"]
+kind = "never-alone"
+reason = "A VBI component in a package is played as an Ancillary Data Track File: with an ANC Data Descriptor instead, ST 2067-2 §5.5 fires (AncillaryDataContainerLabel); with neither ST 436-1 descriptor, ST 2067-2 §6.3.4 (AncillaryResourceNotAncillaryTrackFile)."
 
 # ── ST 2067-21 (MXF descriptor) ──
 

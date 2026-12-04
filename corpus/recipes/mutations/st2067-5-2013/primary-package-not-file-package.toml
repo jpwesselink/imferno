@@ -1,0 +1,26 @@
+format = 3
+name = "primary-package-not-file-package"
+case = "mutations/st2067-5-2013/primary-package-not-file-package"
+seed = 1
+description = "The App #2 2013 base package with one change: in the picture Track File, the PrimaryPackage of the Preface is removed. This breaks ST 2067-5:2013 §5.1.1 (primary package not file package), reported as an error."
+expect = "ST2067-5:2013:5.1.1/PrimaryPackageNotFilePackage Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/Preface/PrimaryPackage"
+value = "remove"

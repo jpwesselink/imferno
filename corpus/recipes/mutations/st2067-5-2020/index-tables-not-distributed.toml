@@ -1,0 +1,26 @@
+format = 3
+name = "index-tables-not-distributed"
+case = "mutations/st2067-5-2020/index-tables-not-distributed"
+seed = 41
+description = 'The App #2E 2020 "app2e2020-noaudio-nott" package with these changes: in the picture Track File, the Track File holds 1320 frames; the essence is written in 2 body partitions of 1296 and 24 edit units; all index table segments are placed in one partition, after the first essence partition. This breaks ST 2067-5:2020 §5.1.6 (index tables not distributed), reported as an error.'
+expect = "ST2067-5:2020:5.1.6/IndexTablesNotDistributed Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture"]
+
+[[mutation]]
+target = "trackfile/picture/frames"
+value = "1320"
+
+[[mutation]]
+target = "trackfile/picture/essence_partitions"
+value = "1296,24"
+
+[[mutation]]
+target = "trackfile/picture/index"
+value = "after-first"

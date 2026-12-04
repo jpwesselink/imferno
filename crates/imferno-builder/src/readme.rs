@@ -59,6 +59,10 @@ fn copyright_without_years(license: &str) -> String {
 /// What each built-in preset is, by name.
 pub const PRESET_DESCRIPTIONS: &[(&str, &str)] = &[
     (
+        "app2e2020-noaudio-nott",
+        "A valid App #2E 2020 package with an HD picture alone, in one CPL.",
+    ),
+    (
         "app2v2013-base",
         "A valid App #2 package under the 2013 editions: HD picture, stereo PCM audio and timed text, in one CPL.",
     ),

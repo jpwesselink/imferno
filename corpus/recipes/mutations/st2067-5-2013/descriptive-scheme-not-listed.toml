@@ -1,0 +1,26 @@
+format = 3
+name = "descriptive-scheme-not-listed"
+case = "mutations/st2067-5-2013/descriptive-scheme-not-listed"
+seed = 1
+description = "The App #2 2013 base package with one change: in the picture Track File, an Event Track over the whole file whose DM Segment holds a set of a private scheme (key 060e2b34.02530101.0e7f0101.01020300) is added to the file package. This breaks ST 2067-5:2013 §5.4.1 (descriptive scheme not listed), reported as an error."
+expect = "ST2067-5:2013:5.4.1/DescriptiveSchemeNotListed Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/dm_track"
+value = "event urn:smpte:ul:060e2b34.02530101.0e7f0101.01020300"

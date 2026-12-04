@@ -1,0 +1,30 @@
+format = 3
+name = "data-not-clip-or-frame-wrapped"
+case = "mutations/st2067-5-2013/data-not-clip-or-frame-wrapped"
+seed = 1
+description = "The App #2 2013 base package with these changes: in the timed text Track File, the essence is cut into 2 elements; the index table indexes only the first essence element. This breaks ST 2067-5:2013 §5.1.1 (data not clip or frame wrapped), reported as an error."
+expect = "ST2067-5:2013:5.1.1/DataNotClipOrFrameWrapped Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/elements"
+value = "2"
+
+[[mutation]]
+target = "trackfile/timed-text/index_units"
+value = "1"

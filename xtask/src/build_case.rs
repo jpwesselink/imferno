@@ -243,6 +243,11 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
         "App #2E 2020: the timed text document uses a font the Track File carries",
     ),
     (
+        "app2e2020-noaudio-nott",
+        41,
+        "App #2E 2020: HD picture alone, no audio or timed text",
+    ),
+    (
         "app2e2020-kag512",
         5,
         "mutation: picture KAG size 512 instead of 1",

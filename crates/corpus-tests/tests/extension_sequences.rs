@@ -3,7 +3,13 @@
 //! a Sequence kind imferno does not model. Its EssenceDescriptor and Track
 //! File references still count.
 
-use corpus_tests::{corpus_dir, validate_package};
+use corpus_tests::{corpus_dir, fully_validated_without, validate_package};
+
+/// Coverage notices besides the S-ADM one that the XML-only S-ADM packages
+/// carry: the MXF files are not read, and the S-ADM Track Files are not in
+/// the package. Dropped so the tests prove the S-ADM notice alone clears
+/// `is_fully_validated`.
+const OTHER_NOTICES: &[&str] = &["DiskChecksNotRun", "SupplementalTrackFilesNotValidated"];
 use std::collections::HashMap;
 
 const PKG: &str = "SADM/ST2067-203_audio_track_file__compliant";
@@ -74,8 +80,40 @@ fn sadm_packages_are_not_reported_as_fully_validated() {
             notices[0].full_text().contains("MGASADMSignalSequence"),
             "{rel}"
         );
-        assert!(!report.is_fully_validated, "{rel}");
+        assert!(!fully_validated_without(&report, OTHER_NOTICES), "{rel}");
     }
+}
+
+/// Switching the S-ADM notice off hides it, not the fact: it alone still
+/// keeps the report from being fully validated.
+#[test]
+fn sadm_notice_switched_off_is_still_not_fully_validated() {
+    use imferno_core::diagnostics::{RuleSeverity, RulesConfig};
+    let mut rules = RulesConfig::default();
+    rules.set_raw(
+        "ExtensionSequenceNotValidated".to_string(),
+        RuleSeverity::Off,
+    );
+    let report = validate_package(xml_files(PKG)).apply_rules(&rules);
+    assert!(
+        !report
+            .warnings
+            .iter()
+            .any(|i| i.code == "IMFERNO:Cpl/ExtensionSequenceNotValidated"),
+        "{:#?}",
+        report.warnings
+    );
+    assert_eq!(
+        report
+            .suppressed
+            .iter()
+            .filter(|i| i.code == "IMFERNO:Cpl/ExtensionSequenceNotValidated")
+            .count(),
+        1,
+        "{:#?}",
+        report.suppressed
+    );
+    assert!(!fully_validated_without(&report, OTHER_NOTICES));
 }
 
 /// The text and Markdown summaries and SARIF say the compliant S-ADM package
@@ -85,7 +123,7 @@ fn sadm_summary_says_not_fully_validated() {
     use imferno_core::package::{format_validation_result, validate, FormatOptions, ReportFormat};
     let result = validate(xml_files(PKG), &Default::default());
     assert!(result.validation.is_compliant);
-    assert!(!result.validation.is_fully_validated);
+    assert!(!fully_validated_without(&result.validation, OTHER_NOTICES));
     for format in [ReportFormat::Text, ReportFormat::Markdown] {
         let opts = FormatOptions {
             format,
@@ -168,5 +206,5 @@ fn unreadable_sadm_sequence_keeps_its_references_at_package_level() {
                 && i.full_text().contains(SADM_TRACK_FILE)),
         "{all:#?}"
     );
-    assert!(!report.is_fully_validated);
+    assert!(!fully_validated_without(&report, OTHER_NOTICES));
 }

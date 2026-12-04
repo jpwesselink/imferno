@@ -53,3 +53,43 @@ pub fn errors(issues: &[imferno_core::ValidationIssue]) -> Vec<&imferno_core::Va
         })
         .collect()
 }
+
+/// Whether `report` would be fully validated but for the package files not
+/// being read. XML-only validation always carries `DiskChecksNotRun`, which
+/// clears `is_fully_validated` by itself: this drops that one finding and
+/// recomputes the flag from the rest, switched-off (suppressed) findings
+/// included, so a test can still tell whether something else was not
+/// validated.
+pub fn fully_validated_but_for_the_disk(report: &imferno_core::ValidationReport) -> bool {
+    fully_validated_without(report, &["DiskChecksNotRun"])
+}
+
+/// [`fully_validated_but_for_the_disk`], also dropping the coverage notices
+/// named in `also` (each must be in the report once), so a test can prove
+/// that the notice it is about clears the flag on its own.
+pub fn fully_validated_without(report: &imferno_core::ValidationReport, names: &[&str]) -> bool {
+    assert!(!report.is_fully_validated, "{report}");
+    let issues: Vec<_> = report
+        .critical
+        .iter()
+        .chain(&report.errors)
+        .chain(&report.warnings)
+        .chain(&report.info)
+        .chain(&report.suppressed)
+        .collect();
+    for name in names {
+        assert_eq!(
+            issues.iter().filter(|i| i.rule_name() == *name).count(),
+            1,
+            "{name}: {report}"
+        );
+    }
+    let mut recomputed = imferno_core::ValidationReport::new(report.profile);
+    recomputed.extend(
+        issues
+            .into_iter()
+            .filter(|i| !names.contains(&i.rule_name()))
+            .cloned(),
+    );
+    recomputed.is_fully_validated
+}

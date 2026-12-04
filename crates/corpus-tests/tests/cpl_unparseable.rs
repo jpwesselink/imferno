@@ -13,7 +13,7 @@
 //!   ExtensionProperties element of the Composition Playlist instance shall
 //!   include a single instance of the ApplicationIdentification element".
 
-use corpus_tests::{corpus_dir, errors, validate_package};
+use corpus_tests::{corpus_dir, errors, fully_validated_but_for_the_disk, validate_package};
 use imferno_core::{Severity, ValidationIssue, ValidationReport};
 use std::collections::HashMap;
 
@@ -152,7 +152,11 @@ fn schema_valid_cpl_imferno_cannot_read_is_a_warning_not_an_error() {
     );
     // Not an error, but the CPL's rules were not checked.
     assert!(report.is_compliant, "{:#?}", codes(&report));
-    assert!(!report.is_fully_validated, "{:#?}", codes(&report));
+    assert!(
+        !fully_validated_but_for_the_disk(&report),
+        "{:#?}",
+        codes(&report)
+    );
 }
 
 /// Switching the notice off hides it, not the fact that the CPL was not
@@ -177,7 +181,21 @@ fn cpl_unparseable_switched_off_is_still_not_fully_validated() {
         "{:#?}",
         codes(&report)
     );
-    assert!(!report.is_fully_validated, "{:#?}", codes(&report));
+    assert_eq!(
+        report
+            .suppressed
+            .iter()
+            .filter(|i| i.code == "IMFERNO:Package/CplUnparseable")
+            .count(),
+        1,
+        "{:#?}",
+        report.suppressed
+    );
+    assert!(
+        !fully_validated_but_for_the_disk(&report),
+        "{:#?}",
+        codes(&report)
+    );
 }
 
 /// ExtensionProperties is `xs:any` (untrusted): many unknown children or a

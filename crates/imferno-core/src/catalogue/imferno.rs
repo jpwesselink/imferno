@@ -257,15 +257,15 @@ pub static DeliveryNotChecked: Rule<E> = Rule {
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
 
-/// The disk checks did not run: the package has no local directory
-/// (in-memory XML, or remote input such as `s3://`), or the caller turned
-/// them off. The MXF Track Files were not read, so this is a coverage
-/// notice: it clears `ValidationReport::is_fully_validated`.
+/// The disk checks did not run: only the XML was given (in-memory XML, or
+/// remote input such as `s3://`), or the caller turned them off. The
+/// package files were not read, so this is a coverage notice: it clears
+/// `ValidationReport::is_fully_validated`.
 pub static DiskChecksNotRun: Rule<E> = Rule {
     name: "DiskChecksNotRun",
     category: Category::Asset,
-    description: "Asset presence, size and hash checks and MXF header checks were not run, so the MXF Track Files were not read: the package has no local directory (in-memory XML, or remote input such as s3://), or the disk checks were turned off (skipDiskChecks / --skip-disk-checks). The message says which. A coverage notice: it clears is_fully_validated, also when the rule is switched off.",
-    example: Some("Skipped the file checks (presence, size, hash, MXF headers): only the XML was read, not the MXF files."),
+    description: "The file checks did not run: asset presence, size and hash, and the MXF headers. Either only the XML was given (in-memory XML, or remote input such as s3://), or the checks were turned off (skipDiskChecks / --skip-disk-checks); the message says which. The package files were not read, so the report is not fully validated, also when this rule is switched off.",
+    example: Some("Skipped the file checks (presence, size, hash, MXF headers): only the XML was given, not the package files."),
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
 

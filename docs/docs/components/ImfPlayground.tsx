@@ -5,15 +5,15 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { AdvancedRules, SeverityControl, rulesNamed, useCatalogue, type RuleSeverity } from './RuleSettings';
 
 // Playground defaults: strict, except that a missing asset file is
-// informational when a package is checked from its XML files alone,
-// without the MXF files. A package checked with its MXF files keeps the
-// default severity (an Error, as the command line tool reports it); see
+// informational when only the XML is checked (loose XML files without an
+// Asset Map, or a bundled sample). A package folder keeps the default
+// severity (an Error, as the command line tool reports it); see
 // `packageRules`.
 const DEFAULT_RULES: Record<string, RuleSeverity> = {
     FileNotFound: 'info',
 };
 
-// The rules for a package checked with its MXF files: a missing file is
+// The rules for a package folder checked with its files: a missing file is
 // then an Error unless FileNotFound was set to something other than the
 // XML-only default.
 function packageRules(rules: Record<string, RuleSeverity>): Record<string, RuleSeverity> {
@@ -529,12 +529,14 @@ export default function ImfPlayground() {
                 mxfTotal += size;
                 if (size <= ESSENCE_SCAN_MAX) scanned += 1;
             }
-            const line =
-                `Read ${formatBytes(mxfRead)} of ${formatBytes(mxfTotal)} of MXF for the checks: the partitions, header metadata and index tables` +
-                (scanned > 0
-                    ? `, and the essence item by item of the ${scanned === 1 ? 'MXF file' : `${scanned} MXF files`} of at most 64 MiB.`
-                    : '.') +
-                (hashing ? ` Hashes: read every file whole (${formatBytes(hashed)}).` : ' Hashes not verified.');
+            const mxfLine =
+                pkg.selection.mxf === 0
+                    ? 'No MXF files in the folder.'
+                    : `Read ${formatBytes(mxfRead)} of ${formatBytes(mxfTotal)} of MXF for the checks: the partitions, header metadata and index tables` +
+                      (scanned > 0
+                          ? `, and the essence item by item of the ${scanned === 1 ? 'MXF file' : `${scanned} MXF files`} of at most 64 MiB.`
+                          : '.');
+            const line = mxfLine + (hashing ? ` Hashes: read every file whole (${formatBytes(hashed)}).` : ' Hashes not verified.');
             setReadSummary(line);
             console.info('[imf] bytes read per file:', read);
         } catch (e) {
@@ -598,11 +600,13 @@ export default function ImfPlayground() {
         setFocus(null);
     }, []);
 
-    const processFiles = useCallback(async (picked: PickedFile[]) => {
+    // `xmlOnly`: check only the XML, also with an Asset Map (the bundled
+    // samples come without their MXF files).
+    const processFiles = useCallback(async (picked: PickedFile[], xmlOnly = false) => {
         clearResults();
-        // A package folder with its MXF files: checked like the command line
-        // tool checks a folder, reading only parts of the MXF files.
-        const selection = selectPackage(picked);
+        // A package folder (one with an Asset Map): checked like the command
+        // line tool checks a folder, reading only parts of the MXF files.
+        const selection = xmlOnly ? null : selectPackage(picked);
         if (selection) {
             setLeftOut(null);
             const xml: Record<string, string> = {};
@@ -613,7 +617,8 @@ export default function ImfPlayground() {
             setFiles(selection.xml.map((p) => ({ uid: makeUid(), name: p.file.name, size: p.file.size, kind: detectKind(p.file.name) })));
             setBrowserFiles(Object.entries(byName).map(([name, text]) => ({ name, text })));
             const s = selectionSummary(byName);
-            setSummary({ ...s, text: `${s.text} · ${selection.mxf} MXF file${selection.mxf === 1 ? '' : 's'}` });
+            const mxf = selection.mxf === 0 ? 'no MXF files' : `${selection.mxf} MXF file${selection.mxf === 1 ? '' : 's'}`;
+            setSummary({ ...s, text: `${s.text} · ${mxf}` });
             packageRef.current = { selection, xml };
             await runPackage();
             return;
@@ -690,7 +695,7 @@ export default function ImfPlayground() {
             );
             setSample(index);
             setSourceName(index.title);
-            await processFiles(filesFromList(fetched));
+            await processFiles(filesFromList(fetched), true);
         } catch (e) {
             setParseError(`Could not load sample package: ${e}`);
         } finally {
@@ -866,7 +871,7 @@ export default function ImfPlayground() {
                     </label>
                     <p className="mt-3 mb-0 text-[11px] text-zinc-400 dark:text-zinc-500">
                         Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. XML files up to 2 MiB
-                        (without MXF files); MXF files of any size, as only the parts the checks need are read.
+                        (without an Asset Map); MXF files of any size, as only the parts the checks need are read.
                     </p>
                 </div>
             </div>
@@ -962,11 +967,15 @@ export default function ImfPlayground() {
                     <Findings
                         title={sourceName}
                         scope={
-                            readSummary
-                                ? verifyHashes
+                            !readSummary
+                                ? undefined
+                                : packageRef.current?.selection.mxf === 0
+                                  ? verifyHashes
+                                      ? 'The XML and the package files were checked: presence, size and hashes. The folder has no MXF files.'
+                                      : 'The XML and the presence and size of the package files were checked; the hashes were not verified. The folder has no MXF files.'
+                                  : verifyHashes
                                     ? 'The XML and the MXF files were checked: the MXF header metadata, partitions and index tables, and the hashes.'
                                     : 'The XML and the MXF header metadata, partitions and index tables were checked; the hashes were not verified.'
-                                : undefined
                         }
                         issues={issues}
                         canOpen={(f) => fileNames.has(f)}

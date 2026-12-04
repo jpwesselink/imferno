@@ -138,9 +138,11 @@ pub fn parse_binding_options(
             .transpose()?
             .flatten(),
         aggregate_repeats: boolean("aggregateRepeats")?,
-        // In-memory XML has no disk: the disk checks are off. The report
-        // still says so (`DiskChecksNotRun`) and is not fully validated.
+        // In-memory XML has no package files: the disk checks cannot run.
+        // The report says the files were not given (`DiskChecksNotRun`) and
+        // is not fully validated.
         skip_disk_checks: scope == OptionScope::InMemory || boolean("skipDiskChecks")?,
+        xml_only: scope == OptionScope::InMemory,
         skip_hashes: boolean("skipHashes")?,
         dependencies: dependencies(get("with"))?,
     })
@@ -199,6 +201,7 @@ fn dependencies(
 fn defaults(scope: OptionScope) -> ValidationOptions {
     ValidationOptions {
         skip_disk_checks: scope == OptionScope::InMemory,
+        xml_only: scope == OptionScope::InMemory,
         ..ValidationOptions::default()
     }
 }
@@ -300,30 +303,25 @@ mod tests {
         }
     }
 
-    /// In-memory XML has no package directory: the disk checks are off by
-    /// construction (the report still carries `DiskChecksNotRun`).
+    /// In-memory XML has no package files: the disk checks are off by
+    /// construction, and marked as "files not given" (`xml_only`) so the
+    /// `DiskChecksNotRun` notice does not say the caller turned them off.
     #[test]
     fn in_memory_scope_turns_disk_checks_off() {
-        assert!(
-            parse(json!({}), OptionScope::InMemory)
-                .unwrap()
-                .skip_disk_checks
-        );
-        assert!(
-            parse_binding_options(None, OptionScope::InMemory)
-                .unwrap()
-                .skip_disk_checks
-        );
-        assert!(
-            !parse(json!({}), OptionScope::Path)
-                .unwrap()
-                .skip_disk_checks
-        );
-        assert!(
-            !parse_binding_options(None, OptionScope::Uri)
-                .unwrap()
-                .skip_disk_checks
-        );
+        for o in [
+            parse(json!({}), OptionScope::InMemory).unwrap(),
+            parse_binding_options(None, OptionScope::InMemory).unwrap(),
+        ] {
+            assert!(o.skip_disk_checks && o.xml_only);
+        }
+        for o in [
+            parse(json!({}), OptionScope::Path).unwrap(),
+            parse_binding_options(None, OptionScope::Uri).unwrap(),
+        ] {
+            assert!(!o.skip_disk_checks && !o.xml_only);
+        }
+        let o = parse(json!({"skipDiskChecks": true}), OptionScope::Path).unwrap();
+        assert!(o.skip_disk_checks && !o.xml_only);
     }
 
     #[test]

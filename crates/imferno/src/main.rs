@@ -212,8 +212,10 @@ enum Commands {
         exit_zero: bool,
 
         /// Exit with code 4 when the package has no errors but was not fully
-        /// validated (part of it, e.g. an S-ADM Extension Sequence, was not
-        /// checked). Errors still exit 1; --exit-zero still forces 0
+        /// validated: part of it, e.g. an S-ADM Extension Sequence, was not
+        /// checked, or the package files were not read (S3 input,
+        /// --skip-disk-checks). Errors still exit 1; --exit-zero still
+        /// forces 0
         #[arg(long)]
         require_full_validation: bool,
 

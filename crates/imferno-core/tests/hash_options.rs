@@ -233,6 +233,23 @@ fn skipped_disk_checks_are_reported_and_not_fully_validated() {
         .message
         .contains("only the XML was"));
     assert!(!remote.validation.is_fully_validated);
+    // In-memory XML under absolute paths (what the Node `validate` gets
+    // for a real folder's files): the files were not given, not turned
+    // off, although the keys name a folder.
+    let xml_only = ValidationOptions {
+        skip_disk_checks: true,
+        xml_only: true,
+        ..Default::default()
+    };
+    let in_memory = validate(read_dir(dir.path()).unwrap(), &xml_only);
+    let notice = disk_notice(&in_memory.validation);
+    assert!(notice.message.contains("only the XML was"), "{notice:?}");
+    assert!(
+        !notice.full_text().contains("turned off"),
+        "{}",
+        notice.full_text()
+    );
+    assert!(!in_memory.validation.is_fully_validated);
 }
 
 /// No notice when the disk checks ran: the report is fully validated.
@@ -251,24 +268,29 @@ fn disk_notice_switched_off_keeps_the_flag_false() {
     let dir = package(b"hello");
     let mut rules = RulesConfig::default();
     rules.set_raw("DiskChecksNotRun".into(), RuleSeverity::Off);
+    let options = |skip_disk_checks| ValidationOptions {
+        rules: rules.clone(),
+        skip_disk_checks,
+        ..Default::default()
+    };
+    // Without a folder the notice fires whether or not the checks were
+    // turned off.
     for skip_disk_checks in [false, true] {
-        let options = ValidationOptions {
-            rules: rules.clone(),
-            skip_disk_checks,
-            ..Default::default()
-        };
-        let remote = validate(s3_file_map(&dir), &options).validation;
-        let local = parse(&dir).validate(&options);
-        for report in [&remote, &local] {
-            if skip_disk_checks || std::ptr::eq(report, &remote) {
-                assert_eq!(count(report, "DiskChecksNotRun"), 0, "{report}");
-                assert_eq!(report.suppressed.len(), 1, "{report}");
-                assert!(!report.is_fully_validated);
-            } else {
-                assert!(report.suppressed.is_empty(), "{report}");
-                assert!(report.is_fully_validated, "{report}");
-            }
-        }
+        let report = validate(s3_file_map(&dir), &options(skip_disk_checks)).validation;
+        assert_eq!(count(&report, "DiskChecksNotRun"), 0, "{report}");
+        assert_eq!(report.suppressed.len(), 1, "{report}");
+        assert!(!report.is_fully_validated, "{report}");
+    }
+    // With a folder, only when they were turned off.
+    for skip_disk_checks in [false, true] {
+        let report = parse(&dir).validate(&options(skip_disk_checks));
+        assert_eq!(count(&report, "DiskChecksNotRun"), 0, "{report}");
+        assert_eq!(
+            report.suppressed.len(),
+            usize::from(skip_disk_checks),
+            "{report}"
+        );
+        assert_eq!(report.is_fully_validated, !skip_disk_checks, "{report}");
     }
 }
 

@@ -265,6 +265,21 @@ describe("disk checks that did not run", () => {
     }
   });
 
+  // Absolute keys name a real folder, but the input is still XML only: the
+  // notice must not say the checks were turned off (skipDiskChecks is not
+  // accepted here).
+  it("in-memory validate / buildReport with absolute keys", () => {
+    const abs = {};
+    for (const [name, xml] of Object.entries(files)) abs[join(dir, name)] = xml;
+    for (const { validation } of [api.validate(abs), api.buildReport(abs)]) {
+      expect(notices(validation)).toHaveLength(1);
+      const [notice] = notices(validation);
+      expect(notice.message).toMatch(/only the XML was/);
+      expect(JSON.stringify(notice)).not.toMatch(/turned off|skipDiskChecks/);
+      expect(validation.isFullyValidated).toBe(false);
+    }
+  });
+
   it("switching the notice off keeps the flag false", () => {
     const rules = { DiskChecksNotRun: "off" };
     for (const { validation } of [

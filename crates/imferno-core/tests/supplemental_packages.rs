@@ -68,17 +68,19 @@ fn all(report: &ValidationReport) -> Vec<&ValidationIssue> {
 
 /// Whether `report` would be fully validated but for the Track Files not
 /// being read: these tests validate XML only, so every report carries
-/// `DiskChecksNotRun`, which clears `is_fully_validated` by itself.
+/// `DiskChecksNotRun`, which clears `is_fully_validated` by itself. The flag
+/// is recomputed without that one finding, switched-off (suppressed)
+/// findings included.
 fn fully_validated_but_for_the_disk(report: &ValidationReport) -> bool {
     assert!(!report.is_fully_validated);
-    assert_eq!(with_rule(report, &imferno::DiskChecksNotRun).len(), 1);
-    let mut rest = ValidationReport::new(report.profile);
-    for issue in all(report) {
-        if !issue.is(&imferno::DiskChecksNotRun) {
-            rest.add(issue.clone());
-        }
-    }
-    rest.is_fully_validated
+    let (disk, rest): (Vec<_>, Vec<_>) = all(report)
+        .into_iter()
+        .chain(&report.suppressed)
+        .partition(|i| i.is(&imferno::DiskChecksNotRun));
+    assert_eq!(disk.len(), 1, "{report}");
+    let mut recomputed = ValidationReport::new(report.profile);
+    recomputed.extend(rest.into_iter().cloned());
+    recomputed.is_fully_validated
 }
 
 fn with_rule<'a, E: imferno_core::diagnostics::Edition>(

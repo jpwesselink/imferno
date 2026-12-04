@@ -123,6 +123,22 @@ fn count(validation: &serde_json::Value, bucket: &str, name: &str) -> usize {
         .unwrap_or(0)
 }
 
+/// Names of the coverage notices (findings that say part of the input was
+/// not validated) in every bucket, suppressed included, sorted.
+fn coverage_notices(validation: &serde_json::Value) -> Vec<String> {
+    use imferno_core::catalogue::imferno::NOT_VALIDATED;
+    let mut names: Vec<String> = ["critical", "errors", "warnings", "info", "suppressed"]
+        .iter()
+        .filter_map(|b| validation[b].as_array())
+        .flatten()
+        .filter_map(|i| i["code"].as_str()?.rsplit('/').next())
+        .filter(|n| NOT_VALIDATED.iter().any(|r| r.name() == *n))
+        .map(str::to_string)
+        .collect();
+    names.sort();
+    names
+}
+
 // ── K3: rule overrides apply to the hash pass ───────────────────────────────
 
 #[test]
@@ -472,8 +488,28 @@ fn not_fully_validated_exits_0_by_default() {
     }
 }
 
+/// The S-ADM notice is a Warning. The other coverage notices are
+/// DiskChecksNotRun (the MXF files are not read) and
+/// SupplementalTrackFilesNotValidated (the S-ADM Track Files are not in the
+/// package). That the S-ADM notice
+/// alone clears the flag is proved in corpus-tests (extension_sequences).
 #[test]
 fn require_full_validation_exits_4_when_not_fully_validated() {
+    let (_, v) = json(Path::new(SADM_PACKAGE), &["--skip-disk-checks"]);
+    assert_eq!(
+        count(&v, "warnings", "ExtensionSequenceNotValidated"),
+        1,
+        "{v:#}"
+    );
+    assert_eq!(
+        coverage_notices(&v),
+        [
+            "DiskChecksNotRun",
+            "ExtensionSequenceNotValidated",
+            "SupplementalTrackFilesNotValidated"
+        ],
+        "{v:#}"
+    );
     for f in FORMATS {
         assert_eq!(
             sadm_exit(f, &["--require-full-validation"]),
@@ -483,9 +519,38 @@ fn require_full_validation_exits_4_when_not_fully_validated() {
     }
 }
 
-/// Switching the notice off hides it, not the fact: still 4.
+/// Switching the notice off hides it, not the fact: still 4. The notice
+/// moves to `suppressed`; corpus-tests (extension_sequences) proves that it
+/// alone still clears the flag there.
 #[test]
 fn require_full_validation_is_not_defeated_by_switching_the_notice_off() {
+    let (_, v) = json(
+        Path::new(SADM_PACKAGE),
+        &[
+            "--skip-disk-checks",
+            "--rule",
+            "ExtensionSequenceNotValidated=off",
+        ],
+    );
+    assert_eq!(
+        count(&v, "warnings", "ExtensionSequenceNotValidated"),
+        0,
+        "{v:#}"
+    );
+    assert_eq!(
+        count(&v, "suppressed", "ExtensionSequenceNotValidated"),
+        1,
+        "{v:#}"
+    );
+    assert_eq!(
+        coverage_notices(&v),
+        [
+            "DiskChecksNotRun",
+            "ExtensionSequenceNotValidated",
+            "SupplementalTrackFilesNotValidated"
+        ],
+        "{v:#}"
+    );
     for f in FORMATS {
         assert_eq!(
             sadm_exit(
@@ -624,6 +689,13 @@ fn unreadable_cpl_is_a_warning_and_not_fully_validated() {
     assert_eq!(code, 0, "{v:#}");
     assert_eq!(count(&v, "warnings", "CplUnparseable"), 1, "{v:#}");
     assert_eq!(v["is_fully_validated"], false, "{v:#}");
+    // DiskChecksNotRun is there too (MXF files not read); corpus-tests
+    // (cpl_unparseable) proves CplUnparseable alone clears the flag.
+    assert_eq!(
+        coverage_notices(&v),
+        ["CplUnparseable", "DiskChecksNotRun"],
+        "{v:#}"
+    );
     for f in FORMATS {
         assert_eq!(
             exit_code(pkg.path(), f, &["--skip-disk-checks"]),
@@ -652,6 +724,11 @@ fn unreadable_cpl_switched_off_still_exits_4_with_require_full_validation() {
     assert_eq!(count(&v, "warnings", "CplUnparseable"), 0, "{v:#}");
     assert_eq!(count(&v, "suppressed", "CplUnparseable"), 1, "{v:#}");
     assert_eq!(v["is_fully_validated"], false, "{v:#}");
+    assert_eq!(
+        coverage_notices(&v),
+        ["CplUnparseable", "DiskChecksNotRun"],
+        "{v:#}"
+    );
     for f in FORMATS {
         assert_eq!(
             exit_code(

@@ -24,10 +24,11 @@ export interface PackageSelection {
 }
 
 /**
- * The package of a drop or pick, when it holds MXF files: the folder of the
- * Asset Map nearest the top, its XML documents and every file under it.
- * `null` without an Asset Map or without MXF files (then only the XML is
- * checked).
+ * The package of a drop or pick: the folder of the Asset Map nearest the
+ * top, its XML documents and every file under it. The files are checked as
+ * the command line tool checks a folder (presence, size, hash, MXF headers),
+ * also when there are no MXF files among them. `null` without an Asset Map
+ * (then only the XML is checked).
  */
 export function selectPackage(picked: PickedFile[]): PackageSelection | null {
     // Hidden files (`.DS_Store`, macOS `._*` resource forks) are package
@@ -42,7 +43,6 @@ export function selectPackage(picked: PickedFile[]): PackageSelection | null {
     const root = maps[0].path.slice(0, maps[0].path.length - maps[0].file.name.length);
     const files = [...new Map(picked.filter((p) => p.path.startsWith(root)).map((p) => [p.path, p])).values()];
     const mxf = files.filter((p) => p.file.name.toLowerCase().endsWith('.mxf')).length;
-    if (mxf === 0) return null;
     const xml = files.filter(
         (p) =>
             !isHidden(p.file.name) &&

@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use imferno or its test corpus, please cite it as below."
+title: "imferno: SMPTE ST 2067 (IMF) validator and test corpus"
+type: software
+authors:
+  - given-names: JP
+    family-names: Wesselink
+repository-code: "https://github.com/jpwesselink/imferno"
+url: "https://jpwesselink.github.io/imferno/"
+license: MIT
+keywords:
+  - IMF
+  - Interoperable Master Format
+  - SMPTE ST 2067
+  - MXF
+  - validation
+  - test corpus

@@ -548,6 +548,15 @@ severity is the default of that edition.
 | [`ST2067-2:2020:5.4.6/TimedTextFontResourceMissing`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.4.6/TimedTextFontResourceMissing) | error |  |
 | [`ST2067-2:2013:5.4.5/TimedTextImageUriDuplicate`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:5.4.5/TimedTextImageUriDuplicate) | error |  |
 | [`ST2067-2:2016:5.4.5/TimedTextImageUriDuplicate`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:5.4.5/TimedTextImageUriDuplicate) | error |  |
+| [`ST2067-2:2013:5.4.5/TimedTextImageNotPng`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:5.4.5/TimedTextImageNotPng) | error |  |
+| [`ST2067-2:2016:5.4.5/TimedTextImageNotPng`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:5.4.5/TimedTextImageNotPng) | error |  |
+| [`ST2067-2:2020:5.4.6/TimedTextFontNotOpenType`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:5.4.6/TimedTextFontNotOpenType) | error |  |
+| [`ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource) | error |  |
+| [`ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource) | error |  |
+| [`ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource) | error |  |
+| [`ST2067-2:2013:D/StereoEyeNotMonoscopic`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:D/StereoEyeNotMonoscopic) | error |  |
+| [`ST2067-2:2016:D/StereoEyeNotMonoscopic`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:D/StereoEyeNotMonoscopic) | error |  |
+| [`ST2067-2:2020:C/StereoEyeNotMonoscopic`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:C/StereoEyeNotMonoscopic) | error |  |
 | [`ST2067-2:2016:7.3.1/AssetIdDocumentIdMismatch`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2016:7.3.1/AssetIdDocumentIdMismatch) | error |  |
 | [`ST2067-2:2020:7.3.1/AssetIdDocumentIdMismatch`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2020:7.3.1/AssetIdDocumentIdMismatch) | error |  |
 | [`ST2067-2:2013:6.3.1/MainImageResourceNotImageTrackFile`](/imferno/beta/reference/requirements/st2067-2#ST2067-2:2013:6.3.1/MainImageResourceNotImageTrackFile) | error |  |

@@ -3,11 +3,11 @@
     "checkedRequirements": 955,
     "checkedRequirementsEditionExplicit": 359,
     "checkedRequirementsWithTests": 828,
-    "rules": 682,
+    "rules": 686,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 632,
+    "rulesWithTests": 636,
     "rulesWithoutTests": 50,
-    "testFunctions": 1821
+    "testFunctions": 1833
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -1045,14 +1045,20 @@
       "clause": "5.4.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": false,
       "n": 3,
-      "reason": "needs the image data in the Generic Stream Partitions to be read; only the declared MIME type is checked (next rows)",
-      "rules": [],
+      "reason": "the PNG signature at the start of each image/png Ancillary Resource is checked; the image is not decoded",
+      "rules": [
+        "ST2067-2:2013:5.4.5/TimedTextImageNotPng"
+      ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Images are PNG as ST 2052-1 specifies",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:image_resources_are_png_files_in_2013_and_2016"
+      ]
     },
     {
       "clause": "5.4.5",
@@ -1250,6 +1256,7 @@
       "summary": "Audio quantization and sampling rate are the same throughout the Composition",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/random_access.rs:audio_past_its_read_limits_is_not_compared_through_the_cpl",
         "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
       ]
     },
@@ -1294,14 +1301,20 @@
       "clause": "6.3.1",
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": false,
       "n": 3,
-      "reason": "whether a Track File referenced by a plain Resource holds stereoscopic images is not recorded in its header metadata",
-      "rules": [],
+      "reason": "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it; that a Track File without it holds stereoscopic images is not recorded in its header metadata",
+      "rules": [
+        "ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource"
+      ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Stereoscopic images use StereoImageTrackFileResourceType Resources",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported"
+      ]
     },
     {
       "clause": "6.3.1",
@@ -2114,9 +2127,10 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the eyes are checked to reference two Track Files; whether each holds monoscopic essence is not recorded in its header metadata",
+      "reason": "the eyes are checked to reference two Track Files, and an eye's Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported; that a Track File without it holds stereoscopic essence is not recorded in its header metadata",
       "rules": [
-        "ST2067-2:2013:D/StereoEyesSameTrackFile"
+        "ST2067-2:2013:D/StereoEyesSameTrackFile",
+        "ST2067-2:2013:D/StereoEyeNotMonoscopic"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -2124,6 +2138,7 @@
       "summary": "A stereoscopic Resource is two Track Files of monoscopic essence",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:an_eye_on_a_stereoscopic_track_file_is_reported",
         "crates/imferno-core/tests/core_constraints.rs:stereo_eyes_on_one_track_file_are_reported"
       ]
     },
@@ -3598,14 +3613,20 @@
       "clause": "5.4.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 3,
-      "reason": "needs the image data in the Generic Stream Partitions to be read; only the declared MIME type is checked (next rows)",
-      "rules": [],
+      "reason": "the PNG signature at the start of each image/png Ancillary Resource is checked; the image is not decoded",
+      "rules": [
+        "ST2067-2:2016:5.4.5/TimedTextImageNotPng"
+      ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Images are PNG as ST 2052-1 specifies",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:image_resources_are_png_files_in_2013_and_2016"
+      ]
     },
     {
       "clause": "5.4.5",
@@ -3826,6 +3847,7 @@
       "summary": "Audio quantization and sampling rate are the same throughout the Composition",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/random_access.rs:audio_past_its_read_limits_is_not_compared_through_the_cpl",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_sample_rate_change_within_composition",
         "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
       ]
@@ -3871,14 +3893,20 @@
       "clause": "6.3.1",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 3,
-      "reason": "whether a Track File referenced by a plain Resource holds stereoscopic images is not recorded in its header metadata",
-      "rules": [],
+      "reason": "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it; that a Track File without it holds stereoscopic images is not recorded in its header metadata",
+      "rules": [
+        "ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource"
+      ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Stereoscopic images use StereoImageTrackFileResourceType Resources",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported"
+      ]
     },
     {
       "clause": "6.3.1",
@@ -4864,6 +4892,7 @@
         "crates/imferno-core/src/package/loading_tests.rs:scm_sidecar_asset_in_pkl_but_not_in_assetmap_is_not_sidecar_error",
         "crates/imferno-core/src/package/mod.rs:cpl_track_file_in_pkl_but_not_assetmap_gets_no_info",
         "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_not_in_assetmap",
+        "crates/imferno-core/src/package/mod.rs:test_pkl_constraints_detects_missing_assetmap_entries",
         "crates/imferno-core/src/package/mod.rs:test_validate_package_structure_detects_orphan_pkl_assets"
       ]
     },
@@ -4873,9 +4902,10 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the eyes are checked to reference two Track Files; whether each holds monoscopic essence is not recorded in its header metadata",
+      "reason": "the eyes are checked to reference two Track Files, and an eye's Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported; that a Track File without it holds stereoscopic essence is not recorded in its header metadata",
       "rules": [
-        "ST2067-2:2016:D/StereoEyesSameTrackFile"
+        "ST2067-2:2016:D/StereoEyesSameTrackFile",
+        "ST2067-2:2016:D/StereoEyeNotMonoscopic"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -4883,6 +4913,7 @@
       "summary": "A stereoscopic Resource is two Track Files of monoscopic essence",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:an_eye_on_a_stereoscopic_track_file_is_reported",
         "crates/imferno-core/tests/core_constraints.rs:stereo_eyes_on_one_track_file_are_reported"
       ]
     },
@@ -6752,14 +6783,20 @@
       "clause": "5.4.6",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 2,
-      "reason": "needs the essence in the Track File to be read or decoded, which imferno does not do",
-      "rules": [],
+      "reason": "the sfnt version (or collection tag) at the start of each font Ancillary Resource is checked; the tables of the font are not read",
+      "rules": [
+        "ST2067-2:2020:5.4.6/TimedTextFontNotOpenType"
+      ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Font resources are OpenType files (ISO/IEC 14496-22)",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:font_resources_are_opentype_files_in_2020"
+      ]
     },
     {
       "clause": "5.4.6",
@@ -6928,6 +6965,7 @@
       "summary": "Audio quantization and sampling rate are the same throughout the Composition",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/random_access.rs:audio_past_its_read_limits_is_not_compared_through_the_cpl",
         "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
       ]
     },
@@ -6972,14 +7010,20 @@
       "clause": "6.3.1",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 3,
-      "reason": "whether a Track File referenced by a plain Resource holds stereoscopic images is not recorded in its header metadata",
-      "rules": [],
+      "reason": "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it; that a Track File without it holds stereoscopic images is not recorded in its header metadata",
+      "rules": [
+        "ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource"
+      ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Stereoscopic images use StereoImageTrackFileResourceType Resources",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported"
+      ]
     },
     {
       "clause": "6.3.1",
@@ -7933,6 +7977,7 @@
         "crates/imferno-core/src/package/loading_tests.rs:scm_sidecar_asset_in_pkl_but_not_in_assetmap_is_not_sidecar_error",
         "crates/imferno-core/src/package/mod.rs:cpl_track_file_in_pkl_but_not_assetmap_gets_no_info",
         "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_not_in_assetmap",
+        "crates/imferno-core/src/package/mod.rs:test_pkl_constraints_detects_missing_assetmap_entries",
         "crates/imferno-core/src/package/mod.rs:test_validate_package_structure_detects_orphan_pkl_assets"
       ]
     },
@@ -7942,9 +7987,10 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the eyes are checked to reference two Track Files; whether each holds monoscopic essence is not recorded in its header metadata",
+      "reason": "the eyes are checked to reference two Track Files, and an eye's Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported; that a Track File without it holds stereoscopic essence is not recorded in its header metadata",
       "rules": [
-        "ST2067-2:2020:C/StereoEyesSameTrackFile"
+        "ST2067-2:2020:C/StereoEyesSameTrackFile",
+        "ST2067-2:2020:C/StereoEyeNotMonoscopic"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -7952,6 +7998,7 @@
       "summary": "A stereoscopic Resource is two Track Files of monoscopic essence",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:an_eye_on_a_stereoscopic_track_file_is_reported",
         "crates/imferno-core/tests/core_constraints.rs:stereo_eyes_on_one_track_file_are_reported"
       ]
     },
@@ -28553,6 +28600,7 @@
         "crates/imferno-core/src/package/loading_tests.rs:scm_sidecar_asset_in_pkl_but_not_in_assetmap_is_not_sidecar_error",
         "crates/imferno-core/src/package/mod.rs:cpl_track_file_in_pkl_but_not_assetmap_gets_no_info",
         "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_not_in_assetmap",
+        "crates/imferno-core/src/package/mod.rs:test_pkl_constraints_detects_missing_assetmap_entries",
         "crates/imferno-core/src/package/mod.rs:test_validate_package_structure_detects_orphan_pkl_assets"
       ]
     },
@@ -37870,6 +37918,7 @@
         "crates/imferno-core/src/package/loading_tests.rs:chunk_length_not_checked_when_pkls_disagree_on_size",
         "crates/imferno-core/src/package/loading_tests.rs:multi_pkl_conflict_count_is_order_independent",
         "crates/imferno-core/src/package/loading_tests.rs:multi_pkl_same_algorithm_different_digest_is_a_mismatch",
+        "crates/imferno-core/tests/supplemental_packages.rs:dependencies_that_disagree_on_an_eyes_track_file_are_reported",
         "crates/imferno-core/tests/supplemental_packages.rs:packing_lists_of_both_packages_that_disagree_on_an_asset_are_errors",
         "crates/imferno-core/tests/supplemental_packages.rs:two_dependencies_that_disagree_on_a_track_file_are_reported"
       ]
@@ -37884,6 +37933,7 @@
         "crates/imferno-core/src/package/loading_tests.rs:scm_sidecar_asset_in_pkl_but_not_in_assetmap_is_not_sidecar_error",
         "crates/imferno-core/src/package/mod.rs:cpl_track_file_in_pkl_but_not_assetmap_gets_no_info",
         "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_not_in_assetmap",
+        "crates/imferno-core/src/package/mod.rs:test_pkl_constraints_detects_missing_assetmap_entries",
         "crates/imferno-core/src/package/mod.rs:test_validate_package_structure_detects_orphan_pkl_assets"
       ]
     },
@@ -37893,6 +37943,7 @@
         "crates/imferno-core/src/package/mod.rs:cpl_track_file_in_pkl_but_not_assetmap_gets_no_info",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_only_in_a_dependencys_asset_map_is_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:an_asset_both_packages_list_alike_is_not_reported",
+        "crates/imferno-core/tests/supplemental_packages.rs:the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file",
         "crates/imferno-core/tests/supplemental_packages.rs:with_its_original_every_track_file_resolves",
         "crates/imferno/tests/cli_integration_tests.rs:test_cli_supplemental_without_original_requires_full_validation",
         "crates/imferno/tests/cli_integration_tests.rs:test_cli_validate_with_original_package"
@@ -37900,6 +37951,7 @@
       "tests": [
         "crates/imferno-core/src/package/mod.rs:cpl_track_file_outside_package_is_info_not_error",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_in_neither_package_is_still_not_checked",
+        "crates/imferno-core/tests/supplemental_packages.rs:the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file",
         "crates/imferno-core/tests/supplemental_packages.rs:without_its_original_the_track_files_are_reported_as_not_checked"
       ]
     },
@@ -38068,7 +38120,8 @@
     {
       "id": "ST2067-2/SoundDescriptorNotWAVEPCM",
       "negativeTests": [
-        "crates/imferno-core/src/mxf/audio_mca.rs:real_iab_fixture_produces_no_wave_pcm_false_positive"
+        "crates/imferno-core/src/mxf/audio_mca.rs:real_iab_fixture_produces_no_wave_pcm_false_positive",
+        "crates/imferno-core/src/mxf/audio_mca.rs:sound_descriptor_that_is_not_wave_pcm_is_reported"
       ],
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:sound_descriptor_that_is_not_wave_pcm_is_reported"
@@ -38220,6 +38273,7 @@
         "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
       ],
       "tests": [
+        "crates/corpus-tests/tests/random_access.rs:audio_past_its_read_limits_is_not_compared_through_the_cpl",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_sample_rate_change_within_composition",
         "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
       ]
@@ -38680,6 +38734,40 @@
       ]
     },
     {
+      "id": "ST2067-2/TimedTextImageNotPng",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:image_resources_are_png_files_in_2013_and_2016"
+      ]
+    },
+    {
+      "id": "ST2067-2/TimedTextFontNotOpenType",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:font_resources_are_opentype_files_in_2020"
+      ]
+    },
+    {
+      "id": "ST2067-2/StereoscopicTrackFileInMonoscopicResource",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:an_eye_on_a_stereoscopic_track_file_is_reported"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported"
+      ]
+    },
+    {
+      "id": "ST2067-2/StereoEyeNotMonoscopic",
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported",
+        "crates/imferno-core/src/mxf/core_track_file.rs:an_eye_on_a_stereoscopic_track_file_is_reported"
+      ],
+      "tests": [
+        "crates/imferno-core/src/mxf/core_track_file.rs:an_eye_on_a_stereoscopic_track_file_is_reported"
+      ]
+    },
+    {
       "id": "ST2067-2/AssetIdDocumentIdMismatch",
       "negativeTests": [
         "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id",
@@ -39079,6 +39167,7 @@
     {
       "id": "ST2067-3/SourceEncodingMissing",
       "negativeTests": [
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:marker_typed_timed_text_resource_is_not_asked_for_track_file_elements",
         "crates/imferno-core/tests/xsd_runtime.rs:stereo_image_resource_is_not_missing_source_encoding_or_track_file_id"
       ],
       "tests": [
@@ -39154,6 +39243,7 @@
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:hyphenated_prefixes_are_resolved_by_namespace",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:intrinsic_duration_beyond_u64_is_sequence_type",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sadm_signal_sequence_references_its_essence_descriptor",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:stereoscopic_eyes_reference_their_essence_descriptors",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:unmodelled_sequence_kind_references_its_essence_descriptor",
         "crates/imferno-core/src/validation/sequence_coverage_tests.rs:unreadable_sequence_list_is_reported_and_not_counted_as_dangling"
       ],
@@ -42133,6 +42223,7 @@
     {
       "id": "IMFERNO/SupplementalTrackFilesNotValidated",
       "negativeTests": [
+        "crates/imferno-core/tests/supplemental_packages.rs:the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file",
         "crates/imferno-core/tests/supplemental_packages.rs:the_first_dependency_whose_packing_list_lists_it_is_used",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl",
         "crates/imferno-core/tests/supplemental_packages.rs:with_its_original_every_track_file_resolves",
@@ -42141,6 +42232,7 @@
       "tests": [
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_in_neither_package_is_still_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_only_in_a_dependencys_asset_map_is_not_checked",
+        "crates/imferno-core/tests/supplemental_packages.rs:the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl",
         "crates/imferno-core/tests/supplemental_packages.rs:without_its_original_the_track_files_are_reported_as_not_checked",
         "crates/imferno/tests/cli_integration_tests.rs:test_cli_supplemental_without_original_requires_full_validation",
@@ -42251,6 +42343,7 @@
         "crates/corpus-tests/tests/built_packages.rs:presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:track_files_built_one_by_one",
         "crates/corpus-tests/tests/built_packages.rs:two_cpls_of_two_editions_share_a_track_file",
+        "crates/corpus-tests/tests/built_packages.rs:unplayed_presets_validate_without_errors",
         "crates/imferno-core/tests/edition_pins.rs:package_delivery_follows_a_cpl_2013_pin",
         "crates/imferno-core/tests/package_edition.rs:core_namespace_uri_is_a_full_pin",
         "crates/imferno-core/tests/package_edition.rs:core_spec_pins_the_package_edition"
@@ -42269,6 +42362,7 @@
         "crates/imferno-core/tests/hash_options.rs:no_disk_notice_when_checks_ran",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_in_neither_package_is_still_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_only_in_a_dependencys_asset_map_is_not_checked",
+        "crates/imferno-core/tests/supplemental_packages.rs:the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file",
         "crates/imferno-core/tests/supplemental_packages.rs:without_its_original_the_track_files_are_reported_as_not_checked",
         "crates/imferno/tests/cli_settings.rs:disk_checks_run_gives_no_notice",
         "crates/imferno/tests/cli_settings.rs:skip_disk_checks_is_not_fully_validated"
@@ -42295,6 +42389,7 @@
       ],
       "tests": [
         "crates/corpus-tests/tests/random_access.rs:a_file_past_its_read_limits_gives_only_the_notice",
+        "crates/corpus-tests/tests/random_access.rs:audio_past_its_read_limits_is_not_compared_through_the_cpl",
         "crates/corpus-tests/tests/random_access.rs:large_track_file_essence_scans_are_reported_not_run"
       ]
     },
@@ -42359,7 +42454,8 @@
         "crates/corpus-tests/tests/built_packages.rs:plugin_presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:presets_validate_without_errors",
         "crates/corpus-tests/tests/built_packages.rs:track_files_built_one_by_one",
-        "crates/corpus-tests/tests/built_packages.rs:two_cpls_of_two_editions_share_a_track_file"
+        "crates/corpus-tests/tests/built_packages.rs:two_cpls_of_two_editions_share_a_track_file",
+        "crates/corpus-tests/tests/built_packages.rs:unplayed_presets_validate_without_errors"
       ],
       "tests": [
         "crates/imferno-core/src/mxf/essence.rs:oversized_valid_header_partition_pack_still_parses",
@@ -42381,6 +42477,7 @@
     {
       "id": "IMFERNO/UnreferencedAsset",
       "negativeTests": [
+        "crates/corpus-tests/tests/built_packages.rs:unplayed_presets_validate_without_errors",
         "crates/corpus-tests/tests/extension_sequences.rs:sadm_package_keeps_extension_sequence_references",
         "crates/corpus-tests/tests/extension_sequences.rs:unreadable_sadm_sequence_keeps_its_references_at_package_level"
       ],

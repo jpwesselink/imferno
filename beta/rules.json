@@ -1305,7 +1305,7 @@
               "category": "Audio",
               "code": "ST2067-2:2013:5.3.4.1/SoundDescriptorNotWAVEPCM",
               "defaultSeverity": "error",
-              "description": "Audio essence descriptor must be WAVEPCMDescriptor."
+              "description": "Audio essence descriptor must be a Wave Audio Essence Descriptor (WAVEPCMDescriptor or its subclass AES3PCMDescriptor)."
             },
             {
               "category": "Audio",
@@ -1650,6 +1650,24 @@
               "description": "No two image resources referenced in a single Track File shall have identical URI (2013, 2016 §5.4.5)."
             },
             {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:5.4.5/TimedTextImageNotPng",
+              "defaultSeverity": "error",
+              "description": "The format of each image resource of a timed text Track File shall be PNG as specified in SMPTE ST 2052-1 (2013, 2016 §5.4.5)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource",
+              "defaultSeverity": "error",
+              "description": "Stereoscopic image essence (pairs of left and right eye frames) shall be played by Resources of type StereoImageTrackFileResourceType (§6.3.1)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2013:D/StereoEyeNotMonoscopic",
+              "defaultSeverity": "error",
+              "description": "Each of the two Track Files of a StereoImageTrackFileResourceType shall consist of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
+            },
+            {
               "category": "Reference",
               "code": "ST2067-2:2013:6.3.1/MainImageResourceNotImageTrackFile",
               "defaultSeverity": "error",
@@ -1964,7 +1982,7 @@
               "category": "Audio",
               "code": "ST2067-2:2016:5.3.4.1/SoundDescriptorNotWAVEPCM",
               "defaultSeverity": "error",
-              "description": "Audio essence descriptor must be WAVEPCMDescriptor."
+              "description": "Audio essence descriptor must be a Wave Audio Essence Descriptor (WAVEPCMDescriptor or its subclass AES3PCMDescriptor)."
             },
             {
               "category": "Audio",
@@ -2375,6 +2393,24 @@
               "description": "No two image resources referenced in a single Track File shall have identical URI (2013, 2016 §5.4.5)."
             },
             {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:5.4.5/TimedTextImageNotPng",
+              "defaultSeverity": "error",
+              "description": "The format of each image resource of a timed text Track File shall be PNG as specified in SMPTE ST 2052-1 (2013, 2016 §5.4.5)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource",
+              "defaultSeverity": "error",
+              "description": "Stereoscopic image essence (pairs of left and right eye frames) shall be played by Resources of type StereoImageTrackFileResourceType (§6.3.1)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:D/StereoEyeNotMonoscopic",
+              "defaultSeverity": "error",
+              "description": "Each of the two Track Files of a StereoImageTrackFileResourceType shall consist of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
+            },
+            {
               "category": "Reference",
               "code": "ST2067-2:2016:7.3.1/AssetIdDocumentIdMismatch",
               "defaultSeverity": "error",
@@ -2731,7 +2767,7 @@
               "category": "Audio",
               "code": "ST2067-2:2020:5.3.4.1/SoundDescriptorNotWAVEPCM",
               "defaultSeverity": "error",
-              "description": "Audio essence descriptor must be WAVEPCMDescriptor."
+              "description": "Audio essence descriptor must be a Wave Audio Essence Descriptor (WAVEPCMDescriptor or its subclass AES3PCMDescriptor)."
             },
             {
               "category": "Audio",
@@ -3140,6 +3176,24 @@
               "code": "ST2067-2:2020:5.4.6/TimedTextFontResourceMissing",
               "defaultSeverity": "error",
               "description": "For each distinct font family that is referenced and not a generic font family, a font resource shall be carried as an Ancillary Resource in the same Track File, with MIME type application/x-font-opentype (2013, 2016) / font/otf or application/x-font-opentype (2020) and an AncillaryResourceID that is the Type 5 UUID of the family name (Name Space ID b6cc57a0-87e7-4e75-b1c3-3359f3ae8817) (§5.4.6)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:5.4.6/TimedTextFontNotOpenType",
+              "defaultSeverity": "error",
+              "description": "Each font resource of a timed text Track File shall be an OpenType font file as specified in ISO/IEC 14496-22 (2020 §5.4.6)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource",
+              "defaultSeverity": "error",
+              "description": "Stereoscopic image essence (pairs of left and right eye frames) shall be played by Resources of type StereoImageTrackFileResourceType (§6.3.1)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:C/StereoEyeNotMonoscopic",
+              "defaultSeverity": "error",
+              "description": "Each of the two Track Files of a StereoImageTrackFileResourceType shall consist of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
             },
             {
               "category": "Reference",

@@ -218,7 +218,7 @@ reason = "The Generic Container data essence of IMF Track Files is timed text or
 
 ["ST2067-5/AudioEssenceNotClipWrapped"]
 kind = "never-alone"
-reason = "Sound essence in more than one element: PCM audio is then not one Wave Clip-Wrapped Element (ST 2067-2 §5.3.3, AudioElementNotClipWrapped fires with it); IAB breaks ST 2067-201 §5.5 (EssenceElementInvalid), or, with one element per partition as ST 2067-201:2026 allows, §5.1.5 (ClipWrappedPartitions); MGA S-ADM breaks the clip wrapping of ST 2067-203 §5.4. imferno checks that clip wrapping only on the essence container label (ST 2067-203 TrackFileNotClipWrapped), not on the elements yet, so for MGA under the clip-wrapped label nothing else is reported with it."
+reason = "Sound essence in more than one element: PCM audio is then not one Wave Clip-Wrapped Element (ST 2067-2 §5.3.3, AudioElementNotClipWrapped fires with it); IAB breaks the single Sound Element of ST 2067-201 §5.5 in every edition (EssenceElementInvalid); MGA S-ADM breaks the clip wrapping of ST 2067-203 §5.4. imferno checks that clip wrapping only on the essence container label (ST 2067-203 TrackFileNotClipWrapped), not on the elements yet, so for MGA under the clip-wrapped label nothing else is reported with it."
 
 ["ST2067-5/EssenceDescriptorMissing"]
 kind = "never-alone"

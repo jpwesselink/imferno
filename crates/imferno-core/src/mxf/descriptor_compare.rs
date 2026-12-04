@@ -25,11 +25,22 @@
 //! the other side has, so a CPL element with such a name, and what the
 //! Track File has that it might stand for, are not compared (they are
 //! listed as not compared). So are the items of the Track File the
-//! registers do not name (dark items among them).
+//! registers do not name (dark items among them): ST 2001-1 (2013 and
+//! 2015 alike) would have them written with definitions in an extension
+//! meta dictionary of the document (§7.4, §7.7), which a fragment in a CPL
+//! has no place for. The RegXML of the Track File leaves them out.
+//!
+//! Notations ST 2001-1 §8.7 allows for one value compare equal: integers
+//! in decimal or `0x` hexadecimal (rule 5.6), bytes with or without
+//! whitespace or as one element per byte (rules 5.4.2, 5.7, 5.14.2), the
+//! elements of a set in any order (rule 5.10). The ObjectClass of a set
+//! may be omitted (rule 3). A weak reference given as a name rather than
+//! an identifier (rule 5.15 (1), (2)) is not compared.
 
 use std::collections::{HashMap, VecDeque};
 
 use regxml_dict::{Definition, DefinitionResolver, TypeDefinition};
+use smpte_types::Auid;
 
 use crate::mxf::audio_mca::parse_ul_bytes;
 use crate::mxf::sadm_track_file::{in_register, rational, Node};
@@ -47,6 +58,12 @@ pub(crate) const MAY_DIFFER: &[(&str, &str)] = &[
         "LinkedGenerationID",
         "ST 377-1:2011 §7.5.2 (Generation UID): a reference to the Identification Set that \
          last modified the set; that set is not part of the File Descriptor structure",
+    ),
+    (
+        "ObjectClass",
+        "ST 2001-1:2013 and :2015 §8.5 rule 3: the InterchangeObject::ObjectClass property \
+         is implied by the name of the element and may be omitted (the class is compared \
+         by that name)",
     ),
 ];
 
@@ -260,7 +277,23 @@ fn compare_items(
     match (xs, ys) {
         ([a], [b]) if collection => compare_collection(a, b, &item_path, c),
         ([a], [b]) => {
-            if canon_node(a) != canon_node(b) {
+            let (ca, cb) = (canon_node(a), canon_node(b));
+            if ca == cb {
+                return;
+            }
+            if matches!(value_kind(name), ValueKind::WeakRef)
+                && (weak_ref_by_name(&a.text) || weak_ref_by_name(&b.text))
+            {
+                // ST 2001-1 rule 5.15: a weak reference may be written as
+                // a name that targets a reg:uid, which the Track File's
+                // identifier cannot be held against.
+                c.not_compared.push(format!(
+                    "{name} of {what} (a weak reference, {} in the CPL and {} in the Track \
+                     File, one written as a name, not as an identifier)",
+                    quote(&display(a)),
+                    quote(&display(b))
+                ));
+            } else {
                 c.diffs.push(Difference {
                     path: item_path,
                     short,
@@ -530,8 +563,10 @@ fn compare_collection(a: &Node, b: &Node, path: &str, c: &mut Comparison) {
     }
 }
 
-/// What the registers say an item holds, as far as [`canon_item`] needs it.
-#[derive(Clone, Copy, PartialEq, Debug)]
+/// What the registers say a value is, as far as [`canon_value`] needs it:
+/// the type categories whose RegXML (ST 2001-1:2013 and :2015 §8.7, rule
+/// 5) has more than one notation, or whose elements are typed by it.
+#[derive(Clone, Copy, Debug)]
 enum ValueKind {
     /// A floating point number of that many bytes.
     Float(u8),
@@ -539,20 +574,46 @@ enum ValueKind {
     Boolean,
     /// A string: compared as written (trimmed).
     Text,
-    /// Anything else, or not an item the registers name.
+    /// Rule 5.6: decimal, or hexadecimal with `0x`.
+    Integer,
+    /// An array of bytes (UInt8 elements): rule 5.14.2 writes a DataValue
+    /// as hexadecimal digits with or without whitespace between bytes,
+    /// rule 5.4.2 any other as one element per byte (rule 5.6, either
+    /// notation); RegXML writers also give those as hexadecimal digits.
+    Bytes,
+    /// Rule 5.10.2: a set of values, one element each; a set has no order.
+    Set(&'static Auid),
+    /// Rules 5.4.2 and 5.14: an array of values, one element each, in order.
+    Array(&'static Auid),
+    /// Rule 5.8 (2): a record, one element per member.
+    Record(&'static [regxml_dict::definition::RecordMember]),
+    /// Rule 5.15: a weak reference, written as the target's identifier
+    /// (3), or as a name that targets a `reg:uid` (1, 2).
+    WeakRef,
+    /// Anything else, or not a type the registers name.
     Other,
 }
 
+fn dict() -> Option<&'static regxml_dict::MetaDictionary> {
+    crate::mxf::metadata::dictionaries()
+}
+
+/// The kind of value of item `item` (a property the registers name).
 fn value_kind(item: &str) -> ValueKind {
-    let Some(d) = crate::mxf::metadata::dictionaries() else {
+    match dict().and_then(|d| d.get_definition_by_symbol(item)) {
+        Some(Definition::Property(p)) => type_kind(&p.property_type),
+        _ => ValueKind::Other,
+    }
+}
+
+/// The kind of value of the type `t`, through its renames.
+fn type_kind(t: &Auid) -> ValueKind {
+    let Some(d) = dict() else {
         return ValueKind::Other;
     };
-    let Some(Definition::Property(p)) = d.get_definition_by_symbol(item) else {
-        return ValueKind::Other;
-    };
-    let mut t = p.property_type;
+    let mut t = t;
     for _ in 0..8 {
-        let Some(Definition::Type(td)) = d.get_definition(&t) else {
+        let Some(Definition::Type(td)) = d.get_definition(t) else {
             return ValueKind::Other;
         };
         // The registers give the float types as Integer of their size.
@@ -564,15 +625,66 @@ fn value_kind(item: &str) -> ValueKind {
             s if s.ends_with("Float") => return ValueKind::Float(8),
             _ => {}
         }
-        match td {
-            TypeDefinition::Rename(r) => t = r.renamed_type,
-            TypeDefinition::Float(f) => return ValueKind::Float(f.size),
-            TypeDefinition::LensSerialFloat(_) => return ValueKind::Float(8),
-            TypeDefinition::String(_) | TypeDefinition::Character(_) => return ValueKind::Text,
-            _ => return ValueKind::Other,
-        }
+        return match td {
+            TypeDefinition::Rename(r) => {
+                t = &r.renamed_type;
+                continue;
+            }
+            TypeDefinition::Float(f) => ValueKind::Float(f.size),
+            TypeDefinition::LensSerialFloat(_) => ValueKind::Float(8),
+            TypeDefinition::String(_) | TypeDefinition::Character(_) => ValueKind::Text,
+            TypeDefinition::Integer(_) => ValueKind::Integer,
+            TypeDefinition::Opaque(_) => ValueKind::Bytes,
+            TypeDefinition::VariableArray(a) if is_byte(&a.element_type) => ValueKind::Bytes,
+            TypeDefinition::VariableArray(a) => ValueKind::Array(&a.element_type),
+            TypeDefinition::FixedArray(a) => ValueKind::Array(&a.element_type),
+            TypeDefinition::Set(s) => ValueKind::Set(&s.element_type),
+            TypeDefinition::Record(r) => ValueKind::Record(&r.members),
+            TypeDefinition::WeakReference(_) => ValueKind::WeakRef,
+            _ => ValueKind::Other,
+        };
     }
     ValueKind::Other
+}
+
+/// Whether `t` is an integer of one byte (the elements of a DataValue or a
+/// UInt8Array).
+fn is_byte(t: &Auid) -> bool {
+    let Some(d) = dict() else { return false };
+    let mut t = t;
+    for _ in 0..8 {
+        match d.get_definition(t) {
+            Some(Definition::Type(TypeDefinition::Rename(r))) => t = &r.renamed_type,
+            Some(Definition::Type(TypeDefinition::Integer(i))) => return i.size == 1,
+            _ => return false,
+        }
+    }
+    false
+}
+
+/// An integer in decimal or in hexadecimal with `0x` (rule 5.6).
+fn integer(v: &str) -> Option<i128> {
+    let v = v.trim();
+    let (neg, digits) = match v.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, v.strip_prefix('+').unwrap_or(v)),
+    };
+    let n = match digits
+        .strip_prefix("0x")
+        .or_else(|| digits.strip_prefix("0X"))
+    {
+        Some(hex) => i128::from_str_radix(hex, 16).ok()?,
+        None => digits.parse::<i128>().ok()?,
+    };
+    Some(if neg { -n } else { n })
+}
+
+/// Bytes written as hexadecimal digits, with or without whitespace between
+/// them (rules 5.7 and 5.14.2), in lower case without the whitespace.
+fn hex_text(v: &str) -> Option<String> {
+    let s: String = v.split_ascii_whitespace().collect();
+    (!s.is_empty() && s.len().is_multiple_of(2) && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        .then(|| s.to_ascii_lowercase())
 }
 
 /// A value as compared, whatever its item: trimmed; a UL in lower case
@@ -615,11 +727,26 @@ pub(crate) fn canon(v: &str) -> String {
     v.to_string()
 }
 
-/// The value `v` of item `item` as compared: as its register type says
-/// (a float as a number of its size, a Boolean as `true` or `false`, a
-/// string as written but trimmed), else [`canon`].
+/// The value `v` of item `item` as compared (see [`canon_text`]).
+#[cfg(test)]
 fn canon_item(item: &str, v: &str) -> String {
-    match value_kind(item) {
+    canon_text(value_kind(item), v)
+}
+
+/// A value written as text, of kind `kind`, as compared: as its register
+/// type says (a float as a number of its size, a Boolean as `true` or
+/// `false`, an integer in decimal, bytes as hexadecimal digits without
+/// whitespace, a string as written but trimmed), else [`canon`].
+fn canon_text(kind: ValueKind, v: &str) -> String {
+    match kind {
+        ValueKind::Integer => match integer(v) {
+            Some(n) => n.to_string(),
+            None => canon(v),
+        },
+        ValueKind::Bytes => match hex_text(v) {
+            Some(h) => format!("bytes:{h}"),
+            None => canon(v),
+        },
         ValueKind::Text => v.trim().to_string(),
         ValueKind::Boolean => match v.trim().to_ascii_lowercase().as_str() {
             "1" | "true" => "true".to_string(),
@@ -639,7 +766,7 @@ fn canon_item(item: &str, v: &str) -> String {
                 _ => canon(v),
             }
         }
-        ValueKind::Other => canon(v),
+        _ => canon(v),
     }
 }
 
@@ -666,22 +793,79 @@ thread_local! {
     static CANON_NODE_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-/// The value of an item as compared: [`canon_item`] of its text, or, for
-/// an item with elements (an array or a compound value, or a set), those
-/// in order with their names, without [`MAY_DIFFER`] items.
+/// The value of an item (or a set) as compared: see [`canon_value`].
 fn canon_node(n: &Node) -> String {
+    canon_value(n, value_kind(&n.name))
+}
+
+/// The value `n` of kind `kind` as compared: [`canon_text`] of its text,
+/// or, for a value with elements, those with their names, typed by the
+/// registers: the bytes of a byte array as hexadecimal digits, the elements
+/// of a set in sorted order (a set has no order), of an array or a record
+/// in order; else (a set of items) the items in order, without
+/// [`MAY_DIFFER`] items.
+fn canon_value(n: &Node, kind: ValueKind) -> String {
     #[cfg(test)]
     CANON_NODE_CALLS.with(|c| c.set(c.get() + 1));
     if n.children.is_empty() {
-        return canon_item(&n.name, &n.text);
+        return canon_text(kind, &n.text);
     }
-    let inner: Vec<String> = n
-        .children
-        .iter()
-        .filter(|c| !may_differ(&c.name))
-        .map(|c| format!("{}={}", c.name, canon_node(c)))
-        .collect();
+    let elements = |k: ValueKind| -> Vec<String> {
+        n.children
+            .iter()
+            .map(|c| format!("{}={}", c.name, canon_value(c, k)))
+            .collect()
+    };
+    let inner = match kind {
+        ValueKind::Bytes => {
+            // Rule 5.4.2: one element per byte.
+            let bytes: Option<String> = n
+                .children
+                .iter()
+                .map(|c| {
+                    let b = integer(&c.text).filter(|b| (0..=255).contains(b));
+                    b.filter(|_| c.children.is_empty())
+                        .map(|b| format!("{b:02x}"))
+                })
+                .collect();
+            if let Some(h) = bytes {
+                return format!("bytes:{h}");
+            }
+            elements(ValueKind::Other)
+        }
+        ValueKind::Array(t) => elements(type_kind(t)),
+        ValueKind::Set(t) => {
+            let mut v = elements(type_kind(t));
+            v.sort_unstable();
+            v
+        }
+        ValueKind::Record(members) => n
+            .children
+            .iter()
+            .map(|c| {
+                let k = members
+                    .iter()
+                    .find(|m| m.name == c.name)
+                    .map_or(ValueKind::Other, |m| type_kind(&m.field_type));
+                format!("{}={}", c.name, canon_value(c, k))
+            })
+            .collect(),
+        _ => n
+            .children
+            .iter()
+            .filter(|c| !may_differ(&c.name))
+            .map(|c| format!("{}={}", c.name, canon_node(c)))
+            .collect(),
+    };
     format!("{{{}}}", inner.join(","))
+}
+
+/// Whether the weak reference `v` is written as a name rather than as the
+/// target's identifier (a URN, rule 5.15 (3)): a name that targets a
+/// `reg:uid` (1), or a URI and such a name separated by a space (2).
+fn weak_ref_by_name(v: &str) -> bool {
+    let v = v.trim();
+    !v.get(..4).is_some_and(|p| p.eq_ignore_ascii_case("urn:")) || v.contains(char::is_whitespace)
 }
 
 /// The value of an item for a reader: its text, or its elements.
@@ -999,6 +1183,161 @@ mod tests {
             .not_compared
             .iter()
             .any(|n| n.contains("UnknownSubDescriptor")));
+    }
+
+    fn cdci(items: Vec<Node>) -> Node {
+        set("CDCIDescriptor", items)
+    }
+
+    fn one_way_and_other(cpl: Vec<Node>, file: Vec<Node>) -> (Comparison, Comparison) {
+        (
+            compare(&cdci(cpl.clone()), &cdci(file.clone())),
+            compare(&cdci(file), &cdci(cpl)),
+        )
+    }
+
+    fn no_difference(cpl: Vec<Node>, file: Vec<Node>) {
+        let (a, b) = one_way_and_other(cpl, file);
+        assert!(a.diffs.is_empty() && a.not_compared.is_empty(), "{a:?}");
+        assert!(b.diffs.is_empty() && b.not_compared.is_empty(), "{b:?}");
+    }
+
+    fn one_difference(cpl: Vec<Node>, file: Vec<Node>) {
+        let (a, b) = one_way_and_other(cpl, file);
+        assert_eq!(a.diffs.len(), 1, "{a:?}");
+        assert_eq!(b.diffs.len(), 1, "{b:?}");
+    }
+
+    #[test]
+    fn integers_compare_in_decimal_and_hexadecimal() {
+        // ST 2001-1 rule 5.6: decimal or hexadecimal with 0x.
+        no_difference(
+            vec![leaf("ComponentDepth", "0x0A")],
+            vec![leaf("ComponentDepth", "10")],
+        );
+        one_difference(
+            vec![leaf("ComponentDepth", "0x10")],
+            vec![leaf("ComponentDepth", "10")],
+        );
+        // The elements of an array, and the members of a record in one.
+        let line_map =
+            |a: &str, b: &str| set("VideoLineMap", vec![leaf("Int32", a), leaf("Int32", b)]);
+        no_difference(vec![line_map("0x2A", "0")], vec![line_map("42", "0")]);
+        one_difference(vec![line_map("0", "42")], vec![line_map("42", "0")]);
+        let primaries = |x: &str| {
+            set(
+                "MasteringDisplayPrimaries",
+                (0..3)
+                    .map(|_| set("ColorPrimary", vec![leaf("X", x), leaf("Y", "16000")]))
+                    .collect(),
+            )
+        };
+        no_difference(vec![primaries("0x7d00")], vec![primaries("32000")]);
+        one_difference(vec![primaries("0x7d01")], vec![primaries("32000")]);
+        // Not in a string.
+        assert_ne!(
+            canon_item("MCATagName", "0x0A"),
+            canon_item("MCATagName", "10")
+        );
+    }
+
+    #[test]
+    fn bytes_compare_with_or_without_whitespace_or_as_elements() {
+        // ST 2001-1 rule 5.14.2 (DataValue): separators between bytes.
+        no_difference(
+            vec![leaf("QuantizationDefault", "4F 01\n\t02")],
+            vec![leaf("QuantizationDefault", "4f0102")],
+        );
+        one_difference(
+            vec![leaf("QuantizationDefault", "4f 01 03")],
+            vec![leaf("QuantizationDefault", "4f0102")],
+        );
+        // Rule 5.4.2 (another UInt8 array): one element per byte.
+        let elements = |bs: &[&str]| {
+            set(
+                "FixedChannelStatusData",
+                bs.iter().map(|b| leaf("UInt8", b)).collect(),
+            )
+        };
+        no_difference(
+            vec![elements(&["1", "0x10", "255"])],
+            vec![leaf("FixedChannelStatusData", "0110ff")],
+        );
+        one_difference(
+            vec![elements(&["1", "16", "254"])],
+            vec![leaf("FixedChannelStatusData", "0110ff")],
+        );
+    }
+
+    #[test]
+    fn the_elements_of_a_set_have_no_order() {
+        // ST 2001-1 rule 5.10: AlternativeCenterCuts is an AUIDSet.
+        const A: &str = "urn:smpte:ul:060e2b34.04010101.04010101.01010000";
+        const B: &str = "urn:smpte:ul:060e2b34.04010101.04010101.01020000";
+        let cuts = |xs: &[&str]| {
+            set(
+                "AlternativeCenterCuts",
+                xs.iter().map(|x| leaf("AUID", x)).collect(),
+            )
+        };
+        no_difference(vec![cuts(&[A, B])], vec![cuts(&[B, A])]);
+        one_difference(vec![cuts(&[A, A])], vec![cuts(&[B, A])]);
+        // An array keeps its order.
+        let layout = |xs: &[&str]| {
+            set(
+                "VideoLineMap",
+                xs.iter().map(|x| leaf("Int32", x)).collect(),
+            )
+        };
+        one_difference(vec![layout(&["1", "2"])], vec![layout(&["2", "1"])]);
+    }
+
+    #[test]
+    fn object_class_may_be_omitted() {
+        // ST 2001-1 rule 3.
+        no_difference(
+            vec![leaf("ComponentDepth", "10")],
+            vec![
+                leaf("ComponentDepth", "10"),
+                leaf(
+                    "ObjectClass",
+                    "urn:smpte:ul:060e2b34.02530101.0d010101.01012800",
+                ),
+            ],
+        );
+    }
+
+    #[test]
+    fn a_weak_reference_by_name_is_not_compared() {
+        const JP2K: &str = "urn:smpte:ul:060e2b34.04010107.0d010301.020c0100";
+        const OTHER: &str = "urn:smpte:ul:060e2b34.04010107.0d010301.02100100";
+        // ST 2001-1 rule 5.15 (1): a name that targets a reg:uid; (2) a URI
+        // and such a name.
+        for by_name in ["MXFGCJP2K", "http://example.com/dict MXFGCJP2K"] {
+            let (a, b) = one_way_and_other(
+                vec![leaf("ContainerFormat", by_name)],
+                vec![leaf("ContainerFormat", JP2K)],
+            );
+            for c in [a, b] {
+                assert!(c.diffs.is_empty(), "{c:?}");
+                assert_eq!(c.not_compared.len(), 1, "{c:?}");
+                assert!(c.not_compared[0].contains("ContainerFormat"), "{c:?}");
+            }
+        }
+        // A URN that is no well-formed UL is still an identifier: compared.
+        one_difference(
+            vec![leaf("ContainerFormat", "urn:smpte:ul:060e2b34.0401")],
+            vec![leaf("ContainerFormat", JP2K)],
+        );
+        // Rule 5.15 (3): the identifier, compared.
+        no_difference(
+            vec![leaf("ContainerFormat", JP2K)],
+            vec![leaf("ContainerFormat", &JP2K.to_uppercase())],
+        );
+        one_difference(
+            vec![leaf("ContainerFormat", OTHER)],
+            vec![leaf("ContainerFormat", JP2K)],
+        );
     }
 
     /// Labels `0..n` with a link and tag name of their own; `renamed`

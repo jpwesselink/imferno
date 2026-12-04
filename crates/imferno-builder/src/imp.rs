@@ -105,6 +105,9 @@ pub struct Imp {
     pub signed: Vec<Doc>,
     /// Changes to the certificates a document is signed with.
     pub cert_edits: Vec<(Doc, crate::sign::CertEdit)>,
+    /// Roles of the Track Files listed in the Packing List, Asset Map and
+    /// CPLs whose file is not written (a missing asset).
+    pub unwritten: Vec<String>,
 }
 
 const AM_NS: &str = "http://www.smpte-ra.org/schemas/429-9/2007/AM";
@@ -123,6 +126,9 @@ const ADM_NS: &str = "http://www.smpte-ra.org/ns/2067-204/2022";
 const ADM_MODE_A: &str = "http://www.smpte-ra.org/ns/2067-204/2022#Operational-Mode-A";
 
 const SHA1_URI: &str = "http://www.w3.org/2000/09/xmldsig#sha1";
+
+/// A Track File a CPL plays, with its bytes as written.
+type Played<'a> = (&'a TrackFile, &'a [u8]);
 
 fn urn(u: Uuid) -> String {
     format!("urn:uuid:{u}")
@@ -207,6 +213,7 @@ impl Imp {
             scms: Vec::new(),
             signed: Vec::new(),
             cert_edits: Vec::new(),
+            unwritten: Vec::new(),
         }
     }
 
@@ -334,7 +341,7 @@ impl Imp {
     fn edit_rate_of(&self, spec: &CplSpec) -> Rate {
         spec.track_files
             .iter()
-            .flat_map(|r| r.split('+'))
+            .flat_map(|r| r.split(['+', '|']))
             .map(|r| self.track_file(r).1)
             .find(|t| {
                 !matches!(
@@ -358,20 +365,47 @@ impl Imp {
         let cc = core.namespace();
         let cid = |label: &str| self.cpl_part_id(n, label);
         // One Sequence per entry; an entry `a+b` plays Track Files a and
-        // b one after the other in one Sequence.
+        // b one after the other in one Sequence, and `a|b` plays them as
+        // the left and right eye of one stereoscopic Resource (ST 2067-2
+        // Annex C): `groups` has the Track File of each Resource (its left
+        // eye), `rights` the right eye of a stereoscopic one.
+        let file = |r: &str| {
+            let (i, tf) = self.track_file(r);
+            (tf, files[i].1.as_slice())
+        };
         let groups: Vec<Vec<(&TrackFile, &[u8])>> = spec
             .track_files
             .iter()
             .map(|g| {
                 g.split('+')
-                    .map(|r| {
-                        let (i, tf) = self.track_file(r);
-                        (tf, files[i].1.as_slice())
-                    })
+                    .map(|r| file(r.split('|').next().unwrap_or(r)))
                     .collect()
             })
             .collect();
-        let tracks: Vec<(&TrackFile, &[u8])> = groups.iter().flatten().copied().collect();
+        let rights: Vec<Vec<Option<Played>>> = spec
+            .track_files
+            .iter()
+            .map(|g| {
+                g.split('+')
+                    .map(|r| r.split_once('|').map(|(_, b)| file(b)))
+                    .collect()
+            })
+            .collect();
+        let tracks: Vec<(&TrackFile, &[u8])> = groups
+            .iter()
+            .zip(&rights)
+            .flat_map(|(g, rs)| {
+                g.iter()
+                    .zip(rs)
+                    .flat_map(|(l, r)| std::iter::once(*l).chain(*r))
+            })
+            .collect();
+        // The TrackId of the first timed text Virtual Track: the parent of
+        // a CDP Virtual Track (ST 2067-2 §6.3.5).
+        let timed_text_track = groups
+            .iter()
+            .find(|g| g[0].0.kind == EssenceKind::TimedText)
+            .map(|g| urn(cid(&format!("{}/track", g[0].0.role))));
         let mut x = String::new();
         x.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         x.push_str(&format!(
@@ -467,7 +501,7 @@ impl Imp {
             "  <SegmentList>\n    <Segment>\n      <Id>{}</Id>\n      <SequenceList>\n",
             urn(cid("segment"))
         ));
-        for group in &groups {
+        for (group, rights) in groups.iter().zip(&rights) {
             let tf = group[0].0;
             // The plug-in Sequences are in the namespace of their standard
             // (ST 2067-202 §6 Table 1, ST 2067-201 §6.2 Table 5.1).
@@ -475,6 +509,8 @@ impl Imp {
                 EssenceKind::Picture => ("cc:MainImageSequence", String::new()),
                 EssenceKind::Audio => ("cc:MainAudioSequence", String::new()),
                 EssenceKind::TimedText => ("cc:SubtitlesSequence", String::new()),
+                EssenceKind::Anc => ("cc:AncillaryDataSequence", String::new()),
+                EssenceKind::Cdp => ("cc:CDPSequence", String::new()),
                 EssenceKind::Isxd => (
                     "isxd:ISXDSequence",
                     format!(" xmlns:isxd=\"{ISXD_SEQUENCE_NS}\""),
@@ -494,20 +530,21 @@ impl Imp {
                 urn(cid(&format!("{}/sequence", tf.role))),
                 urn(cid(&format!("{}/track", tf.role))),
             ));
-            for (r, bytes) in group {
+            // The elements of a TrackFileResourceType after its Id, each
+            // line indented by `pad`.
+            let track_file_fields = |r: &TrackFile, bytes: &[u8], pad: &str| {
                 let hash = if self.resource_hashes {
-                    let h = format!("              <Hash>{}</Hash>\n", sha1_b64(bytes));
+                    let h = format!("{pad}<Hash>{}</Hash>\n", sha1_b64(bytes));
                     if core == crate::Core::V2013 {
                         h
                     } else {
-                        format!("{h}              <HashAlgorithm Algorithm=\"{SHA1_URI}\"/>\n")
+                        format!("{h}{pad}<HashAlgorithm Algorithm=\"{SHA1_URI}\"/>\n")
                     }
                 } else {
                     String::new()
                 };
-                x.push_str(&format!(
-                    "            <Resource xsi:type=\"TrackFileResourceType\">\n              <Id>{}</Id>\n              <EditRate>{}</EditRate>\n              <IntrinsicDuration>{}</IntrinsicDuration>\n              <EntryPoint>0</EntryPoint>\n              <SourceDuration>{}</SourceDuration>\n              <SourceEncoding>{}</SourceEncoding>\n              <TrackFileId>{}</TrackFileId>\n{}{}            </Resource>\n",
-                    urn(cid(&format!("{}/resource", r.role))),
+                format!(
+                    "{pad}<EditRate>{}</EditRate>\n{pad}<IntrinsicDuration>{}</IntrinsicDuration>\n{pad}<EntryPoint>0</EntryPoint>\n{pad}<SourceDuration>{}</SourceDuration>\n{pad}<SourceEncoding>{}</SourceEncoding>\n{pad}<TrackFileId>{}</TrackFileId>\n{}{}",
                     r.edit_rate.cpl(),
                     r.duration,
                     r.duration,
@@ -515,12 +552,44 @@ impl Imp {
                     urn(r.id),
                     // ST 2067-3 §6.12.3: the key of an encrypted Track File.
                     crate::crypt::key_id_of(&r.model)
-                        .map(|k| format!("              <KeyId>{}</KeyId>\n", urn(k)))
+                        .map(|k| format!("{pad}<KeyId>{}</KeyId>\n", urn(k)))
                         .unwrap_or_default(),
                     hash,
-                ));
+                )
+            };
+            for ((r, bytes), right) in group.iter().zip(rights) {
+                match right {
+                    None => x.push_str(&format!(
+                        "            <Resource xsi:type=\"TrackFileResourceType\">\n              <Id>{}</Id>\n{}            </Resource>\n",
+                        urn(cid(&format!("{}/resource", r.role))),
+                        track_file_fields(r, bytes, "              "),
+                    )),
+                    // ST 2067-2 Annex C: the eyes share the Resource's
+                    // EditRate and SourceDuration.
+                    Some((rr, rbytes)) => x.push_str(&format!(
+                        "            <Resource xsi:type=\"cc:StereoImageTrackFileResourceType\">\n              <Id>{}</Id>\n              <EditRate>{}</EditRate>\n              <IntrinsicDuration>{}</IntrinsicDuration>\n              <EntryPoint>0</EntryPoint>\n              <SourceDuration>{}</SourceDuration>\n              <cc:LeftEye>\n                <Id>{}</Id>\n{}              </cc:LeftEye>\n              <cc:RightEye>\n                <Id>{}</Id>\n{}              </cc:RightEye>\n            </Resource>\n",
+                        urn(cid(&format!("{}/stereo-resource", r.role))),
+                        r.edit_rate.cpl(),
+                        r.duration,
+                        r.duration,
+                        urn(cid(&format!("{}/resource", r.role))),
+                        track_file_fields(r, bytes, "                "),
+                        urn(cid(&format!("{}/resource", rr.role))),
+                        track_file_fields(rr, rbytes, "                "),
+                    )),
+                }
             }
-            x.push_str(&format!("          </ResourceList>\n        </{seq}>\n"));
+            x.push_str("          </ResourceList>\n");
+            // ST 2067-2 §6.3.5: a CDP Virtual Track names its timed text
+            // Virtual Track.
+            if tf.kind == EssenceKind::Cdp {
+                if let Some(parent) = &timed_text_track {
+                    x.push_str(&format!(
+                        "          <cc:ParentTrackID>{parent}</cc:ParentTrackID>\n"
+                    ));
+                }
+            }
+            x.push_str(&format!("        </{seq}>\n"));
         }
         x.push_str(
             "      </SequenceList>\n    </Segment>\n  </SegmentList>\n</CompositionPlaylist>\n",
@@ -681,8 +750,16 @@ impl Imp {
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<VolumeIndex xmlns=\"{AM_NS}\">\n  <Index>1</Index>\n</VolumeIndex>\n"
         );
 
+        let unwritten: Vec<&str> = self
+            .track_files
+            .iter()
+            .zip(&docs.track_files)
+            .filter(|(t, _)| self.unwritten.contains(&t.role))
+            .map(|(_, (name, _))| name.as_str())
+            .collect();
         let mut files: Vec<(String, Vec<u8>)> = assets
             .iter()
+            .filter(|(_, name, _, _)| !unwritten.contains(&name.as_str()))
             .map(|(_, name, bytes, _)| (name.clone(), bytes.to_vec()))
             .collect();
         files.push((pkl_name, pkl.into_bytes()));

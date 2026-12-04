@@ -157,6 +157,10 @@ pub struct TrackFileModel {
     /// The Cryptographic Key ID the essence is encrypted under (ST 429-6),
     /// for the KeyId of the CPL Resources that play it.
     pub key_id: Option<uuid::Uuid>,
+    /// Body partitions the essence is written in (frame-wrapped essence
+    /// with a VBR index following it: each partition of essence is
+    /// followed by the index table of its edit units); 1: one.
+    pub essence_partitions: usize,
 }
 
 /// Where each partition of a written file is.
@@ -183,6 +187,7 @@ struct PackFields {
 }
 
 /// One partition before offsets are known.
+#[derive(Clone)]
 struct Part {
     kind: Kind,
     status: PartitionStatus,
@@ -313,6 +318,13 @@ impl TrackFileModel {
     /// a local set item, whose length is two bytes), each with its own
     /// InstanceID, IndexStartPosition and IndexDuration (ST 377-1 §11.2).
     fn index_bytes(&self, offsets: &[u64]) -> Vec<u8> {
+        self.index_bytes_from(offsets, 0, 0)
+    }
+
+    /// [`Self::index_bytes`] of the edit units from `start_unit` on, whose
+    /// stream offsets are `offsets`, the first segment numbered
+    /// `first_segment` (for its InstanceID).
+    fn index_bytes_from(&self, offsets: &[u64], start_unit: u64, first_segment: usize) -> Vec<u8> {
         let Some(index) = &self.index else {
             return Vec::new();
         };
@@ -354,8 +366,8 @@ impl TrackFileModel {
                     IndexTable::Cbr { .. } => unreachable!("matched above"),
                 };
                 for (k, chunk) in offsets.chunks(INDEX_ENTRIES_PER_SEGMENT).enumerate() {
-                    let start = (k * INDEX_ENTRIES_PER_SEGMENT) as u64;
-                    let mut seg = segment(k, start, chunk.len() as u64);
+                    let start = start_unit + (k * INDEX_ENTRIES_PER_SEGMENT) as u64;
+                    let mut seg = segment(first_segment + k, start, chunk.len() as u64);
                     seg.set(e("EditUnitByteCount"), val::u32(0));
                     seg.set(e("IndexStreamID"), val::u32(self.index_sid));
                     seg.set(e("EssenceStreamID"), val::u32(self.body_sid));
@@ -422,7 +434,36 @@ impl TrackFileModel {
             body_sid: 0,
         };
         let mut footer_index = Vec::new();
+        let split = self.essence_partitions.min(offsets.len());
         match self.index_placement {
+            // Frame-wrapped essence in `split` partitions of (nearly) equal
+            // numbers of edit units, each followed by its index.
+            IndexPlacement::FollowEssence
+                if split > 1
+                    && self.essence.wrapping == Wrapping::Frame
+                    && matches!(self.index, Some(IndexTable::Vbr { .. })) =>
+            {
+                let per = offsets.len().div_ceil(split);
+                // The number of the next index table segment.
+                let mut segment = 0;
+                for (k, units) in offsets.chunks(per).enumerate() {
+                    let first = k * per;
+                    let from = units[0] as usize;
+                    let to = offsets
+                        .get(first + units.len())
+                        .map_or(essence_part.essence.len(), |o| *o as usize);
+                    parts.push(Part {
+                        essence: essence_part.essence[from..to].to_vec(),
+                        ..essence_part.clone()
+                    });
+                    parts.push(index_part(self.index_bytes_from(
+                        units,
+                        first as u64,
+                        segment,
+                    )));
+                    segment += units.len().div_ceil(INDEX_ENTRIES_PER_SEGMENT);
+                }
+            }
             _ if index.is_empty() => parts.push(essence_part),
             IndexPlacement::FollowEssence => {
                 parts.push(essence_part);

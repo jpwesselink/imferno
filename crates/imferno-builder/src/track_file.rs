@@ -30,6 +30,12 @@ pub enum EssenceKind {
     Sadm,
     /// PCM audio with ADM metadata (ST 2067-204).
     Adm,
+    /// Ancillary data (ST 436-1, ST 2067-2 §5.5), played by an
+    /// AncillaryDataSequence.
+    Anc,
+    /// Ancillary data carrying caption data packets (ST 334-1), played by a
+    /// CDPSequence (ST 2067-2:2016, 2020 §5.6).
+    Cdp,
 }
 
 /// A Track File: the MXF model and what a CPL needs to know of it.
@@ -311,6 +317,7 @@ fn model(
         random_index_pack: true,
         run_in: Vec::new(),
         generic_streams: Vec::new(),
+        essence_partitions: 1,
         key_id: None,
     }
 }
@@ -1066,6 +1073,221 @@ ttp:profile=\"{IMSC1_TEXT}\" ttp:timeBase=\"media\" ttp:frameRate=\"{fr}\" {mult
             file_name: format!("{name}.mxf"),
             klv_ops: Vec::new(),
         }
+    }
+}
+
+// ─── Ancillary data ─────────────────────────────────────────────────────────
+
+/// Builder of an Ancillary Data Track File (ST 2067-2 §5.5): ST 436-1 ANC
+/// data, frame-wrapped, one ANC packet set per edit unit. The packet sets
+/// are empty (no packets): imferno does not read them.
+#[derive(Debug, Clone)]
+pub struct AncBuilder {
+    pub seed: u64,
+    pub frames: u64,
+    pub edit_rate: Rate,
+    /// Played by a CDPSequence (ST 2067-2 §5.6): the same file.
+    pub cdp: bool,
+    /// `None`: derived from the seed.
+    pub timestamp: Option<Timestamp>,
+    pub role: String,
+}
+
+impl TrackFile {
+    /// A frame-wrapped Ancillary Data Track File.
+    pub fn ancillary() -> AncBuilder {
+        AncBuilder {
+            seed: 1,
+            frames: 3,
+            edit_rate: Rate::new(24, 1),
+            cdp: false,
+            timestamp: None,
+            role: "anc".into(),
+        }
+    }
+}
+
+impl AncBuilder {
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+    pub fn role(mut self, role: impl Into<String>) -> Self {
+        self.role = role.into();
+        self
+    }
+    pub fn frames(mut self, frames: u64) -> Self {
+        self.frames = frames;
+        self
+    }
+    pub fn edit_rate(mut self, num: i32, den: i32) -> Self {
+        self.edit_rate = Rate::new(num, den);
+        self
+    }
+    pub fn cdp(mut self, cdp: bool) -> Self {
+        self.cdp = cdp;
+        self
+    }
+
+    pub fn build(self) -> TrackFile {
+        let reg = register();
+        let id = derived_uuid(self.seed, &format!("{}/package", self.role));
+        let name = format!("anc_{id}");
+        let d = LocalSet::new(reg.set_key("ANCDataDescriptor"));
+        // ST 436-1 frame-wrapped ANC data element: item 17h, element 02h.
+        let track_number = 0x1701_0201;
+        let container = reg.label("MXFGCGenericANCDataMappingUndefinedPayload");
+        let stamp = self
+            .timestamp
+            .unwrap_or_else(|| Timestamp::from_seed(self.seed));
+        let (sets, _) = Skeleton {
+            seed: self.seed,
+            id,
+            name: &name,
+            edit_rate: self.edit_rate,
+            duration: self.frames,
+            data_definition: "DataEssenceTrack",
+            track_number,
+            essence_container: container,
+            descriptor: d,
+            sub_descriptors: Vec::new(),
+            timestamp: stamp,
+        }
+        .build();
+        let essence = Essence {
+            key: gc_element_key(track_number),
+            wrapping: Wrapping::Frame,
+            // ST 436-1: the packet set of a frame, NumberOfPackets 0.
+            elements: (0..self.frames).map(|_| vec![0u8, 0u8]).collect(),
+            length: BerLength::Fixed(4),
+        };
+        TrackFile {
+            seed: self.seed,
+            role: self.role.clone(),
+            kind: if self.cdp {
+                EssenceKind::Cdp
+            } else {
+                EssenceKind::Anc
+            },
+            id,
+            edit_rate: self.edit_rate,
+            duration: self.frames,
+            model: model(
+                self.seed,
+                id,
+                sets,
+                container,
+                essence,
+                IndexTable::Vbr {
+                    flags: 0x80,
+                    delta_entry: true,
+                },
+                self.edit_rate,
+            ),
+            file_name: format!("{name}.mxf"),
+            klv_ops: Vec::new(),
+        }
+    }
+}
+
+// ─── Timed text Ancillary Resources ──────────────────────────────────────────
+
+/// The BodySID of the Generic Stream partition of the first timed text
+/// Ancillary Resource; the next ones follow it.
+pub const TT_RESOURCE_FIRST_SID: u32 = 16;
+
+/// The Name Space ID of the Type 5 UUID of an image resource (ST 2067-2
+/// 2016, 2020 §5.4.5: the URL name space of RFC 4122).
+const TT_IMAGE_NAMESPACE: [u8; 16] = [
+    0x6b, 0xa7, 0xb8, 0x11, 0x9d, 0xad, 0x11, 0xd1, 0x80, 0xb4, 0x00, 0xc0, 0x4f, 0xd4, 0x30, 0xc8,
+];
+/// The Name Space ID of the Type 5 UUID of a font resource (§5.4.6).
+const TT_FONT_NAMESPACE: [u8; 16] = [
+    0xb6, 0xcc, 0x57, 0xa0, 0x87, 0xe7, 0x4e, 0x75, 0xb1, 0xc3, 0x33, 0x59, 0xf3, 0xae, 0x88, 0x17,
+];
+
+/// A Type 5 UUID (RFC 4122 §4.3) of `name` in `namespace`.
+fn type5(namespace: &[u8; 16], name: &str) -> Uuid {
+    use sha1::{Digest, Sha1};
+    let mut h = Sha1::new();
+    h.update(namespace);
+    h.update(name.as_bytes());
+    let d = h.finalize();
+    let mut b = [0u8; 16];
+    b.copy_from_slice(&d[..16]);
+    b[6] = (b[6] & 0x0f) | 0x50;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    Uuid::from_bytes(b)
+}
+
+/// A timed text Ancillary Resource: an image (a PNG) a document references
+/// by URI, or a font it names by family.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimedTextResource {
+    pub image: bool,
+    /// The URI of an image, the family of a font.
+    pub name: String,
+    /// `None`: `image/png` or `font/otf`.
+    pub mime: Option<String>,
+}
+
+impl TimedTextResource {
+    /// `image <uri>` or `font <family>`, optionally followed by
+    /// `as <MIME type>`.
+    pub fn parse(v: &str) -> Option<TimedTextResource> {
+        let (what, rest) = v.trim().split_once(' ')?;
+        let (name, mime) = match rest.split_once(" as ") {
+            Some((n, m)) => (n.trim(), Some(m.trim().to_string())),
+            None => (rest.trim(), None),
+        };
+        let image = match what {
+            "image" => true,
+            "font" => false,
+            _ => return None,
+        };
+        (!name.is_empty() && mime.as_deref() != Some("")).then(|| TimedTextResource {
+            image,
+            name: name.to_string(),
+            mime,
+        })
+    }
+
+    pub fn mime(&self) -> &str {
+        self.mime
+            .as_deref()
+            .unwrap_or(if self.image { "image/png" } else { "font/otf" })
+    }
+
+    /// The Ancillary Resource ID: the Type 5 UUID of the URI or family.
+    pub fn id(&self) -> Uuid {
+        let ns = if self.image {
+            &TT_IMAGE_NAMESPACE
+        } else {
+            &TT_FONT_NAMESPACE
+        };
+        type5(ns, &self.name)
+    }
+
+    /// The resource bytes: a 1x1 PNG, or the header of an OpenType font
+    /// with no tables (imferno does not decode either).
+    pub fn data(&self) -> Vec<u8> {
+        if self.image {
+            target_frame_png()
+        } else {
+            b"OTTO\x00\x00\x00\x00\x00\x00\x00\x00".to_vec()
+        }
+    }
+
+    /// The DCTimedTextResourceSubDescriptor of the resource, `instance` its
+    /// InstanceID, carried in the Generic Stream of BodySID `sid`.
+    pub fn sub_descriptor(&self, instance: Uuid, sid: u32) -> LocalSet {
+        let reg = register();
+        let e = |s: &str| reg.element(s);
+        LocalSet::new(reg.set_key("DCTimedTextResourceSubDescriptor"))
+            .with(e("InstanceID"), val::uuid(instance))
+            .with(e("AncillaryResourceID"), val::uuid(self.id()))
+            .with(e("MIMEType"), val::utf16(self.mime()))
+            .with(e("EssenceStreamID"), val::u32(sid))
     }
 }
 

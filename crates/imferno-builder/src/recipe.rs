@@ -222,8 +222,10 @@ pub struct TrackSpec {
     pub role: String,
     /// `picture`, `audio`, `timed-text`, `isxd` (ST 2067-202 data),
     /// `iab` (ST 2067-201 immersive audio), `sadm` (ST 2067-203 MGA S-ADM
-    /// audio), `adm` (ST 2067-204 PCM audio with ADM metadata) or `aces`
-    /// (ST 2065-5 ACES pictures for ST 2067-50).
+    /// audio), `adm` (ST 2067-204 PCM audio with ADM metadata), `aces`
+    /// (ST 2065-5 ACES pictures for ST 2067-50), `anc` (ST 436-1 ancillary
+    /// data, ST 2067-2 §5.5, in an AncillaryDataSequence) or `cdp` (the
+    /// same, in a CDPSequence whose parent is the first timed text track).
     pub kind: String,
     /// Picture: the Application whose descriptor it is written for;
     /// default: that of the first CPL playing it.
@@ -287,6 +289,10 @@ pub struct CplRecipe {
 ///   from the Cipher Key with b = 128 instead of 160), `padding`
 ///   (`none`: frame integrity triplets without their padding block); `#<k>` is the
 ///   triplet, from 0),
+///   `timed_text_resource` (a timed text Ancillary Resource: `image <uri>`,
+///   a PNG whose id is the Type 5 UUID of the URI, or `font <family>`, an
+///   OpenType font whose id is that of the family (ST 2067-2 §5.4.5,
+///   §5.4.6), each `as <MIME type>` when not `image/png` or `font/otf`),
 ///   `add_sub_descriptor` (`<Set> from <Set>`: a new sub-descriptor of the
 ///   first class with the items of the second, its own InstanceID and
 ///   MCALinkID, referenced by the File Descriptor; `<Set>` alone: one with
@@ -298,6 +304,12 @@ pub struct CplRecipe {
 ///   written n times, each in its own Generic Stream partition),
 ///   `generic_stream/<k>` (`hex:<bytes>`: the resource of Generic Stream
 ///   partition k, from 0),
+///   `sample_rate` (`48000`, `96000`: an audio Track File built at that
+///   rate), `group_of_soundfield_groups` (`main`: the soundfield group of
+///   an audio Track File in a Main Program group of soundfield groups),
+///   `filler` (`true`: a Filler component in the Sequence of the
+///   Top-Level File Package), `essence_partitions` (`<n>`: frame-wrapped
+///   essence in that many body partitions, each followed by its index),
 ///   `elements` (the essence bytes cut into `<n>` elements), `essence`
 ///   (`replace:<old>=><new>`: the first `<old>` in the text of the essence
 ///   elements, such as the timed text document or an ISXD document,
@@ -305,13 +317,15 @@ pub struct CplRecipe {
 ///   elements), `index_offsets` (`shift:<n>`: `<n>` added to every Stream
 ///   Offset of an index of the edit units of a clip, IAB),
 ///   `omit` (`true`: the Track File is left out of the package
-///   and its CPLs), `file_name` (the
+///   and its CPLs; `file`: only its file is not written, it stays listed
+///   in the Packing List, Asset Map and CPLs), `file_name` (the
 ///   file's path in the package, `/` between folders), or
 ///   `item/<Set>/<Element>` (`<Element>` a register symbol, or a UL in
 ///   dotted hex) with value `remove`, `u8:`, `u16:`, `u32:`,
 ///   `u64:`, `i64:<n>`, `rational:<n>/<d>`, `hex:<bytes>`,
 ///   `patch:<offset>:<hex>` (bytes written over the value) or
-///   `refs:<Set>#<k>,...` (a batch of those sets' InstanceIDs) (`<Set>`
+///   `refs:<Set>#<k>,...` (a batch of those sets' InstanceIDs) or
+///   `item-of:<Set>#<k>/<Element>` (the value of that item) (`<Set>`
 ///   `descriptor` is the File Descriptor, whatever its class; other names
 ///   are SMPTE register symbols; `<Set>#<k>` changes only the k-th set of
 ///   that class, from 0, in header metadata order);
@@ -368,7 +382,7 @@ fn app(name: &str) -> Result<App, RecipeError> {
 fn plays(c: &CplRecipe, role: &str) -> bool {
     c.track_files
         .iter()
-        .any(|g| g.split('+').any(|r| r == role))
+        .any(|g| g.split(['+', '|']).any(|r| r == role))
 }
 
 fn app_name(a: App) -> &'static str {
@@ -496,7 +510,7 @@ impl Recipe {
         });
         for c in &r.cpls {
             app(&c.app)?;
-            for role in c.track_files.iter().flat_map(|g| g.split('+')) {
+            for role in c.track_files.iter().flat_map(|g| g.split(['+', '|'])) {
                 if !r.track_files.iter().any(|t| t.role == role) {
                     return Err(invalid(format!(
                         "CPL {} plays Track File {role:?}, which the recipe does not have",
@@ -599,7 +613,7 @@ impl Recipe {
                         }
                     }
                 }
-                "audio" | "timed-text" | "isxd" | "iab" | "sadm" | "adm" => {
+                "audio" | "timed-text" | "isxd" | "iab" | "sadm" | "adm" | "anc" | "cdp" => {
                     for (f, set) in [
                         ("encryption", t.encryption.is_some()),
                         ("app", t.app.is_some()),
@@ -627,7 +641,7 @@ impl Recipe {
                 other => {
                     return Err(invalid(format!(
                         "Track File {:?}: kind {other:?}; known: picture, audio, timed-text, \
-                         isxd, iab, sadm, adm, aces",
+                         isxd, iab, sadm, adm, aces, anc, cdp",
                         t.role
                     )))
                 }
@@ -637,7 +651,7 @@ impl Recipe {
             r.cpls[n]
                 .track_files
                 .iter()
-                .flat_map(|g| g.split('+'))
+                .flat_map(|g| g.split(['+', '|']))
                 .filter_map(|role| r.track_files.iter().find(|t| t.role == role))
                 .map(|t| t.kind.as_str())
                 .collect()
@@ -779,6 +793,8 @@ impl Recipe {
         let mut opls = Vec::new();
         let mut scms = Vec::new();
         let mut signed = Vec::new();
+        let mut stereo = false;
+        let mut unplayed = false;
         let m = |field: &str, value: &str| MutationSpec {
             target: format!("trackfile/picture/{field}"),
             value: value.into(),
@@ -823,10 +839,39 @@ impl Recipe {
                 "encrypted" => picture.encryption = Some("aes".into()),
                 "integrity" => picture.encryption = Some("integrity".into()),
                 "nott" => tt = false,
-                k @ ("isxd" | "iab" | "sadm" | "adm") => extra.push(k.to_string()),
+                // A Track File of the kind in a Virtual Track of its own
+                // (`audiob`: a second audio Virtual Track).
+                k @ ("isxd" | "iab" | "sadm" | "adm" | "anc" | "cdp" | "audiob") => {
+                    extra.push(k.to_string())
+                }
                 // A second Track File of the kind, played after the first in
                 // its Sequence: the first two thirds, the second the rest.
-                k @ ("sadm2" | "adm2" | "picture2" | "isxd2" | "iab2") => split.push(k.to_string()),
+                k @ ("sadm2" | "adm2" | "picture2" | "isxd2" | "iab2" | "audio2") => {
+                    split.push(k.to_string())
+                }
+                // The picture a stereoscopic pair: a second picture Track
+                // File the right eye of each Resource (ST 2067-2 Annex C).
+                "stereo" => stereo = true,
+                // An audio Track File of the package no CPL plays.
+                "unplayed" => unplayed = true,
+                // The audio's soundfield group in a group of soundfield
+                // groups (Main Program, ST 2067-2 §5.3.6.4).
+                "gosg" => mutations.push(MutationSpec {
+                    target: "trackfile/audio/group_of_soundfield_groups".into(),
+                    value: "main".into(),
+                }),
+                // A font the timed text document uses, carried as an
+                // Ancillary Resource (ST 2067-2 §5.4.6).
+                "ttfont" => {
+                    mutations.push(MutationSpec {
+                        target: "trackfile/timed-text/timed_text_resource".into(),
+                        value: "font Gill".into(),
+                    });
+                    mutations.push(MutationSpec {
+                        target: "trackfile/timed-text/essence".into(),
+                        value: "replace:<p begin==><p tts:fontFamily=\"Gill\" begin=".into(),
+                    });
+                }
                 "opl" => opls.push(OplRecipe {
                     cpl: 0,
                     macros: Vec::new(),
@@ -880,17 +925,38 @@ impl Recipe {
             });
             track_files[2].channels = None;
         }
-        for kind in extra {
+        for role in extra {
+            let kind = if role == "audiob" {
+                "audio".to_string()
+            } else {
+                role.clone()
+            };
             track_files.push(TrackSpec {
-                role: kind.clone(),
-                channels: (kind == "adm").then_some(2),
+                role,
+                channels: (kind == "adm" || kind == "audio").then_some(2),
                 kind,
                 rate: track_files[0].rate.clone(),
                 ..track_files[1].clone()
             });
         }
+        if unplayed {
+            track_files.push(TrackSpec {
+                role: "unplayed".into(),
+                ..track_files[1].clone()
+            });
+        }
 
-        let mut roles: Vec<String> = track_files.iter().map(|t| t.role.clone()).collect();
+        let mut roles: Vec<String> = track_files
+            .iter()
+            .map(|t| t.role.clone())
+            .filter(|r| r != "unplayed")
+            .collect();
+        if stereo {
+            let mut right = track_files[0].clone();
+            right.role = "picture2".into();
+            track_files.push(right);
+            roles[0] = "picture|picture2".into();
+        }
         for second in split {
             let first = second.trim_end_matches('2').to_string();
             let at = track_files
@@ -962,6 +1028,10 @@ enum Change {
     /// A new sub-descriptor of class `.0` with only its InstanceID, added
     /// to the File Descriptor's SubDescriptors.
     AddBareSubDescriptor(String),
+    /// A timed text Ancillary Resource (ST 429-5 §5.3, ST 2067-2 §5.4.5,
+    /// §5.4.6): a DCTimedTextResourceSubDescriptor and the resource in a
+    /// Generic Stream partition of its own.
+    TimedTextResource(crate::track_file::TimedTextResource),
     /// Every set of class `.0` left out of the header metadata (of the
     /// header and the footer partition alike).
     RemoveSet(String),
@@ -982,7 +1052,21 @@ enum Change {
     Height(u32),
     /// The Track File built with another duration (before the others).
     Frames(u64),
+    /// Audio: the Track File built at another sample rate (before the
+    /// others).
+    SampleRate(u32),
+    /// Audio: its soundfield group in a group of soundfield groups (Main
+    /// Program, ST 2067-2 §5.3.6.4).
+    GroupOfGroups,
+    /// A Filler component in the Sequence of the Top-Level File Package.
+    Filler,
+    /// The essence written in this many body partitions, each followed by
+    /// its index table partition.
+    EssencePartitions(usize),
     Omit,
+    /// Listed in the Packing List, Asset Map and CPLs, but its file is not
+    /// written.
+    OmitFile,
     FileName(String),
     Klv(KlvChange),
     Kag(u32),
@@ -1040,6 +1124,8 @@ enum ItemValue {
     Patch(usize, Vec<u8>),
     /// A batch of the InstanceIDs of these sets (`<Set>#<k>`).
     Refs(Vec<(String, usize)>),
+    /// The value of item `.2` of the `.1`-th set of class `.0`.
+    CopyOf(String, usize, String),
 }
 
 #[derive(Clone, Copy)]
@@ -1255,6 +1341,7 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             ),
         }),
         "omit" if v == "true" => Change::Omit,
+        "omit" if v == "file" => Change::OmitFile,
         "essence" => {
             let (old, new) = v
                 .strip_prefix("replace:")
@@ -1272,6 +1359,11 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                 )));
             }
             Change::RemoveSet(class.to_string())
+        }
+        "timed_text_resource" => {
+            Change::TimedTextResource(crate::track_file::TimedTextResource::parse(v).ok_or_else(
+                || bad("image <uri> or font <family>, optionally followed by as <MIME type>"),
+            )?)
         }
         "add_sub_descriptor" if !v.contains(" from ") => {
             let class = v.trim();
@@ -1372,6 +1464,19 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             }
         }
         "rate" => Change::Rate(rate(v).map_err(|_| bad("not <n>/<d>"))?),
+        "sample_rate" => Change::SampleRate(match v {
+            "48000" => 48_000,
+            "96000" => 96_000,
+            _ => return Err(bad("48000 or 96000")),
+        }),
+        "group_of_soundfield_groups" if v == "main" => Change::GroupOfGroups,
+        "filler" if v == "true" => Change::Filler,
+        "essence_partitions" => Change::EssencePartitions(
+            v.parse()
+                .ok()
+                .filter(|n| (1..=1000).contains(n))
+                .ok_or_else(|| bad("1 to 1000 partitions"))?,
+        ),
         "frames" => Change::Frames(
             v.parse()
                 .ok()
@@ -1506,6 +1611,19 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                     .parse()
                     .map_err(|_| bad("patch offset is not a number"))?;
                 ItemValue::Patch(at, hex_bytes(h)?)
+            } else if let Some(from) = v.strip_prefix("item-of:") {
+                let (set_k, el) = from
+                    .split_once('/')
+                    .ok_or_else(|| bad("item-of:<Set>#<k>/<Element>"))?;
+                let (s, k) = set_k.split_once('#').unwrap_or((set_k, "0"));
+                if !reg.has_group(s) {
+                    return Err(bad(&format!("{s} is not a set symbol")));
+                }
+                ItemValue::CopyOf(
+                    s.to_string(),
+                    k.parse().map_err(|_| bad("#<k>"))?,
+                    el.to_string(),
+                )
             } else if let Some(list) = v.strip_prefix("refs:") {
                 ItemValue::Refs(
                     list.split(',')
@@ -1627,6 +1745,7 @@ fn descriptor_symbol(model: &TrackFileModel) -> &'static str {
         "CDCIDescriptor",
         "WAVEPCMDescriptor",
         "DCTimedTextDescriptor",
+        "ANCDataDescriptor",
         "ISXDDataEssenceDescriptor",
         "IABEssenceDescriptor",
         "MGASoundEssenceDescriptor",
@@ -1705,6 +1824,34 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             add_sub_descriptor_ref(model, id);
             model.header_metadata.push(set);
         }
+        Change::TimedTextResource(r) => {
+            if tf.kind != crate::track_file::EssenceKind::TimedText {
+                return Err(invalid(
+                    "timed_text_resource: the Track File is not a timed text Track File",
+                ));
+            }
+            let k = model.generic_streams.len();
+            let id = crate::derived_uuid(tf.seed, &format!("{}/tt-resource/{k}", tf.id));
+            let sid = crate::track_file::TT_RESOURCE_FIRST_SID + k as u32;
+            let mut set = r.sub_descriptor(id, sid);
+            // The generation of the File Descriptor.
+            let e = |s: &str| reg.element(s);
+            let dkey = reg.set_key(descriptor_symbol(model));
+            if let Some(g) = model
+                .header_metadata
+                .iter()
+                .find(|s| s.key == dkey)
+                .and_then(|d| d.get(&e("LinkedGenerationID")))
+            {
+                set.set(e("LinkedGenerationID"), g.to_vec());
+            }
+            add_sub_descriptor_ref(model, id);
+            model.header_metadata.push(set);
+            model.generic_streams.push(crate::mxf::GenericStream {
+                body_sid: sid,
+                data: r.data(),
+            });
+        }
         Change::RemoveSet(class) => {
             let key = reg.set_key(&class);
             if !model.header_metadata.iter().any(|s| s.key == key) {
@@ -1724,7 +1871,92 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             d.key = reg.set_key(&class);
         }
         // Applied when the Track File was built.
+        Change::GroupOfGroups => {
+            let e = |s: &str| reg.element(s);
+            let sg = model
+                .sets("SoundfieldGroupLabelSubDescriptor")
+                .next()
+                .cloned()
+                .ok_or_else(|| {
+                    invalid("group_of_soundfield_groups: the Track File has no soundfield group")
+                })?;
+            let fresh = |label: &str| {
+                crate::derived_uuid(tf.seed, &format!("{}/group-of-groups/{label}", tf.id))
+            };
+            let (id, link) = (fresh("instance"), fresh("link"));
+            let mut gg =
+                crate::klv::LocalSet::new(reg.set_key("GroupOfSoundfieldGroupsLabelSubDescriptor"))
+                    .with(e("InstanceID"), val::uuid(id))
+                    .with(
+                        e("MCALabelDictionaryID"),
+                        val::ul(reg.label("SMPTEST20678MainProgram")),
+                    )
+                    .with(e("MCALinkID"), val::uuid(link))
+                    .with(e("MCATagSymbol"), val::utf16("ggMPg"))
+                    .with(e("MCATagName"), val::utf16("Main Program"));
+            // ST 2067-2 §5.3.6.5 Table 7: as the soundfield group's.
+            for item in [
+                "LinkedGenerationID",
+                "MCATitle",
+                "MCATitleVersion",
+                "MCAAudioContentKind",
+                "MCAAudioElementKind",
+            ] {
+                if let Some(v) = sg.get(&e(item)) {
+                    gg.set(e(item), v.to_vec());
+                }
+            }
+            let sg_key = reg.set_key("SoundfieldGroupLabelSubDescriptor");
+            for s in model.header_metadata.iter_mut().filter(|s| s.key == sg_key) {
+                s.set(e("GroupOfSoundfieldGroupsLinkID"), val::uuid_batch(&[link]));
+            }
+            add_sub_descriptor_ref(model, id);
+            model.header_metadata.push(gg);
+        }
+        Change::Filler => {
+            let e = |s: &str| reg.element(s);
+            // The Sequence of the Top-Level File Package: the second one
+            // (the Material Package's comes first).
+            let clip = model
+                .sets("SourceClip")
+                .nth(1)
+                .cloned()
+                .ok_or_else(|| invalid("filler: the Track File has no file package clip"))?;
+            let id = crate::derived_uuid(tf.seed, &format!("{}/filler", tf.id));
+            let mut filler = crate::klv::LocalSet::new(reg.set_key("Filler"))
+                .with(e("InstanceID"), val::uuid(id))
+                .with(e("ComponentLength"), val::i64(0));
+            for item in ["ComponentDataDefinition", "LinkedGenerationID"] {
+                if let Some(v) = clip.get(&e(item)) {
+                    filler.set(e(item), v.to_vec());
+                }
+            }
+            let seq_key = reg.set_key("Sequence");
+            let seq = model
+                .header_metadata
+                .iter_mut()
+                .filter(|s| s.key == seq_key)
+                .nth(1)
+                .ok_or_else(|| invalid("filler: the Track File has no file package Sequence"))?;
+            let mut ids: Vec<uuid::Uuid> = seq
+                .get(&e("ComponentObjects"))
+                .map(|b| {
+                    b.get(8..)
+                        .unwrap_or_default()
+                        .as_chunks::<16>()
+                        .0
+                        .iter()
+                        .map(|c| uuid::Uuid::from_bytes(*c))
+                        .collect()
+                })
+                .unwrap_or_default();
+            ids.push(id);
+            seq.set(e("ComponentObjects"), val::uuid_batch(&ids));
+            model.header_metadata.push(filler);
+        }
+        Change::EssencePartitions(n) => model.essence_partitions = n,
         Change::Rate(_)
+        | Change::SampleRate(_)
         | Change::Frames(_)
         | Change::Width(_)
         | Change::Height(_)
@@ -1783,7 +2015,7 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                 ))
             }
         },
-        Change::Omit => unreachable!("applied to the package"),
+        Change::Omit | Change::OmitFile => unreachable!("applied to the package"),
         Change::FileName(n) => tf.file_name = n,
         Change::Klv(k) => {
             let sel = |s: &str| match s {
@@ -1849,6 +2081,20 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                     }
                     Some(val::uuid_batch(&ids))
                 }
+                ItemValue::CopyOf(symbol, k, el) => {
+                    let from =
+                        element_ul(el).ok_or_else(|| invalid(format!("{el} is not an element")))?;
+                    Some(
+                        model
+                            .sets(symbol)
+                            .nth(*k)
+                            .and_then(|s| s.get(&from))
+                            .ok_or_else(|| {
+                                invalid(format!("the Track File has no {symbol} #{k} {el}"))
+                            })?
+                            .to_vec(),
+                    )
+                }
                 _ => None,
             };
             for (_, s) in model
@@ -1865,7 +2111,7 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                     ItemValue::Remove => {
                         s.remove(&ul);
                     }
-                    ItemValue::Refs(_) => {
+                    ItemValue::Refs(_) | ItemValue::CopyOf(..) => {
                         s.set(ul, refs.clone().expect("refs resolved"));
                     }
                     ItemValue::Patch(at, bytes) => {
@@ -1914,11 +2160,15 @@ impl Imp {
             let mut q = rate(t.rate.as_deref().expect("normalized"))?;
             let mut frames = t.frames.expect("normalized");
             let (mut width, mut height) = (t.width, t.height);
+            let mut sample_rate = 48_000;
             // `rate` and `frames` mutations build the Track File anew.
             for m in &r.mutations {
                 match parse_mutation(m, &r)? {
                     Mutation::Track(role, Change::Rate(x)) if role == t.role => q = x,
                     Mutation::Track(role, Change::Frames(n)) if role == t.role => frames = n,
+                    Mutation::Track(role, Change::SampleRate(n)) if role == t.role => {
+                        sample_rate = n
+                    }
                     Mutation::Track(role, Change::Width(n)) if role == t.role => width = Some(n),
                     Mutation::Track(role, Change::Height(n)) if role == t.role => height = Some(n),
                     _ => {}
@@ -1962,7 +2212,7 @@ impl Imp {
                         .frames(u32::try_from(frames).map_err(|_| invalid("too many frames"))?)
                         .build()
                 }
-                "audio" => TrackFile::audio_pcm(48_000, t.channels.expect("normalized"))
+                "audio" => TrackFile::audio_pcm(sample_rate, t.channels.expect("normalized"))
                     .seed(seed)
                     .role(role)
                     .frames_at(frames, q)
@@ -1989,6 +2239,13 @@ impl Imp {
                     .frames(frames)
                     .build(),
                 "sadm" => TrackFile::sadm()
+                    .seed(seed)
+                    .role(role)
+                    .edit_rate(q.num, q.den)
+                    .frames(frames)
+                    .build(),
+                k @ ("anc" | "cdp") => TrackFile::ancillary()
+                    .cdp(k == "cdp")
                     .seed(seed)
                     .role(role)
                     .edit_rate(q.num, q.den)
@@ -2032,7 +2289,7 @@ impl Imp {
                 "track_files": c
                     .track_files
                     .iter()
-                    .flat_map(|g| g.split('+'))
+                    .flat_map(|g| g.split(['+', '|']))
                     .map(|role| &track_hashes[role])
                     .collect::<Vec<_>>(),
                 "case": id,
@@ -2069,6 +2326,7 @@ impl Imp {
                         c.track_files.retain(|r| *r != role);
                     }
                 }
+                Mutation::Track(role, Change::OmitFile) => imp.unwritten.push(role),
                 Mutation::Track(role, change) => {
                     let tf = imp
                         .track_files

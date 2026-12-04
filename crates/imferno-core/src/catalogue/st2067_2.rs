@@ -1066,7 +1066,7 @@ pub static UuidNotVersion4: Rule<E> = Rule {
     ],
 };
 
-const UUID_FORM: &str = "Checked on the Ids imferno reads: the Asset Map Id and its asset Ids, the Packing List Ids and their asset Ids, the CPL Id, the Segment, Sequence, Track and Resource Ids, the TrackFileIds and the KeyIds. The variant field (bits 10xx) and a version field of 1 to 5 are what RFC 4122 §4.1 lays out and can be read from the value; how the value was generated beyond that cannot be seen in the file.";
+const UUID_FORM: &str = "Checked on the Ids imferno reads: the Asset Map Id and its asset Ids, the Packing List Ids, their GroupId (2016, 2020) and their asset Ids, the CPL Id, the EssenceDescriptor Ids, the Segment, Sequence, Track and Resource Ids, the TrackFileIds and the KeyIds; in a timed text Track File the TimedTextResourceID of the document (§5.4.3) and the descriptor's ResourceID it equals; in an Audio Track File the MCALinkID of each MCA label (the SoundfieldGroupLinkID and GroupOfSoundfieldGroupsLinkID items reference these, and the CPL's copy of the descriptor repeats them). The variant field (bits 10xx) and a version field of 1 to 5 are what RFC 4122 §4.1 lays out and can be read from the value; how the value was generated beyond that cannot be seen in the file.";
 
 /// A UUID of the package is not laid out as RFC 4122 specifies (§4.2).
 pub static UuidNotRfc4122: Rule<E> = Rule {
@@ -1247,7 +1247,7 @@ pub static AncillaryElementMalformed: Rule<E> = Rule {
     ],
 };
 
-const CDP_PACKETS: &str = "§5.6: a CDP Track File contains only the ST 334-1 Table 1 payload 'Closed captioning (CEA-708) (CDP)' with its §5.3.1, which the sentence itself sums up as only DID 61h (161h) with SDID 1 (101h). Read on an Ancillary Data Track File with an ANC Data Descriptor that a CDPSequence Resource plays, from its well-formed ANC elements (see AncillaryElementMalformed): each ANC packet has DID 61h and SDID 01h (the low 8 bits, so the parity bits of a 10-bit coding are not compared); ST 334-1 §5.3.1 places the CDP in the vertical ancillary space (§4), so a HANC wrapping type (11h to 14h) is reported; and its user data words begin with the CDP identifier 9669h that every CDP starts with (ST 334-2 §5.2). The rest of the CDP syntax is ST 334-2's, which ST 2067-2 does not make apply. 2016 references ST 334-1:2007, 2020 ST 334-1:2015; Table 1 and §5.3.1 are the same in both. Once per Track File, at the first such packet, with how many there are.";
+const CDP_PACKETS: &str = "§5.6: a CDP Track File contains only the ST 334-1 Table 1 payload 'Closed captioning (CEA-708) (CDP)' with its §5.3.1, which the sentence itself sums up as only DID 61h (161h) with SDID 1 (101h). That is what is checked, on the Track File a CDPSequence Resource plays, from its well-formed elements (see AncillaryElementMalformed): with an ANC Data Descriptor, each ANC packet has DID 61h and SDID 01h (the low 8 bits, so the parity bits of a 10-bit coding are not compared), and since ST 334-1 §5.3.1 places the packet in the vertical ancillary area (§4), a HANC wrapping type (11h to 14h) is reported; with a VBI Data Descriptor, each VI line is reported, as it is not an ANC packet at all. The CDP itself, whose syntax ST 334-1 §5.3.1 takes from ST 334-2, is not parsed: §5.6 names the payload by its DID and SDID. 2016 references ST 334-1:2007, 2020 ST 334-1:2015; Table 1 and §5.3.1 are the same in both. Once per Track File, at the first such packet or line, with how many there are.";
 
 /// A CDP Track File carries an ANC packet other than an ST 334-1 CDP (§5.6).
 pub static CDPTrackFileNonCdpPacket: Rule<E> = Rule {
@@ -1492,7 +1492,7 @@ pub static TimedTextRootLanguage: Rule<E> = Rule {
     ],
 };
 
-const LANGUAGE_LISTED: &str = "§5.4.4: the RFC 5646 Language Tag List indicates the languages of the data essence. The document says which languages it is in with xml:lang, so a language it declares that the list does not name is one the list fails to indicate. Checked when the list is present (its absence is a definition, §5.4.4, and the list's syntax is checked under the annex): each non-empty xml:lang value of the document must name the primary language subtag (the part before the first '-', compared without case) of a tag of the list, as for the root language under §5.4.3. With a single tag the root xml:lang is left to TimedTextRootLanguage. Whether the text is in the languages it declares, and whether a listed language is used by text without an xml:lang of its own, is meaning, which software cannot check. At most 64 distinct values are read.";
+const LANGUAGE_LISTED: &str = "§5.4.4: the RFC 5646 Language Tag List indicates the languages of the data essence. The document says which languages its content is in with xml:lang, so a language its content declares that the list does not name is one the list fails to indicate. Checked when the list is present (its absence is a definition, §5.4.4, and the list's syntax is checked under the annex). Read are the root xml:lang and the xml:lang of the body, div and p elements, the content structure whose language a reader takes as the language of the text: each non-empty value must name the primary language subtag (the part before the first '-', compared without case) of a tag of the list, as for the root language under §5.4.3. With a single tag the root xml:lang is left to TimedTextRootLanguage. Not read: anything in the head (ttm:title, ttm:desc, ttm:copyright, styling, foreign metadata), which describes the document rather than being its text; span and br, since whether a phrase in another language within a paragraph makes that language one of the essence is a reading the text does not settle; and the codes und, zxx, mul and mis, which name no particular language. Whether the text is in the languages it declares, and whether a listed language is used by any text, is not checked. At most 64 distinct values are read.";
 
 /// The timed text document declares a language the descriptor's RFC 5646 Language Tag List does not name (§5.4.4).
 pub static TimedTextLanguageNotListed: Rule<E> = Rule {
@@ -1546,7 +1546,7 @@ pub static TimedTextImageUriDuplicate: Rule<E> = Rule {
     ],
 };
 
-const IMAGE_SRGB: &str = "§5.4.5: the color space of each image resource is sRGB (IEC 61966-2-1). An image resource is a PNG file (the note of §5.4.5, IMSC 1.1), whose colour space is what its chunks before the image data declare (PNG Second Edition §11.3.3). Read from the first 64 KiB of each image/png Ancillary Resource: an sRGB chunk declares sRGB; otherwise a cHRM chunk whose white point or a primary is more than 0.01 from sRGB's (0.3127, 0.3290; 0.64, 0.33; 0.30, 0.60; 0.15, 0.06), or a gAMA more than 5% from 0.45455, declares another color space and is reported. An embedded ICC profile (iCCP) is not read, and an image that declares no colour space is not reported: the pixels do not say which space they are in. An encrypted resource is not read.";
+const IMAGE_SRGB: &str = "§5.4.5: the color space of each image resource is sRGB (IEC 61966-2-1). An image resource is a PNG file (the note of §5.4.5, IMSC 1.1), whose colour space is what its chunks before the image data declare (PNG Second Edition §11.3.3). Read from the first 64 KiB of each image/png Ancillary Resource: an sRGB chunk declares sRGB; otherwise a cHRM chunk whose white point or a primary is more than 0.01 from sRGB's (0.3127, 0.3290; 0.64, 0.33; 0.30, 0.60; 0.15, 0.06), or a gAMA more than 5% from 0.45455, declares another color space and is reported. An image with an iCCP chunk before IDAT is not reported: colour management uses its ICC profile in place of cHRM and gAMA (PNG §11.3.3.3), and the profile is not read. An image that declares no colour space is not reported either: the pixels do not say which space they are in. An encrypted resource is not read.";
 
 /// A timed text image resource declares a color space other than sRGB (2020 §5.4.5).
 pub static TimedTextImageNotSrgb: Rule<E> = Rule {
@@ -1571,6 +1571,21 @@ pub static StereoscopicTrackFileInMonoscopicResource: Rule<E> = Rule {
         checked(E::V2013, "6.3.1", Shall).interpret("Stereoscopic essence is recognised by the StereoscopicPictureSubDescriptor of its picture descriptor (left and right eye frames in one Track File); a Track File without it is taken as monoscopic, as nothing else in its header metadata says otherwise.", None),
         checked(E::V2016, "6.3.1", Shall).interpret("Stereoscopic essence is recognised by the StereoscopicPictureSubDescriptor of its picture descriptor (left and right eye frames in one Track File); a Track File without it is taken as monoscopic, as nothing else in its header metadata says otherwise.", None),
         checked(E::V2020, "6.3.1", Shall).interpret("Stereoscopic essence is recognised by the StereoscopicPictureSubDescriptor of its picture descriptor (left and right eye frames in one Track File); a Track File without it is taken as monoscopic, as nothing else in its header metadata says otherwise.", None),
+    ],
+};
+
+const BOTH_EYES: &str = "Annex D (2013, 2016) / Annex C (2020): the Track Files referenced by the LeftEye and RightEye elements contain the views associated with the left and right eyes of the viewer, so a Track File is the left eye or the right eye, not both. Reported when one TrackFileId is the LeftEye of one StereoImageTrackFileResourceType of the Composition and the RightEye of another (a pair of Track Files swapped from one Resource to the next, or a Track File standing in for either eye), once per Track File, at the Resource where it changes eye. Both eyes of one Resource on one Track File is StereoEyesSameTrackFile. Which eye a picture was made for is not recorded in the files: a Track File used as the same eye throughout is not checked further.";
+
+/// One Track File is the left eye of one stereoscopic Resource and the right eye of another (Annex D/C).
+pub static StereoTrackFileBothEyes: Rule<E> = Rule {
+    name: "StereoTrackFileBothEyes",
+    category: Category::Reference,
+    description: "The Track Files referenced by the LeftEye and RightEye elements shall contain views associated with the left and right eyes of the viewer (2013, 2016 Annex D; 2020 Annex C): one Track File is the LeftEye of one stereoscopic Resource and the RightEye of another.",
+    example: Some("Resource 1: LeftEye A, RightEye B; Resource 2: LeftEye B, RightEye A"),
+    editions: &[
+        checked(E::V2013, "D", Shall).interpret(BOTH_EYES, None),
+        checked(E::V2016, "D", Shall).interpret(BOTH_EYES, None),
+        checked(E::V2020, "C", Shall).interpret(BOTH_EYES, None),
     ],
 };
 
@@ -1883,6 +1898,21 @@ pub static WaveAverageBytesPerSecond: Rule<E> = Rule {
     ],
 };
 
+const ELEMENT_CLIP_WRAPPED: &str = "§5.3.3: the audio essence is clip-wrapped as a Wave Clip-Wrapped Element as specified in ST 382, whose §6.5.2 gives the element type in byte 15 of the essence element key: 01h Wave Frame-Wrapped, 02h Wave Clip-Wrapped, 03h AES Frame-Wrapped, 04h AES Clip-Wrapped. Read from the keys of the sound elements (byte 13 16h) of the essence partitions, so a file whose container label says clip-wrapped (see AudioNotClipWrapped) but whose elements are frame-wrapped is caught. An encrypted element is not read (its key is that of the triplet). Once per Track File, at the first such element, with how many there are. ST 2067-2 references ST 382:2007.";
+
+/// A sound element of an Audio Track File is not a Wave Clip-Wrapped Element (§5.3.3, ST 382 §6.5.2).
+pub static AudioElementNotClipWrapped: Rule<E> = Rule {
+    name: "AudioElementNotClipWrapped",
+    category: Category::Container,
+    description: "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2).",
+    example: Some("Sound element key 060e2b34.01020101.0d010301.16010101 (Wave Frame-Wrapped, byte 15 01h)"),
+    editions: &[
+        checked(E::V2013, "5.3.3", Shall).interpret(ELEMENT_CLIP_WRAPPED, None),
+        checked(E::V2016, "5.3.3", Shall).interpret(ELEMENT_CLIP_WRAPPED, None),
+        checked(E::V2020, "5.3.3", Shall).interpret(ELEMENT_CLIP_WRAPPED, None),
+    ],
+};
+
 /// A clip-wrapped Wave element does not have an 8-byte BER length (§5.3.3, ST 382 §6.5.5).
 pub static WaveClipLengthNotEightBytes: Rule<E> = Rule {
     name: "WaveClipLengthNotEightBytes",
@@ -1952,7 +1982,7 @@ pub static MCALabelNotPerTable8: Rule<E> = Rule {
     ],
 };
 
-const MEMBERS: &str = "§5.3.6.6: only channel labels of channels that belong to a soundfield group shall reference that group's label. Checked when the channel and the soundfield group are both identified by a UL ST 2067-8:2013 lists, in its own Tables 1 and 3 or in the ST 428-12:2013 Tables 1 and 3 it includes: the channel's symbol is among the Audio Channels listed for the group. ST 2067-8 Table 3 lists 'Rls' for 7.0DS, a channel no table defines; Lrs (ST 428-12), the channel 7.1DS has in its place, is accepted as well as Rls.";
+const MEMBERS: &str = "§5.3.6.6: only channel labels of channels that belong to a soundfield group shall reference that group's label. Checked when the soundfield group is identified by a UL ST 2067-8:2013 lists, in its own Table 3 or in the ST 428-12:2013 Table 3 it includes: a channel identified by a UL those tables list (ST 2067-8 Table 1, ST 428-12 Table 1) must be among the Audio Channels listed for the group, and a channel whose UL they do not list as a channel is none of them, so it is reported too. ST 2067-8 Table 3 lists 'Rls' for 7.0DS, a channel no table defines; Lrs (ST 428-12), the channel 7.1DS has in its place, is accepted as well as Rls.";
 
 /// A channel label references a soundfield group the channel does not belong to (§5.3.6.6).
 pub static SoundfieldGroupChannelNotMember: Rule<E> = Rule {
@@ -2129,6 +2159,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimedTextResourceNotTrackFile,
     &StereoResourceTiming,
     &StereoEyesSameTrackFile,
+    &StereoTrackFileBothEyes,
     &PackingListGroupIdPresent,
     &FontMediaTypeLegacy,
     &ActiveAreaOutsideDisplay,
@@ -2163,6 +2194,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &WaveAverageBytesPerSecond,
     &WaveClipLengthNotEightBytes,
     &WaveClipNotWholeSamples,
+    &AudioElementNotClipWrapped,
     &SoundEssenceCodingNotPcm,
     &SoundEssenceCodingPresent,
     &MCALabelNotPerTable8,

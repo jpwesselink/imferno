@@ -144,6 +144,16 @@ fn ancillary_resources(regxml: &str) -> Vec<(String, Option<String>)> {
         .collect()
 }
 
+/// Whether a tag names no particular language: undetermined (`und`), no
+/// linguistic content (`zxx`), several languages (`mul`) or uncoded
+/// languages (`mis`), the special codes of ISO 639-2 that RFC 5646 keeps.
+fn no_particular_language(tag: &str) -> bool {
+    let primary = tag.split('-').next().unwrap_or(tag);
+    ["und", "zxx", "mul", "mis"]
+        .iter()
+        .any(|c| primary.eq_ignore_ascii_case(c))
+}
+
 /// Whether two language tags have the same primary language subtag.
 fn same_primary_language(a: &str, b: &str) -> bool {
     let primary = |t: &str| t.trim().split('-').next().unwrap_or("").to_string();
@@ -176,8 +186,11 @@ const MAX_LANGS: usize = 64;
 struct Document {
     encoding: Option<String>,
     root_lang: Option<String>,
-    /// The non-empty xml:lang values below the root (at most
-    /// [`MAX_LANGS`] distinct ones).
+    /// The non-empty xml:lang values of the content structure below the
+    /// root: the body, div and p elements (at most [`MAX_LANGS`] distinct
+    /// ones). Not the head (titles, descriptions, metadata), and not span:
+    /// a phrase in another language within a paragraph is not read as a
+    /// language of the essence.
     langs: BTreeSet<String>,
     resource_ids: Vec<String>,
     images: BTreeSet<String>,
@@ -249,7 +262,11 @@ fn read_document(doc: &str, spec_ed: St2067_2Edition) -> Option<Document> {
                         (XML_NS, "lang") if path.is_empty() => {
                             out.root_lang = Some(value.trim().to_string());
                         }
-                        (XML_NS, "lang") => {
+                        (XML_NS, "lang")
+                            if in_tt
+                                && matches!(local.as_str(), "body" | "div" | "p")
+                                && path.get(1).map(String::as_str) != Some("head") =>
+                        {
                             let v = value.trim();
                             if !v.is_empty() && out.langs.len() < MAX_LANGS {
                                 out.langs.insert(v.to_string());
@@ -383,6 +400,41 @@ pub fn check_timed_text_document(
         }
     }
 
+    // §4.2: the TimedTextResourceID (§5.4.3, a UUID) and the descriptor's
+    // ResourceID it equals are RFC 4122 UUIDs. Each distinct value once.
+    let mut seen = BTreeSet::new();
+    let mut not_rfc4122: Vec<String> = Vec::new();
+    for (what, v) in d
+        .resource_ids
+        .iter()
+        .map(|v| ("TimedTextResourceID", bare_uuid(v)))
+        .chain(
+            resource_id
+                .iter()
+                .map(|v| ("descriptor ResourceID", v.clone())),
+        )
+    {
+        let Ok(id) = uuid::Uuid::parse_str(&v) else {
+            continue;
+        };
+        if !seen.insert(id) {
+            continue;
+        }
+        if let Some(problem) = crate::validation::rfc4122_form_problem(&id) {
+            not_rfc4122.push(format!("{what} urn:uuid:{id}: {problem}"));
+        }
+    }
+    if !not_rfc4122.is_empty() {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st2067_2::UuidNotRfc4122,
+                spec_ed,
+                "The resource ID of the timed text document is not an RFC 4122 UUID.",
+            )
+            .with_detail(format!("MXF {file}: {}", not_rfc4122.join("; "))),
+        ));
+    }
+
     // §5.4.3: a single language is named by the root xml:lang.
     let tags: Vec<String> = extract_field(regxml, "RFC5646LanguageTagList")
         .map(|v| {
@@ -407,8 +459,10 @@ pub fn check_timed_text_document(
         }
     }
 
-    // §5.4.4: the list names every language the document declares (the
-    // root with a single tag is §5.4.3's).
+    // §5.4.4: the list names every language the document declares for its
+    // content: the root (with a single tag that is §5.4.3's) and the body,
+    // div and p elements. und, zxx, mul and mis name no particular
+    // language.
     if !tags.is_empty() {
         let root = d
             .root_lang
@@ -416,6 +470,7 @@ pub fn check_timed_text_document(
             .filter(|l| tags.len() > 1 && !l.trim().is_empty());
         let missing: Vec<&String> = root
             .chain(d.langs.iter())
+            .filter(|l| !no_particular_language(l))
             .filter(|l| !tags.iter().any(|t| same_primary_language(l, t)))
             .collect::<BTreeSet<_>>()
             .into_iter()
@@ -695,7 +750,9 @@ const SRGB_GAMA: u32 = 45455;
 
 /// Why a PNG file declares a colour space other than sRGB, or `None`: its
 /// chunks before IDAT (as far as `head` holds them) are read; an sRGB
-/// chunk declares sRGB (§11.3.3.5), an iCCP profile is not read, and
+/// chunk declares sRGB (§11.3.3.5); an iCCP chunk gives an ICC profile,
+/// which colour management uses in place of cHRM and gAMA (§11.3.3.3), so
+/// a file with one is not reported (the profile is not read); and
 /// otherwise a cHRM chunk with a chromaticity more than 0.01 from sRGB's,
 /// or a gAMA more than 5% from 1/2.2, declares another space. A file with
 /// none of these declares no colour space and is not reported.
@@ -708,7 +765,7 @@ fn png_not_srgb(head: &[u8]) -> Option<String> {
         let data = head.get(at + 8..(at + 8).checked_add(len)?);
         match (kind, data) {
             (b"IDAT" | b"IEND", _) => break,
-            (b"sRGB", _) => return None,
+            (b"sRGB" | b"iCCP", _) => return None,
             (b"cHRM", Some(d)) if d.len() == 32 => {
                 let v: Vec<u32> = d
                     .chunks(4)
@@ -773,17 +830,35 @@ pub fn checks_resource_formats(regxml: &str, spec_ed: St2067_2Edition) -> bool {
             })
 }
 
-/// (2013, 2016 §5.4.5) image resources are PNG files; (2020 §5.4.6) font
-/// resources are OpenType font files. Each Ancillary Resource is found
-/// by its EssenceStreamID among the Generic Stream partitions `streams`
-/// (BodySID, offset of the partition, first bytes of the resource, at most
-/// eight); only its first
-/// bytes are compared. A resource whose stream is not there, or has no
-/// bytes, is not checked here: the caller leaves out encrypted resources
-/// and partitions without a Generic Stream Data Element.
+/// The bytes read from the start of a resource of `mime` to judge it, or
+/// `None` when the edition does not judge such a resource: the PNG
+/// signature and IHDR chunk (33 bytes) of an image in 2013 and 2016; the
+/// chunks before IDAT (up to [`RESOURCE_HEAD`]) of an image in 2020, for
+/// its color space; the sfnt version (4 bytes) of a font in 2020.
+fn bytes_to_read(mime: Option<&str>, png: bool, srgb: bool, otf: bool) -> Option<u64> {
+    match mime {
+        Some("image/png") if srgb => Some(RESOURCE_HEAD),
+        Some("image/png") if png => Some(33),
+        Some("font/otf" | "application/x-font-opentype") if otf => Some(4),
+        _ => None,
+    }
+}
+
+/// (2013, 2016 §5.4.5) image resources are PNG files; (2020 §5.4.5)
+/// image resources are in sRGB; (2020 §5.4.6) font resources are OpenType
+/// font files. Each Ancillary Resource is found by its EssenceStreamID
+/// among the Generic Stream partitions `streams` (BodySID, offset and
+/// length of the resource's bytes; the first partition of a BodySID
+/// counts). `read(i, n)` reads the first `n` bytes of `streams[i]`; only
+/// the bytes a check needs are read ([`bytes_to_read`]), and each
+/// resource is judged as it is read, so at most one buffer is held. A
+/// resource whose stream is not there, has no bytes or cannot be read is
+/// not checked here: the caller leaves out encrypted resources and
+/// partitions without a Generic Stream Data Element.
 pub fn check_ancillary_resource_formats(
     regxml: &str,
-    streams: &[(u32, u64, Vec<u8>)],
+    streams: &[(u32, u64, u64)],
+    read: &mut dyn FnMut(usize, usize) -> Option<Vec<u8>>,
     path: &Path,
     spec_ed: St2067_2Edition,
 ) -> Vec<ValidationIssue> {
@@ -794,19 +869,31 @@ pub fn check_ancillary_resource_formats(
     let png = st2067_2::TimedTextImageNotPng.in_edition(spec_ed);
     let otf = st2067_2::TimedTextFontNotOpenType.in_edition(spec_ed);
     let srgb = st2067_2::TimedTextImageNotSrgb.in_edition(spec_ed);
+    let mut by_sid: std::collections::HashMap<u32, usize> = std::collections::HashMap::new();
+    for (i, (sid, ..)) in streams.iter().enumerate() {
+        by_sid.entry(*sid).or_insert(i);
+    }
     let mut not_png: Vec<String> = Vec::new();
     let mut not_otf: Vec<String> = Vec::new();
     let mut not_srgb: Vec<String> = Vec::new();
     // The partition of the first resource of each kind that is not.
     let (mut png_at, mut otf_at, mut srgb_at) = (None, None, None);
     for (id, mime, sid) in ancillary_resource_streams(regxml) {
-        let Some((_, at, head)) = sid.and_then(|sid| streams.iter().find(|(s, ..)| *s == sid))
-        else {
+        let Some(want) = bytes_to_read(mime.as_deref(), png, srgb, otf) else {
             continue;
         };
-        if head.is_empty() {
+        let Some(i) = sid.and_then(|sid| by_sid.get(&sid).copied()) else {
+            continue;
+        };
+        let (_, at, len) = &streams[i];
+        let n = usize::try_from(want.min(*len)).unwrap_or(0);
+        if n == 0 {
             continue;
         }
+        let Some(head) = read(i, n) else {
+            continue;
+        };
+        let head = &head[..];
         let hex = || {
             head.iter()
                 .take(8)
@@ -915,6 +1002,27 @@ pub fn check_ancillary_resource_formats(
 mod tests {
     use super::*;
     use crate::diagnostics::Edition;
+
+    /// [`check_ancillary_resource_formats`] on streams held in memory
+    /// (BodySID, offset, bytes).
+    fn formats(
+        x: &str,
+        streams: &[(u32, u64, Vec<u8>)],
+        path: &Path,
+        ed: St2067_2Edition,
+    ) -> Vec<ValidationIssue> {
+        let meta: Vec<(u32, u64, u64)> = streams
+            .iter()
+            .map(|(sid, at, b)| (*sid, *at, b.len() as u64))
+            .collect();
+        check_ancillary_resource_formats(
+            x,
+            &meta,
+            &mut |i, n| Some(streams[i].2[..n].to_vec()),
+            path,
+            ed,
+        )
+    }
 
     #[test]
     fn type5_ids_match_the_examples_of_the_standard() {
@@ -1074,6 +1182,81 @@ mod tests {
     }
 
     #[test]
+    fn resource_ids_are_rfc_4122_uuids() {
+        let x = regxml("en", &[]);
+        for ed in ALL {
+            let code = format!("ST2067-2:{}:4.2/UuidNotRfc4122", ed.label());
+            assert!(!codes(&doc("en", Some(RID), ""), &x, ed).contains(&code));
+            // Variant 110x; the descriptor's ResourceID is RID, so the two
+            // also differ.
+            let bad = doc("en", Some("f11df682-3d2f-4b4a-c62f-e460b94bd366"), "");
+            let found = codes(&bad, &x, ed);
+            assert_eq!(found.iter().filter(|c| **c == code).count(), 1, "{found:?}");
+            // The descriptor's ResourceID, version 0.
+            let x0 = x.replace(RID, "f11df682-3d2f-0b4a-862f-e460b94bd366");
+            let d0 = doc("en", Some("f11df682-3d2f-0b4a-862f-e460b94bd366"), "");
+            assert_eq!(codes(&d0, &x0, ed), [code]);
+        }
+    }
+
+    #[test]
+    fn only_the_languages_of_the_content_are_compared() {
+        let en = regxml("en", &[]);
+        let head = |inner: &str| {
+            doc("en", Some(RID), "").replace(
+                "<head>",
+                &format!("<head xmlns:ttm=\"http://www.w3.org/ns/ttml#metadata\">{inner}"),
+            )
+        };
+        for ed in ALL {
+            // The head: a title, a description, a copyright and foreign
+            // metadata in other languages are not the essence's.
+            for inner in [
+                r#"<ttm:title xml:lang="fr">Titre</ttm:title>"#,
+                r#"<ttm:desc xml:lang="de">Beschreibung</ttm:desc>"#,
+                r#"<ttm:copyright xml:lang="ja">c</ttm:copyright>"#,
+                r#"<metadata xml:lang="nl"><x:y xmlns:x="urn:x" xml:lang="sv">z</x:y></metadata>"#,
+                r#"<styling xml:lang="it"><style xml:id="s" tts:color="red"/></styling>"#,
+            ] {
+                assert!(codes(&head(inner), &en, ed).is_empty(), "{inner}");
+            }
+            // und, zxx, mul and mis name no particular language, on the
+            // content and, with several tags, on the root.
+            for tag in ["und", "zxx", "mul", "mis", "UND", "zxx-Latn"] {
+                let d = doc(
+                    "en",
+                    Some(RID),
+                    &format!(r#"<div xml:lang="{tag}"><p>x</p></div>"#),
+                );
+                assert!(codes(&d, &en, ed).is_empty(), "{tag}");
+                assert!(codes(&doc(tag, Some(RID), ""), &regxml("en fr", &[]), ed).is_empty());
+            }
+            // A phrase in another language within a paragraph is not read
+            // as a language of the essence.
+            let phrase = doc(
+                "en",
+                Some(RID),
+                r#"<p>He said <span xml:lang="fr">bonjour</span>.<br xml:lang="de"/></p>"#,
+            );
+            assert!(codes(&phrase, &en, ed).is_empty());
+            // The body, a div and a p in another language are.
+            let code = format!("ST2067-2:{}:5.4.4/TimedTextLanguageNotListed", ed.label());
+            for body in [
+                r#"<div xml:lang="fr"><p>x</p></div>"#,
+                r#"<div><p xml:lang="fr">x</p></div>"#,
+            ] {
+                assert_eq!(
+                    codes(&doc("en", Some(RID), body), &en, ed),
+                    std::slice::from_ref(&code)
+                );
+            }
+            let body =
+                doc("en", Some(RID), "<p>x</p>").replace("<body>", r#"<body xml:lang="fr">"#);
+            assert_eq!(codes(&body, &en, ed), [code]);
+        }
+    }
+
+    #[test]
     fn images_and_fonts_without_resources_are_reported() {
         let d = doc(
             "en",
@@ -1173,8 +1356,8 @@ mod tests {
         let mut empty = png_with(&[]);
         empty[16..20].copy_from_slice(&[0; 4]);
         for ed in [St2067_2Edition::V2013, St2067_2Edition::V2016] {
-            assert!(check_ancillary_resource_formats(&x, &png, path, ed).is_empty());
-            let found = check_ancillary_resource_formats(&x, &jpeg, path, ed);
+            assert!(formats(&x, &png, path, ed).is_empty());
+            let found = formats(&x, &jpeg, path, ed);
             assert_eq!(found.len(), 1, "{found:#?}");
             assert!(found[0].code.ends_with(":5.4.5/TimedTextImageNotPng"));
             for bad in [
@@ -1183,19 +1366,17 @@ mod tests {
                 first.clone(),
                 empty.clone(),
             ] {
-                let found = check_ancillary_resource_formats(&x, &[(16, 0, bad)], path, ed);
+                let found = formats(&x, &[(16, 0, bad)], path, ed);
                 assert_eq!(found.len(), 1, "{found:#?}");
                 assert!(found[0].code.ends_with(":5.4.5/TimedTextImageNotPng"));
             }
             // A resource whose stream is not there, or is empty, is not
             // checked here.
-            assert!(check_ancillary_resource_formats(&x, &[], path, ed).is_empty());
-            assert!(check_ancillary_resource_formats(&x, &[(16, 0, vec![])], path, ed).is_empty());
+            assert!(formats(&x, &[], path, ed).is_empty());
+            assert!(formats(&x, &[(16, 0, vec![])], path, ed).is_empty());
             assert!(checks_resource_formats(&x, ed));
         }
-        assert!(
-            check_ancillary_resource_formats(&x, &jpeg, path, St2067_2Edition::V2020).is_empty()
-        );
+        assert!(formats(&x, &jpeg, path, St2067_2Edition::V2020).is_empty());
         // 2020 reads images for their color space.
         assert!(checks_resource_formats(&x, St2067_2Edition::V2020));
         assert!(!checks_resource_formats(
@@ -1231,7 +1412,7 @@ mod tests {
         let srgb_chrm = words(&SRGB_CHRM);
         let bt2020 = words(&[31270, 32900, 70800, 29200, 17000, 79700, 13100, 4600]);
         let codes = |png: Vec<u8>, ed| -> Vec<String> {
-            check_ancillary_resource_formats(&x, &[(16, 0, png)], path, ed)
+            formats(&x, &[(16, 0, png)], path, ed)
                 .into_iter()
                 .map(|i| i.code)
                 .collect()
@@ -1248,6 +1429,15 @@ mod tests {
         // An sRGB chunk wins over the others.
         assert!(codes(
             png_with(&[(b"cHRM", bt2020.clone()), (b"sRGB", vec![0])]),
+            v2020
+        )
+        .is_empty());
+        // An ICC profile (iCCP) before IDAT: colour management uses the
+        // profile, so cHRM and gAMA are not compared, whatever the order.
+        let iccp = (b"iCCP", b"p\0\0".to_vec());
+        assert!(codes(png_with(&[iccp.clone(), (b"cHRM", bt2020.clone())]), v2020).is_empty());
+        assert!(codes(
+            png_with(&[(b"gAMA", words(&[100000])), iccp.clone()]),
             v2020
         )
         .is_empty());
@@ -1273,6 +1463,45 @@ mod tests {
         assert!(codes(cut, v2020).is_empty());
     }
 
+    /// Hostile: 100 000 Generic Stream partitions of 1 GiB each, three
+    /// resources. Only the streams of the resources the edition judges are
+    /// read, each only as far as its check needs.
+    #[test]
+    fn resources_are_read_only_as_far_as_their_check_needs() {
+        let img = type5(&NAMESPACE_URL, "a.png");
+        let font = type5(&NAMESPACE_FONT, "Arial");
+        let x = regxml_with_streams(&[
+            (&img, "image/png"),
+            (&font, "font/otf"),
+            (&img, "text/plain"),
+        ]);
+        let streams: Vec<(u32, u64, u64)> = (0..100_000u32)
+            .map(|k| (16 + k, u64::from(k) << 30, 1 << 30))
+            .collect();
+        for (ed, want) in [
+            (St2067_2Edition::V2013, vec![(0, 33)]),
+            (St2067_2Edition::V2016, vec![(0, 33)]),
+            (St2067_2Edition::V2020, vec![(0, 64 * 1024), (1, 4)]),
+        ] {
+            let mut reads = Vec::new();
+            let found = check_ancillary_resource_formats(
+                &x,
+                &streams,
+                &mut |i, n| {
+                    reads.push((i, n));
+                    Some(vec![0; n])
+                },
+                Path::new("/tt.mxf"),
+                ed,
+            );
+            assert_eq!(reads, want, "{ed:?}");
+            let total: usize = reads.iter().map(|(_, n)| n).sum();
+            assert!(total <= RESOURCE_HEAD as usize + 4);
+            // Zeros are neither PNG nor OpenType files.
+            assert!(!found.is_empty());
+        }
+    }
+
     #[test]
     fn font_resources_are_opentype_files_in_2020() {
         let font = type5(&NAMESPACE_FONT, "Arial");
@@ -1282,17 +1511,14 @@ mod tests {
             // 'true' is only a "should not" in ISO/IEC 14496-22.
             for head in [&b"OTTO"[..], &[0, 1, 0, 0][..], &b"ttcf"[..], &b"true"[..]] {
                 let ok = [(16, 0, head.to_vec())];
-                assert!(
-                    check_ancillary_resource_formats(&x, &ok, path, St2067_2Edition::V2020)
-                        .is_empty()
-                );
+                assert!(formats(&x, &ok, path, St2067_2Edition::V2020).is_empty());
             }
             let woff = [(16, 0, b"wOFF\0\x01\0\0".to_vec())];
-            let found = check_ancillary_resource_formats(&x, &woff, path, St2067_2Edition::V2020);
+            let found = formats(&x, &woff, path, St2067_2Edition::V2020);
             assert_eq!(found.len(), 1, "{found:#?}");
             assert!(found[0].code.ends_with(":5.4.6/TimedTextFontNotOpenType"));
             for ed in [St2067_2Edition::V2013, St2067_2Edition::V2016] {
-                assert!(check_ancillary_resource_formats(&x, &woff, path, ed).is_empty());
+                assert!(formats(&x, &woff, path, ed).is_empty());
             }
         }
     }

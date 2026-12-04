@@ -321,7 +321,25 @@ pub struct RuleMutation {
     pub base: (&'static str, u64),
 }
 
+/// Findings that come with a rule mutation by necessity: (rule code, the
+/// codes that come with it). A soundfield group labelled as one with fewer
+/// channels than it has (ST 2067-2 §5.3.6.6, SoundfieldChannelCount) also
+/// has channels that are not channels of the group it is labelled as
+/// (SoundfieldGroupChannelNotMember): 5.1 channels under Standard Stereo.
+pub const COMPANIONS: &[(&str, &[&str])] = &[(
+    "ST2067-2:2020:5.3.6.6/SoundfieldChannelCount",
+    &["ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember"],
+)];
+
 impl RuleMutation {
+    /// The codes that come with this mutation's rule (see [`COMPANIONS`]).
+    pub fn companions(&self) -> &'static [&'static str] {
+        COMPANIONS
+            .iter()
+            .find(|(c, _)| *c == self.code)
+            .map_or(&[], |(_, w)| *w)
+    }
+
     /// The catalogue rule id, `<SPEC>/<Name>`.
     pub fn rule_id(&self) -> String {
         let (head, name) = self.code.rsplit_once('/').expect("code has a name");
@@ -716,6 +734,38 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         E,
         &[("cpl/0/Id#7", "text:urn:uuid:6f1c2a52-5b0e-4c55-1f43-3a1d2b8e7c01")],
     ),
+    // The EssenceDescriptor of the picture with the variant bits 0001
+    // (its Resource's SourceEncoding follows).
+    m(
+        "ST2067-2:2020:4.2/UuidNotRfc4122",
+        E,
+        &[
+            ("cpl/0/Id#2", "text:urn:uuid:6f1c2a52-5b0e-4c55-1f43-3a1d2b8e7c01"),
+            ("cpl/0/SourceEncoding#0", "text:urn:uuid:6f1c2a52-5b0e-4c55-1f43-3a1d2b8e7c01"),
+        ],
+    ),
+    // The MCALinkID of the first audio channel label, variant bits 0001.
+    m(
+        "ST2067-2:2020:4.2/UuidNotRfc4122",
+        E,
+        &[(
+            "trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCALinkID",
+            "hex:6f1c2a525b0e4c551f433a1d2b8e7c01",
+        )],
+    ),
+    // The TimedTextResourceID of the document and the descriptor's
+    // ResourceID, both variant bits 0001 (2013: the builder writes the
+    // element there).
+    on(
+        APP2_2013,
+        "ST2067-2:2013:4.2/UuidNotRfc4122",
+        E,
+        &[
+            ("trackfile/timed-text/essence", "replace:urn:uuid:=>urn:uuid:6f1c2a52-5b0e-4c55-1f43-3a1d2b8e7c01<!--"),
+            ("trackfile/timed-text/essence", "replace:</TimedTextResourceID>=>--></TimedTextResourceID>"),
+            ("trackfile/timed-text/item/descriptor/ResourceID", "hex:6f1c2a525b0e4c551f433a1d2b8e7c01"),
+        ],
+    ),
     m(
         "ST2067-2:2020:5.1.6/TrackFileMediaType",
         E,
@@ -993,6 +1043,8 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-2:2020:5.3.3/WaveClipLengthNotEightBytes", E, &[("trackfile/audio/element_length", "4")]),
     // One byte more than whole sample frames in the audio clip.
     m("ST2067-2:2020:5.3.3/WaveClipNotWholeSamples", E, &[("trackfile/audio/essence_element/0", "append:hex:00")]),
+    // Every audio element key says Wave Frame-Wrapped (byte 15 01h).
+    m("ST2067-2:2020:5.3.3/AudioElementNotClipWrapped", E, &[("trackfile/audio/essence_key", "060e2b34.01020101.0d010301.16010101")]),
     m("ST2067-2:2020:5.3.4.1/ChannelCount", E, &[("trackfile/audio/item/descriptor/ChannelCount", "remove")]),
     // The Uncompressed Sound Coding label, which ST 382 says should be absent.
     m("ST2067-2:2020:5.3.3/SoundEssenceCodingPresent", W, &[("trackfile/audio/item/descriptor/SoundCompression", "hex:060e2b340401010a040202017f000000")]),
@@ -1005,13 +1057,15 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     m("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/EssenceLength#1", "text:4")]),
     on(APP2_2016, "ST2067-2:2016:6.8/EssenceDescriptorDiffersFromTrackFile", E, &[("cpl/0/ReferenceAudioAlignmentLevel", "text:-18")]),
     m("ST377-4:2012:6.3/MCALinkIDMissing", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCALinkID", "remove")]),
-    m("ST377-4:2012:6.3.2/MCALinkIDNotUnique", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor/MCALinkID", "hex:00112233445566778899aabbccddeeff")]),
+    m("ST377-4:2012:6.3.2/MCALinkIDNotUnique", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor/MCALinkID", "hex:00112233445546778899aabbccddeeff")]),
     m("ST377-4:2012:6.4.1/SoundfieldGroupLinkIDMismatch", E, &[("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/SoundfieldGroupLinkID", "hex:00112233445566778899aabbccddeeff")]),
-    // UTF-16 "1x": starts with a digit. The label's UL is one ST 2067-8
-    // does not list, so its Table 8 symbol is not compared too.
+    // UTF-16 "1x": starts with a digit. The label's UL and its group's
+    // are ones no table lists, so its Table 8 symbol and its membership of
+    // the group are not compared too.
     m("ST377-4:2012:6.3.3/MCATagSymbolSyntax", E, &[
         ("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCATagSymbol", "hex:00310078"),
         ("trackfile/audio/item/AudioChannelLabelSubDescriptor#0/MCALabelDictionaryID", "hex:060e2b340401010d0302011000000000"),
+        ("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCALabelDictionaryID", "hex:060e2b340401010d0302021000000000"),
     ]),
     // "!!" is no RFC 5646 tag.
     m("ST377-4:2012:6.3.6/RFC5646SpokenLanguageSyntax", E, &[("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/RFC5646SpokenLanguage", "hex:2121")]),
@@ -1741,6 +1795,22 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("cpl/0/TrackFileId#2", "text-of:TrackFileId#3"),
         ("cpl/0/SourceEncoding#2", "text-of:SourceEncoding#3"),
     ]),
+    // The stereoscopic Resource played twice, the second time with its
+    // eyes swapped (the other Sequences played twice too).
+    on(APP2E_2020_STEREO, "ST2067-2:2020:C/StereoTrackFileBothEyes", E, &[
+        ("cpl/0/Resource#0", "duplicate"),
+        ("cpl/0/Id#11", "text:urn:uuid:11111111-1111-4111-8111-111111111111"),
+        ("cpl/0/Id#12", "text:urn:uuid:22222222-2222-4222-8222-222222222222"),
+        ("cpl/0/Id#13", "text:urn:uuid:33333333-3333-4333-8333-333333333333"),
+        ("cpl/0/Resource#2", "duplicate"),
+        ("cpl/0/Id#16", "text:urn:uuid:44444444-4444-4444-8444-444444444444"),
+        ("cpl/0/Resource#4", "duplicate"),
+        ("cpl/0/Id#19", "text:urn:uuid:55555555-5555-4555-8555-555555555555"),
+        ("cpl/0/TrackFileId#2", "text-of:TrackFileId#1"),
+        ("cpl/0/SourceEncoding#2", "text-of:SourceEncoding#1"),
+        ("cpl/0/TrackFileId#3", "text-of:TrackFileId#0"),
+        ("cpl/0/SourceEncoding#3", "text-of:SourceEncoding#0"),
+    ]),
     // The right eye plays 2 of the Resource's 3 frames.
     on(APP2E_2020_STEREO, "ST2067-2:2020:C/StereoResourceTiming", E, &[("cpl/0/SourceDuration#2", "text:2")]),
     // ── ST 2067-2:2020, ancillary data and captions (§5.5, §6.3.4, §6.3.5) ──
@@ -1805,6 +1875,11 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/audio/item/AudioChannelLabelSubDescriptor#1/MCATagSymbol", "hex:006300680043"),
         ("trackfile/audio/item/AudioChannelLabelSubDescriptor#1/MCATagName", "hex:00430065006e007400650072"),
     ]),
+    // The second channel of the stereo group labelled with a UL neither
+    // ST 2067-8 nor ST 428-12 lists.
+    m("ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember", E, &[
+        ("trackfile/audio/item/AudioChannelLabelSubDescriptor#1/MCALabelDictionaryID", "hex:060e2b340401010d0302011000000000"),
+    ]),
     // The second channel of the stereo group labelled Mono One.
     m("ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember", E, &[
         ("trackfile/audio/item/AudioChannelLabelSubDescriptor#1/MCALabelDictionaryID", "hex:060e2b340401010d0302012001000000"),
@@ -1821,11 +1896,10 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_GOSG, "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitleVersion", E, &[("trackfile/audio/item/GroupOfSoundfieldGroupsLabelSubDescriptor/MCATitleVersion", "remove")]),
     on(APP2E_2020_GOSG, "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioContentKind", E, &[("trackfile/audio/item/GroupOfSoundfieldGroupsLabelSubDescriptor/MCAAudioContentKind", "remove")]),
     on(APP2E_2020_GOSG, "ST2067-2:2020:5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioElementKind", E, &[("trackfile/audio/item/GroupOfSoundfieldGroupsLabelSubDescriptor/MCAAudioElementKind", "remove")]),
-    // The 5.1 soundfield group labelled Standard Stereo (only the CPL
-    // compares the channel count with the group's), under a UL ST 2067-8
-    // does not list, so the membership of its channels is not compared.
+    // The 5.1 soundfield group labelled Standard Stereo: four of its six
+    // channels are not channels of Standard Stereo either (a companion).
     on(APP2E_2020_PCM51, "ST2067-2:2020:5.3.6.6/SoundfieldChannelCount", E, &[
-        ("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCALabelDictionaryID", "hex:060e2b340401010d0302021000000000"),
+        ("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCALabelDictionaryID", "hex:060e2b340401010d0302022001000000"),
         ("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCATagSymbol", "hex:0073006700530054"),
         ("trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCATagName", "hex:005300740061006e0064006100720064002000530074006500720065006f"),
     ]),

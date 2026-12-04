@@ -230,6 +230,7 @@ export declare const codes: {
     readonly TimedTextResourceNotTrackFile: "ST2067-2/TimedTextResourceNotTrackFile";
     readonly StereoResourceTiming: "ST2067-2/StereoResourceTiming";
     readonly StereoEyesSameTrackFile: "ST2067-2/StereoEyesSameTrackFile";
+    readonly StereoTrackFileBothEyes: "ST2067-2/StereoTrackFileBothEyes";
     readonly PackingListGroupIdPresent: "ST2067-2/PackingListGroupIdPresent";
     readonly FontMediaTypeLegacy: "ST2067-2/FontMediaTypeLegacy";
     readonly ActiveAreaOutsideDisplay: "ST2067-2/ActiveAreaOutsideDisplay";
@@ -244,6 +245,7 @@ export declare const codes: {
     readonly TimedTextResourceIdMismatch: "ST2067-2/TimedTextResourceIdMismatch";
     readonly TimedTextRootLanguage: "ST2067-2/TimedTextRootLanguage";
     readonly TimedTextLanguageNotListed: "ST2067-2/TimedTextLanguageNotListed";
+    readonly TimedTextImageNotSrgb: "ST2067-2/TimedTextImageNotSrgb";
     readonly TimedTextImageResourceMissing: "ST2067-2/TimedTextImageResourceMissing";
     readonly TimedTextFontResourceMissing: "ST2067-2/TimedTextFontResourceMissing";
     readonly TimedTextImageUriDuplicate: "ST2067-2/TimedTextImageUriDuplicate";
@@ -263,6 +265,7 @@ export declare const codes: {
     readonly WaveAverageBytesPerSecond: "ST2067-2/WaveAverageBytesPerSecond";
     readonly WaveClipLengthNotEightBytes: "ST2067-2/WaveClipLengthNotEightBytes";
     readonly WaveClipNotWholeSamples: "ST2067-2/WaveClipNotWholeSamples";
+    readonly AudioElementNotClipWrapped: "ST2067-2/AudioElementNotClipWrapped";
     readonly SoundEssenceCodingNotPcm: "ST2067-2/SoundEssenceCodingNotPcm";
     readonly SoundEssenceCodingPresent: "ST2067-2/SoundEssenceCodingPresent";
     readonly MCALabelNotPerTable8: "ST2067-2/MCALabelNotPerTable8";

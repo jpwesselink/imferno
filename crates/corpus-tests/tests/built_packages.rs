@@ -457,8 +457,29 @@ fn cdp_track_file_packets_are_read() {
     let mut broken = bytes.clone();
     let at = find(&broken, &[0x00, 0x01, 0x00, 0x09, 0x04, 0x04]);
     broken[at + 1] = 0x02;
+    // The same packets as VI lines of a VBI Track File (element type
+    // 01h, VBI Data Descriptor).
+    let mut vbi = bytes.clone();
+    let mut from = 0;
+    while let Some(p) = vbi[from..]
+        .windows(5)
+        .position(|w| w == [0x0d, 0x01, 0x03, 0x01, 0x17])
+    {
+        let key = from + p - 8;
+        if vbi[key..key + 4] == [0x06, 0x0e, 0x2b, 0x34] && vbi[key + 4] == 0x01 {
+            vbi[key + 14] = 0x01;
+        }
+        from = from + p + 5;
+    }
     let regxml = "<r1:Preface><r1:ANCDataDescriptor/></r1:Preface>";
+    let vbi_regxml = "<r1:Preface><r1:VBIDataDescriptor/></r1:Preface>";
     let path = Path::new("/cdp.mxf");
+    let codes_of = |b: &[u8], regxml: &str, ed, cdp| -> Vec<String> {
+        check_anc_essence(&mut std::io::Cursor::new(b), regxml, path, ed, cdp)
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    };
     let codes = |b: &[u8], ed, cdp| -> Vec<String> {
         check_anc_essence(&mut std::io::Cursor::new(b), regxml, path, ed, cdp)
             .into_iter()
@@ -488,6 +509,10 @@ fn cdp_track_file_packets_are_read() {
         assert!(codes(&other, ed, false).is_empty());
         let want: Vec<&str> = not_cdp.into_iter().collect();
         assert_eq!(codes(&other, ed, true), want);
+        // A VBI Track File a CDPSequence plays carries VI lines, not CDPs;
+        // the same file in an AncillaryDataSequence is fine.
+        assert!(codes_of(&vbi, vbi_regxml, ed, false).is_empty());
+        assert_eq!(codes_of(&vbi, vbi_regxml, ed, true), want);
     }
 }
 
@@ -564,11 +589,16 @@ fn rule_mutations_add_exactly_their_rule() {
             .filter(|i| i.code == entry.code)
             .map(|i| format!("{:?}", i.severity))
             .collect();
-        let ok = !gained.is_empty()
-            && gained.iter().all(|c| c == entry.code)
+        // What comes with the rule by necessity (see COMPANIONS).
+        let with = entry.companions();
+        let ok = gained.iter().any(|c| c == entry.code)
+            && gained
+                .iter()
+                .all(|c| c == entry.code || with.contains(&c.as_str()))
             && lost.is_empty()
             && severities == BTreeSet::from([entry.severity.to_string()])
-            && report.is_fully_validated == before_report.is_fully_validated;
+            && (report.is_fully_validated == before_report.is_fully_validated
+                || (!with.is_empty() && !report.is_fully_validated));
         if !ok {
             failures.push(format!(
                 "case {case} ({}) against {base}: gained {gained:?}, lost {lost:?}, \

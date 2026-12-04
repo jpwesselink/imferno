@@ -5304,6 +5304,12 @@ impl Imferno {
                             }
                             for issue in crate::mxf::audio_mca::check_audio_mca(
                                 &regxml, path, file_ed, c4.edition,
+                            )
+                            .into_iter()
+                            .chain(
+                                crate::mxf::audio_mca::check_mca_link_id_form(
+                                    &regxml, path, file_ed,
+                                ),
                             ) {
                                 let issue = issue.with_context("asset_uuid", asset.id.to_string());
                                 report.add(issue);
@@ -5484,14 +5490,17 @@ impl Imferno {
                                             .map_err(|e| e.to_string())
                                         })
                                 });
-                                // The first bytes (64 KiB at most) of
-                                // each Generic Stream resource, for the
-                                // formats of the images and fonts. Only a Generic Stream Data
+                                // Where the Generic Stream resources
+                                // are, for the formats of the images and
+                                // fonts; each is read, only as far as its
+                                // check needs, when its resource is
+                                // judged. Only a Generic Stream Data
                                 // Element carries the resource's bytes; an
                                 // encrypted resource (ST 429-5 §8) and a
                                 // partition without a data item are not
                                 // checked.
-                                let streams: Vec<(u32, u64, Vec<u8>)> =
+                                let mut stream_reader = None;
+                                let streams: Vec<(u32, u64, u64)> =
                                     if !crate::mxf::ttml::checks_resource_formats(&regxml, file_ed)
                                     {
                                         Vec::new()
@@ -5502,41 +5511,36 @@ impl Imferno {
                                                 let gs = crate::mxf::partitions::generic_streams(
                                                     &mut r,
                                                 )?;
+                                                stream_reader = Some(r);
                                                 Some(
                                                     gs.into_iter()
                                                         .filter(|g| {
                                                             g.is_data_element() && g.len > 0
                                                         })
-                                                        .filter_map(|g| {
-                                                            let n = g.len.min(
-                                                                crate::mxf::ttml::RESOURCE_HEAD,
-                                                            )
-                                                                as usize;
-                                                            let mut buf = vec![0u8; n];
-                                                            std::io::Seek::seek(
-                                                                &mut r,
-                                                                std::io::SeekFrom::Start(
-                                                                    g.value_at,
-                                                                ),
-                                                            )
-                                                            .ok()?;
-                                                            std::io::Read::read_exact(
-                                                                &mut r, &mut buf,
-                                                            )
-                                                            .ok()?;
-                                                            Some((g.body_sid, g.value_at, buf))
-                                                        })
+                                                        .map(|g| (g.body_sid, g.value_at, g.len))
                                                         .collect(),
                                                 )
                                             })
                                             .unwrap_or_default()
                                     };
+                                let mut read_stream = |i: usize, n: usize| -> Option<Vec<u8>> {
+                                    let r = stream_reader.as_mut()?;
+                                    let (_, at, _) = streams.get(i)?;
+                                    std::io::Seek::seek(r, std::io::SeekFrom::Start(*at)).ok()?;
+                                    let mut buf = vec![0u8; n];
+                                    std::io::Read::read_exact(r, &mut buf).ok()?;
+                                    Some(buf)
+                                };
                                 let found = crate::mxf::ttml::check_ancillary_resource_ids(
                                     &regxml, path, file_ed,
                                 )
                                 .into_iter()
                                 .chain(crate::mxf::ttml::check_ancillary_resource_formats(
-                                    &regxml, &streams, path, file_ed,
+                                    &regxml,
+                                    &streams,
+                                    &mut read_stream,
+                                    path,
+                                    file_ed,
                                 ))
                                 .chain(document.iter().flat_map(|doc| {
                                     // At the essence element that holds

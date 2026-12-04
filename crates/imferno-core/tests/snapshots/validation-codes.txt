@@ -464,6 +464,9 @@ ST2067-2/StereoResourceTiming | 2020 | ST2067-2:2020:C/StereoResourceTiming | Er
 ST2067-2/StereoEyesSameTrackFile | 2013 | ST2067-2:2013:D/StereoEyesSameTrackFile | Error | shall | verified
 ST2067-2/StereoEyesSameTrackFile | 2016 | ST2067-2:2016:D/StereoEyesSameTrackFile | Error | shall | verified
 ST2067-2/StereoEyesSameTrackFile | 2020 | ST2067-2:2020:C/StereoEyesSameTrackFile | Error | shall | verified
+ST2067-2/StereoTrackFileBothEyes | 2013 | ST2067-2:2013:D/StereoTrackFileBothEyes | Error | shall | verified
+ST2067-2/StereoTrackFileBothEyes | 2016 | ST2067-2:2016:D/StereoTrackFileBothEyes | Error | shall | verified
+ST2067-2/StereoTrackFileBothEyes | 2020 | ST2067-2:2020:C/StereoTrackFileBothEyes | Error | shall | verified
 ST2067-2/PackingListGroupIdPresent | 2013 | absent
 ST2067-2/PackingListGroupIdPresent | 2016 | ST2067-2:2016:7.3.3/PackingListGroupIdPresent | Warning | should | verified
 ST2067-2/PackingListGroupIdPresent | 2020 | ST2067-2:2020:7.3.3/PackingListGroupIdPresent | Warning | should | verified
@@ -566,6 +569,9 @@ ST2067-2/WaveClipLengthNotEightBytes | 2020 | ST2067-2:2020:5.3.3/WaveClipLength
 ST2067-2/WaveClipNotWholeSamples | 2013 | ST2067-2:2013:5.3.3/WaveClipNotWholeSamples | Error | shall | verified
 ST2067-2/WaveClipNotWholeSamples | 2016 | ST2067-2:2016:5.3.3/WaveClipNotWholeSamples | Error | shall | verified
 ST2067-2/WaveClipNotWholeSamples | 2020 | ST2067-2:2020:5.3.3/WaveClipNotWholeSamples | Error | shall | verified
+ST2067-2/AudioElementNotClipWrapped | 2013 | ST2067-2:2013:5.3.3/AudioElementNotClipWrapped | Error | shall | verified
+ST2067-2/AudioElementNotClipWrapped | 2016 | ST2067-2:2016:5.3.3/AudioElementNotClipWrapped | Error | shall | verified
+ST2067-2/AudioElementNotClipWrapped | 2020 | ST2067-2:2020:5.3.3/AudioElementNotClipWrapped | Error | shall | verified
 ST2067-2/SoundEssenceCodingNotPcm | 2013 | ST2067-2:2013:5.3.3/SoundEssenceCodingNotPcm | Error | shall | verified
 ST2067-2/SoundEssenceCodingNotPcm | 2016 | ST2067-2:2016:5.3.3/SoundEssenceCodingNotPcm | Error | shall | verified
 ST2067-2/SoundEssenceCodingNotPcm | 2020 | ST2067-2:2020:5.3.3/SoundEssenceCodingNotPcm | Error | shall | verified

@@ -169,6 +169,7 @@ fn adds_exactly(
     base: &BTreeSet<String>,
     code: &str,
     severity: &str,
+    also: &[&str],
 ) -> bool {
     let after = codes(report);
     let gained: BTreeSet<String> = after.difference(base).cloned().collect();
@@ -177,9 +178,11 @@ fn adds_exactly(
         .filter(|i| i.code == code)
         .map(|i| format!("{:?}", i.severity))
         .collect();
-    gained == BTreeSet::from([code.to_string()])
-        && !lost
-        && severities == BTreeSet::from([severity.to_string()])
+    let want: BTreeSet<String> = std::iter::once(code)
+        .chain(also.iter().copied())
+        .map(str::to_string)
+        .collect();
+    gained == want && !lost && severities == BTreeSet::from([severity.to_string()])
 }
 
 fn report_of(recipe: &Recipe) -> ValidationReport {
@@ -203,7 +206,19 @@ fn rule_of(code: &str) -> &'static dyn imferno_core::diagnostics::rule::AnyRule 
 
 /// The example of a package with one fault: `code` with `severity`, built
 /// by changing one thing of the package `base` (a case ID).
-fn fault(recipe: &Recipe, code: &str, severity: &str, title: String, base: &str) -> Value {
+fn fault(
+    recipe: &Recipe,
+    code: &str,
+    severity: &str,
+    title: String,
+    base: &str,
+    also: &[&str],
+) -> Value {
+    let expected = if also.is_empty() {
+        json!({ "code": code, "severity": severity })
+    } else {
+        json!({ "code": code, "severity": severity, "also": also })
+    };
     json!({
         "id": recipe.id().unwrap(),
         "title": title,
@@ -212,7 +227,7 @@ fn fault(recipe: &Recipe, code: &str, severity: &str, title: String, base: &str)
         "kind": "mutation",
         "standard": standard_of(code),
         "base": base,
-        "expected": { "code": code, "severity": severity },
+        "expected": expected,
     })
 }
 
@@ -284,7 +299,7 @@ pub fn examples() -> Value {
             .find(|(n, s, _)| *n == recipe.name && *s == recipe.seed);
         match fault_of {
             Some((_, _, Some((code, severity)))) => {
-                if !adds_exactly(&report, &base_codes, code, severity) {
+                if !adds_exactly(&report, &base_codes, code, severity, &[]) {
                     wrong.push(format!("{id}: {code} ({severity}) not shown"));
                 }
                 let mut title = capital(title);
@@ -292,7 +307,7 @@ pub fn examples() -> Value {
                     title = format!("{title} (preset {})", recipe.name);
                 }
                 let base = base_id(imferno_builder::rule_cases::BASE);
-                out.push(fault(&recipe, code, severity, title, &base));
+                out.push(fault(&recipe, code, severity, title, &base, &[]));
             }
             // An allowed change of the base preset: the findings of the
             // base, no more and no fewer.
@@ -333,7 +348,13 @@ pub fn examples() -> Value {
     for entry in RULE_MUTATIONS {
         let before = bases.entry(entry.base).or_insert_with(|| base(entry.base));
         let recipe = entry.recipe().unwrap();
-        if !adds_exactly(&report_of(&recipe), before, entry.code, entry.severity) {
+        if !adds_exactly(
+            &report_of(&recipe),
+            before,
+            entry.code,
+            entry.severity,
+            entry.companions(),
+        ) {
             wrong.push(format!(
                 "{}: {} ({}) not shown",
                 recipe.id().unwrap(),
@@ -358,6 +379,7 @@ pub fn examples() -> Value {
             entry.severity,
             title,
             &base_id(entry.base),
+            entry.companions(),
         ));
     }
     let ids: BTreeSet<&str> = out.iter().filter_map(|e| e["id"].as_str()).collect();

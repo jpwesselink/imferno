@@ -1340,6 +1340,56 @@ fn st428_12_label(ul: &[u8; 16]) -> St2067_8Label {
     }
 }
 
+/// ST 2067-2 §4.2: the MCALinkID of each MCA label set (audio channel,
+/// soundfield group, group of soundfield groups; ST 377-4 §6.3) is a UUID
+/// laid out as RFC 4122 specifies (variant 10xx, version 1 to 5). The
+/// SoundfieldGroupLinkID and GroupOfSoundfieldGroupsLinkID items reference
+/// these values (ST377-4 SoundfieldGroupLinkIDMismatch), and the CPL's
+/// copy of the descriptor repeats them (EssenceDescriptorDiffersFromTrackFile),
+/// so the MCALinkIDs of the Track File are the ones read. One finding per
+/// Track File, at the first label whose MCALinkID is not, naming each.
+pub fn check_mca_link_id_form(
+    regxml: &str,
+    path: &Path,
+    spec_ed: St2067_2Edition,
+) -> Vec<ValidationIssue> {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut bad: Vec<String> = Vec::new();
+    let mut first: Option<String> = None;
+    for l in mca_labels(regxml)
+        .iter()
+        .filter(|l| l.kind != McaLabelKind::IabSoundfield)
+    {
+        let Some(v) = l.field("MCALinkID") else {
+            continue;
+        };
+        let v = v.trim().to_ascii_lowercase();
+        let Ok(id) = uuid::Uuid::parse_str(v.strip_prefix("urn:uuid:").unwrap_or(&v)) else {
+            continue;
+        };
+        if !seen.insert(id) {
+            continue;
+        }
+        if let Some(problem) = crate::validation::rfc4122_form_problem(&id) {
+            first.get_or_insert_with(|| l.set());
+            bad.push(format!(
+                "{} MCALinkID urn:uuid:{id}: {problem}",
+                l.describe()
+            ));
+        }
+    }
+    let Some(set) = first else {
+        return Vec::new();
+    };
+    vec![ValidationIssue::from_rule(
+        &st2067_2::UuidNotRfc4122,
+        spec_ed,
+        "An MCALinkID of an audio label of this track file is not an RFC 4122 UUID.",
+    )
+    .with_detail(format!("MXF {}: {}", path.display(), bad.join("; ")))
+    .with_location(Location::mxf_set(path, set))]
+}
+
 /// The Table 8 prefix of the MCA Tag Symbol of a label kind.
 fn symbol_prefix(kind: McaLabelKind) -> &'static str {
     match kind {
@@ -1422,15 +1472,22 @@ fn check_table8(
         );
     }
 
-    // Channels of a soundfield group, both listed (ST 2067-8 or ST 428-12).
+    // Channels of a soundfield group the tables list (ST 2067-8 or
+    // ST 428-12): a channel the tables list must be one of its channels,
+    // and a channel they do not list is none of them.
     let mut strays: Vec<String> = Vec::new();
     let mut stray: Option<&McaLabel> = None;
     for ch in labels
         .iter()
         .filter(|l| l.kind == McaLabelKind::AudioChannel)
     {
-        let St2067_8Label::Listed { symbol, .. } = entry(ch) else {
-            continue;
+        let symbol = match entry(ch) {
+            St2067_8Label::Listed {
+                kind: McaLabelKind::AudioChannel,
+                symbol,
+                ..
+            } => Some(symbol),
+            _ => None,
         };
         let Some(link) = ch.field("SoundfieldGroupLinkID") else {
             continue;
@@ -1450,16 +1507,31 @@ fn check_table8(
         else {
             continue;
         };
-        let belongs = if members.is_empty() {
-            symbol.starts_with("NSC")
-        } else {
-            members.contains(&symbol.as_str())
-        };
-        if !belongs {
-            stray.get_or_insert(ch);
-            strays.push(format!(
-                "channel {symbol} references soundfield group {group_symbol}"
-            ));
+        match symbol {
+            Some(symbol) => {
+                let belongs = if members.is_empty() {
+                    symbol.starts_with("NSC")
+                } else {
+                    members.contains(&symbol.as_str())
+                };
+                if !belongs {
+                    stray.get_or_insert(ch);
+                    strays.push(format!(
+                        "channel {symbol} references soundfield group {group_symbol}"
+                    ));
+                }
+            }
+            None => {
+                stray.get_or_insert(ch);
+                strays.push(format!(
+                    "channel {} ({}, which neither ST 2067-8 nor ST 428-12 lists as a channel) \
+                     references soundfield group {group_symbol}",
+                    ch.field("MCATagSymbol")
+                        .map_or("without MCATagSymbol".to_string(), |s| format!("'{s}'")),
+                    ch.field("MCALabelDictionaryID")
+                        .unwrap_or_else(|| "no MCALabelDictionaryID".to_string())
+                ));
+            }
         }
     }
     if !strays.is_empty() {
@@ -3608,7 +3680,14 @@ mod tests {
             assert!(new_codes(&nsc, ed).is_empty(), "{:?}", new_codes(&nsc, ed));
             assert_eq!(new_codes(&symbol, ed), [code]);
             assert_eq!(new_codes(&name, ed), [code]);
-            assert_eq!(new_codes(&unlisted, ed), [code]);
+            // An unlisted channel is also no channel of its group.
+            assert_eq!(
+                new_codes(&unlisted, ed),
+                [
+                    code.to_string(),
+                    code.replace("MCALabelNotPerTable8", "SoundfieldGroupChannelNotMember")
+                ]
+            );
         }
     }
 
@@ -3619,8 +3698,10 @@ mod tests {
             .replace("03020220.02000000", "03020220.09000000")
             .replace(">sgDM<", ">sgLtRt<")
             .replace(">Dual Mono<", ">Lt-Rt<");
-        // A channel whose UL no table lists is not checked.
+        // A channel whose UL no table lists, in ST 2067-8's range or
+        // outside it, is not a channel of the group.
         let other = stray.replace("03020120.01000000", "03020120.7f000000");
+        let outside = stray.replace("03020120.01000000", "03030101.00000000");
         // Left (ST 428-12) in a Lt-Rt group, and in a 5.1 group (ST
         // 428-12), where it belongs.
         let left = stray
@@ -3653,7 +3734,8 @@ mod tests {
                 new_codes(&in_51, ed)
             );
             let other = new_codes(&other, ed);
-            assert!(!other.iter().any(|c| c == code), "{other:?}");
+            assert!(other.iter().any(|c| c == code), "{other:?}");
+            assert_eq!(new_codes(&outside, ed), [code]);
         }
     }
 

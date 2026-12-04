@@ -282,11 +282,14 @@ fn parse_element(value: &[u8], vi: bool) -> Result<Vec<Structure>, String> {
     Ok(out)
 }
 
-/// Why a CDP Track File's packet is not an ST 334-1 caption distribution
-/// packet, or `None` when it is one: a VANC packet (ST 334-1 §5.3.1 with
-/// §4) with DID 61h and SDID 01h (ST 334-1 Table 1; for a 10-bit coding
-/// the parity bits are not compared) whose user data begin with the CDP
-/// identifier 9669h (ST 334-2 §5.2).
+/// Why a CDP Track File's packet is not the ST 334-1 caption distribution
+/// packet, or `None` when it is one: §5.6 sums the payload up as "only
+/// DID=61h (161h) with SDID=1 (101h)" (ST 334-1:2007 Table 1 for 2016,
+/// ST 334-1:2015 Table 1 for 2020; for a 10-bit coding the parity bits
+/// are not compared), and ST 334-1 §5.3.1 places it in the vertical
+/// ancillary area (§4), so a HANC wrapping type is reported too. The CDP
+/// the packet carries (ST 334-2, which ST 334-1 §5.3.1 refers to) is not
+/// parsed.
 fn not_cdp(p: &Structure) -> Option<String> {
     if p.wrapping >= 0x11 {
         return Some(format!(
@@ -296,20 +299,11 @@ fn not_cdp(p: &Structure) -> Option<String> {
     }
     let byte = |i: usize| p.samples.get(i).map(|v| (v & 0xff) as u8);
     match (byte(0), byte(1)) {
-        (Some(0x61), Some(0x01)) => {}
-        (Some(did), Some(sdid)) => {
-            return Some(format!(
-                "DID {did:02X}h with SDID {sdid:02X}h; only DID 61h with SDID 01h (ST 334-1 CDP) is allowed"
-            ));
-        }
-        _ => return Some("no DID and SDID".into()),
-    }
-    match (byte(3), byte(4)) {
-        (Some(0x96), Some(0x69)) => None,
-        _ => Some(
-            "DID 61h with SDID 01h, but its user data do not start with the CDP identifier 9669h"
-                .into(),
-        ),
+        (Some(0x61), Some(0x01)) => None,
+        (Some(did), Some(sdid)) => Some(format!(
+            "DID {did:02X}h with SDID {sdid:02X}h; only DID 61h with SDID 01h (ST 334-1 CDP) is allowed"
+        )),
+        _ => Some("no DID and SDID".into()),
     }
 }
 
@@ -336,7 +330,9 @@ pub fn check_anc_essence<R: Read + Seek>(
     };
     let vi = kind == Kind::Vbi;
     let element_type = if vi { 0x01 } else { 0x02 };
-    let cdp = cdp && !vi && st2067_2::CDPTrackFileNonCdpPacket.in_edition(spec_ed);
+    // A VBI Track File a CDPSequence plays carries VI lines, none of
+    // which is an ST 334-1 CDP (an ANC packet).
+    let cdp = cdp && st2067_2::CDPTrackFileNonCdpPacket.in_edition(spec_ed);
     let file = path.display();
     let mut bad: Option<(u64, String)> = None;
     let mut bad_count = 0usize;
@@ -369,7 +365,16 @@ pub fn check_anc_essence<R: Read + Seek>(
                 Some(Ok(structures)) => {
                     if cdp {
                         for (k, p) in structures.iter().enumerate() {
-                            if let Some(why) = not_cdp(p) {
+                            let why = if vi {
+                                Some(
+                                    "a VI line (the Track File has a VBI Data Descriptor); \
+                                     CDPs are ANC packets"
+                                        .to_string(),
+                                )
+                            } else {
+                                not_cdp(p)
+                            };
+                            if let Some(why) = why {
                                 stray_count += 1;
                                 stray.get_or_insert_with(|| {
                                     (
@@ -537,10 +542,11 @@ mod tests {
         assert!(not_cdp(&first(element(4, 4, &other))).is_some());
         // HANC.
         assert!(not_cdp(&first(element(0x11, 4, &CDP))).is_some());
-        // No CDP identifier.
+        // DID 61h, SDID 01h: what the CDP inside holds (ST 334-2) is not
+        // read, so user data without the CDP identifier pass.
         let mut no_id = CDP;
         no_id[3] = 0;
-        assert!(not_cdp(&first(element(4, 4, &no_id))).is_some());
+        assert!(not_cdp(&first(element(4, 4, &no_id))).is_none());
         // 10-bit: DID 161h, SDID 101h, DC, 96h, 69h with parity bits.
         let words = [0x161u32, 0x101, 0x105, 0x296, 0x269, 0x105];
         let mut array = Vec::new();

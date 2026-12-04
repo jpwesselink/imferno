@@ -1,7 +1,7 @@
 format = 2
 name = "mca-link-id-not-unique"
 seed = 5
-description = "The App #2E 2020 base package with one change: in the audio Track File, the MCALinkID of the AudioChannelLabelSubDescriptor is set to the bytes 00112233445566778899aabbccddeeff. This breaks ST 377-4:2012 §6.3.2 (MCA link Id not unique), reported as an error."
+description = "The App #2E 2020 base package with one change: in the audio Track File, the MCALinkID of the AudioChannelLabelSubDescriptor is set to the bytes 00112233445546778899aabbccddeeff. This breaks ST 377-4:2012 §6.3.2 (MCA link Id not unique), reported as an error."
 expect = "ST377-4:2012:6.3.2/MCALinkIDNotUnique Error"
 
 [[track_file]]
@@ -22,4 +22,4 @@ track_files = ["picture", "audio", "timed-text"]
 
 [[mutation]]
 target = "trackfile/audio/item/AudioChannelLabelSubDescriptor/MCALinkID"
-value = "hex:00112233445566778899aabbccddeeff"
+value = "hex:00112233445546778899aabbccddeeff"

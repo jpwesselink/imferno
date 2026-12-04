@@ -1,0 +1,33 @@
+format = 2
+name = "uuid-not-rfc4122"
+seed = 1
+description = 'The App #2 2013 base package with these changes: in the timed text Track File, in the essence, "urn:uuid:" is replaced with "urn:uuid:6f1c2a52-5b0e-4c55-1f43-3a1d2b8e7c01<!--"; in the essence, "</TimedTextResourceID>" is replaced with "--></TimedTextResourceID>"; the ResourceID of the File Descriptor is set to the bytes 6f1c2a525b0e4c551f433a1d2b8e7c01. This breaks ST 2067-2:2013 §4.2 (UUID not RFC4122), reported as an error.'
+expect = "ST2067-2:2013:4.2/UuidNotRfc4122 Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = "replace:urn:uuid:=>urn:uuid:6f1c2a52-5b0e-4c55-1f43-3a1d2b8e7c01<!--"
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = "replace:</TimedTextResourceID>=>--></TimedTextResourceID>"
+
+[[mutation]]
+target = "trackfile/timed-text/item/descriptor/ResourceID"
+value = "hex:6f1c2a525b0e4c551f433a1d2b8e7c01"

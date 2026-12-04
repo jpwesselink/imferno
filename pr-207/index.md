@@ -61,7 +61,7 @@ Choose filesif your device cannot pick a folder
 
 [ ] Verify hashesreads every file whole; can take a while for a large package
 
-Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. XML files up to 2 MiB (without MXF files); MXF files of any size, as only the parts the checks need are read.
+Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. XML files up to 2 MiB (without an Asset Map); MXF files of any size, as only the parts the checks need are read.
 
 ## Standards coverage
 

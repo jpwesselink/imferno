@@ -551,6 +551,12 @@ severity is the default of that edition.
 | [`ST2067-2:2013:5.4.5/TimedTextImageNotPng`](/imferno/pr-207/reference/requirements/st2067-2#ST2067-2:2013:5.4.5/TimedTextImageNotPng) | error |  |
 | [`ST2067-2:2016:5.4.5/TimedTextImageNotPng`](/imferno/pr-207/reference/requirements/st2067-2#ST2067-2:2016:5.4.5/TimedTextImageNotPng) | error |  |
 | [`ST2067-2:2020:5.4.6/TimedTextFontNotOpenType`](/imferno/pr-207/reference/requirements/st2067-2#ST2067-2:2020:5.4.6/TimedTextFontNotOpenType) | error |  |
+| [`ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource`](/imferno/pr-207/reference/requirements/st2067-2#ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource) | error |  |
+| [`ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource`](/imferno/pr-207/reference/requirements/st2067-2#ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource) | error |  |
+| [`ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource`](/imferno/pr-207/reference/requirements/st2067-2#ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource) | error |  |
+| [`ST2067-2:2013:D/StereoEyeNotMonoscopic`](/imferno/pr-207/reference/requirements/st2067-2#ST2067-2:2013:D/StereoEyeNotMonoscopic) | error |  |
+| [`ST2067-2:2016:D/StereoEyeNotMonoscopic`](/imferno/pr-207/reference/requirements/st2067-2#ST2067-2:2016:D/StereoEyeNotMonoscopic) | error |  |
+| [`ST2067-2:2020:C/StereoEyeNotMonoscopic`](/imferno/pr-207/reference/requirements/st2067-2#ST2067-2:2020:C/StereoEyeNotMonoscopic) | error |  |
 | [`ST2067-2:2016:7.3.1/AssetIdDocumentIdMismatch`](/imferno/pr-207/reference/requirements/st2067-2#ST2067-2:2016:7.3.1/AssetIdDocumentIdMismatch) | error |  |
 | [`ST2067-2:2020:7.3.1/AssetIdDocumentIdMismatch`](/imferno/pr-207/reference/requirements/st2067-2#ST2067-2:2020:7.3.1/AssetIdDocumentIdMismatch) | error |  |
 | [`ST2067-2:2013:6.3.1/MainImageResourceNotImageTrackFile`](/imferno/pr-207/reference/requirements/st2067-2#ST2067-2:2013:6.3.1/MainImageResourceNotImageTrackFile) | error |  |

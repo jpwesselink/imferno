@@ -22,7 +22,7 @@ rules that check it, and the tests of those rules.
 - 955 requirements are checked by rules. For 828 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 634 of the 684 rules have such a test. The rest are listed in
+- 636 of the 686 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -49,7 +49,7 @@ recipe, a short TOML file. The recipe's hash is part of its case ID
 (`app2e2020-base-8b3dd26c`). Each committed case can be rebuilt from its ID with
 `cargo xtask build-case <ID>`, which finds its recipe under `corpus/recipes/`
 and checks the hash. The same recipe and builder version give the same bytes.
-The 567 recipes are committed; a test checks that they match
+The 569 recipes are committed; a test checks that they match
 what the builder writes.
 
 **Presets.** 41 presets, one or more per application edition,
@@ -110,10 +110,10 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 516 rule cases each start from the
+**One fault, one rule.** 518 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 512 of the 684
-checks have such a sample package (513 of the 1442 rule codes,
+rule, with its severity, and nothing else. 514 of the 686
+checks have such a sample package (515 of the 1448 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -129,7 +129,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/pr-207/reference/requirements/st429-9#rules) | 24 | 11 |
 | [SMPTE ST 430-2 — Digital Certificate](/imferno/pr-207/reference/requirements/st430-2#rules) | 36 | 18 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/pr-207/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-207/reference/requirements/st2067-2#rules) | 363 | 107 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-207/reference/requirements/st2067-2#rules) | 369 | 109 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/pr-207/reference/requirements/st2067-3#rules) | 144 | 35 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/pr-207/reference/requirements/st2067-5#rules) | 90 | 19 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/pr-207/reference/requirements/st2067-9#rules) | 11 | 10 |
@@ -226,15 +226,15 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1442 rule codes, one per
-rule and edition; 1351 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1448 rule codes, one per
+rule and edition; 1357 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/pr-207/reference/requirements/st2067-2.md#rules).
-797 rule codes carry one. 0 clauses known or suspected to be
+803 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce

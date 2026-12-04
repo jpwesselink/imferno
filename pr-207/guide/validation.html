@@ -6,12 +6,12 @@
 <script src="/imferno/pr-207/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-207/static/css/styles.5634542713.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-207/static/js/async/route-085c624368b3.7fc7ffeb0d.js" as="script">
+<link rel="preload" href="/imferno/pr-207/static/js/async/route-085c624368b3.43cc784047.js" as="script">
 <script defer src="/imferno/pr-207/static/js/styles.05058a09da.js"></script>
 <script defer src="/imferno/pr-207/static/js/lib-react.eed87ac8be.js"></script>
 <script defer src="/imferno/pr-207/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/pr-207/static/js/fx.9ca4ef94ae.js"></script>
-<script defer src="/imferno/pr-207/static/js/index.12af89d586.js"></script>
+<script defer src="/imferno/pr-207/static/js/index.60117305a7.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.6">
 <link rel="alternate" type="text/markdown" href="/imferno/pr-207/guide/validation.md">
@@ -34,7 +34,7 @@
 <p>Each finding has a severity:</p>
 <div class="rp-table-scroll-container rp-scrollbar"><table><thead><tr><th>Severity</th><th>What it means for a delivery</th><th>What to do</th></tr></thead><tbody><tr><td><code>critical</code></td><td>The package is broken: it cannot be played or loaded as it is.</td><td>Fix before delivery.</td></tr><tr><td><code>error</code></td><td>The package breaks a rule of a standard, so it is not compliant.</td><td>Fix before delivery.</td></tr><tr><td><code>warning</code></td><td>Allowed, but likely to cause trouble or not what you meant.</td><td>Read it and decide.</td></tr><tr><td><code>info</code></td><td>A note, for example that some checks did not run.</td><td>Read it once; no fix needed.</td></tr></tbody></table></div>
 <p>Start with the critical findings and errors, at the location each one gives. If the package is not fully validated, look for the notice that says which part was skipped. You can change the severity of a rule, or switch it off, in the <a href="/imferno/pr-207/guide/config" class="rp-link">configuration</a>.</p>
-<p>In the API the verdict is three flags on the report: <code>isCompliant</code> (<code>false</code> when <code>critical</code> or <code>errors</code> is non-empty), <code>isPlayable</code> (<code>false</code> when <code>critical</code> is non-empty) and <code>isFullyValidated</code>. These are the JavaScript names; Rust and the CLI&#x27;s JSON spell them <code>is_compliant</code>, <code>is_playable</code> and <code>is_fully_validated</code>. <code>isFullyValidated</code> is <code>false</code> when, for example, an ST 2067-203 S-ADM Extension Sequence was not validated (<code>IMFERNO:Cpl/ExtensionSequenceNotValidated</code>), a package or document failed to parse (<code>ParseError</code>, <code>PklParseError</code>, <code>XmlAssetParseError</code>), or a CPL could not be read (<code>IMFERNO:Package/CplUnparseable</code>). SARIF carries it as <code>isFullyValidated</code>. Switching such a finding <code>off</code> with a rule override hides the message but keeps the flag <code>false</code>.</p>
+<p>In the API the verdict is three flags on the report: <code>isCompliant</code> (<code>false</code> when <code>critical</code> or <code>errors</code> is non-empty), <code>isPlayable</code> (<code>false</code> when <code>critical</code> is non-empty) and <code>isFullyValidated</code>. These are the JavaScript names; Rust and the CLI&#x27;s JSON spell them <code>is_compliant</code>, <code>is_playable</code> and <code>is_fully_validated</code>. <code>isFullyValidated</code> is <code>false</code> when, for example, an ST 2067-203 S-ADM Extension Sequence was not validated (<code>IMFERNO:Cpl/ExtensionSequenceNotValidated</code>), a package or document failed to parse (<code>ParseError</code>, <code>PklParseError</code>, <code>XmlAssetParseError</code>), a CPL could not be read (<code>IMFERNO:Package/CplUnparseable</code>), or the MXF Track Files were not read (<code>IMFERNO:Package/DiskChecksNotRun</code>, <code>IMFERNO:Mxf/EssenceChecksNotRun</code>). SARIF carries it as <code>isFullyValidated</code>. Switching such a finding <code>off</code> with a rule override hides the message but keeps the flag <code>false</code>.</p>
 <h2 class="rp-toc-include" id="where-a-finding-is"><a href="#where-a-finding-is" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Where a finding is</h2>
 <p>The <code>location</code> of a finding says where it is, as precisely as imferno knows:</p>
 <div class="rp-table-scroll-container rp-scrollbar"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td><code>file</code></td><td>The file in the package, relative to its root: the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF track file.</td></tr><tr><td><code>line</code>, <code>column</code></td><td>Line and column (1-based) of the element&#x27;s start tag in an XML file.</td></tr><tr><td><code>path</code></td><td>Element path in the XML file, by local names, with <code>[n]</code> for the n-th of several elements of one name: <code>CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]</code>.</td></tr><tr><td><code>offset</code></td><td>Byte offset in an MXF file.</td></tr><tr><td><code>cplId</code>, <code>cplFilename</code>, <code>cplTitle</code></td><td>The CPL the finding is about.</td></tr><tr><td><code>segment</code>, <code>sequenceId</code>, <code>resourceId</code></td><td>The place in the composition: the Segment (0-based), the Sequence Id, and the Resource (0-based index or Id).</td></tr></tbody></table></div>
@@ -54,13 +54,27 @@
 <p>How much of each standard is checked, per edition, is on <a href="/imferno/pr-207/reference/standards" class="rp-link">Standards</a>.</p>
 <h2 class="rp-toc-include" id="what-is-not-checked"><a href="#what-is-not-checked" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>What is not checked</h2>
 <ul>
-<li><strong>The browser playground reads parts of the MXF files.</strong> Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file (at most 64 MiB of a file). The scans of the essence item by item are left out for an MXF file over 64 MiB, and the report says so with an <code>IMFERNO:Mxf/EssenceChecksNotRun</code> notice. Hashes are verified only with &quot;Verify hashes&quot;, which reads every file whole. Given the XML files alone, only the XML is checked.</li>
-<li><strong>S3 input (<code>s3://</code>) reads only the XML.</strong> MXF files are not downloaded, so presence, size, hash and MXF header checks do not run. The report says so with an <code>IMFERNO:Package/DiskChecksNotRun</code> info notice. The same goes for in-memory XML in the Rust API (plain file names, no files on disk).</li>
-<li><strong>The in-memory JS entry points have no disk checks.</strong> <code>validate</code> / <code>buildReport</code> in <code>@imferno/node</code> and <code>@imferno/wasm</code> take XML strings only; their disk checks are always off and they report no notice.</li>
-<li><strong>Turning disk checks off</strong> with <code>--skip-disk-checks</code> / <code>skip_disk_checks</code> / <code>skipDiskChecks</code> skips every disk read, and then no notice is given, because you asked for it.</li>
-<li><strong>A verified signature does not mean the signer is trusted.</strong> It shows that the document has not changed since it was signed and that its certificates are consistent with each other. Whether the root certificate is one you trust, and whether a certificate was revoked, cannot be seen in the files and is not checked.</li>
-<li><strong>Essence is not decoded.</strong> Only the MXF header metadata is read; pictures and sound are not checked.</li>
-<li><strong>OPL macros of other specifications</strong>, and whether the macros fit the essence they are applied to, are not checked. Such an OPL is reported as not fully validated (<code>IMFERNO:Package/OplNotFullyValidated</code>).</li>
+<li>
+<p><strong>The browser playground reads parts of the MXF files.</strong> Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file (at most 64 MiB of a file). The scans of the essence item by item are left out for an MXF file over 64 MiB, and the report says so with an <code>IMFERNO:Mxf/EssenceChecksNotRun</code> notice. Hashes are verified only with &quot;Verify hashes&quot;, which reads every file whole. Given XML files without an Asset Map, or a bundled sample, only the XML is checked and the report is not fully validated (<code>IMFERNO:Package/DiskChecksNotRun</code>).</p>
+</li>
+<li>
+<p><strong>Without the package files the validation is partial.</strong> Presence, size, hash and MXF header checks need the package files. When they do not run, the report carries an <code>IMFERNO:Package/DiskChecksNotRun</code> info notice that says why, and <code>isFullyValidated</code> is <code>false</code>. This happens for:</p>
+<ul>
+<li>S3 input (<code>s3://</code>): only the XML is fetched, the MXF files are not downloaded.</li>
+<li>In-memory XML: plain file names in the Rust API, and <code>validate</code> / <code>buildReport</code> in <code>@imferno/node</code> and <code>@imferno/wasm</code>, which take XML strings only.</li>
+<li>Disk checks turned off with <code>--skip-disk-checks</code> / <code>skip_disk_checks</code> / <code>skipDiskChecks</code>. You asked for it, but the result is still partial, so the notice is given here too.</li>
+</ul>
+<p>Switching the notice off (<code>&quot;DiskChecksNotRun&quot;: &quot;off&quot;</code>) hides it, but <code>isFullyValidated</code> stays <code>false</code>. To validate in full, run imferno on a local copy of the package folder, or drop the folder with its MXF files into the playground.</p>
+</li>
+<li>
+<p><strong>A verified signature does not mean the signer is trusted.</strong> It shows that the document has not changed since it was signed and that its certificates are consistent with each other. Whether the root certificate is one you trust, and whether a certificate was revoked, cannot be seen in the files and is not checked.</p>
+</li>
+<li>
+<p><strong>Essence is not decoded.</strong> Only the MXF header metadata is read; pictures and sound are not checked.</p>
+</li>
+<li>
+<p><strong>OPL macros of other specifications</strong>, and whether the macros fit the essence they are applied to, are not checked. Such an OPL is reported as not fully validated (<code>IMFERNO:Package/OplNotFullyValidated</code>).</p>
+</li>
 </ul>
 <h2 class="rp-toc-include" id="untrusted-packages"><a href="#untrusted-packages" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>Untrusted packages</h2>
 <p>A package is untrusted input. How imferno keeps validation inside the package, and the risk that remains, is on <a href="/imferno/pr-207/guide/security" class="rp-link">Security</a>.</p>

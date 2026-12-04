@@ -1657,6 +1657,18 @@
             },
             {
               "category": "Reference",
+              "code": "ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource",
+              "defaultSeverity": "error",
+              "description": "Stereoscopic image essence (pairs of left and right eye frames) shall be played by Resources of type StereoImageTrackFileResourceType (§6.3.1)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2013:D/StereoEyeNotMonoscopic",
+              "defaultSeverity": "error",
+              "description": "Each of the two Track Files of a StereoImageTrackFileResourceType shall consist of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
+            },
+            {
+              "category": "Reference",
               "code": "ST2067-2:2013:6.3.1/MainImageResourceNotImageTrackFile",
               "defaultSeverity": "error",
               "description": "If the image essence is monoscopic, all MainImageSequence elements shall contain Resource elements of type TrackFileResourceType that reference a Track File that conforms to Section 5.2 (§6.3.1): the Track File a Resource references carries sound or data essence, not image essence."
@@ -2385,6 +2397,18 @@
               "code": "ST2067-2:2016:5.4.5/TimedTextImageNotPng",
               "defaultSeverity": "error",
               "description": "The format of each image resource of a timed text Track File shall be PNG as specified in SMPTE ST 2052-1 (2013, 2016 §5.4.5)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource",
+              "defaultSeverity": "error",
+              "description": "Stereoscopic image essence (pairs of left and right eye frames) shall be played by Resources of type StereoImageTrackFileResourceType (§6.3.1)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:D/StereoEyeNotMonoscopic",
+              "defaultSeverity": "error",
+              "description": "Each of the two Track Files of a StereoImageTrackFileResourceType shall consist of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
             },
             {
               "category": "Reference",
@@ -3158,6 +3182,18 @@
               "code": "ST2067-2:2020:5.4.6/TimedTextFontNotOpenType",
               "defaultSeverity": "error",
               "description": "Each font resource of a timed text Track File shall be an OpenType font file as specified in ISO/IEC 14496-22 (2020 §5.4.6)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource",
+              "defaultSeverity": "error",
+              "description": "Stereoscopic image essence (pairs of left and right eye frames) shall be played by Resources of type StereoImageTrackFileResourceType (§6.3.1)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:C/StereoEyeNotMonoscopic",
+              "defaultSeverity": "error",
+              "description": "Each of the two Track Files of a StereoImageTrackFileResourceType shall consist of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
             },
             {
               "category": "Reference",
@@ -8880,7 +8916,7 @@
               "category": "Asset",
               "code": "IMFERNO:Package/DiskChecksNotRun",
               "defaultSeverity": "info",
-              "description": "Asset presence, size and hash checks and MXF header checks were not run: the package has no local directory (in-memory XML, or remote input such as s3://). Reported only when the caller did not turn the disk checks off (skipDiskChecks / --skip-disk-checks); skipHashes has nothing to skip here."
+              "description": "The file checks did not run: asset presence, size and hash, and the MXF headers. Either only the XML was given (in-memory XML, or remote input such as s3://), or the checks were turned off (skipDiskChecks / --skip-disk-checks); the message says which. The package files were not read, so the report is not fully validated, also when this rule is switched off."
             },
             {
               "category": "Asset",

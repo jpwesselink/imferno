@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "namespace-uri-missing"
 case = "mutations/st2067-202-2023/namespace-uri-missing"
 seed = 15

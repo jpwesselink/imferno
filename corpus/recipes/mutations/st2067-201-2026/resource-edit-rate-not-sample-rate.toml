@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "resource-edit-rate-not-sample-rate"
 case = "mutations/st2067-201-2026/resource-edit-rate-not-sample-rate"
 seed = 16

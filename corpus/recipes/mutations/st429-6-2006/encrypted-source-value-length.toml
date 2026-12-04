@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "encrypted-source-value-length"
 case = "mutations/st429-6-2006/encrypted-source-value-length"
 seed = 28

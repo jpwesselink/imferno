@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "header-partition-open"
 case = "mutations/st377-1-2011/header-partition-open"
 seed = 5

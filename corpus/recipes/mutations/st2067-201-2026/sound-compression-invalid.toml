@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "sound-compression-invalid"
 case = "mutations/st2067-201-2026/sound-compression-invalid"
 seed = 16

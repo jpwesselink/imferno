@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "locator-present"
 case = "mutations/st2067-5-2013/locator-present"
 seed = 1

@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "signature-value-invalid"
 case = "mutations/st429-8-2007/signature-value-invalid"
 seed = 24

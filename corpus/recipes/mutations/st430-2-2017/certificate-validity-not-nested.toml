@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "certificate-validity-not-nested"
 case = "mutations/st430-2-2017/certificate-validity-not-nested"
 seed = 24

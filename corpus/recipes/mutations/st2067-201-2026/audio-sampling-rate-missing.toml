@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "audio-sampling-rate-missing"
 case = "mutations/st2067-201-2026/audio-sampling-rate-missing"
 seed = 16

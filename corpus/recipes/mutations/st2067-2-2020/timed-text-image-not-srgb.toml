@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "timed-text-image-not-srgb"
 case = "mutations/st2067-2-2020/timed-text-image-not-srgb"
 seed = 5

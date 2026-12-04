@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "material-package-source-clip-not-single"
 case = "mutations/st2067-5-2020/material-package-source-clip-not-single"
 seed = 5

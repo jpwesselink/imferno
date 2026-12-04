@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "signature-canonicalization-method"
 case = "mutations/st2067-2-2020/signature-canonicalization-method"
 seed = 24

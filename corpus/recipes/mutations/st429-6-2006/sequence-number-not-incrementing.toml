@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "sequence-number-not-incrementing"
 case = "mutations/st429-6-2006/sequence-number-not-incrementing"
 seed = 28

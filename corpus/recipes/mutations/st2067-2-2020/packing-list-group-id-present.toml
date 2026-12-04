@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "packing-list-group-id-present"
 case = "mutations/st2067-2-2020/packing-list-group-id-present"
 seed = 5

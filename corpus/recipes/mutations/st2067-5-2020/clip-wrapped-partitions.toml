@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "clip-wrapped-partitions"
 case = "mutations/st2067-5-2020/clip-wrapped-partitions"
 seed = 5

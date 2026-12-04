@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "triplet-contexts-differ"
 case = "mutations/st429-6-2006/triplet-contexts-differ"
 seed = 28

@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "certificate-serial-number"
 case = "mutations/st430-2-2017/certificate-serial-number"
 seed = 24

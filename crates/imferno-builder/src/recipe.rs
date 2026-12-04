@@ -21,7 +21,7 @@
 //! named recipe constructors.
 //!
 //! ```toml
-//! format = 3
+//! format = 4
 //! name = "app2e-two-editions"
 //! case = "presets/app2e-two-editions"
 //! seed = 7
@@ -87,7 +87,7 @@ pub const MAX_FRAMES: u64 = 20_000;
 /// Version of the mapping from recipes to bytes. Raise it whenever the
 /// same recipe would give different bytes; recipes of another format are
 /// refused rather than silently built differently.
-pub const FORMAT: u32 = 3;
+pub const FORMAT: u32 = 4;
 
 /// The case a package was built from: its name and the hash of its recipe.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1133,11 +1133,12 @@ impl Recipe {
                 "ttfont" => {
                     mutations.push(MutationSpec {
                         target: "trackfile/timed-text/timed_text_resource".into(),
-                        value: "font Gill".into(),
+                        value: "font JetBrains Mono".into(),
                     });
                     mutations.push(MutationSpec {
                         target: "trackfile/timed-text/essence".into(),
-                        value: "replace:<p begin==><p tts:fontFamily=\"Gill\" begin=".into(),
+                        value: "replace:<p begin==><p tts:fontFamily=\"JetBrains Mono\" begin="
+                            .into(),
                     });
                 }
                 "opl" => opls.push(OplRecipe {
@@ -3248,7 +3249,7 @@ mod tests {
     use super::*;
 
     const TWO: &str = r#"
-format = 3
+format = 4
 name = "two-editions"
 seed = 7
 
@@ -3358,7 +3359,7 @@ track_files = ["picture", "audio"]
     fn bad_recipes_say_what_is_wrong() {
         let err = |t: &str| Recipe::from_toml(t).unwrap_err().to_string();
         assert!(err(&TWO.replace("seed = 7", "seed = 7\ncolour = 1")).contains("colour"));
-        assert!(err(&TWO.replace("format = 3", "format = 2")).contains("format 2"));
+        assert!(err(&TWO.replace("format = 4", "format = 2")).contains("format 2"));
         assert!(err(&TWO.replace("\"app2e2026\"", "\"app9\"")).contains("app9"));
         assert!(
             err(&TWO.replace("kind = \"audio\"", "kind = \"audio\"\nwidth = 3"))

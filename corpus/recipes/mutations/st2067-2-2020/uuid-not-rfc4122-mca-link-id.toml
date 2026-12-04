@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "uuid-not-rfc4122-mca-link-id"
 case = "mutations/st2067-2-2020/uuid-not-rfc4122-mca-link-id"
 seed = 5

@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "sequence-duration-mismatch"
 case = "mutations/st377-1-2011/sequence-duration-mismatch"
 seed = 5

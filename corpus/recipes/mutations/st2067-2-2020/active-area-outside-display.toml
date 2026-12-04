@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "active-area-outside-display"
 case = "mutations/st2067-2-2020/active-area-outside-display"
 seed = 5

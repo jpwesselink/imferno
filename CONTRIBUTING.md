@@ -59,6 +59,14 @@ SHA-256 of every case's files; a test fails when those bytes change while
 the recipe hash and the builder format did not. When a builder change
 changes bytes on purpose, raise `FORMAT`.
 
+The essence says where it comes from as well: the MXF Identification set
+names JP Wesselink and imferno-builder, each JPEG 2000 codestream has a
+comment, and each default timed text document has `ttm:desc` and
+`ttm:copyright` metadata and shows the same text as its subtitle. That
+text names the builder format and the Track File's role path
+(`trackfile/<role>/<hash>`), not the case: a Track File of one spec has the
+same Id in every case that holds it, so it must have the same bytes there.
+
 A case name, once committed, is never reused for a different package. A
 mutation entry is named by its rule; when a second entry breaks the same
 rule in the same folder, give it a name of its own with `.named(...)`, and

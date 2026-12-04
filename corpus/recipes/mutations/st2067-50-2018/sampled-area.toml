@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "sampled-area"
 case = "mutations/st2067-50-2018/sampled-area"
 seed = 20

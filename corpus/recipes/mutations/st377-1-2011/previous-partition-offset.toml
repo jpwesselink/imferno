@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "previous-partition-offset"
 case = "mutations/st377-1-2011/previous-partition-offset"
 seed = 5

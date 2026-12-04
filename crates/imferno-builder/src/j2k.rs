@@ -118,8 +118,10 @@ impl J2kParams {
         v
     }
 
-    /// A codestream of one tile with `payload` bytes of dummy tile data.
-    pub fn codestream(&self, payload: usize, seed: u8) -> Vec<u8> {
+    /// A codestream of one tile with `payload` bytes of dummy tile data and,
+    /// when `comment` is not empty, a COM marker segment of Latin text
+    /// (Rcom 1, ISO/IEC 15444-1 A.9.2) last in the main header.
+    pub fn codestream(&self, payload: usize, seed: u8, comment: &str) -> Vec<u8> {
         let mut c = vec![0xff, 0x4f];
         // SIZ
         let csiz = self.components.len() as u16;
@@ -150,6 +152,18 @@ impl J2kParams {
             c.extend_from_slice(&[0xff, marker]);
             c.extend_from_slice(&(2 + body.len() as u16).to_be_bytes());
             c.extend_from_slice(body);
+        }
+        // COM: Lcom, Rcom 1 (Latin), the text.
+        if !comment.is_empty() {
+            let text: Vec<u8> = comment
+                .chars()
+                .map(|ch| u8::try_from(u32::from(ch)).unwrap_or(b'?'))
+                .take(usize::from(u16::MAX) - 4)
+                .collect();
+            c.extend_from_slice(&[0xff, 0x64]);
+            c.extend_from_slice(&(4 + text.len() as u16).to_be_bytes());
+            c.extend_from_slice(&[0x00, 0x01]);
+            c.extend_from_slice(&text);
         }
         // SOT, SOD, tile data
         let psot = (12 + 2 + payload) as u32;
@@ -185,5 +199,27 @@ mod tests {
         assert_eq!(magb_p(10), 2);
         assert_eq!(magb_p(27), 19);
         assert_eq!(magb_p(31), 20);
+    }
+
+    /// The comment is a COM marker segment of Latin text after QCD and
+    /// before the first SOT; an empty comment writes none.
+    #[test]
+    fn comment_is_a_com_marker_in_the_main_header() {
+        let p = J2kParams {
+            rsiz: 0x0103,
+            width: 16,
+            height: 16,
+            components: vec![(9, 1, 1); 3],
+            coding_style_default: coding_style(4, 1, true, 0),
+            quantization_default: quantization(1, 10),
+            capabilities: None,
+        };
+        let plain = p.codestream(8, 0, "");
+        let c = p.codestream(8, 0, "hello");
+        assert_eq!(c.len(), plain.len() + 4 + 5 + 2);
+        let com = c.windows(2).position(|w| w == [0xff, 0x64]).unwrap();
+        let sot = c.windows(2).position(|w| w == [0xff, 0x90]).unwrap();
+        assert_eq!(&c[com..sot], b"\xff\x64\x00\x09\x00\x01hello");
+        assert!(!plain.windows(2).any(|w| w == [0xff, 0x64]));
     }
 }

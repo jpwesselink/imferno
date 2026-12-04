@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "certificate-dn-qualifier"
 case = "mutations/st430-2-2017/certificate-dn-qualifier"
 seed = 24

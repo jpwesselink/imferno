@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "certificate-authority-key-identifier"
 case = "mutations/st430-2-2017/certificate-authority-key-identifier"
 seed = 24

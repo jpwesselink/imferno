@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "signature-transform"
 case = "mutations/st2067-2-2020/signature-transform"
 seed = 24

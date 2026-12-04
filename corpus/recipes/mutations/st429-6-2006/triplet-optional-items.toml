@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "triplet-optional-items"
 case = "mutations/st429-6-2006/triplet-optional-items"
 seed = 28

@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "timed-text-index-not-single-entry"
 case = "mutations/st2067-2-2020/timed-text-index-not-single-entry"
 seed = 5

@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "source-package-descriptor-missing"
 case = "mutations/st377-1-2011/source-package-descriptor-missing"
 seed = 5

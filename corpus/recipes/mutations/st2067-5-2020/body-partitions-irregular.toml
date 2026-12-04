@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "body-partitions-irregular"
 case = "mutations/st2067-5-2020/body-partitions-irregular"
 seed = 41

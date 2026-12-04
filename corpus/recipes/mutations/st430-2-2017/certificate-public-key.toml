@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "certificate-public-key"
 case = "mutations/st430-2-2017/certificate-public-key"
 seed = 24

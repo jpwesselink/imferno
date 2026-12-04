@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "mca-label-dictionary-id-invalid"
 case = "mutations/st2067-201-2026/mca-label-dictionary-id-invalid"
 seed = 16

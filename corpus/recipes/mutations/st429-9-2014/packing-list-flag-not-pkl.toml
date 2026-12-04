@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "packing-list-flag-not-pkl"
 case = "mutations/st429-9-2014/packing-list-flag-not-pkl"
 seed = 5

@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "duplicate-alias"
 case = "mutations/st2067-100-2014/duplicate-alias"
 seed = 12

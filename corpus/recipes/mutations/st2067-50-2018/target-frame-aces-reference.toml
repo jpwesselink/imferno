@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "target-frame-aces-reference"
 case = "mutations/st2067-50-2018/target-frame-aces-reference"
 seed = 20

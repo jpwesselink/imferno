@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "preface-not-root"
 case = "mutations/st377-1-2011/preface-not-root"
 seed = 5

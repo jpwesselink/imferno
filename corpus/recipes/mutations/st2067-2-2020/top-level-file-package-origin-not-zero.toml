@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "top-level-file-package-origin-not-zero"
 case = "mutations/st2067-2-2020/top-level-file-package-origin-not-zero"
 seed = 5

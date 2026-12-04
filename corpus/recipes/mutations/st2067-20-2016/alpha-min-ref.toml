@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "alpha-min-ref"
 case = "mutations/st2067-20-2016/alpha-min-ref"
 seed = 2

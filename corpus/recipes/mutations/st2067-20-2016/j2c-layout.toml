@@ -1,4 +1,4 @@
-format = 3
+format = 4
 name = "j2c-layout"
 case = "mutations/st2067-20-2016/j2c-layout"
 seed = 2

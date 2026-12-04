@@ -34,6 +34,7 @@ import PackageFileBrowser, { type BrowserFile } from './PackageFileBrowser';
 import ExamplePicker, { type BuiltExample } from './ExamplePicker';
 import Findings from './Findings';
 import { type FileFocus } from './PackageFileBrowser';
+import { type MxfOutline } from './mxfOutline';
 import { loadWasm } from './wasmLoader';
 import { base } from './base';
 import { filesFromDataTransfer, filesFromList, selectPackageFiles, type PickedFile, type Selection } from './collectFiles';
@@ -515,6 +516,13 @@ export default function ImfPlayground() {
             setRawResult(result);
             setPackageData(mapValidateResult(result));
             setParseError(null);
+            // The MXF files next to the XML in the file browser, each with
+            // the outline of what the checks read of it.
+            const outlines: Record<string, MxfOutline> = result?.mxf ?? {};
+            const mxfFiles: BrowserFile[] = pkg.selection.files
+                .filter((p) => p.file.name.toLowerCase().endsWith('.mxf') && !p.path.split('/').some((s) => s.startsWith('.')))
+                .map((p) => ({ name: p.file.name, path: p.path, size: p.file.size, outline: outlines[p.path] ?? null }));
+            setBrowserFiles((prev) => [...prev.filter((f) => f.text != null), ...mxfFiles]);
             // What the checks read of the MXF files, and what hashing read.
             let mxfRead = 0;
             let mxfTotal = 0;
@@ -979,7 +987,7 @@ export default function ImfPlayground() {
                         }
                         issues={issues}
                         canOpen={(f) => fileNames.has(f)}
-                        onOpen={(file, line) => setFocus((prev) => ({ file, line, seq: (prev?.seq ?? 0) + 1 }))}
+                        onOpen={(file, line, offset) => setFocus((prev) => ({ file, line, offset, seq: (prev?.seq ?? 0) + 1 }))}
                     />
                     <div style={{ marginBottom: '20px' }}>
                         <IMFPackageViewer data={packageData}>

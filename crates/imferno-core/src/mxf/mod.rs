@@ -57,10 +57,16 @@ pub mod isxd;
 pub mod isxd_essence;
 /// The symbols of the SMPTE Labels register, generated from it.
 mod label_symbols;
+/// The register symbol of a SMPTE label by its UL (the reverse of
+/// `label_symbols`), for the names an MXF outline shows.
+pub(crate) mod labels;
 /// MXF header-metadata extraction via `regxml` — converts the full
 /// Preface tree (MaterialPackage, descriptors, MCA sub-descriptors)
 /// to RegXML for typed essence-rule application.
 pub mod metadata;
+/// The outline of an MXF file: partitions, header metadata, index tables,
+/// essence and Random Index Pack, as far as they were read.
+pub mod outline;
 /// ST 2067-2 §5.1.3 / §5.1.4 partition and index table layout of Track
 /// Files, read from the partition packs and index table segments.
 pub mod partitions;

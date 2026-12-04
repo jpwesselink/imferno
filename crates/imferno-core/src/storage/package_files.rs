@@ -86,6 +86,24 @@ impl std::fmt::Display for ReadLimitReached {
 
 impl std::error::Error for ReadLimitReached {}
 
+/// The error of a read, through [`PackageFile::fetched_only`], of bytes the
+/// checks did not fetch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NotFetched;
+
+impl std::fmt::Display for NotFetched {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("not read by the checks")
+    }
+}
+
+impl std::error::Error for NotFetched {}
+
+/// Whether `e` is (or wraps) a [`NotFetched`].
+pub fn is_not_fetched(e: &io::Error) -> bool {
+    e.get_ref().is_some_and(|inner| inner.is::<NotFetched>())
+}
+
 /// Whether `e` is (or wraps) a [`ReadLimitReached`].
 pub fn is_read_limit(e: &io::Error) -> bool {
     e.get_ref()
@@ -182,6 +200,27 @@ impl Entry {
         buf[..n].copy_from_slice(&data[..n]);
         c.runs.insert(pos, data);
         Ok(n)
+    }
+
+    /// Read at `pos` from what the checks fetched only: [`NotFetched`] for
+    /// bytes they did not fetch.
+    fn read_fetched(&self, pos: u64, buf: &mut [u8]) -> io::Result<usize> {
+        let len = self.file.len();
+        if buf.is_empty() || pos >= len {
+            return Ok(0);
+        }
+        let want = (buf.len() as u64).min(len - pos);
+        let c = self.cache.borrow();
+        if let Some((start, run)) = c.runs.range(..=pos).next_back() {
+            let end = start + run.len() as u64;
+            if pos < end {
+                let n = want.min(end - pos) as usize;
+                let at = (pos - start) as usize;
+                buf[..n].copy_from_slice(&run[at..at + n]);
+                return Ok(n);
+            }
+        }
+        Err(io::Error::other(NotFetched))
     }
 
     /// Read at `pos` for hashing: straight from the file, not cached.
@@ -385,6 +424,8 @@ pub(crate) struct VirtualFile {
     entry: Rc<Entry>,
     pos: std::cell::Cell<u64>,
     streamed: bool,
+    /// Reads only what the checks fetched (see [`PackageFile::fetched_only`]).
+    fetched_only: bool,
 }
 
 impl Drop for VirtualFile {
@@ -411,6 +452,7 @@ pub(crate) fn open_virtual(path: &Path) -> Option<io::Result<PackageFile>> {
             entry: entry.clone(),
             pos: std::cell::Cell::new(0),
             streamed: false,
+            fetched_only: false,
         })),
         None if files.dirs.contains_key(path) => Err(io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -440,6 +482,22 @@ impl PackageFile {
 
     /// For reading the whole file once (hashing): a package file in scope
     /// is then read in large chunks, outside the limits of the checks.
+    /// Another handle on the same file that reads, of a file read by random
+    /// access, only the bytes the checks fetched: nothing more is fetched,
+    /// and a read of other bytes fails with [`NotFetched`]. A file on disk
+    /// is read as usual.
+    pub(crate) fn fetched_only(&self) -> io::Result<PackageFile> {
+        Ok(match self {
+            PackageFile::Disk(f) => PackageFile::Disk(f.try_clone()?),
+            PackageFile::Virtual(v) => PackageFile::Virtual(VirtualFile {
+                entry: v.entry.clone(),
+                pos: std::cell::Cell::new(0),
+                streamed: false,
+                fetched_only: true,
+            }),
+        })
+    }
+
     pub(crate) fn streamed(self) -> Self {
         match self {
             PackageFile::Virtual(mut v) => {
@@ -460,7 +518,9 @@ impl Read for &PackageFile {
             }
             PackageFile::Virtual(v) => {
                 let pos = v.pos.get();
-                let n = if v.streamed {
+                let n = if v.fetched_only {
+                    v.entry.read_fetched(pos, buf)?
+                } else if v.streamed {
                     v.entry.read_streamed(pos, buf)?
                 } else {
                     v.entry.read_cached(pos, buf)?

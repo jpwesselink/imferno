@@ -77,6 +77,9 @@ pub const APP2E_2020_INTEGRITY: (&str, u64) = ("app2e2020-integrity", 28);
 pub const APP2E_2020_ISXD2: (&str, u64) = ("app2e2020-isxd-isxd2", 29);
 /// App #2E 2020 whose IAB Virtual Track plays two Track Files.
 pub const APP2E_2020_IAB2: (&str, u64) = ("app2e2020-iab-iab2", 30);
+/// App #2E 2020 whose IAB Track File holds its essence in three body
+/// partitions, one IAB element in each (ST 2067-201:2026 §5.7.2).
+pub const APP2E_2020_IAB_PARTS: (&str, u64) = ("app2e2020-iab-iabparts", 44);
 /// App #2E 2020 whose Main Image track plays two Track Files.
 pub const APP2E_2020_PICTURE2: (&str, u64) = ("app2e2020-picture2", 31);
 /// App #2 2016 whose Main Image track plays two Track Files.
@@ -149,7 +152,12 @@ pub const CLEAN_PRESETS: &[(&str, u64)] = &[
 /// SubDescriptors it recommends per bed channel are absent, which it cannot
 /// judge without decoding the bitstream. The corpus tests check each
 /// validates without errors.
-pub const IAB_PRESETS: &[(&str, u64)] = &[APP2E_2020_IAB, APP2E_2016_IAB, APP2E_2020_IAB2];
+pub const IAB_PRESETS: &[(&str, u64)] = &[
+    APP2E_2020_IAB,
+    APP2E_2016_IAB,
+    APP2E_2020_IAB2,
+    APP2E_2020_IAB_PARTS,
+];
 
 /// The presets with an Output Profile List, with their seeds: valid
 /// packages, but not fully validated, as imferno says: it does not check

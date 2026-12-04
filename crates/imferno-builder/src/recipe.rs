@@ -1021,7 +1021,9 @@ impl Recipe {
     /// first in its Sequence); `signed-cpl`, `signed-pkl`, `signed-scm`
     /// (the document signed with TEST-ONLY keys, see [`crate::sign`]);
     /// `encrypted`, `integrity` (the picture in Encrypted Triplets, see
-    /// [`crate::crypt`]). The name is the preset; the case is
+    /// [`crate::crypt`]); `iabparts` (with `iab`: the IAB essence in three
+    /// body partitions, one element in each, ST 2067-201:2026 §5.7.2). The
+    /// name is the preset; the case is
     /// `presets/<preset>` when `seed` is the seed it is committed with
     /// ([`crate::rule_cases::committed_preset`]), none otherwise.
     pub fn preset(preset: &str, seed: u64) -> Result<Recipe, RecipeError> {
@@ -1153,6 +1155,12 @@ impl Recipe {
                 "signed-cpl" => signed.push("cpl".to_string()),
                 "signed-pkl" => signed.push("pkl".to_string()),
                 "signed-scm" => signed.push("scm".to_string()),
+                // The IAB essence in three body partitions, one element in
+                // each, as ST 2067-201:2026 §5.7.2 allows.
+                "iabparts" => mutations.push(MutationSpec {
+                    target: "trackfile/iab/essence_partitions".into(),
+                    value: "3".into(),
+                }),
                 "kag512" => mutations.push(m("kag_size", "512")),
                 "idx-missing" => mutations.push(m("index", "missing")),
                 "idx-lead" => mutations.push(m("index", "lead")),
@@ -2495,6 +2503,14 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             ids.push(id);
             seq.set(e("ComponentObjects"), val::uuid_batch(&ids));
             model.header_metadata.push(filler);
+        }
+        // A clip-wrapped essence indexed per edit unit (IAB) is split into
+        // one element per partition.
+        Change::EssencePartitions(n)
+            if model.essence.wrapping == crate::mxf::Wrapping::Clip
+                && matches!(model.index, Some(crate::mxf::IndexTable::VbrUnits { .. })) =>
+        {
+            model.split_clip(n).map_err(invalid)?
         }
         Change::EssencePartitions(n) => model.essence_partitions = n,
         Change::PartitionUnits(units) => {

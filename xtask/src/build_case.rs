@@ -193,6 +193,11 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
         "App #2E 2020: an IAB Virtual Track of two IAB Track Files",
     ),
     (
+        "app2e2020-iab-iabparts",
+        44,
+        "App #2E 2020: the IAB essence in three body partitions, one element in each",
+    ),
+    (
         "app2e2020-picture2",
         31,
         "App #2E 2020: a Main Image Virtual Track of two picture Track Files",

@@ -97,7 +97,7 @@ fuzz_target!(|data: &[u8]| {
     let _ = index_summary(&mut reader);
     let _ = essence_klvs(&mut reader);
     let _ = check_isxd_essence(&mut reader, ISXD, Path::new("fuzz.mxf"));
-    let _ = check_essence_component(&mut reader, Path::new("fuzz.mxf"), St2067_5Edition::V2020);
+    let _ = check_essence_component(&mut reader, Path::new("fuzz.mxf"), St2067_5Edition::V2020, None);
     let _ = generic_streams(&mut reader);
     let _ = first_essence_keys(&mut reader);
     let _ = check_aces_track_file(ACES, &mut reader, Path::new("fuzz.mxf"));

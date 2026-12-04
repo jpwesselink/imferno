@@ -16,6 +16,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
+use crate::catalogue::st2067_201::St2067_201Edition;
 use crate::catalogue::st2067_5::{self, St2067_5Edition};
 use crate::catalogue::st377_1::{self, St377_1Edition};
 use crate::diagnostics::rule::Edition as _;
@@ -1362,6 +1363,8 @@ struct Element {
     source_len: Option<u64>,
     /// An encrypted triplet.
     encrypted: bool,
+    /// Absolute offset of the pack of the partition the element is in.
+    partition: u64,
 }
 
 /// The type an essence element key names (see [`Element::ty`]).
@@ -1522,6 +1525,7 @@ fn essence_elements<R: Read + Seek>(r: &mut R, packs: &[Pack]) -> Option<Vec<Ele
                     len,
                     source_len,
                     encrypted,
+                    partition: p.at,
                 });
             }
             pos = next;
@@ -1645,11 +1649,21 @@ pub fn indexed_edit_units<R: Read + Seek>(r: &mut R) -> Option<(i64, (i64, i64))
 /// items 7 and 9, §5.1.5, §5.1.6, §5.1.8, §5.2.3) to the Track File `r`
 /// reads. Nothing is reported when the partitions or index tables cannot be
 /// read without walking the essence.
+///
+/// `iab` is the ST 2067-201 edition an IAB Track File is checked under
+/// (`None` for other Track Files). ST 2067-201:2026 §5.7.2 counts a key and
+/// length at the start of the essence container in each partition, so it
+/// allows the IAB essence in several body partitions, one element in each,
+/// where §5.1.5 asks for one essence partition. The two texts contradict
+/// each other; under 2026 that layout is not reported here
+/// (ClipWrappedPartitions, AudioEssenceNotClipWrapped).
 pub fn check_essence_component<R: Read + Seek>(
     r: &mut R,
     path: &Path,
     ed: St2067_5Edition,
+    iab: Option<St2067_201Edition>,
 ) -> Vec<ValidationIssue> {
+    let per_partition = iab == Some(St2067_201Edition::V2026);
     let mut issues = Vec::new();
     let Some(l) = read_layout(r) else {
         return issues;
@@ -1815,7 +1829,14 @@ pub fn check_essence_component<R: Read + Seek>(
         if l.packs.last().is_none_or(|p| p.kind != 0x04) {
             wrong.push("no footer partition".to_string());
         }
-        if essence.len() != 1 || essence.iter().any(|p| p.kind != 0x03) {
+        // ST 2067-201:2026: one IAB element in each of several body
+        // partitions is not reported (see the doc comment).
+        let partitions_ok = if per_partition {
+            !essence.is_empty()
+        } else {
+            essence.len() == 1
+        };
+        if !partitions_ok || essence.iter().any(|p| p.kind != 0x03) {
             wrong.push(format!(
                 "essence in {} partition(s){}",
                 essence.len(),
@@ -1826,7 +1847,16 @@ pub fn check_essence_component<R: Read + Seek>(
                 }
             ));
         }
-        if bodies > 2 {
+        if per_partition {
+            // An index partition next to each essence partition (§5.1.6).
+            let others = bodies.saturating_sub(essence.iter().filter(|p| body(p)).count());
+            if others > essence.len().max(1) {
+                wrong.push(format!(
+                    "{others} body partitions besides the {} with essence",
+                    essence.len()
+                ));
+            }
+        } else if bodies > 2 {
             wrong.push(format!("{bodies} body partitions"));
         }
         if !wrong.is_empty() {
@@ -2115,16 +2145,36 @@ pub fn check_essence_component<R: Read + Seek>(
 
     // §5.1.1 item 4, §5.1.8: audio essence is clip-wrapped. PCM audio with
     // a frame-wrapped label is PcmAudioNotClipWrapped (mxf::essence).
+    // Under ST 2067-201:2026 an IAB Track File holds one element in each
+    // essence partition (see the doc comment): only a second element in a
+    // partition is reported.
     let pcm_frame_label = pcm_audio(&labels) && frame_wrapped(&labels);
-    if only(0x06) && elements.len() > 1 && !pcm_frame_label {
+    let second = if per_partition {
+        elements
+            .iter()
+            .enumerate()
+            .find(|(i, e)| elements[..*i].iter().any(|f| f.partition == e.partition))
+            .map(|(_, e)| e)
+    } else {
+        elements.get(1)
+    };
+    if let (true, Some(second), false) = (only(0x06), second, pcm_frame_label) {
         add(
-            elements[1].at,
+            second.at,
             &st2067_5::AudioEssenceNotClipWrapped,
             "The audio of this track file is not clip-wrapped.",
-            format!(
-                "the essence is in {} sound elements; a clip-wrapped file holds it in one",
-                elements.len()
-            ),
+            if per_partition {
+                format!(
+                    "the essence is in {} sound elements, more than one in a partition; a \
+                     clip-wrapped file holds it in one (ST 2067-201:2026: one in each partition)",
+                    elements.len()
+                )
+            } else {
+                format!(
+                    "the essence is in {} sound elements; a clip-wrapped file holds it in one",
+                    elements.len()
+                )
+            },
         );
     }
 
@@ -3670,7 +3720,7 @@ mod tests {
     }
 
     fn ec_codes_of(bytes: Vec<u8>, ed: St2067_5Edition) -> Vec<String> {
-        check_essence_component(&mut Cursor::new(bytes), Path::new("/v.mxf"), ed)
+        check_essence_component(&mut Cursor::new(bytes), Path::new("/v.mxf"), ed, None)
             .into_iter()
             .map(|i| i.code)
             .collect()
@@ -4028,6 +4078,66 @@ mod tests {
         // PCM audio is constant bit rate (AudioIndexNotCalculated).
         let pcm = clip_file(WAV_CLIP, elements(0x16, 1, 10), cbr_segment(3, 0));
         assert!(ec_codes_of(pcm, V2020).is_empty());
+    }
+
+    /// An IAB Track File whose essence is in three body partitions, one IAB
+    /// element in each, each followed by an index partition of its own
+    /// (§5.1.6), and with `doubled` a second element in the last partition.
+    fn iab_per_partition(doubled: bool) -> Vec<u8> {
+        let mut parts = vec![part(0x02, 0, 0, vec![], vec![])];
+        for k in 0..3u64 {
+            let n = if doubled && k == 2 { 2 } else { 1 };
+            parts.push(part(0x03, 1, k * FRAME, vec![], elements(0x16, n, 3)));
+            parts.push(part(0x03, 0, 0, segment(k as i64, &[k * FRAME]), vec![]));
+        }
+        parts.push(part(0x04, 0, 0, vec![], vec![]));
+        file_with(&parts, IAB)
+    }
+
+    fn iab_codes(bytes: Vec<u8>, ed: St2067_5Edition, iab: St2067_201Edition) -> Vec<String> {
+        check_essence_component(&mut Cursor::new(bytes), Path::new("/v.mxf"), ed, Some(iab))
+            .into_iter()
+            .map(|i| i.code)
+            .collect()
+    }
+
+    /// ST 2067-201:2026 §5.7.2 allows one IAB element in each of several
+    /// partitions, which §5.1.5 does not: under 2026 neither
+    /// ClipWrappedPartitions nor AudioEssenceNotClipWrapped is reported for
+    /// it. The 2019 and 2021 editions ask for a single Sound Element, so
+    /// there it stays an Error. Both ST 2067-5 editions.
+    #[test]
+    fn st2067_5_iab_2026_essence_in_several_partitions() {
+        use St2067_201Edition::{V2019, V2021, V2026};
+        for (ed, label) in [(V2013, "2013"), (V2020, "2020")] {
+            assert_eq!(
+                iab_codes(iab_per_partition(false), ed, V2026),
+                Vec::<String>::new()
+            );
+            for iab in [V2019, V2021] {
+                assert_eq!(
+                    iab_codes(iab_per_partition(false), ed, iab),
+                    [
+                        format!("ST2067-5:{label}:5.1.5/ClipWrappedPartitions"),
+                        format!("ST2067-5:{label}:5.1.1/AudioEssenceNotClipWrapped"),
+                    ]
+                );
+            }
+            // Not an IAB Track File: as for 2019.
+            assert_eq!(
+                ec_codes_of(iab_per_partition(false), ed),
+                [
+                    format!("ST2067-5:{label}:5.1.5/ClipWrappedPartitions"),
+                    format!("ST2067-5:{label}:5.1.1/AudioEssenceNotClipWrapped"),
+                ]
+            );
+            // Two elements in one partition are not clip-wrapped under
+            // 2026 either.
+            assert_eq!(
+                iab_codes(iab_per_partition(true), ed, V2026),
+                [format!("ST2067-5:{label}:5.1.1/AudioEssenceNotClipWrapped")]
+            );
+        }
     }
 
     /// §5.1.5: the index table of a clip-wrapped file is in a body partition

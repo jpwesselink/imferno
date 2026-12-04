@@ -202,6 +202,27 @@ fn iab_presets_validate_without_errors() {
     }
 }
 
+/// The IAB essence in three body partitions, one element in each: allowed
+/// by ST 2067-201:2026 (the `app2e2020-iab-iabparts` preset of
+/// `IAB_PRESETS` validates without errors), not by ST 2067-201:2019, under
+/// which ST 2067-5 reports it.
+#[test]
+fn iab_essence_in_several_partitions_under_2019() {
+    let (case, imp) = preset("app2e2016-iab-iabparts", 17);
+    let report = validate(&imp);
+    let errors: BTreeSet<&str> = report.errors.iter().map(|i| i.code.as_str()).collect();
+    assert_eq!(
+        errors,
+        BTreeSet::from([
+            "ST2067-201:2019:5.5/EssenceElementInvalid",
+            "ST2067-5:2013:5.1.1/AudioEssenceNotClipWrapped",
+            "ST2067-5:2013:5.1.5/ClipWrappedPartitions",
+        ]),
+        "case {case}: findings:\n{}",
+        describe(&report)
+    );
+}
+
 #[test]
 fn other_seeds_other_ids_still_no_errors() {
     for seed in [0u64, 42, u64::MAX] {

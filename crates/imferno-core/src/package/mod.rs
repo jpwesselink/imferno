@@ -6272,6 +6272,7 @@ impl Imferno {
                         &mut r,
                         path,
                         crate::catalogue::st2067_5::St2067_5Edition::for_core(file_ed),
+                        carries_iab.then_some(iab_ed),
                     ) {
                         if (spacing_reported
                             && issue.is(&crate::catalogue::st2067_5::BodyPartitionsIrregular))

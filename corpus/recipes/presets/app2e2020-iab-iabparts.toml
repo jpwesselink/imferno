@@ -1,0 +1,30 @@
+format = 3
+name = "app2e2020-iab-iabparts"
+case = "presets/app2e2020-iab-iabparts"
+seed = 44
+description = "A valid App #2E 2020 package whose IAB Track File holds its essence in three body partitions, one IAB element in each, as ST 2067-201:2026 allows. ST 2067-5 asks for one essence partition; the two texts disagree, so imferno does not report it."
+expect = "valid"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/essence_partitions"
+value = "3"

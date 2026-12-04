@@ -191,6 +191,10 @@ pub const PRESET_DESCRIPTIONS: &[(&str, &str)] = &[
         "A valid App #2E 2020 package whose IAB Virtual Track plays two IAB Track Files one after the other.",
     ),
     (
+        "app2e2020-iab-iabparts",
+        "A valid App #2E 2020 package whose IAB Track File holds its essence in three body partitions, one IAB element in each, as ST 2067-201:2026 allows. ST 2067-5 asks for one essence partition; the two texts disagree, so imferno does not report it.",
+    ),
+    (
         "app2e2020-picture2",
         "A valid App #2E 2020 package whose Main Image Virtual Track plays two picture Track Files one after the other.",
     ),

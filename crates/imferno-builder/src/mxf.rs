@@ -374,6 +374,28 @@ impl TrackFileModel {
         self.stream_index_bytes(offsets, start_unit, first_segment, None)
     }
 
+    /// The index table segments of the edit units from `start_unit` on of
+    /// an essence indexed per edit unit ([`IndexTable::VbrUnits`]), at the
+    /// stream offsets `units` (a part of its offsets).
+    fn unit_index_bytes(&self, units: &[u64], start_unit: u64, first_segment: usize) -> Vec<u8> {
+        let Some(IndexTable::VbrUnits { flags, .. }) = &self.index else {
+            return Vec::new();
+        };
+        let part = Self {
+            index: Some(IndexTable::VbrUnits {
+                flags: *flags,
+                offsets: units.to_vec(),
+            }),
+            essence: Essence {
+                elements: Vec::new(),
+                ..self.essence.clone()
+            },
+            header_metadata: Vec::new(),
+            ..self.clone()
+        };
+        part.stream_index_bytes(&[], start_unit, first_segment, None)
+    }
+
     /// The (BodySID, IndexSID) of the second essence container: the first
     /// stream IDs above those the file uses.
     fn second_sids(&self) -> (u32, u32) {
@@ -477,6 +499,62 @@ impl TrackFileModel {
         out
     }
 
+    /// Split a clip-wrapped essence of one element that is indexed per edit
+    /// unit ([`IndexTable::VbrUnits`], IAB) into `n` elements, one in each
+    /// of `n` body partitions, each followed by the index of its edit units
+    /// (ST 2067-201:2026 §5.7.2 has the essence container start with a key
+    /// and length in each partition). The edit units are split evenly. The
+    /// stream offsets count the bytes of the elements before; within an
+    /// element, they count its key and length when the index counted those
+    /// of the one element.
+    pub fn split_clip(&mut self, n: usize) -> Result<(), String> {
+        let length = self.essence.length;
+        let one = match (&self.essence.wrapping, &self.essence.elements[..]) {
+            (Wrapping::Clip, [one]) => one.clone(),
+            _ => {
+                return Err("essence_partitions: needs clip-wrapped essence of one element".into())
+            }
+        };
+        let Some(IndexTable::VbrUnits { offsets, .. }) = &mut self.index else {
+            return Err("essence_partitions: needs an index of every edit unit".into());
+        };
+        if n < 2 || n > offsets.len() {
+            return Err(format!(
+                "essence_partitions: {n} partitions for {} edit units",
+                offsets.len()
+            ));
+        }
+        let kl = |len: usize| 16 + crate::klv::ber(len as u64, length).len() as u64;
+        let with_kl = offsets[0] == kl(one.len());
+        let base = offsets[0];
+        let rel: Vec<usize> = offsets.iter().map(|o| (o - base) as usize).collect();
+        let per = rel.len().div_ceil(n);
+        let units: Vec<usize> = rel.chunks(per).map(<[usize]>::len).collect();
+        let mut elements = Vec::new();
+        let mut new_offsets = Vec::new();
+        let mut stream = 0u64;
+        let mut first = 0;
+        for u in &units {
+            let from = rel[first];
+            let to = rel.get(first + u).copied().unwrap_or(one.len());
+            let element = one[from..to].to_vec();
+            let own = if with_kl { kl(element.len()) } else { 0 };
+            new_offsets.extend(
+                rel[first..first + u]
+                    .iter()
+                    .map(|r| stream + own + (r - from) as u64),
+            );
+            stream += kl(element.len()) + element.len() as u64;
+            elements.push(element);
+            first += u;
+        }
+        *offsets = new_offsets;
+        self.essence.elements = elements;
+        self.essence_partitions = units.len();
+        self.partition_units = units;
+        Ok(())
+    }
+
     /// The edit units of each essence partition when the essence is
     /// written in more than one (`essence_partitions`, the edit units given,
     /// or the index after the first), `None` when it is written in one. An
@@ -491,6 +569,24 @@ impl TrackFileModel {
             || self.index_placement == IndexPlacement::AfterFirstEssence;
         if !asked {
             return Ok(None);
+        }
+        // A clip-wrapped essence split by `split_clip`: one element per
+        // partition, the edit units of each given.
+        if let (Wrapping::Clip, Some(IndexTable::VbrUnits { offsets, .. })) =
+            (self.essence.wrapping, &self.index)
+        {
+            let units = &self.partition_units;
+            if units.len() < 2
+                || units.len() != elements
+                || units.iter().sum::<usize>() != offsets.len()
+                || self.index_placement != IndexPlacement::FollowEssence
+            {
+                return Err(
+                    "essence_partitions: a clip-wrapped essence is split into one element per partition, each followed by its index"
+                        .to_string(),
+                );
+            }
+            return Ok(Some(units.clone()));
         }
         let units: Vec<usize> = if self.partition_units.is_empty() {
             let split = self.essence_partitions.min(elements).max(1);
@@ -581,7 +677,31 @@ impl TrackFileModel {
                 // The number of the next index table segment.
                 let mut segment = 0;
                 let mut first = 0;
+                // A clip-wrapped essence: element k in partition k, indexed
+                // per edit unit.
+                let clip_units = match (&self.essence.wrapping, &self.index) {
+                    (Wrapping::Clip, Some(IndexTable::VbrUnits { offsets, .. })) => Some(offsets),
+                    _ => None,
+                };
                 for (k, n) in units.iter().enumerate() {
+                    if let Some(all) = clip_units {
+                        let from = offsets[k] as usize;
+                        let to = offsets
+                            .get(k + 1)
+                            .map_or(essence_part.essence.len(), |o| *o as usize);
+                        parts.push(Part {
+                            essence: essence_part.essence[from..to].to_vec(),
+                            ..essence_part.clone()
+                        });
+                        parts.push(index_part(self.unit_index_bytes(
+                            &all[first..first + n],
+                            first as u64,
+                            segment,
+                        )));
+                        segment += n.div_ceil(INDEX_ENTRIES_PER_SEGMENT);
+                        first += n;
+                        continue;
+                    }
                     let units = &offsets[first..first + n];
                     let from = units[0] as usize;
                     let to = offsets

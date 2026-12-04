@@ -1,0 +1,30 @@
+format = 3
+name = "container-constraints-sub-descriptor-missing"
+case = "mutations/st2067-50-2018/container-constraints-sub-descriptor-missing"
+seed = 20
+description = "The App #5 (ACES) base package with these changes: in the picture Track File, the ContainerConstraintsSubDescriptor set is removed; the SubDescriptors of the File Descriptor is set to a list of ACESPictureSubDescriptor 1 and TargetFrameSubDescriptor 1. This breaks ST 2067-50:2018 §5.2 (container constraints sub descriptor missing), reported as an error."
+expect = "ST2067-50:2018:5.2/ContainerConstraintsSubDescriptorMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "aces"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app5v2018"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/klv/remove"
+value = "ContainerConstraintsSubDescriptor"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/SubDescriptors"
+value = "refs:ACESPictureSubDescriptor#0,TargetFrameSubDescriptor#0"

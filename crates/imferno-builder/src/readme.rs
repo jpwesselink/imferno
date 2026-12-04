@@ -1,18 +1,18 @@
 //! The `README.md` of a package built from a recipe: what the package is,
-//! its case ID, the standards and editions it is written for, the outcome
-//! it is built for and how to rebuild it.
+//! its case name and recipe hash, the standards and editions it is written
+//! for, the outcome it is built for and how to rebuild it.
 //!
 //! The README is an asset of the package, listed in the Packing List as
 //! `text/markdown` and in the Asset Map (ST 2067-2:2016 and 2020 §7.3.1:
 //! the Packing List may list assets Table 19 does not; ST 429-8 §6.5: any
 //! MIME type). Its Id is in [`crate::Imp::readme_id`]. Its bytes follow
-//! from the recipe alone, so they go into the case hash.
+//! from the recipe alone.
 //!
 //! Preset descriptions are written by hand ([`PRESET_DESCRIPTIONS`]); the
 //! description of a rule mutation is made from its entry
 //! ([`mutation_description`]).
 
-use crate::recipe::{Recipe, RecipeError};
+use crate::recipe::{Case, Recipe, RecipeError};
 use crate::rule_cases::{kebab, RuleMutation};
 
 /// The file name of the README in the package.
@@ -29,7 +29,7 @@ const LICENSE: &str = include_str!("../../../LICENSE");
 
 /// The copyright line of the repository's LICENSE without its years:
 /// `Copyright (c) JP Wesselink`. The years stay in LICENSE only, so a new
-/// year changes no README and no case ID.
+/// year changes no README and no package.
 pub fn copyright() -> String {
     copyright_without_years(LICENSE)
 }
@@ -285,6 +285,9 @@ pub enum Expect {
         code: String,
         severity: String,
     },
+    /// Several findings, each once: code and severity
+    /// (`<code> <Severity>; <code> <Severity>`).
+    Findings(Vec<(String, String)>),
 }
 
 impl Expect {
@@ -294,17 +297,24 @@ impl Expect {
         }
         let bad = || {
             RecipeError::Invalid(format!(
-                "expect {text:?}: `valid` or `<code> <Error|Warning|Info>`"
+                "expect {text:?}: `valid` or `<code> <Error|Warning|Info>`, several \
+                 separated by `; `"
             ))
         };
-        let (code, severity) = text.split_once(' ').ok_or_else(bad)?;
-        if !["Error", "Warning", "Info"].contains(&severity) || !code.contains('/') {
-            return Err(bad());
+        let one = |part: &str| -> Result<(String, String), RecipeError> {
+            let (code, severity) = part.split_once(' ').ok_or_else(bad)?;
+            if !["Error", "Warning", "Info"].contains(&severity) || !code.contains('/') {
+                return Err(bad());
+            }
+            Ok((code.to_string(), severity.to_string()))
+        };
+        if text.contains("; ") {
+            return Ok(Expect::Findings(
+                text.split("; ").map(one).collect::<Result<_, _>>()?,
+            ));
         }
-        Ok(Expect::Finding {
-            code: code.to_string(),
-            severity: severity.to_string(),
-        })
+        let (code, severity) = one(text)?;
+        Ok(Expect::Finding { code, severity })
     }
 }
 
@@ -444,38 +454,20 @@ pub fn consequence(code: &str, severity: &str) -> String {
     }
 }
 
-/// Where the recipe of case `id` is committed, under `corpus/recipes/`:
-/// `presets/` for a built-in preset with its committed seed, and
-/// `mutations/<spec>-<edition>/` for an entry of the rule mutation table;
-/// `None` for any other recipe (another seed, a fuzz seed, a recipe of
-/// one's own).
-fn recipe_path(r: &Recipe, id: &str) -> Option<String> {
-    use crate::rule_cases::{committed_preset, RULE_MUTATIONS, TWO_EDITIONS};
-    let same = |other: Result<Recipe, RecipeError>| {
-        other.and_then(|o| o.id()).is_ok_and(|other| other == id)
-    };
-    if committed_preset(&r.name) == Some(r.seed) && same(Recipe::preset(&r.name, r.seed)) {
-        return Some(format!("presets/{id}.toml"));
-    }
-    if r.name == "app2e-two-editions" && same(Recipe::from_toml(TWO_EDITIONS)) {
-        return Some(format!("presets/{id}.toml"));
-    }
-    let code = r.expect.as_deref()?.split_once(' ')?.0;
-    let m = RULE_MUTATIONS
-        .iter()
-        .filter(|m| m.code == code && m.slug() == r.name && m.base.1 == r.seed)
-        .find(|m| same(m.recipe()))?;
-    Some(format!("mutations/{}/{id}.toml", m.spec_edition()))
-}
-
-/// The README of the package of normalized recipe `r`, case `id`.
-pub fn readme(r: &Recipe, id: &str) -> String {
-    let mut t = format!("# Test package {id}\n\n");
+/// The README of the package of normalized recipe `r`, of `case`.
+pub fn readme(r: &Recipe, case: &Case) -> String {
+    let name = &case.name;
+    let mut t = format!("# Test package {name}\n\n");
     if !r.description.is_empty() {
         t.push_str(&r.description);
         t.push_str("\n\n");
     }
-    t.push_str(&format!("- Case ID: `{id}`\n"));
+    t.push_str(&format!("- Case: `{name}`\n"));
+    t.push_str(&format!(
+        "- Recipe hash: `{}`, builder format {}\n",
+        case.hash,
+        crate::FORMAT
+    ));
     t.push_str(&format!(
         "- Core Constraints: ST 2067-2:{}\n",
         r.core.as_deref().unwrap_or("?")
@@ -491,31 +483,72 @@ pub fn readme(r: &Recipe, id: &str) -> String {
     let outcome = match r.expect.as_deref().map(Expect::parse) {
         Some(Ok(Expect::Valid)) => "valid, no errors".to_string(),
         Some(Ok(Expect::Finding { code, severity })) => {
+            // What comes with the rule by necessity (rule_cases::COMPANIONS).
+            let with: String = crate::rule_cases::COMPANIONS
+                .iter()
+                .filter(|(c, _)| *c == code)
+                .flat_map(|(_, w)| w.iter())
+                .map(|w| format!(", with `{w}`"))
+                .collect();
             format!(
-                "`{code}` ({severity}), and nothing else; the rule is {}",
+                "`{code}` ({severity}){with}, and nothing else; the rule is {}",
                 rule_ref(&code)
             )
+        }
+        Some(Ok(Expect::Findings(all))) => {
+            // A finding listed n times is expected n times.
+            let mut counted: Vec<(&(String, String), usize)> = Vec::new();
+            for f in &all {
+                match counted.iter_mut().find(|(g, _)| *g == f) {
+                    Some((_, n)) => *n += 1,
+                    None => counted.push((f, 1)),
+                }
+            }
+            let once = counted.iter().all(|(_, n)| *n == 1);
+            let listed: Vec<String> = counted
+                .iter()
+                .map(|((c, s), n)| match (once, n) {
+                    (true, _) => format!("`{c}` ({s})"),
+                    (false, 1) => format!("`{c}` ({s}) once"),
+                    (false, 2) => format!("`{c}` ({s}) twice"),
+                    (false, n) => format!("`{c}` ({s}) {n} times"),
+                })
+                .collect();
+            if once {
+                format!("{}, each once, and nothing else", listed.join(", "))
+            } else {
+                format!("{}, and nothing else", listed.join(", "))
+            }
         }
         _ => "not stated".to_string(),
     };
     t.push_str(&format!("- Expected result: {outcome}\n"));
-    t.push_str(&format!("- Rebuild: `cargo xtask build-case {id}`\n\n"));
+    if let Some(v) = &r.volumes {
+        let folders: Vec<String> = (1..=v.count).map(|n| format!("vol{n}/")).collect();
+        t.push_str(&format!(
+            "- Volumes: {} ({}); this file is on volume 1\n",
+            v.count,
+            folders.join(", ")
+        ));
+    }
+    t.push_str(&format!("- Rebuild: `cargo xtask build-case {name}`\n\n"));
     t.push_str(
         "This file is listed in the Packing List and the Asset Map as an asset of type \
          text/markdown.\n\n",
     );
     t.push_str("## Source and license\n\n");
-    match recipe_path(r, id) {
+    match r.case.as_deref().filter(|c| *c == name.as_str()) {
         Some(path) => t.push_str(&format!(
-            "Generated by imferno-builder from the recipe `corpus/recipes/{path}` in {REPOSITORY}\n"
+            "- Generated by imferno-builder from the recipe `corpus/recipes/{path}.toml`\n"
         )),
-        None => t.push_str(&format!(
-            "Generated by imferno-builder ({REPOSITORY}) from a recipe that is not part of \
-             its committed test cases\n"
-        )),
+        None => t.push_str(
+            "- Generated by imferno-builder from a recipe that is not part of its committed \
+             test cases\n",
+        ),
     }
+    t.push_str(&format!("- Source: <{REPOSITORY}>\n"));
     t.push_str(&format!(
-        "{}. MIT License; see LICENSE in the repository.\n",
+        "- {}. MIT License; see LICENSE in the repository.\n",
         copyright()
     ));
     t
@@ -547,7 +580,7 @@ mod tests {
     }
 
     /// Another year range in LICENSE gives the same README bytes, so the
-    /// same case IDs.
+    /// same packages.
     #[test]
     fn license_years_do_not_change_the_readme() {
         let line = LICENSE
@@ -563,8 +596,7 @@ mod tests {
             .unwrap()
             .normalized()
             .unwrap();
-        let id = r.id().unwrap();
-        let text = readme(&r, &id);
+        let text = readme(&r, &r.case().unwrap());
         assert!(text.contains(&format!("{}. MIT License", copyright())));
         assert!(!text.contains(line), "{text}");
     }
@@ -575,18 +607,26 @@ mod tests {
             .unwrap()
             .normalized()
             .unwrap();
-        let id = r.id().unwrap();
-        let text = readme(&r, &id);
+        let case = r.case().unwrap();
+        assert_eq!(case.name, "presets/app2e2020-base");
+        let text = readme(&r, &case);
+        let id = &case.name;
         assert!(text.starts_with(&format!("# Test package {id}\n\n")));
+        assert!(text.contains(&format!("- Case: `{id}`\n")));
+        assert!(text.contains(&format!(
+            "- Recipe hash: `{}`, builder format {}\n",
+            case.hash,
+            crate::FORMAT
+        )));
         assert!(text.contains(preset_description("app2e2020-base").unwrap()));
         assert!(text.contains("- Expected result: valid, no errors\n"));
         assert!(text.contains("- Core Constraints: ST 2067-2:2020\n"));
         assert!(text.contains("- Application: App #2E, ST 2067-21:2020\n"));
         assert!(text.contains(&format!("`cargo xtask build-case {id}`")));
         let footer = format!(
-            "## Source and license\n\nGenerated by imferno-builder from the recipe \
-             `corpus/recipes/presets/{id}.toml` in {REPOSITORY}\n{}. MIT License; see \
-             LICENSE in the repository.\n",
+            "## Source and license\n\n- Generated by imferno-builder from the recipe \
+             `corpus/recipes/{id}.toml`\n- Source: <{REPOSITORY}>\n- {}. MIT License; \
+             see LICENSE in the repository.\n",
             copyright()
         );
         assert!(text.ends_with(&footer), "{text}");
@@ -599,20 +639,18 @@ mod tests {
             .find(|m| m.code == "ST429-8:2007:6.5/TypeNotMime")
             .unwrap();
         let r = m.recipe().unwrap();
-        let id = r.id().unwrap();
+        let case = r.case().unwrap();
         assert_eq!(
             r.description,
             "The App #2E 2020 base package with one change: the Type of the CPL in the \
              Packing List is set to \"text/xml;bad\". This breaks ST 429-8:2007 §6.5 (type not \
              MIME), reported as an error."
         );
-        let text = readme(&r.normalized().unwrap(), &id);
+        let text = readme(&r.normalized().unwrap(), &case);
         assert!(text.contains(
             "- Expected result: `ST429-8:2007:6.5/TypeNotMime` (Error), and nothing else"
         ));
-        assert!(text.contains(&format!(
-            "`corpus/recipes/mutations/st429-8-2007/{id}.toml`"
-        )));
+        assert!(text.contains("`corpus/recipes/mutations/st429-8-2007/type-not-mime.toml`"));
     }
 
     /// A warning or a notice goes against a recommendation; only an error
@@ -695,17 +733,15 @@ mod tests {
             .unwrap()
             .normalized()
             .unwrap();
-        let id = r.id().unwrap();
-        let text = readme(&r, &id);
+        let text = readme(&r, &r.case().unwrap());
         assert!(!text.contains("corpus/recipes"), "{text}");
         assert!(
             text.contains("not part of its committed test cases"),
             "{text}"
         );
         let two = Recipe::from_toml(crate::rule_cases::TWO_EDITIONS).unwrap();
-        let id = two.id().unwrap();
-        assert!(readme(&two.normalized().unwrap(), &id)
-            .contains(&format!("`corpus/recipes/presets/{id}.toml`")));
+        assert!(readme(&two.normalized().unwrap(), &two.case().unwrap())
+            .contains("`corpus/recipes/presets/app2e-two-editions.toml`"));
     }
 
     #[test]

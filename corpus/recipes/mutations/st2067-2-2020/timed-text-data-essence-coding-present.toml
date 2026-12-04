@@ -1,0 +1,26 @@
+format = 3
+name = "timed-text-data-essence-coding-present"
+case = "mutations/st2067-2-2020/timed-text-data-essence-coding-present"
+seed = 5
+description = "The App #2E 2020 base package with one change: in the timed text Track File, the DataEssenceCoding of the File Descriptor is set to the UL 060e2b34.04010101.04020202.01000000. This breaks ST 2067-2:2020 §5.4.1 (timed text data essence coding present), reported as an error."
+expect = "ST2067-2:2020:5.4.1/TimedTextDataEssenceCodingPresent Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/item/descriptor/DataEssenceCoding"
+value = "hex:060e2b34040101010402020201000000"

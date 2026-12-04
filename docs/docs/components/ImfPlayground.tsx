@@ -616,7 +616,7 @@ export default function ImfPlayground() {
         clearResults();
         // A package folder (one with an Asset Map): checked like the command
         // line tool checks a folder, reading only parts of the MXF files.
-        const selection = xmlOnly ? null : selectPackage(picked);
+        const selection = xmlOnly ? null : await selectPackage(picked);
         if (selection) {
             setLeftOut(null);
             const xml: Record<string, string> = {};
@@ -719,10 +719,10 @@ export default function ImfPlayground() {
     const loadExample = useCallback(async (built: BuiltExample) => {
         setSample(null);
         setExample(built);
-        setSourceName(built.example.id);
+        setSourceName(built.example.name);
         const picked = built.files.map((f) => ({
             file: new File([f.data as BlobPart], f.name),
-            path: `${built.example.id}/${f.name}`,
+            path: `${built.example.name}/${f.name}`,
         }));
         await processFiles(picked, false, true);
     }, [processFiles]);

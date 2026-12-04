@@ -2,7 +2,8 @@
 //! validator — a KLV length past the end of the file or of 2^63-1, a
 //! partition chain that loops, a CPL of 100 000 Segments, XML nested
 //! 10 000 deep, an entity expansion bomb, Asset Map paths that climb out
-//! of the package, a 0-byte or a 4 GiB asset.
+//! of the package, a 0-byte or a 4 GiB asset, volumes of a multi-volume
+//! package that contradict each other.
 //!
 //! A validator given one of these should finish quickly, within bounded
 //! memory, without panicking, and report an error or say that it could
@@ -779,6 +780,170 @@ fn descriptor_20k_sub_descriptors(dir: &Path) -> io::Result<()> {
     Ok(())
 }
 
+// ─── Volumes ────────────────────────────────────────────────────────────────
+
+/// The package of volume case `text` (`crate::volume_cases`): `vol1/` and
+/// `vol2/` in `dir`.
+fn two_volumes(dir: &Path, text: &str) -> io::Result<()> {
+    Imp::from_recipe(&Recipe::from_toml(text).expect("volume case parses"))
+        .expect("builds")
+        .write_to_dir(dir)?;
+    Ok(())
+}
+
+/// The App #2 2013 package on two volumes: the picture split over both,
+/// the audio on volume 2.
+fn two_volumes_2013(dir: &Path) -> io::Result<()> {
+    two_volumes(dir, crate::volume_cases::APP2_2013)
+}
+
+/// A Volume Index of `index`.
+fn volindex(index: &str) -> String {
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<VolumeIndex xmlns=\"http://www.smpte-ra.org/schemas/429-9/2007/AM\">\n  <Index>{index}</Index>\n</VolumeIndex>\n"
+    )
+}
+
+/// The Asset Map of every volume in `dir` changed the same way by `f`.
+fn edit_asset_maps(dir: &Path, f: impl Fn(&str) -> String) -> io::Result<()> {
+    for v in ["vol1", "vol2"] {
+        let path = dir.join(v).join("ASSETMAP.xml");
+        let text = std::fs::read_to_string(&path)?;
+        std::fs::write(&path, f(&text))?;
+    }
+    Ok(())
+}
+
+/// `xml` with the text of `element` in the Chunk whose Path ends in
+/// `path_end` replaced by `value`.
+fn chunk_value(xml: &str, path_end: &str, element: &str, value: &str) -> String {
+    let at = xml
+        .find(&format!("{path_end}</Path>"))
+        .expect("the chunk is in the Asset Map");
+    let open = format!("<{element}>");
+    let start = at + xml[at..].find(&open).expect("the chunk has the element") + open.len();
+    let end = start + xml[start..].find('<').expect("the element ends");
+    format!("{}{value}{}", &xml[..start], &xml[end..])
+}
+
+fn volumes_index_conflict(dir: &Path) -> io::Result<()> {
+    two_volumes_2013(dir)?;
+    std::fs::write(dir.join("vol2/VOLINDEX.xml"), volindex("1"))
+}
+
+fn volumes_index_contested(dir: &Path) -> io::Result<()> {
+    two_volumes_2013(dir)?;
+    std::fs::create_dir_all(dir.join("vol3"))?;
+    for e in std::fs::read_dir(dir.join("vol2"))? {
+        let e = e?;
+        std::fs::copy(e.path(), dir.join("vol3").join(e.file_name()))?;
+    }
+    Ok(())
+}
+
+/// The picture's ChunkList replaced by `n` chunks of one byte each,
+/// alternately on volume 1 and 2, each of a file that is not there.
+fn volumes_many_chunks(dir: &Path, n: u64) -> io::Result<()> {
+    two_volumes_2013(dir)?;
+    edit_asset_maps(dir, |x| {
+        let at = x.find(".mxf.aa</Path>").expect("the picture's first chunk");
+        let start = x[..at].rfind("<ChunkList>").expect("its ChunkList") + "<ChunkList>".len();
+        let end = at + x[at..].find("</ChunkList>").expect("its end");
+        let mut chunks = String::with_capacity(n as usize * 100);
+        for k in 0..n {
+            chunks.push_str(&format!(
+                "<Chunk><Path>c{k}.bin</Path><VolumeIndex>{}</VolumeIndex><Offset>{k}</Offset><Length>1</Length></Chunk>",
+                1 + k % 2
+            ));
+        }
+        format!("{}{chunks}{}", &x[..start], &x[end..])
+    })
+}
+
+fn volumes_5k_chunks(dir: &Path) -> io::Result<()> {
+    volumes_many_chunks(dir, 5_000)
+}
+
+fn volumes_100k_chunks(dir: &Path) -> io::Result<()> {
+    volumes_many_chunks(dir, 100_000)
+}
+
+fn volumes_index_outside(dir: &Path) -> io::Result<()> {
+    two_volumes_2013(dir)?;
+    std::fs::write(dir.join("vol2/VOLINDEX.xml"), volindex("3"))
+}
+
+fn volumes_index_missing(dir: &Path) -> io::Result<()> {
+    two_volumes_2013(dir)?;
+    std::fs::remove_file(dir.join("vol2/VOLINDEX.xml"))
+}
+
+fn volumes_assetmap_differs(dir: &Path) -> io::Result<()> {
+    two_volumes_2013(dir)?;
+    let path = dir.join("vol2/ASSETMAP.xml");
+    let text = std::fs::read_to_string(&path)?;
+    std::fs::write(
+        &path,
+        text.replacen("<AnnotationText>", "<AnnotationText>another ", 1),
+    )
+}
+
+fn volumes_chunk_volume_outside(dir: &Path) -> io::Result<()> {
+    two_volumes_2013(dir)?;
+    edit_asset_maps(dir, |x| chunk_value(x, ".mxf.ab", "VolumeIndex", "7"))
+}
+
+fn volumes_chunk_offset_huge(dir: &Path) -> io::Result<()> {
+    two_volumes_2013(dir)?;
+    edit_asset_maps(dir, |x| {
+        chunk_value(x, ".mxf.ab", "Offset", "9223372036854775807")
+    })
+}
+
+fn volumes_chunks_overlap(dir: &Path) -> io::Result<()> {
+    two_volumes_2013(dir)?;
+    edit_asset_maps(dir, |x| chunk_value(x, ".mxf.ab", "Offset", "100"))
+}
+
+fn volumes_chunk_length_beyond(dir: &Path) -> io::Result<()> {
+    two_volumes_2013(dir)?;
+    edit_asset_maps(dir, |x| chunk_value(x, ".mxf.ab", "Length", "1000000000"))
+}
+
+fn volumes_count_huge(dir: &Path) -> io::Result<()> {
+    two_volumes(dir, crate::volume_cases::APP2E_2020)?;
+    edit_asset_maps(dir, |x| {
+        x.replacen(
+            "<VolumeCount>2</VolumeCount>",
+            "<VolumeCount>4294967295</VolumeCount>",
+            1,
+        )
+    })
+}
+
+fn volumes_count_zero(dir: &Path) -> io::Result<()> {
+    two_volumes(dir, crate::volume_cases::APP2E_2020)?;
+    edit_asset_maps(dir, |x| {
+        x.replacen(
+            "<VolumeCount>2</VolumeCount>",
+            "<VolumeCount>0</VolumeCount>",
+            1,
+        )
+    })
+}
+
+fn volumes_many_folders(dir: &Path) -> io::Result<()> {
+    two_volumes_2013(dir)?;
+    let map = std::fs::read(dir.join("vol2/ASSETMAP.xml"))?;
+    for n in 3..1000 {
+        let v = dir.join(format!("vol{n}"));
+        std::fs::create_dir_all(&v)?;
+        std::fs::write(v.join("ASSETMAP.xml"), &map)?;
+        std::fs::write(v.join("VOLINDEX.xml"), volindex(&n.to_string()))?;
+    }
+    Ok(())
+}
+
 const fn case(
     name: &'static str,
     what: &'static str,
@@ -1084,6 +1249,90 @@ pub const CASES: &[HostileCase] = &[
         "a CPL EssenceDescriptor of 20 000 sub-descriptors for a Track File of 4 000",
         true,
         descriptor_20k_sub_descriptors,
+    ),
+    case(
+        "volumes-index-conflict",
+        "two volume folders whose VOLINDEX.xml both give Index 1",
+        false,
+        volumes_index_conflict,
+    ),
+    case(
+        "volumes-index-contested",
+        "a third volume folder that also gives Index 2",
+        false,
+        volumes_index_contested,
+    ),
+    case(
+        "volumes-5k-chunks",
+        "the picture in 5 000 chunks across both volumes",
+        false,
+        volumes_5k_chunks,
+    ),
+    case(
+        "volumes-100k-chunks",
+        "the picture in 100 000 chunks across both volumes (a 15 MB Asset Map)",
+        true,
+        volumes_100k_chunks,
+    ),
+    case(
+        "volumes-index-outside",
+        "a VOLINDEX.xml Index of 3 in a package of 2 volumes",
+        false,
+        volumes_index_outside,
+    ),
+    case(
+        "volumes-index-missing",
+        "volume 2 without a VOLINDEX.xml",
+        false,
+        volumes_index_missing,
+    ),
+    case(
+        "volumes-assetmap-differs",
+        "volume 2 holds another Asset Map than volume 1",
+        false,
+        volumes_assetmap_differs,
+    ),
+    case(
+        "volumes-chunk-volume-outside",
+        "a chunk on volume 7 of a package of 2 volumes",
+        false,
+        volumes_chunk_volume_outside,
+    ),
+    case(
+        "volumes-chunk-offset-huge",
+        "the second chunk of the picture at Offset 2^63-1",
+        false,
+        volumes_chunk_offset_huge,
+    ),
+    case(
+        "volumes-chunks-overlap",
+        "the second chunk of the picture starts inside the first",
+        false,
+        volumes_chunks_overlap,
+    ),
+    case(
+        "volumes-chunk-length-beyond",
+        "the second chunk of the picture declares 1 GB, past the end of its file",
+        false,
+        volumes_chunk_length_beyond,
+    ),
+    case(
+        "volumes-count-huge",
+        "an Asset Map VolumeCount of 2^32-1 on two volumes",
+        false,
+        volumes_count_huge,
+    ),
+    case(
+        "volumes-count-zero",
+        "an Asset Map VolumeCount of 0 on two volumes",
+        false,
+        volumes_count_zero,
+    ),
+    case(
+        "volumes-many-folders",
+        "997 more volume folders of the package, Index 3 to 999",
+        false,
+        volumes_many_folders,
     ),
 ];
 

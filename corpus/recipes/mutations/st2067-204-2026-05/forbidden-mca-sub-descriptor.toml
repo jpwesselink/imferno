@@ -1,0 +1,31 @@
+format = 3
+name = "forbidden-mca-sub-descriptor"
+case = "mutations/st2067-204-2026-05/forbidden-mca-sub-descriptor"
+seed = 19
+description = 'The App #2E 2026 "app2e2026-adm" package with one change: in the ADM Track File, a new, empty AudioChannelLabelSubDescriptor is added to the File Descriptor. This breaks ST 2067-204:2026-05 §5.4.1 (forbidden MCA sub descriptor), reported as an error.'
+expect = "ST2067-204:2026-05:5.4.1/ForbiddenMCASubDescriptor Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "adm"
+kind = "adm"
+channels = 2
+
+[[cpl]]
+app = "app2e2026"
+track_files = ["picture", "audio", "timed-text", "adm"]
+
+[[mutation]]
+target = "trackfile/adm/add_sub_descriptor"
+value = "AudioChannelLabelSubDescriptor"

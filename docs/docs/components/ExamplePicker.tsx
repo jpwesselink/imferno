@@ -34,13 +34,13 @@ const EXAMPLES = (index as { examples: Example[] }).examples;
 const WORKER = `
 let mod = null;
 self.onmessage = async (e) => {
-    const { dir, id, seq } = e.data;
+    const { dir, name, seq } = e.data;
     try {
         if (!mod) {
             mod = await import(dir + 'imferno_examples_wasm.js');
             await mod.default(dir + 'imferno_examples_wasm_bg.wasm');
         }
-        const files = mod.buildExample(id);
+        const files = mod.buildExample(name);
         self.postMessage({ seq, files }, files.map((f) => f.data.buffer));
     } catch (err) {
         mod = null;
@@ -74,8 +74,8 @@ function failAll(error: Error) {
     releaseUrl();
 }
 
-/** Build the package of example `id` in the worker. */
-function buildInWorker(id: string): Promise<BuiltFile[]> {
+/** Build the package of example `name` (a case name) in the worker. */
+function buildInWorker(name: string): Promise<BuiltFile[]> {
     if (!worker) {
         workerUrl = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }));
         worker = new Worker(workerUrl, { type: 'module' });
@@ -109,7 +109,7 @@ function buildInWorker(id: string): Promise<BuiltFile[]> {
                 reject(e);
             },
         });
-        worker!.postMessage({ dir, id, seq: n });
+        worker!.postMessage({ dir, name, seq: n });
     });
 }
 
@@ -130,11 +130,14 @@ function outcome(example: Example, result: any): { ok: boolean; text: string } |
 }
 
 function download(built: BuiltExample) {
-    const archive = zip(built.files.map((f) => ({ name: `${built.example.id}/${f.name}`, data: f.data })));
+    // `mutations/st2067-2-2020/x` → `mutations_st2067-2-2020_x`: a file
+    // name has no folders, and the last part alone is not unique.
+    const folder = built.example.name.replaceAll('/', '_') || 'package';
+    const archive = zip(built.files.map((f) => ({ name: `${folder}/${f.name}`, data: f.data })));
     const url = URL.createObjectURL(new Blob([archive], { type: 'application/zip' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${built.example.id}.zip`;
+    a.download = `${folder}.zip`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -156,16 +159,16 @@ export default function ExamplePicker({
 
     const groups = useMemo(() => groupExamples(EXAMPLES), []);
 
-    async function pick(id: string) {
-        const example = EXAMPLES.find((e) => e.id === id);
+    async function pick(name: string) {
+        const example = EXAMPLES.find((e) => e.name === name);
         if (!example) return;
         setBuilding(example);
         setError(null);
         try {
-            const files = await buildInWorker(id);
+            const files = await buildInWorker(name);
             onBuilt({ example, files });
         } catch (e) {
-            setError(`Could not build ${id}: ${e instanceof Error ? e.message : e}`);
+            setError(`Could not build ${name}: ${e instanceof Error ? e.message : e}`);
         } finally {
             setBuilding(null);
         }
@@ -179,7 +182,7 @@ export default function ExamplePicker({
                 <select
                     aria-label="Example package"
                     disabled={disabled || building !== null}
-                    value={building?.id ?? current?.example.id ?? ''}
+                    value={building?.name ?? current?.example.name ?? ''}
                     onChange={(e) => e.target.value && pick(e.target.value)}
                     className="flex-1 min-w-0 w-full sm:w-auto px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 cursor-pointer disabled:cursor-default"
                 >
@@ -187,7 +190,7 @@ export default function ExamplePicker({
                     {groups.map((g) => (
                         <optgroup key={g.label} label={g.label}>
                             {g.items.map((e) => (
-                                <option key={e.id} value={e.id} title={e.rule}>
+                                <option key={e.name} value={e.name} title={e.rule}>
                                     {optionText(e)}
                                 </option>
                             ))}
@@ -205,7 +208,7 @@ export default function ExamplePicker({
                 )}
             </div>
             <p role="status" aria-live="polite" className={`${building || error ? 'mt-2' : ''} mb-0 text-[11px] ${error && !building ? 'text-red-500' : 'text-zinc-500 dark:text-zinc-400'}`}>
-                {building ? `Building ${building.id}…` : error}
+                {building ? `Building ${building.name}…` : error}
             </p>
             {current && (
                 <p className="mt-2 mb-0 text-xs text-zinc-600 dark:text-zinc-300 break-words">
@@ -213,6 +216,11 @@ export default function ExamplePicker({
                     {current.example.expected ? (
                         <>
                             <code className="text-[11px]">{current.example.expected.code}</code> ({current.example.expected.severity})
+                            {current.example.expected.also?.map((c) => (
+                                <span key={c}>
+                                    , with <code className="text-[11px]">{c}</code>
+                                </span>
+                            ))}
                         </>
                     ) : (
                         'no errors'

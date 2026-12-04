@@ -1144,6 +1144,53 @@ pub fn parse_assetmap(xml_content: &str) -> Result<AssetMap, AssetMapParseError>
     AssetMap::from_raw(raw, namespace)
 }
 
+/// The Id and VolumeCount of the Asset Map `xml`, read from the elements
+/// before its AssetList only: what tells whether a folder is a volume of a
+/// set, without reading a long AssetList. `None` when either is missing or
+/// not readable.
+pub fn assetmap_head(xml: &str) -> Option<(ImfUuid, u32)> {
+    use quick_xml::events::Event;
+    let mut reader = quick_xml::Reader::from_str(xml);
+    let mut depth = 0usize;
+    let mut field: Option<&'static str> = None;
+    let (mut id, mut count) = (None, None);
+    loop {
+        match reader.read_event().ok()? {
+            Event::Start(e) => {
+                depth += 1;
+                let name = e.local_name();
+                field = None;
+                if depth == 2 {
+                    match name.as_ref() {
+                        "AssetList" => break,
+                        "Id" => field = Some("Id"),
+                        "VolumeCount" => field = Some("VolumeCount"),
+                        _ => {}
+                    }
+                }
+            }
+            Event::End(_) => {
+                depth = depth.saturating_sub(1);
+                field = None;
+            }
+            Event::Text(t) => {
+                let text = t.xml10_content();
+                match field {
+                    Some("Id") => id = ImfUuid::parse(text.trim()).ok(),
+                    Some("VolumeCount") => count = text.trim().parse::<u32>().ok(),
+                    _ => {}
+                }
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+        if id.is_some() && count.is_some() {
+            break;
+        }
+    }
+    Some((id?, count?))
+}
+
 /// Check that `xml` is a well-formed XML 1.0 document as far as a reader of
 /// the package documents needs: exactly one root element, matching end
 /// tags, no attribute repeated on an element, and nothing but white space,

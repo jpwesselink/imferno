@@ -1,0 +1,30 @@
+format = 3
+name = "target-frame-tiff-header"
+case = "mutations/st2067-50-2018/target-frame-tiff-header"
+seed = 20
+description = 'The App #5 (ACES) base package with these changes: in the picture Track File, the resource of Generic Stream partition 1 is set to the bytes 49492a000800000000000000; the MediaType of the TargetFrameSubDescriptor is set to "image/tiff". This breaks ST 2067-50:2018 Annex C.1 (target frame tiff header), reported as an error.'
+expect = "ST2067-50:2018:C.1/TargetFrameTiffHeader Error"
+
+[[track_file]]
+role = "picture"
+kind = "aces"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app5v2018"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/generic_stream/0"
+value = "hex:49492a000800000000000000"
+
+[[mutation]]
+target = "trackfile/picture/item/TargetFrameSubDescriptor/MediaType"
+value = "hex:0069006d006100670065002f0074006900660066"

@@ -1,0 +1,26 @@
+format = 3
+name = "packing-list-group-id-present"
+case = "mutations/st2067-2-2020/packing-list-group-id-present"
+seed = 5
+description = "The App #2E 2020 base package with one change: the Creator of the Packing List gets a GroupId element after it. This goes against the recommendation of ST 2067-2:2020 §7.3.3 (packing list group Id present); imferno reports it as a warning."
+expect = "ST2067-2:2020:7.3.3/PackingListGroupIdPresent Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "pkl/Creator"
+value = "insert-after:<GroupId>urn:uuid:00000000-0000-4000-8000-000000000000</GroupId>"

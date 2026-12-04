@@ -1,0 +1,32 @@
+format = 3
+name = "app2e2020-iab-iab2"
+case = "presets/app2e2020-iab-iab2"
+seed = 30
+description = "A valid App #2E 2020 package whose IAB Virtual Track plays two IAB Track Files one after the other."
+expect = "valid"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+frames = 2
+
+[[track_file]]
+role = "iab2"
+kind = "iab"
+frames = 1
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab+iab2"]

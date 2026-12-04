@@ -1,0 +1,25 @@
+format = 3
+name = "app2e2023-uhd-ht"
+case = "presets/app2e2023-uhd-ht"
+seed = 9
+description = "A valid App #2E 2023 package with a UHD picture coded in High Throughput JPEG 2000, stereo PCM audio and timed text."
+expect = "valid"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+width = 3840
+height = 2160
+ht = true
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2023"
+track_files = ["picture", "audio", "timed-text"]

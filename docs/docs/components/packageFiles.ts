@@ -31,14 +31,35 @@ export interface PackageSelection {
     mxf: number;
 }
 
+/** How much of an Asset Map is read to find its VolumeCount (before its AssetList). */
+const ASSETMAP_HEAD_BYTES = 64 * 1024;
+
+/**
+ * The VolumeCount of an Asset Map, read from its text before the
+ * AssetList; `null` when it gives none.
+ */
+export function volumeCount(assetMap: string): number | null {
+    const head = assetMap.split(/<(?:[\w.-]+:)?AssetList[\s>]/)[0];
+    const m = /<(?:[\w.-]+:)?VolumeCount>\s*(\d+)\s*</.exec(head);
+    return m ? Number(m[1]) : null;
+}
+
 /**
  * The package of a drop or pick: the folder of the Asset Map nearest the
  * top, its XML documents and every file under it. The files are checked as
  * the command line tool checks a folder (presence, size, hash, MXF headers),
  * also when there are no MXF files among them. `null` without an Asset Map
  * (then only the XML is checked).
+ *
+ * A folder of volumes is read as the command line tool reads one: when
+ * folders side by side each hold an Asset Map and one of those names more
+ * than one volume (VolumeCount above 1), their parent is the package
+ * folder, the XML of each such volume folder is read, and of the other
+ * folders beside them only the Asset Map, so the validator can say they
+ * were left out. Otherwise (two ordinary packages side by side, say) the
+ * package is that of the Asset Map nearest the top, first by path.
  */
-export function selectPackage(picked: PickedFile[]): PackageSelection | null {
+export async function selectPackage(picked: PickedFile[]): Promise<PackageSelection | null> {
     // Hidden files (`.DS_Store`, macOS `._*` resource forks) are package
     // files like any other, as the command line tool lists the folder: one
     // that is not in the Asset Map is reported (UnlistedEssence). They are
@@ -48,22 +69,36 @@ export function selectPackage(picked: PickedFile[]): PackageSelection | null {
         .filter((p) => p.file.name.toLowerCase() === 'assetmap.xml')
         .sort((a, b) => a.path.split('/').length - b.path.split('/').length || (a.path < b.path ? -1 : 1));
     if (maps.length === 0) return null;
-    const root = maps[0].path.slice(0, maps[0].path.length - maps[0].file.name.length);
+    const dirOf = (p: PickedFile) => p.path.slice(0, p.path.length - p.file.name.length);
+    const depth = maps[0].path.split('/').length;
+    const parentOf = (dir: string) => dir.slice(0, dir.slice(0, -1).lastIndexOf('/') + 1);
+    // The folders with an Asset Map at the top depth, under one parent.
+    const siblings = maps.filter((m) => m.path.split('/').length === depth && parentOf(dirOf(m)) === parentOf(dirOf(maps[0])));
+    let volumes: string[] = [];
+    if (siblings.length >= 2 && depth > 1) {
+        for (const m of siblings) {
+            const count = volumeCount(await m.file.slice(0, ASSETMAP_HEAD_BYTES).text());
+            if (count !== null && count > 1) volumes.push(dirOf(m));
+        }
+    }
+    const asVolumes = volumes.length > 0;
+    if (!asVolumes) volumes = [];
+    const root = asVolumes ? parentOf(dirOf(siblings[0])) : dirOf(maps[0]);
+    // The other folders beside the volumes: their Asset Map only.
+    const others = asVolumes ? siblings.filter((m) => !volumes.includes(dirOf(m))) : [];
+    const xmlDirs = asVolumes ? volumes : [root];
     const files = [...new Map(picked.filter((p) => p.path.startsWith(root)).map((p) => [p.path, p])).values()];
     const mxf = files.filter((p) => p.file.name.toLowerCase().endsWith('.mxf')).length;
+    const inXmlDir = (p: PickedFile) => xmlDirs.includes(dirOf(p));
     const xml = files.filter(
         (p) =>
             !isHidden(p.file.name) &&
             p.file.name.toLowerCase().endsWith('.xml') &&
-            !p.path.slice(root.length).includes('/') &&
+            (inXmlDir(p) || others.includes(p)) &&
             p.file.size <= MAX_XML_BYTES,
     );
     const text = files.filter(
-        (p) =>
-            !isHidden(p.file.name) &&
-            isText(p.file.name) &&
-            !p.path.slice(root.length).includes('/') &&
-            p.file.size <= MAX_TEXT_BYTES,
+        (p) => !isHidden(p.file.name) && isText(p.file.name) && inXmlDir(p) && p.file.size <= MAX_TEXT_BYTES,
     );
     return { root, xml, text, files, mxf };
 }

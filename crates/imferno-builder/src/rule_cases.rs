@@ -1728,14 +1728,11 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // The Asset Map and Packing List list the timed text Track File, but
     // its file is not in the package.
     m("ST2067-2:2020:7.2/FileNotFound", E, &[("trackfile/timed-text/omit", "file")]),
-    // The Packing List lists the timed text Track File (under another Id,
-    // which the CPL plays), the Asset Map does not, and the file is not in
-    // the package folder.
-    m("ST2067-2:2020:8.3/UnresolvedUuid", W, &[
-        ("pkl/Id#3", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"),
-        ("cpl/0/TrackFileId#2", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"),
-        ("assetmap/Asset#2", "remove"),
-        ("trackfile/timed-text/omit", "file"),
+    // The Packing List lists the Track File no CPL plays under another Id,
+    // which the Asset Map does not list. (One a CPL plays would also be
+    // named as not checked: its file is not in the package.)
+    on(APP2E_2020_UNPLAYED, "ST2067-2:2020:8.3/UnresolvedUuid", W, &[
+        ("pkl/Id#4", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"),
     ]),
     m("ST2067-2:2020:7.3.1/CplIdAssetMapMismatch", E, &[("cpl/0/Id#0", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")]),
     // The CPL's Id, and the Packing List and Asset Map Ids of the CPL, a

@@ -58,11 +58,15 @@ fn parse(dir: &Path) -> Imferno {
     Imferno::parse(read_dir(dir).expect("read package")).expect("package parses")
 }
 
-/// `vf/` validated with `ov/` (`with_original`) or alone.
+/// `vf/` validated with `ov/` (`with_original`) or alone. The original by
+/// its canonical path, as the package files read by random access are
+/// keyed: its files are then read that way too.
 fn options(root: &Path, with_original: bool) -> ValidationOptions {
     ValidationOptions {
         dependencies: if with_original {
-            vec![Arc::new(parse(&root.join(ORIGINAL_DIR)))]
+            vec![Arc::new(parse(
+                &root.canonicalize().unwrap().join(ORIGINAL_DIR),
+            ))]
         } else {
             Vec::new()
         },
@@ -304,4 +308,126 @@ fn supplemental_cases_build_the_same_bytes() {
         let b = Imp::from_recipe(&recipe).unwrap().write_to_memory();
         assert_eq!(a, b, "{}", recipe.name);
     }
+}
+
+/// A version file whose CPL plays the original's timed text Track File,
+/// whose document runs past the Resource: validated with the original,
+/// the document's end is read from there and §6.3.3 is reported against
+/// the version file's CPL.
+#[test]
+fn the_originals_timed_text_is_checked_for_its_duration() {
+    let text = r#"format = 3
+name = "timed-text-from-the-original"
+seed = 43
+description = "x"
+expect = "ST2067-2:2020:6.3.3/TimedTextResourceDurationShort Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "audio-vf"
+kind = "audio"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio-vf", "timed-text"]
+
+[supplemental]
+cpls = [1]
+track_files = ["audio-vf"]
+
+[[mutation]]
+target = "trackfile/timed-text/essence"
+value = 'replace:end="3f"=>end="30f"'
+"#;
+    let recipe = Recipe::from_toml(text).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    Imp::from_recipe(&recipe)
+        .unwrap()
+        .write_to_dir(dir.path())
+        .unwrap();
+    let short = "ST2067-2:2020:6.3.3/TimedTextResourceDurationShort";
+    for (how, report) in [
+        ("disk", validate(dir.path(), true)),
+        ("random access", random_access(dir.path(), true)),
+    ] {
+        assert_eq!(
+            counts(&report),
+            expected(&recipe),
+            "with the original ({how}):\n{}",
+            describe(&report)
+        );
+        assert!(report.is_fully_validated, "with the original ({how})");
+    }
+    let alone = validate(dir.path(), false);
+    assert!(
+        !all(&alone).iter().any(|i| i.code == short),
+        "alone:\n{}",
+        describe(&alone)
+    );
+    assert!(!alone.is_fully_validated, "alone");
+}
+
+/// The original's Track Files read past their read limits (by random
+/// access) give no findings from the incomplete read: they are named as
+/// not checked, as this package's own files are, and the version file is
+/// not fully validated.
+#[test]
+fn the_originals_files_past_their_read_limits_are_named() {
+    use imferno_core::storage::package_files::ReadLimits;
+    let recipe =
+        Recipe::from_toml(imferno_builder::supplemental_cases::TRACK_FILE_ID_PACKAGE_UID_MISMATCH)
+            .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    Imp::from_recipe(&recipe)
+        .unwrap()
+        .write_to_dir(dir.path())
+        .unwrap();
+    let picture = track_file_id(dir.path(), "picture");
+    let root = dir.path().canonicalize().unwrap();
+    let files = corpus_tests::random_access::package_files_limited(
+        &root,
+        ReadLimits {
+            bytes: 1024,
+            reads: 100,
+        },
+    );
+    let (report, stats) = corpus_tests::random_access::validate_with_files(
+        &root.join(SUPPLEMENTAL_DIR),
+        files,
+        &options(dir.path(), true),
+    );
+    let report = report.expect("package parses");
+    assert!(stats
+        .iter()
+        .any(|(p, s)| s.limited && p.starts_with(root.join(ORIGINAL_DIR))));
+    assert!(
+        !all(&report)
+            .iter()
+            .any(|i| i.code.ends_with("/TrackFileIdPackageUidMismatch")),
+        "{}",
+        describe(&report)
+    );
+    assert!(
+        all(&report).iter().any(|i| i.code == NOT_VALIDATED
+            && i.detail.as_deref().is_some_and(|d| d.contains(&picture))
+            && i.message.contains("could not be read")),
+        "{}",
+        describe(&report)
+    );
+    assert!(!report.is_fully_validated);
 }

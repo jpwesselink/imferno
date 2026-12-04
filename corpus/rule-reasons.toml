@@ -164,7 +164,7 @@ reason = "A Track File outside the package cannot be read, so imferno also says 
 
 ["ST2067-2/MCASubDescriptors"]
 kind = "never-alone"
-reason = "The rule checks the CPL's copy of the audio descriptor, which §6.8 makes the Track File's own. A copy without SubDescriptors of a Track File with labels also differs from that file (EssenceDescriptorDiffersFromTrackFile), in one package and for a Track File read from the original a version file is validated with (supplemental/st2067-2-2020/mca-sub-descriptors shows both); a version file validated without its original also reports the Track File as not in the package (TrackFileNotInPackage)."
+reason = "The rule checks the CPL's copy of the audio descriptor, which §6.8 makes the Track File's own, so either the file or the copy differs. A Track File without labels has fewer labels than channels, which the file itself breaks (ChannelLabelCountMismatch). A copy without SubDescriptors of a Track File with labels differs from that file (EssenceDescriptorDiffersFromTrackFile), in one package and for a Track File read from the original a version file is validated with (supplemental/st2067-2-2020/mca-sub-descriptors shows that); a version file validated without its original also reports the Track File as not in the package (TrackFileNotInPackage)."
 
 ["ST2067-2/PackingListsDisagreeOnAsset"]
 kind = "needs-builder:supplemental"

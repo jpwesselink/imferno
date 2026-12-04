@@ -5,6 +5,7 @@ type: software
 authors:
   - given-names: JP
     family-names: Wesselink
+    email: jpwesselink@gmail.com
 repository-code: "https://github.com/jpwesselink/imferno"
 url: "https://jpwesselink.github.io/imferno/"
 license: MIT

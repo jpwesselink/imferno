@@ -105,10 +105,6 @@
     {
       "label": "#217 feat/st2067-2-requirements",
       "path": "/pr-217/"
-    },
-    {
-      "label": "#216 feat/readable-case-names",
-      "path": "/pr-216/"
     }
   ],
   "latest": "/v3.0.1/"

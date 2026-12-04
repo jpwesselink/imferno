@@ -72,6 +72,8 @@ severity is the default of that edition.
 | [`ST377-1:2019:9.5.1/ContentStorageNotSingle`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:9.5.1/ContentStorageNotSingle) | error |  |
 | [`ST377-1:2011:B.6/TrackSequenceMissing`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:B.6/TrackSequenceMissing) | error |  |
 | [`ST377-1:2019:B.6/TrackSequenceMissing`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:B.6/TrackSequenceMissing) | error |  |
+| [`ST377-1:2011:4.1/StrongReferenceTargetMissing`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:4.1/StrongReferenceTargetMissing) | error |  |
+| [`ST377-1:2019:4.1/StrongReferenceTargetMissing`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:4.1/StrongReferenceTargetMissing) | error |  |
 | [`ST377-1:2011:7.1/ThisPartitionOffset`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:7.1/ThisPartitionOffset) | error |  |
 | [`ST377-1:2019:7.1/ThisPartitionOffset`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:7.1/ThisPartitionOffset) | error |  |
 | [`ST377-1:2011:7.2.2/HeaderPreviousPartitionNotZero`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:7.2.2/HeaderPreviousPartitionNotZero) | error |  |
@@ -84,6 +86,8 @@ severity is the default of that edition.
 | [`ST377-1:2019:12.2/RandomIndexPackOffset`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:12.2/RandomIndexPackOffset) | error |  |
 | [`ST377-1:2011:12.2/RandomIndexPackIncomplete`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:12.2/RandomIndexPackIncomplete) | error |  |
 | [`ST377-1:2019:12.2/RandomIndexPackIncomplete`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:12.2/RandomIndexPackIncomplete) | error |  |
+| [`ST377-1:2011:12.2/RandomIndexPackBodySid`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:12.2/RandomIndexPackBodySid) | error |  |
+| [`ST377-1:2019:12.2/RandomIndexPackBodySid`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:12.2/RandomIndexPackBodySid) | error |  |
 | [`ST377-1:2011:6.3.1/KlvLengthOverrun`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:6.3.1/KlvLengthOverrun) | error |  |
 | [`ST377-1:2019:6.3.1/KlvLengthOverrun`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:6.3.1/KlvLengthOverrun) | error |  |
 
@@ -428,6 +432,9 @@ severity is the default of that edition.
 | [`ST2067-2:2013:5.4.2/TimedTextMappingKindNot0x13`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2013:5.4.2/TimedTextMappingKindNot0x13) | error |  |
 | [`ST2067-2:2016:5.4.2/TimedTextMappingKindNot0x13`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2016:5.4.2/TimedTextMappingKindNot0x13) | error |  |
 | [`ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13) | error |  |
+| [`ST2067-2:2013:5.4.2/TimedTextNotSingleElement`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2013:5.4.2/TimedTextNotSingleElement) | error |  |
+| [`ST2067-2:2016:5.4.2/TimedTextNotSingleElement`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2016:5.4.2/TimedTextNotSingleElement) | error |  |
+| [`ST2067-2:2020:5.4.2/TimedTextNotSingleElement`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2020:5.4.2/TimedTextNotSingleElement) | error |  |
 | [`ST2067-2:2020:5.4.1/TimedTextDataEssenceCodingPresent`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2020:5.4.1/TimedTextDataEssenceCodingPresent) | error |  |
 | [`ST2067-2:2016:5.1.7/TopLevelFilePackageOriginNotZero`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2016:5.1.7/TopLevelFilePackageOriginNotZero) | error |  |
 | [`ST2067-2:2020:5.1.7/TopLevelFilePackageOriginNotZero`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2020:5.1.7/TopLevelFilePackageOriginNotZero) | error |  |
@@ -793,6 +800,8 @@ severity is the default of that edition.
 | [`ST2067-5:2020:5.3/NotClosedComplete`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2020:5.3/NotClosedComplete) | error |  |
 | [`ST2067-5:2013:5.1.2/EssenceContainerNotGenericContainer`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2013:5.1.2/EssenceContainerNotGenericContainer) | error |  |
 | [`ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer) | error |  |
+| [`ST2067-5:2013:5.2.2/EssenceContainerLabelMismatch`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2013:5.2.2/EssenceContainerLabelMismatch) | error |  |
+| [`ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch) | error |  |
 | [`ST2067-5:2013:5.1.3/EssenceTrackNotSingle`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2013:5.1.3/EssenceTrackNotSingle) | error |  |
 | [`ST2067-5:2020:5.1.3/EssenceTrackNotSingle`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2020:5.1.3/EssenceTrackNotSingle) | error |  |
 | [`ST2067-5:2013:5.1.5/PartitionMixedContent`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2013:5.1.5/PartitionMixedContent) | error |  |

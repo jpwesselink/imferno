@@ -1228,10 +1228,10 @@ one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
 - 2177 requirement rows, for 26 editions of 14 standards.
-- 965 requirements are checked by rules. For 838 of them, each of
+- 963 requirements are checked by rules. For 837 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 647 of the 697 rules have such a test. The rest are listed in
+- 651 of the 701 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -1262,7 +1262,7 @@ under `test-data/generated/`; the last part of the name is enough when no
 other case ends the same way. The package's README and CPL Annotation carry the
 case name, the recipe hash and the builder format, so they say which recipe
 made the bytes. The same recipe and builder format give the same bytes: the
-633 recipes are committed with the SHA-256 of each
+629 recipes are committed with the SHA-256 of each
 package's files, and a test fails when those bytes change while the recipe
 and the builder format did not.
 
@@ -1275,7 +1275,7 @@ gives the case name, the recipe hash, the Core Constraints and Application
 editions, the expected result, the command that rebuilds the package, and
 where the recipe and the license are.
 
-**Presets.** 43 presets, one or more per application edition,
+**Presets.** 45 presets, one or more per application edition,
 must validate without errors. 9 variants of them each change one
 thing and must give exactly the findings expected.
 
@@ -1324,6 +1324,8 @@ thing and must give exactly the findings expected.
 | `app2e2020-unplayed` |  | no errors |
 | `app2e2020-ttfont` |  | no errors |
 | `app2e2020-noaudio-nott` |  | no errors |
+| `app2e2020-unplayed-anc` |  | no errors |
+| `app2v2013-unplayed-anc` |  | no errors |
 | `app2e2020-kag512` |  | exactly its findings |
 | `app2e2020-idx-missing` |  | exactly its findings |
 | `app2e2020-idx-lead` |  | exactly its findings |
@@ -1335,10 +1337,10 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 570 rule cases each start from the
+**One fault, one rule.** 564 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 541 of the 697
-checks have such a sample package (562 of the 1470 rule codes,
+rule, with its severity, and nothing else. 538 of the 701
+checks have such a sample package (556 of the 1479 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -1347,16 +1349,16 @@ The Rules section of each standard's page links the package, for example
 
 | Standard | Rules (per edition) | With a test package |
 | --- | --- | --- |
-| [SMPTE ST 377-1 — MXF File Format](/imferno/pr-221/reference/requirements/st377-1#rules) | 56 | 20 |
+| [SMPTE ST 377-1 — MXF File Format](/imferno/pr-221/reference/requirements/st377-1#rules) | 60 | 22 |
 | [SMPTE ST 377-4 — MXF Multichannel Audio Labeling](/imferno/pr-221/reference/requirements/st377-4#rules) | 12 | 5 |
 | [SMPTE ST 429-6 — MXF Track File Essence Encryption](/imferno/pr-221/reference/requirements/st429-6#rules) | 16 | 16 |
 | [SMPTE ST 429-8 — Packing List](/imferno/pr-221/reference/requirements/st429-8#rules) | 20 | 18 |
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/pr-221/reference/requirements/st429-9#rules) | 24 | 11 |
 | [SMPTE ST 430-2 — Digital Certificate](/imferno/pr-221/reference/requirements/st430-2#rules) | 36 | 18 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/pr-221/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-221/reference/requirements/st2067-2#rules) | 387 | 121 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-221/reference/requirements/st2067-2#rules) | 390 | 121 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/pr-221/reference/requirements/st2067-3#rules) | 144 | 35 |
-| [SMPTE ST 2067-5 — Essence Component](/imferno/pr-221/reference/requirements/st2067-5#rules) | 90 | 54 |
+| [SMPTE ST 2067-5 — Essence Component](/imferno/pr-221/reference/requirements/st2067-5#rules) | 92 | 46 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/pr-221/reference/requirements/st2067-9#rules) | 11 | 10 |
 | [SMPTE ST 2067-20 — Application #2](/imferno/pr-221/reference/requirements/st2067-20#rules) | 99 | 47 |
 | [SMPTE ST 2067-21 — Application #2E](/imferno/pr-221/reference/requirements/st2067-21#rules) | 241 | 62 |
@@ -1465,15 +1467,15 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1470 rule codes, one per
-rule and edition; 1375 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1479 rule codes, one per
+rule and edition; 1384 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/pr-221/reference/requirements/st2067-2.md#rules).
-821 rule codes carry one. 0 clauses known or suspected to be
+830 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce
@@ -1690,7 +1692,7 @@ XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via [Netflix Open Co
 
 More examples: valid packages, and packages with one known fault
 
-Choose one of 623 examples…App #2 2013: HD picture, stereo PCM, timed textApp #2 2013: Output Profile List with image macros and audio routingApp #2 2016: HD picture, stereo PCM, timed textApp #2 2016: RGB pictureApp #2 2016: A Main Image Virtual Track of two picture Track FilesApp #2E 2014: HD picture, stereo PCM, timed textApp #2E 2016: RGB picture at 25 fpsApp #2E 2016: IAB Track File, checked against ST 2067-201:2019App #2E 2020: HD picture, stereo PCM, timed textApp #2E 2020: UHD 12-bit picture, 5.1 PCMApp #2E 2020: YCbCr picture at 59.94 fpsApp #2E 2020: Output Profile List with image macros and audio routingApp #2E 2020: Sidecar Composition Map with one sidecar assetApp #2E 2020: ISXD Track File of XML documents (ST 2067-202)App #2E 2020: IAB Track File, checked against ST 2067-201:2026App #2E 2020: MGA S-ADM Track File in Operational Mode A (ST 2067-203:2023)App #2E 2020: An S-ADM Virtual Track of two MGA S-ADM Track FilesApp #2E 2020: The CPL signed (TEST-ONLY keys and certificates)App #2E 2020: The Packing List signed (TEST-ONLY keys and certificates)App #2E 2020: The CPL and the Packing List signed (TEST-ONLY keys and certificates)App #2E 2020: A signed Sidecar Composition Map (TEST-ONLY keys and certificates)App #2E 2020: The picture encrypted (ST 429-6, AES-128 with a TEST-ONLY key)App #2E 2020: The picture with frame integrity MICs (ST 2067-2 §5.2.4)App #2E 2020: An ISXD Virtual Track of two ISXD Track FilesApp #2E 2020: An IAB Virtual Track of two IAB Track FilesApp #2E 2020: A Main Image Virtual Track of two picture Track FilesApp #2E 2020: A stereoscopic Main Image (ST 2067-2 Annex C)App #2E 2020: An Ancillary Data Track File of ST 436-1 ANC data (ST 2067-2 §5.5)App #2E 2020: A CDP Virtual Track of the subtitles (ST 2067-2 §6.3.5)App #2E 2020: An audio Virtual Track of two audio Track FilesApp #2E 2020: Two audio Virtual TracksApp #2E 2020: The soundfield group in a Main Program group of soundfield groupsApp #2E 2020: An audio Track File in the package that no CPL playsApp #2E 2020: The timed text document uses a font the Track File carriesApp #2E 2020: HD picture alone, no audio or timed textApp #2E 2020: Picture header partition open and incomplete, footer closed and complete (allowed)App #2E 2023: HD picture, stereo PCM, timed textApp #2E 2023: UHD HTJ2K pictureApp #2E 2023 and 2026: Two CPLs sharing one picture Track FileApp #2E 2026: HD picture, stereo PCM, timed textApp #2E 2026: 12-bit HTJ2K picture, no timed textApp #2E 2026: ADM Audio Track File in Operational Mode A (ST 2067-204:2026-05)App #2E 2026: An ADM Audio Virtual Track of two ADM Audio Track FilesApp #5 2018: ACES Image Track File with a PNG Target Frame (ST 2067-50, ST 2065-5)App #5 2018: A Main Image Virtual Track of two ACES Image Track FilesMissing header metadata (6.1.1/MissingHeaderMetadata)Run in present (6.2.1/RunInPresent)Header partition open (6.2.4/HeaderPartitionOpen)Footer partition missing (6.2.7/FooterPartitionMissing)This partition offset (7.1/ThisPartitionOffset)Previous partition offset (7.1/PreviousPartitionOffset)Header previous partition not zero (7.2.2/HeaderPreviousPartitionNotZero)Operational pattern marker bit (8.3.3/OperationalPatternMarkerBit)Primer pack not first (9.1/PrimerPackNotFirst)Preface not root (9.5.1/PrefaceNotRoot)Content storage not single (9.5.1/ContentStorageNotSingle)Picture index edit rate 25/1, track 24/1 (preset app2e2020-index-rate-mismatch) (11.2.3/IndexEditRateNotTrackEditRate)Index edit rate not track edit rate (rule case; same package as preset app2e2020-index-rate-mismatch) (11.2.3/IndexEditRateNotTrackEditRate)Random index pack offset (12.2/RandomIndexPackOffset)Preface essence containers incomplete (A.2/PrefaceEssenceContainersIncomplete)Content storage missing (A.2/ContentStorageMissing)Structural component duration missing (B.8/StructuralComponentDurationMissing)Static track component duration (B.8/StaticTrackComponentDuration)Sequence duration mismatch (B.9/SequenceDurationMismatch)Static track DM component duration (B.27/StaticTrackDmComponentDuration)File descriptor essence container missing (F.2/FileDescriptorEssenceContainerMissing)MCA link ID missing (6.3/MCALinkIDMissing)MCA link ID not unique (6.3.2/MCALinkIDNotUnique)MCA tag symbol syntax (6.3.3/MCATagSymbolSyntax)RFC5646 spoken language syntax (6.3.6/RFC5646SpokenLanguageSyntax)Soundfield group link ID mismatch (6.4.1/SoundfieldGroupLinkIDMismatch)Encrypted container label missing (4/EncryptedContainerLabelMissing)File descriptor container encrypted (4/FileDescriptorContainerEncrypted)Cryptographic framework label missing (5/CryptographicFrameworkLabelMissing)Cryptographic context missing (5/CryptographicContextMissing)Cipher algorithm not listed (6.5/CipherAlgorithmNotListed)MIC algorithm not listed (6.6/MicAlgorithmNotListed)Context link unknown (7.3/ContextLinkUnknown)Plaintext offset beyond source length (7.4/PlaintextOffsetBeyondSourceLength)Source key not essence element (7.5/SourceKeyNotEssenceElement)Encrypted source value length (7.7/EncryptedSourceValueLength)Triplet optional items (7.8/TripletOptionalItems)Track file ID not constant (7.8/TrackFileIdNotConstant)Sequence number not incrementing (7.9/SequenceNumberNotIncrementing)Sequence number first not one (7.9/SequenceNumberFirstNotOne)MIC key derivation (7.10/MicKeyDerivation)Triplet contexts differ (8.1/TripletContextsDiffer)Signer without signature (5.9/SignerWithoutSignature)Signer not signing certificate (5.9/SignerNotSigningCertificate)Signer X509 data (5.9/SignerX509Data)Signature not enveloped (5.10/SignatureNotEnveloped)Signature digest method (5.10/SignatureDigestMethod)Signature transform (5.10/SignatureTransform)Signature canonicalization method (5.10/SignatureCanonicalizationMethod)Signature method (5.10/SignatureMethod)Signature X509 data (5.10/SignatureX509Data)Signature chain incomplete (5.10/SignatureChainIncomplete)Signature issuer serial mismatch (5.10/SignatureIssuerSerialMismatch)Signature digest mismatch (5.10/SignatureDigestMismatch)Signature value invalid (5.10/SignatureValueInvalid)Signature without signer (5.10/SignatureWithoutSigner)Asset ID not from asset (6.1/AssetIdNotFromAsset)Checksum mismatch (6.3/ChecksumMismatch)Size mismatch (6.4/SizeMismatch)Type not MIME (6.5/TypeNotMime)Volume count not one (5.4/VolumeCountNotOne)PKL ID not in asset map (6.3/PklIdNotInAssetMap)Packing list flag not PKL (6.3/PackingListFlagNotPkl)Chunk count not one (6.4/ChunkCountNotOne)Chunk volume index not one (7.2/ChunkVolumeIndexNotOne)Chunk offset not zero (7.3/ChunkOffsetNotZero)Chunk length mismatch (7.4/ChunkLengthMismatch)Path characters (A.2/PathCharacters)Path too long (A.2/PathTooLong)Path too many segments (A.2/PathTooManySegments)Asset map not UTF8 (A.3/AssetMapNotUtf8)Certificate not version3 (5.2/CertificateNotVersion3)Certificate signature algorithm (5.2/CertificateSignatureAlgorithm)Certificate public key (5.2/CertificatePublicKey)Certificate serial number (5.2/CertificateSerialNumber)Certificate validity encoding (5.2/CertificateValidityEncoding)Certificate required extension missing (5.2/CertificateRequiredExtensionMissing)Certificate basic constraints (5.2/CertificateBasicConstraints)Certificate CA CRL sign (5.2/CertificateCaCrlSign)Certificate not unique (5.2/CertificateNotUnique)Certificate name attributes (5.3/CertificateNameAttributes)Certificate DN qualifier (5.3.1/CertificateDnQualifier)Certificate organization name mismatch (5.3.2/CertificateOrganizationNameMismatch)Certificate common name roles (5.3.4/CertificateCommonNameRoles)Certificate unknown critical extension (6.2/CertificateUnknownCriticalExtension)Certificate key usage (6.2/CertificateKeyUsage)Certificate authority key identifier (6.2/CertificateAuthorityKeyIdentifier)Certificate validity not nested (6.2/CertificateValidityNotNested)Certificate signing certificate is CA (B/CertificateSigningCertificateIsCa)Image size not constant (6/ImageSizeNotConstant)Picture element key (7.1/PictureElementKey)UUID not RFC4122 (4.2/UuidNotRfc4122)UUID not version4 (4.2/UuidNotVersion4)Reference image edit rate mismatch (5.3.5/ReferenceImageEditRateMismatch)Timed text resource ID missing (5.4.3/TimedTextResourceIdMissing)Timed text resource ID mismatch (5.4.3/TimedTextResourceIdMismatch)Timed text namespace not IMSC (5.4.2/TimedTextNamespaceNotIMSC)Timed text image URI duplicate (5.4.5/TimedTextImageUriDuplicate)Timed text image not PNG (5.4.5/TimedTextImageNotPng)Audio virtual track missing (6.3.2/AudioVirtualTrackMissing)Content version missing (6.7/ContentVersionMissing)Essence descriptor differs from track file (6.8/EssenceDescriptorDiffersFromTrackFile)Asset ID not type5 (7.3.1/AssetIdNotType5)UUID not RFC4122 (changed: Id) (4.2/UuidNotRfc4122)UUID not RFC4122 (changed: essence descriptor) (4.2/UuidNotRfc4122)UUID not RFC4122 (changed: mca link id) (4.2/UuidNotRfc4122)UUID not version4 (4.2/UuidNotVersion4)Timed text UCS encoding not UTF8 (4.3/TimedTextUCSEncodingNotUTF8)XML document not UTF8 (4.3/XmlDocumentNotUtf8)Operational pattern not OP1A (5.1.1/OperationalPatternNotOP1A)Body partition spacing (5.1.3/BodyPartitionSpacing)Picture index before the essence (preset app2e2020-idx-lead) (5.1.4/IndexPartitionNotFollowing)Index partition not following (rule case; same package as preset app2e2020-idx-lead) (5.1.4/IndexPartitionNotFollowing)Package UID form (5.1.5/PackageUidForm)Track file media type (5.1.6/TrackFileMediaType)Top level file package origin not zero (5.1.7/TopLevelFilePackageOriginNotZero)Top level file package filler (5.1.8/TopLevelFilePackageFiller)Frame integrity cipher algorithm (5.2.4/FrameIntegrityCipherAlgorithm)Frame integrity MIC algorithm (5.2.4/FrameIntegrityMicAlgorithm)Frame integrity key ID (5.2.4/FrameIntegrityKeyId)Frame integrity MIC missing (5.2.4/FrameIntegrityMicMissing)Frame integrity plaintext offset (5.2.4/FrameIntegrityPlaintextOffset)Frame integrity cipher key (5.2.4/FrameIntegrityCipherKey)Quantization bits not24 (5.3.2.3/QuantizationBitsNot24)Sound essence coding not PCM (5.3.3/SoundEssenceCodingNotPcm)Wave clip length not eight bytes (5.3.3/WaveClipLengthNotEightBytes)Wave clip not whole samples (5.3.3/WaveClipNotWholeSamples)Audio element not clip wrapped (5.3.3/AudioElementNotClipWrapped)Sound essence coding present (5.3.3/SoundEssenceCodingPresent)Sound descriptor not WAVEPCM (5.3.4.1/SoundDescriptorNotWAVEPCM)Wave block align (5.3.4.1/WaveBlockAlign)Wave average bytes per second (5.3.4.1/WaveAverageBytesPerSecond)Sample rate not audio sample rate (5.3.4.1/SampleRateNotAudioSampleRate)Channel count (5.3.4.1/ChannelCount)Channel assignment missing (5.3.4.2/ChannelAssignmentMissing)Channel assignment not MCA (5.3.4.2/ChannelAssignmentNotMCA)Reference audio alignment level missing (5.3.5/ReferenceAudioAlignmentLevelMissing)Reference image edit rate missing (5.3.5/ReferenceImageEditRateMissing)Sound field group label count (5.3.6.3/SoundFieldGroupLabelCount)Group of soundfield groups label count (5.3.6.4/GroupOfSoundfieldGroupsLabelCount)Audio soundfield group without MCA Title (preset app2e2020-mcatitle-missing) (5.3.6.5/SoundfieldGroupMissingMCATitle)Soundfield group missing MCA title (rule case; same package as preset app2e2020-mcatitle-missing) (5.3.6.5/SoundfieldGroupMissingMCATitle)Soundfield group missing MCA title version (5.3.6.5/SoundfieldGroupMissingMCATitleVersion)Soundfield group missing MCA audio content kind (5.3.6.5/SoundfieldGroupMissingMCAAudioContentKind)Soundfield group missing MCA audio element kind (5.3.6.5/SoundfieldGroupMissingMCAAudioElementKind)RFC5646 spoken language missing (5.3.6.5/RFC5646SpokenLanguageMissing)MCA tag name missing (5.3.6.5/MCATagNameMissing)Group of soundfield groups missing MCA title (5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitle)Group of soundfield groups missing MCA title version (5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitleVersion)Group of soundfield groups missing MCA audio content kind (5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioContentKind)Group of soundfield groups missing MCA audio element kind (5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioElementKind)MCA label not per table8 (changed: MCATagSymbol) (5.3.6.6/MCALabelNotPerTable8)MCA label not per table8 (changed: 428 12) (5.3.6.6/MCALabelNotPerTable8)Soundfield group channel not member (changed: center) (5.3.6.6/SoundfieldGroupChannelNotMember)Soundfield group channel not member (changed: unlisted) (5.3.6.6/SoundfieldGroupChannelNotMember)Soundfield group channel not member (changed: MCALabelDictionaryID) (5.3.6.6/SoundfieldGroupChannelNotMember)Soundfield channel count (5.3.6.6/SoundfieldChannelCount)Timed text data essence coding present (5.4.1/TimedTextDataEssenceCodingPresent)Timed text mapping kind not0x13 (5.4.2/TimedTextMappingKindNot0x13)Timed text IMSC prohibited parameter (5.4.2/TimedTextImscProhibitedParameter)Timed text IMSC parameter missing (5.4.2/TimedTextImscParameterMissing)Timed text IMSC image profile text (5.4.2/TimedTextImscImageProfileText)Timed text root language (5.4.3/TimedTextRootLanguage)Timed text language not listed (5.4.4/TimedTextLanguageNotListed)Timed text image resource missing (5.4.5/TimedTextImageResourceMissing)Timed text resource MIME type unsupported (5.4.5/TimedTextResourceMIMETypeUnsupported)Timed text image not srgb (5.4.5/TimedTextImageNotSrgb)Timed text font resource missing (5.4.6/TimedTextFontResourceMissing)Font media type legacy (5.4.6/FontMediaTypeLegacy)Timed text font not open type (5.4.6/TimedTextFontNotOpenType)Ancillary data container label (5.5/AncillaryDataContainerLabel)Ancillary element malformed (5.5/AncillaryElementMalformed)CDP track file non CDP packet (5.6/CDPTrackFileNonCdpPacket)Application identification duplicate (6.1/ApplicationIdentificationDuplicate)Audio essence not homogeneous (6.2.1/AudioEssenceNotHomogeneous)Picture at 25 fps under a 24 fps CPL (preset app2e2020-rate-mismatch) (6.3.1/MainImageEditRateMismatch)Main image edit rate mismatch (rule case; same package as preset app2e2020-rate-mismatch) (6.3.1/MainImageEditRateMismatch)Main image virtual track count (6.3.1/MainImageVirtualTrackCount)Main image resource not image track file (6.3.1/MainImageResourceNotImageTrackFile)Stereoscopic track file in monoscopic resource (6.3.1/StereoscopicTrackFileInMonoscopicResource)Audio edit rate mismatch (6.3.2/AudioEditRateMismatch)Audio resource not audio track file (6.3.2/AudioResourceNotAudioTrackFile)Audio virtual track labels differ (6.3.2/AudioVirtualTrackLabelsDiffer)Timed text resource not timed text track file (6.3.3/TimedTextResourceNotTimedTextTrackFile)Timed text resource not track file (6.3.3/TimedTextResourceNotTrackFile)Timed text resource duration short (6.3.3/TimedTextResourceDurationShort)Ancillary resource not ancillary track file (6.3.4/AncillaryResourceNotAncillaryTrackFile)CDP resource not ancillary track file (6.3.5/CDPResourceNotAncillaryTrackFile)CDP parent track ID not timed text (6.3.5/CDPParentTrackIdNotTimedText)CDP virtual track count (6.3.5/CDPVirtualTrackCount)Composition edit rate mismatch (6.4/CompositionEditRateMismatch)Segment shorter than one frame (6.6/SegmentShorterThanOneFrame)Essence descriptor differs from track file (changed: image aspect ratio) (6.8/EssenceDescriptorDiffersFromTrackFile)Essence descriptor differs from track file (changed: mca tag name) (6.8/EssenceDescriptorDiffersFromTrackFile)Essence descriptor differs from track file (changed: rfc5646 spoken language) (6.8/EssenceDescriptorDiffersFromTrackFile)Essence descriptor differs from track file (changed: essence length) (6.8/EssenceDescriptorDiffersFromTrackFile)Essence descriptor container format missing (6.8/EssenceDescriptorContainerFormatMissing)Signature not enveloped (6.9/SignatureNotEnveloped)Signature digest method (6.9/SignatureDigestMethod)Signature transform (6.9/SignatureTransform)Signature canonicalization method (6.9/SignatureCanonicalizationMethod)Signature method (6.9/SignatureMethod)Signature X509 data (6.9/SignatureX509Data)Signature chain incomplete (6.9/SignatureChainIncomplete)Signature issuer serial mismatch (6.9/SignatureIssuerSerialMismatch)Signature issuer name (6.9/SignatureIssuerName)File not found (7.2/FileNotFound)Duplicate UUID (7.3.1/DuplicateUuid)CPL ID asset map mismatch (7.3.1/CplIdAssetMapMismatch)Asset ID not type5 (changed: scm) (7.3.1/AssetIdNotType5)Asset ID not type5 (changed: Id) (7.3.1/AssetIdNotType5)Asset ID document ID mismatch (7.3.1/AssetIdDocumentIdMismatch)Asset ID package UID mismatch (7.3.1/AssetIdPackageUidMismatch)Packing list group ID present (7.3.3/PackingListGroupIdPresent)Unresolved UUID (8.3/UnresolvedUuid)Stereo eyes same track file (C/StereoEyesSameTrackFile)Stereo track file both eyes (C/StereoTrackFileBothEyes)Stereo resource timing (C/StereoResourceTiming)Stereo eye not monoscopic (C/StereoEyeNotMonoscopic)Active area outside display (G/ActiveAreaOutsideDisplay)Timed text empty language tag (H/TimedTextEmptyLanguageTag)Timed text malformed language tag (H/TimedTextMalformedLanguageTag)Checksum mismatch (J/ChecksumMismatch)Resource hash length (6.12.4/ResourceHashLength)CPL media type (5.3/CplMediaType)Content title empty (6.1.7/ContentTitleEmpty)Content kind unknown (6.1.8/ContentKindUnknown)Content version ID duplicate (6.1.9/ContentVersionIdDuplicate)Dangling essence descriptor (6.1.10.1/DanglingEssenceDescriptor)Signer without signature (6.1.17/SignerWithoutSignature)Signer not signing certificate (6.1.17/SignerNotSigningCertificate)Signer X509 data (6.1.17/SignerX509Data)Signature digest mismatch (6.1.18/SignatureDigestMismatch)Signature value invalid (6.1.18/SignatureValueInvalid)Signature without signer (6.1.18/SignatureWithoutSigner)Timecode rate mismatch (6.2.1.2/TimecodeRateMismatch)Locale language tag invalid (6.5.2/LocaleLanguageTagInvalid)Locale region invalid (6.5.3/LocaleRegionInvalid)Content maturity rating agency duplicate (6.5.4/ContentMaturityRatingAgencyDuplicate)Unique essence descriptor ID (6.7.1/UniqueEssenceDescriptorId)Content version ID invalid (6.8.1/ContentVersionIdInvalid)Unique segment ID (6.9.1/UniqueSegmentId)Track ID not unique (6.9.3/TrackIdNotUnique)Virtual track continuity (6.9.3/VirtualTrackContinuity)Virtual track sequence kind (6.9.3/VirtualTrackSequenceKind)Marker sequence resource type (6.9.3.1/MarkerSequenceResourceType)Unique sequence ID (6.10.1/UniqueSequenceId)Unique resource ID (6.11.1/UniqueResourceId)Resource duration (6.11.6/ResourceDuration)Key ID missing (6.12.3/KeyIdMissing)Resource hash mismatch (6.12.4/ResourceHashMismatch)Hash algorithm missing (6.12.5/HashAlgorithmMissing)Hash algorithm without hash (6.12.5/HashAlgorithmWithoutHash)Marker offset out of range (6.13/MarkerOffsetOutOfRange)Marker label unknown (6.14.1.2/MarkerLabelUnknown)Segment duration (7.2/SegmentDuration)Segment duration integer edit units (7.3/SegmentDurationIntegerEditUnits)Timecode start address out of range (8/TimecodeStartAddressOutOfRange)Primary package not file package (5.1.1/PrimaryPackageNotFilePackage)Data not clip or frame wrapped (5.1.1/DataNotClipOrFrameWrapped)Audio essence not clip wrapped (5.1.1/AudioEssenceNotClipWrapped)Essence container not generic container (5.1.2/EssenceContainerNotGenericContainer)Essence element types mixed (5.1.3/EssenceElementTypesMixed)Clip wrapped partitions (5.1.5/ClipWrappedPartitions)Audio index not calculated (5.1.8/AudioIndexNotCalculated)Audio index not variable (5.1.8/AudioIndexNotVariable)System item present (5.2.3/SystemItemPresent)Track edit rate (5.3/TrackEditRate)Multiple descriptor not allowed (5.3/MultipleDescriptorNotAllowed)Locator present (5.3/LocatorPresent)Content storage packages (5.3/ContentStoragePackages)Essence descriptor missing (5.3/EssenceDescriptorMissing)Mpeg descriptor item missing (5.3/MpegDescriptorItemMissing)Static track metadata (5.3/StaticTrackMetadata)Descriptive scheme not listed (5.4.1/DescriptiveSchemeNotListed)Picture without index table (preset app2e2020-idx-missing) (5.1.1/IndexTablesIncomplete)Index tables incomplete (rule case; same package as preset app2e2020-idx-missing) (5.1.1/IndexTablesIncomplete)Primary package not file package (5.1.1/PrimaryPackageNotFilePackage)Data not clip or frame wrapped (5.1.1/DataNotClipOrFrameWrapped)Audio essence not clip wrapped (5.1.1/AudioEssenceNotClipWrapped)Essence container not generic container (5.1.2/EssenceContainerNotGenericContainer)Essence element types mixed (5.1.3/EssenceElementTypesMixed)Essence track not single (5.1.3/EssenceTrackNotSingle)Interleaved essence containers (5.1.4/InterleavedEssenceContainers)Picture index in the footer partition (preset app2e2020-idx-footer) (5.1.5/PartitionMixedContent)Picture without Random Index Pack (preset app2e2020-rip-missing) (5.1.5/RandomIndexPackMissing)Random index pack missing (rule case; same package as preset app2e2020-rip-missing) (5.1.5/RandomIndexPackMissing)Partition mixed content (rule case; same package as preset app2e2020-idx-footer) (5.1.5/PartitionMixedContent)Clip wrapped partitions (5.1.5/ClipWrappedPartitions)Body partitions irregular (5.1.5/BodyPartitionsIrregular)Index tables not distributed (5.1.6/IndexTablesNotDistributed)Picture not frame wrapped (5.1.7/PictureNotFrameWrapped)Audio index not calculated (5.1.8/AudioIndexNotCalculated)Audio index not variable (5.1.8/AudioIndexNotVariable)Operational pattern qualifier (5.2.1/OperationalPatternQualifier)Essence container label not single (5.2.2/EssenceContainerLabelNotSingle)System item present (5.2.3/SystemItemPresent)Picture KAG size 512 instead of 1 (preset app2e2020-kag512) (5.2.5/KagSizeNotOne)KAG size not one (rule case; same package as preset app2e2020-kag512) (5.2.5/KagSizeNotOne)Footer not closed complete (5.3/FooterNotClosedComplete)Multiple descriptor not allowed (5.3/MultipleDescriptorNotAllowed)Locator present (5.3/LocatorPresent)Content storage packages (5.3/ContentStoragePackages)Essence descriptor missing (5.3/EssenceDescriptorMissing)Mpeg descriptor item missing (5.3/MpegDescriptorItemMissing)Static track metadata (5.3/StaticTrackMetadata)Material package duration mismatch (5.3/MaterialPackageDurationMismatch)Material package source clip not single (5.3/MaterialPackageSourceClipNotSingle)Duration not accurate (5.3/DurationNotAccurate)Duration unknown (5.3/DurationUnknown)Essence container data not single (5.3/EssenceContainerDataNotSingle)Essence container data stream IDs (5.3/EssenceContainerDataStreamIds)Track edit rate (5.3/TrackEditRate)Generation ID missing (5.3.1/GenerationIdMissing)Generation ID not resolved (5.3.1/GenerationIdNotResolved)Descriptive scheme not listed (5.4.1/DescriptiveSchemeNotListed)Sidecar asset referenced by virtual track (5/SidecarAssetReferencedByVirtualTrack)Duplicate asset ID (7.2.3/DuplicateAssetId)Signer without signature (7.2.4/SignerWithoutSignature)Signer not signing certificate (7.2.4/SignerNotSigningCertificate)Signature digest mismatch (7.2.5/SignatureDigestMismatch)Signature value invalid (7.2.5/SignatureValueInvalid)Signature without signer (7.2.5/SignatureWithoutSigner)CPL not found (7.3.1.1/CplNotFound)Duplicate CPL ID (7.3.1.1/DuplicateCplId)Sidecar asset not found (8/SidecarAssetNotFound)Image characteristics (5.1.2/ImageCharacteristics)J2K required (6.1.2/J2KRequired)Stored f2 offset (6.1.2.1.1/StoredF2Offset)Sampled width (6.1.2.1.1/SampledWidth)Sampled height (6.1.2.1.1/SampledHeight)Sampled x offset (6.1.2.1.1/SampledXOffset)Sampled y offset (6.1.2.1.1/SampledYOffset)Image start offset (6.1.2.1.1/ImageStartOffset)Image end offset (6.1.2.1.1/ImageEndOffset)Image alignment offset (6.1.2.1.1/ImageAlignmentOffset)Display f2 offset (6.1.2.1.1/DisplayF2Offset)Field dominance (6.1.2.1.1/FieldDominance)Alpha transparency (6.1.2.1.1/AlphaTransparency)Transfer characteristic missing (6.1.2.1.1/TransferCharacteristicMissing)Color primaries missing (6.1.2.1.1/ColorPrimariesMissing)Coding equations missing (6.1.2.1.1/CodingEquationsMissing)Required picture compression (6.1.2.1.1/RequiredPictureCompression)Stored size (6.1.2.1.2/StoredSize)Frame layout (6.1.2.1.4/FrameLayout)Transfer characteristic (6.1.2.1.5/TransferCharacteristic)Coding equations (6.1.2.1.6/CodingEquations)Color primaries (6.1.2.1.7/ColorPrimaries)Picture essence coding (6.1.2.1.8/PictureEssenceCoding)Component max ref (6.1.2.2.1/ComponentMaxRef)Component min ref (6.1.2.2.1/ComponentMinRef)Alpha max ref (6.1.2.2.1/AlphaMaxRef)Alpha min ref (6.1.2.2.1/AlphaMinRef)Scanning direction (6.1.2.2.1/ScanningDirection)Palette (6.1.2.2.1/Palette)Palette layout (6.1.2.2.1/PaletteLayout)Component ref values (6.1.2.2.2/ComponentRefValues)Component depth (6.1.2.3.1/ComponentDepth)Vertical subsampling (6.1.2.3.1/VerticalSubsampling)Color siting (6.1.2.3.1/ColorSiting)Reversed byte order (6.1.2.3.1/ReversedByteOrder)Padding bits (6.1.2.3.1/PaddingBits)Alpha sample depth (6.1.2.3.1/AlphaSampleDepth)Ref level missing (6.1.2.3.1/RefLevelMissing)Horizontal subsampling (6.1.2.3.2/HorizontalSubsampling)Black ref level (6.1.2.3.3/BlackRefLevel)White ref level (6.1.2.3.3/WhiteRefLevel)Color range (6.1.2.3.3/ColorRange)Coding style (6.1.2.4.1/CodingStyle)J2C layout (6.1.2.4.1/J2CLayout)JPEG2000 sub descriptor (6.1.2.4.1/Jpeg2000SubDescriptor)J2C layout value (6.1.2.4.2/J2CLayoutValue)Homogeneous image essence (7.2.1/HomogeneousImageEssence)Frame layout interlaced (5.2/FrameLayoutInterlaced)J2K profile not allowed (5.5.2/J2KProfileNotAllowed)J2K4K resolution (5.5.2/J2K4KResolution)J2K HT not allowed (5.5.2/J2KHtNotAllowed)Required frame layout (6.1.1/RequiredFrameLayout)Required stored width (6.1.1/RequiredStoredWidth)Required stored height (6.1.1/RequiredStoredHeight)Color system (6.2/ColorSystem)Alpha transparency (6.2.1/AlphaTransparency)Stored f2 offset (6.2.1/StoredF2Offset)Sampled width (6.2.1/SampledWidth)Sampled height (6.2.1/SampledHeight)Sampled x offset (6.2.1/SampledXOffset)Sampled y offset (6.2.1/SampledYOffset)Image start offset (6.2.1/ImageStartOffset)Image end offset (6.2.1/ImageEndOffset)Display f2 offset (6.2.1/DisplayF2Offset)Field dominance (6.2.1/FieldDominance)Image alignment offset (6.2.1/ImageAlignmentOffset)Required picture compression (6.2.1/RequiredPictureCompression)Coding equations missing (6.2.1/CodingEquationsMissing)Stored size (6.2.1.1/StoredSize)Frame layout (6.2.1.3/FrameLayout)Transfer characteristic unknown (6.2.2/TransferCharacteristicUnknown)Coding equations unknown (6.2.3/CodingEquationsUnknown)Color primaries unknown (6.2.4/ColorPrimariesUnknown)Picture essence coding (6.2.5/PictureEssenceCoding)J2K required (6.2.5/J2KRequired)Mastering display not allowed (6.2.7/MasteringDisplayNotAllowed)Mastering display all or none (6.2.7/MasteringDisplayAllOrNone)Component max ref (6.3.1/ComponentMaxRef)Component min ref (6.3.1/ComponentMinRef)Alpha max ref (6.3.1/AlphaMaxRef)Alpha min ref (6.3.1/AlphaMinRef)Scanning direction (6.3.1/ScanningDirection)Palette (6.3.1/Palette)Palette layout (6.3.1/PaletteLayout)Component ref values (6.3.2/ComponentRefValues)Ref level missing (6.4.1/RefLevelMissing)Color siting (6.4.1/ColorSiting)Vertical subsampling (6.4.1/VerticalSubsampling)Padding bits (6.4.1/PaddingBits)Reversed byte order (6.4.1/ReversedByteOrder)Alpha sample depth (6.4.1/AlphaSampleDepth)Horizontal subsampling (6.4.2/HorizontalSubsampling)Black ref level (6.4.3/BlackRefLevel)White ref level (6.4.3/WhiteRefLevel)Color range (6.4.3/ColorRange)Coding style (6.5.1/CodingStyle)J2C layout (6.5.1/J2CLayout)JPEG2000 sub descriptor (6.5.1/Jpeg2000SubDescriptor)J2C layout value (6.5.2/J2CLayoutValue)Homogeneous image essence (7.2/HomogeneousImageEssence)Max CLL max FALL (7.5/MaxCLLMaxFALL)Mastering display primaries order (B.2/MasteringDisplayPrimariesOrder)Color primary value (B.2/ColorPrimaryValue)Display f2 offset progressive (6.2.1/DisplayF2OffsetProgressive)J2K extended capabilities (6.5.1/J2KExtendedCapabilities)HT codestream constraints (I/HtCodestreamConstraints)J2K8K resolution (6.5.2/J2K8KResolution)HT IRV parameter b max (H/HtIrvParameterBMax)HT IRV parameter b recommended (H/HtIrvParameterBRecommended)Picture essence coding (5.2/PictureEssenceCoding)Transfer characteristic (5.2/TransferCharacteristic)Color primaries (5.2/ColorPrimaries)Descriptor item not allowed (5.2/DescriptorItemNotAllowed)Frame layout (5.2/FrameLayout)Sampled area (5.2/SampledArea)Video line map (5.2/VideoLineMap)Scanning direction (5.2/ScanningDirection)Pixel layout (5.2/PixelLayout)Container constraints sub descriptor missing (5.2/ContainerConstraintsSubDescriptorMissing)Target frame file format (7.2/TargetFrameFileFormat)Image descriptor not RGBA (8.2.1/ImageDescriptorNotRgba)Essence container (8.2.1/EssenceContainer)Target frame count (8.2.1/TargetFrameCount)Target frame stream missing (8.2.1/TargetFrameStreamMissing)Mastering display items (8.2.4.1/MasteringDisplayItems)Target frame sub descriptor count (8.2.5.1/TargetFrameSubDescriptorCount)Target frame items missing (8.2.5.3/TargetFrameItemsMissing)Target frame ancillary resource ID (8.2.5.4/TargetFrameAncillaryResourceId)Target frame index (8.2.5.6/TargetFrameIndex)Target frame ACES reference (8.2.5.9/TargetFrameAcesReference)Target frame viewing environment (8.2.5.10/TargetFrameViewingEnvironment)Homogeneous image essence (9.2/HomogeneousImageEssence)Target frame PNG (B.2/TargetFramePng)Target frame TIFF header (C.1/TargetFrameTiffHeader)Target frame TIFF fields (C.2/TargetFrameTiffFields)Duplicate alias (5.2.9/DuplicateAlias)Duplicate macro name (5.2.10/DuplicateMacroName)Signer without signature (5.2.11/SignerWithoutSignature)Signature without signer (5.2.12/SignatureWithoutSigner)Macro order (7/MacroOrder)Handle not relative path (8.1/HandleNotRelativePath)Handle unresolved (8.2/HandleUnresolved)Preset not alone (B/PresetNotAlone)Pixel decoder structure (7.1/PixelDecoderStructure)Pixel encoder structure (8.1/PixelEncoderStructure)Color encoding unknown (8.1.2.2/ColorEncodingUnknown)Image crop structure (9.1/ImageCropStructure)Fill color unknown (9.2.4.3/FillColorUnknown)Image scale structure (10.1/ImageScaleStructure)Pixel value out of range (4.2/PixelValueOutOfRange)Deprecated color scheme (10/DeprecatedColorScheme)Audio routing structure (6.2/AudioRoutingStructure)Duplicate output channel handle (6.2.1/DuplicateOutputChannelHandle)Duplicate input entity handle (6.3.3/DuplicateInputEntityHandle)Channel count not zero (5.9/ChannelCountNotZero)Conforms to specifications missing (5.2/ConformsToSpecificationsMissing)Conforms to specifications invalid (5.2/ConformsToSpecificationsInvalid)Essence track not sound (5.4/EssenceTrackNotSound)Essence track edit rate not sample rate (5.4/EssenceTrackEditRateNotSampleRate)Essence element invalid (5.5/EssenceElementInvalid)Index edit rate mismatch (5.7.1/IndexEditRateMismatch)Index stream offset without KL (5.7.2/IndexStreamOffsetWithoutKL)Codec forbidden (5.9/CodecForbidden)Electrospatial formulation invalid (5.9/ElectrospatialFormulationInvalid)Quantization bits missing (5.9/QuantizationBitsMissing)Quantization bits invalid (5.9/QuantizationBitsInvalid)Container format missing (5.9/ContainerFormatMissing)Essence container invalid (5.9/EssenceContainerInvalid)Audio sampling rate missing (5.9/AudioSamplingRateMissing)Audio sampling rate invalid (5.9/AudioSamplingRateInvalid)Sound compression missing (5.9/SoundCompressionMissing)Sound compression invalid (5.9/SoundCompressionInvalid)Reference item missing (5.9/ReferenceItemMissing)Sub descriptor missing (5.10.2/SubDescriptorMissing)Sub descriptor duplicate (5.10.2/SubDescriptorDuplicate)Forbidden MCA sub descriptor (5.10.2/ForbiddenMCASubDescriptor)MCA tag name missing (5.10.3/MCATagNameMissing)Soundfield label item missing (5.10.3/SoundfieldLabelItemMissing)MCA content invalid (5.10.3/MCAContentInvalid)MCA use class invalid (5.10.3/MCAUseClassInvalid)MCA tag symbol missing (5.10.4/MCATagSymbolMissing)MCA tag symbol invalid (5.10.4/MCATagSymbolInvalid)MCA tag name invalid (5.10.4/MCATagNameInvalid)MCA label dictionary ID missing (5.10.4/MCALabelDictionaryIDMissing)MCA label dictionary ID invalid (5.10.4/MCALabelDictionaryIDInvalid)Edit rate not integer multiple (6.2.1/EditRateNotIntegerMultiple)Resource edit rate not sample rate (6.2.1/ResourceEditRateNotSampleRate)Essence not homogeneous (6.2.2/EssenceNotHomogeneous)MCA channel ID forbidden (C.2/MCAChannelIDForbidden)Document not XML (5.3/DocumentNotXml)Document root not identical (5.3/DocumentRootNotIdentical)Edit rate mismatch (6/EditRateMismatch)Namespace URI mismatch (6/NamespaceUriMismatch)Container constraints sub descriptor missing (7.1/ContainerConstraintsSubDescriptorMissing)Data item not single element (7.4/DataItemNotSingleElement)Data element key invalid (8.1/DataElementKeyInvalid)Document namespace mismatch (8.3/DocumentNamespaceMismatch)Essence container invalid (9.1/EssenceContainerInvalid)Namespace URI missing (9.2/NamespaceUriMissing)Data essence coding missing (9.3/DataEssenceCodingMissing)Data essence coding invalid (9.3/DataEssenceCodingInvalid)SADM section count (4.2/SADMSectionCount)SADM section identifier (4.2/SADMSectionIdentifier)SADM section not first (4.2/SADMSectionNotFirst)Audio metadata pack used (4.2/AudioMetadataPackUsed)Container constraints sub descriptor missing (5.1/ContainerConstraintsSubDescriptorMissing)SADM sub descriptor mismatch (5.1/SADMSubDescriptorMismatch)Index table random access (5.2/IndexTableRandomAccess)Track file not clip wrapped (5.4/TrackFileNotClipWrapped)Track file audio sample rate (5.5.1/TrackFileAudioSampleRate)Track file quantization bits (5.5.1/TrackFileQuantizationBits)Track file sound compression (5.5.1/TrackFileSoundCompression)Track file reference item missing (5.5.1/TrackFileReferenceItemMissing)Track file electrospatial formulation (5.5.1/TrackFileElectrospatialFormulation)SADM profile level UL batch missing (5.5.2/SADMProfileLevelULBatchMissing)Forbidden MCA sub descriptor (5.6.1/ForbiddenMCASubDescriptor)Soundfield group label for supplemental section (5.6.1/SoundfieldGroupLabelForSupplementalSection)Soundfield group label value (5.6.2/SoundfieldGroupLabelValue)MCA tag name missing (5.6.2/MCATagNameMissing)MCA channel ID present (5.6.2/MCAChannelIDPresent)Soundfield group label item missing (5.6.2/SoundfieldGroupLabelItemMissing)Sequence resource not track file (6.3.2/SequenceResourceNotTrackFile)Edit rate not multiple of main image (6.3.2/EditRateNotMultipleOfMainImage)Resource edit rate not track file (6.3.2/ResourceEditRateNotTrackFile)Edit rate not homogeneous (6.3.3/EditRateNotHomogeneous)Audio sample rate not homogeneous (6.3.3/AudioSampleRateNotHomogeneous)Virtual track parameter set missing (6.3.4.1/VirtualTrackParameterSetMissing)Virtual track parameter set duplicate (6.3.4.1/VirtualTrackParameterSetDuplicate)Virtual track parameter set invalid (6.3.4.1/VirtualTrackParameterSetInvalid)Virtual track parameter set ID duplicate (6.3.4.2/VirtualTrackParameterSetIdDuplicate)Virtual track parameter set orphaned (6.3.4.3/VirtualTrackParameterSetOrphaned)Operational mode unknown (6.3.4.4/OperationalModeUnknown)Soundfield group selector duplicate (6.3.4.5/SoundfieldGroupSelectorDuplicate)Soundfield group link ID duplicate (6.3.4.5/SoundfieldGroupLinkIdDuplicate)Soundfield group selector resource ID orphaned (6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned)Soundfield group link ID not in track file (6.3.5.3/SoundfieldGroupLinkIdNotInTrackFile)Operational mode not recognized (7.1/OperationalModeNotRecognized)Operational mode a label items (7.2.2/OperationalModeALabelItems)Track file channel assignment (5.1/TrackFileChannelAssignment)Forbidden MCA sub descriptor (5.4.1/ForbiddenMCASubDescriptor)Sequence resource not track file (6.3.2/SequenceResourceNotTrackFile)Resource edit rate not track file (6.3.2/ResourceEditRateNotTrackFile)Virtual track parameter set missing (6.3.4.1/VirtualTrackParameterSetMissing)Virtual track parameter set duplicate (6.3.4.1/VirtualTrackParameterSetDuplicate)Virtual track parameter set invalid (6.3.4.1/VirtualTrackParameterSetInvalid)Virtual track parameter set ID duplicate (6.3.4.2/VirtualTrackParameterSetIdDuplicate)Virtual track parameter set orphaned (6.3.4.3/VirtualTrackParameterSetOrphaned)Operational mode unknown (6.3.4.4/OperationalModeUnknown)Soundfield group selector duplicate (6.3.4.5/SoundfieldGroupSelectorDuplicate)Soundfield group link ID duplicate (6.3.4.5/SoundfieldGroupLinkIdDuplicate)Soundfield group selector resource ID orphaned (6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned)Operational mode not recognized (7.1/OperationalModeNotRecognized)
+Choose one of 619 examples…App #2 2013: HD picture, stereo PCM, timed textApp #2 2013: Output Profile List with image macros and audio routingApp #2 2013: An Ancillary Data Track File in the package that no CPL playsApp #2 2016: HD picture, stereo PCM, timed textApp #2 2016: RGB pictureApp #2 2016: A Main Image Virtual Track of two picture Track FilesApp #2E 2014: HD picture, stereo PCM, timed textApp #2E 2016: RGB picture at 25 fpsApp #2E 2016: IAB Track File, checked against ST 2067-201:2019App #2E 2020: HD picture, stereo PCM, timed textApp #2E 2020: UHD 12-bit picture, 5.1 PCMApp #2E 2020: YCbCr picture at 59.94 fpsApp #2E 2020: Output Profile List with image macros and audio routingApp #2E 2020: Sidecar Composition Map with one sidecar assetApp #2E 2020: ISXD Track File of XML documents (ST 2067-202)App #2E 2020: IAB Track File, checked against ST 2067-201:2026App #2E 2020: MGA S-ADM Track File in Operational Mode A (ST 2067-203:2023)App #2E 2020: An S-ADM Virtual Track of two MGA S-ADM Track FilesApp #2E 2020: The CPL signed (TEST-ONLY keys and certificates)App #2E 2020: The Packing List signed (TEST-ONLY keys and certificates)App #2E 2020: The CPL and the Packing List signed (TEST-ONLY keys and certificates)App #2E 2020: A signed Sidecar Composition Map (TEST-ONLY keys and certificates)App #2E 2020: The picture encrypted (ST 429-6, AES-128 with a TEST-ONLY key)App #2E 2020: The picture with frame integrity MICs (ST 2067-2 §5.2.4)App #2E 2020: An ISXD Virtual Track of two ISXD Track FilesApp #2E 2020: An IAB Virtual Track of two IAB Track FilesApp #2E 2020: A Main Image Virtual Track of two picture Track FilesApp #2E 2020: A stereoscopic Main Image (ST 2067-2 Annex C)App #2E 2020: An Ancillary Data Track File of ST 436-1 ANC data (ST 2067-2 §5.5)App #2E 2020: A CDP Virtual Track of the subtitles (ST 2067-2 §6.3.5)App #2E 2020: An audio Virtual Track of two audio Track FilesApp #2E 2020: Two audio Virtual TracksApp #2E 2020: The soundfield group in a Main Program group of soundfield groupsApp #2E 2020: An audio Track File in the package that no CPL playsApp #2E 2020: The timed text document uses a font the Track File carriesApp #2E 2020: HD picture alone, no audio or timed textApp #2E 2020: An Ancillary Data Track File in the package that no CPL playsApp #2E 2020: Picture header partition open and incomplete, footer closed and complete (allowed)App #2E 2023: HD picture, stereo PCM, timed textApp #2E 2023: UHD HTJ2K pictureApp #2E 2023 and 2026: Two CPLs sharing one picture Track FileApp #2E 2026: HD picture, stereo PCM, timed textApp #2E 2026: 12-bit HTJ2K picture, no timed textApp #2E 2026: ADM Audio Track File in Operational Mode A (ST 2067-204:2026-05)App #2E 2026: An ADM Audio Virtual Track of two ADM Audio Track FilesApp #5 2018: ACES Image Track File with a PNG Target Frame (ST 2067-50, ST 2065-5)App #5 2018: A Main Image Virtual Track of two ACES Image Track FilesStrong reference target missing (4.1/StrongReferenceTargetMissing)Missing header metadata (6.1.1/MissingHeaderMetadata)Run in present (6.2.1/RunInPresent)Header partition open (6.2.4/HeaderPartitionOpen)Footer partition missing (6.2.7/FooterPartitionMissing)This partition offset (7.1/ThisPartitionOffset)Previous partition offset (7.1/PreviousPartitionOffset)Header previous partition not zero (7.2.2/HeaderPreviousPartitionNotZero)Operational pattern marker bit (8.3.3/OperationalPatternMarkerBit)Primer pack not first (9.1/PrimerPackNotFirst)Preface not root (9.5.1/PrefaceNotRoot)Content storage not single (9.5.1/ContentStorageNotSingle)Picture index edit rate 25/1, track 24/1 (preset app2e2020-index-rate-mismatch) (11.2.3/IndexEditRateNotTrackEditRate)Index edit rate not track edit rate (rule case; same package as preset app2e2020-index-rate-mismatch) (11.2.3/IndexEditRateNotTrackEditRate)Random index pack offset (12.2/RandomIndexPackOffset)Random index pack body sid (12.2/RandomIndexPackBodySid)Preface essence containers incomplete (A.2/PrefaceEssenceContainersIncomplete)Content storage missing (A.2/ContentStorageMissing)Structural component duration missing (B.8/StructuralComponentDurationMissing)Static track component duration (B.8/StaticTrackComponentDuration)Sequence duration mismatch (B.9/SequenceDurationMismatch)Static track DM component duration (B.27/StaticTrackDmComponentDuration)File descriptor essence container missing (F.2/FileDescriptorEssenceContainerMissing)MCA link ID missing (6.3/MCALinkIDMissing)MCA link ID not unique (6.3.2/MCALinkIDNotUnique)MCA tag symbol syntax (6.3.3/MCATagSymbolSyntax)RFC5646 spoken language syntax (6.3.6/RFC5646SpokenLanguageSyntax)Soundfield group link ID mismatch (6.4.1/SoundfieldGroupLinkIDMismatch)Encrypted container label missing (4/EncryptedContainerLabelMissing)File descriptor container encrypted (4/FileDescriptorContainerEncrypted)Cryptographic framework label missing (5/CryptographicFrameworkLabelMissing)Cryptographic context missing (5/CryptographicContextMissing)Cipher algorithm not listed (6.5/CipherAlgorithmNotListed)MIC algorithm not listed (6.6/MicAlgorithmNotListed)Context link unknown (7.3/ContextLinkUnknown)Plaintext offset beyond source length (7.4/PlaintextOffsetBeyondSourceLength)Source key not essence element (7.5/SourceKeyNotEssenceElement)Encrypted source value length (7.7/EncryptedSourceValueLength)Triplet optional items (7.8/TripletOptionalItems)Track file ID not constant (7.8/TrackFileIdNotConstant)Sequence number not incrementing (7.9/SequenceNumberNotIncrementing)Sequence number first not one (7.9/SequenceNumberFirstNotOne)MIC key derivation (7.10/MicKeyDerivation)Triplet contexts differ (8.1/TripletContextsDiffer)Signer without signature (5.9/SignerWithoutSignature)Signer not signing certificate (5.9/SignerNotSigningCertificate)Signer X509 data (5.9/SignerX509Data)Signature not enveloped (5.10/SignatureNotEnveloped)Signature digest method (5.10/SignatureDigestMethod)Signature transform (5.10/SignatureTransform)Signature canonicalization method (5.10/SignatureCanonicalizationMethod)Signature method (5.10/SignatureMethod)Signature X509 data (5.10/SignatureX509Data)Signature chain incomplete (5.10/SignatureChainIncomplete)Signature issuer serial mismatch (5.10/SignatureIssuerSerialMismatch)Signature digest mismatch (5.10/SignatureDigestMismatch)Signature value invalid (5.10/SignatureValueInvalid)Signature without signer (5.10/SignatureWithoutSigner)Asset ID not from asset (6.1/AssetIdNotFromAsset)Checksum mismatch (6.3/ChecksumMismatch)Size mismatch (6.4/SizeMismatch)Type not MIME (6.5/TypeNotMime)Volume count not one (5.4/VolumeCountNotOne)PKL ID not in asset map (6.3/PklIdNotInAssetMap)Packing list flag not PKL (6.3/PackingListFlagNotPkl)Chunk count not one (6.4/ChunkCountNotOne)Chunk volume index not one (7.2/ChunkVolumeIndexNotOne)Chunk offset not zero (7.3/ChunkOffsetNotZero)Chunk length mismatch (7.4/ChunkLengthMismatch)Path characters (A.2/PathCharacters)Path too long (A.2/PathTooLong)Path too many segments (A.2/PathTooManySegments)Asset map not UTF8 (A.3/AssetMapNotUtf8)Certificate not version3 (5.2/CertificateNotVersion3)Certificate signature algorithm (5.2/CertificateSignatureAlgorithm)Certificate public key (5.2/CertificatePublicKey)Certificate serial number (5.2/CertificateSerialNumber)Certificate validity encoding (5.2/CertificateValidityEncoding)Certificate required extension missing (5.2/CertificateRequiredExtensionMissing)Certificate basic constraints (5.2/CertificateBasicConstraints)Certificate CA CRL sign (5.2/CertificateCaCrlSign)Certificate not unique (5.2/CertificateNotUnique)Certificate name attributes (5.3/CertificateNameAttributes)Certificate DN qualifier (5.3.1/CertificateDnQualifier)Certificate organization name mismatch (5.3.2/CertificateOrganizationNameMismatch)Certificate common name roles (5.3.4/CertificateCommonNameRoles)Certificate unknown critical extension (6.2/CertificateUnknownCriticalExtension)Certificate key usage (6.2/CertificateKeyUsage)Certificate authority key identifier (6.2/CertificateAuthorityKeyIdentifier)Certificate validity not nested (6.2/CertificateValidityNotNested)Certificate signing certificate is CA (B/CertificateSigningCertificateIsCa)Image size not constant (6/ImageSizeNotConstant)Picture element key (7.1/PictureElementKey)UUID not RFC4122 (4.2/UuidNotRfc4122)UUID not version4 (4.2/UuidNotVersion4)Reference image edit rate mismatch (5.3.5/ReferenceImageEditRateMismatch)Timed text resource ID missing (5.4.3/TimedTextResourceIdMissing)Timed text resource ID mismatch (5.4.3/TimedTextResourceIdMismatch)Timed text namespace not IMSC (5.4.2/TimedTextNamespaceNotIMSC)Timed text image URI duplicate (5.4.5/TimedTextImageUriDuplicate)Timed text image not PNG (5.4.5/TimedTextImageNotPng)Audio virtual track missing (6.3.2/AudioVirtualTrackMissing)Content version missing (6.7/ContentVersionMissing)Essence descriptor differs from track file (6.8/EssenceDescriptorDiffersFromTrackFile)Asset ID not type5 (7.3.1/AssetIdNotType5)UUID not RFC4122 (changed: Id) (4.2/UuidNotRfc4122)UUID not RFC4122 (changed: essence descriptor) (4.2/UuidNotRfc4122)UUID not RFC4122 (changed: mca link id) (4.2/UuidNotRfc4122)UUID not version4 (4.2/UuidNotVersion4)Timed text UCS encoding not UTF8 (4.3/TimedTextUCSEncodingNotUTF8)XML document not UTF8 (4.3/XmlDocumentNotUtf8)Operational pattern not OP1A (5.1.1/OperationalPatternNotOP1A)Body partition spacing (5.1.3/BodyPartitionSpacing)Picture index before the essence (preset app2e2020-idx-lead) (5.1.4/IndexPartitionNotFollowing)Index partition not following (rule case; same package as preset app2e2020-idx-lead) (5.1.4/IndexPartitionNotFollowing)Package UID form (5.1.5/PackageUidForm)Track file media type (5.1.6/TrackFileMediaType)Top level file package origin not zero (5.1.7/TopLevelFilePackageOriginNotZero)Top level file package filler (5.1.8/TopLevelFilePackageFiller)Frame integrity cipher algorithm (5.2.4/FrameIntegrityCipherAlgorithm)Frame integrity MIC algorithm (5.2.4/FrameIntegrityMicAlgorithm)Frame integrity key ID (5.2.4/FrameIntegrityKeyId)Frame integrity MIC missing (5.2.4/FrameIntegrityMicMissing)Frame integrity plaintext offset (5.2.4/FrameIntegrityPlaintextOffset)Frame integrity cipher key (5.2.4/FrameIntegrityCipherKey)Quantization bits not24 (5.3.2.3/QuantizationBitsNot24)Sound essence coding not PCM (5.3.3/SoundEssenceCodingNotPcm)Wave clip length not eight bytes (5.3.3/WaveClipLengthNotEightBytes)Wave clip not whole samples (5.3.3/WaveClipNotWholeSamples)Audio element not clip wrapped (5.3.3/AudioElementNotClipWrapped)Sound essence coding present (5.3.3/SoundEssenceCodingPresent)Sound descriptor not WAVEPCM (5.3.4.1/SoundDescriptorNotWAVEPCM)Wave block align (5.3.4.1/WaveBlockAlign)Wave average bytes per second (5.3.4.1/WaveAverageBytesPerSecond)Sample rate not audio sample rate (5.3.4.1/SampleRateNotAudioSampleRate)Channel count (5.3.4.1/ChannelCount)Channel assignment missing (5.3.4.2/ChannelAssignmentMissing)Channel assignment not MCA (5.3.4.2/ChannelAssignmentNotMCA)Reference audio alignment level missing (5.3.5/ReferenceAudioAlignmentLevelMissing)Reference image edit rate missing (5.3.5/ReferenceImageEditRateMissing)Sound field group label count (5.3.6.3/SoundFieldGroupLabelCount)Group of soundfield groups label count (5.3.6.4/GroupOfSoundfieldGroupsLabelCount)Audio soundfield group without MCA Title (preset app2e2020-mcatitle-missing) (5.3.6.5/SoundfieldGroupMissingMCATitle)Soundfield group missing MCA title (rule case; same package as preset app2e2020-mcatitle-missing) (5.3.6.5/SoundfieldGroupMissingMCATitle)Soundfield group missing MCA title version (5.3.6.5/SoundfieldGroupMissingMCATitleVersion)Soundfield group missing MCA audio content kind (5.3.6.5/SoundfieldGroupMissingMCAAudioContentKind)Soundfield group missing MCA audio element kind (5.3.6.5/SoundfieldGroupMissingMCAAudioElementKind)RFC5646 spoken language missing (5.3.6.5/RFC5646SpokenLanguageMissing)MCA tag name missing (5.3.6.5/MCATagNameMissing)Group of soundfield groups missing MCA title (5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitle)Group of soundfield groups missing MCA title version (5.3.6.5/GroupOfSoundfieldGroupsMissingMCATitleVersion)Group of soundfield groups missing MCA audio content kind (5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioContentKind)Group of soundfield groups missing MCA audio element kind (5.3.6.5/GroupOfSoundfieldGroupsMissingMCAAudioElementKind)MCA label not per table8 (changed: MCATagSymbol) (5.3.6.6/MCALabelNotPerTable8)MCA label not per table8 (changed: 428 12) (5.3.6.6/MCALabelNotPerTable8)Soundfield group channel not member (changed: center) (5.3.6.6/SoundfieldGroupChannelNotMember)Soundfield group channel not member (changed: unlisted) (5.3.6.6/SoundfieldGroupChannelNotMember)Soundfield group channel not member (changed: MCALabelDictionaryID) (5.3.6.6/SoundfieldGroupChannelNotMember)Soundfield channel count (5.3.6.6/SoundfieldChannelCount)Timed text data essence coding present (5.4.1/TimedTextDataEssenceCodingPresent)Timed text mapping kind not0x13 (5.4.2/TimedTextMappingKindNot0x13)Timed text IMSC prohibited parameter (5.4.2/TimedTextImscProhibitedParameter)Timed text IMSC parameter missing (5.4.2/TimedTextImscParameterMissing)Timed text IMSC image profile text (5.4.2/TimedTextImscImageProfileText)Timed text root language (5.4.3/TimedTextRootLanguage)Timed text language not listed (5.4.4/TimedTextLanguageNotListed)Timed text image resource missing (5.4.5/TimedTextImageResourceMissing)Timed text resource MIME type unsupported (5.4.5/TimedTextResourceMIMETypeUnsupported)Timed text image not srgb (5.4.5/TimedTextImageNotSrgb)Timed text font resource missing (5.4.6/TimedTextFontResourceMissing)Font media type legacy (5.4.6/FontMediaTypeLegacy)Timed text font not open type (5.4.6/TimedTextFontNotOpenType)Ancillary data container label (5.5/AncillaryDataContainerLabel)Ancillary element malformed (5.5/AncillaryElementMalformed)CDP track file non CDP packet (5.6/CDPTrackFileNonCdpPacket)Application identification duplicate (6.1/ApplicationIdentificationDuplicate)Audio essence not homogeneous (6.2.1/AudioEssenceNotHomogeneous)Picture at 25 fps under a 24 fps CPL (preset app2e2020-rate-mismatch) (6.3.1/MainImageEditRateMismatch)Main image edit rate mismatch (rule case; same package as preset app2e2020-rate-mismatch) (6.3.1/MainImageEditRateMismatch)Main image virtual track count (6.3.1/MainImageVirtualTrackCount)Main image resource not image track file (6.3.1/MainImageResourceNotImageTrackFile)Stereoscopic track file in monoscopic resource (6.3.1/StereoscopicTrackFileInMonoscopicResource)Audio edit rate mismatch (6.3.2/AudioEditRateMismatch)Audio resource not audio track file (6.3.2/AudioResourceNotAudioTrackFile)Audio virtual track labels differ (6.3.2/AudioVirtualTrackLabelsDiffer)Timed text resource not timed text track file (6.3.3/TimedTextResourceNotTimedTextTrackFile)Timed text resource not track file (6.3.3/TimedTextResourceNotTrackFile)Timed text resource duration short (6.3.3/TimedTextResourceDurationShort)Ancillary resource not ancillary track file (6.3.4/AncillaryResourceNotAncillaryTrackFile)CDP resource not ancillary track file (6.3.5/CDPResourceNotAncillaryTrackFile)CDP parent track ID not timed text (6.3.5/CDPParentTrackIdNotTimedText)CDP virtual track count (6.3.5/CDPVirtualTrackCount)Composition edit rate mismatch (6.4/CompositionEditRateMismatch)Segment shorter than one frame (6.6/SegmentShorterThanOneFrame)Essence descriptor differs from track file (changed: image aspect ratio) (6.8/EssenceDescriptorDiffersFromTrackFile)Essence descriptor differs from track file (changed: mca tag name) (6.8/EssenceDescriptorDiffersFromTrackFile)Essence descriptor differs from track file (changed: rfc5646 spoken language) (6.8/EssenceDescriptorDiffersFromTrackFile)Essence descriptor differs from track file (changed: essence length) (6.8/EssenceDescriptorDiffersFromTrackFile)Essence descriptor container format missing (6.8/EssenceDescriptorContainerFormatMissing)Signature not enveloped (6.9/SignatureNotEnveloped)Signature digest method (6.9/SignatureDigestMethod)Signature transform (6.9/SignatureTransform)Signature canonicalization method (6.9/SignatureCanonicalizationMethod)Signature method (6.9/SignatureMethod)Signature X509 data (6.9/SignatureX509Data)Signature chain incomplete (6.9/SignatureChainIncomplete)Signature issuer serial mismatch (6.9/SignatureIssuerSerialMismatch)Signature issuer name (6.9/SignatureIssuerName)File not found (7.2/FileNotFound)Duplicate UUID (7.3.1/DuplicateUuid)CPL ID asset map mismatch (7.3.1/CplIdAssetMapMismatch)Asset ID not type5 (changed: scm) (7.3.1/AssetIdNotType5)Asset ID not type5 (changed: Id) (7.3.1/AssetIdNotType5)Asset ID document ID mismatch (7.3.1/AssetIdDocumentIdMismatch)Asset ID package UID mismatch (7.3.1/AssetIdPackageUidMismatch)Packing list group ID present (7.3.3/PackingListGroupIdPresent)Unresolved UUID (8.3/UnresolvedUuid)Stereo eyes same track file (C/StereoEyesSameTrackFile)Stereo track file both eyes (C/StereoTrackFileBothEyes)Stereo resource timing (C/StereoResourceTiming)Stereo eye not monoscopic (C/StereoEyeNotMonoscopic)Active area outside display (G/ActiveAreaOutsideDisplay)Timed text empty language tag (H/TimedTextEmptyLanguageTag)Timed text malformed language tag (H/TimedTextMalformedLanguageTag)Checksum mismatch (J/ChecksumMismatch)Resource hash length (6.12.4/ResourceHashLength)CPL media type (5.3/CplMediaType)Content title empty (6.1.7/ContentTitleEmpty)Content kind unknown (6.1.8/ContentKindUnknown)Content version ID duplicate (6.1.9/ContentVersionIdDuplicate)Dangling essence descriptor (6.1.10.1/DanglingEssenceDescriptor)Signer without signature (6.1.17/SignerWithoutSignature)Signer not signing certificate (6.1.17/SignerNotSigningCertificate)Signer X509 data (6.1.17/SignerX509Data)Signature digest mismatch (6.1.18/SignatureDigestMismatch)Signature value invalid (6.1.18/SignatureValueInvalid)Signature without signer (6.1.18/SignatureWithoutSigner)Timecode rate mismatch (6.2.1.2/TimecodeRateMismatch)Locale language tag invalid (6.5.2/LocaleLanguageTagInvalid)Locale region invalid (6.5.3/LocaleRegionInvalid)Content maturity rating agency duplicate (6.5.4/ContentMaturityRatingAgencyDuplicate)Unique essence descriptor ID (6.7.1/UniqueEssenceDescriptorId)Content version ID invalid (6.8.1/ContentVersionIdInvalid)Unique segment ID (6.9.1/UniqueSegmentId)Track ID not unique (6.9.3/TrackIdNotUnique)Virtual track continuity (6.9.3/VirtualTrackContinuity)Virtual track sequence kind (6.9.3/VirtualTrackSequenceKind)Marker sequence resource type (6.9.3.1/MarkerSequenceResourceType)Unique sequence ID (6.10.1/UniqueSequenceId)Unique resource ID (6.11.1/UniqueResourceId)Resource duration (6.11.6/ResourceDuration)Key ID missing (6.12.3/KeyIdMissing)Resource hash mismatch (6.12.4/ResourceHashMismatch)Hash algorithm missing (6.12.5/HashAlgorithmMissing)Hash algorithm without hash (6.12.5/HashAlgorithmWithoutHash)Marker offset out of range (6.13/MarkerOffsetOutOfRange)Marker label unknown (6.14.1.2/MarkerLabelUnknown)Segment duration (7.2/SegmentDuration)Segment duration integer edit units (7.3/SegmentDurationIntegerEditUnits)Timecode start address out of range (8/TimecodeStartAddressOutOfRange)Primary package not file package (5.1.1/PrimaryPackageNotFilePackage)Interleaved essence containers (5.1.4/InterleavedEssenceContainers)Clip wrapped partitions (5.1.5/ClipWrappedPartitions)Audio index not calculated (5.1.8/AudioIndexNotCalculated)Audio index not variable (5.1.8/AudioIndexNotVariable)System item present (5.2.3/SystemItemPresent)Track edit rate (5.3/TrackEditRate)Multiple descriptor not allowed (5.3/MultipleDescriptorNotAllowed)Locator present (5.3/LocatorPresent)Content storage packages (5.3/ContentStoragePackages)Static track metadata (5.3/StaticTrackMetadata)Anc descriptor missing (5.3/AncDescriptorMissing)Vbi descriptor missing (5.3/VbiDescriptorMissing)Descriptive scheme not listed (5.4.1/DescriptiveSchemeNotListed)Picture without index table (preset app2e2020-idx-missing) (5.1.1/IndexTablesIncomplete)Index tables incomplete (rule case; same package as preset app2e2020-idx-missing) (5.1.1/IndexTablesIncomplete)Primary package not file package (5.1.1/PrimaryPackageNotFilePackage)Essence track not single (5.1.3/EssenceTrackNotSingle)Interleaved essence containers (5.1.4/InterleavedEssenceContainers)Picture index in the footer partition (preset app2e2020-idx-footer) (5.1.5/PartitionMixedContent)Picture without Random Index Pack (preset app2e2020-rip-missing) (5.1.5/RandomIndexPackMissing)Random index pack missing (rule case; same package as preset app2e2020-rip-missing) (5.1.5/RandomIndexPackMissing)Partition mixed content (rule case; same package as preset app2e2020-idx-footer) (5.1.5/PartitionMixedContent)Clip wrapped partitions (5.1.5/ClipWrappedPartitions)Body partitions irregular (5.1.5/BodyPartitionsIrregular)Picture not frame wrapped (5.1.7/PictureNotFrameWrapped)Audio index not calculated (5.1.8/AudioIndexNotCalculated)Audio index not variable (5.1.8/AudioIndexNotVariable)Operational pattern qualifier (5.2.1/OperationalPatternQualifier)Essence container label not single (5.2.2/EssenceContainerLabelNotSingle)System item present (5.2.3/SystemItemPresent)Picture KAG size 512 instead of 1 (preset app2e2020-kag512) (5.2.5/KagSizeNotOne)KAG size not one (rule case; same package as preset app2e2020-kag512) (5.2.5/KagSizeNotOne)Footer not closed complete (5.3/FooterNotClosedComplete)Multiple descriptor not allowed (5.3/MultipleDescriptorNotAllowed)Locator present (5.3/LocatorPresent)Content storage packages (5.3/ContentStoragePackages)Anc descriptor missing (5.3/AncDescriptorMissing)Vbi descriptor missing (5.3/VbiDescriptorMissing)Static track metadata (5.3/StaticTrackMetadata)Material package duration mismatch (5.3/MaterialPackageDurationMismatch)Material package source clip not single (5.3/MaterialPackageSourceClipNotSingle)Duration not accurate (5.3/DurationNotAccurate)Duration unknown (5.3/DurationUnknown)Essence container data not single (5.3/EssenceContainerDataNotSingle)Essence container data stream IDs (5.3/EssenceContainerDataStreamIds)Track edit rate (5.3/TrackEditRate)Generation ID missing (5.3.1/GenerationIdMissing)Generation ID not resolved (5.3.1/GenerationIdNotResolved)Descriptive scheme not listed (5.4.1/DescriptiveSchemeNotListed)Sidecar asset referenced by virtual track (5/SidecarAssetReferencedByVirtualTrack)Duplicate asset ID (7.2.3/DuplicateAssetId)Signer without signature (7.2.4/SignerWithoutSignature)Signer not signing certificate (7.2.4/SignerNotSigningCertificate)Signature digest mismatch (7.2.5/SignatureDigestMismatch)Signature value invalid (7.2.5/SignatureValueInvalid)Signature without signer (7.2.5/SignatureWithoutSigner)CPL not found (7.3.1.1/CplNotFound)Duplicate CPL ID (7.3.1.1/DuplicateCplId)Sidecar asset not found (8/SidecarAssetNotFound)Image characteristics (5.1.2/ImageCharacteristics)J2K required (6.1.2/J2KRequired)Stored f2 offset (6.1.2.1.1/StoredF2Offset)Sampled width (6.1.2.1.1/SampledWidth)Sampled height (6.1.2.1.1/SampledHeight)Sampled x offset (6.1.2.1.1/SampledXOffset)Sampled y offset (6.1.2.1.1/SampledYOffset)Image start offset (6.1.2.1.1/ImageStartOffset)Image end offset (6.1.2.1.1/ImageEndOffset)Image alignment offset (6.1.2.1.1/ImageAlignmentOffset)Display f2 offset (6.1.2.1.1/DisplayF2Offset)Field dominance (6.1.2.1.1/FieldDominance)Alpha transparency (6.1.2.1.1/AlphaTransparency)Transfer characteristic missing (6.1.2.1.1/TransferCharacteristicMissing)Color primaries missing (6.1.2.1.1/ColorPrimariesMissing)Coding equations missing (6.1.2.1.1/CodingEquationsMissing)Required picture compression (6.1.2.1.1/RequiredPictureCompression)Stored size (6.1.2.1.2/StoredSize)Frame layout (6.1.2.1.4/FrameLayout)Transfer characteristic (6.1.2.1.5/TransferCharacteristic)Coding equations (6.1.2.1.6/CodingEquations)Color primaries (6.1.2.1.7/ColorPrimaries)Picture essence coding (6.1.2.1.8/PictureEssenceCoding)Component max ref (6.1.2.2.1/ComponentMaxRef)Component min ref (6.1.2.2.1/ComponentMinRef)Alpha max ref (6.1.2.2.1/AlphaMaxRef)Alpha min ref (6.1.2.2.1/AlphaMinRef)Scanning direction (6.1.2.2.1/ScanningDirection)Palette (6.1.2.2.1/Palette)Palette layout (6.1.2.2.1/PaletteLayout)Component ref values (6.1.2.2.2/ComponentRefValues)Component depth (6.1.2.3.1/ComponentDepth)Vertical subsampling (6.1.2.3.1/VerticalSubsampling)Color siting (6.1.2.3.1/ColorSiting)Reversed byte order (6.1.2.3.1/ReversedByteOrder)Padding bits (6.1.2.3.1/PaddingBits)Alpha sample depth (6.1.2.3.1/AlphaSampleDepth)Ref level missing (6.1.2.3.1/RefLevelMissing)Horizontal subsampling (6.1.2.3.2/HorizontalSubsampling)Black ref level (6.1.2.3.3/BlackRefLevel)White ref level (6.1.2.3.3/WhiteRefLevel)Color range (6.1.2.3.3/ColorRange)Coding style (6.1.2.4.1/CodingStyle)J2C layout (6.1.2.4.1/J2CLayout)JPEG2000 sub descriptor (6.1.2.4.1/Jpeg2000SubDescriptor)J2C layout value (6.1.2.4.2/J2CLayoutValue)Homogeneous image essence (7.2.1/HomogeneousImageEssence)Frame layout interlaced (5.2/FrameLayoutInterlaced)J2K profile not allowed (5.5.2/J2KProfileNotAllowed)J2K4K resolution (5.5.2/J2K4KResolution)J2K HT not allowed (5.5.2/J2KHtNotAllowed)Required frame layout (6.1.1/RequiredFrameLayout)Required stored width (6.1.1/RequiredStoredWidth)Required stored height (6.1.1/RequiredStoredHeight)Color system (6.2/ColorSystem)Alpha transparency (6.2.1/AlphaTransparency)Stored f2 offset (6.2.1/StoredF2Offset)Sampled width (6.2.1/SampledWidth)Sampled height (6.2.1/SampledHeight)Sampled x offset (6.2.1/SampledXOffset)Sampled y offset (6.2.1/SampledYOffset)Image start offset (6.2.1/ImageStartOffset)Image end offset (6.2.1/ImageEndOffset)Display f2 offset (6.2.1/DisplayF2Offset)Field dominance (6.2.1/FieldDominance)Image alignment offset (6.2.1/ImageAlignmentOffset)Required picture compression (6.2.1/RequiredPictureCompression)Coding equations missing (6.2.1/CodingEquationsMissing)Stored size (6.2.1.1/StoredSize)Frame layout (6.2.1.3/FrameLayout)Transfer characteristic unknown (6.2.2/TransferCharacteristicUnknown)Coding equations unknown (6.2.3/CodingEquationsUnknown)Color primaries unknown (6.2.4/ColorPrimariesUnknown)Picture essence coding (6.2.5/PictureEssenceCoding)J2K required (6.2.5/J2KRequired)Mastering display not allowed (6.2.7/MasteringDisplayNotAllowed)Mastering display all or none (6.2.7/MasteringDisplayAllOrNone)Component max ref (6.3.1/ComponentMaxRef)Component min ref (6.3.1/ComponentMinRef)Alpha max ref (6.3.1/AlphaMaxRef)Alpha min ref (6.3.1/AlphaMinRef)Scanning direction (6.3.1/ScanningDirection)Palette (6.3.1/Palette)Palette layout (6.3.1/PaletteLayout)Component ref values (6.3.2/ComponentRefValues)Ref level missing (6.4.1/RefLevelMissing)Color siting (6.4.1/ColorSiting)Vertical subsampling (6.4.1/VerticalSubsampling)Padding bits (6.4.1/PaddingBits)Reversed byte order (6.4.1/ReversedByteOrder)Alpha sample depth (6.4.1/AlphaSampleDepth)Horizontal subsampling (6.4.2/HorizontalSubsampling)Black ref level (6.4.3/BlackRefLevel)White ref level (6.4.3/WhiteRefLevel)Color range (6.4.3/ColorRange)Coding style (6.5.1/CodingStyle)J2C layout (6.5.1/J2CLayout)JPEG2000 sub descriptor (6.5.1/Jpeg2000SubDescriptor)J2C layout value (6.5.2/J2CLayoutValue)Homogeneous image essence (7.2/HomogeneousImageEssence)Max CLL max FALL (7.5/MaxCLLMaxFALL)Mastering display primaries order (B.2/MasteringDisplayPrimariesOrder)Color primary value (B.2/ColorPrimaryValue)Display f2 offset progressive (6.2.1/DisplayF2OffsetProgressive)J2K extended capabilities (6.5.1/J2KExtendedCapabilities)HT codestream constraints (I/HtCodestreamConstraints)J2K8K resolution (6.5.2/J2K8KResolution)HT IRV parameter b max (H/HtIrvParameterBMax)HT IRV parameter b recommended (H/HtIrvParameterBRecommended)Picture essence coding (5.2/PictureEssenceCoding)Transfer characteristic (5.2/TransferCharacteristic)Color primaries (5.2/ColorPrimaries)Descriptor item not allowed (5.2/DescriptorItemNotAllowed)Frame layout (5.2/FrameLayout)Sampled area (5.2/SampledArea)Video line map (5.2/VideoLineMap)Scanning direction (5.2/ScanningDirection)Pixel layout (5.2/PixelLayout)Container constraints sub descriptor missing (5.2/ContainerConstraintsSubDescriptorMissing)Target frame file format (7.2/TargetFrameFileFormat)Image descriptor not RGBA (8.2.1/ImageDescriptorNotRgba)Essence container (8.2.1/EssenceContainer)Target frame count (8.2.1/TargetFrameCount)Target frame stream missing (8.2.1/TargetFrameStreamMissing)Mastering display items (8.2.4.1/MasteringDisplayItems)Target frame sub descriptor count (8.2.5.1/TargetFrameSubDescriptorCount)Target frame items missing (8.2.5.3/TargetFrameItemsMissing)Target frame ancillary resource ID (8.2.5.4/TargetFrameAncillaryResourceId)Target frame index (8.2.5.6/TargetFrameIndex)Target frame ACES reference (8.2.5.9/TargetFrameAcesReference)Target frame viewing environment (8.2.5.10/TargetFrameViewingEnvironment)Homogeneous image essence (9.2/HomogeneousImageEssence)Target frame PNG (B.2/TargetFramePng)Target frame TIFF header (C.1/TargetFrameTiffHeader)Target frame TIFF fields (C.2/TargetFrameTiffFields)Duplicate alias (5.2.9/DuplicateAlias)Duplicate macro name (5.2.10/DuplicateMacroName)Signer without signature (5.2.11/SignerWithoutSignature)Signature without signer (5.2.12/SignatureWithoutSigner)Macro order (7/MacroOrder)Handle not relative path (8.1/HandleNotRelativePath)Handle unresolved (8.2/HandleUnresolved)Preset not alone (B/PresetNotAlone)Pixel decoder structure (7.1/PixelDecoderStructure)Pixel encoder structure (8.1/PixelEncoderStructure)Color encoding unknown (8.1.2.2/ColorEncodingUnknown)Image crop structure (9.1/ImageCropStructure)Fill color unknown (9.2.4.3/FillColorUnknown)Image scale structure (10.1/ImageScaleStructure)Pixel value out of range (4.2/PixelValueOutOfRange)Deprecated color scheme (10/DeprecatedColorScheme)Audio routing structure (6.2/AudioRoutingStructure)Duplicate output channel handle (6.2.1/DuplicateOutputChannelHandle)Duplicate input entity handle (6.3.3/DuplicateInputEntityHandle)Channel count not zero (5.9/ChannelCountNotZero)Conforms to specifications missing (5.2/ConformsToSpecificationsMissing)Conforms to specifications invalid (5.2/ConformsToSpecificationsInvalid)Essence track not sound (5.4/EssenceTrackNotSound)Essence track edit rate not sample rate (5.4/EssenceTrackEditRateNotSampleRate)Essence element invalid (5.5/EssenceElementInvalid)Index edit rate mismatch (5.7.1/IndexEditRateMismatch)Index stream offset without KL (5.7.2/IndexStreamOffsetWithoutKL)Codec forbidden (5.9/CodecForbidden)Electrospatial formulation invalid (5.9/ElectrospatialFormulationInvalid)Quantization bits missing (5.9/QuantizationBitsMissing)Quantization bits invalid (5.9/QuantizationBitsInvalid)Container format missing (5.9/ContainerFormatMissing)Essence container invalid (5.9/EssenceContainerInvalid)Audio sampling rate missing (5.9/AudioSamplingRateMissing)Audio sampling rate invalid (5.9/AudioSamplingRateInvalid)Sound compression missing (5.9/SoundCompressionMissing)Sound compression invalid (5.9/SoundCompressionInvalid)Reference item missing (5.9/ReferenceItemMissing)Sub descriptor missing (5.10.2/SubDescriptorMissing)Sub descriptor duplicate (5.10.2/SubDescriptorDuplicate)Forbidden MCA sub descriptor (5.10.2/ForbiddenMCASubDescriptor)MCA tag name missing (5.10.3/MCATagNameMissing)Soundfield label item missing (5.10.3/SoundfieldLabelItemMissing)MCA content invalid (5.10.3/MCAContentInvalid)MCA use class invalid (5.10.3/MCAUseClassInvalid)MCA tag symbol missing (5.10.4/MCATagSymbolMissing)MCA tag symbol invalid (5.10.4/MCATagSymbolInvalid)MCA tag name invalid (5.10.4/MCATagNameInvalid)MCA label dictionary ID missing (5.10.4/MCALabelDictionaryIDMissing)MCA label dictionary ID invalid (5.10.4/MCALabelDictionaryIDInvalid)Edit rate not integer multiple (6.2.1/EditRateNotIntegerMultiple)Resource edit rate not sample rate (6.2.1/ResourceEditRateNotSampleRate)Essence not homogeneous (6.2.2/EssenceNotHomogeneous)MCA channel ID forbidden (C.2/MCAChannelIDForbidden)Document not XML (5.3/DocumentNotXml)Document root not identical (5.3/DocumentRootNotIdentical)Edit rate mismatch (6/EditRateMismatch)Namespace URI mismatch (6/NamespaceUriMismatch)Container constraints sub descriptor missing (7.1/ContainerConstraintsSubDescriptorMissing)Data item not single element (7.4/DataItemNotSingleElement)Data element key invalid (8.1/DataElementKeyInvalid)Document namespace mismatch (8.3/DocumentNamespaceMismatch)Essence container invalid (9.1/EssenceContainerInvalid)Namespace URI missing (9.2/NamespaceUriMissing)Data essence coding missing (9.3/DataEssenceCodingMissing)Data essence coding invalid (9.3/DataEssenceCodingInvalid)SADM section count (4.2/SADMSectionCount)SADM section identifier (4.2/SADMSectionIdentifier)SADM section not first (4.2/SADMSectionNotFirst)Audio metadata pack used (4.2/AudioMetadataPackUsed)Container constraints sub descriptor missing (5.1/ContainerConstraintsSubDescriptorMissing)SADM sub descriptor mismatch (5.1/SADMSubDescriptorMismatch)Index table random access (5.2/IndexTableRandomAccess)Track file not clip wrapped (5.4/TrackFileNotClipWrapped)Track file audio sample rate (5.5.1/TrackFileAudioSampleRate)Track file quantization bits (5.5.1/TrackFileQuantizationBits)Track file sound compression (5.5.1/TrackFileSoundCompression)Track file reference item missing (5.5.1/TrackFileReferenceItemMissing)Track file electrospatial formulation (5.5.1/TrackFileElectrospatialFormulation)SADM profile level UL batch missing (5.5.2/SADMProfileLevelULBatchMissing)Forbidden MCA sub descriptor (5.6.1/ForbiddenMCASubDescriptor)Soundfield group label for supplemental section (5.6.1/SoundfieldGroupLabelForSupplementalSection)Soundfield group label value (5.6.2/SoundfieldGroupLabelValue)MCA tag name missing (5.6.2/MCATagNameMissing)MCA channel ID present (5.6.2/MCAChannelIDPresent)Soundfield group label item missing (5.6.2/SoundfieldGroupLabelItemMissing)Sequence resource not track file (6.3.2/SequenceResourceNotTrackFile)Edit rate not multiple of main image (6.3.2/EditRateNotMultipleOfMainImage)Resource edit rate not track file (6.3.2/ResourceEditRateNotTrackFile)Edit rate not homogeneous (6.3.3/EditRateNotHomogeneous)Audio sample rate not homogeneous (6.3.3/AudioSampleRateNotHomogeneous)Virtual track parameter set missing (6.3.4.1/VirtualTrackParameterSetMissing)Virtual track parameter set duplicate (6.3.4.1/VirtualTrackParameterSetDuplicate)Virtual track parameter set invalid (6.3.4.1/VirtualTrackParameterSetInvalid)Virtual track parameter set ID duplicate (6.3.4.2/VirtualTrackParameterSetIdDuplicate)Virtual track parameter set orphaned (6.3.4.3/VirtualTrackParameterSetOrphaned)Operational mode unknown (6.3.4.4/OperationalModeUnknown)Soundfield group selector duplicate (6.3.4.5/SoundfieldGroupSelectorDuplicate)Soundfield group link ID duplicate (6.3.4.5/SoundfieldGroupLinkIdDuplicate)Soundfield group selector resource ID orphaned (6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned)Soundfield group link ID not in track file (6.3.5.3/SoundfieldGroupLinkIdNotInTrackFile)Operational mode not recognized (7.1/OperationalModeNotRecognized)Operational mode a label items (7.2.2/OperationalModeALabelItems)Track file channel assignment (5.1/TrackFileChannelAssignment)Forbidden MCA sub descriptor (5.4.1/ForbiddenMCASubDescriptor)Sequence resource not track file (6.3.2/SequenceResourceNotTrackFile)Resource edit rate not track file (6.3.2/ResourceEditRateNotTrackFile)Virtual track parameter set missing (6.3.4.1/VirtualTrackParameterSetMissing)Virtual track parameter set duplicate (6.3.4.1/VirtualTrackParameterSetDuplicate)Virtual track parameter set invalid (6.3.4.1/VirtualTrackParameterSetInvalid)Virtual track parameter set ID duplicate (6.3.4.2/VirtualTrackParameterSetIdDuplicate)Virtual track parameter set orphaned (6.3.4.3/VirtualTrackParameterSetOrphaned)Operational mode unknown (6.3.4.4/OperationalModeUnknown)Soundfield group selector duplicate (6.3.4.5/SoundfieldGroupSelectorDuplicate)Soundfield group link ID duplicate (6.3.4.5/SoundfieldGroupLinkIdDuplicate)Soundfield group selector resource ID orphaned (6.3.5.2/SoundfieldGroupSelectorResourceIdOrphaned)Operational mode not recognized (7.1/OperationalModeNotRecognized)
 
 Built in your browser from a recipe: valid packages, and packages with one fault each, grouped by the standard of the rule. Checked with their MXF files and hashes, as the command line tool checks a package folder.
 
@@ -1720,14 +1722,14 @@ Per edition: shall and should requirements covered, of those that can be checked
 
 | Standard | Title | Editions | Shall (covered / checkable) | Should (covered / checkable) | Not checkable (n/m*) |
 | --- | --- | --- | --- | --- | --- |
-| [ST 2067-2](/imferno/pr-221/reference/requirements/st2067-2) | Core Constraints | [2013](/imferno/pr-221/reference/requirements/st2067-2#2013) | 68 / 89+ ST 2067-5:2013 43 / 65 | 1 / 2 | 17 |
-| [2016](/imferno/pr-221/reference/requirements/st2067-2#2016) | 93 / 117+ ST 2067-5:2013 43 / 65 | 4 / 5 | 18 |
-| [2020](/imferno/pr-221/reference/requirements/st2067-2#2020) | 92 / 115+ ST 2067-5:2020 47 / 68 | 5 / 6 | 17 |
+| [ST 2067-2](/imferno/pr-221/reference/requirements/st2067-2) | Core Constraints | [2013](/imferno/pr-221/reference/requirements/st2067-2#2013) | 68 / 89+ ST 2067-5:2013 42 / 65 | 1 / 2 | 17 |
+| [2016](/imferno/pr-221/reference/requirements/st2067-2#2016) | 93 / 117+ ST 2067-5:2013 42 / 65 | 4 / 5 | 18 |
+| [2020](/imferno/pr-221/reference/requirements/st2067-2#2020) | 92 / 115+ ST 2067-5:2020 46 / 68 | 5 / 6 | 17 |
 | [ST 2067-3](/imferno/pr-221/reference/requirements/st2067-3) | Composition Playlist | [2013](/imferno/pr-221/reference/requirements/st2067-3#2013) | 38 / 49 | 0 / 1 | 21 |
 | [2016](/imferno/pr-221/reference/requirements/st2067-3#2016) | 40 / 50 | 0 / 1 | 21 |
 | [2020](/imferno/pr-221/reference/requirements/st2067-3#2020) | 42 / 51 | 0 / 1 | 22 |
-| [ST 2067-5](/imferno/pr-221/reference/requirements/st2067-5) | Essence Component | [2013](/imferno/pr-221/reference/requirements/st2067-5#2013) | 43 / 65 | 5 / 5 | 3 |
-| [2020](/imferno/pr-221/reference/requirements/st2067-5#2020) | 47 / 68 | 5 / 5 | 3 |
+| [ST 2067-5](/imferno/pr-221/reference/requirements/st2067-5) | Essence Component | [2013](/imferno/pr-221/reference/requirements/st2067-5#2013) | 42 / 65 | 5 / 5 | 3 |
+| [2020](/imferno/pr-221/reference/requirements/st2067-5#2020) | 46 / 68 | 5 / 5 | 3 |
 | [ST 2067-9](/imferno/pr-221/reference/requirements/st2067-9) | Sidecar Composition Map | [2018](/imferno/pr-221/reference/requirements/st2067-9#2018) | 13 / 14 | — | 7 |
 | [ST 2067-20](/imferno/pr-221/reference/requirements/st2067-20) | Application #2 | [2013](/imferno/pr-221/reference/requirements/st2067-20#2013) | 43 / 62+ ST 2067-2:2013 68 / 89 | — | 6 |
 | [2016](/imferno/pr-221/reference/requirements/st2067-20#2016) | 44 / 62+ ST 2067-2:2016 93 / 117 | — | 6 |
@@ -2049,6 +2051,8 @@ severity is the default of that edition.
 | [`ST377-1:2019:9.5.1/ContentStorageNotSingle`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:9.5.1/ContentStorageNotSingle) | error |  |
 | [`ST377-1:2011:B.6/TrackSequenceMissing`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:B.6/TrackSequenceMissing) | error |  |
 | [`ST377-1:2019:B.6/TrackSequenceMissing`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:B.6/TrackSequenceMissing) | error |  |
+| [`ST377-1:2011:4.1/StrongReferenceTargetMissing`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:4.1/StrongReferenceTargetMissing) | error |  |
+| [`ST377-1:2019:4.1/StrongReferenceTargetMissing`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:4.1/StrongReferenceTargetMissing) | error |  |
 | [`ST377-1:2011:7.1/ThisPartitionOffset`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:7.1/ThisPartitionOffset) | error |  |
 | [`ST377-1:2019:7.1/ThisPartitionOffset`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:7.1/ThisPartitionOffset) | error |  |
 | [`ST377-1:2011:7.2.2/HeaderPreviousPartitionNotZero`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:7.2.2/HeaderPreviousPartitionNotZero) | error |  |
@@ -2061,6 +2065,8 @@ severity is the default of that edition.
 | [`ST377-1:2019:12.2/RandomIndexPackOffset`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:12.2/RandomIndexPackOffset) | error |  |
 | [`ST377-1:2011:12.2/RandomIndexPackIncomplete`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:12.2/RandomIndexPackIncomplete) | error |  |
 | [`ST377-1:2019:12.2/RandomIndexPackIncomplete`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:12.2/RandomIndexPackIncomplete) | error |  |
+| [`ST377-1:2011:12.2/RandomIndexPackBodySid`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:12.2/RandomIndexPackBodySid) | error |  |
+| [`ST377-1:2019:12.2/RandomIndexPackBodySid`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:12.2/RandomIndexPackBodySid) | error |  |
 | [`ST377-1:2011:6.3.1/KlvLengthOverrun`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2011:6.3.1/KlvLengthOverrun) | error |  |
 | [`ST377-1:2019:6.3.1/KlvLengthOverrun`](/imferno/pr-221/reference/requirements/st377-1#ST377-1:2019:6.3.1/KlvLengthOverrun) | error |  |
 
@@ -2405,6 +2411,9 @@ severity is the default of that edition.
 | [`ST2067-2:2013:5.4.2/TimedTextMappingKindNot0x13`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2013:5.4.2/TimedTextMappingKindNot0x13) | error |  |
 | [`ST2067-2:2016:5.4.2/TimedTextMappingKindNot0x13`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2016:5.4.2/TimedTextMappingKindNot0x13) | error |  |
 | [`ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13) | error |  |
+| [`ST2067-2:2013:5.4.2/TimedTextNotSingleElement`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2013:5.4.2/TimedTextNotSingleElement) | error |  |
+| [`ST2067-2:2016:5.4.2/TimedTextNotSingleElement`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2016:5.4.2/TimedTextNotSingleElement) | error |  |
+| [`ST2067-2:2020:5.4.2/TimedTextNotSingleElement`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2020:5.4.2/TimedTextNotSingleElement) | error |  |
 | [`ST2067-2:2020:5.4.1/TimedTextDataEssenceCodingPresent`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2020:5.4.1/TimedTextDataEssenceCodingPresent) | error |  |
 | [`ST2067-2:2016:5.1.7/TopLevelFilePackageOriginNotZero`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2016:5.1.7/TopLevelFilePackageOriginNotZero) | error |  |
 | [`ST2067-2:2020:5.1.7/TopLevelFilePackageOriginNotZero`](/imferno/pr-221/reference/requirements/st2067-2#ST2067-2:2020:5.1.7/TopLevelFilePackageOriginNotZero) | error |  |
@@ -2770,6 +2779,8 @@ severity is the default of that edition.
 | [`ST2067-5:2020:5.3/NotClosedComplete`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2020:5.3/NotClosedComplete) | error |  |
 | [`ST2067-5:2013:5.1.2/EssenceContainerNotGenericContainer`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2013:5.1.2/EssenceContainerNotGenericContainer) | error |  |
 | [`ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer) | error |  |
+| [`ST2067-5:2013:5.2.2/EssenceContainerLabelMismatch`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2013:5.2.2/EssenceContainerLabelMismatch) | error |  |
+| [`ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch) | error |  |
 | [`ST2067-5:2013:5.1.3/EssenceTrackNotSingle`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2013:5.1.3/EssenceTrackNotSingle) | error |  |
 | [`ST2067-5:2020:5.1.3/EssenceTrackNotSingle`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2020:5.1.3/EssenceTrackNotSingle) | error |  |
 | [`ST2067-5:2013:5.1.5/PartitionMixedContent`](/imferno/pr-221/reference/requirements/st2067-5#ST2067-5:2013:5.1.5/PartitionMixedContent) | error |  |
@@ -4582,9 +4593,9 @@ url: /imferno/pr-221/reference/requirements/st2067-2.md
 
 Interoperable Master Format — Core Constraints.
 
-- [2013](#2013): 68 of 89 checkable covered · 15 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 43 of 65)
-- [2016](#2016): 93 of 117 checkable covered · 15 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 43 of 65)
-- [2020](#2020): 92 of 115 checkable covered · 15 not machine-checkable (+ ST 2067-5:2020 via §5.1.1: 47 of 68)
+- [2013](#2013): 68 of 89 checkable covered · 15 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 42 of 65)
+- [2016](#2016): 93 of 117 checkable covered · 15 not machine-checkable (+ ST 2067-5:2013 via §5.1.1: 42 of 65)
+- [2020](#2020): 92 of 115 checkable covered · 15 not machine-checkable (+ ST 2067-5:2020 via §5.1.1: 46 of 68)
 
 
 
@@ -4623,11 +4634,11 @@ shall |  | Covered | Tests: [8 tests, edition not named](#tests-per-rule) |
 | 5.1.1 #1
 shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
 | 5.1.2 #1
-shall |  | Not covered | Tests: [1 test, not for every rule](#tests-per-rule) |
+shall |  | Not covered | Tests: [2 tests, not for every rule](#tests-per-rule) |
 | 5.1.3 #1
 shall |  | Covered | Tests: [None](#tests-per-rule) |
 | 5.1.4 #1
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.1.5 #1
 shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 5.1.5 #2
@@ -4665,7 +4676,7 @@ shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.3.2.3 #1
 shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.3.3 #1
-shall |  | Not machine-checkable (n/m*) | Tests: [5 tests, edition not named](#tests-per-rule) |
+shall |  | Not machine-checkable (n/m*) | Tests: [6 tests, edition not named](#tests-per-rule) |
 | 5.3.4.1 #1
 shall |  | Covered | Tests: [3 tests, edition not named](#tests-per-rule) |
 | 5.3.4.1 #2
@@ -4713,7 +4724,7 @@ shall |  | Not covered |  |
 | 5.4.1 #2
 shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 5.4.2 #1
-shall |  | Not covered | Tests: [1 test, not for every rule](#tests-per-rule) |
+shall |  | Not covered | Tests: [2 tests, not for every rule](#tests-per-rule) |
 | 5.4.2 #2
 shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 5.4.2 #3
@@ -5006,7 +5017,7 @@ shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.4.1 #1
 shall |  | Not covered |  |
 | 5.4.2 #1
-shall |  | Not covered | Tests: [2 tests, edition not named](#tests-per-rule) |
+shall |  | Not covered | Tests: [3 tests, edition not named](#tests-per-rule) |
 | 5.4.2 #2
 shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 5.4.2 #3
@@ -5206,7 +5217,7 @@ Not listed:&#x20;
 
 Shall and shall not: 68 of 89 checkable requirements covered (67 by rules, 1 by the schema), 21 not covered, 15 not machine-checkable.
 Should and should not: 1 of 2 checkable covered, 1 not covered, 2 not machine-checkable.
-Tests: 50 of 68 requirements checked by rules have a test that asserts each of their rules fires; in 13 of them the tests name this edition. The document: [ST 2067-2:2013 on pub.smpte.org](https://pub.smpte.org/doc/st2067-2/20130829-pub/).
+Tests: 51 of 68 requirements checked by rules have a test that asserts each of their rules fires; in 14 of them the tests name this edition. The document: [ST 2067-2:2013 on pub.smpte.org](https://pub.smpte.org/doc/st2067-2/20130829-pub/).
 
 | Clause | Requirement | Status | Rules or reason |
 | --- | --- | --- | --- |
@@ -5221,11 +5232,11 @@ shall |  | Covered | Tests: [8 tests, edition not named](#tests-per-rule) |
 | 5.1.1 #1
 shall |  | Not covered | Tests: [4 tests](#tests-per-rule) |
 | 5.1.2 #1
-shall |  | Not covered | Tests: [None](#tests-per-rule) |
+shall |  | Not covered | Tests: [1 test, not for every rule](#tests-per-rule) |
 | 5.1.3 #1
 shall |  | Covered | Tests: [None](#tests-per-rule) |
 | 5.1.4 #1
-shall |  | Covered | Tests: [None](#tests-per-rule) |
+shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 5.1.5 #1
 shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 5.1.5 #2
@@ -5247,7 +5258,7 @@ shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.3.2.3 #1
 shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 5.3.3 #1
-shall |  | Not machine-checkable (n/m*) | Tests: [5 tests, edition not named](#tests-per-rule) |
+shall |  | Not machine-checkable (n/m*) | Tests: [6 tests, edition not named](#tests-per-rule) |
 | 5.3.4.1 #1
 shall |  | Covered | Tests: [3 tests, edition not named](#tests-per-rule) |
 | 5.3.4.2 #1
@@ -5289,7 +5300,7 @@ shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.4.1 #1
 shall |  | Not covered |  |
 | 5.4.2 #1
-shall |  | Not covered | Tests: [1 test, not for every rule](#tests-per-rule) |
+shall |  | Not covered | Tests: [2 tests, not for every rule](#tests-per-rule) |
 | 5.4.2 #2
 shall |  | Not covered | Tests: [6 tests, edition not named](#tests-per-rule) |
 | 5.4.3 #1
@@ -5466,7 +5477,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/pr-221/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 121 of 387 rules have a test package (counted per edition).
+Test packages: 121 of 390 rules have a test package (counted per edition).
 
 ### [#](#2020-rules)2020 rules
 
@@ -5537,6 +5548,7 @@ Test packages: 121 of 387 rules have a test package (counted per edition).
 | `ST2067-2:2020:5.4.2/TimedTextNamespaceNotIMSC` ✓ | error | Interpretation: |  | — |
 | `ST2067-2:2020:5.4.5/TimedTextResourceMIMETypeUnsupported` ✓ | error | Interpretation: |  | [`mutations/st2067-2-2020/timed-text-resource-mime-type-unsupported`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-2-2020/timed-text-resource-mime-type-unsupported.toml) |
 | `ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13` ✓ | error | Interpretation: |  | [`mutations/st2067-2-2020/timed-text-mapping-kind-not0x13`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-2-2020/timed-text-mapping-kind-not0x13.toml) |
+| `ST2067-2:2020:5.4.2/TimedTextNotSingleElement` ✓ | error | Interpretation: |  | — |
 | `ST2067-2:2020:5.4.1/TimedTextDataEssenceCodingPresent` ✓ | error | Interpretation: |  | [`mutations/st2067-2-2020/timed-text-data-essence-coding-present`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-2-2020/timed-text-data-essence-coding-present.toml) |
 | `ST2067-2:2020:5.1.7/TopLevelFilePackageOriginNotZero` ✓ | error | Interpretation: |  | [`mutations/st2067-2-2020/top-level-file-package-origin-not-zero`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-2-2020/top-level-file-package-origin-not-zero.toml) |
 | `ST2067-2:2020:5.1.8/TopLevelFilePackageFiller` ✓ | error | Interpretation: |  | [`mutations/st2067-2-2020/top-level-file-package-filler`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-2-2020/top-level-file-package-filler.toml) |
@@ -5679,6 +5691,7 @@ Test packages: 121 of 387 rules have a test package (counted per edition).
 | `ST2067-2:2016:5.4.2/TimedTextNamespaceNotIMSC` ✓ | error | Interpretation: |  | [`mutations/st2067-2-2016/timed-text-namespace-not-imsc`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-2-2016/timed-text-namespace-not-imsc.toml) |
 | `ST2067-2:2016:5.4.5/TimedTextResourceMIMETypeUnsupported` ✓ | error | Interpretation: |  | — |
 | `ST2067-2:2016:5.4.2/TimedTextMappingKindNot0x13` ✓ | error | Interpretation: |  | — |
+| `ST2067-2:2016:5.4.2/TimedTextNotSingleElement` ✓ | error | Interpretation: |  | — |
 | `ST2067-2:2016:5.1.7/TopLevelFilePackageOriginNotZero` ✓ | error | Interpretation: |  | — |
 | `ST2067-2:2016:5.1.8/TopLevelFilePackageFiller` ✓ | error | Interpretation: |  | — |
 | `ST2067-2:2016:6.3.1/MainImageVirtualTrackCount` ✓ | error |  |  | — |
@@ -5815,6 +5828,7 @@ Test packages: 121 of 387 rules have a test package (counted per edition).
 | `ST2067-2:2013:5.4.2/TimedTextUCSEncodingNotUTF8` ✓ | error |  |  | — |
 | `ST2067-2:2013:5.4.5/TimedTextResourceMIMETypeUnsupported` ✓ | error | Interpretation: |  | — |
 | `ST2067-2:2013:5.4.2/TimedTextMappingKindNot0x13` ✓ | error | Interpretation: |  | — |
+| `ST2067-2:2013:5.4.2/TimedTextNotSingleElement` ✓ | error | Interpretation: |  | — |
 | `ST2067-2:2013:6.3.1/MainImageVirtualTrackCount` ✓ | error |  |  | — |
 | `ST2067-2:2013:6.3.2/AudioVirtualTrackMissing` ✓ | error | Interpretation: |  | — |
 | `ST2067-2:2013:5.1.6/TrackFileMediaType` ✓ | error | Interpretation: |  | — |
@@ -5931,9 +5945,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/tests/editrate_identity.rs:audio_resource_edit_rate_differing_from_audio_sample_rate_is_reported`
 
-[`ST2067-2/AudioElementNotClipWrapped`](#ST2067-2/AudioElementNotClipWrapped): 1 test
+[`ST2067-2/AudioElementNotClipWrapped`](#ST2067-2/AudioElementNotClipWrapped): 2 tests
 
 `crates/imferno-core/src/mxf/partitions.rs:st382_sound_elements_are_wave_clip_wrapped`
+`crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_audio_is_one_element`
 
 [`ST2067-2/AudioEssenceNotHomogeneous`](#ST2067-2/AudioEssenceNotHomogeneous): 3 tests
 
@@ -6102,8 +6117,9 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 [`ST2067-2/GroupOfSoundfieldGroupsMissingMCATitleVersion`](#ST2067-2/GroupOfSoundfieldGroupsMissingMCATitleVersion): no test
 
-[`ST2067-2/IndexPartitionNotFollowing`](#ST2067-2/IndexPartitionNotFollowing): 2 tests
+[`ST2067-2/IndexPartitionNotFollowing`](#ST2067-2/IndexPartitionNotFollowing): 3 tests
 
+`crates/imferno-core/src/mxf/partitions.rs:a_segment_that_also_indexes_a_later_partition_does_not_follow_it`
 `crates/imferno-core/src/mxf/partitions.rs:index_not_in_the_next_partition_is_reported`
 `crates/imferno-core/src/mxf/partitions.rs:real_track_files`
 
@@ -6380,6 +6396,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/mxf/timed_text.rs:namespace_2020_accepts_superset_designators`
 `crates/imferno-core/src/mxf/timed_text.rs:namespace_imsc11_is_2020_only`
 `crates/imferno-core/tests/mxf_structure.rs:timed_text_namespace_checked_against_the_2016_profiles`
+
+[`ST2067-2/TimedTextNotSingleElement`](#ST2067-2/TimedTextNotSingleElement): 1 test
+
+`crates/imferno-core/src/mxf/partitions.rs:timed_text_is_one_element`
 
 [`ST2067-2/TimedTextResourceDurationShort`](#ST2067-2/TimedTextResourceDurationShort): 2 tests
 
@@ -11264,8 +11284,8 @@ url: /imferno/pr-221/reference/requirements/st2067-5.md
 
 Interoperable Master Format — Essence Component.
 
-- [2013](#2013): 43 of 65 checkable covered · 2 not machine-checkable
-- [2020](#2020): 47 of 68 checkable covered · 2 not machine-checkable
+- [2013](#2013): 42 of 65 checkable covered · 2 not machine-checkable
+- [2020](#2020): 46 of 68 checkable covered · 2 not machine-checkable
 
 
 
@@ -11287,9 +11307,9 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 ## [#](#2020)2020
 
 
-Shall and shall not: 47 of 68 checkable requirements covered (47 by rules, 0 by the schema), 21 not covered, 2 not machine-checkable.
+Shall and shall not: 46 of 68 checkable requirements covered (46 by rules, 0 by the schema), 22 not covered, 2 not machine-checkable.
 Should and should not: 5 of 5 checkable covered, 0 not covered, 1 not machine-checkable.
-Tests: 52 of 52 requirements checked by rules have a test that asserts each of their rules fires; in 51 of them the tests name this edition. The document: [ST 2067-5:2020 on pub.smpte.org](https://pub.smpte.org/doc/st2067-5/20200407-pub/).
+Tests: 51 of 51 requirements checked by rules have a test that asserts each of their rules fires; in 50 of them the tests name this edition. The document: [ST 2067-5:2020 on pub.smpte.org](https://pub.smpte.org/doc/st2067-5/20200407-pub/).
 
 | Clause | Requirement | Status | Rules or reason |
 | --- | --- | --- | --- |
@@ -11302,7 +11322,7 @@ shall |  | Not covered |  |
 | 5.1.1 #4
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 5.1.1 #5
-shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [3 tests](#tests-per-rule) |
 | 5.1.1 #6
 shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 5.1.1 #7
@@ -11312,7 +11332,7 @@ shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.1.1 #9
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 5.1.1 #10
-shall |  | Not covered | Tests: [6 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [7 tests](#tests-per-rule) |
 | 5.1.1 #11
 shall |  | Covered | Tests: [4 tests](#tests-per-rule) |
 | 5.1.1 #12
@@ -11338,7 +11358,7 @@ shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.1.3 #4
 shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 5.1.4 #1
-shall not |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall not |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.1.5 #1
 shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.1.5 #2
@@ -11352,15 +11372,15 @@ shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.1.5 #6
 shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.1.6 #1
-shall |  | Covered | Tests: [1 test](#tests-per-rule) |
+shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.1.6 #2
-shall |  | Covered | Tests: [4 tests](#tests-per-rule) |
+shall |  | Covered | Tests: [5 tests](#tests-per-rule) |
 | 5.1.6 #3
 shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.1.7 #5
 shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.1.8 #1
-shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Covered | Tests: [3 tests](#tests-per-rule) |
 | 5.1.8 #2
 shall |  | Not covered |  |
 | 5.1.8 #4
@@ -11372,7 +11392,7 @@ shall |  | Covered | Tests: [4 tests](#tests-per-rule) |
 | 5.2.1 #2
 shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.2.2 #1
-shall |  | Covered | Tests: [11 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [13 tests](#tests-per-rule) |
 | 5.2.3 #1
 should not |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 5.2.3 #2
@@ -11460,9 +11480,9 @@ Not listed:&#x20;
 ## [#](#2013)2013
 
 
-Shall and shall not: 43 of 65 checkable requirements covered (43 by rules, 0 by the schema), 22 not covered, 2 not machine-checkable.
+Shall and shall not: 42 of 65 checkable requirements covered (42 by rules, 0 by the schema), 23 not covered, 2 not machine-checkable.
 Should and should not: 5 of 5 checkable covered, 0 not covered, 1 not machine-checkable.
-Tests: 19 of 48 requirements checked by rules have a test that asserts each of their rules fires; in 14 of them the tests name this edition. The document: [ST 2067-5:2013 on pub.smpte.org](https://pub.smpte.org/doc/st2067-5/20130221-pub/).
+Tests: 18 of 47 requirements checked by rules have a test that asserts each of their rules fires; in 13 of them the tests name this edition. The document: [ST 2067-5:2013 on pub.smpte.org](https://pub.smpte.org/doc/st2067-5/20130221-pub/).
 
 | Clause | Requirement | Status | Rules or reason |
 | --- | --- | --- | --- |
@@ -11539,7 +11559,7 @@ shall |  | Covered | Tests: [4 tests](#tests-per-rule) |
 | 5.2.1 #2
 shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 5.2.2 #1
-shall |  | Covered | Tests: [9 tests](#tests-per-rule) |
+shall |  | Not covered | Tests: [10 tests](#tests-per-rule) |
 | 5.2.3 #1
 should not |  | Covered | Tests: [None](#tests-per-rule) |
 | 5.2.3 #2
@@ -11636,7 +11656,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/pr-221/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 54 of 90 rules have a test package (counted per edition).
+Test packages: 46 of 92 rules have a test package (counted per edition).
 
 ### [#](#2020-rules)2020 rules
 
@@ -11647,13 +11667,14 @@ Test packages: 54 of 90 rules have a test package (counted per edition).
 | `ST2067-5:2020:5.2.2/EssenceContainerLabelNotSingle` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/essence-container-label-not-single`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/essence-container-label-not-single.toml) |
 | `ST2067-5:2020:5.1.5/RandomIndexPackMissing` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/random-index-pack-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/random-index-pack-missing.toml) |
 | `ST2067-5:2020:5.3/NotClosedComplete` ✓ | error | Interpretation: |  | — |
-| `ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/essence-container-not-generic-container`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/essence-container-not-generic-container.toml) |
+| `ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer` ✓ | error | Interpretation: |  | — |
+| `ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2020:5.1.3/EssenceTrackNotSingle` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/essence-track-not-single`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/essence-track-not-single.toml) |
 | `ST2067-5:2020:5.1.5/PartitionMixedContent` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/partition-mixed-content`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/partition-mixed-content.toml) |
 | `ST2067-5:2020:5.1.5/ClipWrappedPartitions` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/clip-wrapped-partitions`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/clip-wrapped-partitions.toml) |
 | `ST2067-5:2020:5.1.5/BodyPartitionsIrregular` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/body-partitions-irregular`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/body-partitions-irregular.toml) |
 | `ST2067-5:2020:5.1.1/IndexTablesIncomplete` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/index-tables-incomplete`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/index-tables-incomplete.toml) |
-| `ST2067-5:2020:5.1.6/IndexTablesNotDistributed` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/index-tables-not-distributed`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/index-tables-not-distributed.toml) |
+| `ST2067-5:2020:5.1.6/IndexTablesNotDistributed` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2020:5.1.8/AudioIndexNotCalculated` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/audio-index-not-calculated`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/audio-index-not-calculated.toml) |
 | `ST2067-5:2020:5.1.7/PictureNotFrameWrapped` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/picture-not-frame-wrapped`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/picture-not-frame-wrapped.toml) |
 | `ST2067-5:2020:5.2.3/SystemItemPresent` ✓ | warning | Interpretation: |  | [`mutations/st2067-5-2020/system-item-present`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/system-item-present.toml) |
@@ -11668,25 +11689,25 @@ Test packages: 54 of 90 rules have a test package (counted per edition).
 | `ST2067-5:2020:5.1.4/InterleavedEssenceContainers` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/interleaved-essence-containers`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/interleaved-essence-containers.toml) |
 | `ST2067-5:2020:5.1.8/PcmAudioNotClipWrapped` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2020:5.3/WaveDescriptorMissing` ✓ | error | Interpretation: |  | — |
-| `ST2067-5:2020:5.1.3/EssenceElementTypesMixed` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/essence-element-types-mixed`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/essence-element-types-mixed.toml) |
+| `ST2067-5:2020:5.1.3/EssenceElementTypesMixed` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2020:5.1.6/IndexPartitionNotAdjacent` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2020:5.3/DurationNotAccurate` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/duration-not-accurate`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/duration-not-accurate.toml) |
 | `ST2067-5:2020:5.3/DurationUnknown` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/duration-unknown`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/duration-unknown.toml) |
-| `ST2067-5:2020:5.3/MpegDescriptorItemMissing` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/mpeg-descriptor-item-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/mpeg-descriptor-item-missing.toml) |
-| `ST2067-5:2020:5.3/VbiDescriptorMissing` ✓ | error | Interpretation: |  | — |
-| `ST2067-5:2020:5.3/AncDescriptorMissing` ✓ | error | Interpretation: |  | — |
+| `ST2067-5:2020:5.3/MpegDescriptorItemMissing` ✓ | error | Interpretation: |  | — |
+| `ST2067-5:2020:5.3/VbiDescriptorMissing` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/vbi-descriptor-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/vbi-descriptor-missing.toml) |
+| `ST2067-5:2020:5.3/AncDescriptorMissing` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/anc-descriptor-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/anc-descriptor-missing.toml) |
 | `ST2067-5:2020:5.3.1/GenerationIdNotResolved` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/generation-id-not-resolved`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/generation-id-not-resolved.toml) |
 | `ST2067-5:2020:5.3/StaticTrackMetadata` ✓ | warning | Interpretation: |  | [`mutations/st2067-5-2020/static-track-metadata`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/static-track-metadata.toml) |
 | `ST2067-5:2020:5.4.1/DescriptiveSchemeNotListed` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/descriptive-scheme-not-listed`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/descriptive-scheme-not-listed.toml) |
-| `ST2067-5:2020:5.1.1/AudioEssenceNotClipWrapped` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/audio-essence-not-clip-wrapped`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/audio-essence-not-clip-wrapped.toml) |
-| `ST2067-5:2020:5.1.1/DataNotClipOrFrameWrapped` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/data-not-clip-or-frame-wrapped`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/data-not-clip-or-frame-wrapped.toml) |
+| `ST2067-5:2020:5.1.1/AudioEssenceNotClipWrapped` ✓ | error | Interpretation: |  | — |
+| `ST2067-5:2020:5.1.1/DataNotClipOrFrameWrapped` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2020:5.1.8/AudioIndexNotVariable` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/audio-index-not-variable`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/audio-index-not-variable.toml) |
 | `ST2067-5:2020:5.3.1/GenerationIdMissing` ✓ | warning | Interpretation: |  | [`mutations/st2067-5-2020/generation-id-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/generation-id-missing.toml) |
 | `ST2067-5:2020:5.3/ContentStoragePackages` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/content-storage-packages`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/content-storage-packages.toml) |
 | `ST2067-5:2020:5.3/EssenceContainerDataNotSingle` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/essence-container-data-not-single`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/essence-container-data-not-single.toml) |
 | `ST2067-5:2020:5.3/MaterialPackageSourceClipNotSingle` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/material-package-source-clip-not-single`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/material-package-source-clip-not-single.toml) |
 | `ST2067-5:2020:5.3/MaterialPackageDurationMismatch` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/material-package-duration-mismatch`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/material-package-duration-mismatch.toml) |
-| `ST2067-5:2020:5.3/EssenceDescriptorMissing` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2020/essence-descriptor-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2020/essence-descriptor-missing.toml) |
+| `ST2067-5:2020:5.3/EssenceDescriptorMissing` ✓ | error | Interpretation: |  | — |
 
 ### [#](#2013-rules)2013 rules
 
@@ -11697,7 +11718,8 @@ Test packages: 54 of 90 rules have a test package (counted per edition).
 | `ST2067-5:2013:5.2.2/EssenceContainerLabelNotSingle` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.1.5/RandomIndexPackMissing` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.3/NotClosedComplete` ✓ | error | Interpretation: |  | — |
-| `ST2067-5:2013:5.1.2/EssenceContainerNotGenericContainer` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2013/essence-container-not-generic-container`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/essence-container-not-generic-container.toml) |
+| `ST2067-5:2013:5.1.2/EssenceContainerNotGenericContainer` ✓ | error | Interpretation: |  | — |
+| `ST2067-5:2013:5.2.2/EssenceContainerLabelMismatch` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.1.3/EssenceTrackNotSingle` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.1.5/PartitionMixedContent` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.1.5/ClipWrappedPartitions` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2013/clip-wrapped-partitions`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/clip-wrapped-partitions.toml) |
@@ -11715,28 +11737,28 @@ Test packages: 54 of 90 rules have a test package (counted per edition).
 | `ST2067-5:2013:5.3/LocatorPresent` ✓ | warning | Interpretation: |  | [`mutations/st2067-5-2013/locator-present`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/locator-present.toml) |
 | `ST2067-5:2013:5.3/HeaderPartitionNotAtStart` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.3/FooterPartitionMissing` ✓ | error | Interpretation: |  | — |
-| `ST2067-5:2013:5.1.4/InterleavedEssenceContainers` ✓ | error | Interpretation: |  | — |
+| `ST2067-5:2013:5.1.4/InterleavedEssenceContainers` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2013/interleaved-essence-containers`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/interleaved-essence-containers.toml) |
 | `ST2067-5:2013:5.1.8/PcmAudioNotClipWrapped` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.3/WaveDescriptorMissing` ✓ | error | Interpretation: |  | — |
-| `ST2067-5:2013:5.1.3/EssenceElementTypesMixed` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2013/essence-element-types-mixed`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/essence-element-types-mixed.toml) |
+| `ST2067-5:2013:5.1.3/EssenceElementTypesMixed` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.1.6/IndexPartitionNotAdjacent` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.3/DurationNotAccurate` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.3/DurationUnknown` ✓ | error | Interpretation: |  | — |
-| `ST2067-5:2013:5.3/MpegDescriptorItemMissing` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2013/mpeg-descriptor-item-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/mpeg-descriptor-item-missing.toml) |
-| `ST2067-5:2013:5.3/VbiDescriptorMissing` ✓ | error | Interpretation: |  | — |
-| `ST2067-5:2013:5.3/AncDescriptorMissing` ✓ | error | Interpretation: |  | — |
+| `ST2067-5:2013:5.3/MpegDescriptorItemMissing` ✓ | error | Interpretation: |  | — |
+| `ST2067-5:2013:5.3/VbiDescriptorMissing` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2013/vbi-descriptor-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/vbi-descriptor-missing.toml) |
+| `ST2067-5:2013:5.3/AncDescriptorMissing` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2013/anc-descriptor-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/anc-descriptor-missing.toml) |
 | `ST2067-5:2013:5.3.1/GenerationIdNotResolved` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.3/StaticTrackMetadata` ✓ | warning | Interpretation: |  | [`mutations/st2067-5-2013/static-track-metadata`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/static-track-metadata.toml) |
 | `ST2067-5:2013:5.4.1/DescriptiveSchemeNotListed` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2013/descriptive-scheme-not-listed`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/descriptive-scheme-not-listed.toml) |
-| `ST2067-5:2013:5.1.1/AudioEssenceNotClipWrapped` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2013/audio-essence-not-clip-wrapped`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/audio-essence-not-clip-wrapped.toml) |
-| `ST2067-5:2013:5.1.1/DataNotClipOrFrameWrapped` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2013/data-not-clip-or-frame-wrapped`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/data-not-clip-or-frame-wrapped.toml) |
+| `ST2067-5:2013:5.1.1/AudioEssenceNotClipWrapped` ✓ | error | Interpretation: |  | — |
+| `ST2067-5:2013:5.1.1/DataNotClipOrFrameWrapped` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.1.8/AudioIndexNotVariable` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2013/audio-index-not-variable`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/audio-index-not-variable.toml) |
 | `ST2067-5:2013:5.3.1/GenerationIdMissing` ✓ | warning | Interpretation: |  | — |
 | `ST2067-5:2013:5.3/ContentStoragePackages` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2013/content-storage-packages`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/content-storage-packages.toml) |
 | `ST2067-5:2013:5.3/EssenceContainerDataNotSingle` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.3/MaterialPackageSourceClipNotSingle` ✓ | error | Interpretation: |  | — |
 | `ST2067-5:2013:5.3/MaterialPackageDurationMismatch` ✓ | error | Interpretation: |  | — |
-| `ST2067-5:2013:5.3/EssenceDescriptorMissing` ✓ | error | Interpretation: |  | [`mutations/st2067-5-2013/essence-descriptor-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-5-2013/essence-descriptor-missing.toml) |
+| `ST2067-5:2013:5.3/EssenceDescriptorMissing` ✓ | error | Interpretation: |  | — |
 
 
 ## Tests per rule
@@ -11748,8 +11770,9 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/partitions.rs:body_partitions_too_far_apart_are_reported`
 
-`ST2067-2/IndexPartitionNotFollowing`: 2 tests
+`ST2067-2/IndexPartitionNotFollowing`: 3 tests
 
+`crates/imferno-core/src/mxf/partitions.rs:a_segment_that_also_indexes_a_later_partition_does_not_follow_it`
 `crates/imferno-core/src/mxf/partitions.rs:index_not_in_the_next_partition_is_reported`
 `crates/imferno-core/src/mxf/partitions.rs:real_track_files`
 
@@ -11765,9 +11788,10 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/mxf/essence_component.rs:the_2013_edition_reports_the_same_rules`
 `crates/imferno-core/src/mxf/essence_component.rs:vbi_and_anc_components_have_their_descriptors`
 
-[`ST2067-5/AudioEssenceNotClipWrapped`](#ST2067-5/AudioEssenceNotClipWrapped): 1 test
+[`ST2067-5/AudioEssenceNotClipWrapped`](#ST2067-5/AudioEssenceNotClipWrapped): 2 tests
 
 `crates/imferno-core/src/mxf/partitions.rs:st2067_5_audio_in_more_than_one_element_is_not_clip_wrapped`
+`crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_pcm_layout`
 
 [`ST2067-5/AudioIndexNotCalculated`](#ST2067-5/AudioIndexNotCalculated): 1 test
 
@@ -11821,6 +11845,11 @@ edition a test names is in [traceability.json](../../traceability.json).
 [`ST2067-5/EssenceContainerDataStreamIds`](#ST2067-5/EssenceContainerDataStreamIds): 1 test
 
 `crates/imferno-core/src/mxf/essence_component.rs:body_and_index_sids_are_present_and_differ`
+
+[`ST2067-5/EssenceContainerLabelMismatch`](#ST2067-5/EssenceContainerLabelMismatch): 2 tests
+
+`crates/imferno-core/src/mxf/partitions.rs:st2067_5_mixed_element_types_are_reported`
+`crates/imferno-core/src/mxf/partitions.rs:st2067_5_the_label_corresponds_to_the_elements`
 
 [`ST2067-5/EssenceContainerLabelNotSingle`](#ST2067-5/EssenceContainerLabelNotSingle): 5 tests
 
@@ -11880,12 +11909,14 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/mxf/partitions.rs:st2067_5_2013_incomplete_index_tables_are_reported`
 `crates/imferno-core/src/mxf/partitions.rs:st2067_5_gaps_and_missing_index_tables_are_reported`
 
-[`ST2067-5/IndexTablesNotDistributed`](#ST2067-5/IndexTablesNotDistributed): 1 test
+[`ST2067-5/IndexTablesNotDistributed`](#ST2067-5/IndexTablesNotDistributed): 2 tests
 
+`crates/imferno-core/src/mxf/partitions.rs:a_segment_that_also_indexes_a_later_partition_does_not_follow_it`
 `crates/imferno-core/src/mxf/partitions.rs:st2067_5_index_tables_in_one_partition_are_not_distributed`
 
-[`ST2067-5/InterleavedEssenceContainers`](#ST2067-5/InterleavedEssenceContainers): 1 test
+[`ST2067-5/InterleavedEssenceContainers`](#ST2067-5/InterleavedEssenceContainers): 2 tests
 
+`crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_second_essence_container_is_only_interleaved`
 `crates/imferno-core/src/mxf/partitions.rs:st2067_5_interleaved_essence_containers_are_reported`
 
 [`ST2067-5/KagSizeNotOne`](#ST2067-5/KagSizeNotOne): 2 tests
@@ -12599,7 +12630,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/pr-221/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 20 of 56 rules have a test package (counted per edition).
+Test packages: 22 of 60 rules have a test package (counted per edition).
 
 ### [#](#2019-rules)2019 rules
 
@@ -12626,12 +12657,14 @@ Test packages: 20 of 56 rules have a test package (counted per edition).
 | `ST377-1:2019:A.2/ContentStorageMissing` ✓ | error | Interpretation: |  | — |
 | `ST377-1:2019:9.5.1/ContentStorageNotSingle` ✓ | error | Interpretation: |  | — |
 | `ST377-1:2019:B.6/TrackSequenceMissing` ✓ | error | Interpretation: |  | — |
+| `ST377-1:2019:4.1/StrongReferenceTargetMissing` ✓ | error | Interpretation: |  | — |
 | `ST377-1:2019:7.1/ThisPartitionOffset` ✓ | error | Interpretation: |  | — |
 | `ST377-1:2019:7.2.2/HeaderPreviousPartitionNotZero` ✓ | error | Interpretation: |  | — |
 | `ST377-1:2019:11.2.3/IndexEditRateNotTrackEditRate` ✓ | warning | Interpretation: |  | — |
 | `ST377-1:2019:7.1/PreviousPartitionOffset` ✓ | error | Interpretation: |  | — |
 | `ST377-1:2019:12.2/RandomIndexPackOffset` ✓ | error | Interpretation: |  | — |
 | `ST377-1:2019:12.2/RandomIndexPackIncomplete` ✓ | error | Interpretation: |  | — |
+| `ST377-1:2019:12.2/RandomIndexPackBodySid` ✓ | error | Interpretation: |  | — |
 | `ST377-1:2019:6.3.1/KlvLengthOverrun` ✓ | error | Interpretation: |  | — |
 
 ### [#](#2011-rules)2011 rules
@@ -12659,12 +12692,14 @@ Test packages: 20 of 56 rules have a test package (counted per edition).
 | `ST377-1:2011:A.2/ContentStorageMissing` ✓ | error | Interpretation: |  | [`mutations/st377-1-2011/content-storage-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/content-storage-missing.toml) |
 | `ST377-1:2011:9.5.1/ContentStorageNotSingle` ✓ | error | Interpretation: |  | [`mutations/st377-1-2011/content-storage-not-single`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/content-storage-not-single.toml) |
 | `ST377-1:2011:B.6/TrackSequenceMissing` ✓ | error | Interpretation: |  | — |
+| `ST377-1:2011:4.1/StrongReferenceTargetMissing` ✓ | error | Interpretation: |  | [`mutations/st377-1-2011/strong-reference-target-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/strong-reference-target-missing.toml) |
 | `ST377-1:2011:7.1/ThisPartitionOffset` ✓ | error | Interpretation: |  | [`mutations/st377-1-2011/this-partition-offset`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/this-partition-offset.toml) |
 | `ST377-1:2011:7.2.2/HeaderPreviousPartitionNotZero` ✓ | error | Interpretation: |  | [`mutations/st377-1-2011/header-previous-partition-not-zero`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/header-previous-partition-not-zero.toml) |
 | `ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate` ✓ | warning | Interpretation: |  | [`mutations/st377-1-2011/index-edit-rate-not-track-edit-rate`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/index-edit-rate-not-track-edit-rate.toml) |
 | `ST377-1:2011:7.1/PreviousPartitionOffset` ✓ | error | Interpretation: |  | [`mutations/st377-1-2011/previous-partition-offset`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/previous-partition-offset.toml) |
 | `ST377-1:2011:12.2/RandomIndexPackOffset` ✓ | error | Interpretation: |  | [`mutations/st377-1-2011/random-index-pack-offset`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/random-index-pack-offset.toml) |
 | `ST377-1:2011:12.2/RandomIndexPackIncomplete` ✓ | error | Interpretation: |  | — |
+| `ST377-1:2011:12.2/RandomIndexPackBodySid` ✓ | error | Interpretation: |  | [`mutations/st377-1-2011/random-index-pack-body-sid`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st377-1-2011/random-index-pack-body-sid.toml) |
 | `ST377-1:2011:6.3.1/KlvLengthOverrun` ✓ | error | Interpretation: |  | — |
 
 
@@ -13544,14 +13579,14 @@ check; n/m\* counts those no software can check from the files.
 
 | Standard | Editions | Shall (covered / checkable) | Should (covered / checkable) | Not checkable (n/m*) |
 | --- | --- | --- | --- | --- |
-| [ST 2067-2 Core Constraints](/imferno/pr-221/reference/requirements/st2067-2) | [2013](/imferno/pr-221/reference/requirements/st2067-2#2013) | 68 / 89+ ST 2067-5:2013 43 / 65 | 1 / 2 | 17 |
-| [2016](/imferno/pr-221/reference/requirements/st2067-2#2016) | 93 / 117+ ST 2067-5:2013 43 / 65 | 4 / 5 | 18 |
-| [2020](/imferno/pr-221/reference/requirements/st2067-2#2020) | 92 / 115+ ST 2067-5:2020 47 / 68 | 5 / 6 | 17 |
+| [ST 2067-2 Core Constraints](/imferno/pr-221/reference/requirements/st2067-2) | [2013](/imferno/pr-221/reference/requirements/st2067-2#2013) | 68 / 89+ ST 2067-5:2013 42 / 65 | 1 / 2 | 17 |
+| [2016](/imferno/pr-221/reference/requirements/st2067-2#2016) | 93 / 117+ ST 2067-5:2013 42 / 65 | 4 / 5 | 18 |
+| [2020](/imferno/pr-221/reference/requirements/st2067-2#2020) | 92 / 115+ ST 2067-5:2020 46 / 68 | 5 / 6 | 17 |
 | [ST 2067-3 Composition Playlist](/imferno/pr-221/reference/requirements/st2067-3) | [2013](/imferno/pr-221/reference/requirements/st2067-3#2013) | 38 / 49 | 0 / 1 | 21 |
 | [2016](/imferno/pr-221/reference/requirements/st2067-3#2016) | 40 / 50 | 0 / 1 | 21 |
 | [2020](/imferno/pr-221/reference/requirements/st2067-3#2020) | 42 / 51 | 0 / 1 | 22 |
-| [ST 2067-5 Essence Component](/imferno/pr-221/reference/requirements/st2067-5) | [2013](/imferno/pr-221/reference/requirements/st2067-5#2013) | 43 / 65 | 5 / 5 | 3 |
-| [2020](/imferno/pr-221/reference/requirements/st2067-5#2020) | 47 / 68 | 5 / 5 | 3 |
+| [ST 2067-5 Essence Component](/imferno/pr-221/reference/requirements/st2067-5) | [2013](/imferno/pr-221/reference/requirements/st2067-5#2013) | 42 / 65 | 5 / 5 | 3 |
+| [2020](/imferno/pr-221/reference/requirements/st2067-5#2020) | 46 / 68 | 5 / 5 | 3 |
 | [ST 2067-9 Sidecar Composition Map](/imferno/pr-221/reference/requirements/st2067-9) | [2018](/imferno/pr-221/reference/requirements/st2067-9#2018) | 13 / 14 | — | 7 |
 | [ST 2067-20 Application #2](/imferno/pr-221/reference/requirements/st2067-20) | [2013](/imferno/pr-221/reference/requirements/st2067-20#2013) | 43 / 62+ ST 2067-2:2013 68 / 89 | — | 6 |
 | [2016](/imferno/pr-221/reference/requirements/st2067-20#2016) | 44 / 62+ ST 2067-2:2016 93 / 117 | — | 6 |
@@ -13675,8 +13710,8 @@ How requirements are counted:
 | [ST 2067-3](/imferno/pr-221/reference/requirements/st2067-3) | 2013 | 70 | 33 | 5 | 11 | 21 | 38 of 49 | 0 of 1 |
 | [ST 2067-3](/imferno/pr-221/reference/requirements/st2067-3) | 2016 | 71 | 35 | 5 | 10 | 21 | 40 of 50 | 0 of 1 |
 | [ST 2067-3](/imferno/pr-221/reference/requirements/st2067-3) | 2020 | 73 | 37 | 5 | 9 | 22 | 42 of 51 | 0 of 1 |
-| [ST 2067-5](/imferno/pr-221/reference/requirements/st2067-5) | 2013 | 67 | 43 | 0 | 22 | 2 | 43 of 65 | 5 of 5 |
-| [ST 2067-5](/imferno/pr-221/reference/requirements/st2067-5) | 2020 | 70 | 47 | 0 | 21 | 2 | 47 of 68 | 5 of 5 |
+| [ST 2067-5](/imferno/pr-221/reference/requirements/st2067-5) | 2013 | 67 | 42 | 0 | 23 | 2 | 42 of 65 | 5 of 5 |
+| [ST 2067-5](/imferno/pr-221/reference/requirements/st2067-5) | 2020 | 70 | 46 | 0 | 22 | 2 | 46 of 68 | 5 of 5 |
 | [ST 2067-9](/imferno/pr-221/reference/requirements/st2067-9) | 2018 | 19 | 11 | 2 | 1 | 5 | 13 of 14 | 0 of 0 |
 | [ST 2067-20](/imferno/pr-221/reference/requirements/st2067-20) | 2013 | 68 | 43 | 0 | 19 | 6 | 43 of 62 | 0 of 0 |
 | [ST 2067-20](/imferno/pr-221/reference/requirements/st2067-20) | 2016 | 68 | 44 | 0 | 18 | 6 | 44 of 62 | 0 of 0 |
@@ -13709,7 +13744,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1910 found). The
+- **Tests** are the test functions of the workspace (1917 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -13724,14 +13759,14 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 697 in all. 647
+- **Rules** are the checks in the rule catalogue: 701 in all. 651
   have at least one positive test. The other 50 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
-- **Requirements**: of the 965 requirements checked by rules,
-  838 have a positive test for each of their rules. A test
+- **Requirements**: of the 963 requirements checked by rules,
+  837 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
-  rule. In 367 of them each rule's test names the edition:
+  rule. In 366 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one
   edition only.
 

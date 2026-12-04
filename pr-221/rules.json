@@ -132,6 +132,12 @@
             },
             {
               "category": "Container",
+              "code": "ST377-1:2011:4.1/StrongReferenceTargetMissing",
+              "defaultSeverity": "error",
+              "description": "The targets of Strong References shall be contained within the same file (§4.1, Strong Reference): a Strong Reference names an InstanceUID that no header metadata set of the file has."
+            },
+            {
+              "category": "Container",
               "code": "ST377-1:2011:7.1/ThisPartitionOffset",
               "defaultSeverity": "error",
               "description": "ThisPartition shall specify the byte offset of the start of the partition relative to the start of the Header Partition; in the Header Partition it shall be zero (§7.1)."
@@ -165,6 +171,12 @@
               "code": "ST377-1:2011:12.2/RandomIndexPackIncomplete",
               "defaultSeverity": "error",
               "description": "If an MXF file contains N Partitions the RIP Table shall contain N pairs, and every Partition shall be indexed if the Random Index Pack exists (§12.2): a partition pack is missing from the Random Index Pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2011:12.2/RandomIndexPackBodySid",
+              "defaultSeverity": "error",
+              "description": "Each pair of values of the Random Index Pack relates the Byte Offset of the first byte of the Key of the Partition Pack of a Partition to the BodySID in that Partition (§12.2): an entry gives another BodySID than the partition pack at its offset."
             },
             {
               "category": "Container",
@@ -305,6 +317,12 @@
             },
             {
               "category": "Container",
+              "code": "ST377-1:2019:4.1/StrongReferenceTargetMissing",
+              "defaultSeverity": "error",
+              "description": "The targets of Strong References shall be contained within the same file (§4.1, Strong Reference): a Strong Reference names an InstanceUID that no header metadata set of the file has."
+            },
+            {
+              "category": "Container",
               "code": "ST377-1:2019:7.1/ThisPartitionOffset",
               "defaultSeverity": "error",
               "description": "ThisPartition shall specify the byte offset of the start of the partition relative to the start of the Header Partition; in the Header Partition it shall be zero (§7.1)."
@@ -338,6 +356,12 @@
               "code": "ST377-1:2019:12.2/RandomIndexPackIncomplete",
               "defaultSeverity": "error",
               "description": "If an MXF file contains N Partitions the RIP Table shall contain N pairs, and every Partition shall be indexed if the Random Index Pack exists (§12.2): a partition pack is missing from the Random Index Pack."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:12.2/RandomIndexPackBodySid",
+              "defaultSeverity": "error",
+              "description": "Each pair of values of the Random Index Pack relates the Byte Offset of the first byte of the Key of the Partition Pack of a Partition to the BodySID in that Partition (§12.2): an entry gives another BodySID than the partition pack at its offset."
             },
             {
               "category": "Container",
@@ -1446,6 +1470,12 @@
               "description": "Timed-text Essence Container UL Mapping Kind byte (byte 14) must be 13h, Timed Text (ST 429-5 Annex A Table A.1)."
             },
             {
+              "category": "Container",
+              "code": "ST2067-2:2013:5.4.2/TimedTextNotSingleElement",
+              "defaultSeverity": "error",
+              "description": "Timed Text Track Files shall conform to SMPTE ST 429-5 (§5.4.2), and ST 429-5 §7.1 has the Timed Text Resource clip wrapped as a single Data Element in a single Data Essence Item of a Generic Container: the essence partitions hold more than one essence element."
+            },
+            {
               "category": "Structure",
               "code": "ST2067-2:2013:6.3.1/MainImageVirtualTrackCount",
               "defaultSeverity": "error",
@@ -1743,7 +1773,7 @@
               "category": "Container",
               "code": "ST2067-2:2013:5.3.3/AudioElementNotClipWrapped",
               "defaultSeverity": "error",
-              "description": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2)."
+              "description": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2), and the one element holds the complete wave audio data (ST 382 §6.5.6)."
             },
             {
               "category": "Audio",
@@ -2166,6 +2196,12 @@
             },
             {
               "category": "Container",
+              "code": "ST2067-2:2016:5.4.2/TimedTextNotSingleElement",
+              "defaultSeverity": "error",
+              "description": "Timed Text Track Files shall conform to SMPTE ST 429-5 (§5.4.2), and ST 429-5 §7.1 has the Timed Text Resource clip wrapped as a single Data Element in a single Data Essence Item of a Generic Container: the essence partitions hold more than one essence element."
+            },
+            {
+              "category": "Container",
               "code": "ST2067-2:2016:5.1.7/TopLevelFilePackageOriginNotZero",
               "defaultSeverity": "error",
               "description": "The Origin Property of all Track items in the Top-Level File Package shall be zero."
@@ -2540,7 +2576,7 @@
               "category": "Container",
               "code": "ST2067-2:2016:5.3.3/AudioElementNotClipWrapped",
               "defaultSeverity": "error",
-              "description": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2)."
+              "description": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2), and the one element holds the complete wave audio data (ST 382 §6.5.6)."
             },
             {
               "category": "Audio",
@@ -2986,6 +3022,12 @@
               "description": "Timed-text Essence Container UL Mapping Kind byte (byte 14) must be 13h, Timed Text (ST 429-5 Annex A Table A.1)."
             },
             {
+              "category": "Container",
+              "code": "ST2067-2:2020:5.4.2/TimedTextNotSingleElement",
+              "defaultSeverity": "error",
+              "description": "Timed Text Track Files shall conform to SMPTE ST 429-5 (§5.4.2), and ST 429-5 §7.1 has the Timed Text Resource clip wrapped as a single Data Element in a single Data Essence Item of a Generic Container: the essence partitions hold more than one essence element."
+            },
+            {
               "category": "Subtitle",
               "code": "ST2067-2:2020:5.4.1/TimedTextDataEssenceCodingPresent",
               "defaultSeverity": "error",
@@ -3367,7 +3409,7 @@
               "category": "Container",
               "code": "ST2067-2:2020:5.3.3/AudioElementNotClipWrapped",
               "defaultSeverity": "error",
-              "description": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2)."
+              "description": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2), and the one element holds the complete wave audio data (ST 382 §6.5.6)."
             },
             {
               "category": "Audio",
@@ -4349,6 +4391,12 @@
             },
             {
               "category": "Container",
+              "code": "ST2067-5:2013:5.2.2/EssenceContainerLabelMismatch",
+              "defaultSeverity": "error",
+              "description": "IMF Essence Components shall each specify one essence container label that shall correspond to the essence container used in that file (§5.2.2): the label names another container than the one the essence elements are in."
+            },
+            {
+              "category": "Container",
               "code": "ST2067-5:2013:5.1.3/EssenceTrackNotSingle",
               "defaultSeverity": "error",
               "description": "Only one essence track shall exist in the file package (§5.1.3); the header metadata constraints add that the material package shall contain only a single essence track."
@@ -4621,6 +4669,12 @@
               "code": "ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer",
               "defaultSeverity": "error",
               "description": "IMF Essence Component files shall use the MXF Generic Container to wrap essence (§5.1.2)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-5:2020:5.2.2/EssenceContainerLabelMismatch",
+              "defaultSeverity": "error",
+              "description": "IMF Essence Components shall each specify one essence container label that shall correspond to the essence container used in that file (§5.2.2): the label names another container than the one the essence elements are in."
             },
             {
               "category": "Container",

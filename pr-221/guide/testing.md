@@ -19,10 +19,10 @@ one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
 - 2177 requirement rows, for 26 editions of 14 standards.
-- 965 requirements are checked by rules. For 838 of them, each of
+- 963 requirements are checked by rules. For 837 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 647 of the 697 rules have such a test. The rest are listed in
+- 651 of the 701 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -53,7 +53,7 @@ under `test-data/generated/`; the last part of the name is enough when no
 other case ends the same way. The package's README and CPL Annotation carry the
 case name, the recipe hash and the builder format, so they say which recipe
 made the bytes. The same recipe and builder format give the same bytes: the
-633 recipes are committed with the SHA-256 of each
+629 recipes are committed with the SHA-256 of each
 package's files, and a test fails when those bytes change while the recipe
 and the builder format did not.
 
@@ -66,7 +66,7 @@ gives the case name, the recipe hash, the Core Constraints and Application
 editions, the expected result, the command that rebuilds the package, and
 where the recipe and the license are.
 
-**Presets.** 43 presets, one or more per application edition,
+**Presets.** 45 presets, one or more per application edition,
 must validate without errors. 9 variants of them each change one
 thing and must give exactly the findings expected.
 
@@ -115,6 +115,8 @@ thing and must give exactly the findings expected.
 | `app2e2020-unplayed` |  | no errors |
 | `app2e2020-ttfont` |  | no errors |
 | `app2e2020-noaudio-nott` |  | no errors |
+| `app2e2020-unplayed-anc` |  | no errors |
+| `app2v2013-unplayed-anc` |  | no errors |
 | `app2e2020-kag512` |  | exactly its findings |
 | `app2e2020-idx-missing` |  | exactly its findings |
 | `app2e2020-idx-lead` |  | exactly its findings |
@@ -126,10 +128,10 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 570 rule cases each start from the
+**One fault, one rule.** 564 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 541 of the 697
-checks have such a sample package (562 of the 1470 rule codes,
+rule, with its severity, and nothing else. 538 of the 701
+checks have such a sample package (556 of the 1479 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -138,16 +140,16 @@ The Rules section of each standard's page links the package, for example
 
 | Standard | Rules (per edition) | With a test package |
 | --- | --- | --- |
-| [SMPTE ST 377-1 — MXF File Format](/imferno/pr-221/reference/requirements/st377-1#rules) | 56 | 20 |
+| [SMPTE ST 377-1 — MXF File Format](/imferno/pr-221/reference/requirements/st377-1#rules) | 60 | 22 |
 | [SMPTE ST 377-4 — MXF Multichannel Audio Labeling](/imferno/pr-221/reference/requirements/st377-4#rules) | 12 | 5 |
 | [SMPTE ST 429-6 — MXF Track File Essence Encryption](/imferno/pr-221/reference/requirements/st429-6#rules) | 16 | 16 |
 | [SMPTE ST 429-8 — Packing List](/imferno/pr-221/reference/requirements/st429-8#rules) | 20 | 18 |
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/pr-221/reference/requirements/st429-9#rules) | 24 | 11 |
 | [SMPTE ST 430-2 — Digital Certificate](/imferno/pr-221/reference/requirements/st430-2#rules) | 36 | 18 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/pr-221/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-221/reference/requirements/st2067-2#rules) | 387 | 121 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-221/reference/requirements/st2067-2#rules) | 390 | 121 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/pr-221/reference/requirements/st2067-3#rules) | 144 | 35 |
-| [SMPTE ST 2067-5 — Essence Component](/imferno/pr-221/reference/requirements/st2067-5#rules) | 90 | 54 |
+| [SMPTE ST 2067-5 — Essence Component](/imferno/pr-221/reference/requirements/st2067-5#rules) | 92 | 46 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/pr-221/reference/requirements/st2067-9#rules) | 11 | 10 |
 | [SMPTE ST 2067-20 — Application #2](/imferno/pr-221/reference/requirements/st2067-20#rules) | 99 | 47 |
 | [SMPTE ST 2067-21 — Application #2E](/imferno/pr-221/reference/requirements/st2067-21#rules) | 241 | 62 |
@@ -256,15 +258,15 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1470 rule codes, one per
-rule and edition; 1375 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1479 rule codes, one per
+rule and edition; 1384 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/pr-221/reference/requirements/st2067-2.md#rules).
-821 rule codes carry one. 0 clauses known or suspected to be
+830 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce

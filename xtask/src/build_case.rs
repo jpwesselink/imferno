@@ -74,6 +74,21 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
         "App #2E 2026: 12-bit HTJ2K picture, no timed text",
     ),
     (
+        "app2e2020-opl",
+        12,
+        "App #2E 2020: Output Profile List with image macros and audio routing",
+    ),
+    (
+        "app2e2020-scm",
+        13,
+        "App #2E 2020: Sidecar Composition Map with one sidecar asset",
+    ),
+    (
+        "app2v2013-opl",
+        14,
+        "App #2 2013: Output Profile List with image macros and audio routing",
+    ),
+    (
         "app2e2020-kag512",
         5,
         "mutation: picture KAG size 512 instead of 1",

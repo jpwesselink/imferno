@@ -89,6 +89,14 @@
       "title": "12-bit HTJ2K picture, no timed text"
     },
     {
+      "expected": null,
+      "id": "app2e2020-scm-f29d06aa",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2020-scm\"\nseed = 13\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[scm]]\n\n[[scm.sidecar]]\nrole = \"notes\"\ncpls = []\n",
+      "standard": "App #2E 2020",
+      "title": "Sidecar Composition Map with one sidecar asset"
+    },
+    {
       "description": "The Edit Rate of the Main Image Resource elements shall be equal to the image frame rate of the underlying essence (2013, 2016) / the Sample Rate item of its Generic Picture Essence Descriptor (2020) (§6.3.1).",
       "expected": {
         "code": "ST2067-2:2020:6.3.1/MainImageEditRateMismatch",
@@ -2103,6 +2111,234 @@
       "recipe": "format = 1\nname = \"alpha-sample-depth\"\nseed = 7\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\ncolor = \"ycc\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\nrate = \"60000/1001\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\nrate = \"60000/1001\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture/item/descriptor/AlphaSampleDepth\"\nvalue = \"u32:8\"\n",
       "standard": "ST 2067-21:2020",
       "title": "Alpha sample depth"
+    },
+    {
+      "description": "No two Alias elements of the AliasList shall have the same value (§5.2.9).",
+      "expected": {
+        "code": "ST2067-100:2014:5.2.9/DuplicateAlias",
+        "severity": "Error"
+      },
+      "id": "duplicate-alias-542d6623",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"duplicate-alias\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/Alias\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-100:2014",
+      "title": "Duplicate alias"
+    },
+    {
+      "description": "No two Macro elements of the MacroList shall have the same Name value (§5.2.10).",
+      "expected": {
+        "code": "ST2067-100:2014:5.2.10/DuplicateMacroName",
+        "severity": "Error"
+      },
+      "id": "duplicate-macro-name-9e3b10b4",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"duplicate-macro-name\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/Name#4\"\nvalue = \"text:scale\"\n",
+      "standard": "ST 2067-100:2014",
+      "title": "Duplicate macro name"
+    },
+    {
+      "description": "If the Signer element is present, the Signature element shall also be present (§5.2.11).",
+      "expected": {
+        "code": "ST2067-100:2014:5.2.11/SignerWithoutSignature",
+        "severity": "Error"
+      },
+      "id": "signer-without-signature-ac689ae8",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signer-without-signature\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/MacroList\"\nvalue = \"\"\"\ninsert-after:\n  <Signer><ds:KeyName xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\">imferno</ds:KeyName></Signer>\"\"\"\n",
+      "standard": "ST 2067-100:2014",
+      "title": "Signer without signature"
+    },
+    {
+      "description": "If the Signature element is present, the Signer element shall be present (§5.2.12).",
+      "expected": {
+        "code": "ST2067-100:2014:5.2.12/SignatureWithoutSigner",
+        "severity": "Error"
+      },
+      "id": "signature-without-signer-098af8c3",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-without-signer\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/MacroList\"\nvalue = \"\"\"\ninsert-after:\n  <ds:Signature xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/><ds:SignatureMethod Algorithm=\"http://www.w3.org/2001/04/xmldsig-more#rsa-sha256\"/><ds:Reference URI=\"\"><ds:DigestMethod Algorithm=\"http://www.w3.org/2001/04/xmlenc#sha256\"/><ds:DigestValue>AAAA</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>AAAA</ds:SignatureValue></ds:Signature>\"\"\"\n",
+      "standard": "ST 2067-100:2014",
+      "title": "Signature without signer"
+    },
+    {
+      "description": "A Macro that references the output of a second Macro shall not appear in the MacroList before the second Macro (§7). A macro that uses its own output, or a loop of macros, is reported too.",
+      "expected": {
+        "code": "ST2067-100:2014:7/MacroOrder",
+        "severity": "Error"
+      },
+      "id": "macro-order-17feee76",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"macro-order\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/Handle#1\"\nvalue = \"text:macros/encode/outputs/images\"\n",
+      "standard": "ST 2067-100:2014",
+      "title": "Macro order"
+    },
+    {
+      "description": "A Handle shall be a relative-path reference URI as specified in RFC 3986 (§8.1): no scheme, not starting with a slash, only URI characters.",
+      "expected": {
+        "code": "ST2067-100:2014:8.1/HandleNotRelativePath",
+        "severity": "Error"
+      },
+      "id": "handle-not-relative-path-07cb3c9e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"handle-not-relative-path\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/Handle#0\"\nvalue = \"text:urn:imferno:picture\"\n",
+      "standard": "ST 2067-100:2014",
+      "title": "Handle not relative path"
+    },
+    {
+      "description": "A Handle names an entity in the context of the OPL: the CPL, one of its virtual tracks, a macro or a macro's output, or an alias. A Handle of one of those forms that names no such entity references nothing (§8.2).",
+      "expected": {
+        "code": "ST2067-100:2014:8.2/HandleUnresolved",
+        "severity": "Error"
+      },
+      "id": "handle-unresolved-61fe90f5",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"handle-unresolved\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/Handle#0\"\nvalue = \"text:macros/missing/outputs/images\"\n",
+      "standard": "ST 2067-100:2014",
+      "title": "Handle unresolved"
+    },
+    {
+      "description": "An Output Profile List that contains a Preset Macro shall not contain any other Macro (Annex §B).",
+      "expected": {
+        "code": "ST2067-100:2014:B/PresetNotAlone",
+        "severity": "Error"
+      },
+      "id": "preset-not-alone-69240cef",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"preset-not-alone\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/Macro#4\"\nvalue = \"\"\"\ninsert-after:\n    <Macro xsi:type=\"PresetMacroType\">\n      <Name>preset</Name>\n      <Preset>urn:imferno:preset:preset</Preset>\n    </Macro>\"\"\"\n",
+      "standard": "ST 2067-100:2014",
+      "title": "Preset not alone"
+    },
+    {
+      "description": "A Pixel Decoder Macro shall be a Macro of type PixelDecoderType as specified in Table 2: an InputImageSequence with a Handle, and an OutputReferenceImageSequence (§7.1).",
+      "expected": {
+        "code": "ST2067-101:2014:7.1/PixelDecoderStructure",
+        "severity": "Error"
+      },
+      "id": "pixel-decoder-structure-4b565de2",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"pixel-decoder-structure\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/InputImageSequence\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-101:2014",
+      "title": "Pixel decoder structure"
+    },
+    {
+      "description": "A Pixel Encoder Macro shall be a Macro of type PixelEncoderType as specified in Table 3: an InputReferenceImageSequence with a Handle, and an OutputImageSequence with a ColorEncoding (§8.1).",
+      "expected": {
+        "code": "ST2067-101:2014:8.1/PixelEncoderStructure",
+        "severity": "Error"
+      },
+      "id": "pixel-encoder-structure-c9f9ca9a",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"pixel-encoder-structure\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/ColorEncoding\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-101:2014",
+      "title": "Pixel encoder structure"
+    },
+    {
+      "description": "An Image Crop Macro shall be a Macro of type ImageCropMacroType as specified in Table 4: an InputImageSequence with a Handle, a ReferenceRectangle (Stored, Sampled, Display or Active) and an Inset, and an OutputImageSequence with a Padding and a FillColor; inset and padding values are non-negative integers (§9.1).",
+      "expected": {
+        "code": "ST2067-101:2014:9.1/ImageCropStructure",
+        "severity": "Error"
+      },
+      "id": "image-crop-structure-e271d2ef",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"image-crop-structure\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/ReferenceRectangle\"\nvalue = \"text:Diagonal\"\n",
+      "standard": "ST 2067-101:2014",
+      "title": "Image crop structure"
+    },
+    {
+      "description": "An Image Scale Macro shall be a Macro of type ImageScaleMacroType as specified in Table 6: an input sequence with a Handle, and an output sequence with a positive Height and Width, a BoundaryCondition of null or mirror, and an Algorithm of a type derived from ScalingAlgorithmType; a Lanczos parameterA is a positive integer (§10.1).",
+      "expected": {
+        "code": "ST2067-101:2014:10.1/ImageScaleStructure",
+        "severity": "Error"
+      },
+      "id": "image-scale-structure-bd9d15d5",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"image-scale-structure\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/Width\"\nvalue = \"text:0\"\n",
+      "standard": "ST 2067-101:2014",
+      "title": "Image scale structure"
+    },
+    {
+      "description": "The ColorEncoding of a Pixel Encoder Macro shall be the URI of a Pixel Color Scheme (§8.1.2.2). A URI in an ST 2067-102 namespace whose fragment names no scheme of that edition is not one.",
+      "expected": {
+        "code": "ST2067-101:2014:8.1.2.2/ColorEncodingUnknown",
+        "severity": "Error"
+      },
+      "id": "color-encoding-unknown-a2b81222",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"color-encoding-unknown\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/ColorEncoding\"\nvalue = \"text:http://www.smpte-ra.org/schemas/2067-102/2014#REC709-RGB-11\"\n",
+      "standard": "ST 2067-101:2014",
+      "title": "Color encoding unknown"
+    },
+    {
+      "description": "The FillColor of an Image Crop Macro shall correspond to a Pixel Color Scheme (§9.2.4.3): its xsi:type names a concrete type derived from the abstract ColorEncodingType. A FillColor without xsi:type, with a type the ST 2067-102 edition that fits this edition does not define, or with a type derived from the ColorEncodingType of the other edition of this spec, does not.",
+      "expected": {
+        "code": "ST2067-101:2014:9.2.4.3/FillColorUnknown",
+        "severity": "Error"
+      },
+      "id": "fill-color-unknown-1ade3357",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"fill-color-unknown\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/FillColor\"\nvalue = \"attr:xsi:type=cs:REC709-RGB-11-ColorEncodingType\"\n",
+      "standard": "ST 2067-101:2014",
+      "title": "Fill color unknown"
+    },
+    {
+      "description": "A pixel value of a Pixel Color Scheme shall be a triplet of integers within the range of the scheme's triplet type (§4.2).",
+      "expected": {
+        "code": "ST2067-102:2014:4.2/PixelValueOutOfRange",
+        "severity": "Error"
+      },
+      "id": "pixel-value-out-of-range-e4e17b58",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"pixel-value-out-of-range\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/FillColor\"\nvalue = \"text:0 0 1024\"\n",
+      "standard": "ST 2067-102:2014",
+      "title": "Pixel value out of range"
+    },
+    {
+      "description": "The xvYCC-YCbCr-8 and xvYCC-YCbCr-10 schemes are deprecated and should not be used; the VideoDataRange variants cover the full range (§10; also section 11).",
+      "expected": {
+        "code": "ST2067-102:2022:10/DeprecatedColorScheme",
+        "severity": "Warning"
+      },
+      "id": "deprecated-color-scheme-c6c4158c",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"deprecated-color-scheme\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/Macro#1\"\nvalue = \"attr:xmlns:crop=http://www.smpte-ra.org/ns/2067-101/2018/crop-macro\"\n\n[[mutation]]\ntarget = \"opl/0/Macro#1\"\nvalue = \"attr:xmlns:cs=http://www.smpte-ra.org/schemas/2067-102/2017\"\n\n[[mutation]]\ntarget = \"opl/0/FillColor\"\nvalue = \"attr:xsi:type=cs:xvYCC-YCbCr-10-ColorEncodingType\"\n",
+      "standard": "ST 2067-102:2022",
+      "title": "Deprecated color scheme"
+    },
+    {
+      "description": "An Audio Routing and Mixing Macro shall be a Macro of type AudioRoutingMixingMacroType as specified in Table 2, with output channels and input entities as in Tables 3 and 4 (§6.2).",
+      "expected": {
+        "code": "ST2067-103:2021:6.2/AudioRoutingStructure",
+        "severity": "Error"
+      },
+      "id": "audio-routing-structure-d120e619",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"audio-routing-structure\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/Gain\"\nvalue = \"text:99\"\n",
+      "standard": "ST 2067-103:2021",
+      "title": "Audio routing structure"
+    },
+    {
+      "description": "No two OutputAudioChannel elements of the OutputEntityList shall have identical Handle elements (§6.2.1).",
+      "expected": {
+        "code": "ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle",
+        "severity": "Error"
+      },
+      "id": "duplicate-output-channel-handle-5bd98e51",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"duplicate-output-channel-handle\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/OutputAudioChannel\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-103:2021",
+      "title": "Duplicate output channel handle"
+    },
+    {
+      "description": "No two InputEntity elements of an InputEntityList shall have the same Handle value (§6.3.3).",
+      "expected": {
+        "code": "ST2067-103:2021:6.3.3/DuplicateInputEntityHandle",
+        "severity": "Error"
+      },
+      "id": "duplicate-input-entity-handle-86d91a23",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"duplicate-input-entity-handle\"\nseed = 12\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[opl]]\ncpl = 0\nmacros = []\n\n[[mutation]]\ntarget = \"opl/0/InputEntity\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-103:2021",
+      "title": "Duplicate input entity handle"
     }
   ],
   "format": 1

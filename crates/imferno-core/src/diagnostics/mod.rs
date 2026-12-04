@@ -550,6 +550,13 @@ impl ValidationIssue {
         self
     }
 
+    /// Set the location's element path (see [`Location`]); the line and
+    /// column are filled in after validation.
+    pub fn with_path(mut self, path: impl Into<String>) -> Self {
+        self.location.path = Some(path.into());
+        self
+    }
+
     pub fn with_context(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
         self.context.insert(key.into(), value.into());
         self

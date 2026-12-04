@@ -102,10 +102,6 @@ const BASE_EDITIONS: &[(Spec, &str)] = &[
 /// The builder extension a standard's packages wait for, if any.
 fn builder_needed(spec: Spec) -> Option<(&'static str, &'static str)> {
     Some(match spec {
-        Spec::St2067_100 | Spec::St2067_101 | Spec::St2067_102 | Spec::St2067_103 => {
-            ("opl", "Output Profile Lists")
-        }
-        Spec::St2067_9 => ("scm", "Sidecar Composition Maps"),
         Spec::St2067_201 => ("iab", "IAB Track Files"),
         Spec::St2067_202 => ("isxd", "ISXD Track Files"),
         Spec::St2067_203 => ("s-adm", "S-ADM Track Files"),
@@ -174,7 +170,10 @@ impl RuleStatus {
 
 /// The kind of a rule from the first target of its mutation.
 fn kind_of_target(target: &str) -> &'static str {
-    if target.starts_with("cpl/") || target.starts_with("pkl/") || target.starts_with("assetmap/") {
+    if ["cpl/", "pkl/", "assetmap/", "opl/", "scm/"]
+        .iter()
+        .any(|d| target.starts_with(d))
+    {
         "xml"
     } else if target.starts_with("trackfile/") && target.contains("/item/") {
         "mxf-item"
@@ -547,7 +546,7 @@ mod tests {
 
     /// The most rules `known-open-rules.txt` may list. Lower it when the
     /// list shrinks; never raise it.
-    pub const CEILING: usize = 330;
+    pub const CEILING: usize = 310;
 
     fn open() -> BTreeSet<String> {
         all()

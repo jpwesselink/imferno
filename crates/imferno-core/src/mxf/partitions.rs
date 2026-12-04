@@ -29,51 +29,55 @@ const MAX_INDEX_BYTES: u64 = 256 * 1024 * 1024;
 
 /// A partition pack (ST 377-1 §6.11), the items these checks use.
 #[derive(Debug, Clone)]
-struct Pack {
+pub(super) struct Pack {
     /// Absolute offset of the pack key.
-    at: u64,
+    pub(super) at: u64,
     /// Key byte 14: 02h header, 03h body, 04h footer.
-    kind: u8,
+    pub(super) kind: u8,
     /// Key byte 15: 11h is a Generic Stream Partition (ST 410).
-    status: u8,
+    pub(super) status: u8,
     /// Absolute offset just past the pack value.
-    end: u64,
+    pub(super) end: u64,
     /// ThisPartition.
     this: u64,
     previous: u64,
-    footer: u64,
-    header_byte_count: u64,
-    index_byte_count: u64,
+    pub(super) footer: u64,
+    pub(super) header_byte_count: u64,
+    pub(super) index_byte_count: u64,
     body_offset: u64,
-    body_sid: u32,
+    pub(super) body_sid: u32,
+    /// KAGSize.
+    pub(super) kag: u32,
+    /// IndexSID.
+    pub(super) index_sid: u32,
     /// The Operational Pattern UL.
-    op: [u8; 16],
-    essence_containers: Vec<[u8; 16]>,
+    pub(super) op: [u8; 16],
+    pub(super) essence_containers: Vec<[u8; 16]>,
 }
 
 impl Pack {
-    fn has_essence(&self) -> bool {
+    pub(super) fn has_essence(&self) -> bool {
         self.body_sid != 0 && self.kind != 0x04 && self.status != 0x11
     }
 }
 
 /// An index table segment (ST 377-1 §11.2), the items these checks use.
 #[derive(Debug, Default, Clone)]
-struct IndexSegment {
+pub(super) struct IndexSegment {
     /// Absolute offset of the partition that holds it.
     partition: u64,
-    rate: Option<(i64, i64)>,
-    start: i64,
-    duration: i64,
-    index_sid: u32,
-    edit_unit_byte_count: u32,
+    pub(super) rate: Option<(i64, i64)>,
+    pub(super) start: i64,
+    pub(super) duration: i64,
+    pub(super) index_sid: u32,
+    pub(super) edit_unit_byte_count: u32,
     /// Stream offset of each edit unit from `start` (VBR).
-    offsets: Vec<u64>,
+    pub(super) offsets: Vec<u64>,
     /// The Flags byte of each Index Entry, in the order of `offsets`.
     flags: Vec<u8>,
 }
 
-fn read_ber<R: Read>(r: &mut R) -> Option<(u64, u64)> {
+pub(super) fn read_ber<R: Read>(r: &mut R) -> Option<(u64, u64)> {
     let mut first = [0u8; 1];
     r.read_exact(&mut first).ok()?;
     if first[0] < 0x80 {
@@ -89,7 +93,7 @@ fn read_ber<R: Read>(r: &mut R) -> Option<(u64, u64)> {
 }
 
 /// Whether a key and a one-byte length starting at `pos` end by `end`.
-fn klv_fits(pos: u64, end: u64) -> bool {
+pub(super) fn klv_fits(pos: u64, end: u64) -> bool {
     pos.checked_add(17).is_some_and(|e| e <= end)
 }
 
@@ -101,7 +105,7 @@ fn is_partition_key(k: &[u8; 16]) -> bool {
         && matches!(k[13], 0x02..=0x04)
 }
 
-fn is_index_key(k: &[u8; 16]) -> bool {
+pub(super) fn is_index_key(k: &[u8; 16]) -> bool {
     k[..4] == [0x06, 0x0e, 0x2b, 0x34]
         && k[4] == 0x02
         && k[8..15] == [0x0d, 0x01, 0x02, 0x01, 0x01, 0x10, 0x01]
@@ -115,7 +119,7 @@ fn u64_at(v: &[u8], at: usize) -> Option<u64> {
     Some(u64::from_be_bytes(v.get(at..at + 8)?.try_into().ok()?))
 }
 
-fn read_pack<R: Read + Seek>(r: &mut R, at: u64, file_len: u64) -> Option<Pack> {
+pub(super) fn read_pack<R: Read + Seek>(r: &mut R, at: u64, file_len: u64) -> Option<Pack> {
     r.seek(SeekFrom::Start(at)).ok()?;
     let mut key = [0u8; 16];
     r.read_exact(&mut key).ok()?;
@@ -147,6 +151,8 @@ fn read_pack<R: Read + Seek>(r: &mut R, at: u64, file_len: u64) -> Option<Pack> 
         index_byte_count: u64_at(&v, 40)?,
         body_offset: u64_at(&v, 52)?,
         body_sid: u32_at(&v, 60)?,
+        kag: u32_at(&v, 4)?,
+        index_sid: u32_at(&v, 48)?,
         op: v.get(64..80)?.try_into().ok()?,
         essence_containers,
     })
@@ -154,7 +160,7 @@ fn read_pack<R: Read + Seek>(r: &mut R, at: u64, file_len: u64) -> Option<Pack> 
 
 /// Partition offsets (relative to the header partition) from a Random
 /// Index Pack at the end of the file.
-fn rip_offsets<R: Read + Seek>(r: &mut R, file_len: u64) -> Option<Vec<u64>> {
+pub(super) fn rip_offsets<R: Read + Seek>(r: &mut R, file_len: u64) -> Option<Vec<u64>> {
     r.seek(SeekFrom::End(-4)).ok()?;
     let mut b = [0u8; 4];
     r.read_exact(&mut b).ok()?;
@@ -219,7 +225,11 @@ fn rip_packs(entries: Option<&[(u64, Option<Pack>)]>) -> Option<Vec<Pack>> {
 
 /// Every partition pack of the file, in file order; `None` when they cannot
 /// all be found without walking the essence.
-fn partitions<R: Read + Seek>(r: &mut R, header_at: u64, file_len: u64) -> Option<Vec<Pack>> {
+pub(super) fn partitions<R: Read + Seek>(
+    r: &mut R,
+    header_at: u64,
+    file_len: u64,
+) -> Option<Vec<Pack>> {
     let rip = rip_entries(r, header_at, file_len);
     partitions_with(r, header_at, file_len, rip_packs(rip.as_deref()))
 }
@@ -300,7 +310,7 @@ fn index_segments<R: Read + Seek>(
 
 /// The items of an index table segment (a 2-byte tag, 2-byte length local
 /// set).
-fn parse_segment(v: &[u8], partition: u64) -> Option<IndexSegment> {
+pub(super) fn parse_segment(v: &[u8], partition: u64) -> Option<IndexSegment> {
     let mut s = IndexSegment {
         partition,
         ..Default::default()
@@ -930,7 +940,7 @@ fn pcm_audio(ecs: &[[u8; 16]]) -> bool {
 
 /// Whether `k` is the key of a Generic Container system item (ST 379-1:
 /// 060e2b34.02xx01xx.0d010301.04 or .14).
-fn is_system_item_key(k: &[u8; 16]) -> bool {
+pub(super) fn is_system_item_key(k: &[u8; 16]) -> bool {
     k[..4] == [0x06, 0x0e, 0x2b, 0x34]
         && k[4] == 0x02
         && k[8..12] == [0x0d, 0x01, 0x03, 0x01]
@@ -1103,7 +1113,7 @@ fn element_type(key: &[u8; 16]) -> Option<u8> {
 
 /// Whether `key` is that of an encrypted triplet (ST 429-6,
 /// 060e2b34.02040101.0d010301.027e0100, any version).
-fn is_encrypted_triplet_key(key: &[u8; 16]) -> bool {
+pub(super) fn is_encrypted_triplet_key(key: &[u8; 16]) -> bool {
     key[..5] == [0x06, 0x0e, 0x2b, 0x34, 0x02] && key[8..14] == [0x0d, 0x01, 0x03, 0x01, 0x02, 0x7e]
 }
 

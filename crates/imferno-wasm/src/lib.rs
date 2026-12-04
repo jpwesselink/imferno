@@ -265,8 +265,11 @@ fn absolute(key: &str) -> String {
 /// maps.
 ///
 /// Options: those of `validate`, plus `skipHashes` and `skipDiskChecks`.
-/// Returns `{ package, validation, reads }`; `reads` gives per file the
-/// bytes and reads the checks made and the bytes hashed.
+/// Returns `{ package, validation, reads, mxf }`; `reads` gives per file
+/// the bytes and reads the checks made and the bytes hashed; `mxf` the
+/// outline of each MXF Track File the checks read (partitions, header
+/// metadata, index tables, essence, Random Index Pack), built from what
+/// they read: what they did not read is marked as not read.
 #[wasm_bindgen(js_name = "validatePackageFiles")]
 pub fn validate_package_files_js(
     #[wasm_bindgen(js_name = "xml")] xml_js: JsValue,
@@ -308,7 +311,9 @@ pub fn validate_package_files_js(
         );
     }
 
-    let (result, stats) = with_package_files(files, || validate_package(xml, &options));
+    let ((result, outlines), stats) = with_package_files(files, || {
+        imferno_core::mxf::outline::collect(|| validate_package(xml, &options))
+    });
     let out = to_js_value(&result)?;
     let reads = js_sys::Object::new();
     for (path, s) in stats {
@@ -322,6 +327,13 @@ pub fn validate_package_files_js(
         js_sys::Reflect::set(&reads, &key.into(), &o)?;
     }
     js_sys::Reflect::set(&out, &"reads".into(), &reads)?;
+    let mxf = js_sys::Object::new();
+    for (path, outline) in outlines {
+        let key = path.to_string_lossy();
+        let key = key.strip_prefix('/').unwrap_or(&key);
+        js_sys::Reflect::set(&mxf, &key.into(), &to_js_value(&outline)?)?;
+    }
+    js_sys::Reflect::set(&out, &"mxf".into(), &mxf)?;
     Ok(out)
 }
 

@@ -10,6 +10,7 @@
 import type {
     ImfReport,
     Imferno,
+    MxfOutline,
     RuleInfo,
     RulesConfig,
     ValidateOptions,
@@ -75,13 +76,16 @@ export interface PackageFileReads {
  * the hashes.
  * @param xml Object mapping file paths (`MyPackage/ASSETMAP.xml`) to XML text
  * @param files Every file of the package, XML and MXF, by the same paths
- * @returns `{ package, validation, reads }`
+ * @returns `{ package, validation, reads, mxf }`: `mxf` maps the path of each
+ * MXF Track File the checks read to its outline (partitions, header
+ * metadata, index tables, essence, Random Index Pack), built from what the
+ * checks read; what they did not read is marked `not_read`.
  */
 export function validatePackageFiles(
     xml: Record<string, string>,
     files: Record<string, PackageFile>,
     options?: PackageFileOptions | null,
-): Promise<ValidationResult & { reads: Record<string, PackageFileReads> }>;
+): Promise<ValidationResult & { reads: Record<string, PackageFileReads>; mxf: Record<string, MxfOutline> }>;
 
 /**
  * Parse an IMF package without validating it.

@@ -228,6 +228,23 @@ export type MimeType =
       Other: string;
     };
 /**
+ * What a Track File carries, for a label of the file.
+ */
+export type MxfEssenceKind =
+  "picture" | "sound" | "timed_text" | "iab" | "isxd" | "sadm" | "adm" | "data";
+/**
+ * Whether a part of the file was read.
+ */
+export type MxfPresence = "read" | "absent" | "not_read";
+/**
+ * Whether the essence items of a partition were counted.
+ */
+export type MxfEssenceScan = "counted" | "not_scanned" | "not_read";
+/**
+ * The kind of a partition (ST 377-1 §6.2, ST 410 for Generic Stream).
+ */
+export type MxfPartitionKind = "header" | "body" | "footer" | "generic_stream";
+/**
  * Per-rule severity override.
  *
  * Mirrors ESLint's `"off"` / `"warn"` / `"error"` vocabulary, extended with the two IMF severity levels.
@@ -1530,6 +1547,186 @@ export interface VolumeIndex {
    * The volume count. Almost always `1`.
    */
   index: number;
+}
+/**
+ * The outline of one MXF file.
+ */
+export interface MxfOutline {
+  /**
+   * The essence is encrypted (ST 429-6).
+   */
+  encrypted: boolean;
+  essenceKind?: MxfEssenceKind | null;
+  fileSize: number;
+  headerMetadata?: MxfMetadataSet | null;
+  /**
+   * Why the header metadata could not be read, when it could not.
+   */
+  headerMetadataError?: string | null;
+  /**
+   * Offset of the partition the header metadata was read from.
+   */
+  headerMetadataPartition?: number | null;
+  headerMetadataState: MxfPresence;
+  operationalPattern?: MxfLabel | null;
+  partitions: MxfPartition[];
+  /**
+   * Every partition was found; when not, the others were not read.
+   */
+  partitionsComplete: boolean;
+  partitionsOmitted?: MxfOmitted | null;
+  rip?: MxfRip | null;
+  ripState: MxfPresence;
+  /**
+   * Bytes before the header partition (ST 377-1 §6.5 Run-In).
+   */
+  runIn: number;
+}
+/**
+ * A set of the header metadata, with a few of its items and the sets it references strongly.
+ */
+export interface MxfMetadataSet {
+  children: MxfMetadataSet[];
+  /**
+   * The class, by its register symbol (`Preface`, `WAVEPCMDescriptor`).
+   */
+  class: string;
+  fields: MxfField[];
+  length?: number | null;
+  /**
+   * Where the set is (in the partition the header metadata was read from), when found.
+   */
+  offset?: number | null;
+  /**
+   * Sets left out (over the bounds of the outline).
+   */
+  omitted?: number | null;
+}
+/**
+ * An item of a set: its register name and value (a label by its register name, the UL in `label`).
+ */
+export interface MxfField {
+  label?: string | null;
+  name: string;
+  value: string;
+}
+/**
+ * A SMPTE label, with its name in the SMPTE Labels register when imferno knows it.
+ */
+export interface MxfLabel {
+  name?: string | null;
+  /**
+   * `urn:smpte:ul:…`
+   */
+  ul: string;
+}
+/**
+ * One partition, from its partition pack (ST 377-1 §7.1).
+ */
+export interface MxfPartition {
+  bodySid: number;
+  closed: boolean;
+  complete: boolean;
+  essence?: MxfEssence | null;
+  essenceContainers: MxfLabel[];
+  headerMetadata?: MxfRange | null;
+  index?: MxfIndexTables | null;
+  indexSid: number;
+  kag: number;
+  kind: MxfPartitionKind;
+  /**
+   * Up to the next partition, the Random Index Pack or the end.
+   */
+  length: number;
+  offset: number;
+  /**
+   * Bytes of the partition pack (key, length and value).
+   */
+  packLength: number;
+}
+/**
+ * The essence of a partition.
+ */
+export interface MxfEssence {
+  /**
+   * Of them, encrypted triplets (ST 429-6).
+   */
+  encrypted?: number | null;
+  /**
+   * Of them, KLV Fill items.
+   */
+  fill?: number | null;
+  /**
+   * KLV items (fill items included), when counted.
+   */
+  items?: number | null;
+  length: number;
+  offset: number;
+  scan: MxfEssenceScan;
+}
+/**
+ * A byte range of the file.
+ */
+export interface MxfRange {
+  length: number;
+  offset: number;
+}
+/**
+ * The index table segments of a partition.
+ */
+export interface MxfIndexTables {
+  length: number;
+  offset: number;
+  omitted?: MxfOmitted | null;
+  segments: MxfIndexSegment[];
+  state: MxfPresence;
+}
+/**
+ * A run of entries left out of a list: `count` entries after the entry at index `after`, covering `length` bytes from `offset` (0 when unknown).
+ */
+export interface MxfOmitted {
+  after: number;
+  count: number;
+  length: number;
+  offset: number;
+}
+/**
+ * One index table segment (ST 377-1 §11.2).
+ */
+export interface MxfIndexSegment {
+  duration: number;
+  /**
+   * `num/den`
+   */
+  editRate?: string | null;
+  editUnitByteCount: number;
+  /**
+   * Index Entries (none with a constant EditUnitByteCount).
+   */
+  entries: number;
+  indexSid: number;
+  length: number;
+  offset: number;
+  start: number;
+}
+/**
+ * The Random Index Pack (ST 377-1 §12).
+ */
+export interface MxfRip {
+  entries: MxfRipEntry[];
+  length: number;
+  offset: number;
+  omitted?: MxfOmitted | null;
+}
+/**
+ * One entry of the Random Index Pack.
+ */
+export interface MxfRipEntry {
+  bodySid: number;
+  /**
+   * Byte offset of the partition, from the header partition.
+   */
+  offset: number;
 }
 /**
  * Serializable rule description (`listRules()` entry).

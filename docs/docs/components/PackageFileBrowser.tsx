@@ -1,19 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { highlightXml } from './highlight';
+import MxfOutlineView from './MxfOutlineView';
+import { humanSize, KIND_LABEL, outlineText, outlineTree, type MxfOutline } from './mxfOutline';
 
 // Rendered as a section inside IMFPackageViewer, so it uses the viewer's
 // Tailwind vocabulary (zinc palette, `dark:` = html.rp-dark, rounded-xl
 // cards, amber section icons, the same badge colours).
 
+/** An XML document (`text`), or an MXF file (`size`, and its outline when the checks read it). */
 export interface BrowserFile {
     name: string;
-    text: string;
+    text?: string;
+    size?: number;
+    outline?: MxfOutline | null;
 }
 
-type Kind = 'VOLINDEX' | 'ASSETMAP' | 'PKL' | 'CPL' | 'OPL' | 'XML';
+type Kind = 'VOLINDEX' | 'ASSETMAP' | 'PKL' | 'CPL' | 'OPL' | 'XML' | 'MXF';
 
 function kindOf(name: string): Kind {
     const u = name.toUpperCase();
+    if (u.endsWith('.MXF')) return 'MXF';
     if (u === 'VOLINDEX.XML') return 'VOLINDEX';
     if (u === 'ASSETMAP.XML') return 'ASSETMAP';
     if (u.startsWith('PKL_')) return 'PKL';
@@ -24,7 +30,7 @@ function kindOf(name: string): Kind {
 
 // Package order: how a receiver walks an IMP (volume → asset map →
 // packing list → compositions → output profiles).
-const ORDER: Kind[] = ['VOLINDEX', 'ASSETMAP', 'PKL', 'CPL', 'OPL', 'XML'];
+const ORDER: Kind[] = ['VOLINDEX', 'ASSETMAP', 'PKL', 'CPL', 'OPL', 'XML', 'MXF'];
 
 // Same colour vocabulary as the viewer's Badge variants.
 const KIND_CLASS: Record<Kind, string> = {
@@ -34,7 +40,28 @@ const KIND_CLASS: Record<Kind, string> = {
     CPL: 'bg-yellow-500/10 text-yellow-600 border border-yellow-500/20',
     OPL: 'bg-purple-500/10 text-purple-500 border border-purple-500/20',
     XML: 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400',
+    MXF: 'bg-transparent text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700',
 };
+
+// An MXF file's badge says what it carries, in the colours the viewer
+// gives the sequences of that kind.
+const ESSENCE_CLASS: Record<string, string> = {
+    picture: 'bg-blue-500/10 text-blue-500 border border-blue-500/20',
+    sound: 'bg-purple-500/10 text-purple-500 border border-purple-500/20',
+    sadm: 'bg-purple-500/10 text-purple-500 border border-purple-500/20',
+    adm: 'bg-purple-500/10 text-purple-500 border border-purple-500/20',
+    iab: 'bg-pink-500/10 text-pink-500 border border-pink-500/20',
+    timed_text: 'bg-green-500/10 text-green-500 border border-green-500/20',
+};
+
+function badge(f: BrowserFile): { label: string; className: string } {
+    const kind = kindOf(f.name);
+    const essence = f.outline?.essenceKind;
+    if (kind === 'MXF' && essence) return { label: KIND_LABEL[essence] ?? 'MXF', className: ESSENCE_CLASS[essence] ?? KIND_CLASS.MXF };
+    return { label: kind, className: KIND_CLASS[kind] };
+}
+
+const sizeOf = (f: BrowserFile) => (f.text != null ? new Blob([f.text]).size : (f.size ?? 0));
 
 const FileCodeIcon = () => (
     <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -45,15 +72,11 @@ const FileCodeIcon = () => (
     </svg>
 );
 
-function formatSize(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`;
-    return `${(bytes / 1024).toFixed(1)} KB`;
-}
-
-/** A place to show: a file, optionally a 1-based line; `seq` makes a repeat click count. */
+/** A place to show: a file, optionally a 1-based line or (MXF) a byte offset; `seq` makes a repeat click count. */
 export interface FileFocus {
     file: string;
     line: number | null;
+    offset?: number | null;
     seq: number;
 }
 
@@ -76,7 +99,7 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
     // most interesting document in a package.
     useEffect(() => {
         const first = sorted.find((f) => kindOf(f.name) === 'CPL') ?? sorted[0];
-        setSelected(first?.name ?? null);
+        setSelected((prev) => (prev && sorted.some((f) => f.name === prev) ? prev : (first?.name ?? null)));
     }, [sorted]);
 
     // A finding's "Where" link: open that file.
@@ -87,6 +110,14 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
     const current = sorted.find((f) => f.name === selected) ?? null;
     const rootRef = useRef<HTMLDivElement>(null);
     const codeRef = useRef<HTMLDivElement>(null);
+
+    // An MXF file in view for a finding: bring the browser into view (the
+    // outline marks the row).
+    useEffect(() => {
+        if (focus && current?.name === focus.file && current.text == null && focus.offset == null) {
+            rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, [focus, current]);
 
     // Once the focused file is shown, bring it into view and mark the line.
     useEffect(() => {
@@ -105,7 +136,7 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
     }, [focus, html, current]);
 
     useEffect(() => {
-        if (!current) return;
+        if (!current || current.text == null) return;
         let cancelled = false;
         setHtml(null);
         setError(null);
@@ -119,9 +150,10 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
 
     if (sorted.length === 0) return null;
 
+    const copyText = current?.text ?? (current?.outline ? outlineText(outlineTree(current.outline)) : null);
     const copy = () => {
-        if (!current) return;
-        navigator.clipboard?.writeText(current.text).then(() => {
+        if (copyText == null) return;
+        navigator.clipboard?.writeText(copyText).then(() => {
             setCopied(true);
             setTimeout(() => setCopied(false), 1200);
         });
@@ -142,7 +174,7 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
                     aria-label="Package files"
                 >
                     {sorted.map((f) => {
-                        const kind = kindOf(f.name);
+                        const b = badge(f);
                         const active = f.name === selected;
                         return (
                             <li key={f.name} className="m-0">
@@ -158,13 +190,11 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
                                             : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'
                                     }`}
                                 >
-                                    <span className={`inline-flex justify-center px-1.5 py-px rounded-md text-[10px] font-semibold tracking-wide ${KIND_CLASS[kind]}`}>
-                                        {kind}
+                                    <span className={`inline-flex justify-center px-1.5 py-px rounded-md text-[10px] font-semibold tracking-wide ${b.className}`}>
+                                        {b.label}
                                     </span>
                                     <span className="font-mono text-[11px] truncate">{f.name}</span>
-                                    <span className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500">
-                                        {formatSize(new Blob([f.text]).size)}
-                                    </span>
+                                    <span className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500">{humanSize(sizeOf(f))}</span>
                                 </button>
                             </li>
                         );
@@ -177,6 +207,7 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
                             <button
                                 type="button"
                                 onClick={copy}
+                                disabled={copyText == null}
                                 className="px-2.5 py-1 text-[11px] font-medium border border-zinc-200 dark:border-zinc-700 rounded-md bg-white dark:bg-zinc-900 text-zinc-400 dark:text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 hover:text-amber-600 cursor-pointer transition-colors"
                             >
                                 {copied ? 'Copied' : 'Copy'}
@@ -184,7 +215,20 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
                         </div>
                     )}
                     <div ref={codeRef} className="relative flex-1 overflow-auto max-h-[520px] bg-zinc-50/60 dark:bg-zinc-950/40">
-                        {error ? (
+                        {current && current.text == null ? (
+                            current.outline ? (
+                                <MxfOutlineView
+                                    outline={current.outline}
+                                    focusOffset={focus && focus.file === current.name ? (focus.offset ?? null) : null}
+                                    seq={focus?.seq ?? 0}
+                                    scroller={codeRef}
+                                />
+                            ) : (
+                                <p className="m-0 px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">
+                                    This file was not read: no Packing List lists it as an MXF file.
+                                </p>
+                            )
+                        ) : error ? (
                             <pre className="m-0 px-4 py-3 text-[11px] leading-relaxed font-mono">{current?.text}</pre>
                         ) : html ? (
                             // Shiki HTML-escapes every token of the source, so

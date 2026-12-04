@@ -5153,6 +5153,10 @@ impl Imferno {
                 };
                 #[allow(unused_mut)]
                 let mut carries_iab = false;
+                // The header metadata as converted, kept for the outline of
+                // the file when outlines are collected.
+                let outlines = crate::mxf::outline::collecting();
+                let mut outline_regxml: Option<std::result::Result<String, String>> = None;
                 // The Essence Container values of the Top-Level File
                 // Packages' File Descriptors, for the partition pack batches
                 // (ST 377-1 §7.1); `None` when the header metadata is
@@ -5187,6 +5191,9 @@ impl Imferno {
                             )
                         }) {
                         Ok(regxml) => {
+                            if outlines {
+                                outline_regxml = Some(Ok(regxml.clone()));
+                            }
                             for issue in self.track_file_identity_issues(
                                 &pkl.id,
                                 asset.id,
@@ -5531,6 +5538,9 @@ impl Imferno {
                             }
                         }
                         Err(e) => {
+                            if outlines {
+                                outline_regxml = Some(Err(e.to_string()));
+                            }
                             report.add(
                                 crate::mxf::metadata::regxml_error_issue(path, &e)
                                     .with_context("asset_uuid", asset.id.to_string()),
@@ -5698,6 +5708,27 @@ impl Imferno {
                             .with_location(Location::new().with_file(path.clone()))
                             .with_context("asset_uuid", asset.id.to_string()),
                         );
+                    }
+                }
+
+                // The outline of the file, from what the checks read of it
+                // (a file read by random access is not read further).
+                if outlines {
+                    if let Ok(mut r) = file.fetched_only() {
+                        let count_essence = !matches!(file, PackageFile::Virtual(_))
+                            || file.len().is_ok_and(|len| len <= ESSENCE_SCAN_MAX_LEN);
+                        // Past the read limits, a failed conversion says
+                        // only that the header metadata was not all read.
+                        let regxml = outline_regxml
+                            .as_ref()
+                            .filter(|x| x.is_ok() || !file.read_limited())
+                            .map(|x| x.as_deref().map_err(Clone::clone));
+                        let outline = crate::mxf::outline::build(
+                            &mut std::io::BufReader::with_capacity(capacity, &mut r),
+                            regxml,
+                            count_essence,
+                        );
+                        crate::mxf::outline::record(path, outline);
                     }
                 }
 

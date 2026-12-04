@@ -66,6 +66,24 @@ function packageOf(dir) {
     return { xml, files, read };
 }
 
+/**
+ * An MXF file of one closed, complete header partition pack (ST 377-1
+ * §7.1): OP1a, one JPEG 2000 essence container label, no header metadata.
+ */
+function headerPartitionOnly() {
+    const value = new Uint8Array(88 + 16);
+    const v = new DataView(value.buffer);
+    v.setUint16(0, 1);
+    v.setUint16(2, 3);
+    v.setUint32(4, 1); // KAG
+    value.set([0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x01, 0x09, 0x00], 64);
+    v.setUint32(80, 1);
+    v.setUint32(84, 16);
+    value.set([0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x0c, 0x06, 0x00], 88);
+    const key = [0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x02, 0x04, 0x00];
+    return Uint8Array.from([...key, value.length, ...value]);
+}
+
 /** A snake_case field name of the CLI's JSON as the JS API spells it. */
 const camel = (k) => (/^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(k) ? k.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase()) : k);
 
@@ -144,6 +162,56 @@ describe('validatePackageFiles', () => {
             expect(validation.isFullyValidated).toBe(false);
         }
     });
+
+    it('gives the outline of each MXF file it read, built from what the checks read', () => {
+        const dir = path.join(testData, 'Application5/App5Test');
+        const { xml, files } = packageOf(dir);
+        for (const k of Object.keys(files)) if (k.endsWith('.mxf')) delete files[k];
+        // One of the MXF files: a header partition pack and nothing else.
+        const bytes = headerPartitionOnly();
+        files['App5Test/reel1.mxf'] = {
+            size: bytes.length,
+            read: (offset, length) => bytes.slice(offset, offset + length),
+        };
+        const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
+        expect(Object.keys(result.mxf)).toEqual(['App5Test/reel1.mxf']);
+        const o = result.mxf['App5Test/reel1.mxf'];
+        expect(o.fileSize).toBe(bytes.length);
+        expect(o.partitions.map((p) => [p.kind, p.closed, p.complete, p.offset, p.packLength, p.kag])).toEqual([
+            ['header', true, true, 0, bytes.length, 1],
+        ]);
+        expect(o.partitions[0].essenceContainers).toEqual([
+            { ul: 'urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600', name: 'MXF-GC P1 Frame-Wrapped Picture Element' },
+        ]);
+        expect(o.essenceKind).toBe('picture');
+        // The footer and the Random Index Pack it does not have: read, absent.
+        expect(o.partitionsComplete).toBe(false);
+        expect(o.ripState).toBe('absent');
+        expect(o.headerMetadataState).toBe('absent');
+    });
+
+    it('gives no outline when only XML is given', () => {
+        const dir = path.join(testData, 'Application5/App5Test');
+        const { xml, files } = packageOf(dir);
+        for (const k of Object.keys(files)) if (k.endsWith('.mxf')) delete files[k];
+        const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
+        expect(result.mxf).toEqual({});
+    });
+
+    it.skipIf(cases.length === 0)('gives an outline for every MXF file of the generated packages', () => {
+        for (const name of cases.slice(0, 10)) {
+            const dir = path.join(generated, name);
+            const { xml, files } = packageOf(dir);
+            const result = wasm.validatePackageFiles(xml, files, { skipHashes: true });
+            for (const k of Object.keys(files).filter((f) => f.endsWith('.mxf'))) {
+                const o = result.mxf[k];
+                expect(o, `${name}: ${k}`).toBeTypeOf('object');
+                expect(o.fileSize).toBe(files[k].size);
+                expect(o.partitions[0].kind).toBe('header');
+                expect(o.headerMetadata?.class).toBe('Preface');
+            }
+        }
+    }, 120_000);
 
     it('rejects a file without a read function', () => {
         expect(() => wasm.validatePackageFiles({}, { 'a.mxf': { size: 1 } }, null)).toThrow(/read/);

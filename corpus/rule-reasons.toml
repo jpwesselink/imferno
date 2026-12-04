@@ -162,6 +162,14 @@ reason = "A timed text descriptor without SampleRate is a descriptor without Sam
 kind = "never-alone"
 reason = "A Track File outside the package cannot be read, so imferno also says it did not check it (SupplementalTrackFilesNotValidated) and the package is not fully validated."
 
+["ST2067-2/MCASubDescriptors"]
+kind = "never-alone"
+reason = "The rule checks the CPL's copy of the audio descriptor, which §6.8 makes the Track File's own. A copy without SubDescriptors of a Track File with labels also differs from that file (EssenceDescriptorDiffersFromTrackFile), in one package and for a Track File read from the original a version file is validated with (supplemental/st2067-2-2020/mca-sub-descriptors shows both); a version file validated without its original also reports the Track File as not in the package (TrackFileNotInPackage)."
+
+["ST2067-2/PackingListsDisagreeOnAsset"]
+kind = "needs-builder:supplemental"
+reason = "Open — alone it needs either a Packing List that lists an asset its package does not contain, which ST 2067-2:2013 §7.1 (an IMP is one Packing List and the assets it references) probably does not allow, or two original packages that disagree on an asset, which the builder cannot write. Within one package the Packing List that disagrees also disagrees with the file (SizeMismatch or ChecksumMismatch). supplemental/st2067-2-2013/packing-lists-disagree-on-asset tests the comparison on the first construction and is not counted as its package."
+
 # ── ST 2067-5 ──
 
 ["ST2067-5/PcmAudioNotClipWrapped"]

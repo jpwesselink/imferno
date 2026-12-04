@@ -7,8 +7,9 @@
 //! often, and is fully validated. That holds through random access to the
 //! files too, as the browser reads a dropped folder. Validated alone, it
 //! says which Track Files of its CPL are not in it, and is not fully
-//! validated. The original validated alone breaks no rule but where the
-//! recipe changed one of its own files.
+//! validated; a Track File its Packing List lists but its Asset Map does
+//! not is named as not checked too, never skipped. The original validated
+//! alone breaks no rule but where the recipe changed one of its own files.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -136,14 +137,29 @@ fn with_the_original_exactly_the_expected_findings() {
 }
 
 /// Alone, the version file names the Track Files of the original its CPL
-/// plays and does not list (picture and audio, or the audio alone when
-/// its Packing List lists the picture), and is not fully validated. The
-/// rule its recipe breaks in the version file's own documents is still
-/// reported; the rule that needs the original's files is not.
+/// plays and does not list as not in the package (picture and audio, or
+/// the audio alone when its Packing List lists the picture), and in its
+/// notices every Track File of the original as not checked, the one its
+/// Packing List lists too; it is not fully validated. The rule its recipe
+/// breaks in the version file's own documents is still reported; the
+/// rules that need the original's files are not.
 #[test]
 fn alone_the_version_file_says_what_it_could_not_check() {
     for (name, recipe, dir) in cases() {
         let report = validate(dir.path(), false);
+        let named: Vec<String> = all(&report)
+            .into_iter()
+            .filter(|i| i.code == NOT_VALIDATED)
+            .flat_map(|i| i.detail.clone())
+            .collect();
+        for role in ["picture", "audio"] {
+            let id = track_file_id(dir.path(), role);
+            assert!(
+                named.iter().any(|d| d.contains(&id)),
+                "case {name}: {role} {id} not named as not checked:\n{}",
+                describe(&report)
+            );
+        }
         let not_in: Vec<&ValidationIssue> = all(&report)
             .into_iter()
             .filter(|i| i.code.ends_with("/TrackFileNotInPackage"))
@@ -160,18 +176,99 @@ fn alone_the_version_file_says_what_it_could_not_check() {
                 .iter()
                 .filter(|i| i.code == NOT_VALIDATED)
                 .count(),
-            1,
+            1 + usize::from(listed > 0),
             "case {name}:\n{}",
             describe(&report)
         );
         assert!(!report.is_fully_validated, "case {name}");
         let shown = |code: &str| all(&report).iter().any(|i| i.code == code);
-        match rule_code(&recipe).as_deref() {
-            Some(c @ "ST2067-2:2020:5.3.6.2/MCASubDescriptors") => assert!(shown(c), "{name}"),
-            Some(c) => assert!(!shown(c), "case {name}:\n{}", describe(&report)),
-            None => {}
+        if recipe.name == "mca-sub-descriptors" {
+            assert!(
+                shown("ST2067-2:2020:5.3.6.2/MCASubDescriptors"),
+                "case {name}:\n{}",
+                describe(&report)
+            );
+            assert!(
+                !shown("ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile"),
+                "case {name}:\n{}",
+                describe(&report)
+            );
+        } else if let Some(c) = rule_code(&recipe) {
+            assert!(!shown(&c), "case {name}:\n{}", describe(&report));
         }
     }
+}
+
+/// The Asset Id of the original's Track File of `role` (its file name in
+/// `ov/` is `<role>_<id>.mxf`).
+fn track_file_id(root: &Path, role: &str) -> String {
+    std::fs::read_dir(root.join(ORIGINAL_DIR))
+        .unwrap()
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .find_map(|n| {
+            n.strip_prefix(&format!("{role}_"))?
+                .strip_suffix(".mxf")
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| panic!("no {role} Track File in ov/"))
+}
+
+/// A version file whose Packing List lists the original's picture, which
+/// its Asset Map does not: validated with the original, the picture is
+/// read from there (a picture whose Package UID differs from its Id is
+/// then reported against the version file's CPL); alone, it is named as
+/// not checked and the version file is not fully validated.
+#[test]
+fn a_listed_track_file_is_read_from_the_original_or_named() {
+    let text = format!(
+        "{}\n[[mutation]]\ntarget = \"trackfile/picture/item/SourcePackage/PackageID\"\nvalue = \"patch:31:ff\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/EssenceData/LinkedPackageID\"\nvalue = \"patch:31:ff\"\n\n[[mutation]]\ntarget = \"trackfile/picture/item/SourceClip#0/SourcePackageID\"\nvalue = \"patch:31:ff\"\n",
+        imferno_builder::supplemental_cases::APP2_2013.replace(
+            "track_files = [\"timed-text\"]\n",
+            "track_files = [\"timed-text\"]\nlists = [\"picture\"]\n",
+        )
+    );
+    let recipe = Recipe::from_toml(&text).unwrap();
+    assert_eq!(recipe.supplemental.as_ref().unwrap().lists, ["picture"]);
+    let dir = tempfile::tempdir().unwrap();
+    Imp::from_recipe(&recipe)
+        .unwrap()
+        .write_to_dir(dir.path())
+        .unwrap();
+    let picture = track_file_id(dir.path(), "picture");
+    let mismatch = "ST2067-2:2013:6.5/TrackFileIdPackageUidMismatch";
+
+    for (how, report) in [
+        ("disk", validate(dir.path(), true)),
+        ("random access", random_access(dir.path(), true)),
+    ] {
+        assert_eq!(
+            all(&report).iter().filter(|i| i.code == mismatch).count(),
+            1,
+            "with the original ({how}):\n{}",
+            describe(&report)
+        );
+        assert!(
+            !all(&report).iter().any(|i| i.code == NOT_VALIDATED),
+            "with the original ({how}):\n{}",
+            describe(&report)
+        );
+        assert!(report.is_fully_validated, "with the original ({how})");
+    }
+
+    let alone = validate(dir.path(), false);
+    assert!(
+        !all(&alone).iter().any(|i| i.code == mismatch),
+        "alone:\n{}",
+        describe(&alone)
+    );
+    assert!(
+        all(&alone).iter().any(|i| i.code == NOT_VALIDATED
+            && i.detail.as_deref().is_some_and(|d| d.contains(&picture))
+            && i.message.contains("Packing List")),
+        "alone:\n{}",
+        describe(&alone)
+    );
+    assert!(!alone.is_fully_validated, "alone");
 }
 
 /// The original alone breaks no rule, but for the Package UID of its

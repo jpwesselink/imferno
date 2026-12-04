@@ -51,10 +51,11 @@ pub fn test_packages() -> BTreeMap<String, TestPackage> {
         out.entry(m.code.to_string())
             .or_insert(TestPackage { name, path });
     }
-    // The rule a version file with its original shows alone.
+    // The rule a version file with its original shows alone, when the
+    // case rests on nothing contested.
     for text in imferno_builder::supplemental_cases::SUPPLEMENTAL_CASES {
         let recipe = imferno_builder::Recipe::from_toml(text).expect("a supplemental case parses");
-        let Some(code) = imferno_builder::supplemental_cases::rule_code(&recipe) else {
+        let Some(code) = imferno_builder::supplemental_cases::covered_rule(&recipe) else {
             continue;
         };
         let name = recipe.case_name().expect("a case name");
@@ -415,7 +416,7 @@ mod tests {
             imferno_builder::supplemental_cases::SUPPLEMENTAL_CASES
                 .iter()
                 .filter_map(|t| {
-                    imferno_builder::supplemental_cases::rule_code(
+                    imferno_builder::supplemental_cases::covered_rule(
                         &imferno_builder::Recipe::from_toml(t).unwrap(),
                     )
                 }),

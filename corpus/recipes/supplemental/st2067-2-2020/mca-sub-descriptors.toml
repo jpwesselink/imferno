@@ -2,8 +2,8 @@ format = 3
 name = "mca-sub-descriptors"
 case = "supplemental/st2067-2-2020/mca-sub-descriptors"
 seed = 41
-description = "The App #2E 2020 version file of supplemental/app2e2020-version-file, validated with its original version: the version file's CPL describes the original's audio Track File with an Essence Descriptor that has no SubDescriptors, so the audio has no channel labels, which ST 2067-2:2020 §5.3.6.2 requires. The audio Track File is in the original, so imferno does not compare that descriptor with the file, and only the channel label rule is broken."
-expect = "ST2067-2:2020:5.3.6.2/MCASubDescriptors Error"
+description = "The App #2E 2020 version file of supplemental/app2e2020-version-file, validated with its original version: the version file's CPL describes the original's audio Track File with an Essence Descriptor that has no SubDescriptors, so the CPL gives the audio no channel labels, which ST 2067-2:2020 §5.3.6.2 requires. The audio Track File in the original has its labels, so the CPL's copy of its descriptor also differs from the file (§6.8), which imferno finds by reading the file from the original. Validated alone, the version file reports only the channel label rule."
+expect = "ST2067-2:2020:5.3.6.2/MCASubDescriptors Error; ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile Error"
 
 [[track_file]]
 role = "picture"

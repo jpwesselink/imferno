@@ -2,7 +2,7 @@ format = 3
 name = "packing-lists-disagree-on-asset"
 case = "supplemental/st2067-2-2013/packing-lists-disagree-on-asset"
 seed = 42
-description = "The App #2 2013 version file of supplemental/app2v2013-version-file, validated with its original version: the version file's Packing List gives the original's picture a Size of 1024 bytes, the original's Packing List its true size. Two Packing Lists that give one asset Id different sizes describe two assets under one Id, which ST 2067-2:2013 §7.2 does not allow. The version file has no copy of the picture, so its Size is not compared with a file. ST 2067-2:2013 sets no delivery rules, which imferno says once."
+description = "The App #2 2013 version file of supplemental/app2v2013-version-file, its Packing List also listing the original's picture, which is not in the version file's Asset Map, and giving it a Size of 1024 bytes; the original's Packing List gives its true size. Validated with its original version: two Packing Lists that give one asset Id different sizes describe two assets under one Id, which ST 2067-2:2013 §7.2 does not allow. The picture is read from the original. ST 2067-2:2013 sets no delivery rules, which imferno says once. Not a sample package of the rule: ST 2067-2:2013 §7.1 makes an IMP one Packing List and all the assets it references, so a Packing List that lists an asset its package does not contain is probably not conformant; this case only tests how imferno compares the two Packing Lists."
 expect = "ST2067-2:2013:7.2/PackingListsDisagreeOnAsset Error; IMFERNO:Package/DeliveryNotChecked Info"
 
 [[track_file]]

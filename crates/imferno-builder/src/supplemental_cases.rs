@@ -9,11 +9,18 @@
 //! `vf/` alone says which Track Files it could not check.
 //!
 //! The faults are ones only a package validated with another shows: a
-//! Track File of the original is not compared with the version file's
-//! descriptor of it, so a bad copy of that descriptor breaks only the
-//! descriptor rule; a Track File of the original is read only for what
-//! relates it to the version file's CPL; and two Packing Lists can only
+//! Track File of the original is read only for what relates it to the
+//! version file's CPL (its Package UID against the CPL TrackFileId, its
+//! descriptor against the CPL's copy); and two Packing Lists can only
 //! disagree on an asset across packages when both are read.
+//!
+//! A case counts as the sample package of the one rule it breaks
+//! ([`covered_rule`]) only when it rests on nothing contested. A version
+//! file whose Packing List lists a Track File of the original that it
+//! does not contain (`lists`) is such a construction under
+//! ST 2067-2:2013 §7.1, which makes an IMP one Packing List and all the
+//! assets it references; a case built on it is a test of how imferno
+//! behaves, not a sample package.
 
 /// The App #2E 2020 original version and version file, after the fields
 /// of a recipe that come before its tables.
@@ -47,8 +54,8 @@ track_files = ["timed-text"]
     };
 }
 
-/// The App #2 2013 original version and version file; the version file's
-/// Packing List lists the original's picture too.
+/// The App #2 2013 original version and version file, after the fields
+/// of a recipe that come before its tables.
 macro_rules! app2_2013 {
     () => {
         r#"
@@ -75,7 +82,6 @@ track_files = ["picture", "audio", "timed-text"]
 [supplemental]
 cpls = [1]
 track_files = ["timed-text"]
-lists = ["picture"]
 "#
     };
 }
@@ -93,29 +99,29 @@ expect = "valid"
     app2e_2020!()
 );
 
-/// App #2 2013: a version file that adds timed text, its Packing List
-/// listing the original's picture too.
+/// App #2 2013: a version file that adds timed text to its original.
 pub const APP2_2013: &str = concat!(
     r#"
 format = 3
 name = "app2v2013-version-file"
 case = "supplemental/app2v2013-version-file"
 seed = 42
-description = "Two App #2 2013 packages: an original version in ov/, whose CPL plays a picture and an audio Track File, and a version file in vf/, whose CPL plays the same picture and audio and adds a timed text Track File of its own. The version file's Packing List also lists the original's picture, with the same size and hash as the original's Packing List; it is not in the version file's Asset Map. Validated with the original (imferno validate vf --with ov), no rule is broken. ST 2067-2:2013 sets no delivery rules, which imferno says once."
+description = "Two App #2 2013 packages: an original version in ov/, whose CPL plays a picture and an audio Track File, and a version file in vf/, whose CPL plays the same picture and audio and adds a timed text Track File of its own. Validated with the original (imferno validate vf --with ov), every Track File the version file's CPL plays is found and checked, and no rule is broken. ST 2067-2:2013 sets no delivery rules, which imferno says once. Validated alone, the version file says which two Track Files it could not check."
 expect = "IMFERNO:Package/DeliveryNotChecked Info"
 "#,
     app2_2013!()
 );
 
-/// The version file's copy of the audio descriptor has no channel labels.
+/// The version file's copy of the audio descriptor has no channel labels;
+/// the original's audio Track File has them.
 pub const MCA_SUB_DESCRIPTORS: &str = concat!(
     r#"
 format = 3
 name = "mca-sub-descriptors"
 case = "supplemental/st2067-2-2020/mca-sub-descriptors"
 seed = 41
-description = "The App #2E 2020 version file of supplemental/app2e2020-version-file, validated with its original version: the version file's CPL describes the original's audio Track File with an Essence Descriptor that has no SubDescriptors, so the audio has no channel labels, which ST 2067-2:2020 §5.3.6.2 requires. The audio Track File is in the original, so imferno does not compare that descriptor with the file, and only the channel label rule is broken."
-expect = "ST2067-2:2020:5.3.6.2/MCASubDescriptors Error"
+description = "The App #2E 2020 version file of supplemental/app2e2020-version-file, validated with its original version: the version file's CPL describes the original's audio Track File with an Essence Descriptor that has no SubDescriptors, so the CPL gives the audio no channel labels, which ST 2067-2:2020 §5.3.6.2 requires. The audio Track File in the original has its labels, so the CPL's copy of its descriptor also differs from the file (§6.8), which imferno finds by reading the file from the original. Validated alone, the version file reports only the channel label rule."
+expect = "ST2067-2:2020:5.3.6.2/MCASubDescriptors Error; ST2067-2:2020:6.8/EssenceDescriptorDiffersFromTrackFile Error"
 "#,
     app2e_2020!(),
     r#"
@@ -152,19 +158,23 @@ value = "patch:31:ff"
 "#
 );
 
-/// The version file's Packing List gives the original's picture another
-/// size than the original's Packing List.
+/// The version file's Packing List lists the original's picture, which it
+/// does not contain, and gives it another size than the original's
+/// Packing List. A test of how imferno compares Packing Lists across
+/// packages, not a sample package of the rule: under ST 2067-2:2013 §7.1
+/// such a version file is probably not an IMP (see [`covered_rule`]).
 pub const PACKING_LISTS_DISAGREE_ON_ASSET: &str = concat!(
     r#"
 format = 3
 name = "packing-lists-disagree-on-asset"
 case = "supplemental/st2067-2-2013/packing-lists-disagree-on-asset"
 seed = 42
-description = "The App #2 2013 version file of supplemental/app2v2013-version-file, validated with its original version: the version file's Packing List gives the original's picture a Size of 1024 bytes, the original's Packing List its true size. Two Packing Lists that give one asset Id different sizes describe two assets under one Id, which ST 2067-2:2013 §7.2 does not allow. The version file has no copy of the picture, so its Size is not compared with a file. ST 2067-2:2013 sets no delivery rules, which imferno says once."
+description = "The App #2 2013 version file of supplemental/app2v2013-version-file, its Packing List also listing the original's picture, which is not in the version file's Asset Map, and giving it a Size of 1024 bytes; the original's Packing List gives its true size. Validated with its original version: two Packing Lists that give one asset Id different sizes describe two assets under one Id, which ST 2067-2:2013 §7.2 does not allow. The picture is read from the original. ST 2067-2:2013 sets no delivery rules, which imferno says once. Not a sample package of the rule: ST 2067-2:2013 §7.1 makes an IMP one Packing List and all the assets it references, so a Packing List that lists an asset its package does not contain is probably not conformant; this case only tests how imferno compares the two Packing Lists."
 expect = "ST2067-2:2013:7.2/PackingListsDisagreeOnAsset Error; IMFERNO:Package/DeliveryNotChecked Info"
 "#,
     app2_2013!(),
-    r#"
+    r#"lists = ["picture"]
+
 [[mutation]]
 target = "supplemental/pkl/Size#0"
 value = "text:1024"
@@ -192,6 +202,21 @@ pub fn rule_code(recipe: &crate::Recipe) -> Option<String> {
     let mut rules = codes.into_iter().filter(|c| !c.starts_with("IMFERNO:"));
     let code = rules.next()?;
     rules.next().is_none().then_some(code)
+}
+
+/// The rule a case is the sample package of: its [`rule_code`], unless
+/// the version file's Packing List lists a Track File of the original it
+/// does not contain (`lists`), which ST 2067-2:2013 §7.1 probably does
+/// not allow; such a case tests imferno's behaviour, not the rule.
+pub fn covered_rule(recipe: &crate::Recipe) -> Option<String> {
+    if recipe
+        .supplemental
+        .as_ref()
+        .is_some_and(|s| !s.lists.is_empty())
+    {
+        return None;
+    }
+    rule_code(recipe)
 }
 
 #[cfg(test)]
@@ -242,7 +267,8 @@ mod tests {
         }
     }
 
-    /// The failing cases each name one rule; the passing ones none.
+    /// The failing cases each name one rule, but the descriptor case,
+    /// which breaks two; the passing ones none.
     #[test]
     fn each_failing_case_names_one_rule() {
         let codes: Vec<Option<String>> = SUPPLEMENTAL_CASES
@@ -254,18 +280,69 @@ mod tests {
             [
                 None,
                 None,
-                Some("ST2067-2:2020:5.3.6.2/MCASubDescriptors".into()),
+                None,
                 Some("ST2067-2:2020:6.5/TrackFileIdPackageUidMismatch".into()),
                 Some("ST2067-2:2013:7.2/PackingListsDisagreeOnAsset".into()),
             ]
         );
     }
 
+    /// Only the case that rests on nothing contested is a sample package:
+    /// not the one whose version file lists a Track File it does not
+    /// contain.
+    #[test]
+    fn covered_rules() {
+        let covered: Vec<String> = SUPPLEMENTAL_CASES
+            .iter()
+            .filter_map(|t| covered_rule(&Recipe::from_toml(t).unwrap()))
+            .collect();
+        assert_eq!(covered, ["ST2067-2:2020:6.5/TrackFileIdPackageUidMismatch"]);
+    }
+
+    /// A `supplemental/assetmap/…` mutation edits the version file's
+    /// Asset Map, an `assetmap/…` one the original's; the other Asset
+    /// Map keeps its Creator.
+    #[test]
+    fn asset_map_mutations_land_in_their_package() {
+        let asset_map = |extra: &str, dir: &str| {
+            let r = Recipe::from_toml(&format!("{APP2E_2020}{extra}")).unwrap();
+            let files = Imp::from_recipe(&r).unwrap().write_to_memory();
+            files
+                .into_iter()
+                .find(|(n, _)| *n == format!("{dir}/ASSETMAP.xml"))
+                .map(|(_, b)| String::from_utf8(b).unwrap())
+                .unwrap()
+        };
+        let mutation = |target: &str| {
+            format!("\n[[mutation]]\ntarget = \"{target}\"\nvalue = \"text:mutated-creator\"\n")
+        };
+        for (target, edited, kept) in [
+            ("supplemental/assetmap/Creator", "vf", "ov"),
+            ("assetmap/Creator", "ov", "vf"),
+        ] {
+            let m = mutation(target);
+            assert!(
+                asset_map(&m, edited).contains("<Creator>mutated-creator</Creator>"),
+                "{target}"
+            );
+            let other = asset_map(&m, kept);
+            assert!(
+                other.contains("<Creator>imferno-builder</Creator>"),
+                "{target}"
+            );
+            assert!(!other.contains("mutated-creator"), "{target}");
+        }
+    }
+
     /// The version file's Packing List lists the original's picture only
     /// when the recipe says so; its Asset Map never maps it.
     #[test]
     fn listed_track_files_are_in_the_packing_list_only() {
-        for (text, listed) in [(APP2E_2020, false), (APP2_2013, true)] {
+        for (text, listed) in [
+            (APP2E_2020, false),
+            (APP2_2013, false),
+            (PACKING_LISTS_DISAGREE_ON_ASSET, true),
+        ] {
             let r = Recipe::from_toml(text).unwrap();
             let files = Imp::from_recipe(&r).unwrap().write_to_memory();
             let text_of = |prefix: &str| {

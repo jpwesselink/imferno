@@ -47,10 +47,10 @@ The builder (`crates/imferno-builder`) writes small, complete IMF packages:
 Asset Map, Packing List, CPL and MXF Track Files. Each package comes from a
 recipe, a short TOML file. The same recipe gives the same bytes every time,
 and the recipe's hash is part of its case ID (`app2e2020-base-8b3dd26c`), so any case can be
-rebuilt from its ID alone. The 269 recipes are committed under
+rebuilt from its ID alone. The 291 recipes are committed under
 `corpus/recipes/`; a test checks that they match what the builder writes.
 
-**Presets.** 11 presets, one or more per application edition,
+**Presets.** 14 presets, one or more per application edition,
 must validate without errors. 9 variants of them each change one
 thing and must give exactly the findings expected.
 
@@ -67,6 +67,9 @@ thing and must give exactly the findings expected.
 | `app2e2023-uhd-ht` |  | no errors |
 | `app2e2026-base` |  | no errors |
 | `app2e2026-b12-ht-nott` |  | no errors |
+| `app2e2020-opl` |  | no errors |
+| `app2e2020-scm` |  | no errors |
+| `app2v2013-opl` |  | no errors |
 | `app2e2020-kag512` |  | exactly its findings |
 | `app2e2020-idx-missing` |  | exactly its findings |
 | `app2e2020-idx-lead` |  | exactly its findings |
@@ -78,15 +81,15 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 248 rule cases each start from the
+**One fault, one rule.** 267 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 248 of the 680
-checks have such a sample package (248 of the 1437 rule codes,
+rule, with its severity, and nothing else. 267 of the 680
+checks have such a sample package (267 of the 1437 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
 The Rules section of each standard's page links the package, for example
-[`image-characteristics-1878826b`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-20-2016/image-characteristics-1878826b.toml).
+[`duplicate-macro-name-9e3b10b4`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/duplicate-macro-name-9e3b10b4.toml).
 
 | Standard | Rules (per edition) | With a test package |
 | --- | --- | --- |
@@ -99,6 +102,10 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5#rules) | 90 | 19 |
 | [SMPTE ST 2067-20 — Application #2](/imferno/beta/reference/requirements/st2067-20#rules) | 99 | 46 |
 | [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21#rules) | 241 | 62 |
+| [SMPTE ST 2067-100 — Output Profile List](/imferno/beta/reference/requirements/st2067-100#rules) | 8 | 8 |
+| [SMPTE ST 2067-101 — OPL Common Image Definitions and Macros](/imferno/beta/reference/requirements/st2067-101#rules) | 12 | 6 |
+| [SMPTE ST 2067-102 — Common Image Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102#rules) | 4 | 2 |
+| [SMPTE ST 2067-103 — OPL Common Audio Definition and Macros](/imferno/beta/reference/requirements/st2067-103#rules) | 6 | 3 |
 
 
 ## Hostile packages
@@ -193,7 +200,7 @@ wrong are marked `†` until they are corrected.
 
 ## Reproduce
 
-Any case ID from the list, such as `image-characteristics-1878826b`, builds one package.
+Any case ID from the list, such as `duplicate-macro-name-9e3b10b4`, builds one package.
 
 ```sh
 cargo xtask build-case --list                  # every case ID

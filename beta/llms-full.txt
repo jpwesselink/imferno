@@ -1246,10 +1246,10 @@ The builder (`crates/imferno-builder`) writes small, complete IMF packages:
 Asset Map, Packing List, CPL and MXF Track Files. Each package comes from a
 recipe, a short TOML file. The same recipe gives the same bytes every time,
 and the recipe's hash is part of its case ID (`app2e2020-base-8b3dd26c`), so any case can be
-rebuilt from its ID alone. The 269 recipes are committed under
+rebuilt from its ID alone. The 291 recipes are committed under
 `corpus/recipes/`; a test checks that they match what the builder writes.
 
-**Presets.** 11 presets, one or more per application edition,
+**Presets.** 14 presets, one or more per application edition,
 must validate without errors. 9 variants of them each change one
 thing and must give exactly the findings expected.
 
@@ -1266,6 +1266,9 @@ thing and must give exactly the findings expected.
 | `app2e2023-uhd-ht` |  | no errors |
 | `app2e2026-base` |  | no errors |
 | `app2e2026-b12-ht-nott` |  | no errors |
+| `app2e2020-opl` |  | no errors |
+| `app2e2020-scm` |  | no errors |
+| `app2v2013-opl` |  | no errors |
 | `app2e2020-kag512` |  | exactly its findings |
 | `app2e2020-idx-missing` |  | exactly its findings |
 | `app2e2020-idx-lead` |  | exactly its findings |
@@ -1277,15 +1280,15 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 248 rule cases each start from the
+**One fault, one rule.** 267 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 248 of the 680
-checks have such a sample package (248 of the 1437 rule codes,
+rule, with its severity, and nothing else. 267 of the 680
+checks have such a sample package (267 of the 1437 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
 The Rules section of each standard's page links the package, for example
-[`image-characteristics-1878826b`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-20-2016/image-characteristics-1878826b.toml).
+[`duplicate-macro-name-9e3b10b4`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/duplicate-macro-name-9e3b10b4.toml).
 
 | Standard | Rules (per edition) | With a test package |
 | --- | --- | --- |
@@ -1298,6 +1301,10 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5#rules) | 90 | 19 |
 | [SMPTE ST 2067-20 — Application #2](/imferno/beta/reference/requirements/st2067-20#rules) | 99 | 46 |
 | [SMPTE ST 2067-21 — Application #2E](/imferno/beta/reference/requirements/st2067-21#rules) | 241 | 62 |
+| [SMPTE ST 2067-100 — Output Profile List](/imferno/beta/reference/requirements/st2067-100#rules) | 8 | 8 |
+| [SMPTE ST 2067-101 — OPL Common Image Definitions and Macros](/imferno/beta/reference/requirements/st2067-101#rules) | 12 | 6 |
+| [SMPTE ST 2067-102 — Common Image Pixel Color Schemes](/imferno/beta/reference/requirements/st2067-102#rules) | 4 | 2 |
+| [SMPTE ST 2067-103 — OPL Common Audio Definition and Macros](/imferno/beta/reference/requirements/st2067-103#rules) | 6 | 3 |
 
 
 ## Hostile packages
@@ -1392,7 +1399,7 @@ wrong are marked `†` until they are corrected.
 
 ## Reproduce
 
-Any case ID from the list, such as `image-characteristics-1878826b`, builds one package.
+Any case ID from the list, such as `duplicate-macro-name-9e3b10b4`, builds one package.
 
 ```sh
 cargo xtask build-case --list                  # every case ID
@@ -1580,7 +1587,7 @@ XML manifests only (no MXF essence). © Netflix, CC BY 4.0, via [Netflix Open Co
 
 More examples: packages built with one known fault
 
-Choose one of 180 examples…App #2 2013: HD picture, stereo PCM, timed textApp #2 2016: HD picture, stereo PCM, timed textApp #2E 2014: HD picture, stereo PCM, timed textApp #2E 2016: RGB picture at 25 fpsApp #2E 2020: HD picture, stereo PCM, timed textApp #2E 2020: UHD 12-bit picture, 5.1 PCMApp #2E 2020: YCbCr picture at 59.94 fpsApp #2E 2023: HD picture, stereo PCM, timed textApp #2E 2023: UHD HTJ2K pictureApp #2E 2026: HD picture, stereo PCM, timed textApp #2E 2026: 12-bit HTJ2K picture, no timed textMain image edit rate mismatchReference audio alignment level missingReference image edit rate missingTimed text empty language tagApplication identification duplicateUUID not RFC4122Track file media typeDuplicate UUIDPacking list group id presentAudio edit rate mismatchComposition edit rate mismatchSample rate not audio sample rateXml document not utf8Main image virtual track countSegment shorter than one frameChannel countTimed text malformed language tagContent kind unknownContent title emptyContent version id duplicateUnique segment idUnique essence descriptor idTrack id not uniqueSegment durationResource durationLocale language tag invalidLocale region invalidContent maturity rating agency duplicateTimecode rate mismatchTimecode start address out of rangeHash algorithm missingSigner without signatureCPL media typeUnique resource idUnique sequence idContent version id invalidSegment duration integer edit unitsHash algorithm without hashMarker offset out of rangeMarker label unknownDangling essence descriptorVirtual track continuityVirtual track sequence kindMarker sequence resource typeVolume count not oneChunk offset not zeroChunk volume index not oneChunk length mismatchPKL id not in asset mapChunk count not onePacking list flag not PKLPath charactersPath too longPath too many segmentsAsset map not utf8Alpha transparencyTransfer characteristic unknownJ2C layout valueStored f2 offsetSampled widthSampled heightSampled x offsetSampled y offsetImage start offsetImage end offsetDisplay f2 offsetField dominanceFrame layoutFrame layout interlacedStored sizeComponent max refComponent min refComponent ref valuesAlpha max refAlpha min refScanning directionPalettePalette layoutColor systemColor primaries unknownMax CLL max FALLMastering display not allowedMastering display all or noneMastering display primaries orderColor primary valueImage alignment offsetRequired picture compressionRequired frame layoutRequired stored widthRequired stored heightPicture essence codingJ2K requiredJ2K profile not allowedJ2K4K resolutionJ2K ht not allowedCoding styleJ2C layoutJpeg2000 sub descriptorThree color primaries countCoding equations missingCoding equations unknownBlack ref levelWhite ref levelColor rangeRef level missingColor sitingHorizontal subsamplingVertical subsamplingPadding bitsReversed byte orderAlpha sample depthSigner without signatureType not mimeReference image edit rate mismatchResource hash lengthAudio virtual track missingContent version missingStored f2 offsetSampled widthSampled heightSampled x offsetSampled y offsetImage start offsetImage end offsetImage alignment offsetDisplay f2 offsetField dominanceAlpha transparencyTransfer characteristic missingColor primaries missingCoding equations missingRequired picture compressionFrame layoutStored sizeTransfer characteristicColor primariesCoding equationsPicture essence codingJ2K requiredComponent depthHorizontal subsamplingVertical subsamplingColor sitingReversed byte orderPadding bitsAlpha sample depthRef level missingBlack ref levelWhite ref levelColor rangeCoding styleJ2C layoutJ2C layout valueJpeg2000 sub descriptorImage characteristicsComponent max refComponent min refComponent ref valuesAlpha max refAlpha min refScanning directionPalettePalette layoutDisplay f2 offset progressiveJ2K extended capabilitiesHt codestream constraintsJ2K8K resolutionHt irv parameter b maxHt irv parameter b recommended
+Choose one of 200 examples…App #2 2013: HD picture, stereo PCM, timed textApp #2 2016: HD picture, stereo PCM, timed textApp #2E 2014: HD picture, stereo PCM, timed textApp #2E 2016: RGB picture at 25 fpsApp #2E 2020: HD picture, stereo PCM, timed textApp #2E 2020: UHD 12-bit picture, 5.1 PCMApp #2E 2020: YCbCr picture at 59.94 fpsApp #2E 2023: HD picture, stereo PCM, timed textApp #2E 2023: UHD HTJ2K pictureApp #2E 2026: HD picture, stereo PCM, timed textApp #2E 2026: 12-bit HTJ2K picture, no timed textApp #2E 2020: Sidecar Composition Map with one sidecar assetMain image edit rate mismatchReference audio alignment level missingReference image edit rate missingTimed text empty language tagApplication identification duplicateUUID not RFC4122Track file media typeDuplicate UUIDPacking list group id presentAudio edit rate mismatchComposition edit rate mismatchSample rate not audio sample rateXml document not utf8Main image virtual track countSegment shorter than one frameChannel countTimed text malformed language tagContent kind unknownContent title emptyContent version id duplicateUnique segment idUnique essence descriptor idTrack id not uniqueSegment durationResource durationLocale language tag invalidLocale region invalidContent maturity rating agency duplicateTimecode rate mismatchTimecode start address out of rangeHash algorithm missingSigner without signatureCPL media typeUnique resource idUnique sequence idContent version id invalidSegment duration integer edit unitsHash algorithm without hashMarker offset out of rangeMarker label unknownDangling essence descriptorVirtual track continuityVirtual track sequence kindMarker sequence resource typeVolume count not oneChunk offset not zeroChunk volume index not oneChunk length mismatchPKL id not in asset mapChunk count not onePacking list flag not PKLPath charactersPath too longPath too many segmentsAsset map not utf8Alpha transparencyTransfer characteristic unknownJ2C layout valueStored f2 offsetSampled widthSampled heightSampled x offsetSampled y offsetImage start offsetImage end offsetDisplay f2 offsetField dominanceFrame layoutFrame layout interlacedStored sizeComponent max refComponent min refComponent ref valuesAlpha max refAlpha min refScanning directionPalettePalette layoutColor systemColor primaries unknownMax CLL max FALLMastering display not allowedMastering display all or noneMastering display primaries orderColor primary valueImage alignment offsetRequired picture compressionRequired frame layoutRequired stored widthRequired stored heightPicture essence codingJ2K requiredJ2K profile not allowedJ2K4K resolutionJ2K ht not allowedCoding styleJ2C layoutJpeg2000 sub descriptorThree color primaries countCoding equations missingCoding equations unknownBlack ref levelWhite ref levelColor rangeRef level missingColor sitingHorizontal subsamplingVertical subsamplingPadding bitsReversed byte orderAlpha sample depthSigner without signatureType not mimeReference image edit rate mismatchResource hash lengthAudio virtual track missingContent version missingStored f2 offsetSampled widthSampled heightSampled x offsetSampled y offsetImage start offsetImage end offsetImage alignment offsetDisplay f2 offsetField dominanceAlpha transparencyTransfer characteristic missingColor primaries missingCoding equations missingRequired picture compressionFrame layoutStored sizeTransfer characteristicColor primariesCoding equationsPicture essence codingJ2K requiredComponent depthHorizontal subsamplingVertical subsamplingColor sitingReversed byte orderPadding bitsAlpha sample depthRef level missingBlack ref levelWhite ref levelColor rangeCoding styleJ2C layoutJ2C layout valueJpeg2000 sub descriptorImage characteristicsComponent max refComponent min refComponent ref valuesAlpha max refAlpha min refScanning directionPalettePalette layoutDisplay f2 offset progressiveJ2K extended capabilitiesHt codestream constraintsJ2K8K resolutionHt irv parameter b maxHt irv parameter b recommendedDuplicate aliasDuplicate macro nameSigner without signatureSignature without signerMacro orderHandle not relative pathHandle unresolvedPreset not alonePixel decoder structurePixel encoder structureImage crop structureImage scale structureColor encoding unknownFill color unknownPixel value out of rangeDeprecated color schemeAudio routing structureDuplicate output channel handleDuplicate input entity handle
 
 Built in your browser from a recipe: valid packages, and packages with one fault each. Checked here with their MXF files, as the command line tool checks a package folder, except that hashes are only verified when you turn on "Verify hashes".
 
@@ -4234,20 +4241,20 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 0 of 8 rules have a test package (counted per edition).
+Test packages: 8 of 8 rules have a test package (counted per edition).
 
 ### [#](#2014-rules)2014 rules
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
-| `ST2067-100:2014:5.2.9/DuplicateAlias` ✓ | error |  |  | — |
-| `ST2067-100:2014:5.2.10/DuplicateMacroName` ✓ | error |  |  | — |
-| `ST2067-100:2014:5.2.11/SignerWithoutSignature` ✓ | error |  |  | — |
-| `ST2067-100:2014:5.2.12/SignatureWithoutSigner` ✓ | error |  |  | — |
-| `ST2067-100:2014:7/MacroOrder` ✓ | error | Interpretation: |  | — |
-| `ST2067-100:2014:8.1/HandleNotRelativePath` ✓ | error | Interpretation: |  | — |
-| `ST2067-100:2014:8.2/HandleUnresolved` ✓ | error | Interpretation: |  | — |
-| `ST2067-100:2014:B/PresetNotAlone` ✓ | error |  |  | — |
+| `ST2067-100:2014:5.2.9/DuplicateAlias` ✓ | error |  |  | [`duplicate-alias-542d6623`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/duplicate-alias-542d6623.toml) |
+| `ST2067-100:2014:5.2.10/DuplicateMacroName` ✓ | error |  |  | [`duplicate-macro-name-9e3b10b4`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/duplicate-macro-name-9e3b10b4.toml) |
+| `ST2067-100:2014:5.2.11/SignerWithoutSignature` ✓ | error |  |  | [`signer-without-signature-ac689ae8`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/signer-without-signature-ac689ae8.toml) |
+| `ST2067-100:2014:5.2.12/SignatureWithoutSigner` ✓ | error |  |  | [`signature-without-signer-098af8c3`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/signature-without-signer-098af8c3.toml) |
+| `ST2067-100:2014:7/MacroOrder` ✓ | error | Interpretation: |  | [`macro-order-17feee76`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/macro-order-17feee76.toml) |
+| `ST2067-100:2014:8.1/HandleNotRelativePath` ✓ | error | Interpretation: |  | [`handle-not-relative-path-07cb3c9e`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/handle-not-relative-path-07cb3c9e.toml) |
+| `ST2067-100:2014:8.2/HandleUnresolved` ✓ | error | Interpretation: |  | [`handle-unresolved-61fe90f5`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/handle-unresolved-61fe90f5.toml) |
+| `ST2067-100:2014:B/PresetNotAlone` ✓ | error |  |  | [`preset-not-alone-69240cef`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-100-2014/preset-not-alone-69240cef.toml) |
 
 
 
@@ -4284,7 +4291,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 0 of 12 rules have a test package (counted per edition).
+Test packages: 6 of 12 rules have a test package (counted per edition).
 
 ### [#](#2018-rules)2018 rules
 
@@ -4301,12 +4308,12 @@ Test packages: 0 of 12 rules have a test package (counted per edition).
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
-| `ST2067-101:2014:7.1/PixelDecoderStructure` ✓ | error | Interpretation: |  | — |
-| `ST2067-101:2014:8.1/PixelEncoderStructure` ✓ | error | Interpretation: |  | — |
-| `ST2067-101:2014:9.1/ImageCropStructure` ✓ | error | Interpretation: |  | — |
-| `ST2067-101:2014:10.1/ImageScaleStructure` ✓ | error | Interpretation: |  | — |
-| `ST2067-101:2014:8.1.2.2/ColorEncodingUnknown` ✓ | error | Interpretation: |  | — |
-| `ST2067-101:2014:9.2.4.3/FillColorUnknown` ✓ | error | Interpretation: |  | — |
+| `ST2067-101:2014:7.1/PixelDecoderStructure` ✓ | error | Interpretation: |  | [`pixel-decoder-structure-4b565de2`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-101-2014/pixel-decoder-structure-4b565de2.toml) |
+| `ST2067-101:2014:8.1/PixelEncoderStructure` ✓ | error | Interpretation: |  | [`pixel-encoder-structure-c9f9ca9a`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-101-2014/pixel-encoder-structure-c9f9ca9a.toml) |
+| `ST2067-101:2014:9.1/ImageCropStructure` ✓ | error | Interpretation: |  | [`image-crop-structure-e271d2ef`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-101-2014/image-crop-structure-e271d2ef.toml) |
+| `ST2067-101:2014:10.1/ImageScaleStructure` ✓ | error | Interpretation: |  | [`image-scale-structure-bd9d15d5`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-101-2014/image-scale-structure-bd9d15d5.toml) |
+| `ST2067-101:2014:8.1.2.2/ColorEncodingUnknown` ✓ | error | Interpretation: |  | [`color-encoding-unknown-a2b81222`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-101-2014/color-encoding-unknown-a2b81222.toml) |
+| `ST2067-101:2014:9.2.4.3/FillColorUnknown` ✓ | error | Interpretation: |  | [`fill-color-unknown-1ade3357`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-101-2014/fill-color-unknown-1ade3357.toml) |
 
 
 
@@ -4343,14 +4350,14 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 0 of 4 rules have a test package (counted per edition).
+Test packages: 2 of 4 rules have a test package (counted per edition).
 
 ### [#](#2022-rules)2022 rules
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
 | `ST2067-102:2022:4.2/PixelValueOutOfRange` ✓ | error | Interpretation: |  | — |
-| `ST2067-102:2022:10/DeprecatedColorScheme` ✓ | warning |  |  | — |
+| `ST2067-102:2022:10/DeprecatedColorScheme` ✓ | warning |  |  | [`deprecated-color-scheme-c6c4158c`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-102-2022/deprecated-color-scheme-c6c4158c.toml) |
 
 ### [#](#2017-rules)2017 rules
 
@@ -4362,7 +4369,7 @@ Test packages: 0 of 4 rules have a test package (counted per edition).
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
-| `ST2067-102:2014:4.2/PixelValueOutOfRange` ✓ | error | Interpretation: |  | — |
+| `ST2067-102:2014:4.2/PixelValueOutOfRange` ✓ | error | Interpretation: |  | [`pixel-value-out-of-range-e4e17b58`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-102-2014/pixel-value-out-of-range-e4e17b58.toml) |
 
 
 
@@ -4399,15 +4406,15 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 0 of 6 rules have a test package (counted per edition).
+Test packages: 3 of 6 rules have a test package (counted per edition).
 
 ### [#](#2021-rules)2021 rules
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
-| `ST2067-103:2021:6.2/AudioRoutingStructure` ✓ | error | Interpretation: |  | — |
-| `ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle` ✓ | error |  |  | — |
-| `ST2067-103:2021:6.3.3/DuplicateInputEntityHandle` ✓ | error |  |  | — |
+| `ST2067-103:2021:6.2/AudioRoutingStructure` ✓ | error | Interpretation: |  | [`audio-routing-structure-d120e619`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-103-2021/audio-routing-structure-d120e619.toml) |
+| `ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle` ✓ | error |  |  | [`duplicate-output-channel-handle-5bd98e51`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-103-2021/duplicate-output-channel-handle-5bd98e51.toml) |
+| `ST2067-103:2021:6.3.3/DuplicateInputEntityHandle` ✓ | error |  |  | [`duplicate-input-entity-handle-86d91a23`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-103-2021/duplicate-input-entity-handle-86d91a23.toml) |
 
 ### [#](#2014-rules)2014 rules
 
@@ -13468,7 +13475,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1748 found). The
+- **Tests** are the test functions of the workspace (1751 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to

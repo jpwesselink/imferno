@@ -1,0 +1,26 @@
+format = 4
+name = "strong-reference-target-missing"
+case = "mutations/st377-1-2011/strong-reference-target-missing"
+seed = 5
+description = "The App #2E 2020 base package with one change: in the picture Track File, the Locators of the File Descriptor is set to a batch of one UUID, a1a2a3a4-a5a6-a7a8-a9aa-abacadaeafb0. This breaks ST 377-1:2011 §4.1 (strong reference target missing), reported as an error."
+expect = "ST377-1:2011:4.1/StrongReferenceTargetMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/Locators"
+value = "hex:0000000100000010a1a2a3a4a5a6a7a8a9aaabacadaeafb0"

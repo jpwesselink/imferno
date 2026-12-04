@@ -1010,6 +1010,8 @@ fn mxf_places(
         .collect();
     let rip: Vec<_> = o.rip.iter().map(|r| range(r.offset, r.length)).collect();
     let (head, rest) = field.split_once('/').unwrap_or((field, ""));
+    // `essence_key#<k>`: the key of one element.
+    let head = head.split('#').next().unwrap_or(head);
     match head {
         "item" => nth_of(rest.split('/').next().unwrap_or("")),
         "klv" => {
@@ -1060,7 +1062,9 @@ fn mxf_places(
         | "essence_containers"
         | "footer"
         | "footer_header_metadata"
-        | "essence_partitions" => all_packs(),
+        | "essence_partitions"
+        // The partition packs of the second essence container.
+        | "second_container" => all_packs(),
         "random_index_pack" if rip.is_empty() => packs(&|k| k == PartitionKind::Footer),
         "random_index_pack" => rip,
         "index" | "index_edit_rate" | "index_flags" | "index_offsets" => {
@@ -1090,6 +1094,37 @@ fn mxf_places(
             r
         }
         "filler" => of_class("Filler"),
+        "locator" => {
+            let mut r = of_class("NetworkLocator");
+            r.extend(of_class("TextLocator"));
+            r.extend(of_class("descriptor"));
+            r
+        }
+        "multiple_descriptor" => {
+            let mut r = of_class("MultipleDescriptor");
+            r.extend(of_class("SourcePackage"));
+            r
+        }
+        "material_packages" => {
+            let mut r = of_class("MaterialPackage");
+            r.extend(of_class("ContentStorage"));
+            r
+        }
+        "source_packages" => {
+            let mut r = of_class("SourcePackage");
+            r.extend(of_class("ContentStorage"));
+            r
+        }
+        // A descriptive metadata track and its sets, added to the header
+        // metadata (the Preface whose DescriptiveSchemes then fall short
+        // among them).
+        "dm_track" => header_metadata,
+        "index_table" | "index_units" => {
+            let mut r = index;
+            r.extend(all_packs());
+            r
+        }
+        "system_item" => essence,
         "essence" | "essence_element" | "essence_key" | "encryption" | "element_length"
         | "elements" | "frames" | "target_frames" => essence,
         _ => Vec::new(),

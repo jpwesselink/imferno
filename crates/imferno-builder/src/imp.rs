@@ -250,7 +250,9 @@ pub fn try_essence_descriptor_regxml(mxf: &[u8]) -> Option<String> {
     let start = open + xml[open..].find('>')? + 1;
     let close = xml.rfind(":EssenceDescription>")?;
     let end = xml[..close].rfind("</")?;
-    Some(xml[start..end].trim().to_string())
+    // A reference to a set the file does not have is written as the
+    // UUID text, not as the descriptor's element.
+    Some(xml[start..end].trim().to_string()).filter(|d| d.starts_with('<'))
 }
 
 impl Imp {

@@ -170,6 +170,10 @@ reason = "The rule checks the CPL's copy of the audio descriptor, which §6.8 ma
 kind = "needs-builder:supplemental"
 reason = "Open — alone it needs either a Packing List that lists an asset its package does not contain, which ST 2067-2:2013 §7.1 (an IMP is one Packing List and the assets it references) probably does not allow, or two original packages that disagree on an asset, which the builder cannot write. Within one package the Packing List that disagrees also disagrees with the file (SizeMismatch or ChecksumMismatch). supplemental/st2067-2-2013/packing-lists-disagree-on-asset tests the comparison on the first construction and is not counted as its package."
 
+["ST2067-2/TimedTextNotSingleElement"]
+kind = "never-alone"
+reason = "A Timed Text Resource in more than one element is indexed by fewer entries than it has elements, so ST 2067-5 DataNotClipOrFrameWrapped fires with it; by an entry for each element or by a constant bit rate index, so TimedTextIndexNotSingleEntry (ST 429-5 §7.2: one entry, EditUnitByteCount 0) fires with it; or not at all, so ST 2067-5 IndexTablesIncomplete fires with it."
+
 # ── ST 2067-5 ──
 
 ["ST2067-5/PcmAudioNotClipWrapped"]
@@ -184,25 +188,49 @@ reason = "It needs a footer that is not closed and complete either, which fires 
 kind = "never-alone"
 reason = "It applies only to specialized operational patterns, so a file it fires for is not OP1a and OperationalPatternNotOP1A fires too."
 
-["ST2067-5/StaticTrackMetadata"]
-kind = "needs-builder:mxf-sets"
-reason = "Open — the builder writes a Static Track only for the Cryptographic Framework of an encrypted Track File, which ST 429-6 §8.2 requires to be static and which is therefore not reported; a static track of another framework is not built yet."
-
-["ST2067-5/LocatorPresent"]
-kind = "needs-builder:mxf-sets"
-reason = "Open — needs a Locator set in the builder."
-
-["ST2067-5/DescriptiveSchemeNotListed"]
-kind = "needs-builder:mxf-sets"
-reason = "Open — needs descriptive metadata sets in the builder."
-
-["ST2067-5/MultipleDescriptorNotAllowed"]
-kind = "needs-builder:mxf-sets"
-reason = "Open — needs a Multiple Descriptor in the builder."
-
 ["ST2067-5/WaveDescriptorMissing"]
-kind = "needs-builder:mxf-sets"
-reason = "Open — needs a PCM Track File with another descriptor class in the builder."
+kind = "never-alone"
+reason = "PCM audio without a Wave Audio Essence Descriptor also breaks ST 2067-2 §5.3.4.1, so SoundDescriptorNotWAVEPCM fires with it."
+
+["ST2067-5/HeaderPartitionNotAtStart"]
+kind = "never-alone"
+reason = "It applies only to specialized operational patterns (for OP1a, RunInPresent of ST 377-1 reports the run-in), so a file it fires for is not OP1a and OperationalPatternNotOP1A fires too."
+
+["ST2067-5/IndexPartitionNotAdjacent"]
+kind = "never-alone"
+reason = "An index partition that neither leads nor follows its essence partition does not follow it either, which ST 2067-2 §5.1.4 asks of every Track File; IndexPartitionNotFollowing reports it, and this finding is then left out as the same partition is the cause."
+
+["ST2067-5/IndexTablesNotDistributed"]
+kind = "never-alone"
+reason = "With two or more essence partitions, the one partition that holds every index table segment follows at most one of them: when its segments index the edit units of the others, ST 2067-2 §5.1.4 fires (IndexPartitionNotFollowing); when they leave those edit units out, the index tables are not complete either (§5.1.1 item 9), which DurationNotAccurate reports when the track's duration counts them."
+
+["ST2067-5/EssenceContainerNotGenericContainer"]
+kind = "never-alone"
+reason = "Over Generic Container elements, a label of another container does not correspond to the essence (§5.2.2, EssenceContainerLabelMismatch fires with it); essence in another container breaks the Generic Container mapping its own standard prescribes (ST 422 for JPEG 2000, ST 382 for PCM, ST 429-5 for timed text), whose element keys imferno does not check apart from the label."
+
+["ST2067-5/EssenceContainerLabelMismatch"]
+kind = "never-alone"
+reason = "A label that does not correspond to the essence elements is either not a Generic Container label, so EssenceContainerNotGenericContainer (§5.1.2) fires with it, or the label of a mapping whose own standard (ST 422, ST 2065-5, ST 382, ST 429-5 or ST 436-1) gives other element keys, which the file then breaks too. imferno does not check those element keys yet, apart from comparing them with the label here."
+
+["ST2067-5/DataNotClipOrFrameWrapped"]
+kind = "never-alone"
+reason = "The Generic Container data essence of IMF Track Files is timed text or ST 436-1 ancillary data: timed text in more than one element breaks ST 429-5 §7.1 (ST 2067-2 TimedTextNotSingleElement fires with it), and ancillary data that is not one element per edit unit breaks the frame wrapping ST 436-1 requires. imferno does not check the ST 436-1 frame wrapping yet, so for ancillary data nothing else is reported with it."
+
+["ST2067-5/AudioEssenceNotClipWrapped"]
+kind = "never-alone"
+reason = "Sound essence in more than one element: PCM audio is then not one Wave Clip-Wrapped Element (ST 2067-2 §5.3.3, AudioElementNotClipWrapped fires with it); IAB breaks ST 2067-201 §5.5 (EssenceElementInvalid), or, with one element per partition as ST 2067-201:2026 allows, §5.1.5 (ClipWrappedPartitions); MGA S-ADM breaks the clip wrapping of ST 2067-203 §5.4. imferno checks that clip wrapping only on the essence container label (ST 2067-203 TrackFileNotClipWrapped), not on the elements yet, so for MGA under the clip-wrapped label nothing else is reported with it."
+
+["ST2067-5/EssenceDescriptorMissing"]
+kind = "never-alone"
+reason = "A top-level file package without its essence descriptor either names a descriptor set the file does not have (ST 377-1 §4.1, StrongReferenceTargetMissing fires with it) or has no Descriptor item, which ST 377-1 §9.5.4 asks of every Source Package (SourcePackageDescriptorMissing fires with it)."
+
+["ST2067-5/EssenceElementTypesMixed"]
+kind = "never-alone"
+reason = "An element of a second type needs a track of its own in the file package (ST 377-1 §9.5.5), so either the file package has two essence tracks, which §5.1.3 forbids (EssenceTrackNotSingle), or that track is missing. imferno does not check ST 377-1 §9.5.5 yet: under the label of a JPEG 2000, ACES, PCM, timed text or ST 436 mapping EssenceContainerLabelMismatch fires with it, but under an IAB, MGA or ISXD label nothing else is reported when the track is missing."
+
+["ST2067-5/MpegDescriptorItemMissing"]
+kind = "needs-builder:mpeg"
+reason = "Open — the clause covers MPEG video component files, and the builder writes no MPEG video Track Files; no IMF Application imferno knows plays MPEG video, so the case would be a Track File no CPL plays."
 
 # ── ST 2067-21 (MXF descriptor) ──
 

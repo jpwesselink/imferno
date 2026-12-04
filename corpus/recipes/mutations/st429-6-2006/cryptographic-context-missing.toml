@@ -2,7 +2,7 @@ format = 4
 name = "cryptographic-context-missing"
 case = "mutations/st429-6-2006/cryptographic-context-missing"
 seed = 28
-description = 'The App #2E 2020 "app2e2020-encrypted" package with one change: in the picture Track File, the CryptographicContext set is removed. This breaks ST 429-6:2006 §5 (cryptographic context missing), reported as an error.'
+description = 'The App #2E 2020 "app2e2020-encrypted" package with these changes: in the picture Track File, the CryptographicContext set is removed; the CryptographicContextObject of the CryptographicFramework is removed. This breaks ST 429-6:2006 §5 (cryptographic context missing), reported as an error.'
 expect = "ST429-6:2006:5/CryptographicContextMissing Error"
 
 [[track_file]]
@@ -25,3 +25,7 @@ track_files = ["picture", "audio", "timed-text"]
 [[mutation]]
 target = "trackfile/picture/remove_set"
 value = "CryptographicContext"
+
+[[mutation]]
+target = "trackfile/picture/item/CryptographicFramework/CryptographicContextObject"
+value = "remove"

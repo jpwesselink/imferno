@@ -54,6 +54,16 @@ function readXmlFiles(dir) {
 
 const meridian = readXmlFiles(path.join(testData, 'MERIDIAN_161006'));
 
+/** Files given as `{ size, read }`, for validatePackageFiles. */
+function inMemory(files) {
+    const out = {};
+    for (const [name, text] of Object.entries(files)) {
+        const bytes = new TextEncoder().encode(text);
+        out[name] = { size: bytes.length, read: (offset, length) => bytes.slice(offset, offset + length) };
+    }
+    return out;
+}
+
 describe('camelCase keys', () => {
     it.each(findPackages(testData).map((p) => [p.slice(testData.length + 1), p]))(
         'validate(%s) has no snake_case or PascalCase key',
@@ -72,6 +82,7 @@ describe('camelCase keys', () => {
             ['buildReport', wasm.buildReport(meridian, options)],
             ['parsePackage', wasm.parsePackage(meridian)],
             ['listRules', wasm.listRules()],
+            ['validatePackageFiles', wasm.validatePackageFiles(meridian, inMemory(meridian), options)],
         ]) {
             expect(badKeys(value), name).toEqual([]);
         }

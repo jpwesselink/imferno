@@ -443,7 +443,6 @@ fn ancillary_sequence(name: &str, spec_ed: St2067_2Edition) -> Option<bool> {
 /// (`true`) Resources of `cpl` reference, as lower-case UUIDs without the
 /// `urn:uuid:` prefix, for the §6.3.4 and §6.3.5 checks of the Track
 /// Files. Read from the source XML; empty without it.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) fn ancillary_track_files(
     cpl: &CompositionPlaylist,
     spec_ed: St2067_2Edition,
@@ -471,7 +470,6 @@ pub(crate) fn ancillary_track_files(
 
 /// The kind of Track File a core Sequence's Resources reference (§6.3.1 to
 /// §6.3.3).
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CoreKind {
     /// MainImageSequence (§6.3.1).
@@ -484,7 +482,6 @@ pub(crate) enum CoreKind {
 
 /// A Resource of a MainImageSequence, MainAudioSequence or Table 14
 /// sequence that names a Track File, as written in the CPL.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #[derive(Debug, Clone)]
 pub(crate) struct CoreRef {
     /// TrackFileId, lower case without `urn:uuid:`.
@@ -513,7 +510,6 @@ fn parse_edit_rate(v: &str) -> Option<(u64, u64)> {
 /// sequences of `cpl` that name a Track File, in document order. A
 /// stereoscopic Resource is left out (its eyes name the Track Files). Read
 /// from the source XML; empty without it.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) fn core_track_file_refs(
     cpl: &CompositionPlaylist,
     spec_ed: St2067_2Edition,

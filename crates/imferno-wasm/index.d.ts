@@ -33,6 +33,50 @@ export function validate(
 ): Promise<ValidationResult>;
 
 /**
+ * A package file read by random access. `read` is synchronous and returns
+ * the `length` bytes at `offset` (fewer only at the end of the file); in a
+ * browser worker, `new FileReaderSync().readAsArrayBuffer(file.slice(offset,
+ * offset + length))`.
+ */
+export interface PackageFile {
+    size: number;
+    read(offset: number, length: number): Uint8Array;
+}
+
+/** Options of `validatePackageFiles`: those of `validate`, and the disk checks. */
+export interface PackageFileOptions extends ValidateOptions {
+    /** Do not hash the files (hashing reads every file whole). Default: `false`. */
+    skipHashes?: boolean;
+    /** Skip presence, size, hash and MXF checks. Default: `false`. */
+    skipDiskChecks?: boolean;
+}
+
+/** What was read of one file: by the checks (`bytes` in `reads`) and by hashing. */
+export interface PackageFileReads {
+    bytes: number;
+    reads: number;
+    hashed: number;
+    /** A check wanted more of the file than may be read (64 MiB, 10 000 reads). */
+    limited: boolean;
+}
+
+/**
+ * Parse and validate an IMF package whose files are read by random access,
+ * as the CLI validates a package folder: asset presence and size, the MXF
+ * checks (on the partition packs, header metadata, index tables and Random
+ * Index Pack of each MXF file, not the whole file) and, unless `skipHashes`,
+ * the hashes.
+ * @param xml Object mapping file paths (`MyPackage/ASSETMAP.xml`) to XML text
+ * @param files Every file of the package, XML and MXF, by the same paths
+ * @returns `{ package, validation, reads }`
+ */
+export function validatePackageFiles(
+    xml: Record<string, string>,
+    files: Record<string, PackageFile>,
+    options?: PackageFileOptions | null,
+): Promise<ValidationResult & { reads: Record<string, PackageFileReads> }>;
+
+/**
  * Parse an IMF package without validating it.
  * @param files Object mapping filenames to XML string content
  * @returns The full parsed package. Rejects if the package cannot be parsed.

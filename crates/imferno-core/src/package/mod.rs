@@ -357,6 +357,34 @@ impl std::fmt::Display for FileValidationError {
     }
 }
 
+/// Where a report stood: rolling back to it drops what was added since.
+struct ReportMark {
+    lens: [usize; 4],
+    flags: [bool; 3],
+}
+
+impl ReportMark {
+    fn of(r: &ValidationReport) -> Self {
+        Self {
+            lens: [
+                r.critical.len(),
+                r.errors.len(),
+                r.warnings.len(),
+                r.info.len(),
+            ],
+            flags: [r.is_playable, r.is_compliant, r.is_fully_validated],
+        }
+    }
+
+    fn roll_back(&self, r: &mut ValidationReport) {
+        r.critical.truncate(self.lens[0]);
+        r.errors.truncate(self.lens[1]);
+        r.warnings.truncate(self.lens[2]);
+        r.info.truncate(self.lens[3]);
+        [r.is_playable, r.is_compliant, r.is_fully_validated] = self.flags;
+    }
+}
+
 /// The file name of `path` (its last component), for a message.
 fn file_name_of(path: &std::path::Path) -> String {
     crate::diagnostics::short_name(
@@ -751,7 +779,7 @@ impl Document<'_> {
     /// only a regular file inside the root, and at most [`Self::MAX_LEN`]
     /// bytes of it.
     fn read(root: &Path, path: &Path) -> Self {
-        if cfg!(target_arch = "wasm32") {
+        if crate::storage::package_files::no_files() {
             return Document::Missing(path.to_path_buf());
         }
         let file = match open_in_package(root, path) {
@@ -761,12 +789,9 @@ impl Document<'_> {
             }
             Err(e) => return Document::Unreadable(path.to_path_buf(), e.to_string()),
         };
-        match file.metadata() {
-            Ok(meta) if meta.len() > Self::MAX_LEN => {
-                return Document::NotText(format!(
-                    "it is {} bytes, not an XML document",
-                    meta.len()
-                ));
+        match file.len() {
+            Ok(len) if len > Self::MAX_LEN => {
+                return Document::NotText(format!("it is {len} bytes, not an XML document"));
             }
             Ok(_) => {}
             Err(e) => return Document::Unreadable(path.to_path_buf(), e.to_string()),
@@ -800,6 +825,12 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
+use crate::storage::package_files::{Kind, PackageFile};
+
+/// The largest Track File read by random access (a browser's file) whose
+/// essence is scanned item by item (`crate::mxf::essence_scans`).
+const ESSENCE_SCAN_MAX_LEN: u64 = 64 * 1024 * 1024;
+
 /// Open the file at `path` for reading, only if it is a regular file whose
 /// canonical path is inside the package `root` (no root: no containment
 /// check).
@@ -815,9 +846,13 @@ thread_local! {
 // TODO(security): open relative to a directory handle of the root with
 // openat2(RESOLVE_BENEATH | RESOLVE_NO_MAGICLINKS) on Linux (and an
 // O_NOFOLLOW walk elsewhere) to close the check-then-open window.
-pub(crate) fn open_in_package(root: &Path, path: &Path) -> std::io::Result<std::fs::File> {
+pub(crate) fn open_in_package(root: &Path, path: &Path) -> std::io::Result<PackageFile> {
+    // Package files in scope (a browser's files): only those are read.
+    if let Some(file) = crate::storage::package_files::open_virtual(path) {
+        return file;
+    }
     if root.as_os_str().is_empty() {
-        return crate::storage::fs::open_regular_file(path);
+        return crate::storage::fs::open_regular_file(path).map(PackageFile::Disk);
     }
     let target = path.canonicalize()?;
     let root = root.canonicalize()?;
@@ -827,7 +862,7 @@ pub(crate) fn open_in_package(root: &Path, path: &Path) -> std::io::Result<std::
             "it resolves outside the package root directory and is not read",
         ));
     }
-    crate::storage::fs::open_regular_file(&target)
+    crate::storage::fs::open_regular_file(&target).map(PackageFile::Disk)
 }
 
 fn serialize_path<S: serde::Serializer>(path: &Path, s: S) -> std::result::Result<S::Ok, S::Error> {
@@ -935,7 +970,7 @@ fn through_symlink(root: &Path, rel: &Path) -> bool {
     let mut path = root.to_path_buf();
     rel.components().any(|part| {
         path.push(part);
-        std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink())
+        crate::storage::package_files::kind(&path) == Some(Kind::Symlink)
     })
 }
 
@@ -970,7 +1005,7 @@ fn xml_encoding_problem(bytes: &[u8], declaration: bool, truncated: bool) -> Opt
 /// from disk as text that is not UTF-8 (see [`decode_lossy`]); `None`
 /// without a root or when it cannot be read.
 fn read_lossy(root: &Path, path: &Path) -> Option<LossyText> {
-    if cfg!(target_arch = "wasm32") || root.as_os_str().is_empty() {
+    if crate::storage::package_files::no_files() || root.as_os_str().is_empty() {
         return None;
     }
     let file = open_in_package(root, &root.join(path)).ok()?;
@@ -1035,15 +1070,7 @@ impl DirListings {
     fn names(&mut self, dir: &Path) -> Option<&[String]> {
         self.0
             .entry(dir.to_path_buf())
-            .or_insert_with(|| {
-                std::fs::read_dir(dir).ok().map(|entries| {
-                    entries
-                        .flatten()
-                        .take(Self::MAX_ENTRIES)
-                        .map(|e| e.file_name().to_string_lossy().into_owned())
-                        .collect()
-                })
-            })
+            .or_insert_with(|| crate::storage::package_files::list_dir(dir, Self::MAX_ENTRIES))
             .as_deref()
     }
 }
@@ -1068,7 +1095,7 @@ fn nested_asset_maps<'a>(
     mapped: impl IntoIterator<Item = &'a str>,
     listings: &mut DirListings,
 ) -> Vec<String> {
-    if cfg!(target_arch = "wasm32") || root.as_os_str().is_empty() {
+    if crate::storage::package_files::no_files() || root.as_os_str().is_empty() {
         return Vec::new();
     }
     // Each folder on the way to a mapped file, walked down one level at a
@@ -1101,7 +1128,7 @@ fn nested_asset_maps<'a>(
             }
             rel.push_str(&part);
             abs.push(&part);
-            if !std::fs::symlink_metadata(&abs).is_ok_and(|m| m.is_dir()) {
+            if crate::storage::package_files::kind(&abs) != Some(Kind::Dir) {
                 break;
             }
             if !seen.insert(rel.clone()) {
@@ -1111,7 +1138,8 @@ fn nested_asset_maps<'a>(
                 .names(&abs)
                 .is_some_and(|names| names.iter().any(|n| n == "ASSETMAP.xml"));
             if holds
-                && std::fs::symlink_metadata(abs.join("ASSETMAP.xml")).is_ok_and(|m| m.is_file())
+                && crate::storage::package_files::kind(&abs.join("ASSETMAP.xml"))
+                    == Some(Kind::File)
             {
                 out.push(format!("{rel}/ASSETMAP.xml"));
             }
@@ -1131,7 +1159,7 @@ fn path_case_mismatch(
     path: &str,
     listings: &mut DirListings,
 ) -> Option<(String, String)> {
-    if cfg!(target_arch = "wasm32") || root.as_os_str().is_empty() {
+    if crate::storage::package_files::no_files() || root.as_os_str().is_empty() {
         return None;
     }
     let mut dir = root.to_path_buf();
@@ -1154,7 +1182,7 @@ fn path_case_mismatch(
                 }
                 dir.push(part.as_ref());
                 if components.peek().is_some()
-                    && std::fs::symlink_metadata(&dir).map_or(true, |m| m.file_type().is_symlink())
+                    && crate::storage::package_files::kind(&dir).is_none_or(|k| k == Kind::Symlink)
                 {
                     return None;
                 }
@@ -1163,6 +1191,13 @@ fn path_case_mismatch(
         }
     }
     None
+}
+
+/// Whether `p` is an absolute path. WASM (no OS) has no absolute paths in
+/// `std`: there a path from the root (`/MyPackage/ASSETMAP.xml`, as the
+/// browser's package files are named) counts.
+fn rooted(p: &Path) -> bool {
+    p.is_absolute() || (cfg!(target_arch = "wasm32") && p.has_root())
 }
 
 /// The package root of a file map whose keys are absolute paths (as
@@ -1174,13 +1209,13 @@ fn package_root(files: &HashMap<String, String>) -> PathBuf {
     let parents: Vec<&Path> = files
         .keys()
         .map(|k| Path::new(k.as_str()))
-        .filter(|p| p.is_absolute())
+        .filter(|p| rooted(p))
         .filter_map(Path::parent)
         .collect();
     let asset_map_dir = files
         .keys()
         .map(|k| Path::new(k.as_str()))
-        .filter(|p| p.is_absolute())
+        .filter(|p| rooted(p))
         .filter(|p| {
             p.file_name()
                 .and_then(|f| f.to_str())
@@ -1491,10 +1526,68 @@ impl Imferno {
         self.validate_with_file_results(options, files)
     }
 
+    /// The MXF checks that did not run on the package files in scope (read
+    /// by random access): `EssenceChecksNotRun` for each file whose
+    /// essence was not scanned or that gave the checks all they may read.
+    fn random_access_notices(&self, report: &mut ValidationReport) {
+        let skipped = crate::mxf::essence_scans::take_skipped();
+        if !crate::storage::package_files::is_active() {
+            return;
+        }
+        let stats = crate::storage::package_files::current_stats();
+        let mut files: Vec<(PathBuf, String)> = Vec::new();
+        for (path, s) in &stats {
+            if s.limited {
+                files.push((
+                    path.clone(),
+                    format!(
+                        "imferno stopped reading it after {} MiB in {} reads (the most the browser reads of one file), so its MXF checks are incomplete and their findings for it are not reported.",
+                        s.bytes >> 20,
+                        s.reads
+                    ),
+                ));
+            }
+        }
+        for path in skipped {
+            if !files.iter().any(|(p, _)| *p == path) {
+                files.push((
+                    path,
+                    format!(
+                        "it is over {} MiB, so the checks that scan its essence item by item (KLV items running past their partition, Wave clip-wrapped length fields, ISXD and ACES essence) did not run; its partitions, header metadata and index tables were checked.",
+                        ESSENCE_SCAN_MAX_LEN >> 20
+                    ),
+                ));
+            }
+        }
+        files.sort();
+        for (path, why) in files {
+            let name = path.file_name().map_or_else(
+                || path.display().to_string(),
+                |n| n.to_string_lossy().into_owned(),
+            );
+            report.add(
+                ValidationIssue::from_rule(
+                    &imferno::EssenceChecksNotRun,
+                    ImfernoEdition::Current,
+                    format!(
+                        "Skipped some checks of '{}' in the browser: not all of the file was read.",
+                        crate::diagnostics::short_name(&name)
+                    ),
+                )
+                .with_detail(format!("'{name}': {why}"))
+                .with_suggestion(
+                    "Validate a local copy of the package with the imferno CLI to run every check.",
+                )
+                .with_location(Location::new().with_file(path)),
+            );
+        }
+    }
+
     /// Whether the disk pass (presence, size, hashes, MXF headers) runs:
-    /// not when skipped, not without a package directory, never on WASM.
+    /// not when skipped, not without a package directory, not on WASM
+    /// unless package files are in scope (`storage::package_files`).
     fn disk_checks_run(&self, options: &ValidationOptions) -> bool {
-        cfg!(not(target_arch = "wasm32"))
+        !crate::storage::package_files::no_files()
             && !options.skip_disk_checks
             && !self.root_path.as_os_str().is_empty()
     }
@@ -1535,6 +1628,7 @@ impl Imferno {
         for issue in resource_hash_issues {
             report.add(issue);
         }
+        self.random_access_notices(&mut report);
         if disk_checks_not_run {
             // The caller did not turn the disk checks off, but there is no
             // directory to check: say so rather than report a clean package.
@@ -2760,11 +2854,11 @@ impl Imferno {
     /// 2067-2:2020 §8.3 Note 3 lets the medium hold files that are not
     /// ingested).
     ///
-    /// Scans the root directory non-recursively.  Skipped on WASM and when
-    /// `root_path` is unset (in-memory / WASM packages).
-    #[cfg(not(target_arch = "wasm32"))]
+    /// Scans the root directory non-recursively (or lists the package
+    /// files in scope). Skipped when there are no files to list and when
+    /// `root_path` is unset (in-memory packages).
     fn emit_unlisted_essence(&self, report: &mut ValidationReport) {
-        if self.root_path.as_os_str().is_empty() {
+        if crate::storage::package_files::no_files() || self.root_path.as_os_str().is_empty() {
             return;
         }
 
@@ -2791,10 +2885,25 @@ impl Imferno {
         known.insert("ASSETMAP".into());
         known.insert("VOLINDEX".into());
 
-        let entries = match std::fs::read_dir(&self.root_path) {
-            Ok(e) => e,
-            Err(e) => {
-                report.add(
+        // The package files in scope (a browser's files) list the folder
+        // instead of the disk.
+        let entries: Box<dyn Iterator<Item = std::io::Result<PathBuf>>> = if let Some(names) =
+            crate::storage::package_files::is_active()
+                .then(|| crate::storage::package_files::list_dir(&self.root_path, usize::MAX))
+        {
+            let names = names.unwrap_or_default();
+            Box::new(
+                names
+                    .into_iter()
+                    .map(|n| self.root_path.join(n))
+                    .filter(|p| crate::storage::package_files::kind(p) != Some(Kind::Dir))
+                    .map(Ok),
+            )
+        } else {
+            match std::fs::read_dir(&self.root_path) {
+                Ok(e) => Box::new(e.map(|e| e.map(|e| e.path()))),
+                Err(e) => {
+                    report.add(
                     ValidationIssue::from_rule(
                         &imferno::ReadDirError,
                         ImfernoEdition::Current,
@@ -2802,12 +2911,13 @@ impl Imferno {
                     )
                     .with_detail(e.to_string()),
                 );
-                return;
+                    return;
+                }
             }
         };
 
         for entry in entries {
-            let entry = match entry {
+            let path = match entry {
                 Ok(e) => e,
                 Err(e) => {
                     report.add(
@@ -2821,7 +2931,6 @@ impl Imferno {
                     continue;
                 }
             };
-            let path = entry.path();
             // Skip directories
             if path.is_dir() {
                 continue;
@@ -2901,7 +3010,7 @@ impl Imferno {
                     // Opened, not only stat'ed: only a regular file inside
                     // the package is checked (and later hashed or parsed).
                     Some(abs_path) => match open_in_package(&self.root_path, abs_path)
-                        .and_then(|file| file.metadata())
+                        .and_then(|file| file.len())
                     {
                         Err(e) => {
                             if e.kind() == std::io::ErrorKind::NotFound {
@@ -2917,8 +3026,7 @@ impl Imferno {
                                 });
                             }
                         }
-                        Ok(meta) => {
-                            let actual = meta.len();
+                        Ok(actual) => {
                             if actual != asset.size {
                                 errors.push(FileValidationError::SizeMismatch {
                                     uuid: uuid_str,
@@ -2982,12 +3090,8 @@ impl Imferno {
                 let filename = abs_path.file_name().and_then(|n| n.to_str()).unwrap_or("?");
                 // Containment and regular file checked again at the open
                 // (the manifest pass checked them a moment ago).
-                let file = open_in_package(&self.root_path, abs_path);
-                let file_size = file
-                    .as_ref()
-                    .ok()
-                    .and_then(|f| f.metadata().ok())
-                    .map_or(0, |m| m.len());
+                let file = open_in_package(&self.root_path, abs_path).map(PackageFile::streamed);
+                let file_size = file.as_ref().ok().and_then(|f| f.len().ok()).unwrap_or(0);
                 on_progress(current, total, filename, 0, file_size);
 
                 match file {
@@ -3100,8 +3204,7 @@ impl Imferno {
                 path_map
                     .get(&asset.id)
                     .and_then(|p| open_in_package(&self.root_path, p).ok())
-                    .and_then(|f| f.metadata().ok())
-                    .map(|m| m.len())
+                    .and_then(|f| f.len().ok())
             })
             .sum()
     }
@@ -3542,7 +3645,7 @@ impl Imferno {
     /// reported here for all but a Packing List that was read, whose
     /// declaration [`Self::pkl_document_issues`] checks.
     fn xml_document_encoding_issues(&self, spec_ed: St2067_2Edition) -> Vec<ValidationIssue> {
-        if cfg!(target_arch = "wasm32") || self.root_path.as_os_str().is_empty() {
+        if crate::storage::package_files::no_files() || self.root_path.as_os_str().is_empty() {
             return Vec::new();
         }
         let mut ids: Vec<ImfUuid> = self
@@ -3993,7 +4096,7 @@ impl Imferno {
     where
         F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
     {
-        let disk = cfg!(not(target_arch = "wasm32"))
+        let disk = !crate::storage::package_files::no_files()
             && !skip_disk_checks
             && !self.root_path.as_os_str().is_empty();
         let files = disk.then(|| self.validate_file_manifest());
@@ -4200,8 +4303,9 @@ impl Imferno {
         }
 
         // Disk pass: every PKL asset exists on disk with the declared size
-        // (and hash, when verified). Run by the caller; absent on WASM,
-        // without a root_path and with skip_disk_checks.
+        // (and hash, when verified). Run by the caller; absent on WASM
+        // without package files, without a root_path and with
+        // skip_disk_checks.
         let manifest_checked = files.is_some();
         for issue in files.iter().flatten().filter_map(|e| e.to_issue(spec_ed)) {
             report.add(issue);
@@ -4249,14 +4353,12 @@ impl Imferno {
         self.validate_multi_pkl_consistency(&mut report, spec_ed, deps);
 
         // MXF header cross-validation (ST 377-1) — part of the disk pass
-        #[cfg(not(target_arch = "wasm32"))]
-        if manifest_checked {
+        if manifest_checked && cfg!(feature = "mxf") {
             self.validate_mxf_headers(&mut report, spec_ed, edition.determined, selection, deps);
         }
 
         // Files the AssetMap does not list. A directory listing reads no
         // asset, so this also runs with skip_disk_checks.
-        #[cfg(not(target_arch = "wasm32"))]
         self.emit_unlisted_essence(&mut report);
 
         Self::st429_9_edition_notice(&mut report, &edition);
@@ -4752,7 +4854,6 @@ impl Imferno {
     /// 3. Report parse failures as warnings (file may be unavailable or corrupt)
     ///
     /// The Operational Pattern is checked by `mxf::essence::validate_mxf_essence`.
-    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
     fn validate_mxf_headers(
         &self,
         report: &mut ValidationReport,
@@ -4770,16 +4871,13 @@ impl Imferno {
             .then(|| self.package_edition(&crate::validation::Pins::default()));
         // WAVE PCM audio of each read track file, for the ST 2067-2 §6.2.1
         // / §6.3.2 checks across the files of a Composition.
-        #[cfg(not(target_arch = "wasm32"))]
         let mut audio_files: HashMap<ImfUuid, crate::mxf::audio_mca::AudioEssenceSummary> =
             HashMap::new();
         // The File Descriptors of the track files S-ADM / ADM Sequences
         // reference, for the ST 2067-203 / ST 2067-204 Track File checks.
-        #[cfg(not(target_arch = "wasm32"))]
         let sadm_refs = self.sadm_track_file_ids();
         // The Track Files AncillaryDataSequence and CDPSequence Resources
         // reference, for the ST 2067-2 §6.3.4 / §6.3.5 Track File checks.
-        #[cfg(not(target_arch = "wasm32"))]
         let ancillary_refs: Vec<(String, bool)> = {
             let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
             cpls.sort_by_key(|c| c.id.to_string());
@@ -4796,20 +4894,16 @@ impl Imferno {
         // The Track Files the MainImageSequence, MainAudioSequence and
         // timed text Resources reference, and those of them read, for the
         // ST 2067-2 §6.3.1 to §6.3.3 and §6.8 checks.
-        #[cfg(not(target_arch = "wasm32"))]
         let core_ref_ids: std::collections::HashSet<String> = self
             .composition_playlists
             .values()
             .flat_map(|cpl| crate::validation::core_cpl::core_track_file_refs(cpl, spec_ed))
             .map(|r| r.track_file_id)
             .collect();
-        #[cfg(not(target_arch = "wasm32"))]
         let mut core_files: HashMap<String, crate::mxf::core_track_file::CoreFile> = HashMap::new();
         // The ACES Image Track Files whose file was read, for the
         // Application #5 coverage notice.
-        #[cfg(not(target_arch = "wasm32"))]
         let mut aces_read: std::collections::HashSet<ImfUuid> = std::collections::HashSet::new();
-        #[cfg(not(target_arch = "wasm32"))]
         let mut sadm_files: HashMap<
             ImfUuid,
             (PathBuf, crate::mxf::sadm_track_file::TrackFileHeader),
@@ -4838,10 +4932,27 @@ impl Imferno {
                 if let Some(hook) = AFTER_MXF_OPEN.with(|h| h.borrow_mut().take()) {
                     hook();
                 }
+                // What the report holds before this file's checks: a file
+                // read past its read limits (by random access) has only
+                // `EssenceChecksNotRun` reported, not findings from an
+                // incomplete read.
+                let before = ReportMark::of(report);
                 // A buffered reader over the handle, rewound to the start.
-                let reader = || -> std::io::Result<std::io::BufReader<&std::fs::File>> {
+                // A large file read by random access is not scanned item by
+                // item (see `EssenceChecksNotRun`).
+                let _scans_off = matches!(file, PackageFile::Virtual(_))
+                    .then(|| file.len().unwrap_or(0))
+                    .filter(|len| *len > ESSENCE_SCAN_MAX_LEN)
+                    .map(|_| crate::mxf::essence_scans::off(path.clone()));
+                // A package file read by random access has its own cache:
+                // a small buffer here keeps each fetch to what is read.
+                let capacity = match file {
+                    PackageFile::Disk(_) => 8 * 1024,
+                    PackageFile::Virtual(_) => 512,
+                };
+                let reader = || -> std::io::Result<std::io::BufReader<&PackageFile>> {
                     std::io::Seek::rewind(&mut &file)?;
-                    Ok(std::io::BufReader::new(&file))
+                    Ok(std::io::BufReader::with_capacity(capacity, &file))
                 };
 
                 // The ST 2067-2 edition of this track file: its referencing
@@ -5026,7 +5137,6 @@ impl Imferno {
                 // than Error — partition-pack diagnostics above
                 // already cover the structural concern, and we don't
                 // want to double-report.
-                #[cfg(not(target_arch = "wasm32"))]
                 {
                     // Footer-first with header fallback: closed MXFs carry
                     // the authoritative (final) metadata copy in the footer
@@ -5400,7 +5510,6 @@ impl Imferno {
                 // ST 377-1 §9.1, §9.5.1, Annex A.2 and B.6 on the local sets
                 // of the header metadata, read without the RegXML (which
                 // needs the Preface), and §7.1 on every partition pack.
-                #[cfg(not(target_arch = "wasm32"))]
                 {
                     let header_sets = reader().ok().map(|mut r| {
                         crate::mxf::essence_component::check_header_sets(&mut r, path, c1.edition)
@@ -5416,16 +5525,12 @@ impl Imferno {
 
                 // MXF partition-level checks via `smpte-mxf`: ST 2067-2
                 // §5.1.1, ST 2067-5 and ST 377-1 §6 and §7.1 (the batches
-                // against `descriptor_containers`). Native-only — the wasm
-                // build doesn't link smpte-mxf, and browser callers don't
-                // see MXF binaries anyway (they upload XML only).
+                // against `descriptor_containers`).
                 //
                 // An empty header partition pack batch reported there (ST
                 // 2067-5 EssenceContainerLabelNotSingle) is not reported
                 // again as ST 377-1 NoEssenceContainers below.
-                #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
                 let mut labels_reported = false;
-                #[cfg(not(target_arch = "wasm32"))]
                 for issue in crate::mxf::essence::validate_mxf_essence_from_reader(
                     reader(),
                     path,
@@ -5442,11 +5547,8 @@ impl Imferno {
                 // ST 2067-2 §5.1.3 / §5.1.4: body partition spacing and
                 // index placement, from the partition packs and index
                 // table segments.
-                #[cfg(not(target_arch = "wasm32"))]
                 let mut spacing_reported = false;
-                #[cfg(not(target_arch = "wasm32"))]
                 let mut following_reported = false;
-                #[cfg(not(target_arch = "wasm32"))]
                 if let Ok(mut r) = reader() {
                     for issue in crate::mxf::partitions::check_partitions(&mut r, path, file_ed) {
                         spacing_reported |= issue.is(&st2067_2::BodyPartitionSpacing);
@@ -5464,7 +5566,6 @@ impl Imferno {
                 // follow its essence, IndexPartitionNotAdjacent is not: an
                 // index partition that neither leads nor follows does not
                 // follow either, so the ST 2067-2 finding covers it.
-                #[cfg(not(target_arch = "wasm32"))]
                 if let Ok(mut r) = reader() {
                     for issue in crate::mxf::partitions::check_essence_component(
                         &mut r,
@@ -5558,6 +5659,14 @@ impl Imferno {
                     }
                 }
 
+                if file.read_limited() {
+                    before.roll_back(report);
+                    audio_files.remove(&asset.id);
+                    sadm_files.remove(&asset.id);
+                    aces_read.remove(&asset.id);
+                    core_files.remove(&crate::mxf::core_track_file::key(&asset.id));
+                }
+
                 // Announce every assumed edition of the file, as for CPLs (the
                 // ST 2067-201 one only for a file that carries IAB).
                 let iab_assumed =
@@ -5592,7 +5701,6 @@ impl Imferno {
 
         // The track files this package's CPLs use from the packages it
         // depends on: what relates them to these CPLs.
-        #[cfg(not(target_arch = "wasm32"))]
         self.dependency_track_file_checks(
             report,
             deps,
@@ -5605,7 +5713,6 @@ impl Imferno {
 
         // ST 2067-2 §6.2.1 / §6.3.2 across the audio track files of each
         // Composition, against that CPL's ST 2067-2 edition.
-        #[cfg(not(target_arch = "wasm32"))]
         if !audio_files.is_empty() {
             let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
             cpls.sort_by_key(|c| c.id.to_string());
@@ -5621,7 +5728,6 @@ impl Imferno {
 
         // ST 2067-2 §6.3.1 to §6.3.3, §6.8 and (without the Audio Track
         // Files) §6.2.1 on the core Resources of each Composition.
-        #[cfg(not(target_arch = "wasm32"))]
         {
             let audio_read: std::collections::HashSet<String> = audio_files
                 .keys()
@@ -5647,14 +5753,12 @@ impl Imferno {
         }
 
         // ST 2067-203 / ST 2067-204 Track Files.
-        #[cfg(not(target_arch = "wasm32"))]
         if !sadm_files.is_empty() {
             self.validate_sadm_track_files(report, &sadm_files, &pins, spec_ed);
         }
 
         // The Application #5 notice says what was read: narrowed for each
         // CPL whose Image Track Files were (all or some) read.
-        #[cfg(not(target_arch = "wasm32"))]
         if !aces_read.is_empty() {
             for cpl in self.composition_playlists.values() {
                 let ids = crate::validation::app5::main_image_track_files(cpl);
@@ -5693,7 +5797,6 @@ impl Imferno {
     /// about a file itself (its own Packing List Id, its structure) are the
     /// dependency's and are not reported here. A file that cannot be read
     /// is named in a `SupplementalTrackFilesNotValidated` notice.
-    #[cfg(not(target_arch = "wasm32"))]
     #[allow(clippy::too_many_arguments)]
     fn dependency_track_file_checks(
         &self,
@@ -5705,7 +5808,7 @@ impl Imferno {
         spec_ed: St2067_2Edition,
         pins: &crate::validation::Pins,
     ) {
-        if deps.is_empty() {
+        if deps.is_empty() || !cfg!(feature = "mxf") {
             return;
         }
         let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();
@@ -5772,7 +5875,6 @@ impl Imferno {
     /// Read track file `id` of dependency `dep` (listed in its Packing List
     /// `pkl_id`) for [`Self::dependency_track_file_checks`]; `false` when
     /// its file could not be opened.
-    #[cfg(not(target_arch = "wasm32"))]
     #[allow(clippy::too_many_arguments)]
     fn read_dependency_track_file(
         &self,
@@ -5835,7 +5937,6 @@ impl Imferno {
 
     /// The track files a Resource of an S-ADM (ST 2067-203) or ADM (ST
     /// 2067-204) Sequence references, in any CPL.
-    #[cfg(not(target_arch = "wasm32"))]
     fn sadm_track_file_ids(&self) -> std::collections::HashSet<ImfUuid> {
         use crate::validation::sadm::{track_file_uses, URI_2067_203_2022, URI_2067_204_2022};
         self.composition_playlists
@@ -5853,7 +5954,6 @@ impl Imferno {
     /// (`files`), each file checked once; then, for a CPL whose S-ADM / ADM
     /// track files were all read, narrow its ExtensionSequenceNotValidated
     /// notice to what is still not validated.
-    #[cfg(not(target_arch = "wasm32"))]
     fn validate_sadm_track_files(
         &self,
         report: &mut ValidationReport,
@@ -6011,7 +6111,6 @@ impl Imferno {
     /// package edition `spec_ed`) and §6.5 (the CPL TrackFileIds that
     /// resolve to the file, under each CPL's edition under `pins`). When
     /// the Top-level File Package cannot be told, a coverage notice.
-    #[cfg(not(target_arch = "wasm32"))]
     fn track_file_identity_issues(
         &self,
         pkl_id: &ImfUuid,
@@ -6892,7 +6991,7 @@ impl Default for HashProgressTracker {
 }
 
 /// Hash a single file and compare against expected digest. Returns error on mismatch.
-#[cfg(all(not(target_arch = "wasm32"), feature = "tokio"))]
+#[cfg(feature = "tokio")]
 fn hash_single_file(
     root: &Path,
     uuid: &str,
@@ -6905,7 +7004,7 @@ fn hash_single_file(
     use std::sync::atomic::Ordering;
 
     let file = match open_in_package(root, path) {
-        Ok(f) => f,
+        Ok(f) => f.streamed(),
         Err(e) => {
             return Some(FileValidationError::Io {
                 uuid: uuid.to_string(),

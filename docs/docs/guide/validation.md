@@ -63,7 +63,7 @@ How much of each standard is checked, per edition, is on [Standards](/reference/
 
 ## What is not checked
 
-- **The browser playground checks only the XML.** MXF files are skipped and nothing is hashed.
+- **The browser playground reads parts of the MXF files.** Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file (at most 64 MiB of a file). The scans of the essence item by item are left out for an MXF file over 64 MiB, and the report says so with an `IMFERNO:Mxf/EssenceChecksNotRun` notice. Hashes are verified only with "Verify hashes", which reads every file whole. Given the XML files alone, only the XML is checked.
 - **S3 input (`s3://`) reads only the XML.** MXF files are not downloaded, so presence, size, hash and MXF header checks do not run. The report says so with an `IMFERNO:Package/DiskChecksNotRun` info notice. The same goes for in-memory XML in the Rust API (plain file names, no files on disk).
 - **The in-memory JS entry points have no disk checks.** `validate` / `buildReport` in `@imferno/node` and `@imferno/wasm` take XML strings only; their disk checks are always off and they report no notice.
 - **Turning disk checks off** with `--skip-disk-checks` / `skip_disk_checks` / `skipDiskChecks` skips every disk read, and then no notice is given, because you asked for it.

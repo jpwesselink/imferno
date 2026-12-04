@@ -9,7 +9,11 @@ repository = "https://github.com/jpwesselink/imferno"
 readme = "README.md"
 
 [features]
-default = []
+default = ["mxf"]
+# The MXF checks (asset presence, size, hashes and the MXF Track File
+# checks: the disk pass). Off, the validator checks the XML documents only;
+# a WASM build without it leaves the MXF code out.
+mxf = []
 typescript = ["dep:ts-rs"]
 xmlsec1    = ["dep:tempfile"]
 jsonschema = ["dep:schemars"]
@@ -51,21 +55,15 @@ aws-sdk-s3 = { workspace = true, optional = true }
 aws-config = { workspace = true, optional = true }
 uppsala    = { version = "0.12" }
 serde-sarif = "0.8"
-# MXF essence-header parsing — pure-Rust port of the SMPTE-reference
-# regxmllib, verified semantically identical to the Java implementation
-# across 75 real-world IMF MXFs. Drives the SMPTE essence-rule checks
-# under `crate::mxf::essence`. Native targets only — MXF binaries don't
-# reach the wasm validator (browser callers upload XML, not full assets),
-# so we keep the wasm bundle lean by excluding these from that target.
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# MXF essence-header parsing: pure-Rust port of the SMPTE-reference
+# regxmllib. Drives the MXF checks under `crate::mxf`, natively and in the
+# browser (which reads the parts of each MXF file the checks need).
 smpte-mxf = { version = "0.1" }
 smpte-klv = { version = "0.1" }
 smpte-types = { version = "0.1" }
 # Full MXF header metadata parsing (Preface, MaterialPackage,
-# AudioChannelLabelSubDescriptor, …) — converts an MXF file into
-# RegXML so the audio MCA / IMSC profile / IAB params rules can be
-# applied against typed metadata. Same native-only constraint as
-# the partition-pack layer above.
+# AudioChannelLabelSubDescriptor, ...) converted to RegXML so the audio
+# MCA / IMSC profile / IAB params rules apply against typed metadata.
 regxml = { version = "0.1" }
 regxml-dict = { version = "0.1" }
 

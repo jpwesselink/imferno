@@ -218,7 +218,12 @@ fn footer_offset<R: Read + Seek>(
 /// conversion reads it: the partition pack, the KLVs up to the primer
 /// pack, the primer pack's entry count, then the header metadata up to the
 /// partition's Header Byte Count (or an index table segment).
-fn metadata_at<R: Read + Seek>(r: &mut R, at: u64, file_len: u64) -> Result<(), &'static str> {
+fn metadata_at<R: Read + Seek>(
+    r: &mut R,
+    at: u64,
+    file_len: u64,
+    dropped: &mut Vec<(u64, u64)>,
+) -> Result<(), &'static str> {
     let Some(partition) = partition_at(r, at, file_len)? else {
         return Ok(());
     };
@@ -262,6 +267,9 @@ fn metadata_at<R: Read + Seek>(r: &mut R, at: u64, file_len: u64) -> Result<(), 
         // 4 bytes per KLV for the length): those values are read and
         // dropped one at a time.
         if klv.key[4..6] != [0x02, 0x53] {
+            if klv.len >= DROPPED_VALUE_MIN && dropped.len() < MAX_DROPPED {
+                dropped.push((klv.value_at, klv.end()));
+            }
             continue;
         }
         kept = kept.saturating_add(klv.len);
@@ -307,29 +315,45 @@ pub(crate) fn check_footer_seek<R: Read + Seek>(r: &mut R) -> Result<(), &'stati
     header_and_footer(r, len, true).map(|_| ())
 }
 
+/// The smallest value of a KLV the conversion reads and drops (essence
+/// after the header metadata) that [`check_regxml_input`] names, so it
+/// need not be read.
+const DROPPED_VALUE_MIN: u64 = 4096;
+
+/// The most values [`check_regxml_input`] names (16 MiB of offsets): a
+/// file whose header metadata runs on over more KLVs (a Header Byte Count
+/// of 0, or a huge one) has the values past them read, not skipped.
+const MAX_DROPPED: usize = if cfg!(test) { 16 } else { 1 << 20 };
+
 /// Check what `regxml::MxfFragmentBuilder::from_reader` will read for
 /// `target`: the header partition pack, the footer location, and the
 /// partition pack, primer pack and header metadata of each partition it
-/// may convert. `Err` names the number that does not fit. Leaves the
+/// may convert. `Err` names the number that does not fit. `Ok` gives the
+/// values (start and end offsets) of the KLVs after the header metadata
+/// that the conversion reads and drops, not being local sets (essence it
+/// runs on into), of at least [`DROPPED_VALUE_MIN`] bytes. Leaves the
 /// reader at an arbitrary position.
 pub(crate) fn check_regxml_input<R: Read + Seek>(
     r: &mut R,
     target: PartitionTarget,
-) -> Result<(), &'static str> {
+) -> Result<Vec<(u64, u64)>, &'static str> {
+    let mut dropped = Vec::new();
     let Some(len) = file_len(r) else {
-        return Ok(());
+        return Ok(dropped);
     };
     let with_footer = !matches!(target, PartitionTarget::Header);
     let Some((header_at, footer)) = header_and_footer(r, len, with_footer)? else {
-        return Ok(());
+        return Ok(dropped);
     };
     if let Some(footer) = footer {
-        metadata_at(r, footer, len)?;
+        metadata_at(r, footer, len, &mut dropped)?;
     }
     if !matches!(target, PartitionTarget::Footer) {
-        metadata_at(r, header_at, len)?;
+        metadata_at(r, header_at, len, &mut dropped)?;
     }
-    Ok(())
+    dropped.sort_unstable();
+    dropped.dedup();
+    Ok(dropped)
 }
 
 #[cfg(test)]
@@ -505,7 +529,36 @@ mod tests {
             PartitionTarget::Footer,
             PartitionTarget::Auto,
         ] {
-            assert_eq!(check_regxml_input(&mut r, target), Ok(()));
+            assert_eq!(check_regxml_input(&mut r, target).map(|_| ()), Ok(()));
         }
+    }
+
+    /// A Header Byte Count of 0 runs the walk on over every KLV of the
+    /// essence: the values named to be skipped stop at [`MAX_DROPPED`],
+    /// and the conversion reads the rest.
+    #[test]
+    fn dropped_values_are_capped() {
+        const ESSENCE: [u8; 16] = [
+            0x06, 0x0e, 0x2b, 0x34, 0x01, 0x02, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x15, 0x01,
+            0x05, 0x00,
+        ];
+        let mut f = Vec::new();
+        klv(&mut f, &HEADER_PP, &pack(0, 0, 0));
+        klv(&mut f, &PRIMER_KEY, &primer(0));
+        klv(&mut f, &SET, &[0u8; 20]);
+        for _ in 0..MAX_DROPPED * 3 {
+            klv(&mut f, &ESSENCE, &[0u8; DROPPED_VALUE_MIN as usize]);
+        }
+        let dropped =
+            check_regxml_input(&mut Cursor::new(f.clone()), PartitionTarget::Header).unwrap();
+        assert_eq!(dropped.len(), MAX_DROPPED);
+        // The conversion reads the values past the cap and ends as it does
+        // on the header metadata alone (this one has no root object).
+        let convert = |f: Vec<u8>| {
+            parse_mxf_to_regxml_from_reader(&mut Cursor::new(f), header_only())
+                .map_err(|e| e.to_string())
+        };
+        let header_len = f.len() - MAX_DROPPED * 3 * (21 + DROPPED_VALUE_MIN as usize);
+        assert_eq!(convert(f.clone()), convert(f[..header_len].to_vec()));
     }
 }

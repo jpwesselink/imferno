@@ -84,23 +84,24 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
-    readonly buildReport: (a: any, b: any) => [number, number, number];
-    readonly formatReport: (a: any) => [number, number, number, number];
-    readonly formatRulesConfig: (a: any) => [number, number, number, number];
-    readonly getVersion: () => [number, number];
+    readonly buildReport: (a: number, b: any, c: any) => void;
+    readonly formatReport: (a: number, b: any) => void;
+    readonly formatRulesConfig: (a: number, b: any) => void;
+    readonly getVersion: (a: number) => void;
     readonly init: () => void;
-    readonly listRules: () => [number, number, number];
-    readonly parsePackage: (a: any) => [number, number, number];
-    readonly parseRulesConfig: (a: number, b: number) => [number, number, number];
-    readonly toSarif: (a: any) => [number, number, number];
-    readonly validate: (a: any, b: any) => [number, number, number];
-    readonly __wbindgen_malloc: (a: number, b: number) => number;
-    readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
-    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
-    readonly __wbindgen_exn_store: (a: number) => void;
-    readonly __externref_table_alloc: () => number;
+    readonly listRules: (a: number) => void;
+    readonly parsePackage: (a: number, b: any) => void;
+    readonly parseRulesConfig: (a: number, b: number, c: number) => void;
+    readonly toSarif: (a: number, b: any) => void;
+    readonly validate: (a: number, b: any, c: any) => void;
+    readonly __wbindgen_export: (a: number, b: number) => number;
+    readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
+    readonly __wbindgen_export3: (a: number, b: number, c: number) => void;
+    readonly __wbindgen_export4: (a: number) => void;
+    readonly __wbindgen_export5: () => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
-    readonly __externref_table_dealloc: (a: number) => void;
+    readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
+    readonly __wbindgen_export6: (a: number) => void;
     readonly __wbindgen_start: () => void;
 }
 

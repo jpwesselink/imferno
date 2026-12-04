@@ -8,6 +8,9 @@
 //!
 //! Heavy cases (large files, long debug-build runs) and the cases of known
 //! bugs ([`KNOWN_BUGS`]) are `#[ignore]`d tests, run by the nightly job.
+//!
+//! The light cases run a second time through random access to the package
+//! files (as the browser reads a dropped folder), under the same limits.
 
 use std::io::Read;
 use std::path::Path;
@@ -137,6 +140,8 @@ const EXPECTED: &[(&str, &[&str])] = &[
 ];
 
 const DIR_VAR: &str = "IMFERNO_HOSTILE_DIR";
+/// Set in the child: validate through random access to the package files.
+const RANDOM_ACCESS_VAR: &str = "IMFERNO_HOSTILE_RANDOM_ACCESS";
 const MARK: &str = "HOSTILE-RESULT ";
 
 /// The child: validate the package of `IMFERNO_HOSTILE_DIR` and print the
@@ -147,12 +152,20 @@ fn hostile_child() {
     let Ok(dir) = std::env::var(DIR_VAR) else {
         return;
     };
+    let random_access = std::env::var(RANDOM_ACCESS_VAR).is_ok_and(|v| v == "1");
     let outcome = match read_dir(&dir) {
         Err(e) => format!("rejected read: {e}"),
         Ok(files) => match Imferno::parse(files) {
             Err(e) => format!("rejected parse: {e}"),
             Ok(p) => {
-                let r = p.validate(&ValidationOptions::default());
+                let options = ValidationOptions::default();
+                let r = if random_access {
+                    corpus_tests::random_access::validate_random_access(Path::new(&dir), &options)
+                        .0
+                        .unwrap_or_else(|| p.validate(&options))
+                } else {
+                    p.validate(&options)
+                };
                 let names = |issues: &[imferno_core::diagnostics::ValidationIssue]| {
                     let mut v: Vec<&str> = issues.iter().map(|i| i.code.as_str()).collect();
                     v.dedup();
@@ -255,7 +268,7 @@ fn wait_child(child: &mut std::process::Child, wall: Duration) -> Waited {
     }
 }
 
-fn run_child(dir: &Path, wall: Duration) -> Outcome {
+fn run_child(dir: &Path, wall: Duration, random_access: bool) -> Outcome {
     let start = Instant::now();
     let mut child = Command::new(std::env::current_exe().expect("test binary"))
         .args([
@@ -266,6 +279,7 @@ fn run_child(dir: &Path, wall: Duration) -> Outcome {
             "--test-threads=1",
         ])
         .env(DIR_VAR, dir)
+        .env(RANDOM_ACCESS_VAR, if random_access { "1" } else { "" })
         .env("RUST_BACKTRACE", "0")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -315,7 +329,7 @@ fn run_child(dir: &Path, wall: Duration) -> Outcome {
 
 /// Write, validate in a child, and check one case; `Err` says what went
 /// wrong.
-fn run_case(case: &HostileCase) -> Result<String, String> {
+fn run_case(case: &HostileCase, random_access: bool) -> Result<String, String> {
     let tmp = tempfile::tempdir().expect("tempdir");
     let dir = tmp.path().join(case.name);
     case.write(&dir)
@@ -330,7 +344,7 @@ fn run_case(case: &HostileCase) -> Result<String, String> {
         .ok()
         .and_then(|s| s.parse().ok())
         .map_or(time, Duration::from_secs);
-    let o = run_child(&dir, time * WALL_FACTOR);
+    let o = run_child(&dir, time * WALL_FACTOR, random_access);
     let line = o.result?;
     // CPU time where the platform gives it, else wall time.
     let used = o.cpu.unwrap_or(o.elapsed);
@@ -397,6 +411,10 @@ fn findings(line: &str) -> Vec<&str> {
 /// Run the cases, a few child processes at a time (heavy cases one at a
 /// time, so their memory peaks do not add up).
 fn run_all(cases: impl Iterator<Item = &'static HostileCase>) {
+    run_all_with(cases, false)
+}
+
+fn run_all_with(cases: impl Iterator<Item = &'static HostileCase>, random_access: bool) {
     let cases: Vec<&HostileCase> = cases.collect();
     let width = if cases.iter().any(|c| c.heavy) {
         1
@@ -408,7 +426,7 @@ fn run_all(cases: impl Iterator<Item = &'static HostileCase>) {
         std::thread::scope(|s| {
             let handles: Vec<_> = chunk
                 .iter()
-                .map(|c| s.spawn(move || (*c, run_case(c))))
+                .map(|c| s.spawn(move || (*c, run_case(c, random_access))))
                 .collect();
             results.extend(handles.into_iter().map(|h| h.join().expect("case thread")));
         });
@@ -444,6 +462,18 @@ fn hostile_cases() {
         CASES
             .iter()
             .filter(|c| !c.heavy && !known_bug(c) && selected(c)),
+    );
+}
+
+/// The light cases through random access to the package files (the
+/// browser's path): the same limits, outcomes and expected findings.
+#[test]
+fn hostile_cases_random_access() {
+    run_all_with(
+        CASES
+            .iter()
+            .filter(|c| !c.heavy && !known_bug(c) && selected(c)),
+        true,
     );
 }
 

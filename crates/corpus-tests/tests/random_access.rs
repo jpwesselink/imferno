@@ -2,12 +2,15 @@
 //! `cargo xtask build-case --all` writes), validated from disk and through
 //! random access to their files (as the browser validates a dropped
 //! folder): the two reports are the same, finding for finding, and the
-//! MXF checks read only part of each MXF file.
+//! MXF checks read only part of each MXF file. A version file is validated
+//! with its original version, the files of both read through random
+//! access.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-use corpus_tests::random_access::validate_random_access;
+use corpus_tests::random_access::{package_files, validate_random_access, validate_with_files};
 use imferno_builder::{Imp, Recipe};
 use imferno_core::package::{read_dir, Imferno, ValidationOptions};
 use imferno_core::ValidationReport;
@@ -61,12 +64,21 @@ fn findings(report: &ValidationReport) -> Vec<String> {
     v
 }
 
-fn compare(name: &str, dir: &Path, options: &ValidationOptions) -> Result<(), String> {
+/// The package in `dir` validated from disk and through random access to
+/// the files under `files` (`dir`, or the folder that holds it and the
+/// packages of `options.dependencies`).
+fn compare(
+    name: &str,
+    dir: &Path,
+    files: &Path,
+    options: &ValidationOptions,
+) -> Result<(), String> {
     let dir = dir.canonicalize().expect("canonical dir");
     let native = Imferno::parse(read_dir(&dir).expect("read package"))
         .map(|p| p.validate(options))
         .ok();
-    let (random, stats) = validate_random_access(&dir, options);
+    let files = package_files(&files.canonicalize().expect("canonical dir"));
+    let (random, stats) = validate_with_files(&dir, files, options);
     let (Some(native), Some(random)) = (native, random) else {
         return Err(format!("{name}: does not parse"));
     };
@@ -102,7 +114,22 @@ fn run(options: &ValidationOptions) {
         let tmp = tempfile::tempdir().expect("tempdir");
         let dir: PathBuf = tmp.path().join(&name);
         imp.write_to_dir(&dir).expect("write package");
-        if let Err(e) = compare(&name, &dir, options) {
+        // A version file, validated with its original.
+        let (package, options) = if recipe.supplemental.is_some() {
+            let original = dir.join(imferno_builder::imp::ORIGINAL_DIR);
+            let original = Imferno::parse(read_dir(&original).expect("read package"))
+                .expect("the original parses");
+            (
+                dir.join(imferno_builder::imp::SUPPLEMENTAL_DIR),
+                ValidationOptions {
+                    dependencies: vec![Arc::new(original)],
+                    ..options.clone()
+                },
+            )
+        } else {
+            (dir.clone(), options.clone())
+        };
+        if let Err(e) = compare(&name, &package, &dir, &options) {
             failures.push(e);
         }
     }

@@ -22,9 +22,11 @@ use crate::traceability;
 /// Files on GitHub link here: the recipes of the test packages.
 pub const REPO_BLOB: &str = "https://github.com/jpwesselink/imferno/blob/main/";
 
-/// The test package of one rule code: a committed mutation recipe.
+/// The test package of one rule code: a committed mutation recipe, or a
+/// version file with its original (`supplemental/…`).
 pub struct TestPackage {
-    /// The case name, `mutations/<spec>-<edition>/<rule name>`.
+    /// The case name, `mutations/<spec>-<edition>/<rule name>` or
+    /// `supplemental/<spec>-<edition>/<rule name>`.
     pub name: String,
     /// Path of the recipe from the workspace root.
     pub path: String,
@@ -48,6 +50,16 @@ pub fn test_packages() -> BTreeMap<String, TestPackage> {
         let path = format!("corpus/recipes/{name}.toml");
         out.entry(m.code.to_string())
             .or_insert(TestPackage { name, path });
+    }
+    // The rule a version file with its original shows alone.
+    for text in imferno_builder::supplemental_cases::SUPPLEMENTAL_CASES {
+        let recipe = imferno_builder::Recipe::from_toml(text).expect("a supplemental case parses");
+        let Some(code) = imferno_builder::supplemental_cases::rule_code(&recipe) else {
+            continue;
+        };
+        let name = recipe.case_name().expect("a case name");
+        let path = format!("corpus/recipes/{name}.toml");
+        out.entry(code).or_insert(TestPackage { name, path });
     }
     out
 }
@@ -397,7 +409,17 @@ mod tests {
             .flat_map(|r| r.edition_rows().into_iter().filter_map(|e| e.code))
             .collect();
         let packages = test_packages();
-        let codes: BTreeSet<&str> = RULE_MUTATIONS.iter().map(|m| m.code).collect();
+        let mut codes: BTreeSet<String> =
+            RULE_MUTATIONS.iter().map(|m| m.code.to_string()).collect();
+        codes.extend(
+            imferno_builder::supplemental_cases::SUPPLEMENTAL_CASES
+                .iter()
+                .filter_map(|t| {
+                    imferno_builder::supplemental_cases::rule_code(
+                        &imferno_builder::Recipe::from_toml(t).unwrap(),
+                    )
+                }),
+        );
         assert_eq!(packages.len(), codes.len());
         for (code, p) in &packages {
             assert!(all.contains(code), "{code} is not a catalogue code");

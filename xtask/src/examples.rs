@@ -470,11 +470,12 @@ mod tests {
             .map(|e| e["name"].as_str().unwrap().to_string())
             .collect();
         ids.sort();
-        // Every case but the packages on several volumes, which the
-        // playground does not offer as examples.
+        // Every case but the packages on several volumes and the version
+        // files with their original (two packages, one validated with the
+        // other), which the playground does not offer as examples.
         let recipes: Vec<String> = imferno_builder::case_names(recipes_dir())
             .into_iter()
-            .filter(|n| !n.starts_with("volumes/"))
+            .filter(|n| !n.starts_with("volumes/") && !n.starts_with("supplemental/"))
             .collect();
         assert_eq!(ids, recipes);
     }

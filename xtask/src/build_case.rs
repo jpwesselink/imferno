@@ -7,8 +7,10 @@
 //! `presets/` (`presets/app2e2020-base`), and one per entry of the rule
 //! mutation table in `mutations/<spec>-<edition>/<rule name>`
 //! (`mutations/st2067-2-2020/active-area-outside-display`, see
-//! `imferno_builder::rule_cases`), and one per package on several volumes
-//! in `volumes/<name>` (`imferno_builder::volume_cases`), all written by
+//! `imferno_builder::rule_cases`), one per package on several volumes
+//! in `volumes/<name>` (`imferno_builder::volume_cases`), and one per
+//! version file written with its original version in `supplemental/…`
+//! (`imferno_builder::supplemental_cases`), all written by
 //! `--write-recipes`. A case
 //! is found by its full name, or by its last part when no other case ends
 //! the same way.
@@ -302,7 +304,8 @@ pub fn recipes_dir() -> PathBuf {
 
 /// Every recipe `--write-recipes` writes, with its case name: the presets
 /// and the example in `presets/`, the packages on several volumes in
-/// `volumes/`, then the rule mutations in `mutations/<spec>-<edition>/`.
+/// `volumes/`, the version files with their original in `supplemental/`,
+/// then the rule mutations in `mutations/<spec>-<edition>/`.
 pub fn generated_recipes() -> Vec<(String, Recipe)> {
     let mut recipes: Vec<Recipe> = PRESETS
         .iter()
@@ -313,6 +316,9 @@ pub fn generated_recipes() -> Vec<(String, Recipe)> {
     recipes.push(Recipe::from_toml(TWO_EDITIONS).expect("the two-CPL example parses"));
     for text in imferno_builder::volume_cases::VOLUME_CASES {
         recipes.push(Recipe::from_toml(text).expect("a volume case parses"));
+    }
+    for text in imferno_builder::supplemental_cases::SUPPLEMENTAL_CASES {
+        recipes.push(Recipe::from_toml(text).expect("a supplemental case parses"));
     }
     for m in imferno_builder::rule_cases::RULE_MUTATIONS {
         recipes.push(
@@ -376,6 +382,10 @@ pub struct Listed {
     /// A package on several volumes (`volumes/`): its outcome is several
     /// findings, and it is not a playground example.
     pub volumes: bool,
+    /// A version file with its original version (`supplemental/`): two
+    /// packages, validated one with the other, so not a playground
+    /// example.
+    pub supplemental: bool,
 }
 
 impl Listed {
@@ -395,10 +405,12 @@ impl Listed {
 /// Every committed case (`corpus/recipes/<case name>.toml`), grouped as
 /// the playground groups them: the valid packages, then the packages with
 /// one fault by standard and edition of the rule, in number order, then
-/// the packages on several volumes (not playground examples).
+/// the packages on several volumes and the version files with their
+/// original (not playground examples).
 pub fn listed_cases() -> Vec<(String, Vec<Listed>)> {
     let mut valid = Vec::new();
     let mut volumes = Vec::new();
+    let mut supplemental = Vec::new();
     let mut faults: std::collections::BTreeMap<Vec<u32>, (String, Vec<Listed>)> =
         std::collections::BTreeMap::new();
     for name in case_names(recipes_dir()) {
@@ -417,6 +429,17 @@ pub fn listed_cases() -> Vec<(String, Vec<Listed>)> {
                 fault: None,
                 description: r.description,
                 volumes: true,
+                supplemental: false,
+            });
+            continue;
+        }
+        if r.supplemental.is_some() {
+            supplemental.push(Listed {
+                name,
+                fault: None,
+                description: r.description,
+                volumes: false,
+                supplemental: true,
             });
             continue;
         }
@@ -425,6 +448,7 @@ pub fn listed_cases() -> Vec<(String, Vec<Listed>)> {
             fault,
             description: r.description,
             volumes: false,
+            supplemental: false,
         };
         match l.standard() {
             None => valid.push(l),
@@ -444,6 +468,10 @@ pub fn listed_cases() -> Vec<(String, Vec<Listed>)> {
     let mut out = vec![("Valid packages".to_string(), valid)];
     out.extend(faults.into_values());
     out.push(("Several volumes".to_string(), volumes));
+    out.push((
+        "Version files with their original".to_string(),
+        supplemental,
+    ));
     out
 }
 
@@ -473,6 +501,8 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
 fn kind(c: &Listed) -> &'static str {
     if c.volumes {
         "volumes"
+    } else if c.supplemental {
+        "supplemental"
     } else if c.fault.is_some() {
         "mutation"
     } else {
@@ -668,9 +698,8 @@ pub fn run(args: impl Iterator<Item = String>) {
             dir.display()
         );
         if validate {
-            let report = Imferno::parse(read_dir(&dir).unwrap_or_else(|e| fail(e)))
-                .unwrap_or_else(|e| fail(format!("case {id}: {e}")))
-                .validate(&ValidationOptions::default());
+            let report =
+                validate_case(recipe, &dir).unwrap_or_else(|e| fail(format!("case {id}: {e}")));
             let errors = report.critical.len() + report.errors.len();
             let mutation = !recipe.mutations.is_empty();
             line.push_str(&format!(
@@ -688,6 +717,25 @@ pub fn run(args: impl Iterator<Item = String>) {
         eprintln!("cases with errors: {}", bad.join(", "));
         std::process::exit(1);
     }
+}
+
+/// The report of the package of `recipe` written in `dir`: for a version
+/// file with its original, that of the version file validated with the
+/// original.
+fn validate_case(recipe: &Recipe, dir: &Path) -> Result<imferno_core::ValidationReport, String> {
+    let parse = |d: &Path| -> Result<Imferno, String> {
+        Imferno::parse(read_dir(d).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+    };
+    if recipe.supplemental.is_none() {
+        return Ok(parse(dir)?.validate(&ValidationOptions::default()));
+    }
+    let original = parse(&dir.join(imferno_builder::imp::ORIGINAL_DIR))?;
+    Ok(
+        parse(&dir.join(imferno_builder::imp::SUPPLEMENTAL_DIR))?.validate(&ValidationOptions {
+            dependencies: vec![std::sync::Arc::new(original)],
+            ..Default::default()
+        }),
+    )
 }
 
 /// A recipe file, a case name (full or short), or a preset name.
@@ -1085,7 +1133,9 @@ mod tests {
             assert_eq!(r.case_name().unwrap(), *id);
         }
         for (_, cases) in &groups[1..] {
-            assert!(cases.iter().all(|c| c.fault.is_some() || c.volumes));
+            assert!(cases
+                .iter()
+                .all(|c| c.fault.is_some() || c.volumes || c.supplemental));
         }
         // The header line of a case is never cut; a description is
         // wrapped between words, within the width.
@@ -1143,7 +1193,7 @@ mod tests {
             for c in g["cases"].as_array().unwrap() {
                 let id = c["name"].as_str().unwrap();
                 // Not playground examples.
-                if c["kind"] == "volumes" {
+                if c["kind"] == "volumes" || c["kind"] == "supplemental" {
                     continue;
                 }
                 assert_eq!(
@@ -1228,14 +1278,15 @@ mod tests {
     }
 
     /// No two generated recipes share a name, so none overwrites another,
-    /// and each is committed under `presets/`, `mutations/` or `volumes/`.
+    /// and each is committed under `presets/`, `mutations/`, `volumes/` or
+    /// `supplemental/`.
     #[test]
     fn case_names_are_unique() {
         let mut names = std::collections::BTreeSet::new();
         for (name, r) in generated_recipes() {
             assert!(names.insert(name.clone()), "case {name} twice");
             assert!(
-                ["presets/", "mutations/", "volumes/"]
+                ["presets/", "mutations/", "volumes/", "supplemental/"]
                     .iter()
                     .any(|f| name.starts_with(f)),
                 "{name} ({}) is not a committed case",

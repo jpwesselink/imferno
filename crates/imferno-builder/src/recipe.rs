@@ -237,6 +237,10 @@ pub struct Recipe {
     /// The volumes the package spans (ST 429-9:2007); absent: one volume.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub volumes: Option<VolumesRecipe>,
+    /// A supplemental package written with its original; absent: one
+    /// package.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supplemental: Option<SupplementalRecipe>,
     #[serde(default, rename = "mutation", skip_serializing_if = "Vec::is_empty")]
     pub mutations: Vec<MutationSpec>,
 }
@@ -256,6 +260,28 @@ pub struct VolumesRecipe {
     /// order: `split = { picture = [1, 2] }`.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub split: std::collections::BTreeMap<String, Vec<u32>>,
+}
+
+/// A supplemental package written with its original (`[supplemental]`;
+/// see [`crate::imp::Supplemental`]): the original in `ov/`, the
+/// supplemental package in `vf/`. The CPLs and Track Files it names are
+/// the supplemental package's, the others the original's. Mutations
+/// `pkl/…` and `assetmap/…` change the original's Packing List and Asset
+/// Map, `supplemental/pkl/…` and `supplemental/assetmap/…` the
+/// supplemental package's.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SupplementalRecipe {
+    /// The CPLs (numbers from 0) of the supplemental package.
+    pub cpls: Vec<usize>,
+    /// The Track Files (by role) of the supplemental package.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub track_files: Vec<String>,
+    /// Track Files (by role) of the original that the supplemental
+    /// package's Packing List lists too; not in its Asset Map, their file
+    /// not in it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lists: Vec<String>,
 }
 
 /// An Output Profile List of a recipe.
@@ -865,6 +891,50 @@ impl Recipe {
                 }
             }
         }
+        if let Some(sup) = &r.supplemental {
+            let bad = |why: String| Err(invalid(format!("supplemental: {why}")));
+            if r.volumes.is_some()
+                || !r.opls.is_empty()
+                || !r.scms.is_empty()
+                || !r.signed.is_empty()
+            {
+                return bad(
+                    "not built with [volumes], [[opl]], [[scm]] or signed documents".into(),
+                );
+            }
+            let mut cpls = std::collections::BTreeSet::new();
+            for n in &sup.cpls {
+                if *n >= r.cpls.len() {
+                    return bad(format!("no CPL {n}"));
+                }
+                if !cpls.insert(*n) {
+                    return bad(format!("CPL {n} twice"));
+                }
+            }
+            if cpls.is_empty() || cpls.len() == r.cpls.len() {
+                return bad("each package needs at least one CPL".into());
+            }
+            let mut roles = std::collections::BTreeSet::new();
+            for role in sup.track_files.iter().chain(&sup.lists) {
+                if !r.track_files.iter().any(|t| t.role == *role) {
+                    return bad(format!("no Track File {role:?} in the recipe"));
+                }
+                if !roles.insert(role) {
+                    return bad(format!("Track File {role:?} twice"));
+                }
+            }
+            // A CPL of the original plays only the original's Track Files.
+            for (n, c) in r.cpls.iter().enumerate() {
+                if cpls.contains(&n) {
+                    continue;
+                }
+                if let Some(role) = sup.track_files.iter().find(|role| plays(c, role)) {
+                    return bad(format!(
+                        "CPL {n} of the original plays {role:?} of the supplemental package"
+                    ));
+                }
+            }
+        }
         for m in &r.mutations {
             parse_mutation(m, &r)?;
         }
@@ -1168,6 +1238,7 @@ impl Recipe {
             scms,
             signed,
             volumes: None,
+            supplemental: None,
             mutations,
         };
         recipe.normalized()?;
@@ -1375,6 +1446,19 @@ pub(crate) fn parse_xml_mutation(
         (Doc::Pkl, e)
     } else if let Some(e) = m.target.strip_prefix("assetmap/") {
         (Doc::AssetMap, e)
+    } else if let Some(rest) = m.target.strip_prefix("supplemental/") {
+        if r.supplemental.is_none() {
+            return Err(bad("the recipe has no [supplemental]"));
+        }
+        if let Some(e) = rest.strip_prefix("pkl/") {
+            (Doc::SupplementalPkl, e)
+        } else if let Some(e) = rest.strip_prefix("assetmap/") {
+            (Doc::SupplementalAssetMap, e)
+        } else {
+            return Err(bad(
+                "supplemental/pkl/<Element> or supplemental/assetmap/<Element>",
+            ));
+        }
     } else {
         return Ok(None);
     };
@@ -1458,10 +1542,9 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
         return Ok(Mutation::Xml(x));
     }
     let bad = |why: &str| invalid(format!("mutation {:?} = {:?}: {why}", m.target, m.value));
-    let rest = m
-        .target
-        .strip_prefix("trackfile/")
-        .ok_or_else(|| bad("target is not trackfile/, cpl/, pkl/, assetmap/, opl/ or scm/"))?;
+    let rest = m.target.strip_prefix("trackfile/").ok_or_else(|| {
+        bad("target is not trackfile/, cpl/, pkl/, assetmap/, opl/, scm/ or supplemental/")
+    })?;
     let (role, field) = rest.split_once('/').ok_or_else(|| bad("no field"))?;
     if !r.track_files.iter().any(|t| t.role == role) {
         return Err(bad("no Track File of that role"));
@@ -2563,6 +2646,11 @@ impl Imp {
                 .map(|(r, n)| (r.clone(), n.clone()))
                 .collect(),
         });
+        imp.supplemental = r.supplemental.as_ref().map(|s| crate::imp::Supplemental {
+            cpls: s.cpls.clone(),
+            track_files: s.track_files.clone(),
+            lists: s.lists.clone(),
+        });
         imp.readme = Some(crate::readme::readme(&r, &case));
         imp.case = Some(case);
         Ok(imp)
@@ -2804,6 +2892,30 @@ track_files = ["picture", "audio"]
             volumes("count = 2\nplace = { picture = 2 }\nsplit = { picture = [1, 2] }")
                 .contains("both placed and split")
         );
+        let sup = |v: &str| err(&format!("{TWO}\n[supplemental]\n{v}\n"));
+        assert!(sup("cpls = [2]").contains("no CPL 2"));
+        assert!(sup("cpls = [1, 1]").contains("CPL 1 twice"));
+        assert!(sup("cpls = []").contains("at least one CPL"));
+        assert!(sup("cpls = [0, 1]").contains("at least one CPL"));
+        assert!(sup("cpls = [1]\ntrack_files = [\"sound\"]").contains("sound"));
+        assert!(sup("cpls = [1]\nlists = [\"sound\"]").contains("sound"));
+        assert!(sup("cpls = [1]\ntrack_files = [\"audio\"]")
+            .contains("CPL 0 of the original plays \"audio\""));
+        assert!(
+            sup("cpls = [1]\ntrack_files = [\"picture\"]\nlists = [\"picture\"]").contains("twice")
+        );
+        assert!(err(&format!(
+            "{TWO}\n[volumes]\ncount = 2\n\n[supplemental]\ncpls = [1]\n"
+        ))
+        .contains("not built with [volumes]"));
+        assert!(err(&format!(
+            "{TWO}\n[[mutation]]\ntarget = \"supplemental/pkl/Size\"\nvalue = \"text:1\"\n"
+        ))
+        .contains("no [supplemental]"));
+        assert!(err(&format!(
+            "{TWO}\n[supplemental]\ncpls = [1]\n\n[[mutation]]\ntarget = \"supplemental/cpl/Id\"\nvalue = \"text:1\"\n"
+        ))
+        .contains("supplemental/pkl/<Element>"));
         assert!(Recipe::preset("app2e2020-hdr", 1)
             .unwrap_err()
             .to_string()

@@ -7,6 +7,7 @@ rule (a mutation), so every rule imferno checks can be shown on a package.
 - `recipes/presets/`: clean packages, one or more per application and edition.
 - `recipes/mutations/<standard>-<edition>/`: one fault each, named after the rule.
 - `recipes/volumes/`: packages on several volumes, written as `vol1/`, `vol2/`, …; the README.md of each says which findings to expect.
+- `recipes/supplemental/`: a version file in `vf/` written with its original version in `ov/`, two packages validated together (`imferno validate vf --with ov`); the README.md in `vf/` says which findings to expect. Those under `supplemental/<standard>-<edition>/` break one rule that only shows across the two packages.
 - `rule-reasons.toml`: rules that have no package, with the reason.
 
 ## Build a package

@@ -61,12 +61,13 @@ pub mod recipe;
 pub mod register;
 pub mod rule_cases;
 pub mod sign;
+pub mod supplemental_cases;
 pub mod track_file;
 pub mod volume_cases;
 pub mod xml_edit;
 
 pub use edition::{App, App2, App2E, Core};
-pub use imp::{CplSpec, Imp, PackageFiles, Volumes, WrittenImp};
+pub use imp::{CplSpec, Imp, PackageFiles, Supplemental, Volumes, WrittenImp};
 pub use recipe::{
     build_case, build_case_in_memory, case_names, find_recipe, matching_cases, Case, Recipe,
     RecipeError, FORMAT,

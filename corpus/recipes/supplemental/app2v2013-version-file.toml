@@ -1,0 +1,31 @@
+format = 3
+name = "app2v2013-version-file"
+case = "supplemental/app2v2013-version-file"
+seed = 42
+description = "Two App #2 2013 packages: an original version in ov/, whose CPL plays a picture and an audio Track File, and a version file in vf/, whose CPL plays the same picture and audio and adds a timed text Track File of its own. The version file's Packing List also lists the original's picture, with the same size and hash as the original's Packing List; it is not in the version file's Asset Map. Validated with the original (imferno validate vf --with ov), no rule is broken. ST 2067-2:2013 sets no delivery rules, which imferno says once."
+expect = "IMFERNO:Package/DeliveryNotChecked Info"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio"]
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[supplemental]
+cpls = [1]
+track_files = ["timed-text"]
+lists = ["picture"]

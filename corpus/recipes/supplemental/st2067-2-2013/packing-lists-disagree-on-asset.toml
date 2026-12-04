@@ -1,0 +1,35 @@
+format = 3
+name = "packing-lists-disagree-on-asset"
+case = "supplemental/st2067-2-2013/packing-lists-disagree-on-asset"
+seed = 42
+description = "The App #2 2013 version file of supplemental/app2v2013-version-file, validated with its original version: the version file's Packing List gives the original's picture a Size of 1024 bytes, the original's Packing List its true size. Two Packing Lists that give one asset Id different sizes describe two assets under one Id, which ST 2067-2:2013 §7.2 does not allow. The version file has no copy of the picture, so its Size is not compared with a file. ST 2067-2:2013 sets no delivery rules, which imferno says once."
+expect = "ST2067-2:2013:7.2/PackingListsDisagreeOnAsset Error; IMFERNO:Package/DeliveryNotChecked Info"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio"]
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[supplemental]
+cpls = [1]
+track_files = ["timed-text"]
+lists = ["picture"]
+
+[[mutation]]
+target = "supplemental/pkl/Size#0"
+value = "text:1024"

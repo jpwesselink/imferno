@@ -293,9 +293,27 @@ pub fn statuses(scan: &Scan) -> Vec<RuleStatus> {
             })
             .collect();
         let mutation = RULE_MUTATIONS.iter().find(|m| m.rule_id() == id);
+        // A rule only a version file with its original shows: a package
+        // of two packages.
+        let supplemental = || {
+            imferno_builder::supplemental_cases::SUPPLEMENTAL_CASES
+                .iter()
+                .filter_map(|t| {
+                    imferno_builder::supplemental_cases::rule_code(
+                        &imferno_builder::Recipe::from_toml(t).expect("a supplemental case"),
+                    )
+                })
+                .any(|code| {
+                    let spec = code.split(':').next().unwrap_or("");
+                    let name = code.rsplit('/').next().unwrap_or("");
+                    format!("{spec}/{name}") == id
+                })
+        };
         let (kind, kind_source, reason) = if let Some(m) = mutation {
             let target = m.mutations.first().map(|t| t.0).unwrap_or("");
             (kind_of_target(target).to_string(), "recipe", None)
+        } else if supplemental() {
+            ("package".to_string(), "recipe", None)
         } else if let Some(o) = overrides.get(&id) {
             (o.kind.clone(), "override", o.reason.clone())
         } else if let Some((k, why)) = derived(r) {
@@ -546,7 +564,7 @@ mod tests {
 
     /// The most rules `known-open-rules.txt` may list. Lower it when the
     /// list shrinks; never raise it.
-    pub const CEILING: usize = 50;
+    pub const CEILING: usize = 47;
 
     fn open() -> BTreeSet<String> {
         all()

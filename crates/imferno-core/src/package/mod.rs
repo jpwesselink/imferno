@@ -6440,6 +6440,7 @@ impl Imferno {
             &mut audio_files,
             &sadm_refs,
             &mut sadm_files,
+            (&core_ref_ids, &mut core_files),
             spec_ed,
             &pins,
         );
@@ -6483,7 +6484,7 @@ impl Imferno {
                     // read limits) is announced as not checked instead.
                     &|id| {
                         audio_read.contains(id)
-                            || ImfUuid::parse(id).is_ok_and(|u| self.lists_asset(&u))
+                            || ImfUuid::parse(id).is_ok_and(|u| self.holds_asset(&u))
                     },
                     ed,
                 ) {
@@ -6547,13 +6548,19 @@ impl Imferno {
     }
 
     /// The MXF track files this package's CPLs use that are not in this
-    /// package but in one of the packages it depends on (`deps`, the first
-    /// whose Packing List lists it): read from that package's folder for the checks that
-    /// relate them to this package's CPLs. Their CPL TrackFileIds are
-    /// compared with the files' Top-level File Package UIDs (ST 2067-2 §6.5;
-    /// `TrackFileIdPackageUidMismatch`), and their audio (`audio_files`) and
-    /// S-ADM headers (`sadm_files`) join the Composition checks. Findings
-    /// about a file itself (its own Packing List Id, its structure) are the
+    /// package (not both in its Packing List and in its Asset Map, so not
+    /// read with it; one its Packing List lists without the Asset Map is
+    /// not here either) but in one of the packages it depends on (`deps`,
+    /// the first whose Packing List lists it): read from that package's
+    /// folder for the checks that relate them to this package's CPLs.
+    /// Their CPL TrackFileIds are compared with the files' Top-level File
+    /// Package UIDs (ST 2067-2 §6.5; `TrackFileIdPackageUidMismatch`),
+    /// their headers join the Composition checks of the core Resources
+    /// (`core`: the Track Files those reference, and the headers read; the
+    /// §6.8 comparison of the CPL EssenceDescriptors with the files among
+    /// them), and their audio (`audio_files`) and S-ADM headers
+    /// (`sadm_files`) the audio and S-ADM checks. Findings about a file
+    /// itself (its own Packing List Id, its structure) are the
     /// dependency's and are not reported here. A file that cannot be read
     /// is named in a `SupplementalTrackFilesNotValidated` notice.
     #[allow(clippy::too_many_arguments)]
@@ -6564,9 +6571,14 @@ impl Imferno {
         audio_files: &mut HashMap<ImfUuid, crate::mxf::audio_mca::AudioEssenceSummary>,
         sadm_refs: &std::collections::HashSet<ImfUuid>,
         sadm_files: &mut HashMap<ImfUuid, (PathBuf, crate::mxf::sadm_track_file::TrackFileHeader)>,
+        core: (
+            &std::collections::HashSet<String>,
+            &mut HashMap<String, crate::mxf::core_track_file::CoreFile>,
+        ),
         spec_ed: St2067_2Edition,
         pins: &crate::validation::Pins,
     ) {
+        let (core_refs, core_files) = core;
         if deps.is_empty() || !cfg!(feature = "mxf") {
             return;
         }
@@ -6584,7 +6596,7 @@ impl Imferno {
                         .iter()
                         .flat_map(|r| r.played_track_files())
                     {
-                        if self.lists_asset(&id) {
+                        if self.holds_asset(&id) {
                             continue;
                         }
                         // The first dependency whose Packing List lists
@@ -6610,6 +6622,7 @@ impl Imferno {
                                     audio_files,
                                     sadm_refs,
                                     sadm_files,
+                                    (core_refs, &mut *core_files),
                                     spec_ed,
                                     pins,
                                 );
@@ -6635,7 +6648,8 @@ impl Imferno {
 
     /// Read track file `id` of dependency `dep` (listed in its Packing List
     /// `pkl_id`) for [`Self::dependency_track_file_checks`]; `false` when
-    /// its file could not be opened.
+    /// its file could not be opened, or was read past its read limits (by
+    /// random access; its findings are then not reported).
     #[allow(clippy::too_many_arguments)]
     fn read_dependency_track_file(
         &self,
@@ -6646,9 +6660,14 @@ impl Imferno {
         audio_files: &mut HashMap<ImfUuid, crate::mxf::audio_mca::AudioEssenceSummary>,
         sadm_refs: &std::collections::HashSet<ImfUuid>,
         sadm_files: &mut HashMap<ImfUuid, (PathBuf, crate::mxf::sadm_track_file::TrackFileHeader)>,
+        core: (
+            &std::collections::HashSet<String>,
+            &mut HashMap<String, crate::mxf::core_track_file::CoreFile>,
+        ),
         spec_ed: St2067_2Edition,
         pins: &crate::validation::Pins,
     ) -> bool {
+        let (core_refs, core_files) = core;
         let file = (!dep.root_path.as_os_str().is_empty())
             .then(|| dep.asset_paths.get(&id))
             .flatten()
@@ -6660,6 +6679,10 @@ impl Imferno {
         let Some((path, file)) = file else {
             return false;
         };
+        // What the report holds before this file's findings: a file read
+        // past its read limits (by random access) is named as not read
+        // instead, as this package's own files are.
+        let before = ReportMark::of(report);
         let regxml = std::io::Seek::rewind(&mut &file)
             .map_err(|e| regxml::MxfFragmentError::Io(e.to_string()))
             .and_then(|()| {
@@ -6684,6 +6707,41 @@ impl Imferno {
             if let Some(audio) = crate::mxf::audio_mca::audio_essence_summary(&regxml) {
                 audio_files.insert(id, audio);
             }
+            // The Composition checks of the core Resources, among them
+            // the §6.8 comparison of the CPL's EssenceDescriptor with the
+            // file and, for a timed text file, the §6.3.3 duration against
+            // the end of its document (read as for this package's own).
+            let core_key = crate::mxf::core_track_file::key(&id);
+            if core_refs.contains(&core_key) {
+                if let Some(header) = crate::mxf::sadm_track_file::read_header(&regxml) {
+                    let last_active = crate::mxf::timed_text::is_timed_text(&regxml)
+                        .then(|| {
+                            std::io::Seek::rewind(&mut &file).ok()?;
+                            crate::mxf::partitions::first_essence_element_at(
+                                &mut std::io::BufReader::new(&file),
+                            )
+                        })
+                        .flatten()
+                        .map(|(_, doc)| {
+                            std::str::from_utf8(&doc)
+                                .map_err(|_| "the document is not UTF-8".to_string())
+                                .and_then(|d| {
+                                    crate::mxf::ttml_timing::last_active_time(
+                                        d.trim_start_matches('\u{feff}'),
+                                    )
+                                    .map_err(|e| e.to_string())
+                                })
+                        });
+                    core_files.insert(
+                        core_key,
+                        crate::mxf::core_track_file::CoreFile {
+                            path: path.clone(),
+                            header,
+                            last_active,
+                        },
+                    );
+                }
+            }
             if sadm_refs.contains(&id) {
                 if let Some(mut h) = crate::mxf::sadm_track_file::read_header(&regxml) {
                     h.index = std::io::Seek::rewind(&mut &file).ok().and_then(|()| {
@@ -6692,6 +6750,13 @@ impl Imferno {
                     sadm_files.insert(id, (path.clone(), h));
                 }
             }
+        }
+        if file.read_limited() {
+            before.roll_back(report);
+            audio_files.remove(&id);
+            sadm_files.remove(&id);
+            core_files.remove(&crate::mxf::core_track_file::key(&id));
+            return false;
         }
         true
     }
@@ -7266,6 +7331,8 @@ impl Imferno {
         let cpl_id = cpl.id;
         let mut unresolved: Vec<ImfUuid> = Vec::new();
         let mut asset_map_only: Vec<ImfUuid> = Vec::new();
+        let mut listed_not_held: Vec<ImfUuid> = Vec::new();
+        let mut own_asset_map_only: Vec<ImfUuid> = Vec::new();
 
         for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
             for (seq, track_type) in segment.sequence_list.all_sequences_typed() {
@@ -7273,12 +7340,36 @@ impl Imferno {
                     // The Track File of the Resource, or of each eye of a
                     // stereoscopic one, reported at the eye.
                     for (track_file_id, eye) in resource.played_track_files() {
-                        // An Id listed in a PKL of this package is part of the
-                        // package even when the AssetMap lacks it; that gap is
-                        // reported as UnresolvedUuid by the PKL check.
-                        if self.lists_asset(&track_file_id)
+                        // In this package (read with it), or in a
+                        // dependency's Packing List (read from there by
+                        // dependency_track_file_checks).
+                        if self.holds_asset(&track_file_id)
                             || deps.iter().any(|d| d.pkl_entry(&track_file_id).is_some())
                         {
+                            continue;
+                        }
+                        // In a Packing List of this package but not in its
+                        // Asset Map: its file is not here, so it is not
+                        // read. Not reported as not in the package: the
+                        // PKL check reports the gap (UnresolvedUuid in 2016
+                        // and 2020, as a missing file is FileNotFound). In
+                        // every edition the Track File is also named as not
+                        // checked: that finding is a warning that can be
+                        // switched off, and says nothing of what went
+                        // unchecked.
+                        if self.pkl_entry(&track_file_id).is_some() {
+                            if !listed_not_held.contains(&track_file_id) {
+                                listed_not_held.push(track_file_id);
+                            }
+                            continue;
+                        }
+                        // In this package's Asset Map but in none of its
+                        // Packing Lists: not part of the package, so its
+                        // file is not read with it.
+                        if self.lists_asset(&track_file_id) {
+                            if !own_asset_map_only.contains(&track_file_id) {
+                                own_asset_map_only.push(track_file_id);
+                            }
                             continue;
                         }
                         // In a dependency's Asset Map but in none of the
@@ -7332,6 +7423,32 @@ impl Imferno {
                 },
             ));
         }
+        if !listed_not_held.is_empty() {
+            report.add(Self::supplemental_notice(
+                cpl_id,
+                &listed_not_held,
+                if deps.is_empty() {
+                    "they are in the Packing List but not in the Asset Map, so their file was not \
+                     found"
+                } else {
+                    "they are in the Packing List but not in the Asset Map, nor in the packages \
+                     it was validated with"
+                },
+            ));
+        }
+        if !own_asset_map_only.is_empty() {
+            report.add(Self::supplemental_notice(
+                cpl_id,
+                &own_asset_map_only,
+                if deps.is_empty() {
+                    "they are in the Asset Map but in none of the Packing Lists, so their file \
+                     was not read"
+                } else {
+                    "they are in the Asset Map but in none of the Packing Lists, nor in the \
+                     packages it was validated with"
+                },
+            ));
+        }
         if !asset_map_only.is_empty() {
             report.add(Self::supplemental_notice(
                 cpl_id,
@@ -7340,6 +7457,12 @@ impl Imferno {
                  the Packing Lists of those packages",
             ));
         }
+    }
+
+    /// Whether this package holds the file of asset `id`, so that it is read
+    /// with it: listed in its Asset Map and in one of its Packing Lists.
+    fn holds_asset(&self, id: &ImfUuid) -> bool {
+        self.asset_map.asset_list.assets.iter().any(|a| a.id == *id) && self.pkl_entry(id).is_some()
     }
 
     /// Whether this package holds asset `id`: listed in its Asset Map or in
@@ -7387,8 +7510,9 @@ impl Imferno {
         )
         .with_detail(format!(
             "TrackFileIds {}. Not checked: their Packing List entries against this package's, \
-             the CPL TrackFileIds against the files' own package Ids, and the audio checks \
-             across the Composition's track files.",
+             the CPL TrackFileIds against the files' own package Ids, the CPL's essence \
+             descriptors against the files, and the audio checks across the Composition's \
+             track files.",
             ids.iter()
                 .map(|id| id.to_string())
                 .collect::<Vec<_>>()
@@ -8952,7 +9076,9 @@ mod tests {
 
     /// A track file listed in a PKL of this package but missing from the
     /// AssetMap is part of the package; that gap is UnresolvedUuid (WARNING,
-    /// from the PKL check), so no TrackFileNotInPackage INFO is added.
+    /// from the PKL check, 2016 and 2020), so no TrackFileNotInPackage INFO
+    /// is added. Its file is not read: in every edition it is named as not
+    /// checked.
     #[test]
     fn cpl_track_file_in_pkl_but_not_assetmap_gets_no_info() {
         let test_path = test_data("MERIDIAN_161006");
@@ -9028,6 +9154,55 @@ mod tests {
             "{:#?}",
             report.info
         );
+        // ST 2067-2:2020 reports the gap (UnresolvedUuid, a warning that
+        // can be switched off), and the Track File, whose file is not
+        // read, is also named as not checked: not fully validated.
+        assert!(
+            report
+                .info
+                .iter()
+                .any(|i| i.is(&imferno::SupplementalTrackFilesNotValidated)
+                    && i.full_text().contains(&track_file.to_string())
+                    && i.message.contains("Packing List")),
+            "{:#?}",
+            report.info
+        );
+        assert!(!report.is_fully_validated);
+        assert!(
+            full.info
+                .iter()
+                .any(|i| i.is(&imferno::SupplementalTrackFilesNotValidated)),
+            "{:#?}",
+            full.info
+        );
+        assert!(!full.is_fully_validated);
+
+        // ST 2067-2:2013 has no UnresolvedUuid: the Track File, whose file
+        // is not read, is named as not checked all the same, and the
+        // package is not fully validated.
+        assert!(
+            as_2013
+                .info
+                .iter()
+                .any(|i| i.is(&imferno::SupplementalTrackFilesNotValidated)
+                    && i.full_text().contains(&track_file.to_string())
+                    && i.message.contains("Packing List")),
+            "{:#?}",
+            as_2013.info
+        );
+        assert!(!as_2013.is_fully_validated);
+        let mut report = ValidationReport::default();
+        package.validate_cpl_asset_references_accumulating(
+            &cpl,
+            &mut report,
+            St2067_2Edition::V2013,
+            &[],
+        );
+        assert!(!report
+            .info
+            .iter()
+            .any(|i| i.is(&st2067_2::TrackFileNotInPackage)));
+        assert!(!report.is_fully_validated);
     }
 
     /// ST 429-9:2014 Annex A.2 path rules run for a package on disk.

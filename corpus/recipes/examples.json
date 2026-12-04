@@ -6804,8 +6804,8 @@
       "title": "File not found"
     },
     {
-      "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: the Id of the timed text Track File in the Packing List is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"; the TrackFileId of the Resource of the SubtitlesSequence in the CPL is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"; the entry of the timed text Track File in the Asset Map is removed; the file of the timed text Track File is not written. This goes against the recommendation of ST 2067-2:2020 §8.3 (unresolved UUID); imferno reports it as a warning.",
+      "base": "presets/app2e2020-unplayed",
+      "description": "The App #2E 2020 \"app2e2020-unplayed\" package with one change: the Id of the audio Track File that no CPL plays in the Packing List is set to \"urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\". This goes against the recommendation of ST 2067-2:2020 §8.3 (unresolved UUID); imferno reports it as a warning.",
       "expected": {
         "code": "ST2067-2:2020:8.3/UnresolvedUuid",
         "severity": "Warning"

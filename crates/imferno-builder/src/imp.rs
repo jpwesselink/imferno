@@ -115,7 +115,34 @@ pub struct Imp {
     /// The volumes the package spans (ST 429-9:2007); `None`: one volume,
     /// written as before.
     pub volumes: Option<Volumes>,
+    /// A supplemental package written with its original; `None`: one
+    /// package, written as before.
+    pub supplemental: Option<Supplemental>,
 }
+
+/// A supplemental package written together with the original package it
+/// depends on (a Partial IMP: ST 2067-2:2013 §7.6, 2016 §7.2.3, 2020
+/// §7.2): two folders, [`ORIGINAL_DIR`] and [`SUPPLEMENTAL_DIR`], each a
+/// package of its own with its Packing List, Asset Map and Volume Index.
+/// The CPLs and Track Files listed here are the supplemental package's,
+/// every other one the original's; a supplemental CPL may play Track Files
+/// of either. The README is in the supplemental package.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Supplemental {
+    /// The CPLs (numbers from 0) of the supplemental package.
+    pub cpls: Vec<usize>,
+    /// The Track Files (by role) of the supplemental package.
+    pub track_files: Vec<String>,
+    /// Track Files (by role) of the original that the supplemental
+    /// package's Packing List lists too, as the original's Packing List
+    /// does; they are not in its Asset Map, and their file is not in it.
+    pub lists: Vec<String>,
+}
+
+/// The folder of the original package of a [`Supplemental`] package.
+pub const ORIGINAL_DIR: &str = "ov";
+/// The folder of the supplemental package of a [`Supplemental`] package.
+pub const SUPPLEMENTAL_DIR: &str = "vf";
 
 /// A package that spans several volumes (ST 429-9:2007 §5.4, §7, §8): one
 /// folder per volume (`vol1/`, `vol2/`, …), each with the same Asset Map
@@ -248,6 +275,7 @@ impl Imp {
             unwritten: Vec::new(),
             readme: None,
             volumes: None,
+            supplemental: None,
         }
     }
 
@@ -737,14 +765,11 @@ impl Imp {
 
     /// `docs` with a Packing List, Asset Map and Volume Index, as file
     /// names and bytes: the assets, then the PKL, `ASSETMAP.xml` and
-    /// `VOLINDEX.xml`.
+    /// `VOLINDEX.xml`. A [`Supplemental`] package and its original are
+    /// written into [`SUPPLEMENTAL_DIR`] and [`ORIGINAL_DIR`], the original
+    /// first.
     pub fn package_files(&self, docs: &Documents) -> PackageFiles {
-        let core = self.pkl_core();
-        let pkl_id = self.package_id("pkl");
-        let date = self.date().xml();
-
-        // (asset id, file name, bytes, type)
-        let mut assets: Vec<(Uuid, String, &[u8], &str)> = Vec::new();
+        let mut assets: Vec<Asset> = Vec::new();
         for (tf, (name, bytes)) in self.track_files.iter().zip(&docs.track_files) {
             assets.push((tf.id, name.clone(), bytes, "application/mxf"));
         }
@@ -755,14 +780,113 @@ impl Imp {
         for (id, name, bytes, ty) in &docs.other_assets {
             assets.push((*id, name.clone(), bytes, ty));
         }
+        let unwritten: Vec<&str> = self
+            .track_files
+            .iter()
+            .zip(&docs.track_files)
+            .filter(|(t, _)| self.unwritten.contains(&t.role))
+            .map(|(_, (name, _))| name.as_str())
+            .collect();
+        let written = |name: &str| !unwritten.contains(&name);
+        let pkl_id = self.package_id("pkl");
 
+        let Some(sup) = &self.supplemental else {
+            let (pkl_name, pkl, am) = self.listing(
+                docs,
+                &assets,
+                (pkl_id, self.package_id("assetmap")),
+                (Doc::Pkl, Doc::AssetMap),
+                |_| true,
+            );
+            return PackageFiles {
+                files: self.volume_files(docs, &assets, written, pkl_name, pkl, am),
+                cpl_ids,
+                pkl_id,
+            };
+        };
+
+        // Which package an asset is in: by its Track File role, its CPL
+        // number or (the README) its name.
+        let track_role = |name: &str| -> Option<&str> {
+            self.track_files
+                .iter()
+                .zip(&docs.track_files)
+                .find(|(_, (n, _))| n == name)
+                .map(|(t, _)| t.role.as_str())
+        };
+        let cpl_of = |name: &str| docs.cpls.iter().position(|(n, _)| n == name);
+        let in_supplemental = |name: &str| match (track_role(name), cpl_of(name)) {
+            (Some(role), _) => sup.track_files.iter().any(|r| r == role),
+            (None, Some(n)) => sup.cpls.contains(&n),
+            (None, None) => self.readme.is_some() && name == crate::readme::FILE_NAME,
+        };
+        // An original's Track File the supplemental Packing List lists too.
+        let listed_too =
+            |name: &str| track_role(name).is_some_and(|role| sup.lists.iter().any(|r| r == role));
+        let original: Vec<Asset> = assets
+            .iter()
+            .filter(|a| !in_supplemental(&a.1))
+            .cloned()
+            .collect();
+        let supplemental: Vec<Asset> = assets
+            .iter()
+            .filter(|a| in_supplemental(&a.1) || listed_too(&a.1))
+            .cloned()
+            .collect();
+
+        let mut files = Vec::new();
+        for (dir, part, ids, kinds) in [
+            (
+                ORIGINAL_DIR,
+                &original,
+                (pkl_id, self.package_id("assetmap")),
+                (Doc::Pkl, Doc::AssetMap),
+            ),
+            (
+                SUPPLEMENTAL_DIR,
+                &supplemental,
+                (
+                    self.package_id("supplemental/pkl"),
+                    self.package_id("supplemental/assetmap"),
+                ),
+                (Doc::SupplementalPkl, Doc::SupplementalAssetMap),
+            ),
+        ] {
+            let in_package = |name: &str| dir == ORIGINAL_DIR || !listed_too(name);
+            let (pkl_name, pkl, am) = self.listing(docs, part, ids, kinds, in_package);
+            let package: Vec<Asset> = part.iter().filter(|a| in_package(&a.1)).cloned().collect();
+            for (name, bytes) in self.volume_files(docs, &package, written, pkl_name, pkl, am) {
+                files.push((format!("{dir}/{name}"), bytes));
+            }
+        }
+        PackageFiles {
+            files,
+            cpl_ids,
+            pkl_id,
+        }
+    }
+
+    /// The Packing List of `assets`, and the Asset Map of those `in_map`
+    /// says are in the package, with the Ids `ids` (Packing List, Asset
+    /// Map), edited as the documents `kinds`: the Packing List's file name,
+    /// the Packing List and the Asset Map.
+    fn listing(
+        &self,
+        docs: &Documents,
+        assets: &[Asset],
+        (pkl_id, am_id): (Uuid, Uuid),
+        (pkl_doc, am_doc): (Doc, Doc),
+        in_map: impl Fn(&str) -> bool,
+    ) -> (String, String, String) {
+        let core = self.pkl_core();
+        let date = self.date().xml();
         let mut pkl = format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<PackingList xmlns=\"{}\">\n  <Id>{}</Id>\n  <AnnotationText>{}</AnnotationText>\n  <IssueDate>{date}</IssueDate>\n  <Issuer>imferno</Issuer>\n  <Creator>imferno-builder</Creator>\n  <AssetList>\n",
             core.pkl_namespace(),
             urn(pkl_id),
             esc(&self.title)
         );
-        for (id, name, bytes, ty) in &assets {
+        for (id, name, bytes, ty) in assets {
             let algorithm = if core == crate::Core::V2013 {
                 String::new()
             } else {
@@ -778,67 +902,24 @@ impl Imp {
             ));
         }
         pkl.push_str("  </AssetList>\n</PackingList>\n");
-        let pkl = self.finish(&pkl, Doc::Pkl);
+        let pkl = self.finish(&pkl, pkl_doc);
         let pkl_name = format!("PKL_{pkl_id}.xml");
 
         let volume_count = self.volumes.as_ref().map_or(1, |v| v.count);
         let mut am = format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<AssetMap xmlns=\"{AM_NS}\">\n  <Id>{}</Id>\n  <AnnotationText>{}</AnnotationText>\n  <Creator>imferno-builder</Creator>\n  <VolumeCount>{volume_count}</VolumeCount>\n  <IssueDate>{date}</IssueDate>\n  <Issuer>imferno</Issuer>\n  <AssetList>\n",
-            urn(self.package_id("assetmap")),
+            urn(am_id),
             esc(&self.title)
         );
         // The README last, after the Packing List: the other entries keep
         // their places (a recipe mutation may pick one by its number).
         let is_readme = |name: &str| self.readme.is_some() && name == crate::readme::FILE_NAME;
-        let entry = |(id, name, bytes, _): &(Uuid, String, &[u8], &str)| {
-            (*id, name.clone(), bytes.len() as u64, false)
-        };
-        let mut entries: Vec<(Uuid, String, u64, bool)> = assets
-            .iter()
-            .filter(|a| !is_readme(&a.1))
-            .map(entry)
-            .collect();
+        let entry = |(id, name, bytes, _): &Asset| (*id, name.clone(), bytes.len() as u64, false);
+        let mapped = || assets.iter().filter(|a| in_map(&a.1));
+        let mut entries: Vec<(Uuid, String, u64, bool)> =
+            mapped().filter(|a| !is_readme(&a.1)).map(entry).collect();
         entries.push((pkl_id, pkl_name.clone(), pkl.len() as u64, true));
-        entries.extend(assets.iter().filter(|a| is_readme(&a.1)).map(entry));
-        // The Track File of each file name, for its volumes.
-        let role_of = |name: &str| -> Option<&str> {
-            self.track_files
-                .iter()
-                .zip(&docs.track_files)
-                .find(|(_, (n, _))| n == name)
-                .map(|(t, _)| t.role.as_str())
-        };
-        // The chunks of each entry: (file name, volume, offset, length).
-        let chunks_of = |name: &str, len: u64| -> Vec<(String, u32, u64, u64)> {
-            let Some(v) = &self.volumes else {
-                return vec![(name.to_string(), 1, 0, len)];
-            };
-            let role = role_of(name);
-            if let Some((_, vols)) = v.split.iter().find(|(r, _)| Some(r.as_str()) == role) {
-                let n = vols.len().max(1) as u64;
-                let step = len.div_ceil(n);
-                return vols
-                    .iter()
-                    .enumerate()
-                    .map(|(k, vol)| {
-                        let offset = (k as u64 * step).min(len);
-                        let end = ((k as u64 + 1) * step).min(len);
-                        (
-                            format!("{name}{}", chunk_suffix(k)),
-                            *vol,
-                            offset,
-                            end - offset,
-                        )
-                    })
-                    .collect();
-            }
-            let vol = v
-                .placed
-                .iter()
-                .find(|(r, _)| Some(r.as_str()) == role)
-                .map_or(1, |(_, vol)| *vol);
-            vec![(name.to_string(), vol, 0, len)]
-        };
+        entries.extend(mapped().filter(|a| is_readme(&a.1)).map(entry));
         for (id, name, len, is_pkl) in &entries {
             am.push_str(&format!(
                 "    <Asset>\n      <Id>{}</Id>\n{}      <ChunkList>\n",
@@ -849,7 +930,7 @@ impl Imp {
                     ""
                 },
             ));
-            for (path, vol, offset, length) in chunks_of(name, *len) {
+            for (path, vol, offset, length) in self.chunks_of(docs, name, *len) {
                 am.push_str(&format!(
                     "        <Chunk>\n          <Path>{}</Path>\n          <VolumeIndex>{vol}</VolumeIndex>\n          <Offset>{offset}</Offset>\n          <Length>{length}</Length>\n        </Chunk>\n",
                     esc(&path)
@@ -858,27 +939,74 @@ impl Imp {
             am.push_str("      </ChunkList>\n    </Asset>\n");
         }
         am.push_str("  </AssetList>\n</AssetMap>\n");
-        let am = xml_edit::apply_all(&am, Doc::AssetMap, &self.xml_edits);
+        let am = xml_edit::apply_all(&am, am_doc, &self.xml_edits);
+        (pkl_name, pkl, am)
+    }
+
+    /// The chunks of the asset `name` of `len` bytes: (file name, volume,
+    /// offset, length).
+    fn chunks_of(&self, docs: &Documents, name: &str, len: u64) -> Vec<(String, u32, u64, u64)> {
+        let Some(v) = &self.volumes else {
+            return vec![(name.to_string(), 1, 0, len)];
+        };
+        // The Track File of the file name, for its volumes.
+        let role = self
+            .track_files
+            .iter()
+            .zip(&docs.track_files)
+            .find(|(_, (n, _))| n == name)
+            .map(|(t, _)| t.role.as_str());
+        if let Some((_, vols)) = v.split.iter().find(|(r, _)| Some(r.as_str()) == role) {
+            let n = vols.len().max(1) as u64;
+            let step = len.div_ceil(n);
+            return vols
+                .iter()
+                .enumerate()
+                .map(|(k, vol)| {
+                    let offset = (k as u64 * step).min(len);
+                    let end = ((k as u64 + 1) * step).min(len);
+                    (
+                        format!("{name}{}", chunk_suffix(k)),
+                        *vol,
+                        offset,
+                        end - offset,
+                    )
+                })
+                .collect();
+        }
+        let vol = v
+            .placed
+            .iter()
+            .find(|(r, _)| Some(r.as_str()) == role)
+            .map_or(1, |(_, vol)| *vol);
+        vec![(name.to_string(), vol, 0, len)]
+    }
+
+    /// The files of one package: those of its `assets` that are
+    /// `written`, the Packing List `pkl` (file `pkl_name`), the Asset Map
+    /// `am` and a Volume Index; one folder per volume when it spans
+    /// several.
+    fn volume_files(
+        &self,
+        docs: &Documents,
+        assets: &[Asset],
+        written: impl Fn(&str) -> bool,
+        pkl_name: String,
+        pkl: String,
+        am: String,
+    ) -> Vec<(String, Vec<u8>)> {
         let volindex = |index: u32| {
             format!(
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<VolumeIndex xmlns=\"{AM_NS}\">\n  <Index>{index}</Index>\n</VolumeIndex>\n"
             )
         };
-
-        let unwritten: Vec<&str> = self
-            .track_files
-            .iter()
-            .zip(&docs.track_files)
-            .filter(|(t, _)| self.unwritten.contains(&t.role))
-            .map(|(_, (name, _))| name.as_str())
-            .collect();
         let mut files: Vec<(String, Vec<u8>)> = Vec::new();
         match &self.volumes {
             None => {
                 files.extend(
                     assets
                         .iter()
-                        .filter(|(_, name, _, _)| !unwritten.contains(&name.as_str()))
+                        .filter(|(_, name, _, _)| written(name))
                         .map(|(_, name, bytes, _)| (name.clone(), bytes.to_vec())),
                 );
                 files.push((pkl_name, pkl.into_bytes()));
@@ -889,11 +1017,13 @@ impl Imp {
             // the documents on volume 1, the Asset Map and a Volume Index
             // on each.
             Some(v) => {
-                for (_, name, bytes, _) in &assets {
-                    if unwritten.contains(&name.as_str()) {
+                for (_, name, bytes, _) in assets {
+                    if !written(name) {
                         continue;
                     }
-                    for (path, vol, offset, length) in chunks_of(name, bytes.len() as u64) {
+                    for (path, vol, offset, length) in
+                        self.chunks_of(docs, name, bytes.len() as u64)
+                    {
                         let range = offset as usize..(offset + length) as usize;
                         files.push((format!("vol{vol}/{path}"), bytes[range].to_vec()));
                     }
@@ -905,10 +1035,9 @@ impl Imp {
                 }
             }
         }
-        PackageFiles {
-            files,
-            cpl_ids,
-            pkl_id,
-        }
+        files
     }
 }
+
+/// An asset of a package: its Id, file name, bytes and media type.
+type Asset<'a> = (Uuid, String, &'a [u8], &'a str);

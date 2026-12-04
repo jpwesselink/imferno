@@ -1,0 +1,35 @@
+format = 3
+name = "packing-lists-disagree-on-asset"
+case = "supplemental/st2067-2-2013/packing-lists-disagree-on-asset"
+seed = 42
+description = "The App #2 2013 version file of supplemental/app2v2013-version-file, its Packing List also listing the original's picture, which is not in the version file's Asset Map, and giving it a Size of 1024 bytes; the original's Packing List gives its true size. Validated with its original version: two Packing Lists that give one asset Id different sizes describe two assets under one Id, which ST 2067-2:2013 §7.2 does not allow. The picture is read from the original. ST 2067-2:2013 sets no delivery rules, which imferno says once. Not a sample package of the rule: ST 2067-2:2013 §7.1 makes an IMP one Packing List and all the assets it references, so a Packing List that lists an asset its package does not contain is probably not conformant; this case only tests how imferno compares the two Packing Lists."
+expect = "ST2067-2:2013:7.2/PackingListsDisagreeOnAsset Error; IMFERNO:Package/DeliveryNotChecked Info"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio"]
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[supplemental]
+cpls = [1]
+track_files = ["timed-text"]
+lists = ["picture"]
+
+[[mutation]]
+target = "supplemental/pkl/Size#0"
+value = "text:1024"

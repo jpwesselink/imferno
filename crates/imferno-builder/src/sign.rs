@@ -811,7 +811,7 @@ impl Chain {
 /// Packing List (ST 429-8 §5.10), SHA-256 otherwise (ST 2067-2 §6.9).
 pub fn digest_uri(doc: Doc) -> &'static str {
     match doc {
-        Doc::Pkl => SHA1_URI,
+        Doc::Pkl | Doc::SupplementalPkl => SHA1_URI,
         _ => SHA256_URI,
     }
 }

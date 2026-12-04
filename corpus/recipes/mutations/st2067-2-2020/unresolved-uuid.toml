@@ -1,8 +1,8 @@
 format = 3
 name = "unresolved-uuid"
 case = "mutations/st2067-2-2020/unresolved-uuid"
-seed = 5
-description = 'The App #2E 2020 base package with these changes: the Id of the timed text Track File in the Packing List is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"; the TrackFileId of the Resource of the SubtitlesSequence in the CPL is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"; the entry of the timed text Track File in the Asset Map is removed; the file of the timed text Track File is not written. This goes against the recommendation of ST 2067-2:2020 §8.3 (unresolved UUID); imferno reports it as a warning.'
+seed = 39
+description = 'The App #2E 2020 "app2e2020-unplayed" package with one change: the Id of the audio Track File that no CPL plays in the Packing List is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa". This goes against the recommendation of ST 2067-2:2020 §8.3 (unresolved UUID); imferno reports it as a warning.'
 expect = "ST2067-2:2020:8.3/UnresolvedUuid Warning"
 
 [[track_file]]
@@ -17,22 +17,14 @@ kind = "audio"
 role = "timed-text"
 kind = "timed-text"
 
+[[track_file]]
+role = "unplayed"
+kind = "audio"
+
 [[cpl]]
 app = "app2e2020"
 track_files = ["picture", "audio", "timed-text"]
 
 [[mutation]]
-target = "pkl/Id#3"
+target = "pkl/Id#4"
 value = "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
-
-[[mutation]]
-target = "cpl/0/TrackFileId#2"
-value = "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
-
-[[mutation]]
-target = "assetmap/Asset#2"
-value = "remove"
-
-[[mutation]]
-target = "trackfile/timed-text/omit"
-value = "file"

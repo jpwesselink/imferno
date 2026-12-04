@@ -154,25 +154,21 @@ reason = "Two labels on one channel leave another channel without a label (MCACh
 kind = "never-alone"
 reason = "Without a Soundfield Group label there are zero instead of one (SoundFieldGroupLabelCount), and the channel labels point at a group that is not there (SoundfieldGroupLinkIDMismatch)."
 
-["ST2067-2/MCASubDescriptors"]
-kind = "needs-builder:supplemental"
-reason = "Open — needs a supplemental package and its original package in the builder. The rule checks the CPL's copy of the audio descriptor: within one package a copy without SubDescriptors also differs from its Track File (EssenceDescriptorDiffersFromTrackFile), but a Track File of a package validated with it is not compared, so there the rule fires alone."
-
 ["ST2067-2/TimedTextSampleRate"]
 kind = "never-alone"
 reason = "A timed text descriptor without SampleRate is a descriptor without SampleRate, so EssenceDescriptorSampleRateMissing (§6.8) fires with it."
-
-["ST2067-2/TrackFileIdPackageUidMismatch"]
-kind = "needs-builder:supplemental"
-reason = "Open — needs a supplemental package and its original package in the builder. Within one package the Packing List asset Id differs from the Package UID too (AssetIdPackageUidMismatch), but for a Track File of a package validated with it only this rule is reported."
 
 ["ST2067-2/TrackFileNotInPackage"]
 kind = "never-alone"
 reason = "A Track File outside the package cannot be read, so imferno also says it did not check it (SupplementalTrackFilesNotValidated) and the package is not fully validated."
 
+["ST2067-2/MCASubDescriptors"]
+kind = "never-alone"
+reason = "The rule checks the CPL's copy of the audio descriptor, which §6.8 makes the Track File's own, so either the file or the copy differs. A Track File without labels has fewer labels than channels, which the file itself breaks (ChannelLabelCountMismatch). A copy without SubDescriptors of a Track File with labels differs from that file (EssenceDescriptorDiffersFromTrackFile), in one package and for a Track File read from the original a version file is validated with (supplemental/st2067-2-2020/mca-sub-descriptors shows that); a version file validated without its original also reports the Track File as not in the package (TrackFileNotInPackage)."
+
 ["ST2067-2/PackingListsDisagreeOnAsset"]
 kind = "needs-builder:supplemental"
-reason = "Open — needs a supplemental package and its original package in the builder. Within one package the Packing List that disagrees also disagrees with the file (SizeMismatch or ChecksumMismatch), but across packages validated together the rule fires alone."
+reason = "Open — alone it needs either a Packing List that lists an asset its package does not contain, which ST 2067-2:2013 §7.1 (an IMP is one Packing List and the assets it references) probably does not allow, or two original packages that disagree on an asset, which the builder cannot write. Within one package the Packing List that disagrees also disagrees with the file (SizeMismatch or ChecksumMismatch). supplemental/st2067-2-2013/packing-lists-disagree-on-asset tests the comparison on the first construction and is not counted as its package."
 
 # ── ST 2067-5 ──
 

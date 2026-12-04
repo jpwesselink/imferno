@@ -531,6 +531,14 @@ pub fn readme(r: &Recipe, case: &Case) -> String {
             folders.join(", ")
         ));
     }
+    if r.supplemental.is_some() {
+        t.push_str(&format!(
+            "- Packages: the original version in `{ov}/`, the version file in `{vf}/` (this \
+             file's package); the expected result is that of `imferno validate {vf} --with {ov}`\n",
+            ov = crate::imp::ORIGINAL_DIR,
+            vf = crate::imp::SUPPLEMENTAL_DIR,
+        ));
+    }
     t.push_str(&format!("- Rebuild: `cargo xtask build-case {name}`\n\n"));
     t.push_str(
         "This file is listed in the Packing List and the Asset Map as an asset of type \

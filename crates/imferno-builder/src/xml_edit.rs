@@ -15,6 +15,12 @@ pub enum Doc {
     Opl(usize),
     /// Sidecar Composition Map number `n` of the package.
     Scm(usize),
+    /// The Packing List of a supplemental package written with its
+    /// original ([`crate::imp::Supplemental`]); `Pkl` is the original's.
+    SupplementalPkl,
+    /// The Asset Map of a supplemental package; `AssetMap` is the
+    /// original's.
+    SupplementalAssetMap,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

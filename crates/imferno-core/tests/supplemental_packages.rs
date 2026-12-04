@@ -18,6 +18,7 @@ use imferno_core::{ValidationIssue, ValidationReport};
 const IMAGE: &str = "61d91654-2650-4abf-abbc-ad2c7f640bf8";
 const OV_PKL: &str = "PKL_f5e93462-aed2-44ad-a4ba-2adb65823e7c.xml";
 const VF_PKL: &str = "PKL_9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a.xml";
+const SPANISH_AUDIO: &str = "3e5f7a9b-1c2d-4e6f-8a0b-2c4d6e8f0a1b";
 const VF_CPL: &str = "CPL_7b0a6c1e-3d2f-4e5a-9b8c-1d2e3f4a5b6c.xml";
 
 fn fixture(name: &str) -> PathBuf {
@@ -455,6 +456,43 @@ fn a_track_file_only_in_a_dependencys_asset_map_is_not_checked() {
         .cpls
         .iter()
         .any(|c| c.unresolved_ancestor_asset_ids.iter().any(|i| i == IMAGE)));
+}
+
+/// The version file with its own Spanish audio dropped from its Packing
+/// List: its Asset Map still locates it, but the package does not hold it.
+fn vf_audio_only_in_asset_map() -> HashMap<String, String> {
+    let mut vf = files("vf");
+    let pkl = vf.get_mut(VF_PKL).unwrap();
+    let start = pkl
+        .find(&format!("    <Asset>\n      <Id>urn:uuid:{SPANISH_AUDIO}"))
+        .unwrap();
+    let end = start + pkl[start..].find("</Asset>\n").unwrap() + "</Asset>\n".len();
+    pkl.replace_range(start..end, "");
+    assert!(!pkl.contains(SPANISH_AUDIO));
+    assert!(vf["ASSETMAP.xml"].contains(SPANISH_AUDIO));
+    vf
+}
+
+/// A Track File only in this package's own Asset Map, in none of its
+/// Packing Lists, is not part of the package and its file is not read: it
+/// is named as not checked, alone and with the original.
+#[test]
+fn a_track_file_only_in_this_packages_asset_map_is_not_checked() {
+    for with in [vec![], vec![files("ov")]] {
+        let report = validate(vf_audio_only_in_asset_map(), with);
+        let notice: Vec<&ValidationIssue> =
+            with_rule(&report, &imferno::SupplementalTrackFilesNotValidated)
+                .into_iter()
+                .filter(|i| i.full_text().contains(SPANISH_AUDIO))
+                .collect();
+        assert_eq!(notice.len(), 1, "{:#?}", all(&report));
+        assert!(
+            notice[0].message.contains("Asset Map"),
+            "{}",
+            notice[0].message
+        );
+        assert!(!fully_validated_but_for_the_disk(&report));
+    }
 }
 
 /// This package first, then each --with in order: the first package whose

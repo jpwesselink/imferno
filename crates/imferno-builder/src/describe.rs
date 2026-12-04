@@ -105,6 +105,7 @@ impl BaseDocs {
             Doc::AssetMap => Some(&self.assetmap),
             Doc::Opl(n) => self.opls.get(n),
             Doc::Scm(n) => self.scms.get(n),
+            Doc::SupplementalPkl | Doc::SupplementalAssetMap => None,
         }
     }
 
@@ -115,6 +116,7 @@ impl BaseDocs {
             Doc::AssetMap => Some(&mut self.assetmap),
             Doc::Opl(n) => self.opls.get_mut(n),
             Doc::Scm(n) => self.scms.get_mut(n),
+            Doc::SupplementalPkl | Doc::SupplementalAssetMap => None,
         }
     }
 
@@ -125,6 +127,8 @@ impl BaseDocs {
             Doc::AssetMap => "the Asset Map".into(),
             Doc::Opl(_) => "the Output Profile List".into(),
             Doc::Scm(_) => "the Sidecar Composition Map".into(),
+            Doc::SupplementalPkl => "the supplemental package's Packing List".into(),
+            Doc::SupplementalAssetMap => "the supplemental package's Asset Map".into(),
         }
     }
 

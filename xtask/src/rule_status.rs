@@ -268,6 +268,21 @@ pub fn statuses(scan: &Scan) -> Vec<RuleStatus> {
             linked.insert((r.id, r.edition));
         }
     }
+    // The rules only a version file with its original shows, each the
+    // sample package of a supplemental case: the case recipes parsed once.
+    let supplemental: BTreeSet<String> = imferno_builder::supplemental_cases::SUPPLEMENTAL_CASES
+        .iter()
+        .filter_map(|t| {
+            imferno_builder::supplemental_cases::covered_rule(
+                &imferno_builder::Recipe::from_toml(t).expect("a supplemental case"),
+            )
+        })
+        .map(|code| {
+            let spec = code.split(':').next().unwrap_or("");
+            let name = code.rsplit('/').next().unwrap_or("");
+            format!("{spec}/{name}")
+        })
+        .collect();
     let mut out = Vec::new();
     for r in catalogue::all() {
         let id = r.id().0;
@@ -296,6 +311,8 @@ pub fn statuses(scan: &Scan) -> Vec<RuleStatus> {
         let (kind, kind_source, reason) = if let Some(m) = mutation {
             let target = m.mutations.first().map(|t| t.0).unwrap_or("");
             (kind_of_target(target).to_string(), "recipe", None)
+        } else if supplemental.contains(&id) {
+            ("package".to_string(), "recipe", None)
         } else if let Some(o) = overrides.get(&id) {
             (o.kind.clone(), "override", o.reason.clone())
         } else if let Some((k, why)) = derived(r) {
@@ -546,7 +563,7 @@ mod tests {
 
     /// The most rules `known-open-rules.txt` may list. Lower it when the
     /// list shrinks; never raise it.
-    pub const CEILING: usize = 50;
+    pub const CEILING: usize = 48;
 
     fn open() -> BTreeSet<String> {
         all()

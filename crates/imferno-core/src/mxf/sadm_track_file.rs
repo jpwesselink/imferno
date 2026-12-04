@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 use quick_xml::events::Event;
 
 use crate::assetmap::ImfUuid;
-use crate::catalogue::st2067_2::{self, St2067_2Edition};
+use crate::catalogue::st2067_2::St2067_2Edition;
 use crate::catalogue::st2067_203::{self, St2067_203Edition};
 use crate::catalogue::st2067_204::{self, St2067_204Edition};
 use crate::cpl::{CompositionPlaylist, EditRate};
@@ -1115,17 +1115,6 @@ pub(crate) fn adm_checks_ran(h: &TrackFileHeader) -> bool {
     h.descriptor.name == "WAVEPCMDescriptor"
 }
 
-/// The outcome of comparing a CPL EssenceDescriptor with a File Descriptor.
-#[derive(Debug, Default)]
-struct Comparison {
-    /// Differences found.
-    diffs: Vec<String>,
-    /// What could not be compared, and why.
-    not_compared: Vec<String>,
-}
-
-const NOT_IN_REGISTERS: &str = "not named in the SMPTE registers imferno embeds";
-
 /// Whether the SMPTE registers imferno embeds define `symbol`. RegXML
 /// carries names only: a name they define stands for the one UL they give
 /// it; a name they do not define may be another register version's name
@@ -1133,144 +1122,6 @@ const NOT_IN_REGISTERS: &str = "not named in the SMPTE registers imferno embeds"
 pub(crate) fn in_register(symbol: &str) -> bool {
     crate::mxf::metadata::dictionaries()
         .is_some_and(|d| d.get_definition_by_symbol(symbol).is_some())
-}
-
-/// The names of the children of `d` the registers do not define.
-fn unknown_names(d: &Node) -> Vec<&str> {
-    d.children
-        .iter()
-        .map(|c| c.name.as_str())
-        .filter(|n| !in_register(n))
-        .collect()
-}
-
-/// Compare `items` of `cpl` and `file`. An item absent from `cpl` while
-/// `cpl` has children the registers do not name is not compared.
-fn compare_items(cpl: &Node, file: &Node, items: &[&str], what: &str, c: &mut Comparison) {
-    let unknown = unknown_names(cpl);
-    for item in items {
-        let (a, b) = (cpl.value(item), file.value(item));
-        if a == b {
-            continue;
-        }
-        if a.is_none() && !unknown.is_empty() {
-            c.not_compared.push(format!(
-                "{what}{item} (the CPL has {}, {NOT_IN_REGISTERS})",
-                unknown.join(", ")
-            ));
-        } else {
-            c.diffs.push(format!(
-                "{what}{item} {} in the CPL, {} in the Track File",
-                a.unwrap_or("(absent)"),
-                b.unwrap_or("(absent)")
-            ));
-        }
-    }
-}
-
-/// ST 2067-2 §6.8: the CPL EssenceDescriptor against the File Descriptor
-/// the top-level File Package references (a Multiple Descriptor together
-/// with its File Descriptors), items matched by register name.
-fn descriptor_differences(cpl_d: &Node, file_d: &Node) -> Comparison {
-    let mut c = Comparison::default();
-    compare_descriptor(cpl_d, file_d, "", &mut c);
-    c
-}
-
-fn compare_descriptor(cpl_d: &Node, file_d: &Node, what: &str, c: &mut Comparison) {
-    if cpl_d.name != file_d.name {
-        if in_register(&cpl_d.name) {
-            c.diffs.push(format!(
-                "{what}descriptor {} in the CPL, {} in the Track File",
-                cpl_d.name, file_d.name
-            ));
-        } else {
-            c.not_compared.push(format!(
-                "{what}the descriptor (the CPL names it {}, {NOT_IN_REGISTERS})",
-                cpl_d.name
-            ));
-        }
-        return;
-    }
-    compare_items(
-        cpl_d,
-        file_d,
-        &["AudioSampleRate", "ChannelCount", "QuantizationBits"],
-        what,
-        c,
-    );
-    let kinds = |d: &Node| {
-        let mut k: Vec<String> = d.subs().iter().map(|s| s.name.clone()).collect();
-        k.sort();
-        k
-    };
-    let (ka, kb) = (kinds(cpl_d), kinds(file_d));
-    let unknown_kinds: Vec<&str> = ka
-        .iter()
-        .map(String::as_str)
-        .filter(|k| !in_register(k))
-        .collect();
-    if !unknown_kinds.is_empty() {
-        c.not_compared.push(format!(
-            "{what}the SubDescriptors (the CPL has {}, {NOT_IN_REGISTERS})",
-            unknown_kinds.join(", ")
-        ));
-    } else if ka != kb {
-        c.diffs.push(format!(
-            "{what}SubDescriptors [{}] in the CPL, [{}] in the Track File",
-            ka.join(", "),
-            kb.join(", ")
-        ));
-    }
-    let labels = |d: &Node| -> HashMap<String, Node> {
-        d.subs_named("MGASoundfieldGroupLabelSubDescriptor")
-            .filter_map(|l| Some((norm_uuid(l.value("MCALinkID")?), l.clone())))
-            .collect()
-    };
-    let (la, lb) = (labels(cpl_d), labels(file_d));
-    let mut ids: Vec<&String> = lb.keys().collect();
-    ids.sort();
-    for id in ids {
-        let Some(a) = la.get(id) else { continue };
-        compare_items(
-            a,
-            &lb[id],
-            &[
-                "MCATagSymbol",
-                "MCATagName",
-                "MCATitle",
-                "MCATitleVersion",
-                "MCAContent",
-                "MCAUseClass",
-                "ADMAudioProgrammeID",
-            ],
-            &format!("{what}label {id} "),
-            c,
-        );
-    }
-    // A Multiple Descriptor: its File Descriptors, in order.
-    fn inner(d: &Node) -> Option<&[Node]> {
-        d.child("FileDescriptors").map(|f| f.children.as_slice())
-    }
-    match (inner(cpl_d), inner(file_d)) {
-        (None, None) => {}
-        (Some(a), Some(b)) if a.len() == b.len() => {
-            for (i, (x, y)) in a.iter().zip(b).enumerate() {
-                compare_descriptor(x, y, &format!("{what}File Descriptor {} ", i + 1), c);
-            }
-        }
-        (None, Some(_)) if !unknown_names(cpl_d).is_empty() => {
-            c.not_compared.push(format!(
-                "{what}FileDescriptors (the CPL has {}, {NOT_IN_REGISTERS})",
-                unknown_names(cpl_d).join(", ")
-            ));
-        }
-        (a, b) => c.diffs.push(format!(
-            "{what}{} File Descriptors in the CPL, {} in the Track File",
-            a.map_or(0, <[Node]>::len),
-            b.map_or(0, <[Node]>::len)
-        )),
-    }
 }
 
 /// The Track File checks of one CPL's MGA S-ADM Virtual Tracks that need
@@ -1364,42 +1215,22 @@ pub(crate) fn check_composition_sadm(
             not_compared.push(format!("EssenceDescriptor {enc}: not read from the CPL"));
             continue;
         };
-        let Comparison {
-            diffs,
-            not_compared: skipped,
-        } = descriptor_differences(cpl_d, &h.top);
+        let c = crate::mxf::descriptor_compare::compare(cpl_d, &h.top);
         not_compared.extend(
-            skipped
+            c.not_compared
                 .iter()
                 .map(|s| format!("EssenceDescriptor {enc}: {s}")),
         );
-        if !diffs.is_empty() {
-            let also = if skipped.is_empty() {
-                String::new()
-            } else {
-                format!("; not compared: {}", skipped.join("; "))
-            };
-            out.push(
-                ValidationIssue::from_rule(
-                    &st2067_2::EssenceDescriptorDiffersFromTrackFile,
-                    core_ed,
-                    format!(
-                        "The CPL's description of an S-ADM track file differs from the file in {} places.",
-                        diffs.len()
-                    ),
-                )
-                .with_suggestion("Copy the track file's descriptor into the CPL EssenceDescriptor.")
-                .with_detail(format!(
-                    "EssenceDescriptor {enc} (SourceEncoding of Resource {}) against MXF {}: {}{also}; \
-                     ST 2067-2 §6.8: \"The entire File Descriptor structure (including Sub \
-                     Descriptors) ... shall be mapped\" to the EssenceDescriptor.",
-                    u.resource_id,
-                    file_name(path),
-                    diffs.join("; ")
-                ))
-                .with_location(loc),
-            );
-        }
+        out.extend(crate::mxf::core_track_file::difference_issue(
+            cpl,
+            &key,
+            cpl_d,
+            &h.top,
+            &format!("Resource {}", u.resource_id),
+            path,
+            "an S-ADM track file",
+            core_ed,
+        ));
     }
     (out, not_compared)
 }

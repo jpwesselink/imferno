@@ -256,14 +256,16 @@ fn descriptor_differences_are_found() {
     let file = read_header(&regxml(&good_subs(), GOOD_ITEMS))
         .unwrap()
         .descriptor;
-    assert!(descriptor_differences(&file, &file).diffs.is_empty());
+    assert!(crate::mxf::descriptor_compare::compare(&file, &file)
+        .diffs
+        .is_empty());
     let cpl = read_header(&regxml(
         &good_subs().replace("APR_1001", "APR_9"),
         &GOOD_ITEMS.replace(">24<", ">16<"),
     ))
     .unwrap()
     .descriptor;
-    let d = descriptor_differences(&cpl, &file).diffs;
+    let d = crate::mxf::descriptor_compare::compare(&cpl, &file).diffs;
     assert_eq!(d.len(), 2, "{d:?}");
 }
 
@@ -338,7 +340,7 @@ fn a_multiple_descriptor_is_compared_whole() {
     assert_eq!(h.top.name, "MultipleDescriptor");
     assert_eq!(h.descriptor.name, "MGASoundEssenceDescriptor");
     // The CPL carries the Multiple Descriptor: nothing differs.
-    let same = descriptor_differences(&h.top, &h.top);
+    let same = crate::mxf::descriptor_compare::compare(&h.top, &h.top);
     assert!(
         same.diffs.is_empty() && same.not_compared.is_empty(),
         "{same:?}"
@@ -350,7 +352,12 @@ fn a_multiple_descriptor_is_compared_whole() {
     )))
     .unwrap()
     .top;
-    assert_eq!(descriptor_differences(&cpl, &h.top).diffs.len(), 1);
+    assert_eq!(
+        crate::mxf::descriptor_compare::compare(&cpl, &h.top)
+            .diffs
+            .len(),
+        1
+    );
 }
 
 #[test]
@@ -390,7 +397,7 @@ fn items_named_by_another_register_version_are_not_compared() {
     ))
     .unwrap()
     .top;
-    let c = descriptor_differences(&cpl, &file);
+    let c = crate::mxf::descriptor_compare::compare(&cpl, &file);
     assert!(c.diffs.is_empty(), "{c:?}");
     assert_eq!(c.not_compared.len(), 2, "{c:?}");
     assert!(c.not_compared.iter().any(|n| n.contains("AudioSampleRate")));
@@ -401,12 +408,12 @@ fn items_named_by_another_register_version_are_not_compared() {
     ))
     .unwrap()
     .top;
-    let c = descriptor_differences(&cpl, &file);
+    let c = crate::mxf::descriptor_compare::compare(&cpl, &file);
     assert_eq!(c.diffs.len(), 1, "{c:?}");
     // A descriptor named by another register: not compared at all.
     let mut cpl = file.clone();
     cpl.name = "MGASoundEssenceDescriptorX".into();
-    let c = descriptor_differences(&cpl, &file);
+    let c = crate::mxf::descriptor_compare::compare(&cpl, &file);
     assert!(c.diffs.is_empty() && c.not_compared.len() == 1, "{c:?}");
 }
 

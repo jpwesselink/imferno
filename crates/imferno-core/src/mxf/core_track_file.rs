@@ -18,8 +18,8 @@ use crate::assetmap::ImfUuid;
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
 use crate::cpl::CompositionPlaylist;
 use crate::diagnostics::{Location, ValidationIssue};
-use crate::mxf::audio_mca::parse_ul_bytes;
-use crate::mxf::sadm_track_file::{cpl_descriptors, in_register, rational, Node, TrackFileHeader};
+use crate::mxf::descriptor_compare::{canon, compare, Difference};
+use crate::mxf::sadm_track_file::{cpl_descriptors, Node, TrackFileHeader};
 use crate::validation::core_cpl::{CoreKind, CoreRef};
 
 /// What a Track File carries, from the name of its essence descriptor.
@@ -159,187 +159,73 @@ fn duration_issue(
     )
 }
 
-/// A value as compared: lower case, without whitespace; a UL without its
-/// byte 8 (the registry version). A value that is not a well-formed UL is
-/// compared as text.
-fn norm(v: &str) -> String {
-    let v: String = v
-        .chars()
-        .filter(|c| !c.is_whitespace())
-        .collect::<String>()
-        .to_ascii_lowercase();
-    match parse_ul_bytes(&v) {
-        Some(mut ul) => {
-            ul[7] = 0;
-            let hex: String = ul.iter().map(|b| format!("{b:02x}")).collect();
-            format!("ul:{hex}")
-        }
-        None => v,
-    }
-}
-
-/// The items compared as rationals: 16/9 is 1920/1080, 48000/1 is 48000.
-const RATIONAL_ITEMS: &[&str] = &["SampleRate", "ImageAspectRatio", "AudioSampleRate"];
-
-/// The value `v` of `item` as compared: a rational item in lowest terms,
-/// anything else as [`norm`] gives it.
-fn canon(item: &str, v: &str) -> String {
-    if RATIONAL_ITEMS.contains(&item) {
-        if let Some((n, d)) = rational(v) {
-            let g = gcd(n, d);
-            return format!("{}/{}", n / g, d / g);
-        }
-    }
-    norm(v)
-}
-
-fn gcd(a: u64, b: u64) -> u64 {
-    if b == 0 {
-        a.max(1)
-    } else {
-        gcd(b, a % b)
-    }
-}
-
-/// Whether the values `a` and `b` of `item` are the same.
-fn same_value(item: &str, a: Option<&str>, b: Option<&str>) -> bool {
-    a.map(|v| canon(item, v)) == b.map(|v| canon(item, v))
-}
-
-/// The items of a File Descriptor that §6.8 is checked on.
-const ITEMS: &[&str] = &[
-    "SampleRate",
-    "ContainerFormat",
-    // Picture.
-    "StoredWidth",
-    "StoredHeight",
-    "FrameLayout",
-    "DisplayWidth",
-    "DisplayHeight",
-    "ImageAspectRatio",
-    "PictureCompression",
-    "ColorPrimaries",
-    "TransferCharacteristic",
-    "CodingEquations",
-    "ComponentDepth",
-    "HorizontalSubsampling",
-    "VerticalSubsampling",
-    "ComponentMaxRef",
-    "ComponentMinRef",
-    // Sound.
-    "AudioSampleRate",
-    "ChannelCount",
-    "QuantizationBits",
-    "ChannelAssignment",
-    // Timed text.
-    "ResourceID",
-    "UCSEncoding",
-    "NamespaceURI",
-];
-
-/// Where the CPL EssenceDescriptor `se` differs from the Track File: its
-/// first compared item that the CPL has with another value, else the
-/// descriptor.
-fn descriptor_location(
+/// §6.8: the finding for the CPL EssenceDescriptor `se` (whose descriptor
+/// is `cpl_d`) that differs from the File Descriptor `file_d` of the Track
+/// File at `path`, or `None` when they agree. `user` names the Resource
+/// that references both, `kind` the Track File for a reader ("a track file").
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn difference_issue(
     cpl: &CompositionPlaylist,
     se: &str,
     cpl_d: &Node,
     file_d: &Node,
-) -> Location {
-    let descriptor = format!(
-        "EssenceDescriptorList/EssenceDescriptor[Id={se}]/{}",
-        cpl_d.name
-    );
-    let item = (cpl_d.name == file_d.name)
-        .then(|| {
-            ITEMS.iter().find(|item| {
-                let a = cpl_d.value(item);
-                a.is_some() && !same_value(item, a, file_d.value(item))
-            })
-        })
-        .flatten();
-    Location::cpl_element(
-        cpl.id,
-        match item {
-            Some(item) => format!("{descriptor}/{item}"),
-            None => descriptor,
-        },
-    )
-}
-
-/// §6.8: the differences between the CPL EssenceDescriptor `cpl_d` and the
-/// File Descriptor `file_d`, and what was not compared.
-fn differences(cpl_d: &Node, file_d: &Node) -> (Vec<String>, Vec<String>) {
-    let mut diffs = Vec::new();
-    let mut skipped = Vec::new();
-    if cpl_d.name != file_d.name {
-        if in_register(&cpl_d.name) {
-            diffs.push(format!(
-                "descriptor {} in the CPL, {} in the Track File",
-                cpl_d.name, file_d.name
-            ));
-        } else {
-            skipped.push(format!(
-                "the descriptor (the CPL names it {}, which the SMPTE registers imferno embeds \
-                 do not name)",
-                cpl_d.name
-            ));
-        }
-        return (diffs, skipped);
-    }
-    let unknown: Vec<&str> = cpl_d
-        .children
-        .iter()
-        .map(|c| c.name.as_str())
-        .filter(|n| !in_register(n))
-        .collect();
-    for item in ITEMS {
-        let (a, b) = (cpl_d.value(item), file_d.value(item));
-        if same_value(item, a, b) {
-            continue;
-        }
-        if a.is_none() && !unknown.is_empty() {
-            skipped.push(format!(
-                "{item} (the CPL has {}, which the SMPTE registers imferno embeds do not name)",
-                unknown.join(", ")
-            ));
-            continue;
-        }
-        diffs.push(format!(
-            "{item} {} in the CPL, {} in the Track File",
-            a.unwrap_or("(absent)"),
-            b.unwrap_or("(absent)")
-        ));
-    }
-    // SubDescriptors, as a multiset of names, in both directions (§6.8:
-    // "the entire File Descriptor structure (including Sub Descriptors)").
-    // A CPL SubDescriptor the registers do not name may be another
-    // register version's name for one the file has: not compared.
-    let kinds = |d: &Node| {
-        let mut k: Vec<String> = d.subs().iter().map(|s| s.name.clone()).collect();
-        k.sort();
-        k
+    user: &str,
+    path: &Path,
+    kind: &str,
+    ed: St2067_2Edition,
+) -> Option<ValidationIssue> {
+    let c = compare(cpl_d, file_d);
+    let first: &Difference = c.diffs.first()?;
+    // The message names what differs (it has room for a few words); the
+    // detail gives the values and where each difference is.
+    let message = match c.diffs.len() {
+        1 => format!(
+            "The CPL's description of {kind} differs from the file in {}.",
+            first.short
+        ),
+        n => format!(
+            "The CPL's description of {kind} differs from the file in {n} places, such as {}.",
+            first.short
+        ),
     };
-    let (ka, kb) = (kinds(cpl_d), kinds(file_d));
-    let unknown_kinds: Vec<&str> = ka
-        .iter()
-        .map(String::as_str)
-        .filter(|k| !in_register(k))
-        .collect();
-    if !unknown_kinds.is_empty() {
-        skipped.push(format!(
-            "the SubDescriptors (the CPL has {}, which the SMPTE registers imferno embeds do \
-             not name)",
-            unknown_kinds.join(", ")
-        ));
-    } else if ka != kb {
-        diffs.push(format!(
-            "SubDescriptors [{}] in the CPL, [{}] in the Track File",
-            ka.join(", "),
-            kb.join(", ")
-        ));
-    }
-    (diffs, skipped)
+    let message = if message.chars().count() > 140 {
+        match c.diffs.len() {
+            1 => format!("The CPL's description of {kind} differs from the file in one place."),
+            n => format!("The CPL's description of {kind} differs from the file in {n} places."),
+        }
+    } else {
+        message
+    };
+    let also = if c.not_compared.is_empty() {
+        String::new()
+    } else {
+        format!("; not compared: {}", c.not_compared.join("; "))
+    };
+    let se = se.trim_start_matches("urn:uuid:");
+    Some(
+        ValidationIssue::from_rule(
+            &st2067_2::EssenceDescriptorDiffersFromTrackFile,
+            ed,
+            message,
+        )
+        .with_suggestion("Copy the track file's descriptor into the CPL EssenceDescriptor.")
+        .with_detail(format!(
+            "EssenceDescriptor urn:uuid:{se} (SourceEncoding of {user}) against MXF {}: {}{also}",
+            file_name(path),
+            c.diffs
+                .iter()
+                .map(|d| format!("{} (at {})", d.text, d.path))
+                .collect::<Vec<_>>()
+                .join("; ")
+        ))
+        .with_location(Location::cpl_element(
+            cpl.id,
+            format!(
+                "EssenceDescriptorList/EssenceDescriptor[Id=urn:uuid:{se}]/{}",
+                first.path
+            ),
+        )),
+    )
 }
 
 /// The ST 2067-2 checks of one Composition on its core Resources (see the
@@ -398,35 +284,16 @@ pub(crate) fn check_composition(
         if !compared.insert((se.clone(), r.track_file_id.clone())) {
             continue;
         }
-        let (diffs, skipped) = differences(d, &f.header.top);
-        if diffs.is_empty() {
-            continue;
-        }
-        let also = if skipped.is_empty() {
-            String::new()
-        } else {
-            format!("; not compared: {}", skipped.join("; "))
-        };
-        out.push(
-            ValidationIssue::from_rule(
-                &st2067_2::EssenceDescriptorDiffersFromTrackFile,
-                ed,
-                format!(
-                    "The CPL's description of a track file differs from the file in {} places.",
-                    diffs.len()
-                ),
-            )
-            .with_suggestion("Copy the track file's descriptor into the CPL EssenceDescriptor.")
-            .with_detail(format!(
-                "EssenceDescriptor urn:uuid:{se} (SourceEncoding of {} Resource {}) against MXF \
-                 {}: {}{also}",
-                r.sequence,
-                r.resource_id,
-                file_name(&f.path),
-                diffs.join("; ")
-            ))
-            .with_location(descriptor_location(cpl, se, d, &f.header.top)),
-        );
+        out.extend(difference_issue(
+            cpl,
+            se,
+            d,
+            &f.header.top,
+            &format!("{} Resource {}", r.sequence, r.resource_id),
+            &f.path,
+            "a track file",
+            ed,
+        ));
     }
     // §6.2.1 from the CPL, when no Audio Track File of it was read.
     let audio: Vec<&CoreRef> = refs.iter().filter(|r| r.kind == CoreKind::Audio).collect();
@@ -447,7 +314,7 @@ pub(crate) fn check_composition(
                     else {
                         continue;
                     };
-                    let v = canon(item, v);
+                    let v = canon(v);
                     if !values.contains(&v) {
                         values.push(v);
                     }
@@ -786,22 +653,37 @@ mod tests {
                     ed.label()
                 )
             );
-            assert!(h[0]
-                .detail
-                .as_deref()
-                .unwrap()
-                .contains("StoredWidth 3840 in the CPL, 1920 in the Track File"));
+            assert!(h[0].detail.as_deref().unwrap().contains(
+                "StoredWidth of RGBADescriptor is \"3840\" in the CPL, \"1920\" in the Track File"
+            ));
+            assert_eq!(
+                h[0].location.path.as_deref(),
+                Some(
+                    format!(
+                        "CompositionPlaylist/EssenceDescriptorList/EssenceDescriptor\
+                         [Id=urn:uuid:{IMAGE_ED}]/RGBADescriptor/StoredWidth"
+                    )
+                    .as_str()
+                )
+            );
             // SubDescriptors the CPL has and the file lacks are a
             // difference too.
             let found = run(&xml, &[(AUDIO_FILE, file(audio.clone(), None))], true, ed);
             let h = hits(&found, &st2067_2::EssenceDescriptorDiffersFromTrackFile);
             assert_eq!(h.len(), 1, "{found:#?}");
-            assert!(h[0].detail.as_deref().unwrap().contains("SubDescriptors ["));
+            assert!(h[0].detail.as_deref().unwrap().contains(
+                "WAVEPCMDescriptor has SubDescriptors in the CPL, none in the Track File"
+            ));
         }
-        // Case, whitespace and the UL version byte do not count.
+        // The case of ULs, whitespace and the UL version byte do not count.
         let mut same = descriptor_of(&xml, IMAGE_ED);
         for c in same.children.iter_mut() {
-            c.text = format!(" {} ", c.text.to_ascii_uppercase());
+            let text = if c.text.contains("urn:") {
+                c.text.to_ascii_uppercase()
+            } else {
+                c.text.clone()
+            };
+            c.text = format!(" {text} ");
         }
         let found = run(
             &xml,
@@ -811,8 +693,8 @@ mod tests {
         );
         assert!(hits(&found, &st2067_2::EssenceDescriptorDiffersFromTrackFile).is_empty());
         assert_eq!(
-            norm("urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600"),
-            norm("urn:smpte:ul:060e2b34.04010101.0d010301.020c0600")
+            canon("urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600"),
+            canon("urn:smpte:ul:060e2b34.04010101.0d010301.020c0600")
         );
     }
 
@@ -951,7 +833,7 @@ mod tests {
         let mut image = descriptor_of(&xml, IMAGE_ED);
         for c in image.children.iter_mut() {
             if let Some((n, d)) = (c.name == "SampleRate" || c.name == "ImageAspectRatio")
-                .then(|| rational(&c.text))
+                .then(|| crate::mxf::sadm_track_file::rational(&c.text))
                 .flatten()
             {
                 c.text = format!("{}/{}", n * 3, d * 3);
@@ -971,18 +853,9 @@ mod tests {
             let found = run(&xml, &files, true, ed);
             assert!(found.is_empty(), "{found:#?}");
         }
-        assert_eq!(
-            canon("ImageAspectRatio", "16/9"),
-            canon("ImageAspectRatio", "1920/1080")
-        );
-        assert_eq!(
-            canon("AudioSampleRate", "48000/1"),
-            canon("AudioSampleRate", "48000")
-        );
-        assert_ne!(
-            canon("ImageAspectRatio", "16/9"),
-            canon("ImageAspectRatio", "4/3")
-        );
+        assert_eq!(canon("16/9"), canon("1920/1080"));
+        assert_eq!(canon("48000/1"), canon("48000"));
+        assert_ne!(canon("16/9"), canon("4/3"));
     }
 
     /// A UL with a character of more than one byte where the version byte
@@ -991,10 +864,10 @@ mod tests {
 
     #[test]
     fn a_ul_with_a_multi_byte_character_is_compared_as_text() {
-        assert_eq!(norm(BAD_UL), BAD_UL.to_lowercase());
+        assert_eq!(canon(BAD_UL), BAD_UL);
         assert_ne!(
-            norm(BAD_UL),
-            norm("urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600")
+            canon(BAD_UL),
+            canon("urn:smpte:ul:060e2b34.0401010d.0d010301.020c0600")
         );
         let xml = std::fs::read_to_string(
             std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))

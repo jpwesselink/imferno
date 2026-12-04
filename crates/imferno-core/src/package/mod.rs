@@ -4353,7 +4353,7 @@ impl Imferno {
         self.validate_multi_pkl_consistency(&mut report, spec_ed, deps);
 
         // MXF header cross-validation (ST 377-1) — part of the disk pass
-        if manifest_checked {
+        if manifest_checked && cfg!(feature = "mxf") {
             self.validate_mxf_headers(&mut report, spec_ed, edition.determined, selection, deps);
         }
 
@@ -5808,7 +5808,7 @@ impl Imferno {
         spec_ed: St2067_2Edition,
         pins: &crate::validation::Pins,
     ) {
-        if deps.is_empty() {
+        if deps.is_empty() || !cfg!(feature = "mxf") {
             return;
         }
         let mut cpls: Vec<&CompositionPlaylist> = self.composition_playlists.values().collect();

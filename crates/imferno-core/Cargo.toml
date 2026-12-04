@@ -9,7 +9,11 @@ repository = "https://github.com/jpwesselink/imferno"
 readme = "README.md"
 
 [features]
-default = []
+default = ["mxf"]
+# The MXF checks (asset presence, size, hashes and the MXF Track File
+# checks: the disk pass). Off, the validator checks the XML documents only;
+# a WASM build without it leaves the MXF code out.
+mxf = []
 typescript = ["dep:ts-rs"]
 xmlsec1    = ["dep:tempfile"]
 jsonschema = ["dep:schemars"]

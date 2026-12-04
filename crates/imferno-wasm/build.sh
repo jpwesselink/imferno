@@ -2,7 +2,8 @@
 set -e
 
 echo "Building WASM module..."
-RUSTFLAGS="--cfg getrandom_js" wasm-pack build --target web
+# The name section is stripped: function names are only for debugging.
+CARGO_PROFILE_RELEASE_STRIP=symbols RUSTFLAGS="--cfg getrandom_js" wasm-pack build --target web
 
 echo "Copying WASM artifacts to crate root..."
 cp pkg/imferno_wasm.js .

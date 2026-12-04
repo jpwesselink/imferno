@@ -10,8 +10,14 @@ repository = "https://github.com/jpwesselink/imferno"
 [lib]
 crate-type = ["cdylib"]
 
+[features]
+# The MXF checks and `validatePackageFiles`. Without it (the docs site's
+# main-thread build) the module validates XML only and is smaller.
+default = ["mxf"]
+mxf = ["imferno-core/mxf"]
+
 [dependencies]
-imferno-core = { path = "../imferno-core", version = "3.0.1", features = ["uppsala-patched"] }
+imferno-core = { path = "../imferno-core", version = "3.0.1", default-features = false, features = ["uppsala-patched"] }
 wasm-bindgen = { workspace = true, features = ["serde-serialize"] }
 js-sys = { workspace = true }
 web-sys = { workspace = true, features = ["console"] }

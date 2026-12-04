@@ -66,9 +66,13 @@ function packageOf(dir) {
     return { xml, files, read };
 }
 
+/** A snake_case field name of the CLI's JSON as the JS API spells it. */
+const camel = (k) => (/^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(k) ? k.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase()) : k);
+
 /**
- * Findings as sorted JSON: keys sorted, empty items dropped (the two
- * serialisers differ there), and the folder `dir` (as the CLI names it,
+ * Findings as sorted JSON: keys sorted and in camelCase (the CLI writes
+ * snake_case), empty items dropped (the two serialisers differ there), and
+ * the folder `dir` (as the CLI names it,
  * from the disk root) named as the browser names it (`/<folder name>`).
  */
 function findings(validation, dir) {
@@ -77,8 +81,8 @@ function findings(validation, dir) {
         if (Array.isArray(v)) return v.map(norm);
         if (v && typeof v === 'object') {
             const entries = Object.keys(v)
-                .sort()
-                .map((k) => [k, norm(v[k])])
+                .map((k) => [camel(k), norm(v[k])])
+                .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
                 .filter(([, x]) => x !== null && x !== undefined && !(typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length === 0));
             return Object.fromEntries(entries);
         }

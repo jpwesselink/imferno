@@ -306,8 +306,9 @@ pub(crate) fn is_active() -> bool {
 }
 
 /// Whether there is no filesystem to read: on WASM without package files.
+/// Also without the `mxf` feature: then nothing past the XML is read.
 pub(crate) fn no_files() -> bool {
-    cfg!(target_arch = "wasm32") && !is_active()
+    !cfg!(feature = "mxf") || (cfg!(target_arch = "wasm32") && !is_active())
 }
 
 /// What was read so far of each package file in scope.

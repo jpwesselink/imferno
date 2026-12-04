@@ -190,6 +190,7 @@ pub fn validate_js(
 // VALIDATE PACKAGE FILES — XML plus random access to every package file
 // =============================================================================
 
+#[cfg(feature = "mxf")]
 /// A package file the caller reads by random access: its size and a
 /// synchronous `read(offset, length)` returning a `Uint8Array` (in a
 /// browser worker: `FileReaderSync` over `file.slice(offset, offset +
@@ -199,6 +200,7 @@ struct JsFile {
     read: js_sys::Function,
 }
 
+#[cfg(feature = "mxf")]
 impl imferno_core::storage::package_files::RandomAccessFile for JsFile {
     fn len(&self) -> u64 {
         self.size
@@ -227,6 +229,7 @@ impl imferno_core::storage::package_files::RandomAccessFile for JsFile {
     }
 }
 
+#[cfg(feature = "mxf")]
 fn js_error(e: &JsValue) -> String {
     e.as_string()
         .or_else(|| {
@@ -236,6 +239,7 @@ fn js_error(e: &JsValue) -> String {
         .unwrap_or_else(|| "read() failed".into())
 }
 
+#[cfg(feature = "mxf")]
 /// A file map key as the absolute path the validator uses for it.
 fn absolute(key: &str) -> String {
     if key.starts_with('/') {
@@ -245,6 +249,7 @@ fn absolute(key: &str) -> String {
     }
 }
 
+#[cfg(feature = "mxf")]
 /// Parse and validate an IMF package whose files the caller reads by
 /// random access, as the CLI validates a package folder: the XML as
 /// `validate` takes it, plus every file of the package (XML and MXF) as
@@ -330,6 +335,7 @@ fn to_js_value<T: Serialize>(value: &T) -> Result<JsValue, JsValue> {
         .map_err(|e| JsValue::from_str(&format!("Serialization error: {}", e)))
 }
 
+#[cfg(feature = "mxf")]
 /// The options of `validatePackageFiles`: those of a package folder.
 fn parse_path_options(options_js: &JsValue) -> Result<ValidationOptions, JsValue> {
     let opts: Option<serde_json::Value> = if options_js.is_null() || options_js.is_undefined() {

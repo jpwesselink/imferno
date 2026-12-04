@@ -106,9 +106,13 @@ function formatBytes(n: number): string {
     return `${(n / 1024 / 1024 / 1024).toFixed(2)} GiB`;
 }
 
-/** Where the page loads the validator from, for the worker. */
+/**
+ * The validator with the MXF checks, for the worker. The page itself loads
+ * the smaller XML-only build (`wasm/`), so checking XML alone does not
+ * download the MXF code.
+ */
 function validatorUrls() {
-    const dir = new URL(`${base}wasm/`, window.location.href).href;
+    const dir = new URL(`${base}wasm-mxf/`, window.location.href).href;
     return { moduleUrl: `${dir}imferno_wasm.js`, wasmUrl: `${dir}imferno_wasm_bg.wasm` };
 }
 

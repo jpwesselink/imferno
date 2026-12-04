@@ -99,12 +99,12 @@
       "path": "/pr-190/"
     },
     {
-      "label": "#205 feat/partial-without-mxf",
-      "path": "/pr-205/"
-    },
-    {
       "label": "#206 fix/descriptor-compare-st2001",
       "path": "/pr-206/"
+    },
+    {
+      "label": "#205 feat/partial-without-mxf",
+      "path": "/pr-205/"
     }
   ],
   "latest": "/v3.0.1/"

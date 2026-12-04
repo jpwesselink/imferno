@@ -262,8 +262,12 @@ export function validate(files, options) {
  * maps.
  *
  * Options: those of `validate`, plus `skipHashes` and `skipDiskChecks`.
- * Returns `{ package, validation, reads }`; `reads` gives per file the
- * bytes and reads the checks made and the bytes hashed.
+ * Returns `{ package, validation, reads, mxf, mxfErrors }`; `reads` gives
+ * per file the bytes and reads the checks made and the bytes hashed; `mxf`
+ * the outline of each MXF Track File the checks read (partitions, header
+ * metadata, index tables, essence, Random Index Pack), built from what
+ * they read: what they did not read is marked as not read. An outline
+ * that cannot be handed over is left out, its reason in `mxfErrors`.
  * @param {any} xml
  * @param {any} files
  * @param {any} options
@@ -535,6 +539,9 @@ function __wbg_get_imports() {
         __wbg_value_e0f328965e184931: function(arg0) {
             const ret = arg0.value;
             return ret;
+        },
+        __wbg_warn_228ff2257384d295: function(arg0) {
+            console.warn(arg0);
         },
         __wbindgen_generic_0000000000000001: function(arg0) {
             // Cast intrinsic for `F64 -> Externref`.

@@ -232,7 +232,7 @@ reason = "A picture descriptor without SampleRate also leaves the CPL EssenceDes
 
 ["ST2067-21/ThreeColorPrimariesCount"]
 kind = "never-alone"
-reason = "The Track File's MasteringDisplayPrimaries always holds three values, so a CPL copy with another count also differs from its Track File (ST 2067-2 EssenceDescriptorDiffersFromTrackFile)."
+reason = "The Track File's picture descriptor has one MasteringDisplayPrimaries item of three values, so a CPL copy with another count of values, or with the item more than once (items are compared with how often they occur), also differs from its Track File (ST 2067-2 EssenceDescriptorDiffersFromTrackFile)."
 
 ["ST2067-21/ApplicationIdentification"]
 kind = "never-alone"

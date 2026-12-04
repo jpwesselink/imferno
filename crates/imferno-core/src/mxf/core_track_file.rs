@@ -18,8 +18,8 @@ use crate::assetmap::ImfUuid;
 use crate::catalogue::st2067_2::{self, St2067_2Edition};
 use crate::cpl::CompositionPlaylist;
 use crate::diagnostics::{Location, ValidationIssue};
-use crate::mxf::descriptor_compare::{canon, compare, Difference};
-use crate::mxf::sadm_track_file::{cpl_descriptors, Node, TrackFileHeader};
+use crate::mxf::descriptor_compare::{canon, capped, compare, Comparison, Difference};
+use crate::mxf::sadm_track_file::{cpl_descriptors, TrackFileHeader};
 use crate::validation::core_cpl::{CoreKind, CoreRef};
 
 /// What a Track File carries, from the name of its essence descriptor.
@@ -159,22 +159,23 @@ fn duration_issue(
     )
 }
 
-/// §6.8: the finding for the CPL EssenceDescriptor `se` (whose descriptor
-/// is `cpl_d`) that differs from the File Descriptor `file_d` of the Track
-/// File at `path`, or `None` when they agree. `user` names the Resource
-/// that references both, `kind` the Track File for a reader ("a track file").
-#[allow(clippy::too_many_arguments)]
+/// The most differences, and things not compared, a finding's detail
+/// spells out ("and 12 more").
+const DETAIL_ITEMS: usize = 20;
+
+/// §6.8: the finding for the CPL EssenceDescriptor `se` whose comparison
+/// with the File Descriptor of the Track File at `path` is `c` (see
+/// [`compare`]), or `None` when they agree. `user` names the Resource that
+/// references both, `kind` the Track File for a reader ("a track file").
 pub(crate) fn difference_issue(
     cpl: &CompositionPlaylist,
     se: &str,
-    cpl_d: &Node,
-    file_d: &Node,
+    c: &Comparison,
     user: &str,
     path: &Path,
     kind: &str,
     ed: St2067_2Edition,
 ) -> Option<ValidationIssue> {
-    let c = compare(cpl_d, file_d);
     let first: &Difference = c.diffs.first()?;
     // The message names what differs (it has room for a few words); the
     // detail gives the values and where each difference is.
@@ -199,8 +200,21 @@ pub(crate) fn difference_issue(
     let also = if c.not_compared.is_empty() {
         String::new()
     } else {
-        format!("; not compared: {}", c.not_compared.join("; "))
+        format!(
+            "; not compared: {}",
+            capped(&c.not_compared, DETAIL_ITEMS, "; ")
+        )
     };
+    let mut diffs = c
+        .diffs
+        .iter()
+        .take(DETAIL_ITEMS)
+        .map(|d| format!("{} (at {})", d.text, d.path))
+        .collect::<Vec<_>>()
+        .join("; ");
+    if c.diffs.len() > DETAIL_ITEMS {
+        diffs.push_str(&format!("; and {} more", c.diffs.len() - DETAIL_ITEMS));
+    }
     let se = se.trim_start_matches("urn:uuid:");
     Some(
         ValidationIssue::from_rule(
@@ -212,11 +226,7 @@ pub(crate) fn difference_issue(
         .with_detail(format!(
             "EssenceDescriptor urn:uuid:{se} (SourceEncoding of {user}) against MXF {}: {}{also}",
             file_name(path),
-            c.diffs
-                .iter()
-                .map(|d| format!("{} (at {})", d.text, d.path))
-                .collect::<Vec<_>>()
-                .join("; ")
+            diffs
         ))
         .with_location(Location::cpl_element(
             cpl.id,
@@ -287,8 +297,7 @@ pub(crate) fn check_composition(
         out.extend(difference_issue(
             cpl,
             se,
-            d,
-            &f.header.top,
+            &compare(d, &f.header.top),
             &format!("{} Resource {}", r.sequence, r.resource_id),
             &f.path,
             "a track file",
@@ -394,6 +403,7 @@ pub fn fuzz(xml: &str) {
 mod tests {
     use super::*;
     use crate::diagnostics::rule::{Edition, Rule};
+    use crate::mxf::sadm_track_file::Node;
     use crate::validation::core_cpl::core_track_file_refs;
 
     const ALL: [St2067_2Edition; 3] = [

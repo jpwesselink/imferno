@@ -15,14 +15,21 @@
 //!   asks for the structure, not for an order of it. Within a class, sets
 //!   are paired first where they are equal, then by `MCALinkID`, then in
 //!   order; each pair is compared recursively;
-//! - values as [`canon`] gives them, so that encodings of one value compare
-//!   equal (see [`MAY_DIFFER`] and [`canon`] for what is not a difference).
+//! - an item that occurs more than once in a set as a multiset of values;
+//! - values as [`canon_item`] gives them, so that encodings of one value
+//!   compare equal (see [`MAY_DIFFER`] and [`canon`] for what is not a
+//!   difference).
 //!
 //! RegXML carries names only. A name the SMPTE registers imferno embeds do
 //! not define may be another register version's name for an item or set
 //! the other side has, so a CPL element with such a name, and what the
 //! Track File has that it might stand for, are not compared (they are
-//! listed as not compared).
+//! listed as not compared). So are the items of the Track File the
+//! registers do not name (dark items among them).
+
+use std::collections::{HashMap, VecDeque};
+
+use regxml_dict::{Definition, DefinitionResolver, TypeDefinition};
 
 use crate::mxf::audio_mca::parse_ul_bytes;
 use crate::mxf::sadm_track_file::{in_register, rational, Node};
@@ -50,6 +57,9 @@ fn may_differ(item: &str) -> bool {
 
 /// Collections of sets of a File Descriptor.
 const COLLECTIONS: &[&str] = &["SubDescriptors", "FileDescriptors"];
+
+/// The most names a list in a text spells out ("and 12 more").
+const LIST_NAMES: usize = 10;
 
 /// One difference between the CPL EssenceDescriptor and the File
 /// Descriptor.
@@ -80,12 +90,35 @@ pub(crate) struct Comparison {
 const NOT_IN_REGISTERS: &str = "which the SMPTE registers imferno embeds do not name";
 
 /// Compare the CPL EssenceDescriptor `cpl` (the element inside
-/// `EssenceDescriptor`) with the File Descriptor `file`.
+/// `EssenceDescriptor`) with the File Descriptor `file`. The time it takes
+/// grows with the number of elements of both, not with its square.
 pub(crate) fn compare(cpl: &Node, file: &Node) -> Comparison {
     let mut c = Comparison::default();
     let path = cpl.name.clone();
     compare_set(cpl, file, &path, &cpl.name, &mut c);
     c
+}
+
+/// The first `max` of `items` joined with `sep`, and how many more there
+/// are.
+pub(crate) fn capped<S: AsRef<str>>(items: &[S], max: usize, sep: &str) -> String {
+    let mut s = items
+        .iter()
+        .take(max)
+        .map(|i| i.as_ref())
+        .collect::<Vec<_>>()
+        .join(sep);
+    if items.len() > max {
+        s.push_str(&format!("{sep}and {} more", items.len() - max));
+    }
+    s
+}
+
+/// `names` without repeats, in their order, at most [`LIST_NAMES`] of them.
+fn name_list<'a>(names: impl IntoIterator<Item = &'a str>) -> String {
+    let mut seen = std::collections::HashSet::new();
+    let unique: Vec<&str> = names.into_iter().filter(|n| seen.insert(*n)).collect();
+    capped(&unique, LIST_NAMES, ", ")
 }
 
 /// A set as a reader names it: its class, and its number among the sets of
@@ -104,6 +137,29 @@ fn quote(v: &str) -> String {
         format!("\"{cut}...\"")
     } else {
         format!("\"{v}\"")
+    }
+}
+
+/// The elements of `n` by name: the names in their first order, and the
+/// elements of each.
+fn by_name(n: &Node) -> (Vec<&str>, HashMap<&str, Vec<&Node>>) {
+    let mut order = Vec::new();
+    let mut map: HashMap<&str, Vec<&Node>> = HashMap::new();
+    for ch in &n.children {
+        map.entry(ch.name.as_str())
+            .or_insert_with(|| {
+                order.push(ch.name.as_str());
+                Vec::new()
+            })
+            .push(ch);
+    }
+    (order, map)
+}
+
+fn times(n: usize) -> String {
+    match n {
+        1 => "once".to_string(),
+        n => format!("{n} times"),
     }
 }
 
@@ -128,96 +184,172 @@ fn compare_set(cpl: &Node, file: &Node, path: &str, what: &str, c: &mut Comparis
         }
         return;
     }
-    let unknown: Vec<&str> = cpl
-        .children
+    let (a_order, a_items) = by_name(cpl);
+    let (b_order, b_items) = by_name(file);
+    let unknown: Vec<&str> = a_order
         .iter()
-        .map(|n| n.name.as_str())
+        .copied()
         .filter(|n| !in_register(n))
         .collect();
-    // Items in the order of the CPL, then those only the file has.
-    let mut names: Vec<&str> = Vec::new();
-    for n in cpl.children.iter().chain(&file.children) {
-        if !names.contains(&n.name.as_str()) && !may_differ(&n.name) {
-            names.push(&n.name);
-        }
-    }
-    // A CPL item the registers do not name may stand for an item only the
-    // file has: those are not compared.
+    // Items only the file has.
+    let file_only: Vec<&str> = b_order
+        .iter()
+        .copied()
+        .filter(|n| !a_items.contains_key(n) && !may_differ(n))
+        .collect();
     if !unknown.is_empty() {
-        let file_only: Vec<&str> = names
-            .iter()
-            .copied()
-            .filter(|n| cpl.child(n).is_none())
-            .collect();
+        // A CPL item the registers do not name may stand for an item only
+        // the file has: those are not compared.
         c.not_compared.push(if file_only.is_empty() {
             format!(
                 "{} of {what} (in the CPL only, {NOT_IN_REGISTERS})",
-                unknown.join(", ")
+                name_list(unknown.iter().copied())
             )
         } else {
             format!(
                 "{} of {what} (in the Track File only; the CPL has {}, {NOT_IN_REGISTERS})",
-                file_only.join(", "),
-                unknown.join(", ")
+                name_list(file_only.iter().copied()),
+                name_list(unknown.iter().copied())
             )
         });
+    } else {
+        // Items of the file the registers do not name (dark items among
+        // them) cannot be told apart from another register version's name
+        // for a CPL item: not compared.
+        let dark: Vec<&str> = file_only
+            .iter()
+            .copied()
+            .filter(|n| !in_register(n))
+            .collect();
+        if !dark.is_empty() {
+            c.not_compared.push(format!(
+                "{} of {what} (in the Track File only, {NOT_IN_REGISTERS})",
+                name_list(dark)
+            ));
+        }
     }
+    let names = a_order
+        .iter()
+        .chain(file_only.iter())
+        .copied()
+        .filter(|n| !may_differ(n) && in_register(n));
     for name in names {
-        let (a, b) = (cpl.child(name), file.child(name));
-        if !unknown.is_empty() && (a.is_none() || !in_register(name)) {
+        let xs = a_items.get(name).map_or(&[][..], |v| v.as_slice());
+        let ys = b_items.get(name).map_or(&[][..], |v| v.as_slice());
+        if !unknown.is_empty() && xs.is_empty() {
             continue;
         }
-        let item_path = format!("{path}/{name}");
-        match (a, b) {
-            (Some(a), Some(b)) if is_collection(a) || is_collection(b) => {
-                compare_collection(a, b, &item_path, c)
+        compare_items(name, xs, ys, path, what, c);
+    }
+}
+
+/// The elements named `name` of a set: `xs` in the CPL, `ys` in the Track
+/// File; one of them is not empty. An item that occurs more than once is
+/// compared as a multiset of values.
+fn compare_items(
+    name: &str,
+    xs: &[&Node],
+    ys: &[&Node],
+    path: &str,
+    what: &str,
+    c: &mut Comparison,
+) {
+    let item_path = format!("{path}/{name}");
+    let collection = xs.iter().chain(ys).any(|n| is_collection(n));
+    let short = format!("{name} of {what}");
+    match (xs, ys) {
+        ([a], [b]) if collection => compare_collection(a, b, &item_path, c),
+        ([a], [b]) => {
+            if canon_node(a) != canon_node(b) {
+                c.diffs.push(Difference {
+                    path: item_path,
+                    short,
+                    text: format!(
+                        "{name} of {what} is {} in the CPL, {} in the Track File",
+                        quote(&display(a)),
+                        quote(&display(b))
+                    ),
+                });
             }
-            (Some(a), Some(b)) => {
-                let (va, vb) = (canon_node(a), canon_node(b));
-                if va != vb {
-                    c.diffs.push(Difference {
-                        path: item_path,
-                        short: format!("{name} of {what}"),
-                        text: format!(
-                            "{name} of {what} is {} in the CPL, {} in the Track File",
-                            quote(&display(a)),
-                            quote(&display(b))
-                        ),
-                    });
+        }
+        ([a], []) => c.diffs.push(Difference {
+            path: item_path,
+            short,
+            text: if collection {
+                format!("{what} has {name} in the CPL, none in the Track File")
+            } else {
+                format!(
+                    "{name} of {what} is {} in the CPL and absent from the Track File",
+                    quote(&display(a))
+                )
+            },
+        }),
+        ([], [b]) => c.diffs.push(Difference {
+            path: path.to_string(),
+            short,
+            text: if collection {
+                format!(
+                    "{what} has {name} ({} {}: {}) in the Track File, none in the CPL",
+                    b.children.len(),
+                    if b.children.len() == 1 { "set" } else { "sets" },
+                    name_list(b.children.iter().map(|s| s.name.as_str()))
+                )
+            } else {
+                format!(
+                    "{name} of {what} is absent from the CPL, {} in the Track File",
+                    quote(&display(b))
+                )
+            },
+        }),
+        _ => {
+            // An item more than once in a set (or once on one side, more
+            // than once on the other).
+            if collection {
+                for (k, (a, b)) in xs.iter().zip(ys).enumerate() {
+                    compare_collection(a, b, &format!("{item_path}[{}]", k + 1), c);
+                }
+            } else {
+                let mut ca: Vec<String> = xs.iter().map(|n| canon_node(n)).collect();
+                let mut cb: Vec<String> = ys.iter().map(|n| canon_node(n)).collect();
+                ca.sort_unstable();
+                cb.sort_unstable();
+                if xs.len() == ys.len() && ca == cb {
+                    return;
                 }
             }
-            (Some(a), None) => c.diffs.push(Difference {
-                path: item_path,
-                short: format!("{name} of {what}"),
-                text: if is_collection(a) {
-                    format!("{what} has {name} in the CPL, none in the Track File")
+            if xs.len() == ys.len() && collection {
+                return;
+            }
+            let values = |ns: &[&Node]| {
+                let v: Vec<String> = ns.iter().map(|n| quote(&display(n))).collect();
+                capped(&v, LIST_NAMES, ", ")
+            };
+            let side = |ns: &[&Node]| match ns.len() {
+                0 => "absent".to_string(),
+                n if collection => times(n),
+                n => format!("{} ({})", times(n), values(ns)),
+            };
+            c.diffs.push(Difference {
+                path: if xs.is_empty() {
+                    path.to_string()
+                } else {
+                    item_path
+                },
+                short,
+                text: if xs.len() == ys.len() {
+                    format!(
+                        "{name} of {what} is {} in the CPL, {} in the Track File",
+                        values(xs),
+                        values(ys)
+                    )
                 } else {
                     format!(
-                        "{name} of {what} is {} in the CPL and absent from the Track File",
-                        quote(&display(a))
+                        "{name} of {what} occurs {} in the CPL, {} in the Track File",
+                        side(xs),
+                        side(ys)
                     )
                 },
-            }),
-            (None, Some(b)) => c.diffs.push(Difference {
-                path: path.to_string(),
-                short: format!("{name} of {what}"),
-                text: if is_collection(b) {
-                    format!(
-                        "{what} has {name} ({}) in the Track File, none in the CPL",
-                        b.children
-                            .iter()
-                            .map(|s| s.name.as_str())
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    )
-                } else {
-                    format!(
-                        "{name} of {what} is absent from the CPL, {} in the Track File",
-                        quote(&display(b))
-                    )
-                },
-            }),
-            (None, None) => {}
+            });
         }
     }
 }
@@ -230,92 +362,140 @@ fn is_collection(n: &Node) -> bool {
         || (!n.children.is_empty() && n.children.iter().any(|s| s.child("InstanceID").is_some()))
 }
 
+/// How a CPL set of a class was paired with a Track File set.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Pairing {
+    /// With an equal set.
+    Equal,
+    /// With set `j` of the Track File, to be compared item by item.
+    With(usize),
+    /// With none.
+    Unpaired,
+}
+
+/// Pair the CPL sets `xs` of one class with the Track File sets `ys` of
+/// it: equal sets first, then sets of one MCALinkID, then the rest in
+/// order (those that both have an MCALinkID or both lack it first). Each
+/// set's value is worked out once, and the sets are found by it in a map,
+/// so the time grows with the number of sets, not with its square.
+fn pair_sets(xs: &[&Node], ys: &[&Node]) -> (Vec<Pairing>, usize) {
+    let mut out = vec![Pairing::Unpaired; xs.len()];
+    let mut used = vec![false; ys.len()];
+    let cy: Vec<String> = ys.iter().map(|y| canon_node(y)).collect();
+    let mut by_value: HashMap<&str, VecDeque<usize>> = HashMap::new();
+    for (j, v) in cy.iter().enumerate() {
+        by_value.entry(v.as_str()).or_default().push_back(j);
+    }
+    let mut rest: Vec<usize> = Vec::new();
+    for (i, x) in xs.iter().enumerate() {
+        match by_value
+            .get_mut(canon_node(x).as_str())
+            .and_then(|q| q.pop_front())
+        {
+            Some(j) => {
+                used[j] = true;
+                out[i] = Pairing::Equal;
+            }
+            None => rest.push(i),
+        }
+    }
+    drop(by_value);
+    // By MCALinkID.
+    let link = |n: &Node| n.value("MCALinkID").map(canon);
+    let ly: Vec<Option<String>> = ys.iter().map(|y| link(y)).collect();
+    let lx: Vec<Option<String>> = xs.iter().map(|x| link(x)).collect();
+    let mut by_link: HashMap<&str, VecDeque<usize>> = HashMap::new();
+    for (j, l) in ly.iter().enumerate() {
+        if let (false, Some(l)) = (used[j], l) {
+            by_link.entry(l.as_str()).or_default().push_back(j);
+        }
+    }
+    let mut unpaired: Vec<usize> = Vec::new();
+    for i in rest {
+        match lx[i]
+            .as_deref()
+            .and_then(|l| by_link.get_mut(l))
+            .and_then(|q| q.pop_front())
+        {
+            Some(j) => {
+                used[j] = true;
+                out[i] = Pairing::With(j);
+            }
+            None => unpaired.push(i),
+        }
+    }
+    // In order: the sets that both have an MCALinkID or both lack it, then
+    // any free pair.
+    let free = |with: bool, used: &[bool]| -> VecDeque<usize> {
+        (0..ys.len())
+            .filter(|&j| !used[j] && ly[j].is_some() == with)
+            .collect()
+    };
+    let mut free_by = [free(false, &used), free(true, &used)];
+    let mut left: Vec<usize> = Vec::new();
+    for i in unpaired {
+        match free_by[usize::from(lx[i].is_some())].pop_front() {
+            Some(j) => {
+                used[j] = true;
+                out[i] = Pairing::With(j);
+            }
+            None => left.push(i),
+        }
+    }
+    let mut any = (0..ys.len()).filter(|&j| !used[j]).collect::<VecDeque<_>>();
+    for i in left {
+        if let Some(j) = any.pop_front() {
+            used[j] = true;
+            out[i] = Pairing::With(j);
+        }
+    }
+    let missing = used.iter().filter(|u| !**u).count();
+    (out, missing)
+}
+
 /// The sets of the collections `a` (CPL) and `b` (Track File), as a
 /// multiset by class.
 fn compare_collection(a: &Node, b: &Node, path: &str, c: &mut Comparison) {
-    let unknown: Vec<&str> = a
-        .children
+    let (a_order, a_sets) = by_name(a);
+    let (b_order, b_sets) = by_name(b);
+    let unknown: Vec<&str> = a_order
         .iter()
-        .map(|s| s.name.as_str())
+        .copied()
         .filter(|n| !in_register(n))
         .collect();
     if !unknown.is_empty() {
         let mut u = unknown.clone();
-        u.sort();
-        u.dedup();
+        u.sort_unstable();
         c.not_compared.push(format!(
             "{} (the CPL has {}, {NOT_IN_REGISTERS})",
             a.name,
-            u.join(", ")
+            name_list(u)
         ));
     }
-    let mut classes: Vec<&str> = Vec::new();
-    for s in a.children.iter().chain(&b.children) {
-        if !classes.contains(&s.name.as_str()) {
-            classes.push(&s.name);
-        }
-    }
-    for class in classes {
-        if !in_register(class) && a.children.iter().any(|s| s.name == class) {
-            continue; // listed above
-        }
-        // The CPL sets of the class with their number among them.
-        let xs: Vec<(usize, &Node)> = a
-            .children
-            .iter()
-            .filter(|s| s.name == class)
-            .enumerate()
-            .map(|(i, s)| (i + 1, s))
-            .collect();
-        let ys: Vec<(usize, &Node)> = b
-            .children
-            .iter()
-            .filter(|s| s.name == class)
-            .enumerate()
-            .map(|(i, s)| (i + 1, s))
-            .collect();
-        let mut used = vec![false; ys.len()];
-        let mut pairs: Vec<(usize, &Node, Option<&Node>)> = Vec::new();
-        let mut rest: Vec<(usize, &Node)> = Vec::new();
-        // Equal sets first.
-        for &(i, x) in &xs {
-            let cx = canon_node(x);
-            match (0..ys.len()).find(|&j| !used[j] && canon_node(ys[j].1) == cx) {
-                Some(j) => used[j] = true,
-                None => rest.push((i, x)),
+    let classes = a_order
+        .iter()
+        .chain(b_order.iter().filter(|n| !a_sets.contains_key(*n)));
+    for &class in classes {
+        let xs = a_sets.get(class).map_or(&[][..], |v| v.as_slice());
+        let ys = b_sets.get(class).map_or(&[][..], |v| v.as_slice());
+        if !in_register(class) {
+            if xs.is_empty() {
+                // A class the registers do not name, in the file only.
+                c.not_compared.push(format!(
+                    "{} {class} of the Track File's {} ({NOT_IN_REGISTERS})",
+                    ys.len(),
+                    b.name
+                ));
             }
+            continue; // or listed above
         }
-        // Then by MCALinkID, then in order.
-        let link = |n: &Node| n.value("MCALinkID").map(canon);
-        let mut unpaired: Vec<(usize, &Node)> = Vec::new();
-        for (i, x) in rest {
-            let by_link = link(x).and_then(|l| {
-                (0..ys.len()).find(|&j| !used[j] && link(ys[j].1).as_ref() == Some(&l))
-            });
-            match by_link {
-                Some(j) => {
-                    used[j] = true;
-                    pairs.push((i, x, Some(ys[j].1)));
-                }
-                None => unpaired.push((i, x)),
-            }
-        }
-        for (i, x) in unpaired {
-            match (0..ys.len()).find(|&j| !used[j] && link(ys[j].1).is_none() == link(x).is_none())
-            {
-                Some(j) => {
-                    used[j] = true;
-                    pairs.push((i, x, Some(ys[j].1)));
-                }
-                None => pairs.push((i, x, None)),
-            }
-        }
-        pairs.sort_by_key(|p| p.0);
-        for (i, x, y) in pairs {
-            let set_path = format!("{path}/{class}[{i}]");
-            match y {
-                Some(y) => compare_set(x, y, &set_path, &set_name(&set_path), c),
-                None => c.diffs.push(Difference {
+        let (pairs, missing) = pair_sets(xs, ys);
+        for (k, (x, p)) in xs.iter().zip(pairs).enumerate() {
+            let set_path = format!("{path}/{class}[{}]", k + 1);
+            match p {
+                Pairing::Equal => {}
+                Pairing::With(j) => compare_set(x, ys[j], &set_path, &set_name(&set_path), c),
+                Pairing::Unpaired => c.diffs.push(Difference {
                     short: format!("an extra {class}"),
                     text: format!(
                         "{} is in the CPL and not in the Track File",
@@ -325,7 +505,6 @@ fn compare_collection(a: &Node, b: &Node, path: &str, c: &mut Comparison) {
                 }),
             }
         }
-        let missing = used.iter().filter(|u| !**u).count();
         if missing > 0 {
             if unknown.is_empty() {
                 c.diffs.push(Difference {
@@ -344,20 +523,67 @@ fn compare_collection(a: &Node, b: &Node, path: &str, c: &mut Comparison) {
             } else {
                 c.not_compared.push(format!(
                     "{missing} {class} of the Track File (the CPL has {}, {NOT_IN_REGISTERS})",
-                    unknown.join(", ")
+                    name_list(unknown.iter().copied())
                 ));
             }
         }
     }
 }
 
-/// A value as compared: whitespace trimmed and runs of it as one space; a
-/// UL in lower case without its byte 8 (the registry version, ST 377-1
-/// §6.3 / ST 336); a UUID in lower case without `urn:uuid:`; a rational in
-/// lowest terms (`16/9` is `1920/1080`, `48000/1` is `48000`); a Boolean
-/// in lower case. Anything else as text.
+/// What the registers say an item holds, as far as [`canon_item`] needs it.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum ValueKind {
+    /// A floating point number of that many bytes.
+    Float(u8),
+    /// xs:boolean: `true`/`1`, `false`/`0`.
+    Boolean,
+    /// A string: compared as written (trimmed).
+    Text,
+    /// Anything else, or not an item the registers name.
+    Other,
+}
+
+fn value_kind(item: &str) -> ValueKind {
+    let Some(d) = crate::mxf::metadata::dictionaries() else {
+        return ValueKind::Other;
+    };
+    let Some(Definition::Property(p)) = d.get_definition_by_symbol(item) else {
+        return ValueKind::Other;
+    };
+    let mut t = p.property_type;
+    for _ in 0..8 {
+        let Some(Definition::Type(td)) = d.get_definition(&t) else {
+            return ValueKind::Other;
+        };
+        // The registers give the float types as Integer of their size.
+        match td.symbol() {
+            "Boolean" => return ValueKind::Boolean,
+            "HalfFloat" | "LensSerialHalfFloat" | "Float" | "SingleFloat" => {
+                return ValueKind::Float(4)
+            }
+            s if s.ends_with("Float") => return ValueKind::Float(8),
+            _ => {}
+        }
+        match td {
+            TypeDefinition::Rename(r) => t = r.renamed_type,
+            TypeDefinition::Float(f) => return ValueKind::Float(f.size),
+            TypeDefinition::LensSerialFloat(_) => return ValueKind::Float(8),
+            TypeDefinition::String(_) | TypeDefinition::Character(_) => return ValueKind::Text,
+            _ => return ValueKind::Other,
+        }
+    }
+    ValueKind::Other
+}
+
+/// A value as compared, whatever its item: trimmed; a UL in lower case
+/// without its byte 8 (the registry version, ST 377-1 §6.3 / ST 336); a
+/// UUID in lower case without `urn:uuid:`; a UMID, and bytes written as
+/// hexadecimal digits, in lower case; a rational in lowest terms (`16/9`
+/// is `1920/1080`, `48000/1` is `48000`; `0/0` stays as it is); a Boolean
+/// in lower case. Anything else as written: whitespace inside a value is
+/// not touched (`Left  Surround` is not `Left Surround`).
 pub(crate) fn canon(v: &str) -> String {
-    let v = v.split_whitespace().collect::<Vec<_>>().join(" ");
+    let v = v.trim();
     let lower = v.to_ascii_lowercase();
     if let Some(mut ul) = parse_ul_bytes(&lower) {
         ul[7] = 0;
@@ -368,11 +594,17 @@ pub(crate) fn canon(v: &str) -> String {
     if is_uuid(bare) {
         return format!("uuid:{bare}");
     }
+    if lower.starts_with("urn:smpte:umid:") {
+        return lower;
+    }
     if lower == "true" || lower == "false" {
         return lower;
     }
+    if v.len().is_multiple_of(2) && !v.is_empty() && v.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return lower;
+    }
     if v.contains('/') {
-        if let Some((n, d)) = rational(&v) {
+        if let Some((n, d)) = rational(v) {
             let g = gcd(n, d);
             return match (n / g, d / g) {
                 (n, 1) => n.to_string(),
@@ -380,7 +612,35 @@ pub(crate) fn canon(v: &str) -> String {
             };
         }
     }
-    v
+    v.to_string()
+}
+
+/// The value `v` of item `item` as compared: as its register type says
+/// (a float as a number of its size, a Boolean as `true` or `false`, a
+/// string as written but trimmed), else [`canon`].
+fn canon_item(item: &str, v: &str) -> String {
+    match value_kind(item) {
+        ValueKind::Text => v.trim().to_string(),
+        ValueKind::Boolean => match v.trim().to_ascii_lowercase().as_str() {
+            "1" | "true" => "true".to_string(),
+            "0" | "false" => "false".to_string(),
+            _ => canon(v),
+        },
+        ValueKind::Float(size) => {
+            let t = v.trim().to_ascii_lowercase();
+            let f = if size == 4 {
+                t.parse::<f32>().ok().map(f64::from)
+            } else {
+                t.parse::<f64>().ok()
+            };
+            match f {
+                // -0 is 0 (-0 + 0 is 0); NaN stays as written.
+                Some(f) if !f.is_nan() => format!("float:{:?}", f + 0.0),
+                _ => canon(v),
+            }
+        }
+        ValueKind::Other => canon(v),
+    }
 }
 
 fn is_uuid(s: &str) -> bool {
@@ -399,12 +659,21 @@ fn gcd(a: u64, b: u64) -> u64 {
     }
 }
 
-/// The value of an item as compared: [`canon`] of its text, or, for an
-/// item with elements (an array or a compound value, or a set), those in
-/// order with their names, without [`MAY_DIFFER`] items.
+#[cfg(test)]
+thread_local! {
+    /// How many times [`canon_node`] ran, for the test that the time grows
+    /// with the size of the descriptors and not with its square.
+    static CANON_NODE_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The value of an item as compared: [`canon_item`] of its text, or, for
+/// an item with elements (an array or a compound value, or a set), those
+/// in order with their names, without [`MAY_DIFFER`] items.
 fn canon_node(n: &Node) -> String {
+    #[cfg(test)]
+    CANON_NODE_CALLS.with(|c| c.set(c.get() + 1));
     if n.children.is_empty() {
-        return canon(&n.text);
+        return canon_item(&n.name, &n.text);
     }
     let inner: Vec<String> = n
         .children
@@ -418,7 +687,7 @@ fn canon_node(n: &Node) -> String {
 /// The value of an item for a reader: its text, or its elements.
 fn display(n: &Node) -> String {
     if n.children.is_empty() {
-        return n.text.split_whitespace().collect::<Vec<_>>().join(" ");
+        return n.text.trim().to_string();
     }
     let inner: Vec<String> = n
         .children
@@ -588,7 +857,7 @@ mod tests {
         );
         assert_eq!(canon(I1), canon(&I1[9..].to_uppercase()));
         assert_eq!(canon("True"), canon("true"));
-        assert_eq!(canon(" Left  Surround "), "Left Surround");
+        assert_eq!(canon(" Left Surround "), "Left Surround");
         assert_ne!(canon("Left"), canon("left"));
     }
 
@@ -598,5 +867,178 @@ mod tests {
             assert!(in_register(item), "{item}");
             assert!(why.contains("ST "), "{item}: {why}");
         }
+    }
+
+    #[test]
+    fn notations_of_one_value_compare_equal_and_no_more() {
+        // Bytes in hexadecimal, a UMID: case does not count.
+        assert_eq!(canon("0A1B2C3D"), canon("0a1b2c3d"));
+        assert_eq!(
+            canon("urn:smpte:umid:060A2B34.01010105.01010F20.13000000.AABBCCDD"),
+            canon("urn:smpte:umid:060a2b34.01010105.01010f20.13000000.aabbccdd")
+        );
+        // xs:boolean.
+        assert_eq!(canon_item("Locked", "1"), canon_item("Locked", "true"));
+        assert_eq!(canon_item("Locked", "0"), canon_item("Locked", "False"));
+        assert_ne!(canon_item("Locked", "1"), canon_item("Locked", "0"));
+        // A float by its value.
+        assert_eq!(
+            canon_item("integratedLoudness", "1.5E3"),
+            canon_item("integratedLoudness", "1500")
+        );
+        assert_eq!(
+            canon_item("integratedLoudness", "0.1"),
+            canon_item("integratedLoudness", "0.10000000149011612")
+        );
+        assert_eq!(
+            canon_item("integratedLoudness", "-0"),
+            canon_item("integratedLoudness", "0.0")
+        );
+        assert_ne!(
+            canon_item("integratedLoudness", "1.5"),
+            canon_item("integratedLoudness", "1.25")
+        );
+        // Not more: whitespace inside a string, 0/0, a string that looks
+        // like a number or a rational.
+        assert_ne!(
+            canon_item("MCATagName", "Left  Surround"),
+            canon_item("MCATagName", "Left Surround")
+        );
+        assert_ne!(canon("Left  Surround"), canon("Left Surround"));
+        assert_ne!(canon("0/0"), canon("0/1"));
+        assert_eq!(canon("0/0"), "0/0");
+        assert_ne!(
+            canon_item("MCATagName", "16/9"),
+            canon_item("MCATagName", "1920/1080")
+        );
+        assert_ne!(
+            canon_item("MCATagName", "ABCD"),
+            canon_item("MCATagName", "abcd")
+        );
+    }
+
+    #[test]
+    fn an_item_twice_in_a_set_is_compared_with_its_count() {
+        let mut cpl = base();
+        cpl.children.insert(2, leaf("ChannelCount", "6"));
+        let c = compare(&cpl, &base());
+        assert_eq!(c.diffs.len(), 1, "{c:?}");
+        assert_eq!(
+            c.diffs[0].text,
+            "ChannelCount of WAVEPCMDescriptor occurs 2 times (\"2\", \"6\") in the CPL, once \
+             (\"2\") in the Track File"
+        );
+        assert_eq!(c.diffs[0].path, "WAVEPCMDescriptor/ChannelCount");
+        // The same values in another order are no difference.
+        let mut file = base();
+        file.children.insert(0, leaf("ChannelCount", "6"));
+        assert!(compare(&cpl, &file).diffs.is_empty());
+        // As many, other values.
+        let mut other = base();
+        other.children.insert(0, leaf("ChannelCount", "8"));
+        let c = compare(&cpl, &other);
+        assert_eq!(c.diffs.len(), 1, "{c:?}");
+        assert!(
+            c.diffs[0].text.contains("is \"2\", \"6\" in the CPL"),
+            "{c:?}"
+        );
+    }
+
+    #[test]
+    fn a_cpl_without_mca_link_ids_is_paired_in_order() {
+        let strip = |n: &Node| {
+            let mut n = n.clone();
+            for s in &mut n.children[2].children {
+                s.children.retain(|i| i.name != "MCALinkID");
+            }
+            n
+        };
+        let mut file = base();
+        file.children[2].children.push(label(
+            "chC",
+            "Center",
+            "urn:uuid:1db3920f-f0f1-4126-addc-d655c3a67ab8",
+            I1,
+        ));
+        let cpl = strip(&file);
+        let c = compare(&cpl, &file);
+        assert_eq!(c.diffs.len(), 3, "{c:?}");
+        for (k, d) in c.diffs.iter().enumerate() {
+            assert!(
+                d.text.starts_with(&format!(
+                    "MCALinkID of AudioChannelLabelSubDescriptor {} is absent from the CPL",
+                    k + 1
+                )),
+                "{c:?}"
+            );
+        }
+        // The other way round.
+        let c = compare(&file, &cpl);
+        assert_eq!(c.diffs.len(), 3, "{c:?}");
+        assert!(c
+            .diffs
+            .iter()
+            .all(|d| d.text.contains("absent from the Track File")));
+    }
+
+    #[test]
+    fn items_of_the_file_the_registers_do_not_name_are_not_compared() {
+        let mut file = base();
+        file.children.push(leaf("DarkItem_060e2b34", "00ff"));
+        file.children[2]
+            .children
+            .push(set("UnknownSubDescriptor", vec![leaf("InstanceID", I1)]));
+        let c = compare(&base(), &file);
+        assert!(c.diffs.is_empty(), "{c:?}");
+        assert_eq!(c.not_compared.len(), 2, "{c:?}");
+        assert!(c
+            .not_compared
+            .iter()
+            .any(|n| n.contains("DarkItem_060e2b34")));
+        assert!(c
+            .not_compared
+            .iter()
+            .any(|n| n.contains("UnknownSubDescriptor")));
+    }
+
+    /// Labels `0..n` with a link and tag name of their own; `renamed`
+    /// gives some another tag name.
+    fn many(n: usize, renamed: impl Fn(usize) -> bool) -> Node {
+        let subs = (0..n)
+            .map(|i| {
+                label(
+                    &format!("ch{i}"),
+                    if renamed(i) { "Other" } else { "Name" },
+                    &format!("urn:uuid:00000000-0000-4000-8000-{i:012x}"),
+                    I1,
+                )
+            })
+            .rev()
+            .collect();
+        wave(vec![leaf("ChannelCount", &n.to_string())], subs)
+    }
+
+    fn canon_calls(cpl: &Node, file: &Node) -> (usize, Comparison) {
+        CANON_NODE_CALLS.with(|c| c.set(0));
+        let c = compare(cpl, file);
+        (CANON_NODE_CALLS.with(|c| c.get()), c)
+    }
+
+    #[test]
+    fn the_work_grows_with_the_number_of_sub_descriptors_not_its_square() {
+        let nodes = |n: usize| n * 5 + 3;
+        let mut per_node = Vec::new();
+        for n in [1_000, 4_000, 20_000] {
+            let (calls, c) = canon_calls(&many(n, |i| i % 3 == 0), &many(n, |_| false));
+            assert_eq!(c.diffs.len(), n.div_ceil(3), "{n}");
+            per_node.push(calls as f64 / nodes(n) as f64);
+        }
+        // About the same number of values worked out per element, whatever
+        // the size (before: each CPL set against each set of the file).
+        assert!(per_node.iter().all(|p| *p < 4.0), "{per_node:?}");
+        let started = std::time::Instant::now();
+        let (_, c) = canon_calls(&many(20_000, |i| i % 2 == 0), &many(20_000, |_| false));
+        assert_eq!(c.diffs.len(), 10_000);
+        assert!(started.elapsed().as_secs() < 30, "{:?}", started.elapsed());
     }
 }

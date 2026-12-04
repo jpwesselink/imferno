@@ -703,6 +703,82 @@ fn sparse_4gib(dir: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// The most sets a strong reference array of a local set can hold: its
+/// length is two bytes (ST 377-1 §9.6), 8 of them the array header.
+const MAX_REFS: usize = (u16::MAX as usize - 8) / 16;
+
+/// An audio Track File with as many AudioChannelLabelSubDescriptors as its
+/// SubDescriptors array can hold (4 000), and a CPL whose EssenceDescriptor
+/// for it has 20 000: the Track File's, those of the first channel renamed,
+/// and 16 000 more. The comparison of the two (ST 2067-2 §6.8) must not
+/// take each CPL set against each set of the file.
+fn descriptor_20k_sub_descriptors(dir: &Path) -> io::Result<()> {
+    use crate::klv::val;
+    use crate::register::register;
+    use crate::EssenceKind;
+    const IN_FILE: usize = 4_000;
+    const IN_CPL: usize = 20_000;
+    let mut imp = base();
+    let reg = register();
+    let e = |s: &str| reg.element(s);
+    let tf = imp
+        .track_files
+        .iter_mut()
+        .find(|t| matches!(t.kind, EssenceKind::Audio))
+        .expect("an audio Track File");
+    let m = &mut tf.model;
+    let first = m
+        .sets("AudioChannelLabelSubDescriptor")
+        .next()
+        .expect("a channel label")
+        .clone();
+    let wave = m.set_mut("WAVEPCMDescriptor").expect("a WAVEPCMDescriptor");
+    let old = wave.get(&e("SubDescriptors")).expect("SubDescriptors");
+    let mut ids: Vec<Uuid> = old[8..]
+        .chunks(16)
+        .map(|c| Uuid::from_slice(c).expect("16 bytes"))
+        .collect();
+    let mut sets = Vec::new();
+    for i in 0..IN_FILE.min(MAX_REFS - ids.len()) {
+        let id = derived_uuid(i as u64, "hostile/label");
+        let mut s = first.clone();
+        s.set(e("InstanceID"), val::uuid(id));
+        s.set(
+            e("MCALinkID"),
+            val::uuid(derived_uuid(i as u64, "hostile/label-link")),
+        );
+        ids.push(id);
+        sets.push(s);
+    }
+    wave.set(e("SubDescriptors"), val::uuid_batch(&ids));
+    m.header_metadata.extend(sets);
+    imp.write_to_dir_with(dir, |docs| {
+        let cpl = &mut docs.cpls[0].1;
+        // The first channel's tag name, in the CPL only.
+        let name = "MCATagName xmlns:ns2=\"http://www.smpte-ra.org/reg/335/2012\">";
+        *cpl = cpl.replace(&format!("{name}Left<"), &format!("{name}Links<"));
+        let open = "<ns1:AudioChannelLabelSubDescriptor ";
+        let close = "</ns1:AudioChannelLabelSubDescriptor>";
+        let start = cpl.find(open).expect("a channel label in the CPL");
+        let end = cpl[start..].find(close).expect("its end") + start + close.len();
+        let label = cpl[start..end].to_string();
+        let link = |s: &str| {
+            let at = s.find("MCALinkID").expect("an MCALinkID");
+            let at = at + s[at..].find("urn:uuid:").expect("a UUID") + 9;
+            (at, at + 36)
+        };
+        let (a, b) = link(&label);
+        let mut more = String::new();
+        for i in 0..IN_CPL - IN_FILE {
+            more.push_str(&label[..a]);
+            more.push_str(&derived_uuid(i as u64, "hostile/cpl-label-link").to_string());
+            more.push_str(&label[b..]);
+        }
+        cpl.insert_str(end, &more);
+    })?;
+    Ok(())
+}
+
 const fn case(
     name: &'static str,
     what: &'static str,
@@ -1002,6 +1078,12 @@ pub const CASES: &[HostileCase] = &[
         "a 4 GiB sparse Track File",
         true,
         sparse_4gib,
+    ),
+    case(
+        "descriptor-20k-sub-descriptors",
+        "a CPL EssenceDescriptor of 20 000 sub-descriptors for a Track File of 4 000",
+        true,
+        descriptor_20k_sub_descriptors,
     ),
 ];
 

@@ -1216,16 +1216,16 @@ pub(crate) fn check_composition_sadm(
             continue;
         };
         let c = crate::mxf::descriptor_compare::compare(cpl_d, &h.top);
-        not_compared.extend(
-            c.not_compared
-                .iter()
-                .map(|s| format!("EssenceDescriptor {enc}: {s}")),
-        );
+        if !c.not_compared.is_empty() {
+            not_compared.push(format!(
+                "EssenceDescriptor {enc}: {}",
+                crate::mxf::descriptor_compare::capped(&c.not_compared, 20, "; ")
+            ));
+        }
         out.extend(crate::mxf::core_track_file::difference_issue(
             cpl,
             &key,
-            cpl_d,
-            &h.top,
+            &c,
             &format!("Resource {}", u.resource_id),
             path,
             "an S-ADM track file",

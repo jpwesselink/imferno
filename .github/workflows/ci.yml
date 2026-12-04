@@ -62,10 +62,11 @@ jobs:
       - name: Run workspace tests
         run: cargo test --workspace
 
+      # Node 22: the docs unit tests run TypeScript by type stripping.
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
           cache-dependency-path: docs/package.json
 
@@ -77,6 +78,10 @@ jobs:
         run: |
           npm install
           npm run build
+
+      - name: Docs unit tests
+        working-directory: docs
+        run: npm test
 
   test-wasm:
     name: Test WASM

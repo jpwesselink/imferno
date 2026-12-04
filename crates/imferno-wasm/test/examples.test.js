@@ -1,6 +1,9 @@
 // The playground examples: each package, built in memory by
 // imferno-examples-wasm, validated by imferno-wasm as the playground does
-// (XML documents only), gives the outcome its index entry names.
+// (validatePackageFiles over every file of the package, as for a dropped
+// folder, with the hashes verified), gives the outcome its index entry
+// names: a valid package has no Error, and a package with one fault adds
+// exactly that finding to the package it changes, and loses none.
 //
 // Needs crates/imferno-examples-wasm/pkg (wasm-pack build --target web).
 
@@ -25,13 +28,17 @@ beforeAll(async () => {
     await examples.default(readFileSync(path.join(examplesPkg, 'imferno_examples_wasm_bg.wasm')));
 });
 
-function validateFiles(files) {
+/** The built package of example `id`, validated as the playground validates it. */
+function validateFiles(id, files) {
     const xml = {};
+    const map = {};
     const decoder = new TextDecoder();
     for (const f of files) {
-        if (f.name.toLowerCase().endsWith('.xml')) xml[f.name] = decoder.decode(f.data);
+        const key = `${id}/${f.name}`;
+        if (!f.name.includes('/') && f.name.toLowerCase().endsWith('.xml')) xml[key] = decoder.decode(f.data);
+        map[key] = { size: f.data.length, read: (offset, length) => f.data.subarray(offset, offset + length) };
     }
-    return wasm.validate(xml, { rules: { FileNotFound: 'info' } }).validation;
+    return wasm.validatePackageFiles(xml, map, { rules: {}, skipHashes: false });
 }
 
 function findings(v) {
@@ -49,23 +56,48 @@ describe('playground examples', () => {
         }
     });
 
-    it('builds each package with its Asset Map, and validation gives the expected outcome', () => {
-        for (const e of examples.listExamples()) {
+    it('lists every example of the index', () => {
+        const index = JSON.parse(readFileSync(path.resolve(__dirname, '../../../corpus/recipes/examples.json'), 'utf-8'));
+        expect(examples.listExamples().length).toBe(index.examples.length);
+    });
+
+    it('builds each package with its Asset Map, and validation gives exactly the expected outcome', () => {
+        const list = examples.listExamples();
+        // The codes of a package, by case ID: a fault is compared with the
+        // package it changes one thing of.
+        const seen = new Map();
+        const codesOf = (id) => {
+            if (!seen.has(id)) seen.set(id, new Set(findings(validateFiles(id, examples.buildExample(id)).validation).map((i) => i.code)));
+            return seen.get(id);
+        };
+        for (const e of list) {
             const files = examples.buildExample(e.id);
             const names = files.map((f) => f.name);
             expect(names).toContain('ASSETMAP.xml');
             expect(names.some((n) => n.endsWith('.mxf'))).toBe(true);
-            const v = validateFiles(files);
+            const result = validateFiles(e.id, files);
+            const v = result.validation;
+            // The MXF files the checks read have their outline, as the
+            // file browser shows it.
+            expect(Object.keys(result.mxf).length, e.id).toBeGreaterThan(0);
+            const codes = new Set(findings(v).map((i) => i.code));
+            seen.set(e.id, codes);
             if (e.expected === null) {
                 expect([...v.critical, ...v.errors], e.id).toEqual([]);
-            } else {
-                const hits = findings(v).filter((i) => i.code === e.expected.code);
-                expect(hits.length, `${e.id}: ${e.expected.code}`).toBeGreaterThan(0);
-                for (const h of hits) expect(h.severity, e.id).toBe(e.expected.severity);
+                continue;
+            }
+            expect(e.base, e.id).toBeTruthy();
+            const base = codesOf(e.base);
+            const gained = [...codes].filter((c) => !base.has(c)).sort();
+            const lost = [...base].filter((c) => !codes.has(c)).sort();
+            expect(gained, `${e.id} against ${e.base}: gained`).toEqual([e.expected.code]);
+            expect(lost, `${e.id} against ${e.base}: lost`).toEqual([]);
+            for (const h of findings(v).filter((i) => i.code === e.expected.code)) {
+                expect(h.severity, e.id).toBe(e.expected.severity);
             }
         }
-        // Each of the ~250 examples is built and validated in turn.
-    }, 60_000);
+        // Each of the examples is built and validated in turn.
+    }, 300_000);
 
     it('rejects an unknown case', () => {
         expect(() => examples.buildExample('no-such-case-00000000')).toThrow();

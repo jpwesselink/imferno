@@ -107,6 +107,7 @@ pub const APP2E_2020_PCM51: (&str, u64) = ("app2e2020-uhd-b12-pcm51", 6);
 pub const CLEAN_PRESETS: &[(&str, u64)] = &[
     ("app2v2013-base", 1),
     ("app2v2016-base", 2),
+    APP2_2016_RGB,
     ("app2e2014-base", 3),
     ("app2e2016-rgb-p25", 4),
     ("app2e2020-base", 5),
@@ -172,6 +173,63 @@ pub const PLUGIN_PRESETS: &[(&str, u64)] = &[
 /// packages, with the Info notice that the Track File is not used. The
 /// corpus tests check each validates without errors.
 pub const UNPLAYED_PRESETS: &[(&str, u64)] = &[APP2E_2020_UNPLAYED];
+
+/// A finding: its code and severity.
+pub type Finding = (&'static str, &'static str);
+
+/// The presets that change one thing of [`BASE`] (same seed), with the
+/// finding each adds to it, `(code, severity)`, or `None` when the change
+/// is allowed. The corpus tests check each adds exactly that finding.
+pub const PRESET_FAULTS: &[(&str, u64, Option<Finding>)] = &[
+    (
+        "app2e2020-kag512",
+        5,
+        Some(("ST2067-5:2020:5.2.5/KagSizeNotOne", "Error")),
+    ),
+    (
+        "app2e2020-idx-missing",
+        5,
+        Some(("ST2067-5:2020:5.1.1/IndexTablesIncomplete", "Error")),
+    ),
+    (
+        "app2e2020-idx-lead",
+        5,
+        Some(("ST2067-2:2020:5.1.4/IndexPartitionNotFollowing", "Error")),
+    ),
+    (
+        "app2e2020-idx-footer",
+        5,
+        Some(("ST2067-5:2020:5.1.5/PartitionMixedContent", "Error")),
+    ),
+    (
+        "app2e2020-rip-missing",
+        5,
+        Some(("ST2067-5:2020:5.1.5/RandomIndexPackMissing", "Error")),
+    ),
+    // An open header closed by a closed, complete footer is allowed.
+    ("app2e2020-header-open", 5, None),
+    (
+        "app2e2020-rate-mismatch",
+        5,
+        Some(("ST2067-2:2020:6.3.1/MainImageEditRateMismatch", "Error")),
+    ),
+    (
+        "app2e2020-index-rate-mismatch",
+        5,
+        Some((
+            "ST377-1:2011:11.2.3/IndexEditRateNotTrackEditRate",
+            "Warning",
+        )),
+    ),
+    (
+        "app2e2020-mcatitle-missing",
+        5,
+        Some((
+            "ST2067-2:2020:5.3.6.5/SoundfieldGroupMissingMCATitle",
+            "Error",
+        )),
+    ),
+];
 
 /// One rule and the change that breaks it.
 #[derive(Debug, Clone, Copy)]

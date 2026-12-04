@@ -13,15 +13,18 @@ export interface BrowserFile {
     /** The path in the package, when files of the same name may sit in different folders (MXF files). */
     path?: string;
     text?: string;
+    /** Shown as plain text, not highlighted as XML (a README.md). */
+    plain?: boolean;
     size?: number;
     outline?: MxfOutline | null;
 }
 
-type Kind = 'VOLINDEX' | 'ASSETMAP' | 'PKL' | 'CPL' | 'OPL' | 'XML' | 'MXF';
+type Kind = 'VOLINDEX' | 'ASSETMAP' | 'PKL' | 'CPL' | 'OPL' | 'XML' | 'TEXT' | 'MXF';
 
 function kindOf(name: string): Kind {
     const u = name.toUpperCase();
     if (u.endsWith('.MXF')) return 'MXF';
+    if (u.endsWith('.MD') || u.endsWith('.TXT')) return 'TEXT';
     if (u === 'VOLINDEX.XML') return 'VOLINDEX';
     if (u === 'ASSETMAP.XML') return 'ASSETMAP';
     if (u.startsWith('PKL_')) return 'PKL';
@@ -32,7 +35,7 @@ function kindOf(name: string): Kind {
 
 // Package order: how a receiver walks an IMP (volume → asset map →
 // packing list → compositions → output profiles).
-const ORDER: Kind[] = ['VOLINDEX', 'ASSETMAP', 'PKL', 'CPL', 'OPL', 'XML', 'MXF'];
+const ORDER: Kind[] = ['VOLINDEX', 'ASSETMAP', 'PKL', 'CPL', 'OPL', 'XML', 'MXF', 'TEXT'];
 
 // Same colour vocabulary as the viewer's Badge variants.
 const KIND_CLASS: Record<Kind, string> = {
@@ -42,6 +45,7 @@ const KIND_CLASS: Record<Kind, string> = {
     CPL: 'bg-yellow-500/10 text-yellow-600 border border-yellow-500/20',
     OPL: 'bg-purple-500/10 text-purple-500 border border-purple-500/20',
     XML: 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400',
+    TEXT: 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400',
     MXF: 'bg-transparent text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700',
 };
 
@@ -150,7 +154,7 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
     }, [focus, html, current]);
 
     useEffect(() => {
-        if (!current || current.text == null) return;
+        if (!current || current.text == null || current.plain) return;
         let cancelled = false;
         setHtml(null);
         setError(null);
@@ -243,6 +247,8 @@ export default function PackageFileBrowser({ files, focus }: { files: BrowserFil
                                     This file was not read: no Packing List lists it as an MXF file.
                                 </p>
                             )
+                        ) : current?.plain ? (
+                            <pre className="m-0 px-4 py-3 text-xs leading-relaxed font-mono whitespace-pre-wrap break-words">{current.text}</pre>
                         ) : error ? (
                             <pre className="m-0 px-4 py-3 text-[11px] leading-relaxed font-mono">{current?.text}</pre>
                         ) : html ? (

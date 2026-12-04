@@ -1,0 +1,37 @@
+format = 2
+name = "soundfield-channel-count"
+seed = 6
+description = 'The App #2E 2020 "app2e2020-uhd-b12-pcm51" package with these changes: in the audio Track File, the MCALabelDictionaryID item of the SoundfieldGroupLabelSubDescriptor is set to "hex:060e2b340401010d0302022001000000"; in the audio Track File, the MCATagSymbol item of the SoundfieldGroupLabelSubDescriptor is set to "hex:0073006700530054"; in the audio Track File, the MCATagName item of the SoundfieldGroupLabelSubDescriptor is set to "hex:005300740061006e0064006100720064002000530074006500720065…". This breaks ST 2067-2:2020 §5.3.6.6 (soundfield channel count), reported as an error.'
+expect = "ST2067-2:2020:5.3.6.6/SoundfieldChannelCount Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+width = 3840
+height = 2160
+bits = 12
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+channels = 6
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCALabelDictionaryID"
+value = "hex:060e2b340401010d0302022001000000"
+
+[[mutation]]
+target = "trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCATagSymbol"
+value = "hex:0073006700530054"
+
+[[mutation]]
+target = "trackfile/audio/item/SoundfieldGroupLabelSubDescriptor/MCATagName"
+value = "hex:005300740061006e0064006100720064002000530074006500720065006f"

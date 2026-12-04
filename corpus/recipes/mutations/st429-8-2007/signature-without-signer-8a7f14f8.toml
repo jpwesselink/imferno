@@ -1,0 +1,26 @@
+format = 2
+name = "signature-without-signer"
+seed = 24
+description = 'The App #2E 2020 "app2e2020-signed-pkl" package with one change: the Signer element of the Packing List is removed. This breaks ST 429-8:2007 §5.10 (signature without signer), reported as an error.'
+expect = "ST429-8:2007:5.10/SignatureWithoutSigner Error"
+signed = ["pkl"]
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "pkl/Signer"
+value = "remove"

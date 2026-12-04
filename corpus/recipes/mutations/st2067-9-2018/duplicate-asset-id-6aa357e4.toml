@@ -1,0 +1,31 @@
+format = 2
+name = "duplicate-asset-id"
+seed = 13
+description = 'The App #2E 2020 "app2e2020-scm" package with one change: the SidecarAsset element of the Sidecar Composition Map is duplicated. This breaks ST 2067-9:2018 §7.2.3 (duplicate asset Id), reported as an error.'
+expect = "ST2067-9:2018:7.2.3/DuplicateAssetId Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[scm]]
+
+[[scm.sidecar]]
+role = "notes"
+cpls = []
+
+[[mutation]]
+target = "scm/0/SidecarAsset"
+value = "duplicate"

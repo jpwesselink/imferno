@@ -1,0 +1,25 @@
+format = 2
+name = "track-file-media-type"
+seed = 5
+description = 'The App #2E 2020 base package with one change: the Type element of the Packing List is set to "text/xml". This breaks ST 2067-2:2020 §5.1.6 (track file media type), reported as an error.'
+expect = "ST2067-2:2020:5.1.6/TrackFileMediaType Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "pkl/Type"
+value = "text:text/xml"

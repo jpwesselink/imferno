@@ -1,0 +1,25 @@
+format = 2
+name = "preface-not-root"
+seed = 5
+description = "The App #2E 2020 base package with one change: in the picture Track File, the sets are reordered: Preface after Identification. This breaks ST 377-1:2011 §9.5.1 (preface not root), reported as an error."
+expect = "ST377-1:2011:9.5.1/PrefaceNotRoot Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/klv/move-after"
+value = "Preface after Identification"

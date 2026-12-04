@@ -277,9 +277,11 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
 
 /// Two CPLs of App #2E 2023 and 2026 sharing one picture Track File.
 pub const TWO_EDITIONS: &str = r#"
-format = 1
+format = 2
 name = "app2e-two-editions"
 seed = 7
+description = "Two CPLs, one of App #2E 2023 and one of App #2E 2026, that share one HD picture Track File. The first plays stereo audio, the second 5.1 audio."
+expect = "valid"
 
 [[track_file]]
 role = "picture"
@@ -364,11 +366,138 @@ fn fail(msg: impl std::fmt::Display) -> ! {
     std::process::exit(2);
 }
 
+/// Width of `--list` lines.
+const LIST_WIDTH: usize = 110;
+
+/// A committed case, as `--list` shows it.
+#[derive(Debug, Clone)]
+pub struct Listed {
+    pub id: String,
+    /// `None`: a valid package; else the rule code and severity it adds.
+    pub fault: Option<(String, String)>,
+    pub description: String,
+}
+
+impl Listed {
+    /// `ST 2067-2:2020` for a fault; `None` for a valid package.
+    fn standard(&self) -> Option<String> {
+        let (code, _) = self.fault.as_ref()?;
+        let mut parts = code.split(':');
+        let spec = parts.next()?;
+        let edition = parts.next()?;
+        let spec = spec
+            .strip_prefix("ST")
+            .map_or(spec.to_string(), |n| format!("ST {n}"));
+        Some(format!("{spec}:{edition}"))
+    }
+}
+
+/// Every committed case (`corpus/recipes/**/<case ID>.toml`), grouped as
+/// the playground groups them: the valid packages, then the packages with
+/// one fault by standard and edition of the rule, in number order.
+pub fn listed_cases() -> Vec<(String, Vec<Listed>)> {
+    let mut valid = Vec::new();
+    let mut faults: std::collections::BTreeMap<Vec<u32>, (String, Vec<Listed>)> =
+        std::collections::BTreeMap::new();
+    for path in recipe_files(&recipes_dir()) {
+        let id = path
+            .file_stem()
+            .expect("a recipe file")
+            .to_string_lossy()
+            .to_string();
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| fail(format!("{}: {e}", path.display())));
+        let r = Recipe::from_toml(&text).unwrap_or_else(|e| fail(format!("case {id}: {e}")));
+        let fault = r
+            .expect
+            .as_deref()
+            .and_then(|e| e.split_once(' '))
+            .map(|(c, s)| (c.to_string(), s.to_string()));
+        let l = Listed {
+            id,
+            fault,
+            description: r.description,
+        };
+        match l.standard() {
+            None => valid.push(l),
+            Some(std) => {
+                let key: Vec<u32> = std
+                    .split(|c: char| !c.is_ascii_digit())
+                    .filter_map(|n| n.parse().ok())
+                    .collect();
+                faults
+                    .entry(key)
+                    .or_insert_with(|| (format!("One fault · {std}"), Vec::new()))
+                    .1
+                    .push(l);
+            }
+        }
+    }
+    let mut out = vec![("Valid packages".to_string(), valid)];
+    out.extend(faults.into_values());
+    out
+}
+
+/// `text` cut to `width` characters, with `…` when cut.
+fn cut(text: &str, width: usize) -> String {
+    if text.chars().count() <= width {
+        return text.to_string();
+    }
+    let mut s: String = text.chars().take(width.saturating_sub(1)).collect();
+    s.push('…');
+    s
+}
+
+/// `--list`: each case ID, for a fault its rule code and severity, and
+/// its description on the line below, cut to `width`.
+pub fn list_text(width: usize) -> String {
+    let mut t = String::new();
+    for (label, cases) in listed_cases() {
+        t.push_str(&format!("{label} ({})\n", cases.len()));
+        for c in cases {
+            let head = match &c.fault {
+                None => format!("  {}  preset", c.id),
+                Some((code, severity)) => format!("  {}  fault {code} {severity}", c.id),
+            };
+            t.push_str(&cut(&head, width));
+            t.push('\n');
+            if !c.description.is_empty() {
+                t.push_str(&format!("      {}\n", cut(&c.description, width - 6)));
+            }
+        }
+        t.push('\n');
+    }
+    t
+}
+
+/// `--list --format json`.
+pub fn list_json() -> serde_json::Value {
+    let groups: Vec<serde_json::Value> = listed_cases()
+        .into_iter()
+        .map(|(label, cases)| {
+            let cases: Vec<serde_json::Value> = cases
+                .into_iter()
+                .map(|c| {
+                    serde_json::json!({
+                        "id": c.id,
+                        "kind": if c.fault.is_some() { "fault" } else { "preset" },
+                        "code": c.fault.as_ref().map(|f| f.0.clone()),
+                        "severity": c.fault.as_ref().map(|f| f.1.clone()),
+                        "description": c.description,
+                    })
+                })
+                .collect();
+            serde_json::json!({ "group": label, "cases": cases })
+        })
+        .collect();
+    serde_json::Value::Array(groups)
+}
+
 fn usage() {
     eprintln!(
         "usage: cargo xtask build-case <preset | path/to/case.toml | case-id> [--seed N] [--out DIR] [--validate]
        cargo xtask build-case --all [--out DIR] [--validate]
-       cargo xtask build-case --list
+       cargo xtask build-case --list [--format json]
        cargo xtask build-case --write-recipes
        cargo xtask build-case --fuzz-seeds [--out DIR]
 
@@ -383,11 +512,17 @@ pub fn run(args: impl Iterator<Item = String>) {
     let mut out = None;
     let (mut all, mut list, mut write, mut validate) = (false, false, false, false);
     let mut fuzz = false;
+    let mut json = false;
     let mut args = args.peekable();
     while let Some(a) = args.next() {
         match a.as_str() {
             "--all" => all = true,
             "--list" => list = true,
+            "--format" => match args.next().as_deref() {
+                Some("json") => json = true,
+                Some("text") => json = false,
+                _ => fail("--format needs text or json"),
+            },
             "--write-recipes" => write = true,
             "--validate" => validate = true,
             "--fuzz-seeds" => fuzz = true,
@@ -419,13 +554,12 @@ pub fn run(args: impl Iterator<Item = String>) {
         }
     }
     if list {
-        for (name, seed, what) in PRESETS {
-            println!("{name:<32} seed {seed:<3} {what}");
+        if json {
+            let text = serde_json::to_string_pretty(&list_json()).expect("JSON");
+            println!("{text}");
+        } else {
+            print!("{}", list_text(LIST_WIDTH));
         }
-        println!(
-            "{:<32} seed 7   two CPLs (2023, 2026) sharing one picture Track File",
-            "app2e-two-editions"
-        );
         return;
     }
     if write {
@@ -672,6 +806,34 @@ fn human(n: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `--list` shows every committed case once, valid packages first, and
+    /// each ID it lists is one `build-case <ID>` finds, with a recipe that
+    /// still hashes to it.
+    #[test]
+    fn list_shows_every_case_by_its_id() {
+        let groups = listed_cases();
+        assert_eq!(groups[0].0, "Valid packages");
+        let ids: Vec<&str> = groups
+            .iter()
+            .flat_map(|(_, c)| c.iter().map(|c| c.id.as_str()))
+            .collect();
+        assert_eq!(ids.len(), recipe_files(&recipes_dir()).len());
+        for id in &ids {
+            let path = find_recipe(id, recipes_dir()).unwrap_or_else(|| panic!("{id}: no recipe"));
+            let r = Recipe::from_toml(&std::fs::read_to_string(path).unwrap()).unwrap();
+            assert_eq!(r.id().unwrap(), *id);
+        }
+        for (_, cases) in &groups[1..] {
+            assert!(cases.iter().all(|c| c.fault.is_some()));
+        }
+        let text = list_text(LIST_WIDTH);
+        assert!(
+            text.lines().all(|l| l.chars().count() <= LIST_WIDTH),
+            "a line is too long"
+        );
+        assert!(text.contains("  asset-id-not-type5-"));
+    }
 
     /// Every committed recipe hashes to its file name and builds.
     #[test]

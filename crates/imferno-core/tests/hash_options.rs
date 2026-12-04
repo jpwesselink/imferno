@@ -91,13 +91,43 @@ fn hashes_are_verified_by_default() {
 }
 
 /// H48: hashing adds to the package checks, it does not replace them: the
-/// unreferenced-asset notice (and every other package rule) still runs.
+/// unlisted-file notice (and every other package rule) still runs.
 #[test]
 fn hashing_keeps_every_package_rule() {
     let dir = package(b"hellO");
+    std::fs::write(dir.path().join("extra.bin"), b"x").unwrap();
     let report = parse(&dir).validate(&ValidationOptions::default());
     assert_eq!(count(&report, "ChecksumMismatch"), 1, "{report}");
-    assert_eq!(count(&report, "UnreferencedAsset"), 1, "{report}");
+    assert_eq!(count(&report, "UnlistedEssence"), 1, "{report}");
+}
+
+/// ST 2067-2 §7.3.1: the Packing List may carry assets Table 19 does not
+/// list (a QC report, a README). Nothing is expected to reference them, so
+/// `a.bin`, listed as application/octet-stream, is not an unreferenced
+/// asset, and neither is a text/markdown README.
+#[test]
+fn other_assets_of_the_packing_list_are_not_unreferenced() {
+    let dir = package(b"hello");
+    let report = parse(&dir).validate(&ValidationOptions::default());
+    assert_eq!(count(&report, "UnreferencedAsset"), 0, "{report}");
+    assert!(
+        report.errors.is_empty() && report.warnings.is_empty(),
+        "{report}"
+    );
+
+    let pkl = dir.path().join("PKL.xml");
+    let text = std::fs::read_to_string(&pkl).unwrap();
+    std::fs::write(
+        &pkl,
+        text.replace("application/octet-stream", "text/markdown"),
+    )
+    .unwrap();
+    let report = parse(&dir).validate(&ValidationOptions::default());
+    assert_eq!(count(&report, "UnreferencedAsset"), 0, "{report}");
+    assert!(
+        report.errors.is_empty() && report.warnings.is_empty(),
+        "{report}"
+    );
 }
 
 #[test]

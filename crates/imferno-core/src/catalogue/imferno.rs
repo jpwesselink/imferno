@@ -80,11 +80,11 @@ pub static IoError: Rule<E> = Rule {
     editions: &[row(E::Current, "General", Severity::Error)],
 };
 
-/// Asset is present in the AssetMap but not referenced by any CPL Virtual Track and has no SCM declaration. Likely a sidecar essence without an SCM.
+/// Asset is present in the AssetMap but not referenced by any CPL Virtual Track and has no SCM declaration. Likely a sidecar essence without an SCM. Not reported for an asset the Packing List lists with a media type other than MXF or XML, such as a QC report or a README (ST 2067-2 §7.3.1).
 pub static UnreferencedAsset: Rule<E> = Rule {
     name: "UnreferencedAsset",
     category: Category::Structure,
-    description: "Asset is present in the AssetMap but not referenced by any CPL Virtual Track and has no SCM declaration. Likely a sidecar essence without an SCM.",
+    description: "Asset is present in the AssetMap but not referenced by any CPL Virtual Track and has no SCM declaration. Likely a sidecar essence without an SCM. Not reported for an asset the Packing List lists with a media type other than MXF or XML, such as a QC report or a README (ST 2067-2 §7.3.1).",
     example: Some("ASSETMAP lists urn:uuid:abc… as an Asset, but no CPL Virtual Track resource and no SCM Asset entry references it."),
     editions: &[
         row(E::Current, "Package", Severity::Info),

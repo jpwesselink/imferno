@@ -14,9 +14,11 @@
 //! ([`Recipe::preset`]) are named recipe constructors.
 //!
 //! ```toml
-//! format = 1
+//! format = 2
 //! name = "app2e-two-editions"
 //! seed = 7
+//! description = "Two CPLs, App #2E 2023 and 2026, that share one picture Track File."
+//! expect = "valid"
 //!
 //! [[track_file]]
 //! role = "picture"
@@ -77,7 +79,7 @@ pub const MAX_FRAMES: u64 = 20_000;
 /// Version of the mapping from recipes to bytes. Raise it whenever the
 /// same recipe would give different bytes; recipes of another format are
 /// refused rather than silently built differently.
-pub const FORMAT: u32 = 1;
+pub const FORMAT: u32 = 2;
 
 /// The CPL Annotation of a package built from the case `id`.
 pub fn annotation(id: &str) -> String {
@@ -152,6 +154,17 @@ pub struct Recipe {
     /// Lowercase letters, digits and hyphens.
     pub name: String,
     pub seed: u64,
+    /// What the package is, in one or two plain sentences, and for a fault
+    /// case what was changed and which rule and clause it breaks. Written
+    /// into the package's `README.md` ([`crate::readme`]).
+    #[serde(default)]
+    pub description: String,
+    /// The outcome the package is built for: `valid`, or `<code>
+    /// <Severity>` (the one finding it adds, e.g.
+    /// `ST2067-5:2020:5.2.5/KagSizeNotOne Error`). Written into the
+    /// `README.md`; the builder does not check it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expect: Option<String>,
     /// Core Constraints edition of the package (`2013`, `2016`, `2020`);
     /// default: that of the first CPL.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -499,6 +512,9 @@ impl Recipe {
             return Err(RecipeError::Format { found: self.format });
         }
         check_name(&self.name)?;
+        if let Some(e) = &self.expect {
+            crate::readme::Expect::parse(e)?;
+        }
         if self.cpls.is_empty() {
             return Err(invalid("a recipe needs at least one [[cpl]]"));
         }
@@ -985,6 +1001,10 @@ impl Recipe {
             format: FORMAT,
             name: preset.to_string(),
             seed,
+            description: crate::readme::preset_description(preset)
+                .unwrap_or_default()
+                .to_string(),
+            expect: crate::rule_cases::preset_expect(preset),
             core: None,
             cpls: vec![CplRecipe {
                 app: app_name(a).into(),
@@ -2346,6 +2366,7 @@ impl Imp {
                 _ => imp.signed.extend((0..imp.scms.len()).map(Doc::Scm)),
             }
         }
+        imp.readme = Some(crate::readme::readme(&r, &id));
         imp.case_id = Some(id);
         Ok(imp)
     }
@@ -2407,7 +2428,7 @@ mod tests {
     use super::*;
 
     const TWO: &str = r#"
-format = 1
+format = 2
 name = "two-editions"
 seed = 7
 
@@ -2488,7 +2509,7 @@ track_files = ["picture", "audio"]
     fn bad_recipes_say_what_is_wrong() {
         let err = |t: &str| Recipe::from_toml(t).unwrap_err().to_string();
         assert!(err(&TWO.replace("seed = 7", "seed = 7\ncolour = 1")).contains("colour"));
-        assert!(err(&TWO.replace("format = 1", "format = 2")).contains("format 2"));
+        assert!(err(&TWO.replace("format = 2", "format = 3")).contains("format 3"));
         assert!(err(&TWO.replace("\"app2e2026\"", "\"app9\"")).contains("app9"));
         assert!(
             err(&TWO.replace("kind = \"audio\"", "kind = \"audio\"\nwidth = 3"))

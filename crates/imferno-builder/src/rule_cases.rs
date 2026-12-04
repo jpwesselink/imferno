@@ -231,6 +231,30 @@ pub const PRESET_FAULTS: &[(&str, u64, Option<Finding>)] = &[
     ),
 ];
 
+/// The outcome a built-in preset is built for (the recipe's `expect`):
+/// `valid` for the presets of the lists of valid packages above, the
+/// finding of [`PRESET_FAULTS`] (or `valid` when the change is allowed);
+/// `None` for any other preset.
+pub fn preset_expect(name: &str) -> Option<String> {
+    if let Some((_, _, fault)) = PRESET_FAULTS.iter().find(|(n, _, _)| *n == name) {
+        return Some(match fault {
+            Some((code, severity)) => format!("{code} {severity}"),
+            None => "valid".to_string(),
+        });
+    }
+    [
+        CLEAN_PRESETS,
+        IAB_PRESETS,
+        OPL_PRESETS,
+        PLUGIN_PRESETS,
+        UNPLAYED_PRESETS,
+    ]
+    .concat()
+    .iter()
+    .any(|(n, _)| *n == name)
+    .then(|| "valid".to_string())
+}
+
 /// One rule and the change that breaks it.
 #[derive(Debug, Clone, Copy)]
 pub struct RuleMutation {
@@ -271,6 +295,8 @@ impl RuleMutation {
     pub fn recipe(&self) -> Result<Recipe, RecipeError> {
         let mut r = Recipe::preset(self.base.0, self.base.1)?;
         r.name = self.slug();
+        r.description = crate::readme::mutation_description(self);
+        r.expect = Some(format!("{} {}", self.code, self.severity));
         // After the base preset's own changes (a preset such as
         // `app2e2020-gosg` is built with some).
         r.mutations
@@ -1566,6 +1592,11 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // The sidecar file's Id a version 4 UUID in the Packing List, Asset Map
     // and SCM.
     on(APP2E_2020_SCM, "ST2067-2:2020:7.3.1/AssetIdNotType5", E, &[("pkl/Id#5", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("assetmap/Id#5", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("scm/0/Id#1", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")]),
+    // The README's Id a version 4 UUID in the Packing List and Asset Map
+    // (the README is the last asset of each, after the Packing List in the
+    // Asset Map).
+    m("ST2067-2:2020:7.3.1/AssetIdNotType5", E, &[("pkl/Id#5", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("assetmap/Id#6", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")]),
+    on(APP2_2016, "ST2067-2:2016:7.3.1/AssetIdNotType5", E, &[("pkl/Id#5", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"), ("assetmap/Id#6", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")]),
     on(APP2E_2020_OPL, "ST2067-2:2020:7.3.1/AssetIdDocumentIdMismatch", E, &[("opl/0/Id#0", "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")]),
     // Each Sequence plays its Resource twice; the second Resource of the
     // Main Image track plays the timed text Track File.

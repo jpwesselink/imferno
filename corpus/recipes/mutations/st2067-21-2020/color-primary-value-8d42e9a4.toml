@@ -1,0 +1,49 @@
+format = 2
+name = "color-primary-value"
+seed = 5
+description = 'The App #2E 2020 base package with these changes: in the picture Track File, the ColorPrimaries item of the File Descriptor is set to "hex:060e2b340401010d0401010103060000"; in the picture Track File, the TransferCharacteristic item of the File Descriptor is set to "hex:060e2b340401010d04010101010a0000"; in the picture Track File, the MasteringDisplayMaximumLuminance item of the File Descriptor is set to "1000"; and 4 more (see the recipe). This breaks ST 2067-21:2020 Annex B.2 (color primary value), reported as an error.'
+expect = "ST2067-21:2020:B.2/ColorPrimaryValue Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/ColorPrimaries"
+value = "hex:060e2b340401010d0401010103060000"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/TransferCharacteristic"
+value = "hex:060e2b340401010d04010101010a0000"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/MasteringDisplayMaximumLuminance"
+value = "u32:1000"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/MasteringDisplayMinimumLuminance"
+value = "u32:1"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/MasteringDisplayWhitePointChromaticity"
+value = "hex:3d1340a4"
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/MasteringDisplayPrimaries"
+value = "hex:8a4839d63a989c40"
+
+[[mutation]]
+target = "cpl/0/ApplicationIdentification"
+value = 'insert-after:<MaxCLL xmlns="http://www.smpte-ra.org/schemas/2067-21/2016">1000</MaxCLL><MaxFALL xmlns="http://www.smpte-ra.org/schemas/2067-21/2016">400</MaxFALL>'

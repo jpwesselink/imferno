@@ -1,0 +1,26 @@
+format = 2
+name = "alpha-min-ref"
+seed = 2
+description = 'The App #2 2016 "app2v2016-rgb" package with one change: in the picture Track File, the AlphaMinRef item of the File Descriptor is set to "1". This breaks ST 2067-20:2016 §6.1.2.2.1 (alpha min ref), reported as an error.'
+expect = "ST2067-20:2016:6.1.2.2.1/AlphaMinRef Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+color = "rgb"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/item/descriptor/AlphaMinRef"
+value = "u32:1"

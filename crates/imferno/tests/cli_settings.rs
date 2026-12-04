@@ -405,15 +405,16 @@ fn exit_2_for_an_invalid_invocation() {
 }
 
 /// A rule raised to `error` fails the run like any other error, in every
-/// format: `UnreferencedAsset` is an info notice by default (`a.bin` is not
-/// referenced by any CPL).
+/// format: `UnlistedEssence` is an info notice by default (`extra.bin` is
+/// not in the Asset Map).
 #[test]
 fn rule_raised_to_error_gives_exit_1() {
     let pkg = clean();
+    std::fs::write(pkg.path().join("extra.bin"), b"x").unwrap();
     for f in FORMATS {
         assert_eq!(exit_code(pkg.path(), f, &[]), 0, "default, format {f}");
         assert_eq!(
-            exit_code(pkg.path(), f, &["--rule", "UnreferencedAsset=error"]),
+            exit_code(pkg.path(), f, &["--rule", "UnlistedEssence=error"]),
             1,
             "format {f}"
         );
@@ -832,11 +833,9 @@ fn unwritable_output_exits_3() {
 #[test]
 fn closed_stdout_pipe_exits_with_the_validation_status() {
     let pkg = clean();
+    std::fs::write(pkg.path().join("extra.bin"), b"x").unwrap();
     let p = pkg.path().to_str().unwrap();
-    for (extra, expected) in [
-        (&[][..], 0),
-        (&["--rule", "UnreferencedAsset=error"][..], 1),
-    ] {
+    for (extra, expected) in [(&[][..], 0), (&["--rule", "UnlistedEssence=error"][..], 1)] {
         for f in FORMATS {
             let mut args = vec!["validate", p, "-f", f];
             args.extend_from_slice(extra);

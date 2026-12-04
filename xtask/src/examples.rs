@@ -207,7 +207,8 @@ fn fault(recipe: &Recipe, code: &str, severity: &str, title: String, base: &str)
     json!({
         "id": recipe.id().unwrap(),
         "title": title,
-        "description": rule_of(code).description(),
+        "description": recipe.description,
+        "rule": rule_of(code).description(),
         "kind": "mutation",
         "standard": standard_of(code),
         "base": base,
@@ -220,7 +221,14 @@ fn fault(recipe: &Recipe, code: &str, severity: &str, title: String, base: &str)
 fn changed_item(entry: &imferno_builder::rule_cases::RuleMutation) -> String {
     let (target, _) = entry.mutations.first().expect("a mutation");
     let last = target.rsplit('/').next().unwrap_or(target);
-    last.split('#').next().unwrap_or(last).to_string()
+    let item = last.split('#').next().unwrap_or(last);
+    // Entries of one rule that change the same item on different presets
+    // (the Id of a sidecar file, of the README) differ by their preset.
+    if entry.base == imferno_builder::rule_cases::BASE {
+        item.to_string()
+    } else {
+        format!("{item}, preset {}", entry.base.0)
+    }
 }
 
 /// The examples, as the JSON the playground reads: every committed recipe
@@ -295,6 +303,7 @@ pub fn examples() -> Value {
                 out.push(json!({
                     "id": id,
                     "title": capital(title),
+                    "description": recipe.description,
                     "kind": "preset",
                     "standard": standard,
                     "expected": Value::Null,
@@ -310,6 +319,7 @@ pub fn examples() -> Value {
                 out.push(json!({
                     "id": id,
                     "title": capital(title),
+                    "description": recipe.description,
                     "kind": "preset",
                     "standard": standard,
                     "expected": Value::Null,

@@ -1,0 +1,29 @@
+format = 2
+name = "asset-id-document-id-mismatch"
+seed = 12
+description = 'The App #2E 2020 "app2e2020-opl" package with one change: the Id element of the Output Profile List is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa". This breaks ST 2067-2:2020 §7.3.1 (asset Id document Id mismatch), reported as an error.'
+expect = "ST2067-2:2020:7.3.1/AssetIdDocumentIdMismatch Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[opl]]
+cpl = 0
+macros = []
+
+[[mutation]]
+target = "opl/0/Id#0"
+value = "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"

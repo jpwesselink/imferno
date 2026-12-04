@@ -1,0 +1,31 @@
+format = 2
+name = "audio-virtual-track-labels-differ"
+seed = 36
+description = 'The App #2E 2020 "app2e2020-audio2" package with one change: in the audio2 Track File, the group of soundfield groups is set to "main". This breaks ST 2067-2:2020 §6.3.2 (audio virtual track labels differ), reported as an error.'
+expect = "ST2067-2:2020:6.3.2/AudioVirtualTrackLabelsDiffer Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+frames = 2
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "audio2"
+kind = "audio"
+frames = 1
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio+audio2", "timed-text"]
+
+[[mutation]]
+target = "trackfile/audio2/group_of_soundfield_groups"
+value = "main"

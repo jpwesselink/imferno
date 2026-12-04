@@ -26,6 +26,7 @@ use thiserror::Error;
 pub mod binding_options;
 mod pkl_form;
 pub mod report;
+mod volumes;
 
 #[cfg(feature = "tokio")]
 #[allow(deprecated)]
@@ -746,6 +747,11 @@ pub struct Imferno {
     /// the one in `cpl_xml_content`.
     #[serde(skip)]
     pub(crate) xml_texts: HashMap<String, XmlText>,
+
+    /// The volumes of a package that spans several (ST 429-9:2007), and
+    /// the chunks each asset is read from (see [`volumes`]).
+    #[serde(skip)]
+    pub(crate) volumes: volumes::VolumeSet,
 }
 
 /// The text of an XML document of the package (see `Imferno::xml_texts`).
@@ -779,11 +785,11 @@ impl Document<'_> {
     /// Read the document at `path` (inside the package `root`) from disk:
     /// only a regular file inside the root, and at most [`Self::MAX_LEN`]
     /// bytes of it.
-    fn read(root: &Path, path: &Path) -> Self {
+    fn read(open: impl FnOnce() -> std::io::Result<PackageFile>, path: &Path) -> Self {
         if crate::storage::package_files::no_files() {
             return Document::Missing(path.to_path_buf());
         }
-        let file = match open_in_package(root, path) {
+        let file = match open() {
             Ok(file) => file,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 return Document::Missing(path.to_path_buf())
@@ -864,6 +870,36 @@ pub(crate) fn open_in_package(root: &Path, path: &Path) -> std::io::Result<Packa
         ));
     }
     crate::storage::fs::open_regular_file(&target).map(PackageFile::Disk)
+}
+
+/// Open the asset at `path` of a package whose root is `root`: the chunks
+/// `parts` lists for it (on other volumes, or joined from several), else
+/// the file at `path` inside `root`.
+fn open_parts(
+    root: &Path,
+    parts: &HashMap<PathBuf, Vec<(PathBuf, PathBuf)>>,
+    path: &Path,
+) -> std::io::Result<PackageFile> {
+    match parts.get(path) {
+        Some(chunks) => open_chunks(chunks),
+        None => open_in_package(root, path),
+    }
+}
+
+/// Open the chunks `chunks` (the folder of each one's volume, its path) as
+/// one file: one chunk as itself, several joined in order. A chunk that
+/// cannot be opened fails the whole, naming that chunk.
+fn open_chunks(chunks: &[(PathBuf, PathBuf)]) -> std::io::Result<PackageFile> {
+    if let [(root, path)] = chunks {
+        return open_in_package(root, path);
+    }
+    let mut files = Vec::with_capacity(chunks.len());
+    for (root, path) in chunks {
+        files.push(open_in_package(root, path).map_err(|e| {
+            std::io::Error::new(e.kind(), format!("chunk {}: {e}", path.display()))
+        })?);
+    }
+    PackageFile::joined(files)
 }
 
 fn serialize_path<S: serde::Serializer>(path: &Path, s: S) -> std::result::Result<S::Ok, S::Error> {
@@ -1298,8 +1334,66 @@ pub fn read_xml_files(
     uri: &crate::storage::StorageUri,
     storage: &dyn crate::storage::Storage,
 ) -> std::result::Result<HashMap<String, String>, crate::storage::StorageError> {
+    let entries = storage.list(uri)?;
+    let mut files = xml_entries(&entries, storage)?;
+    // A folder of volumes (ST 429-9:2007): no Asset Map here, but folders
+    // beside each other that each hold one naming more than one volume
+    // (`vol1/`, `vol2/`). Their XML files are read too; the package reads
+    // them as one (see `volumes`). At most MAX_VOLUME_FOLDERS folders are
+    // looked at, hidden ones never.
+    const MAX_VOLUME_FOLDERS: usize = 256;
+    if !files.keys().any(|k| is_asset_map_name(k)) {
+        let mut dirs: Vec<&crate::storage::Entry> = entries
+            .iter()
+            .filter(|e| !e.is_file)
+            .filter(|e| {
+                !Path::new(&e.uri)
+                    .file_name()
+                    .is_some_and(|n| n.to_string_lossy().starts_with('.'))
+            })
+            .collect();
+        dirs.sort_by(|a, b| a.uri.cmp(&b.uri));
+        let mut volumes = HashMap::new();
+        for dir in dirs.into_iter().take(MAX_VOLUME_FOLDERS) {
+            let Ok(sub_uri) = crate::storage::StorageUri::parse(&dir.uri) else {
+                continue;
+            };
+            let Ok(sub) = storage.list(&sub_uri) else {
+                continue;
+            };
+            if !sub.iter().any(|e| e.is_file && is_asset_map_name(&e.uri)) {
+                continue;
+            }
+            let xml = xml_entries(&sub, storage)?;
+            let multi = xml
+                .iter()
+                .filter(|(k, _)| is_asset_map_name(k))
+                .filter_map(|(_, v)| crate::assetmap::parse_assetmap(v).ok())
+                .any(|m| m.volume_count > 1);
+            if multi {
+                volumes.extend(xml);
+            }
+        }
+        files.extend(volumes);
+    }
+    Ok(files)
+}
+
+/// Whether the file at `uri` is named ASSETMAP.xml (in any case).
+fn is_asset_map_name(uri: &str) -> bool {
+    Path::new(uri)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.eq_ignore_ascii_case("ASSETMAP.xml"))
+}
+
+/// The `.xml` files among `entries`, read as text.
+fn xml_entries(
+    entries: &[crate::storage::Entry],
+    storage: &dyn crate::storage::Storage,
+) -> std::result::Result<HashMap<String, String>, crate::storage::StorageError> {
     let mut files = HashMap::new();
-    for entry in storage.list(uri)? {
+    for entry in entries {
         if !entry.is_file {
             continue;
         }
@@ -1309,7 +1403,7 @@ pub fn read_xml_files(
         let entry_uri = crate::storage::StorageUri::parse(&entry.uri)?;
         match storage.read_to_string(&entry_uri) {
             Ok(content) => {
-                files.insert(entry.uri, content);
+                files.insert(entry.uri.clone(), content);
             }
             Err(e) => {
                 eprintln!("Warning: failed to read XML file {}: {}", entry.uri, e);
@@ -1450,6 +1544,7 @@ impl Imferno {
             symlinked_assets: Vec::new(),
             not_pkl_assets: Default::default(),
             xml_texts: HashMap::new(),
+            volumes: Default::default(),
         }
     }
 
@@ -1810,8 +1905,22 @@ impl Imferno {
     ///
     /// Lookup is case-insensitive on the file basename, so both
     /// `"ASSETMAP.xml"` and `"assetmap.xml"` resolve correctly.
-    fn from_file_map(files: &HashMap<String, String>) -> Result<Self> {
-        let root_path = package_root(files);
+    fn from_file_map(all_files: &HashMap<String, String>) -> Result<Self> {
+        // A folder of volumes (vol1/, vol2/): the package is read from the
+        // volume of Index 1, its other volumes by their Index.
+        let layout = volumes::detect(all_files);
+        let own_files: Option<HashMap<String, String>> = layout.as_ref().map(|l| {
+            all_files
+                .iter()
+                .filter(|(k, _)| Path::new(k.as_str()).starts_with(&l.root))
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect()
+        });
+        let files = own_files.as_ref().unwrap_or(all_files);
+        let root_path = match &layout {
+            Some(l) => l.root.clone(),
+            None => package_root(files),
+        };
 
         // Case-insensitive basename lookup helper.
         let find = |name: &str| -> Option<&str> {
@@ -2009,8 +2118,44 @@ impl Imferno {
         let mut symlinked_assets = Vec::new();
         let mut listings = DirListings::default();
         let mut mapped: Vec<&str> = Vec::new();
+        // The volumes given, by Index (ST 429-9:2007 §8): this folder by
+        // its own VOLINDEX.xml, the others as found beside it. With a
+        // VolumeCount above 1 each Chunk is read from the volume its
+        // VolumeIndex names; with one volume, from this folder.
+        let mut vols = volumes::VolumeSet {
+            count: asset_map.volume_count,
+            ..Default::default()
+        };
+        vols.roots.insert(volume_index.index, root_path.clone());
+        if let Some(l) = layout {
+            vols.roots.extend(l.others);
+            vols.issues.extend(l.issues);
+        }
+        let multi = vols.multi() && !root_path.as_os_str().is_empty();
+        let mut out_of_set: Vec<(ImfUuid, String, u32)> = Vec::new();
         for asset in &asset_map.asset_list.assets {
-            for chunk in &asset.chunk_list.chunks {
+            let chunks = &asset.chunk_list.chunks;
+            // Each chunk read: the folder of its volume, its path.
+            let mut parts: Vec<(PathBuf, PathBuf)> = Vec::new();
+            let mut not_given: std::collections::BTreeSet<u32> = Default::default();
+            let mut outside = false;
+            for chunk in chunks {
+                let vol_root: &Path = if !multi {
+                    &root_path
+                } else if chunk.volume_index == 0 || chunk.volume_index > vols.count {
+                    out_of_set.push((asset.id, chunk.path.clone(), chunk.volume_index));
+                    outside = true;
+                    continue;
+                } else {
+                    match vols.root_of(chunk.volume_index) {
+                        Some(r) => r,
+                        None => {
+                            not_given.insert(chunk.volume_index);
+                            continue;
+                        }
+                    }
+                };
+                let on_root = vol_root == root_path;
                 let path = if root_path.as_os_str().is_empty() {
                     // WASM / in-memory: no filesystem, keep relative path as-is
                     Ok(Resolved {
@@ -2018,18 +2163,18 @@ impl Imferno {
                         symlink: false,
                     })
                 } else {
-                    resolve_asset_path(&root_path, &chunk.path)
+                    resolve_asset_path(vol_root, &chunk.path)
                 };
                 match path {
                     Ok(resolved) => {
                         if resolved.symlink {
                             symlinked_assets.push((asset.id, chunk.path.clone()));
-                        } else {
+                        } else if on_root {
                             mapped.push(&chunk.path);
                         }
                         // ST 429-9 A.2: the Path has the case of the file.
                         if let Some((written, on_disk)) =
-                            path_case_mismatch(&root_path, &chunk.path, &mut listings)
+                            path_case_mismatch(vol_root, &chunk.path, &mut listings)
                         {
                             parse_issues.push(
                                 ValidationIssue::from_rule(
@@ -2048,7 +2193,7 @@ impl Imferno {
                                 .with_context("asset_uuid", asset.id.to_string()),
                             );
                         }
-                        asset_paths.insert(asset.id, resolved.path);
+                        parts.push((vol_root.to_path_buf(), resolved.path));
                     }
                     Err(PathEscape::Lexical) => {
                         parse_issues.push(
@@ -2084,6 +2229,86 @@ impl Imferno {
                     }
                 }
             }
+            // A chunk on a volume outside the set: reported once, below.
+            if outside {
+                vols.not_read.insert(asset.id);
+                continue;
+            }
+            // A chunk on a volume not given: the asset is not checked, and
+            // reported with the others (VolumesNotGiven).
+            if !not_given.is_empty() {
+                let first = chunks.first().map(|c| c.path.clone()).unwrap_or_default();
+                vols.unavailable.push((asset.id, first, not_given));
+                vols.not_read.insert(asset.id);
+                continue;
+            }
+            // Several chunks: joined into one file when they fit together
+            // (ST 429-9:2007 §7.3, §7.4).
+            if chunks.len() > 1 && !root_path.as_os_str().is_empty() {
+                if parts.len() < chunks.len() {
+                    // A chunk path was rejected (PathTraversal): with
+                    // several volumes the asset is not read; with one, the
+                    // last chunk read is, as before.
+                    if multi {
+                        vols.not_read.insert(asset.id);
+                        continue;
+                    }
+                } else {
+                    let problem = volumes::join_problem(chunks).or_else(|| {
+                        if crate::storage::package_files::no_files() {
+                            return None;
+                        }
+                        // Each chunk's file is as long as its Length (a
+                        // missing one is reported missing when read).
+                        parts
+                            .iter()
+                            .zip(chunks)
+                            .enumerate()
+                            .find_map(|(k, ((root, path), c))| {
+                                let len = open_in_package(root, path).and_then(|f| f.len()).ok()?;
+                                (Some(len) != c.length).then(|| {
+                                    format!(
+                                        "chunk {} ('{}') is {len} bytes, but its Length is {}",
+                                        k + 1,
+                                        c.path,
+                                        c.length.unwrap_or_default()
+                                    )
+                                })
+                            })
+                    });
+                    match problem {
+                        None => {
+                            vols.joined += 1;
+                            let first = parts[0].1.clone();
+                            asset_paths.insert(asset.id, first.clone());
+                            vols.parts.insert(first, parts);
+                            continue;
+                        }
+                        Some(why) if multi => {
+                            vols.issues.push(volumes::not_joined(
+                                &asset.id,
+                                &chunks[0].path,
+                                chunks.len(),
+                                &why,
+                            ));
+                            vols.not_read.insert(asset.id);
+                            continue;
+                        }
+                        // One volume: the last chunk's file, as before.
+                        Some(_) => {}
+                    }
+                }
+            }
+            if let Some((root, path)) = parts.pop() {
+                if root != root_path {
+                    vols.parts.insert(path.clone(), vec![(root, path.clone())]);
+                }
+                asset_paths.insert(asset.id, path);
+            }
+        }
+        if !out_of_set.is_empty() {
+            vols.issues
+                .push(volumes::out_of_set(vols.count, &out_of_set));
         }
 
         // ST 429-9 Clause 5: one Asset Map in the Mapped File Set.
@@ -2141,7 +2366,7 @@ impl Imferno {
                 let Some(path) = asset_paths.get(&asset.id) else {
                     return Document::Skipped;
                 };
-                if let Some(xml) = files.get(path.to_string_lossy().as_ref()) {
+                if let Some(xml) = all_files.get(path.to_string_lossy().as_ref()) {
                     return Document::Text(std::borrow::Cow::Borrowed(xml));
                 }
                 // A top-level document under another spelling of the root
@@ -2153,7 +2378,7 @@ impl Imferno {
                         return Document::Text(std::borrow::Cow::Borrowed(xml));
                     }
                 }
-                Document::read(&root_path, path)
+                Document::read(|| open_parts(&root_path, &vols.parts, path), path)
             };
 
         // Parse PKLs. ST 2067-2 §7: an IMP is one Packing List and the
@@ -2461,7 +2686,25 @@ impl Imferno {
             symlinked_assets,
             not_pkl_assets: flagged_not_pkl,
             xml_texts,
+            volumes: vols,
         })
+    }
+
+    /// Open the asset file at `path` (a value of `asset_paths`): its
+    /// chunks when it has a list of them (on another volume, or several
+    /// joined), else the file inside the package root.
+    pub(crate) fn open_asset(&self, path: &Path) -> std::io::Result<PackageFile> {
+        open_parts(&self.root_path, &self.volumes.parts, path)
+    }
+
+    /// The chunks the asset file at `path` is read from: the folder of
+    /// each one's volume and its path.
+    fn asset_chunks(&self, path: &Path) -> Vec<(PathBuf, PathBuf)> {
+        self.volumes
+            .parts
+            .get(path)
+            .cloned()
+            .unwrap_or_else(|| vec![(self.root_path.clone(), path.to_path_buf())])
     }
 
     /// Get CPL by UUID
@@ -2598,7 +2841,7 @@ impl Imferno {
         let Some(path) = self.asset_paths.get(&a.id) else {
             return false;
         };
-        let Ok(file) = open_in_package(&self.root_path, path) else {
+        let Ok(file) = self.open_asset(path) else {
             return false;
         };
         let mut head = Vec::with_capacity(64);
@@ -2912,6 +3155,11 @@ impl Imferno {
     /// Emit `IMFERNO/UnreferencedAsset` info findings into `report` for each
     /// asset that has no CPL Virtual Track reference and no SCM declaration.
     fn emit_unreferenced_asset_info(&self, report: &mut ValidationReport) {
+        // With volumes of the package not given, a CPL that uses an asset
+        // may be on one of them (VolumesNotGiven says what was not read).
+        if !self.volumes.unavailable.is_empty() {
+            return;
+        }
         for asset in self.unreferenced_assets() {
             let path = asset
                 .chunk_list
@@ -3095,14 +3343,23 @@ impl Imferno {
                     }
                     // Opened, not only stat'ed: only a regular file inside
                     // the package is checked (and later hashed or parsed).
-                    Some(abs_path) => match open_in_package(&self.root_path, abs_path)
-                        .and_then(|file| file.len())
-                    {
+                    Some(abs_path) => match self.open_asset(abs_path).and_then(|file| file.len()) {
                         Err(e) => {
                             if e.kind() == std::io::ErrorKind::NotFound {
+                                // Of an asset read from several chunks:
+                                // the chunk that is missing.
+                                let path = self
+                                    .asset_chunks(abs_path)
+                                    .into_iter()
+                                    .find(|(root, p)| {
+                                        open_in_package(root, p).is_err_and(|e| {
+                                            e.kind() == std::io::ErrorKind::NotFound
+                                        })
+                                    })
+                                    .map_or_else(|| abs_path.clone(), |(_, p)| p);
                                 errors.push(FileValidationError::Missing {
                                     uuid: uuid_str,
-                                    path: abs_path.clone(),
+                                    path,
                                 });
                             } else {
                                 errors.push(FileValidationError::Io {
@@ -3176,7 +3433,7 @@ impl Imferno {
                 let filename = abs_path.file_name().and_then(|n| n.to_str()).unwrap_or("?");
                 // Containment and regular file checked again at the open
                 // (the manifest pass checked them a moment ago).
-                let file = open_in_package(&self.root_path, abs_path).map(PackageFile::streamed);
+                let file = self.open_asset(abs_path).map(PackageFile::streamed);
                 let file_size = file.as_ref().ok().and_then(|f| f.len().ok()).unwrap_or(0);
                 on_progress(current, total, filename, 0, file_size);
 
@@ -3289,7 +3546,7 @@ impl Imferno {
                 // hashers, so a file they will not read is not counted.
                 path_map
                     .get(&asset.id)
-                    .and_then(|p| open_in_package(&self.root_path, p).ok())
+                    .and_then(|p| self.open_asset(p).ok())
                     .and_then(|f| f.len().ok())
             })
             .sum()
@@ -3345,13 +3602,13 @@ impl Imferno {
 
             let err_uuid = uuid_str.clone();
             let err_path = abs_path.clone();
-            let root = self.root_path.clone();
+            let chunks = self.asset_chunks(&abs_path);
             handles.push(tokio::spawn(async move {
                 let _permit = sem.acquire().await.unwrap();
                 status_flag.store(1, std::sync::atomic::Ordering::Relaxed); // Hashing
                 let result = match tokio::task::spawn_blocking(move || {
                     hash_single_file(
-                        &root,
+                        &chunks,
                         &uuid_str,
                         &abs_path,
                         &expected_b64,
@@ -3597,6 +3854,12 @@ impl Imferno {
                         .with_location(at("Offset")),
                     );
                 }
+                // The Length of a chunk of an asset in several chunks is
+                // that of the chunk (ST 429-9:2007 §7.4): the asset is
+                // reported once, as ChunkCountNotOne, not again per chunk.
+                if chunks.len() > 1 {
+                    continue;
+                }
                 if let (Some(length), Some(Some(size))) = (chunk.length, sizes.get(&asset.id)) {
                     if length != *size {
                         issues.push(
@@ -3763,7 +4026,7 @@ impl Imferno {
             let Some(path) = self.asset_paths.get(&id) else {
                 continue;
             };
-            let Ok(file) = open_in_package(&self.root_path, &self.root_path.join(path)) else {
+            let Ok(file) = self.open_asset(&self.root_path.join(path)) else {
                 continue;
             };
             let mut bytes = Vec::new();
@@ -4100,6 +4363,20 @@ impl Imferno {
         let mut map = HashMap::new();
         let has_root = !self.root_path.as_os_str().is_empty();
         for asset in &self.asset_map.asset_list.assets {
+            // On another volume, or joined from several chunks: the path
+            // read at load, opened through its chunks. Not read at all
+            // (volume not given, chunks that do not join): none.
+            if self.volumes.not_read.contains(&asset.id) {
+                continue;
+            }
+            if let Some(p) = self
+                .asset_paths
+                .get(&asset.id)
+                .filter(|p| self.volumes.parts.contains_key(*p))
+            {
+                map.insert(asset.id, p.clone());
+                continue;
+            }
             if let Some(chunk) = asset.chunk_list.chunks.first() {
                 if has_root {
                     match sanitize_asset_path(&self.root_path, &chunk.path) {
@@ -4437,6 +4714,12 @@ impl Imferno {
         // Files the AssetMap does not list. A directory listing reads no
         // asset, so this also runs with skip_disk_checks.
         self.emit_unlisted_essence(&mut report);
+
+        // A package that spans several volumes: what was read, what does
+        // not fit, and what was not given (every edition).
+        for issue in self.volumes.notices() {
+            report.add(issue);
+        }
 
         Self::st429_9_edition_notice(&mut report, &edition);
         // A CPL whose format is not the one its Application expects is the
@@ -5027,7 +5310,7 @@ impl Imferno {
                 // never the path again, so a swap after the check is not
                 // followed. A missing, non-regular or escaping file is
                 // reported by validate_file_manifest.
-                let file = match open_in_package(&self.root_path, path) {
+                let file = match self.open_asset(path) {
                     Ok(file) => file,
                     Err(_) => continue,
                 };
@@ -5043,15 +5326,17 @@ impl Imferno {
                 // A buffered reader over the handle, rewound to the start.
                 // A large file read by random access is not scanned item by
                 // item (see `EssenceChecksNotRun`).
-                let _scans_off = matches!(file, PackageFile::Virtual(_))
+                let _scans_off = file
+                    .is_random_access()
                     .then(|| file.len().unwrap_or(0))
                     .filter(|len| *len > ESSENCE_SCAN_MAX_LEN)
                     .map(|_| crate::mxf::essence_scans::off(path.clone()));
                 // A package file read by random access has its own cache:
                 // a small buffer here keeps each fetch to what is read.
-                let capacity = match file {
-                    PackageFile::Disk(_) => 8 * 1024,
-                    PackageFile::Virtual(_) => 512,
+                let capacity = if file.is_random_access() {
+                    512
+                } else {
+                    8 * 1024
                 };
                 let reader = || -> std::io::Result<std::io::BufReader<&PackageFile>> {
                     std::io::Seek::rewind(&mut &file)?;
@@ -5871,7 +6156,7 @@ impl Imferno {
                 // (a file read by random access is not read further).
                 if outlines {
                     if let Ok(mut r) = file.fetched_only() {
-                        let count_essence = !matches!(file, PackageFile::Virtual(_))
+                        let count_essence = !file.is_random_access()
                             || file.len().is_ok_and(|len| len <= ESSENCE_SCAN_MAX_LEN);
                         // Past the read limits, a failed conversion says
                         // only that the header metadata was not all read.
@@ -7316,7 +7601,7 @@ impl Default for HashProgressTracker {
 /// Hash a single file and compare against expected digest. Returns error on mismatch.
 #[cfg(feature = "tokio")]
 fn hash_single_file(
-    root: &Path,
+    chunks: &[(PathBuf, PathBuf)],
     uuid: &str,
     path: &std::path::Path,
     expected_b64: &str,
@@ -7326,7 +7611,7 @@ fn hash_single_file(
     use std::io::Read;
     use std::sync::atomic::Ordering;
 
-    let file = match open_in_package(root, path) {
+    let file = match open_chunks(chunks) {
         Ok(f) => f.streamed(),
         Err(e) => {
             return Some(FileValidationError::Io {

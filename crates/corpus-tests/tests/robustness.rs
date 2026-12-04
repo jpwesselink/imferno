@@ -141,6 +141,19 @@ const EXPECTED: &[(&str, &[&str])] = &[
         "sparse-4gib",
         &["SizeMismatch", "ChecksumMismatch", "RandomIndexPackMissing"],
     ),
+    ("volumes-index-conflict", &["VolumeSetInconsistent"]),
+    ("volumes-index-outside", &["VolumeSetInconsistent"]),
+    ("volumes-index-missing", &["VolumeSetInconsistent"]),
+    ("volumes-assetmap-differs", &["VolumeSetInconsistent"]),
+    ("volumes-chunk-volume-outside", &["VolumeSetInconsistent"]),
+    ("volumes-chunk-offset-huge", &["ChunksNotJoined"]),
+    ("volumes-chunks-overlap", &["ChunksNotJoined"]),
+    ("volumes-chunk-length-beyond", &["ChunksNotJoined"]),
+    ("volumes-count-huge", &["VolumeCountNotOne"]),
+    // The volume folders say they are no volume set (VolumeCount 0), and
+    // the folder given holds no Asset Map.
+    ("volumes-count-zero", &[REJECTED]),
+    ("volumes-many-folders", &["VolumeSetInconsistent"]),
 ];
 
 const DIR_VAR: &str = "IMFERNO_HOSTILE_DIR";

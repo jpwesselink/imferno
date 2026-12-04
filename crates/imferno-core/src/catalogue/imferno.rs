@@ -456,11 +456,61 @@ pub static MarkerLabelScopeNotValidated: Rule<E> = Rule {
     )],
 };
 
+/// The package spans several volumes (an Asset Map VolumeCount above 1,
+/// ST 429-9:2007) and more than one was given: they were read as one
+/// package.
+pub static MultiVolumePackage: Rule<E> = Rule {
+    name: "MultiVolumePackage",
+    category: Category::Structure,
+    description: "The package spans several volumes: its Asset Map gives a VolumeCount above 1, and imferno was given a folder that holds more than one of them (each volume a folder with the same Asset Map and a VOLINDEX.xml naming its Index, as ST 429-9:2007 describes). Each Chunk was read from the volume its VolumeIndex names, and an asset split into chunks was joined in the order of its ChunkList before its size, hash and MXF headers were checked. A volume is known by the Index in its VOLINDEX.xml, not by its folder name. Whether the edition of the package allows more than one volume is a separate finding: the ST 2067-2:2016 and 2020 delivery (ST 429-9:2014) allows one volume only.",
+    example: Some("The package spans 2 volumes; both were read as one package."),
+    editions: &[row(E::Current, "Package", Severity::Info)],
+};
+
+/// The package spans several volumes and some of the volumes that hold its
+/// assets were not given: those assets were not checked.
+pub static VolumesNotGiven: Rule<E> = Rule {
+    name: "VolumesNotGiven",
+    category: Category::Structure,
+    description: "The package spans several volumes (an Asset Map VolumeCount above 1), and assets of the Asset Map have chunks on volumes imferno was not given. Those assets were not checked (presence, size, hash, MXF headers), and are not reported missing one by one. Give the folder that holds every volume, one folder per volume, each with its ASSETMAP.xml and VOLINDEX.xml. The report is not fully validated (is_fully_validated = false); is_compliant is unaffected because nothing is known to be wrong.",
+    example: Some("The package spans 2 volumes, but only volume 1 was given: 1 asset on volume 2 was not checked."),
+    editions: &[row(E::Current, "Package", Severity::Info).reason(
+        "A volume left out of the input is not a fault of the package, but what is on it went unchecked, so a clean report must not read as fully validated.",
+    )],
+};
+
+/// The volumes of a multi-volume package do not fit together: two say the
+/// same Index, an Index is outside the VolumeCount, a volume has no Volume
+/// Index, its Asset Map differs, or a Chunk names a volume outside the set.
+pub static VolumeSetInconsistent: Rule<E> = Rule {
+    name: "VolumeSetInconsistent",
+    category: Category::Structure,
+    description: "The volumes of a package that spans several volumes do not fit together: two folders give the same Index in their VOLINDEX.xml, an Index is 0 or above the VolumeCount, a folder has no readable VOLINDEX.xml, a volume's Asset Map is not the same document as that of the first volume (ST 429-9:2007 A.4 has the same Asset Map on each volume), or a Chunk has a VolumeIndex of 0 or above the VolumeCount. A folder whose volume cannot be told is not read, nor is an asset with a chunk on a volume outside the set. The report is not fully validated (is_fully_validated = false). Not an Error: no edition of ST 2067-2 refers to the multi-volume form of ST 429-9:2007, so imferno does not report it as a requirement.",
+    example: Some("Two folders of the package say they are volume 1: 'vol1' was read and 'vol2' was not."),
+    editions: &[row(E::Current, "Package", Severity::Warning).reason(
+        "What the volume set holds is unclear, so part of it went unchecked; it is not an Error because no edition of ST 2067-2 applies the multi-volume form.",
+    )],
+};
+
+/// The chunks of a segmented asset do not join into one file.
+pub static ChunksNotJoined: Rule<E> = Rule {
+    name: "ChunksNotJoined",
+    category: Category::Asset,
+    description: "An asset of the Asset Map is split into several chunks (ST 429-9:2007 §6.4, §7), but the chunks do not join into one file, so the asset was not checked (presence, size, hash, MXF headers). The chunks are joined in the order of the ChunkList: each needs a Length, the first an Offset of 0 (or none), and each next one the Offset where the one before ends; a chunk's file must be as long as its Length. A gap, an overlap, an Offset or Length past the end, or a file of another length stops the join. In a package that names one volume (VolumeCount 1) chunks that do not join are read as before, from the file of the last chunk, and the ST 429-9:2014 rules report the ChunkList. The report is not fully validated (is_fully_validated = false).",
+    example: Some("The 2 chunks of 'picture.mxf.aa' do not join into one file: chunk 2 starts at 100, but chunk 1 ends at 90."),
+    editions: &[row(E::Current, "Package", Severity::Warning).reason(
+        "The asset went unchecked, so a clean report must not read as fully validated; it is not an Error because no edition of ST 2067-2 applies the segmented form of ST 429-9:2007.",
+    )],
+};
+
 /// Rules whose findings mean part of the input was not validated: any of
 /// them in a report, also suppressed or demoted by the rules, clears
 /// `ValidationReport::is_fully_validated`. A package or document that
 /// failed to parse was not validated either.
 pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
+    &VolumesNotGiven,
+    &VolumeSetInconsistent,
+    &ChunksNotJoined,
     &ExtensionSequenceNotValidated,
     &DiskChecksNotRun,
     &EssenceChecksNotRun,
@@ -482,6 +532,10 @@ pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
 
 /// Every rule of this spec.
 pub static ALL: &[&dyn AnyRule] = &[
+    &MultiVolumePackage,
+    &VolumesNotGiven,
+    &VolumeSetInconsistent,
+    &ChunksNotJoined,
     &ExtensionSequenceNotValidated,
     &MarkerLabelScopeNotValidated,
     &OplNotFullyValidated,

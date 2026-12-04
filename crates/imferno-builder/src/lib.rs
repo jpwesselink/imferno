@@ -60,10 +60,11 @@ pub mod register;
 pub mod rule_cases;
 pub mod sign;
 pub mod track_file;
+pub mod volume_cases;
 pub mod xml_edit;
 
 pub use edition::{App, App2, App2E, Core};
-pub use imp::{CplSpec, Imp, PackageFiles, WrittenImp};
+pub use imp::{CplSpec, Imp, PackageFiles, Volumes, WrittenImp};
 pub use recipe::{build_case, build_case_in_memory, find_recipe, Recipe, RecipeError, FORMAT};
 pub use track_file::{EssenceKind, TrackFile};
 

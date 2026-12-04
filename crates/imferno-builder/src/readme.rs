@@ -285,6 +285,9 @@ pub enum Expect {
         code: String,
         severity: String,
     },
+    /// Several findings, each once: code and severity
+    /// (`<code> <Severity>; <code> <Severity>`).
+    Findings(Vec<(String, String)>),
 }
 
 impl Expect {
@@ -294,17 +297,24 @@ impl Expect {
         }
         let bad = || {
             RecipeError::Invalid(format!(
-                "expect {text:?}: `valid` or `<code> <Error|Warning|Info>`"
+                "expect {text:?}: `valid` or `<code> <Error|Warning|Info>`, several \
+                 separated by `; `"
             ))
         };
-        let (code, severity) = text.split_once(' ').ok_or_else(bad)?;
-        if !["Error", "Warning", "Info"].contains(&severity) || !code.contains('/') {
-            return Err(bad());
+        let one = |part: &str| -> Result<(String, String), RecipeError> {
+            let (code, severity) = part.split_once(' ').ok_or_else(bad)?;
+            if !["Error", "Warning", "Info"].contains(&severity) || !code.contains('/') {
+                return Err(bad());
+            }
+            Ok((code.to_string(), severity.to_string()))
+        };
+        if text.contains("; ") {
+            return Ok(Expect::Findings(
+                text.split("; ").map(one).collect::<Result<_, _>>()?,
+            ));
         }
-        Ok(Expect::Finding {
-            code: code.to_string(),
-            severity: severity.to_string(),
-        })
+        let (code, severity) = one(text)?;
+        Ok(Expect::Finding { code, severity })
     }
 }
 
@@ -460,6 +470,12 @@ fn recipe_path(r: &Recipe, id: &str) -> Option<String> {
     if r.name == "app2e-two-editions" && same(Recipe::from_toml(TWO_EDITIONS)) {
         return Some(format!("presets/{id}.toml"));
     }
+    if crate::volume_cases::VOLUME_CASES
+        .iter()
+        .any(|text| same(Recipe::from_toml(text)))
+    {
+        return Some(format!("volumes/{id}.toml"));
+    }
     let code = r.expect.as_deref()?.split_once(' ')?.0;
     let m = RULE_MUTATIONS
         .iter()
@@ -496,9 +512,21 @@ pub fn readme(r: &Recipe, id: &str) -> String {
                 rule_ref(&code)
             )
         }
+        Some(Ok(Expect::Findings(all))) => {
+            let listed: Vec<String> = all.iter().map(|(c, s)| format!("`{c}` ({s})")).collect();
+            format!("{}, each once, and nothing else", listed.join(", "))
+        }
         _ => "not stated".to_string(),
     };
     t.push_str(&format!("- Expected result: {outcome}\n"));
+    if let Some(v) = &r.volumes {
+        let folders: Vec<String> = (1..=v.count).map(|n| format!("vol{n}/")).collect();
+        t.push_str(&format!(
+            "- Volumes: {} ({}); this file is on volume 1\n",
+            v.count,
+            folders.join(", ")
+        ));
+    }
     t.push_str(&format!("- Rebuild: `cargo xtask build-case {id}`\n\n"));
     t.push_str(
         "This file is listed in the Packing List and the Asset Map as an asset of type \

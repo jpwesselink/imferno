@@ -184,8 +184,28 @@ pub struct Recipe {
     /// Packing List), `scm` (every Sidecar Composition Map).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub signed: Vec<String>,
+    /// The volumes the package spans (ST 429-9:2007); absent: one volume.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volumes: Option<VolumesRecipe>,
     #[serde(default, rename = "mutation", skip_serializing_if = "Vec::is_empty")]
     pub mutations: Vec<MutationSpec>,
+}
+
+/// The volumes of a recipe's package (`[volumes]`): written as one folder
+/// per volume, `vol1/`, `vol2/`, … (see [`crate::imp::Volumes`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VolumesRecipe {
+    /// The VolumeCount, 2 to 16.
+    pub count: u32,
+    /// Track Files (by role) written whole on another volume than 1:
+    /// `place = { audio = 2 }`.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub place: std::collections::BTreeMap<String, u32>,
+    /// Track Files (by role) split into chunks, one per volume listed, in
+    /// order: `split = { picture = [1, 2] }`.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub split: std::collections::BTreeMap<String, Vec<u32>>,
 }
 
 /// An Output Profile List of a recipe.
@@ -733,6 +753,46 @@ impl Recipe {
                 return Err(invalid(format!("signed {s:?} twice")));
             }
         }
+        if let Some(v) = &r.volumes {
+            if !(2..=16).contains(&v.count) {
+                return Err(invalid(format!(
+                    "volumes: count {} (2 to 16; one volume needs no [volumes])",
+                    v.count
+                )));
+            }
+            let check = |role: &str, vol: u32| -> Result<(), RecipeError> {
+                if !r.track_files.iter().any(|t| t.role == role) {
+                    return Err(invalid(format!(
+                        "volumes: no Track File {role:?} in the recipe"
+                    )));
+                }
+                if !(1..=v.count).contains(&vol) {
+                    return Err(invalid(format!(
+                        "volumes: Track File {role:?} on volume {vol}, not 1 to {}",
+                        v.count
+                    )));
+                }
+                Ok(())
+            };
+            for (role, vol) in &v.place {
+                check(role, *vol)?;
+            }
+            for (role, vols) in &v.split {
+                if vols.len() < 2 {
+                    return Err(invalid(format!(
+                        "volumes: Track File {role:?} split into fewer than 2 chunks"
+                    )));
+                }
+                if v.place.contains_key(role) {
+                    return Err(invalid(format!(
+                        "volumes: Track File {role:?} both placed and split"
+                    )));
+                }
+                for vol in vols {
+                    check(role, *vol)?;
+                }
+            }
+        }
         for m in &r.mutations {
             parse_mutation(m, &r)?;
         }
@@ -1014,6 +1074,7 @@ impl Recipe {
             opls,
             scms,
             signed,
+            volumes: None,
             mutations,
         };
         recipe.normalized()?;
@@ -2369,6 +2430,15 @@ impl Imp {
                 _ => imp.signed.extend((0..imp.scms.len()).map(Doc::Scm)),
             }
         }
+        imp.volumes = r.volumes.as_ref().map(|v| crate::imp::Volumes {
+            count: v.count,
+            placed: v.place.iter().map(|(r, n)| (r.clone(), *n)).collect(),
+            split: v
+                .split
+                .iter()
+                .map(|(r, n)| (r.clone(), n.clone()))
+                .collect(),
+        });
         imp.readme = Some(crate::readme::readme(&r, &id));
         imp.case_id = Some(id);
         Ok(imp)

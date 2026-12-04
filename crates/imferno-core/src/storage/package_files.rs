@@ -417,6 +417,48 @@ pub(crate) fn kind(path: &Path) -> Option<Kind> {
 pub(crate) enum PackageFile {
     Disk(std::fs::File),
     Virtual(VirtualFile),
+    /// An asset segmented into chunks (ST 429-9:2007 §7), possibly across
+    /// volumes, read as the one file the chunks join into.
+    Joined(JoinedFile),
+}
+
+/// The chunks of a segmented asset, read one after the other.
+pub(crate) struct JoinedFile {
+    /// Each chunk and where it starts in the joined file, in order.
+    parts: Vec<(PackageFile, u64)>,
+    len: u64,
+    pos: std::cell::Cell<u64>,
+}
+
+impl PackageFile {
+    /// The file the chunks `parts` join into, in their order. A chunk is
+    /// not itself joined.
+    pub(crate) fn joined(parts: Vec<PackageFile>) -> io::Result<PackageFile> {
+        let mut start = 0u64;
+        let mut out = Vec::with_capacity(parts.len());
+        for part in parts {
+            let len = part.len()?;
+            out.push((part, start));
+            start = start.checked_add(len).ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidInput, "the chunks are too large")
+            })?;
+        }
+        Ok(PackageFile::Joined(JoinedFile {
+            parts: out,
+            len: start,
+            pos: std::cell::Cell::new(0),
+        }))
+    }
+
+    /// Whether the file is read by random access (a browser's file), not
+    /// from disk.
+    pub(crate) fn is_random_access(&self) -> bool {
+        match self {
+            PackageFile::Disk(_) => false,
+            PackageFile::Virtual(_) => true,
+            PackageFile::Joined(j) => j.parts.iter().any(|(p, _)| p.is_random_access()),
+        }
+    }
 }
 
 /// A handle on one of the package files in scope.
@@ -468,6 +510,7 @@ impl PackageFile {
         match self {
             PackageFile::Disk(f) => f.metadata().map(|m| m.len()),
             PackageFile::Virtual(v) => Ok(v.entry.file.len()),
+            PackageFile::Joined(j) => Ok(j.len),
         }
     }
 
@@ -477,6 +520,7 @@ impl PackageFile {
         match self {
             PackageFile::Disk(_) => false,
             PackageFile::Virtual(v) => v.entry.cache.borrow().stats.limited,
+            PackageFile::Joined(j) => j.parts.iter().any(|(p, _)| p.read_limited()),
         }
     }
 
@@ -495,6 +539,15 @@ impl PackageFile {
                 streamed: false,
                 fetched_only: true,
             }),
+            PackageFile::Joined(j) => PackageFile::Joined(JoinedFile {
+                parts: j
+                    .parts
+                    .iter()
+                    .map(|(p, start)| Ok((p.fetched_only()?, *start)))
+                    .collect::<io::Result<_>>()?,
+                len: j.len,
+                pos: std::cell::Cell::new(0),
+            }),
         })
     }
 
@@ -504,6 +557,15 @@ impl PackageFile {
                 v.streamed = true;
                 PackageFile::Virtual(v)
             }
+            PackageFile::Joined(j) => PackageFile::Joined(JoinedFile {
+                parts: j
+                    .parts
+                    .into_iter()
+                    .map(|(p, start)| (p.streamed(), start))
+                    .collect(),
+                len: j.len,
+                pos: j.pos,
+            }),
             disk => disk,
         }
     }
@@ -526,6 +588,31 @@ impl Read for &PackageFile {
                     v.entry.read_cached(pos, buf)?
                 };
                 v.pos.set(pos + n as u64);
+                Ok(n)
+            }
+            PackageFile::Joined(j) => {
+                let pos = j.pos.get();
+                if pos >= j.len || buf.is_empty() {
+                    return Ok(0);
+                }
+                // The chunk that holds `pos`: the last that starts at or
+                // before it (an empty chunk holds nothing).
+                let k = j.parts.partition_point(|(_, start)| *start <= pos) - 1;
+                let (part, start) = &j.parts[k];
+                let end = j.parts.get(k + 1).map_or(j.len, |(_, s)| *s);
+                let want = buf
+                    .len()
+                    .min(usize::try_from(end - pos).unwrap_or(usize::MAX));
+                let mut p: &PackageFile = part;
+                p.seek(SeekFrom::Start(pos - start))?;
+                let n = p.read(&mut buf[..want])?;
+                if n == 0 {
+                    return Err(io::Error::new(
+                        io::ErrorKind::UnexpectedEof,
+                        "a chunk of the segmented asset ends early",
+                    ));
+                }
+                j.pos.set(pos + n as u64);
                 Ok(n)
             }
         }
@@ -554,6 +641,18 @@ impl Seek for &PackageFile {
                     }
                 };
                 v.pos.set(pos);
+                Ok(pos)
+            }
+            PackageFile::Joined(j) => {
+                let invalid = || io::Error::new(io::ErrorKind::InvalidInput, "invalid seek");
+                let pos = match to {
+                    SeekFrom::Start(p) => p,
+                    SeekFrom::End(d) => j.len.checked_add_signed(d).ok_or_else(invalid)?,
+                    SeekFrom::Current(d) => {
+                        j.pos.get().checked_add_signed(d).ok_or_else(invalid)?
+                    }
+                };
+                j.pos.set(pos);
                 Ok(pos)
             }
         }

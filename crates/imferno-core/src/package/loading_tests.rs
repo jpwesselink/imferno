@@ -1172,7 +1172,7 @@ fn fifo_asset_is_not_hashed_in_parallel() {
     let root = dir.path().canonicalize().unwrap();
     let error = promptly(move || {
         hash_single_file(
-            &root,
+            &[(root, fifo.clone())],
             A_BIN,
             &fifo,
             "",

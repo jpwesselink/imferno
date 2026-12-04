@@ -6,7 +6,9 @@
 //! one per built-in preset of [`PRESETS`] and [`TWO_EDITIONS`] in
 //! `presets/`, and one per entry of the rule mutation table in
 //! `mutations/<spec>-<edition>/<rule slug>-<hash>.toml` (see
-//! `imferno_builder::rule_cases`), all written by `--write-recipes`. A case
+//! `imferno_builder::rule_cases`), and the packages that span two volumes
+//! in `volumes/` (`imferno_builder::volume_cases`), all written by
+//! `--write-recipes`. A case
 //! is found by its ID in any folder.
 //!
 //! `--write-recipes` also writes the playground examples
@@ -289,8 +291,9 @@ pub fn recipes_dir() -> PathBuf {
 }
 
 /// Every recipe `--write-recipes` writes, with its folder under
-/// `corpus/recipes/`: the presets and the example in `presets`, then the
-/// rule mutations in `mutations/<spec>-<edition>`.
+/// `corpus/recipes/`: the presets and the example in `presets`, the
+/// packages on two volumes in `volumes`, then the rule mutations in
+/// `mutations/<spec>-<edition>`.
 pub fn generated_recipes() -> Vec<(String, Recipe)> {
     let mut out: Vec<(String, Recipe)> = PRESETS
         .iter()
@@ -303,6 +306,12 @@ pub fn generated_recipes() -> Vec<(String, Recipe)> {
         "presets".to_string(),
         Recipe::from_toml(TWO_EDITIONS).expect("the two-CPL example parses"),
     ));
+    for text in imferno_builder::volume_cases::VOLUME_CASES {
+        out.push((
+            "volumes".to_string(),
+            Recipe::from_toml(text).expect("a volume case parses"),
+        ));
+    }
     for m in imferno_builder::rule_cases::RULE_MUTATIONS {
         let r = m
             .recipe()

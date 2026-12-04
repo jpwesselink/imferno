@@ -154,6 +154,9 @@ pub struct TrackFileModel {
     /// Generic Stream partitions, written after the essence and index
     /// partitions, before the footer.
     pub generic_streams: Vec<GenericStream>,
+    /// The Cryptographic Key ID the essence is encrypted under (ST 429-6),
+    /// for the KeyId of the CPL Resources that play it.
+    pub key_id: Option<uuid::Uuid>,
 }
 
 /// Where each partition of a written file is.

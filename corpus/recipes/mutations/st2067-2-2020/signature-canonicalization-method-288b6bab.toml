@@ -1,0 +1,24 @@
+format = 1
+name = "signature-canonicalization-method"
+seed = 24
+signed = ["cpl"]
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "cpl/0/CanonicalizationMethod"
+value = "attr:Algorithm=http://www.w3.org/TR/2001/REC-xml-c14n-20010315#WithComments"

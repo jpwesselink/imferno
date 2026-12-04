@@ -100,6 +100,11 @@ pub struct Imp {
     pub opls: Vec<crate::opl_scm::OplSpec>,
     /// Sidecar Composition Maps and their sidecar assets.
     pub scms: Vec<crate::opl_scm::ScmSpec>,
+    /// The documents signed (CPLs, the Packing List, SCMs), with TEST-ONLY
+    /// keys and certificates (see [`crate::sign`]).
+    pub signed: Vec<Doc>,
+    /// Changes to the certificates a document is signed with.
+    pub cert_edits: Vec<(Doc, crate::sign::CertEdit)>,
 }
 
 const AM_NS: &str = "http://www.smpte-ra.org/schemas/429-9/2007/AM";
@@ -200,7 +205,24 @@ impl Imp {
             xml_edits: Vec::new(),
             opls: Vec::new(),
             scms: Vec::new(),
+            signed: Vec::new(),
+            cert_edits: Vec::new(),
         }
+    }
+
+    /// Document `xml` of kind `doc` as written: its edits applied and,
+    /// when it is signed, with a Signer and a Signature made after the
+    /// edits (so an edit of the document or of the Signature is signed as
+    /// edited; see [`crate::sign::fill`]).
+    pub(crate) fn finish(&self, xml: &str, doc: Doc) -> String {
+        if !self.signed.contains(&doc) {
+            return xml_edit::apply_all(xml, doc, &self.xml_edits);
+        }
+        let chain =
+            crate::sign::Chain::build(self.seed, &crate::sign::edits_of(doc, &self.cert_edits));
+        let xml = crate::sign::with_skeleton(xml, &chain, doc);
+        let xml = xml_edit::apply_all(&xml, doc, &self.xml_edits);
+        crate::sign::fill(&xml, &chain.signer.key)
     }
 
     pub fn seed(mut self, seed: u64) -> Self {
@@ -484,13 +506,17 @@ impl Imp {
                     String::new()
                 };
                 x.push_str(&format!(
-                    "            <Resource xsi:type=\"TrackFileResourceType\">\n              <Id>{}</Id>\n              <EditRate>{}</EditRate>\n              <IntrinsicDuration>{}</IntrinsicDuration>\n              <EntryPoint>0</EntryPoint>\n              <SourceDuration>{}</SourceDuration>\n              <SourceEncoding>{}</SourceEncoding>\n              <TrackFileId>{}</TrackFileId>\n{}            </Resource>\n",
+                    "            <Resource xsi:type=\"TrackFileResourceType\">\n              <Id>{}</Id>\n              <EditRate>{}</EditRate>\n              <IntrinsicDuration>{}</IntrinsicDuration>\n              <EntryPoint>0</EntryPoint>\n              <SourceDuration>{}</SourceDuration>\n              <SourceEncoding>{}</SourceEncoding>\n              <TrackFileId>{}</TrackFileId>\n{}{}            </Resource>\n",
                     urn(cid(&format!("{}/resource", r.role))),
                     r.edit_rate.cpl(),
                     r.duration,
                     r.duration,
                     urn(cid(&format!("{}/descriptor", r.role))),
                     urn(r.id),
+                    // ST 2067-3 §6.12.3: the key of an encrypted Track File.
+                    crate::crypt::key_id_of(&r.model)
+                        .map(|k| format!("              <KeyId>{}</KeyId>\n", urn(k)))
+                        .unwrap_or_default(),
                     hash,
                 ));
             }
@@ -516,11 +542,7 @@ impl Imp {
             .map(|(n, spec)| {
                 (
                     format!("CPL_{}.xml", self.cpl_id_of(n)),
-                    xml_edit::apply_all(
-                        &self.cpl_xml(n, spec, &files),
-                        Doc::Cpl(n),
-                        &self.xml_edits,
-                    ),
+                    self.finish(&self.cpl_xml(n, spec, &files), Doc::Cpl(n)),
                 )
             })
             .collect();
@@ -632,7 +654,7 @@ impl Imp {
             ));
         }
         pkl.push_str("  </AssetList>\n</PackingList>\n");
-        let pkl = xml_edit::apply_all(&pkl, Doc::Pkl, &self.xml_edits);
+        let pkl = self.finish(&pkl, Doc::Pkl);
         let pkl_name = format!("PKL_{pkl_id}.xml");
 
         let mut am = format!(

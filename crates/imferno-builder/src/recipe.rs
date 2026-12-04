@@ -166,6 +166,11 @@ pub struct Recipe {
     /// Sidecar Composition Maps (ST 2067-9).
     #[serde(default, rename = "scm", skip_serializing_if = "Vec::is_empty")]
     pub scms: Vec<ScmRecipe>,
+    /// The documents signed, with TEST-ONLY keys and certificates derived
+    /// from the seed ([`crate::sign`]): `cpl` (every CPL), `pkl` (the
+    /// Packing List), `scm` (every Sidecar Composition Map).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub signed: Vec<String>,
     #[serde(default, rename = "mutation", skip_serializing_if = "Vec::is_empty")]
     pub mutations: Vec<MutationSpec>,
 }
@@ -245,6 +250,11 @@ pub struct TrackSpec {
     /// Audio: 2 or 6.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub channels: Option<u16>,
+    /// Picture: its frames in Encrypted Triplets (ST 429-6): `aes`
+    /// (AES-128-CBC with a TEST key from the seed) or `integrity` (no
+    /// cipher, the fixed key of ST 2067-2 §5.2.4); see [`crate::crypt`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub encryption: Option<String>,
 }
 
 /// A CPL of a recipe.
@@ -268,6 +278,13 @@ pub struct CplRecipe {
 ///   `operational_pattern` (a UL), `essence_containers` (ULs separated by
 ///   commas, or empty), `run_in` (`hex:<bytes>`), `element_length` (the
 ///   BER length of the essence elements: `shortest` or `<n>` bytes),
+///   `remove_set` (a set symbol: every set of that class left out of the
+///   header metadata), `encryption/<field>` (an encrypted Track File's
+///   triplets, see [`crate::crypt::TripletEdits`]: `plaintext_offset` and `sequence_number#<k>`
+///   (`u64:<n>`), `source_key` (a UL), `context_link#<k>` (`instance`,
+///   `unknown`), `track_file_id#<k>` (`uuid:<uuid>`), `integrity_items`
+///   (`none`), `mic_len` (`u64:<n>`), `mic_key` (`other`); `#<k>` is the
+///   triplet, from 0),
 ///   `add_sub_descriptor` (`<Set> from <Set>`: a new sub-descriptor of the
 ///   first class with the items of the second, its own InstanceID and
 ///   MCALinkID, referenced by the File Descriptor; `<Set>` alone: one with
@@ -303,6 +320,9 @@ pub struct CplRecipe {
 ///   `previous`, `footer`, `header_byte_count`, `index_byte_count`,
 ///   `index_sid`, `body_offset`, `body_sid`, `kag_size`) or `rip/<entry>`
 ///   (value `u64:<offset>`), which are written as given;
+/// - `cpl/<n>/cert/…`, `pkl/cert/…` or `scm/<n>/cert/…`: a change to a
+///   certificate the signed document is signed with, see
+///   [`crate::sign::CertEdit::parse`]: `<root|signer>/<field>`;
 /// - `cpl/<n>/<Element>`, `pkl/<Element>`, `assetmap/<Element>`,
 ///   `opl/<n>/<Element>` or `scm/<n>/<Element>`
 ///   (`<Element>#<k>` for the k-th, from 0): value `remove`, `duplicate`,
@@ -522,6 +542,14 @@ impl Recipe {
             match t.kind.as_str() {
                 "picture" => {
                     not_for("channels", t.channels.is_some())?;
+                    if let Some(m) = &t.encryption {
+                        if crate::crypt::Mode::parse(m).is_none() {
+                            return Err(invalid(format!(
+                                "Track File {:?}: encryption {m:?}; known: aes, integrity",
+                                t.role
+                            )));
+                        }
+                    }
                     let a = match &t.app {
                         Some(a) => app(a)?,
                         None => player,
@@ -552,6 +580,7 @@ impl Recipe {
                 }
                 "aces" => {
                     for (f, set) in [
+                        ("encryption", t.encryption.is_some()),
                         ("app", t.app.is_some()),
                         ("bits", t.bits.is_some()),
                         ("color", t.color.is_some()),
@@ -570,6 +599,7 @@ impl Recipe {
                 }
                 "audio" | "timed-text" | "isxd" | "iab" | "sadm" | "adm" => {
                     for (f, set) in [
+                        ("encryption", t.encryption.is_some()),
                         ("app", t.app.is_some()),
                         ("width", t.width.is_some()),
                         ("height", t.height.is_some()),
@@ -659,6 +689,18 @@ impl Recipe {
                 }
             }
         }
+        let mut kinds = std::collections::BTreeSet::new();
+        for s in &r.signed {
+            match s.as_str() {
+                "cpl" | "pkl" => {}
+                "scm" if !r.scms.is_empty() => {}
+                "scm" => return Err(invalid("signed scm: the recipe has no [[scm]]")),
+                other => return Err(invalid(format!("signed {other:?}; known: cpl, pkl, scm"))),
+            }
+            if !kinds.insert(s.as_str()) {
+                return Err(invalid(format!("signed {s:?} twice")));
+            }
+        }
         for m in &r.mutations {
             parse_mutation(m, &r)?;
         }
@@ -700,7 +742,12 @@ impl Recipe {
     /// of the CPL with every macro but `preset`) and `scm` (a Sidecar
     /// Composition Map with one sidecar asset, `notes`); and `isxd`, `iab`,
     /// `sadm` and `adm` (an ISXD, IAB, MGA S-ADM or ADM Audio Track File,
-    /// its role the kind, after the others). The name is the preset.
+    /// its role the kind, after the others); `picture2`, `isxd2`, `iab2`,
+    /// `sadm2`, `adm2` (a second Track File of that kind, played after the
+    /// first in its Sequence); `signed-cpl`, `signed-pkl`, `signed-scm`
+    /// (the document signed with TEST-ONLY keys, see [`crate::sign`]);
+    /// `encrypted`, `integrity` (the picture in Encrypted Triplets, see
+    /// [`crate::crypt`]). The name is the preset.
     pub fn preset(preset: &str, seed: u64) -> Result<Recipe, RecipeError> {
         let parts: Vec<&str> = preset.split('-').collect();
         let a = app(parts[0])?;
@@ -716,6 +763,7 @@ impl Recipe {
             rate: None,
             frames: None,
             channels: None,
+            encryption: None,
         };
         let mut audio = TrackSpec {
             role: "audio".into(),
@@ -728,6 +776,7 @@ impl Recipe {
         let mut mutations = Vec::new();
         let mut opls = Vec::new();
         let mut scms = Vec::new();
+        let mut signed = Vec::new();
         let m = |field: &str, value: &str| MutationSpec {
             target: format!("trackfile/picture/{field}"),
             value: value.into(),
@@ -750,7 +799,8 @@ impl Recipe {
                     _,
                     Some(
                         t @ ("idx-missing" | "idx-lead" | "idx-footer" | "rip-missing"
-                        | "header-open" | "rate-mismatch" | "mcatitle-missing"),
+                        | "header-open" | "rate-mismatch" | "mcatitle-missing" | "signed-cpl"
+                        | "signed-pkl" | "signed-scm"),
                     ),
                 ) => (t.to_string(), 2),
                 _ => (tokens[i].to_string(), 1),
@@ -768,11 +818,13 @@ impl Recipe {
                 "p5994" => picture.rate = Some("60000/1001".into()),
                 "ht" => picture.ht = Some(true),
                 "pcm51" => audio.channels = Some(6),
+                "encrypted" => picture.encryption = Some("aes".into()),
+                "integrity" => picture.encryption = Some("integrity".into()),
                 "nott" => tt = false,
                 k @ ("isxd" | "iab" | "sadm" | "adm") => extra.push(k.to_string()),
                 // A second Track File of the kind, played after the first in
                 // its Sequence: the first two thirds, the second the rest.
-                k @ ("sadm2" | "adm2" | "picture2") => split.push(k.to_string()),
+                k @ ("sadm2" | "adm2" | "picture2" | "isxd2" | "iab2") => split.push(k.to_string()),
                 "opl" => opls.push(OplRecipe {
                     cpl: 0,
                     macros: Vec::new(),
@@ -783,6 +835,9 @@ impl Recipe {
                         cpls: Vec::new(),
                     }],
                 }),
+                "signed-cpl" => signed.push("cpl".to_string()),
+                "signed-pkl" => signed.push("pkl".to_string()),
+                "signed-scm" => signed.push("scm".to_string()),
                 "kag512" => mutations.push(m("kag_size", "512")),
                 "idx-missing" => mutations.push(m("index", "missing")),
                 "idx-lead" => mutations.push(m("index", "lead")),
@@ -870,6 +925,7 @@ impl Recipe {
             track_files,
             opls,
             scms,
+            signed,
             mutations,
         };
         recipe.normalized()?;
@@ -882,6 +938,8 @@ enum Mutation {
     /// The Track File role and what to do to it.
     Track(String, Change),
     Xml(XmlEdit),
+    /// A change to a certificate a signed document is signed with.
+    Cert(Doc, crate::sign::CertEdit),
 }
 
 /// What to do to a Track File.
@@ -902,6 +960,9 @@ enum Change {
     /// A new sub-descriptor of class `.0` with only its InstanceID, added
     /// to the File Descriptor's SubDescriptors.
     AddBareSubDescriptor(String),
+    /// Every set of class `.0` left out of the header metadata (of the
+    /// header and the footer partition alike).
+    RemoveSet(String),
     /// The File Descriptor's set key becomes that of class `.0`.
     DescriptorClass(String),
     /// The Flags byte of every Index Entry.
@@ -912,6 +973,11 @@ enum Change {
     TargetFrames(usize),
     /// The Track File built at another edit rate (before the others).
     Rate(Rate),
+    /// A change to the Encrypted Triplets (applied when they are made).
+    Encryption(TripletEdit),
+    /// The picture built with another width or height (before the others).
+    Width(u32),
+    Height(u32),
     /// The Track File built with another duration (before the others).
     Frames(u64),
     Omit,
@@ -931,6 +997,33 @@ enum Change {
         element: String,
         value: ItemValue,
     },
+}
+
+/// A change to the Encrypted Triplets of a Track File.
+enum TripletEdit {
+    PlaintextOffset(u64),
+    SourceKey(Ul),
+    Link(usize, crate::crypt::Link),
+    TrackFileId(usize, uuid::Uuid),
+    SequenceNumber(usize, u64),
+    NoIntegrityItems,
+    MicLen(usize),
+    OtherMicKey,
+}
+
+impl TripletEdit {
+    fn apply(self, e: &mut crate::crypt::TripletEdits) {
+        match self {
+            TripletEdit::PlaintextOffset(n) => e.plaintext_offset = Some(n),
+            TripletEdit::SourceKey(k) => e.source_key = Some(k),
+            TripletEdit::Link(k, l) => e.links.push((k, l)),
+            TripletEdit::TrackFileId(k, id) => e.track_file_ids.push((k, id)),
+            TripletEdit::SequenceNumber(k, n) => e.sequence_numbers.push((k, n)),
+            TripletEdit::NoIntegrityItems => e.no_integrity_items = true,
+            TripletEdit::MicLen(n) => e.mic_len = Some(n),
+            TripletEdit::OtherMicKey => e.other_mic_key = true,
+        }
+    }
 }
 
 /// The new value of a local set item.
@@ -958,7 +1051,7 @@ enum KlvChange {
     Rip(usize, u64),
 }
 
-fn hex(h: &str) -> Option<Vec<u8>> {
+pub(crate) fn hex(h: &str) -> Option<Vec<u8>> {
     if !h.len().is_multiple_of(2) {
         return None;
     }
@@ -1067,6 +1160,28 @@ fn parse_xml_mutation(m: &MutationSpec, r: &Recipe) -> Result<Option<XmlEdit>, R
 }
 
 fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError> {
+    if let Some((doc, path)) = m.target.split_once("/cert/") {
+        let bad = |why: &str| invalid(format!("mutation {:?} = {:?}: {why}", m.target, m.value));
+        let doc = match doc {
+            "pkl" => Doc::Pkl,
+            d => match d.split_once('/') {
+                Some(("cpl", n)) => Doc::Cpl(n.parse().map_err(|_| bad("CPL number"))?),
+                Some(("scm", n)) => Doc::Scm(n.parse().map_err(|_| bad("SCM number"))?),
+                _ => return Err(bad("cpl/<n>/cert/, pkl/cert/ or scm/<n>/cert/")),
+            },
+        };
+        let kind = match doc {
+            Doc::Cpl(n) if n < r.cpls.len() => "cpl",
+            Doc::Scm(n) if n < r.scms.len() => "scm",
+            Doc::Pkl => "pkl",
+            _ => return Err(bad("no such document")),
+        };
+        if !r.signed.iter().any(|s| s == kind) {
+            return Err(bad("the document is not signed"));
+        }
+        let edit = crate::sign::CertEdit::parse(path, &m.value).map_err(|e| bad(&e))?;
+        return Ok(Mutation::Cert(doc, edit));
+    }
     if let Some(x) = parse_xml_mutation(m, r)? {
         return Ok(Mutation::Xml(x));
     }
@@ -1143,6 +1258,15 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             Change::Essence(old.to_string(), new.to_string())
         }
         "essence_key" => Change::EssenceKey(Ul::parse_urn(v).ok_or_else(|| bad("not a UL"))?),
+        "remove_set" => {
+            let class = v.trim();
+            if !register().has_group(class) {
+                return Err(bad(&format!(
+                    "{class} is not a set of the SMPTE Groups register"
+                )));
+            }
+            Change::RemoveSet(class.to_string())
+        }
         "add_sub_descriptor" if !v.contains(" from ") => {
             let class = v.trim();
             if !register().has_group(class) {
@@ -1160,6 +1284,84 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                 )));
             }
             Change::DescriptorClass(class.to_string())
+        }
+        f if f.starts_with("encryption/") => {
+            if r.track_files
+                .iter()
+                .find(|t| t.role == role)
+                .is_none_or(|t| t.encryption.is_none())
+            {
+                return Err(bad("the Track File is not encrypted"));
+            }
+            let (field, k) = match f["encryption/".len()..].split_once('#') {
+                Some((f, k)) => (f, Some(k.parse::<usize>().map_err(|_| bad("#<k>"))?)),
+                None => (&f["encryption/".len()..], None),
+            };
+            let num = |p: &str| -> Result<u64, RecipeError> {
+                v.strip_prefix(p)
+                    .and_then(|n| n.parse().ok())
+                    .ok_or_else(|| bad(&format!("{p}<n>")))
+            };
+            let per = |e: TripletEdit| -> Result<TripletEdit, RecipeError> {
+                match (k, &e) {
+                    (
+                        None,
+                        TripletEdit::Link(..)
+                        | TripletEdit::TrackFileId(..)
+                        | TripletEdit::SequenceNumber(..),
+                    ) => Err(bad("this field is per triplet: <field>#<k>")),
+                    _ => Ok(e),
+                }
+            };
+            let k0 = k.unwrap_or(0);
+            Change::Encryption(per(match field {
+                "plaintext_offset" => TripletEdit::PlaintextOffset(num("u64:")?),
+                "source_key" => {
+                    TripletEdit::SourceKey(Ul::parse_urn(v).ok_or_else(|| bad("not a UL"))?)
+                }
+                "context_link" => TripletEdit::Link(
+                    k0,
+                    match v {
+                        "instance" => crate::crypt::Link::InstanceId,
+                        "unknown" => crate::crypt::Link::Unknown,
+                        _ => return Err(bad("instance or unknown")),
+                    },
+                ),
+                "track_file_id" => TripletEdit::TrackFileId(
+                    k0,
+                    uuid::Uuid::parse_str(v.strip_prefix("uuid:").unwrap_or(""))
+                        .map_err(|_| bad("uuid:<uuid>"))?,
+                ),
+                "sequence_number" => TripletEdit::SequenceNumber(k0, num("u64:")?),
+                "integrity_items" if v == "none" => TripletEdit::NoIntegrityItems,
+                "mic_len" => TripletEdit::MicLen(
+                    usize::try_from(num("u64:")?)
+                        .ok()
+                        .filter(|n| *n <= 20)
+                        .ok_or_else(|| bad("0 to 20 bytes"))?,
+                ),
+                "mic_key" if v == "other" => TripletEdit::OtherMicKey,
+                _ => return Err(bad("unknown encryption field")),
+            })?)
+        }
+        "width" | "height" => {
+            if r.track_files
+                .iter()
+                .find(|t| t.role == role)
+                .is_none_or(|t| t.kind != "picture")
+            {
+                return Err(bad("width and height apply to a picture Track File"));
+            }
+            let n: u32 = v
+                .parse()
+                .ok()
+                .filter(|n| (16..=8192).contains(n))
+                .ok_or_else(|| bad("16 to 8192"))?;
+            if field == "width" {
+                Change::Width(n)
+            } else {
+                Change::Height(n)
+            }
         }
         "rate" => Change::Rate(rate(v).map_err(|_| bad("not <n>/<d>"))?),
         "frames" => Change::Frames(
@@ -1495,6 +1697,15 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             add_sub_descriptor_ref(model, id);
             model.header_metadata.push(set);
         }
+        Change::RemoveSet(class) => {
+            let key = reg.set_key(&class);
+            if !model.header_metadata.iter().any(|s| s.key == key) {
+                return Err(invalid(format!(
+                    "remove_set: the Track File has no {class} set"
+                )));
+            }
+            model.header_metadata.retain(|s| s.key != key);
+        }
         Change::DescriptorClass(class) => {
             let dkey = reg.set_key(descriptor_symbol(model));
             let d = model
@@ -1505,7 +1716,11 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             d.key = reg.set_key(&class);
         }
         // Applied when the Track File was built.
-        Change::Rate(_) | Change::Frames(_) => {}
+        Change::Rate(_)
+        | Change::Frames(_)
+        | Change::Width(_)
+        | Change::Height(_)
+        | Change::Encryption(_) => {}
         Change::IndexFlags(f) => match &mut model.index {
             Some(crate::mxf::IndexTable::Vbr { flags, .. })
             | Some(crate::mxf::IndexTable::VbrUnits { flags, .. }) => *flags = f,
@@ -1690,11 +1905,14 @@ impl Imp {
         for t in &r.track_files {
             let mut q = rate(t.rate.as_deref().expect("normalized"))?;
             let mut frames = t.frames.expect("normalized");
+            let (mut width, mut height) = (t.width, t.height);
             // `rate` and `frames` mutations build the Track File anew.
             for m in &r.mutations {
                 match parse_mutation(m, &r)? {
                     Mutation::Track(role, Change::Rate(x)) if role == t.role => q = x,
                     Mutation::Track(role, Change::Frames(n)) if role == t.role => frames = n,
+                    Mutation::Track(role, Change::Width(n)) if role == t.role => width = Some(n),
+                    Mutation::Track(role, Change::Height(n)) if role == t.role => height = Some(n),
                     _ => {}
                 }
             }
@@ -1723,8 +1941,8 @@ impl Imp {
                     TrackFile::picture_j2k(a)
                         .seed(seed)
                         .role(role)
-                        .width(t.width.expect("normalized"))
-                        .height(t.height.expect("normalized"))
+                        .width(width.expect("normalized"))
+                        .height(height.expect("normalized"))
                         .bit_depth(t.bits.expect("normalized"))
                         .color(if t.color.as_deref() == Some("rgb") {
                             ColorModel::Rgb444
@@ -1782,6 +2000,17 @@ impl Imp {
                     .frames(frames)
                     .build(),
             };
+            if let Some(mode) = t.encryption.as_deref().and_then(crate::crypt::Mode::parse) {
+                let mut edits = crate::crypt::TripletEdits::default();
+                for m in &r.mutations {
+                    if let Mutation::Track(role, Change::Encryption(e)) = parse_mutation(m, &r)? {
+                        if role == t.role {
+                            e.apply(&mut edits);
+                        }
+                    }
+                }
+                crate::crypt::encrypt(&mut tf.model, seed, tf.id, mode, &edits);
+            }
             tf.role = t.role.clone();
             imp.track_files.push(tf);
         }
@@ -1841,6 +2070,14 @@ impl Imp {
                     apply(tf, change)?;
                 }
                 Mutation::Xml(e) => imp.xml_edits.push(e),
+                Mutation::Cert(doc, e) => imp.cert_edits.push((doc, e)),
+            }
+        }
+        for s in &r.signed {
+            match s.as_str() {
+                "cpl" => imp.signed.extend((0..imp.cpls.len()).map(Doc::Cpl)),
+                "pkl" => imp.signed.push(Doc::Pkl),
+                _ => imp.signed.extend((0..imp.scms.len()).map(Doc::Scm)),
             }
         }
         imp.case_id = Some(id);

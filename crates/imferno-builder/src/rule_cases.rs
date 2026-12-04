@@ -56,6 +56,32 @@ pub const APP5: (&str, u64) = ("app5v2018-base", 20);
 /// Application #5 whose Main Image track plays two Track Files.
 pub const APP5_SPLIT: (&str, u64) = ("app5v2018-picture2", 23);
 
+/// App #2E 2020 whose CPL is signed (TEST-ONLY keys and certificates
+/// derived from the seed, see [`crate::sign`]).
+pub const APP2E_2020_SIGNED_CPL: (&str, u64) = ("app2e2020-signed-cpl", 24);
+/// App #2E 2020 whose Packing List is signed.
+pub const APP2E_2020_SIGNED_PKL: (&str, u64) = ("app2e2020-signed-pkl", 24);
+/// App #2E 2020 whose CPL and Packing List are signed.
+pub const APP2E_2020_SIGNED_BOTH: (&str, u64) = ("app2e2020-signed-cpl-signed-pkl", 24);
+/// App #2E 2020 with a signed Sidecar Composition Map.
+pub const APP2E_2020_SIGNED_SCM: (&str, u64) = ("app2e2020-scm-signed-scm", 24);
+
+/// App #2E 2020 whose picture Track File is encrypted (ST 429-6,
+/// AES-128-CBC with a TEST key derived from the seed, see [`crate::crypt`]).
+pub const APP2E_2020_ENCRYPTED: (&str, u64) = ("app2e2020-encrypted", 28);
+/// App #2E 2020 whose picture Track File carries frame integrity MICs
+/// (ST 2067-2:2020 §5.2.4).
+pub const APP2E_2020_INTEGRITY: (&str, u64) = ("app2e2020-integrity", 28);
+
+/// App #2E 2020 whose ISXD Virtual Track plays two Track Files.
+pub const APP2E_2020_ISXD2: (&str, u64) = ("app2e2020-isxd-isxd2", 29);
+/// App #2E 2020 whose IAB Virtual Track plays two Track Files.
+pub const APP2E_2020_IAB2: (&str, u64) = ("app2e2020-iab-iab2", 30);
+/// App #2E 2020 whose Main Image track plays two Track Files.
+pub const APP2E_2020_PICTURE2: (&str, u64) = ("app2e2020-picture2", 31);
+/// App #2 2016 whose Main Image track plays two Track Files.
+pub const APP2_2016_PICTURE2: (&str, u64) = ("app2v2016-picture2", 32);
+
 /// The presets that give a valid package, with their seeds: the corpus
 /// tests check each validates without errors.
 pub const CLEAN_PRESETS: &[(&str, u64)] = &[
@@ -72,6 +98,15 @@ pub const CLEAN_PRESETS: &[(&str, u64)] = &[
     ("app2e2026-b12-ht-nott", 11),
     APP2E_2020_SCM,
     APP2E_2020_ISXD,
+    APP2E_2020_SIGNED_CPL,
+    APP2E_2020_SIGNED_PKL,
+    APP2E_2020_SIGNED_BOTH,
+    APP2E_2020_SIGNED_SCM,
+    APP2E_2020_ENCRYPTED,
+    APP2E_2020_INTEGRITY,
+    APP2E_2020_ISXD2,
+    APP2E_2020_PICTURE2,
+    APP2_2016_PICTURE2,
 ];
 
 /// The presets with an IAB Track File, with their seeds: valid packages,
@@ -80,7 +115,7 @@ pub const CLEAN_PRESETS: &[(&str, u64)] = &[
 /// SubDescriptors it recommends per bed channel are absent, which it cannot
 /// judge without decoding the bitstream. The corpus tests check each
 /// validates without errors.
-pub const IAB_PRESETS: &[(&str, u64)] = &[APP2E_2020_IAB, APP2E_2016_IAB];
+pub const IAB_PRESETS: &[(&str, u64)] = &[APP2E_2020_IAB, APP2E_2016_IAB, APP2E_2020_IAB2];
 
 /// The presets with an Output Profile List, with their seeds: valid
 /// packages, but not fully validated, as imferno says: it does not check
@@ -1210,6 +1245,138 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("cpl/0/EditRate#4", "text:96000 1"),
         ("cpl/0/IntrinsicDuration#3", "text:12000"),
         ("cpl/0/SourceDuration#3", "text:12000"),
+    ]),
+    // ── Signed documents (TEST-ONLY keys and certificates, see crate::sign) ──
+    // ST 2067-2:2020 §6.9 and ST 2067-3:2020 §6.1.17/§6.1.18 on a signed CPL.
+    on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureNotEnveloped", E, &[("cpl/0/KeyInfo", "insert-after:<ds:Object/>")]),
+    on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureDigestMethod", E, &[("cpl/0/DigestMethod", "attr:Algorithm=http://www.w3.org/2000/09/xmldsig#sha1")]),
+    on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureTransform", E, &[("cpl/0/Transform", "insert-after:<ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/>")]),
+    on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureCanonicalizationMethod", E, &[("cpl/0/CanonicalizationMethod", "attr:Algorithm=http://www.w3.org/TR/2001/REC-xml-c14n-20010315#WithComments")]),
+    on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureMethod", E, &[("cpl/0/SignatureMethod", "attr:Algorithm=http://www.w3.org/2000/09/xmldsig#rsa-sha1")]),
+    // The signer's X509Data of KeyInfo without its X509IssuerSerial.
+    on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureX509Data", E, &[("cpl/0/X509IssuerSerial#1", "remove")]),
+    // The root certificate left out of KeyInfo.
+    on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureChainIncomplete", E, &[("cpl/0/X509Data#2", "remove")]),
+    on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureIssuerSerialMismatch", E, &[("cpl/0/X509SerialNumber#2", "text:12345")]),
+    on(APP2E_2020_SIGNED_CPL, "ST2067-2:2020:6.9/SignatureIssuerName", E, &[("cpl/0/X509IssuerName#0", "text:not a name")]),
+    // The DigestValue signed as written: the signature verifies, the digest does not.
+    on(APP2E_2020_SIGNED_CPL, "ST2067-3:2020:6.1.18/SignatureDigestMismatch", E, &[("cpl/0/DigestValue", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]),
+    on(APP2E_2020_SIGNED_CPL, "ST2067-3:2020:6.1.18/SignatureValueInvalid", E, &[("cpl/0/SignatureValue", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]),
+    on(APP2E_2020_SIGNED_CPL, "ST2067-3:2020:6.1.17/SignerNotSigningCertificate", E, &[("cpl/0/X509SerialNumber#0", "text:42")]),
+    on(APP2E_2020_SIGNED_CPL, "ST2067-3:2020:6.1.18/SignatureWithoutSigner", E, &[("cpl/0/Signer", "remove")]),
+    on(APP2E_2020_SIGNED_CPL, "ST2067-3:2020:6.1.17/SignerX509Data", E, &[("cpl/0/X509IssuerSerial#0", "duplicate")]),
+    // ST 429-8:2007 §5.9/§5.10 on a signed Packing List (SHA-1 digest).
+    on(APP2E_2020_SIGNED_PKL, "ST429-8:2007:5.10/SignatureNotEnveloped", E, &[("pkl/KeyInfo", "insert-after:<ds:Object/>")]),
+    on(APP2E_2020_SIGNED_PKL, "ST429-8:2007:5.10/SignatureDigestMethod", E, &[("pkl/DigestMethod", "attr:Algorithm=http://www.w3.org/2001/04/xmlenc#sha256")]),
+    on(APP2E_2020_SIGNED_PKL, "ST429-8:2007:5.10/SignatureTransform", E, &[("pkl/Transform", "insert-after:<ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/>")]),
+    on(APP2E_2020_SIGNED_PKL, "ST429-8:2007:5.10/SignatureCanonicalizationMethod", E, &[("pkl/CanonicalizationMethod", "attr:Algorithm=http://www.w3.org/TR/2001/REC-xml-c14n-20010315#WithComments")]),
+    on(APP2E_2020_SIGNED_PKL, "ST429-8:2007:5.10/SignatureMethod", E, &[("pkl/SignatureMethod", "attr:Algorithm=http://www.w3.org/2000/09/xmldsig#rsa-sha1")]),
+    // The signer's X509Data of KeyInfo without its X509IssuerSerial.
+    on(APP2E_2020_SIGNED_PKL, "ST429-8:2007:5.10/SignatureX509Data", E, &[("pkl/X509IssuerSerial#1", "remove")]),
+    // The root certificate left out of KeyInfo.
+    on(APP2E_2020_SIGNED_PKL, "ST429-8:2007:5.10/SignatureChainIncomplete", E, &[("pkl/X509Data#2", "remove")]),
+    on(APP2E_2020_SIGNED_PKL, "ST429-8:2007:5.10/SignatureIssuerSerialMismatch", E, &[("pkl/X509SerialNumber#2", "text:12345")]),
+    on(APP2E_2020_SIGNED_PKL, "ST429-8:2007:5.10/SignatureDigestMismatch", E, &[("pkl/DigestValue", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAA=")]),
+    on(APP2E_2020_SIGNED_PKL, "ST429-8:2007:5.10/SignatureValueInvalid", E, &[("pkl/SignatureValue", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]),
+    on(APP2E_2020_SIGNED_PKL, "ST429-8:2007:5.9/SignerNotSigningCertificate", E, &[("pkl/X509SerialNumber#0", "text:42")]),
+    on(APP2E_2020_SIGNED_PKL, "ST429-8:2007:5.10/SignatureWithoutSigner", E, &[("pkl/Signer", "remove")]),
+    on(APP2E_2020_SIGNED_PKL, "ST429-8:2007:5.9/SignerX509Data", E, &[("pkl/X509IssuerSerial#0", "duplicate")]),
+    // ST 2067-9:2018 §7.2.4/§7.2.5 on a signed SCM.
+    on(APP2E_2020_SIGNED_SCM, "ST2067-9:2018:7.2.5/SignatureDigestMismatch", E, &[("scm/0/DigestValue", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]),
+    on(APP2E_2020_SIGNED_SCM, "ST2067-9:2018:7.2.5/SignatureValueInvalid", E, &[("scm/0/SignatureValue", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]),
+    on(APP2E_2020_SIGNED_SCM, "ST2067-9:2018:7.2.4/SignerNotSigningCertificate", E, &[("scm/0/X509SerialNumber#0", "text:42")]),
+    on(APP2E_2020_SIGNED_SCM, "ST2067-9:2018:7.2.5/SignatureWithoutSigner", E, &[("scm/0/Signer", "remove")]),
+    // ST 430-2:2017 (ST 2067-2:2020 §6.10, §7.3.2): the signer's
+    // certificate of the CPL, issued anew by the root with one change.
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:5.2/CertificateNotVersion3", E, &[("cpl/0/cert/signer/version", "u8:1")]),
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:5.2/CertificateSignatureAlgorithm", E, &[("cpl/0/cert/signer/signature_algorithm", "sha1")]),
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:5.2/CertificatePublicKey", E, &[("cpl/0/cert/signer/key", "bits:1024")]),
+    // A serial number of 10 bytes.
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:5.2/CertificateSerialNumber", E, &[("cpl/0/cert/signer/serial", "hex:0102030405060708090a")]),
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:5.2/CertificateValidityEncoding", E, &[("cpl/0/cert/signer/not_after_encoding", "generalized")]),
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:5.2/CertificateRequiredExtensionMissing", E, &[("cpl/0/cert/signer/basic_constraints", "remove")]),
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:6.2/CertificateUnknownCriticalExtension", W, &[("cpl/0/cert/signer/extension", "unknown-critical")]),
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:5.2/CertificateBasicConstraints", E, &[("cpl/0/cert/signer/basic_constraints", "leaf-pathlen:1")]),
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:6.2/CertificateKeyUsage", E, &[("cpl/0/cert/signer/key_usage", "dataEncipherment")]),
+    // The signer a CA (keyCertSign only, as a CA has).
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:B/CertificateSigningCertificateIsCa", I, &[
+        ("cpl/0/cert/signer/basic_constraints", "ca-pathlen:0"),
+        ("cpl/0/cert/signer/key_usage", "keyCertSign"),
+    ]),
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:5.3/CertificateNameAttributes", E, &[("cpl/0/cert/signer/subject/C", "text:NL")]),
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:5.3.2/CertificateOrganizationNameMismatch", E, &[("cpl/0/cert/signer/subject/O", "text:other.test-only")]),
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:5.3.4/CertificateCommonNameRoles", E, &[("cpl/0/cert/signer/subject/CN", "text:test-only-signer")]),
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:5.3.1/CertificateDnQualifier", E, &[("cpl/0/cert/signer/subject/dnQualifier", "text:AAAAAAAAAAAAAAAAAAAAAAAAAAA=")]),
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:6.2/CertificateAuthorityKeyIdentifier", E, &[("cpl/0/cert/signer/authority_key_id", "other")]),
+    // Valid after the root's notAfter (2049-12-31).
+    on(APP2E_2020_SIGNED_CPL, "ST430-2:2017:6.2/CertificateValidityNotNested", E, &[("cpl/0/cert/signer/not_after", "date:2050-06-01")]),
+    // The root of the Packing List's chain (ST 2067-2:2020 §7.3.2: every
+    // certificate of the chain) with cRLSign.
+    on(APP2E_2020_SIGNED_PKL, "ST430-2:2017:5.2/CertificateCaCrlSign", W, &[("pkl/cert/root/key_usage", "keyCertSign,cRLSign")]),
+    // The CPL signed with another key under the serial number and subject
+    // name of the Packing List's signer.
+    on(APP2E_2020_SIGNED_BOTH, "ST430-2:2017:5.2/CertificateNotUnique", W, &[("cpl/0/cert/signer/key", "other")]),
+    // ── Encrypted Track Files (ST 429-6:2006, TEST key, see crate::crypt) ──
+    // The partition packs name the plaintext container; the Preface still
+    // the encrypted one.
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:4/EncryptedContainerLabelMissing", E, &[("trackfile/picture/essence_containers", "060e2b34.0401010d.0d010301.020c0600")]),
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:4/FileDescriptorContainerEncrypted", E, &[("trackfile/picture/item/descriptor/ContainerFormat", "hex:060e2b34040101070d010301020b0100")]),
+    // An empty DescriptiveSchemes batch.
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:5/CryptographicFrameworkLabelMissing", E, &[("trackfile/picture/item/Preface/DescriptiveSchemes", "hex:0000000000000010")]),
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:5/CryptographicContextMissing", E, &[("trackfile/picture/remove_set", "CryptographicContext")]),
+    // AES-128 in another mode (byte 13 02h).
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:6.5/CipherAlgorithmNotListed", E, &[("trackfile/picture/item/CryptographicContext/CipherAlgorithm", "hex:060e2b34040101070209020102000000")]),
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:6.6/MicAlgorithmNotListed", E, &[("trackfile/picture/item/CryptographicContext/MICAlgorithm", "hex:060e2b34040101070209020202000000")]),
+    // Every triplet links to a context the file does not have.
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:7.3/ContextLinkUnknown", W, &[
+        ("trackfile/picture/encryption/context_link#0", "unknown"),
+        ("trackfile/picture/encryption/context_link#1", "unknown"),
+        ("trackfile/picture/encryption/context_link#2", "unknown"),
+    ]),
+    // The second triplet names the context by its InstanceID, the others
+    // by its Context ID: one context, two links.
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:8.1/TripletContextsDiffer", E, &[("trackfile/picture/encryption/context_link#1", "instance")]),
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:7.4/PlaintextOffsetBeyondSourceLength", E, &[("trackfile/picture/encryption/plaintext_offset", "u64:99999999")]),
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:7.5/SourceKeyNotEssenceElement", W, &[("trackfile/picture/encryption/source_key", "060e2b34.01020101.0f010101.01010100")]),
+    // A MIC of 16 bytes.
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:7.8/TripletOptionalItems", E, &[("trackfile/picture/encryption/mic_len", "u64:16")]),
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:7.8/TrackFileIdNotConstant", E, &[("trackfile/picture/encryption/track_file_id#1", "uuid:6a0c3b1e-2f4d-4a8b-9c1e-0d2f3a4b5c6d")]),
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:7.9/SequenceNumberNotIncrementing", E, &[("trackfile/picture/encryption/sequence_number#2", "u64:5")]),
+    on(APP2E_2020_ENCRYPTED, "ST429-6:2006:7.9/SequenceNumberFirstNotOne", W, &[
+        ("trackfile/picture/encryption/sequence_number#0", "u64:2"),
+        ("trackfile/picture/encryption/sequence_number#1", "u64:3"),
+        ("trackfile/picture/encryption/sequence_number#2", "u64:4"),
+    ]),
+    on(APP2E_2020_ENCRYPTED, "ST2067-3:2020:6.12.3/KeyIdMissing", E, &[("cpl/0/KeyId", "remove")]),
+    // The Cryptographic Framework DM track is static (ST 429-6 §8.2); its
+    // Sequence and DM Segment have no Duration (ST 377-1 Annex B).
+    on(APP2E_2020_ENCRYPTED, "ST377-1:2011:B.8/StaticTrackComponentDuration", E, &[("trackfile/picture/item/Sequence#2/ComponentLength", "i64:3")]),
+    on(APP2E_2020_ENCRYPTED, "ST377-1:2011:B.27/StaticTrackDmComponentDuration", E, &[("trackfile/picture/item/DescriptiveMarker/ComponentLength", "i64:3")]),
+    // ── Frame integrity (ST 2067-2:2020 §5.2.4) ──
+    on(APP2E_2020_INTEGRITY, "ST2067-2:2020:5.2.4/FrameIntegrityCipherAlgorithm", E, &[("trackfile/picture/item/CryptographicContext/CipherAlgorithm", "hex:060e2b34040101070209020101000000")]),
+    on(APP2E_2020_INTEGRITY, "ST2067-2:2020:5.2.4/FrameIntegrityMicAlgorithm", E, &[("trackfile/picture/item/CryptographicContext/MICAlgorithm", "hex:00000000000000000000000000000000")]),
+    on(APP2E_2020_INTEGRITY, "ST2067-2:2020:5.2.4/FrameIntegrityKeyId", E, &[("trackfile/picture/item/CryptographicContext/CryptographicKeyID", "hex:6a0c3b1e2f4d4a8b9c1e0d2f3a4b5c6d")]),
+    // No Track File ID, Sequence Number and MIC items (each empty).
+    on(APP2E_2020_INTEGRITY, "ST2067-2:2020:5.2.4/FrameIntegrityMicMissing", E, &[("trackfile/picture/encryption/integrity_items", "none")]),
+    on(APP2E_2020_INTEGRITY, "ST2067-2:2020:5.2.4/FrameIntegrityPlaintextOffset", E, &[("trackfile/picture/encryption/plaintext_offset", "u64:0")]),
+    // MICs made with a key that is not derived from the fixed Cipher Key.
+    on(APP2E_2020_INTEGRITY, "ST2067-2:2020:5.2.4/FrameIntegrityCipherKey", E, &[("trackfile/picture/encryption/mic_key", "other")]),
+    // ── Two Track Files in one Virtual Track ──
+    // The second ISXD Track File in namespace urn:imferno:isxd2 (UTF-8),
+    // its document too.
+    on(APP2E_2020_ISXD2, "ST2067-202:2023:6/NamespaceUriMismatch", E, &[
+        ("trackfile/isxd2/item/descriptor/060e2b34.01010105.0e090400.00000000", "hex:75726e3a696d6665726e6f3a6973786432"),
+        ("trackfile/isxd2/essence", "replace:urn:imferno:isxd\"=>urn:imferno:isxd2\""),
+    ]),
+    on(APP2E_2020_IAB2, "ST2067-201:2026:6.2.2/EssenceNotHomogeneous", E, &[("trackfile/iab2/item/descriptor/AudioSampleRate", "rational:96000/1")]),
+    // The second picture Track File 1280x720.
+    on(APP2E_2020_PICTURE2, "ST2067-21:2020:7.2/HomogeneousImageEssence", E, &[
+        ("trackfile/picture2/width", "1280"),
+        ("trackfile/picture2/height", "720"),
+    ]),
+    on(APP2_2016_PICTURE2, "ST2067-20:2016:7.2.1/HomogeneousImageEssence", E, &[
+        ("trackfile/picture2/width", "1280"),
+        ("trackfile/picture2/height", "720"),
     ]),
     // ── ST 2067-50:2018 and ST 2065-5:2016 (App #5 ACES) ──
     on(APP5, "ST2065-5:2016:7.1/PictureElementKey", E, &[("trackfile/picture/essence_key", "060e2b34.01020101.0d010301.15011301")]),

@@ -630,6 +630,9 @@ fn rule_mutations_point_at_their_place() {
             };
             let mut clean = imp.clone();
             clean.xml_edits.clear();
+            // A certificate edit changes the X509Certificate of the
+            // document it names.
+            clean.cert_edits.clear();
             let value = entry.mutations[0].1.strip_prefix("text:").unwrap_or("");
             Change::new(
                 text_of(&clean.write_to_memory()),

@@ -134,6 +134,56 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
         "App #5 2018: a Main Image Virtual Track of two ACES Image Track Files",
     ),
     (
+        "app2e2020-signed-cpl",
+        24,
+        "App #2E 2020: the CPL signed (TEST-ONLY keys and certificates)",
+    ),
+    (
+        "app2e2020-signed-pkl",
+        24,
+        "App #2E 2020: the Packing List signed (TEST-ONLY keys and certificates)",
+    ),
+    (
+        "app2e2020-signed-cpl-signed-pkl",
+        24,
+        "App #2E 2020: the CPL and the Packing List signed (TEST-ONLY keys and certificates)",
+    ),
+    (
+        "app2e2020-scm-signed-scm",
+        24,
+        "App #2E 2020: a signed Sidecar Composition Map (TEST-ONLY keys and certificates)",
+    ),
+    (
+        "app2e2020-encrypted",
+        28,
+        "App #2E 2020: the picture encrypted (ST 429-6, AES-128 with a TEST-ONLY key)",
+    ),
+    (
+        "app2e2020-integrity",
+        28,
+        "App #2E 2020: the picture with frame integrity MICs (ST 2067-2 §5.2.4)",
+    ),
+    (
+        "app2e2020-isxd-isxd2",
+        29,
+        "App #2E 2020: an ISXD Virtual Track of two ISXD Track Files",
+    ),
+    (
+        "app2e2020-iab-iab2",
+        30,
+        "App #2E 2020: an IAB Virtual Track of two IAB Track Files",
+    ),
+    (
+        "app2e2020-picture2",
+        31,
+        "App #2E 2020: a Main Image Virtual Track of two picture Track Files",
+    ),
+    (
+        "app2v2016-picture2",
+        32,
+        "App #2 2016: a Main Image Virtual Track of two picture Track Files",
+    ),
+    (
         "app2e2020-kag512",
         5,
         "mutation: picture KAG size 512 instead of 1",

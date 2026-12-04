@@ -11,6 +11,10 @@ uuid = { workspace = true }
 sha1 = { workspace = true }
 sha2 = { workspace = true }
 base64 = { workspace = true }
+# Signed documents (src/sign.rs): TEST-ONLY RSA keys generated from the
+# seed, X.509 certificates written as DER, PKCS#1 v1.5 signatures. The same
+# crate and version as imferno-core's signature verification.
+rsa = { version = "=0.10.0", default-features = false, features = ["std", "encoding", "pkcs1v15"] }
 # Recipes (case.toml) and their canonical form for the case hash.
 serde = { workspace = true }
 serde_json = { workspace = true }

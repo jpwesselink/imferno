@@ -46,21 +46,23 @@ The schemas checked, by the name their findings give: `AM-2014`, `CPL-2013`, `CP
 The builder (`crates/imferno-builder`) writes small, complete IMF packages:
 Asset Map, Packing List, CPL and MXF Track Files. Each package comes from a
 recipe, a short TOML file. A case is named by the path of its recipe under
-`corpus/recipes/`, without `.toml`, for example `presets/app2e2020-base`.
+`corpus/recipes/`, without `.toml`, for example `presets/app2e2020-base`;
+the recipe states that name in its `case` field.
 `cargo xtask build-case <name>` rebuilds it into the folder of the same name
 under `test-data/generated/`; the last part of the name is enough when no
-other case ends the same way. The package's README and CPL Annotation carry
-the recipe hash and the builder format, so they say which recipe made the
-bytes. The same recipe and builder version give the same bytes. The
-574 recipes are committed; a test checks that they match
-what the builder writes.
+other case ends the same way. The package's README and CPL Annotation carry the
+case name, the recipe hash and the builder format, so they say which recipe
+made the bytes. The same recipe and builder format give the same bytes: the
+574 recipes are committed with the SHA-256 of each
+package's files, and a test fails when those bytes change while the recipe
+and the builder format did not.
 
-Each package carries a `README.md`, listed in its Packing List as an asset of
-type `text/markdown` and in its Asset Map. ST 2067-2:2016 and 2020 §7.3.1 and
-ST 2067-2:2013 §7.2 let the Packing List reference assets not listed in Table 19
-(2013: Table 18). It says what the
-package is and, for a fault case, what was changed and which rule and clause
-that breaks; it also gives the case name, the recipe hash, the Core Constraints and Application
+Each package carries a `README.md`, listed in its Packing List as an asset
+of type `text/markdown` and in its Asset Map. ST 2067-2:2016 and 2020
+§7.3.1 and ST 2067-2:2013 §7.2 let the Packing List reference assets not
+listed in Table 19 (2013: Table 18). It says what the package is and, for a
+fault case, what was changed and which rule and clause that breaks; it also
+gives the case name, the recipe hash, the Core Constraints and Application
 editions, the expected result, the command that rebuilds the package, and
 where the recipe and the license are.
 
@@ -257,7 +259,7 @@ Any case name from the list, such as `mutations/st2065-5-2016/image-size-not-con
 ```sh
 cargo xtask build-case --list                  # every case name
 cargo xtask build-case <case-name> --validate  # build one package into test-data/generated/ and validate it
-cargo xtask build-case --all --validate        # every case; removes packages of cases that are gone
+cargo xtask build-case --all --validate        # empty test-data/generated/, build every case and validate it
 cargo test                                     # every test, with the light hostile packages
 cargo test --release -p corpus-tests --test robustness -- --ignored hostile_cases_heavy
 cargo xtask generate-docs                      # regenerate the numbers of this page and the reference pages

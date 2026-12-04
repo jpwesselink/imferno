@@ -6,12 +6,12 @@
 <script src="/imferno/pr-205/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
 <link href="/imferno/pr-205/static/css/styles.5634542713.css" rel="stylesheet">
-<link rel="preload" href="/imferno/pr-205/static/js/async/route-085c624368b3.c8491eaca7.js" as="script">
+<link rel="preload" href="/imferno/pr-205/static/js/async/route-085c624368b3.43cc784047.js" as="script">
 <script defer src="/imferno/pr-205/static/js/styles.05058a09da.js"></script>
 <script defer src="/imferno/pr-205/static/js/lib-react.eed87ac8be.js"></script>
 <script defer src="/imferno/pr-205/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/pr-205/static/js/fx.9ca4ef94ae.js"></script>
-<script defer src="/imferno/pr-205/static/js/index.61b889063c.js"></script>
+<script defer src="/imferno/pr-205/static/js/index.621634b5b9.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.6">
 <link rel="alternate" type="text/markdown" href="/imferno/pr-205/guide/validation.md">
@@ -55,16 +55,16 @@
 <h2 class="rp-toc-include" id="what-is-not-checked"><a href="#what-is-not-checked" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>What is not checked</h2>
 <ul>
 <li>
-<p><strong>The browser playground reads parts of the MXF files.</strong> Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file (at most 64 MiB of a file). The scans of the essence item by item are left out for an MXF file over 64 MiB, and the report says so with an <code>IMFERNO:Mxf/EssenceChecksNotRun</code> notice. Hashes are verified only with &quot;Verify hashes&quot;, which reads every file whole. Given the XML files alone, only the XML is checked and the report is not fully validated (<code>IMFERNO:Package/DiskChecksNotRun</code>).</p>
+<p><strong>The browser playground reads parts of the MXF files.</strong> Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file (at most 64 MiB of a file). The scans of the essence item by item are left out for an MXF file over 64 MiB, and the report says so with an <code>IMFERNO:Mxf/EssenceChecksNotRun</code> notice. Hashes are verified only with &quot;Verify hashes&quot;, which reads every file whole. Given XML files without an Asset Map, or a bundled sample, only the XML is checked and the report is not fully validated (<code>IMFERNO:Package/DiskChecksNotRun</code>).</p>
 </li>
 <li>
-<p><strong>Without the MXF files the validation is partial.</strong> Presence, size, hash and MXF header checks need the package files. When they do not run, the report carries an <code>IMFERNO:Package/DiskChecksNotRun</code> info notice that says why, and <code>isFullyValidated</code> is <code>false</code>. This happens for:</p>
+<p><strong>Without the package files the validation is partial.</strong> Presence, size, hash and MXF header checks need the package files. When they do not run, the report carries an <code>IMFERNO:Package/DiskChecksNotRun</code> info notice that says why, and <code>isFullyValidated</code> is <code>false</code>. This happens for:</p>
 <ul>
 <li>S3 input (<code>s3://</code>): only the XML is fetched, the MXF files are not downloaded.</li>
 <li>In-memory XML: plain file names in the Rust API, and <code>validate</code> / <code>buildReport</code> in <code>@imferno/node</code> and <code>@imferno/wasm</code>, which take XML strings only.</li>
 <li>Disk checks turned off with <code>--skip-disk-checks</code> / <code>skip_disk_checks</code> / <code>skipDiskChecks</code>. You asked for it, but the result is still partial, so the notice is given here too.</li>
 </ul>
-<p>Switching the notice off (<code>&quot;DiskChecksNotRun&quot;: &quot;off&quot;</code>) hides it, but <code>isFullyValidated</code> stays <code>false</code>. To validate in full, run imferno on a local copy of the package folder.</p>
+<p>Switching the notice off (<code>&quot;DiskChecksNotRun&quot;: &quot;off&quot;</code>) hides it, but <code>isFullyValidated</code> stays <code>false</code>. To validate in full, run imferno on a local copy of the package folder, or drop the folder with its MXF files into the playground.</p>
 </li>
 <li>
 <p><strong>A verified signature does not mean the signer is trusted.</strong> It shows that the document has not changed since it was signed and that its certificates are consistent with each other. Whether the root certificate is one you trust, and whether a certificate was revoked, cannot be seen in the files and is not checked.</p>

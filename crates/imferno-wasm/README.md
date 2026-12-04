@@ -112,14 +112,18 @@ All exports are **async** (WASM must be initialized before use).
     "validation": {
         "isCompliant": true,
         "isPlayable": true,
-        "isFullyValidated": true,
+        "isFullyValidated": false,
         "critical": [],
         "errors": [],
         "warnings": [],
-        "info": []
+        "info": [{ "code": "IMFERNO:Package/DiskChecksNotRun", "...": "..." }]
     }
 }
 ```
+
+`validate` and `buildReport` check the XML only: the MXF files are not read,
+so the report carries `IMFERNO:Package/DiskChecksNotRun` and
+`isFullyValidated` is `false`. `validatePackageFiles` reads the files too.
 
 Every field name is camelCase (`isCompliant`, `ruleWarnings`,
 `location.cplId`, `contentTitle`). Map keys, rule codes and enum values keep

@@ -225,3 +225,55 @@ describe("an unloaded package is not fully validated", () => {
     }
   });
 });
+
+// Whenever the Track Files are not read the validation is partial: the
+// report says why (DiskChecksNotRun) and is not fully validated, also with
+// that notice switched off.
+describe("disk checks that did not run", () => {
+  let dir;
+  let files;
+  beforeEach(() => {
+    dir = makePackage("hello");
+    files = {};
+    for (const f of ["ASSETMAP.xml", "PKL.xml"]) files[f] = readFileSync(join(dir, f), "utf-8");
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  const notices = (validation) => validation.info.filter((i) => i.code.endsWith("/DiskChecksNotRun"));
+
+  it("validatePath with the checks run: fully validated, no notice", () => {
+    const { validation } = api.validatePath(dir);
+    expect(notices(validation)).toHaveLength(0);
+    expect(validation.isFullyValidated).toBe(true);
+  });
+
+  it("validatePath / buildReportFromPath with skipDiskChecks", () => {
+    const opts = { skipDiskChecks: true };
+    for (const { validation } of [api.validatePath(dir, opts), api.buildReportFromPath(dir, opts)]) {
+      expect(notices(validation)).toHaveLength(1);
+      expect(notices(validation)[0].message).toMatch(/turned off/);
+      expect(validation.isFullyValidated).toBe(false);
+      expect(validation.isCompliant).toBe(true);
+    }
+  });
+
+  it("in-memory validate / buildReport", () => {
+    for (const { validation } of [api.validate(files), api.buildReport(files)]) {
+      expect(notices(validation)).toHaveLength(1);
+      expect(notices(validation)[0].message).toMatch(/only the XML was/);
+      expect(validation.isFullyValidated).toBe(false);
+    }
+  });
+
+  it("switching the notice off keeps the flag false", () => {
+    const rules = { DiskChecksNotRun: "off" };
+    for (const { validation } of [
+      api.validate(files, { rules }),
+      api.validatePath(dir, { skipDiskChecks: true, rules }),
+    ]) {
+      expect(notices(validation)).toHaveLength(0);
+      expect(count(validation, "suppressed", "DiskChecksNotRun")).toBe(1);
+      expect(validation.isFullyValidated).toBe(false);
+    }
+  });
+});

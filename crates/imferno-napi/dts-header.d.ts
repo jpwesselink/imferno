@@ -17,7 +17,9 @@ export { codes } from "./codes";
 export interface PathValidateOptions extends ValidateOptions {
   /**
    * Skip every disk read: asset presence, size and hash checks and MXF
-   * header checks (implies `skipHashes`). Only the XML is validated. Default: `false`.
+   * header checks (implies `skipHashes`). Only the XML is validated, so the
+   * result carries an `IMFERNO:Package/DiskChecksNotRun` notice and
+   * `isFullyValidated` is false. Default: `false`.
    */
   skipDiskChecks?: boolean;
   /**
@@ -38,9 +40,9 @@ export interface S3Credentials {
 
 /**
  * Options for `validateUri` / `buildReportFromUri` (and their `…Async` variants).
- * For an `s3://` URI only the XML is read: the disk checks do not run, and the
- * result carries an `IMFERNO:Package/DiskChecksNotRun` notice unless
- * `skipDiskChecks` is set.
+ * For an `s3://` URI only the XML is read: the disk checks do not run, the
+ * result carries an `IMFERNO:Package/DiskChecksNotRun` notice and
+ * `isFullyValidated` is false.
  */
 export interface UriValidateOptions extends PathValidateOptions {
   /** Ignored for filesystem URIs. */

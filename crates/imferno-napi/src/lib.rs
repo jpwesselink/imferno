@@ -59,7 +59,9 @@ pub fn list_rules_js() -> serde_json::Value {
 /// Validate an IMF package from in-memory XML strings, returning the legacy
 /// `ImfReport` summary. Prefer `validate` for new code.
 ///
-/// Disk checks are always skipped (there is no package on disk).
+/// Disk checks are always skipped (there is no package on disk): the MXF
+/// Track Files are not read, so the result carries an
+/// `IMFERNO:Package/DiskChecksNotRun` notice and `isFullyValidated` is false.
 ///
 /// @param files - A map of filename to XML content (e.g. `{ "ASSETMAP.xml": "..." }`)
 /// @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules`, `aggregateRepeats`)
@@ -214,7 +216,9 @@ pub fn parse_package_from_path(path: String) -> napi::Result<serde_json::Value> 
 /// recommended entry point.
 ///
 /// Parse failures are reported as findings in `validation`, not thrown.
-/// Disk checks are always skipped (there is no package on disk).
+/// Disk checks are always skipped (there is no package on disk): the MXF
+/// Track Files are not read, so the result carries an
+/// `IMFERNO:Package/DiskChecksNotRun` notice and `isFullyValidated` is false.
 ///
 /// @param files - A map of filename to XML content
 /// @param options - Optional validation options
@@ -320,8 +324,9 @@ pub fn build_report_from_uri_async(
 /// Accepts `file://` URIs, bare filesystem paths, and (when built with the
 /// `aws-s3` feature, as the prebuilt npm binaries are) `s3://bucket/prefix/`.
 /// Local packages get the disk checks of `validatePath`. An `s3://` package
-/// has only its XML read: presence, size and hash checks are not run, and the
-/// result says so with an `IMFERNO:Package/DiskChecksNotRun` notice.
+/// has only its XML read: presence, size and hash checks are not run, the
+/// result says so with an `IMFERNO:Package/DiskChecksNotRun` notice, and
+/// `isFullyValidated` is false.
 ///
 /// @param uri - Path or URI to the IMP
 /// @param options - Optional validation options (plus `credentials` for S3)

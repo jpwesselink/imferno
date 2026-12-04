@@ -163,7 +163,7 @@ interface ValidationResult {
     info: ValidationIssue[];
     isPlayable: boolean;
     isCompliant: boolean;
-    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio, MXF files not read)
     profile: string;
     timestamp: string;
   };
@@ -212,7 +212,7 @@ interface ImfReport {
     info: ValidationIssue[];
     isPlayable: boolean;
     isCompliant: boolean;
-    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio, MXF files not read)
     profile: string;
     timestamp: string;
   };

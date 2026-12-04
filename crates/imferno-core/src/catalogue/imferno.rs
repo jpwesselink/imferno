@@ -257,14 +257,15 @@ pub static DeliveryNotChecked: Rule<E> = Rule {
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
 
-/// The disk checks were not run because the package has no local directory
-/// (in-memory XML, or remote input such as `s3://`), although the caller did
-/// not turn them off.
+/// The disk checks did not run: the package has no local directory
+/// (in-memory XML, or remote input such as `s3://`), or the caller turned
+/// them off. The MXF Track Files were not read, so this is a coverage
+/// notice: it clears `ValidationReport::is_fully_validated`.
 pub static DiskChecksNotRun: Rule<E> = Rule {
     name: "DiskChecksNotRun",
     category: Category::Asset,
-    description: "Asset presence, size and hash checks and MXF header checks were not run: the package has no local directory (in-memory XML, or remote input such as s3://). Reported only when the caller did not turn the disk checks off (skipDiskChecks / --skip-disk-checks); skipHashes has nothing to skip here.",
-    example: Some("validateUri(\"s3://bucket/imp/\"): presence, size and hash checks were not run: no local package directory."),
+    description: "Asset presence, size and hash checks and MXF header checks were not run, so the MXF Track Files were not read: the package has no local directory (in-memory XML, or remote input such as s3://), or the disk checks were turned off (skipDiskChecks / --skip-disk-checks). The message says which. A coverage notice: it clears is_fully_validated, also when the rule is switched off.",
+    example: Some("Skipped the file checks (presence, size, hash, MXF headers): only the XML was read, not the MXF files."),
     editions: &[row(E::Current, "Package", Severity::Info)],
 };
 
@@ -461,6 +462,7 @@ pub static MarkerLabelScopeNotValidated: Rule<E> = Rule {
 /// failed to parse was not validated either.
 pub static NOT_VALIDATED: &[&dyn AnyRule] = &[
     &ExtensionSequenceNotValidated,
+    &DiskChecksNotRun,
     &EssenceChecksNotRun,
     &MarkerLabelScopeNotValidated,
     &OplNotFullyValidated,

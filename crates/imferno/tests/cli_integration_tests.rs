@@ -259,7 +259,10 @@ fn test_cli_validate_with_original_package() {
     ]);
     assert!(!with.contains(notice), "{with}\n{stderr}");
     assert!(!with.contains("TrackFileNotInPackage"), "{with}");
-    assert!(with.contains("\"is_fully_validated\": true"), "{with}");
+    // The fixtures are XML only: with --skip-disk-checks the Track Files
+    // were not read, which alone keeps the report partial.
+    assert!(with.contains("IMFERNO:Package/DiskChecksNotRun"), "{with}");
+    assert!(with.contains("\"is_fully_validated\": false"), "{with}");
 }
 
 /// A `--with` package that cannot be read is an invalid invocation (exit 2).
@@ -275,7 +278,10 @@ fn test_cli_validate_with_unreadable_package() {
 }
 
 /// A supplemental package validated without its original is not fully
-/// validated: `--require-full-validation` exits 4; with the original, 0.
+/// validated: `--require-full-validation` exits 4. With the original it is
+/// still 4 here: the fixtures are XML only, so the disk checks are skipped
+/// and the Track Files were not read (`DiskChecksNotRun`), even with that
+/// notice switched off.
 #[test]
 fn test_cli_supplemental_without_original_requires_full_validation() {
     let vf = format!("{SUPPLEMENTAL}/vf");
@@ -313,10 +319,12 @@ fn test_cli_supplemental_without_original_requires_full_validation() {
         // take precedence (exit 1).
         "--rule",
         "ApplicationIdentificationMissing=warn",
+        "--rule",
+        "DiskChecksNotRun=off",
     ]);
     assert_eq!(
         with.status.code(),
-        Some(0),
+        Some(4),
         "{}",
         String::from_utf8_lossy(&with.stdout)
     );

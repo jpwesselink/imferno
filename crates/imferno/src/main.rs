@@ -24,7 +24,8 @@ const EXIT_USAGE: u8 = 2;
 const EXIT_OUTPUT: u8 = 3;
 /// Exit status with `--require-full-validation` when the report has no errors
 /// or critical issues but is not fully validated (`is_fully_validated` is
-/// false: part of the package, e.g. S-ADM audio, was not checked).
+/// false: part of the package, e.g. S-ADM audio or MXF files that were not
+/// read, was not checked).
 const EXIT_INCOMPLETE: u8 = 4;
 
 /// A command that stopped early: what went wrong and the exit status.
@@ -200,7 +201,8 @@ enum Commands {
 
         /// Skip every disk read: asset existence, size and hash checks and
         /// MXF header validation (implies --skip-hashes). Only validates the
-        /// XML documents (ASSETMAP, PKL, CPL, VOLINDEX, OPL, SCM)
+        /// XML documents (ASSETMAP, PKL, CPL, VOLINDEX, OPL, SCM), so the
+        /// report is not fully validated (DiskChecksNotRun)
         #[arg(long)]
         skip_disk_checks: bool,
 

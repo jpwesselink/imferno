@@ -344,11 +344,23 @@ describe('malformed options are errors', () => {
 });
 
 describe('in-memory input has no disk', () => {
-    // The disk checks are off by definition, not "could not run": no notice.
-    it('reports no DiskChecksNotRun notice', () => {
-        const { validation } = wasm.validate(packageFiles);
-        const codes = validation.info.map((i) => i.code);
-        expect(codes.filter((c) => c.endsWith('/DiskChecksNotRun'))).toEqual([]);
+    // Only the XML is checked and the MXF Track Files are not read: the
+    // report says so and is not fully validated.
+    it('reports DiskChecksNotRun and is not fully validated', () => {
+        for (const { validation } of [wasm.validate(packageFiles), wasm.buildReport(packageFiles)]) {
+            const notice = validation.info.filter((i) => i.code.endsWith('/DiskChecksNotRun'));
+            expect(notice).toHaveLength(1);
+            expect(notice[0].message).toMatch(/only the XML was/);
+            expect(validation.isFullyValidated).toBe(false);
+        }
+    });
+
+    // Switching the notice off hides the message, not the fact.
+    it('keeps the flag false with the notice switched off', () => {
+        const { validation } = wasm.validate(packageFiles, { rules: { DiskChecksNotRun: 'off' } });
+        expect(validation.info.filter((i) => i.code.endsWith('/DiskChecksNotRun'))).toEqual([]);
+        expect(validation.suppressed.filter((i) => i.code.endsWith('/DiskChecksNotRun'))).toHaveLength(1);
+        expect(validation.isFullyValidated).toBe(false);
     });
 });
 

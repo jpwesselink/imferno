@@ -268,6 +268,40 @@ fn skip_disk_checks_skips_hashing() {
     assert_eq!(code, 0, "{v:#}");
 }
 
+/// Without the disk checks the Track Files were not read: the report says
+/// so and is not fully validated, also with the notice switched off.
+#[test]
+fn skip_disk_checks_is_not_fully_validated() {
+    let pkg = size_mismatch();
+    let (code, v) = json(pkg.path(), &["--skip-disk-checks"]);
+    assert_eq!(count(&v, "info", "DiskChecksNotRun"), 1, "{v:#}");
+    assert_eq!(v["is_fully_validated"], false, "{v:#}");
+    assert_eq!(code, 0, "{v:#}");
+
+    let (code, v) = json(
+        pkg.path(),
+        &[
+            "--skip-disk-checks",
+            "--rule",
+            "DiskChecksNotRun=off",
+            "--require-full-validation",
+        ],
+    );
+    assert_eq!(count(&v, "info", "DiskChecksNotRun"), 0, "{v:#}");
+    assert_eq!(count(&v, "suppressed", "DiskChecksNotRun"), 1, "{v:#}");
+    assert_eq!(v["is_fully_validated"], false, "{v:#}");
+    assert_eq!(code, 4, "{v:#}");
+}
+
+/// With the disk checks run, no notice.
+#[test]
+fn disk_checks_run_gives_no_notice() {
+    let pkg = hash_mismatch();
+    let (_, v) = json(pkg.path(), &["--skip-hashes"]);
+    assert_eq!(count(&v, "info", "DiskChecksNotRun"), 0, "{v:#}");
+    assert_eq!(v["is_fully_validated"], true, "{v:#}");
+}
+
 // ── K5: exit codes in every output format ───────────────────────────────────
 
 const FORMATS: [&str; 5] = ["summary", "markdown", "csv", "json", "sarif"];

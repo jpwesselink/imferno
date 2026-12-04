@@ -122,7 +122,8 @@ Use `Imferno::parse()` when you need the parsed package without running validati
 ```rust
 // Full validation. On disk (unless skip_disk_checks) it also checks every
 // asset's presence and size, hashes it (unless skip_hashes) and reads the
-// MXF headers. Rule overrides apply to all findings.
+// MXF headers; otherwise the report is not fully validated. Rule overrides
+// apply to all findings.
 fn validate(&self, options: &ValidationOptions) -> ValidationReport
 
 // The same, hashing `concurrency` files at a time on tokio.
@@ -193,6 +194,7 @@ pub struct ValidationOptions {
     pub aggregate_repeats: bool,
 
     /// Skip every disk read: asset presence, size and hash, MXF headers.
+    /// The report is then not fully validated (DiskChecksNotRun).
     pub skip_disk_checks: bool,
 
     /// Skip hashing the assets (presence and size are still checked).
@@ -221,9 +223,10 @@ let report = Imferno::parse(read_dir("./dutch-vf")?)?.validate(&options);
 ```
 
 The disk pass never runs without a local package directory (in-memory
-input with plain file names, `s3://` input, WASM). Unless `skip_disk_checks`
-is set, the report then carries an `IMFERNO:Package/DiskChecksNotRun` info
-notice, so a package whose assets were never checked does not look clean.
+input with plain file names, `s3://` input, WASM). Then, and with
+`skip_disk_checks`, the report carries an `IMFERNO:Package/DiskChecksNotRun`
+info notice that says why, and `is_fully_validated` is `false`: the MXF
+Track Files were not read.
 `verify_hashes: Option<PathBuf>` was removed: it was never read, and hashing
 is now on by default (`skip_hashes` opts out).
 
@@ -241,7 +244,7 @@ pub struct ValidationReport {
     pub is_playable:  bool,
     pub is_compliant: bool,
     /// False when part of the package was not validated (e.g. an S-ADM
-    /// Extension Sequence): then `is_compliant` covers only what was
+    /// Extension Sequence, or MXF files that were not read): then `is_compliant` covers only what was
     /// checked. Switching the notice off with a rule override keeps it false.
     pub is_fully_validated: bool,
     pub profile:      ValidationProfile,

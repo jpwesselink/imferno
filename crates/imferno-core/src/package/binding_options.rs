@@ -138,8 +138,8 @@ pub fn parse_binding_options(
             .transpose()?
             .flatten(),
         aggregate_repeats: boolean("aggregateRepeats")?,
-        // In-memory XML has no disk: the disk checks are off, not "could
-        // not run" (no `DiskChecksNotRun` notice).
+        // In-memory XML has no disk: the disk checks are off. The report
+        // still says so (`DiskChecksNotRun`) and is not fully validated.
         skip_disk_checks: scope == OptionScope::InMemory || boolean("skipDiskChecks")?,
         skip_hashes: boolean("skipHashes")?,
         dependencies: dependencies(get("with"))?,
@@ -301,7 +301,7 @@ mod tests {
     }
 
     /// In-memory XML has no package directory: the disk checks are off by
-    /// construction, not "could not run".
+    /// construction (the report still carries `DiskChecksNotRun`).
     #[test]
     fn in_memory_scope_turns_disk_checks_off() {
         assert!(

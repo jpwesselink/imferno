@@ -127,6 +127,24 @@ describe('validatePackageFiles', () => {
         expect(result.reads).toBeTypeOf('object');
     });
 
+    // Turned off, the checks still did not run: the report says so and is
+    // not fully validated, also with the notice switched off.
+    it('with skipDiskChecks is not fully validated', () => {
+        const { xml, files } = packageOf(path.join(testData, 'Application5/App5Test'));
+        for (const rules of [undefined, { DiskChecksNotRun: 'off' }]) {
+            const { validation } = wasm.validatePackageFiles(xml, files, { skipDiskChecks: true, rules });
+            const notice = validation.info.filter((i) => i.code.endsWith('/DiskChecksNotRun'));
+            if (rules) {
+                expect(notice).toEqual([]);
+                expect(validation.suppressed.filter((i) => i.code.endsWith('/DiskChecksNotRun'))).toHaveLength(1);
+            } else {
+                expect(notice).toHaveLength(1);
+                expect(notice[0].message).toMatch(/turned off/);
+            }
+            expect(validation.isFullyValidated).toBe(false);
+        }
+    });
+
     it('rejects a file without a read function', () => {
         expect(() => wasm.validatePackageFiles({}, { 'a.mxf': { size: 1 } }, null)).toThrow(/read/);
     });

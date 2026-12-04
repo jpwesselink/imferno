@@ -51,9 +51,9 @@ imferno validate s3://my-bucket/path/to/imp/
 | `--cpl-spec <SPEC>` | Composition Playlist (ST 2067-3) edition: `auto` (default), `v2013`, `v2016`, `v2020` |
 | `--iab-spec <SPEC>` | IAB plug-in (ST 2067-201) edition: `auto` (default, newest, announced), `v2019`, `v2021`, `v2026` |
 | `--app2e-spec <SPEC>` | App profile: `auto` (default), `none`, `v2014`, `v2016`, `v2020`, `v2023`, `v2026` |
-| `--skip-disk-checks` | Skip every disk read: asset existence, size and hash checks and MXF header checks (implies `--skip-hashes`; validates the XML documents only) |
+| `--skip-disk-checks` | Skip every disk read: asset existence, size and hash checks and MXF header checks (implies `--skip-hashes`; validates the XML documents only). The report then carries `IMFERNO:Package/DiskChecksNotRun` and `is_fully_validated` is `false` |
 | `--exit-zero` | Exit 0 even when validation finds errors or the package cannot be loaded (report-only CI jobs). Invalid arguments still exit 2 |
-| `--require-full-validation` | Exit 4 when the package has no errors but was not fully validated (`is_fully_validated` is false, e.g. an S-ADM Extension Sequence was not checked). Errors still exit 1; `--exit-zero` still forces 0 |
+| `--require-full-validation` | Exit 4 when the package has no errors but was not fully validated (`is_fully_validated` is false, e.g. an S-ADM Extension Sequence was not checked, or the MXF files were not read: S3 input, `--skip-disk-checks`). Errors still exit 1; `--exit-zero` still forces 0 |
 | `--rules-config <PATH>` | Path to a JSON rules config file |
 
 ### Examples
@@ -133,9 +133,10 @@ imferno validate s3://my-bucket/path/to/imp/
 Only XML manifest files (`ASSETMAP.xml`, `PKL_*.xml`, `CPL_*.xml`,
 `VOLINDEX.xml`) are fetched over the network. MXF essence files are
 **not** downloaded, so asset presence, size and hash checks and MXF header
-checks do not run for S3 input; the report says so with an
-`IMFERNO:Package/DiskChecksNotRun` info notice (not given with
-`--skip-disk-checks`, which asks for exactly that).
+checks do not run for S3 input. The report says so with an
+`IMFERNO:Package/DiskChecksNotRun` info notice and `is_fully_validated` is
+`false`. `--skip-disk-checks` gives the same notice and flag for a local
+package.
 
 ---
 

@@ -161,8 +161,19 @@ fn s3_file_map(dir: &tempfile::TempDir) -> std::collections::HashMap<String, Str
         .collect()
 }
 
+/// The `DiskChecksNotRun` notice of `report`, which must hold exactly one.
+fn disk_notice(report: &ValidationReport) -> &ValidationIssue {
+    let found: Vec<_> = all(report)
+        .into_iter()
+        .filter(|i| i.rule_name() == "DiskChecksNotRun")
+        .collect();
+    assert_eq!(found.len(), 1, "{report}");
+    found[0]
+}
+
 /// Remote input (s3://) has no local directory: presence, size and hash
-/// checks cannot run, and the report says so rather than staying silent.
+/// checks cannot run, the Track Files are not read, and the report says so
+/// and is not fully validated.
 #[test]
 fn remote_input_reports_that_disk_checks_did_not_run() {
     let dir = package(b"hellO");
@@ -172,12 +183,10 @@ fn remote_input_reports_that_disk_checks_did_not_run() {
             ..Default::default()
         };
         let result = validate(s3_file_map(&dir), &options);
-        assert_eq!(
-            count(&result.validation, "DiskChecksNotRun"),
-            1,
-            "skip_hashes {skip_hashes}: {}",
-            result.validation
-        );
+        let notice = disk_notice(&result.validation);
+        assert!(notice.message.contains("only the XML was"));
+        assert!(!result.validation.is_fully_validated);
+        assert!(result.validation.is_compliant, "{}", result.validation);
         assert_eq!(count(&result.validation, "ChecksumMismatch"), 0);
     }
 }
@@ -196,23 +205,71 @@ fn in_memory_input_reports_that_disk_checks_did_not_run() {
         })
         .collect();
     let result = validate(files, &ValidationOptions::default());
-    assert_eq!(count(&result.validation, "DiskChecksNotRun"), 1);
+    assert!(disk_notice(&result.validation)
+        .message
+        .contains("only the XML was"));
+    assert!(!result.validation.is_fully_validated);
 }
 
-/// No notice when the disk checks ran, or when the caller turned them off.
+/// Turning the disk checks off is still a partial validation: the notice
+/// says they were turned off, and the report is not fully validated.
 #[test]
-fn no_disk_notice_when_checks_ran_or_were_skipped_on_request() {
+fn skipped_disk_checks_are_reported_and_not_fully_validated() {
+    let dir = package(b"hello");
+    let skip = ValidationOptions {
+        skip_disk_checks: true,
+        ..Default::default()
+    };
+    let local = parse(&dir).validate(&skip);
+    assert!(
+        disk_notice(&local).message.contains("turned off"),
+        "{local}"
+    );
+    assert!(!local.is_fully_validated);
+    assert!(local.is_compliant, "{local}");
+    // Without a folder the notice gives that reason, also when skipped.
+    let remote = validate(s3_file_map(&dir), &skip);
+    assert!(disk_notice(&remote.validation)
+        .message
+        .contains("only the XML was"));
+    assert!(!remote.validation.is_fully_validated);
+}
+
+/// No notice when the disk checks ran: the report is fully validated.
+#[test]
+fn no_disk_notice_when_checks_ran() {
     let dir = package(b"hello");
     let local = validate(read_dir(dir.path()).unwrap(), &ValidationOptions::default());
     assert_eq!(count(&local.validation, "DiskChecksNotRun"), 0);
-    let skipped = validate(
-        s3_file_map(&dir),
-        &ValidationOptions {
-            skip_disk_checks: true,
+    assert!(local.validation.is_fully_validated, "{}", local.validation);
+}
+
+/// Switching the notice off hides the message, not the fact: the report
+/// stays not fully validated.
+#[test]
+fn disk_notice_switched_off_keeps_the_flag_false() {
+    let dir = package(b"hello");
+    let mut rules = RulesConfig::default();
+    rules.set_raw("DiskChecksNotRun".into(), RuleSeverity::Off);
+    for skip_disk_checks in [false, true] {
+        let options = ValidationOptions {
+            rules: rules.clone(),
+            skip_disk_checks,
             ..Default::default()
-        },
-    );
-    assert_eq!(count(&skipped.validation, "DiskChecksNotRun"), 0);
+        };
+        let remote = validate(s3_file_map(&dir), &options).validation;
+        let local = parse(&dir).validate(&options);
+        for report in [&remote, &local] {
+            if skip_disk_checks || std::ptr::eq(report, &remote) {
+                assert_eq!(count(report, "DiskChecksNotRun"), 0, "{report}");
+                assert_eq!(report.suppressed.len(), 1, "{report}");
+                assert!(!report.is_fully_validated);
+            } else {
+                assert!(report.suppressed.is_empty(), "{report}");
+                assert!(report.is_fully_validated, "{report}");
+            }
+        }
+    }
 }
 
 // ── validate_parallel = validate ────────────────────────────────────────────

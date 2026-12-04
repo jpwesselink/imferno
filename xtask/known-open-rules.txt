@@ -5,25 +5,6 @@
 # than the ceiling in xtask/src/rule_status.rs.
 ST2065-5/ImageSizeNotConstant
 ST2065-5/PictureElementKey
-ST2067-100/DuplicateAlias
-ST2067-100/DuplicateMacroName
-ST2067-100/HandleNotRelativePath
-ST2067-100/HandleUnresolved
-ST2067-100/MacroOrder
-ST2067-100/PresetNotAlone
-ST2067-100/SignatureWithoutSigner
-ST2067-100/SignerWithoutSignature
-ST2067-101/ColorEncodingUnknown
-ST2067-101/FillColorUnknown
-ST2067-101/ImageCropStructure
-ST2067-101/ImageScaleStructure
-ST2067-101/PixelDecoderStructure
-ST2067-101/PixelEncoderStructure
-ST2067-102/DeprecatedColorScheme
-ST2067-102/PixelValueOutOfRange
-ST2067-103/AudioRoutingStructure
-ST2067-103/DuplicateInputEntityHandle
-ST2067-103/DuplicateOutputChannelHandle
 ST2067-2/AncillaryDataContainerLabel
 ST2067-2/AncillaryResourceNotAncillaryTrackFile
 ST2067-2/AssetIdDocumentIdMismatch
@@ -259,7 +240,6 @@ ST2067-50/VideoLineMap
 ST2067-9/CplNotFound
 ST2067-9/DuplicateAssetId
 ST2067-9/DuplicateCplId
-ST2067-9/MalformedXml
 ST2067-9/SidecarAssetNotFound
 ST2067-9/SidecarAssetReferencedByVirtualTrack
 ST2067-9/SignatureDigestMismatch

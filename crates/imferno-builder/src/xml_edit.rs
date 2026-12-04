@@ -1,5 +1,5 @@
 //! Text edits of the XML documents of a package (CPL, Packing List, Asset
-//! Map), for recipe mutations: remove an element, replace its text, or
+//! Map, Output Profile List, Sidecar Composition Map), for recipe mutations: remove an element, replace its text, or
 //! insert a fragment next to it. The builder writes these documents, so a
 //! plain scan for the element's tags is enough: no namespace resolution,
 //! an optional prefix is ignored.
@@ -11,6 +11,10 @@ pub enum Doc {
     Cpl(usize),
     Pkl,
     AssetMap,
+    /// Output Profile List number `n` of the package.
+    Opl(usize),
+    /// Sidecar Composition Map number `n` of the package.
+    Scm(usize),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

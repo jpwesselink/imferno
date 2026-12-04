@@ -39,6 +39,19 @@
 //! target = "trackfile/picture/kag_size"
 //! value = "512"
 //! ```
+//!
+//! An Output Profile List of the first CPL, and a Sidecar Composition Map
+//! with one sidecar asset associated with every CPL:
+//!
+//! ```toml
+//! [[opl]]
+//! cpl = 0
+//! macros = ["decode", "crop", "scale", "encode", "audio"]
+//!
+//! [[scm]]
+//! [[scm.sidecar]]
+//! role = "notes"
+//! ```
 
 use std::fmt;
 use std::path::Path;
@@ -51,8 +64,9 @@ use crate::edition::{App, App2, App2E, Core};
 use crate::imp::{CplSpec, Imp};
 use crate::klv::{val, BerLength, Ul};
 use crate::mxf::{IndexPlacement, PartitionStatus, TrackFileModel};
+use crate::opl_scm::{OplMacro, OplSpec, ScmSpec, SidecarSpec};
 use crate::register::register;
-use crate::track_file::{ColorModel, TrackFile};
+use crate::track_file::{ColorModel, EssenceKind, TrackFile};
 use crate::xml_edit::{Doc, XmlEdit, XmlOp};
 use crate::Rate;
 
@@ -146,8 +160,52 @@ pub struct Recipe {
     pub track_files: Vec<TrackSpec>,
     #[serde(default, rename = "cpl")]
     pub cpls: Vec<CplRecipe>,
+    /// Output Profile Lists (ST 2067-100).
+    #[serde(default, rename = "opl", skip_serializing_if = "Vec::is_empty")]
+    pub opls: Vec<OplRecipe>,
+    /// Sidecar Composition Maps (ST 2067-9).
+    #[serde(default, rename = "scm", skip_serializing_if = "Vec::is_empty")]
+    pub scms: Vec<ScmRecipe>,
     #[serde(default, rename = "mutation", skip_serializing_if = "Vec::is_empty")]
     pub mutations: Vec<MutationSpec>,
+}
+
+/// An Output Profile List of a recipe.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OplRecipe {
+    /// The number of the CPL it applies to, from 0.
+    #[serde(default)]
+    pub cpl: usize,
+    /// Its macros, in order: `decode`, `crop`, `scale`, `encode` (the
+    /// ST 2067-101 image chain of the CPL's first picture Track File, each
+    /// taking the output of the one before), `audio` (ST 2067-103 routing of
+    /// its first audio Track File), or `preset` alone (a Simple OPL,
+    /// ST 2067-100 Annex B); default: all but `preset`.
+    #[serde(default)]
+    pub macros: Vec<String>,
+}
+
+/// A Sidecar Composition Map of a recipe.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScmRecipe {
+    /// The sidecar assets it lists; each is a small text file of the
+    /// package.
+    #[serde(rename = "sidecar")]
+    pub sidecars: Vec<SidecarRecipe>,
+}
+
+/// A sidecar asset of a Sidecar Composition Map.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarRecipe {
+    /// Its name; also its file name (`SIDECAR_<role>.txt`).
+    pub role: String,
+    /// The CPLs (numbers from 0) it is associated with; default: every
+    /// CPL.
+    #[serde(default)]
+    pub cpls: Vec<usize>,
 }
 
 /// A Track File of a recipe. Fields that do not apply to its kind are
@@ -226,7 +284,8 @@ pub struct CplRecipe {
 ///   `previous`, `footer`, `header_byte_count`, `index_byte_count`,
 ///   `index_sid`, `body_offset`, `body_sid`, `kag_size`) or `rip/<entry>`
 ///   (value `u64:<offset>`), which are written as given;
-/// - `cpl/<n>/<Element>`, `pkl/<Element>` or `assetmap/<Element>`
+/// - `cpl/<n>/<Element>`, `pkl/<Element>`, `assetmap/<Element>`,
+///   `opl/<n>/<Element>` or `scm/<n>/<Element>`
 ///   (`<Element>#<k>` for the k-th, from 0): value `remove`, `duplicate`,
 ///   `text:<s>`,
 ///   `insert-after:<xml>`, `insert-before:<xml>` or `attr:<name>=<value>`
@@ -493,6 +552,63 @@ impl Recipe {
                 }
             }
         }
+        let kinds_of = |n: usize| -> Vec<&str> {
+            r.cpls[n]
+                .track_files
+                .iter()
+                .filter_map(|role| r.track_files.iter().find(|t| &t.role == role))
+                .map(|t| t.kind.as_str())
+                .collect()
+        };
+        let mut opls = r.opls.clone();
+        for o in &mut opls {
+            if o.cpl >= r.cpls.len() {
+                return Err(invalid(format!("OPL of CPL {}: no such CPL", o.cpl)));
+            }
+            if o.macros.is_empty() {
+                o.macros = OplMacro::DEFAULT.iter().map(|m| m.to_string()).collect();
+            }
+            let kinds = kinds_of(o.cpl);
+            for name in &o.macros {
+                let m = OplMacro::from_name(name).ok_or_else(|| {
+                    invalid(format!(
+                        "OPL macro {name:?}; known: decode, crop, scale, encode, audio, preset"
+                    ))
+                })?;
+                let needs = match m.needs() {
+                    Some(EssenceKind::Picture) => Some("picture"),
+                    Some(EssenceKind::Audio) => Some("audio"),
+                    _ => None,
+                };
+                if let Some(k) = needs.filter(|k| !kinds.contains(k)) {
+                    return Err(invalid(format!(
+                        "OPL macro {name:?}: CPL {} plays no {k} Track File",
+                        o.cpl
+                    )));
+                }
+            }
+            if o.macros.len() > 1 && o.macros.iter().any(|m| m == "preset") {
+                return Err(invalid(
+                    "an OPL with a preset macro has no other macros (ST 2067-100 Annex B)",
+                ));
+            }
+        }
+        r.opls = opls;
+        let mut sidecar_roles = std::collections::BTreeSet::new();
+        for s in &r.scms {
+            if s.sidecars.is_empty() {
+                return Err(invalid("an [[scm]] needs at least one [[scm.sidecar]]"));
+            }
+            for sc in &s.sidecars {
+                check_name(&sc.role)?;
+                if !sidecar_roles.insert(sc.role.clone()) {
+                    return Err(invalid(format!("sidecar role {:?} twice", sc.role)));
+                }
+                if let Some(c) = sc.cpls.iter().find(|c| **c >= r.cpls.len()) {
+                    return Err(invalid(format!("sidecar {:?}: no CPL {c}", sc.role)));
+                }
+            }
+        }
         for m in &r.mutations {
             parse_mutation(m, &r)?;
         }
@@ -530,7 +646,10 @@ impl Recipe {
     /// `idx-lead`, `idx-footer`, `rip-missing`, `header-open`,
     /// `rate-mismatch` (the picture's edit rate, sample rate and index edit
     /// rate 25/1 under a 24/1 CPL), `index-rate-mismatch` (the index edit
-    /// rate alone), `mcatitle-missing`. The name is the preset.
+    /// rate alone), `mcatitle-missing`; and `opl` (an Output Profile List
+    /// of the CPL with every macro but `preset`) and `scm` (a Sidecar
+    /// Composition Map with one sidecar asset, `notes`). The name is the
+    /// preset.
     pub fn preset(preset: &str, seed: u64) -> Result<Recipe, RecipeError> {
         let parts: Vec<&str> = preset.split('-').collect();
         let a = app(parts[0])?;
@@ -554,6 +673,8 @@ impl Recipe {
         };
         let mut tt = true;
         let mut mutations = Vec::new();
+        let mut opls = Vec::new();
+        let mut scms = Vec::new();
         let m = |field: &str, value: &str| MutationSpec {
             target: format!("trackfile/picture/{field}"),
             value: value.into(),
@@ -595,6 +716,16 @@ impl Recipe {
                 "ht" => picture.ht = Some(true),
                 "pcm51" => audio.channels = Some(6),
                 "nott" => tt = false,
+                "opl" => opls.push(OplRecipe {
+                    cpl: 0,
+                    macros: Vec::new(),
+                }),
+                "scm" => scms.push(ScmRecipe {
+                    sidecars: vec![SidecarRecipe {
+                        role: "notes".into(),
+                        cpls: Vec::new(),
+                    }],
+                }),
                 "kag512" => mutations.push(m("kag_size", "512")),
                 "idx-missing" => mutations.push(m("index", "missing")),
                 "idx-lead" => mutations.push(m("index", "lead")),
@@ -641,6 +772,8 @@ impl Recipe {
                 track_files: track_files.iter().map(|t| t.role.clone()).collect(),
             }],
             track_files,
+            opls,
+            scms,
             mutations,
         };
         recipe.normalized()?;
@@ -738,6 +871,24 @@ fn parse_xml_mutation(m: &MutationSpec, r: &Recipe) -> Result<Option<XmlEdit>, R
             return Err(bad("no CPL of that number"));
         }
         (Doc::Cpl(n), e)
+    } else if let Some(rest) = m.target.strip_prefix("opl/") {
+        let (n, e) = rest
+            .split_once('/')
+            .ok_or_else(|| bad("opl/<n>/<Element>"))?;
+        let n: usize = n.parse().map_err(|_| bad("OPL number"))?;
+        if n >= r.opls.len() {
+            return Err(bad("no OPL of that number"));
+        }
+        (Doc::Opl(n), e)
+    } else if let Some(rest) = m.target.strip_prefix("scm/") {
+        let (n, e) = rest
+            .split_once('/')
+            .ok_or_else(|| bad("scm/<n>/<Element>"))?;
+        let n: usize = n.parse().map_err(|_| bad("SCM number"))?;
+        if n >= r.scms.len() {
+            return Err(bad("no SCM of that number"));
+        }
+        (Doc::Scm(n), e)
     } else if let Some(e) = m.target.strip_prefix("pkl/") {
         (Doc::Pkl, e)
     } else if let Some(e) = m.target.strip_prefix("assetmap/") {
@@ -789,7 +940,7 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
     let rest = m
         .target
         .strip_prefix("trackfile/")
-        .ok_or_else(|| bad("target is not trackfile/, cpl/, pkl/ or assetmap/"))?;
+        .ok_or_else(|| bad("target is not trackfile/, cpl/, pkl/, assetmap/, opl/ or scm/"))?;
     let (role, field) = rest.split_once('/').ok_or_else(|| bad("no field"))?;
     if !r.track_files.iter().any(|t| t.role == role) {
         return Err(bad("no Track File of that role"));
@@ -1258,6 +1409,28 @@ impl Imp {
             })));
         }
         imp.package_salt = Some(id.clone());
+        for o in &r.opls {
+            imp.opls.push(OplSpec {
+                cpl: o.cpl,
+                macros: o
+                    .macros
+                    .iter()
+                    .map(|m| OplMacro::from_name(m).expect("normalized"))
+                    .collect(),
+            });
+        }
+        for s in &r.scms {
+            imp.scms.push(ScmSpec {
+                sidecars: s
+                    .sidecars
+                    .iter()
+                    .map(|sc| SidecarSpec {
+                        role: sc.role.clone(),
+                        cpls: sc.cpls.clone(),
+                    })
+                    .collect(),
+            });
+        }
         for m in &r.mutations {
             match parse_mutation(m, &r)? {
                 Mutation::Track(role, Change::Omit) => {

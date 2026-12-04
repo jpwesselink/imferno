@@ -112,6 +112,26 @@ fn presets_validate_without_errors() {
     }
 }
 
+/// The presets with an Output Profile List: no Error, and beyond
+/// [`EXPECTED`] only what imferno says it did not check of the OPL.
+#[test]
+fn opl_presets_validate_without_errors() {
+    const NOT_CHECKED: &[&str] = &[
+        "IMFERNO:Package/OplNotFullyValidated",
+        "XSD:NoSchema/NotValidated",
+    ];
+    for (name, seed) in imferno_builder::rule_cases::OPL_PRESETS {
+        let (case, imp) = preset(name, *seed);
+        let report = validate(&imp);
+        let unexpected = all(&report).into_iter().any(|i| {
+            matches!(i.severity, Severity::Error | Severity::Critical)
+                || !(EXPECTED.iter().any(|(c, _)| *c == i.code)
+                    || NOT_CHECKED.contains(&i.code.as_str()))
+        });
+        assert!(!unexpected, "case {case}; findings:\n{}", describe(&report));
+    }
+}
+
 #[test]
 fn other_seeds_other_ids_still_no_errors() {
     for seed in [0u64, 42, u64::MAX] {
@@ -498,6 +518,8 @@ fn rule_mutations_point_at_their_place() {
                 true,
             ),
             "assetmap" => ("ASSETMAP.xml".to_string(), true),
+            "opl" => (imp.opl_file_name(first.parse().unwrap()), true),
+            "scm" => (imp.scm_file_name(first.parse().unwrap()), true),
             // A Track File left out: the CPL that lacks it.
             "trackfile" if target.ends_with("/omit") => {
                 (format!("CPL_{}.xml", imp.cpl_id_of(0)), false)

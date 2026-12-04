@@ -1,13 +1,13 @@
 {
   "counts": {
     "checkedRequirements": 965,
-    "checkedRequirementsEditionExplicit": 366,
+    "checkedRequirementsEditionExplicit": 367,
     "checkedRequirementsWithTests": 838,
     "rules": 697,
     "rulesNegativeOnly": 0,
     "rulesWithTests": 647,
     "rulesWithoutTests": 50,
-    "testFunctions": 1897
+    "testFunctions": 1910
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -1692,6 +1692,7 @@
       "summary": "TrackFileId equals the material number of the Track File's Package UID",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:a_listed_track_file_is_read_from_the_original_or_named",
         "crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl"
       ]
@@ -6289,6 +6290,7 @@
       "summary": "Each audio channel has exactly one channel label, and each label one channel",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:alone_the_version_file_says_what_it_could_not_check",
         "crates/imferno-core/src/mxf/audio_mca.rs:channel_assignment_without_adm_label_still_fires_mca_rules",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_channel_label_count_mismatch",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_two_labels_on_one_channel_and_a_channel_out_of_range",
@@ -7334,7 +7336,7 @@
       "clause": "6.3.3",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 6,
       "reason": "the IntrinsicDuration is checked against the times the document fixes (begin, end and dur in parallel time containers); an element whose end is implicit or indefinite counts from its begin only, and a document with a seq time container or a time base other than media is not evaluated",
       "rules": [
@@ -7346,6 +7348,7 @@
       "summary": "A timed text Resource's native duration covers every active element",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:the_originals_timed_text_is_checked_for_its_duration",
         "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported"
       ]
     },
@@ -7547,7 +7550,7 @@
       "clause": "6.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST2067-2:2020:6.5/TrackFileIdPackageUidMismatch"
@@ -7558,6 +7561,9 @@
       "summary": "TrackFileId equals the material number of the Track File's Package UID",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:the_original_alone",
+        "crates/imferno-builder/src/supplemental_cases.rs:covered_rules",
+        "crates/imferno-builder/src/supplemental_cases.rs:each_failing_case_names_one_rule",
         "crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl"
       ]
@@ -7886,6 +7892,7 @@
       "summary": "The Asset Id of a CPL, Track File, OPL (and SCM in 2020) is taken from the asset (Table 19)",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:the_original_alone",
         "crates/imferno-core/src/package/loading_tests.rs:cpl_id_mismatch_needs_the_packing_list",
         "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_must_be_the_opl_id",
         "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id",
@@ -10190,6 +10197,10 @@
       "summary": "TrackFileId uniquely identifies the Track File",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:a_listed_track_file_is_read_from_the_original_or_named",
+        "crates/corpus-tests/tests/supplemental.rs:the_original_alone",
+        "crates/imferno-builder/src/supplemental_cases.rs:covered_rules",
+        "crates/imferno-builder/src/supplemental_cases.rs:each_failing_case_names_one_rule",
         "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_duplicate_pkl_asset_id",
         "crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl"
@@ -12223,6 +12234,10 @@
       "summary": "TrackFileId uniquely identifies the Track File",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:a_listed_track_file_is_read_from_the_original_or_named",
+        "crates/corpus-tests/tests/supplemental.rs:the_original_alone",
+        "crates/imferno-builder/src/supplemental_cases.rs:covered_rules",
+        "crates/imferno-builder/src/supplemental_cases.rs:each_failing_case_names_one_rule",
         "crates/imferno-core/src/package/mod.rs:test_file_validation_error_to_issue_duplicate_pkl_asset_id",
         "crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl"
@@ -14301,6 +14316,10 @@
       "summary": "TrackFileId identifies the Track File",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:a_listed_track_file_is_read_from_the_original_or_named",
+        "crates/corpus-tests/tests/supplemental.rs:the_original_alone",
+        "crates/imferno-builder/src/supplemental_cases.rs:covered_rules",
+        "crates/imferno-builder/src/supplemental_cases.rs:each_failing_case_names_one_rule",
         "crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl"
       ]
@@ -28511,6 +28530,7 @@
       "summary": "The asset Id is a urn:uuid taken from the asset where possible",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:the_original_alone",
         "crates/imferno-core/src/package/loading_tests.rs:cpl_id_mismatch_needs_the_packing_list",
         "crates/imferno-core/src/package/loading_tests.rs:opl_asset_id_of_a_429_8_packing_list_must_be_the_opl_id",
         "crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2013_package_must_be_the_scm_id",
@@ -37988,6 +38008,7 @@
         "crates/imferno-core/tests/supplemental_packages.rs:two_dependencies_that_disagree_on_a_track_file_are_reported"
       ],
       "tests": [
+        "crates/imferno-builder/src/supplemental_cases.rs:each_failing_case_names_one_rule",
         "crates/imferno-core/src/package/loading_tests.rs:chunk_length_not_checked_when_pkls_disagree_on_size",
         "crates/imferno-core/src/package/loading_tests.rs:multi_pkl_conflict_count_is_order_independent",
         "crates/imferno-core/src/package/loading_tests.rs:multi_pkl_same_algorithm_different_digest_is_a_mismatch",
@@ -38022,6 +38043,7 @@
         "crates/imferno/tests/cli_integration_tests.rs:test_cli_validate_with_original_package"
       ],
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:alone_the_version_file_says_what_it_could_not_check",
         "crates/imferno-core/src/package/mod.rs:cpl_track_file_outside_package_is_info_not_error",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_in_neither_package_is_still_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file",
@@ -38108,6 +38130,7 @@
       "id": "ST2067-2/MCASubDescriptors",
       "negativeTests": [],
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:alone_the_version_file_says_what_it_could_not_check",
         "crates/imferno-core/src/validation/mod.rs:audio_warns_missing_mca_sub_descriptors"
       ]
     },
@@ -38157,6 +38180,7 @@
     {
       "id": "ST2067-2/EssenceDescriptorDiffersFromTrackFile",
       "negativeTests": [
+        "crates/corpus-tests/tests/supplemental.rs:alone_the_version_file_says_what_it_could_not_check",
         "crates/imferno-core/src/mxf/core_track_file.rs:a_descriptor_that_differs_from_the_track_file_is_reported",
         "crates/imferno-core/src/mxf/core_track_file.rs:a_sub_descriptor_the_registers_do_not_name_is_not_compared",
         "crates/imferno-core/src/mxf/core_track_file.rs:the_phdr_sample_has_no_descriptor_difference"
@@ -38513,6 +38537,7 @@
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl"
       ],
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:the_original_alone",
         "crates/imferno-core/tests/editrate_identity.rs:id_mismatch_package_reports_the_track_file_asset_id",
         "crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported"
       ]
@@ -38520,11 +38545,16 @@
     {
       "id": "ST2067-2/TrackFileIdPackageUidMismatch",
       "negativeTests": [
+        "crates/corpus-tests/tests/supplemental.rs:the_originals_files_past_their_read_limits_are_named",
         "crates/imferno-core/tests/editrate_identity.rs:id_mismatch_package_reports_the_track_file_asset_id",
         "crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl"
       ],
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:a_listed_track_file_is_read_from_the_original_or_named",
+        "crates/corpus-tests/tests/supplemental.rs:the_original_alone",
+        "crates/imferno-builder/src/supplemental_cases.rs:covered_rules",
+        "crates/imferno-builder/src/supplemental_cases.rs:each_failing_case_names_one_rule",
         "crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl"
       ]
@@ -38916,9 +38946,11 @@
     {
       "id": "ST2067-2/TimedTextResourceDurationShort",
       "negativeTests": [
+        "crates/corpus-tests/tests/supplemental.rs:the_originals_timed_text_is_checked_for_its_duration",
         "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported"
       ],
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:the_originals_timed_text_is_checked_for_its_duration",
         "crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported"
       ]
     },
@@ -42393,8 +42425,13 @@
         "crates/imferno/tests/cli_integration_tests.rs:test_cli_supplemental_without_original_requires_full_validation"
       ],
       "tests": [
+        "crates/corpus-tests/tests/supplemental.rs:a_listed_track_file_is_read_from_the_original_or_named",
+        "crates/corpus-tests/tests/supplemental.rs:alone_the_version_file_says_what_it_could_not_check",
+        "crates/corpus-tests/tests/supplemental.rs:the_originals_files_past_their_read_limits_are_named",
+        "crates/imferno-core/src/package/mod.rs:cpl_track_file_in_pkl_but_not_assetmap_gets_no_info",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_in_neither_package_is_still_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_only_in_a_dependencys_asset_map_is_not_checked",
+        "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_only_in_this_packages_asset_map_is_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl",
         "crates/imferno-core/tests/supplemental_packages.rs:without_its_original_the_track_files_are_reported_as_not_checked",
@@ -42525,6 +42562,7 @@
         "crates/imferno-core/tests/hash_options.rs:no_disk_notice_when_checks_ran",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_in_neither_package_is_still_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_only_in_a_dependencys_asset_map_is_not_checked",
+        "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_only_in_this_packages_asset_map_is_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file",
         "crates/imferno-core/tests/supplemental_packages.rs:without_its_original_the_track_files_are_reported_as_not_checked",
         "crates/imferno/tests/cli_settings.rs:disk_checks_run_gives_no_notice",

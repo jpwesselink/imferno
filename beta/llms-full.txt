@@ -943,16 +943,17 @@ Validate it together with the original package to check them:
 imferno validate ./dutch-vf --with ./original-ov
 ```
 
-`--with` is repeatable. In the APIs: `ValidationOptions::dependencies` (Rust), the `with` option (Node: package directories or file maps; WASM: file maps, as `validate` takes them). Each CPL TrackFileId is then looked up in this package first, then in each `--with` package in the order given: the first package whose Packing List lists the track file is used. A track file only in a given package's Asset Map, and not in its Packing List, is not part of that package: it is named in the not-validated notice. With them, imferno checks:
+`--with` is repeatable. In the APIs: `ValidationOptions::dependencies` (Rust), the `with` option (Node: package directories or file maps; WASM: file maps, as `validate` takes them). Each CPL TrackFileId is then looked up in this package first (its file is here when both its Packing List and its Asset Map list it), then in each `--with` package in the order given: the first package whose Packing List lists the track file is used. A track file this package's Packing List lists without its Asset Map has no file here, so it is read from a `--with` package too; without one, it is named in the not-validated notice (2016 and 2020 also report it as `UnresolvedUuid`). A track file only in a given package's Asset Map, this package's included, and not in its Packing List, is not part of that package: it is named in the not-validated notice. With them, imferno checks:
 
 | What                                                                                                                                                                                                                           | Rule                                                                                                                                                                                                                                                                                                      | Clause                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | A track file that is in none of the packages                                                                                                                                                                                   | `TrackFileNotInPackage` (info) and the not-validated notice                                                                                                                                                                                                                                               | ST 2067-2:2013 §7.6, 2016 §7.2.3, 2020 §7.2 |
 | Two Packing Lists that give the same asset Id another size, or another hash for the same algorithm: this package's and one of a package it depends on, or two of the packages it depends on for a track file this package uses | `PackingListsDisagreeOnAsset`: error for 2013 (§7.2, the Id shall uniquely identify the asset, with ST 429-8 §6.3, the Hash is the digest of the asset); warning for 2016 and 2020, where only uniqueness within one Packing List is required (§7.3.1) and agreement across Packing Lists is an inference | ST 2067-2:2013 §7.2, 2016/2020 §7.3.1       |
 | The CPL TrackFileId against the Top-level File Package UID of the original's track file                                                                                                                                        | `TrackFileIdPackageUidMismatch` (error)                                                                                                                                                                                                                                                                   | ST 2067-2 §6.5                              |
+| The CPL's EssenceDescriptor against the File Descriptor of the original's track file                                                                                                                                           | `EssenceDescriptorDiffersFromTrackFile` (error), with the other ST 2067-2 §6.3 checks of the core Resources against their track files                                                                                                                                                                     | ST 2067-2 §6.8                              |
 | Audio across the Composition's track files, the original's included                                                                                                                                                            | the ST 2067-2 §6.2.1 / §6.3.2 audio rules                                                                                                                                                                                                                                                                 | ST 2067-2                                   |
 
-The original's track files are read from its folder (MXF header metadata only, not hashed); a track file that cannot be read there is named in the not-validated notice. Findings about the original package itself (its own Packing List, its files' structure and hashes) are not reported: validate it on its own. A track file present in several packages is allowed (ST 2067-2:2013 §7.1; the informative §7.1 of 2016/2020: an asset can be in several IMPs). When their Packing Lists disagree on it, imferno cannot tell which one is wrong, and says so.
+The original's track files are read from its folder (MXF header metadata, and the document of a timed text track file for its duration check; not hashed); a track file that cannot be read there, or that is read by random access past its read limits, is named in the not-validated notice. Findings about the original package itself (its own Packing List, its files' structure and hashes) are not reported: validate it on its own. A track file present in several packages is allowed (ST 2067-2:2013 §7.1; the informative §7.1 of 2016/2020: an asset can be in several IMPs). When their Packing Lists disagree on it, imferno cannot tell which one is wrong, and says so.
 
 The legacy `CplReport` also has an `isSupplemental` flag and the track files not found in any of the packages (`unresolvedAncestorAssetIds`).
 
@@ -1261,7 +1262,7 @@ under `test-data/generated/`; the last part of the name is enough when no
 other case ends the same way. The package's README and CPL Annotation carry the
 case name, the recipe hash and the builder format, so they say which recipe
 made the bytes. The same recipe and builder format give the same bytes: the
-592 recipes are committed with the SHA-256 of each
+597 recipes are committed with the SHA-256 of each
 package's files, and a test fails when those bytes change while the recipe
 and the builder format did not.
 
@@ -1335,8 +1336,8 @@ thing and must give exactly the findings expected.
 
 **One fault, one rule.** 535 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 522 of the 697
-checks have such a sample package (526 of the 1470 rule codes,
+rule, with its severity, and nothing else. 523 of the 697
+checks have such a sample package (527 of the 1470 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -1352,7 +1353,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/beta/reference/requirements/st429-9#rules) | 24 | 11 |
 | [SMPTE ST 430-2 — Digital Certificate](/imferno/beta/reference/requirements/st430-2#rules) | 36 | 18 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/beta/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 387 | 120 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/beta/reference/requirements/st2067-2#rules) | 387 | 121 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/beta/reference/requirements/st2067-3#rules) | 144 | 35 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/beta/reference/requirements/st2067-5#rules) | 90 | 19 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/beta/reference/requirements/st2067-9#rules) | 11 | 10 |
@@ -4606,7 +4607,7 @@ Each rule a requirement names links to the rule under [Rules](#rules).
 
 Shall and shall not: 92 of 115 checkable requirements covered (90 by rules, 2 by the schema), 23 not covered, 15 not machine-checkable.
 Should and should not: 5 of 6 checkable covered, 1 not covered, 2 not machine-checkable.
-Tests: 80 of 95 requirements checked by rules have a test that asserts each of their rules fires; in 28 of them the tests name this edition. The document: [ST 2067-2:2020 on pub.smpte.org](https://pub.smpte.org/doc/st2067-2/20200407-pub/).
+Tests: 80 of 95 requirements checked by rules have a test that asserts each of their rules fires; in 29 of them the tests name this edition. The document: [ST 2067-2:2020 on pub.smpte.org](https://pub.smpte.org/doc/st2067-2/20200407-pub/).
 
 | Clause | Requirement | Status | Rules or reason |
 | --- | --- | --- | --- |
@@ -4677,7 +4678,7 @@ should |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 5.3.6.1 #1
 shall |  | Not covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 5.3.6.2 #1
-shall |  | Covered | Tests: [5 tests, edition not named](#tests-per-rule) |
+shall |  | Covered | Tests: [6 tests, edition not named](#tests-per-rule) |
 | 5.3.6.3 #1
 shall |  | Covered | Tests: [4 tests, edition not named](#tests-per-rule) |
 | 5.3.6.4 #1
@@ -4777,7 +4778,7 @@ shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 6.3.3 #4
 shall |  | Not covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 6.3.3 #6
-shall |  | Not covered | Tests: [1 test, edition not named](#tests-per-rule) |
+shall |  | Not covered | Tests: [2 tests](#tests-per-rule) |
 | 6.3.4 #2
 shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 6.3.4 #3
@@ -4797,7 +4798,7 @@ shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 6.4 #1
 shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 6.5 #1
-shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
+shall |  | Covered | Tests: [5 tests](#tests-per-rule) |
 | 6.6 #1
 shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 6.8 #1
@@ -4827,7 +4828,7 @@ shall |  | Not machine-checkable (n/m*) | Tests: [7 tests, not for every rule](#
 | 7.3.1 #1
 shall not |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 7.3.1 #2
-shall |  | Covered | Tests: [7 tests, edition not named](#tests-per-rule) |
+shall |  | Covered | Tests: [8 tests, edition not named](#tests-per-rule) |
 | 7.3.1 #3
 shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 7.3.2 #1
@@ -5365,7 +5366,7 @@ shall |  | Not covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 6.4 #1
 shall |  | Covered | Tests: [1 test](#tests-per-rule) |
 | 6.5 #1
-shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Covered | Tests: [3 tests](#tests-per-rule) |
 | 6.6 #1
 shall |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 6.7 #1
@@ -5464,7 +5465,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/beta/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 120 of 387 rules have a test package (counted per edition).
+Test packages: 121 of 387 rules have a test package (counted per edition).
 
 ### [#](#2020-rules)2020 rules
 
@@ -5545,7 +5546,7 @@ Test packages: 120 of 387 rules have a test package (counted per edition).
 | `ST2067-2:2020:6.3.2/AudioEditRateMismatch` ✓ | error | Interpretation: |  | [`mutations/st2067-2-2020/audio-edit-rate-mismatch`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-2-2020/audio-edit-rate-mismatch.toml) |
 | `ST2067-2:2020:5.3.5/ReferenceImageEditRateMissing` ✓ | warning | Interpretation: |  | [`mutations/st2067-2-2020/reference-image-edit-rate-missing`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-2-2020/reference-image-edit-rate-missing.toml) |
 | `ST2067-2:2020:7.3.1/AssetIdPackageUidMismatch` ✓ | error | Interpretation: |  | [`mutations/st2067-2-2020/asset-id-package-uid-mismatch`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-2-2020/asset-id-package-uid-mismatch.toml) |
-| `ST2067-2:2020:6.5/TrackFileIdPackageUidMismatch` ✓ | error | Interpretation: |  | — |
+| `ST2067-2:2020:6.5/TrackFileIdPackageUidMismatch` ✓ | error | Interpretation: |  | [`supplemental/st2067-2-2020/track-file-id-package-uid-mismatch`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/supplemental/st2067-2-2020/track-file-id-package-uid-mismatch.toml) |
 | `ST2067-2:2020:5.1.5/PackageUidForm` ✓ | error | Interpretation: |  | [`mutations/st2067-2-2020/package-uid-form`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-2-2020/package-uid-form.toml) |
 | `ST2067-2:2020:4.2/UuidNotVersion4` ✓ | error | Interpretation: |  | [`mutations/st2067-2-2020/uuid-not-version4`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-2-2020/uuid-not-version4.toml) |
 | `ST2067-2:2020:4.2/UuidNotRfc4122` ✓ | error | Interpretation: |  | [`mutations/st2067-2-2020/uuid-not-rfc4122`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st2067-2-2020/uuid-not-rfc4122.toml) |
@@ -5919,8 +5920,9 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/package/loading_tests.rs:scm_asset_id_of_a_2016_package_is_a_type_5_uuid`
 `crates/imferno-core/tests/editrate_identity.rs:non_table_19_asset_without_a_type_5_id_is_reported`
 
-[`ST2067-2/AssetIdPackageUidMismatch`](#ST2067-2/AssetIdPackageUidMismatch): 2 tests
+[`ST2067-2/AssetIdPackageUidMismatch`](#ST2067-2/AssetIdPackageUidMismatch): 3 tests
 
+`crates/corpus-tests/tests/supplemental.rs:the_original_alone`
 `crates/imferno-core/tests/editrate_identity.rs:id_mismatch_package_reports_the_track_file_asset_id`
 `crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported`
 
@@ -6116,8 +6118,9 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/mxf/audio_mca.rs:st2067_8_labels_follow_table_8`
 
-[`ST2067-2/MCASubDescriptors`](#ST2067-2/MCASubDescriptors): 1 test
+[`ST2067-2/MCASubDescriptors`](#ST2067-2/MCASubDescriptors): 2 tests
 
+`crates/corpus-tests/tests/supplemental.rs:alone_the_version_file_says_what_it_could_not_check`
 `crates/imferno-core/src/validation/mod.rs:audio_warns_missing_mca_sub_descriptors`
 
 [`ST2067-2/MCATagNameMissing`](#ST2067-2/MCATagNameMissing): 2 tests
@@ -6377,8 +6380,9 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/mxf/timed_text.rs:namespace_imsc11_is_2020_only`
 `crates/imferno-core/tests/mxf_structure.rs:timed_text_namespace_checked_against_the_2016_profiles`
 
-[`ST2067-2/TimedTextResourceDurationShort`](#ST2067-2/TimedTextResourceDurationShort): 1 test
+[`ST2067-2/TimedTextResourceDurationShort`](#ST2067-2/TimedTextResourceDurationShort): 2 tests
 
+`crates/corpus-tests/tests/supplemental.rs:the_originals_timed_text_is_checked_for_its_duration`
 `crates/imferno-core/src/mxf/core_track_file.rs:a_timed_text_resource_shorter_than_its_document_is_reported`
 
 [`ST2067-2/TimedTextResourceIdMismatch`](#ST2067-2/TimedTextResourceIdMismatch): no test
@@ -6421,8 +6425,12 @@ edition a test names is in [traceability.json](../../traceability.json).
 `crates/imferno-core/src/mxf/structural.rs:top_level_origin_not_zero`
 `crates/imferno-core/tests/mxf_structure.rs:top_level_file_package_origin_not_zero_is_reported`
 
-[`ST2067-2/TrackFileIdPackageUidMismatch`](#ST2067-2/TrackFileIdPackageUidMismatch): 2 tests
+[`ST2067-2/TrackFileIdPackageUidMismatch`](#ST2067-2/TrackFileIdPackageUidMismatch): 6 tests
 
+`crates/corpus-tests/tests/supplemental.rs:a_listed_track_file_is_read_from_the_original_or_named`
+`crates/corpus-tests/tests/supplemental.rs:the_original_alone`
+`crates/imferno-builder/src/supplemental_cases.rs:covered_rules`
+`crates/imferno-builder/src/supplemental_cases.rs:each_failing_case_names_one_rule`
 `crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported`
 `crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl`
 
@@ -10410,7 +10418,7 @@ shall |  | Covered | Tests: [3 tests, edition not named](#tests-per-rule) |
 | 6.12.1 #1
 shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 6.12.2 #1
-shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
+shall |  | Covered | Tests: [6 tests](#tests-per-rule) |
 | 6.12.2 #2
 shall not |  | Covered | Tests: [1 test, edition not named](#tests-per-rule) |
 | 6.12.3 #2
@@ -10579,7 +10587,7 @@ shall |  | Covered | Tests: [3 tests, edition not named](#tests-per-rule) |
 | 6.12.1 #1
 shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 6.12.2 #1
-shall |  | Covered | Tests: [3 tests, edition not named](#tests-per-rule) |
+shall |  | Covered | Tests: [7 tests, edition not named](#tests-per-rule) |
 | 6.12.3 #2
 shall |  | Not covered | Tests: [None](#tests-per-rule) |
 | 6.12.4 #1
@@ -10744,7 +10752,7 @@ shall |  | Covered | Tests: [3 tests, edition not named](#tests-per-rule) |
 | 6.12.1 #1
 shall |  | Covered | Tests: [2 tests, edition not named](#tests-per-rule) |
 | 6.12.2 #1
-shall |  | Covered | Tests: [3 tests, edition not named](#tests-per-rule) |
+shall |  | Covered | Tests: [7 tests, edition not named](#tests-per-rule) |
 | 6.12.3 #2
 shall |  | Not covered | Tests: [None](#tests-per-rule) |
 | 6.12.4 #1
@@ -10976,8 +10984,12 @@ edition a test names is in [traceability.json](../../traceability.json).
 
 `crates/imferno-core/src/cpl/signature.rs:signature_and_signer_faults_are_reported_under_their_rule`
 
-`ST2067-2/TrackFileIdPackageUidMismatch`: 2 tests
+`ST2067-2/TrackFileIdPackageUidMismatch`: 6 tests
 
+`crates/corpus-tests/tests/supplemental.rs:a_listed_track_file_is_read_from_the_original_or_named`
+`crates/corpus-tests/tests/supplemental.rs:the_original_alone`
+`crates/imferno-builder/src/supplemental_cases.rs:covered_rules`
+`crates/imferno-builder/src/supplemental_cases.rs:each_failing_case_names_one_rule`
 `crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported`
 `crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl`
 
@@ -12960,7 +12972,7 @@ shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 5.10 #12
 shall |  | Covered | Tests: [2 tests](#tests-per-rule) |
 | 6.1 #1
-shall |  | Covered | Tests: [8 tests](#tests-per-rule) |
+shall |  | Covered | Tests: [9 tests](#tests-per-rule) |
 | 6.2 #1
 shall |  | Not machine-checkable (n/m*) |  |
 | 6.3 #1
@@ -13033,8 +13045,9 @@ Test packages: 18 of 20 rules have a test package (counted per edition).
 The tests that assert each rule named above fires, in any edition. Which
 edition a test names is in [traceability.json](../../traceability.json).
 
-`ST2067-2/AssetIdPackageUidMismatch`: 2 tests
+`ST2067-2/AssetIdPackageUidMismatch`: 3 tests
 
+`crates/corpus-tests/tests/supplemental.rs:the_original_alone`
 `crates/imferno-core/tests/editrate_identity.rs:id_mismatch_package_reports_the_track_file_asset_id`
 `crates/imferno-core/tests/editrate_identity.rs:track_file_whose_ids_differ_from_its_package_uid_is_reported`
 
@@ -13695,7 +13708,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1897 found). The
+- **Tests** are the test functions of the workspace (1910 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -13717,7 +13730,7 @@ What is measured, and what is not:
 - **Requirements**: of the 965 requirements checked by rules,
   838 have a positive test for each of their rules. A test
   that names a rule without an edition counts for every edition of that
-  rule. In 366 of them each rule's test names the edition:
+  rule. In 367 of them each rule's test names the edition:
   the rule's code in that edition, or its id when the rule exists in one
   edition only.
 

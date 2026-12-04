@@ -840,6 +840,22 @@ pub static TimedTextMappingKindNot0x13: Rule<E> = Rule {
     ],
 };
 
+/// The Timed Text Resource of a Timed Text Track File is not one essence
+/// element (ST 429-5 §7.1).
+pub static TimedTextNotSingleElement: Rule<E> = Rule {
+    name: "TimedTextNotSingleElement",
+    category: Category::Container,
+    description: "Timed Text Track Files shall conform to SMPTE ST 429-5 (§5.4.2), and ST 429-5 §7.1 has the Timed Text Resource clip wrapped as a single Data Element in a single Data Essence Item of a Generic Container: the essence partitions hold more than one essence element.",
+    example: Some("A timed text Track File whose document is cut into two Generic Container data elements."),
+    editions: &[
+        checked(E::V2013, "5.4.2", Shall).interpret(TT_SINGLE_2009, None),
+        checked(E::V2016, "5.4.2", Shall).interpret(TT_SINGLE_2009, None),
+        checked(E::V2020, "5.4.2", Shall).interpret("§5.4.2 requires Timed Text Track Files to conform to SMPTE ST 429-5 (normative reference: ST 429-5:2017), whose §7.1 has the Timed Text Resource clip wrapped as a single Data Element in a single Data Essence Item. Checked on Track Files whose essence container label is the timed text mapping (0213): the essence elements of the essence partitions (fill and system items left out; Generic Stream partitions, which hold the Ancillary Resources, are not essence partitions) are counted, and more than one is reported at the second. Not checked when the partitions cannot be read.", None),
+    ],
+};
+
+const TT_SINGLE_2009: &str = "§5.4.2 requires Data Essence Track Files to conform to SMPTE ST 429-5 (normative reference: ST 429-5:2009), whose §7.1 has the Timed Text Resource clip wrapped as a single Data Element in a single Data Essence Item of a Generic Container. Checked on Track Files whose essence container label is the timed text mapping (0213): the essence elements of the essence partitions (fill and system items left out; Generic Stream partitions, which hold the Ancillary Resources, are not essence partitions) are counted, and more than one is reported at the second. Not checked when the partitions cannot be read.";
+
 /// The Composition does not have exactly one Main Image Virtual Track.
 pub static MainImageVirtualTrackCount: Rule<E> = Rule {
     name: "MainImageVirtualTrackCount",
@@ -1898,13 +1914,13 @@ pub static WaveAverageBytesPerSecond: Rule<E> = Rule {
     ],
 };
 
-const ELEMENT_CLIP_WRAPPED: &str = "§5.3.3: the audio essence is clip-wrapped as a Wave Clip-Wrapped Element as specified in ST 382, whose §6.5.2 gives the element type in byte 15 of the essence element key: 01h Wave Frame-Wrapped, 02h Wave Clip-Wrapped, 03h AES Frame-Wrapped, 04h AES Clip-Wrapped. Read from the keys of the sound elements (byte 13 16h) of the essence partitions, so a file whose container label says clip-wrapped (see AudioNotClipWrapped) but whose elements are frame-wrapped is caught. An encrypted element is not read (its key is that of the triplet). Once per Track File, at the first such element, with how many there are. ST 2067-2 references ST 382:2007.";
+const ELEMENT_CLIP_WRAPPED: &str = "§5.3.3: the audio essence is clip-wrapped as a Wave Clip-Wrapped Element as specified in ST 382, whose §6.5.2 gives the element type in byte 15 of the essence element key: 01h Wave Frame-Wrapped, 02h Wave Clip-Wrapped, 03h AES Frame-Wrapped, 04h AES Clip-Wrapped. Read from the keys of the sound elements (byte 13 16h) of the essence partitions, so a file whose container label says clip-wrapped (see AudioNotClipWrapped) but whose elements are frame-wrapped is caught. When every sound element is a Wave Clip-Wrapped Element, there has to be one: ST 382 §6.3 has clip wrapping put all the audio data in a single element, and §6.5.6 makes its value the complete wave audio data, so audio cut into two or more of them is reported at the second. An encrypted element is not read (its key is that of the triplet). Once per Track File, at the first such element, with how many there are. ST 2067-2 references ST 382:2007.";
 
 /// A sound element of an Audio Track File is not a Wave Clip-Wrapped Element (§5.3.3, ST 382 §6.5.2).
 pub static AudioElementNotClipWrapped: Rule<E> = Rule {
     name: "AudioElementNotClipWrapped",
     category: Category::Container,
-    description: "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2).",
+    description: "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2), and the one element holds the complete wave audio data (ST 382 §6.5.6).",
     example: Some("Sound element key 060e2b34.01020101.0d010301.16010101 (Wave Frame-Wrapped, byte 15 01h)"),
     editions: &[
         checked(E::V2013, "5.3.3", Shall).interpret(ELEMENT_CLIP_WRAPPED, None),
@@ -2125,6 +2141,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimedTextNamespaceNotIMSC,
     &TimedTextResourceMIMETypeUnsupported,
     &TimedTextMappingKindNot0x13,
+    &TimedTextNotSingleElement,
     &TimedTextDataEssenceCodingPresent,
     &TopLevelFilePackageOriginNotZero,
     &TopLevelFilePackageFiller,

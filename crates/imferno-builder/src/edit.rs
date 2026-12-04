@@ -217,6 +217,11 @@ pub enum Edit {
         entry: usize,
         offset: u64,
     },
+    /// The BodySID of entry `entry` of the RIP.
+    RipBodySid {
+        entry: usize,
+        body_sid: u32,
+    },
     /// The file cut after `len` bytes.
     Truncate(u64),
     /// The file cut in the middle of the value of item `n`.
@@ -231,6 +236,7 @@ impl Edit {
                 | Edit::LongBer(..)
                 | Edit::PartitionField { .. }
                 | Edit::RipOffset { .. }
+                | Edit::RipBodySid { .. }
                 | Edit::Truncate(_)
                 | Edit::TruncateInItem(_)
         )
@@ -438,6 +444,14 @@ impl KlvFile {
                     let p = 12 * entry + 4;
                     items[at].value[p..p + 8].copy_from_slice(&offset.to_be_bytes());
                 }
+                Edit::RipBodySid { entry, body_sid } => {
+                    let at = items
+                        .iter()
+                        .rposition(|i| i.kind() == ItemKind::RandomIndexPack)
+                        .expect("a Random Index Pack");
+                    let p = 12 * entry;
+                    items[at].value[p..p + 4].copy_from_slice(&body_sid.to_be_bytes());
+                }
                 Edit::Truncate(n) => cut = Some(cut.map_or(*n, |c| c.min(*n))),
                 Edit::TruncateInItem(i) => {
                     let start = self.run_in.len() as u64
@@ -489,6 +503,11 @@ pub enum KlvOp {
         entry: usize,
         offset: u64,
     },
+    /// The BodySID of entry `entry` of the RIP.
+    RipBodySid {
+        entry: usize,
+        body_sid: u32,
+    },
 }
 
 impl KlvFile {
@@ -531,6 +550,10 @@ impl KlvFile {
             KlvOp::RipOffset { entry, offset } => self.edit(Edit::RipOffset {
                 entry: *entry,
                 offset: *offset,
+            }),
+            KlvOp::RipBodySid { entry, body_sid } => self.edit(Edit::RipBodySid {
+                entry: *entry,
+                body_sid: *body_sid,
             }),
         }
     }

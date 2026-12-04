@@ -1062,7 +1062,9 @@ fn mxf_places(
         | "essence_containers"
         | "footer"
         | "footer_header_metadata"
-        | "essence_partitions" => all_packs(),
+        | "essence_partitions"
+        // The partition packs of the second essence container.
+        | "second_container" => all_packs(),
         "random_index_pack" if rip.is_empty() => packs(&|k| k == PartitionKind::Footer),
         "random_index_pack" => rip,
         "index" | "index_edit_rate" | "index_flags" | "index_offsets" => {

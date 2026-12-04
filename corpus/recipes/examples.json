@@ -345,6 +345,22 @@
       "title": "HD picture alone, no audio or timed text"
     },
     {
+      "description": "A valid App #2E 2020 package with an extra Ancillary Data Track File of ST 436-1 ANC packets that no CPL plays. imferno notes that the file is not used.",
+      "expected": null,
+      "kind": "preset",
+      "name": "presets/app2e2020-unplayed-anc",
+      "standard": "App #2E 2020",
+      "title": "An Ancillary Data Track File in the package that no CPL plays"
+    },
+    {
+      "description": "A valid App #2 package under the 2013 editions with an extra Ancillary Data Track File of ST 436-1 ANC packets that no CPL plays. imferno notes that the file is not used.",
+      "expected": null,
+      "kind": "preset",
+      "name": "presets/app2v2013-unplayed-anc",
+      "standard": "App #2 2013",
+      "title": "An Ancillary Data Track File in the package that no CPL plays"
+    },
+    {
       "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with the picture Track File's KAG size set to 512 instead of 1. This breaks ST 2067-5:2020 §5.2.5.",
       "expected": {
@@ -583,19 +599,6 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the essence containers are set to the UL 060e2b34.0401010a.0d010301.03010000; the ContainerFormat of the File Descriptor is set to the UL 060e2b34.0401010a.0d010301.03010000; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.0401010a.0d010301.03010000. This breaks ST 2067-5:2020 §5.1.2 (essence container not generic container), reported as an error.",
-      "expected": {
-        "code": "ST2067-5:2020:5.1.2/EssenceContainerNotGenericContainer",
-        "severity": "Error"
-      },
-      "kind": "mutation",
-      "name": "mutations/st2067-5-2020/essence-container-not-generic-container",
-      "rule": "IMF Essence Component files shall use the MXF Generic Container to wrap essence (§5.1.2).",
-      "standard": "ST 2067-5:2020",
-      "title": "Essence container not generic container"
-    },
-    {
-      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with these changes: in the audio Track File, the index table is placed in the footer partition; the footer partition carries no header metadata. This breaks ST 2067-5:2020 §5.1.5 (clip wrapped partitions), reported as an error.",
       "expected": {
         "code": "ST2067-5:2020:5.1.5/ClipWrappedPartitions",
@@ -661,45 +664,6 @@
     },
     {
       "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, essence element 2 is written with the key 060e2b34.01020101.0d010301.16010101. This breaks ST 2067-5:2020 §5.1.3 (essence element types mixed), reported as an error.",
-      "expected": {
-        "code": "ST2067-5:2020:5.1.3/EssenceElementTypesMixed",
-        "severity": "Error"
-      },
-      "kind": "mutation",
-      "name": "mutations/st2067-5-2020/essence-element-types-mixed",
-      "rule": "Only one type of essence element shall be present (i.e. data, audio, picture or compound) in the essence container (§5.1.3).",
-      "standard": "ST 2067-5:2020",
-      "title": "Essence element types mixed"
-    },
-    {
-      "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the timed text Track File, the essence is cut into 2 elements; the index table indexes only the first essence element. This breaks ST 2067-5:2020 §5.1.1 (data not clip or frame wrapped), reported as an error.",
-      "expected": {
-        "code": "ST2067-5:2020:5.1.1/DataNotClipOrFrameWrapped",
-        "severity": "Error"
-      },
-      "kind": "mutation",
-      "name": "mutations/st2067-5-2020/data-not-clip-or-frame-wrapped",
-      "rule": "An IMF Essence Component shall be clip wrapped or frame wrapped for data essence, per the designated GC (§5.1.1 item 5).",
-      "standard": "ST 2067-5:2020",
-      "title": "Data not clip or frame wrapped"
-    },
-    {
-      "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the audio Track File, the essence is cut into 2 elements. This breaks ST 2067-5:2020 §5.1.1 (audio essence not clip wrapped), reported as an error.",
-      "expected": {
-        "code": "ST2067-5:2020:5.1.1/AudioEssenceNotClipWrapped",
-        "severity": "Error"
-      },
-      "kind": "mutation",
-      "name": "mutations/st2067-5-2020/audio-essence-not-clip-wrapped",
-      "rule": "An IMF Essence Component shall be clip wrapped for audio essence, per the designated GC (§5.1.1 item 4).",
-      "standard": "ST 2067-5:2020",
-      "title": "Audio essence not clip wrapped"
-    },
-    {
-      "base": "presets/app2e2020-base",
       "description": "The App #2E 2020 base package with one change: in the picture Track File, a second Material Package, a copy of the first, is added to the Content Storage. This breaks ST 2067-5:2020 §5.3 (content storage packages), reported as an error.",
       "expected": {
         "code": "ST2067-5:2020:5.3/ContentStoragePackages",
@@ -710,32 +674,6 @@
       "rule": "The Content Storage shall hold 1 material package and 1 top-level file package (§5.3, header metadata constraints).",
       "standard": "ST 2067-5:2020",
       "title": "Content storage packages"
-    },
-    {
-      "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with these changes: in the picture Track File, the descriptor set is removed; the footer partition carries no header metadata. This breaks ST 2067-5:2020 §5.3 (essence descriptor missing), reported as an error.",
-      "expected": {
-        "code": "ST2067-5:2020:5.3/EssenceDescriptorMissing",
-        "severity": "Error"
-      },
-      "kind": "mutation",
-      "name": "mutations/st2067-5-2020/essence-descriptor-missing",
-      "rule": "There shall be a single essence descriptor for the essence of the source package (§5.3, header metadata constraints).",
-      "standard": "ST 2067-5:2020",
-      "title": "Essence descriptor missing"
-    },
-    {
-      "base": "presets/app2e2020-base",
-      "description": "The App #2E 2020 base package with one change: in the picture Track File, the File Descriptor is written as a MPEGVideoDescriptor. This breaks ST 2067-5:2020 §5.3 (mpeg descriptor item missing), reported as an error.",
-      "expected": {
-        "code": "ST2067-5:2020:5.3/MpegDescriptorItemMissing",
-        "severity": "Error"
-      },
-      "kind": "mutation",
-      "name": "mutations/st2067-5-2020/mpeg-descriptor-item-missing",
-      "rule": "When present for MPEG video component files, the MPEG Descriptor shall include picture essence coding, display width and height, aspect ratio, constant B frames, MaxGOP, B picture count, bit rate, ProfileAndLevel and vertical subsampling (§5.3, header metadata constraints).",
-      "standard": "ST 2067-5:2020",
-      "title": "Mpeg descriptor item missing"
     },
     {
       "base": "presets/app2e2020-noaudio-nott",
@@ -751,21 +689,8 @@
       "title": "Body partitions irregular"
     },
     {
-      "base": "presets/app2e2020-noaudio-nott",
-      "description": "The App #2E 2020 \"app2e2020-noaudio-nott\" package with these changes: in the picture Track File, the Track File holds 1320 frames; the essence is written in 2 body partitions of 1296 and 24 edit units; all index table segments are placed in one partition, after the first essence partition. This breaks ST 2067-5:2020 §5.1.6 (index tables not distributed), reported as an error.",
-      "expected": {
-        "code": "ST2067-5:2020:5.1.6/IndexTablesNotDistributed",
-        "severity": "Error"
-      },
-      "kind": "mutation",
-      "name": "mutations/st2067-5-2020/index-tables-not-distributed",
-      "rule": "Frame wrapped, variable bit-rate essence shall have distributed index tables (§5.1.6).",
-      "standard": "ST 2067-5:2020",
-      "title": "Index tables not distributed"
-    },
-    {
-      "base": "presets/app2e2020-noaudio-nott",
-      "description": "The App #2E 2020 \"app2e2020-noaudio-nott\" package with these changes: in the picture Track File, the Track File holds 1320 frames; the essence is written in 2 body partitions of 1296 and 24 edit units; the BodySID of partition 4's partition pack is set to 2. This breaks ST 2067-5:2020 §5.1.4 (interleaved essence containers), reported as an error.",
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, a second essence container, of a BodySID of its own, holds a copy of the first 2 edit units and is indexed in the partition after it. This breaks ST 2067-5:2020 §5.1.4 (interleaved essence containers), reported as an error.",
       "expected": {
         "code": "ST2067-5:2020:5.1.4/InterleavedEssenceContainers",
         "severity": "Error"
@@ -775,6 +700,32 @@
       "rule": "IMF Essence Components shall not contain interleaved Generic Containers (§5.1.4).",
       "standard": "ST 2067-5:2020",
       "title": "Interleaved essence containers"
+    },
+    {
+      "base": "presets/app2e2020-unplayed-anc",
+      "description": "The App #2E 2020 \"app2e2020-unplayed-anc\" package with one change: in the ancillary data Track File, the File Descriptor is written as a DataEssenceDescriptor. This breaks ST 2067-5:2020 §5.3 (anc descriptor missing), reported as an error.",
+      "expected": {
+        "code": "ST2067-5:2020:5.3/AncDescriptorMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-5-2020/anc-descriptor-missing",
+      "rule": "An ANC Data Descriptor shall be present for all ANC components (§5.3, header metadata constraints; ST 436).",
+      "standard": "ST 2067-5:2020",
+      "title": "Anc descriptor missing"
+    },
+    {
+      "base": "presets/app2e2020-unplayed-anc",
+      "description": "The App #2E 2020 \"app2e2020-unplayed-anc\" package with these changes: in the ancillary data Track File, the essence containers are set to the UL 060e2b34.04010109.0d010301.020d0000; the ContainerFormat of the File Descriptor is set to the UL 060e2b34.04010109.0d010301.020d0000; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.04010109.0d010301.020d0000; the File Descriptor is written as a DataEssenceDescriptor. This breaks ST 2067-5:2020 §5.3 (vbi descriptor missing), reported as an error.",
+      "expected": {
+        "code": "ST2067-5:2020:5.3/VbiDescriptorMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-5-2020/vbi-descriptor-missing",
+      "rule": "A VBI Data Descriptor shall be present for all VBI components (§5.3, header metadata constraints; ST 436).",
+      "standard": "ST 2067-5:2020",
+      "title": "Vbi descriptor missing"
     },
     {
       "base": "presets/app2e2020-base",
@@ -843,19 +794,6 @@
     },
     {
       "base": "presets/app2v2013-base",
-      "description": "The App #2 2013 base package with these changes: in the picture Track File, the essence containers are set to the UL 060e2b34.0401010a.0d010301.03010000; the ContainerFormat of the File Descriptor is set to the UL 060e2b34.0401010a.0d010301.03010000; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.0401010a.0d010301.03010000. This breaks ST 2067-5:2013 §5.1.2 (essence container not generic container), reported as an error.",
-      "expected": {
-        "code": "ST2067-5:2013:5.1.2/EssenceContainerNotGenericContainer",
-        "severity": "Error"
-      },
-      "kind": "mutation",
-      "name": "mutations/st2067-5-2013/essence-container-not-generic-container",
-      "rule": "IMF Essence Component files shall use the MXF Generic Container to wrap essence (§5.1.2).",
-      "standard": "ST 2067-5:2013",
-      "title": "Essence container not generic container"
-    },
-    {
-      "base": "presets/app2v2013-base",
       "description": "The App #2 2013 base package with these changes: in the audio Track File, the index table is placed in the footer partition; the footer partition carries no header metadata. This breaks ST 2067-5:2013 §5.1.5 (clip wrapped partitions), reported as an error.",
       "expected": {
         "code": "ST2067-5:2013:5.1.5/ClipWrappedPartitions",
@@ -921,45 +859,6 @@
     },
     {
       "base": "presets/app2v2013-base",
-      "description": "The App #2 2013 base package with one change: in the picture Track File, essence element 2 is written with the key 060e2b34.01020101.0d010301.16010101. This breaks ST 2067-5:2013 §5.1.3 (essence element types mixed), reported as an error.",
-      "expected": {
-        "code": "ST2067-5:2013:5.1.3/EssenceElementTypesMixed",
-        "severity": "Error"
-      },
-      "kind": "mutation",
-      "name": "mutations/st2067-5-2013/essence-element-types-mixed",
-      "rule": "Only one type of essence element shall be present (i.e. data, audio, picture or compound) in the essence container (§5.1.3).",
-      "standard": "ST 2067-5:2013",
-      "title": "Essence element types mixed"
-    },
-    {
-      "base": "presets/app2v2013-base",
-      "description": "The App #2 2013 base package with these changes: in the timed text Track File, the essence is cut into 2 elements; the index table indexes only the first essence element. This breaks ST 2067-5:2013 §5.1.1 (data not clip or frame wrapped), reported as an error.",
-      "expected": {
-        "code": "ST2067-5:2013:5.1.1/DataNotClipOrFrameWrapped",
-        "severity": "Error"
-      },
-      "kind": "mutation",
-      "name": "mutations/st2067-5-2013/data-not-clip-or-frame-wrapped",
-      "rule": "An IMF Essence Component shall be clip wrapped or frame wrapped for data essence, per the designated GC (§5.1.1 item 5).",
-      "standard": "ST 2067-5:2013",
-      "title": "Data not clip or frame wrapped"
-    },
-    {
-      "base": "presets/app2v2013-base",
-      "description": "The App #2 2013 base package with one change: in the audio Track File, the essence is cut into 2 elements. This breaks ST 2067-5:2013 §5.1.1 (audio essence not clip wrapped), reported as an error.",
-      "expected": {
-        "code": "ST2067-5:2013:5.1.1/AudioEssenceNotClipWrapped",
-        "severity": "Error"
-      },
-      "kind": "mutation",
-      "name": "mutations/st2067-5-2013/audio-essence-not-clip-wrapped",
-      "rule": "An IMF Essence Component shall be clip wrapped for audio essence, per the designated GC (§5.1.1 item 4).",
-      "standard": "ST 2067-5:2013",
-      "title": "Audio essence not clip wrapped"
-    },
-    {
-      "base": "presets/app2v2013-base",
       "description": "The App #2 2013 base package with one change: in the picture Track File, a second Material Package, a copy of the first, is added to the Content Storage. This breaks ST 2067-5:2013 §5.3 (content storage packages), reported as an error.",
       "expected": {
         "code": "ST2067-5:2013:5.3/ContentStoragePackages",
@@ -970,32 +869,6 @@
       "rule": "The Content Storage shall hold 1 material package and 1 top-level file package (§5.3, header metadata constraints).",
       "standard": "ST 2067-5:2013",
       "title": "Content storage packages"
-    },
-    {
-      "base": "presets/app2v2013-base",
-      "description": "The App #2 2013 base package with these changes: in the picture Track File, the descriptor set is removed; the footer partition carries no header metadata. This breaks ST 2067-5:2013 §5.3 (essence descriptor missing), reported as an error.",
-      "expected": {
-        "code": "ST2067-5:2013:5.3/EssenceDescriptorMissing",
-        "severity": "Error"
-      },
-      "kind": "mutation",
-      "name": "mutations/st2067-5-2013/essence-descriptor-missing",
-      "rule": "There shall be a single essence descriptor for the essence of the source package (§5.3, header metadata constraints).",
-      "standard": "ST 2067-5:2013",
-      "title": "Essence descriptor missing"
-    },
-    {
-      "base": "presets/app2v2013-base",
-      "description": "The App #2 2013 base package with one change: in the picture Track File, the File Descriptor is written as a MPEGVideoDescriptor. This breaks ST 2067-5:2013 §5.3 (mpeg descriptor item missing), reported as an error.",
-      "expected": {
-        "code": "ST2067-5:2013:5.3/MpegDescriptorItemMissing",
-        "severity": "Error"
-      },
-      "kind": "mutation",
-      "name": "mutations/st2067-5-2013/mpeg-descriptor-item-missing",
-      "rule": "When present for MPEG video component files, the MPEG Descriptor shall include picture essence coding, display width and height, aspect ratio, constant B frames, MaxGOP, B picture count, bit rate, ProfileAndLevel and vertical subsampling (§5.3, header metadata constraints).",
-      "standard": "ST 2067-5:2013",
-      "title": "Mpeg descriptor item missing"
     },
     {
       "base": "presets/app2v2013-base",
@@ -1022,6 +895,45 @@
       "rule": "When present, private, application-defined metadata schemes, and extensions to SMPTE ST 380 DMS-1-based schemes, shall be identified in the preface (§5.4.1).",
       "standard": "ST 2067-5:2013",
       "title": "Descriptive scheme not listed"
+    },
+    {
+      "base": "presets/app2v2013-base",
+      "description": "The App #2 2013 base package with one change: in the picture Track File, a second essence container, of a BodySID of its own, holds a copy of the first 2 edit units and is indexed in the partition after it. This breaks ST 2067-5:2013 §5.1.4 (interleaved essence containers), reported as an error.",
+      "expected": {
+        "code": "ST2067-5:2013:5.1.4/InterleavedEssenceContainers",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-5-2013/interleaved-essence-containers",
+      "rule": "IMF Essence Components shall not contain interleaved Generic Containers (§5.1.4).",
+      "standard": "ST 2067-5:2013",
+      "title": "Interleaved essence containers"
+    },
+    {
+      "base": "presets/app2v2013-unplayed-anc",
+      "description": "The App #2 2013 \"app2v2013-unplayed-anc\" package with one change: in the ancillary data Track File, the File Descriptor is written as a DataEssenceDescriptor. This breaks ST 2067-5:2013 §5.3 (anc descriptor missing), reported as an error.",
+      "expected": {
+        "code": "ST2067-5:2013:5.3/AncDescriptorMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-5-2013/anc-descriptor-missing",
+      "rule": "An ANC Data Descriptor shall be present for all ANC components (§5.3, header metadata constraints; ST 436).",
+      "standard": "ST 2067-5:2013",
+      "title": "Anc descriptor missing"
+    },
+    {
+      "base": "presets/app2v2013-unplayed-anc",
+      "description": "The App #2 2013 \"app2v2013-unplayed-anc\" package with these changes: in the ancillary data Track File, the essence containers are set to the UL 060e2b34.04010109.0d010301.020d0000; the ContainerFormat of the File Descriptor is set to the UL 060e2b34.04010109.0d010301.020d0000; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.04010109.0d010301.020d0000; the File Descriptor is written as a DataEssenceDescriptor. This breaks ST 2067-5:2013 §5.3 (vbi descriptor missing), reported as an error.",
+      "expected": {
+        "code": "ST2067-5:2013:5.3/VbiDescriptorMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st2067-5-2013/vbi-descriptor-missing",
+      "rule": "A VBI Data Descriptor shall be present for all VBI components (§5.3, header metadata constraints; ST 436).",
+      "standard": "ST 2067-5:2013",
+      "title": "Vbi descriptor missing"
     },
     {
       "base": "presets/app2e2016-iab",
@@ -1139,6 +1051,32 @@
       "rule": "The structure of the Random Index Pack value shall be as given in Table 30 (§12.2): each pair relates the Byte Offset of the first byte of the Key of the Partition Pack of a Partition to the BodySID in that Partition, and every Partition shall be indexed if the Random Index Pack exists. A Byte Offset where no valid partition pack starts breaks both.",
       "standard": "ST 377-1:2011",
       "title": "Random index pack offset"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the BodySID of entry 2 of the Random Index Pack is set to 7. This breaks ST 377-1:2011 §12.2 (random index pack body sid), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:12.2/RandomIndexPackBodySid",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/random-index-pack-body-sid",
+      "rule": "Each pair of values of the Random Index Pack relates the Byte Offset of the first byte of the Key of the Partition Pack of a Partition to the BodySID in that Partition (§12.2): an entry gives another BodySID than the partition pack at its offset.",
+      "standard": "ST 377-1:2011",
+      "title": "Random index pack body sid"
+    },
+    {
+      "base": "presets/app2e2020-base",
+      "description": "The App #2E 2020 base package with one change: in the picture Track File, the Locators of the File Descriptor is set to a batch of one UUID, a1a2a3a4-a5a6-a7a8-a9aa-abacadaeafb0. This breaks ST 377-1:2011 §4.1 (strong reference target missing), reported as an error.",
+      "expected": {
+        "code": "ST377-1:2011:4.1/StrongReferenceTargetMissing",
+        "severity": "Error"
+      },
+      "kind": "mutation",
+      "name": "mutations/st377-1-2011/strong-reference-target-missing",
+      "rule": "The targets of Strong References shall be contained within the same file (§4.1, Strong Reference): a Strong Reference names an InstanceUID that no header metadata set of the file has.",
+      "standard": "ST 377-1:2011",
+      "title": "Strong reference target missing"
     },
     {
       "base": "presets/app2e2020-base",
@@ -2647,7 +2585,7 @@
       },
       "kind": "mutation",
       "name": "mutations/st2067-2-2020/audio-element-not-clip-wrapped",
-      "rule": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2).",
+      "rule": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2), and the one element holds the complete wave audio data (ST 382 §6.5.6).",
       "standard": "ST 2067-2:2020",
       "title": "Audio element not clip wrapped"
     },
@@ -6553,7 +6491,7 @@
     },
     {
       "base": "presets/app2e2020-encrypted",
-      "description": "The App #2E 2020 \"app2e2020-encrypted\" package with one change: in the picture Track File, the CryptographicContext set is removed. This breaks ST 429-6:2006 §5 (cryptographic context missing), reported as an error.",
+      "description": "The App #2E 2020 \"app2e2020-encrypted\" package with these changes: in the picture Track File, the CryptographicContext set is removed; the CryptographicContextObject of the CryptographicFramework is removed. This breaks ST 429-6:2006 §5 (cryptographic context missing), reported as an error.",
       "expected": {
         "code": "ST429-6:2006:5/CryptographicContextMissing",
         "severity": "Error"

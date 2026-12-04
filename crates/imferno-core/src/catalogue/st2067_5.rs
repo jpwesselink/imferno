@@ -74,7 +74,7 @@ pub static EssenceContainerLabelNotSingle: Rule<E> = Rule {
     ],
 };
 
-const LABEL: &str = "Checked on the EssenceContainers batch of every partition pack and of the Preface: each has to list one label, so an empty batch is reported too. The Generic Container multiple-wrappings label (060e2b34.0401010x.0d010301.027f01xx) that some writers add next to the specific label is not counted, as it names no essence container of its own. Whether the label corresponds to the container used is PartitionEssenceContainersIncomplete (ST 377-1 §7.1). Reported once for the partition packs of a file (the header partition pack, else the others) and once for the Preface; an empty header partition pack batch is not also reported as ST 377-1 NoEssenceContainers.";
+const LABEL: &str = "Checked on the EssenceContainers batch of every partition pack and of the Preface: each has to list one label, so an empty batch is reported too. The Generic Container multiple-wrappings label (060e2b34.0401010x.0d010301.027f01xx) that some writers add next to the specific label is not counted, as it names no essence container of its own. Whether the label corresponds to the container used is EssenceContainerLabelMismatch (against the essence elements) and PartitionEssenceContainersIncomplete (ST 377-1 §7.1, against the File Descriptor). Reported once for the partition packs of a file (the header partition pack, else the others) and once for the Preface; an empty header partition pack batch is not also reported as ST 377-1 NoEssenceContainers.";
 
 /// A closed and complete IMF Essence Component has no Random Index Pack.
 pub static RandomIndexPackMissing: Rule<E> = Rule {
@@ -130,6 +130,14 @@ rule!(
     "IMF Essence Component files shall use the MXF Generic Container to wrap essence (§5.1.2).",
     "A track file whose header partition pack lists the essence container label 060e2b34.04010101.0d010301.03010100 (container kind 03h).",
     "Checked on the EssenceContainers batch of the header partition pack, the multiple-wrappings label left out. Taken as Generic Container mappings: the labels of ST 379-2 Table 4 (060e2b34.0401010x.0d010301.02...) and the essence container labels IMF plug-in specifications prescribe for their Generic Container mappings (ST 2067-202 §9.1, ISXD: 060e2b34.0401010x.0e090607.01010103). Reported: a label under the SMPTE essence container node (060e2b34.0401010x.0d010301) with a container kind (byte 13) other than 02h. Any other label is not known to imferno and is reported as EssenceContainerNotRecognised (a Warning) instead. Whether the essence follows ST 379-1 or ST 379-2 needs the essence to be read and is not checked."
+);
+
+rule!(
+    /// The essence container label does not correspond to the essence elements the file holds.
+    EssenceContainerLabelMismatch, Container, Shall, "5.2.2",
+    "IMF Essence Components shall each specify one essence container label that shall correspond to the essence container used in that file (§5.2.2): the label names another container than the one the essence elements are in.",
+    "A track file whose label is the MXF-GC JPEG 2000 mapping (060e2b34.0401010d.0d010301.020c0100) while its essence elements are Generic Container sound elements (060e2b34.01020101.0d010301.16......).",
+    "Checked when the header partition pack lists one label (the multiple-wrappings label left out) and the essence elements of the essence partitions can be read (fill items and system items left out; an encrypted triplet counts as the element its Source Key names). Reported: a label of another container than the Generic Container (container kind, byte 13, other than 02h) over Generic Container elements (060e2b34.01xxxxxx.0d010301.05 to 08 or 15 to 18); and a Generic Container label of a mapping whose elements are of one kind, over elements of another: JPEG 2000 (020c) and ACES (0219) picture elements, Broadcast Wave and AES3 audio (0206, 0207) sound elements, timed text (0213) and the ST 436 VBI and ANC mappings (020d, 020e) data elements. The labels of other mappings are not compared with the elements."
 );
 
 rule!(
@@ -292,6 +300,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &RandomIndexPackMissing,
     &NotClosedComplete,
     &EssenceContainerNotGenericContainer,
+    &EssenceContainerLabelMismatch,
     &EssenceTrackNotSingle,
     &PartitionMixedContent,
     &ClipWrappedPartitions,
@@ -378,7 +387,7 @@ rule!(
     MpegDescriptorItemMissing, Video, Shall, "5.3",
     "When present for MPEG video component files, the MPEG Descriptor shall include picture essence coding, display width and height, aspect ratio, constant B frames, MaxGOP, B picture count, bit rate, ProfileAndLevel and vertical subsampling (§5.3, header metadata constraints).",
     "An MPEG Video Descriptor without a MaxGOP item.",
-    "Checked on each MPEG Video Descriptor of the header metadata. The items are read as Picture Essence Coding (PictureCompression in RegXML), Display Width, Display Height, Aspect Ratio (ImageAspectRatio), Constant B Frames (ConstantBPictureCount), Max GOP, B Picture Count (MaxBPictureCount), Bit Rate, Profile And Level and Vertical Subsampling."
+    "Checked on each MPEG Video Descriptor of the header metadata of an MPEG video component file: one whose essence container label is an MPEG mapping of video, an MPEG elementary stream with a video stream ID (ST 381-1: 060e2b34.0401010x.0d010301.0204, byte 15 60h to 6Fh) or AVC (ST 381-3: 020f, 0210); an MPEG Video Descriptor over other essence is not one of these files. The items are read as Picture Essence Coding (PictureCompression in RegXML), Display Width, Display Height, Aspect Ratio (ImageAspectRatio), Constant B Frames (ConstantBPictureCount), Max GOP, B Picture Count (MaxBPictureCount), Bit Rate, Profile And Level and Vertical Subsampling."
 );
 
 rule!(

@@ -170,6 +170,10 @@ reason = "The rule checks the CPL's copy of the audio descriptor, which §6.8 ma
 kind = "needs-builder:supplemental"
 reason = "Open — alone it needs either a Packing List that lists an asset its package does not contain, which ST 2067-2:2013 §7.1 (an IMP is one Packing List and the assets it references) probably does not allow, or two original packages that disagree on an asset, which the builder cannot write. Within one package the Packing List that disagrees also disagrees with the file (SizeMismatch or ChecksumMismatch). supplemental/st2067-2-2013/packing-lists-disagree-on-asset tests the comparison on the first construction and is not counted as its package."
 
+["ST2067-2/TimedTextNotSingleElement"]
+kind = "never-alone"
+reason = "A Timed Text Resource in more than one element is either indexed by fewer entries than it has elements, so ST 2067-5 DataNotClipOrFrameWrapped fires with it, or not by the single entry ST 429-5 §7.2 asks for."
+
 # ── ST 2067-5 ──
 
 ["ST2067-5/PcmAudioNotClipWrapped"]
@@ -196,13 +200,37 @@ reason = "It applies only to specialized operational patterns (for OP1a, RunInPr
 kind = "never-alone"
 reason = "An index partition that neither leads nor follows its essence partition does not follow it either, which ST 2067-2 §5.1.4 asks of every Track File; IndexPartitionNotFollowing reports it, and this finding is then left out as the same partition is the cause."
 
-["ST2067-5/AncDescriptorMissing"]
+["ST2067-5/IndexTablesNotDistributed"]
 kind = "never-alone"
-reason = "An ANC component in a package is played as an Ancillary Data Track File: with a VBI Data Descriptor instead, ST 2067-2 §5.5 fires (AncillaryDataContainerLabel); with neither ST 436-1 descriptor, ST 2067-2 §6.3.4 (AncillaryResourceNotAncillaryTrackFile)."
+reason = "With two or more essence partitions, the one partition that holds every index table segment follows at most one of them: when its segments index the edit units of the others, ST 2067-2 §5.1.4 fires (IndexPartitionNotFollowing); when they leave those edit units out, the index tables are not complete either (§5.1.1 item 9), which DurationNotAccurate reports when the track's duration counts them."
 
-["ST2067-5/VbiDescriptorMissing"]
+["ST2067-5/EssenceContainerNotGenericContainer"]
 kind = "never-alone"
-reason = "A VBI component in a package is played as an Ancillary Data Track File: with an ANC Data Descriptor instead, ST 2067-2 §5.5 fires (AncillaryDataContainerLabel); with neither ST 436-1 descriptor, ST 2067-2 §6.3.4 (AncillaryResourceNotAncillaryTrackFile)."
+reason = "Over Generic Container elements, a label of another container does not correspond to the essence (§5.2.2, EssenceContainerLabelMismatch fires with it); essence in another container breaks the Generic Container mapping its own standard prescribes (ST 422 for JPEG 2000, ST 382 for PCM, ST 429-5 for timed text), whose element keys imferno does not check apart from the label."
+
+["ST2067-5/EssenceContainerLabelMismatch"]
+kind = "never-alone"
+reason = "A label that does not correspond to the essence elements is either not a Generic Container label, so EssenceContainerNotGenericContainer (§5.1.2) fires with it, or the label of a mapping whose own standard (ST 422, ST 2065-5, ST 382, ST 429-5 or ST 436-1) gives other element keys, which the file then breaks too."
+
+["ST2067-5/DataNotClipOrFrameWrapped"]
+kind = "never-alone"
+reason = "The Generic Container data essence of IMF Track Files is timed text or ST 436-1 ancillary data: timed text in more than one element breaks ST 429-5 §7.1 (ST 2067-2 TimedTextNotSingleElement fires with it), and ancillary data that is not one element per edit unit breaks the frame wrapping ST 436-1 requires."
+
+["ST2067-5/AudioEssenceNotClipWrapped"]
+kind = "never-alone"
+reason = "Sound essence in more than one element: PCM audio is then not one Wave Clip-Wrapped Element (ST 2067-2 §5.3.3, AudioElementNotClipWrapped fires with it); IAB breaks ST 2067-201 §5.5 (EssenceElementInvalid), or, with one element per partition as ST 2067-201:2026 allows, §5.1.5 (ClipWrappedPartitions); MGA S-ADM breaks the clip wrapping of ST 2067-203 §5.4."
+
+["ST2067-5/EssenceDescriptorMissing"]
+kind = "never-alone"
+reason = "A top-level file package without its essence descriptor either names a descriptor set the file does not have (ST 377-1 §4.1, StrongReferenceTargetMissing fires with it) or has no Descriptor item, which ST 377-1 §9.5.4 asks of every Source Package."
+
+["ST2067-5/EssenceElementTypesMixed"]
+kind = "never-alone"
+reason = "An element of a second type needs a track of its own in the file package (ST 377-1 §9.5.5), so either that track is missing or the file package has two essence tracks, which §5.1.3 forbids (EssenceTrackNotSingle); under the label of a JPEG 2000, ACES, PCM, timed text or ST 436 mapping, EssenceContainerLabelMismatch fires too."
+
+["ST2067-5/MpegDescriptorItemMissing"]
+kind = "needs-builder:mpeg"
+reason = "Open — the clause covers MPEG video component files, and the builder writes no MPEG video Track Files; no IMF Application imferno knows plays MPEG video, so the case would be a Track File no CPL plays."
 
 # ── ST 2067-21 (MXF descriptor) ──
 

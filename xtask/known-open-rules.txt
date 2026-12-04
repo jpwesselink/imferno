@@ -11,6 +11,7 @@ ST2067-21/J2K2KResolution
 ST2067-21/J2KBcpResolution
 ST2067-21/Resolution
 ST2067-21/StereoscopicInterlaced
+ST2067-5/MpegDescriptorItemMissing
 ST377-1/KlvLengthOverrun
 ST377-1/NoEssenceContainers
 ST377-1/NonHeaderFirstPartition

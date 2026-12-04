@@ -425,7 +425,10 @@ pub struct CplRecipe {
 ///   `essence_key#<k>` (a UL: the key of essence element k, from 0),
 ///   `system_item` (`true`: a Generic Container system item before each
 ///   essence element), `index_units` (`<n>`: the VBR index of only the
-///   first n elements), `index_table` (`entries`: a constant bit rate
+///   first n elements), `second_container` (`<n>`: a second essence
+///   container after the first, of a BodySID of its own, holding a copy of
+///   the first n edit units and followed by their index table),
+///   `index_table` (`entries`: a constant bit rate
 ///   index written as an index entry per edit unit; `cbr:<n>`: the index
 ///   written as a constant bit rate index of EditUnitByteCount n),
 ///   `locator` (`network <URL>` or `text <name>`: a Network or Text
@@ -460,8 +463,9 @@ pub struct CplRecipe {
 ///   `descriptor` or `primer`), `move-after` (value `<A> after <B>`), or
 ///   `partition/<n|last>/<field>` (value `u64:<n>`; field `this`,
 ///   `previous`, `footer`, `header_byte_count`, `index_byte_count`,
-///   `index_sid`, `body_offset`, `body_sid`, `kag_size`) or `rip/<entry>`
-///   (value `u64:<offset>`), which are written as given;
+///   `index_sid`, `body_offset`, `body_sid`, `kag_size`), `rip/<entry>`
+///   (value `u64:<offset>`) or `rip/<entry>/body_sid` (value `u32:<sid>`),
+///   which are written as given;
 /// - `cpl/<n>/cert/…`, `pkl/cert/…` or `scm/<n>/cert/…`: a change to a
 ///   certificate the signed document is signed with, see
 ///   [`crate::sign::CertEdit::parse`]: `<root|signer>/<field>`;
@@ -1050,6 +1054,7 @@ impl Recipe {
         let mut signed = Vec::new();
         let mut stereo = false;
         let mut unplayed = false;
+        let mut unplayed_anc = false;
         let m = |field: &str, value: &str| MutationSpec {
             target: format!("trackfile/picture/{field}"),
             value: value.into(),
@@ -1073,7 +1078,7 @@ impl Recipe {
                     Some(
                         t @ ("idx-missing" | "idx-lead" | "idx-footer" | "rip-missing"
                         | "header-open" | "rate-mismatch" | "mcatitle-missing" | "signed-cpl"
-                        | "signed-pkl" | "signed-scm"),
+                        | "signed-pkl" | "signed-scm" | "unplayed-anc"),
                     ),
                 ) => (t.to_string(), 2),
                 _ => (tokens[i].to_string(), 1),
@@ -1112,6 +1117,9 @@ impl Recipe {
                 "stereo" => stereo = true,
                 // An audio Track File of the package no CPL plays.
                 "unplayed" => unplayed = true,
+                // An Ancillary Data Track File of ST 436-1 ANC packets in
+                // the package that no CPL plays.
+                "unplayed-anc" => unplayed_anc = true,
                 // The audio's soundfield group in a group of soundfield
                 // groups (Main Program, ST 2067-2 §5.3.6.4).
                 "gosg" => mutations.push(MutationSpec {
@@ -1204,10 +1212,20 @@ impl Recipe {
             });
         }
 
+        if unplayed_anc {
+            track_files.push(TrackSpec {
+                role: "anc".into(),
+                kind: "anc".into(),
+                channels: None,
+                rate: track_files[0].rate.clone(),
+                ..track_files[1].clone()
+            });
+        }
+
         let mut roles: Vec<String> = track_files
             .iter()
             .map(|t| t.role.clone())
-            .filter(|r| r != "unplayed")
+            .filter(|r| r != "unplayed" && !(unplayed_anc && r == "anc"))
             .collect();
         if stereo {
             let mut right = track_files[0].clone();
@@ -1288,6 +1306,7 @@ enum Change {
     RunIn(Vec<u8>),
     ElementLength(BerLength),
     Elements(usize),
+    SecondContainer(usize),
     Essence(String, String),
     EssenceKey(Ul),
     IndexShift(i64),
@@ -1444,6 +1463,7 @@ enum KlvChange {
     MoveAfter(String, String),
     Partition(Option<usize>, PartitionField, u64),
     Rip(usize, u64),
+    RipBodySid(usize, u32),
 }
 
 pub(crate) fn hex(h: &str) -> Option<Vec<u8>> {
@@ -1810,6 +1830,12 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
             Ul::parse_urn(v).ok_or_else(|| bad("not a UL"))?,
         ),
         "system_item" if v == "true" => Change::SystemItem,
+        "second_container" => Change::SecondContainer(
+            v.parse()
+                .ok()
+                .filter(|n| *n > 0)
+                .ok_or_else(|| bad("a number of edit units"))?,
+        ),
         "index_units" => Change::IndexUnits(
             v.parse()
                 .ok()
@@ -1959,6 +1985,16 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                         .and_then(|x| x.parse().ok())
                         .ok_or_else(|| bad("u64:<n>"))?;
                     KlvChange::Partition(n, field, value)
+                }
+                p if p.starts_with("rip/") && p.ends_with("/body_sid") => {
+                    let n = p["rip/".len()..p.len() - "/body_sid".len()]
+                        .parse()
+                        .map_err(|_| bad("rip/<entry>/body_sid"))?;
+                    let value = v
+                        .strip_prefix("u32:")
+                        .and_then(|x| x.parse().ok())
+                        .ok_or_else(|| bad("u32:<n>"))?;
+                    KlvChange::RipBodySid(n, value)
                 }
                 p if p.starts_with("rip/") => {
                     let n = p["rip/".len()..].parse().map_err(|_| bad("rip/<entry>"))?;
@@ -2370,6 +2406,17 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
             model.element_keys.push((k, key));
         }
         Change::SystemItem => model.system_item = true,
+        Change::SecondContainer(n) => {
+            if model.essence.wrapping != crate::mxf::Wrapping::Frame
+                || !matches!(model.index, Some(crate::mxf::IndexTable::Vbr { .. }))
+                || n > model.essence.elements.len()
+            {
+                return Err(invalid(
+                    "second_container: needs frame-wrapped essence with a VBR index and at most as many edit units as it has",
+                ));
+            }
+            model.second_container = n;
+        }
         Change::IndexUnits(n) => {
             if !matches!(model.index, Some(crate::mxf::IndexTable::Vbr { .. }))
                 || n >= model.essence.elements.len()
@@ -2738,6 +2785,7 @@ fn apply(tf: &mut TrackFile, change: Change) -> Result<(), RecipeError> {
                     value,
                 },
                 KlvChange::Rip(entry, offset) => KlvOp::RipOffset { entry, offset },
+                KlvChange::RipBodySid(entry, body_sid) => KlvOp::RipBodySid { entry, body_sid },
             };
             tf.klv_ops.push(op);
         }
@@ -3043,6 +3091,13 @@ impl Imp {
                 Mutation::Xml(e) => imp.xml_edits.push(e),
                 Mutation::Cert(doc, e) => imp.cert_edits.push((doc, e)),
             }
+        }
+        // A split into essence partitions that cannot be written is an
+        // error, whatever mutation came last, not a file in one partition.
+        for tf in &imp.track_files {
+            tf.model
+                .partition_split()
+                .map_err(|e| invalid(format!("trackfile/{}: {e}", tf.role)))?;
         }
         for s in &r.signed {
             match s.as_str() {

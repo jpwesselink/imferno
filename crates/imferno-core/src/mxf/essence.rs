@@ -119,7 +119,7 @@ const PLUG_IN_GC_LABELS: &[[u8; 16]] = &[[
 /// of [`PLUG_IN_GC_LABELS`], `Some(false)` for another container kind under
 /// the essence container node (ST 379-2 Table 4 byte 13 other than 02h),
 /// `None` for a label imferno does not know.
-fn generic_container_mapping(ul: &[u8; 16]) -> Option<bool> {
+pub(crate) fn generic_container_mapping(ul: &[u8; 16]) -> Option<bool> {
     if is_generic_container_label(ul) || PLUG_IN_GC_LABELS.iter().any(|l| same_label(l, ul)) {
         Some(true)
     } else if is_essence_container_node_label(ul) {

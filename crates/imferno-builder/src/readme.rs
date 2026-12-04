@@ -227,6 +227,14 @@ pub const PRESET_DESCRIPTIONS: &[(&str, &str)] = &[
         "A valid App #2E 2020 package with an extra audio Track File that no CPL plays. imferno notes that the file is not used.",
     ),
     (
+        "app2e2020-unplayed-anc",
+        "A valid App #2E 2020 package with an extra Ancillary Data Track File of ST 436-1 ANC packets that no CPL plays. imferno notes that the file is not used.",
+    ),
+    (
+        "app2v2013-unplayed-anc",
+        "A valid App #2 package under the 2013 editions with an extra Ancillary Data Track File of ST 436-1 ANC packets that no CPL plays. imferno notes that the file is not used.",
+    ),
+    (
         "app2e2020-ttfont",
         "A valid App #2E 2020 package whose timed text uses a font that the timed text Track File carries (ST 2067-2 §5.4.6).",
     ),

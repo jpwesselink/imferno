@@ -90,6 +90,20 @@ pub static StructuralComponentDurationMissing: Rule<E> = Rule {
     ],
 };
 
+/// A Strong Reference names a set the file does not have (§4.1).
+pub static StrongReferenceTargetMissing: Rule<E> = Rule {
+    name: "StrongReferenceTargetMissing",
+    category: Category::Container,
+    description: "The targets of Strong References shall be contained within the same file (§4.1, Strong Reference): a Strong Reference names an InstanceUID that no header metadata set of the file has.",
+    example: Some("A Source Package whose Descriptor item names a File Descriptor set that the header metadata does not hold."),
+    editions: &[
+        checked(E::V2011, "4.1", Shall).interpret(STRONG_REF, None),
+        checked(E::V2019, "4.1", Shall).interpret(STRONG_REF, None),
+    ],
+};
+
+const STRONG_REF: &str = "Checked on the header metadata of the header partition and, when it has one, of the footer partition: every property of a set whose class the registers know, typed as a Strong Reference or as a set or array of Strong References, names an InstanceUID that a set of the header metadata (of either partition) has. Sets the registers do not know (dark metadata, which §6.7 notes a decoder may not read) are not read for references, but count as targets. Not checked when the header metadata cannot be read.";
+
 /// File Descriptor: the Essence Container item (ContainerFormat) shall be present (Annex F.2, Req).
 pub static FileDescriptorEssenceContainerMissing: Rule<E> = Rule {
     name: "FileDescriptorEssenceContainerMissing",
@@ -385,6 +399,21 @@ pub static RandomIndexPackIncomplete: Rule<E> = Rule {
 
 const RIP_INCOMPLETE: &str = "Checked when every entry of the Random Index Pack is a partition pack: a partition pack named by the PreviousPartition of a listed partition, between it and the listed partition before it, is a partition the Random Index Pack does not list. Reported instead of PreviousPartitionOffset for that partition. Partitions no PreviousPartition names are not looked for.";
 
+/// An entry of the Random Index Pack gives another BodySID than the
+/// partition pack it points at (§12.2).
+pub static RandomIndexPackBodySid: Rule<E> = Rule {
+    name: "RandomIndexPackBodySid",
+    category: Category::Container,
+    description: "Each pair of values of the Random Index Pack relates the Byte Offset of the first byte of the Key of the Partition Pack of a Partition to the BodySID in that Partition (§12.2): an entry gives another BodySID than the partition pack at its offset.",
+    example: Some("A Random Index Pack whose entry for the essence partition gives BodySID 0 while that partition pack gives BodySID 1."),
+    editions: &[
+        checked(E::V2011, "12.2", Shall).interpret(RIP_BODY_SID, None),
+        checked(E::V2019, "12.2", Shall).interpret(RIP_BODY_SID, None),
+    ],
+};
+
+const RIP_BODY_SID: &str = "Checked when the Random Index Pack can be read: for each entry whose Byte Offset is that of a partition pack (counted from the first byte of the header partition pack key), its BodySID is compared with the BodySID of that partition pack. An entry where no partition pack starts is RandomIndexPackOffset.";
+
 /// A KLV item whose length runs past the next partition or the end of the
 /// file (§6.3.1).
 pub static KlvLengthOverrun: Rule<E> = Rule {
@@ -423,11 +452,13 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ContentStorageMissing,
     &ContentStorageNotSingle,
     &TrackSequenceMissing,
+    &StrongReferenceTargetMissing,
     &ThisPartitionOffset,
     &HeaderPreviousPartitionNotZero,
     &IndexEditRateNotTrackEditRate,
     &PreviousPartitionOffset,
     &RandomIndexPackOffset,
     &RandomIndexPackIncomplete,
+    &RandomIndexPackBodySid,
     &KlvLengthOverrun,
 ];

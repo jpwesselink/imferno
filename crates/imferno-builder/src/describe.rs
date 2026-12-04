@@ -458,11 +458,29 @@ fn bytes_words(b: &[u8]) -> String {
             if count == 0 {
                 return "an empty batch".into();
             }
+            // A 16-byte value of an SMPTE UL starts 060e2b34; any other is
+            // a UUID (an InstanceUID a strong reference names).
+            let uls = size == 16
+                && b[8..]
+                    .chunks(16)
+                    .all(|c| c.starts_with(&[6, 0x0e, 0x2b, 0x34]));
             let items: Vec<String> = b[8..]
                 .chunks(size)
-                .map(|c| if size == 16 { ul(c) } else { hex_of(c) })
+                .map(|c| {
+                    if uls {
+                        ul(c)
+                    } else if size == 16 {
+                        uuid::Uuid::from_slice(c).map_or_else(|_| hex_of(c), |u| u.to_string())
+                    } else {
+                        hex_of(c)
+                    }
+                })
                 .collect();
-            let what = if size == 16 { "UL" } else { "item" };
+            let what = match (size, uls) {
+                (16, true) => "UL",
+                (16, false) => "UUID",
+                _ => "item",
+            };
             if count == 1 {
                 return format!("a batch of one {what}, {}", items[0]);
             }
@@ -691,6 +709,16 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                     item_value(v)
                 )
             }
+            p if p.starts_with("rip/") && p.ends_with("/body_sid") => {
+                let k: usize = p["rip/".len()..p.len() - "/body_sid".len()]
+                    .parse()
+                    .unwrap_or(0);
+                format!(
+                    "the BodySID of entry {} of the Random Index Pack is set to {}",
+                    k + 1,
+                    item_value(v)
+                )
+            }
             p if p.starts_with("rip/") => {
                 let k: usize = p["rip/".len()..].parse().unwrap_or(0);
                 format!(
@@ -835,6 +863,9 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
             }
             "essence_partitions" => format!("the essence is written in {v} body partitions"),
             "system_item" => "each essence element is preceded by a Generic Container system item".into(),
+            "second_container" => format!(
+                "a second essence container, of a BodySID of its own, holds a copy of the first {v} edit units and is indexed in the partition after it"
+            ),
             "index_units" if v == "1" => "the index table indexes only the first essence element".into(),
             "index_units" => format!("the index table indexes only the first {v} essence elements"),
             "index_table" if v == "entries" => {

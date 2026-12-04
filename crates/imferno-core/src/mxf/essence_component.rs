@@ -913,6 +913,12 @@ pub fn check_header_sets<R: Read + Seek>(
     let mut tracks = Vec::new();
     // The class of the first Track without a Sequence.
     let mut bare_track: Option<&str> = None;
+    // Strong references of each header metadata copy read, and the
+    // InstanceUIDs of the sets of every copy (§4.1: the target of a Strong
+    // Reference is in the same file).
+    let mut strong: Vec<StrongRef> = Vec::new();
+    let mut instances: std::collections::HashSet<[u8; 16]> = std::collections::HashSet::new();
+    let dict = crate::mxf::metadata::dictionaries();
     for which in ["header", "footer"] {
         let at = if which == "header" {
             r.seek(SeekFrom::Start(0))
@@ -992,7 +998,15 @@ pub fn check_header_sets<R: Read + Seek>(
                 "{which} partition: {bare} Track set(s) without a Sequence"
             ));
         }
+        instances.extend(sets.iter().filter_map(instance_uid));
+        if let Some(dict) = dict {
+            strong.extend(strong_refs(dict, &sets, which));
+        }
     }
+    let dangling: Vec<&StrongRef> = strong
+        .iter()
+        .filter(|r| !instances.contains(&r.target))
+        .collect();
     let mut issues = Vec::new();
     // `set`: the header metadata set the finding is about (see
     // `Location::mxf_set`); the Primer Pack, not a set, gives the start of
@@ -1042,19 +1056,145 @@ pub fn check_header_sets<R: Read + Seek>(
         "A track in the header metadata of this MXF file has no Sequence.",
         tracks,
     );
+    let n = dangling.len();
+    add(
+        dangling.first().map_or("Preface", |r| r.class.as_str()),
+        &st377_1::StrongReferenceTargetMissing,
+        "A strong reference in the header metadata of this MXF file names a set the file does not have.",
+        dangling
+            .iter()
+            .take(5)
+            .map(|r| {
+                format!(
+                    "{} partition: {} {} references {}, which no set of the file has as its InstanceUID",
+                    r.partition,
+                    r.class,
+                    r.property,
+                    uuid::Uuid::from_bytes(r.target)
+                )
+            })
+            .chain((n > 5).then(|| format!("and {} more", n - 5)))
+            .collect(),
+    );
     issues
+}
+
+/// A Strong Reference of a header metadata set (ST 377-1 §4.1).
+struct StrongRef {
+    /// `header` or `footer`: the partition whose header metadata has it.
+    partition: &'static str,
+    /// The class of the set that holds it.
+    class: String,
+    /// The property.
+    property: String,
+    /// The InstanceUID it names.
+    target: [u8; 16],
+}
+
+/// The InstanceUID of a set.
+fn instance_uid(set: &LocalSet) -> Option<[u8; 16]> {
+    set.items
+        .iter()
+        .find(|i| auid_bytes(&i.key).is_some_and(|k| unversioned(&k) == INSTANCE_UID))
+        .and_then(|i| <[u8; 16]>::try_from(&i.value[..]).ok())
+}
+
+/// The Strong References of the sets whose class the registers know: the
+/// values of their properties of a strong reference type, or of a set or
+/// array of one (a batch or array: a count and an element size of 16, then
+/// the references). Sets of classes the registers do not know are not read.
+fn strong_refs(
+    dict: &MetaDictionary,
+    sets: &[LocalSet],
+    partition: &'static str,
+) -> Vec<StrongRef> {
+    let is_strong = |t: &Auid| {
+        matches!(
+            dict.get_definition(t),
+            Some(Definition::Type(
+                regxml_dict::TypeDefinition::StrongReference(_)
+            ))
+        )
+    };
+    // The properties of each class read and of the classes it derives
+    // from, by their key without the version byte.
+    type Props<'d> = std::collections::HashMap<[u8; 16], &'d regxml_dict::PropertyDefinition>;
+    let mut by_class: std::collections::HashMap<String, Props> = std::collections::HashMap::new();
+    let mut out = Vec::new();
+    for set in sets {
+        let Some(class) = auid_bytes(&set.key).and_then(|k| class_of(dict, &k)) else {
+            continue;
+        };
+        let props = by_class.entry(class.symbol.clone()).or_insert_with(|| {
+            let mut props = Props::new();
+            let mut c = Some(class);
+            for _ in 0..32 {
+                let Some(cd) = c else { break };
+                for m in dict.get_members_of(cd) {
+                    if let (Some(k), Some(Definition::Property(p))) =
+                        (auid_bytes(&m), dict.get_definition(&m))
+                    {
+                        props.entry(unversioned(&k)).or_insert(p);
+                    }
+                }
+                c = match cd
+                    .parent_class
+                    .as_ref()
+                    .and_then(|p| dict.get_definition(p))
+                {
+                    Some(Definition::Class(parent)) => Some(parent),
+                    _ => None,
+                };
+            }
+            props
+        });
+        for item in &set.items {
+            let Some(k) = auid_bytes(&item.key) else {
+                continue;
+            };
+            let Some(p) = props.get(&unversioned(&k)) else {
+                continue;
+            };
+            let v = &item.value;
+            let targets: Vec<[u8; 16]> = match dict.get_definition(&p.property_type) {
+                Some(Definition::Type(regxml_dict::TypeDefinition::StrongReference(_)))
+                    if v.len() == 16 =>
+                {
+                    vec![<[u8; 16]>::try_from(&v[..]).unwrap_or_default()]
+                }
+                Some(Definition::Type(
+                    regxml_dict::TypeDefinition::Set(regxml_dict::definition::SetTypeDef {
+                        element_type,
+                        ..
+                    })
+                    | regxml_dict::TypeDefinition::VariableArray(
+                        regxml_dict::definition::VariableArrayTypeDef { element_type, .. },
+                    ),
+                )) if is_strong(element_type)
+                    && v.len() >= 8
+                    && v[4..8] == [0, 0, 0, 16]
+                    && u32::from_be_bytes([v[0], v[1], v[2], v[3]]) as usize * 16
+                        == v.len() - 8 =>
+                {
+                    v[8..].as_chunks::<16>().0.to_vec()
+                }
+                _ => Vec::new(),
+            };
+            out.extend(targets.into_iter().map(|target| StrongRef {
+                partition,
+                class: class.symbol.clone(),
+                property: p.symbol.clone(),
+                target,
+            }));
+        }
+    }
+    out
 }
 
 fn raw_sets_of(dict: &MetaDictionary, sets: &[LocalSet]) -> RawSets {
     let mut out = RawSets::default();
     let name = |key: &[u8; 16]| {
         class_of(dict, key).map_or_else(|| format!("set {}", ul_text(key)), |c| c.symbol.clone())
-    };
-    let instance = |set: &LocalSet| {
-        set.items
-            .iter()
-            .find(|i| auid_bytes(&i.key).is_some_and(|k| unversioned(&k) == INSTANCE_UID))
-            .and_then(|i| <[u8; 16]>::try_from(&i.value[..]).ok())
     };
     // Strong references of the DMS-1 sets: a 16-byte value, or a batch or
     // array of 16-byte values (count and size first).
@@ -1111,7 +1251,7 @@ fn raw_sets_of(dict: &MetaDictionary, sets: &[LocalSet]) -> RawSets {
             continue;
         }
         if let Some((_, from)) =
-            instance(set).and_then(|id| dms1_refs.iter().find(|(r, _)| *r == id))
+            instance_uid(set).and_then(|id| dms1_refs.iter().find(|(r, _)| *r == id))
         {
             out.dms1_extensions
                 .push(format!("set {} referenced from {from}", ul_text(&key)));
@@ -1527,7 +1667,19 @@ fn check(
         ("ProfileAndLevel", "Profile And Level"),
         ("VerticalSubsampling", "Vertical Subsampling"),
     ];
-    for (k, items) in facts.mpeg.iter().enumerate() {
+    // "When present for MPEG video component files": a file whose essence
+    // container is MPEG video, by its label: an MPEG elementary stream of a
+    // video stream ID (ST 381-1: 0204, byte 15 60h to 6Fh) or AVC (ST
+    // 381-3: 020f, 0210).
+    let mpeg_video = facts.labels.iter().any(|l| {
+        crate::mxf::audio_mca::parse_ul_bytes(l).is_some_and(|ul| {
+            ul[..4] == [0x06, 0x0e, 0x2b, 0x34]
+                && ul[8..13] == [0x0d, 0x01, 0x03, 0x01, 0x02]
+                && (matches!(ul[13], 0x0f | 0x10)
+                    || (ul[13] == 0x04 && (0x60..=0x6f).contains(&ul[14])))
+        })
+    });
+    for (k, items) in facts.mpeg.iter().enumerate().filter(|_| mpeg_video) {
         let missing: Vec<&str> = MPEG_ITEMS
             .iter()
             .filter(|(name, _)| !items.iter().any(|i| i == name))
@@ -2363,13 +2515,38 @@ mod tests {
     }
 
     /// Preface (2Fh) with its Content Storage, the Content Storage (18h)
-    /// and a Timeline Track (3Bh) with its Sequence.
+    /// and a Timeline Track (3Bh) with its Sequence (0Fh).
     fn root_sets() -> Vec<TestSet> {
         vec![
             (0x2f, vec![(0x3c0a, vec![1; 16]), (0x3b03, vec![2; 16])]),
             (0x18, vec![(0x3c0a, vec![2; 16])]),
             (0x3b, vec![(0x3c0a, vec![3; 16]), (0x4803, vec![4; 16])]),
+            (0x0f, vec![(0x3c0a, vec![4; 16])]),
         ]
+    }
+
+    /// ST 377-1 §4.1: the target of a Strong Reference is in the file.
+    #[test]
+    fn strong_references_name_sets_of_the_file() {
+        for (ed, code) in [
+            (
+                St377_1Edition::V2011,
+                "ST377-1:2011:4.1/StrongReferenceTargetMissing",
+            ),
+            (
+                St377_1Edition::V2019,
+                "ST377-1:2019:4.1/StrongReferenceTargetMissing",
+            ),
+        ] {
+            // The Sequence the Track names is not there.
+            let mut sets = root_sets();
+            sets.pop();
+            assert_eq!(set_codes(header_partition(0, true, &sets), ed), [code]);
+            // A set of a class the registers do not know is a target too.
+            let mut dark = root_sets();
+            dark[3].0 = 0x7e;
+            assert!(set_codes(header_partition(0, true, &dark), ed).is_empty());
+        }
     }
 
     #[test]
@@ -2440,18 +2617,27 @@ mod tests {
         unreferenced[0].1.truncate(1);
         let mut none = root_sets();
         none.remove(1);
-        for sets in [unreferenced, none] {
-            for (ed, code) in [
+        for (sets, dangling) in [(unreferenced, false), (none, true)] {
+            for (ed, code, strong) in [
                 (
                     St377_1Edition::V2011,
                     "ST377-1:2011:A.2/ContentStorageMissing",
+                    "ST377-1:2011:4.1/StrongReferenceTargetMissing",
                 ),
                 (
                     St377_1Edition::V2019,
                     "ST377-1:2019:A.2/ContentStorageMissing",
+                    "ST377-1:2019:4.1/StrongReferenceTargetMissing",
                 ),
             ] {
-                assert_eq!(set_codes(header_partition(0, true, &sets), ed), [code]);
+                // Without the set, the Preface's reference to it names
+                // nothing (§4.1) too.
+                let want: Vec<&str> = if dangling {
+                    vec![code, strong]
+                } else {
+                    vec![code]
+                };
+                assert_eq!(set_codes(header_partition(0, true, &sets), ed), want);
             }
         }
         // A second Content Storage set the Preface cannot reference (§9.5.1).
@@ -2826,6 +3012,11 @@ mod tests {
             doc(&items[1..]).codes(),
             ["ST2067-5:2020:5.3/MpegDescriptorItemMissing"]
         );
+        // Only for MPEG video component files: an MPEG Video Descriptor
+        // over JPEG 2000 essence is not one.
+        let mut j2k = doc(&items[1..]);
+        j2k.descriptor = j2k.descriptor.replace("02046001", "020c0100");
+        assert_eq!(j2k.codes(), Vec::<String>::new());
     }
 
     /// §5.3 VBI Data Descriptor, ANC Data Descriptor.

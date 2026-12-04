@@ -1,0 +1,42 @@
+format = 3
+name = "vbi-descriptor-missing"
+case = "mutations/st2067-5-2020/vbi-descriptor-missing"
+seed = 42
+description = 'The App #2E 2020 "app2e2020-unplayed-anc" package with these changes: in the ancillary data Track File, the essence containers are set to the UL 060e2b34.04010109.0d010301.020d0000; the ContainerFormat of the File Descriptor is set to the UL 060e2b34.04010109.0d010301.020d0000; the EssenceContainers of the Preface is set to a batch of one UL, 060e2b34.04010109.0d010301.020d0000; the File Descriptor is written as a DataEssenceDescriptor. This breaks ST 2067-5:2020 §5.3 (vbi descriptor missing), reported as an error.'
+expect = "ST2067-5:2020:5.3/VbiDescriptorMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "anc"
+kind = "anc"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/anc/essence_containers"
+value = "urn:smpte:ul:060e2b34.04010109.0d010301.020d0000"
+
+[[mutation]]
+target = "trackfile/anc/item/descriptor/ContainerFormat"
+value = "hex:060e2b34040101090d010301020d0000"
+
+[[mutation]]
+target = "trackfile/anc/item/Preface/EssenceContainers"
+value = "hex:0000000100000010060e2b34040101090d010301020d0000"
+
+[[mutation]]
+target = "trackfile/anc/descriptor_class"
+value = "DataEssenceDescriptor"

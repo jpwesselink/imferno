@@ -248,6 +248,16 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
         "App #2E 2020: HD picture alone, no audio or timed text",
     ),
     (
+        "app2e2020-unplayed-anc",
+        42,
+        "App #2E 2020: an Ancillary Data Track File in the package that no CPL plays",
+    ),
+    (
+        "app2v2013-unplayed-anc",
+        43,
+        "App #2 2013: an Ancillary Data Track File in the package that no CPL plays",
+    ),
+    (
         "app2e2020-kag512",
         5,
         "mutation: picture KAG size 512 instead of 1",

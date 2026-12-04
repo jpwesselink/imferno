@@ -1664,6 +1664,11 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
         ("trackfile/timed-text/essence", "replace:<p begin==><p tts:fontFamily=\"Gill\" begin="),
         ("trackfile/timed-text/generic_stream/0", "hex:774f46460001000000000000"),
     ]),
+    // The picture Track File declares stereoscopic essence (a
+    // StereoscopicPictureSubDescriptor) but is played by a plain Resource.
+    m("ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource", E, &[("trackfile/picture/add_sub_descriptor", "StereoscopicPictureSubDescriptor")]),
+    // The right eye's Track File declares stereoscopic essence.
+    on(APP2E_2020_STEREO, "ST2067-2:2020:C/StereoEyeNotMonoscopic", E, &[("trackfile/picture2/add_sub_descriptor", "StereoscopicPictureSubDescriptor")]),
 ];
 
 #[cfg(test)]

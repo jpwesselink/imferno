@@ -115,7 +115,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     c(&["6.2.1", "6.2.1", "6.2.1"], Shall, "Audio quantization and sampling rate are the same throughout the Composition", &["AudioEssenceNotHomogeneous"]),
     c(&["6.3.1", "6.3.1", "6.3.1"], Shall, "A Composition has exactly one Main Image Virtual Track", &["MainImageVirtualTrackCount"]),
     c(&["6.3.1", "6.3.1", "6.3.1"], Shall, "The Main Image Virtual Track consists of MainImageSequence elements", &["ST2067-3/VirtualTrackSequenceKind"]),
-    nc(&["6.3.1", "6.3.1", "6.3.1"], Shall, "Stereoscopic images use StereoImageTrackFileResourceType Resources", "whether a Track File referenced by a plain Resource holds stereoscopic images is not recorded in its header metadata"),
+    part(&["6.3.1", "6.3.1", "6.3.1"], Shall, "Stereoscopic images use StereoImageTrackFileResourceType Resources", "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it; that a Track File without it holds stereoscopic images is not recorded in its header metadata", &["StereoscopicTrackFileInMonoscopicResource"]),
     c(&["6.3.1", "6.3.1", "6.3.1"], Shall, "Monoscopic MainImageSequence Resources reference Image Track Files of 5.2", &["MainImageResourceNotImageTrackFile"]).of(&["5.1", "5.2"]),
     c(&["6.3.1", "6.3.1", "6.3.1"], Shall, "Main Image Resource Edit Rate equals the image essence rate (the descriptor Sample Rate in 2020)", &["MainImageEditRateMismatch"]),
     c(&["6.3.2", "6.3.2", ""], Shall, "A Composition has at least one Audio Virtual Track", &["AudioVirtualTrackMissing"]),
@@ -174,7 +174,7 @@ pub(crate) static ENTRIES: &[Entry] = &[
     na(&["", "8.3", "8.3"], Should, "Assets not in both the Asset Map and a Packing List are ignored", READERS),
     c(&["", "8.3", "8.3"], Should, "Assets meant for ingest are in both the Packing List and the Asset Map", &["UnresolvedUuid"]),
     // Stereoscopic Resource (2013, 2016 Annex D; 2020 Annex C)
-    part(&["D", "D", "C"], Shall, "A stereoscopic Resource is two Track Files of monoscopic essence", "the eyes are checked to reference two Track Files; whether each holds monoscopic essence is not recorded in its header metadata", &["StereoEyesSameTrackFile"]),
+    part(&["D", "D", "C"], Shall, "A stereoscopic Resource is two Track Files of monoscopic essence", "the eyes are checked to reference two Track Files, and an eye's Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported; that a Track File without it holds stereoscopic essence is not recorded in its header metadata", &["StereoEyesSameTrackFile", "StereoEyeNotMonoscopic"]),
     nc(&["D", "D", "C"], Shall, "LeftEye and RightEye reference the left and right eye views", ESSENCE),
     c(&["D", "", ""], Shall, "A stereoscopic Resource has the SourceDuration of its LeftEye and RightEye", &["StereoResourceTiming"]),
     c(&["", "D", "C"], Shall, "A stereoscopic Resource and its LeftEye and RightEye share SourceDuration and EditRate", &["StereoResourceTiming"]),

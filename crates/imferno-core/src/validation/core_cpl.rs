@@ -518,6 +518,8 @@ pub(crate) struct CoreRef {
     pub intrinsic_duration: Option<u64>,
     /// EditRate of the Resource, else of the Composition.
     pub edit_rate: Option<(u64, u64)>,
+    /// An eye of a stereoscopic Resource (ST 2067-2 Annex C).
+    pub eye: bool,
 }
 
 fn parse_edit_rate(v: &str) -> Option<(u64, u64)> {
@@ -553,10 +555,8 @@ pub(crate) fn core_track_file_refs(
             // A stereoscopic Resource names its Track Files in its eyes,
             // each a TrackFileResourceType (ST 2067-2 Annex C).
             let resource_rate = r.fields.get("EditRate").and_then(|v| parse_edit_rate(v));
-            for f in std::iter::once(&r.fields)
-                .chain(r.left.iter())
-                .chain(r.right.iter())
-            {
+            let eyes = r.left.iter().chain(r.right.iter()).map(|f| (f, true));
+            for (f, eye) in std::iter::once((&r.fields, false)).chain(eyes) {
                 let Some(id) = f.get("TrackFileId") else {
                     continue;
                 };
@@ -578,6 +578,7 @@ pub(crate) fn core_track_file_refs(
                         .and_then(|v| parse_edit_rate(v))
                         .or(resource_rate)
                         .or(composition_rate),
+                    eye,
                 });
             }
         }

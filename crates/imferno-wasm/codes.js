@@ -246,6 +246,8 @@ export const codes = {
     TimedTextImageUriDuplicate: "ST2067-2/TimedTextImageUriDuplicate",
     TimedTextImageNotPng: "ST2067-2/TimedTextImageNotPng",
     TimedTextFontNotOpenType: "ST2067-2/TimedTextFontNotOpenType",
+    StereoscopicTrackFileInMonoscopicResource: "ST2067-2/StereoscopicTrackFileInMonoscopicResource",
+    StereoEyeNotMonoscopic: "ST2067-2/StereoEyeNotMonoscopic",
     AssetIdDocumentIdMismatch: "ST2067-2/AssetIdDocumentIdMismatch",
     MainImageResourceNotImageTrackFile: "ST2067-2/MainImageResourceNotImageTrackFile",
     AudioResourceNotAudioTrackFile: "ST2067-2/AudioResourceNotAudioTrackFile",

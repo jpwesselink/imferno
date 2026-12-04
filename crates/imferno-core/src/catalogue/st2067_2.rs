@@ -1500,6 +1500,32 @@ pub static TimedTextImageUriDuplicate: Rule<E> = Rule {
     ],
 };
 
+/// A TrackFileResourceType of the Main Image track plays a Track File that declares stereoscopic essence (§6.3.1).
+pub static StereoscopicTrackFileInMonoscopicResource: Rule<E> = Rule {
+    name: "StereoscopicTrackFileInMonoscopicResource",
+    category: Category::Reference,
+    description: "Stereoscopic image essence (pairs of left and right eye frames) shall be played by Resources of type StereoImageTrackFileResourceType (§6.3.1).",
+    example: Some("A TrackFileResourceType of a MainImageSequence whose Track File carries a StereoscopicPictureSubDescriptor"),
+    editions: &[
+        checked(E::V2013, "6.3.1", Shall).interpret("Stereoscopic essence is recognised by the StereoscopicPictureSubDescriptor of its picture descriptor (left and right eye frames in one Track File); a Track File without it is taken as monoscopic, as nothing else in its header metadata says otherwise.", None),
+        checked(E::V2016, "6.3.1", Shall).interpret("Stereoscopic essence is recognised by the StereoscopicPictureSubDescriptor of its picture descriptor (left and right eye frames in one Track File); a Track File without it is taken as monoscopic, as nothing else in its header metadata says otherwise.", None),
+        checked(E::V2020, "6.3.1", Shall).interpret("Stereoscopic essence is recognised by the StereoscopicPictureSubDescriptor of its picture descriptor (left and right eye frames in one Track File); a Track File without it is taken as monoscopic, as nothing else in its header metadata says otherwise.", None),
+    ],
+};
+
+/// An eye of a stereoscopic Resource plays a Track File that declares stereoscopic essence (Annex D, 2020 Annex C).
+pub static StereoEyeNotMonoscopic: Rule<E> = Rule {
+    name: "StereoEyeNotMonoscopic",
+    category: Category::Reference,
+    description: "Each of the two Track Files of a StereoImageTrackFileResourceType shall consist of monoscopic essence (2013, 2016 Annex D; 2020 Annex C).",
+    example: Some("A LeftEye whose Track File carries a StereoscopicPictureSubDescriptor"),
+    editions: &[
+        checked(E::V2013, "D", Shall).interpret("A Track File whose picture descriptor has a StereoscopicPictureSubDescriptor holds both eyes, so it is not monoscopic; a Track File without it is taken as monoscopic.", None),
+        checked(E::V2016, "D", Shall).interpret("A Track File whose picture descriptor has a StereoscopicPictureSubDescriptor holds both eyes, so it is not monoscopic; a Track File without it is taken as monoscopic.", None),
+        checked(E::V2020, "C", Shall).interpret("A Track File whose picture descriptor has a StereoscopicPictureSubDescriptor holds both eyes, so it is not monoscopic; a Track File without it is taken as monoscopic.", None),
+    ],
+};
+
 /// An image resource of a timed text Track File is not a PNG file (2013, 2016 §5.4.5).
 pub static TimedTextImageNotPng: Rule<E> = Rule {
     name: "TimedTextImageNotPng",
@@ -2043,6 +2069,8 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimedTextImageUriDuplicate,
     &TimedTextImageNotPng,
     &TimedTextFontNotOpenType,
+    &StereoscopicTrackFileInMonoscopicResource,
+    &StereoEyeNotMonoscopic,
     &AssetIdDocumentIdMismatch,
     &MainImageResourceNotImageTrackFile,
     &AudioResourceNotAudioTrackFile,

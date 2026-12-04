@@ -51,10 +51,12 @@ The schemas checked, by the name their findings give: <CodeList names={t.schemas
 
 The builder (`crates/imferno-builder`) writes small, complete IMF packages:
 Asset Map, Packing List, CPL and MXF Track Files. Each package comes from a
-recipe, a short TOML file. The same recipe gives the same bytes every time,
-and the recipe's hash is part of its case ID (<code>{t.baseId}</code>), so any case can be
-rebuilt from its ID alone. The {t.generatedPackages} recipes are committed under
-`corpus/recipes/`; a test checks that they match what the builder writes.
+recipe, a short TOML file. The recipe's hash is part of its case ID
+(<code>{t.baseId}</code>). Each committed case can be rebuilt from its ID with
+`cargo xtask build-case <ID>`, which finds its recipe under `corpus/recipes/`
+and checks the hash. The same recipe and builder version give the same bytes.
+The {t.generatedPackages} recipes are committed; a test checks that they match
+what the builder writes.
 
 **Presets.** {t.presetsClean} presets, one or more per application edition,
 must validate without errors. {t.presetsFault} variants of them each change one

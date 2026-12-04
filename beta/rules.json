@@ -1560,6 +1560,12 @@
               "description": "An Ancillary Data Track File shall conform to SMPTE ST 436-1 (§5.5)."
             },
             {
+              "category": "Data",
+              "code": "ST2067-2:2013:5.5/AncillaryElementMalformed",
+              "defaultSeverity": "error",
+              "description": "An ANC or VI element of an Ancillary Data Track File does not have the layout ST 436-1 gives it (a 4-byte length, the packet count and the packet structures with their payload arrays) (§5.5)."
+            },
+            {
               "category": "Reference",
               "code": "ST2067-2:2013:6.3.4/AncillaryResourceNotAncillaryTrackFile",
               "defaultSeverity": "error",
@@ -1582,6 +1588,12 @@
               "code": "ST2067-2:2013:D/StereoEyesSameTrackFile",
               "defaultSeverity": "error",
               "description": "A StereoImageTrackFileResourceType shall represent stereoscopic content consisting of two Track Files, each of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2013:D/StereoTrackFileBothEyes",
+              "defaultSeverity": "error",
+              "description": "The Track Files referenced by the LeftEye and RightEye elements shall contain views associated with the left and right eyes of the viewer (2013, 2016 Annex D; 2020 Annex C): one Track File is the LeftEye of one stereoscopic Resource and the RightEye of another."
             },
             {
               "category": "Video",
@@ -1630,6 +1642,12 @@
               "code": "ST2067-2:2013:5.4.3/TimedTextRootLanguage",
               "defaultSeverity": "error",
               "description": "If the data essence is associated with a single primary language, the xml:lang attribute of the root <tt> element shall identify the primary language (§5.4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2013:5.4.4/TimedTextLanguageNotListed",
+              "defaultSeverity": "error",
+              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence: a language the timed text document declares with xml:lang is missing from the list (§5.4.4)."
             },
             {
               "category": "Subtitle",
@@ -1714,6 +1732,18 @@
               "code": "ST2067-2:2013:5.3.3/WaveClipLengthNotEightBytes",
               "defaultSeverity": "error",
               "description": "The length field of a clip-wrapped Wave audio element is not 8 bytes, BER long form (87h followed by 7 bytes), as ST 382 §6.5.5 requires (§5.3.3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2013:5.3.3/WaveClipNotWholeSamples",
+              "defaultSeverity": "error",
+              "description": "The length of a clip-wrapped Wave audio element is not a multiple of one sample frame (a sample of every channel), so it ends partway through a sample frame (§5.3.3, ST 382 §6)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2013:5.3.3/AudioElementNotClipWrapped",
+              "defaultSeverity": "error",
+              "description": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2)."
             },
             {
               "category": "Audio",
@@ -2279,6 +2309,18 @@
               "description": "An Ancillary Data Track File shall conform to SMPTE ST 436-1 (§5.5)."
             },
             {
+              "category": "Data",
+              "code": "ST2067-2:2016:5.5/AncillaryElementMalformed",
+              "defaultSeverity": "error",
+              "description": "An ANC or VI element of an Ancillary Data Track File does not have the layout ST 436-1 gives it (a 4-byte length, the packet count and the packet structures with their payload arrays) (§5.5)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2016:5.6/CDPTrackFileNonCdpPacket",
+              "defaultSeverity": "error",
+              "description": "A CDP Track File shall contain only the ST 334-1 closed captioning (CEA-708) payload, i.e. only DID 61h with SDID 01h (§5.6)."
+            },
+            {
               "category": "Reference",
               "code": "ST2067-2:2016:6.3.4/AncillaryResourceNotAncillaryTrackFile",
               "defaultSeverity": "error",
@@ -2307,6 +2349,12 @@
               "code": "ST2067-2:2016:D/StereoEyesSameTrackFile",
               "defaultSeverity": "error",
               "description": "A StereoImageTrackFileResourceType shall represent stereoscopic content consisting of two Track Files, each of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2016:D/StereoTrackFileBothEyes",
+              "defaultSeverity": "error",
+              "description": "The Track Files referenced by the LeftEye and RightEye elements shall contain views associated with the left and right eyes of the viewer (2013, 2016 Annex D; 2020 Annex C): one Track File is the LeftEye of one stereoscopic Resource and the RightEye of another."
             },
             {
               "category": "Structure",
@@ -2373,6 +2421,12 @@
               "code": "ST2067-2:2016:5.4.3/TimedTextRootLanguage",
               "defaultSeverity": "error",
               "description": "If the data essence is associated with a single primary language, the xml:lang attribute of the root <tt> element shall identify the primary language (§5.4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2016:5.4.4/TimedTextLanguageNotListed",
+              "defaultSeverity": "error",
+              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence: a language the timed text document declares with xml:lang is missing from the list (§5.4.4)."
             },
             {
               "category": "Subtitle",
@@ -2475,6 +2529,18 @@
               "code": "ST2067-2:2016:5.3.3/WaveClipLengthNotEightBytes",
               "defaultSeverity": "error",
               "description": "The length field of a clip-wrapped Wave audio element is not 8 bytes, BER long form (87h followed by 7 bytes), as ST 382 §6.5.5 requires (§5.3.3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2016:5.3.3/WaveClipNotWholeSamples",
+              "defaultSeverity": "error",
+              "description": "The length of a clip-wrapped Wave audio element is not a multiple of one sample frame (a sample of every channel), so it ends partway through a sample frame (§5.3.3, ST 382 §6)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2016:5.3.3/AudioElementNotClipWrapped",
+              "defaultSeverity": "error",
+              "description": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2)."
             },
             {
               "category": "Audio",
@@ -3064,6 +3130,18 @@
               "description": "An Ancillary Data Track File shall conform to SMPTE ST 436-1 (§5.5)."
             },
             {
+              "category": "Data",
+              "code": "ST2067-2:2020:5.5/AncillaryElementMalformed",
+              "defaultSeverity": "error",
+              "description": "An ANC or VI element of an Ancillary Data Track File does not have the layout ST 436-1 gives it (a 4-byte length, the packet count and the packet structures with their payload arrays) (§5.5)."
+            },
+            {
+              "category": "Data",
+              "code": "ST2067-2:2020:5.6/CDPTrackFileNonCdpPacket",
+              "defaultSeverity": "error",
+              "description": "A CDP Track File shall contain only the ST 334-1 closed captioning (CEA-708) payload, i.e. only DID 61h with SDID 01h (§5.6)."
+            },
+            {
               "category": "Reference",
               "code": "ST2067-2:2020:6.3.4/AncillaryResourceNotAncillaryTrackFile",
               "defaultSeverity": "error",
@@ -3092,6 +3170,12 @@
               "code": "ST2067-2:2020:C/StereoEyesSameTrackFile",
               "defaultSeverity": "error",
               "description": "A StereoImageTrackFileResourceType shall represent stereoscopic content consisting of two Track Files, each of monoscopic essence (2013, 2016 Annex D; 2020 Annex C)."
+            },
+            {
+              "category": "Reference",
+              "code": "ST2067-2:2020:C/StereoTrackFileBothEyes",
+              "defaultSeverity": "error",
+              "description": "The Track Files referenced by the LeftEye and RightEye elements shall contain views associated with the left and right eyes of the viewer (2013, 2016 Annex D; 2020 Annex C): one Track File is the LeftEye of one stereoscopic Resource and the RightEye of another."
             },
             {
               "category": "Structure",
@@ -3164,6 +3248,18 @@
               "code": "ST2067-2:2020:5.4.3/TimedTextRootLanguage",
               "defaultSeverity": "error",
               "description": "If the data essence is associated with a single primary language, the xml:lang attribute of the root <tt> element shall identify the primary language (§5.4.3)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:5.4.4/TimedTextLanguageNotListed",
+              "defaultSeverity": "error",
+              "description": "The value of the RFC 5646 Language Tag List shall indicate the languages associated with the data essence: a language the timed text document declares with xml:lang is missing from the list (§5.4.4)."
+            },
+            {
+              "category": "Subtitle",
+              "code": "ST2067-2:2020:5.4.5/TimedTextImageNotSrgb",
+              "defaultSeverity": "error",
+              "description": "The color space of each image resource shall be sRGB (2020 §5.4.5): a PNG image resource whose cHRM or gAMA chunk declares another color space."
             },
             {
               "category": "Subtitle",
@@ -3260,6 +3356,18 @@
               "code": "ST2067-2:2020:5.3.3/WaveClipLengthNotEightBytes",
               "defaultSeverity": "error",
               "description": "The length field of a clip-wrapped Wave audio element is not 8 bytes, BER long form (87h followed by 7 bytes), as ST 382 §6.5.5 requires (§5.3.3)."
+            },
+            {
+              "category": "Audio",
+              "code": "ST2067-2:2020:5.3.3/WaveClipNotWholeSamples",
+              "defaultSeverity": "error",
+              "description": "The length of a clip-wrapped Wave audio element is not a multiple of one sample frame (a sample of every channel), so it ends partway through a sample frame (§5.3.3, ST 382 §6)."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2020:5.3.3/AudioElementNotClipWrapped",
+              "defaultSeverity": "error",
+              "description": "Audio essence shall be clip-wrapped as a Wave Clip-Wrapped Element (§5.3.3): the essence element key's byte 15 is 02h (ST 382 §6.5.2)."
             },
             {
               "category": "Audio",

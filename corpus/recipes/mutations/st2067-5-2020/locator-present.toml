@@ -1,0 +1,26 @@
+format = 4
+name = "locator-present"
+case = "mutations/st2067-5-2020/locator-present"
+seed = 5
+description = 'The App #2E 2020 base package with one change: in the picture Track File, the File Descriptor references a Network Locator with the URL "https://example.com/picture.mxf". This goes against the recommendation of ST 2067-5:2020 §5.3 (locator present); imferno reports it as a warning.'
+expect = "ST2067-5:2020:5.3/LocatorPresent Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/locator"
+value = "network https://example.com/picture.mxf"

@@ -1,0 +1,30 @@
+format = 4
+name = "audio-index-not-variable"
+case = "mutations/st2067-5-2020/audio-index-not-variable"
+seed = 16
+description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the IAB Track File, the index table gives an EditUnitByteCount of 2000 and no index entries. This breaks ST 2067-5:2020 §5.1.8 (audio index not variable), reported as an error.'
+expect = "ST2067-5:2020:5.1.8/AudioIndexNotVariable Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/index_table"
+value = "cbr:2000"

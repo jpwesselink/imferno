@@ -1,0 +1,30 @@
+format = 4
+name = "clip-wrapped-partitions"
+case = "mutations/st2067-5-2013/clip-wrapped-partitions"
+seed = 1
+description = "The App #2 2013 base package with these changes: in the audio Track File, the index table is placed in the footer partition; the footer partition carries no header metadata. This breaks ST 2067-5:2013 §5.1.5 (clip wrapped partitions), reported as an error."
+expect = "ST2067-5:2013:5.1.5/ClipWrappedPartitions Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/audio/index"
+value = "footer"
+
+[[mutation]]
+target = "trackfile/audio/footer_header_metadata"
+value = "false"

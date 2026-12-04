@@ -1,0 +1,26 @@
+format = 4
+name = "multiple-descriptor-not-allowed"
+case = "mutations/st2067-5-2013/multiple-descriptor-not-allowed"
+seed = 1
+description = "The App #2 2013 base package with one change: in the picture Track File, the File Descriptor is put in a Multiple Descriptor, which the file package references. This breaks ST 2067-5:2013 §5.3 (multiple descriptor not allowed), reported as an error."
+expect = "ST2067-5:2013:5.3/MultipleDescriptorNotAllowed Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/multiple_descriptor"
+value = "true"

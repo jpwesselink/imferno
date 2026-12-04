@@ -1,0 +1,22 @@
+format = 4
+name = "body-partitions-irregular"
+case = "mutations/st2067-5-2020/body-partitions-irregular"
+seed = 41
+description = 'The App #2E 2020 "app2e2020-noaudio-nott" package with these changes: in the picture Track File, the Track File holds 2664 frames; the essence is written in 3 body partitions of 1344, 1296 and 24 edit units. This breaks ST 2067-5:2020 §5.1.5 (body partitions irregular), reported as an error.'
+expect = "ST2067-5:2020:5.1.5/BodyPartitionsIrregular Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture"]
+
+[[mutation]]
+target = "trackfile/picture/frames"
+value = "2664"
+
+[[mutation]]
+target = "trackfile/picture/essence_partitions"
+value = "1344,1296,24"

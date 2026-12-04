@@ -458,11 +458,29 @@ fn bytes_words(b: &[u8]) -> String {
             if count == 0 {
                 return "an empty batch".into();
             }
+            // A 16-byte value of an SMPTE UL starts 060e2b34; any other is
+            // a UUID (an InstanceUID a strong reference names).
+            let uls = size == 16
+                && b[8..]
+                    .chunks(16)
+                    .all(|c| c.starts_with(&[6, 0x0e, 0x2b, 0x34]));
             let items: Vec<String> = b[8..]
                 .chunks(size)
-                .map(|c| if size == 16 { ul(c) } else { hex_of(c) })
+                .map(|c| {
+                    if uls {
+                        ul(c)
+                    } else if size == 16 {
+                        uuid::Uuid::from_slice(c).map_or_else(|_| hex_of(c), |u| u.to_string())
+                    } else {
+                        hex_of(c)
+                    }
+                })
                 .collect();
-            let what = if size == 16 { "UL" } else { "item" };
+            let what = match (size, uls) {
+                (16, true) => "UL",
+                (16, false) => "UUID",
+                _ => "item",
+            };
             if count == 1 {
                 return format!("a batch of one {what}, {}", items[0]);
             }
@@ -691,6 +709,16 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                     item_value(v)
                 )
             }
+            p if p.starts_with("rip/") && p.ends_with("/body_sid") => {
+                let k: usize = p["rip/".len()..p.len() - "/body_sid".len()]
+                    .parse()
+                    .unwrap_or(0);
+                format!(
+                    "the BodySID of entry {} of the Random Index Pack is set to {}",
+                    k + 1,
+                    item_value(v)
+                )
+            }
             p if p.starts_with("rip/") => {
                 let k: usize = p["rip/".len()..].parse().unwrap_or(0);
                 format!(
@@ -713,6 +741,14 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
             None => format!("essence element {} is set to {}", k + 1, item_value(v)),
         });
     }
+    if let Some(k) = field.strip_prefix("essence_key#") {
+        let k: usize = k.parse().unwrap_or(0);
+        return track(format!(
+            "essence element {} is written with the key {}",
+            k + 1,
+            v.trim_start_matches("urn:smpte:ul:")
+        ));
+    }
     if let Some(k) = field.strip_prefix("generic_stream/") {
         let k: usize = k.parse().unwrap_or(0);
         return track(format!(
@@ -731,6 +767,9 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                 "lead" => "the index table is placed before the essence".into(),
                 "follow" => "the index table is placed after the essence".into(),
                 "footer" => "the index table is placed in the footer partition".into(),
+                "after-first" => {
+                    "all index table segments are placed in one partition, after the first essence partition".into()
+                }
                 _ => format!("the index table is placed {v}"),
             },
             "index_edit_rate" => format!("the index table's IndexEditRate is set to {v}"),
@@ -814,7 +853,64 @@ fn track_change(role: &str, field: &str, value: &str) -> Said {
                 "the soundfield group is put in a Main Program group of soundfield groups".into()
             }
             "filler" => "a Filler is added to the Sequence of the Top-Level File Package".into(),
+            "essence_partitions" if v.contains(',') => {
+                let units: Vec<&str> = v.split(',').map(str::trim).collect();
+                format!(
+                    "the essence is written in {} body partitions of {} edit units",
+                    units.len(),
+                    and_list(&units)
+                )
+            }
             "essence_partitions" => format!("the essence is written in {v} body partitions"),
+            "system_item" => "each essence element is preceded by a Generic Container system item".into(),
+            "second_container" => format!(
+                "a second essence container, of a BodySID of its own, holds a copy of the first {v} edit units and is indexed in the partition after it"
+            ),
+            "index_units" if v == "1" => "the index table indexes only the first essence element".into(),
+            "index_units" => format!("the index table indexes only the first {v} essence elements"),
+            "index_table" if v == "entries" => {
+                "the index table lists an index entry per edit unit instead of an EditUnitByteCount".into()
+            }
+            "index_table" => format!(
+                "the index table gives an EditUnitByteCount of {} and no index entries",
+                v.trim_start_matches("cbr:")
+            ),
+            "locator" => match v.split_once(' ') {
+                Some(("network", url)) => format!(
+                    "the File Descriptor references a Network Locator with the URL {}",
+                    q(url)
+                ),
+                Some((_, name)) => format!(
+                    "the File Descriptor references a Text Locator named {}",
+                    q(name)
+                ),
+                None => format!("the File Descriptor references a locator {}", q(v)),
+            },
+            "multiple_descriptor" => {
+                "the File Descriptor is put in a Multiple Descriptor, which the file package references".into()
+            }
+            "dm_track" => {
+                let (kind, framework) = v.split_once(' ').unwrap_or(("event", v));
+                let framework = if framework.starts_with("urn:") {
+                    format!(
+                        "a set of a private scheme (key {})",
+                        framework.trim_start_matches("urn:smpte:ul:")
+                    )
+                } else {
+                    format!("a {framework}")
+                };
+                if kind == "static" {
+                    format!("a Static Track whose DM Segment holds {framework} is added to the file package")
+                } else {
+                    format!("an Event Track over the whole file whose DM Segment holds {framework} is added to the file package")
+                }
+            }
+            "material_packages" => {
+                "a second Material Package, a copy of the first, is added to the Content Storage".into()
+            }
+            "source_packages" => {
+                "a second Source Package, a copy of the top-level file package that no Material Package references and that has no Descriptor item, is added to the Content Storage".into()
+            }
             "frames" => format!("the Track File holds {v} frames"),
             "index_flags" => format!(
                 "the flags of the index table entries are set to {}",

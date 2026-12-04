@@ -1,0 +1,26 @@
+format = 4
+name = "static-track-metadata"
+case = "mutations/st2067-5-2013/static-track-metadata"
+seed = 1
+description = "The App #2 2013 base package with one change: in the picture Track File, a Static Track whose DM Segment holds a ProductionFramework is added to the file package. This goes against the recommendation of ST 2067-5:2013 §5.3 (static track metadata); imferno reports it as a warning."
+expect = "ST2067-5:2013:5.3/StaticTrackMetadata Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/dm_track"
+value = "static ProductionFramework"

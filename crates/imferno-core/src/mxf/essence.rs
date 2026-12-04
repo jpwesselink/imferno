@@ -119,7 +119,7 @@ const PLUG_IN_GC_LABELS: &[[u8; 16]] = &[[
 /// of [`PLUG_IN_GC_LABELS`], `Some(false)` for another container kind under
 /// the essence container node (ST 379-2 Table 4 byte 13 other than 02h),
 /// `None` for a label imferno does not know.
-fn generic_container_mapping(ul: &[u8; 16]) -> Option<bool> {
+pub(crate) fn generic_container_mapping(ul: &[u8; 16]) -> Option<bool> {
     if is_generic_container_label(ul) || PLUG_IN_GC_LABELS.iter().any(|l| same_label(l, ul)) {
         Some(true)
     } else if is_essence_container_node_label(ul) {
@@ -367,7 +367,7 @@ fn check_essence_component(
         .filter(|ul| {
             let b = ul.as_bytes();
             is_generic_container_label(b)
-                && matches!(b[13], 0x06 | 0x07)
+                && crate::mxf::partitions::is_pcm_mapping(b)
                 && crate::mxf::partitions::wrapping(b)
                     != Some(crate::mxf::partitions::Wrapping::Clip)
         })

@@ -3,7 +3,6 @@
 # list may only shrink: `cargo test -p xtask` fails when such a code is
 # missing here, or a code here has a test for its edition.
 ST2067-2:2013:5.1.3/BodyPartitionSpacing
-ST2067-2:2013:5.1.4/IndexPartitionNotFollowing
 ST2067-2:2013:5.3.6.2/MCAChannelIDConflict
 ST2067-2:2013:5.4.5/TimedTextResourceMIMETypeUnsupported
 ST2067-2:2013:5.4.6/TimedTextFontResourceMissing

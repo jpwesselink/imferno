@@ -506,6 +506,18 @@ ST2067-2/TimedTextFontResourceMissing | 2020 | ST2067-2:2020:5.4.6/TimedTextFont
 ST2067-2/TimedTextImageUriDuplicate | 2013 | ST2067-2:2013:5.4.5/TimedTextImageUriDuplicate | Error | shall | verified
 ST2067-2/TimedTextImageUriDuplicate | 2016 | ST2067-2:2016:5.4.5/TimedTextImageUriDuplicate | Error | shall | verified
 ST2067-2/TimedTextImageUriDuplicate | 2020 | absent
+ST2067-2/TimedTextImageNotPng | 2013 | ST2067-2:2013:5.4.5/TimedTextImageNotPng | Error | shall | verified
+ST2067-2/TimedTextImageNotPng | 2016 | ST2067-2:2016:5.4.5/TimedTextImageNotPng | Error | shall | verified
+ST2067-2/TimedTextImageNotPng | 2020 | absent
+ST2067-2/TimedTextFontNotOpenType | 2013 | absent
+ST2067-2/TimedTextFontNotOpenType | 2016 | absent
+ST2067-2/TimedTextFontNotOpenType | 2020 | ST2067-2:2020:5.4.6/TimedTextFontNotOpenType | Error | shall | verified
+ST2067-2/StereoscopicTrackFileInMonoscopicResource | 2013 | ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource | Error | shall | verified
+ST2067-2/StereoscopicTrackFileInMonoscopicResource | 2016 | ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource | Error | shall | verified
+ST2067-2/StereoscopicTrackFileInMonoscopicResource | 2020 | ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource | Error | shall | verified
+ST2067-2/StereoEyeNotMonoscopic | 2013 | ST2067-2:2013:D/StereoEyeNotMonoscopic | Error | shall | verified
+ST2067-2/StereoEyeNotMonoscopic | 2016 | ST2067-2:2016:D/StereoEyeNotMonoscopic | Error | shall | verified
+ST2067-2/StereoEyeNotMonoscopic | 2020 | ST2067-2:2020:C/StereoEyeNotMonoscopic | Error | shall | verified
 ST2067-2/AssetIdDocumentIdMismatch | 2013 | absent
 ST2067-2/AssetIdDocumentIdMismatch | 2016 | ST2067-2:2016:7.3.1/AssetIdDocumentIdMismatch | Error | shall | verified
 ST2067-2/AssetIdDocumentIdMismatch | 2020 | ST2067-2:2020:7.3.1/AssetIdDocumentIdMismatch | Error | shall | verified

@@ -944,8 +944,8 @@ pub fn check_adm_track_file(h: &TrackFileHeader, path: &Path) -> Vec<ValidationI
             "Reference ADM Audio Track Files (WAVE PCM with ST 2131 ADM metadata) from the ADM audio track.",
             format!(
                 "MXF {name}: the top-level File Package references a {}, not a \
-                 WAVEPCMDescriptor; ST 2067-204:2026-05 §5.1 requires compliance with ST \
-                 2067-2:2020 §5.3.4 (Wave Audio Essence Descriptor).",
+                 Wave Audio Essence Descriptor (WAVEPCMDescriptor or AES3PCMDescriptor); \
+                 ST 2067-204:2026-05 §5.1 requires compliance with ST 2067-2:2020 §5.3.4.",
                 d.name
             ),
         )];
@@ -1110,9 +1110,13 @@ pub(crate) fn sadm_checks_ran(h: &TrackFileHeader) -> bool {
 }
 
 /// Whether the checks of [`check_adm_track_file`] ran on `h` (its
-/// descriptor is a Wave Audio Essence Descriptor).
+/// descriptor is a Wave Audio Essence Descriptor, or its subclass the
+/// AES3 Audio Essence Descriptor).
 pub(crate) fn adm_checks_ran(h: &TrackFileHeader) -> bool {
-    h.descriptor.name == "WAVEPCMDescriptor"
+    matches!(
+        h.descriptor.name.as_str(),
+        "WAVEPCMDescriptor" | "AES3PCMDescriptor"
+    )
 }
 
 /// Whether the SMPTE registers imferno embeds define `symbol`. RegXML

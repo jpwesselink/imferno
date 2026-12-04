@@ -75,8 +75,12 @@ fn file_name(path: &Path) -> String {
         .unwrap_or_else(|| path.display().to_string())
 }
 
+/// The Resource `r` in its CPL (found by its Id after validation).
 fn loc(cpl: &CompositionPlaylist, r: &CoreRef) -> Location {
-    Location::new().with_cpl(cpl.id).with_segment(r.segment)
+    Location::new()
+        .with_cpl(cpl.id)
+        .with_segment(r.segment)
+        .with_resource_id(r.resource_id.clone())
 }
 
 /// §6.3.1 to §6.3.3: the Track File `r` references is of the kind its
@@ -112,6 +116,56 @@ fn kind_issue(
         ValidationIssue::from_rule(rule, ed, what)
             .with_detail(format!(
                 "{} Resource {} references MXF {}, whose top-level File Package references a {}",
+                r.sequence,
+                r.resource_id,
+                file_name(&f.path),
+                f.header.descriptor.name
+            ))
+            .with_location(loc(cpl, r)),
+    )
+}
+
+/// §6.3.1 and Annex C (2013, 2016 Annex D): an image Track File that
+/// declares stereoscopic essence (a StereoscopicPictureSubDescriptor: both
+/// eyes in one file) played by a monoscopic Resource, or as one eye of a
+/// stereoscopic Resource.
+fn stereo_essence_issue(
+    cpl: &CompositionPlaylist,
+    r: &CoreRef,
+    f: &CoreFile,
+    ed: St2067_2Edition,
+) -> Option<ValidationIssue> {
+    if r.kind != CoreKind::Image {
+        return None;
+    }
+    let stereo = f
+        .header
+        .descriptor
+        .child("SubDescriptors")
+        .is_some_and(|s| {
+            s.children
+                .iter()
+                .any(|c| c.name == "StereoscopicPictureSubDescriptor")
+        });
+    if !stereo {
+        return None;
+    }
+    let (rule, what) = if r.eye {
+        (
+            &st2067_2::StereoEyeNotMonoscopic,
+            "An eye of a stereoscopic Resource uses a track file that holds both eyes.",
+        )
+    } else {
+        (
+            &st2067_2::StereoscopicTrackFileInMonoscopicResource,
+            "The main image track plays a stereoscopic track file as a monoscopic Resource.",
+        )
+    };
+    Some(
+        ValidationIssue::from_rule(rule, ed, what)
+            .with_detail(format!(
+                "{} Resource {} references MXF {}, whose {} has a \
+                 StereoscopicPictureSubDescriptor (left and right eye frames in one file)",
                 r.sequence,
                 r.resource_id,
                 file_name(&f.path),
@@ -241,7 +295,9 @@ pub(crate) fn difference_issue(
 /// The ST 2067-2 checks of one Composition on its core Resources (see the
 /// module documentation). `files` holds the Track Files of the package that
 /// were read, by lower-case UUID; `audio_read` tells whether an Audio Track
-/// File was read (its §6.2.1 check then runs on the files).
+/// File was read or is in the package (its §6.2.1 check then runs on the
+/// files, or is announced as not run); only when none is are the CPL's
+/// copies of the descriptors compared.
 pub(crate) fn check_composition(
     cpl: &CompositionPlaylist,
     refs: &[CoreRef],
@@ -252,6 +308,8 @@ pub(crate) fn check_composition(
     let mut out = Vec::new();
     let descriptors = cpl.source_xml.as_deref().and_then(cpl_descriptors);
     let mut kinds_seen: HashSet<(String, String)> = HashSet::new();
+    // Once per Track File and Sequence, and per rule (an eye or not).
+    let mut stereo_seen: HashSet<(String, String, bool)> = HashSet::new();
     let mut compared: HashSet<(String, String)> = HashSet::new();
     let mut sample_rate_seen: HashSet<String> = HashSet::new();
     for r in refs {
@@ -288,6 +346,9 @@ pub(crate) fn check_composition(
         if kinds_seen.insert((r.track_file_id.clone(), r.sequence.clone())) {
             out.extend(kind_issue(cpl, r, f, ed));
         }
+        if stereo_seen.insert((r.track_file_id.clone(), r.sequence.clone(), r.eye)) {
+            out.extend(stereo_essence_issue(cpl, r, f, ed));
+        }
         out.extend(duration_issue(cpl, r, f, ed));
         // §6.8 against the Track File.
         let Some((se, d)) = descriptor else { continue };
@@ -318,7 +379,9 @@ pub(crate) fn check_composition(
                         .source_encoding
                         .as_ref()
                         .and_then(|se| descriptors.get(se))
-                        .filter(|d| d.name == "WAVEPCMDescriptor")
+                        .filter(|d| {
+                            matches!(d.name.as_str(), "WAVEPCMDescriptor" | "AES3PCMDescriptor")
+                        })
                         .and_then(|d| d.value(item))
                     else {
                         continue;
@@ -545,6 +608,106 @@ mod tests {
                     "ST2067-2:{}:6.3.1/MainImageResourceNotImageTrackFile",
                     ed.label()
                 )
+            );
+        }
+    }
+
+    /// The image descriptor of `xml` with a StereoscopicPictureSubDescriptor:
+    /// a Track File holding both eyes.
+    fn stereoscopic(xml: &str) -> Node {
+        let mut d = descriptor_of(xml, IMAGE_ED);
+        let sub = node("StereoscopicPictureSubDescriptor", &[]);
+        match d.children.iter_mut().find(|c| c.name == "SubDescriptors") {
+            Some(s) => s.children.push(sub),
+            None => d.children.push(Node {
+                name: "SubDescriptors".into(),
+                text: String::new(),
+                children: vec![sub],
+            }),
+        }
+        d
+    }
+
+    /// `xml` with its Main Image Resource made the two eyes of a
+    /// stereoscopic Resource.
+    fn with_stereo_resource(xml: &str) -> String {
+        let seq = xml.find("MainImageSequence").unwrap();
+        let open = seq + xml[seq..].find("<Resource ").unwrap();
+        let body = open + xml[open..].find('>').unwrap() + 1;
+        let close = body + xml[body..].find("</Resource>").unwrap();
+        let inner = &xml[body..close];
+        let at = inner.find("<IntrinsicDuration>").unwrap();
+        let duration = &inner[at..at + inner[at..].find("</IntrinsicDuration>").unwrap()];
+        format!(
+            "{}<Resource xsi:type=\"cc:StereoImageTrackFileResourceType\">\
+             <Id>urn:uuid:bbbbbbbb-0000-4000-8000-000000000001</Id>{duration}</IntrinsicDuration>\
+             <cc:LeftEye>{inner}</cc:LeftEye><cc:RightEye>{inner}</cc:RightEye></Resource>{}",
+            &xml[..open],
+            &xml[close + "</Resource>".len()..]
+        )
+    }
+
+    #[test]
+    fn a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported() {
+        let xml = cpl_xml();
+        let mono = [(IMAGE_FILE, file(descriptor_of(&xml, IMAGE_ED), None))];
+        let both = [(IMAGE_FILE, file(stereoscopic(&xml), None))];
+        for ed in ALL {
+            let found = run(&xml, &mono, true, ed);
+            assert!(
+                hits(&found, &st2067_2::StereoscopicTrackFileInMonoscopicResource).is_empty(),
+                "{found:#?}"
+            );
+            let found = run(&xml, &both, true, ed);
+            let h = hits(&found, &st2067_2::StereoscopicTrackFileInMonoscopicResource);
+            assert_eq!(h.len(), 1, "{found:#?}");
+            assert_eq!(
+                h[0].code,
+                format!(
+                    "ST2067-2:{}:6.3.1/StereoscopicTrackFileInMonoscopicResource",
+                    ed.label()
+                )
+            );
+            assert!(hits(&found, &st2067_2::StereoEyeNotMonoscopic).is_empty());
+        }
+        // Two Resources that play the file: reported once.
+        let seq = xml.find("MainImageSequence").unwrap();
+        let open = seq + xml[seq..].find("<Resource ").unwrap();
+        let close = open + xml[open..].find("</Resource>").unwrap() + "</Resource>".len();
+        let resource = &xml[open..close];
+        let id_at = resource.find("<Id>").unwrap() + "<Id>".len();
+        let id_end = resource.find("</Id>").unwrap();
+        let second = resource.replace(
+            &resource[id_at..id_end],
+            "urn:uuid:cccccccc-0000-4000-8000-000000000001",
+        );
+        let twice = format!("{}{second}{}", &xml[..close], &xml[close..]);
+        let found = run(&twice, &both, true, St2067_2Edition::V2020);
+        assert_eq!(
+            hits(&found, &st2067_2::StereoscopicTrackFileInMonoscopicResource).len(),
+            1,
+            "{found:#?}"
+        );
+    }
+
+    #[test]
+    fn an_eye_on_a_stereoscopic_track_file_is_reported() {
+        let xml = with_stereo_resource(&cpl_xml());
+        let mono = [(IMAGE_FILE, file(descriptor_of(&xml, IMAGE_ED), None))];
+        let both = [(IMAGE_FILE, file(stereoscopic(&xml), None))];
+        for ed in ALL {
+            let found = run(&xml, &mono, true, ed);
+            assert!(
+                hits(&found, &st2067_2::StereoEyeNotMonoscopic).is_empty(),
+                "{found:#?}"
+            );
+            let found = run(&xml, &both, true, ed);
+            // Both eyes play the one file: reported once.
+            let h = hits(&found, &st2067_2::StereoEyeNotMonoscopic);
+            assert_eq!(h.len(), 1, "{found:#?}");
+            assert!(
+                hits(&found, &st2067_2::StereoscopicTrackFileInMonoscopicResource).is_empty(),
+                "{found:#?}"
             );
         }
     }

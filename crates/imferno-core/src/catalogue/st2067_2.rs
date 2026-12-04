@@ -393,12 +393,13 @@ pub static OperationalPatternNotOP1A: Rule<E> = Rule {
     ],
 };
 
-/// Audio essence descriptor must be WAVEPCMDescriptor.
+/// Audio essence descriptor must be a Wave Audio Essence Descriptor
+/// (WAVEPCMDescriptor, or its subclass AES3PCMDescriptor).
 pub static SoundDescriptorNotWAVEPCM: Rule<E> = Rule {
     name: "SoundDescriptorNotWAVEPCM",
     category: Category::Audio,
-    description: "Audio essence descriptor must be WAVEPCMDescriptor.",
-    example: Some("Audio essence descriptor is AES3PCMDescriptor instead of WAVEPCMDescriptor"),
+    description: "Audio essence descriptor must be a Wave Audio Essence Descriptor (WAVEPCMDescriptor or its subclass AES3PCMDescriptor).",
+    example: Some("Audio essence descriptor is a GenericSoundEssenceDescriptor"),
     editions: &[
         checked(E::V2013, "5.3.4.1", Shall),
         checked(E::V2016, "5.3.4.1", Shall),
@@ -1500,6 +1501,58 @@ pub static TimedTextImageUriDuplicate: Rule<E> = Rule {
     ],
 };
 
+/// A TrackFileResourceType of the Main Image track plays a Track File that declares stereoscopic essence (§6.3.1).
+pub static StereoscopicTrackFileInMonoscopicResource: Rule<E> = Rule {
+    name: "StereoscopicTrackFileInMonoscopicResource",
+    category: Category::Reference,
+    description: "Stereoscopic image essence (pairs of left and right eye frames) shall be played by Resources of type StereoImageTrackFileResourceType (§6.3.1).",
+    example: Some("A TrackFileResourceType of a MainImageSequence whose Track File carries a StereoscopicPictureSubDescriptor"),
+    editions: &[
+        checked(E::V2013, "6.3.1", Shall).interpret("Stereoscopic essence is recognised by the StereoscopicPictureSubDescriptor of its picture descriptor (left and right eye frames in one Track File); a Track File without it is taken as monoscopic, as nothing else in its header metadata says otherwise.", None),
+        checked(E::V2016, "6.3.1", Shall).interpret("Stereoscopic essence is recognised by the StereoscopicPictureSubDescriptor of its picture descriptor (left and right eye frames in one Track File); a Track File without it is taken as monoscopic, as nothing else in its header metadata says otherwise.", None),
+        checked(E::V2020, "6.3.1", Shall).interpret("Stereoscopic essence is recognised by the StereoscopicPictureSubDescriptor of its picture descriptor (left and right eye frames in one Track File); a Track File without it is taken as monoscopic, as nothing else in its header metadata says otherwise.", None),
+    ],
+};
+
+/// An eye of a stereoscopic Resource plays a Track File that declares stereoscopic essence (Annex D, 2020 Annex C).
+pub static StereoEyeNotMonoscopic: Rule<E> = Rule {
+    name: "StereoEyeNotMonoscopic",
+    category: Category::Reference,
+    description: "Each of the two Track Files of a StereoImageTrackFileResourceType shall consist of monoscopic essence (2013, 2016 Annex D; 2020 Annex C).",
+    example: Some("A LeftEye whose Track File carries a StereoscopicPictureSubDescriptor"),
+    editions: &[
+        checked(E::V2013, "D", Shall).interpret("A Track File whose picture descriptor has a StereoscopicPictureSubDescriptor holds both eyes, so it is not monoscopic; a Track File without it is taken as monoscopic.", None),
+        checked(E::V2016, "D", Shall).interpret("A Track File whose picture descriptor has a StereoscopicPictureSubDescriptor holds both eyes, so it is not monoscopic; a Track File without it is taken as monoscopic.", None),
+        checked(E::V2020, "C", Shall).interpret("A Track File whose picture descriptor has a StereoscopicPictureSubDescriptor holds both eyes, so it is not monoscopic; a Track File without it is taken as monoscopic.", None),
+    ],
+};
+
+/// An image resource of a timed text Track File is not a PNG file (2013, 2016 §5.4.5).
+pub static TimedTextImageNotPng: Rule<E> = Rule {
+    name: "TimedTextImageNotPng",
+    category: Category::Subtitle,
+    description: "The format of each image resource of a timed text Track File shall be PNG as specified in SMPTE ST 2052-1 (2013, 2016 §5.4.5).",
+    example: Some("An image/png Ancillary Resource whose Generic Stream starts with FF D8 FF (a JPEG)"),
+    editions: &[
+        checked(E::V2013, "5.4.5", Shall).interpret("The image/png Ancillary Resources are found by the EssenceStreamID of their DCTimedTextResourceSubDescriptor; the first eight bytes of each are compared with the PNG signature. The image itself is not decoded.", None),
+        checked(E::V2016, "5.4.5", Shall).interpret("The image/png Ancillary Resources are found by the EssenceStreamID of their DCTimedTextResourceSubDescriptor; the first eight bytes of each are compared with the PNG signature. The image itself is not decoded.", None),
+        absent(E::V2020).verified().interpret("2020 leaves the image format to IMSC 1.1 (a Note) and asks for the sRGB color space instead.", None),
+    ],
+};
+
+/// A font resource of a timed text Track File is not an OpenType font file (2020 §5.4.6).
+pub static TimedTextFontNotOpenType: Rule<E> = Rule {
+    name: "TimedTextFontNotOpenType",
+    category: Category::Subtitle,
+    description: "Each font resource of a timed text Track File shall be an OpenType font file as specified in ISO/IEC 14496-22 (2020 §5.4.6).",
+    example: Some("A font/otf Ancillary Resource whose Generic Stream starts with wOFF (a WOFF file)"),
+    editions: &[
+        absent(E::V2013).verified().interpret("2013 asks font resources to conform to ISO/IEC 14496-18, which is not available to imferno; not checked.", None),
+        absent(E::V2016).verified().interpret("2016 asks font resources to conform to ISO/IEC 14496-18, which is not available to imferno; not checked.", None),
+        checked(E::V2020, "5.4.6", Shall).interpret("The font Ancillary Resources (font/otf, application/x-font-opentype) are found by the EssenceStreamID of their DCTimedTextResourceSubDescriptor; each shall start with the sfnt version of an OpenType font (00010000h or 'OTTO') or the tag of a font collection ('ttcf'). The tables of the font are not read.", None),
+    ],
+};
+
 /// The Packing List Id of an Output Profile List (or, 2020, a Sidecar Composition Map) is not the Id element of the document (§7.3.1 Table 19).
 pub static AssetIdDocumentIdMismatch: Rule<E> = Rule {
     name: "AssetIdDocumentIdMismatch",
@@ -2015,6 +2068,10 @@ pub static ALL: &[&dyn AnyRule] = &[
     &TimedTextImageResourceMissing,
     &TimedTextFontResourceMissing,
     &TimedTextImageUriDuplicate,
+    &TimedTextImageNotPng,
+    &TimedTextFontNotOpenType,
+    &StereoscopicTrackFileInMonoscopicResource,
+    &StereoEyeNotMonoscopic,
     &AssetIdDocumentIdMismatch,
     &MainImageResourceNotImageTrackFile,
     &AudioResourceNotAudioTrackFile,

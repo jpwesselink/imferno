@@ -244,6 +244,10 @@ export declare const codes: {
     readonly TimedTextImageResourceMissing: "ST2067-2/TimedTextImageResourceMissing";
     readonly TimedTextFontResourceMissing: "ST2067-2/TimedTextFontResourceMissing";
     readonly TimedTextImageUriDuplicate: "ST2067-2/TimedTextImageUriDuplicate";
+    readonly TimedTextImageNotPng: "ST2067-2/TimedTextImageNotPng";
+    readonly TimedTextFontNotOpenType: "ST2067-2/TimedTextFontNotOpenType";
+    readonly StereoscopicTrackFileInMonoscopicResource: "ST2067-2/StereoscopicTrackFileInMonoscopicResource";
+    readonly StereoEyeNotMonoscopic: "ST2067-2/StereoEyeNotMonoscopic";
     readonly AssetIdDocumentIdMismatch: "ST2067-2/AssetIdDocumentIdMismatch";
     readonly MainImageResourceNotImageTrackFile: "ST2067-2/MainImageResourceNotImageTrackFile";
     readonly AudioResourceNotAudioTrackFile: "ST2067-2/AudioResourceNotAudioTrackFile";

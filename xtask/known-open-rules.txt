@@ -3,46 +3,9 @@
 # only shrink: `cargo test -p xtask` fails when an open rule is missing
 # here, a rule here has a package or a reason now, or the list is longer
 # than the ceiling in xtask/src/rule_status.rs.
-ST2067-2/AncillaryDataContainerLabel
-ST2067-2/AncillaryResourceNotAncillaryTrackFile
-ST2067-2/AssetIdDocumentIdMismatch
-ST2067-2/AssetIdNotType5
-ST2067-2/AssetIdPackageUidMismatch
-ST2067-2/AudioEssenceNotHomogeneous
-ST2067-2/AudioResourceNotAudioTrackFile
-ST2067-2/AudioVirtualTrackLabelsDiffer
-ST2067-2/BodyPartitionSpacing
-ST2067-2/CDPParentTrackIdNotTimedText
-ST2067-2/CDPResourceNotAncillaryTrackFile
-ST2067-2/CDPVirtualTrackCount
-ST2067-2/CplIdAssetMapMismatch
-ST2067-2/FileNotFound
-ST2067-2/FontMediaTypeLegacy
-ST2067-2/GroupOfSoundfieldGroupsLabelCount
-ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioContentKind
-ST2067-2/GroupOfSoundfieldGroupsMissingMCAAudioElementKind
-ST2067-2/GroupOfSoundfieldGroupsMissingMCATitle
-ST2067-2/GroupOfSoundfieldGroupsMissingMCATitleVersion
 ST2067-2/MCASubDescriptors
-ST2067-2/MainImageResourceNotImageTrackFile
 ST2067-2/PackingListsDisagreeOnAsset
-ST2067-2/SoundDescriptorNotWAVEPCM
-ST2067-2/SoundFieldGroupLabelCount
-ST2067-2/SoundfieldChannelCount
-ST2067-2/SoundfieldGroupChannelNotMember
-ST2067-2/StereoEyesSameTrackFile
-ST2067-2/StereoResourceTiming
-ST2067-2/TimedTextImageUriDuplicate
-ST2067-2/TimedTextResourceDurationShort
-ST2067-2/TimedTextResourceMIMETypeUnsupported
-ST2067-2/TimedTextResourceNotTimedTextTrackFile
-ST2067-2/TimedTextResourceNotTrackFile
-ST2067-2/TimedTextSampleRate
-ST2067-2/TopLevelFilePackageFiller
 ST2067-2/TrackFileIdPackageUidMismatch
-ST2067-2/TrackFileNotInPackage
-ST2067-2/UnresolvedUuid
-ST2067-2/UuidNotVersion4
 ST2067-201/DescriptorNotSingle
 ST2067-201/IabChannelSubDescriptorRecommended
 ST2067-21/FrameRate

@@ -1,0 +1,27 @@
+format = 1
+name = "timed-text-image-not-png"
+seed = 2
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/timed-text/timed_text_resource"
+value = "image a.png"
+
+[[mutation]]
+target = "trackfile/timed-text/generic_stream/0"
+value = "hex:ffd8ffe000104a464946000101"

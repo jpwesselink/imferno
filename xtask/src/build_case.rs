@@ -184,6 +184,46 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
         "App #2 2016: a Main Image Virtual Track of two picture Track Files",
     ),
     (
+        "app2e2020-stereo",
+        33,
+        "App #2E 2020: a stereoscopic Main Image (ST 2067-2 Annex C)",
+    ),
+    (
+        "app2e2020-anc",
+        34,
+        "App #2E 2020: an Ancillary Data Track File of ST 436-1 ANC data (ST 2067-2 §5.5)",
+    ),
+    (
+        "app2e2020-cdp",
+        35,
+        "App #2E 2020: a CDP Virtual Track of the subtitles (ST 2067-2 §6.3.5)",
+    ),
+    (
+        "app2e2020-audio2",
+        36,
+        "App #2E 2020: an audio Virtual Track of two audio Track Files",
+    ),
+    (
+        "app2e2020-audiob",
+        37,
+        "App #2E 2020: two audio Virtual Tracks",
+    ),
+    (
+        "app2e2020-gosg",
+        38,
+        "App #2E 2020: the soundfield group in a Main Program group of soundfield groups",
+    ),
+    (
+        "app2e2020-unplayed",
+        39,
+        "App #2E 2020: an audio Track File in the package that no CPL plays",
+    ),
+    (
+        "app2e2020-ttfont",
+        40,
+        "App #2E 2020: the timed text document uses a font the Track File carries",
+    ),
+    (
         "app2e2020-kag512",
         5,
         "mutation: picture KAG size 512 instead of 1",

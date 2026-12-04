@@ -1036,6 +1036,28 @@ pub struct GenericStream {
     pub value_at: u64,
     /// Bytes of that value within the partition (0 when it has none).
     pub len: u64,
+    /// The key of that item; `None` when the partition has none.
+    pub key: Option<[u8; 16]>,
+}
+
+impl GenericStream {
+    /// Whether the resource is a Generic Stream Data Element (ST 410: a
+    /// key under 060e2b34.0101010x.0d010500.00000000, bytes 12 and 13 set
+    /// per its Table 3), so its value is the resource itself.
+    pub fn is_data_element(&self) -> bool {
+        self.key.is_some_and(|k| {
+            k[..4] == [0x06, 0x0e, 0x2b, 0x34]
+                && k[4..6] == [0x01, 0x01]
+                && k[8..11] == [0x0d, 0x01, 0x05]
+        })
+    }
+
+    /// Whether the resource is in an encrypted triplet (ST 429-6), as
+    /// ST 429-5 §8 allows for Ancillary Resources: its value is not the
+    /// resource's bytes.
+    pub fn is_encrypted(&self) -> bool {
+        self.key.as_ref().is_some_and(is_encrypted_triplet_key)
+    }
 }
 
 /// The Generic Stream partitions of the file and where their resources
@@ -1053,6 +1075,7 @@ pub fn generic_streams<R: Read + Seek>(r: &mut R) -> Option<Vec<GenericStream>> 
             body_sid: p.body_sid,
             value_at: pos,
             len: 0,
+            key: None,
         };
         for _ in 0..16 {
             if pos.saturating_add(17) > end {
@@ -1066,6 +1089,7 @@ pub fn generic_streams<R: Read + Seek>(r: &mut R) -> Option<Vec<GenericStream>> 
             if !is_fill_key(&key) {
                 stream.value_at = value_at;
                 stream.len = len.min(end.saturating_sub(value_at));
+                stream.key = Some(key);
                 break;
             }
             pos = value_at.checked_add(len)?;
@@ -2708,6 +2732,67 @@ mod tests {
             first_essence_element(&mut Cursor::new(bytes)).as_deref(),
             Some(&b"<tt/>"[..])
         );
+    }
+
+    #[test]
+    fn generic_streams_tell_the_key_of_their_first_item() {
+        const GS_DATA: [u8; 16] = [
+            0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x0c, 0x0d, 0x01, 0x05, 0x09, 0x01, 0x00,
+            0x00, 0x00,
+        ];
+        const FILL: [u8; 16] = [
+            0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x02, 0x03, 0x01, 0x02, 0x10, 0x01, 0x00,
+            0x00, 0x00,
+        ];
+        let gs = |body_sid: u32, essence: Vec<u8>| Part {
+            kind: 0x03,
+            body_sid,
+            body_offset: 0,
+            index: vec![],
+            essence,
+        };
+        let mut png = Vec::new();
+        klv(&mut png, &FILL, &[0; 4]);
+        klv(&mut png, &GS_DATA, b"\x89PNG");
+        let mut fill_only = Vec::new();
+        klv(&mut fill_only, &FILL, &[0; 4]);
+        let mut bytes = file(&[
+            Part {
+                kind: 0x02,
+                body_sid: 0,
+                body_offset: 0,
+                index: vec![],
+                essence: vec![],
+            },
+            gs(2, png),
+            gs(3, encrypted(0x0d, 4, 16)),
+            gs(4, fill_only),
+            Part {
+                kind: 0x04,
+                body_sid: 0,
+                body_offset: 0,
+                index: vec![],
+                essence: vec![],
+            },
+        ]);
+        // Mark the body partitions as Generic Stream partitions (ST 410).
+        let pack = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02, 0x01, 0x01, 0x03,
+        ];
+        for at in 0..bytes.len() - pack.len() {
+            if bytes[at..at + pack.len()] == pack {
+                bytes[at + 14] = 0x11;
+            }
+        }
+        let streams = generic_streams(&mut Cursor::new(bytes)).unwrap();
+        assert_eq!(streams.len(), 3, "{streams:#?}");
+        assert!(streams[0].is_data_element() && !streams[0].is_encrypted());
+        assert_eq!(streams[0].len, 4);
+        // An encrypted resource (ST 429-5 §8) is not a data element.
+        assert!(streams[1].is_encrypted() && !streams[1].is_data_element());
+        // A partition with only fill has no resource.
+        assert_eq!((streams[2].len, streams[2].key), (0, None));
+        assert!(!streams[2].is_data_element());
     }
 
     #[test]

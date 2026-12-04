@@ -62,6 +62,26 @@ struct RawSequence {
     resources: Vec<RawResource>,
 }
 
+/// Resource `idx` of `seq`: by its Id when it has one (found after
+/// validation), else by its position.
+fn resource_location(
+    cpl: &CompositionPlaylist,
+    seq: &RawSequence,
+    r: &RawResource,
+    idx: usize,
+) -> Location {
+    let loc = Location::new().with_cpl(cpl.id).with_segment(seq.segment);
+    match r
+        .fields
+        .get("Id")
+        .map(|v| v.trim())
+        .filter(|v| !v.is_empty())
+    {
+        Some(id) => loc.with_resource_id(id),
+        None => loc.with_resource(idx),
+    }
+}
+
 impl RawSequence {
     fn field(&self, name: &str) -> Option<String> {
         self.fields.get(name).map(|v| normalise_uuid(v))
@@ -446,21 +466,42 @@ fn ancillary_sequence(name: &str, spec_ed: St2067_2Edition) -> Option<bool> {
 pub(crate) fn ancillary_track_files(
     cpl: &CompositionPlaylist,
     spec_ed: St2067_2Edition,
-) -> Vec<(String, bool)> {
+) -> Vec<(String, bool, Location)> {
     let Some(seqs) = cpl.source_xml.as_deref().and_then(raw_sequences) else {
         return Vec::new();
     };
-    let mut out = Vec::new();
+    let mut out: Vec<(String, bool, Location)> = Vec::new();
     for seq in seqs.iter().filter(|s| is_core_ns(s.namespace.as_deref())) {
         let Some(cdp) = ancillary_sequence(&seq.name, spec_ed) else {
             continue;
         };
-        for r in &seq.resources {
-            if let Some(id) = r.fields.get("TrackFileId") {
-                let id = id.trim().to_ascii_lowercase();
-                let id = id.strip_prefix("urn:uuid:").unwrap_or(&id).to_string();
-                if !out.contains(&(id.clone(), cdp)) {
-                    out.push((id, cdp));
+        for (idx, r) in seq.resources.iter().enumerate() {
+            // The Resource's Track File, or each eye's, at the eye.
+            let eyes = [&r.left, &r.right].into_iter().flatten().map(|f| {
+                let at = f
+                    .get("Id")
+                    .map(|id| id.trim())
+                    .filter(|id| !id.is_empty())
+                    .map_or_else(
+                        || resource_location(cpl, seq, r, idx),
+                        |id| {
+                            Location::new()
+                                .with_cpl(cpl.id)
+                                .with_segment(seq.segment)
+                                .with_resource_id(id)
+                        },
+                    );
+                (f, at)
+            });
+            for (fields, at) in
+                std::iter::once((&r.fields, resource_location(cpl, seq, r, idx))).chain(eyes)
+            {
+                if let Some(id) = fields.get("TrackFileId") {
+                    let id = id.trim().to_ascii_lowercase();
+                    let id = id.strip_prefix("urn:uuid:").unwrap_or(&id).to_string();
+                    if !out.iter().any(|(i, c, _)| *i == id && *c == cdp) {
+                        out.push((id, cdp, at));
+                    }
                 }
             }
         }
@@ -498,6 +539,8 @@ pub(crate) struct CoreRef {
     pub intrinsic_duration: Option<u64>,
     /// EditRate of the Resource, else of the Composition.
     pub edit_rate: Option<(u64, u64)>,
+    /// An eye of a stereoscopic Resource (ST 2067-2 Annex C).
+    pub eye: bool,
 }
 
 fn parse_edit_rate(v: &str) -> Option<(u64, u64)> {
@@ -507,9 +550,9 @@ fn parse_edit_rate(v: &str) -> Option<(u64, u64)> {
 }
 
 /// The Resources of the MainImageSequence, MainAudioSequence and Table 14
-/// sequences of `cpl` that name a Track File, in document order. A
-/// stereoscopic Resource is left out (its eyes name the Track Files). Read
-/// from the source XML; empty without it.
+/// sequences of `cpl` that name a Track File, in document order: for a
+/// stereoscopic Resource, each of its eyes. Read from the source XML;
+/// empty without it.
 pub(crate) fn core_track_file_refs(
     cpl: &CompositionPlaylist,
     spec_ed: St2067_2Edition,
@@ -530,30 +573,35 @@ pub(crate) fn core_track_file_refs(
             _ => continue,
         };
         for r in &seq.resources {
-            let Some(id) = r.fields.get("TrackFileId") else {
-                continue;
-            };
-            out.push(CoreRef {
-                track_file_id: normalise_uuid(id),
-                kind,
-                sequence: seq.name.clone(),
-                segment: seq.segment,
-                resource_id: r
-                    .fields
-                    .get("Id")
-                    .map(|v| v.trim().to_string())
-                    .unwrap_or_default(),
-                source_encoding: r.fields.get("SourceEncoding").map(|v| normalise_uuid(v)),
-                intrinsic_duration: r
-                    .fields
-                    .get("IntrinsicDuration")
-                    .and_then(|v| v.trim().parse().ok()),
-                edit_rate: r
-                    .fields
-                    .get("EditRate")
-                    .and_then(|v| parse_edit_rate(v))
-                    .or(composition_rate),
-            });
+            // A stereoscopic Resource names its Track Files in its eyes,
+            // each a TrackFileResourceType (ST 2067-2 Annex C).
+            let resource_rate = r.fields.get("EditRate").and_then(|v| parse_edit_rate(v));
+            let eyes = r.left.iter().chain(r.right.iter()).map(|f| (f, true));
+            for (f, eye) in std::iter::once((&r.fields, false)).chain(eyes) {
+                let Some(id) = f.get("TrackFileId") else {
+                    continue;
+                };
+                out.push(CoreRef {
+                    track_file_id: normalise_uuid(id),
+                    kind,
+                    sequence: seq.name.clone(),
+                    segment: seq.segment,
+                    resource_id: f
+                        .get("Id")
+                        .map(|v| v.trim().to_string())
+                        .unwrap_or_default(),
+                    source_encoding: f.get("SourceEncoding").map(|v| normalise_uuid(v)),
+                    intrinsic_duration: f
+                        .get("IntrinsicDuration")
+                        .and_then(|v| v.trim().parse().ok()),
+                    edit_rate: f
+                        .get("EditRate")
+                        .and_then(|v| parse_edit_rate(v))
+                        .or(resource_rate)
+                        .or(composition_rate),
+                    eye,
+                });
+            }
         }
     }
     out
@@ -605,12 +653,7 @@ fn validate_ancillary_resource_types(
                         seq.name,
                         idx + 1
                     ))
-                    .with_location(
-                        Location::new()
-                            .with_cpl(cpl.id)
-                            .with_segment(seq.segment)
-                            .with_resource(idx),
-                    ),
+                    .with_location(resource_location(cpl, seq, r, idx)),
                 );
             }
         }
@@ -651,12 +694,7 @@ fn validate_timed_text_resource_types(
                         seq.name,
                         idx + 1
                     ))
-                    .with_location(
-                        Location::new()
-                            .with_cpl(cpl.id)
-                            .with_segment(seq.segment)
-                            .with_resource(idx),
-                    ),
+                    .with_location(resource_location(cpl, seq, r, idx)),
                 );
             }
         }
@@ -690,6 +728,8 @@ fn validate_cdp_tracks(
     let mut reported: HashSet<String> = HashSet::new();
     // CDP TrackIds per parent caption track, first seen first.
     let mut per_parent: Vec<(String, Vec<String>)> = Vec::new();
+    // The first Sequence of each CDP Virtual Track (its segment and Id).
+    let mut first_sequence: HashMap<String, Location> = HashMap::new();
     for seq in seqs
         .iter()
         .filter(|s| is_core(s) && s.name == "CDPSequence")
@@ -698,6 +738,16 @@ fn validate_cdp_tracks(
             continue;
         };
         let track = seq.field("TrackId").unwrap_or_default();
+        let at = {
+            let l = loc.clone().with_segment(seq.segment);
+            match seq.fields.get("Id").map(|v| v.trim()) {
+                Some(id) if !id.is_empty() => l.with_sequence(id.to_string()),
+                _ => l,
+            }
+        };
+        first_sequence
+            .entry(track.clone())
+            .or_insert_with(|| at.clone());
         if !timed_text.contains(&parent) {
             if reported.insert(track.clone()) {
                 issues.push(
@@ -710,7 +760,7 @@ fn validate_cdp_tracks(
                         "CDPSequence TrackId urn:uuid:{track}: ParentTrackID urn:uuid:{parent} is \
                          not the TrackId of a timed text Virtual Track"
                     ))
-                    .with_location(loc.clone().with_segment(seq.segment)),
+                    .with_location(at),
                 );
             }
             continue;
@@ -745,7 +795,14 @@ fn validate_cdp_tracks(
                     .collect::<Vec<_>>()
                     .join(", ")
             ))
-            .with_location(loc.clone()),
+            // The CDP Virtual Track one too many.
+            .with_location(
+                tracks
+                    .last()
+                    .and_then(|t| first_sequence.get(t))
+                    .cloned()
+                    .unwrap_or_else(|| loc.clone()),
+            ),
         );
     }
 }
@@ -778,13 +835,13 @@ fn validate_stereo_resources(
             let (Some(left), Some(right)) = (&r.left, &r.right) else {
                 continue;
             };
-            let loc = Location::new()
-                .with_cpl(cpl.id)
-                .with_segment(seq.segment)
-                .with_resource(idx);
+            let loc = resource_location(cpl, seq, r, idx);
             let id = r.fields.get("Id").cloned().unwrap_or_default();
             let mut problems: Vec<String> = Vec::new();
+            // The first eye that does not match, where it is reported.
+            let mut first_off: Option<&Fields> = None;
             for (eye, f) in [("LeftEye", left), ("RightEye", right)] {
+                let before = problems.len();
                 let (d, de) = (duration(&r.fields), duration(f));
                 if d.is_some() && de.is_some() && d != de {
                     problems.push(format!(
@@ -807,7 +864,23 @@ fn validate_stereo_resources(
                         }
                     }
                 }
+                if problems.len() > before && first_off.is_none() {
+                    first_off = Some(f);
+                }
             }
+            let eye_loc = first_off
+                .and_then(|f| f.get("Id"))
+                .map(|id| id.trim())
+                .filter(|id| !id.is_empty())
+                .map_or_else(
+                    || loc.clone(),
+                    |id| {
+                        Location::new()
+                            .with_cpl(cpl.id)
+                            .with_segment(seq.segment)
+                            .with_resource_id(id)
+                    },
+                );
             if !problems.is_empty() {
                 issues.push(
                     ValidationIssue::from_rule(
@@ -820,7 +893,7 @@ fn validate_stereo_resources(
                         ),
                     )
                     .with_detail(format!("Resource {id}: {}", problems.join("; ")))
-                    .with_location(loc.clone()),
+                    .with_location(eye_loc),
                 );
             }
             let tf = |f: &Fields| f.get("TrackFileId").map(|v| normalise_uuid(v));

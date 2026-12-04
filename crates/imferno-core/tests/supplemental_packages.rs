@@ -190,6 +190,104 @@ fn a_track_file_in_neither_package_is_still_not_checked() {
         .all(|i| !i.full_text().contains(unknown)));
 }
 
+/// The version file's image Resource made stereoscopic (ST 2067-2
+/// Annex D): its left eye plays the original's image, its right eye
+/// `right`.
+fn vf_stereo(vf: &mut HashMap<String, String>, right: &str) {
+    let cpl = vf.get_mut(VF_CPL).unwrap();
+    let eye = |tag: &str, id: &str, file: &str| {
+        format!(
+            "<cc:{tag}><Id>urn:uuid:{id}</Id><EditRate>60000 1001</EditRate>\
+             <IntrinsicDuration>40</IntrinsicDuration><SourceDuration>40</SourceDuration>\
+             <SourceEncoding>urn:uuid:4c109a4a-9711-4d8f-bd89-6449a0fc6738</SourceEncoding>\
+             <TrackFileId>urn:uuid:{file}</TrackFileId></cc:{tag}>"
+        )
+    };
+    let mono = "<Resource xsi:type=\"TrackFileResourceType\">\n\
+                <Id>urn:uuid:a5586a0b-1e3f-4c99-9de5-5a66f20cbaf8</Id>\n\
+                <EditRate>60000 1001</EditRate>\n\
+                <IntrinsicDuration>40</IntrinsicDuration>\n\
+                <SourceDuration>40</SourceDuration>\n\
+                <SourceEncoding>urn:uuid:4c109a4a-9711-4d8f-bd89-6449a0fc6738</SourceEncoding>\n\
+                <TrackFileId>urn:uuid:61d91654-2650-4abf-abbc-ad2c7f640bf8</TrackFileId>\n\
+                </Resource>";
+    assert!(cpl.contains(mono));
+    *cpl = cpl.replace(
+        mono,
+        &format!(
+            "<Resource xsi:type=\"cc:StereoImageTrackFileResourceType\">\
+             <Id>urn:uuid:a5586a0b-1e3f-4c99-9de5-5a66f20cbaf8</Id>\
+             <EditRate>60000 1001</EditRate><IntrinsicDuration>40</IntrinsicDuration>\
+             <SourceDuration>40</SourceDuration>{}{}</Resource>",
+            eye("LeftEye", "1a1a1a1a-0000-4000-8000-000000000001", IMAGE),
+            eye("RightEye", "1a1a1a1a-0000-4000-8000-000000000002", right),
+        ),
+    );
+}
+
+/// The Track File of a stereoscopic eye is looked up like that of any
+/// Resource: in this package, then in the packages it was validated with;
+/// one in neither is reported at the eye and named in the notice.
+#[test]
+fn the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file() {
+    let unknown = "0f0f0f0f-1111-4222-8333-444444444444";
+    let mut vf = files("vf");
+    vf_stereo(&mut vf, unknown);
+
+    let alone = validate(vf.clone(), vec![]);
+    let not_in = with_rule(&alone, &st2067_2::TrackFileNotInPackage);
+    assert_eq!(not_in.len(), 2, "{:#?}", all(&alone));
+    assert!(not_in.iter().any(|i| i.full_text().contains(IMAGE)));
+    assert!(not_in.iter().any(|i| i.full_text().contains(unknown)));
+    // At the eye, not the Resource.
+    assert!(
+        not_in.iter().all(|i| i
+            .location
+            .resource_id
+            .as_deref()
+            .is_some_and(|r| r.contains("1a1a1a1a"))),
+        "{not_in:#?}"
+    );
+    let notice = with_rule(&alone, &imferno::SupplementalTrackFilesNotValidated);
+    assert_eq!(notice.len(), 1, "{:#?}", all(&alone));
+    assert!(notice[0].full_text().contains(IMAGE) && notice[0].full_text().contains(unknown));
+    assert!(!fully_validated_but_for_the_disk(&alone));
+
+    // With the original, only the right eye's Track File is missing.
+    let report = validate(vf.clone(), vec![files("ov")]);
+    let not_in = with_rule(&report, &st2067_2::TrackFileNotInPackage);
+    assert_eq!(not_in.len(), 1, "{:#?}", all(&report));
+    assert!(not_in[0].full_text().contains(unknown));
+    assert!(!fully_validated_but_for_the_disk(&report));
+
+    // Both eyes in the original: everything resolves.
+    let mut vf = files("vf");
+    vf_stereo(&mut vf, IMAGE);
+    let report = validate(vf, vec![files("ov")]);
+    assert!(with_rule(&report, &st2067_2::TrackFileNotInPackage).is_empty());
+    assert!(with_rule(&report, &imferno::SupplementalTrackFilesNotValidated).is_empty());
+}
+
+/// Two dependencies that disagree on the Track File of a stereoscopic eye
+/// are reported, as for any Track File the CPL uses.
+#[test]
+fn dependencies_that_disagree_on_an_eyes_track_file_are_reported() {
+    let mut vf = files("vf");
+    vf_stereo(&mut vf, IMAGE);
+    let report = validate(
+        vf,
+        vec![
+            files("ov"),
+            ov_copy("e1d2c3b4-a5f6-4e7d-8c9b-0a1b2c3d4e5f", "7"),
+        ],
+    );
+    assert!(
+        !with_rule(&report, &st2067_2::PackingListsDisagreeOnAsset).is_empty(),
+        "{:#?}",
+        all(&report)
+    );
+}
+
 #[test]
 fn packing_lists_of_both_packages_that_disagree_on_an_asset_are_errors() {
     // The original lists the image as 79486353 bytes, hash fL7SnTeN….

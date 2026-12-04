@@ -1242,6 +1242,9 @@ export interface WAVEPCMDescriptor {
  * SubDescriptors for audio (WAVEPCMDescriptor)
  */
 export interface AudioSubDescriptors {
+  /**
+   * The first SoundfieldGroupLabelSubDescriptor (ST 2067-2 §5.3.6.3 allows one; more are reported from the Track File).
+   */
   soundfieldGroupLabelSubDescriptor?: SoundfieldGroupLabelSubDescriptor | null;
 }
 /**

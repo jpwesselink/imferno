@@ -723,6 +723,7 @@ mod tests {
                 body_sid: *sid,
                 value_at: buf.len() as u64,
                 len: bytes.len() as u64,
+                key: None,
             });
             buf.extend_from_slice(bytes);
         }
@@ -755,6 +756,7 @@ mod tests {
                 body_sid: 1,
                 value_at: 0,
                 len: bytes.len() as u64,
+                key: None,
             },
             fetch: &mut fetch,
         };

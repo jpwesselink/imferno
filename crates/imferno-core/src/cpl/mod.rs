@@ -583,7 +583,7 @@ pub(crate) mod de_helpers {
         f()
     }
 
-    fn in_json_mode() -> bool {
+    pub(crate) fn in_json_mode() -> bool {
         JSON_MODE.with(|m| m.get())
     }
 
@@ -2362,12 +2362,60 @@ pub struct WAVEPCMDescriptor {
 
 /// SubDescriptors for audio (WAVEPCMDescriptor)
 #[cfg_attr(feature = "jsonschema", derive(schemars::JsonSchema))]
-#[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
+#[derive(Debug, Serialize, PartialEq, Clone)]
 #[cfg_attr(feature = "typescript", derive(TS))]
 #[cfg_attr(feature = "typescript", ts(export, rename_all = "camelCase"))]
 pub struct AudioSubDescriptors {
+    /// The first SoundfieldGroupLabelSubDescriptor (ST 2067-2 §5.3.6.3
+    /// allows one; more are reported from the Track File).
     #[serde(rename = "SoundfieldGroupLabelSubDescriptor", default)]
     pub soundfield_group_label_sub_descriptor: Option<SoundfieldGroupLabelSubDescriptor>,
+}
+
+/// Order-tolerant, like [`ExtensionProperties`]: the first
+/// SoundfieldGroupLabelSubDescriptor is kept and later ones are skipped,
+/// whatever sits between them (quick-xml gathers only adjacent repeats,
+/// so the derived impl fails with "duplicate field" on `[SFG, ACL, SFG]`).
+/// Other sub descriptors are skipped.
+impl<'de> Deserialize<'de> for AudioSubDescriptors {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> serde::de::Visitor<'de> for V {
+            type Value = AudioSubDescriptors;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("SubDescriptors")
+            }
+
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                mut map: A,
+            ) -> Result<Self::Value, A::Error> {
+                let mut sfg: Option<Option<SoundfieldGroupLabelSubDescriptor>> = None;
+                while let Some(key) = map.next_key::<String>()? {
+                    match key.as_str() {
+                        "SoundfieldGroupLabelSubDescriptor"
+                        | "soundfieldGroupLabelSubDescriptor"
+                            if sfg.is_none() =>
+                        {
+                            sfg = Some(if de_helpers::in_json_mode() {
+                                map.next_value()?
+                            } else {
+                                Some(map.next_value()?)
+                            });
+                        }
+                        _ => {
+                            map.next_value::<serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                Ok(AudioSubDescriptors {
+                    soundfield_group_label_sub_descriptor: sfg.flatten(),
+                })
+            }
+        }
+        d.deserialize_map(V)
+    }
 }
 
 /// Soundfield group label sub-descriptor — contains language and audio content kind
@@ -2961,14 +3009,18 @@ impl SequenceList {
     /// Every TrackFileId referenced by a non-marker Sequence read into the
     /// model, Extension Sequences included. These references may raise
     /// findings (ST 2067-2 §6.8, ST 2067-9 §5).
+    /// The TrackFileId of a stereoscopic Resource is that of each eye.
     pub fn referenced_track_file_ids(&self) -> Vec<ImfUuid> {
         self.referencing_sequences()
             .into_iter()
             .flat_map(|seq| {
-                seq.resource_list()
-                    .resources
-                    .iter()
-                    .filter_map(|r| r.track_file_id)
+                seq.resource_list().resources.iter().flat_map(|r| {
+                    r.track_file_id.into_iter().chain(
+                        r.stereo_eyes()
+                            .into_iter()
+                            .filter_map(|(_, eye)| eye.track_file_id),
+                    )
+                })
             })
             .collect()
     }
@@ -2995,10 +3047,13 @@ impl SequenceList {
             .referencing_sequences()
             .into_iter()
             .flat_map(|seq| {
-                seq.resource_list()
-                    .resources
-                    .iter()
-                    .filter_map(|r| r.source_encoding)
+                seq.resource_list().resources.iter().flat_map(|r| {
+                    r.source_encoding.into_iter().chain(
+                        r.stereo_eyes()
+                            .into_iter()
+                            .filter_map(|(_, eye)| eye.source_encoding),
+                    )
+                })
             })
             .collect();
         for u in &self.unreadable_extension_sequences {
@@ -3704,6 +3759,21 @@ impl Resource {
         [("LeftEye", &self.left_eye), ("RightEye", &self.right_eye)]
             .into_iter()
             .filter_map(|(name, eye)| eye.as_ref().map(|e| (name, e)))
+            .collect()
+    }
+
+    /// The Track Files the resource plays: its own TrackFileId, and for a
+    /// stereo resource the TrackFileId of each eye with that eye's Id
+    /// (`None` for the resource's own).
+    pub fn played_track_files(&self) -> Vec<(ImfUuid, Option<ImfUuid>)> {
+        self.track_file_id
+            .map(|id| (id, None))
+            .into_iter()
+            .chain(
+                self.stereo_eyes()
+                    .into_iter()
+                    .filter_map(|(_, eye)| eye.track_file_id.map(|id| (id, eye.id))),
+            )
             .collect()
     }
 }

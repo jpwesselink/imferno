@@ -1,0 +1,27 @@
+format = 1
+name = "group-of-soundfield-groups-label-count"
+seed = 38
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/audio/group_of_soundfield_groups"
+value = "main"
+
+[[mutation]]
+target = "trackfile/audio/add_sub_descriptor"
+value = "GroupOfSoundfieldGroupsLabelSubDescriptor from GroupOfSoundfieldGroupsLabelSubDescriptor"

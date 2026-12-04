@@ -132,9 +132,10 @@ fn opl_presets_validate_without_errors() {
     }
 }
 
-/// The presets with S-ADM or ADM audio, or of Application #5: no Error,
-/// and beyond [`EXPECTED`] only what imferno says it did not check of the
-/// audio metadata and the ACES images.
+/// The presets with S-ADM or ADM audio, of Application #5, or with
+/// ancillary data: no Error, and beyond [`EXPECTED`] only what imferno says
+/// it did not check of the audio metadata, the ANC packets and the ACES
+/// images.
 #[test]
 fn plugin_presets_validate_without_errors() {
     const NOT_CHECKED: &[&str] = &[
@@ -150,6 +151,27 @@ fn plugin_presets_validate_without_errors() {
                     || NOT_CHECKED.contains(&i.code.as_str()))
         });
         assert!(!unexpected, "case {case}; findings:\n{}", describe(&report));
+    }
+}
+
+/// The presets with a Track File no CPL plays: no Error, fully validated,
+/// and beyond [`EXPECTED`] only the notice that it is not used.
+#[test]
+fn unplayed_presets_validate_without_errors() {
+    for (name, seed) in imferno_builder::rule_cases::UNPLAYED_PRESETS {
+        let (case, imp) = preset(name, *seed);
+        let report = validate(&imp);
+        let unexpected = all(&report).into_iter().any(|i| {
+            matches!(i.severity, Severity::Error | Severity::Critical)
+                || !(EXPECTED.iter().any(|(c, _)| *c == i.code)
+                    || i.code == "IMFERNO:Package/UnreferencedAsset")
+        });
+        assert!(
+            !unexpected && report.is_fully_validated,
+            "case {case}: fully validated {}; findings:\n{}",
+            report.is_fully_validated,
+            describe(&report)
+        );
     }
 }
 
@@ -602,6 +624,16 @@ fn rule_mutations_point_at_their_place() {
             "assetmap" => ("ASSETMAP.xml".to_string(), true),
             "opl" => (imp.opl_file_name(first.parse().unwrap()), true),
             "scm" => (imp.scm_file_name(first.parse().unwrap()), true),
+            // A Track File whose file alone is left out: that file.
+            "trackfile" if target.ends_with("/omit") && entry.mutations[0].1 == "file" => (
+                imp.track_files
+                    .iter()
+                    .find(|t| t.role == first)
+                    .unwrap_or_else(|| panic!("{}: no track file {first}", entry.code))
+                    .file_name
+                    .clone(),
+                false,
+            ),
             // A Track File left out: the CPL that lacks it.
             "trackfile" if target.ends_with("/omit") => {
                 (format!("CPL_{}.xml", imp.cpl_id_of(0)), false)

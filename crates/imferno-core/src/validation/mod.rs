@@ -1788,7 +1788,8 @@ fn validate_cpl_id_matches_assetmap(
                 "The Asset Map Id of this CPL is not the CPL's own Id.",
             )
             .with_detail(format!("Asset Map Id {asset_id}; CPL Id {}", cpl.id))
-            .with_location(Location::new().with_cpl(cpl.id)),
+            .with_location(Location::cpl_element(cpl.id, "Id"))
+            .with_context("asset_id", asset_id.to_string()),
         );
     }
 }
@@ -2201,14 +2202,48 @@ fn validate_resource_constraints(
 ) {
     use crate::cpl::SequenceAccess;
 
+    // The Resources whose xsi:type is the CPL namespace's
+    // MarkerResourceType, by (segment, Sequence element name, occurrence of
+    // that name in the segment): they are not TrackFileResourceType, so the
+    // §6.12 elements are not asked of them (a Resource of the wrong type in
+    // its Sequence is ST 2067-2's finding, and mixed types §6.10's).
+    let cpl_ns = cpl.namespace.to_string();
+    let mut marker_typed: HashMap<(usize, String, usize), Vec<bool>> = HashMap::new();
+    if let Some(raw) = cpl
+        .source_xml
+        .as_deref()
+        .and_then(crate::cpl::validate::raw_sequence_resource_types)
+    {
+        let mut nth: HashMap<(usize, String), usize> = HashMap::new();
+        for seq in raw {
+            let n = nth.entry((seq.segment, seq.name.clone())).or_insert(0);
+            let flags = seq
+                .types
+                .iter()
+                .map(|t| {
+                    t.as_ref()
+                        .is_some_and(|(ns, local)| *ns == cpl_ns && local == "MarkerResourceType")
+                })
+                .collect();
+            marker_typed.insert((seq.segment, seq.name, *n), flags);
+            *n += 1;
+        }
+    }
+
     for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
         // Helper: validate resources within a sequence
         let validate_resources =
             |seq: &dyn SequenceAccess,
              track_type: &str,
              is_marker: bool,
+             marker_typed: Option<&Vec<bool>>,
              issues: &mut Vec<ValidationIssue>| {
                 for (res_idx, resource) in seq.resource_list().resources.iter().enumerate() {
+                    let is_marker = is_marker
+                        || marker_typed
+                            .and_then(|m| m.get(res_idx))
+                            .copied()
+                            .unwrap_or(false);
                     let res_loc = Location::new()
                         .with_cpl(cpl.id)
                         .with_segment(seg_idx)
@@ -2338,8 +2373,18 @@ fn validate_resource_constraints(
                 }
             };
 
+        let mut nth: HashMap<&str, usize> = HashMap::new();
         for (seq, track_type) in segment.sequence_list.modelled_sequences() {
-            validate_resources(seq, track_type, track_type == "MarkerSequence", issues);
+            let n = nth.entry(track_type).or_insert(0);
+            let typed = marker_typed.get(&(seg_idx, track_type.to_string(), *n));
+            *n += 1;
+            validate_resources(
+                seq,
+                track_type,
+                track_type == "MarkerSequence",
+                typed,
+                issues,
+            );
         }
     }
 }

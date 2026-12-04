@@ -1221,7 +1221,7 @@ rules that check it, and the tests of those rules.
 - 955 requirements are checked by rules. For 828 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 629 of the 679 rules have such a test. The rest are listed in
+- 630 of the 680 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -1279,8 +1279,8 @@ thing and must give exactly the findings expected.
 
 **One fault, one rule.** 248 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 248 of the 679
-checks have such a sample package (248 of the 1436 rule codes,
+rule, with its severity, and nothing else. 248 of the 680
+checks have such a sample package (248 of the 1437 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -1379,7 +1379,7 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1436 rule codes, one per
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1437 rule codes, one per
 rule and edition; 1346 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
@@ -1471,7 +1471,7 @@ How much of each standard is checked, per edition, is on [Standards](/imferno/be
 
 ## What is not checked
 
-- **The browser playground checks only the XML.** MXF files are skipped and nothing is hashed.
+- **The browser playground reads parts of the MXF files.** Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file (at most 64 MiB of a file). The scans of the essence item by item are left out for an MXF file over 64 MiB, and the report says so with an `IMFERNO:Mxf/EssenceChecksNotRun` notice. Hashes are verified only with "Verify hashes", which reads every file whole. Given the XML files alone, only the XML is checked.
 - **S3 input (`s3://`) reads only the XML.** MXF files are not downloaded, so presence, size, hash and MXF header checks do not run. The report says so with an `IMFERNO:Package/DiskChecksNotRun` info notice. The same goes for in-memory XML in the Rust API (plain file names, no files on disk).
 - **The in-memory JS entry points have no disk checks.** `validate` / `buildReport` in `@imferno/node` and `@imferno/wasm` take XML strings only; their disk checks are always off and they report no notice.
 - **Turning disk checks off** with `--skip-disk-checks` / `skip_disk_checks` / `skipDiskChecks` skips every disk read, and then no notice is given, because you asked for it.
@@ -1582,17 +1582,19 @@ More examples: packages built with one known fault
 
 Choose one of 180 examples…App #2 2013: HD picture, stereo PCM, timed textApp #2 2016: HD picture, stereo PCM, timed textApp #2E 2014: HD picture, stereo PCM, timed textApp #2E 2016: RGB picture at 25 fpsApp #2E 2020: HD picture, stereo PCM, timed textApp #2E 2020: UHD 12-bit picture, 5.1 PCMApp #2E 2020: YCbCr picture at 59.94 fpsApp #2E 2023: HD picture, stereo PCM, timed textApp #2E 2023: UHD HTJ2K pictureApp #2E 2026: HD picture, stereo PCM, timed textApp #2E 2026: 12-bit HTJ2K picture, no timed textMain image edit rate mismatchReference audio alignment level missingReference image edit rate missingTimed text empty language tagApplication identification duplicateUUID not RFC4122Track file media typeDuplicate UUIDPacking list group id presentAudio edit rate mismatchComposition edit rate mismatchSample rate not audio sample rateXml document not utf8Main image virtual track countSegment shorter than one frameChannel countTimed text malformed language tagContent kind unknownContent title emptyContent version id duplicateUnique segment idUnique essence descriptor idTrack id not uniqueSegment durationResource durationLocale language tag invalidLocale region invalidContent maturity rating agency duplicateTimecode rate mismatchTimecode start address out of rangeHash algorithm missingSigner without signatureCPL media typeUnique resource idUnique sequence idContent version id invalidSegment duration integer edit unitsHash algorithm without hashMarker offset out of rangeMarker label unknownDangling essence descriptorVirtual track continuityVirtual track sequence kindMarker sequence resource typeVolume count not oneChunk offset not zeroChunk volume index not oneChunk length mismatchPKL id not in asset mapChunk count not onePacking list flag not PKLPath charactersPath too longPath too many segmentsAsset map not utf8Alpha transparencyTransfer characteristic unknownJ2C layout valueStored f2 offsetSampled widthSampled heightSampled x offsetSampled y offsetImage start offsetImage end offsetDisplay f2 offsetField dominanceFrame layoutFrame layout interlacedStored sizeComponent max refComponent min refComponent ref valuesAlpha max refAlpha min refScanning directionPalettePalette layoutColor systemColor primaries unknownMax CLL max FALLMastering display not allowedMastering display all or noneMastering display primaries orderColor primary valueImage alignment offsetRequired picture compressionRequired frame layoutRequired stored widthRequired stored heightPicture essence codingJ2K requiredJ2K profile not allowedJ2K4K resolutionJ2K ht not allowedCoding styleJ2C layoutJpeg2000 sub descriptorThree color primaries countCoding equations missingCoding equations unknownBlack ref levelWhite ref levelColor rangeRef level missingColor sitingHorizontal subsamplingVertical subsamplingPadding bitsReversed byte orderAlpha sample depthSigner without signatureType not mimeReference image edit rate mismatchResource hash lengthAudio virtual track missingContent version missingStored f2 offsetSampled widthSampled heightSampled x offsetSampled y offsetImage start offsetImage end offsetImage alignment offsetDisplay f2 offsetField dominanceAlpha transparencyTransfer characteristic missingColor primaries missingCoding equations missingRequired picture compressionFrame layoutStored sizeTransfer characteristicColor primariesCoding equationsPicture essence codingJ2K requiredComponent depthHorizontal subsamplingVertical subsamplingColor sitingReversed byte orderPadding bitsAlpha sample depthRef level missingBlack ref levelWhite ref levelColor rangeCoding styleJ2C layoutJ2C layout valueJpeg2000 sub descriptorImage characteristicsComponent max refComponent min refComponent ref valuesAlpha max refAlpha min refScanning directionPalettePalette layoutDisplay f2 offset progressiveJ2K extended capabilitiesHt codestream constraintsJ2K8K resolutionHt irv parameter b maxHt irv parameter b recommended
 
-Built in your browser from a recipe: valid packages, and packages with one fault each. The download includes MXF files; here only the XML is checked.
+Built in your browser from a recipe: valid packages, and packages with one fault each. Checked here with their MXF files, as the command line tool checks a package folder, except that hashes are only verified when you turn on "Verify hashes".
 
 ## Check your own package
 
-Checks the package's XML files in your browser. MXF files and hashes are not checked here; use the [command line tool](/imferno/beta/reference/cli) for a full check.
+Checks the XML and the MXF header metadata in your browser. Hashes: optional (reads the whole files). Nothing is uploaded. The scans of the essence of an MXF file over 64 MiB are left to the [command line tool](/imferno/beta/reference/cli); the report says when.
 
 Choose package folderor drop the folder here
 
-Choose XML filesif your device cannot pick a folder
+Choose filesif your device cannot pick a folder
 
-Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. Max 2 MB per file.
+[ ] Verify hashesreads every file whole; can take a while for a large package
+
+Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. XML files up to 2 MiB (without MXF files); MXF files of any size, as only the parts the checks need are read.
 
 ## Standards coverage
 
@@ -3445,6 +3447,7 @@ severity is the default of that edition.
 | [`IMFERNO:Package/PinNotApplied`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/PinNotApplied) | warning |  |
 | [`IMFERNO:Package/DeliveryNotChecked`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/DeliveryNotChecked) | info |  |
 | [`IMFERNO:Package/DiskChecksNotRun`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/DiskChecksNotRun) | info |  |
+| [`IMFERNO:Mxf/EssenceChecksNotRun`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/EssenceChecksNotRun) | info |  |
 | [`IMFERNO:Mxf/OpenFailed`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/OpenFailed) | critical |  |
 | [`IMFERNO:Mxf/PartitionPackParseFailed`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/PartitionPackParseFailed) | critical |  |
 | [`IMFERNO:Mxf/RegXmlConversionFailed`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Mxf/RegXmlConversionFailed) | warning |  |
@@ -3812,7 +3815,7 @@ lists every code of every standard.
 
 ## imferno engine
 
-Test packages: 0 of 35 rules have a test package (counted per edition).
+Test packages: 0 of 36 rules have a test package (counted per edition).
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
@@ -3828,6 +3831,7 @@ Test packages: 0 of 35 rules have a test package (counted per edition).
 | `IMFERNO:Package/PinNotApplied` | warning |  |  | — |
 | `IMFERNO:Package/DeliveryNotChecked` | info |  |  | — |
 | `IMFERNO:Package/DiskChecksNotRun` | info |  |  | — |
+| `IMFERNO:Mxf/EssenceChecksNotRun` | info |  |  | — |
 | `IMFERNO:Mxf/OpenFailed` | critical |  |  | — |
 | `IMFERNO:Mxf/PartitionPackParseFailed` | critical |  |  | — |
 | `IMFERNO:Mxf/RegXmlConversionFailed` | warning |  |  | — |
@@ -13464,7 +13468,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1738 found). The
+- **Tests** are the test functions of the workspace (1748 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -13479,7 +13483,7 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 679 in all. 629
+- **Rules** are the checks in the rule catalogue: 680 in all. 630
   have at least one positive test. The other 50 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).

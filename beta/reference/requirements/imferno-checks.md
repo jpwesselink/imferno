@@ -11,7 +11,7 @@ lists every code of every standard.
 
 ## imferno engine
 
-Test packages: 0 of 35 rules have a test package (counted per edition).
+Test packages: 0 of 36 rules have a test package (counted per edition).
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
@@ -27,6 +27,7 @@ Test packages: 0 of 35 rules have a test package (counted per edition).
 | `IMFERNO:Package/PinNotApplied` | warning |  |  | — |
 | `IMFERNO:Package/DeliveryNotChecked` | info |  |  | — |
 | `IMFERNO:Package/DiskChecksNotRun` | info |  |  | — |
+| `IMFERNO:Mxf/EssenceChecksNotRun` | info |  |  | — |
 | `IMFERNO:Mxf/OpenFailed` | critical |  |  | — |
 | `IMFERNO:Mxf/PartitionPackParseFailed` | critical |  |  | — |
 | `IMFERNO:Mxf/RegXmlConversionFailed` | warning |  |  | — |

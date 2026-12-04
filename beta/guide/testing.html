@@ -5,13 +5,13 @@
 <title>How imferno is tested - imferno</title>
 <script src="/imferno/beta/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
-<link href="/imferno/beta/static/css/styles.b8a3d1b8ce.css" rel="stylesheet">
-<link rel="preload" href="/imferno/beta/static/js/async/route-c64bdb77f414.1c2299cece.js" as="script">
+<link href="/imferno/beta/static/css/styles.5634542713.css" rel="stylesheet">
+<link rel="preload" href="/imferno/beta/static/js/async/route-c64bdb77f414.14d65874bc.js" as="script">
 <script defer src="/imferno/beta/static/js/styles.05058a09da.js"></script>
 <script defer src="/imferno/beta/static/js/lib-react.eed87ac8be.js"></script>
 <script defer src="/imferno/beta/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/beta/static/js/fx.9ca4ef94ae.js"></script>
-<script defer src="/imferno/beta/static/js/index.486b38d19e.js"></script>
+<script defer src="/imferno/beta/static/js/index.8097b5458c.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.6">
 <link rel="alternate" type="text/markdown" href="/imferno/beta/guide/testing.md">
@@ -40,7 +40,7 @@ rules that check it, and the tests of those rules.</p>
 <li>955<!-- --> requirements are checked by rules. For <!-- -->828<!-- --> of them, each of
 their rules has a test that asserts the rule fires. A test that only shows a
 rule stays silent does not count.</li>
-<li>629<!-- --> of the <!-- -->679<!-- --> rules have such a test. The rest are listed in
+<li>630<!-- --> of the <!-- -->680<!-- --> rules have such a test. The rest are listed in
 <code>xtask/known-untested.txt</code>, which may only shrink.</li>
 </ul>
 <p>The counts are per edition: a test that names a rule in another edition does
@@ -68,8 +68,8 @@ thing and must give exactly the findings expected.</p>
 <div class="rp-table-scroll-container rp-scrollbar"><table><thead><tr><th>Preset</th><th>Package</th><th>Expected</th></tr></thead><tbody><tr><td><code>app2v2013-base</code></td><td><span>App #2 2013: HD picture, stereo PCM, timed text</span></td><td>no errors</td></tr><tr><td><code>app2v2016-base</code></td><td><span>App #2 2016: HD picture, stereo PCM, timed text</span></td><td>no errors</td></tr><tr><td><code>app2e2014-base</code></td><td><span>App #2E 2014: HD picture, stereo PCM, timed text</span></td><td>no errors</td></tr><tr><td><code>app2e2016-rgb-p25</code></td><td><span>App #2E 2016: RGB picture at 25 fps</span></td><td>no errors</td></tr><tr><td><code>app2e2020-base</code></td><td><span>App #2E 2020: HD picture, stereo PCM, timed text</span></td><td>no errors</td></tr><tr><td><code>app2e2020-uhd-b12-pcm51</code></td><td><span>App #2E 2020: UHD 12-bit picture, 5.1 PCM</span></td><td>no errors</td></tr><tr><td><code>app2e2020-ycc-p5994</code></td><td><span>App #2E 2020: YCbCr picture at 59.94 fps</span></td><td>no errors</td></tr><tr><td><code>app2e2023-base</code></td><td><span>App #2E 2023: HD picture, stereo PCM, timed text</span></td><td>no errors</td></tr><tr><td><code>app2e2023-uhd-ht</code></td><td><span>App #2E 2023: UHD HTJ2K picture</span></td><td>no errors</td></tr><tr><td><code>app2e2026-base</code></td><td><span>App #2E 2026: HD picture, stereo PCM, timed text</span></td><td>no errors</td></tr><tr><td><code>app2e2026-b12-ht-nott</code></td><td><span>App #2E 2026: 12-bit HTJ2K picture, no timed text</span></td><td>no errors</td></tr><tr><td><code>app2e2020-kag512</code></td><td><span>picture KAG size 512 instead of 1</span></td><td>exactly its findings</td></tr><tr><td><code>app2e2020-idx-missing</code></td><td><span>picture without index table</span></td><td>exactly its findings</td></tr><tr><td><code>app2e2020-idx-lead</code></td><td><span>picture index before the essence</span></td><td>exactly its findings</td></tr><tr><td><code>app2e2020-idx-footer</code></td><td><span>picture index in the footer partition</span></td><td>exactly its findings</td></tr><tr><td><code>app2e2020-rip-missing</code></td><td><span>picture without Random Index Pack</span></td><td>exactly its findings</td></tr><tr><td><code>app2e2020-header-open</code></td><td><span>picture header partition open and incomplete</span></td><td>exactly its findings</td></tr><tr><td><code>app2e2020-rate-mismatch</code></td><td><span>picture at 25 fps under a 24 fps CPL</span></td><td>exactly its findings</td></tr><tr><td><code>app2e2020-index-rate-mismatch</code></td><td><span>picture index edit rate 25/1, track 24/1</span></td><td>exactly its findings</td></tr><tr><td><code>app2e2020-mcatitle-missing</code></td><td><span>audio soundfield group without MCA Title</span></td><td>exactly its findings</td></tr></tbody></table></div>
 <p><strong>One fault, one rule.</strong> <!-- -->248<!-- --> rule cases each start from the
 <code>app2e2020-base</code> preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. <!-- -->248<!-- --> of the <!-- -->679<!-- -->
-checks have such a sample package (<!-- -->248<!-- --> of the <!-- -->1436<!-- --> rule codes,
+rule, with its severity, and nothing else. <!-- -->248<!-- --> of the <!-- -->680<!-- -->
+checks have such a sample package (<!-- -->248<!-- --> of the <!-- -->1437<!-- --> rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -101,7 +101,7 @@ seed once the crash is fixed, so every such pull request checks it again.</p>
 <p>Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding&#x27;s
 code names the edition that was applied, for example
-<code>ST2067-3:2016:7.2/SegmentDuration</code>. There are <!-- -->1436<!-- --> rule codes, one per
+<code>ST2067-3:2016:7.2/SegmentDuration</code>. There are <!-- -->1437<!-- --> rule codes, one per
 rule and edition; <!-- -->1346<!-- --> of them have been checked against that edition&#x27;s
 text (marked <code>✓</code> in the Rules sections).</p>
 <p>Where a standard is unclear, or two clauses contradict each other, the rule

@@ -5,13 +5,13 @@
 <title>Validation - imferno</title>
 <script src="/imferno/beta/version-switcher.js" defer>
   <script>{;const saved = localStorage.getItem('rspress-theme-appearance');const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme = 'auto';const theme = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : defaultTheme;const isDark = theme === 'auto' ? preferDark : theme === 'dark';document.documentElement.classList.toggle('dark', isDark);document.documentElement.classList.toggle('rp-dark', isDark);document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';}</script>
-<link href="/imferno/beta/static/css/styles.b8a3d1b8ce.css" rel="stylesheet">
-<link rel="preload" href="/imferno/beta/static/js/async/route-085c624368b3.104ede7e8a.js" as="script">
+<link href="/imferno/beta/static/css/styles.5634542713.css" rel="stylesheet">
+<link rel="preload" href="/imferno/beta/static/js/async/route-085c624368b3.7fc7ffeb0d.js" as="script">
 <script defer src="/imferno/beta/static/js/styles.05058a09da.js"></script>
 <script defer src="/imferno/beta/static/js/lib-react.eed87ac8be.js"></script>
 <script defer src="/imferno/beta/static/js/lib-router.2de5cde730.js"></script>
 <script defer src="/imferno/beta/static/js/fx.9ca4ef94ae.js"></script>
-<script defer src="/imferno/beta/static/js/index.486b38d19e.js"></script>
+<script defer src="/imferno/beta/static/js/index.8097b5458c.js"></script>
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="generator" content="Rspress v2.1.6">
 <link rel="alternate" type="text/markdown" href="/imferno/beta/guide/validation.md">
@@ -54,7 +54,7 @@
 <p>How much of each standard is checked, per edition, is on <a href="/imferno/beta/reference/standards" class="rp-link">Standards</a>.</p>
 <h2 class="rp-toc-include" id="what-is-not-checked"><a href="#what-is-not-checked" class="rp-header-anchor rp-link" aria-hidden="true" tabindex="-1">#</a>What is not checked</h2>
 <ul>
-<li><strong>The browser playground checks only the XML.</strong> MXF files are skipped and nothing is hashed.</li>
+<li><strong>The browser playground reads parts of the MXF files.</strong> Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file (at most 64 MiB of a file). The scans of the essence item by item are left out for an MXF file over 64 MiB, and the report says so with an <code>IMFERNO:Mxf/EssenceChecksNotRun</code> notice. Hashes are verified only with &quot;Verify hashes&quot;, which reads every file whole. Given the XML files alone, only the XML is checked.</li>
 <li><strong>S3 input (<code>s3://</code>) reads only the XML.</strong> MXF files are not downloaded, so presence, size, hash and MXF header checks do not run. The report says so with an <code>IMFERNO:Package/DiskChecksNotRun</code> info notice. The same goes for in-memory XML in the Rust API (plain file names, no files on disk).</li>
 <li><strong>The in-memory JS entry points have no disk checks.</strong> <code>validate</code> / <code>buildReport</code> in <code>@imferno/node</code> and <code>@imferno/wasm</code> take XML strings only; their disk checks are always off and they report no notice.</li>
 <li><strong>Turning disk checks off</strong> with <code>--skip-disk-checks</code> / <code>skip_disk_checks</code> / <code>skipDiskChecks</code> skips every disk read, and then no notice is given, because you asked for it.</li>

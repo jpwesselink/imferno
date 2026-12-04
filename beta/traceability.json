@@ -3,11 +3,11 @@
     "checkedRequirements": 955,
     "checkedRequirementsEditionExplicit": 359,
     "checkedRequirementsWithTests": 828,
-    "rules": 679,
+    "rules": 680,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 629,
+    "rulesWithTests": 630,
     "rulesWithoutTests": 50,
-    "testFunctions": 1738
+    "testFunctions": 1748
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -42215,6 +42215,16 @@
       "tests": [
         "crates/imferno-core/tests/hash_options.rs:in_memory_input_reports_that_disk_checks_did_not_run",
         "crates/imferno-core/tests/hash_options.rs:remote_input_reports_that_disk_checks_did_not_run"
+      ]
+    },
+    {
+      "id": "IMFERNO/EssenceChecksNotRun",
+      "negativeTests": [
+        "crates/corpus-tests/tests/random_access.rs:large_track_files_are_read_in_part"
+      ],
+      "tests": [
+        "crates/corpus-tests/tests/random_access.rs:a_file_past_its_read_limits_gives_only_the_notice",
+        "crates/corpus-tests/tests/random_access.rs:large_track_file_essence_scans_are_reported_not_run"
       ]
     },
     {

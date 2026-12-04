@@ -8853,6 +8853,12 @@
               "description": "Asset presence, size and hash checks and MXF header checks were not run: the package has no local directory (in-memory XML, or remote input such as s3://). Reported only when the caller did not turn the disk checks off (skipDiskChecks / --skip-disk-checks); skipHashes has nothing to skip here."
             },
             {
+              "category": "Asset",
+              "code": "IMFERNO:Mxf/EssenceChecksNotRun",
+              "defaultSeverity": "info",
+              "description": "Some MXF checks of a Track File did not run where the package is read by random access (in the browser): the checks that scan the essence item by item (KLV items running past their partition, the Wave clip-wrapped length fields, the ISXD and ACES essence) are off for a file over 64 MiB, and a file gives the other checks at most 64 MiB in 10 000 reads. The header, footer and body partition packs, the header metadata, the index tables and the Random Index Pack are read. Not reported by the CLI, which reads the files from disk. A coverage notice: it clears is_fully_validated."
+            },
+            {
               "category": "Container",
               "code": "IMFERNO:Mxf/OpenFailed",
               "defaultSeverity": "critical",

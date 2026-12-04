@@ -105,6 +105,10 @@
     {
       "label": "#215 feat/multi-volume",
       "path": "/pr-215/"
+    },
+    {
+      "label": "#217 feat/st2067-2-requirements",
+      "path": "/pr-217/"
     }
   ],
   "latest": "/v3.0.1/"

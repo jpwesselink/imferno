@@ -907,7 +907,25 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     on(APP2E_2020_OPL, "ST2067-103:2021:6.2/AudioRoutingStructure", E, &[("opl/0/Gain", "text:99")]),
     on(APP2E_2020_OPL, "ST2067-103:2021:6.2.1/DuplicateOutputChannelHandle", E, &[("opl/0/OutputAudioChannel", "duplicate")]),
     on(APP2E_2020_OPL, "ST2067-103:2021:6.3.3/DuplicateInputEntityHandle", E, &[("opl/0/InputEntity", "duplicate")]),
+    // ── ST 2067-9:2018 (Sidecar Composition Map) ──
+    // A second sidecar asset: the picture Track File, which the CPL plays.
+    on(APP2E_2020_SCM, "ST2067-9:2018:5/SidecarAssetReferencedByVirtualTrack", E, &[
+        ("scm/0/SidecarAsset", "duplicate"),
+        ("scm/0/Id#2", "text:urn:uuid:f8dc3d52-0066-459b-8100-cfae2b8219a0"),
+    ]),
+    on(APP2E_2020_SCM, "ST2067-9:2018:7.2.3/DuplicateAssetId", E, &[("scm/0/SidecarAsset", "duplicate")]),
+    on(APP2E_2020_SCM, "ST2067-9:2018:7.2.4/SignerWithoutSignature", E, &[("scm/0/SidecarAssetList", "insert-after:\n  <Signer><ds:KeyName xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\">imferno</ds:KeyName></Signer>")]),
+    on(APP2E_2020_SCM, "ST2067-9:2018:8/SidecarAssetNotFound", E, &[
+        ("scm/0/SidecarAsset", "duplicate"),
+        ("scm/0/Id#2", "text:urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73"),
+    ]),
+    on(APP2E_2020_SCM, "ST2067-9:2018:7.3.1.1/CplNotFound", W, &[("scm/0/CPLId", "text:urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73")]),
+    on(APP2E_2020_SCM, "ST2067-9:2018:7.3.1.1/DuplicateCplId", E, &[("scm/0/CPLId", "duplicate")]),
+    // ── ST 429-8:2007 (2013 Packing List) ──
+    // The OPL's own Id is not the Id the Packing List lists it under.
+    on(APP2_2013_OPL, "ST429-8:2007:6.1/AssetIdNotFromAsset", E, &[("opl/0/Id", "text:urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73")]),
 ];
+
 
 #[cfg(test)]
 mod tests {

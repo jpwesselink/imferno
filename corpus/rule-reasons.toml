@@ -316,26 +316,6 @@ kind = "needs-builder:two-pictures"
 reason = "Open — needs a composition of two image Track Files with other characteristics; the builder writes one picture Track File per package."
 
 # ── ST 2067-9 ──
-# The builder writes Sidecar Composition Maps; these rules wait for their
-# findings to point at the element they are about (see the plan's TODO).
-
-["ST2067-9/SidecarAssetReferencedByVirtualTrack"]
-kind = "xml"
-
-["ST2067-9/DuplicateAssetId"]
-kind = "xml"
-
-["ST2067-9/SignerWithoutSignature"]
-kind = "xml"
-
-["ST2067-9/SidecarAssetNotFound"]
-kind = "xml"
-
-["ST2067-9/CplNotFound"]
-kind = "xml"
-
-["ST2067-9/DuplicateCplId"]
-kind = "xml"
 
 ["ST2067-9/MalformedXml"]
 kind = "never-alone"
@@ -347,10 +327,8 @@ reason = "Open — needs signed documents in the builder; a Signature the builde
 
 # ── ST 429-8 ──
 
-["ST429-8/AssetIdNotFromAsset"]
-kind = "xml"
-
 ["ST429-8/SignatureWithoutSigner"]
+
 kind = "needs-builder:signature"
 reason = "Open — needs signed documents in the builder; an unsigned Signature element also fails the schema and KeyInfo checks."
 

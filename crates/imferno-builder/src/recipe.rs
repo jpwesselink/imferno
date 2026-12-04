@@ -283,7 +283,8 @@ pub struct CplRecipe {
 ///   triplets, see [`crate::crypt::TripletEdits`]: `plaintext_offset` and `sequence_number#<k>`
 ///   (`u64:<n>`), `source_key` (a UL), `context_link#<k>` (`instance`,
 ///   `unknown`), `track_file_id#<k>` (`uuid:<uuid>`), `integrity_items`
-///   (`none`), `mic_len` (`u64:<n>`), `mic_key` (`other`); `#<k>` is the
+///   (`none`), `mic_len` (`u64:<n>`), `mic_key` (`other`), `padding`
+///   (`none`: frame integrity triplets without their padding block); `#<k>` is the
 ///   triplet, from 0),
 ///   `add_sub_descriptor` (`<Set> from <Set>`: a new sub-descriptor of the
 ///   first class with the items of the second, its own InstanceID and
@@ -1009,6 +1010,7 @@ enum TripletEdit {
     NoIntegrityItems,
     MicLen(usize),
     OtherMicKey,
+    NoPadding,
 }
 
 impl TripletEdit {
@@ -1022,6 +1024,7 @@ impl TripletEdit {
             TripletEdit::NoIntegrityItems => e.no_integrity_items = true,
             TripletEdit::MicLen(n) => e.mic_len = Some(n),
             TripletEdit::OtherMicKey => e.other_mic_key = true,
+            TripletEdit::NoPadding => e.no_padding = true,
         }
     }
 }
@@ -1341,6 +1344,7 @@ fn parse_mutation(m: &MutationSpec, r: &Recipe) -> Result<Mutation, RecipeError>
                         .ok_or_else(|| bad("0 to 20 bytes"))?,
                 ),
                 "mic_key" if v == "other" => TripletEdit::OtherMicKey,
+                "padding" if v == "none" => TripletEdit::NoPadding,
                 _ => return Err(bad("unknown encryption field")),
             })?)
         }

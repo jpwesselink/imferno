@@ -11,8 +11,9 @@
 //! Cryptographic Context in the header metadata (§5, §6), and the items of
 //! the first encrypted triplets of the essence (§7, §8.1). Not checked: the
 //! structure of the Cryptographic Framework DM Track (§8.2), the index
-//! tables of encrypted essence (§8.3), the padding and the Check Value
-//! (encrypted, so readable only with the key), and that the IV is random.
+//! tables of encrypted essence (§8.3), the padding bytes and the Check
+//! Value (encrypted, so readable only with the key), and that the IV is
+//! random. The length of the padding is checked (§7.7).
 //! Every row checked against the text of the 2006 edition.
 
 #![allow(non_upper_case_globals)]
@@ -186,6 +187,22 @@ pub static PlaintextOffsetBeyondSourceLength: Rule<E> = Rule {
     )],
 };
 
+/// The Encrypted Source Value of an encrypted triplet does not have the length §7.7 gives it.
+pub static EncryptedSourceValueLength: Rule<E> = Rule {
+    name: "EncryptedSourceValueLength",
+    category: Category::Security,
+    description: "An encrypted triplet's Encrypted Source Value is not 32 + Plaintext Offset + (Source Length - Plaintext Offset + Padding Length) bytes long, with 1 to 16 bytes of padding (§7.7).",
+    example: Some("Plaintext Offset = Source Length = 1000, Encrypted Source Value 1032 bytes (no padding block)"),
+    editions: &[checked(E::V2006, "7.7", Shall).interpret(
+        concat!(
+            "§7.7 and Figure 3: the Encrypted Source Value holds the 16-byte IV, the 16-byte Check Value, the source value (its first Plaintext Offset bytes in the clear) and the padding. The padding is at least one byte, brings the encrypted part to a multiple of 16 bytes and is set as the 16-byte block mode of IETF RFC 2898 (1 to 16 bytes). So the length is 32 + Plaintext Offset + the smallest multiple of 16 greater than Source Length - Plaintext Offset. With Plaintext Offset equal to Source Length (frame integrity, ST 2067-2 §5.2.4) that is one 16-byte padding block. Not checked when the Plaintext Offset exceeds the Source Length (§7.4).",
+            first!(),
+            scope!()
+        ),
+        None,
+    )],
+};
+
 /// The Source Key of an encrypted triplet is not the key of an essence element of the plaintext Generic Container (§7.5).
 pub static SourceKeyNotEssenceElement: Rule<E> = Rule {
     name: "SourceKeyNotEssenceElement",
@@ -279,6 +296,7 @@ pub static ALL: &[&dyn AnyRule] = &[
     &ContextLinkUnknown,
     &TripletContextsDiffer,
     &PlaintextOffsetBeyondSourceLength,
+    &EncryptedSourceValueLength,
     &SourceKeyNotEssenceElement,
     &TripletOptionalItems,
     &TrackFileIdNotConstant,

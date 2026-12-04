@@ -215,7 +215,7 @@ pub fn st429_6_edition(ed: St2067_2Edition) -> Option<St429_6Edition> {
 }
 
 /// Table 1: the Encrypted Essence Container label (byte 8 not compared).
-const ENCRYPTED_CONTAINER: [u8; 16] = [
+pub(crate) const ENCRYPTED_CONTAINER: [u8; 16] = [
     0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x07, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x0b, 0x01, 0x00,
 ];
 /// Table 2: the Cryptographic Framework label (byte 8 not compared).
@@ -230,6 +230,12 @@ const AES_CBC: [u8; 16] = [
 const HMAC_SHA1: [u8; 16] = [
     0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x07, 0x02, 0x09, 0x02, 0x02, 0x01, 0x00, 0x00, 0x00,
 ];
+
+/// Whether `label` is the Encrypted Essence Container label (Table 1),
+/// byte 8 aside.
+pub(crate) fn is_encrypted_container(label: &[u8; 16]) -> bool {
+    same_label(label, &ENCRYPTED_CONTAINER)
+}
 
 /// Whether two labels are equal, byte 8 (registry version) aside.
 fn same_label(a: &[u8; 16], b: &[u8; 16]) -> bool {
@@ -438,6 +444,16 @@ pub fn check_encrypted_header(
     issues
 }
 
+/// The length of the Encrypted Source Value of a triplet (ST 429-6 §7.7):
+/// IV and Check Value, the source value and 1 to 16 bytes of padding
+/// after its encrypted part. `None` when the offset exceeds the length.
+pub fn esv_len(source_length: u64, plaintext_offset: u64) -> Option<u64> {
+    let encrypted = source_length.checked_sub(plaintext_offset)?;
+    32u64
+        .checked_add(plaintext_offset)?
+        .checked_add((encrypted / 16 + 1).checked_mul(16)?)
+}
+
 /// The ST 429-6 rules on the encrypted triplets read from a Track File
 /// (see [`crate::mxf::partitions::first_encrypted_triplets`]), with its
 /// header metadata `regxml`.
@@ -521,6 +537,26 @@ pub fn check_encrypted_triplets(
             .with_detail(format!(
                 "MXF {file}: the triplet at byte {} has Plaintext Offset {} and Source Length {}",
                 t.at, t.plaintext_offset, t.source_length
+            )),
+        ));
+    }
+    // §7.7: IV, Check Value, the source value and 1 to 16 bytes of
+    // padding that make its encrypted part a multiple of 16 bytes.
+    if let Some((t, want)) = triplets.iter().find_map(|t| {
+        let want = esv_len(t.source_length, t.plaintext_offset)?;
+        (t.source_value_len != want).then_some((t, want))
+    }) {
+        issues.push(on_file(
+            ValidationIssue::from_rule(
+                &st429_6::EncryptedSourceValueLength,
+                ed,
+                "An encrypted frame of this track file does not have the length its source length and padding give it.",
+            )
+            .with_detail(format!(
+                "MXF {file}: the triplet at byte {} has an Encrypted Source Value of {} bytes; \
+                 with Plaintext Offset {} and Source Length {} it is {want} bytes \
+                 (IV, Check Value, the value and 1 to 16 bytes of padding)",
+                t.at, t.source_value_len, t.plaintext_offset, t.source_length
             )),
         ));
     }
@@ -865,6 +901,36 @@ mod tests {
         );
     }
 
+    /// §7.7: 32 bytes, the value and 1 to 16 bytes of padding.
+    #[test]
+    fn st429_6_encrypted_source_value_length_is_checked() {
+        assert_eq!(esv_len(100, 0), Some(144));
+        assert_eq!(esv_len(96, 0), Some(144));
+        // Plaintext Offset = Source Length: one padding block.
+        assert_eq!(esv_len(1000, 1000), Some(1048));
+        assert_eq!(esv_len(10, 11), None);
+        let mut t = good();
+        t[2].source_value_len = 128;
+        assert_eq!(
+            triplet_codes(&t),
+            ["ST429-6:2006:7.7/EncryptedSourceValueLength"]
+        );
+        // The frame integrity layout without the padding block.
+        let mut t = good();
+        for x in &mut t {
+            x.plaintext_offset = 100;
+            x.source_value_len = 132;
+        }
+        assert_eq!(
+            triplet_codes(&t),
+            ["ST429-6:2006:7.7/EncryptedSourceValueLength"]
+        );
+        for x in &mut t {
+            x.source_value_len = 148;
+        }
+        assert!(triplet_codes(&t).is_empty());
+    }
+
     #[test]
     fn st429_6_integrity_items_are_checked() {
         // No MIC, Track File ID or Sequence Number: zero-length items.
@@ -942,10 +1008,17 @@ mod tests {
     /// Length) whose MIC is made with `key`, in a buffer at offset 0.
     fn signed_triplet(key: &[u8]) -> (Vec<u8>, EncryptedTriplet) {
         let mut v = Vec::new();
-        // Encrypted Source Value: IV, Check Value, the plaintext.
+        // Encrypted Source Value: IV, Check Value, the plaintext and a
+        // padding block (§7.7).
+        let plain = b"frame data of the plaintext element";
         v.extend_from_slice(&[0u8; 32]);
-        v.extend_from_slice(b"frame data of the plaintext element");
+        v.extend_from_slice(plain);
+        v.extend_from_slice(&[16u8; 16]);
         let value_len = v.len() as u64;
+        assert_eq!(
+            esv_len(plain.len() as u64, plain.len() as u64),
+            Some(value_len)
+        );
         v.push(0x83);
         v.extend_from_slice(&16u32.to_be_bytes()[1..]);
         v.extend_from_slice(&[2; 16]);

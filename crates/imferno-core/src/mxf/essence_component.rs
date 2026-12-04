@@ -77,6 +77,10 @@ struct Track {
     clip_duration: Option<String>,
     /// SourcePackageID of the Source Clips on the track.
     sources: Vec<String>,
+    /// A Static Track.
+    is_static: bool,
+    /// A DM Segment on the track has the Cryptographic Framework.
+    crypto_framework: bool,
 }
 
 impl Track {
@@ -207,6 +211,7 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
                 }
                 *track = Some(Track {
                     timeline: name == "TimelineTrack",
+                    is_static: name == "StaticTrack",
                     ..Track::default()
                 });
             }
@@ -236,6 +241,11 @@ pub fn analyse(regxml: &str) -> HeaderFacts {
         if parent == "DescriptiveFrameworkObject" {
             if let Some(f) = out.dm_frameworks.last_mut() {
                 f.get_or_insert_with(|| name.to_string());
+            }
+            if name == "CryptographicFramework" {
+                if let Some(t) = track.as_mut() {
+                    t.crypto_framework = true;
+                }
             }
         }
         if parent == "MPEGVideoDescriptor" {
@@ -1464,12 +1474,12 @@ fn check(
     }
 
     // §5.3 Static Track. ST 429-6:2006 §8.2 requires the Cryptographic
-    // Framework of an encrypted Track File on a Static DM Track: those
-    // tracks are not counted.
+    // Framework of an encrypted Track File on a Static DM Track of the
+    // top-level File Package: that track is not counted.
     let crypto = facts
-        .dm_frameworks
-        .iter()
-        .filter(|f| f.as_deref() == Some("CryptographicFramework"))
+        .top_level()
+        .flat_map(|p| &p.tracks)
+        .filter(|t| t.is_static && t.crypto_framework)
         .count();
     if facts.static_tracks > crypto && !facts.isxd {
         add(
@@ -2742,6 +2752,15 @@ mod tests {
         assert_eq!(d.codes(), Vec::<String>::new());
         let d = Doc {
             fp_tracks: track(PICTURE, "24/1") + crypto + other,
+            ..Doc::default()
+        };
+        assert_eq!(d.codes(), ["ST2067-5:2020:5.3/StaticTrackMetadata"]);
+        // The framework on an Event Track exempts no static track.
+        let event = crypto
+            .replace("r0:StaticTrack", "r0:EventTrack")
+            .replace("<r1:TrackID>3", "<r1:TrackID>5");
+        let d = Doc {
+            fp_tracks: track(PICTURE, "24/1") + &event + other,
             ..Doc::default()
         };
         assert_eq!(d.codes(), ["ST2067-5:2020:5.3/StaticTrackMetadata"]);

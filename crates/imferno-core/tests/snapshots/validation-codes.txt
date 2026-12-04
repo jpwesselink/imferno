@@ -75,6 +75,7 @@ ST429-6/MicAlgorithmNotListed | 2006 | ST429-6:2006:6.6/MicAlgorithmNotListed | 
 ST429-6/ContextLinkUnknown | 2006 | ST429-6:2006:7.3/ContextLinkUnknown | Warning | may | verified
 ST429-6/TripletContextsDiffer | 2006 | ST429-6:2006:8.1/TripletContextsDiffer | Error | shall | verified
 ST429-6/PlaintextOffsetBeyondSourceLength | 2006 | ST429-6:2006:7.4/PlaintextOffsetBeyondSourceLength | Error | shall | verified
+ST429-6/EncryptedSourceValueLength | 2006 | ST429-6:2006:7.7/EncryptedSourceValueLength | Error | shall | verified
 ST429-6/SourceKeyNotEssenceElement | 2006 | ST429-6:2006:7.5/SourceKeyNotEssenceElement | Warning | may | verified
 ST429-6/TripletOptionalItems | 2006 | ST429-6:2006:7.8/TripletOptionalItems | Error | shall | verified
 ST429-6/TrackFileIdNotConstant | 2006 | ST429-6:2006:7.8/TrackFileIdNotConstant | Error | shall | verified

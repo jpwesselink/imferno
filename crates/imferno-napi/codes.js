@@ -49,6 +49,7 @@ const codes = {
     ContextLinkUnknown: "ST429-6/ContextLinkUnknown",
     TripletContextsDiffer: "ST429-6/TripletContextsDiffer",
     PlaintextOffsetBeyondSourceLength: "ST429-6/PlaintextOffsetBeyondSourceLength",
+    EncryptedSourceValueLength: "ST429-6/EncryptedSourceValueLength",
     SourceKeyNotEssenceElement: "ST429-6/SourceKeyNotEssenceElement",
     TripletOptionalItems: "ST429-6/TripletOptionalItems",
     TrackFileIdNotConstant: "ST429-6/TrackFileIdNotConstant",

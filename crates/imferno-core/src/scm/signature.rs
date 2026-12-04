@@ -249,6 +249,38 @@ mod tests {
         assert!(!form.signature && form.foreign_signature);
     }
 
+    /// A ds:Signature and a Signature in the SCM namespace at the root:
+    /// both count, so neither is cut from the digest and verified alone;
+    /// the signature is reported as not verified, naming the two. (Such a
+    /// document does not even parse as an SCM; the parsed form of the
+    /// one-signature document stands in for it.)
+    #[test]
+    fn a_dsig_and_an_scm_signature_are_not_verified() {
+        let sig = signature(SHA256, RSA_SHA256, &key_info());
+        let scm_sig = sig.replacen("<ds:Signature>", "<Signature>", 1).replacen(
+            "</ds:Signature>",
+            "</Signature>",
+            1,
+        );
+        let parsed = crate::scm::parse_scm(&scm(&format!("{}{sig}", signer()))).unwrap();
+        for both in [format!("{sig}{scm_sig}"), format!("{scm_sig}{sig}")] {
+            let xml = scm(&format!("{}{both}", signer()));
+            let form = crate::dsig::read_with(&xml, Some(crate::scm::SCM_NAMESPACE));
+            assert_eq!(form.signatures, 2);
+            let found = super::issues(&xml, &parsed, "SCM.xml");
+            let c: Vec<&str> = found.iter().map(|i| i.code.as_str()).collect();
+            assert!(
+                c.iter().all(|c| c.ends_with("/SignatureNotValidated")),
+                "{c:?}"
+            );
+            let detail = found
+                .iter()
+                .find_map(|i| i.detail.as_deref())
+                .unwrap_or_default();
+            assert!(detail.contains("2 Signature elements"), "{detail}");
+        }
+    }
+
     /// SignedInfo changed after signing: the document digest still
     /// verifies, the signature value does not.
     #[test]

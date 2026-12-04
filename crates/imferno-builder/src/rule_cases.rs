@@ -1337,6 +1337,8 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
     // by its Context ID: one context, two links.
     on(APP2E_2020_ENCRYPTED, "ST429-6:2006:8.1/TripletContextsDiffer", E, &[("trackfile/picture/encryption/context_link#1", "instance")]),
     on(APP2E_2020_ENCRYPTED, "ST429-6:2006:7.4/PlaintextOffsetBeyondSourceLength", E, &[("trackfile/picture/encryption/plaintext_offset", "u64:99999999")]),
+    // Frame integrity triplets without their padding block.
+    on(APP2E_2020_INTEGRITY, "ST429-6:2006:7.7/EncryptedSourceValueLength", E, &[("trackfile/picture/encryption/padding", "none")]),
     on(APP2E_2020_ENCRYPTED, "ST429-6:2006:7.5/SourceKeyNotEssenceElement", W, &[("trackfile/picture/encryption/source_key", "060e2b34.01020101.0f010101.01010100")]),
     // A MIC of 16 bytes.
     on(APP2E_2020_ENCRYPTED, "ST429-6:2006:7.8/TripletOptionalItems", E, &[("trackfile/picture/encryption/mic_len", "u64:16")]),

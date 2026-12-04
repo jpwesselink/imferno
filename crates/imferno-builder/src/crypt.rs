@@ -104,6 +104,8 @@ pub struct TripletEdits {
     pub mic_len: Option<usize>,
     /// The MIC made with another key.
     pub other_mic_key: bool,
+    /// No padding after the source value (frame integrity mode only).
+    pub no_padding: bool,
 }
 
 /// The TEST content key of `seed` for [`Mode::Aes`].
@@ -365,10 +367,20 @@ pub fn encrypt(
                 (0, esv)
             }
             Mode::Integrity => {
-                // No cipher: IV and Check Value, then the value as it is.
+                // No cipher, Plaintext Offset = Source Length: IV and
+                // Check Value, the value as it is, and the padding (ST 429-6
+                // §7.7: 1 to 16 bytes as RFC 2898 sets them, bringing the
+                // part after the Plaintext Offset to a multiple of 16; a
+                // whole block after an empty one). Sized from the offset
+                // written, so a changed offset breaks no other rule.
+                let offset = edits.plaintext_offset.unwrap_or(len).min(len);
+                let pad = 16 - ((len - offset) % 16) as usize;
                 let mut esv = iv.to_vec();
                 esv.extend_from_slice(&CHECK_VALUE);
                 esv.extend_from_slice(v);
+                if !edits.no_padding {
+                    esv.extend(std::iter::repeat_n(pad as u8, pad));
+                }
                 (len, esv)
             }
         };
@@ -508,6 +520,15 @@ mod tests {
                 0xc5, 0x5a
             ]
         );
+    }
+
+    /// The MIC key of the frame integrity Cipher Key (ST 2067-2 §5.2.4),
+    /// the value the validator's test computes independently.
+    #[test]
+    fn mic_key_of_the_frame_integrity_cipher_key() {
+        let k = mic_key(&FRAME_INTEGRITY_CIPHER_KEY);
+        let hex: String = k.iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(hex, "4582d256b6ed2453492900a276bef050");
     }
 
     #[test]

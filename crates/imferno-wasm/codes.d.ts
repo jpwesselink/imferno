@@ -49,6 +49,7 @@ export declare const codes: {
     readonly ContextLinkUnknown: "ST429-6/ContextLinkUnknown";
     readonly TripletContextsDiffer: "ST429-6/TripletContextsDiffer";
     readonly PlaintextOffsetBeyondSourceLength: "ST429-6/PlaintextOffsetBeyondSourceLength";
+    readonly EncryptedSourceValueLength: "ST429-6/EncryptedSourceValueLength";
     readonly SourceKeyNotEssenceElement: "ST429-6/SourceKeyNotEssenceElement";
     readonly TripletOptionalItems: "ST429-6/TripletOptionalItems";
     readonly TrackFileIdNotConstant: "ST429-6/TrackFileIdNotConstant";

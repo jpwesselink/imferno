@@ -5496,6 +5496,13 @@ impl Imferno {
                             for issue in
                                 crate::mxf::essence_container_items::check_essence_container_items(
                                     &regxml, path, c1.edition,
+                                    || {
+                                        reader().ok().is_some_and(|mut r| {
+                                            crate::mxf::partitions::starts_with_encrypted_triplet(
+                                                &mut r,
+                                            )
+                                        })
+                                    },
                                 )
                                 .into_iter()
                                 .chain(crate::mxf::isxd::check_isxd_track_file(&regxml, path))

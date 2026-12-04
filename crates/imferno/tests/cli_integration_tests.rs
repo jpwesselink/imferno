@@ -259,7 +259,10 @@ fn test_cli_validate_with_original_package() {
     ]);
     assert!(!with.contains(notice), "{with}\n{stderr}");
     assert!(!with.contains("TrackFileNotInPackage"), "{with}");
-    assert!(with.contains("\"is_fully_validated\": true"), "{with}");
+    // The fixtures are XML only: with --skip-disk-checks the Track Files
+    // were not read, which alone keeps the report partial.
+    assert!(with.contains("IMFERNO:Package/DiskChecksNotRun"), "{with}");
+    assert!(with.contains("\"is_fully_validated\": false"), "{with}");
 }
 
 /// A `--with` package that cannot be read is an invalid invocation (exit 2).
@@ -275,49 +278,67 @@ fn test_cli_validate_with_unreadable_package() {
 }
 
 /// A supplemental package validated without its original is not fully
-/// validated: `--require-full-validation` exits 4; with the original, 0.
+/// validated: it says its Track Files were not checked, and
+/// `--require-full-validation` exits 4. With the original that notice goes
+/// away and every Track File resolves. (The fixtures are XML only, so both
+/// runs also carry DiskChecksNotRun; the exit status is checked only for the
+/// run without the original.)
 #[test]
 fn test_cli_supplemental_without_original_requires_full_validation() {
     let vf = format!("{SUPPLEMENTAL}/vf");
     let ov = format!("{SUPPLEMENTAL}/ov");
-    let run = |args: &[&str]| {
-        Command::new(get_cli_binary())
-            .args(args)
+    let run = |extra: &[&str]| {
+        let mut args = vec![
+            "validate",
+            vf.as_str(),
+            "--skip-disk-checks",
+            "--require-full-validation",
+            "-f",
+            "json",
+            // The fixture's CPL names no Application: an error that would
+            // take precedence (exit 1).
+            "--rule",
+            "ApplicationIdentificationMissing=warn",
+        ];
+        args.extend_from_slice(extra);
+        let out = Command::new(get_cli_binary())
+            .args(&args)
             .output()
-            .expect("Failed to execute CLI command")
+            .expect("Failed to execute CLI command");
+        let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {
+            panic!(
+                "stdout is not JSON ({e}); stderr: {}",
+                String::from_utf8_lossy(&out.stderr)
+            )
+        });
+        (out.status.code(), v["validation"].clone())
     };
-    let alone = run(&[
-        "validate",
-        &vf,
-        "--skip-disk-checks",
-        "--require-full-validation",
-        // The fixture's CPL names no Application: an error that would
-        // take precedence (exit 1).
-        "--rule",
-        "ApplicationIdentificationMissing=warn",
-    ]);
+    let codes = |v: &serde_json::Value, name: &str| {
+        ["critical", "errors", "warnings", "info"]
+            .iter()
+            .filter_map(|b| v[b].as_array())
+            .flatten()
+            .filter(|i| {
+                i["code"]
+                    .as_str()
+                    .is_some_and(|c| c.ends_with(&format!("/{name}")))
+            })
+            .count()
+    };
+
+    let (code, alone) = run(&[]);
     assert_eq!(
-        alone.status.code(),
-        Some(4),
-        "{}",
-        String::from_utf8_lossy(&alone.stdout)
+        codes(&alone, "SupplementalTrackFilesNotValidated"),
+        1,
+        "{alone:#}"
     );
-    let with = run(&[
-        "validate",
-        &vf,
-        "--with",
-        &ov,
-        "--skip-disk-checks",
-        "--require-full-validation",
-        // The fixture's CPL names no Application: an error that would
-        // take precedence (exit 1).
-        "--rule",
-        "ApplicationIdentificationMissing=warn",
-    ]);
+    assert_eq!(code, Some(4), "{alone:#}");
+
+    let (_, with) = run(&["--with", &ov]);
     assert_eq!(
-        with.status.code(),
-        Some(0),
-        "{}",
-        String::from_utf8_lossy(&with.stdout)
+        codes(&with, "SupplementalTrackFilesNotValidated"),
+        0,
+        "{with:#}"
     );
+    assert_eq!(codes(&with, "TrackFileNotInPackage"), 0, "{with:#}");
 }

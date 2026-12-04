@@ -1491,7 +1491,8 @@ impl Imferno {
     /// Packing Lists list is checked on disk for presence and size, and
     /// hashed against its PKL `<Hash>` unless `options.skip_hashes` is set.
     /// Hashing reads every asset; [`Self::validate_parallel`] does it
-    /// concurrently.
+    /// concurrently. When these checks do not run, the report carries an
+    /// `IMFERNO:Package/DiskChecksNotRun` notice and is not fully validated.
     pub fn validate(&self, options: &ValidationOptions) -> ValidationReport {
         let files = self.disk_checks_run(options).then(|| {
             if options.skip_hashes {
@@ -1587,9 +1588,22 @@ impl Imferno {
     /// not when skipped, not without a package directory, not on WASM
     /// unless package files are in scope (`storage::package_files`).
     fn disk_checks_run(&self, options: &ValidationOptions) -> bool {
-        !crate::storage::package_files::no_files()
-            && !options.skip_disk_checks
-            && !self.root_path.as_os_str().is_empty()
+        self.disk_checks_skipped(options.skip_disk_checks, options.xml_only)
+            .is_none()
+    }
+
+    /// Why the disk checks do not run, or `None` when they do.
+    fn disk_checks_skipped(&self, skip_disk_checks: bool, xml_only: bool) -> Option<DiskSkip> {
+        if xml_only
+            || crate::storage::package_files::no_files()
+            || self.root_path.as_os_str().is_empty()
+        {
+            Some(DiskSkip::FilesNotGiven)
+        } else if skip_disk_checks {
+            Some(DiskSkip::TurnedOff)
+        } else {
+            None
+        }
     }
 
     /// The one validation pipeline: package and CPL checks, plus the disk
@@ -1612,7 +1626,8 @@ impl Imferno {
             ..Default::default()
         };
         let registry = ConfigurableValidatorRegistry::new(selection.clone());
-        let disk_checks_not_run = files.is_none() && !options.skip_disk_checks;
+        let disk_skip = self.disk_checks_skipped(options.skip_disk_checks, options.xml_only);
+        debug_assert_eq!(disk_skip.is_some(), files.is_none());
         // ST 2067-3 §6.12.4: CPL Resource Hash against the digests of the
         // hash pass (only when the assets were hashed).
         let resource_hash_issues = match &files {
@@ -1629,20 +1644,8 @@ impl Imferno {
             report.add(issue);
         }
         self.random_access_notices(&mut report);
-        if disk_checks_not_run {
-            // The caller did not turn the disk checks off, but there is no
-            // directory to check: say so rather than report a clean package.
-            report.add(ValidationIssue::from_rule(
-                &imferno::DiskChecksNotRun,
-                ImfernoEdition::Current,
-                "Skipped the file checks (presence, size, hash, MXF headers): the package is not \
-                 in a local folder.",
-            )
-            .with_detail(
-                "Asset presence, size and hash checks and MXF header checks need the package on \
-                 a local disk; the input was in-memory XML or remote (such as s3://).",
-            )
-            .with_suggestion("Validate a local copy of the package folder to run these checks."));
+        if let Some(why) = disk_skip {
+            report.add(disk_checks_not_run_notice(why));
         }
         let report = self.enrich_locations(report);
         let report = report.apply_rules(&options.rules);
@@ -4080,6 +4083,7 @@ impl Imferno {
     ///
     /// Set `skip_disk_checks` to `true` to skip file manifest (existence/size) and MXF header
     /// inspection. Useful for packages on slow or remote filesystems (e.g. S3 via MacFUSE).
+    /// The report then carries `IMFERNO:Package/DiskChecksNotRun` and is not fully validated.
     pub fn validate_package_structure_with_cpl_validator<F>(
         &self,
         cpl_validator: F,
@@ -4102,11 +4106,13 @@ impl Imferno {
     where
         F: Fn(&CompositionPlaylist) -> Vec<ValidationIssue>,
     {
-        let disk = !crate::storage::package_files::no_files()
-            && !skip_disk_checks
-            && !self.root_path.as_os_str().is_empty();
-        let files = disk.then(|| self.validate_file_manifest());
-        self.package_report(cpl_validator, files, selection, &[])
+        let disk_skip = self.disk_checks_skipped(skip_disk_checks, false);
+        let files = disk_skip.is_none().then(|| self.validate_file_manifest());
+        let mut report = self.package_report(cpl_validator, files, selection, &[]);
+        if let Some(why) = disk_skip {
+            report.add(disk_checks_not_run_notice(why));
+        }
+        report
     }
 
     /// Package-level checks. `files` holds the disk pass results (presence
@@ -6882,6 +6888,40 @@ impl Imferno {
 
 pub use crate::diagnostics::{RuleSeverity, RulesConfig};
 
+/// Why the disk checks did not run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DiskSkip {
+    /// Only the XML was given (in memory, or remote such as s3://).
+    FilesNotGiven,
+    /// The caller turned them off (`skip_disk_checks`).
+    TurnedOff,
+}
+
+/// The `DiskChecksNotRun` notice for a validation whose disk pass did not
+/// run, saying why. Either way the package files were not read, so the
+/// report is not fully validated.
+fn disk_checks_not_run_notice(why: DiskSkip) -> ValidationIssue {
+    let (message, detail, suggestion) = match why {
+        DiskSkip::FilesNotGiven => (
+            "Skipped the file checks (presence, size, hash, MXF headers): only the XML was \
+             given, not the package files.",
+            "Asset presence, size and hash checks and MXF header checks need the package \
+             files; the input was XML only (in memory) or remote (such as s3://).",
+            "Validate the package folder, with its MXF files, to run these checks.",
+        ),
+        DiskSkip::TurnedOff => (
+            "Skipped the file checks (presence, size, hash, MXF headers): they were turned off.",
+            "The disk checks were turned off (--skip-disk-checks / skip_disk_checks / \
+             skipDiskChecks), so asset presence, size and hash checks and MXF header checks \
+             did not run and the package files were not read.",
+            "Validate without --skip-disk-checks (skipDiskChecks) to run these checks.",
+        ),
+    };
+    ValidationIssue::from_rule(&imferno::DiskChecksNotRun, ImfernoEdition::Current, message)
+        .with_detail(detail)
+        .with_suggestion(suggestion)
+}
+
 /// Options controlling validation behaviour.
 #[derive(Debug, Default, Clone)]
 pub struct ValidationOptions {
@@ -6916,8 +6956,15 @@ pub struct ValidationOptions {
     /// inspection. Only the XML documents are validated. Useful for
     /// packages on slow or remote filesystems (e.g. S3 via MacFUSE). Default
     /// `false`. The disk pass never runs without a package directory
-    /// (in-memory input, WASM).
+    /// (in-memory input, WASM). Whenever it does not run, the report carries
+    /// `IMFERNO:Package/DiskChecksNotRun` and is not fully validated.
     pub skip_disk_checks: bool,
+    /// The input is the XML documents alone, given in memory without the
+    /// package files (the Node and WASM `validate`): the disk checks cannot
+    /// run, whatever `skip_disk_checks` says. The `DiskChecksNotRun` notice
+    /// then says the files were not given, not that the checks were turned
+    /// off. Default `false`.
+    pub xml_only: bool,
     /// Skip hashing the assets against their Packing List `<Hash>` (ST 429-8
     /// §6.3, ST 2067-2 Annex J/K). Presence and size are still checked.
     /// Default `false`: hashes are verified whenever the disk pass runs.
@@ -9200,15 +9247,28 @@ mod tests {
                 }
                 let result = validate(files.clone(), &options);
                 let v = &result.validation;
-                assert!(
-                    v.warnings
-                        .iter()
-                        .chain(&v.errors)
-                        .chain(&v.suppressed)
-                        .any(|i| i.rule.0 == rule),
-                    "{rule}: {v:#?}"
-                );
+                let found = if off {
+                    v.suppressed.iter().any(|i| i.rule.0 == rule)
+                } else {
+                    v.warnings.iter().chain(&v.errors).any(|i| i.rule.0 == rule)
+                };
+                assert!(found, "{rule} off: {off}: {v:#?}");
+                // In-memory XML always carries DiskChecksNotRun, which alone
+                // clears the flag: without it, the unparsed document (also
+                // when switched off) must still clear it.
                 assert!(!v.is_fully_validated, "{rule} off: {off}");
+                let (disk, rest): (Vec<_>, Vec<_>) = v
+                    .critical
+                    .iter()
+                    .chain(&v.errors)
+                    .chain(&v.warnings)
+                    .chain(&v.info)
+                    .chain(&v.suppressed)
+                    .partition(|i| i.is(&imferno::DiskChecksNotRun));
+                assert_eq!(disk.len(), 1, "{v:#?}");
+                let mut recomputed = ValidationReport::new(v.profile);
+                recomputed.extend(rest.into_iter().cloned());
+                assert!(!recomputed.is_fully_validated, "{rule} off: {off}");
             }
         }
     }

@@ -66,6 +66,23 @@ fn all(report: &ValidationReport) -> Vec<&ValidationIssue> {
         .collect()
 }
 
+/// Whether `report` would be fully validated but for the Track Files not
+/// being read: these tests validate XML only, so every report carries
+/// `DiskChecksNotRun`, which clears `is_fully_validated` by itself. The flag
+/// is recomputed without that one finding, switched-off (suppressed)
+/// findings included.
+fn fully_validated_but_for_the_disk(report: &ValidationReport) -> bool {
+    assert!(!report.is_fully_validated);
+    let (disk, rest): (Vec<_>, Vec<_>) = all(report)
+        .into_iter()
+        .chain(&report.suppressed)
+        .partition(|i| i.is(&imferno::DiskChecksNotRun));
+    assert_eq!(disk.len(), 1, "{report}");
+    let mut recomputed = ValidationReport::new(report.profile);
+    recomputed.extend(rest.into_iter().cloned());
+    recomputed.is_fully_validated
+}
+
 fn with_rule<'a, E: imferno_core::diagnostics::Edition>(
     report: &'a ValidationReport,
     rule: &imferno_core::diagnostics::Rule<E>,
@@ -124,7 +141,7 @@ fn without_its_original_the_track_files_are_reported_as_not_checked() {
         "{:?}",
         notice[0].suggestion
     );
-    assert!(!report.is_fully_validated);
+    assert!(!fully_validated_but_for_the_disk(&report));
 }
 
 #[test]
@@ -133,7 +150,11 @@ fn with_its_original_every_track_file_resolves() {
     let report = validate(files("vf"), vec![files("ov")]);
     assert!(with_rule(&report, &st2067_2::TrackFileNotInPackage).is_empty());
     assert!(with_rule(&report, &imferno::SupplementalTrackFilesNotValidated).is_empty());
-    assert!(report.is_fully_validated, "{:#?}", all(&report));
+    assert!(
+        fully_validated_but_for_the_disk(&report),
+        "{:#?}",
+        all(&report)
+    );
     // The original adds no findings of its own to the version file's report.
     assert_eq!(
         report.errors.len(),
@@ -162,7 +183,7 @@ fn a_track_file_in_neither_package_is_still_not_checked() {
     let notice = with_rule(&report, &imferno::SupplementalTrackFilesNotValidated);
     assert_eq!(notice.len(), 1);
     assert!(notice[0].full_text().contains(unknown));
-    assert!(!report.is_fully_validated);
+    assert!(!fully_validated_but_for_the_disk(&report));
     assert!(report
         .errors
         .iter()
@@ -323,7 +344,7 @@ fn a_track_file_only_in_a_dependencys_asset_map_is_not_checked() {
         "{}",
         notice[0].message
     );
-    assert!(!report.is_fully_validated);
+    assert!(!fully_validated_but_for_the_disk(&report));
 
     // The legacy report counts it as unresolved too.
     let options = ValidationOptions {
@@ -349,7 +370,11 @@ fn the_first_dependency_whose_packing_list_lists_it_is_used() {
         "{:#?}",
         all(&report)
     );
-    assert!(report.is_fully_validated, "{:#?}", all(&report));
+    assert!(
+        fully_validated_but_for_the_disk(&report),
+        "{:#?}",
+        all(&report)
+    );
     let options = ValidationOptions {
         skip_disk_checks: true,
         dependencies: vec![

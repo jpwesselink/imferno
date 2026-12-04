@@ -17,7 +17,9 @@ export { codes } from "./codes";
 export interface PathValidateOptions extends ValidateOptions {
   /**
    * Skip every disk read: asset presence, size and hash checks and MXF
-   * header checks (implies `skipHashes`). Only the XML is validated. Default: `false`.
+   * header checks (implies `skipHashes`). Only the XML is validated, so the
+   * result carries an `IMFERNO:Package/DiskChecksNotRun` notice and
+   * `isFullyValidated` is false. Default: `false`.
    */
   skipDiskChecks?: boolean;
   /**
@@ -38,9 +40,9 @@ export interface S3Credentials {
 
 /**
  * Options for `validateUri` / `buildReportFromUri` (and their `…Async` variants).
- * For an `s3://` URI only the XML is read: the disk checks do not run, and the
- * result carries an `IMFERNO:Package/DiskChecksNotRun` notice unless
- * `skipDiskChecks` is set.
+ * For an `s3://` URI only the XML is read: the disk checks do not run, the
+ * result carries an `IMFERNO:Package/DiskChecksNotRun` notice and
+ * `isFullyValidated` is false.
  */
 export interface UriValidateOptions extends PathValidateOptions {
   /** Ignored for filesystem URIs. */
@@ -58,7 +60,9 @@ export interface SarifLog {
  * Validate an IMF package from in-memory XML strings, returning the legacy
  * `ImfReport` summary. Prefer `validate` for new code.
  *
- * Disk checks are always skipped (there is no package on disk).
+ * Disk checks are always skipped (there is no package on disk): the MXF
+ * Track Files are not read, so the result carries an
+ * `IMFERNO:Package/DiskChecksNotRun` notice and `isFullyValidated` is false.
  *
  * @param files - A map of filename to XML content (e.g. `{ "ASSETMAP.xml": "..." }`)
  * @param options - Optional validation options (`coreSpec`, `cplSpec`, `iabSpec`, `app2eSpec`, `rules`, `aggregateRepeats`)
@@ -169,7 +173,9 @@ export declare function toSarif(report: ValidationResult | ValidationReport): Sa
  * recommended entry point.
  *
  * Parse failures are reported as findings in `validation`, not thrown.
- * Disk checks are always skipped (there is no package on disk).
+ * Disk checks are always skipped (there is no package on disk): the MXF
+ * Track Files are not read, so the result carries an
+ * `IMFERNO:Package/DiskChecksNotRun` notice and `isFullyValidated` is false.
  *
  * @param files - A map of filename to XML content
  * @param options - Optional validation options
@@ -210,8 +216,9 @@ export declare function validatePathAsync(path: string, options?: PathValidateOp
  * Accepts `file://` URIs, bare filesystem paths, and (when built with the
  * `aws-s3` feature, as the prebuilt npm binaries are) `s3://bucket/prefix/`.
  * Local packages get the disk checks of `validatePath`. An `s3://` package
- * has only its XML read: presence, size and hash checks are not run, and the
- * result says so with an `IMFERNO:Package/DiskChecksNotRun` notice.
+ * has only its XML read: presence, size and hash checks are not run, the
+ * result says so with an `IMFERNO:Package/DiskChecksNotRun` notice, and
+ * `isFullyValidated` is false.
  *
  * @param uri - Path or URI to the IMP
  * @param options - Optional validation options (plus `credentials` for S3)

@@ -29,3 +29,23 @@ test('selectPackage keeps hidden files as package files, not as XML', () => {
     assert.deepEqual(s.xml.map((p) => p.path).sort(), ['PKG/ASSETMAP.xml', 'PKG/PKL_1.xml']);
     assert.equal(s.mxf, 1);
 });
+
+test('selectPackage takes a package folder without MXF files', () => {
+    const picked: PickedFile[] = [
+        { file: file('ASSETMAP.xml'), path: 'PKG/ASSETMAP.xml' },
+        { file: file('PKL_1.xml'), path: 'PKG/PKL_1.xml' },
+        { file: file('CPL_1.xml'), path: 'PKG/CPL_1.xml' },
+    ];
+    const s = selectPackage(picked);
+    assert.ok(s);
+    assert.equal(s.mxf, 0);
+    assert.equal(s.files.length, 3);
+});
+
+test('selectPackage needs an Asset Map', () => {
+    const picked: PickedFile[] = [
+        { file: file('PKL_1.xml'), path: 'PKG/PKL_1.xml' },
+        { file: file('video.mxf'), path: 'PKG/video.mxf' },
+    ];
+    assert.equal(selectPackage(picked), null);
+});

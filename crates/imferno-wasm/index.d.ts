@@ -23,6 +23,9 @@ export * from './types.js';
  * Parse and validate an IMF package. This is the recommended entry point.
  *
  * Parse failures are reported as findings in `validation`, not thrown.
+ * Only the XML is checked: the MXF Track Files are not read, so the result
+ * carries an `IMFERNO:Package/DiskChecksNotRun` notice and
+ * `isFullyValidated` is false. `validatePackageFiles` reads the files too.
  * @param files Object mapping filenames to XML string content
  * @param options Optional validation options (spec selection, rules)
  * @returns `{ package, validation }` — the full parsed package and all findings.
@@ -47,7 +50,11 @@ export interface PackageFile {
 export interface PackageFileOptions extends ValidateOptions {
     /** Do not hash the files (hashing reads every file whole). Default: `false`. */
     skipHashes?: boolean;
-    /** Skip presence, size, hash and MXF checks. Default: `false`. */
+    /**
+     * Skip presence, size, hash and MXF checks. The result then carries an
+     * `IMFERNO:Package/DiskChecksNotRun` notice and `isFullyValidated` is
+     * false. Default: `false`.
+     */
     skipDiskChecks?: boolean;
 }
 
@@ -85,6 +92,7 @@ export function parsePackage(files: Record<string, string>): Promise<Imferno>;
 
 /**
  * Legacy: validate and return the lossy `ImfReport` summary. Prefer `validate`.
+ * Like `validate`, it checks only the XML (`IMFERNO:Package/DiskChecksNotRun`).
  * @param files Object mapping filenames to XML string content
  * @param options Optional validation options (spec selection, rules)
  * @returns Rejects if the package cannot be parsed.

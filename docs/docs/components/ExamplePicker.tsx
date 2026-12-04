@@ -49,36 +49,66 @@ self.onmessage = async (e) => {
 };
 `;
 
+/** How long a build may take before it is given up. */
+const BUILD_TIMEOUT_MS = 30_000;
+
 let worker: Worker | null = null;
+let workerUrl: string | null = null;
 let seq = 0;
 const waiting = new Map<number, { resolve: (f: BuiltFile[]) => void; reject: (e: Error) => void }>();
 
+/** The worker's script URL is no longer needed once the worker has started (or failed). */
+function releaseUrl() {
+    if (workerUrl) URL.revokeObjectURL(workerUrl);
+    workerUrl = null;
+}
+
+// The builder aborts on a panic, which leaves its WebAssembly instance
+// broken (and a new init in the same worker returns that instance): after
+// any failure the worker is ended, and the next pick starts a new one.
 function failAll(error: Error) {
     for (const w of waiting.values()) w.reject(error);
     waiting.clear();
     worker?.terminate();
     worker = null;
+    releaseUrl();
 }
 
 /** Build the package of example `id` in the worker. */
 function buildInWorker(id: string): Promise<BuiltFile[]> {
     if (!worker) {
-        const url = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }));
-        worker = new Worker(url, { type: 'module' });
-        URL.revokeObjectURL(url);
+        workerUrl = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }));
+        worker = new Worker(workerUrl, { type: 'module' });
         worker.onmessage = (e) => {
+            releaseUrl();
             const w = waiting.get(e.data.seq);
             if (!w) return;
             waiting.delete(e.data.seq);
-            if (e.data.error) w.reject(new Error(e.data.error));
-            else w.resolve(e.data.files);
+            if (e.data.error) {
+                w.reject(new Error(e.data.error));
+                failAll(new Error('the example worker failed'));
+            } else w.resolve(e.data.files);
         };
         worker.onerror = (e) => failAll(new Error(e.message || 'the example worker failed'));
+        worker.onmessageerror = () => failAll(new Error('the example worker sent a message that could not be read'));
     }
     const dir = new URL(`${base}wasm-examples/`, window.location.href).href;
     const n = ++seq;
     return new Promise((resolve, reject) => {
-        waiting.set(n, { resolve, reject });
+        const timer = setTimeout(
+            () => failAll(new Error(`the build took longer than ${BUILD_TIMEOUT_MS / 1000} s`)),
+            BUILD_TIMEOUT_MS,
+        );
+        waiting.set(n, {
+            resolve: (f) => {
+                clearTimeout(timer);
+                resolve(f);
+            },
+            reject: (e) => {
+                clearTimeout(timer);
+                reject(e);
+            },
+        });
         worker!.postMessage({ dir, id, seq: n });
     });
 }
@@ -121,7 +151,7 @@ export default function ExamplePicker({
     result: any;
     onBuilt: (built: BuiltExample) => void;
 }) {
-    const [building, setBuilding] = useState(false);
+    const [building, setBuilding] = useState<Example | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     const groups = useMemo(() => groupExamples(EXAMPLES), []);
@@ -129,15 +159,15 @@ export default function ExamplePicker({
     async function pick(id: string) {
         const example = EXAMPLES.find((e) => e.id === id);
         if (!example) return;
-        setBuilding(true);
+        setBuilding(example);
         setError(null);
         try {
             const files = await buildInWorker(id);
             onBuilt({ example, files });
         } catch (e) {
-            setError(`Could not build ${id}: ${e}`);
+            setError(`Could not build ${id}: ${e instanceof Error ? e.message : e}`);
         } finally {
-            setBuilding(false);
+            setBuilding(null);
         }
     }
 
@@ -148,12 +178,12 @@ export default function ExamplePicker({
             <div className="flex flex-wrap items-center gap-2">
                 <select
                     aria-label="Example package"
-                    disabled={disabled || building}
-                    value={current?.example.id ?? ''}
+                    disabled={disabled || building !== null}
+                    value={building?.id ?? current?.example.id ?? ''}
                     onChange={(e) => e.target.value && pick(e.target.value)}
                     className="flex-1 min-w-0 w-full sm:w-auto px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 cursor-pointer disabled:cursor-default"
                 >
-                    <option value="">{building ? 'Building…' : `Choose one of ${EXAMPLES.length} examples…`}</option>
+                    <option value="">{`Choose one of ${EXAMPLES.length} examples…`}</option>
                     {groups.map((g) => (
                         <optgroup key={g.label} label={g.label}>
                             {g.items.map((e) => (
@@ -174,7 +204,9 @@ export default function ExamplePicker({
                     </button>
                 )}
             </div>
-            {error && <p className="mt-2 mb-0 text-[11px] text-red-500">{error}</p>}
+            <p role="status" aria-live="polite" className={`${building || error ? 'mt-2' : ''} mb-0 text-[11px] ${error && !building ? 'text-red-500' : 'text-zinc-500 dark:text-zinc-400'}`}>
+                {building ? `Building ${building.id}…` : error}
+            </p>
             {current && (
                 <p className="mt-2 mb-0 text-xs text-zinc-600 dark:text-zinc-300 break-words">
                     <span className="text-zinc-400 dark:text-zinc-500">Expected: </span>

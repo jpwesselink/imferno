@@ -2,7 +2,8 @@
 // imferno-examples-wasm, validated by imferno-wasm as the playground does
 // (validatePackageFiles over every file of the package, as for a dropped
 // folder, with the hashes verified), gives the outcome its index entry
-// names.
+// names: a valid package has no Error, and a package with one fault adds
+// exactly that finding to the package it changes, and loses none.
 //
 // Needs crates/imferno-examples-wasm/pkg (wasm-pack build --target web).
 
@@ -55,8 +56,21 @@ describe('playground examples', () => {
         }
     });
 
-    it('builds each package with its Asset Map, and validation gives the expected outcome', () => {
-        for (const e of examples.listExamples()) {
+    it('lists every example of the index', () => {
+        const index = JSON.parse(readFileSync(path.resolve(__dirname, '../../../corpus/recipes/examples.json'), 'utf-8'));
+        expect(examples.listExamples().length).toBe(index.examples.length);
+    });
+
+    it('builds each package with its Asset Map, and validation gives exactly the expected outcome', () => {
+        const list = examples.listExamples();
+        // The codes of a package, by case ID: a fault is compared with the
+        // package it changes one thing of.
+        const seen = new Map();
+        const codesOf = (id) => {
+            if (!seen.has(id)) seen.set(id, new Set(findings(validateFiles(id, examples.buildExample(id)).validation).map((i) => i.code)));
+            return seen.get(id);
+        };
+        for (const e of list) {
             const files = examples.buildExample(e.id);
             const names = files.map((f) => f.name);
             expect(names).toContain('ASSETMAP.xml');
@@ -66,15 +80,23 @@ describe('playground examples', () => {
             // The MXF files the checks read have their outline, as the
             // file browser shows it.
             expect(Object.keys(result.mxf).length, e.id).toBeGreaterThan(0);
+            const codes = new Set(findings(v).map((i) => i.code));
+            seen.set(e.id, codes);
             if (e.expected === null) {
                 expect([...v.critical, ...v.errors], e.id).toEqual([]);
-            } else {
-                const hits = findings(v).filter((i) => i.code === e.expected.code);
-                expect(hits.length, `${e.id}: ${e.expected.code}`).toBeGreaterThan(0);
-                for (const h of hits) expect(h.severity, e.id).toBe(e.expected.severity);
+                continue;
+            }
+            expect(e.base, e.id).toBeTruthy();
+            const base = codesOf(e.base);
+            const gained = [...codes].filter((c) => !base.has(c)).sort();
+            const lost = [...base].filter((c) => !codes.has(c)).sort();
+            expect(gained, `${e.id} against ${e.base}: gained`).toEqual([e.expected.code]);
+            expect(lost, `${e.id} against ${e.base}: lost`).toEqual([]);
+            for (const h of findings(v).filter((i) => i.code === e.expected.code)) {
+                expect(h.severity, e.id).toBe(e.expected.severity);
             }
         }
-        // Each of the 570 examples is built and validated in turn.
+        // Each of the examples is built and validated in turn.
     }, 300_000);
 
     it('rejects an unknown case', () => {

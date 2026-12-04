@@ -7,6 +7,8 @@ export interface Example {
     kind: 'preset' | 'mutation';
     standard: string;
     description?: string;
+    /** A fault: the case ID of the package it changes one thing of. */
+    base?: string;
     expected: { code: string; severity: string } | null;
 }
 
@@ -30,9 +32,39 @@ export function clauseOf(code: string): string {
     return code.split(':').slice(2).join(':');
 }
 
+/** Clauses in document order: `5.1.1` < `5.1.5` < `5.2.5` < `10.1`; an annex (`C`) after the numbered clauses. */
+export function byClause(a: string, b: string): number {
+    const x = a.split('/')[0].split('.');
+    const y = b.split('/')[0].split('.');
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+        if (x[i] === undefined) return -1;
+        if (y[i] === undefined) return 1;
+        const m = /^\d+$/.test(x[i]);
+        const n = /^\d+$/.test(y[i]);
+        const d = m && n ? Number(x[i]) - Number(y[i]) : m !== n ? (m ? -1 : 1) : x[i].localeCompare(y[i]);
+        if (d !== 0) return d;
+    }
+    return 0;
+}
+
+/** `App #2E 2020` → [`App #2E`, `2020`]: the application and its edition. */
+function application(standard: string): [string, string] {
+    const m = /^(.*?)\s*(\d{4}\b.*)$/.exec(standard);
+    return m ? [m[1], m[2]] : [standard, ''];
+}
+
+/** Valid packages by application, then edition. */
+export function byApplication(a: Example, b: Example): number {
+    const [x, ex] = application(a.standard);
+    const [y, ey] = application(b.standard);
+    return x.localeCompare(y, 'en', { numeric: true }) || ex.localeCompare(ey, 'en', { numeric: true });
+}
+
 /**
  * The groups of the list: the valid packages, then the packages with one
  * fault, one group per standard and edition of the rule, in number order.
+ * The valid packages are in order of application and edition; the faults
+ * of a group in order of the clause of their rule.
  */
 export function groupExamples(examples: Example[]): Array<{ label: string; items: Example[] }> {
     const faults = new Map<string, Example[]>();
@@ -42,10 +74,12 @@ export function groupExamples(examples: Example[]): Array<{ label: string; items
         faults.get(e.standard)!.push(e);
     }
     return [
-        { label: 'Valid packages', items: examples.filter((e) => e.kind === 'preset') },
+        { label: 'Valid packages', items: examples.filter((e) => e.kind === 'preset').sort(byApplication) },
         ...[...faults.keys()].sort(byNumber).map((standard) => ({
             label: `One fault · ${standard}`,
-            items: faults.get(standard)!,
+            items: faults
+                .get(standard)!
+                .sort((a, b) => byClause(clauseOf(a.expected!.code), clauseOf(b.expected!.code))),
         })),
     ];
 }

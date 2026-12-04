@@ -33,6 +33,11 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
         "App #2 2016: HD picture, stereo PCM, timed text",
     ),
     (
+        "app2v2016-rgb",
+        2,
+        "App #2 2016: RGB picture",
+    ),
+    (
         "app2e2014-base",
         3,
         "App #2E 2014: HD picture, stereo PCM, timed text",
@@ -251,7 +256,7 @@ pub const PRESETS: &[(&str, u64, &str)] = &[
     (
         "app2e2020-header-open",
         5,
-        "mutation: picture header partition open and incomplete",
+        "mutation: picture header partition open and incomplete, footer closed and complete (allowed)",
     ),
     (
         "app2e2020-rate-mismatch",

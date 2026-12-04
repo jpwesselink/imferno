@@ -107,6 +107,7 @@ pub const APP2E_2020_PCM51: (&str, u64) = ("app2e2020-uhd-b12-pcm51", 6);
 pub const CLEAN_PRESETS: &[(&str, u64)] = &[
     ("app2v2013-base", 1),
     ("app2v2016-base", 2),
+    APP2_2016_RGB,
     ("app2e2014-base", 3),
     ("app2e2016-rgb-p25", 4),
     ("app2e2020-base", 5),

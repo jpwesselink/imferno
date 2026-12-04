@@ -52,10 +52,13 @@ impl RandomAccessFile for Mem {
 
 /// The package `files` of example `id`, validated as the playground
 /// validates it (`validatePackageFiles` in a worker): in the folder
-/// `/<id>/`, every file given by random access, the default rules of a
+/// `<id>/`, every file given by random access, the default rules of a
 /// package folder, and the hashes verified.
 pub fn playground_report(id: &str, files: &[(String, Vec<u8>)]) -> ValidationReport {
-    let path = |name: &str| format!("/{id}/{name}");
+    // The playground names a file `<id>/<name>`; `validatePackageFiles`
+    // gives the validator each key from the root, `/<id>/<name>`, as this
+    // does (a path that is not absolute has no package root).
+    let path = |name: &str| absolute(&format!("{id}/{name}"));
     let xml: HashMap<String, String> = files
         .iter()
         .filter(|(name, _)| !name.contains('/') && name.to_ascii_lowercase().ends_with(".xml"))
@@ -74,6 +77,16 @@ pub fn playground_report(id: &str, files: &[(String, Vec<u8>)]) -> ValidationRep
     )
     .expect("playground options");
     with_package_files(package, || validate(xml, &options).validation).0
+}
+
+/// A file key as `validatePackageFiles` gives it to the validator: from
+/// the root.
+fn absolute(key: &str) -> String {
+    if key.starts_with('/') {
+        key.to_string()
+    } else {
+        format!("/{key}")
+    }
 }
 
 fn findings(report: &ValidationReport) -> impl Iterator<Item = &ValidationIssue> {
@@ -106,17 +119,32 @@ fn standard_of(code: &str) -> String {
     format!("{spec}:{edition}")
 }
 
+/// The abbreviations a rule name may spell in lowercase (`KagSizeNotOne`),
+/// written in capitals in a title.
+const ACRONYMS: &[&str] = &[
+    "aces", "ca", "cdp", "cll", "cpl", "crl", "dm", "dn", "ht", "iab", "id", "imsc", "irv", "isxd",
+    "j2c", "j2k", "jpeg2000", "kag", "mca", "mic", "mime", "mxf", "opl", "pcm", "pkl", "png",
+    "rfc4122", "rfc5646", "rgba", "rip", "scm", "tiff", "uid", "ul", "uri", "utf8", "uuid", "x509",
+    "xml",
+];
+
 /// `MainImageEditRateMismatch` → `Main image edit rate mismatch`; an
-/// acronym is in capitals (`UuidNotRfc4122` → `UUID not RFC4122`).
+/// abbreviation is in capitals (`UuidNotRfc4122` → `UUID not RFC4122`,
+/// `TrackIdsNotUnique` → `Track IDs not unique`).
 fn words(name: &str) -> String {
     let mut out = Vec::new();
     let mut at = 0;
     for w in imferno_builder::rule_cases::kebab(name).split('-') {
         let original = &name[at..at + w.len()];
         at += w.len();
-        let acronym = original.chars().filter(char::is_ascii_uppercase).count() > 1
-            || ["uuid", "cpl", "pkl", "rfc4122", "mca", "pcm"].contains(&w);
-        out.push(if acronym {
+        let plural = w
+            .strip_suffix('s')
+            .filter(|singular| ACRONYMS.contains(singular));
+        out.push(if let Some(singular) = plural {
+            format!("{}s", singular.to_ascii_uppercase())
+        } else if original.chars().filter(char::is_ascii_uppercase).count() > 1
+            || ACRONYMS.contains(&w)
+        {
             original.to_ascii_uppercase()
         } else {
             original.to_ascii_lowercase()
@@ -134,20 +162,23 @@ fn clean(report: &ValidationReport) -> bool {
     findings(report).all(|i| !matches!(i.severity, Severity::Critical | Severity::Error))
 }
 
-/// Whether `report` adds exactly the finding `code` to `base`, and gives it
-/// only with `severity`.
+/// Whether `report` adds exactly the finding `code` to `base`, loses none
+/// of `base`, and gives `code` only with `severity`.
 fn adds_exactly(
     report: &ValidationReport,
     base: &BTreeSet<String>,
     code: &str,
     severity: &str,
 ) -> bool {
-    let gained: BTreeSet<String> = codes(report).difference(base).cloned().collect();
+    let after = codes(report);
+    let gained: BTreeSet<String> = after.difference(base).cloned().collect();
+    let lost = base.difference(&after).next().is_some();
     let severities: BTreeSet<String> = findings(report)
         .filter(|i| i.code == code)
         .map(|i| format!("{:?}", i.severity))
         .collect();
     gained == BTreeSet::from([code.to_string()])
+        && !lost
         && severities == BTreeSet::from([severity.to_string()])
 }
 
@@ -162,21 +193,34 @@ fn capital(text: &str) -> String {
         .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
 }
 
-/// The example of a package with one fault: `code` with `severity`. Its
-/// title is `title`, else the name of the rule.
-fn fault(recipe: &Recipe, code: &str, severity: &str, title: Option<&str>) -> Value {
+/// The catalogue rule of finding `code`.
+fn rule_of(code: &str) -> &'static dyn imferno_core::diagnostics::rule::AnyRule {
     let (spec, name) = code.rsplit_once('/').expect("code has a name");
     let spec = spec.split(':').next().expect("code has a spec");
-    let rule = imferno_core::catalogue::find(&format!("{spec}/{name}"))
-        .unwrap_or_else(|| panic!("{code} is not a catalogue rule"));
+    imferno_core::catalogue::find(&format!("{spec}/{name}"))
+        .unwrap_or_else(|| panic!("{code} is not a catalogue rule"))
+}
+
+/// The example of a package with one fault: `code` with `severity`, built
+/// by changing one thing of the package `base` (a case ID).
+fn fault(recipe: &Recipe, code: &str, severity: &str, title: String, base: &str) -> Value {
     json!({
         "id": recipe.id().unwrap(),
-        "title": title.map_or_else(|| words(rule.name()), capital),
-        "description": rule.description(),
+        "title": title,
+        "description": rule_of(code).description(),
         "kind": "mutation",
         "standard": standard_of(code),
+        "base": base,
         "expected": { "code": code, "severity": severity },
     })
+}
+
+/// What a rule mutation changes, for its title when its rule has more than
+/// one: the item of its first target (`cpl/0/MCATagName` → `MCATagName`).
+fn changed_item(entry: &imferno_builder::rule_cases::RuleMutation) -> String {
+    let (target, _) = entry.mutations.first().expect("a mutation");
+    let last = target.rsplit('/').next().unwrap_or(target);
+    last.split('#').next().unwrap_or(last).to_string()
 }
 
 /// The examples, as the JSON the playground reads: every committed recipe
@@ -198,6 +242,17 @@ pub fn examples() -> Value {
     .concat();
     let base = |(name, seed): (&str, u64)| codes(&report_of(&Recipe::preset(name, seed).unwrap()));
     let base_codes = base(imferno_builder::rule_cases::BASE);
+    let base_id = |(name, seed): (&str, u64)| Recipe::preset(name, seed).unwrap().id().unwrap();
+    // The presets of `PRESET_FAULTS` whose rule also has a rule mutation:
+    // the same change of the same base, only the case name differs, which
+    // the titles say.
+    let both = |code: &str| RULE_MUTATIONS.iter().any(|m| m.code == code);
+    let preset_of = |code: &str| {
+        PRESET_FAULTS
+            .iter()
+            .find(|(_, _, f)| f.is_some_and(|(c, _)| c == code))
+            .map(|(name, _, _)| *name)
+    };
     let mut presets: Vec<(Recipe, &str)> = PRESETS
         .iter()
         .map(|(name, seed, what)| {
@@ -224,11 +279,29 @@ pub fn examples() -> Value {
                 if !adds_exactly(&report, &base_codes, code, severity) {
                     wrong.push(format!("{id}: {code} ({severity}) not shown"));
                 }
-                out.push(fault(&recipe, code, severity, Some(title)));
+                let mut title = capital(title);
+                if both(code) {
+                    title = format!("{title} (preset {})", recipe.name);
+                }
+                let base = base_id(imferno_builder::rule_cases::BASE);
+                out.push(fault(&recipe, code, severity, title, &base));
+            }
+            // An allowed change of the base preset: the findings of the
+            // base, no more and no fewer.
+            Some((_, _, None)) => {
+                if codes(&report) != base_codes {
+                    wrong.push(format!("{id}: findings differ from the base preset"));
+                }
+                out.push(json!({
+                    "id": id,
+                    "title": capital(title),
+                    "kind": "preset",
+                    "standard": standard,
+                    "expected": Value::Null,
+                }));
             }
             _ => {
-                let listed = fault_of.is_some()
-                    || recipe.name == "app2e-two-editions"
+                let listed = recipe.name == "app2e-two-editions"
                     || valid.contains(&(recipe.name.as_str(), recipe.seed));
                 assert!(listed, "preset {} is in no list of rule_cases", recipe.name);
                 if !clean(&report) {
@@ -258,7 +331,32 @@ pub fn examples() -> Value {
                 entry.severity
             ));
         }
-        out.push(fault(&recipe, entry.code, entry.severity, None));
+        let mut title = words(rule_of(entry.code).name());
+        if let Some(preset) = preset_of(entry.code) {
+            title = format!("{title} (rule case; same package as preset {preset})");
+        } else if RULE_MUTATIONS
+            .iter()
+            .filter(|m| m.code == entry.code)
+            .count()
+            > 1
+        {
+            title = format!("{title} (changed: {})", changed_item(entry));
+        }
+        out.push(fault(
+            &recipe,
+            entry.code,
+            entry.severity,
+            title,
+            &base_id(entry.base),
+        ));
+    }
+    let ids: BTreeSet<&str> = out.iter().filter_map(|e| e["id"].as_str()).collect();
+    for e in &out {
+        if let Some(base) = e["base"].as_str() {
+            if !ids.contains(base) {
+                wrong.push(format!("{}: base {base} is not an example", e["id"]));
+            }
+        }
     }
     assert!(
         wrong.is_empty(),
@@ -283,6 +381,24 @@ pub fn write_examples() -> std::path::PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A rule name in words, its abbreviations in capitals.
+    #[test]
+    fn words_spell_abbreviations_in_capitals() {
+        for (name, text) in [
+            ("KagSizeNotOne", "KAG size not one"),
+            ("GenerationIdMissing", "Generation ID missing"),
+            ("TrackIdsNotUnique", "Track IDs not unique"),
+            ("UuidNotRfc4122", "UUID not RFC4122"),
+            ("MCATagNameMissing", "MCA tag name missing"),
+            ("PklXmlMalformed", "PKL XML malformed"),
+            ("RipMissing", "RIP missing"),
+            ("MainImageEditRateMismatch", "Main image edit rate mismatch"),
+            ("IsxdUlNotMxf", "ISXD UL not MXF"),
+        ] {
+            assert_eq!(words(name), text, "{name}");
+        }
+    }
 
     /// `--write-recipes` gives exactly the committed examples.
     #[test]

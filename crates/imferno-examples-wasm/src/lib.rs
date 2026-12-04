@@ -22,10 +22,10 @@ fn examples() -> Result<Vec<serde_json::Value>, JsValue> {
 }
 
 /// The example packages: `{ id, title, kind, standard, description?,
-/// expected }` each,
+/// base?, expected }` each,
 /// where `kind` is `"preset"` (a valid package, `expected` null) or
 /// `"mutation"` (one fault: `expected` is `{ code, severity }`, the finding
-/// the package gives).
+/// the package adds to the example `base` it changes one thing of).
 #[wasm_bindgen(js_name = "listExamples")]
 pub fn list_examples_js() -> Result<JsValue, JsValue> {
     let text =
@@ -63,4 +63,25 @@ pub fn build_example_js(
         out.push(&file);
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The recipes `build.rs` embeds are exactly the examples of the index.
+    #[test]
+    fn embedded_recipes_are_the_examples() {
+        let index: serde_json::Value = serde_json::from_str(EXAMPLES).unwrap();
+        let mut examples: Vec<&str> = index["examples"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["id"].as_str().unwrap())
+            .collect();
+        let mut recipes: Vec<&str> = RECIPES.iter().map(|(id, _)| *id).collect();
+        examples.sort_unstable();
+        recipes.sort_unstable();
+        assert_eq!(recipes, examples);
+    }
 }

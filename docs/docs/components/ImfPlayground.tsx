@@ -876,10 +876,21 @@ export default function ImfPlayground() {
                         </button>
                         <span className="text-[11px] text-zinc-400 dark:text-zinc-500">if your device cannot pick a folder</span>
                     </div>
-                    <label className="mt-3 flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer select-none">
-                        <input type="checkbox" checked={verifyHashes} onChange={(e) => setVerifyHashes(e.target.checked)} />
+                    <label
+                        className={`mt-3 flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 select-none ${example ? 'cursor-default' : 'cursor-pointer'}`}
+                    >
+                        <input
+                            type="checkbox"
+                            checked={verifyHashes || example !== null}
+                            disabled={example !== null}
+                            onChange={(e) => setVerifyHashes(e.target.checked)}
+                        />
                         Verify hashes
-                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500">reads every file whole; can take a while for a large package</span>
+                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                            {example
+                                ? 'always verified for examples'
+                                : 'reads every file whole; can take a while for a large package'}
+                        </span>
                     </label>
                     <p className="mt-3 mb-0 text-[11px] text-zinc-400 dark:text-zinc-500">
                         Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. XML files up to 2 MiB

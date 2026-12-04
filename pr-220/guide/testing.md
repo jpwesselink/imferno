@@ -127,8 +127,8 @@ thing and must give exactly the findings expected.
 
 **One fault, one rule.** 535 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 525 of the 697
-checks have such a sample package (529 of the 1470 rule codes,
+rule, with its severity, and nothing else. 523 of the 697
+checks have such a sample package (527 of the 1470 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -144,7 +144,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/pr-220/reference/requirements/st429-9#rules) | 24 | 11 |
 | [SMPTE ST 430-2 — Digital Certificate](/imferno/pr-220/reference/requirements/st430-2#rules) | 36 | 18 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/pr-220/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-220/reference/requirements/st2067-2#rules) | 387 | 123 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-220/reference/requirements/st2067-2#rules) | 387 | 121 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/pr-220/reference/requirements/st2067-3#rules) | 144 | 35 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/pr-220/reference/requirements/st2067-5#rules) | 90 | 19 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/pr-220/reference/requirements/st2067-9#rules) | 11 | 10 |

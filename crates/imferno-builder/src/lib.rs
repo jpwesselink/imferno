@@ -45,6 +45,7 @@
 //! ```
 
 pub mod crypt;
+pub mod describe;
 pub mod edit;
 pub mod edition;
 pub mod hostile;
@@ -53,6 +54,7 @@ pub mod j2k;
 pub mod klv;
 pub mod mxf;
 pub mod opl_scm;
+pub mod readme;
 pub mod recipe;
 pub mod register;
 pub mod rule_cases;

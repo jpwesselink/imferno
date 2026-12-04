@@ -6,7 +6,10 @@ export interface Example {
     title: string;
     kind: 'preset' | 'mutation';
     standard: string;
+    /** What the package is and, for a fault, what was changed. */
     description?: string;
+    /** A fault: the catalogue text of the rule it breaks (the option's tooltip). */
+    rule?: string;
     /** A fault: the case ID of the package it changes one thing of. */
     base?: string;
     expected: { code: string; severity: string } | null;

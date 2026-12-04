@@ -2504,6 +2504,13 @@ impl Imferno {
     /// - not a CPL, PKL, SCM, or OPL document
     /// - not referenced by any CPL Virtual Track's `TrackFileId`
     /// - not declared as a sidecar in any SCM
+    /// - not a file that is neither MXF nor XML, listed by a Packing List
+    ///   as neither: ST 2067-2:2016 and 2020 §7.3.1 (and 2013 §7.2) let
+    ///   the Packing List carry assets Table 19 (2013: Table 18) does not
+    ///   list, such as a QC report or a README, which nothing is expected
+    ///   to reference. Whether the file is MXF or XML is decided from the
+    ///   file, not from its listed type ([`Self::is_mxf_or_xml_file`]), so
+    ///   a Track File or CPL listed under another type is still reported.
     ///
     /// These are typically sidecar essences (e.g. Dolby Atmos MXF) delivered
     /// without an accompanying SCM document.
@@ -2537,6 +2544,17 @@ impl Imferno {
             .flat_map(|scm| scm.sidecar_assets.iter().map(|sa| sa.id))
             .collect();
 
+        // Assets a Packing List lists as neither MXF nor XML.
+        let other_media: HashSet<ImfUuid> = self
+            .packing_lists
+            .values()
+            .flat_map(|pkl| pkl.asset_list.assets.iter())
+            .filter(|a| !a.mime_type.is_mxf() && !a.mime_type.is_xml())
+            .map(|a| a.id)
+            .collect();
+        let other_file =
+            |a: &crate::assetmap::Asset| other_media.contains(&a.id) && !self.is_mxf_or_xml_file(a);
+
         self.asset_map
             .asset_list
             .assets
@@ -2546,8 +2564,58 @@ impl Imferno {
                     && !doc_ids.contains(&a.id)
                     && !track_file_ids.contains(&a.id)
                     && !scm_declared.contains(&a.id)
+                    && !other_file(a)
             })
             .collect()
+    }
+
+    /// Whether the file of Asset Map asset `a` is an MXF file or an XML
+    /// document, whatever type a Packing List gives it: by the extension
+    /// of its Path (`.mxf`, `.xml`), by the document text read for it, or
+    /// by its first bytes (an MXF partition pack key, or `<` after an
+    /// optional byte order mark and white space). A file that cannot be
+    /// read is neither.
+    fn is_mxf_or_xml_file(&self, a: &crate::assetmap::Asset) -> bool {
+        use std::io::Read;
+        /// ST 377-1 §7.1: the first 11 bytes of a partition pack key.
+        const PARTITION_KEY: [u8; 11] = [
+            0x06, 0x0e, 0x2b, 0x34, 0x02, 0x05, 0x01, 0x01, 0x0d, 0x01, 0x02,
+        ];
+        let Some(chunk) = a.chunk_list.chunks.first() else {
+            return false;
+        };
+        let ext = Path::new(&chunk.path)
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(str::to_ascii_lowercase);
+        if matches!(ext.as_deref(), Some("mxf" | "xml")) || self.xml_texts.contains_key(&chunk.path)
+        {
+            return true;
+        }
+        if crate::storage::package_files::no_files() || self.root_path.as_os_str().is_empty() {
+            return false;
+        }
+        let Some(path) = self.asset_paths.get(&a.id) else {
+            return false;
+        };
+        let Ok(file) = open_in_package(&self.root_path, path) else {
+            return false;
+        };
+        let mut head = Vec::with_capacity(64);
+        if (&file).take(64).read_to_end(&mut head).is_err() {
+            return false;
+        }
+        if head.starts_with(&PARTITION_KEY) {
+            return true;
+        }
+        // UTF-8 or UTF-16 (a zero byte in each ASCII character).
+        let text = [&b"\xef\xbb\xbf"[..], b"\xff\xfe", b"\xfe\xff"]
+            .iter()
+            .find_map(|bom| head.strip_prefix(*bom))
+            .unwrap_or(&head);
+        text.iter()
+            .find(|b| **b != 0 && !b.is_ascii_whitespace())
+            .is_some_and(|b| *b == b'<')
     }
 
     /// The ST 2067-2 edition applied to package-level rules.

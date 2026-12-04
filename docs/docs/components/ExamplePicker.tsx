@@ -187,7 +187,7 @@ export default function ExamplePicker({
                     {groups.map((g) => (
                         <optgroup key={g.label} label={g.label}>
                             {g.items.map((e) => (
-                                <option key={e.id} value={e.id} title={e.description}>
+                                <option key={e.id} value={e.id} title={e.rule}>
                                     {optionText(e)}
                                 </option>
                             ))}

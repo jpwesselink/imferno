@@ -1,0 +1,26 @@
+format = 2
+name = "signature-chain-incomplete"
+seed = 24
+description = 'The App #2E 2020 "app2e2020-signed-cpl" package with one change: X509Data 2 of the KeyInfo in the CPL is removed. This breaks ST 2067-2:2020 §6.9 (signature chain incomplete), reported as an error.'
+expect = "ST2067-2:2020:6.9/SignatureChainIncomplete Error"
+signed = ["cpl"]
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "cpl/0/X509Data#2"
+value = "remove"

@@ -42,6 +42,18 @@ test('selectPackage takes a package folder without MXF files', () => {
     assert.equal(s.files.length, 3);
 });
 
+test('selectPackage shows the README as text, not as XML', () => {
+    const picked: PickedFile[] = [
+        { file: file('ASSETMAP.xml'), path: 'PKG/ASSETMAP.xml' },
+        { file: file('README.md'), path: 'PKG/README.md' },
+        { file: file('notes.md'), path: 'PKG/sub/notes.md' },
+    ];
+    const s = selectPackage(picked);
+    assert.ok(s);
+    assert.deepEqual(s.text.map((p) => p.path), ['PKG/README.md']);
+    assert.deepEqual(s.xml.map((p) => p.path), ['PKG/ASSETMAP.xml']);
+});
+
 test('selectPackage needs an Asset Map', () => {
     const picked: PickedFile[] = [
         { file: file('PKL_1.xml'), path: 'PKG/PKL_1.xml' },

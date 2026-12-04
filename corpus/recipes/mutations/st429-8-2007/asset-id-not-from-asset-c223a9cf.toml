@@ -1,0 +1,29 @@
+format = 2
+name = "asset-id-not-from-asset"
+seed = 14
+description = 'The App #2 2013 "app2v2013-opl" package with one change: the Id of the Output Profile List is set to "urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73". This breaks ST 429-8:2007 §6.1 (asset Id not from asset), reported as an error.'
+expect = "ST429-8:2007:6.1/AssetIdNotFromAsset Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[opl]]
+cpl = 0
+macros = []
+
+[[mutation]]
+target = "opl/0/Id"
+value = "text:urn:uuid:5d1e3c0a-7b2f-4e6a-9c4d-2a8b1f0e6d73"

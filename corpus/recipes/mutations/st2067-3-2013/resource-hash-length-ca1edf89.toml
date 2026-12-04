@@ -1,0 +1,25 @@
+format = 2
+name = "resource-hash-length"
+seed = 1
+description = 'The App #2 2013 base package with one change: the TrackFileId of the Resource of the MainImageSequence in the CPL gets a Hash element with the text "AAAA" after it. This breaks ST 2067-3:2013 §6.12.4 (resource hash length), reported as an error.'
+expect = "ST2067-3:2013:6.12.4/ResourceHashLength Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "cpl/0/TrackFileId"
+value = "insert-after:<Hash>AAAA</Hash>"

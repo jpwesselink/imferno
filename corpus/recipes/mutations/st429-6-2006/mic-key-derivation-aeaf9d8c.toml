@@ -1,0 +1,26 @@
+format = 2
+name = "mic-key-derivation"
+seed = 28
+description = 'The App #2E 2020 "app2e2020-integrity" package with one change: in the picture Track File, the MIC is computed with a 128-bit key. This goes against the recommendation of ST 429-6:2006 §7.10 (MIC key derivation); imferno reports it as a warning.'
+expect = "ST429-6:2006:7.10/MicKeyDerivation Warning"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+encryption = "integrity"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/encryption/mic_key"
+value = "b128"

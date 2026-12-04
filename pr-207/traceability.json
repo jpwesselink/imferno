@@ -7,7 +7,7 @@
     "rulesNegativeOnly": 0,
     "rulesWithTests": 636,
     "rulesWithoutTests": 50,
-    "testFunctions": 1807
+    "testFunctions": 1811
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -1256,6 +1256,7 @@
       "summary": "Audio quantization and sampling rate are the same throughout the Composition",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/random_access.rs:audio_past_its_read_limits_is_not_compared_through_the_cpl",
         "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
       ]
     },
@@ -3846,6 +3847,7 @@
       "summary": "Audio quantization and sampling rate are the same throughout the Composition",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/random_access.rs:audio_past_its_read_limits_is_not_compared_through_the_cpl",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_sample_rate_change_within_composition",
         "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
       ]
@@ -6963,6 +6965,7 @@
       "summary": "Audio quantization and sampling rate are the same throughout the Composition",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/random_access.rs:audio_past_its_read_limits_is_not_compared_through_the_cpl",
         "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
       ]
     },
@@ -37915,6 +37918,7 @@
         "crates/imferno-core/src/package/loading_tests.rs:chunk_length_not_checked_when_pkls_disagree_on_size",
         "crates/imferno-core/src/package/loading_tests.rs:multi_pkl_conflict_count_is_order_independent",
         "crates/imferno-core/src/package/loading_tests.rs:multi_pkl_same_algorithm_different_digest_is_a_mismatch",
+        "crates/imferno-core/tests/supplemental_packages.rs:dependencies_that_disagree_on_an_eyes_track_file_are_reported",
         "crates/imferno-core/tests/supplemental_packages.rs:packing_lists_of_both_packages_that_disagree_on_an_asset_are_errors",
         "crates/imferno-core/tests/supplemental_packages.rs:two_dependencies_that_disagree_on_a_track_file_are_reported"
       ]
@@ -37939,6 +37943,7 @@
         "crates/imferno-core/src/package/mod.rs:cpl_track_file_in_pkl_but_not_assetmap_gets_no_info",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_only_in_a_dependencys_asset_map_is_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:an_asset_both_packages_list_alike_is_not_reported",
+        "crates/imferno-core/tests/supplemental_packages.rs:the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file",
         "crates/imferno-core/tests/supplemental_packages.rs:with_its_original_every_track_file_resolves",
         "crates/imferno/tests/cli_integration_tests.rs:test_cli_supplemental_without_original_requires_full_validation",
         "crates/imferno/tests/cli_integration_tests.rs:test_cli_validate_with_original_package"
@@ -37946,6 +37951,7 @@
       "tests": [
         "crates/imferno-core/src/package/mod.rs:cpl_track_file_outside_package_is_info_not_error",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_in_neither_package_is_still_not_checked",
+        "crates/imferno-core/tests/supplemental_packages.rs:the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file",
         "crates/imferno-core/tests/supplemental_packages.rs:without_its_original_the_track_files_are_reported_as_not_checked"
       ]
     },
@@ -38114,7 +38120,8 @@
     {
       "id": "ST2067-2/SoundDescriptorNotWAVEPCM",
       "negativeTests": [
-        "crates/imferno-core/src/mxf/audio_mca.rs:real_iab_fixture_produces_no_wave_pcm_false_positive"
+        "crates/imferno-core/src/mxf/audio_mca.rs:real_iab_fixture_produces_no_wave_pcm_false_positive",
+        "crates/imferno-core/src/mxf/audio_mca.rs:sound_descriptor_that_is_not_wave_pcm_is_reported"
       ],
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:sound_descriptor_that_is_not_wave_pcm_is_reported"
@@ -38266,6 +38273,7 @@
         "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
       ],
       "tests": [
+        "crates/corpus-tests/tests/random_access.rs:audio_past_its_read_limits_is_not_compared_through_the_cpl",
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_sample_rate_change_within_composition",
         "crates/imferno-core/src/mxf/core_track_file.rs:audio_descriptors_of_the_cpl_are_compared_without_the_track_files"
       ]
@@ -42215,6 +42223,7 @@
     {
       "id": "IMFERNO/SupplementalTrackFilesNotValidated",
       "negativeTests": [
+        "crates/imferno-core/tests/supplemental_packages.rs:the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file",
         "crates/imferno-core/tests/supplemental_packages.rs:the_first_dependency_whose_packing_list_lists_it_is_used",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl",
         "crates/imferno-core/tests/supplemental_packages.rs:with_its_original_every_track_file_resolves",
@@ -42223,6 +42232,7 @@
       "tests": [
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_in_neither_package_is_still_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_only_in_a_dependencys_asset_map_is_not_checked",
+        "crates/imferno-core/tests/supplemental_packages.rs:the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file",
         "crates/imferno-core/tests/supplemental_packages.rs:track_files_of_the_original_are_checked_against_the_version_files_cpl",
         "crates/imferno-core/tests/supplemental_packages.rs:without_its_original_the_track_files_are_reported_as_not_checked",
         "crates/imferno/tests/cli_integration_tests.rs:test_cli_supplemental_without_original_requires_full_validation",
@@ -42352,6 +42362,7 @@
         "crates/imferno-core/tests/hash_options.rs:no_disk_notice_when_checks_ran",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_in_neither_package_is_still_not_checked",
         "crates/imferno-core/tests/supplemental_packages.rs:a_track_file_only_in_a_dependencys_asset_map_is_not_checked",
+        "crates/imferno-core/tests/supplemental_packages.rs:the_eyes_of_a_stereoscopic_resource_are_looked_up_like_any_track_file",
         "crates/imferno-core/tests/supplemental_packages.rs:without_its_original_the_track_files_are_reported_as_not_checked",
         "crates/imferno/tests/cli_settings.rs:disk_checks_run_gives_no_notice",
         "crates/imferno/tests/cli_settings.rs:skip_disk_checks_is_not_fully_validated"
@@ -42378,6 +42389,7 @@
       ],
       "tests": [
         "crates/corpus-tests/tests/random_access.rs:a_file_past_its_read_limits_gives_only_the_notice",
+        "crates/corpus-tests/tests/random_access.rs:audio_past_its_read_limits_is_not_compared_through_the_cpl",
         "crates/corpus-tests/tests/random_access.rs:large_track_file_essence_scans_are_reported_not_run"
       ]
     },

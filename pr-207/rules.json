@@ -1305,7 +1305,7 @@
               "category": "Audio",
               "code": "ST2067-2:2013:5.3.4.1/SoundDescriptorNotWAVEPCM",
               "defaultSeverity": "error",
-              "description": "Audio essence descriptor must be WAVEPCMDescriptor."
+              "description": "Audio essence descriptor must be a Wave Audio Essence Descriptor (WAVEPCMDescriptor or its subclass AES3PCMDescriptor)."
             },
             {
               "category": "Audio",
@@ -1982,7 +1982,7 @@
               "category": "Audio",
               "code": "ST2067-2:2016:5.3.4.1/SoundDescriptorNotWAVEPCM",
               "defaultSeverity": "error",
-              "description": "Audio essence descriptor must be WAVEPCMDescriptor."
+              "description": "Audio essence descriptor must be a Wave Audio Essence Descriptor (WAVEPCMDescriptor or its subclass AES3PCMDescriptor)."
             },
             {
               "category": "Audio",
@@ -2767,7 +2767,7 @@
               "category": "Audio",
               "code": "ST2067-2:2020:5.3.4.1/SoundDescriptorNotWAVEPCM",
               "defaultSeverity": "error",
-              "description": "Audio essence descriptor must be WAVEPCMDescriptor."
+              "description": "Audio essence descriptor must be a Wave Audio Essence Descriptor (WAVEPCMDescriptor or its subclass AES3PCMDescriptor)."
             },
             {
               "category": "Audio",

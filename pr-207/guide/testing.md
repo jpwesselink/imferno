@@ -49,7 +49,7 @@ recipe, a short TOML file. The recipe's hash is part of its case ID
 (`app2e2020-base-8b3dd26c`). Each committed case can be rebuilt from its ID with
 `cargo xtask build-case <ID>`, which finds its recipe under `corpus/recipes/`
 and checks the hash. The same recipe and builder version give the same bytes.
-The 569 recipes are committed; a test checks that they match
+The 570 recipes are committed; a test checks that they match
 what the builder writes.
 
 **Presets.** 41 presets, one or more per application edition,
@@ -110,10 +110,10 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 518 rule cases each start from the
+**One fault, one rule.** 519 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 514 of the 686
-checks have such a sample package (515 of the 1448 rule codes,
+rule, with its severity, and nothing else. 515 of the 686
+checks have such a sample package (516 of the 1448 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -129,7 +129,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/pr-207/reference/requirements/st429-9#rules) | 24 | 11 |
 | [SMPTE ST 430-2 — Digital Certificate](/imferno/pr-207/reference/requirements/st430-2#rules) | 36 | 18 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/pr-207/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-207/reference/requirements/st2067-2#rules) | 369 | 109 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-207/reference/requirements/st2067-2#rules) | 369 | 110 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/pr-207/reference/requirements/st2067-3#rules) | 144 | 35 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/pr-207/reference/requirements/st2067-5#rules) | 90 | 19 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/pr-207/reference/requirements/st2067-9#rules) | 11 | 10 |

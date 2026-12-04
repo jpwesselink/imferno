@@ -51,16 +51,22 @@ pub(crate) fn issues(xml: &str, pkl: &PackingList, path: &str) -> Vec<Validation
             .with_context("pkl_id", pkl.id.to_string()),
         );
     }
-    let mut add = |rule: &'static Rule<St429_8Edition>, message: String, detail: String| {
-        let mut issue = ValidationIssue::from_rule(rule, St429_8Edition::V2007, message)
-            .with_file(path)
-            .with_context("pkl_id", pkl.id.to_string())
-            .with_context("pkl_form_of", form_of);
-        if !detail.is_empty() {
-            issue = issue.with_detail(detail);
-        }
-        out.push(issue);
-    };
+    // `at`: the element the finding is about, below the root ("" for
+    // none).
+    let mut add =
+        |rule: &'static Rule<St429_8Edition>, message: String, detail: String, at: String| {
+            let mut issue = ValidationIssue::from_rule(rule, St429_8Edition::V2007, message)
+                .with_file(path)
+                .with_context("pkl_id", pkl.id.to_string())
+                .with_context("pkl_form_of", form_of);
+            if !detail.is_empty() {
+                issue = issue.with_detail(detail);
+            }
+            if !at.is_empty() {
+                issue = issue.with_path(format!("PackingList/{at}"));
+            }
+            out.push(issue);
+        };
     let mut not_verified = Vec::new();
     let mut profile = Vec::new();
     if !form.too_deep {
@@ -75,6 +81,7 @@ pub(crate) fn issues(xml: &str, pkl: &PackingList, path: &str) -> Vec<Validation
                 &st429_8::TypeNotMime,
                 format!("An asset of Packing List '{name}' has a Type that is not a MIME type."),
                 format!("Asset Id {}: Type '{ty}'", asset.id),
+                String::new(),
             );
             not_mime.push(asset.id);
         }
@@ -90,11 +97,12 @@ pub(crate) fn issues(xml: &str, pkl: &PackingList, path: &str) -> Vec<Validation
             i.location.path = Some("PackingList/Signer".into());
         }
     }
-    out.extend(
-        profile
-            .into_iter()
-            .map(|i| i.with_file(path).with_context("pkl_id", pkl.id.to_string())),
-    );
+    out.extend(profile.into_iter().map(|i| {
+        let at = i.location.path.clone().unwrap_or_default();
+        i.with_file(path)
+            .with_path(format!("PackingList/{at}"))
+            .with_context("pkl_id", pkl.id.to_string())
+    }));
     if !not_verified.is_empty() {
         out.push(
             ValidationIssue::from_rule(
@@ -113,7 +121,7 @@ pub(crate) fn issues(xml: &str, pkl: &PackingList, path: &str) -> Vec<Validation
 fn signature_issues(
     f: &DsigForm,
     name: &str,
-    add: &mut impl FnMut(&'static Rule<St429_8Edition>, String, String),
+    add: &mut impl FnMut(&'static Rule<St429_8Edition>, String, String, String),
 ) {
     // Not read to the end: verification reports why.
     if f.unreadable.is_some() {
@@ -124,6 +132,7 @@ fn signature_issues(
             &st429_8::SignerWithoutSignature,
             format!("Packing List '{name}' has a Signer but no Signature."),
             String::new(),
+            String::new(),
         );
     }
     if f.signature && !f.signer {
@@ -131,6 +140,7 @@ fn signature_issues(
             &st429_8::SignatureWithoutSigner,
             format!("Packing List '{name}' has a Signature but no Signer."),
             String::new(),
+            "Signature".into(),
         );
     }
     if f.signer && f.uses_x509() && !f.signer_has_one_issuer_serial() {
@@ -146,6 +156,7 @@ fn signature_issues(
                     .map(|x| x.issuer_serials)
                     .sum::<usize>()
             ),
+            "Signer".into(),
         );
     }
     let of = format!("Packing List '{name}'");
@@ -159,7 +170,7 @@ fn signature_issues(
             FormKind::SignatureMethod => &st429_8::SignatureMethod,
             FormKind::X509Data => &st429_8::SignatureX509Data,
         };
-        add(rule, finding.message, finding.detail);
+        add(rule, finding.message, finding.detail, finding.path);
     }
 }
 
@@ -169,7 +180,7 @@ fn verification_issues(
     xml: &str,
     f: &DsigForm,
     name: &str,
-    add: &mut impl FnMut(&'static Rule<St429_8Edition>, String, String),
+    add: &mut impl FnMut(&'static Rule<St429_8Edition>, String, String, String),
     not_verified: &mut Vec<String>,
     profile: &mut Vec<ValidationIssue>,
 ) {
@@ -194,6 +205,7 @@ fn verification_issues(
         }
     }
     for finding in outcome.findings {
+        let at = finding.path();
         let (rule, message, detail): (&'static Rule<St429_8Edition>, String, String) = match finding
         {
             Finding::DigestMismatch(d) => (
@@ -214,7 +226,7 @@ fn verification_issues(
                 ),
                 d,
             ),
-            Finding::ChainIncomplete(d) => (
+            Finding::ChainIncomplete(d, _) => (
                 &st429_8::SignatureChainIncomplete,
                 format!(
                     "The KeyInfo of Packing List '{name}' does not hold the signer's whole \
@@ -222,7 +234,7 @@ fn verification_issues(
                 ),
                 d,
             ),
-            Finding::IssuerSerialMismatch(d) => (
+            Finding::IssuerSerialMismatch(d, _) => (
                 &st429_8::SignatureIssuerSerialMismatch,
                 format!(
                     "An X509IssuerSerial of Packing List '{name}' does not name the \
@@ -233,7 +245,7 @@ fn verification_issues(
             // ST 429-8 does not require RFC 2253 names; a name that
             // cannot be read is not compared, which is reported as not
             // verified.
-            Finding::IssuerNameNotRfc2253(d) => {
+            Finding::IssuerNameNotRfc2253(d, _) => {
                 not_verified.push(format!("an issuer name could not be read ({d})"));
                 continue;
             }
@@ -242,7 +254,7 @@ fn verification_issues(
                 continue;
             }
         };
-        add(rule, message, detail);
+        add(rule, message, detail, at);
     }
 }
 

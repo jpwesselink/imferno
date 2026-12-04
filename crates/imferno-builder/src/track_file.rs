@@ -311,6 +311,7 @@ fn model(
         random_index_pack: true,
         run_in: Vec::new(),
         generic_streams: Vec::new(),
+        key_id: None,
     }
 }
 

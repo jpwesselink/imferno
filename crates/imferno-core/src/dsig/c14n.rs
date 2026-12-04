@@ -65,14 +65,36 @@ enum Select {
 /// The canonical form, without comments, of the document `xml` without
 /// the `Signature` child of its root element: what an enveloped signature
 /// with `Reference URI=""` digests.
+#[cfg(test)]
 pub(crate) fn document_without_signature(xml: &str) -> Result<Vec<u8>, C14nError> {
-    canonicalize(xml, Select::DocumentWithoutSignature, false)
+    canonicalize(xml, Select::DocumentWithoutSignature, false, None)
+}
+
+/// [`document_without_signature`], the `Signature` child of the root in
+/// namespace `signature_ns` rather than the XML Signature namespace (see
+/// [`super::DsigForm::signature_ns`]).
+pub(crate) fn document_without_signature_in(
+    xml: &str,
+    signature_ns: Option<&str>,
+) -> Result<Vec<u8>, C14nError> {
+    canonicalize(xml, Select::DocumentWithoutSignature, false, signature_ns)
 }
 
 /// The canonical form of the `SignedInfo` of the `Signature` child of the
 /// root element of `xml`, with comments when `with_comments`.
+#[cfg(test)]
 pub(crate) fn signed_info(xml: &str, with_comments: bool) -> Result<Vec<u8>, C14nError> {
-    canonicalize(xml, Select::SignedInfo, with_comments)
+    canonicalize(xml, Select::SignedInfo, with_comments, None)
+}
+
+/// [`signed_info`] of a `Signature` in namespace `signature_ns` (see
+/// [`document_without_signature_in`]).
+pub(crate) fn signed_info_in(
+    xml: &str,
+    with_comments: bool,
+    signature_ns: Option<&str>,
+) -> Result<Vec<u8>, C14nError> {
+    canonicalize(xml, Select::SignedInfo, with_comments, signature_ns)
 }
 
 /// Namespace bindings in scope: per prefix (`""` for the default
@@ -302,7 +324,12 @@ fn normalize_line_ends(xml: &str) -> std::borrow::Cow<'_, str> {
     xml.replace("\r\n", "\n").replace('\r', "\n").into()
 }
 
-fn canonicalize(xml: &str, select: Select, with_comments: bool) -> Result<Vec<u8>, C14nError> {
+fn canonicalize(
+    xml: &str,
+    select: Select,
+    with_comments: bool,
+    signature_ns: Option<&str>,
+) -> Result<Vec<u8>, C14nError> {
     let text = normalize_line_ends(xml);
     let mut reader = quick_xml::Reader::from_str(&text);
     reader.config_mut().expand_empty_elements = true;
@@ -346,7 +373,11 @@ fn canonicalize(xml: &str, select: Select, with_comments: bool) -> Result<Vec<u8
                 scope.push(&decls, xml_attrs);
                 let (prefix, local) = split_qname(&qname);
                 let ns = scope.element_ns(prefix)?;
-                let is_dsig = |name: &str| ns == DSIG_NS && local == name;
+                let is_dsig = |name: &str| {
+                    local == name
+                        && (ns == DSIG_NS
+                            || (name == "Signature" && Some(ns.as_str()) == signature_ns))
+                };
                 let output = match select {
                     Select::DocumentWithoutSignature => {
                         if depth == 0 {
@@ -620,9 +651,10 @@ mod tests {
             doc(input),
             "<?xml-stylesheet href=\"doc.xsl\"\n   type=\"text/xsl\"   ?>\n<doc>Hello, world!</doc>\n<?pi-without-data?>"
         );
-        let with =
-            String::from_utf8(canonicalize(input, Select::DocumentWithoutSignature, true).unwrap())
-                .unwrap();
+        let with = String::from_utf8(
+            canonicalize(input, Select::DocumentWithoutSignature, true, None).unwrap(),
+        )
+        .unwrap();
         assert_eq!(
             with,
             "<?xml-stylesheet href=\"doc.xsl\"\n   type=\"text/xsl\"   ?>\n<doc>Hello, world!<!-- Comment 1 --></doc>\n<?pi-without-data?>\n<!-- Comment 2 -->\n<!-- Comment 3 -->"

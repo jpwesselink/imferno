@@ -20,6 +20,10 @@
 //! - [`track_file`] and [`imp`]: edition-aware presets and the package
 //!   writer; [`recipe`]: recipes and case IDs.
 //!
+//! Signed documents ([`sign`]) and encrypted Track Files ([`crypt`]) use
+//! keys derived from the seed: TEST values that anyone can derive, never
+//! to be used for anything real.
+//!
 //! For tests that break things: [`edit`] reads a written MXF file back as
 //! KLV triplets and changes it, keeping it consistent or making it lie;
 //! [`xml_edit`] edits the package's XML documents; [`rule_cases`] maps
@@ -40,6 +44,7 @@
 //! Imp::from_recipe(&recipe).unwrap().write_to_parent("/tmp").unwrap();
 //! ```
 
+pub mod crypt;
 pub mod edit;
 pub mod edition;
 pub mod hostile;
@@ -51,6 +56,7 @@ pub mod opl_scm;
 pub mod recipe;
 pub mod register;
 pub mod rule_cases;
+pub mod sign;
 pub mod track_file;
 pub mod xml_edit;
 

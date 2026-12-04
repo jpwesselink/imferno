@@ -58,6 +58,10 @@ reason = "An empty ContentVersionList makes the CPL unparseable, so imferno repo
 
 # ── ST 2067-2 ──
 
+["ST2067-2/SignatureKeyInfoMissing"]
+kind = "never-alone"
+reason = "Without KeyInfo the CPL carries no certificate, so the certificate its Signer names is not there (ST 2067-3 SignerNotSigningCertificate) and the signature cannot be verified (SignatureNotValidated)."
+
 ["ST2067-2/NoPackingList"]
 kind = "never-alone"
 reason = "A package without a Packing List is not an IMF package: the finding is Critical and validation stops, so the package is not fully validated and the unread files are reported too."
@@ -190,7 +194,7 @@ reason = "It applies only to specialized operational patterns, so a file it fire
 
 ["ST2067-5/StaticTrackMetadata"]
 kind = "needs-builder:mxf-sets"
-reason = "Open — needs a Static Track in the builder."
+reason = "Open — the builder writes a Static Track only for the Cryptographic Framework of an encrypted Track File, which ST 429-6 §8.2 requires to be static and which is therefore not reported; a static track of another framework is not built yet."
 
 ["ST2067-5/LocatorPresent"]
 kind = "needs-builder:mxf-sets"
@@ -242,10 +246,6 @@ reason = "imferno picks the App #2E rules by the ApplicationIdentification value
 kind = "never-alone"
 reason = "imferno picks the App #2E rules by the ApplicationIdentification value, so a CPL that names another value is not checked against App #2E (ApplicationProfileNotValidated fires instead); the rule fires only when App #2E is chosen as an option."
 
-["ST2067-21/HomogeneousImageEssence"]
-kind = "needs-builder:two-pictures"
-reason = "Open — needs a composition of two image Track Files with other characteristics; the builder writes one picture Track File per package."
-
 ["ST2067-21/ColorPrimariesMissing"]
 kind = "never-alone"
 reason = "A descriptor without ColorPrimaries also lacks a required item, so RequiredColorPrimaries fires with it."
@@ -284,13 +284,6 @@ reason = "A second Resource type is either one the Sequence does not allow (Time
 kind = "never-alone"
 reason = "A CPL is also an XML document of the package, so ST 2067-2 XmlDocumentNotUtf8 fires with it."
 
-["ST2067-3/SignatureWithoutSigner"]
-kind = "needs-builder:signature"
-reason = "Open — needs signed documents in the builder; an unsigned Signature element also fails the schema and KeyInfo checks."
-
-["ST2067-3/KeyIdMissing"]
-kind = "needs-builder:encryption"
-
 # ── ST 2067-21 ──
 
 ["ST2067-21/SegmentDurationMultiple"]
@@ -311,19 +304,11 @@ reason = "imferno picks the App #2 rules by the ApplicationIdentification value,
 kind = "never-alone"
 reason = "imferno picks the App #2 rules by the ApplicationIdentification value, so a CPL that names another value is not checked against App #2 (ApplicationProfileNotValidated fires instead); the rule fires only when App #2 is chosen as an option."
 
-["ST2067-20/HomogeneousImageEssence"]
-kind = "needs-builder:two-pictures"
-reason = "Open — needs a composition of two image Track Files with other characteristics; the builder writes one picture Track File per package."
-
 # ── ST 2067-9 ──
 
 ["ST2067-9/MalformedXml"]
 kind = "never-alone"
 reason = "A document that is not well-formed XML also stops the SCM schema validator, so a package always carries its ValidationAborted finding too."
-
-["ST2067-9/SignatureWithoutSigner"]
-kind = "needs-builder:signature"
-reason = "Open — needs signed documents in the builder; a Signature the builder cannot sign is also reported as not verified."
 
 # ── ST 2067-202 (ISXD) ──
 
@@ -339,10 +324,6 @@ reason = "A Resource that does not point to the ISXD EssenceDescriptor leaves th
 kind = "never-alone"
 reason = "An ISXD Track File outside an ISXD Sequence is in a Sequence of another kind, which reports it as the wrong kind of Track File (AudioResourceNotAudioTrackFile, TimedTextResourceNotTimedTextTrackFile), or in one imferno does not model, reported as not checked (ExtensionSequenceNotValidated): that set is tested."
 
-["ST2067-202/NamespaceUriMismatch"]
-kind = "needs-builder:two-track-files"
-reason = "Open — needs two ISXD Track Files in one Virtual Track; the builder writes one Track File per Sequence."
-
 # ── ST 2067-201 (IAB) ──
 
 ["ST2067-201/IABSequenceNoResources"]
@@ -352,10 +333,6 @@ reason = "An IABSequence without Resources also has an empty ResourceList (ST 20
 ["ST2067-201/IABSequenceSourceEncodingInvalid"]
 kind = "never-alone"
 reason = "A Resource that does not point to the IAB EssenceDescriptor leaves that descriptor unused (ST 2067-3 DanglingEssenceDescriptor), and an Id that names no descriptor is also SourceEncodingUnresolved."
-
-["ST2067-201/EssenceNotHomogeneous"]
-kind = "needs-builder:two-track-files"
-reason = "Open — needs two IAB Track Files in one Virtual Track; the builder writes one Track File per Sequence."
 
 ["ST2067-201/DescriptorNotSingle"]
 kind = "needs-builder:iab"
@@ -367,10 +344,9 @@ reason = "Open — the IAB Channel SubDescriptor (ST 2067-201:2026 Annex E) is n
 
 # ── ST 429-8 ──
 
-["ST429-8/SignatureWithoutSigner"]
-
-kind = "needs-builder:signature"
-reason = "Open — needs signed documents in the builder; an unsigned Signature element also fails the schema and KeyInfo checks."
+["ST429-8/SignatureKeyInfoMissing"]
+kind = "never-alone"
+reason = "Without KeyInfo the Packing List carries no certificate, so the certificate its Signer names is not there (SignerNotSigningCertificate) and the signature cannot be verified (SignatureNotValidated)."
 
 ["ST429-8/MalformedXml"]
 kind = "never-alone"

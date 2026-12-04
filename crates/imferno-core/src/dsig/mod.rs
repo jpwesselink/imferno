@@ -73,8 +73,14 @@ pub(crate) struct DsigForm {
     /// The number of `Signature` children of the root.
     pub signatures: usize,
     /// A `Signature` child of the root outside the XML Signature
-    /// namespace: not a signature, so neither read nor verified.
+    /// namespace (and not in the one [`read_with`] was given): not a
+    /// signature, so neither read nor verified.
     pub foreign_signature: bool,
+    /// The namespace of the `Signature` child of the root when it is not
+    /// the XML Signature namespace: a Sidecar Composition Map's, whose
+    /// schema declares `Signature` in its own namespace with the type
+    /// `ds:SignatureType` (ST 2067-9:2018 §7.2 Table 2).
+    pub signature_ns: Option<String>,
     /// Elements nest deeper than [`MAX_DEPTH`]: reading stopped there, so
     /// the form is incomplete and was not validated.
     pub too_deep: bool,
@@ -107,6 +113,14 @@ impl DsigForm {
 /// where elements nest deeper than [`MAX_DEPTH`] ([`DsigForm::too_deep`]);
 /// what was read up to there is returned.
 pub(crate) fn read(xml: &str) -> DsigForm {
+    read_with(xml, None)
+}
+
+/// [`read`], with a `Signature` child of the root in namespace
+/// `signature_ns` read as one in the XML Signature namespace (its children
+/// are in the XML Signature namespace): the Signature of a Sidecar
+/// Composition Map ([`DsigForm::signature_ns`]).
+pub(crate) fn read_with(xml: &str, signature_ns: Option<&str>) -> DsigForm {
     use quick_xml::events::{BytesStart, Event};
 
     fn attr(e: &BytesStart<'_>, name: &str) -> Option<String> {
@@ -182,7 +196,16 @@ pub(crate) fn read(xml: &str) -> DsigForm {
         if level > MATCHED_DEPTH {
             continue;
         }
+        let local = e.local_name().as_ref().to_string();
         let in_dsig = match ns.open(&e) {
+            Ok(uri)
+                if path.len() == 1
+                    && local == "Signature"
+                    && Some(uri.as_str()) == signature_ns =>
+            {
+                form.signature_ns = Some(uri);
+                true
+            }
             Ok(uri) => uri == DSIG_NS,
             Err(_) => {
                 form.unreadable = Some(format!(
@@ -196,7 +219,6 @@ pub(crate) fn read(xml: &str) -> DsigForm {
         if !opens {
             ns.close();
         }
-        let local = e.local_name().as_ref().to_string();
         // The path below the root, with this element last. Outside the
         // Signer, an element not in the XML Signature namespace is named
         // "~", which matches nothing.
@@ -342,6 +364,8 @@ pub(crate) struct FormFinding {
     pub kind: FormKind,
     pub message: String,
     pub detail: String,
+    /// The element it is about, as a path below the root element.
+    pub path: String,
 }
 
 /// The form findings for the Signature of `f`: `of` names the document in
@@ -355,11 +379,12 @@ pub(crate) fn form_findings(
 ) -> Vec<FormFinding> {
     use verify::{C14N, ENVELOPED, RSA_SHA256};
     let mut out = Vec::new();
-    let mut add = |kind, message: String, detail: String| {
+    let mut add = |kind, message: String, detail: String, path: String| {
         out.push(FormFinding {
             kind,
             message,
             detail,
+            path,
         })
     };
     if !f.signature || f.unreadable.is_some() {
@@ -370,6 +395,7 @@ pub(crate) fn form_findings(
             FormKind::KeyInfoMissing,
             format!("The Signature of {of} has no KeyInfo."),
             String::new(),
+            "Signature/KeyInfo".into(),
         );
     }
     let bad_uris: Vec<String> = f
@@ -396,9 +422,15 @@ pub(crate) fn form_findings(
                 "It has {}; an Object element is not allowed and the Reference URI shall be \"\"",
                 why.join(", ")
             ),
+            if f.object {
+                "Signature/Object".into()
+            } else {
+                "Signature/SignedInfo/Reference".into()
+            },
         );
     }
-    for r in &f.references {
+    for (i, r) in f.references.iter().enumerate() {
+        let reference = format!("Signature/SignedInfo/Reference[{}]", i + 1);
         if !matches!(r.digest_methods.as_slice(), [Some(a)] if a == digest) {
             add(
                 FormKind::DigestMethod,
@@ -407,6 +439,7 @@ pub(crate) fn form_findings(
                     "Reference DigestMethod: {}; expected one, {digest}",
                     list(&r.digest_methods)
                 ),
+                format!("{reference}/DigestMethod"),
             );
         }
         if !matches!(r.transforms.as_slice(), [Some(a)] if a == ENVELOPED) {
@@ -419,6 +452,7 @@ pub(crate) fn form_findings(
                     "Reference Transform: {}; expected one, {ENVELOPED}",
                     list(&r.transforms)
                 ),
+                format!("{reference}/Transforms"),
             );
         }
     }
@@ -433,6 +467,7 @@ pub(crate) fn form_findings(
                 "CanonicalizationMethod: {}; expected {C14N}",
                 list(&f.canonicalization)
             ),
+            "Signature/SignedInfo/CanonicalizationMethod".into(),
         );
     }
     if f.signature_method
@@ -446,6 +481,7 @@ pub(crate) fn form_findings(
                 "SignatureMethod: {}; expected {RSA_SHA256}",
                 list(&f.signature_method)
             ),
+            "Signature/SignedInfo/SignatureMethod".into(),
         );
     }
     // A missing KeyInfo is one cause, reported above.
@@ -464,6 +500,14 @@ pub(crate) fn form_findings(
                  and one X509Certificate",
                 f.key_info_x509.len()
             ),
+            match f
+                .key_info_x509
+                .iter()
+                .position(|x| x.issuer_serials != 1 || x.certificates != 1)
+            {
+                Some(i) => format!("Signature/KeyInfo/X509Data[{}]", i + 1),
+                None => "Signature/KeyInfo".into(),
+            },
         );
     }
     out

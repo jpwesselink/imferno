@@ -32,10 +32,14 @@ fn on_file(issue: ValidationIssue, path: &Path) -> ValidationIssue {
 /// Check the Essence Container items of the RegXML of a Track File's
 /// header metadata (the Preface and what it references). A file without
 /// an EssenceDescription is left to the rules about the descriptor.
+/// `holds_triplets` tells whether the essence holds Encrypted Triplets
+/// (ST 429-6); it is asked only when the Preface lists the Encrypted
+/// Essence Container label.
 pub fn check_essence_container_items(
     regxml: &str,
     path: &Path,
     st377_1: St377_1Edition,
+    holds_triplets: impl FnOnce() -> bool,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
     // No descriptor (or one the reference does not resolve to) is
@@ -69,9 +73,17 @@ pub fn check_essence_container_items(
     let batch = extract_field(regxml, "EssenceContainers")
         .map(|b| extract_all_fields(&b, "AUID"))
         .unwrap_or_default();
+    // ST 429-6:2006 §4: in a Track File with Encrypted Triplets the
+    // Encrypted Essence Container label replaces the label of the essence
+    // in the Preface, and the File Descriptor keeps the plaintext one.
+    // The label without triplets in the essence is compared as any other.
+    let encrypted = batch.iter().any(|b| {
+        crate::mxf::audio_mca::parse_ul_bytes(b)
+            .is_some_and(|l| crate::mxf::encryption::is_encrypted_container(&l))
+    }) && holds_triplets();
     let absent: Vec<&str> = descriptor
         .iter()
-        .filter(|d| !batch.iter().any(|b| same_ul(b, d)))
+        .filter(|d| !encrypted && !batch.iter().any(|b| same_ul(b, d)))
         .map(String::as_str)
         .collect();
     if !absent.is_empty() {
@@ -120,15 +132,36 @@ mod tests {
     #[test]
     fn conformant_and_version_byte_variant_pass() {
         let p = Path::new("/a.mxf");
-        assert!(check_essence_container_items(&regxml(Some(WAV), WAV), p, ED).is_empty());
+        assert!(check_essence_container_items(&regxml(Some(WAV), WAV), p, ED, || false).is_empty());
         let v = "urn:smpte:ul:060e2b34.04010101.0d010301.02060200";
-        assert!(check_essence_container_items(&regxml(Some(v), WAV), p, ED).is_empty());
+        assert!(check_essence_container_items(&regxml(Some(v), WAV), p, ED, || false).is_empty());
+    }
+
+    /// ST 429-6 §4: the Encrypted Essence Container label stands for the
+    /// label of the essence it encrypts, when the essence holds Encrypted
+    /// Triplets.
+    #[test]
+    fn the_encrypted_label_replaces_the_plaintext_one() {
+        let enc = "urn:smpte:ul:060e2b34.04010107.0d010301.020b0100";
+        let p = Path::new("/a.mxf");
+        assert!(check_essence_container_items(&regxml(Some(WAV), enc), p, ED, || true).is_empty());
+        assert_eq!(
+            codes(&check_essence_container_items(
+                &regxml(Some(WAV), enc),
+                p,
+                ED,
+                || false
+            )),
+            ["ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete"]
+        );
     }
 
     #[test]
     fn preface_without_the_descriptor_ul_fires() {
         let issues =
-            check_essence_container_items(&regxml(Some(WAV), J2K), Path::new("/a.mxf"), ED);
+            check_essence_container_items(&regxml(Some(WAV), J2K), Path::new("/a.mxf"), ED, || {
+                false
+            });
         assert_eq!(
             codes(&issues),
             ["ST377-1:2011:A.2/PrefaceEssenceContainersIncomplete"]
@@ -141,6 +174,7 @@ mod tests {
             &regxml(None, WAV),
             Path::new("/a.mxf"),
             St377_1Edition::V2019,
+            || false,
         );
         assert_eq!(
             codes(&issues),
@@ -153,6 +187,6 @@ mod tests {
         let xml = format!(
             "<ns1:Preface><ns2:EssenceContainers><ns3:AUID>{WAV}</ns3:AUID></ns2:EssenceContainers></ns1:Preface>"
         );
-        assert!(check_essence_container_items(&xml, Path::new("/a.mxf"), ED).is_empty());
+        assert!(check_essence_container_items(&xml, Path::new("/a.mxf"), ED, || false).is_empty());
     }
 }

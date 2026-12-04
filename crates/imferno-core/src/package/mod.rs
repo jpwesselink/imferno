@@ -4581,7 +4581,7 @@ impl Imferno {
 
             // §7.2.5: Signature present → Signer must be present.
             if scm.has_signature && !scm.has_signer {
-                report.add(
+                report.add(at(
                     ValidationIssue::from_rule(
                         &st2067_9::SignatureWithoutSigner,
                         St2067_9Edition::V2018,
@@ -4589,7 +4589,8 @@ impl Imferno {
                     )
                     .with_detail(format!("Sidecar Composition Map {}", scm.id))
                     .with_context("scm_id", scm.id.to_string()),
-                );
+                    format!("{ROOT}/Signature"),
+                ));
             }
 
             let mut seen_asset_ids = HashSet::new();
@@ -5495,6 +5496,13 @@ impl Imferno {
                             for issue in
                                 crate::mxf::essence_container_items::check_essence_container_items(
                                     &regxml, path, c1.edition,
+                                    || {
+                                        reader().ok().is_some_and(|mut r| {
+                                            crate::mxf::partitions::starts_with_encrypted_triplet(
+                                                &mut r,
+                                            )
+                                        })
+                                    },
                                 )
                                 .into_iter()
                                 .chain(crate::mxf::isxd::check_isxd_track_file(&regxml, path))

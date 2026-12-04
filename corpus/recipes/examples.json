@@ -105,6 +105,78 @@
       "title": "ISXD Track File of XML documents (ST 2067-202)"
     },
     {
+      "expected": null,
+      "id": "app2e2020-signed-cpl-7b333649",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2020-signed-cpl\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2020",
+      "title": "the CPL signed (TEST-ONLY keys and certificates)"
+    },
+    {
+      "expected": null,
+      "id": "app2e2020-signed-pkl-49c205c0",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2020-signed-pkl\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2020",
+      "title": "the Packing List signed (TEST-ONLY keys and certificates)"
+    },
+    {
+      "expected": null,
+      "id": "app2e2020-signed-cpl-signed-pkl-0a89833e",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2020-signed-cpl-signed-pkl\"\nseed = 24\nsigned = [\"cpl\", \"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2020",
+      "title": "the CPL and the Packing List signed (TEST-ONLY keys and certificates)"
+    },
+    {
+      "expected": null,
+      "id": "app2e2020-scm-signed-scm-b366a581",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2020-scm-signed-scm\"\nseed = 24\nsigned = [\"scm\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[scm]]\n\n[[scm.sidecar]]\nrole = \"notes\"\ncpls = []\n",
+      "standard": "App #2E 2020",
+      "title": "a signed Sidecar Composition Map (TEST-ONLY keys and certificates)"
+    },
+    {
+      "expected": null,
+      "id": "app2e2020-encrypted-e34c6dbc",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2020-encrypted\"\nseed = 28\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\nencryption = \"aes\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2020",
+      "title": "the picture encrypted (ST 429-6, AES-128 with a TEST-ONLY key)"
+    },
+    {
+      "expected": null,
+      "id": "app2e2020-integrity-da756799",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2020-integrity\"\nseed = 28\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\nencryption = \"integrity\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2020",
+      "title": "the picture with frame integrity MICs (ST 2067-2 §5.2.4)"
+    },
+    {
+      "expected": null,
+      "id": "app2e2020-isxd-isxd2-b474b8ba",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2020-isxd-isxd2\"\nseed = 29\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"isxd\"\nkind = \"isxd\"\nframes = 2\n\n[[track_file]]\nrole = \"isxd2\"\nkind = \"isxd\"\nframes = 1\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"isxd+isxd2\"]\n",
+      "standard": "App #2E 2020",
+      "title": "an ISXD Virtual Track of two ISXD Track Files"
+    },
+    {
+      "expected": null,
+      "id": "app2e2020-picture2-dc77a459",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2e2020-picture2\"\nseed = 31\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\nframes = 2\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"picture2\"\nkind = \"picture\"\nframes = 1\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture+picture2\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2E 2020",
+      "title": "a Main Image Virtual Track of two picture Track Files"
+    },
+    {
+      "expected": null,
+      "id": "app2v2016-picture2-d5e19bb0",
+      "kind": "preset",
+      "recipe": "format = 1\nname = \"app2v2016-picture2\"\nseed = 32\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\nframes = 2\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"picture2\"\nkind = \"picture\"\nframes = 1\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture+picture2\", \"audio\", \"timed-text\"]\n",
+      "standard": "App #2 2016",
+      "title": "a Main Image Virtual Track of two picture Track Files"
+    },
+    {
       "description": "The Edit Rate of the Main Image Resource elements shall be equal to the image frame rate of the underlying essence (2013, 2016) / the Sample Rate item of its Generic Picture Essence Descriptor (2020) (§6.3.1).",
       "expected": {
         "code": "ST2067-2:2020:6.3.1/MainImageEditRateMismatch",
@@ -3031,6 +3103,642 @@
       "recipe": "format = 1\nname = \"soundfield-group-link-id-duplicate\"\nseed = 19\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"adm\"\nkind = \"adm\"\nchannels = 2\n\n[[cpl]]\napp = \"app2e2026\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"adm\"]\n\n[[mutation]]\ntarget = \"cpl/0/ADMOperationalMode\"\nvalue = \"insert-after:<adm:ADMSoundfieldGroupSelector><adm:ResourceId>urn:uuid:00000000-0000-4000-8000-000000000000</adm:ResourceId><adm:ADMSoundfieldGroupLinkID>urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d77</adm:ADMSoundfieldGroupLinkID></adm:ADMSoundfieldGroupSelector>\"\n\n[[mutation]]\ntarget = \"cpl/0/ResourceId\"\nvalue = \"text-of:Id#15\"\n\n[[mutation]]\ntarget = \"cpl/0/ADMSoundfieldGroupLinkID\"\nvalue = \"duplicate\"\n",
       "standard": "ST 2067-204:2026-05",
       "title": "Soundfield group link id duplicate"
+    },
+    {
+      "description": "The Signature of the CPL has an Object element, or a Reference whose URI attribute is not the empty string (§6.9).",
+      "expected": {
+        "code": "ST2067-2:2020:6.9/SignatureNotEnveloped",
+        "severity": "Error"
+      },
+      "id": "signature-not-enveloped-94ba9e03",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-not-enveloped\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/KeyInfo\"\nvalue = \"insert-after:<ds:Object/>\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Signature not enveloped"
+    },
+    {
+      "description": "A Reference of the CPL Signature does not hold exactly one DigestMethod element with the SHA-256 algorithm (http://www.w3.org/2001/04/xmlenc#sha256) (§6.9).",
+      "expected": {
+        "code": "ST2067-2:2020:6.9/SignatureDigestMethod",
+        "severity": "Error"
+      },
+      "id": "signature-digest-method-088d54a3",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-digest-method\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/DigestMethod\"\nvalue = \"attr:Algorithm=http://www.w3.org/2000/09/xmldsig#sha1\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Signature digest method"
+    },
+    {
+      "description": "A Reference of the CPL Signature does not hold exactly one Transform element with the enveloped-signature algorithm (http://www.w3.org/2000/09/xmldsig#enveloped-signature) (§6.9).",
+      "expected": {
+        "code": "ST2067-2:2020:6.9/SignatureTransform",
+        "severity": "Error"
+      },
+      "id": "signature-transform-5c671264",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-transform\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/Transform\"\nvalue = 'insert-after:<ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/>'\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Signature transform"
+    },
+    {
+      "description": "The CanonicalizationMethod of the CPL Signature is not http://www.w3.org/TR/2001/REC-xml-c14n-20010315 (§6.9).",
+      "expected": {
+        "code": "ST2067-2:2020:6.9/SignatureCanonicalizationMethod",
+        "severity": "Error"
+      },
+      "id": "signature-canonicalization-method-288b6bab",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-canonicalization-method\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/CanonicalizationMethod\"\nvalue = \"attr:Algorithm=http://www.w3.org/TR/2001/REC-xml-c14n-20010315#WithComments\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Signature canonicalization method"
+    },
+    {
+      "description": "The SignatureMethod of the CPL Signature is not http://www.w3.org/2001/04/xmldsig-more#rsa-sha256 (§6.9).",
+      "expected": {
+        "code": "ST2067-2:2020:6.9/SignatureMethod",
+        "severity": "Error"
+      },
+      "id": "signature-method-70301389",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-method\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/SignatureMethod\"\nvalue = \"attr:Algorithm=http://www.w3.org/2000/09/xmldsig#rsa-sha1\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Signature method"
+    },
+    {
+      "description": "X.509 certificates are used, but the KeyInfo of the CPL Signature holds no X509Data element, or an X509Data element without exactly one X509IssuerSerial and one X509Certificate (§6.9).",
+      "expected": {
+        "code": "ST2067-2:2020:6.9/SignatureX509Data",
+        "severity": "Error"
+      },
+      "id": "signature-x509-data-85da2514",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-x509-data\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/X509IssuerSerial#1\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Signature x509 data"
+    },
+    {
+      "description": "The KeyInfo of the CPL Signature does not hold the entire certificate chain of the signer: an issuer's certificate is missing, or a certificate is not signed by the issuer certificate KeyInfo carries (§6.9).",
+      "expected": {
+        "code": "ST2067-2:2020:6.9/SignatureChainIncomplete",
+        "severity": "Error"
+      },
+      "id": "signature-chain-incomplete-4e98225b",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-chain-incomplete\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/X509Data#2\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Signature chain incomplete"
+    },
+    {
+      "description": "An X509IssuerSerial in the KeyInfo of the CPL Signature does not name the X509Certificate of its X509Data: the issuer or serial number differ (§6.9).",
+      "expected": {
+        "code": "ST2067-2:2020:6.9/SignatureIssuerSerialMismatch",
+        "severity": "Error"
+      },
+      "id": "signature-issuer-serial-mismatch-de272bac",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-issuer-serial-mismatch\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/X509SerialNumber#2\"\nvalue = \"text:12345\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Signature issuer serial mismatch"
+    },
+    {
+      "description": "An X509IssuerName of the CPL (in the Signer or in KeyInfo) is not a distinguished name in the RFC 2253 string form (§6.9).",
+      "expected": {
+        "code": "ST2067-2:2020:6.9/SignatureIssuerName",
+        "severity": "Error"
+      },
+      "id": "signature-issuer-name-73e7dc10",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-issuer-name\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/X509IssuerName#0\"\nvalue = \"text:not a name\"\n",
+      "standard": "ST 2067-2:2020",
+      "title": "Signature issuer name"
+    },
+    {
+      "description": "The digest of the CPL, without its Signature, differs from the DigestValue of the Signature: the CPL was changed after it was signed, so the signature does not apply to the entire CPL (§6.1.18).",
+      "expected": {
+        "code": "ST2067-3:2020:6.1.18/SignatureDigestMismatch",
+        "severity": "Error"
+      },
+      "id": "signature-digest-mismatch-c6972aa8",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-digest-mismatch\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/DigestValue\"\nvalue = \"text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Signature digest mismatch"
+    },
+    {
+      "description": "The SignatureValue of the CPL does not verify with the key of the signer's certificate: the signature does not authenticate the CPL (§6.1.18).",
+      "expected": {
+        "code": "ST2067-3:2020:6.1.18/SignatureValueInvalid",
+        "severity": "Error"
+      },
+      "id": "signature-value-invalid-01d5d4b6",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-value-invalid\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/SignatureValue\"\nvalue = \"text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Signature value invalid"
+    },
+    {
+      "description": "The Signer of the CPL does not identify the entity that signed it: its X509IssuerSerial names no certificate of KeyInfo, or one whose key does not verify the signature (§6.1.17).",
+      "expected": {
+        "code": "ST2067-3:2020:6.1.17/SignerNotSigningCertificate",
+        "severity": "Error"
+      },
+      "id": "signer-not-signing-certificate-941a0c8f",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signer-not-signing-certificate\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/X509SerialNumber#0\"\nvalue = \"text:42\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Signer not signing certificate"
+    },
+    {
+      "description": "The CPL has a Signature element but no Signer element.",
+      "expected": {
+        "code": "ST2067-3:2020:6.1.18/SignatureWithoutSigner",
+        "severity": "Error"
+      },
+      "id": "signature-without-signer-57521582",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-without-signer\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/Signer\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Signature without signer"
+    },
+    {
+      "description": "X.509 certificates are used, but the Signer of the CPL does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§6.1.17).",
+      "expected": {
+        "code": "ST2067-3:2020:6.1.17/SignerX509Data",
+        "severity": "Error"
+      },
+      "id": "signer-x509-data-0473cbe2",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signer-x509-data\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/X509IssuerSerial#0\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 2067-3:2020",
+      "title": "Signer x509 data"
+    },
+    {
+      "description": "The Signature of the Packing List has an Object element, or a Reference whose URI attribute is not the empty string (§5.10).",
+      "expected": {
+        "code": "ST429-8:2007:5.10/SignatureNotEnveloped",
+        "severity": "Error"
+      },
+      "id": "signature-not-enveloped-c783e03c",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-not-enveloped\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/KeyInfo\"\nvalue = \"insert-after:<ds:Object/>\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signature not enveloped"
+    },
+    {
+      "description": "A Reference of the Packing List Signature does not hold exactly one DigestMethod element with the SHA-1 algorithm (http://www.w3.org/2000/09/xmldsig#sha1) (§5.10).",
+      "expected": {
+        "code": "ST429-8:2007:5.10/SignatureDigestMethod",
+        "severity": "Error"
+      },
+      "id": "signature-digest-method-79522aef",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-digest-method\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/DigestMethod\"\nvalue = \"attr:Algorithm=http://www.w3.org/2001/04/xmlenc#sha256\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signature digest method"
+    },
+    {
+      "description": "A Reference of the Packing List Signature does not hold exactly one Transform element with the enveloped-signature algorithm (http://www.w3.org/2000/09/xmldsig#enveloped-signature) (§5.10).",
+      "expected": {
+        "code": "ST429-8:2007:5.10/SignatureTransform",
+        "severity": "Error"
+      },
+      "id": "signature-transform-f5013331",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-transform\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/Transform\"\nvalue = 'insert-after:<ds:Transform Algorithm=\"http://www.w3.org/TR/2001/REC-xml-c14n-20010315\"/>'\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signature transform"
+    },
+    {
+      "description": "The CanonicalizationMethod of the Packing List Signature is not http://www.w3.org/TR/2001/REC-xml-c14n-20010315 (§5.10).",
+      "expected": {
+        "code": "ST429-8:2007:5.10/SignatureCanonicalizationMethod",
+        "severity": "Error"
+      },
+      "id": "signature-canonicalization-method-32f86e57",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-canonicalization-method\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/CanonicalizationMethod\"\nvalue = \"attr:Algorithm=http://www.w3.org/TR/2001/REC-xml-c14n-20010315#WithComments\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signature canonicalization method"
+    },
+    {
+      "description": "The SignatureMethod of the Packing List Signature is not http://www.w3.org/2001/04/xmldsig-more#rsa-sha256 (§5.10).",
+      "expected": {
+        "code": "ST429-8:2007:5.10/SignatureMethod",
+        "severity": "Error"
+      },
+      "id": "signature-method-e635a7f5",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-method\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/SignatureMethod\"\nvalue = \"attr:Algorithm=http://www.w3.org/2000/09/xmldsig#rsa-sha1\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signature method"
+    },
+    {
+      "description": "X.509 certificates are used, but the KeyInfo of the Packing List Signature holds no X509Data element, or an X509Data element without exactly one X509IssuerSerial and one X509Certificate (§5.10).",
+      "expected": {
+        "code": "ST429-8:2007:5.10/SignatureX509Data",
+        "severity": "Error"
+      },
+      "id": "signature-x509-data-e80a83cd",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-x509-data\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/X509IssuerSerial#1\"\nvalue = \"remove\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signature x509 data"
+    },
+    {
+      "description": "The KeyInfo of the Packing List Signature does not hold the entire certificate chain of the signer: an issuer's certificate is missing, or a certificate is not signed by the issuer certificate KeyInfo carries (§5.10).",
+      "expected": {
+        "code": "ST429-8:2007:5.10/SignatureChainIncomplete",
+        "severity": "Error"
+      },
+      "id": "signature-chain-incomplete-d92b5b68",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-chain-incomplete\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/X509Data#2\"\nvalue = \"remove\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signature chain incomplete"
+    },
+    {
+      "description": "An X509IssuerSerial in the KeyInfo of the Packing List Signature does not name the X509Certificate of its X509Data: the issuer or serial number differ (§5.10).",
+      "expected": {
+        "code": "ST429-8:2007:5.10/SignatureIssuerSerialMismatch",
+        "severity": "Error"
+      },
+      "id": "signature-issuer-serial-mismatch-4ae31d85",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-issuer-serial-mismatch\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/X509SerialNumber#2\"\nvalue = \"text:12345\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signature issuer serial mismatch"
+    },
+    {
+      "description": "The digest of the Packing List, without its Signature, differs from the DigestValue of the Signature: the Packing List was changed after it was signed (§5.10).",
+      "expected": {
+        "code": "ST429-8:2007:5.10/SignatureDigestMismatch",
+        "severity": "Error"
+      },
+      "id": "signature-digest-mismatch-86a018b5",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-digest-mismatch\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/DigestValue\"\nvalue = \"text:AAAAAAAAAAAAAAAAAAAAAAAAAAA=\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signature digest mismatch"
+    },
+    {
+      "description": "The SignatureValue of the Packing List does not verify with the key of the signer's certificate: the signature does not authenticate the Packing List (§5.10).",
+      "expected": {
+        "code": "ST429-8:2007:5.10/SignatureValueInvalid",
+        "severity": "Error"
+      },
+      "id": "signature-value-invalid-d58f7600",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-value-invalid\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/SignatureValue\"\nvalue = \"text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signature value invalid"
+    },
+    {
+      "description": "The Signer of the Packing List does not identify the certificate used to sign it: its X509IssuerSerial names no certificate of KeyInfo, or one whose key does not verify the signature (§5.9).",
+      "expected": {
+        "code": "ST429-8:2007:5.9/SignerNotSigningCertificate",
+        "severity": "Error"
+      },
+      "id": "signer-not-signing-certificate-fa7f0122",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signer-not-signing-certificate\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/X509SerialNumber#0\"\nvalue = \"text:42\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signer not signing certificate"
+    },
+    {
+      "description": "The Packing List has a Signature element but no Signer element (§5.10).",
+      "expected": {
+        "code": "ST429-8:2007:5.10/SignatureWithoutSigner",
+        "severity": "Error"
+      },
+      "id": "signature-without-signer-9f5c92d5",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-without-signer\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/Signer\"\nvalue = \"remove\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signature without signer"
+    },
+    {
+      "description": "X.509 certificates are used, but the Signer of the Packing List does not hold exactly one X509Data element with exactly one X509IssuerSerial element (§5.9).",
+      "expected": {
+        "code": "ST429-8:2007:5.9/SignerX509Data",
+        "severity": "Error"
+      },
+      "id": "signer-x509-data-48089ce2",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signer-x509-data\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/X509IssuerSerial#0\"\nvalue = \"duplicate\"\n",
+      "standard": "ST 429-8:2007",
+      "title": "Signer x509 data"
+    },
+    {
+      "description": "The digest of the Sidecar Composition Map, without its Signature, differs from the DigestValue of the Signature: the SCM was changed after it was signed, so the signature does not apply to the entire SCM (§7.2.5).",
+      "expected": {
+        "code": "ST2067-9:2018:7.2.5/SignatureDigestMismatch",
+        "severity": "Error"
+      },
+      "id": "signature-digest-mismatch-afb7cab7",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-digest-mismatch\"\nseed = 24\nsigned = [\"scm\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[scm]]\n\n[[scm.sidecar]]\nrole = \"notes\"\ncpls = []\n\n[[mutation]]\ntarget = \"scm/0/DigestValue\"\nvalue = \"text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"\n",
+      "standard": "ST 2067-9:2018",
+      "title": "Signature digest mismatch"
+    },
+    {
+      "description": "The SignatureValue of the Sidecar Composition Map does not verify with the key of the signer's certificate (§7.2.5).",
+      "expected": {
+        "code": "ST2067-9:2018:7.2.5/SignatureValueInvalid",
+        "severity": "Error"
+      },
+      "id": "signature-value-invalid-da99a050",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-value-invalid\"\nseed = 24\nsigned = [\"scm\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[scm]]\n\n[[scm.sidecar]]\nrole = \"notes\"\ncpls = []\n\n[[mutation]]\ntarget = \"scm/0/SignatureValue\"\nvalue = \"text:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"\n",
+      "standard": "ST 2067-9:2018",
+      "title": "Signature value invalid"
+    },
+    {
+      "description": "The Signer of the Sidecar Composition Map does not identify the certificate used to sign it: its X509IssuerSerial names no certificate of KeyInfo, or one whose key does not verify the signature (§7.2.4).",
+      "expected": {
+        "code": "ST2067-9:2018:7.2.4/SignerNotSigningCertificate",
+        "severity": "Error"
+      },
+      "id": "signer-not-signing-certificate-faaffe0c",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signer-not-signing-certificate\"\nseed = 24\nsigned = [\"scm\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[scm]]\n\n[[scm.sidecar]]\nrole = \"notes\"\ncpls = []\n\n[[mutation]]\ntarget = \"scm/0/X509SerialNumber#0\"\nvalue = \"text:42\"\n",
+      "standard": "ST 2067-9:2018",
+      "title": "Signer not signing certificate"
+    },
+    {
+      "description": "Signature element is present but the required Signer element is absent (§7.2.5).",
+      "expected": {
+        "code": "ST2067-9:2018:7.2.5/SignatureWithoutSigner",
+        "severity": "Error"
+      },
+      "id": "signature-without-signer-cb84bdab",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"signature-without-signer\"\nseed = 24\nsigned = [\"scm\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[scm]]\n\n[[scm.sidecar]]\nrole = \"notes\"\ncpls = []\n\n[[mutation]]\ntarget = \"scm/0/Signer\"\nvalue = \"remove\"\n",
+      "standard": "ST 2067-9:2018",
+      "title": "Signature without signer"
+    },
+    {
+      "description": "A certificate of the signer is not an X.509 version 3 certificate (§5.2).",
+      "expected": {
+        "code": "ST430-2:2017:5.2/CertificateNotVersion3",
+        "severity": "Error"
+      },
+      "id": "certificate-not-version3-29f7624c",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-not-version3\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/version\"\nvalue = \"u8:1\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate not version3"
+    },
+    {
+      "description": "A certificate of the signer is not signed with sha256WithRSAEncryption, or the signature algorithm inside and outside its signed part differ (§5.2).",
+      "expected": {
+        "code": "ST430-2:2017:5.2/CertificateSignatureAlgorithm",
+        "severity": "Error"
+      },
+      "id": "certificate-signature-algorithm-c83220c1",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-signature-algorithm\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/signature_algorithm\"\nvalue = \"sha1\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate signature algorithm"
+    },
+    {
+      "description": "The public key of a certificate of the signer is not an RSA key with a 2048-bit modulus and public exponent 65537 (§5.2).",
+      "expected": {
+        "code": "ST430-2:2017:5.2/CertificatePublicKey",
+        "severity": "Error"
+      },
+      "id": "certificate-public-key-18970123",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-public-key\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/key\"\nvalue = \"bits:1024\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate public key"
+    },
+    {
+      "description": "The serial number of a certificate of the signer is not an unsigned integer of 64 bits or less (§5.2).",
+      "expected": {
+        "code": "ST430-2:2017:5.2/CertificateSerialNumber",
+        "severity": "Error"
+      },
+      "id": "certificate-serial-number-c50658a7",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-serial-number\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/serial\"\nvalue = \"hex:0102030405060708090a\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate serial number"
+    },
+    {
+      "description": "A validity date of a certificate of the signer is not encoded as UTCTime (through 2049) or GeneralizedTime (2050 and later) (§5.2).",
+      "expected": {
+        "code": "ST430-2:2017:5.2/CertificateValidityEncoding",
+        "severity": "Error"
+      },
+      "id": "certificate-validity-encoding-398f353e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-validity-encoding\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/not_after_encoding\"\nvalue = \"generalized\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate validity encoding"
+    },
+    {
+      "description": "A certificate of the signer lacks the AuthorityKeyIdentifier, KeyUsage or BasicConstraints extension, which all certificates, root certificates included, shall have (§5.2).",
+      "expected": {
+        "code": "ST430-2:2017:5.2/CertificateRequiredExtensionMissing",
+        "severity": "Error"
+      },
+      "id": "certificate-required-extension-missing-b106a445",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-required-extension-missing\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/basic_constraints\"\nvalue = \"remove\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate required extension missing"
+    },
+    {
+      "description": "A certificate of the signer has an extension marked critical that ST 430-2 does not define, so a conforming device rejects it (§6.2).",
+      "expected": {
+        "code": "ST430-2:2017:6.2/CertificateUnknownCriticalExtension",
+        "severity": "Warning"
+      },
+      "id": "certificate-unknown-critical-extension-51adeb16",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-unknown-critical-extension\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/extension\"\nvalue = \"unknown-critical\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate unknown critical extension"
+    },
+    {
+      "description": "The BasicConstraints of a certificate of the signer do not fit it: with CA true a PathLenConstraint shall be present and large enough for the certificate signing certificates below it in the chain; with CA false PathLenConstraint shall be absent or zero, and the certificate shall not sign another certificate of the chain (§5.2).",
+      "expected": {
+        "code": "ST430-2:2017:5.2/CertificateBasicConstraints",
+        "severity": "Error"
+      },
+      "id": "certificate-basic-constraints-89573b11",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-basic-constraints\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/basic_constraints\"\nvalue = \"leaf-pathlen:1\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate basic constraints"
+    },
+    {
+      "description": "The KeyUsage of a certificate of the signer does not fit its CA attribute: with CA true keyCertSign is set and no other flag but cRLSign; with CA false neither keyCertSign nor cRLSign is set, and digitalSignature and keyEncipherment are (2006: both; 2017: either or both) (§6.2 rule 6).",
+      "expected": {
+        "code": "ST430-2:2017:6.2/CertificateKeyUsage",
+        "severity": "Error"
+      },
+      "id": "certificate-key-usage-c8790ea8",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-key-usage\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/key_usage\"\nvalue = \"dataEncipherment\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate key usage"
+    },
+    {
+      "description": "The certificate that signed the document is a CA certificate (BasicConstraints CA true), not a leaf certificate (Annex B).",
+      "expected": {
+        "code": "ST430-2:2017:B/CertificateSigningCertificateIsCa",
+        "severity": "Info"
+      },
+      "id": "certificate-signing-certificate-is-ca-d232e2bb",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-signing-certificate-is-ca\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/basic_constraints\"\nvalue = \"ca-pathlen:0\"\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/key_usage\"\nvalue = \"keyCertSign\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate signing certificate is ca"
+    },
+    {
+      "description": "The subject or issuer name of a certificate of the signer does not hold exactly one dnQualifier, OrganizationName, OrganizationUnitName and CommonName, each a PrintableString, or holds a CountryName (§5.3).",
+      "expected": {
+        "code": "ST430-2:2017:5.3/CertificateNameAttributes",
+        "severity": "Error"
+      },
+      "id": "certificate-name-attributes-b9a3e1e0",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-name-attributes\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/subject/C\"\nvalue = \"text:NL\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate name attributes"
+    },
+    {
+      "description": "The OrganizationName in the issuer name of a certificate of the signer is not the one in its subject name: all certificates that chain back to one root have the same OrganizationName (§5.3.2).",
+      "expected": {
+        "code": "ST430-2:2017:5.3.2/CertificateOrganizationNameMismatch",
+        "severity": "Error"
+      },
+      "id": "certificate-organization-name-mismatch-1da3de6a",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-organization-name-mismatch\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/subject/O\"\nvalue = \"text:other.test-only\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate organization name mismatch"
+    },
+    {
+      "description": "The CommonName of a certificate of the signer is not a list of roles (words of letters separated by single spaces) and a period followed by a label, or a leaf certificate (CA false) names no role (§5.3.4).",
+      "expected": {
+        "code": "ST430-2:2017:5.3.4/CertificateCommonNameRoles",
+        "severity": "Error"
+      },
+      "id": "certificate-common-name-roles-0129f630",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-common-name-roles\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/subject/CN\"\nvalue = \"text:test-only-signer\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate common name roles"
+    },
+    {
+      "description": "The dnQualifier of the subject name of a certificate of the signer is not the base64 SHA-1 thumbprint of its public key, or the dnQualifier of its issuer name is not the thumbprint of the key in the issuer's certificate (§5.3.1).",
+      "expected": {
+        "code": "ST430-2:2017:5.3.1/CertificateDnQualifier",
+        "severity": "Error"
+      },
+      "id": "certificate-dn-qualifier-f423424e",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-dn-qualifier\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/subject/dnQualifier\"\nvalue = \"text:AAAAAAAAAAAAAAAAAAAAAAAAAAA=\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate dn qualifier"
+    },
+    {
+      "description": "The AuthorityKeyIdentifier of a certificate of the signer does not identify the certificate of its issuer in KeyInfo, so a device that looks up the issuer by it does not find it (§6.2).",
+      "expected": {
+        "code": "ST430-2:2017:6.2/CertificateAuthorityKeyIdentifier",
+        "severity": "Error"
+      },
+      "id": "certificate-authority-key-identifier-f7ab71af",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-authority-key-identifier\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/authority_key_id\"\nvalue = \"other\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate authority key identifier"
+    },
+    {
+      "description": "The validity period of a certificate of the signer is not within the validity period of its issuer's certificate (§6.2).",
+      "expected": {
+        "code": "ST430-2:2017:6.2/CertificateValidityNotNested",
+        "severity": "Error"
+      },
+      "id": "certificate-validity-not-nested-54a3b54a",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-validity-not-nested\"\nseed = 24\nsigned = [\"cpl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/not_after\"\nvalue = \"date:2050-06-01\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate validity not nested"
+    },
+    {
+      "description": "A CA certificate of the signer has the cRLSign KeyUsage flag besides keyCertSign; Table 2 allows only keyCertSign (§5.2).",
+      "expected": {
+        "code": "ST430-2:2017:5.2/CertificateCaCrlSign",
+        "severity": "Warning"
+      },
+      "id": "certificate-ca-crl-sign-d0384721",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-ca-crl-sign\"\nseed = 24\nsigned = [\"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"pkl/cert/root/key_usage\"\nvalue = \"keyCertSign,cRLSign\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate ca crl sign"
+    },
+    {
+      "description": "Two different certificates in the signatures of the package have the same issuer name and serial number, or the same subject name with different public keys (§5.2).",
+      "expected": {
+        "code": "ST430-2:2017:5.2/CertificateNotUnique",
+        "severity": "Warning"
+      },
+      "id": "certificate-not-unique-0a5339c1",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"certificate-not-unique\"\nseed = 24\nsigned = [\"cpl\", \"pkl\"]\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"cpl/0/cert/signer/key\"\nvalue = \"other\"\n",
+      "standard": "ST 430-2:2017",
+      "title": "Certificate not unique"
+    },
+    {
+      "description": "All ISXD Track Files referenced by an ISXD Virtual Track shall have an identical NamespaceURI value (§6).",
+      "expected": {
+        "code": "ST2067-202:2023:6/NamespaceUriMismatch",
+        "severity": "Error"
+      },
+      "id": "namespace-uri-mismatch-6d1b4552",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"namespace-uri-mismatch\"\nseed = 29\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"isxd\"\nkind = \"isxd\"\nframes = 2\n\n[[track_file]]\nrole = \"isxd2\"\nkind = \"isxd\"\nframes = 1\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"isxd+isxd2\"]\n\n[[mutation]]\ntarget = \"trackfile/isxd2/item/descriptor/060e2b34.01010105.0e090400.00000000\"\nvalue = \"hex:75726e3a696d6665726e6f3a6973786432\"\n\n[[mutation]]\ntarget = \"trackfile/isxd2/essence\"\nvalue = 'replace:urn:imferno:isxd\"=>urn:imferno:isxd2\"'\n",
+      "standard": "ST 2067-202:2023",
+      "title": "Namespace uri mismatch"
+    },
+    {
+      "description": "BitDepth, FrameRate and SampleRate shall remain constant for all IAB Track Files referenced by a given IAB Virtual Track (Homogeneous Essence).",
+      "expected": {
+        "code": "ST2067-201:2026:6.2.2/EssenceNotHomogeneous",
+        "severity": "Error"
+      },
+      "id": "essence-not-homogeneous-b9f3eb7c",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"essence-not-homogeneous\"\nseed = 30\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"iab\"\nkind = \"iab\"\nframes = 2\n\n[[track_file]]\nrole = \"iab2\"\nkind = \"iab\"\nframes = 1\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture\", \"audio\", \"timed-text\", \"iab+iab2\"]\n\n[[mutation]]\ntarget = \"trackfile/iab2/item/descriptor/AudioSampleRate\"\nvalue = \"rational:96000/1\"\n",
+      "standard": "ST 2067-201:2026",
+      "title": "Essence not homogeneous"
+    },
+    {
+      "description": "Image essence characteristics or the JPEG 2000 profile differ between the image descriptors of one composition.",
+      "expected": {
+        "code": "ST2067-21:2020:7.2/HomogeneousImageEssence",
+        "severity": "Error"
+      },
+      "id": "homogeneous-image-essence-8a3873f2",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"homogeneous-image-essence\"\nseed = 31\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\nframes = 2\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"picture2\"\nkind = \"picture\"\nframes = 1\n\n[[cpl]]\napp = \"app2e2020\"\ntrack_files = [\"picture+picture2\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture2/width\"\nvalue = \"1280\"\n\n[[mutation]]\ntarget = \"trackfile/picture2/height\"\nvalue = \"720\"\n",
+      "standard": "ST 2067-21:2020",
+      "title": "Homogeneous image essence"
+    },
+    {
+      "description": "Image essence characteristics or the JPEG 2000 profile differ between the image descriptors of one composition.",
+      "expected": {
+        "code": "ST2067-20:2016:7.2.1/HomogeneousImageEssence",
+        "severity": "Error"
+      },
+      "id": "homogeneous-image-essence-f22557a9",
+      "kind": "mutation",
+      "recipe": "format = 1\nname = \"homogeneous-image-essence\"\nseed = 32\n\n[[track_file]]\nrole = \"picture\"\nkind = \"picture\"\nframes = 2\n\n[[track_file]]\nrole = \"audio\"\nkind = \"audio\"\n\n[[track_file]]\nrole = \"timed-text\"\nkind = \"timed-text\"\n\n[[track_file]]\nrole = \"picture2\"\nkind = \"picture\"\nframes = 1\n\n[[cpl]]\napp = \"app2v2016\"\ntrack_files = [\"picture+picture2\", \"audio\", \"timed-text\"]\n\n[[mutation]]\ntarget = \"trackfile/picture2/width\"\nvalue = \"1280\"\n\n[[mutation]]\ntarget = \"trackfile/picture2/height\"\nvalue = \"720\"\n",
+      "standard": "ST 2067-20:2016",
+      "title": "Homogeneous image essence"
     },
     {
       "description": "The Top-Level File Package of an Image Track File shall reference an RGBA Picture Essence Descriptor (§8.2.1).",

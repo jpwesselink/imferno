@@ -64,6 +64,8 @@ pub(crate) enum Kind {
 pub(crate) struct ProfileFinding {
     pub kind: Kind,
     pub detail: String,
+    /// The number (from 1) of the `KeyInfo` `X509Data` of the certificate.
+    pub x509_data: usize,
 }
 
 const SHA256_WITH_RSA: &str = "1.2.840.113549.1.1.11";
@@ -107,6 +109,7 @@ pub(crate) fn check(o: &Outcome, scope: Scope, ed: Edition) -> Result<Vec<Profil
             out.push(ProfileFinding {
                 kind,
                 detail: format!("{at}: {why}"),
+                x509_data: *n,
             });
         }
     }
@@ -631,6 +634,7 @@ pub(crate) fn issues(
                 format!("A {of} signing certificate breaks ST 430-2: {what}."),
             )
             .with_detail(f.detail)
+            .with_path(cert_path(f.x509_data))
             .with_context(
                 "certificate_profile_of",
                 format!("ST 2067-2:{} §{clause}", imf.label()),
@@ -718,6 +722,13 @@ fn rule_of(
     }
 }
 
+/// The `X509Certificate` of `KeyInfo` `X509Data` number `n` (from 1), as
+/// a path below the root element: where a profile finding points. The
+/// signature code prefixes the root's name.
+pub(crate) fn cert_path(n: usize) -> String {
+    format!("Signature/KeyInfo/X509Data[{n}]/X509Certificate")
+}
+
 /// The certificates of the `KeyInfo` of one signed document of a package,
 /// for the uniqueness check of [`uniqueness_issues`].
 pub(crate) struct SignedCerts {
@@ -726,6 +737,8 @@ pub(crate) struct SignedCerts {
     /// A Sidecar Composition Map, whose signing certificate ST 430-2
     /// applies to from ST 2067-2:2020 only.
     scm: bool,
+    /// The local name of its root element.
+    root: String,
     /// Each certificate that could be read, with the number of its
     /// `X509Data` and its DER.
     certs: Vec<(usize, Cert, Vec<u8>)>,
@@ -735,7 +748,11 @@ pub(crate) struct SignedCerts {
 /// at `file`; `None` when it has none.
 pub(crate) fn signed_certs(file: &str, xml: &str, scm: bool) -> Option<SignedCerts> {
     use x509_cert::der::Encode;
-    let form = super::read(xml);
+    let form = if scm {
+        super::read_with(xml, Some(crate::scm::SCM_NAMESPACE))
+    } else {
+        super::read(xml)
+    };
     if !form.signature {
         return None;
     }
@@ -749,9 +766,20 @@ pub(crate) fn signed_certs(file: &str, xml: &str, scm: bool) -> Option<SignedCer
             Some((i + 1, c, der))
         })
         .collect();
+    // The root element's local name (the document was read above, so it
+    // has one).
+    let mut reader = quick_xml::Reader::from_str(xml);
+    let root = loop {
+        match reader.read_event() {
+            Ok(quick_xml::events::Event::Start(s)) => break s.local_name().as_ref().to_string(),
+            Ok(quick_xml::events::Event::Eof) | Err(_) => break String::new(),
+            _ => {}
+        }
+    };
     (!certs.is_empty()).then(|| SignedCerts {
         file: file.to_string(),
         scm,
+        root,
         certs,
     })
 }
@@ -771,7 +799,7 @@ pub(crate) fn uniqueness_issues(docs: &[SignedCerts]) -> Vec<crate::diagnostics:
         St2067_2Edition::V2020,
     ] {
         let (_, ed) = referenced(Scope::Chain, imf);
-        let mut all: Vec<(&str, usize, &Cert, &[u8])> = Vec::new();
+        let mut all: Vec<(&SignedCerts, usize, &Cert, &[u8])> = Vec::new();
         for d in docs
             .iter()
             .filter(|d| !d.scm || imf == St2067_2Edition::V2020)
@@ -779,15 +807,15 @@ pub(crate) fn uniqueness_issues(docs: &[SignedCerts]) -> Vec<crate::diagnostics:
             for (n, c, der) in &d.certs {
                 // The same certificate in several places is one.
                 if !all.iter().any(|(_, _, _, x)| *x == der.as_slice()) {
-                    all.push((&d.file, *n, c, der));
+                    all.push((d, *n, c, der));
                 }
             }
         }
-        let at = |(f, n, c, _): &(&str, usize, &Cert, &[u8])| {
+        let at = |(d, n, c, _): &(&SignedCerts, usize, &Cert, &[u8])| {
             format!(
                 "certificate '{}' (X509Data {n} of {})",
                 c.subject_text(),
-                crate::diagnostics::short_name(f)
+                crate::diagnostics::short_name(&d.file)
             )
         };
         for (i, a) in all.iter().enumerate() {
@@ -830,7 +858,8 @@ pub(crate) fn uniqueness_issues(docs: &[SignedCerts]) -> Vec<crate::diagnostics:
                             format!("{message} in the signatures of the package."),
                         )
                         .with_detail(detail)
-                        .with_file(b.0)
+                        .with_file(&b.0.file)
+                        .with_path(format!("{}/{}", b.0.root, cert_path(b.1)))
                         .with_context(FOR_EDITION, imf.label()),
                     );
                 }
@@ -948,6 +977,7 @@ mod tests {
         let doc = |file: &str, scm: bool, pems: &[&str]| SignedCerts {
             file: file.into(),
             scm,
+            root: "CompositionPlaylist".into(),
             certs: pems
                 .iter()
                 .enumerate()

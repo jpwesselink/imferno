@@ -453,14 +453,26 @@ fn check_completion(
 /// every Essence Container value of the Top-Level File Packages' File
 /// Descriptors (`descriptor`). Shall for a Closed partition, should for an
 /// Open one. An empty batch is NoEssenceContainers; descriptor values that
-/// are not ULs are not compared.
+/// are not ULs are not compared. `holds_triplets`: the essence holds
+/// Encrypted Triplets (ST 429-6).
 fn partition_batch_issue(
     path: &Path,
     pack: &PartitionPack,
     descriptor: &[String],
     st377_1: St377_1Edition,
+    holds_triplets: bool,
 ) -> Option<ValidationIssue> {
-    if pack.essence_containers.is_empty() {
+    // ST 429-6:2006 §4: in a Track File with Encrypted Triplets the
+    // Encrypted Essence Container label replaces the label of the essence
+    // in the partition packs; the File Descriptor keeps the plaintext one.
+    // The label without triplets in the essence is compared as any other.
+    if pack.essence_containers.is_empty()
+        || (holds_triplets
+            && pack
+                .essence_containers
+                .iter()
+                .any(|b| crate::mxf::encryption::is_encrypted_container(b.as_bytes())))
+    {
         return None;
     }
     let absent: Vec<&str> = descriptor
@@ -602,8 +614,22 @@ pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
                 ));
             }
             if let Some(descriptor) = descriptor_containers {
-                for partition in std::iter::once(&pack).chain(found) {
-                    issues.extend(partition_batch_issue(path, partition, descriptor, st377_1));
+                let partitions: Vec<&PartitionPack> = std::iter::once(&pack).chain(found).collect();
+                let labelled = partitions.iter().any(|p| {
+                    p.essence_containers
+                        .iter()
+                        .any(|b| crate::mxf::encryption::is_encrypted_container(b.as_bytes()))
+                });
+                let holds_triplets =
+                    labelled && crate::mxf::partitions::starts_with_encrypted_triplet(&mut reader);
+                for partition in partitions {
+                    issues.extend(partition_batch_issue(
+                        path,
+                        partition,
+                        descriptor,
+                        st377_1,
+                        holds_triplets,
+                    ));
                 }
             }
         }
@@ -1863,6 +1889,34 @@ mod tests {
             ]
         );
         assert_eq!(issues[0].severity, Severity::Warning);
+    }
+
+    /// ST 429-6:2006 §4: the partition packs of a Track File with
+    /// Encrypted Triplets carry the Encrypted Essence Container label in
+    /// place of the label of the essence, which only the File Descriptor
+    /// keeps. Without triplets the label stands for nothing.
+    #[test]
+    fn partition_batch_of_an_encrypted_file() {
+        let encrypted = crate::mxf::encryption::ENCRYPTED_CONTAINER;
+        let bytes = track_file(0x04, 1, &[encrypted], false);
+        let mut r = std::io::Cursor::new(bytes.clone());
+        let (_, pack) = parse_header_pack(&mut r).unwrap();
+        let descriptor = [format!("urn:smpte:ul:{}", format_ul(&WAV_CLIP))];
+        let ed = St377_1Edition::V2011;
+        assert!(partition_batch_issue(Path::new("t.mxf"), &pack, &descriptor, ed, true).is_none());
+        assert_eq!(
+            partition_batch_issue(Path::new("t.mxf"), &pack, &descriptor, ed, false)
+                .map(|i| i.code),
+            Some("ST377-1:2011:7.1/PartitionEssenceContainersIncomplete".to_string())
+        );
+        // The essence of `track_file` holds no triplets.
+        assert_eq!(
+            codes(&run(bytes, &[WAV_CLIP])),
+            [
+                "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete",
+                "ST377-1:2011:7.1/PartitionEssenceContainersIncomplete"
+            ]
+        );
     }
 
     /// The version byte (byte 8) is not compared.

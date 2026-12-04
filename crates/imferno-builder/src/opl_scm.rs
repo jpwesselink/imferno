@@ -310,7 +310,7 @@ impl Imp {
                     "text/plain".to_string(),
                 ));
             }
-            let xml = xml_edit::apply_all(&self.scm_xml(n, s), Doc::Scm(n), &self.xml_edits);
+            let xml = self.finish(&self.scm_xml(n, s), Doc::Scm(n));
             let id = match self.pkl_core() {
                 Core::V2016 => type5_asset_id(xml.as_bytes()),
                 Core::V2013 | Core::V2020 => self.scm_id(n),

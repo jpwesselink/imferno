@@ -11,6 +11,11 @@ use crate::assetmap::ImfUuid;
 pub(crate) mod signature;
 use thiserror::Error;
 
+/// The namespace of ST 2067-9:2018, which its schema also gives the
+/// `Signature` element (§7.2 Table 2: `Signature` of type
+/// `ds:SignatureType`, with `elementFormDefault="qualified"`).
+pub(crate) const SCM_NAMESPACE: &str = "http://www.smpte-ra.org/ns/2067-9/2018";
+
 // ── Raw deserialization types ────────────────────────────────────────────────
 
 mod raw {

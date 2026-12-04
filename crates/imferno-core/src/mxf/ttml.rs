@@ -580,14 +580,39 @@ const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
 
 /// The first four bytes of an OpenType font file (ISO/IEC 14496-22 §5.2,
 /// §5.1 for a collection): sfnt version 00010000h or 'OTTO', or 'ttcf'.
-const OPENTYPE_TAGS: [[u8; 4]; 3] = [[0, 1, 0, 0], *b"OTTO", *b"ttcf"];
+/// The tag 'true' is accepted too: ISO/IEC 14496-22 says only that it
+/// should not be used for OpenType fonts, so a font that carries it is
+/// not reported.
+const OPENTYPE_TAGS: [[u8; 4]; 4] = [[0, 1, 0, 0], *b"OTTO", *b"ttcf", *b"true"];
+
+/// Whether [`check_ancillary_resource_formats`] can find anything in the
+/// Track File: a timed text Track File with an Ancillary Resource of the
+/// kind the edition checks (images in 2013 and 2016, fonts in 2020).
+/// When it cannot, the Generic Stream partitions need not be read.
+pub fn checks_resource_formats(regxml: &str, spec_ed: St2067_2Edition) -> bool {
+    let png = st2067_2::TimedTextImageNotPng.in_edition(spec_ed);
+    let otf = st2067_2::TimedTextFontNotOpenType.in_edition(spec_ed);
+    (png || otf)
+        && crate::mxf::timed_text::is_timed_text(regxml)
+        && ancillary_resource_streams(regxml)
+            .iter()
+            .any(|(_, mime, sid)| {
+                sid.is_some()
+                    && match mime.as_deref() {
+                        Some("image/png") => png,
+                        Some("font/otf" | "application/x-font-opentype") => otf,
+                        _ => false,
+                    }
+            })
+}
 
 /// (2013, 2016 §5.4.5) image resources are PNG files; (2020 §5.4.6) font
 /// resources are OpenType font files. Each Ancillary Resource is found
 /// by its EssenceStreamID among the Generic Stream partitions `streams`
 /// (BodySID, first bytes of the resource, at most eight); only its first
-/// bytes are compared. A resource whose stream is not there is not
-/// checked here.
+/// bytes are compared. A resource whose stream is not there, or has no
+/// bytes, is not checked here: the caller leaves out encrypted resources
+/// and partitions without a Generic Stream Data Element.
 pub fn check_ancillary_resource_formats(
     regxml: &str,
     streams: &[(u32, Vec<u8>)],
@@ -607,6 +632,9 @@ pub fn check_ancillary_resource_formats(
             continue;
         };
         let head = &head.1;
+        if head.is_empty() {
+            continue;
+        }
         let hex = || {
             head.iter()
                 .take(8)
@@ -634,11 +662,13 @@ pub fn check_ancillary_resource_formats(
                 match not_png.len() {
                     1 => "An image resource of this timed text track file is not a PNG file."
                         .to_string(),
-                    n => format!("{n} image resources of this timed text track file are not PNG files."),
+                    n => format!(
+                        "{n} image resources of this timed text track file are not PNG files."
+                    ),
                 },
             )
             .with_detail(format!(
-                "MXF {}: image/png Ancillary Resource {}; a PNG file starts with                  89504e470d0a1a0a",
+                "MXF {}: image/png Ancillary Resource {}; a PNG file starts with 89504e470d0a1a0a",
                 path.display(),
                 not_png.join(", ")
             ))
@@ -659,7 +689,7 @@ pub fn check_ancillary_resource_formats(
                 },
             )
             .with_detail(format!(
-                "MXF {}: font Ancillary Resource {}; an OpenType font file starts with                  00010000, 'OTTO' or, for a collection, 'ttcf' (ISO/IEC 14496-22)",
+                "MXF {}: font Ancillary Resource {}; an OpenType font file starts with 00010000, 'OTTO' or, for a collection, 'ttcf' (ISO/IEC 14496-22)",
                 path.display(),
                 not_otf.join(", ")
             ))
@@ -887,12 +917,21 @@ mod tests {
             let found = check_ancillary_resource_formats(&x, &jpeg, path, ed);
             assert_eq!(found.len(), 1, "{found:#?}");
             assert!(found[0].code.ends_with(":5.4.5/TimedTextImageNotPng"));
-            // A resource whose stream is not there is not checked here.
+            // A resource whose stream is not there, or is empty, is not
+            // checked here.
             assert!(check_ancillary_resource_formats(&x, &[], path, ed).is_empty());
+            assert!(check_ancillary_resource_formats(&x, &[(16, vec![])], path, ed).is_empty());
+            assert!(checks_resource_formats(&x, ed));
         }
         assert!(
             check_ancillary_resource_formats(&x, &jpeg, path, St2067_2Edition::V2020).is_empty()
         );
+        // Neither rule applies: the streams need not be read.
+        assert!(!checks_resource_formats(&x, St2067_2Edition::V2020));
+        assert!(!checks_resource_formats(
+            &regxml_with_streams(&[]),
+            St2067_2Edition::V2016
+        ));
     }
 
     #[test]
@@ -901,7 +940,8 @@ mod tests {
         let path = Path::new("/tt.mxf");
         for mime in ["font/otf", "application/x-font-opentype"] {
             let x = regxml_with_streams(&[(&font, mime)]);
-            for head in [&b"OTTO"[..], &[0, 1, 0, 0][..], &b"ttcf"[..]] {
+            // 'true' is only a "should not" in ISO/IEC 14496-22.
+            for head in [&b"OTTO"[..], &[0, 1, 0, 0][..], &b"ttcf"[..], &b"true"[..]] {
                 let ok = [(16, head.to_vec())];
                 assert!(
                     check_ancillary_resource_formats(&x, &ok, path, St2067_2Edition::V2020)

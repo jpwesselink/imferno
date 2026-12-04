@@ -476,11 +476,32 @@ pub(crate) fn ancillary_track_files(
             continue;
         };
         for (idx, r) in seq.resources.iter().enumerate() {
-            if let Some(id) = r.fields.get("TrackFileId") {
-                let id = id.trim().to_ascii_lowercase();
-                let id = id.strip_prefix("urn:uuid:").unwrap_or(&id).to_string();
-                if !out.iter().any(|(i, c, _)| *i == id && *c == cdp) {
-                    out.push((id, cdp, resource_location(cpl, seq, r, idx)));
+            // The Resource's Track File, or each eye's, at the eye.
+            let eyes = [&r.left, &r.right].into_iter().flatten().map(|f| {
+                let at = f
+                    .get("Id")
+                    .map(|id| id.trim())
+                    .filter(|id| !id.is_empty())
+                    .map_or_else(
+                        || resource_location(cpl, seq, r, idx),
+                        |id| {
+                            Location::new()
+                                .with_cpl(cpl.id)
+                                .with_segment(seq.segment)
+                                .with_resource_id(id)
+                        },
+                    );
+                (f, at)
+            });
+            for (fields, at) in
+                std::iter::once((&r.fields, resource_location(cpl, seq, r, idx))).chain(eyes)
+            {
+                if let Some(id) = fields.get("TrackFileId") {
+                    let id = id.trim().to_ascii_lowercase();
+                    let id = id.strip_prefix("urn:uuid:").unwrap_or(&id).to_string();
+                    if !out.iter().any(|(i, c, _)| *i == id && *c == cdp) {
+                        out.push((id, cdp, at));
+                    }
                 }
             }
         }

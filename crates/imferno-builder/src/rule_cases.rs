@@ -427,6 +427,21 @@ pub const RULE_MUTATIONS: &[RuleMutation] = &[
             ("trackfile/audio/item/descriptor/AverageBytesPerSecond", "u32:192000"),
         ],
     ),
+    // A plain Sound Descriptor, not a Wave one, under a container label
+    // that is not PCM (here MGA, clip-wrapped): ST 2067-5 §5.3 asks a
+    // Wave descriptor only under the PCM labels, so this rule is the
+    // only one broken. The class is changed last, after the items of the
+    // Wave descriptor.
+    m(
+        "ST2067-2:2020:5.3.4.1/SoundDescriptorNotWAVEPCM",
+        E,
+        &[
+            ("trackfile/audio/item/descriptor/ContainerFormat", "hex:060e2b340401010d0d01030102250200"),
+            ("trackfile/audio/essence_containers", "urn:smpte:ul:060e2b34.0401010d.0d010301.02250200"),
+            ("trackfile/audio/item/Preface/EssenceContainers", "hex:0000000100000010060e2b340401010d0d01030102250200"),
+            ("trackfile/audio/descriptor_class", "SoundDescriptor"),
+        ],
+    ),
     m(
         "ST2067-2:2020:5.3.4.1/WaveBlockAlign",
         E,

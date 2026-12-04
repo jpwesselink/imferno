@@ -3,6 +3,9 @@
 # only shrink: `cargo test -p xtask` fails when an open rule is missing
 # here, a rule here has a package or a reason now, or the list is longer
 # than the ceiling in xtask/src/rule_status.rs.
+ST2067-2/MCASubDescriptors
+ST2067-2/PackingListsDisagreeOnAsset
+ST2067-2/TrackFileIdPackageUidMismatch
 ST2067-201/DescriptorNotSingle
 ST2067-201/IabChannelSubDescriptorRecommended
 ST2067-21/FrameRate

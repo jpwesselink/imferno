@@ -393,12 +393,13 @@ pub static OperationalPatternNotOP1A: Rule<E> = Rule {
     ],
 };
 
-/// Audio essence descriptor must be WAVEPCMDescriptor.
+/// Audio essence descriptor must be a Wave Audio Essence Descriptor
+/// (WAVEPCMDescriptor, or its subclass AES3PCMDescriptor).
 pub static SoundDescriptorNotWAVEPCM: Rule<E> = Rule {
     name: "SoundDescriptorNotWAVEPCM",
     category: Category::Audio,
-    description: "Audio essence descriptor must be WAVEPCMDescriptor.",
-    example: Some("Audio essence descriptor is AES3PCMDescriptor instead of WAVEPCMDescriptor"),
+    description: "Audio essence descriptor must be a Wave Audio Essence Descriptor (WAVEPCMDescriptor or its subclass AES3PCMDescriptor).",
+    example: Some("Audio essence descriptor is a GenericSoundEssenceDescriptor"),
     editions: &[
         checked(E::V2013, "5.3.4.1", Shall),
         checked(E::V2016, "5.3.4.1", Shall),

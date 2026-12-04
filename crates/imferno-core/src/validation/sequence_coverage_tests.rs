@@ -1288,32 +1288,49 @@ fn stereoscopic_eyes_reference_their_essence_descriptors() {
 
 /// A second SoundfieldGroupLabelSubDescriptor in a CPL EssenceDescriptor
 /// (ST 2067-2 §5.3.6.3 allows one; the Track File's copy is reported)
-/// leaves the CPL readable.
+/// leaves the CPL readable, next to the first or after another sub
+/// descriptor; the first is kept.
 #[test]
 fn repeated_soundfield_group_label_leaves_the_cpl_readable() {
-    let sg = "<r0:SoundfieldGroupLabelSubDescriptor><r0:MCATagSymbol>sgST</r0:MCATagSymbol>\
-              </r0:SoundfieldGroupLabelSubDescriptor>";
+    let sg = |sym: &str| {
+        format!(
+            "<r0:SoundfieldGroupLabelSubDescriptor><r0:MCATagSymbol>{sym}</r0:MCATagSymbol>\
+             </r0:SoundfieldGroupLabelSubDescriptor>"
+        )
+    };
+    let acl = "<r0:AudioChannelLabelSubDescriptor><r0:MCATagSymbol>chL</r0:MCATagSymbol>\
+               </r0:AudioChannelLabelSubDescriptor>";
     let audio = seq("cc:MainAudioSequence", 40, 400, &[tf(41, 24, 500, 700)]);
     let empty = "<r0:WAVEPCMDescriptor \
                  xmlns:r0=\"http://www.smpte-ra.org/reg/395/2014/13/1/aaf\"/>";
-    let xml = cpl_xml(&[500], &[audio]).replace(
-        empty,
-        &format!(
-            "<r0:WAVEPCMDescriptor xmlns:r0=\"http://www.smpte-ra.org/reg/395/2014/13/1/aaf\">\
-             <r0:SubDescriptors>{sg}{sg}</r0:SubDescriptors></r0:WAVEPCMDescriptor>"
-        ),
-    );
-    assert!(xml.contains("SubDescriptors"), "{xml}");
-    let cpl = parse_cpl(&xml).expect("CPL parses");
-    let ed = &cpl
-        .essence_descriptor_list
-        .as_ref()
-        .expect("list")
-        .essence_descriptors[0];
-    let sub = ed
-        .wave_pcm_descriptor
-        .as_ref()
-        .and_then(|w| w.sub_descriptors.as_ref())
-        .and_then(|s| s.soundfield_group_label_sub_descriptor.as_ref());
-    assert!(sub.is_some(), "{ed:#?}");
+    for subs in [
+        format!("{}{}", sg("sgST"), sg("sg51")),
+        format!("{}{acl}{}", sg("sgST"), sg("sg51")),
+        format!("{acl}{}{acl}{}", sg("sgST"), sg("sg51")),
+    ] {
+        let xml = cpl_xml(&[500], std::slice::from_ref(&audio)).replace(
+            empty,
+            &format!(
+                "<r0:WAVEPCMDescriptor xmlns:r0=\"http://www.smpte-ra.org/reg/395/2014/13/1/aaf\">\
+                 <r0:SubDescriptors>{subs}</r0:SubDescriptors></r0:WAVEPCMDescriptor>"
+            ),
+        );
+        assert!(xml.contains("SubDescriptors"), "{xml}");
+        let cpl = parse_cpl(&xml).unwrap_or_else(|e| panic!("CPL parses ({subs}): {e}"));
+        let ed = &cpl
+            .essence_descriptor_list
+            .as_ref()
+            .expect("list")
+            .essence_descriptors[0];
+        let sub = ed
+            .wave_pcm_descriptor
+            .as_ref()
+            .and_then(|w| w.sub_descriptors.as_ref())
+            .and_then(|s| s.soundfield_group_label_sub_descriptor.as_ref());
+        assert_eq!(
+            sub.and_then(|s| s.mca_tag_symbol.clone()),
+            Some(crate::cpl::McaTagSymbol::parse("sgST")),
+            "{subs}: {ed:#?}"
+        );
+    }
 }

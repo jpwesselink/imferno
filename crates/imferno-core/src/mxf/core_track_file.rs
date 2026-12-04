@@ -308,6 +308,8 @@ pub(crate) fn check_composition(
     let mut out = Vec::new();
     let descriptors = cpl.source_xml.as_deref().and_then(cpl_descriptors);
     let mut kinds_seen: HashSet<(String, String)> = HashSet::new();
+    // Once per Track File and Sequence, and per rule (an eye or not).
+    let mut stereo_seen: HashSet<(String, String, bool)> = HashSet::new();
     let mut compared: HashSet<(String, String)> = HashSet::new();
     let mut sample_rate_seen: HashSet<String> = HashSet::new();
     for r in refs {
@@ -344,7 +346,9 @@ pub(crate) fn check_composition(
         if kinds_seen.insert((r.track_file_id.clone(), r.sequence.clone())) {
             out.extend(kind_issue(cpl, r, f, ed));
         }
-        out.extend(stereo_essence_issue(cpl, r, f, ed));
+        if stereo_seen.insert((r.track_file_id.clone(), r.sequence.clone(), r.eye)) {
+            out.extend(stereo_essence_issue(cpl, r, f, ed));
+        }
         out.extend(duration_issue(cpl, r, f, ed));
         // §6.8 against the Track File.
         let Some((se, d)) = descriptor else { continue };
@@ -375,7 +379,9 @@ pub(crate) fn check_composition(
                         .source_encoding
                         .as_ref()
                         .and_then(|se| descriptors.get(se))
-                        .filter(|d| d.name == "WAVEPCMDescriptor")
+                        .filter(|d| {
+                            matches!(d.name.as_str(), "WAVEPCMDescriptor" | "AES3PCMDescriptor")
+                        })
                         .and_then(|d| d.value(item))
                     else {
                         continue;
@@ -664,6 +670,24 @@ mod tests {
             );
             assert!(hits(&found, &st2067_2::StereoEyeNotMonoscopic).is_empty());
         }
+        // Two Resources that play the file: reported once.
+        let seq = xml.find("MainImageSequence").unwrap();
+        let open = seq + xml[seq..].find("<Resource ").unwrap();
+        let close = open + xml[open..].find("</Resource>").unwrap() + "</Resource>".len();
+        let resource = &xml[open..close];
+        let id_at = resource.find("<Id>").unwrap() + "<Id>".len();
+        let id_end = resource.find("</Id>").unwrap();
+        let second = resource.replace(
+            &resource[id_at..id_end],
+            "urn:uuid:cccccccc-0000-4000-8000-000000000001",
+        );
+        let twice = format!("{}{second}{}", &xml[..close], &xml[close..]);
+        let found = run(&twice, &both, true, St2067_2Edition::V2020);
+        assert_eq!(
+            hits(&found, &st2067_2::StereoscopicTrackFileInMonoscopicResource).len(),
+            1,
+            "{found:#?}"
+        );
     }
 
     #[test]
@@ -678,8 +702,9 @@ mod tests {
                 "{found:#?}"
             );
             let found = run(&xml, &both, true, ed);
+            // Both eyes play the one file: reported once.
             let h = hits(&found, &st2067_2::StereoEyeNotMonoscopic);
-            assert_eq!(h.len(), 2, "{found:#?}");
+            assert_eq!(h.len(), 1, "{found:#?}");
             assert!(
                 hits(&found, &st2067_2::StereoscopicTrackFileInMonoscopicResource).is_empty(),
                 "{found:#?}"

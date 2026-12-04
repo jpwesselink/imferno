@@ -3839,7 +3839,8 @@ impl Imferno {
                         seq.resource_list()
                             .resources
                             .iter()
-                            .filter_map(|r| r.track_file_id)
+                            .flat_map(|r| r.played_track_files())
+                            .map(|(id, _)| id)
                     })
                     .collect::<Vec<_>>()
             })
@@ -4770,7 +4771,7 @@ impl Imferno {
             for segment in &cpl.segment_list.segments {
                 for seq in segment.sequence_list.all_sequences() {
                     for resource in &seq.resource_list().resources {
-                        if let Some(id) = resource.track_file_id {
+                        for (id, _) in resource.played_track_files() {
                             if !self.lists_asset(&id) {
                                 asset_records.entry(id.to_string()).or_default();
                             }
@@ -5342,13 +5343,21 @@ impl Imferno {
                                 });
                                 // The first bytes of each Generic Stream
                                 // resource, for the formats of the images
-                                // and fonts.
-                                let streams: Vec<(u32, Vec<u8>)> = reader()
+                                // and fonts. Only a Generic Stream Data
+                                // Element carries the resource's bytes; an
+                                // encrypted resource (ST 429-5 §8) and a
+                                // partition without a data item are not
+                                // checked.
+                                let streams: Vec<(u32, Vec<u8>)> = if !crate::mxf::ttml::checks_resource_formats(&regxml, file_ed) {
+                                    Vec::new()
+                                } else {
+                                    reader()
                                     .ok()
                                     .and_then(|mut r| {
                                         let gs = crate::mxf::partitions::generic_streams(&mut r)?;
                                         Some(
                                             gs.into_iter()
+                                                .filter(|g| g.is_data_element() && g.len > 0)
                                                 .filter_map(|g| {
                                                     let n = g.len.min(8) as usize;
                                                     let mut buf = vec![0u8; n];
@@ -5364,7 +5373,8 @@ impl Imferno {
                                                 .collect(),
                                         )
                                     })
-                                    .unwrap_or_default();
+                                    .unwrap_or_default()
+                                };
                                 let found = crate::mxf::ttml::check_ancillary_resource_ids(
                                     &regxml, path, file_ed,
                                 )
@@ -5895,10 +5905,12 @@ impl Imferno {
             let mut unreadable: Vec<ImfUuid> = Vec::new();
             for segment in &cpl.segment_list.segments {
                 for seq in segment.sequence_list.all_sequences() {
-                    for resource in &seq.resource_list().resources {
-                        let Some(id) = resource.track_file_id else {
-                            continue;
-                        };
+                    for (id, _) in seq
+                        .resource_list()
+                        .resources
+                        .iter()
+                        .flat_map(|r| r.played_track_files())
+                    {
                         if self.lists_asset(&id) {
                             continue;
                         }
@@ -6441,7 +6453,7 @@ impl Imferno {
                         seq.resource_list()
                             .resources
                             .iter()
-                            .any(|r| r.track_file_id.as_ref() == Some(id))
+                            .any(|r| r.played_track_files().iter().any(|(t, _)| t == id))
                     })
                 })
             })
@@ -6568,51 +6580,53 @@ impl Imferno {
         for (seg_idx, segment) in cpl.segment_list.segments.iter().enumerate() {
             for (seq, track_type) in segment.sequence_list.all_sequences_typed() {
                 for (res_idx, resource) in seq.resource_list().resources.iter().enumerate() {
-                    let Some(track_file_id) = resource.track_file_id else {
-                        continue;
-                    };
-                    // An Id listed in a PKL of this package is part of the
-                    // package even when the AssetMap lacks it; that gap is
-                    // reported as UnresolvedUuid by the PKL check.
-                    if self.lists_asset(&track_file_id)
-                        || deps.iter().any(|d| d.pkl_entry(&track_file_id).is_some())
-                    {
-                        continue;
-                    }
-                    // In a dependency's Asset Map but in none of the
-                    // dependencies' Packing Lists: not part of those
-                    // packages, so its file is not read.
-                    if deps.iter().any(|d| d.lists_asset(&track_file_id)) {
-                        if !asset_map_only.contains(&track_file_id) {
-                            asset_map_only.push(track_file_id);
+                    // The Track File of the Resource, or of each eye of a
+                    // stereoscopic one, reported at the eye.
+                    for (track_file_id, eye) in resource.played_track_files() {
+                        // An Id listed in a PKL of this package is part of the
+                        // package even when the AssetMap lacks it; that gap is
+                        // reported as UnresolvedUuid by the PKL check.
+                        if self.lists_asset(&track_file_id)
+                            || deps.iter().any(|d| d.pkl_entry(&track_file_id).is_some())
+                        {
+                            continue;
                         }
-                        continue;
-                    }
-                    let message = if deps.is_empty() {
-                        format!(
-                            "Not checked: a {track_type} track file is not in this package \
+                        // In a dependency's Asset Map but in none of the
+                        // dependencies' Packing Lists: not part of those
+                        // packages, so its file is not read.
+                        if deps.iter().any(|d| d.lists_asset(&track_file_id)) {
+                            if !asset_map_only.contains(&track_file_id) {
+                                asset_map_only.push(track_file_id);
+                            }
+                            continue;
+                        }
+                        let message = if deps.is_empty() {
+                            format!(
+                                "Not checked: a {track_type} track file is not in this package \
                              (supplemental package?)."
-                        )
-                    } else {
-                        format!(
+                            )
+                        } else {
+                            format!(
                             "Not checked: a {track_type} track file is neither in this package \
                              nor in the packages it was validated with."
                         )
-                    };
-                    report.extend(
-                        pkg_issue(&st2067_2::TrackFileNotInPackage, spec_ed, message).map(|i| {
-                            i.with_detail(format!("TrackFileId {track_file_id}"))
-                                .with_location(
-                                    Location::new()
-                                        .with_cpl(cpl_id)
-                                        .with_segment(seg_idx)
-                                        .with_resource(res_idx),
-                                )
-                                .with_context("track_file_id", track_file_id.to_string())
-                        }),
-                    );
-                    if !unresolved.contains(&track_file_id) {
-                        unresolved.push(track_file_id);
+                        };
+                        report.extend(
+                            pkg_issue(&st2067_2::TrackFileNotInPackage, spec_ed, message).map(
+                                |i| {
+                                    let at = Location::new().with_cpl(cpl_id).with_segment(seg_idx);
+                                    i.with_detail(format!("TrackFileId {track_file_id}"))
+                                        .with_location(match eye {
+                                            Some(eye) => at.with_resource_id(eye.to_string()),
+                                            None => at.with_resource(res_idx),
+                                        })
+                                        .with_context("track_file_id", track_file_id.to_string())
+                                },
+                            ),
+                        );
+                        if !unresolved.contains(&track_file_id) {
+                            unresolved.push(track_file_id);
+                        }
                     }
                 }
             }

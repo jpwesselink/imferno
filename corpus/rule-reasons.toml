@@ -154,29 +154,25 @@ reason = "Two labels on one channel leave another channel without a label (MCACh
 kind = "never-alone"
 reason = "Without a Soundfield Group label there are zero instead of one (SoundFieldGroupLabelCount), and the channel labels point at a group that is not there (SoundfieldGroupLinkIDMismatch)."
 
-["ST2067-2/SoundDescriptorNotWAVEPCM"]
-kind = "never-alone"
-reason = "Another sound descriptor class under the clip-wrapped PCM container label also breaks ST 2067-5 §5.3, so WaveDescriptorMissing fires with it."
-
 ["ST2067-2/MCASubDescriptors"]
-kind = "never-alone"
-reason = "An audio Track File without MCA labels also breaks the label rules of the Track File: one label per channel (ChannelLabelCountMismatch, MCAChannelIDMissing), one soundfield group (SoundFieldGroupLabelCount) and its spoken language (RFC5646SpokenLanguageMissing)."
+kind = "needs-builder:supplemental"
+reason = "Open — needs a supplemental package and its original package in the builder. The rule checks the CPL's copy of the audio descriptor: within one package a copy without SubDescriptors also differs from its Track File (EssenceDescriptorDiffersFromTrackFile), but a Track File of a package validated with it is not compared, so there the rule fires alone."
 
 ["ST2067-2/TimedTextSampleRate"]
 kind = "never-alone"
 reason = "A timed text descriptor without SampleRate is a descriptor without SampleRate, so EssenceDescriptorSampleRateMissing (§6.8) fires with it."
 
 ["ST2067-2/TrackFileIdPackageUidMismatch"]
-kind = "never-alone"
-reason = "A CPL TrackFileId is found through the Packing List, so a Package UID that differs from the TrackFileId differs from the Packing List asset Id too (AssetIdPackageUidMismatch)."
+kind = "needs-builder:supplemental"
+reason = "Open — needs a supplemental package and its original package in the builder. Within one package the Packing List asset Id differs from the Package UID too (AssetIdPackageUidMismatch), but for a Track File of a package validated with it only this rule is reported."
 
 ["ST2067-2/TrackFileNotInPackage"]
 kind = "never-alone"
 reason = "A Track File outside the package cannot be read, so imferno also says it did not check it (SupplementalTrackFilesNotValidated) and the package is not fully validated."
 
 ["ST2067-2/PackingListsDisagreeOnAsset"]
-kind = "never-alone"
-reason = "Within one package both Packing Lists describe the same file, so the one that disagrees also disagrees with the file (SizeMismatch or ChecksumMismatch); alone it fires only across packages validated together."
+kind = "needs-builder:supplemental"
+reason = "Open — needs a supplemental package and its original package in the builder. Within one package the Packing List that disagrees also disagrees with the file (SizeMismatch or ChecksumMismatch), but across packages validated together the rule fires alone."
 
 # ── ST 2067-5 ──
 

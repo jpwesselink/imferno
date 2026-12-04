@@ -4,7 +4,8 @@
 //! Covers the MXF audio descriptor + its MCA (Multi-Channel Audio)
 //! sub-descriptors per ST 2067-2 §5.3:
 //!
-//! - **§5.3.4.1** — sound essence MUST use `WAVEPCMDescriptor`.
+//! - **§5.3.4.1** — sound essence MUST use a Wave Audio Essence
+//!   Descriptor (`WAVEPCMDescriptor` or its subclass `AES3PCMDescriptor`).
 //! - **§5.3.2.2** — `AudioSampleRate` ∈ {48 000, 96 000} Hz.
 //! - **§5.3.2.3** — `QuantizationBits` = 24.
 //! - **§5.3.6.2** — number of `AudioChannelLabelSubDescriptor`s equals
@@ -88,20 +89,22 @@ pub fn check_audio_mca(
         return issues;
     }
 
-    // §5.3.4.1 — sound essence MUST use WAVEPCMDescriptor.
-    // If we see *any* audio-shaped surface (ChannelCount + audio
-    // sample rate) but no WAVEPCMDescriptor element, that's a
+    // §5.3.4.1 — sound essence uses a Wave Audio Essence Descriptor
+    // (ST 382). The AES3 Audio Essence Descriptor is a subclass of it
+    // (ST 382 §7.3), so it is accepted: reading §5.3.4.1 as "only the
+    // WAVEPCMDescriptor class" is one of two readings and gets no Error.
+    // If we see *any* audio-shaped surface but neither class, that's a
     // structural violation. We detect "audio-shaped" by the presence
     // of an AudioSampleRate element which only appears on sound
     // descriptors per ST 377-2.
     let has_audio_sample_rate = regxml.contains("AudioSampleRate");
-    let has_wave_pcm = regxml.contains("WAVEPCMDescriptor");
+    let has_wave_pcm = regxml.contains("WAVEPCMDescriptor") || regxml.contains("AES3PCMDescriptor");
     if has_audio_sample_rate && !has_wave_pcm {
         issues.push(
             ValidationIssue::from_rule(&st2067_2::SoundDescriptorNotWAVEPCM, spec_ed, "This audio track file is not WAVE PCM, which IMF requires.",
             )
 .with_detail(format!(
-                    "MXF {} carries audio essence but its descriptor is not a WAVEPCMDescriptor — ST 2067-2 §5.3.4.1 requires WAVE PCM",
+                    "MXF {} carries audio essence but its descriptor is neither a WAVEPCMDescriptor nor its subclass AES3PCMDescriptor — ST 2067-2 §5.3.4.1 requires a Wave Audio Essence Descriptor (ST 382)",
                     path.display()
                 ))
             .with_location(Location::new().with_file(path.to_path_buf())),
@@ -555,12 +558,13 @@ pub(crate) struct AudioEssenceSummary {
     pub(crate) labels: Vec<(McaLabelKind, Option<String>)>,
 }
 
-/// The [`AudioEssenceSummary`] of a WAVE PCM audio track file (`None` for
+/// The [`AudioEssenceSummary`] of a WAVE PCM audio track file (Wave or
+/// AES3 Audio Essence Descriptor; `None` for
 /// any other essence, including IAB and MGA audio).
 pub(crate) fn audio_essence_summary(regxml: &str) -> Option<AudioEssenceSummary> {
     if regxml.contains("MGASoundEssenceDescriptor")
         || regxml.contains("IABEssenceDescriptor")
-        || !regxml.contains("WAVEPCMDescriptor")
+        || !(regxml.contains("WAVEPCMDescriptor") || regxml.contains("AES3PCMDescriptor"))
     {
         return None;
     }
@@ -2982,12 +2986,13 @@ mod tests {
         );
     }
 
-    /// A sound descriptor that is not a WAVEPCMDescriptor is reported
-    /// (ST 2067-2 §5.3.4.1).
+    /// A sound descriptor that is not a Wave Audio Essence Descriptor is
+    /// reported (ST 2067-2 §5.3.4.1); its subclass, the AES3 Audio
+    /// Essence Descriptor, is not.
     #[test]
     fn sound_descriptor_that_is_not_wave_pcm_is_reported() {
-        let xml = wave(2, &[chan(CH1, 1, "chL"), chan(CH2, 2, "chR")])
-            .replace("WAVEPCMDescriptor", "AES3PCMDescriptor");
+        let base = wave(2, &[chan(CH1, 1, "chL"), chan(CH2, 2, "chR")]);
+        let xml = base.replace("WAVEPCMDescriptor", "SoundDescriptor");
         let issues = check_audio_mca(&xml, Path::new("/synth.mxf"), St2067_2Edition::V2016);
         assert!(
             issues
@@ -2995,6 +3000,24 @@ mod tests {
                 .any(|i| i.is(&st2067_2::SoundDescriptorNotWAVEPCM)),
             "{:#?}",
             codes(&issues)
+        );
+        let aes3 = base.replace("WAVEPCMDescriptor", "AES3PCMDescriptor");
+        let issues = check_audio_mca(&aes3, Path::new("/synth.mxf"), St2067_2Edition::V2016);
+        assert!(
+            !issues
+                .iter()
+                .any(|i| i.is(&st2067_2::SoundDescriptorNotWAVEPCM)),
+            "{:#?}",
+            codes(&issues)
+        );
+        assert_eq!(
+            codes(&issues),
+            codes(&check_audio_mca(
+                &base,
+                Path::new("/synth.mxf"),
+                St2067_2Edition::V2016
+            )),
+            "an AES3 descriptor gets the checks of a WAVE PCM one"
         );
     }
 

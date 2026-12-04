@@ -329,3 +329,51 @@ fn a_file_past_its_read_limits_gives_only_the_notice() {
     );
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
 }
+
+/// Audio Track Files of the package read past their read limits are not
+/// compared through the CPL's copies of their descriptors (ST 2067-2
+/// §6.2.1), a comparison for Track Files outside the package: the
+/// `EssenceChecksNotRun` notice says they were not checked.
+#[test]
+fn audio_past_its_read_limits_is_not_compared_through_the_cpl() {
+    use imferno_core::storage::package_files::ReadLimits;
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../corpus/recipes/mutations/st2067-2-2020/audio-essence-not-homogeneous-8743bb6d.toml",
+    );
+    let recipe =
+        Recipe::from_toml(&std::fs::read_to_string(path).expect("recipe")).expect("recipe parses");
+    let imp = Imp::from_recipe(&recipe).expect("builds");
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let dir = tmp.path().join("audio");
+    imp.write_to_dir(&dir).expect("write package");
+    let dir = dir.canonicalize().unwrap();
+    let options = ValidationOptions::default();
+    let not_homogeneous = |r: &ValidationReport| -> Vec<String> {
+        r.errors
+            .iter()
+            .filter(|i| i.code.ends_with("/AudioEssenceNotHomogeneous"))
+            .map(|i| i.full_text())
+            .collect()
+    };
+    // Read in full, the Track Files differ.
+    let (full, _) = validate_random_access(&dir, &options);
+    assert_eq!(not_homogeneous(&full.expect("parses")).len(), 1);
+    // Every file past its limits at once: nothing is compared, and the
+    // CPL's copies are not taken for Track Files outside the package.
+    let limits = ReadLimits { bytes: 1, reads: 1 };
+    let files = corpus_tests::random_access::package_files_limited(&dir, limits);
+    let (report, stats) = corpus_tests::random_access::validate_with_files(&dir, files, &options);
+    let report = report.expect("parses");
+    assert!(stats
+        .iter()
+        .any(|(p, s)| s.limited && p.to_string_lossy().contains("audio")));
+    assert!(
+        not_homogeneous(&report).is_empty(),
+        "{:#?}",
+        not_homogeneous(&report)
+    );
+    assert!(report
+        .info
+        .iter()
+        .any(|i| i.code == "IMFERNO:Mxf/EssenceChecksNotRun"));
+}

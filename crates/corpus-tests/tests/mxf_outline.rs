@@ -345,3 +345,75 @@ fn nothing_is_collected_outside_collect() {
     let ((), outlines) = outline::collect(|| ());
     assert!(outlines.is_empty());
 }
+
+/// What the playground does with a finding on an MXF file: find, in the
+/// outline collected while the package was validated by random access, the
+/// part that starts at the finding's byte offset. A header metadata finding
+/// lands on the set it names, a partition finding on the partition pack.
+#[test]
+fn a_finding_offset_is_where_the_outline_shows_its_set_or_partition() {
+    use imferno_builder::rule_cases::RULE_MUTATIONS;
+    let case = |code: &str| {
+        RULE_MUTATIONS
+            .iter()
+            .find(|m| m.code == code)
+            .unwrap_or_else(|| panic!("no case {code}"))
+    };
+    for (code, set) in [
+        // A header metadata set: the sound descriptor.
+        (
+            "ST2067-2:2020:5.3.2.3/QuantizationBitsNot24",
+            Some("WAVEPCMDescriptor"),
+        ),
+        // A partition pack: the body partition whose ThisPartition is wrong.
+        ("ST377-1:2011:7.1/ThisPartitionOffset", None),
+    ] {
+        let entry = case(code);
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("pkg");
+        Imp::from_recipe(&entry.recipe().unwrap())
+            .unwrap()
+            .write_to_dir(&dir)
+            .unwrap();
+        let dir = dir.canonicalize().unwrap();
+        let options = ValidationOptions {
+            skip_hashes: true,
+            ..Default::default()
+        };
+        let ((report, _), outlines) =
+            outline::collect(|| validate_with_files(&dir, package_files(&dir), &options));
+        let report = report.expect("the package parses");
+        let finding = report
+            .errors
+            .iter()
+            .chain(&report.warnings)
+            .find(|i| i.code == code)
+            .unwrap_or_else(|| panic!("{code} is raised"));
+        let loc = &finding.location;
+        let name = loc.file.as_ref().and_then(|f| f.file_name()).unwrap();
+        let o = outlines
+            .iter()
+            .find(|(p, _)| p.file_name() == Some(name))
+            .map(|(_, o)| o)
+            .unwrap_or_else(|| panic!("{code}: an outline of {name:?}"));
+        let at = loc.offset.unwrap_or_else(|| panic!("{code}: no offset"));
+        match set {
+            Some(class) => {
+                assert_eq!(loc.path.as_deref(), Some(class), "{code}");
+                let found = all_sets(o)
+                    .into_iter()
+                    .find(|s| s.offset == Some(at))
+                    .unwrap_or_else(|| panic!("{code}: no set at byte {at}"));
+                assert_eq!(found.class, class, "{code}");
+            }
+            None => {
+                let p = o
+                    .partitions
+                    .iter()
+                    .find(|p| p.offset == at)
+                    .unwrap_or_else(|| panic!("{code}: no partition at byte {at}"));
+                assert_eq!(p.kind, PartitionKind::Body, "{code}");
+            }
+        }
+    }
+}

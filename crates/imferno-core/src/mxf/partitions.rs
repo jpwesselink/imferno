@@ -56,6 +56,14 @@ pub(super) struct Pack {
 }
 
 impl Pack {
+    /// Absolute offset of the first item after the header metadata and
+    /// index tables (where the essence of an essence partition starts).
+    pub(super) fn essence_at(&self) -> u64 {
+        self.end
+            .saturating_add(self.header_byte_count)
+            .saturating_add(self.index_byte_count)
+    }
+
     pub(super) fn has_essence(&self) -> bool {
         self.body_sid != 0 && self.kind != 0x04 && self.status != 0x11
     }
@@ -66,6 +74,8 @@ impl Pack {
 pub(super) struct IndexSegment {
     /// Absolute offset of the partition that holds it.
     partition: u64,
+    /// Absolute offset of the segment's key.
+    pub(super) at: u64,
     pub(super) rate: Option<(i64, i64)>,
     pub(super) start: i64,
     pub(super) duration: i64,
@@ -192,6 +202,15 @@ pub(super) fn rip_offsets<R: Read + Seek>(r: &mut R, file_len: u64) -> Option<Ve
     )
 }
 
+/// Where the Random Index Pack starts, by its length at the end of the
+/// file (not checked further: [`rip_offsets`] reads it).
+fn rip_at<R: Read + Seek>(r: &mut R, file_len: u64) -> Option<u64> {
+    r.seek(SeekFrom::End(-4)).ok()?;
+    let mut b = [0u8; 4];
+    r.read_exact(&mut b).ok()?;
+    file_len.checked_sub(u64::from(u32::from_be_bytes(b)))
+}
+
 /// The Random Index Pack entries (at most [`MAX_PARTITIONS`]) as (offset
 /// relative to the header partition, the partition pack there); `None`
 /// without a readable RIP.
@@ -301,7 +320,9 @@ fn index_segments<R: Read + Seek>(
         if is_index_key(&key) {
             let mut v = vec![0u8; len as usize];
             r.read_exact(&mut v).ok()?;
-            out.push(parse_segment(&v, pack.at)?);
+            let mut segment = parse_segment(&v, pack.at)?;
+            segment.at = pos;
+            out.push(segment);
         }
         pos = next;
     }
@@ -436,6 +457,11 @@ const MAX_DOCUMENT_BYTES: u64 = 64 * 1024 * 1024;
 /// document. `None` when the partitions cannot be found or the file has no
 /// essence element of a plausible size.
 pub fn first_essence_element<R: Read + Seek>(r: &mut R) -> Option<Vec<u8>> {
+    first_essence_element_at(r).map(|(_, v)| v)
+}
+
+/// [`first_essence_element`], with the byte offset of the element's key.
+pub fn first_essence_element_at<R: Read + Seek>(r: &mut R) -> Option<(u64, Vec<u8>)> {
     let header_at = smpte_mxf::seek_header_partition(r).ok()?;
     let file_len = r.seek(SeekFrom::End(0)).ok()?;
     let packs = partitions(r, header_at, file_len)?;
@@ -461,7 +487,7 @@ pub fn first_essence_element<R: Read + Seek>(r: &mut R) -> Option<Vec<u8>> {
             }
             let mut v = vec![0u8; len as usize];
             r.read_exact(&mut v).ok()?;
-            return Some(v);
+            return Some((pos, v));
         }
         pos = pos.checked_add(16 + len_size)?.checked_add(len)?;
     }
@@ -656,11 +682,19 @@ pub fn first_encrypted_triplets<R: Read + Seek>(r: &mut R) -> Option<Vec<Encrypt
 
 /// The Essence Containers batch of every partition pack of the Track File
 /// `r` reads, in file order. `None` when the partitions cannot be found.
-pub fn partition_essence_containers<R: Read + Seek>(r: &mut R) -> Option<Vec<Vec<[u8; 16]>>> {
+#[allow(clippy::type_complexity)]
+pub fn partition_essence_containers<R: Read + Seek>(
+    r: &mut R,
+) -> Option<Vec<(u64, Vec<[u8; 16]>)>> {
     let header_at = smpte_mxf::seek_header_partition(r).ok()?;
     let file_len = r.seek(SeekFrom::End(0)).ok()?;
     let packs = partitions(r, header_at, file_len)?;
-    Some(packs.into_iter().map(|p| p.essence_containers).collect())
+    Some(
+        packs
+            .into_iter()
+            .map(|p| (p.at, p.essence_containers))
+            .collect(),
+    )
 }
 
 /// What the index table segments of a Track File say, for the plug-in
@@ -680,6 +714,15 @@ pub struct IndexSummary {
     /// The stream offset the index gives for edit unit 0, when a segment
     /// starting at 0 has an Index Entry Array.
     pub first_offset: Option<u64>,
+    /// Byte offset of the first segment of each of `rates`.
+    pub rate_at: Vec<u64>,
+    /// Byte offset of the first segment.
+    pub first_at: Option<u64>,
+    /// Byte offset of the first segment with an Index Entry whose Random
+    /// Access flag is 0.
+    pub not_random_access_at: Option<u64>,
+    /// Byte offset of the first segment without an Index Entry Array.
+    pub without_entries_at: Option<u64>,
 }
 
 /// The index table segments of the Track File `r` reads, summed up.
@@ -692,16 +735,23 @@ pub fn index_summary<R: Read + Seek>(r: &mut R) -> Option<IndexSummary> {
     for p in &packs {
         for s in index_segments(r, p, file_len)? {
             out.segments += 1;
+            out.first_at.get_or_insert(s.at);
             if let Some(rate) = s.rate {
                 if !out.rates.contains(&rate) {
                     out.rates.push(rate);
+                    out.rate_at.push(s.at);
                 }
             }
             if s.offsets.is_empty() {
                 out.without_entries += 1;
+                out.without_entries_at.get_or_insert(s.at);
             }
             out.entries += s.offsets.len();
-            out.not_random_access += s.flags.iter().filter(|f| *f & 0x80 == 0).count();
+            let not_random_access = s.flags.iter().filter(|f| *f & 0x80 == 0).count();
+            if not_random_access > 0 {
+                out.not_random_access_at.get_or_insert(s.at);
+            }
+            out.not_random_access += not_random_access;
             if s.start == 0 && out.first_offset.is_none() {
                 out.first_offset = s.offsets.first().copied();
             }
@@ -821,7 +871,7 @@ pub fn check_wave_clip_lengths<R: Read + Seek>(
         first.kl - 16,
         first.value_at - first.kl
     ))
-    .with_location(Location::new().with_file(path.to_path_buf()))]
+    .with_location(Location::at_offset(path, first.value_at.saturating_sub(first.kl)))]
 }
 
 /// The value of `klv`, when it is at most `max` bytes.
@@ -1002,7 +1052,8 @@ fn layout_of<R: Read + Seek>(
 /// The essence container labels of the header partition pack, and the
 /// first item of each essence partition (a partition with a BodySID, not a
 /// Generic Stream partition, with an item after its header metadata and
-/// index tables) as (offset of the partition from the header, key).
+/// index tables) as (byte offset where the essence of the partition starts,
+/// key).
 #[allow(clippy::type_complexity)]
 pub fn first_essence_keys<R: Read + Seek>(
     r: &mut R,
@@ -1014,7 +1065,7 @@ pub fn first_essence_keys<R: Read + Seek>(
         .iter()
         .zip(&l.first_keys)
         .filter(|(p, _)| p.has_essence())
-        .filter_map(|(p, k)| Some((p.at - l.header_at, (*k)?)))
+        .filter_map(|(p, k)| Some((p.essence_at(), (*k)?)))
         .collect();
     Some((labels, keys))
 }
@@ -1103,6 +1154,8 @@ pub fn generic_streams<R: Read + Seek>(r: &mut R) -> Option<Vec<GenericStream>> 
 /// reads it.
 #[derive(Debug, Clone, Copy)]
 struct Element {
+    /// Absolute offset of the element's key.
+    at: u64,
     /// The type of a Generic Container element (ST 379-1 key byte 13, the
     /// 1xh and 0xh forms taken as one): 05h picture, 06h sound, 07h data,
     /// 08h compound. For an encrypted triplet (ST 429-6), the type of the
@@ -1223,6 +1276,7 @@ fn essence_elements<R: Read + Seek>(r: &mut R, packs: &[Pack]) -> Option<Vec<Ele
                     (element_type(&key), None)
                 };
                 out.push(Element {
+                    at: pos,
                     ty,
                     total: next - pos,
                     len,
@@ -1358,13 +1412,16 @@ pub fn check_essence_component<R: Read + Seek>(
     let Some(l) = read_layout(r) else {
         return issues;
     };
-    let mut add = |rule: &'static crate::diagnostics::rule::Rule<St2067_5Edition>,
+    // `at`: the partition pack, index table segment or essence item the
+    // finding is about.
+    let mut add = |at: u64,
+                   rule: &'static crate::diagnostics::rule::Rule<St2067_5Edition>,
                    message: &str,
                    detail: String| {
         issues.push(
             ValidationIssue::from_rule(rule, ed, message)
                 .with_detail(format!("MXF {}: {detail}", path.display()))
-                .with_location(Location::new().with_file(path.to_path_buf())),
+                .with_location(Location::at_offset(path, at)),
         );
     };
     let rel = |p: &Pack| p.at - l.header_at;
@@ -1398,18 +1455,20 @@ pub fn check_essence_component<R: Read + Seek>(
             .count()
     };
     let header_reported = l.packs.first().is_some_and(|h| label_count(h) != 1);
-    let not_one: Vec<String> = l
+    let not_one: Vec<(u64, String)> = l
         .packs
         .iter()
         .skip(1)
         .filter(|_| !header_reported)
         .filter_map(|p| {
             let n = label_count(p);
-            (n != 1).then(|| format!("partition at byte {} lists {n}", rel(p)))
+            (n != 1).then(|| (p.at, format!("partition at byte {} lists {n}", rel(p))))
         })
         .collect();
-    if !not_one.is_empty() {
+    if let Some((at, _)) = not_one.first() {
+        let not_one: Vec<String> = not_one.iter().map(|(_, s)| s.clone()).collect();
         add(
+            *at,
             &st2067_5::EssenceContainerLabelNotSingle,
             "A partition of this track file does not list one essence container label.",
             format!(
@@ -1420,7 +1479,7 @@ pub fn check_essence_component<R: Read + Seek>(
     }
 
     // §5.1.5 and §5.1.1 item 7.
-    let mixed: Vec<String> = l
+    let mixed: Vec<(u64, String)> = l
         .packs
         .iter()
         .zip(&holds_essence)
@@ -1434,15 +1493,24 @@ pub fn check_essence_component<R: Read + Seek>(
             .into_iter()
             .filter_map(|(has, what)| has.then_some(what))
             .collect();
-            (kinds.len() > 1)
-                .then(|| format!("partition at byte {} holds {}", rel(p), kinds.join(", ")))
+            (kinds.len() > 1).then(|| {
+                (
+                    p.at,
+                    format!("partition at byte {} holds {}", rel(p), kinds.join(", ")),
+                )
+            })
         })
         .collect();
-    if !mixed.is_empty() {
+    if let Some((at, _)) = mixed.first() {
         add(
+            *at,
             &st2067_5::PartitionMixedContent,
             "A partition of this track file holds more than one kind of data.",
-            mixed.join("; "),
+            mixed
+                .iter()
+                .map(|(_, s)| s.as_str())
+                .collect::<Vec<_>>()
+                .join("; "),
         );
     }
 
@@ -1459,7 +1527,13 @@ pub fn check_essence_component<R: Read + Seek>(
     sids.sort_unstable();
     sids.dedup();
     if sids.len() > 1 {
+        // The first essence partition of another BodySID than the first.
+        let at = essence
+            .iter()
+            .find(|p| p.body_sid != essence[0].body_sid)
+            .map_or(l.header_at, |p| p.at);
         add(
+            at,
             &st2067_5::InterleavedEssenceContainers,
             "This track file carries essence of more than one essence container.",
             format!(
@@ -1518,6 +1592,7 @@ pub fn check_essence_component<R: Read + Seek>(
         }
         if !wrong.is_empty() {
             add(
+                l.header_at,
                 &st2067_5::ClipWrappedPartitions,
                 "This clip-wrapped track file does not have the partition structure IMF requires.",
                 format!(
@@ -1534,6 +1609,7 @@ pub fn check_essence_component<R: Read + Seek>(
     let cbr = l.segments.iter().any(|s| s.edit_unit_byte_count > 0);
     if !essence.is_empty() && l.segments.is_empty() {
         add(
+            essence[0].at,
             &st2067_5::IndexTablesIncomplete,
             "This track file has no index table.",
             "essence partitions but no index table segment".into(),
@@ -1557,7 +1633,13 @@ pub fn check_essence_component<R: Read + Seek>(
         if !gaps.is_empty() {
             let n = gaps.len();
             gaps.truncate(5);
+            let at = l
+                .segments
+                .iter()
+                .find(|s| !s.offsets.is_empty())
+                .map_or(l.header_at, |s| s.at);
             add(
+                at,
                 &st2067_5::IndexTablesIncomplete,
                 "The index tables of this track file leave edit units out.",
                 format!(
@@ -1582,6 +1664,7 @@ pub fn check_essence_component<R: Read + Seek>(
         if holders.len() == 1 {
             not_distributed = true;
             add(
+                l.segments[0].at,
                 &st2067_5::IndexTablesNotDistributed,
                 "The index tables of this frame-wrapped track file are all in one partition.",
                 format!(
@@ -1629,16 +1712,19 @@ pub fn check_essence_component<R: Read + Seek>(
                 misplaced.push((s, indexed));
             }
         }
-        let mut apart: Vec<String> = misplaced
+        let mut apart: Vec<(u64, String)> = misplaced
             .into_iter()
             .filter(|(s, _)| !placed.contains(&(s.index_sid, s.start, s.duration)))
             .map(|(s, indexed)| {
-                format!(
-                    "edit units from {} are indexed in the partition at byte {}, neither just \
+                (
+                    s.at,
+                    format!(
+                        "edit units from {} are indexed in the partition at byte {}, neither just \
                      before nor just after the essence partition at byte {}",
-                    s.start,
-                    s.partition.saturating_sub(l.header_at),
-                    indexed.saturating_sub(l.header_at)
+                        s.start,
+                        s.partition.saturating_sub(l.header_at),
+                        indexed.saturating_sub(l.header_at)
+                    ),
                 )
             })
             .collect();
@@ -1655,22 +1741,30 @@ pub fn check_essence_component<R: Read + Seek>(
                         .is_some_and(|p| p.index_byte_count > 0)
                 };
                 if !indexes(k.checked_sub(1)) && !indexes(Some(k + 1)) {
-                    apart.push(format!(
-                        "the essence partition at byte {} has no index partition just before or \
-                         just after it",
-                        e.at.saturating_sub(l.header_at)
+                    apart.push((
+                        e.at,
+                        format!(
+                            "the essence partition at byte {} has no index partition just \
+                             before or just after it",
+                            e.at.saturating_sub(l.header_at)
+                        ),
                     ));
                 }
             }
         }
-        if !apart.is_empty() {
+        if let Some((at, _)) = apart.first() {
             let n = apart.len();
             add(
+                *at,
                 &st2067_5::IndexPartitionNotAdjacent,
                 "An index table of this track file is not next to the essence it indexes.",
                 format!(
                     "{}{}",
-                    apart[..n.min(5)].join("; "),
+                    apart[..n.min(5)]
+                        .iter()
+                        .map(|(_, s)| s.as_str())
+                        .collect::<Vec<_>>()
+                        .join("; "),
                     if n > 5 {
                         format!(" (and {} more)", n - 5)
                     } else {
@@ -1685,7 +1779,13 @@ pub fn check_essence_component<R: Read + Seek>(
     let elements = essence_elements(r, &l.packs).unwrap_or_default();
     let types = element_types(&elements);
     if types.len() > 1 {
+        // The first element of another type than the first.
+        let at = elements
+            .iter()
+            .find(|e| e.ty.is_some() && e.ty != elements.iter().find_map(|e| e.ty))
+            .map_or(l.header_at, |e| e.at);
         add(
+            at,
             &st2067_5::EssenceElementTypesMixed,
             "This track file holds essence elements of more than one type.",
             format!(
@@ -1717,6 +1817,7 @@ pub fn check_essence_component<R: Read + Seek>(
     let pcm_frame_label = pcm_audio(&labels) && frame_wrapped(&labels);
     if only(0x06) && elements.len() > 1 && !pcm_frame_label {
         add(
+            elements[1].at,
             &st2067_5::AudioEssenceNotClipWrapped,
             "The audio of this track file is not clip-wrapped.",
             format!(
@@ -1738,23 +1839,32 @@ pub fn check_essence_component<R: Read + Seek>(
         let wrong = match (vbr && !cbr, cbr_size) {
             (true, _) => indexed
                 .filter(|n| u64::try_from(*n).ok() != Some(elements.len() as u64))
-                .map(|n| format!("the index tables index {n} edit units")),
+                .map(|n| {
+                    (
+                        elements[0].at,
+                        format!("the index tables index {n} edit units"),
+                    )
+                }),
             // An encrypted triplet is not the size of the element it
             // carries: left out.
             (false, Some(size)) => elements
                 .iter()
                 .find(|e| !e.encrypted && e.total != size)
                 .map(|e| {
-                    format!(
-                        "an element is {} bytes long, key and length included, not the \
-                         EditUnitByteCount {size}",
-                        e.total
+                    (
+                        e.at,
+                        format!(
+                            "an element is {} bytes long, key and length included, not the \
+                             EditUnitByteCount {size}",
+                            e.total
+                        ),
                     )
                 }),
             (false, None) => None,
         };
-        if let Some(wrong) = wrong {
+        if let Some((at, wrong)) = wrong {
             add(
+                at,
                 &st2067_5::DataNotClipOrFrameWrapped,
                 "The data essence of this track file is neither clip-wrapped nor frame-wrapped.",
                 format!(
@@ -1813,7 +1923,13 @@ pub fn check_essence_component<R: Read + Seek>(
                     })
             };
             if let Some(wrong) = wrong {
+                let at = l
+                    .segments
+                    .iter()
+                    .find(|s| s.edit_unit_byte_count > 0)
+                    .map_or(l.header_at, |s| s.at);
                 add(
+                    at,
                     &st2067_5::AudioIndexNotVariable,
                     "This audio track file has a constant bit rate index table, but its audio is not constant bit rate.",
                     format!("the index table gives an EditUnitByteCount of {size}; {wrong}"),
@@ -1825,6 +1941,7 @@ pub fn check_essence_component<R: Read + Seek>(
     // §5.1.8: constant bit rate audio has a calculated index table.
     if pcm_audio(&labels) && !l.segments.is_empty() && (vbr || !cbr) {
         add(
+            l.segments[0].at,
             &st2067_5::AudioIndexNotCalculated,
             "The index table of this PCM audio track file is not a calculated (constant bit rate) index table.",
             "the index table segments carry index entries or no EditUnitByteCount".into(),
@@ -1852,6 +1969,7 @@ pub fn check_essence_component<R: Read + Seek>(
                 let min = secs.iter().copied().fold(f64::MAX, f64::min);
                 if max - min >= (0.1 * max).min(1.0) {
                     add(
+                        essence[1].at,
                         &st2067_5::BodyPartitionsIrregular,
                         "The body partitions of this track file are not regularly spaced.",
                         format!(
@@ -1875,6 +1993,7 @@ pub fn check_essence_component<R: Read + Seek>(
         .find_map(|((p, k), _)| k.filter(is_system_item_key).map(|k| (p, k)))
     {
         add(
+            p.essence_at(),
             &st2067_5::SystemItemPresent,
             "This track file has a Generic Container system item.",
             format!(
@@ -1896,13 +2015,16 @@ pub fn check_partition_packs<R: Read + Seek>(
     ed: St377_1Edition,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
-    let mut add = |rule: &'static crate::diagnostics::rule::Rule<St377_1Edition>,
+    // `at`: the partition pack, KLV item or Random Index Pack the finding
+    // is about.
+    let mut add = |at: u64,
+                   rule: &'static crate::diagnostics::rule::Rule<St377_1Edition>,
                    message: &str,
                    detail: String| {
         issues.push(
             ValidationIssue::from_rule(rule, ed, message)
                 .with_detail(format!("MXF {}: {detail}", path.display()))
-                .with_location(Location::new().with_file(path.to_path_buf())),
+                .with_location(Location::at_offset(path, at)),
         );
     };
     let file_len = r.seek(SeekFrom::End(0)).unwrap_or(0);
@@ -1911,6 +2033,7 @@ pub fn check_partition_packs<R: Read + Seek>(
     };
     // The Random Index Pack, read once.
     let rip = rip_entries(r, header_at, file_len);
+    let rip_at = rip_at(r, file_len).unwrap_or(header_at);
     let bad: Vec<String> = rip
         .iter()
         .flatten()
@@ -1920,6 +2043,7 @@ pub fn check_partition_packs<R: Read + Seek>(
         .collect();
     if !bad.is_empty() {
         add(
+            rip_at,
             &st377_1::RandomIndexPackOffset,
             "The Random Index Pack of this MXF file gives an offset where no partition pack starts.",
             format!(
@@ -1934,8 +2058,9 @@ pub fn check_partition_packs<R: Read + Seek>(
         return issues;
     };
     let overrun = klv_overruns(r, &packs, file_len);
-    if !overrun.is_empty() {
+    if let Some((at, ..)) = overrun.first() {
         add(
+            *at,
             &st377_1::KlvLengthOverrun,
             "A KLV item of this MXF file declares a length that runs past the next partition or the end of the file.",
             format!(
@@ -1967,8 +2092,9 @@ pub fn check_partition_packs<R: Read + Seek>(
             )
         })
         .collect();
-    if !wrong.is_empty() {
+    if let Some(p) = l.packs.iter().find(|p| p.this != p.at - l.header_at) {
         add(
+            p.at,
             &st377_1::ThisPartitionOffset,
             "A partition pack of this MXF file gives a wrong offset for its own partition.",
             format!(
@@ -1982,6 +2108,7 @@ pub fn check_partition_packs<R: Read + Seek>(
         // list: the RIP is what is wrong.
         let mut unlisted = Vec::new();
         let mut wrong = Vec::new();
+        let mut wrong_at = None;
         for w in l.packs.windows(2) {
             if w[1].previous == w[0].at - l.header_at {
                 continue;
@@ -1992,6 +2119,7 @@ pub fn check_partition_packs<R: Read + Seek>(
             if named.is_some() {
                 unlisted.push(w[1].previous.to_string());
             } else {
+                wrong_at.get_or_insert(w[1].at);
                 wrong.push(format!(
                     "partition at byte {} gives PreviousPartition {}, the partition before it is at byte {}",
                     w[1].at - l.header_at,
@@ -2002,6 +2130,7 @@ pub fn check_partition_packs<R: Read + Seek>(
         }
         if !unlisted.is_empty() {
             add(
+                rip_at,
                 &st377_1::RandomIndexPackIncomplete,
                 "The Random Index Pack of this MXF file does not list every partition.",
                 format!(
@@ -2010,8 +2139,9 @@ pub fn check_partition_packs<R: Read + Seek>(
                 ),
             );
         }
-        if !wrong.is_empty() {
+        if let Some(at) = wrong_at {
             add(
+                at,
                 &st377_1::PreviousPartitionOffset,
                 "A partition pack of this MXF file gives a wrong offset for the partition before it.",
                 format!(
@@ -2027,6 +2157,7 @@ pub fn check_partition_packs<R: Read + Seek>(
         .filter(|h| h.at == l.header_at && h.previous != 0)
     {
         add(
+            h.at,
             &st377_1::HeaderPreviousPartitionNotZero,
             "The header partition pack of this MXF file names a previous partition.",
             format!(
@@ -2055,20 +2186,30 @@ pub fn check_index_edit_rate(
     let Some(track) = rational(t) else {
         return Vec::new();
     };
-    let off: Vec<String> = index
+    let off: Vec<(Option<u64>, String)> = index
         .rates
         .iter()
-        .filter(|(n, d)| {
+        .zip(
+            index
+                .rate_at
+                .iter()
+                .map(Some)
+                .chain(std::iter::repeat(None)),
+        )
+        .filter(|((n, d), _)| {
             !u64::try_from(*n)
                 .ok()
                 .zip(u64::try_from(*d).ok())
                 .is_some_and(|r| r.1 > 0 && same_rate(r, track))
         })
-        .map(|(n, d)| format!("{n}/{d}"))
+        .map(|((n, d), at)| (at.copied(), format!("{n}/{d}")))
         .collect();
-    if off.is_empty() {
+    let Some((at, _)) = off.first() else {
         return Vec::new();
-    }
+    };
+    let mut location = Location::new().with_file(path.to_path_buf());
+    location.offset = *at;
+    let off: Vec<String> = off.into_iter().map(|(_, s)| s).collect();
     vec![ValidationIssue::from_rule(
         &st377_1::IndexEditRateNotTrackEditRate,
         ed,
@@ -2084,7 +2225,7 @@ pub fn check_index_edit_rate(
         off.join(", "),
         ed.label()
     ))
-    .with_location(Location::new().with_file(path.to_path_buf()))]
+    .with_location(location)]
 }
 
 /// Apply §5.1.3 and §5.1.4 to the Track File `r` reads.
@@ -2103,8 +2244,8 @@ pub fn check_partitions<R: Read + Seek>(
     let Some(packs) = partitions(r, header_at, file_len) else {
         return issues;
     };
-    let on_file =
-        |i: ValidationIssue| i.with_location(Location::new().with_file(path.to_path_buf()));
+    // `at`: the partition pack or index table segment the finding is about.
+    let on_file = |at: u64, i: ValidationIssue| i.with_location(Location::at_offset(path, at));
 
     // §5.1.1 (through ST 2067-5 §5.2.1): OP1a. The header partition pack
     // is checked by `mxf::essence`; here the others.
@@ -2113,8 +2254,12 @@ pub fn check_partitions<R: Read + Seek>(
         .filter(|p| p.at != header_at && !crate::mxf::essence::is_op1a(&p.op))
         .map(|p| format!("partition at byte {}: {}", p.at - header_at, hex(&p.op)))
         .collect();
-    if !not_op1a.is_empty() {
+    if let Some(first) = packs
+        .iter()
+        .find(|p| p.at != header_at && !crate::mxf::essence::is_op1a(&p.op))
+    {
         issues.push(on_file(
+            first.at,
             ValidationIssue::from_rule(
                 &st2067_2::OperationalPatternNotOP1A,
                 spec_ed,
@@ -2165,23 +2310,25 @@ pub fn check_partitions<R: Read + Seek>(
             misplaced.push((s, indexed));
         }
     }
-    let late: Vec<String> = misplaced
+    let late: Vec<(u64, String)> = misplaced
         .into_iter()
         .filter(|(s, _)| !placed.contains(&(s.index_sid, s.start, s.duration)))
         .map(|(s, indexed)| {
-            format!(
+            let text = format!(
                 "edit units from {} are indexed in the partition at byte {}, not in the one after \
                  the essence partition at byte {}",
                 s.start,
                 s.partition.saturating_sub(header_at),
                 indexed.saturating_sub(header_at)
-            )
+            );
+            (s.at, text)
         })
         .collect();
-    if !late.is_empty() {
+    if let Some((at, _)) = late.first() {
         let n = late.len();
-        let late = &late[..n.min(5)];
+        let late: Vec<&str> = late[..n.min(5)].iter().map(|(_, s)| s.as_str()).collect();
         issues.push(on_file(
+            *at,
             ValidationIssue::from_rule(
                 &st2067_2::IndexPartitionNotFollowing,
                 spec_ed,
@@ -2216,18 +2363,21 @@ pub fn check_partitions<R: Read + Seek>(
                 .collect();
             if let Some(positions) = positions {
                 let mut off: Vec<String> = Vec::new();
+                let mut first_at = None;
                 for (i, w) in positions.windows(2).enumerate() {
                     let units = w[1].saturating_sub(w[0]);
                     // units × rd / rn seconds, compared in edit units.
                     let secs = units as f64 * rd as f64 / rn as f64;
                     if !(54.0..=66.0).contains(&secs) {
+                        first_at.get_or_insert(essence[i].at);
                         off.push(format!("body partition {} lasts {secs:.1} s", i + 1));
                     }
                 }
-                if !off.is_empty() {
+                if let Some(at) = first_at {
                     let n = off.len();
                     off.truncate(5);
                     issues.push(on_file(
+                        at,
                         ValidationIssue::from_rule(
                             &st2067_2::BodyPartitionSpacing,
                             spec_ed,

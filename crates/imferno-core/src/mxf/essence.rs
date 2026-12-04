@@ -148,11 +148,12 @@ fn check_file_structure(
     st377_1: St377_1Edition,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
-    let on_file =
-        |i: ValidationIssue| i.with_location(Location::new().with_file(path.to_path_buf()));
+    // `at`: the Run-In or the header partition pack.
+    let on_file = |at: u64, i: ValidationIssue| i.with_location(Location::at_offset(path, at));
     let generalized = is_generalized_op(pack.operational_pattern.as_bytes());
     if generalized && header_offset > 0 {
         issues.push(on_file(
+            0,
             ValidationIssue::from_rule(
                 &st377_1::RunInPresent,
                 st377_1,
@@ -171,7 +172,9 @@ fn check_file_structure(
         ));
     }
     match footer {
+        // The header partition pack, whose FooterPartition names none.
         FooterSearch::Absent if generalized => issues.push(on_file(
+            header_offset,
             ValidationIssue::from_rule(
                 &st377_1::FooterPartitionMissing,
                 st377_1,
@@ -186,6 +189,7 @@ fn check_file_structure(
             )),
         )),
         FooterSearch::Unknown => issues.push(on_file(
+            header_offset,
             ValidationIssue::from_rule(
                 &imferno::MxfFooterNotLocated,
                 ImfernoEdition::Current,
@@ -214,8 +218,8 @@ fn check_essence_component(
     st2067_5_ed: St2067_5Edition,
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
-    let on_file =
-        |i: ValidationIssue| i.with_location(Location::new().with_file(path.to_path_buf()));
+    // `at`: the Run-In or the partition pack the finding is about.
+    let on_file = |at: u64, i: ValidationIssue| i.with_location(Location::at_offset(path, at));
     let generalized = is_generalized_op(header.operational_pattern.as_bytes());
     // §5.3: no run-in and a footer. (Header metadata in the header
     // partition is ST 377-1 §6.1.1, MissingHeaderMetadata.)
@@ -223,6 +227,7 @@ fn check_essence_component(
     // and the missing footer (check_file_structure).
     if !generalized && header_offset > 0 {
         issues.push(on_file(
+            0,
             ValidationIssue::from_rule(
                 &st2067_5::HeaderPartitionNotAtStart,
                 st2067_5_ed,
@@ -241,6 +246,7 @@ fn check_essence_component(
     }
     if !generalized && matches!(footer, FooterSearch::Absent) {
         issues.push(on_file(
+            header_offset,
             ValidationIssue::from_rule(
                 &st2067_5::FooterPartitionMissing,
                 st2067_5_ed,
@@ -256,12 +262,15 @@ fn check_essence_component(
         ));
     }
     let footer = match footer {
-        FooterSearch::Found(f) => Some(f),
+        FooterSearch::Found(f, at) => Some((f, *at)),
         _ => None,
     };
-    for (which, pack) in std::iter::once(("header", header)).chain(footer.map(|f| ("footer", f))) {
+    for (which, at, pack) in std::iter::once(("header", header_offset, header))
+        .chain(footer.map(|(f, at)| ("footer", at, f)))
+    {
         if pack.kag_size != 1 {
             issues.push(on_file(
+                at,
                 ValidationIssue::from_rule(
                     &st2067_5::KagSizeNotOne,
                     st2067_5_ed,
@@ -280,9 +289,10 @@ fn check_essence_component(
         }
     }
     // §5.3: a footer that carries header metadata is closed and complete.
-    if let Some(f) = footer.filter(|f| f.header_byte_count > 0) {
+    if let Some((f, at)) = footer.filter(|(f, _)| f.header_byte_count > 0) {
         if !matches!(f.status, PartitionStatus::ClosedComplete) {
             issues.push(on_file(
+                at,
                 ValidationIssue::from_rule(
                     &st2067_5::FooterNotClosedComplete,
                     st2067_5_ed,
@@ -318,6 +328,7 @@ fn check_essence_component(
     };
     if !not_gc.is_empty() {
         issues.push(on_file(
+            header_offset,
             ValidationIssue::from_rule(
                 &st2067_5::EssenceContainerNotGenericContainer,
                 st2067_5_ed,
@@ -334,6 +345,7 @@ fn check_essence_component(
     }
     if !unknown.is_empty() {
         issues.push(on_file(
+            header_offset,
             ValidationIssue::from_rule(
                 &imferno::EssenceContainerNotRecognised,
                 imferno::ImfernoEdition::Current,
@@ -363,6 +375,7 @@ fn check_essence_component(
         .collect();
     if !pcm_not_clip.is_empty() {
         issues.push(on_file(
+            header_offset,
             ValidationIssue::from_rule(
                 &st2067_5::PcmAudioNotClipWrapped,
                 st2067_5_ed,
@@ -378,6 +391,7 @@ fn check_essence_component(
     }
     if labels.len() != 1 {
         issues.push(on_file(
+            header_offset,
             ValidationIssue::from_rule(
                 &st2067_5::EssenceContainerLabelNotSingle,
                 st2067_5_ed,
@@ -408,6 +422,7 @@ fn check_essence_component(
 /// the caller skips this when the footer could not be located.
 fn check_completion(
     path: &Path,
+    (header_at, footer_at): (u64, u64),
     header: &PartitionPack,
     footer: Option<&PartitionPack>,
     has_rip: bool,
@@ -417,8 +432,8 @@ fn check_completion(
     let status = |p: Option<&PartitionPack>| {
         p.map_or_else(|| "absent".to_string(), |p| format!("{:?}", p.status))
     };
-    let issue = if !closed_complete(header) && !footer.is_some_and(closed_complete) {
-        ValidationIssue::from_rule(
+    let (issue, at) = if !closed_complete(header) && !footer.is_some_and(closed_complete) {
+        let issue = ValidationIssue::from_rule(
             &st2067_5::NotClosedComplete,
             ed,
             "This MXF file is not marked as finished (closed and complete).",
@@ -430,9 +445,11 @@ fn check_completion(
             path.display(),
             status(Some(header)),
             status(footer),
-        ))
+        ));
+        (issue, header_at)
     } else if !has_rip {
-        ValidationIssue::from_rule(
+        // Where the Random Index Pack belongs: after the footer partition.
+        let issue = ValidationIssue::from_rule(
             &st2067_5::RandomIndexPackMissing,
             ed,
             "This MXF file has no Random Index Pack at its end.",
@@ -442,11 +459,12 @@ fn check_completion(
             "MXF file at {}: closed and complete, but no Random Index Pack (ST 377-1 §12) was \
              found at the end of the file; ST 2067-5 §5.1.5 requires one",
             path.display(),
-        ))
+        ));
+        (issue, footer_at)
     } else {
         return None;
     };
-    Some(issue.with_location(Location::new().with_file(path.to_path_buf())))
+    Some(issue.with_location(Location::at_offset(path, at)))
 }
 
 /// ST 377-1 §7.1: the EssenceContainers batch of a partition pack contains
@@ -456,6 +474,7 @@ fn check_completion(
 /// are not ULs are not compared. `holds_triplets`: the essence holds
 /// Encrypted Triplets (ST 429-6).
 fn partition_batch_issue(
+    location: Location,
     path: &Path,
     pack: &PartitionPack,
     descriptor: &[String],
@@ -518,7 +537,7 @@ fn partition_batch_issue(
                 .join(", "),
             absent.join(", "),
         ))
-        .with_location(Location::new().with_file(path.to_path_buf())),
+        .with_location(location),
     )
 }
 
@@ -572,7 +591,7 @@ pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
             // undetermined and the header is not flagged.
             let file_is_open = is_open(pack.status)
                 && match &footer {
-                    FooterSearch::Found(footer) => {
+                    FooterSearch::Found(footer, _) => {
                         is_open(footer.status) || footer.header_byte_count == 0
                     }
                     FooterSearch::Absent => true,
@@ -580,14 +599,15 @@ pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
                 };
             issues.extend(check_partition_pack(
                 path,
+                header_offset,
                 &pack,
                 file_is_open,
                 spec_ed,
                 st377_1,
             ));
-            let found = match &footer {
-                FooterSearch::Found(f) => Some(f),
-                _ => None,
+            let (found, footer_offset) = match &footer {
+                FooterSearch::Found(f, at) => (Some(f), *at),
+                _ => (None, header_offset),
             };
             issues.extend(check_file_structure(
                 path,
@@ -607,6 +627,7 @@ pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
                 let has_rip = rip_last_partition_offset(&mut reader).is_some();
                 issues.extend(check_completion(
                     path,
+                    (header_offset, footer_offset),
                     &pack,
                     found,
                     has_rip,
@@ -614,16 +635,20 @@ pub fn validate_mxf_essence_from_reader<R: Read + Seek>(
                 ));
             }
             if let Some(descriptor) = descriptor_containers {
-                let partitions: Vec<&PartitionPack> = std::iter::once(&pack).chain(found).collect();
-                let labelled = partitions.iter().any(|p| {
+                let partitions: Vec<(u64, &PartitionPack)> =
+                    std::iter::once((header_offset, &pack))
+                        .chain(found.map(|f| (footer_offset, f)))
+                        .collect();
+                let labelled = partitions.iter().any(|(_, p)| {
                     p.essence_containers
                         .iter()
                         .any(|b| crate::mxf::encryption::is_encrypted_container(b.as_bytes()))
                 });
                 let holds_triplets =
                     labelled && crate::mxf::partitions::starts_with_encrypted_triplet(&mut reader);
-                for partition in partitions {
+                for (at, partition) in partitions {
                     issues.extend(partition_batch_issue(
+                        Location::at_offset(path, at),
                         path,
                         partition,
                         descriptor,
@@ -745,7 +770,8 @@ const MAX_RIP_VALUE_LEN: u64 = 16 * 1024 * 1024;
 
 /// Outcome of looking for the footer partition.
 enum FooterSearch {
-    Found(PartitionPack),
+    /// The footer partition pack, and the byte offset of its key.
+    Found(PartitionPack, u64),
     /// The whole file was walked and has no footer partition.
     Absent,
     /// The footer could not be located reliably (malformed KLV, I/O error).
@@ -762,22 +788,23 @@ fn locate_footer<R: Read + Seek>(
     header_offset: u64,
     header: &PartitionPack,
 ) -> FooterSearch {
-    let footer_at = |reader: &mut R, rel: u64| -> Option<PartitionPack> {
+    let footer_at = |reader: &mut R, rel: u64| -> Option<(PartitionPack, u64)> {
         let abs = header_offset.checked_add(rel)?;
         read_partition_pack_at(reader, abs, Some(MAX_PARTITION_PACK_VALUE_LEN))
             .ok()
             .flatten()
             .filter(|p| matches!(p.kind, PartitionKind::Footer))
+            .map(|p| (p, abs))
     };
 
     if header.footer_partition != 0 {
-        if let Some(footer) = footer_at(reader, header.footer_partition) {
-            return FooterSearch::Found(footer);
+        if let Some((footer, at)) = footer_at(reader, header.footer_partition) {
+            return FooterSearch::Found(footer, at);
         }
     }
     if let Some(rel) = rip_last_partition_offset(reader) {
-        if let Some(footer) = footer_at(reader, rel) {
-            return FooterSearch::Found(footer);
+        if let Some((footer, at)) = footer_at(reader, rel) {
+            return FooterSearch::Found(footer, at);
         }
     }
     walk_to_footer(reader, header_offset)
@@ -849,7 +876,7 @@ fn walk_to_footer<R: Read + Seek>(reader: &mut R, header_offset: u64) -> FooterS
             }
             match read_partition_pack_at(reader, pos, Some(MAX_PARTITION_PACK_VALUE_LEN)) {
                 Ok(Some(pack)) if matches!(pack.kind, PartitionKind::Footer) => {
-                    return FooterSearch::Found(pack);
+                    return FooterSearch::Found(pack, pos);
                 }
                 Ok(_) => {}
                 // A footer key whose pack does not parse: undetermined.
@@ -902,6 +929,7 @@ fn is_open(status: PartitionStatus) -> bool {
 /// header metadata exists (ST 377-1 §6.2.4).
 fn check_partition_pack(
     path: &Path,
+    at: u64,
     pack: &PartitionPack,
     file_is_open: bool,
     spec_ed: St2067_2Edition,
@@ -920,7 +948,7 @@ fn check_partition_pack(
                     path.display(),
                     pack.kind,
                 ))
-            .with_location(Location::new().with_file(path.to_path_buf())),
+            .with_location(Location::at_offset(path, at)),
         );
     }
 
@@ -936,7 +964,7 @@ fn check_partition_pack(
                     path.display(),
                     format_ul(pack.operational_pattern.as_bytes()),
                 ))
-            .with_location(Location::new().with_file(path.to_path_buf())),
+            .with_location(Location::at_offset(path, at)),
         );
     } else {
         // ST 2067-5 §5.2.1: qualifier bits 1-3 of an IMF Essence Component.
@@ -954,7 +982,7 @@ fn check_partition_pack(
                         path.display(),
                         qualifier,
                     ))
-                .with_location(Location::new().with_file(path.to_path_buf())),
+                .with_location(Location::at_offset(path, at)),
             );
         }
     }
@@ -977,7 +1005,7 @@ fn check_partition_pack(
                 format_ul(pack.operational_pattern.as_bytes()),
                 qualifier,
             ))
-            .with_location(Location::new().with_file(path.to_path_buf())),
+            .with_location(Location::at_offset(path, at)),
         );
     }
 
@@ -999,7 +1027,7 @@ fn check_partition_pack(
                 path.display(),
                 pack.status,
             ))
-            .with_location(Location::new().with_file(path.to_path_buf())),
+            .with_location(Location::at_offset(path, at)),
         );
     }
 
@@ -1014,7 +1042,7 @@ fn check_partition_pack(
                      IMF requires header metadata in the header partition",
                     path.display(),
                 ))
-            .with_location(Location::new().with_file(path.to_path_buf())),
+            .with_location(Location::at_offset(path, at)),
         );
     }
 
@@ -1032,7 +1060,7 @@ fn check_partition_pack(
             path.display(),
             pack.essence_containers.len(),
         ))
-        .with_location(Location::new().with_file(path.to_path_buf())),
+        .with_location(Location::at_offset(path, at)),
     );
 
     issues
@@ -1689,7 +1717,7 @@ mod tests {
             largest_read: 0,
         };
         let result = walk_to_footer(&mut reader, 0);
-        assert!(matches!(result, FooterSearch::Found(_)));
+        assert!(matches!(result, FooterSearch::Found(..)));
         assert!(
             reader.largest_read <= 64 * 1024,
             "walk requested a {} byte read",
@@ -1903,9 +1931,12 @@ mod tests {
         let (_, pack) = parse_header_pack(&mut r).unwrap();
         let descriptor = [format!("urn:smpte:ul:{}", format_ul(&WAV_CLIP))];
         let ed = St377_1Edition::V2011;
-        assert!(partition_batch_issue(Path::new("t.mxf"), &pack, &descriptor, ed, true).is_none());
+        let at = || Location::at_offset("t.mxf", 0);
+        assert!(
+            partition_batch_issue(at(), Path::new("t.mxf"), &pack, &descriptor, ed, true).is_none()
+        );
         assert_eq!(
-            partition_batch_issue(Path::new("t.mxf"), &pack, &descriptor, ed, false)
+            partition_batch_issue(at(), Path::new("t.mxf"), &pack, &descriptor, ed, false)
                 .map(|i| i.code),
             Some("ST377-1:2011:7.1/PartitionEssenceContainersIncomplete".to_string())
         );

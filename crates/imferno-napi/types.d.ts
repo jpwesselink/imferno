@@ -464,7 +464,7 @@ export interface ValidationIssue {
 /**
  * Where a finding is, as precisely as imferno knows.
  *
- * - `file`: the file in the package (relative to the package root once the package has been validated): the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF Track File the finding is about. - `line` and `column` (1-based): the start tag of the element in an XML file, filled in from `path` after validation. - `path`: the element path in an XML file, by local names, with `[n]` (1-based) for the n-th of several siblings of one name, e.g. `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. A rule may also name an element by its Id (`EssenceDescriptor[Id=urn:uuid:…]`) or anywhere in the file (`//Resource[Id=…]`, see `xml_where`); after validation such a path is rewritten by position. - `offset`: the byte offset in an MXF file. - `cplId`, `segment` (0-based), `sequenceId`, `resourceId`: the place in a composition; `resourceId` is either the 0-based index of the Resource in its Sequence or the Resource's Id.
+ * - `file`: the file in the package (relative to the package root once the package has been validated): the CPL, Packing List, Asset Map, Volume Index, OPL, SCM or MXF Track File the finding is about. - `line` and `column` (1-based): the start tag of the element in an XML file, filled in from `path` after validation. - `path`: the element path in an XML file, by local names, with `[n]` (1-based) for the n-th of several siblings of one name, e.g. `CompositionPlaylist/LocaleList/Locale[1]/RegionList/Region[1]`. A rule may also name an element by its Id (`EssenceDescriptor[Id=urn:uuid:…]`) or anywhere in the file (`//Resource[Id=…]`, see `xml_where`); after validation such a path is rewritten by position. In an MXF file, `path` is the header metadata set the finding is about, by its class: `Class`, `Class[n]` (the n-th, from 1) or `Class[InstanceID=urn:uuid:…]`. - `offset`: the byte offset in an MXF file of what the finding is about: the key of the header metadata set, partition pack, index table segment, essence item or Random Index Pack. - `cplId`, `segment` (0-based), `sequenceId`, `resourceId`: the place in a composition; `resourceId` is either the 0-based index of the Resource in its Sequence or the Resource's Id.
  *
  * `Location::where_text` says all of it in one line for a person.
  */
@@ -494,7 +494,7 @@ export interface Location {
    */
   line?: number | null;
   /**
-   * Byte offset in the file (MXF)
+   * Byte offset in an MXF file of what the finding is about
    */
   offset?: number | null;
   /**

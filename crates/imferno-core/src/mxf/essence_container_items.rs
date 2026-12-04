@@ -25,8 +25,9 @@ fn quoted(uls: &[impl AsRef<str>]) -> String {
         .join(", ")
 }
 
-fn on_file(issue: ValidationIssue, path: &Path) -> ValidationIssue {
-    issue.with_location(Location::new().with_file(path.to_path_buf()))
+/// `issue` about the header metadata set `set` (see `Location::mxf_set`).
+fn on_file(issue: ValidationIssue, path: &Path, set: &str) -> ValidationIssue {
+    issue.with_location(Location::mxf_set(path, set))
 }
 
 /// Check the Essence Container items of the RegXML of a Track File's
@@ -67,6 +68,7 @@ pub fn check_essence_container_items(
                 path.display(),
             )),
             path,
+            &crate::mxf::places::file_descriptor(regxml),
         ));
     }
     // The Preface's EssenceContainers is the only element of that name.
@@ -101,6 +103,7 @@ pub fn check_essence_container_items(
                 quoted(&absent),
             )),
             path,
+            "Preface",
         ));
     }
     issues

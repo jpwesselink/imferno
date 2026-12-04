@@ -1,0 +1,190 @@
+# Mutation cases (crates/imferno-builder/src/rule_cases.rs) that change an
+# MXF Track File but raise no finding at a byte offset inside what they
+# change: they are located only through the CPL, on its copy of the
+# Track File's descriptor or on the Resource that plays the Track File.
+# The list may only shrink: `rule_mutations_point_at_their_place` in
+# tests/built_packages.rs fails when such a case is missing here, or when
+# a listed case now has a finding at an offset in what it changes.
+#
+# The rule checks the CPL's copy of the Track File's descriptor (its
+# EssenceDescriptor as a whole): the finding is on that copy, in the CPL.
+ST2067-201:2026:6.2.2/EssenceNotHomogeneous
+ST2067-20:2016:5.1.2/ImageCharacteristics
+ST2067-20:2016:6.1.2.1.1/RequiredPictureCompression
+ST2067-20:2016:7.2.1/HomogeneousImageEssence
+ST2067-21:2020:5.2/FrameLayoutInterlaced
+ST2067-21:2020:6.1.1/RequiredFrameLayout
+ST2067-21:2020:6.1.1/RequiredStoredHeight
+ST2067-21:2020:6.1.1/RequiredStoredWidth
+ST2067-21:2020:6.2.1/RequiredPictureCompression
+ST2067-21:2020:7.2/HomogeneousImageEssence
+ST2067-2:2013:5.3.5/ReferenceImageEditRateMismatch
+ST2067-2:2020:5.3.4.1/ChannelCount
+ST2067-2:2020:5.3.4.1/SampleRateNotAudioSampleRate
+ST2067-2:2020:5.3.5/ReferenceAudioAlignmentLevelMissing
+ST2067-2:2020:5.3.5/ReferenceImageEditRateMissing
+ST2067-2:2020:5.3.6.6/SoundfieldChannelCount
+ST2067-2:2020:6.3.1/MainImageEditRateMismatch
+ST2067-2:2020:H/TimedTextEmptyLanguageTag
+ST2067-2:2020:H/TimedTextMalformedLanguageTag
+#
+# The rule checks the RGBADescriptor in the CPL's copy of the descriptor.
+ST2067-20:2016:6.1.2.2.1/AlphaMaxRef
+ST2067-20:2016:6.1.2.2.1/AlphaMinRef
+ST2067-20:2016:6.1.2.2.1/ComponentMaxRef
+ST2067-20:2016:6.1.2.2.1/ComponentMinRef
+ST2067-20:2016:6.1.2.2.1/Palette
+ST2067-20:2016:6.1.2.2.1/PaletteLayout
+ST2067-20:2016:6.1.2.2.1/ScanningDirection
+ST2067-20:2016:6.1.2.2.2/ComponentRefValues
+ST2067-21:2020:5.5.2/J2K4KResolution
+ST2067-21:2020:5.5.2/J2KHtNotAllowed
+ST2067-21:2020:5.5.2/J2KProfileNotAllowed
+ST2067-21:2020:6.2.1.1/StoredSize
+ST2067-21:2020:6.2.1.3/FrameLayout
+ST2067-21:2020:6.2.1/AlphaTransparency
+ST2067-21:2020:6.2.1/DisplayF2Offset
+ST2067-21:2020:6.2.1/FieldDominance
+ST2067-21:2020:6.2.1/ImageAlignmentOffset
+ST2067-21:2020:6.2.1/ImageEndOffset
+ST2067-21:2020:6.2.1/ImageStartOffset
+ST2067-21:2020:6.2.1/SampledHeight
+ST2067-21:2020:6.2.1/SampledWidth
+ST2067-21:2020:6.2.1/SampledXOffset
+ST2067-21:2020:6.2.1/SampledYOffset
+ST2067-21:2020:6.2.1/StoredF2Offset
+ST2067-21:2020:6.2.2/TransferCharacteristicUnknown
+ST2067-21:2020:6.2.4/ColorPrimariesUnknown
+ST2067-21:2020:6.2.5/J2KRequired
+ST2067-21:2020:6.2.5/PictureEssenceCoding
+ST2067-21:2020:6.2.7/MasteringDisplayAllOrNone
+ST2067-21:2020:6.2.7/MasteringDisplayNotAllowed
+ST2067-21:2020:6.2/ColorSystem
+ST2067-21:2020:6.3.1/AlphaMaxRef
+ST2067-21:2020:6.3.1/AlphaMinRef
+ST2067-21:2020:6.3.1/ComponentMaxRef
+ST2067-21:2020:6.3.1/ComponentMinRef
+ST2067-21:2020:6.3.1/Palette
+ST2067-21:2020:6.3.1/PaletteLayout
+ST2067-21:2020:6.3.1/ScanningDirection
+ST2067-21:2020:6.3.2/ComponentRefValues
+ST2067-21:2020:6.5.1/CodingStyle
+ST2067-21:2020:6.5.1/J2CLayout
+ST2067-21:2020:6.5.1/Jpeg2000SubDescriptor
+ST2067-21:2020:6.5.2/J2CLayoutValue
+ST2067-21:2020:7.5/MaxCLLMaxFALL
+ST2067-21:2020:B.2/ColorPrimaryValue
+ST2067-21:2020:B.2/MasteringDisplayPrimariesOrder
+ST2067-21:2023:6.2.1/DisplayF2OffsetProgressive
+ST2067-21:2023:6.5.1/J2KExtendedCapabilities
+ST2067-21:2023:I/HtCodestreamConstraints
+ST2067-21:2026:6.5.2/J2K8KResolution
+ST2067-21:2026:H/HtIrvParameterBMax
+ST2067-21:2026:H/HtIrvParameterBRecommended
+ST2067-50:2018:5.2/ColorPrimaries
+ST2067-50:2018:5.2/ContainerConstraintsSubDescriptorMissing
+ST2067-50:2018:5.2/DescriptorItemNotAllowed
+ST2067-50:2018:5.2/FrameLayout
+ST2067-50:2018:5.2/PictureEssenceCoding
+ST2067-50:2018:5.2/PixelLayout
+ST2067-50:2018:5.2/SampledArea
+ST2067-50:2018:5.2/ScanningDirection
+ST2067-50:2018:5.2/TransferCharacteristic
+ST2067-50:2018:5.2/VideoLineMap
+ST2067-50:2018:8.2.1/EssenceContainer
+ST2067-50:2018:8.2.1/TargetFrameCount
+ST2067-50:2018:8.2.4.1/MasteringDisplayItems
+ST2067-50:2018:8.2.5.10/TargetFrameViewingEnvironment
+ST2067-50:2018:8.2.5.3/TargetFrameItemsMissing
+ST2067-50:2018:8.2.5.4/TargetFrameAncillaryResourceId
+ST2067-50:2018:8.2.5.6/TargetFrameIndex
+ST2067-50:2018:8.2.5.9/TargetFrameAcesReference
+ST2067-50:2018:9.2/HomogeneousImageEssence
+#
+# The rule checks the CDCIDescriptor in the CPL's copy of the descriptor.
+ST2067-20:2016:6.1.2.1.1/AlphaTransparency
+ST2067-20:2016:6.1.2.1.1/CodingEquationsMissing
+ST2067-20:2016:6.1.2.1.1/ColorPrimariesMissing
+ST2067-20:2016:6.1.2.1.1/DisplayF2Offset
+ST2067-20:2016:6.1.2.1.1/FieldDominance
+ST2067-20:2016:6.1.2.1.1/ImageAlignmentOffset
+ST2067-20:2016:6.1.2.1.1/ImageEndOffset
+ST2067-20:2016:6.1.2.1.1/ImageStartOffset
+ST2067-20:2016:6.1.2.1.1/SampledHeight
+ST2067-20:2016:6.1.2.1.1/SampledWidth
+ST2067-20:2016:6.1.2.1.1/SampledXOffset
+ST2067-20:2016:6.1.2.1.1/SampledYOffset
+ST2067-20:2016:6.1.2.1.1/StoredF2Offset
+ST2067-20:2016:6.1.2.1.1/TransferCharacteristicMissing
+ST2067-20:2016:6.1.2.1.2/StoredSize
+ST2067-20:2016:6.1.2.1.4/FrameLayout
+ST2067-20:2016:6.1.2.1.5/TransferCharacteristic
+ST2067-20:2016:6.1.2.1.6/CodingEquations
+ST2067-20:2016:6.1.2.1.7/ColorPrimaries
+ST2067-20:2016:6.1.2.1.8/PictureEssenceCoding
+ST2067-20:2016:6.1.2.3.1/AlphaSampleDepth
+ST2067-20:2016:6.1.2.3.1/ColorSiting
+ST2067-20:2016:6.1.2.3.1/ComponentDepth
+ST2067-20:2016:6.1.2.3.1/PaddingBits
+ST2067-20:2016:6.1.2.3.1/RefLevelMissing
+ST2067-20:2016:6.1.2.3.1/ReversedByteOrder
+ST2067-20:2016:6.1.2.3.1/VerticalSubsampling
+ST2067-20:2016:6.1.2.3.2/HorizontalSubsampling
+ST2067-20:2016:6.1.2.3.3/BlackRefLevel
+ST2067-20:2016:6.1.2.3.3/ColorRange
+ST2067-20:2016:6.1.2.3.3/WhiteRefLevel
+ST2067-20:2016:6.1.2.4.1/CodingStyle
+ST2067-20:2016:6.1.2.4.1/J2CLayout
+ST2067-20:2016:6.1.2.4.1/Jpeg2000SubDescriptor
+ST2067-20:2016:6.1.2.4.2/J2CLayoutValue
+ST2067-20:2016:6.1.2/J2KRequired
+ST2067-21:2020:6.2.1/CodingEquationsMissing
+ST2067-21:2020:6.2.3/CodingEquationsUnknown
+ST2067-21:2020:6.4.1/AlphaSampleDepth
+ST2067-21:2020:6.4.1/ColorSiting
+ST2067-21:2020:6.4.1/PaddingBits
+ST2067-21:2020:6.4.1/RefLevelMissing
+ST2067-21:2020:6.4.1/ReversedByteOrder
+ST2067-21:2020:6.4.1/VerticalSubsampling
+ST2067-21:2020:6.4.2/HorizontalSubsampling
+ST2067-21:2020:6.4.3/BlackRefLevel
+ST2067-21:2020:6.4.3/ColorRange
+ST2067-21:2020:6.4.3/WhiteRefLevel
+ST2067-50:2018:8.2.1/ImageDescriptorNotRgba
+#
+# The rule checks the IABEssenceDescriptor (or its sub-descriptors) in the
+# CPL's copy of the descriptor.
+ST2067-201:2019:5.9/ChannelCountNotZero
+ST2067-201:2026:5.10.3/MCATagNameMissing
+ST2067-201:2026:5.10.4/MCALabelDictionaryIDInvalid
+ST2067-201:2026:5.10.4/MCALabelDictionaryIDMissing
+ST2067-201:2026:5.10.4/MCATagNameInvalid
+ST2067-201:2026:5.10.4/MCATagSymbolInvalid
+ST2067-201:2026:5.10.4/MCATagSymbolMissing
+ST2067-201:2026:5.9/AudioSamplingRateInvalid
+ST2067-201:2026:5.9/AudioSamplingRateMissing
+ST2067-201:2026:5.9/CodecForbidden
+ST2067-201:2026:5.9/ElectrospatialFormulationInvalid
+ST2067-201:2026:5.9/QuantizationBitsInvalid
+ST2067-201:2026:5.9/QuantizationBitsMissing
+ST2067-201:2026:5.9/SoundCompressionInvalid
+ST2067-201:2026:5.9/SoundCompressionMissing
+#
+# The rule checks the ISXDDataEssenceDescriptor in the CPL's copy of the
+# descriptor.
+ST2067-202:2023:9.2/NamespaceUriMissing
+ST2067-202:2023:9.3/DataEssenceCodingInvalid
+ST2067-202:2023:9.3/DataEssenceCodingMissing
+#
+# The rule compares the Track File with the others of its Sequence or with
+# the Resource that plays it (edit rates, sample rates, labels, namespaces,
+# durations, stereoscopy): the finding is on that Resource, in the CPL.
+ST2067-202:2023:6/NamespaceUriMismatch
+ST2067-203:2023:6.3.2/EditRateNotMultipleOfMainImage
+ST2067-203:2023:6.3.3/AudioSampleRateNotHomogeneous
+ST2067-203:2023:6.3.3/EditRateNotHomogeneous
+ST2067-2:2020:6.2.1/AudioEssenceNotHomogeneous
+ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource
+ST2067-2:2020:6.3.2/AudioVirtualTrackLabelsDiffer
+ST2067-2:2020:6.3.3/TimedTextResourceDurationShort
+ST2067-2:2020:C/StereoEyeNotMonoscopic

@@ -529,11 +529,17 @@ fn rule_mutation_coverage() {
 /// every finding of the rule names the file the mutation edits (the CPL,
 /// Packing List or Asset Map, or the Track File of the mutated role) and,
 /// for an XML document, a line and an element path at the change: see
-/// [`at_the_change`]. A Track File's descriptor is also in the CPL (its
+/// [`at_the_change`]; for a change inside a Track File, a byte offset in
+/// what it changes (the set, partition pack, index table segment, essence
+/// or Random Index Pack, from the outline of the mutated file: see
+/// [`mxf_places`]). A Track File's descriptor is also in the CPL (its
 /// EssenceDescriptor): a finding on that copy, with its line and path,
 /// points at the place too, and so does a finding on a Resource of the CPL
 /// that plays the Track File. The cases that do not yet are listed in
-/// `known-unlocated.txt`, which may only shrink.
+/// `known-unlocated.txt`, which may only shrink. The cases that change a
+/// Track File and are located only through the CPL (no finding at a byte
+/// offset in what they change) are listed in `known-mxf-offsetless.txt`,
+/// which may only shrink too.
 #[test]
 fn rule_mutations_point_at_their_place() {
     use imferno_builder::rule_cases::RULE_MUTATIONS;
@@ -546,6 +552,19 @@ fn rule_mutations_point_at_their_place() {
         .collect();
     let mut unlocated = BTreeSet::new();
     let mut seen = Vec::new();
+    // Cases that change a Track File, and of them those whose finding on
+    // the file has no byte offset in what they change (located, if at
+    // all, only through the CPL).
+    let offsetless_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("known-mxf-offsetless.txt");
+    let offsetless_text = std::fs::read_to_string(&offsetless_path).unwrap_or_default();
+    let offsetless_listed: BTreeSet<&str> = offsetless_text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .collect();
+    let mut offsetless = BTreeSet::new();
+    let mut offsetless_seen = Vec::new();
+    let mut mxf_cases = 0;
     for entry in RULE_MUTATIONS {
         let recipe = entry.recipe().unwrap();
         let imp = Imp::from_recipe(&recipe).unwrap();
@@ -643,7 +662,32 @@ fn rule_mutations_point_at_their_place() {
                 cpl,
             )
         });
-        let report = validate(&imp);
+        // For a change inside an MXF Track File: the byte ranges of what it
+        // changes, from the outline of the mutated file.
+        let field = rest.split_once('/').map_or("", |(_, f)| f);
+        let in_mxf = doc == "trackfile" && !target.ends_with("/omit") && field != "file_name";
+        let dir = tempfile::tempdir().expect("tempdir");
+        imp.write_to_dir(dir.path()).expect("write package");
+        let report = validate_dir(dir.path());
+        let mxf_ranges = in_mxf.then(|| {
+            files
+                .iter()
+                .find(|(n, _)| n.rsplit('/').next() == Some(expected.as_str()))
+                .and_then(|(n, _)| {
+                    imferno_core::mxf::outline::outline_of_file(&dir.path().join(n)).ok()
+                })
+                .map(|o| {
+                    // What every mutation of the case changes in this file.
+                    let prefix = format!("trackfile/{first}/");
+                    entry
+                        .mutations
+                        .iter()
+                        .filter_map(|(t, v)| Some((t.strip_prefix(prefix.as_str())?, *v)))
+                        .flat_map(|(f, v)| mxf_places(f, v, &o))
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default()
+        });
         let raised: Vec<_> = all(&report)
             .into_iter()
             .filter(|i| i.code == entry.code)
@@ -663,7 +707,11 @@ fn rule_mutations_point_at_their_place() {
                 });
             let in_file = file == Some(expected.as_str())
                 && match &change {
-                    None => true,
+                    // In an MXF file: at a byte of what the mutation changes.
+                    None => mxf_ranges.as_ref().is_none_or(|ranges| {
+                        loc.offset
+                            .is_some_and(|o| ranges.iter().any(|r| r.contains(&o)))
+                    }),
                     // A change of the XML declaration: its first line.
                     Some(c) if c.in_prolog() => loc.line == Some(1),
                     Some(c) => path.is_some_and(|p| c.at_the_change(p)),
@@ -679,6 +727,29 @@ fn rule_mutations_point_at_their_place() {
             });
             in_file || in_cpl_descriptor || in_cpl_resource
         };
+        if in_mxf {
+            mxf_cases += 1;
+            let offset_in = |i: &&&ValidationIssue| {
+                i.location.offset.is_some_and(|o| {
+                    mxf_ranges
+                        .as_ref()
+                        .is_some_and(|r| r.iter().any(|r| r.contains(&o)))
+                })
+            };
+            if !raised.iter().any(|i| offset_in(&i)) {
+                offsetless.insert(entry.code);
+                offsetless_seen.push(format!(
+                    "{} expects {expected} {field} at {:?}: {}",
+                    entry.code,
+                    mxf_ranges.as_deref().unwrap_or_default(),
+                    raised
+                        .iter()
+                        .map(|i| i.location.where_text().unwrap_or_default())
+                        .collect::<Vec<_>>()
+                        .join(" | ")
+                ));
+            }
+        }
         if raised.is_empty() || !raised.iter().all(at_place) {
             unlocated.insert(entry.code);
             for i in raised.iter().filter(|i| !at_place(i)) {
@@ -688,6 +759,7 @@ fn rule_mutations_point_at_their_place() {
                     change
                         .as_ref()
                         .map(|c| format!(" {}", c.changed_path()))
+                        .or_else(|| mxf_ranges.as_ref().map(|r| format!(" {field} at {r:?}")))
                         .unwrap_or_default(),
                     i.location.where_text().unwrap_or_default()
                 ));
@@ -698,9 +770,14 @@ fn rule_mutations_point_at_their_place() {
     let fixed: Vec<_> = listed.difference(&unlocated).collect();
     println!(
         "finding locations: {} of {} mutation cases name their file \
-         (and, in XML, the line and element path)",
+         (and, in XML, the line and element path; in MXF, the byte offset)",
         RULE_MUTATIONS.len() - unlocated.len(),
         RULE_MUTATIONS.len(),
+    );
+    println!(
+        "MXF finding offsets: {} of {mxf_cases} cases that change a Track File \
+         raise a finding at a byte of what they change",
+        mxf_cases - offsetless.len()
     );
     assert!(
         regressed.is_empty() && fixed.is_empty(),
@@ -710,6 +787,191 @@ fn rule_mutations_point_at_their_place() {
         unlocated.iter().copied().collect::<Vec<_>>().join("\n"),
         seen.join("\n")
     );
+    let regressed: Vec<_> = offsetless.difference(&offsetless_listed).collect();
+    let fixed: Vec<_> = offsetless_listed.difference(&offsetless).collect();
+    assert!(
+        regressed.is_empty() && fixed.is_empty(),
+        "known-mxf-offsetless.txt is out of date.\nNo offset in what they change any \
+         more (fix the rule, do not list it): {regressed:#?}\nAt an offset now (remove \
+         them from the list): {fixed:#?}\nCases without an offset now:\n{}\n\
+         Where they point:\n{}",
+        offsetless.iter().copied().collect::<Vec<_>>().join("\n"),
+        offsetless_seen.join("\n")
+    );
+}
+
+/// The byte ranges of an MXF Track File that a mutation of `field` (the
+/// target after `trackfile/<role>/`) to `value` changes, from the outline
+/// of the mutated file: the sets, partition packs, index table segments,
+/// essence or Random Index Pack it edits. A finding about the change has
+/// its offset in one of them. Empty when the outline shows none of them.
+fn mxf_places(
+    field: &str,
+    value: &str,
+    o: &imferno_core::mxf::outline::MxfOutline,
+) -> Vec<std::ops::Range<u64>> {
+    use imferno_core::mxf::outline::{MetadataSet, PartitionKind};
+    fn walk<'a>(s: &'a MetadataSet, out: &mut Vec<&'a MetadataSet>) {
+        out.push(s);
+        for c in &s.children {
+            walk(c, out);
+        }
+    }
+    let mut sets = Vec::new();
+    if let Some(root) = &o.header_metadata {
+        walk(root, &mut sets);
+    }
+    sets.sort_by_key(|s| s.offset);
+    let range = |offset: u64, length: u64| offset..offset + length;
+    let set_range = |s: &MetadataSet| Some(range(s.offset?, s.length?));
+    // The File Descriptor: the descriptor of the Top-Level File Package.
+    let descriptor = sets
+        .iter()
+        .find(|s| s.class == "SourcePackage")
+        .and_then(|p| p.children.iter().find(|c| c.class.ends_with("Descriptor")))
+        .map(|d| d.class.clone())
+        .unwrap_or_default();
+    let class_of = |c: &str| {
+        if c == "descriptor" {
+            descriptor.clone()
+        } else {
+            c.to_string()
+        }
+    };
+    let of_class = |c: &str| -> Vec<std::ops::Range<u64>> {
+        let c = class_of(c);
+        sets.iter()
+            .filter(|s| s.class == c)
+            .filter_map(|s| set_range(s))
+            .collect()
+    };
+    // `Set` or `Set#k` (the k-th from 0 in the file).
+    let nth_of = |set: &str| -> Vec<std::ops::Range<u64>> {
+        match set.split_once('#') {
+            Some((c, k)) => {
+                let c = class_of(c);
+                sets.iter()
+                    .filter(|s| s.class == c)
+                    .nth(k.parse().unwrap_or(usize::MAX))
+                    .and_then(|s| set_range(s))
+                    .into_iter()
+                    .collect()
+            }
+            None => of_class(set),
+        }
+    };
+    let packs = |pick: &dyn Fn(PartitionKind) -> bool| -> Vec<std::ops::Range<u64>> {
+        o.partitions
+            .iter()
+            .filter(|p| pick(p.kind))
+            .map(|p| range(p.offset, p.pack_length))
+            .collect()
+    };
+    let all_packs = || packs(&|_| true);
+    let header_metadata: Vec<_> = o
+        .partitions
+        .iter()
+        .filter(|p| Some(p.offset) == o.header_metadata_partition)
+        .filter_map(|p| p.header_metadata.map(|r| range(r.offset, r.length)))
+        .collect();
+    let index: Vec<_> = o
+        .partitions
+        .iter()
+        .filter_map(|p| p.index.as_ref())
+        .flat_map(|ix| ix.segments.iter().map(|s| range(s.offset, s.length)))
+        .collect();
+    let essence: Vec<_> = o
+        .partitions
+        .iter()
+        .filter_map(|p| p.essence.as_ref())
+        .map(|e| range(e.offset, e.length))
+        .collect();
+    let rip: Vec<_> = o.rip.iter().map(|r| range(r.offset, r.length)).collect();
+    let (head, rest) = field.split_once('/').unwrap_or((field, ""));
+    match head {
+        "item" => nth_of(rest.split('/').next().unwrap_or("")),
+        "klv" => {
+            let (op, arg) = rest.split_once('/').unwrap_or((rest, ""));
+            match op {
+                // The set is gone: the header metadata that lacks it.
+                "remove" => header_metadata,
+                "duplicate" => of_class(value.trim()),
+                // The Primer Pack is not a set: the header metadata it
+                // starts.
+                "move-after" if value.starts_with("primer ") => header_metadata,
+                "move-after" => of_class(value.split(" after ").next().unwrap_or("").trim()),
+                "partition" => {
+                    let n = arg.split('/').next().unwrap_or("");
+                    let i = if n == "last" {
+                        o.partitions.len().checked_sub(1)
+                    } else {
+                        n.parse().ok()
+                    };
+                    i.and_then(|i| o.partitions.get(i))
+                        .map(|p| range(p.offset, p.pack_length))
+                        .into_iter()
+                        .collect()
+                }
+                "rip" => rip,
+                _ => Vec::new(),
+            }
+        }
+        "add_sub_descriptor" => {
+            let class = value.split(" from ").next().unwrap_or("").trim();
+            let mut r = of_class(class);
+            r.extend(of_class("descriptor"));
+            r
+        }
+        "remove_set" => header_metadata,
+        "descriptor_class" | "width" | "height" | "sample_rate" => of_class("descriptor"),
+        "header_status" | "run_in" => {
+            let mut r = packs(&|k| k == PartitionKind::Header);
+            if o.run_in > 0 {
+                r.push(0..o.run_in);
+            }
+            r
+        }
+        "footer_status" => packs(&|k| k == PartitionKind::Footer),
+        "body_status" => packs(&|k| k == PartitionKind::Body),
+        "kag_size"
+        | "operational_pattern"
+        | "essence_containers"
+        | "footer"
+        | "footer_header_metadata"
+        | "essence_partitions" => all_packs(),
+        "random_index_pack" if rip.is_empty() => packs(&|k| k == PartitionKind::Footer),
+        "random_index_pack" => rip,
+        "index" | "index_edit_rate" | "index_flags" | "index_offsets" => {
+            let mut r = index;
+            r.extend(all_packs());
+            r
+        }
+        "generic_stream" => o
+            .partitions
+            .iter()
+            .filter(|p| p.kind == PartitionKind::GenericStream)
+            .nth(rest.parse().unwrap_or(usize::MAX))
+            .map(|p| range(p.offset, p.length))
+            .into_iter()
+            .collect(),
+        // A timed text resource: its sub-descriptor, its Generic Stream
+        // partition, or the document that names it.
+        "timed_text_resource" => {
+            let mut r = of_class("DCTimedTextResourceSubDescriptor");
+            r.extend(
+                o.partitions
+                    .iter()
+                    .filter(|p| p.kind == PartitionKind::GenericStream)
+                    .map(|p| range(p.offset, p.length)),
+            );
+            r.extend(essence);
+            r
+        }
+        "filler" => of_class("Filler"),
+        "essence" | "essence_key" | "encryption" | "element_length" | "elements" | "frames"
+        | "target_frames" => essence,
+        _ => Vec::new(),
+    }
 }
 
 /// What a mutation changed in an XML document: the byte range of the

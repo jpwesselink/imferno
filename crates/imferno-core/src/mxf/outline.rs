@@ -20,6 +20,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use super::metadata::MetadataPartition;
 use super::partitions::{self as parts, Pack};
 
 /// Whether a part of the file was read.
@@ -495,7 +496,11 @@ fn read_rip<R: Read + Seek>(r: &mut R, file_len: u64) -> io::Result<Option<RipRe
 
 /// The InstanceUID (`urn:uuid:…`) of each local set in `[start, end)`, with
 /// its offset and length.
-fn locate_sets<R: Read + Seek>(r: &mut R, start: u64, end: u64) -> HashMap<String, (u64, u64)> {
+pub(super) fn locate_sets<R: Read + Seek>(
+    r: &mut R,
+    start: u64,
+    end: u64,
+) -> HashMap<String, (u64, u64)> {
     let mut out = HashMap::new();
     let mut pos = start;
     while parts::klv_fits(pos, end) && out.len() < MAX_LOCATED {
@@ -842,6 +847,7 @@ fn partition_of(p: &Pack) -> (PartitionKind, Option<bool>, Option<bool>) {
 pub(crate) fn build<R: Read + Seek>(
     r: &mut R,
     regxml: Option<RegXml<'_>>,
+    used: Option<MetadataPartition>,
     count_essence: bool,
 ) -> MxfOutline {
     let file_size = r.seek(SeekFrom::End(0)).unwrap_or(0).min(MAX_SAFE);
@@ -1042,22 +1048,14 @@ pub(crate) fn build<R: Read + Seek>(
         });
     }
 
-    // The header metadata: from the footer partition when it carries a
-    // copy (as the conversion reads it: FooterPartition from the start of
-    // the file, so only without a Run-In), else from the header partition.
-    // The footer partition pack is read even when it is not listed (not
-    // every partition was found), so the tree is credited to the
-    // partition it was read from.
-    let footer = (header_at == 0 && header.footer != 0)
-        .then(|| {
-            packs
-                .iter()
-                .find(|p| p.at == header.footer)
-                .cloned()
-                .or_else(|| parts::read_pack(r, header.footer, file_size))
-        })
-        .flatten()
-        .filter(|p| p.kind == 0x04 && p.header_byte_count > 0);
+    // The header metadata: from the partition the conversion read (`used`),
+    // else as it would read it. The footer partition pack is read even
+    // when it is not listed (not every partition was found), so the tree
+    // is credited to the partition it was read from.
+    let footer = match used {
+        Some(used) => used_footer(r, header, used, &packs, file_size),
+        None => metadata_source(r, header_at, header, &packs, file_size),
+    };
     let source = footer.as_ref().unwrap_or(header);
     match &regxml {
         Some(Ok(xml)) => {
@@ -1091,19 +1089,65 @@ pub(crate) fn build<R: Read + Seek>(
     out
 }
 
+/// The footer partition when the header metadata is read from it (a copy
+/// in the footer partition, read as the RegXML conversion reads it: by the
+/// FooterPartition item, from the start of the file, so only without a
+/// Run-In); `None` when it is read from the header partition. `packs` are
+/// the partition packs already read, if any.
+fn metadata_source<R: Read + Seek>(
+    r: &mut R,
+    header_at: u64,
+    header: &Pack,
+    packs: &[Pack],
+    file_size: u64,
+) -> Option<Pack> {
+    (header_at == 0 && header.footer != 0)
+        .then(|| {
+            packs
+                .iter()
+                .find(|p| p.at == header.footer)
+                .cloned()
+                .or_else(|| parts::read_pack(r, header.footer, file_size))
+        })
+        .flatten()
+        .filter(|p| p.kind == 0x04 && p.header_byte_count > 0)
+}
+
+/// The footer partition pack when the conversion read (or failed on) the
+/// footer partition (`used`), found by the FooterPartition item of the
+/// header partition pack as the conversion finds it; `None` for the
+/// header partition. `packs` are the partition packs already read, if any.
+pub(super) fn used_footer<R: Read + Seek>(
+    r: &mut R,
+    header: &Pack,
+    used: MetadataPartition,
+    packs: &[Pack],
+    file_size: u64,
+) -> Option<Pack> {
+    (used == MetadataPartition::Footer && header.footer != 0)
+        .then(|| {
+            packs
+                .iter()
+                .find(|p| p.at == header.footer)
+                .cloned()
+                .or_else(|| parts::read_pack(r, header.footer, file_size))
+        })
+        .flatten()
+        .filter(|p| p.kind == 0x04)
+}
+
 /// The outline of the MXF file at `path` on disk, its header metadata
 /// converted as the validator converts it.
 pub fn outline_of_file(path: &Path) -> io::Result<MxfOutline> {
     let file = crate::storage::fs::open_regular_file(path)?;
     let mut r = io::BufReader::new(file);
-    let regxml = crate::mxf::metadata::parse_mxf_to_regxml_with_partition_fallback_from_reader(
-        &mut r,
-        regxml::RootMode::Preface,
-    )
-    .map_err(|e| e.to_string());
+    let (regxml, used) =
+        crate::mxf::metadata::regxml_with_partition_fallback(&mut r, regxml::RootMode::Preface);
+    let regxml = regxml.map_err(|e| e.to_string());
     Ok(build(
         &mut r,
         Some(regxml.as_deref().map_err(Clone::clone)),
+        Some(used),
         true,
     ))
 }
@@ -1273,7 +1317,7 @@ mod tests {
     #[test]
     fn a_long_run_of_partitions_is_cut() {
         let bytes = many_partitions(3000);
-        let o = build(&mut io::Cursor::new(&bytes), None, true);
+        let o = build(&mut io::Cursor::new(&bytes), None, None, true);
         assert!(o.partitions_complete);
         assert_eq!(o.partitions.len(), HEAD + TAIL);
         assert_eq!(o.partitions[0].kind, PartitionKind::Header);
@@ -1313,7 +1357,7 @@ mod tests {
     #[test]
     fn a_short_file_is_listed_in_full() {
         let bytes = many_partitions(3);
-        let o = build(&mut io::Cursor::new(&bytes), None, false);
+        let o = build(&mut io::Cursor::new(&bytes), None, None, false);
         assert_eq!(o.partitions.len(), 5);
         assert!(o.partitions_omitted.is_none());
         // Not counted when not asked.
@@ -1323,7 +1367,7 @@ mod tests {
 
     #[test]
     fn not_mxf() {
-        let o = build(&mut io::Cursor::new(vec![0u8; 100]), None, true);
+        let o = build(&mut io::Cursor::new(vec![0u8; 100]), None, None, true);
         assert!(o.partitions.is_empty());
         assert!(!o.partitions_complete);
         assert_eq!(o.rip_state, Presence::Absent);
@@ -1355,7 +1399,7 @@ mod tests {
         let mut f = pack_with(2, 0x04, [0, 0, 0, u64::MAX - 10, u64::MAX], 1);
         f.extend([0u8; 64]);
         f.extend(rip(&[(0, 0), (1, u64::MAX), (1, 1 << 60)]));
-        let o = build(&mut io::Cursor::new(&f), None, true);
+        let o = build(&mut io::Cursor::new(&f), None, None, true);
         let p = &o.partitions[0];
         assert_eq!(p.invalid.len(), 2, "{:?}", p.invalid);
         assert!(p.invalid[0].starts_with("HeaderByteCount 18446744073709551605"));
@@ -1383,7 +1427,7 @@ mod tests {
         ]);
         let mut f = pack_with(2, 0x04, [0, 0, 0, 0, seg.len() as u64], 0);
         f.extend(seg);
-        let o = build(&mut io::Cursor::new(&f), None, true);
+        let o = build(&mut io::Cursor::new(&f), None, None, true);
         let ix = o.partitions[0].index.as_ref().unwrap();
         assert_eq!(ix.state, Presence::Read);
         assert_eq!(
@@ -1403,7 +1447,7 @@ mod tests {
         seg[n - 9] = 0x40;
         let mut f = pack_with(2, 0x04, [0, 0, 0, 0, seg.len() as u64], 0);
         f.extend(seg);
-        let o = build(&mut io::Cursor::new(&f), None, true);
+        let o = build(&mut io::Cursor::new(&f), None, None, true);
         let ix = o.partitions[0].index.as_ref().unwrap();
         assert_eq!(ix.state, Presence::Unreadable);
         assert!(ix.segments.is_empty());
@@ -1427,7 +1471,7 @@ mod tests {
             0x06, 0x0e, 0x2b, 0x34, 0x01, 0x02, 0x01, 0x01, 0x0d, 0x01, 0x03, 0x01, 0x15, 0x01,
             0x08, 0x01, 0x83, 0xff, 0xff, 0xff,
         ]);
-        let o = build(&mut io::Cursor::new(&f), None, true);
+        let o = build(&mut io::Cursor::new(&f), None, None, true);
         let e = o.partitions[0].essence.as_ref().unwrap();
         assert_eq!(e.scan, EssenceScan::Failed);
         assert_eq!(e.error.as_deref(), Some("essence item past its partition"));
@@ -1452,7 +1496,7 @@ mod tests {
     fn random_index_pack_offsets_add_the_run_in() {
         let mut f = vec![0u8; 40];
         f.extend(many_partitions(2));
-        let o = build(&mut io::Cursor::new(&f), None, true);
+        let o = build(&mut io::Cursor::new(&f), None, None, true);
         assert_eq!(o.run_in, 40);
         assert!(o.partitions_complete);
         let rip: Vec<_> = o
@@ -1480,7 +1524,7 @@ mod tests {
         f.extend(pack_with(4, 0x04, [footer_at, 5, footer_at, 20, 0], 0));
         f.extend([0u8; 20]);
         let xml = "<r0:Preface xmlns:r0=\"a\" xmlns:r1=\"b\"><r1:InstanceID>urn:uuid:00000000-0000-0000-0000-000000000000</r1:InstanceID></r0:Preface>";
-        let o = build(&mut io::Cursor::new(&f), Some(Ok(xml)), true);
+        let o = build(&mut io::Cursor::new(&f), Some(Ok(xml)), None, true);
         assert!(!o.partitions_complete);
         assert_eq!(o.partitions.len(), 1);
         assert_eq!(o.header_metadata_state, Presence::Read);

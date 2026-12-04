@@ -66,7 +66,8 @@ pub fn check_iab_labeling(
         return issues;
     }
 
-    let loc = || Location::new().with_file(path.to_path_buf());
+    // The header metadata set the finding is about.
+    let loc = |set: &str| Location::mxf_set(path, set);
 
     // §5.2 — ConformsToSpecifications (Preface, Annex B) shall be present
     // and contain a single instance of IMF_IABTrackFileLevel0.
@@ -82,7 +83,7 @@ pub fn check_iab_labeling(
                      IAB Track File Level 0 UL {IMF_IAB_TRACK_FILE_LEVEL_0}.",
                     path.display(),
                 ))
-            .with_location(loc()),
+            .with_location(loc("Preface")),
         ),
         Some(batch) => {
             let uls = extract_all_fields(&batch, "AUID");
@@ -111,7 +112,7 @@ pub fn check_iab_labeling(
                              instance.",
                             path.display(),
                         ))
-                    .with_location(loc()),
+                    .with_location(loc("Preface")),
                 );
             }
         }
@@ -142,7 +143,7 @@ pub fn check_iab_labeling(
                          and GroupOfSoundfieldGroupsLabel SubDescriptors in IAB Track Files.",
                     path.display(),
                 ))
-                .with_location(loc()),
+                .with_location(loc(forbidden)),
             );
         }
     }
@@ -162,7 +163,7 @@ pub fn check_iab_labeling(
                          ST 2067-201 §5.10.2 requires exactly one instance.",
                     path.display(),
                 ))
-                .with_location(loc()),
+                .with_location(loc("IABEssenceDescriptor")),
             );
         }
         1 => {}
@@ -178,7 +179,7 @@ pub fn check_iab_labeling(
                          instances — ST 2067-201 §5.10.2 requires exactly one.",
                     path.display(),
                 ))
-                .with_location(loc()),
+                .with_location(loc("IABSoundfieldLabelSubDescriptor[2]")),
             );
         }
     }
@@ -201,7 +202,7 @@ pub fn check_iab_labeling(
                      Label SubDescriptor.",
                 path.display(),
             ))
-            .with_location(loc()),
+            .with_location(loc("IABSoundfieldLabelSubDescriptor")),
         );
     }
 

@@ -125,7 +125,8 @@ Use `Imferno::parse()` when you need the parsed package without running validati
 ```rust
 // Full validation. On disk (unless skip_disk_checks) it also checks every
 // asset's presence and size, hashes it (unless skip_hashes) and reads the
-// MXF headers. Rule overrides apply to all findings.
+// MXF headers; otherwise the report is not fully validated. Rule overrides
+// apply to all findings.
 fn validate(&self, options: &ValidationOptions) -> ValidationReport
 
 // The same, hashing `concurrency` files at a time on tokio.
@@ -196,7 +197,13 @@ pub struct ValidationOptions {
     pub aggregate_repeats: bool,
 
     /// Skip every disk read: asset presence, size and hash, MXF headers.
+    /// The report is then not fully validated (DiskChecksNotRun).
     pub skip_disk_checks: bool,
+
+    /// The input is XML alone, given in memory without the package files
+    /// (what the Node and WASM `validate` set). The disk checks do not run,
+    /// and DiskChecksNotRun says the files were not given.
+    pub xml_only: bool,
 
     /// Skip hashing the assets (presence and size are still checked).
     /// Default false: hashes are verified whenever the disk pass runs.
@@ -224,9 +231,10 @@ let report = Imferno::parse(read_dir("./dutch-vf")?)?.validate(&options);
 ```
 
 The disk pass never runs without a local package directory (in-memory
-input with plain file names, `s3://` input, WASM). Unless `skip_disk_checks`
-is set, the report then carries an `IMFERNO:Package/DiskChecksNotRun` info
-notice, so a package whose assets were never checked does not look clean.
+input with plain file names or `xml_only`, `s3://` input, WASM). Then,
+and with `skip_disk_checks`, the report carries an
+`IMFERNO:Package/DiskChecksNotRun` info notice that says why, and
+`is_fully_validated` is `false`: the package files were not read.
 `verify_hashes: Option<PathBuf>` was removed: it was never read, and hashing
 is now on by default (`skip_hashes` opts out).
 
@@ -244,8 +252,9 @@ pub struct ValidationReport {
     pub is_playable:  bool,
     pub is_compliant: bool,
     /// False when part of the package was not validated (e.g. an S-ADM
-    /// Extension Sequence): then `is_compliant` covers only what was
-    /// checked. Switching the notice off with a rule override keeps it false.
+    /// Extension Sequence, or package files that were not read): then
+    /// `is_compliant` covers only what was checked. Switching the notice off
+    /// with a rule override keeps it false.
     pub is_fully_validated: bool,
     pub profile:      ValidationProfile,
     pub timestamp:    String,
@@ -1221,7 +1230,7 @@ rules that check it, and the tests of those rules.
 - 955 requirements are checked by rules. For 828 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 631 of the 681 rules have such a test. The rest are listed in
+- 632 of the 682 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -1248,7 +1257,7 @@ recipe, a short TOML file. The recipe's hash is part of its case ID
 (`app2e2020-base-8b3dd26c`). Each committed case can be rebuilt from its ID with
 `cargo xtask build-case <ID>`, which finds its recipe under `corpus/recipes/`
 and checks the hash. The same recipe and builder version give the same bytes.
-The 522 recipes are committed; a test checks that they match
+The 523 recipes are committed; a test checks that they match
 what the builder writes.
 
 **Presets.** 33 presets, one or more per application edition,
@@ -1301,10 +1310,10 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 479 rule cases each start from the
+**One fault, one rule.** 480 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 475 of the 681
-checks have such a sample package (476 of the 1438 rule codes,
+rule, with its severity, and nothing else. 476 of the 682
+checks have such a sample package (477 of the 1439 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -1315,7 +1324,7 @@ The Rules section of each standard's page links the package, for example
 | --- | --- | --- |
 | [SMPTE ST 377-1 — MXF File Format](/imferno/pr-206/reference/requirements/st377-1#rules) | 56 | 20 |
 | [SMPTE ST 377-4 — MXF Multichannel Audio Labeling](/imferno/pr-206/reference/requirements/st377-4#rules) | 12 | 5 |
-| [SMPTE ST 429-6 — MXF Track File Essence Encryption](/imferno/pr-206/reference/requirements/st429-6#rules) | 15 | 15 |
+| [SMPTE ST 429-6 — MXF Track File Essence Encryption](/imferno/pr-206/reference/requirements/st429-6#rules) | 16 | 16 |
 | [SMPTE ST 429-8 — Packing List](/imferno/pr-206/reference/requirements/st429-8#rules) | 20 | 18 |
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/pr-206/reference/requirements/st429-9#rules) | 24 | 11 |
 | [SMPTE ST 430-2 — Digital Certificate](/imferno/pr-206/reference/requirements/st430-2#rules) | 36 | 18 |
@@ -1417,15 +1426,15 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1438 rule codes, one per
-rule and edition; 1347 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1439 rule codes, one per
+rule and edition; 1348 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/pr-206/reference/requirements/st2067-2.md#rules).
-793 rule codes carry one. 0 clauses known or suspected to be
+794 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce
@@ -1472,7 +1481,7 @@ Each finding has a severity:
 
 Start with the critical findings and errors, at the location each one gives. If the package is not fully validated, look for the notice that says which part was skipped. You can change the severity of a rule, or switch it off, in the [configuration](/imferno/pr-206/guide/config.md).
 
-In the API the verdict is three flags on the report: `isCompliant` (`false` when `critical` or `errors` is non-empty), `isPlayable` (`false` when `critical` is non-empty) and `isFullyValidated`. These are the JavaScript names; Rust and the CLI's JSON spell them `is_compliant`, `is_playable` and `is_fully_validated`. `isFullyValidated` is `false` when, for example, an ST 2067-203 S-ADM Extension Sequence was not validated (`IMFERNO:Cpl/ExtensionSequenceNotValidated`), a package or document failed to parse (`ParseError`, `PklParseError`, `XmlAssetParseError`), or a CPL could not be read (`IMFERNO:Package/CplUnparseable`). SARIF carries it as `isFullyValidated`. Switching such a finding `off` with a rule override hides the message but keeps the flag `false`.
+In the API the verdict is three flags on the report: `isCompliant` (`false` when `critical` or `errors` is non-empty), `isPlayable` (`false` when `critical` is non-empty) and `isFullyValidated`. These are the JavaScript names; Rust and the CLI's JSON spell them `is_compliant`, `is_playable` and `is_fully_validated`. `isFullyValidated` is `false` when, for example, an ST 2067-203 S-ADM Extension Sequence was not validated (`IMFERNO:Cpl/ExtensionSequenceNotValidated`), a package or document failed to parse (`ParseError`, `PklParseError`, `XmlAssetParseError`), a CPL could not be read (`IMFERNO:Package/CplUnparseable`), or the MXF Track Files were not read (`IMFERNO:Package/DiskChecksNotRun`, `IMFERNO:Mxf/EssenceChecksNotRun`). SARIF carries it as `isFullyValidated`. Switching such a finding `off` with a rule override hides the message but keeps the flag `false`.
 
 ## Where a finding is
 
@@ -1509,10 +1518,14 @@ How much of each standard is checked, per edition, is on [Standards](/imferno/pr
 
 ## What is not checked
 
-- **The browser playground reads parts of the MXF files.** Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file (at most 64 MiB of a file). The scans of the essence item by item are left out for an MXF file over 64 MiB, and the report says so with an `IMFERNO:Mxf/EssenceChecksNotRun` notice. Hashes are verified only with "Verify hashes", which reads every file whole. Given the XML files alone, only the XML is checked.
-- **S3 input (`s3://`) reads only the XML.** MXF files are not downloaded, so presence, size, hash and MXF header checks do not run. The report says so with an `IMFERNO:Package/DiskChecksNotRun` info notice. The same goes for in-memory XML in the Rust API (plain file names, no files on disk).
-- **The in-memory JS entry points have no disk checks.** `validate` / `buildReport` in `@imferno/node` and `@imferno/wasm` take XML strings only; their disk checks are always off and they report no notice.
-- **Turning disk checks off** with `--skip-disk-checks` / `skip_disk_checks` / `skipDiskChecks` skips every disk read, and then no notice is given, because you asked for it.
+- **The browser playground reads parts of the MXF files.** Given the package folder with its MXF files, it checks asset presence and size and the MXF header metadata, partitions, index tables and Random Index Pack, reading only those parts of each file (at most 64 MiB of a file). The scans of the essence item by item are left out for an MXF file over 64 MiB, and the report says so with an `IMFERNO:Mxf/EssenceChecksNotRun` notice. Hashes are verified only with "Verify hashes", which reads every file whole. Given XML files without an Asset Map, or a bundled sample, only the XML is checked and the report is not fully validated (`IMFERNO:Package/DiskChecksNotRun`).
+- **Without the package files the validation is partial.** Presence, size, hash and MXF header checks need the package files. When they do not run, the report carries an `IMFERNO:Package/DiskChecksNotRun` info notice that says why, and `isFullyValidated` is `false`. This happens for:
+
+  - S3 input (`s3://`): only the XML is fetched, the MXF files are not downloaded.
+  - In-memory XML: plain file names in the Rust API, and `validate` / `buildReport` in `@imferno/node` and `@imferno/wasm`, which take XML strings only.
+  - Disk checks turned off with `--skip-disk-checks` / `skip_disk_checks` / `skipDiskChecks`. You asked for it, but the result is still partial, so the notice is given here too.
+
+  Switching the notice off (`"DiskChecksNotRun": "off"`) hides it, but `isFullyValidated` stays `false`. To validate in full, run imferno on a local copy of the package folder, or drop the folder with its MXF files into the playground.
 - **A verified signature does not mean the signer is trusted.** It shows that the document has not changed since it was signed and that its certificates are consistent with each other. Whether the root certificate is one you trust, and whether a certificate was revoked, cannot be seen in the files and is not checked.
 - **Essence is not decoded.** Only the MXF header metadata is read; pictures and sound are not checked.
 - **OPL macros of other specifications**, and whether the macros fit the essence they are applied to, are not checked. Such an OPL is reported as not fully validated (`IMFERNO:Package/OplNotFullyValidated`).
@@ -1632,7 +1645,7 @@ Choose filesif your device cannot pick a folder
 
 [ ] Verify hashesreads every file whole; can take a while for a large package
 
-Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. XML files up to 2 MiB (without MXF files); MXF files of any size, as only the parts the checks need are read.
+Needs ASSETMAP.xml, the Packing List and the CPLs, with their original names. XML files up to 2 MiB (without an Asset Map); MXF files of any size, as only the parts the checks need are read.
 
 ## Standards coverage
 
@@ -1750,9 +1763,9 @@ imferno validate s3://my-bucket/path/to/imp/
 | `--cpl-spec <SPEC>`         | Composition Playlist (ST 2067-3) edition: `auto` (default), `v2013`, `v2016`, `v2020`                                                                                                                                                                                                                                                                                                                              |
 | `--iab-spec <SPEC>`         | IAB plug-in (ST 2067-201) edition: `auto` (default, newest, announced), `v2019`, `v2021`, `v2026`                                                                                                                                                                                                                                                                                                                  |
 | `--app2e-spec <SPEC>`       | App profile: `auto` (default), `none`, `v2014`, `v2016`, `v2020`, `v2023`, `v2026`                                                                                                                                                                                                                                                                                                                                 |
-| `--skip-disk-checks`        | Skip every disk read: asset existence, size and hash checks and MXF header checks (implies `--skip-hashes`; validates the XML documents only)                                                                                                                                                                                                                                                                      |
+| `--skip-disk-checks`        | Skip every disk read: asset existence, size and hash checks and MXF header checks (implies `--skip-hashes`; validates the XML documents only). The report then carries `IMFERNO:Package/DiskChecksNotRun` and `is_fully_validated` is `false`                                                                                                                                                                      |
 | `--exit-zero`               | Exit 0 even when validation finds errors or the package cannot be loaded (report-only CI jobs). Invalid arguments still exit 2                                                                                                                                                                                                                                                                                     |
-| `--require-full-validation` | Exit 4 when the package has no errors but was not fully validated (`is_fully_validated` is false, e.g. an S-ADM Extension Sequence was not checked). Errors still exit 1; `--exit-zero` still forces 0                                                                                                                                                                                                             |
+| `--require-full-validation` | Exit 4 when the package has no errors but was not fully validated (`is_fully_validated` is false, e.g. an S-ADM Extension Sequence was not checked, or the MXF files were not read: S3 input, `--skip-disk-checks`). Errors still exit 1; `--exit-zero` still forces 0                                                                                                                                             |
 | `--rules-config <PATH>`     | Path to a JSON rules config file                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### Examples
@@ -1832,9 +1845,10 @@ imferno validate s3://my-bucket/path/to/imp/
 Only XML manifest files (`ASSETMAP.xml`, `PKL_*.xml`, `CPL_*.xml`,
 `VOLINDEX.xml`) are fetched over the network. MXF essence files are
 **not** downloaded, so asset presence, size and hash checks and MXF header
-checks do not run for S3 input; the report says so with an
-`IMFERNO:Package/DiskChecksNotRun` info notice (not given with
-`--skip-disk-checks`, which asks for exactly that).
+checks do not run for S3 input. The report says so with an
+`IMFERNO:Package/DiskChecksNotRun` info notice and `is_fully_validated` is
+`false`. `--skip-disk-checks` gives the same notice and flag for a local
+package.
 
 ***
 
@@ -1864,13 +1878,13 @@ imferno cpl ./my-imp --uuid urn:uuid:abcd1234-...
 The exit code is the same in every output format (`summary`, `markdown`,
 `csv`, `json`, `sarif`), so CI can gate on it whatever it reads.
 
-| Code | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | No errors or critical issues (warnings and info do not count), or `--exit-zero` was given. A package that was not fully validated (`is_fully_validated: false`, shown as `valid, not fully validated` in the summary) also exits 0 unless `--require-full-validation` is given                                                                                                                                                                                                                                                                                                      |
-| `1`  | Validation failed: at least one error or critical issue after `--rule` / `--rules-config` overrides. A package that cannot be read or parsed counts too: it is reported as a critical `IMFERNO:Package/ParseError` finding (in `json` / `sarif` as a normal report; in the text formats as `Error: …` with a hint on stderr). If the rules turn `ParseError` off or below error, the text formats print a warning instead and the exit code follows the findings. For `imferno cpl`: the CPL file or package cannot be read or parsed, or the package has no CPLs                   |
-| `2`  | Invalid invocation: invalid arguments, an unknown or malformed `--rule`, an unreadable or invalid `--rules-config` file, a `--with` package that cannot be read or parsed; for `imferno cpl`, a `--uuid` that names no CPL in the package                                                                                                                                                                                                                                                                                                                                           |
-| `3`  | The output could not be written (for example stdout is on a full disk), or the report could not be serialised                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `4`  | Validation incomplete, only with `--require-full-validation`: no errors or critical issues, but the package was not fully validated (`is_fully_validated` is false, for example an ST 2067-203 S-ADM Extension Sequence imferno does not validate; turning the notice `off` does not change this). Also given when the package, or one of its documents, could not be parsed and the rules turned that finding (`ParseError`, `PklParseError`) below error: the report says `is_fully_validated: false`. Errors and critical issues take precedence (`1`); `--exit-zero` forces `0` |
+| Code | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | No errors or critical issues (warnings and info do not count), or `--exit-zero` was given. A package that was not fully validated (`is_fully_validated: false`, shown as `valid, not fully validated` in the summary) also exits 0 unless `--require-full-validation` is given                                                                                                                                                                                                                                                                                                                                                                           |
+| `1`  | Validation failed: at least one error or critical issue after `--rule` / `--rules-config` overrides. A package that cannot be read or parsed counts too: it is reported as a critical `IMFERNO:Package/ParseError` finding (in `json` / `sarif` as a normal report; in the text formats as `Error: …` with a hint on stderr). If the rules turn `ParseError` off or below error, the text formats print a warning instead and the exit code follows the findings. For `imferno cpl`: the CPL file or package cannot be read or parsed, or the package has no CPLs                                                                                        |
+| `2`  | Invalid invocation: invalid arguments, an unknown or malformed `--rule`, an unreadable or invalid `--rules-config` file, a `--with` package that cannot be read or parsed; for `imferno cpl`, a `--uuid` that names no CPL in the package                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `3`  | The output could not be written (for example stdout is on a full disk), or the report could not be serialised                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `4`  | Validation incomplete, only with `--require-full-validation`: no errors or critical issues, but the package was not fully validated (`is_fully_validated` is false, for example an ST 2067-203 S-ADM Extension Sequence imferno does not validate, or the package files were not read (S3 input, `--skip-disk-checks`); turning the notice `off` does not change this). Also given when the package, or one of its documents, could not be parsed and the rules turned that finding (`ParseError`, `PklParseError`) below error: the report says `is_fully_validated: false`. Errors and critical issues take precedence (`1`); `--exit-zero` forces `0` |
 
 A reader that stops early is not an output error: in
 `imferno validate ./my-imp -f json | head -1`, once `head` closes the pipe
@@ -2029,6 +2043,7 @@ severity is the default of that edition.
 | [`ST429-6:2006:7.8/TrackFileIdNotConstant`](/imferno/pr-206/reference/requirements/st429-6#ST429-6:2006:7.8/TrackFileIdNotConstant) | error |  |
 | [`ST429-6:2006:7.9/SequenceNumberNotIncrementing`](/imferno/pr-206/reference/requirements/st429-6#ST429-6:2006:7.9/SequenceNumberNotIncrementing) | error |  |
 | [`ST429-6:2006:7.9/SequenceNumberFirstNotOne`](/imferno/pr-206/reference/requirements/st429-6#ST429-6:2006:7.9/SequenceNumberFirstNotOne) | warning |  |
+| [`ST429-6:2006:7.10/MicKeyDerivation`](/imferno/pr-206/reference/requirements/st429-6#ST429-6:2006:7.10/MicKeyDerivation) | warning |  |
 
 
 ## SMPTE ST 429-8 — Packing List
@@ -3589,9 +3604,10 @@ of the box. The prebuilt `@imferno/node` binaries on npm include the
 3. EC2 / ECS / EKS instance metadata service (IMDSv2)
 
 Only the XML is read from S3: asset presence, size and hash checks and MXF
-header checks do not run, and the result says so with an
-`IMFERNO:Package/DiskChecksNotRun` info notice (not given when
-`skipDiskChecks` is set).
+header checks do not run, the result says so with an
+`IMFERNO:Package/DiskChecksNotRun` info notice, and `isFullyValidated` is
+`false`. The same holds for `skipDiskChecks` and for the in-memory
+`validate` / `buildReport`, which read no files at all.
 
 ### Async variants
 
@@ -3650,7 +3666,7 @@ const result = validatePath('./my-imp', {
 | `cplSpec`          | `"auto" \| "v2013" \| "v2016" \| "v2020"`                                 | `"auto"`      | Composition Playlist (ST 2067-3) edition                                                                                                                                                                                                                                     |
 | `iabSpec`          | `"auto" \| "v2019" \| "v2021" \| "v2026"`                                 | `"auto"`      | IAB plug-in (ST 2067-201) edition                                                                                                                                                                                                                                            |
 | `app2eSpec`        | `"auto" \| "none" \| "v2014" \| "v2016" \| "v2020" \| "v2023" \| "v2026"` | `"auto"`      | Application #2E (ST 2067-21) edition                                                                                                                                                                                                                                         |
-| `skipDiskChecks`   | `boolean`                                                                 | `false`       | Skip every disk read: asset existence, size and hash checks and MXF header checks (path / URI functions only)                                                                                                                                                                |
+| `skipDiskChecks`   | `boolean`                                                                 | `false`       | Skip every disk read: asset existence, size and hash checks and MXF header checks (path / URI functions only). The result then carries `IMFERNO:Package/DiskChecksNotRun` and `isFullyValidated` is `false`                                                                  |
 | `skipHashes`       | `boolean`                                                                 | `false`       | Skip hashing the assets against the PKL; existence and size are still checked (path / URI functions only)                                                                                                                                                                    |
 | `aggregateRepeats` | `boolean`                                                                 | `false`       | Collapse repeated identical findings into one issue                                                                                                                                                                                                                          |
 | `rules`            | `Record<string, string>`                                                  | `{}`          | ESLint-style severity overrides                                                                                                                                                                                                                                              |
@@ -3779,7 +3795,7 @@ interface ValidationResult {
     info: ValidationIssue[];
     isPlayable: boolean;
     isCompliant: boolean;
-    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio, MXF files not read)
     profile: string;
     timestamp: string;
   };
@@ -3828,7 +3844,7 @@ interface ImfReport {
     info: ValidationIssue[];
     isPlayable: boolean;
     isCompliant: boolean;
-    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio, MXF files not read)
     profile: string;
     timestamp: string;
   };
@@ -12664,7 +12680,7 @@ package with exactly that fault (see
 suspected to be wrong. [Rule Codes](/imferno/pr-206/reference/codes.md) lists every code of
 every standard.
 
-Test packages: 15 of 15 rules have a test package (counted per edition).
+Test packages: 16 of 16 rules have a test package (counted per edition).
 
 ### [#](#2006-rules)2006 rules
 
@@ -12685,6 +12701,7 @@ Test packages: 15 of 15 rules have a test package (counted per edition).
 | `ST429-6:2006:7.8/TrackFileIdNotConstant` ✓ | error | Interpretation: |  | [`track-file-id-not-constant-d2445f0b`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-6-2006/track-file-id-not-constant-d2445f0b.toml) |
 | `ST429-6:2006:7.9/SequenceNumberNotIncrementing` ✓ | error | Interpretation: |  | [`sequence-number-not-incrementing-e4d36018`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-6-2006/sequence-number-not-incrementing-e4d36018.toml) |
 | `ST429-6:2006:7.9/SequenceNumberFirstNotOne` ✓ | warning | Interpretation: |  | [`sequence-number-first-not-one-b8d846d5`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-6-2006/sequence-number-first-not-one-b8d846d5.toml) |
+| `ST429-6:2006:7.10/MicKeyDerivation` ✓ | warning | Interpretation: |  | [`mic-key-derivation-6d031ca3`](https://github.com/jpwesselink/imferno/blob/main/corpus/recipes/mutations/st429-6-2006/mic-key-derivation-6d031ca3.toml) |
 
 
 
@@ -13514,7 +13531,7 @@ give the number of tests per requirement and list the tests once per rule.
 
 What is measured, and what is not:
 
-- **Tests** are the test functions of the workspace (1789 found). The
+- **Tests** are the test functions of the workspace (1799 found). The
   scan in `xtask/src/test_scan.rs` reads their source; it does not run
   them. A test refers to a rule by its id or code in a string, by its
   name in a string passed to an assertion or filter call, by a path to
@@ -13529,7 +13546,7 @@ What is measured, and what is not:
 - **Helpers.** A reference inside a helper function counts for the tests
   that call that helper, and takes the sense of the call: a helper
   called inside `assert!(!..)` gives a negative test.
-- **Rules** are the checks in the rule catalogue: 681 in all. 631
+- **Rules** are the checks in the rule catalogue: 682 in all. 632
   have at least one positive test. The other 50 are listed in
   `xtask/known-untested.txt`, which may only shrink. A rule whose tests
   are all negative counts as untested (0 such rules now).
@@ -13732,7 +13749,7 @@ interface ValidationResult {
     info: ValidationIssue[];
     isPlayable: boolean;
     isCompliant: boolean;
-    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio, MXF files not read)
     profile: string;
     timestamp: string;
   };
@@ -13781,7 +13798,7 @@ interface ImfReport {
     info: ValidationIssue[];
     isPlayable: boolean;
     isCompliant: boolean;
-    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio)
+    isFullyValidated: boolean; // false when part of the package was not validated (e.g. S-ADM audio, MXF files not read)
     profile: string;
     timestamp: string;
   };

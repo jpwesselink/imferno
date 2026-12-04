@@ -75,6 +75,9 @@ export function toSarif(report: any): any;
  *
  * Returns `{ package, validation }` where `package` is the full `Imferno`
  * struct and `validation` is the `ValidationReport` with all findings.
+ * Only the XML is checked: the MXF Track Files are not read, so the report
+ * carries an `IMFERNO:Package/DiskChecksNotRun` notice and is not fully
+ * validated (`validatePackageFiles` reads them).
  *
  * This is the recommended entry point.
  */

@@ -531,6 +531,12 @@
               "code": "ST429-6:2006:7.9/SequenceNumberFirstNotOne",
               "defaultSeverity": "warn",
               "description": "The first encrypted triplet of a Track File does not have Sequence Number 1 (§7.9, should)."
+            },
+            {
+              "category": "Security",
+              "code": "ST429-6:2006:7.10/MicKeyDerivation",
+              "defaultSeverity": "warn",
+              "description": "The frame integrity codes (MICs) of a Track File verify only with a key derived from the Cipher Key in another way than the common one: FIPS 186-2 with a 160-bit seed key that holds the 128-bit Cipher Key in its high bits, and the first 128 bits of x1. The text of §7.10 can be read either way, so other players may not check these frames."
             }
           ],
           "title": "2006"
@@ -8856,7 +8862,7 @@
               "category": "Asset",
               "code": "IMFERNO:Package/DiskChecksNotRun",
               "defaultSeverity": "info",
-              "description": "Asset presence, size and hash checks and MXF header checks were not run: the package has no local directory (in-memory XML, or remote input such as s3://). Reported only when the caller did not turn the disk checks off (skipDiskChecks / --skip-disk-checks); skipHashes has nothing to skip here."
+              "description": "The file checks did not run: asset presence, size and hash, and the MXF headers. Either only the XML was given (in-memory XML, or remote input such as s3://), or the checks were turned off (skipDiskChecks / --skip-disk-checks); the message says which. The package files were not read, so the report is not fully validated, also when this rule is switched off."
             },
             {
               "category": "Asset",

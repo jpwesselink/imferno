@@ -97,10 +97,6 @@
     {
       "label": "#190 docs/guide-validation",
       "path": "/pr-190/"
-    },
-    {
-      "label": "#201 feat/builder-adm-aces",
-      "path": "/pr-201/"
     }
   ],
   "latest": "/v3.0.1/"

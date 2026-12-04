@@ -625,7 +625,8 @@ export default function ImfPlayground() {
             for (const p of selection.xml) byName[p.file.name] = xml[p.path];
             xmlMapRef.current = byName;
             setFiles(selection.xml.map((p) => ({ uid: makeUid(), name: p.file.name, size: p.file.size, kind: detectKind(p.file.name) })));
-            setBrowserFiles(Object.entries(byName).map(([name, text]) => ({ name, text })));
+            const texts = await Promise.all(selection.text.map(async (p) => ({ name: p.file.name, text: await p.file.text(), plain: true })));
+            setBrowserFiles([...Object.entries(byName).map(([name, text]) => ({ name, text })), ...texts]);
             const s = selectionSummary(byName);
             const mxf = selection.mxf === 0 ? 'no MXF files' : `${selection.mxf} MXF file${selection.mxf === 1 ? '' : 's'}`;
             setSummary({ ...s, text: `${s.text} · ${mxf}` });
@@ -987,6 +988,9 @@ export default function ImfPlayground() {
 
             {files.length > 0 && packageData && (
                 <>
+                    {example?.example.description && (
+                        <p className="mb-3 text-sm text-zinc-700 dark:text-zinc-200 break-words">{example.example.description}</p>
+                    )}
                     <Findings
                         title={sourceName}
                         scope={

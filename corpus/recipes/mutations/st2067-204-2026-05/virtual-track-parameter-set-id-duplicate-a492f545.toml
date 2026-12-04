@@ -1,0 +1,50 @@
+format = 2
+name = "virtual-track-parameter-set-id-duplicate"
+seed = 19
+description = 'The App #2E 2026 "app2e2026-adm" package with these changes: the ADMAudioSequence element of the CPL is duplicated; Id element number 17 of the CPL is set to "urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d72"; Id element number 18 of the CPL is set to "urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d73"; and 3 more (see the recipe). This breaks ST 2067-204:2026-05 §6.3.4.2 (virtual track parameter set Id duplicate), reported as an error.'
+expect = "ST2067-204:2026-05:6.3.4.2/VirtualTrackParameterSetIdDuplicate Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "adm"
+kind = "adm"
+channels = 2
+
+[[cpl]]
+app = "app2e2026"
+track_files = ["picture", "audio", "timed-text", "adm"]
+
+[[mutation]]
+target = "cpl/0/ADMAudioSequence"
+value = "duplicate"
+
+[[mutation]]
+target = "cpl/0/Id#16"
+value = "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d72"
+
+[[mutation]]
+target = "cpl/0/Id#17"
+value = "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d73"
+
+[[mutation]]
+target = "cpl/0/TrackId#5"
+value = "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d74"
+
+[[mutation]]
+target = "cpl/0/ADMAudioVirtualTrackParameterSet"
+value = "duplicate"
+
+[[mutation]]
+target = "cpl/0/TrackId#1"
+value = "text:urn:uuid:7b1d4c2f-3a5e-4b9c-8d2f-1e3a4b5c6d74"

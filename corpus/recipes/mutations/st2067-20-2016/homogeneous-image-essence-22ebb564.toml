@@ -1,0 +1,35 @@
+format = 2
+name = "homogeneous-image-essence"
+seed = 32
+description = 'The App #2 2016 "app2v2016-picture2" package with these changes: in the picture2 Track File, the width is set to "1280"; in the picture2 Track File, the height is set to "720". This breaks ST 2067-20:2016 §7.2.1 (homogeneous image essence), reported as an error.'
+expect = "ST2067-20:2016:7.2.1/HomogeneousImageEssence Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+frames = 2
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "picture2"
+kind = "picture"
+frames = 1
+
+[[cpl]]
+app = "app2v2016"
+track_files = ["picture+picture2", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture2/width"
+value = "1280"
+
+[[mutation]]
+target = "trackfile/picture2/height"
+value = "720"

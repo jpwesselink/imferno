@@ -12,11 +12,19 @@ const isHidden = (name: string) => name.startsWith('.');
 /** Largest XML document read as text, as the command line tool reads them. */
 const MAX_XML_BYTES = 64 * 1024 * 1024;
 
+/** Largest text file (README.md, a sidecar .txt) shown in the file browser. */
+const MAX_TEXT_BYTES = 1024 * 1024;
+
+/** A small text file of the package folder, shown as text: `.md`, `.txt`. */
+const isText = (name: string) => /\.(md|txt)$/i.test(name);
+
 export interface PackageSelection {
     /** Folder of the Asset Map, as a path prefix (`MyPackage/`, or `` for loose files). */
     root: string;
     /** The XML documents in that folder, read as text (keys: their paths). */
     xml: PickedFile[];
+    /** The small text files in that folder (a README.md), shown as text; not validated as XML. */
+    text: PickedFile[];
     /** Every file under that folder, XML and MXF. */
     files: PickedFile[];
     /** How many of them are MXF files. */
@@ -50,7 +58,14 @@ export function selectPackage(picked: PickedFile[]): PackageSelection | null {
             !p.path.slice(root.length).includes('/') &&
             p.file.size <= MAX_XML_BYTES,
     );
-    return { root, xml, files, mxf };
+    const text = files.filter(
+        (p) =>
+            !isHidden(p.file.name) &&
+            isText(p.file.name) &&
+            !p.path.slice(root.length).includes('/') &&
+            p.file.size <= MAX_TEXT_BYTES,
+    );
+    return { root, xml, text, files, mxf };
 }
 
 /** Bytes read so far of one file. */

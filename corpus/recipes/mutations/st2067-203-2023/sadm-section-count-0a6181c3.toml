@@ -1,0 +1,33 @@
+format = 2
+name = "sadm-section-count"
+seed = 18
+description = 'The App #2E 2020 "app2e2020-sadm" package with these changes: in the sadm Track File, the add sub descriptor is set to "MGAAudioMetadataSubDescriptor from MGAAudioMetadataSubDescri…"; in the sadm Track File, the add sub descriptor is set to "SADMAudioMetadataSubDescriptor from SADMAudioMetadataSubDesc…". This breaks ST 2067-203:2023 §4.2 (SADM section count), reported as an error.'
+expect = "ST2067-203:2023:4.2/SADMSectionCount Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "sadm"
+kind = "sadm"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "sadm"]
+
+[[mutation]]
+target = "trackfile/sadm/add_sub_descriptor"
+value = "MGAAudioMetadataSubDescriptor from MGAAudioMetadataSubDescriptor"
+
+[[mutation]]
+target = "trackfile/sadm/add_sub_descriptor"
+value = "SADMAudioMetadataSubDescriptor from SADMAudioMetadataSubDescriptor"

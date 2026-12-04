@@ -1,0 +1,37 @@
+format = 2
+name = "main-image-virtual-track-count"
+seed = 5
+description = 'The App #2E 2020 base package with these changes: the MainImageSequence element of the CPL is duplicated; Id element number 9 of the CPL is set to "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"; Id element number 10 of the CPL is set to "urn:uuid:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"; and 1 more (see the recipe). This breaks ST 2067-2:2020 §6.3.1 (main image virtual track count), reported as an error.'
+expect = "ST2067-2:2020:6.3.1/MainImageVirtualTrackCount Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "cpl/0/MainImageSequence"
+value = "duplicate"
+
+[[mutation]]
+target = "cpl/0/Id#8"
+value = "text:urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+
+[[mutation]]
+target = "cpl/0/Id#9"
+value = "text:urn:uuid:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+
+[[mutation]]
+target = "cpl/0/TrackId#1"
+value = "text:urn:uuid:cccccccc-cccc-4ccc-8ccc-cccccccccccc"

@@ -1,0 +1,29 @@
+format = 2
+name = "mca-tag-name-invalid"
+seed = 16
+description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the iab Track File, the MCATagName item of the IABSoundfieldLabelSubDescriptor is set to "hex:004900410058". This breaks ST 2067-201:2026 §5.10.4 (MCA tag name invalid), reported as an error.'
+expect = "ST2067-201:2026:5.10.4/MCATagNameInvalid Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/item/IABSoundfieldLabelSubDescriptor/MCATagName"
+value = "hex:004900410058"

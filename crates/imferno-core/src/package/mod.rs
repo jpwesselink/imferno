@@ -2504,6 +2504,10 @@ impl Imferno {
     /// - not a CPL, PKL, SCM, or OPL document
     /// - not referenced by any CPL Virtual Track's `TrackFileId`
     /// - not declared as a sidecar in any SCM
+    /// - not listed by a Packing List with a media type other than MXF and
+    ///   XML: ST 2067-2:2016 and 2020 §7.3.1 let the Packing List carry
+    ///   assets Table 19 does not list (a QC report, a README), which
+    ///   nothing is expected to reference
     ///
     /// These are typically sidecar essences (e.g. Dolby Atmos MXF) delivered
     /// without an accompanying SCM document.
@@ -2537,6 +2541,15 @@ impl Imferno {
             .flat_map(|scm| scm.sidecar_assets.iter().map(|sa| sa.id))
             .collect();
 
+        // Assets a Packing List lists as neither MXF nor XML.
+        let other_media: HashSet<ImfUuid> = self
+            .packing_lists
+            .values()
+            .flat_map(|pkl| pkl.asset_list.assets.iter())
+            .filter(|a| !a.mime_type.is_mxf() && !a.mime_type.is_xml())
+            .map(|a| a.id)
+            .collect();
+
         self.asset_map
             .asset_list
             .assets
@@ -2544,6 +2557,7 @@ impl Imferno {
             .filter(|a| {
                 a.packing_list != Some(true)
                     && !doc_ids.contains(&a.id)
+                    && !other_media.contains(&a.id)
                     && !track_file_ids.contains(&a.id)
                     && !scm_declared.contains(&a.id)
             })

@@ -337,11 +337,14 @@ fn a_file_past_its_read_limits_gives_only_the_notice() {
 #[test]
 fn audio_past_its_read_limits_is_not_compared_through_the_cpl() {
     use imferno_core::storage::package_files::ReadLimits;
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(
-        "../../corpus/recipes/mutations/st2067-2-2020/audio-essence-not-homogeneous-8743bb6d.toml",
-    );
-    let recipe =
-        Recipe::from_toml(&std::fs::read_to_string(path).expect("recipe")).expect("recipe parses");
+    let recipe = imferno_builder::rule_cases::RULE_MUTATIONS
+        .iter()
+        .find(|m| {
+            m.code.starts_with("ST2067-2:2020:") && m.code.ends_with("/AudioEssenceNotHomogeneous")
+        })
+        .expect("rule case")
+        .recipe()
+        .expect("recipe");
     let imp = Imp::from_recipe(&recipe).expect("builds");
     let tmp = tempfile::tempdir().expect("tempdir");
     let dir = tmp.path().join("audio");

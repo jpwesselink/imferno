@@ -1,0 +1,29 @@
+format = 2
+name = "conforms-to-specifications-missing"
+seed = 16
+description = 'The App #2E 2020 "app2e2020-iab" package with one change: in the iab Track File, the ConformsToSpecifications item of the Preface is removed. This breaks ST 2067-201:2026 §5.2 (conforms to specifications missing), reported as an error.'
+expect = "ST2067-201:2026:5.2/ConformsToSpecificationsMissing Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[track_file]]
+role = "iab"
+kind = "iab"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text", "iab"]
+
+[[mutation]]
+target = "trackfile/iab/item/Preface/ConformsToSpecifications"
+value = "remove"

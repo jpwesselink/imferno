@@ -1,0 +1,25 @@
+format = 2
+name = "operational-pattern-marker-bit"
+seed = 5
+description = 'The App #2E 2020 base package with one change: in the picture Track File, the operational pattern is set to "urn:smpte:ul:060e2b34.04010101.0d010201.01010000". This breaks ST 377-1:2011 §8.3.3 (operational pattern marker bit), reported as an error.'
+expect = "ST377-1:2011:8.3.3/OperationalPatternMarkerBit Error"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2e2020"
+track_files = ["picture", "audio", "timed-text"]
+
+[[mutation]]
+target = "trackfile/picture/operational_pattern"
+value = "urn:smpte:ul:060e2b34.04010101.0d010201.01010000"

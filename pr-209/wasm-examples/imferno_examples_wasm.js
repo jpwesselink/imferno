@@ -27,10 +27,10 @@ export function buildExample(caseId) {
 
 /**
  * The example packages: `{ id, title, kind, standard, description?,
- * expected }` each,
+ * base?, expected }` each,
  * where `kind` is `"preset"` (a valid package, `expected` null) or
  * `"mutation"` (one fault: `expected` is `{ code, severity }`, the finding
- * the package gives).
+ * the package adds to the example `base` it changes one thing of).
  * @returns {any}
  */
 export function listExamples() {

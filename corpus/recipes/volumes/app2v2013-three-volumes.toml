@@ -1,0 +1,32 @@
+format = 3
+name = "app2v2013-three-volumes"
+case = "volumes/app2v2013-three-volumes"
+seed = 4
+description = "The App #2 2013 base package written on three volumes in the multi-volume form of ST 429-9:2007 (§5.4, §7, §8), each volume a folder with the same Asset Map and a VOLINDEX.xml: the picture Track File is split into three chunks, one on each volume in order, the audio Track File is on volume 2 and the timed text Track File on volume 3. Splitting an asset is the general structure of §7; the file-system Basic Map Profile of its Annex A does not allow it (A.6). ST 2067-2:2013 references no edition of ST 429-9 and sets no delivery rules, so no rule is broken; imferno joins the three chunks of the picture and checks every file in full."
+expect = "IMFERNO:Package/MultiVolumePackage Info; IMFERNO:Package/DeliveryNotChecked Info"
+
+[[track_file]]
+role = "picture"
+kind = "picture"
+
+[[track_file]]
+role = "audio"
+kind = "audio"
+
+[[track_file]]
+role = "timed-text"
+kind = "timed-text"
+
+[[cpl]]
+app = "app2v2013"
+track_files = ["picture", "audio", "timed-text"]
+
+[volumes]
+count = 3
+
+[volumes.place]
+audio = 2
+timed-text = 3
+
+[volumes.split]
+picture = [1, 2, 3]

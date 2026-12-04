@@ -5,7 +5,8 @@
 // package with large MXF files (test-data/IAB/CompleteIMP); the comparison
 // with the CLI needs a built CLI (target/debug/imferno or IMFERNO_CLI).
 import { describe, it, expect, beforeAll } from 'vitest';
-import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, realpathSync, statSync } from 'fs';
+import { closeSync, cpSync, existsSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, realpathSync, rmSync, statSync } from 'fs';
+import { tmpdir } from 'os';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import path from 'path';
@@ -319,4 +320,70 @@ describe('validatePackageFiles', () => {
             }
         });
     }
+});
+
+// The packages on several volumes (corpus/recipes/volumes, built with
+// cargo xtask build-case into test-data/generated/volumes): the parent
+// folder of the volumes dropped whole, as in the playground, gives the
+// findings the recipe expects and is fully validated, also with the volume
+// folders under other names, in another order.
+const volumesDir = path.join(generated, 'volumes');
+const volumeCases = existsSync(volumesDir)
+    ? readdirSync(volumesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
+    : [];
+
+/** The findings a volume case's recipe expects, as `code severity` with counts. */
+function expectedOf(name) {
+    const toml = readFileSync(path.join(root, 'corpus/recipes/volumes', `${name}.toml`), 'utf-8');
+    const expect = /^expect = "(.*)"$/m.exec(toml)[1];
+    const counts = {};
+    for (const f of expect.split(';').map((s) => s.trim())) counts[f] = (counts[f] ?? 0) + 1;
+    return counts;
+}
+
+/** The findings of a validation as `code severity` with counts, the essence container trace left out. */
+function countsOf(validation) {
+    const counts = {};
+    for (const [key, severity] of [['critical', 'Critical'], ['errors', 'Error'], ['warnings', 'Warning'], ['info', 'Info']]) {
+        for (const i of validation[key] ?? []) {
+            if (i.code === 'IMFERNO:Mxf/EssenceContainersDetected') continue;
+            const k = `${i.code} ${severity}`;
+            counts[k] = (counts[k] ?? 0) + 1;
+        }
+    }
+    return counts;
+}
+
+describe('a dropped folder of volumes', () => {
+    it.skipIf(volumeCases.length === 0)('gives the findings each volume case expects', async () => {
+        for (const name of volumeCases) {
+            const dir = path.join(volumesDir, name);
+            const { xml, files } = await packageOf(dir);
+            const { validation } = wasm.validatePackageFiles(xml, files, {});
+            expect(countsOf(validation), name).toEqual(expectedOf(name));
+            expect(validation.isFullyValidated, name).toBe(true);
+        }
+    }, 120_000);
+
+    it.skipIf(volumeCases.length === 0)('reads the volumes by their Index, not their folder names', async () => {
+        for (const name of volumeCases) {
+            const src = path.join(volumesDir, name);
+            const vols = readdirSync(src).filter((v) => /^vol\d+$/.test(v)).sort();
+            const tmp = mkdtempSync(path.join(tmpdir(), 'imferno-volumes-'));
+            try {
+                const dir = path.join(tmp, name);
+                // Volume 1 as the last name (disk-b of two, disk-c of three),
+                // the others from disk-a: the names sort in another order
+                // than the Indexes.
+                const names = vols.map((_, n) => `disk-${'abcdefghijklmnop'[(n + vols.length - 1) % vols.length]}`);
+                vols.forEach((v, n) => cpSync(path.join(src, v), path.join(dir, names[n]), { recursive: true }));
+                const { xml, files } = await packageOf(dir);
+                const { validation } = wasm.validatePackageFiles(xml, files, {});
+                expect(countsOf(validation), name).toEqual(expectedOf(name));
+                expect(validation.isFullyValidated, name).toBe(true);
+            } finally {
+                rmSync(tmp, { recursive: true, force: true });
+            }
+        }
+    }, 120_000);
 });

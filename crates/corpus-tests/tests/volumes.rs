@@ -1,13 +1,13 @@
-//! Packages that span two volumes (`imferno_builder::volume_cases`): one
-//! folder per volume, `vol1/` and `vol2/`, the picture split into two
-//! chunks across them.
+//! Packages that span several volumes (`imferno_builder::volume_cases`):
+//! one folder per volume, `vol1/`, `vol2/`, …, with the Track Files whole on
+//! one volume or split into chunks across them.
 //!
-//! Given the folder that holds both volumes, imferno reads them as one
-//! package: the findings are exactly those the recipe expects, each once,
-//! and the package is fully validated (the joined picture is hashed and
-//! its MXF checked). Given volume 1 alone, it says once that volume 2 was
-//! not given, reports no missing, short or wrong-hash file for the chunk on
-//! it, and the package is not fully validated. The same holds through
+//! Given the folder that holds every volume, imferno reads them as one
+//! package: the findings are exactly those the recipe expects, each as
+//! often, and the package is fully validated (each joined Track File is
+//! hashed and its MXF checked). Given volume 1 alone, it says once that the
+//! other volumes were not given, reports no missing, short or wrong-hash
+//! file for what is on them, and the package is not fully validated. The same holds through
 //! random access to the files, as the browser reads a dropped folder.
 
 use std::collections::BTreeMap;
@@ -122,8 +122,9 @@ fn both_volumes_give_exactly_the_expected_findings() {
 }
 
 #[test]
-fn volume_one_alone_says_volume_two_was_not_given() {
+fn volume_one_alone_says_the_others_were_not_given() {
     for (name, recipe, dir) in cases() {
+        let count = recipe.volumes.as_ref().unwrap().count;
         let vol1 = dir.path().join("vol1");
         for (how, report) in [
             ("disk", validate(&vol1)),
@@ -146,7 +147,7 @@ fn volume_one_alone_says_volume_two_was_not_given() {
                 .find(|i| i.code == NOT_GIVEN)
                 .unwrap();
             assert!(
-                notice.message.contains("spans 2 volumes")
+                notice.message.contains(&format!("spans {count} volumes"))
                     && notice.message.contains("only volume 1 was given"),
                 "{}",
                 notice.message
@@ -155,21 +156,45 @@ fn volume_one_alone_says_volume_two_was_not_given() {
     }
 }
 
-/// Swapped folder names: a volume is its VOLINDEX Index, not its folder.
+/// Other folder names, in another order: a volume is its VOLINDEX Index,
+/// not its folder. Volume `n` of `count` is renamed to the `n`th of
+/// `names`.
 #[test]
 fn volumes_are_known_by_their_index_not_their_folder() {
-    let (name, recipe, dir) = cases().pop().expect("a case");
-    let root = dir.path();
-    std::fs::rename(root.join("vol1"), root.join("b")).unwrap();
-    std::fs::rename(root.join("vol2"), root.join("a")).unwrap();
-    let report = validate(root);
-    assert_eq!(
-        counts(&report),
-        expected(&recipe),
-        "case {name}:\n{}",
-        describe(&report)
-    );
-    assert!(report.is_fully_validated);
+    // Swapped names; other names, sorting in another order than the
+    // Indexes.
+    let renames: [&[&str]; 3] = [
+        &["b", "a", "c"],
+        &["disk-b", "disk-c", "disk-a"],
+        &["disk-c", "disk-a", "disk-b"],
+    ];
+    for (name, recipe, dir) in cases() {
+        let count = recipe.volumes.as_ref().unwrap().count as usize;
+        for names in renames {
+            let root = tempfile::tempdir().unwrap();
+            for (n, to) in names.iter().take(count).enumerate() {
+                copy_folder(
+                    &dir.path().join(format!("vol{}", n + 1)),
+                    &root.path().join(to),
+                );
+            }
+            for (how, report) in [
+                ("disk", validate(root.path())),
+                ("random access", random_access(root.path())),
+            ] {
+                assert_eq!(
+                    counts(&report),
+                    expected(&recipe),
+                    "case {name} ({how}) as {names:?}:\n{}",
+                    describe(&report)
+                );
+                assert!(
+                    report.is_fully_validated,
+                    "case {name} ({how}) as {names:?}"
+                );
+            }
+        }
+    }
 }
 
 /// The same recipe gives the same bytes, file by file.
@@ -181,11 +206,13 @@ fn volume_cases_build_the_same_bytes() {
         let b = Imp::from_recipe(&recipe).unwrap().write_to_memory();
         assert_eq!(a, b, "{}", recipe.name);
         // One folder per volume; the README on volume 1.
+        let count = recipe.volumes.as_ref().unwrap().count;
+        let vols: Vec<String> = (1..=count).map(|v| format!("vol{v}")).collect();
         assert!(a
             .iter()
-            .all(|(n, _)| n.starts_with("vol1/") || n.starts_with("vol2/")));
+            .all(|(n, _)| vols.iter().any(|v| n.starts_with(&format!("{v}/")))));
         assert!(a.iter().any(|(n, _)| n == "vol1/README.md"));
-        for v in ["vol1", "vol2"] {
+        for v in &vols {
             assert!(a.iter().any(|(n, _)| *n == format!("{v}/ASSETMAP.xml")));
             assert!(a.iter().any(|(n, _)| *n == format!("{v}/VOLINDEX.xml")));
         }
@@ -196,11 +223,9 @@ fn volume_cases_build_the_same_bytes() {
                 .1
                 .clone()
         };
-        assert_eq!(
-            map("vol1"),
-            map("vol2"),
-            "the same Asset Map on each volume"
-        );
+        for v in &vols {
+            assert_eq!(map("vol1"), map(v), "the same Asset Map on each volume");
+        }
     }
 }
 
@@ -388,4 +413,172 @@ fn a_linked_volume_folder_is_not_followed() {
         "nothing outside the folder given is named:\n{}",
         describe(&report)
     );
+}
+
+/// The case named `case` (`volumes/<name>`).
+fn case_named(case: &str) -> (String, Recipe, tempfile::TempDir) {
+    cases()
+        .into_iter()
+        .find(|(n, _, _)| n == case)
+        .unwrap_or_else(|| panic!("no case {case}"))
+}
+
+/// The Track Files of the package on two volumes without a split are
+/// each whole on one volume: no chunk file, the picture on volume 1, the
+/// audio and timed text on volume 2, and only the Asset Map and the
+/// Volume Index beside them there.
+#[test]
+fn the_package_without_a_split_has_every_file_whole() {
+    let (_, _, dir) = case_named("volumes/app2v2013-two-volumes-no-split");
+    let names = |v: &str| {
+        let mut n: Vec<String> = std::fs::read_dir(dir.path().join(v))
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        n.sort();
+        n
+    };
+    let (vol1, vol2) = (names("vol1"), names("vol2"));
+    for n in vol1.iter().chain(&vol2) {
+        assert!(
+            n.ends_with(".mxf") || n.ends_with(".xml") || n.ends_with(".md"),
+            "{n}"
+        );
+    }
+    assert_eq!(vol1.iter().filter(|n| n.ends_with(".mxf")).count(), 1);
+    assert_eq!(vol2.iter().filter(|n| n.ends_with(".mxf")).count(), 2);
+    assert_eq!(
+        vol2.iter()
+            .filter(|n| !n.ends_with(".mxf"))
+            .collect::<Vec<_>>(),
+        ["ASSETMAP.xml", "VOLINDEX.xml"]
+    );
+    let map = std::fs::read_to_string(dir.path().join("vol1/ASSETMAP.xml")).unwrap();
+    assert_eq!(
+        map.matches("<Chunk>").count(),
+        map.matches("<Asset>").count()
+    );
+}
+
+/// The package on three volumes: the picture in three chunks, one on each
+/// volume, and given volume 1 and one other, read as one package, with
+/// once that the third was not given, and not fully validated.
+#[test]
+fn the_package_on_three_volumes_is_read_from_all_three() {
+    let (name, recipe, dir) = case_named("volumes/app2v2013-three-volumes");
+    for (v, suffix) in [(1, "aa"), (2, "ab"), (3, "ac")] {
+        let chunks = std::fs::read_dir(dir.path().join(format!("vol{v}")))
+            .unwrap()
+            .filter(|e| {
+                e.as_ref()
+                    .unwrap()
+                    .file_name()
+                    .to_string_lossy()
+                    .ends_with(&format!(".mxf.{suffix}"))
+            })
+            .count();
+        assert_eq!(chunks, 1, "chunk .{suffix} on volume {v}");
+    }
+    for left_out in [2, 3] {
+        let root = tempfile::tempdir().unwrap();
+        for v in (1..=3).filter(|v| *v != left_out) {
+            copy_folder(
+                &dir.path().join(format!("vol{v}")),
+                &root.path().join(format!("vol{v}")),
+            );
+        }
+        for (how, report) in [
+            ("disk", validate(root.path())),
+            ("random access", random_access(root.path())),
+        ] {
+            // Two volumes read as one package, and once that the third
+            // was not given.
+            let mut want = expected(&recipe);
+            want.insert((NOT_GIVEN.to_string(), "Info".to_string()), 1);
+            assert_eq!(
+                counts(&report),
+                want,
+                "case {name} ({how}) without volume {left_out}:\n{}",
+                describe(&report)
+            );
+            assert!(!report.is_fully_validated, "case {name} ({how})");
+            let notice = all(&report)
+                .into_iter()
+                .find(|i| i.code == NOT_GIVEN)
+                .unwrap();
+            assert!(
+                notice.message.contains(&format!(
+                    "spans 3 volumes, but only volumes 1 and {} were given",
+                    5 - left_out
+                )),
+                "{}",
+                notice.message
+            );
+        }
+    }
+}
+
+/// One volume under ST 429-9:2014 (ST 2067-2:2016 and 2020): every Chunk
+/// gives VolumeIndex 1, Offset 0 and the Length of the asset, which §7.2 to
+/// §7.4 allow ("absent, or equal to"). The base packages, built so, give no
+/// Warning or Error, and the same findings as with the three left out.
+#[test]
+fn one_volume_with_the_optional_chunk_fields_is_clean() {
+    for (preset, seed) in [("app2v2016-base", 2), ("app2e2020-base", 5)] {
+        let recipe = Recipe::preset(preset, seed).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        Imp::from_recipe(&recipe)
+            .unwrap()
+            .write_to_dir(dir.path())
+            .unwrap();
+        let map_path = dir.path().join("ASSETMAP.xml");
+        let map = std::fs::read_to_string(&map_path).unwrap();
+        assert!(map.contains("<VolumeCount>1</VolumeCount>"));
+        // Each Chunk: its Path, VolumeIndex 1, Offset 0, the file's size.
+        let chunks: Vec<&str> = map.split("<Chunk>").skip(1).collect();
+        assert_eq!(
+            chunks.len(),
+            map.matches("<Asset>").count(),
+            "{preset}: one chunk per asset"
+        );
+        for c in &chunks {
+            let field = |f: &str| {
+                let at = c.find(&format!("<{f}>")).unwrap() + f.len() + 2;
+                c[at..at + c[at..].find('<').unwrap()].to_string()
+            };
+            let size = std::fs::metadata(dir.path().join(field("Path")))
+                .unwrap()
+                .len();
+            assert_eq!(field("VolumeIndex"), "1", "{preset}");
+            assert_eq!(field("Offset"), "0", "{preset}");
+            assert_eq!(field("Length"), size.to_string(), "{preset}");
+        }
+        let with = validate(dir.path());
+        let with_ra = random_access(dir.path());
+        assert!(
+            all(&with)
+                .iter()
+                .all(|i| matches!(i.severity, Severity::Info)),
+            "{preset}:\n{}",
+            describe(&with)
+        );
+        assert!(with.is_fully_validated, "{preset}");
+        assert_eq!(counts(&with), counts(&with_ra), "{preset}");
+        assert!(with_ra.is_fully_validated, "{preset}");
+        // The three fields left out.
+        let bare: String = map
+            .lines()
+            .filter(|l| {
+                let t = l.trim_start();
+                !(t.starts_with("<VolumeIndex>")
+                    || t.starts_with("<Offset>")
+                    || t.starts_with("<Length>"))
+            })
+            .map(|l| format!("{l}\n"))
+            .collect();
+        std::fs::write(&map_path, bare).unwrap();
+        let without = validate(dir.path());
+        assert_eq!(counts(&with), counts(&without), "{preset}");
+        assert!(without.is_fully_validated, "{preset}");
+    }
 }

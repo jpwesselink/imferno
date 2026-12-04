@@ -45,10 +45,12 @@ The schemas checked, by the name their findings give: `AM-2014`, `CPL-2013`, `CP
 
 The builder (`crates/imferno-builder`) writes small, complete IMF packages:
 Asset Map, Packing List, CPL and MXF Track Files. Each package comes from a
-recipe, a short TOML file. The same recipe gives the same bytes every time,
-and the recipe's hash is part of its case ID (`app2e2020-base-8b3dd26c`), so any case can be
-rebuilt from its ID alone. The 522 recipes are committed under
-`corpus/recipes/`; a test checks that they match what the builder writes.
+recipe, a short TOML file. The recipe's hash is part of its case ID
+(`app2e2020-base-8b3dd26c`). Each committed case can be rebuilt from its ID with
+`cargo xtask build-case <ID>`, which finds its recipe under `corpus/recipes/`
+and checks the hash. The same recipe and builder version give the same bytes.
+The 522 recipes are committed; a test checks that they match
+what the builder writes.
 
 **Presets.** 33 presets, one or more per application edition,
 must validate without errors. 9 variants of them each change one

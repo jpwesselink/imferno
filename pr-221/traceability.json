@@ -3,11 +3,11 @@
     "checkedRequirements": 963,
     "checkedRequirementsEditionExplicit": 366,
     "checkedRequirementsWithTests": 837,
-    "rules": 701,
+    "rules": 703,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 651,
+    "rulesWithTests": 653,
     "rulesWithoutTests": 50,
-    "testFunctions": 1917
+    "testFunctions": 1922
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -884,11 +884,12 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the essence container label, the descriptor's sample rate and that the Timed Text Resource is one essence element are checked",
+      "reason": "the essence container label, the descriptor's sample rate, that the Timed Text Resource is one essence element and that the index table has one entry with EditUnitByteCount 0 are checked",
       "rules": [
         "ST2067-2:2013:5.4.2/TimedTextMappingKindNot0x13",
         "ST2067-2:2013:5.4.2/TimedTextSampleRate",
-        "ST2067-2:2013:5.4.2/TimedTextNotSingleElement"
+        "ST2067-2:2013:5.4.2/TimedTextNotSingleElement",
+        "ST2067-2:2013:5.4.2/TimedTextIndexNotSingleEntry"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -896,6 +897,7 @@
       "summary": "Timed text Track Files conform to ST 429-5",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_index_is_one_entry",
         "crates/imferno-core/src/mxf/partitions.rs:timed_text_is_one_element",
         "crates/imferno-core/src/validation/mod.rs:core_warns_timed_text_missing_sample_rate"
       ]
@@ -3472,11 +3474,12 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the essence container label, the descriptor's sample rate and that the Timed Text Resource is one essence element are checked",
+      "reason": "the essence container label, the descriptor's sample rate, that the Timed Text Resource is one essence element and that the index table has one entry with EditUnitByteCount 0 are checked",
       "rules": [
         "ST2067-2:2016:5.4.2/TimedTextMappingKindNot0x13",
         "ST2067-2:2016:5.4.2/TimedTextSampleRate",
-        "ST2067-2:2016:5.4.2/TimedTextNotSingleElement"
+        "ST2067-2:2016:5.4.2/TimedTextNotSingleElement",
+        "ST2067-2:2016:5.4.2/TimedTextIndexNotSingleEntry"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -3484,6 +3487,7 @@
       "summary": "Timed text Track Files conform to ST 429-5",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_index_is_one_entry",
         "crates/imferno-core/src/mxf/partitions.rs:timed_text_is_one_element",
         "crates/imferno-core/src/mxf/timed_text.rs:flags_timed_text_mapping_kind_not_0x13",
         "crates/imferno-core/src/validation/mod.rs:core_warns_timed_text_missing_sample_rate"
@@ -6627,11 +6631,12 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the essence container label, the descriptor's sample rate and that the Timed Text Resource is one essence element are checked",
+      "reason": "the essence container label, the descriptor's sample rate, that the Timed Text Resource is one essence element and that the index table has one entry with EditUnitByteCount 0 are checked",
       "rules": [
         "ST2067-2:2020:5.4.2/TimedTextMappingKindNot0x13",
         "ST2067-2:2020:5.4.2/TimedTextSampleRate",
-        "ST2067-2:2020:5.4.2/TimedTextNotSingleElement"
+        "ST2067-2:2020:5.4.2/TimedTextNotSingleElement",
+        "ST2067-2:2020:5.4.2/TimedTextIndexNotSingleEntry"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -6639,6 +6644,7 @@
       "summary": "Timed text Track Files conform to ST 429-5",
       "testedInEdition": false,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_index_is_one_entry",
         "crates/imferno-core/src/mxf/partitions.rs:timed_text_is_one_element",
         "crates/imferno-core/src/validation/mod.rs:core_warns_timed_text_missing_sample_rate"
       ]
@@ -15715,6 +15721,7 @@
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_against_the_descriptor",
         "crates/imferno-core/src/mxf/essence.rs:partition_batch_of_an_encrypted_file",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_without_a_label_is_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_st436_labels_correspond_to_the_element_type_byte",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_the_label_corresponds_to_the_elements",
         "crates/imferno-core/src/package/loading_tests.rs:mxf_without_essence_containers_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
@@ -17309,6 +17316,7 @@
       "summary": "Constant bit rate audio has a calculated index table",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:mpeg_pes_is_not_pcm_audio",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_pcm_layout"
       ]
     },
@@ -17423,6 +17431,7 @@
         "crates/imferno-core/src/mxf/essence_component.rs:the_preface_lists_one_essence_container_label",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_a_partition_without_a_label_is_reported",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_mixed_element_types_are_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_st436_labels_correspond_to_the_element_type_byte",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_the_label_corresponds_to_the_elements",
         "crates/imferno-core/src/package/loading_tests.rs:mxf_without_essence_containers_is_reported",
         "crates/imferno-core/tests/mxf_structure.rs:partition_batch_missing_descriptor_container_is_reported",
@@ -37121,6 +37130,13 @@
       ]
     },
     {
+      "id": "ST377-1/SourcePackageDescriptorMissing",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/essence_component.rs:a_source_package_has_a_descriptor"
+      ]
+    },
+    {
       "id": "ST377-1/StrongReferenceTargetMissing",
       "negativeTests": [],
       "tests": [
@@ -38470,6 +38486,13 @@
       ]
     },
     {
+      "id": "ST2067-2/TimedTextIndexNotSingleEntry",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:timed_text_index_is_one_entry"
+      ]
+    },
+    {
       "id": "ST2067-2/TimedTextDataEssenceCodingPresent",
       "negativeTests": [],
       "tests": [
@@ -39687,6 +39710,7 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_mixed_element_types_are_reported",
+        "crates/imferno-core/src/mxf/partitions.rs:st2067_5_st436_labels_correspond_to_the_element_type_byte",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_the_label_corresponds_to_the_elements"
       ]
     },
@@ -39739,8 +39763,11 @@
     },
     {
       "id": "ST2067-5/AudioIndexNotCalculated",
-      "negativeTests": [],
+      "negativeTests": [
+        "crates/imferno-core/src/mxf/partitions.rs:mpeg_pes_is_not_pcm_audio"
+      ],
       "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:mpeg_pes_is_not_pcm_audio",
         "crates/imferno-core/src/mxf/partitions.rs:st2067_5_clip_wrapped_pcm_layout"
       ]
     },

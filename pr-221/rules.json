@@ -132,6 +132,12 @@
             },
             {
               "category": "Container",
+              "code": "ST377-1:2011:9.5.4/SourcePackageDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "The Source Package shall have a strong reference to a Descriptor to describe Essence (§9.5.4): a Source Package set, File Package or Physical Package, has no Descriptor item."
+            },
+            {
+              "category": "Container",
               "code": "ST377-1:2011:4.1/StrongReferenceTargetMissing",
               "defaultSeverity": "error",
               "description": "The targets of Strong References shall be contained within the same file (§4.1, Strong Reference): a Strong Reference names an InstanceUID that no header metadata set of the file has."
@@ -314,6 +320,12 @@
               "code": "ST377-1:2019:B.6/TrackSequenceMissing",
               "defaultSeverity": "error",
               "description": "A Track shall carry its Sequence, the strong reference to its Sequence set (Annex B.6, Req)."
+            },
+            {
+              "category": "Container",
+              "code": "ST377-1:2019:9.5.4/SourcePackageDescriptorMissing",
+              "defaultSeverity": "error",
+              "description": "The Source Package shall have a strong reference to a Descriptor to describe Essence (§9.5.4): a Source Package set, File Package or Physical Package, has no Descriptor item."
             },
             {
               "category": "Container",
@@ -1476,6 +1488,12 @@
               "description": "Timed Text Track Files shall conform to SMPTE ST 429-5 (§5.4.2), and ST 429-5 §7.1 has the Timed Text Resource clip wrapped as a single Data Element in a single Data Essence Item of a Generic Container: the essence partitions hold more than one essence element."
             },
             {
+              "category": "Container",
+              "code": "ST2067-2:2013:5.4.2/TimedTextIndexNotSingleEntry",
+              "defaultSeverity": "error",
+              "description": "Timed Text Track Files shall conform to SMPTE ST 429-5 (§5.4.2), and ST 429-5 §7.2 gives their index table one entry, for the single Data Element of the Timed Text Resource, with EditUnitByteCount 0: the index tables index more than one edit unit, or give an EditUnitByteCount other than 0."
+            },
+            {
               "category": "Structure",
               "code": "ST2067-2:2013:6.3.1/MainImageVirtualTrackCount",
               "defaultSeverity": "error",
@@ -2199,6 +2217,12 @@
               "code": "ST2067-2:2016:5.4.2/TimedTextNotSingleElement",
               "defaultSeverity": "error",
               "description": "Timed Text Track Files shall conform to SMPTE ST 429-5 (§5.4.2), and ST 429-5 §7.1 has the Timed Text Resource clip wrapped as a single Data Element in a single Data Essence Item of a Generic Container: the essence partitions hold more than one essence element."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2016:5.4.2/TimedTextIndexNotSingleEntry",
+              "defaultSeverity": "error",
+              "description": "Timed Text Track Files shall conform to SMPTE ST 429-5 (§5.4.2), and ST 429-5 §7.2 gives their index table one entry, for the single Data Element of the Timed Text Resource, with EditUnitByteCount 0: the index tables index more than one edit unit, or give an EditUnitByteCount other than 0."
             },
             {
               "category": "Container",
@@ -3026,6 +3050,12 @@
               "code": "ST2067-2:2020:5.4.2/TimedTextNotSingleElement",
               "defaultSeverity": "error",
               "description": "Timed Text Track Files shall conform to SMPTE ST 429-5 (§5.4.2), and ST 429-5 §7.1 has the Timed Text Resource clip wrapped as a single Data Element in a single Data Essence Item of a Generic Container: the essence partitions hold more than one essence element."
+            },
+            {
+              "category": "Container",
+              "code": "ST2067-2:2020:5.4.2/TimedTextIndexNotSingleEntry",
+              "defaultSeverity": "error",
+              "description": "Timed Text Track Files shall conform to SMPTE ST 429-5 (§5.4.2), and ST 429-5 §7.2 gives their index table one entry, for the single Data Element of the Timed Text Resource, with EditUnitByteCount 0: the index tables index more than one edit unit, or give an EditUnitByteCount other than 0."
             },
             {
               "category": "Subtitle",

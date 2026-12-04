@@ -468,7 +468,10 @@ fn bytes_words(b: &[u8]) -> String {
     if b.len() == 16 && b.starts_with(&[0x06, 0x0e, 0x2b, 0x34]) {
         return format!("the UL {}", ul(b));
     }
-    if b.len().is_multiple_of(2) && b.chunks(2).all(|c| c[0] == 0 && printable(c[1])) && b.len() >= 4 {
+    if b.len().is_multiple_of(2)
+        && b.chunks(2).all(|c| c[0] == 0 && printable(c[1]))
+        && b.len() >= 4
+    {
         let s: String = b.chunks(2).map(|c| c[1] as char).collect();
         return q(&s);
     }

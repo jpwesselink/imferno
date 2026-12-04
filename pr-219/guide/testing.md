@@ -19,10 +19,10 @@ one row in a traceability matrix: standard, edition, clause, requirement, the
 rules that check it, and the tests of those rules.
 
 - 2177 requirement rows, for 26 editions of 14 standards.
-- 955 requirements are checked by rules. For 828 of them, each of
+- 965 requirements are checked by rules. For 838 of them, each of
   their rules has a test that asserts the rule fires. A test that only shows a
   rule stays silent does not count.
-- 640 of the 690 rules have such a test. The rest are listed in
+- 647 of the 697 rules have such a test. The rest are listed in
   `xtask/known-untested.txt`, which may only shrink.
 
 The counts are per edition: a test that names a rule in another edition does
@@ -53,7 +53,7 @@ under `test-data/generated/`; the last part of the name is enough when no
 other case ends the same way. The package's README and CPL Annotation carry the
 case name, the recipe hash and the builder format, so they say which recipe
 made the bytes. The same recipe and builder format give the same bytes: the
-579 recipes are committed with the SHA-256 of each
+592 recipes are committed with the SHA-256 of each
 package's files, and a test fails when those bytes change while the recipe
 and the builder format did not.
 
@@ -125,10 +125,10 @@ thing and must give exactly the findings expected.
 | `app2e2020-mcatitle-missing` |  | exactly its findings |
 
 
-**One fault, one rule.** 522 rule cases each start from the
+**One fault, one rule.** 535 rule cases each start from the
 `app2e2020-base` preset and change exactly one thing. Each must raise exactly its
-rule, with its severity, and nothing else. 515 of the 690
-checks have such a sample package (518 of the 1452 rule codes,
+rule, with its severity, and nothing else. 522 of the 697
+checks have such a sample package (526 of the 1470 rule codes,
 counting each edition of a check separately). More are added with every
 release: first the checks on CPL, Packing List and Asset Map XML, then the
 MXF header metadata items, then the package kinds the builder cannot make yet.
@@ -144,7 +144,7 @@ The Rules section of each standard's page links the package, for example
 | [SMPTE ST 429-9 — Asset Mapping and File Segmentation](/imferno/pr-219/reference/requirements/st429-9#rules) | 24 | 11 |
 | [SMPTE ST 430-2 — Digital Certificate](/imferno/pr-219/reference/requirements/st430-2#rules) | 36 | 18 |
 | [SMPTE ST 2065-5 — ACES in the MXF Generic Container](/imferno/pr-219/reference/requirements/st2065-5#rules) | 2 | 2 |
-| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-219/reference/requirements/st2067-2#rules) | 369 | 112 |
+| [SMPTE ST 2067-2 — Core Constraints](/imferno/pr-219/reference/requirements/st2067-2#rules) | 387 | 120 |
 | [SMPTE ST 2067-3 — Composition Playlist](/imferno/pr-219/reference/requirements/st2067-3#rules) | 144 | 35 |
 | [SMPTE ST 2067-5 — Essence Component](/imferno/pr-219/reference/requirements/st2067-5#rules) | 90 | 19 |
 | [SMPTE ST 2067-9 — Sidecar Composition Map](/imferno/pr-219/reference/requirements/st2067-9#rules) | 11 | 10 |
@@ -255,15 +255,15 @@ seed once the crash is fixed, so every such pull request checks it again.
 Rules are edition-exact. Each rule lists, per edition of its standard, the
 clause it comes from, or that the edition does not contain it. A finding's
 code names the edition that was applied, for example
-`ST2067-3:2016:7.2/SegmentDuration`. There are 1452 rule codes, one per
-rule and edition; 1357 of them have been checked against that edition's
+`ST2067-3:2016:7.2/SegmentDuration`. There are 1470 rule codes, one per
+rule and edition; 1375 of them have been checked against that edition's
 text (marked `✓` in the Rules sections).
 
 Where a standard is unclear, or two clauses contradict each other, the rule
 records an interpretation: what imferno does and why. It is shown as
 "Interpretation" under the rule in the Rules section of the standard's page,
 for example [ST 2067-2](/imferno/pr-219/reference/requirements/st2067-2.md#rules).
-803 rule codes carry one. 0 clauses known or suspected to be
+821 rule codes carry one. 0 clauses known or suspected to be
 wrong are marked `†` until they are corrected.
 
 ## Reproduce

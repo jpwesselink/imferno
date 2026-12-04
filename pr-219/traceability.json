@@ -1,13 +1,13 @@
 {
   "counts": {
-    "checkedRequirements": 955,
-    "checkedRequirementsEditionExplicit": 360,
-    "checkedRequirementsWithTests": 828,
-    "rules": 690,
+    "checkedRequirements": 965,
+    "checkedRequirementsEditionExplicit": 366,
+    "checkedRequirementsWithTests": 838,
+    "rules": 697,
     "rulesNegativeOnly": 0,
-    "rulesWithTests": 640,
+    "rulesWithTests": 647,
     "rulesWithoutTests": 50,
-    "testFunctions": 1882
+    "testFunctions": 1897
   },
   "definitions": {
     "checkedRequirementsEditionExplicit": "of those, the requirements where each rule's test names the edition: the rule's code in that edition, or its id when the rule exists in one edition only",
@@ -62,12 +62,12 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the variant and version fields of the Ids imferno reads (Asset Map, Packing List and CPL Ids, asset Ids, TrackFileIds, KeyIds) are checked; how a UUID was generated beyond that is not",
+      "reason": "the variant and version fields of the Ids are checked (Asset Map, Packing List and CPL Ids, asset Ids, a Packing List's GroupId in 2016 and 2020, EssenceDescriptor Ids, Segment, Sequence, Track and Resource Ids, TrackFileIds, KeyIds, the TimedTextResourceID of a timed text document and the descriptor's ResourceID it equals, the MCALinkIDs of the audio labels), and the name-based Ids of timed text images and fonts against their names (5.4.5, 5.4.6); how a time-based or random UUID was made (its clock, node or random source) leaves nothing in the files that software can check",
       "rules": [
         "ST2067-2:2013:4.2/UuidNotRfc4122"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "UUIDs are generated as RFC 4122 specifies",
       "testedInEdition": false,
@@ -357,16 +357,21 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the samples are not read; a descriptor with no channels is reported",
+      "reason": "what the files can show is checked: the descriptor declares uncompressed PCM (5.3.3) with at least one channel, and the clip holds whole sample frames; any sequence of PCM sample values is a regularly sampled waveform, and whether the values are audio is not something software can tell",
       "rules": [
-        "ST2067-2:2013:5.3.2.1/ChannelCountZero"
+        "ST2067-2:2013:5.3.2.1/ChannelCountZero",
+        "ST2067-2:2013:5.3.3/SoundEssenceCodingNotPcm",
+        "ST2067-2:2013:5.3.3/WaveClipNotWholeSamples"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Audio essence is a regularly sampled waveform",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st382_sound_essence_coding_is_checked",
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_hold_whole_sample_frames"
+      ]
     },
     {
       "clause": "5.3.2.2",
@@ -425,21 +430,25 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the clip wrapping, the 8-byte length of the clip-wrapped element (ST 382 §6.5.5) and the coding the descriptor declares (ST 382 §7.2.1) are checked; the packing of the samples is not: the samples are not read, and AES31-2 is not available to imferno",
+      "reason": "the clip wrapping (the container label, and the key of every sound element: a Wave Clip-Wrapped Element, ST 382 §6.5.2), the 8-byte length of the clip-wrapped element (ST 382 §6.5.5), the coding the descriptor declares (ST 382 §7.2.1) and that the clip holds whole sample frames of Block Align bytes are checked; the order of the bytes within a sample and of the channels within a frame (ST 382 §6: little-endian, interleaved in channel order; 24-bit samples have no unused bits) cannot be told from the bytes: any byte sequence of that length decodes as valid samples",
       "rules": [
         "ST2067-2:2013:5.3.3/AudioNotClipWrapped",
+        "ST2067-2:2013:5.3.3/AudioElementNotClipWrapped",
         "ST2067-2:2013:5.3.3/WaveClipLengthNotEightBytes",
-        "ST2067-2:2013:5.3.3/SoundEssenceCodingNotPcm"
+        "ST2067-2:2013:5.3.3/SoundEssenceCodingNotPcm",
+        "ST2067-2:2013:5.3.3/WaveClipNotWholeSamples"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Audio is clip-wrapped as a Wave clip-wrapped element and packed as AES31-2",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_not_clip_wrapped",
         "crates/imferno-core/src/mxf/audio_mca.rs:st382_sound_essence_coding_is_checked",
-        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_have_an_8_byte_length"
+        "crates/imferno-core/src/mxf/partitions.rs:st382_sound_elements_are_wave_clip_wrapped",
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_have_an_8_byte_length",
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_hold_whole_sample_frames"
       ]
     },
     {
@@ -806,12 +815,11 @@
       "edition": "2013",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked for the labels ST 2067-8:2013 lists in its own tables; the channels and soundfield groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno",
       "rules": [
         "ST2067-2:2013:5.3.6.6/MCALabelNotPerTable8"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Label Dictionary ID, Tag Symbol and Tag Name follow Table 8",
       "testedInEdition": true,
@@ -825,13 +833,12 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 3,
-      "reason": "the channel count is checked against the soundfield group, and the membership of channels and groups ST 2067-8:2013 lists in its own tables (Table 3); channels and groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno",
       "rules": [
         "ST2067-2:2013:5.3.6.6/SoundfieldChannelCount",
         "ST2067-2:2013:5.3.6.6/SoundfieldGroupChannelNotMember"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Only labels of channels of a soundfield group reference that group",
       "testedInEdition": true,
@@ -980,9 +987,10 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "empty tags are reported; whether the tags name the languages of the timed text is not checked",
+      "reason": "empty tags are reported, and a language the content of the document declares with xml:lang (the root, body, div and p; und, zxx, mul and mis aside) that the list does not name; not checked: a listed language that no element has as its effective language (the root xml:lang is inherited, so the files show it, but whether a list naming more languages than the text uses fails to 'indicate the languages' is a contested reading), a phrase in another language within a paragraph (span), also contested, and xml:lang in the head, which describes the document rather than being its text; whether the text is in the languages it declares is meaning, which software cannot check",
       "rules": [
-        "ST2067-2:2013:I/TimedTextEmptyLanguageTag"
+        "ST2067-2:2013:I/TimedTextEmptyLanguageTag",
+        "ST2067-2:2013:5.4.4/TimedTextLanguageNotListed"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -990,6 +998,7 @@
       "summary": "The RFC 5646 Language Tag List names the languages of the essence",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:declared_languages_must_be_listed",
         "crates/imferno-core/src/validation/mod.rs:core_warns_timed_text_empty_language_tag"
       ]
     },
@@ -1028,12 +1037,11 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 2,
-      "reason": "found when two image resources share an AncillaryResourceID (made from the URI); the URIs in the timed text document are not compared",
       "rules": [
         "ST2067-2:2013:5.4.5/TimedTextImageUriDuplicate"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No two images of one Track File have the same URI",
       "testedInEdition": true,
@@ -1047,7 +1055,7 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 3,
-      "reason": "the PNG signature at the start of each image/png Ancillary Resource is checked; the image is not decoded",
+      "reason": "the PNG signature and the IHDR chunk at the start of each image/png Ancillary Resource are checked; the rest of the file (its other chunks, the compressed image data and their CRCs) is not",
       "rules": [
         "ST2067-2:2013:5.4.5/TimedTextImageNotPng"
       ],
@@ -1114,7 +1122,7 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
       "n": 2,
-      "reason": "needs the essence in the Track File to be read or decoded, which imferno does not do",
+      "reason": "would take ISO/IEC 14496-18, which is not available to imferno; it also covers compressed font data, so the OpenType header check of 2020 cannot stand in for it",
       "rules": [],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -1182,16 +1190,19 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 2,
-      "reason": "the descriptor and the essence container label are checked; the ANC packets in the essence are not read",
+      "reason": "the descriptor, the essence container label and the layout of each ANC or VI element (length field, packet structures, codings, payload arrays) are checked; the rest of ST 436-1 is not: that the element key is the same throughout, the descriptor's items, and whether the samples are those of the source lines",
       "rules": [
-        "ST2067-2:2013:5.5/AncillaryDataContainerLabel"
+        "ST2067-2:2013:5.5/AncillaryDataContainerLabel",
+        "ST2067-2:2013:5.5/AncillaryElementMalformed"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An Ancillary Data Track File conforms to ST 436-1",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
     },
     {
       "clause": "6.1",
@@ -1303,9 +1314,10 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 3,
-      "reason": "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it; that a Track File without it holds stereoscopic images is not recorded in its header metadata",
+      "reason": "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it, and a MainImageSequence that mixes stereoscopic and plain Resources (ST 2067-3 §6.10, all Resources of a Sequence of one type); not checked: plain Resources in one segment of a Composition whose image is stereoscopic in another, and a Track File that is an eye of a stereoscopic Resource in one segment and played by a plain Resource in another, as the text does not settle whether 'the underlying image essence' is that of the Composition or of each Resource (and Annex D/C calls each eye's Track File monoscopic essence); any other Track File records nowhere whether its pictures are one view of a stereoscopic pair, and software cannot tell that from the pictures",
       "rules": [
-        "ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource"
+        "ST2067-2:2013:6.3.1/StereoscopicTrackFileInMonoscopicResource",
+        "ST2067-3/ResourceTypeMixed"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -1313,7 +1325,9 @@
       "summary": "Stereoscopic images use StereoImageTrackFileResourceType Resources",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:mixed_resource_type_list_is_capped",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_mixing_resource_types_is_reported"
       ]
     },
     {
@@ -1560,10 +1574,10 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
       "n": 6,
-      "reason": "the native start point of a Resource is written in no file (ST 2067-3 §6.11.5 leaves it to the defining specification, and this sentence is that definition for timed text), so there is nothing in the files to compare it with",
+      "reason": "defines the native start point of a timed text Resource (ST 2067-3 §6.11.5 leaves it to the defining specification); it is written in no file, so there is nothing to check",
       "rules": [],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not applicable",
       "strength": "shall",
       "summary": "A timed text Resource's native start point is time 0 of the document",
       "tests": []
@@ -2127,13 +2141,13 @@
       "edition": "2013",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the eyes are checked to reference two Track Files, and an eye's Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported; that a Track File without it holds stereoscopic essence is not recorded in its header metadata",
+      "reason": "the eyes are checked to reference two Track Files, and an eye's Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported; any other Track File records nowhere whether its pictures hold both views, and software cannot tell that from the pictures",
       "rules": [
         "ST2067-2:2013:D/StereoEyesSameTrackFile",
         "ST2067-2:2013:D/StereoEyeNotMonoscopic"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "A stereoscopic Resource is two Track Files of monoscopic essence",
       "testedInEdition": true,
@@ -2146,14 +2160,20 @@
       "clause": "D",
       "document": "https://pub.smpte.org/doc/st2067-2/20130829-pub/",
       "edition": "2013",
+      "editionExplicit": false,
       "n": 2,
-      "reason": "needs the essence in the Track File to be read or decoded, which imferno does not do",
-      "rules": [],
+      "reason": "a Track File that is the LeftEye of one stereoscopic Resource and the RightEye of another (a swapped pair, or one Track File standing in for either eye) is reported; which eye a picture was made for is recorded in no file, and software cannot tell a left-eye view from a right-eye one",
+      "rules": [
+        "ST2067-2:2013:D/StereoTrackFileBothEyes"
+      ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "LeftEye and RightEye reference the left and right eye views",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/core_constraints.rs:a_track_file_is_one_eye_throughout"
+      ]
     },
     {
       "clause": "D",
@@ -2477,12 +2497,12 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the variant and version fields of the Ids imferno reads (Asset Map, Packing List and CPL Ids, asset Ids, TrackFileIds, KeyIds) are checked; how a UUID was generated beyond that is not",
+      "reason": "the variant and version fields of the Ids are checked (Asset Map, Packing List and CPL Ids, asset Ids, a Packing List's GroupId in 2016 and 2020, EssenceDescriptor Ids, Segment, Sequence, Track and Resource Ids, TrackFileIds, KeyIds, the TimedTextResourceID of a timed text document and the descriptor's ResourceID it equals, the MCALinkIDs of the audio labels), and the name-based Ids of timed text images and fonts against their names (5.4.5, 5.4.6); how a time-based or random UUID was made (its clock, node or random source) leaves nothing in the files that software can check",
       "rules": [
         "ST2067-2:2016:4.2/UuidNotRfc4122"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "UUIDs are generated as RFC 4122 specifies",
       "testedInEdition": false,
@@ -2917,16 +2937,21 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the samples are not read; a descriptor with no channels is reported",
+      "reason": "what the files can show is checked: the descriptor declares uncompressed PCM (5.3.3) with at least one channel, and the clip holds whole sample frames; any sequence of PCM sample values is a regularly sampled waveform, and whether the values are audio is not something software can tell",
       "rules": [
-        "ST2067-2:2016:5.3.2.1/ChannelCountZero"
+        "ST2067-2:2016:5.3.2.1/ChannelCountZero",
+        "ST2067-2:2016:5.3.3/SoundEssenceCodingNotPcm",
+        "ST2067-2:2016:5.3.3/WaveClipNotWholeSamples"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Audio essence is a regularly sampled waveform",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st382_sound_essence_coding_is_checked",
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_hold_whole_sample_frames"
+      ]
     },
     {
       "clause": "5.3.2.2",
@@ -2985,21 +3010,25 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the clip wrapping, the 8-byte length of the clip-wrapped element (ST 382 §6.5.5) and the coding the descriptor declares (ST 382 §7.2.1) are checked; the packing of the samples is not: the samples are not read, and AES31-2 is not available to imferno",
+      "reason": "the clip wrapping (the container label, and the key of every sound element: a Wave Clip-Wrapped Element, ST 382 §6.5.2), the 8-byte length of the clip-wrapped element (ST 382 §6.5.5), the coding the descriptor declares (ST 382 §7.2.1) and that the clip holds whole sample frames of Block Align bytes are checked; the order of the bytes within a sample and of the channels within a frame (ST 382 §6: little-endian, interleaved in channel order; 24-bit samples have no unused bits) cannot be told from the bytes: any byte sequence of that length decodes as valid samples",
       "rules": [
         "ST2067-2:2016:5.3.3/AudioNotClipWrapped",
+        "ST2067-2:2016:5.3.3/AudioElementNotClipWrapped",
         "ST2067-2:2016:5.3.3/WaveClipLengthNotEightBytes",
-        "ST2067-2:2016:5.3.3/SoundEssenceCodingNotPcm"
+        "ST2067-2:2016:5.3.3/SoundEssenceCodingNotPcm",
+        "ST2067-2:2016:5.3.3/WaveClipNotWholeSamples"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Audio is clip-wrapped as a Wave clip-wrapped element and packed as AES31-2",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_not_clip_wrapped",
         "crates/imferno-core/src/mxf/audio_mca.rs:st382_sound_essence_coding_is_checked",
-        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_have_an_8_byte_length"
+        "crates/imferno-core/src/mxf/partitions.rs:st382_sound_elements_are_wave_clip_wrapped",
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_have_an_8_byte_length",
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_hold_whole_sample_frames"
       ]
     },
     {
@@ -3370,12 +3399,11 @@
       "edition": "2016",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked for the labels ST 2067-8:2013 lists in its own tables; the channels and soundfield groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno",
       "rules": [
         "ST2067-2:2016:5.3.6.6/MCALabelNotPerTable8"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Label Dictionary ID, Tag Symbol and Tag Name follow Table 8",
       "testedInEdition": true,
@@ -3389,13 +3417,12 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 3,
-      "reason": "the channel count is checked against the soundfield group, and the membership of channels and groups ST 2067-8:2013 lists in its own tables (Table 3); channels and groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno",
       "rules": [
         "ST2067-2:2016:5.3.6.6/SoundfieldChannelCount",
         "ST2067-2:2016:5.3.6.6/SoundfieldGroupChannelNotMember"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Only labels of channels of a soundfield group reference that group",
       "testedInEdition": true,
@@ -3548,9 +3575,10 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "empty tags are reported; whether the tags name the languages of the timed text is not checked",
+      "reason": "empty tags are reported, and a language the content of the document declares with xml:lang (the root, body, div and p; und, zxx, mul and mis aside) that the list does not name; not checked: a listed language that no element has as its effective language (the root xml:lang is inherited, so the files show it, but whether a list naming more languages than the text uses fails to 'indicate the languages' is a contested reading), a phrase in another language within a paragraph (span), also contested, and xml:lang in the head, which describes the document rather than being its text; whether the text is in the languages it declares is meaning, which software cannot check",
       "rules": [
-        "ST2067-2:2016:I/TimedTextEmptyLanguageTag"
+        "ST2067-2:2016:I/TimedTextEmptyLanguageTag",
+        "ST2067-2:2016:5.4.4/TimedTextLanguageNotListed"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -3558,6 +3586,7 @@
       "summary": "The RFC 5646 Language Tag List names the languages of the essence",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:declared_languages_must_be_listed",
         "crates/imferno-core/src/validation/mod.rs:core_warns_timed_text_empty_language_tag"
       ]
     },
@@ -3596,12 +3625,11 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 2,
-      "reason": "found when two image resources share an AncillaryResourceID (made from the URI); the URIs in the timed text document are not compared",
       "rules": [
         "ST2067-2:2016:5.4.5/TimedTextImageUriDuplicate"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall not",
       "summary": "No two images of one Track File have the same URI",
       "testedInEdition": true,
@@ -3615,7 +3643,7 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 3,
-      "reason": "the PNG signature at the start of each image/png Ancillary Resource is checked; the image is not decoded",
+      "reason": "the PNG signature and the IHDR chunk at the start of each image/png Ancillary Resource are checked; the rest of the file (its other chunks, the compressed image data and their CRCs) is not",
       "rules": [
         "ST2067-2:2016:5.4.5/TimedTextImageNotPng"
       ],
@@ -3687,7 +3715,7 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
       "n": 2,
-      "reason": "needs the essence in the Track File to be read or decoded, which imferno does not do",
+      "reason": "would take ISO/IEC 14496-18, which is not available to imferno; it also covers compressed font data, so the OpenType header check of 2020 cannot stand in for it",
       "rules": [],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -3760,29 +3788,37 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 2,
-      "reason": "the descriptor and the essence container label are checked; the ANC packets in the essence are not read",
+      "reason": "the descriptor, the essence container label and the layout of each ANC or VI element (length field, packet structures, codings, payload arrays) are checked; the rest of ST 436-1 is not: that the element key is the same throughout, the descriptor's items, and whether the samples are those of the source lines",
       "rules": [
-        "ST2067-2:2016:5.5/AncillaryDataContainerLabel"
+        "ST2067-2:2016:5.5/AncillaryDataContainerLabel",
+        "ST2067-2:2016:5.5/AncillaryElementMalformed"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An Ancillary Data Track File conforms to ST 436-1",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
     },
     {
       "clause": "5.6",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the ANC packets in the essence of the Track File to be read, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-2:2016:5.6/CDPTrackFileNonCdpPacket"
+      ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "A CDP Track File carries only CEA-708 caption data packets",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
     },
     {
       "clause": "6.1",
@@ -3895,9 +3931,10 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 3,
-      "reason": "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it; that a Track File without it holds stereoscopic images is not recorded in its header metadata",
+      "reason": "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it, and a MainImageSequence that mixes stereoscopic and plain Resources (ST 2067-3 §6.10, all Resources of a Sequence of one type); not checked: plain Resources in one segment of a Composition whose image is stereoscopic in another, and a Track File that is an eye of a stereoscopic Resource in one segment and played by a plain Resource in another, as the text does not settle whether 'the underlying image essence' is that of the Composition or of each Resource (and Annex D/C calls each eye's Track File monoscopic essence); any other Track File records nowhere whether its pictures are one view of a stereoscopic pair, and software cannot tell that from the pictures",
       "rules": [
-        "ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource"
+        "ST2067-2:2016:6.3.1/StereoscopicTrackFileInMonoscopicResource",
+        "ST2067-3/ResourceTypeMixed"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -3905,7 +3942,9 @@
       "summary": "Stereoscopic images use StereoImageTrackFileResourceType Resources",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:mixed_resource_type_list_is_capped",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_mixing_resource_types_is_reported"
       ]
     },
     {
@@ -4152,10 +4191,10 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
       "n": 6,
-      "reason": "the native start point of a Resource is written in no file (ST 2067-3 §6.11.5 leaves it to the defining specification, and this sentence is that definition for timed text), so there is nothing in the files to compare it with",
+      "reason": "defines the native start point of a timed text Resource (ST 2067-3 §6.11.5 leaves it to the defining specification); it is written in no file, so there is nothing to check",
       "rules": [],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not applicable",
       "strength": "shall",
       "summary": "A timed text Resource's native start point is time 0 of the document",
       "tests": []
@@ -4286,8 +4325,7 @@
       "n": 3,
       "openClauses": [
         "5.1.2",
-        "5.5",
-        "5.6"
+        "5.5"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
@@ -4902,13 +4940,13 @@
       "edition": "2016",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the eyes are checked to reference two Track Files, and an eye's Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported; that a Track File without it holds stereoscopic essence is not recorded in its header metadata",
+      "reason": "the eyes are checked to reference two Track Files, and an eye's Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported; any other Track File records nowhere whether its pictures hold both views, and software cannot tell that from the pictures",
       "rules": [
         "ST2067-2:2016:D/StereoEyesSameTrackFile",
         "ST2067-2:2016:D/StereoEyeNotMonoscopic"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "A stereoscopic Resource is two Track Files of monoscopic essence",
       "testedInEdition": true,
@@ -4921,14 +4959,20 @@
       "clause": "D",
       "document": "https://pub.smpte.org/doc/st2067-2/20160518-pub/",
       "edition": "2016",
+      "editionExplicit": false,
       "n": 2,
-      "reason": "needs the essence in the Track File to be read or decoded, which imferno does not do",
-      "rules": [],
+      "reason": "a Track File that is the LeftEye of one stereoscopic Resource and the RightEye of another (a swapped pair, or one Track File standing in for either eye) is reported; which eye a picture was made for is recorded in no file, and software cannot tell a left-eye view from a right-eye one",
+      "rules": [
+        "ST2067-2:2016:D/StereoTrackFileBothEyes"
+      ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "LeftEye and RightEye reference the left and right eye views",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/core_constraints.rs:a_track_file_is_one_eye_throughout"
+      ]
     },
     {
       "clause": "D",
@@ -5561,16 +5605,17 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the variant and version fields of the Ids imferno reads (Asset Map, Packing List and CPL Ids, asset Ids, TrackFileIds, KeyIds) are checked; how a UUID was generated beyond that is not",
+      "reason": "the variant and version fields of the Ids are checked (Asset Map, Packing List and CPL Ids, asset Ids, a Packing List's GroupId in 2016 and 2020, EssenceDescriptor Ids, Segment, Sequence, Track and Resource Ids, TrackFileIds, KeyIds, the TimedTextResourceID of a timed text document and the descriptor's ResourceID it equals, the MCALinkIDs of the audio labels), and the name-based Ids of timed text images and fonts against their names (5.4.5, 5.4.6); how a time-based or random UUID was made (its clock, node or random source) leaves nothing in the files that software can check",
       "rules": [
         "ST2067-2:2020:4.2/UuidNotRfc4122"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "UUIDs are generated as RFC 4122 specifies",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:packing_list_group_id_is_an_rfc_4122_uuid",
         "crates/imferno-core/src/validation/mod.rs:rfc4122_form_of_uuids"
       ]
     },
@@ -6001,16 +6046,20 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 1,
-      "reason": "the samples are not read; a descriptor with no channels is reported",
+      "reason": "what the files can show is checked: the descriptor declares uncompressed PCM (5.3.3) with at least one channel, and the clip holds whole sample frames; any sequence of PCM sample values is a regularly sampled waveform, and whether the values are audio is not something software can tell",
       "rules": [
-        "ST2067-2:2020:5.3.2.1/ChannelCountZero"
+        "ST2067-2:2020:5.3.2.1/ChannelCountZero",
+        "ST2067-2:2020:5.3.3/SoundEssenceCodingNotPcm",
+        "ST2067-2:2020:5.3.3/WaveClipNotWholeSamples"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Audio essence is a regularly sampled waveform",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/audio_mca.rs:st382_sound_essence_coding_is_checked",
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_hold_whole_sample_frames",
         "crates/imferno-core/src/validation/mod.rs:audio_flags_zero_channel_count"
       ]
     },
@@ -6072,21 +6121,25 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the clip wrapping, the 8-byte length of the clip-wrapped element (ST 382 §6.5.5) and the coding the descriptor declares (ST 382 §7.2.1) are checked; the packing of the samples is not: the samples are not read, and AES31-2 is not available to imferno",
+      "reason": "the clip wrapping (the container label, and the key of every sound element: a Wave Clip-Wrapped Element, ST 382 §6.5.2), the 8-byte length of the clip-wrapped element (ST 382 §6.5.5), the coding the descriptor declares (ST 382 §7.2.1) and that the clip holds whole sample frames of Block Align bytes are checked; the order of the bytes within a sample and of the channels within a frame (ST 382 §6: little-endian, interleaved in channel order; 24-bit samples have no unused bits) cannot be told from the bytes: any byte sequence of that length decodes as valid samples",
       "rules": [
         "ST2067-2:2020:5.3.3/AudioNotClipWrapped",
+        "ST2067-2:2020:5.3.3/AudioElementNotClipWrapped",
         "ST2067-2:2020:5.3.3/WaveClipLengthNotEightBytes",
-        "ST2067-2:2020:5.3.3/SoundEssenceCodingNotPcm"
+        "ST2067-2:2020:5.3.3/SoundEssenceCodingNotPcm",
+        "ST2067-2:2020:5.3.3/WaveClipNotWholeSamples"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "Audio is clip-wrapped as a Wave clip-wrapped element and packed as AES31-2",
       "testedInEdition": true,
       "tests": [
         "crates/imferno-core/src/mxf/audio_mca.rs:flags_audio_not_clip_wrapped",
         "crates/imferno-core/src/mxf/audio_mca.rs:st382_sound_essence_coding_is_checked",
-        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_have_an_8_byte_length"
+        "crates/imferno-core/src/mxf/partitions.rs:st382_sound_elements_are_wave_clip_wrapped",
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_have_an_8_byte_length",
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_hold_whole_sample_frames"
       ]
     },
     {
@@ -6476,12 +6529,11 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 2,
-      "reason": "checked for the labels ST 2067-8:2013 lists in its own tables; the channels and soundfield groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno",
       "rules": [
         "ST2067-2:2020:5.3.6.6/MCALabelNotPerTable8"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Label Dictionary ID, Tag Symbol and Tag Name follow Table 8",
       "testedInEdition": true,
@@ -6495,13 +6547,12 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 3,
-      "reason": "the channel count is checked against the soundfield group, and the membership of channels and groups ST 2067-8:2013 lists in its own tables (Table 3); channels and groups it takes from ST 428-12 are not, as ST 428-12 is not available to imferno",
       "rules": [
         "ST2067-2:2020:5.3.6.6/SoundfieldChannelCount",
         "ST2067-2:2020:5.3.6.6/SoundfieldGroupChannelNotMember"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "Only labels of channels of a soundfield group reference that group",
       "testedInEdition": true,
@@ -6670,9 +6721,10 @@
       "edition": "2020",
       "editionExplicit": true,
       "n": 1,
-      "reason": "empty tags are reported; whether the tags name the languages of the timed text is not checked",
+      "reason": "empty tags are reported, and a language the content of the document declares with xml:lang (the root, body, div and p; und, zxx, mul and mis aside) that the list does not name; not checked: a listed language that no element has as its effective language (the root xml:lang is inherited, so the files show it, but whether a list naming more languages than the text uses fails to 'indicate the languages' is a contested reading), a phrase in another language within a paragraph (span), also contested, and xml:lang in the head, which describes the document rather than being its text; whether the text is in the languages it declares is meaning, which software cannot check",
       "rules": [
-        "ST2067-2:2020:H/TimedTextEmptyLanguageTag"
+        "ST2067-2:2020:H/TimedTextEmptyLanguageTag",
+        "ST2067-2:2020:5.4.4/TimedTextLanguageNotListed"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -6680,6 +6732,7 @@
       "summary": "The RFC 5646 Language Tag List names the languages of the essence",
       "testedInEdition": true,
       "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:declared_languages_must_be_listed",
         "crates/imferno-core/src/validation/mod.rs:core_reports_timed_text_language_tag_list_syntax",
         "crates/imferno-core/src/validation/mod.rs:core_warns_timed_text_empty_language_tag"
       ]
@@ -6717,14 +6770,20 @@
       "clause": "5.4.5",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 2,
-      "reason": "needs the essence in the Track File to be read or decoded, which imferno does not do",
-      "rules": [],
+      "reason": "a PNG image resource whose cHRM or gAMA chunk declares another color space is reported, unless an sRGB or iCCP chunk precedes the image data; not checked: the ICC profile of an iCCP chunk (colour management uses it, and it is not read); the color space of an image that declares none is not recorded in the file",
+      "rules": [
+        "ST2067-2:2020:5.4.5/TimedTextImageNotSrgb"
+      ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "shall",
       "summary": "Images are in the sRGB color space",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:image_resources_declare_srgb_in_2020"
+      ]
     },
     {
       "clause": "5.4.5",
@@ -6889,29 +6948,37 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 2,
-      "reason": "the descriptor and the essence container label are checked; the ANC packets in the essence are not read",
+      "reason": "the descriptor, the essence container label and the layout of each ANC or VI element (length field, packet structures, codings, payload arrays) are checked; the rest of ST 436-1 is not: that the element key is the same throughout, the descriptor's items, and whether the samples are those of the source lines",
       "rules": [
-        "ST2067-2:2020:5.5/AncillaryDataContainerLabel"
+        "ST2067-2:2020:5.5/AncillaryDataContainerLabel",
+        "ST2067-2:2020:5.5/AncillaryElementMalformed"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
       "strength": "shall",
       "summary": "An Ancillary Data Track File conforms to ST 436-1",
       "testedInEdition": false,
-      "tests": []
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
     },
     {
       "clause": "5.6",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": true,
       "n": 1,
-      "reason": "needs the ANC packets in the essence of the Track File to be read, which imferno does not do",
-      "rules": [],
+      "rules": [
+        "ST2067-2:2020:5.6/CDPTrackFileNonCdpPacket"
+      ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Covered",
       "strength": "shall",
       "summary": "A CDP Track File carries only CEA-708 caption data packets",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
     },
     {
       "clause": "6.1",
@@ -7010,9 +7077,10 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 3,
-      "reason": "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it; that a Track File without it holds stereoscopic images is not recorded in its header metadata",
+      "reason": "a Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported when a plain Resource plays it, and a MainImageSequence that mixes stereoscopic and plain Resources (ST 2067-3 §6.10, all Resources of a Sequence of one type); not checked: plain Resources in one segment of a Composition whose image is stereoscopic in another, and a Track File that is an eye of a stereoscopic Resource in one segment and played by a plain Resource in another, as the text does not settle whether 'the underlying image essence' is that of the Composition or of each Resource (and Annex D/C calls each eye's Track File monoscopic essence); any other Track File records nowhere whether its pictures are one view of a stereoscopic pair, and software cannot tell that from the pictures",
       "rules": [
-        "ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource"
+        "ST2067-2:2020:6.3.1/StereoscopicTrackFileInMonoscopicResource",
+        "ST2067-3/ResourceTypeMixed"
       ],
       "spec": "ST 2067-2",
       "status": "Not covered",
@@ -7020,7 +7088,9 @@
       "summary": "Stereoscopic images use StereoImageTrackFileResourceType Resources",
       "testedInEdition": true,
       "tests": [
-        "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported"
+        "crates/imferno-core/src/mxf/core_track_file.rs:a_stereoscopic_track_file_in_a_monoscopic_resource_is_reported",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:mixed_resource_type_list_is_capped",
+        "crates/imferno-core/src/validation/sequence_coverage_tests.rs:sequence_mixing_resource_types_is_reported"
       ]
     },
     {
@@ -7252,10 +7322,10 @@
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
       "n": 5,
-      "reason": "the native start point of a Resource is written in no file (ST 2067-3 §6.11.5 leaves it to the defining specification, and this sentence is that definition for timed text), so there is nothing in the files to compare it with",
+      "reason": "defines the native start point of a timed text Resource (ST 2067-3 §6.11.5 leaves it to the defining specification); it is written in no file, so there is nothing to check",
       "rules": [],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not applicable",
       "strength": "shall",
       "summary": "A timed text Resource's native start point is time 0 of the document",
       "tests": []
@@ -7386,8 +7456,7 @@
       "n": 3,
       "openClauses": [
         "5.1.2",
-        "5.5",
-        "5.6"
+        "5.5"
       ],
       "reason": "derived from the clauses or the standard it names: not all of their requirements are checked",
       "rules": [
@@ -7891,7 +7960,7 @@
       "clause": "7.3.3",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
-      "editionExplicit": false,
+      "editionExplicit": true,
       "n": 1,
       "rules": [
         "ST2067-2:2020:7.3.3/PackingListGroupIdPresent"
@@ -7902,6 +7971,7 @@
       "summary": "The Packing List has no GroupId",
       "testedInEdition": true,
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:packing_list_group_id_is_an_rfc_4122_uuid",
         "crates/imferno-core/src/package/loading_tests.rs:pkl_group_id_is_a_warning_from_2016"
       ]
     },
@@ -7985,13 +8055,13 @@
       "edition": "2020",
       "editionExplicit": false,
       "n": 1,
-      "reason": "the eyes are checked to reference two Track Files, and an eye's Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported; that a Track File without it holds stereoscopic essence is not recorded in its header metadata",
+      "reason": "the eyes are checked to reference two Track Files, and an eye's Track File whose picture descriptor has a StereoscopicPictureSubDescriptor (both eyes in one file) is reported; any other Track File records nowhere whether its pictures hold both views, and software cannot tell that from the pictures",
       "rules": [
         "ST2067-2:2020:C/StereoEyesSameTrackFile",
         "ST2067-2:2020:C/StereoEyeNotMonoscopic"
       ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "A stereoscopic Resource is two Track Files of monoscopic essence",
       "testedInEdition": true,
@@ -8004,14 +8074,20 @@
       "clause": "C",
       "document": "https://pub.smpte.org/doc/st2067-2/20200407-pub/",
       "edition": "2020",
+      "editionExplicit": false,
       "n": 2,
-      "reason": "needs the essence in the Track File to be read or decoded, which imferno does not do",
-      "rules": [],
+      "reason": "a Track File that is the LeftEye of one stereoscopic Resource and the RightEye of another (a swapped pair, or one Track File standing in for either eye) is reported; which eye a picture was made for is recorded in no file, and software cannot tell a left-eye view from a right-eye one",
+      "rules": [
+        "ST2067-2:2020:C/StereoTrackFileBothEyes"
+      ],
       "spec": "ST 2067-2",
-      "status": "Not covered",
+      "status": "Not machine-checkable",
       "strength": "shall",
       "summary": "LeftEye and RightEye reference the left and right eye views",
-      "tests": []
+      "testedInEdition": true,
+      "tests": [
+        "crates/imferno-core/tests/core_constraints.rs:a_track_file_is_one_eye_throughout"
+      ]
     },
     {
       "clause": "C",
@@ -19866,7 +19942,6 @@
         "5.4.5",
         "5.4.6",
         "5.5",
-        "5.6",
         "6.1",
         "6.3.1",
         "6.3.3",
@@ -21885,7 +21960,6 @@
         "5.4.5",
         "5.4.6",
         "5.5",
-        "5.6",
         "6.3.1",
         "6.3.3",
         "6.9",
@@ -23577,7 +23651,6 @@
         "5.4.5",
         "5.4.6",
         "5.5",
-        "5.6",
         "6.3.1",
         "6.3.3",
         "6.9",
@@ -25714,7 +25787,6 @@
         "5.4.5",
         "5.4.6",
         "5.5",
-        "5.6",
         "6.3.1",
         "6.3.3",
         "6.9",
@@ -34696,7 +34768,6 @@
         "5.4.5",
         "5.4.6",
         "5.5",
-        "5.6",
         "6.1",
         "6.3.1",
         "6.3.3",
@@ -38487,6 +38558,7 @@
       "id": "ST2067-2/UuidNotRfc4122",
       "negativeTests": [],
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:packing_list_group_id_is_an_rfc_4122_uuid",
         "crates/imferno-core/src/validation/mod.rs:rfc4122_form_of_uuids"
       ]
     },
@@ -38581,6 +38653,20 @@
       "tests": []
     },
     {
+      "id": "ST2067-2/AncillaryElementMalformed",
+      "negativeTests": [],
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
+      "id": "ST2067-2/CDPTrackFileNonCdpPacket",
+      "negativeTests": [],
+      "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:cdp_track_file_packets_are_read"
+      ]
+    },
+    {
       "id": "ST2067-2/AncillaryResourceNotAncillaryTrackFile",
       "negativeTests": [],
       "tests": [
@@ -38622,11 +38708,21 @@
       ]
     },
     {
+      "id": "ST2067-2/StereoTrackFileBothEyes",
+      "negativeTests": [
+        "crates/imferno-core/tests/core_constraints.rs:a_track_file_is_one_eye_throughout"
+      ],
+      "tests": [
+        "crates/imferno-core/tests/core_constraints.rs:a_track_file_is_one_eye_throughout"
+      ]
+    },
+    {
       "id": "ST2067-2/PackingListGroupIdPresent",
       "negativeTests": [
         "crates/imferno-core/src/package/loading_tests.rs:pkl_group_id_is_a_warning_from_2016"
       ],
       "tests": [
+        "crates/corpus-tests/tests/built_packages.rs:packing_list_group_id_is_an_rfc_4122_uuid",
         "crates/imferno-core/src/package/loading_tests.rs:pkl_group_id_is_a_warning_from_2016"
       ]
     },
@@ -38712,6 +38808,20 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/ttml.rs:the_root_language_is_compared_by_primary_subtag"
+      ]
+    },
+    {
+      "id": "ST2067-2/TimedTextLanguageNotListed",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:declared_languages_must_be_listed"
+      ]
+    },
+    {
+      "id": "ST2067-2/TimedTextImageNotSrgb",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/ttml.rs:image_resources_declare_srgb_in_2020"
       ]
     },
     {
@@ -38852,6 +38962,20 @@
       "negativeTests": [],
       "tests": [
         "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_have_an_8_byte_length"
+      ]
+    },
+    {
+      "id": "ST2067-2/WaveClipNotWholeSamples",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st382_wave_clip_elements_hold_whole_sample_frames"
+      ]
+    },
+    {
+      "id": "ST2067-2/AudioElementNotClipWrapped",
+      "negativeTests": [],
+      "tests": [
+        "crates/imferno-core/src/mxf/partitions.rs:st382_sound_elements_are_wave_clip_wrapped"
       ]
     },
     {

@@ -1580,6 +1580,10 @@ severity is the default of that edition.
 
 | Code | Severity | Reports |
 | --- | --- | --- |
+| [`IMFERNO:Package/MultiVolumePackage`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/MultiVolumePackage) | info |  |
+| [`IMFERNO:Package/VolumesNotGiven`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/VolumesNotGiven) | info |  |
+| [`IMFERNO:Package/VolumeSetInconsistent`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/VolumeSetInconsistent) | warning |  |
+| [`IMFERNO:Package/ChunksNotJoined`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/ChunksNotJoined) | warning |  |
 | [`IMFERNO:Cpl/ExtensionSequenceNotValidated`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Cpl/ExtensionSequenceNotValidated) | warning |  |
 | [`IMFERNO:Cpl/MarkerLabelScopeNotValidated`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Cpl/MarkerLabelScopeNotValidated) | warning |  |
 | [`IMFERNO:Package/OplNotFullyValidated`](/imferno/beta/reference/requirements/imferno-checks#IMFERNO:Package/OplNotFullyValidated) | warning |  |

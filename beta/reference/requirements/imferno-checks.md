@@ -11,10 +11,14 @@ lists every code of every standard.
 
 ## imferno engine
 
-Test packages: 0 of 36 rules have a test package (counted per edition).
+Test packages: 0 of 40 rules have a test package (counted per edition).
 
 | Rule | Severity | Reports | Requirements | Test package |
 | --- | --- | --- | --- | --- |
+| `IMFERNO:Package/MultiVolumePackage` | info |  |  | — |
+| `IMFERNO:Package/VolumesNotGiven` | info |  |  | — |
+| `IMFERNO:Package/VolumeSetInconsistent` | warning |  |  | — |
+| `IMFERNO:Package/ChunksNotJoined` | warning |  |  | — |
 | `IMFERNO:Cpl/ExtensionSequenceNotValidated` | warning |  |  | — |
 | `IMFERNO:Cpl/MarkerLabelScopeNotValidated` | warning |  |  | — |
 | `IMFERNO:Package/OplNotFullyValidated` | warning |  |  | — |
